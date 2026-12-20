@@ -72,17 +72,9 @@ CXmlDocument::~CXmlDocument()
         return;
 
     if (m_Root->FirstChild != nullptr)
-    {
         FreeTree(this, m_Root->FirstChild);
-        m_Root->FirstChild = nullptr;
-    }
-    FXMLNode* const node = m_Root;
-    if (node != nullptr)
-    {
-        node->Free();
-        GunFree(node);
-    }
-    m_Root = nullptr;
+    m_Root->Free();
+    GunFree(m_Root);
 }
 
 // Retail: 0x1001cca0
@@ -102,12 +94,8 @@ void __stdcall CXmlDocument::FreeTree(CXmlDocument* document, FXMLNode* node)
     while (node != nullptr)
     {
         if (node->FirstChild != nullptr)
-        {
             FreeTree(document, node->FirstChild);
-            node->FirstChild = nullptr;
-        }
         FXMLNode* const next = node->Next;
-        node->Next = nullptr;
         node->Free();
         GunFree(node);
         node = next;

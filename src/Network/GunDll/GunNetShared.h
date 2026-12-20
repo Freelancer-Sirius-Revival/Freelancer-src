@@ -106,8 +106,8 @@ public:
                                              unsigned long time) = 0;
 };
 
-// A reader of records in a block of data, made for the data of a CONNECT_COMPLETE, an
-// ENUM_HOSTS_RESPONSE or a clock record.
+// A reader of records in a block of data, made for the data of a CONNECT_COMPLETE, a
+// TERMINATE_SESSION or a clock record.
 class CGunRecordReader
 {
 public:
@@ -232,8 +232,4 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list);
 // from the HRESULT's severity, the two strings first and second.
 void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* first, const char* second);
 
-// The IPv4 bytes and the port of a DirectPlay address ("hostname" in dotted form,
-// "port"), into out->Address and out->Port.
-HRESULT __stdcall GunAddressToHostPort(struct IDirectPlay8Address* address, GunHostPort* out);
-// "%d.%d.%d.%d" read with swscanf into four bytes (0 for missing parts).
-void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out);
+

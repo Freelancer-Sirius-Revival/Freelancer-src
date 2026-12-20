@@ -218,20 +218,6 @@ HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newDat
     return GrowBuffer((unsigned long)((long)GetCapacity() * 3 / 2), newData);
 }
 
-// Would append a record built from pieces; no path of the library uses it on the client.
-// R1: not rebuilt.
-// Retail: 0x10033e30
-HRESULT __stdcall CGunClientEndpoint::Slot0(void* out, unsigned long param2,
-                                                unsigned long param3, const void* pieces,
-                                                int pieceCount)
-{
-    (void)out;
-    (void)param2;
-    (void)param3;
-    (void)pieces;
-    (void)pieceCount;
-    return E_NOTIMPL;
-}
 
 // When the bytes do not fit, the buffer is flushed (auto flush) or grown, then the
 // append is tried once more.

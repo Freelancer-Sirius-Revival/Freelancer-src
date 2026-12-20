@@ -32,9 +32,6 @@ constexpr unsigned long GUN_BUFFER_BLOCK_LIMIT = 0x10000;
 class CGunEndpoint
 {
 public:
-    // Appends a record; not reached from the client's paths.
-    virtual HRESULT __stdcall Slot0(void* out, unsigned long param2, unsigned long param3,
-                                        const void* pieces, int pieceCount) = 0;
     // Appends length bytes of data to the send buffer, growing it or flushing first when they
     // do not fit. out is passed on to the buffer's append (AppendBytes).
     virtual HRESULT __stdcall Append(void* out, const void* data, unsigned long length) = 0;
@@ -126,8 +123,7 @@ public:
     // half again the capacity, else to half again the capacity.
     HRESULT GrowFor(unsigned long length, unsigned char** data);
 
-    HRESULT __stdcall Slot0(void* out, unsigned long param2, unsigned long param3,
-                                const void* pieces, int pieceCount) override;
+
     HRESULT __stdcall Append(void* out, const void* bytes, unsigned long length) override;
     unsigned long __stdcall GetOwner() override;
     unsigned long __stdcall GetCapacity() override;

@@ -69,13 +69,9 @@ CGunQueue::CGunQueue()
     m_SpinLock = 0;
     GunQueueLinkPool::Acquire(GUN_SHARED_POOL_ELEMENTS_PER_BLOCK);
     m_Allocator = nullptr;
-    m_Head.Item = nullptr;
-    Field_0x2c = 0;
     m_Count = 0;
     m_Head.Next = &m_Head;
     m_Head.Prev = &m_Head;
-    Field_0x24 = &m_Head;
-    Field_0x28 = &m_Head;
     m_Signal = false;
     m_Event = nullptr;
     m_Items = 0;
@@ -83,9 +79,7 @@ CGunQueue::CGunQueue()
     m_RefCount = 1;
 }
 
-// The first loop frees the queued items and stops at a link without an item (Post
-// never queues one); the allocator is released before the remaining links are returned to the
-// pool. The spin lock is not taken.
+// Frees the queued items, then releases the allocator. The spin lock is not taken.
 // Retail: 0x1002f020
 CGunQueue::~CGunQueue()
 {
@@ -100,22 +94,12 @@ CGunQueue::~CGunQueue()
         m_Head.Next = link->Next;
         link->Next->Prev = &m_Head;
         Gun2::GUNQueueMessage* const item = link->Item;
-        link->Prev = nullptr;
-        link->Next = nullptr;
         GunQueueLinkPool::s_Pool->Free(link);
         --m_Count;
-        if (item == nullptr)
-            break;
         FreeItem(item);
     }
     if (m_Allocator != nullptr)
         m_Allocator->Release();
-    for (FLink* link = m_Head.Next; link != &m_Head;)
-    {
-        FLink* const next = link->Next;
-        GunQueueLinkPool::s_Pool->Free(link);
-        link = next;
-    }
     GunQueueLinkPool::Release();
 }
 
@@ -230,11 +214,9 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
         m_Head.Next = link->Next;
         link->Next->Prev = &m_Head;
         item = link->Item;
-        link->Prev = nullptr;
-        link->Next = nullptr;
         GunQueueLinkPool::s_Pool->Free(link);
         --m_Count;
-        if (item != nullptr && m_Signal && m_Count == 0)
+        if (m_Signal && m_Count == 0)
             ResetEvent(m_Event);
     }
     ReleaseSpinLock(&m_SpinLock);
@@ -253,21 +235,9 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
 // Retail: 0x1002f4a0
 HRESULT __stdcall CGunQueue::SetSignalMode(bool newSignal)
 {
-    if (m_Signal)
-    {
-        if (!newSignal && m_Count != 0)
-        {
-            ResetEvent(m_Event);
-            m_Signal = false;
-            return S_OK;
-        }
-        if (m_Signal)
-        {
-            m_Signal = newSignal;
-            return S_OK;
-        }
-    }
-    if (newSignal && m_Count != 0)
+    if (m_Signal && !newSignal && m_Count != 0)
+        ResetEvent(m_Event);
+    else if (!m_Signal && newSignal && m_Count != 0)
         SetEvent(m_Event);
     m_Signal = newSignal;
     return S_OK;
@@ -288,12 +258,6 @@ HRESULT __stdcall CGunQueue::GetStats(unsigned long* stats)
     return S_OK;
 }
 
-// Retail: 0x1002f490
-HRESULT __stdcall CGunQueue::NotImplemented(void* param1)
-{
-    (void)param1;
-    return E_NOTIMPL;
-}
 
 // GUN_QUEUE_FLAG_COM_BODY: the body is AddRef'ed and shared; GUN_QUEUE_FLAG_KEEP_BODY: the body
 // pointer is kept; flags 0: Size bytes are copied into a block of the allocator, or no body for

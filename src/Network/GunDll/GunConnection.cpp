@@ -30,7 +30,6 @@ GunComInit::GunComInit()
 {
     m_AllocatorReady = 0;
     m_ComInitialized = 0;
-    Field_0x02 = 0;
 }
 
 // Retail: 0x10008080

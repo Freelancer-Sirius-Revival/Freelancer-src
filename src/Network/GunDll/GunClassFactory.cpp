@@ -9,7 +9,7 @@
 #include "GunDll/GunDll.h"
 
 const GunClassEntry GUN_CLASSES[1] = {
-    {&CLSID_GunConnection, &CGunConnection::CreateInstance, "GUN 2.0 API Object", "Both"},
+    {&CLSID_GunConnection, &CGunConnection::CreateInstance},
 };
 
 // Retail: 0x10001180

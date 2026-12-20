@@ -23,7 +23,6 @@ namespace
     // (GUN_TEXT_ALPHABET: a-z, A-Z, 0-9, '!', '.').
     constexpr unsigned long TEXT_BITS_PER_CHARACTER = 6;
     constexpr unsigned long TEXT_CHARACTER_MASK = (1 << TEXT_BITS_PER_CHARACTER) - 1;
-    constexpr unsigned long TEXT_ALPHABET_SIZE = 1 << TEXT_BITS_PER_CHARACTER;
     constexpr unsigned long TEXT_FIRST_UPPER = 26;
     constexpr unsigned long TEXT_FIRST_DIGIT = 52;
     constexpr unsigned long TEXT_BANG = 62;
@@ -325,12 +324,7 @@ HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigne
         if ((int)((out - buffer) + count + 1) >= size)
             return GUN_E_BUFFERTOOSMALL;
         for (unsigned long digit = 0; digit < count + 1; ++digit)
-        {
-            // Each digit is checked against the alphabet's size; a six-bit digit always passes.
-            if (digits[digit] >= TEXT_ALPHABET_SIZE)
-                return E_INVALIDARG;
             *out++ = GUN_TEXT_ALPHABET[digits[digit]];
-        }
     }
     *out = '\0';
     return S_OK;

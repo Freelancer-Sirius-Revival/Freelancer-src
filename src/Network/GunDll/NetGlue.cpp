@@ -102,12 +102,6 @@ HRESULT __stdcall CNetSink::OnConnectResult(HRESULT result)
     return GunPostTransportEvent(m_Queue, result < 0 ? GUN_TRANSPORT_CONNECT_FAILED : GUN_TRANSPORT_CONNECTED, this, result);
 }
 
-// Retail: 0x1000ca30
-HRESULT __stdcall CNetSink::Slot2(unsigned long value)
-{
-    (void)value;
-    return GunPostTransportEvent(m_Queue, 3, this, S_OK);
-}
 
 // On a successful post, OnMessage deletes the message after dispatch.
 // Retail: 0x1000cb20
@@ -132,14 +126,9 @@ HRESULT __stdcall CNetSink::OnDisconnected(HRESULT reason)
     return GunPostTransportEvent(m_Queue, GUN_TRANSPORT_DISCONNECTED, this, reason);
 }
 
-// Retail: 0x1000cad0
-HRESULT __stdcall CNetSink::Slot5(unsigned long value)
-{
-    return GunPostTransportEvent(m_Queue, 4, this, (HRESULT)value);
-}
 
 // The client's Connect gets the host, {0, port}, the application and g_GunInstanceGUID, no
-// async request and no handle. On a failure the glue block is freed (no destructor), the client
+// handle. On a failure the glue block is freed (no destructor), the client
 // closed and deleted, the queue released.
 // Retail: 0x100080d0
 HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* host, unsigned long port,
@@ -164,7 +153,6 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
         glue->m_CloseRequested = false;
         glue->m_Closed = false;
         glue->m_Client = nullptr;
-        glue->m_ConnectHandle = 0;
         result = CGunQueue::Create(&queue, g_GunAllocator);
         if (result >= 0)
             result = CGunDP8Client::Create(&client, g_GunAllocator, &glue->m_Callbacks, queue);
@@ -177,7 +165,7 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
             hostPort.Address[3] = 0;
             hostPort.Port = (unsigned short)port;
             hostPort.Pad = 0;
-            result = client->Connect(host, hostPort, &application, &instance, nullptr, nullptr);
+            result = client->Connect(host, hostPort, &application, &instance, nullptr);
         }
         if (result >= 0)
         {
@@ -186,8 +174,7 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
             glue->m_Sink = sink;
             sink->SetGlue(glue);
             CGunEndpoint* const endpoint = client->GetServerEndpoint();
-            if (glue->m_Sink != nullptr)
-                glue->m_Sink->AttachTransport(endpoint, static_cast<CGunDP8Transport*>(client));
+            sink->AttachTransport(endpoint, static_cast<CGunDP8Transport*>(client));
             if (endpoint != nullptr)
             {
                 endpoint->SetNoGuarantee(0);
@@ -202,17 +189,14 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
     {
         client->Close(0);
         client->Destroy();
-        client = nullptr;
     }
     if (queue != nullptr)
         queue->Release();
-    if (result >= 0)
-        return result;
     return GUN_E_CONNECTFAILED;
 }
 
-// From the caller (fromTransport false) the connect is cancelled when a handle is
-// held and the client closed with DPNCLOSE_IMMEDIATE. Close posts a TERMINATE_SESSION to
+// From the caller (fromTransport false) the client is closed with DPNCLOSE_IMMEDIATE, which
+// cancels a pending connect. Close posts a TERMINATE_SESSION to
 // the transport queue. Inside Pump only the request is noted. Otherwise the glue drains the
 // transport queue (the posted TERMINATE_SESSION reports the end to the sink; kept RECEIVE buffers
 // are returned to the closed DirectPlay object), releases it, deletes the client and frees
@@ -224,14 +208,7 @@ HRESULT CNetClientGlue::Close(bool fromTransport)
     if (m_Closed)
         return result;
     if (!fromTransport && m_Client != nullptr)
-    {
-        if (m_ConnectHandle != 0)
-        {
-            m_Client->CancelConnect(m_ConnectHandle);
-            m_ConnectHandle = 0;
-        }
         result = m_Client->Close(0);
-    }
     if (m_Pumping)
     {
         m_CloseRequested = true;
@@ -304,7 +281,7 @@ unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned cha
     return count;
 }
 
-// The connect handle is cleared and the reply data's records are dispatched first.
+// The reply data's records are dispatched first.
 // Unless the glue is closed, the sink gets S_OK, GUN_E_CONNECTFAILED (failed) or E_ACCESSDENIED
 // (refused);
 // on a failure the sink's pointers are cleared before and the glue closes itself after.
@@ -315,7 +292,6 @@ void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long async
     (void)asyncHandle;
     (void)context;
     CNetClientGlue* const self = m_Glue;
-    self->m_ConnectHandle = 0;
     if (replyData != nullptr)
         replyData->Dispatch(&self->m_ReplySink, 0);
     if (self->m_Closed)
@@ -336,21 +312,6 @@ void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long async
         self->Close(true);
 }
 
-// Retail: 0x100082c0
-void __stdcall CNetClientGlue::CCallbacks::OnEnumHostsResponse(GunHostPort host, void* userContext,
-                                                               CGunRecordReader* responseData, const wchar_t* sessionName,
-                                                               GUID instance, GUID application, unsigned long roundTrip,
-                                                               unsigned long context)
-{
-    (void)host;
-    (void)userContext;
-    (void)responseData;
-    (void)sessionName;
-    (void)instance;
-    (void)application;
-    (void)roundTrip;
-    (void)context;
-}
 
 // Retail: 0x100082d0
 void __stdcall CNetClientGlue::CCallbacks::OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,

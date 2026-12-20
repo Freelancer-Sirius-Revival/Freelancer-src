@@ -111,7 +111,6 @@ namespace
         GunHostData* const data = static_cast<GunHostData*>(dataIn);
         if (old == nullptr)
         {
-            // The table's Field_0x38 is not set here.
             GunAttributeTable* const copy = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
             if (copy == nullptr)
                 return false;

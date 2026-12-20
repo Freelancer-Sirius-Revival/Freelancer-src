@@ -13,8 +13,8 @@ struct GunClassEntry
 {
     const GUID* ClassID;
     HRESULT(__stdcall* Create)(IUnknown** object);    // called by CreateInstance
-    const char* Name;                                 // the registration's description
-    const char* ThreadingModel;
+    // The original's registration texts (description and threading model) are removed: the
+    // decomp does not register the class, and nothing read them.
 };
 
 // Register only CLSID_GunConnection.

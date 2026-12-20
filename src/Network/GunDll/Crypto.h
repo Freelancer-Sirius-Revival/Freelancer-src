@@ -65,7 +65,7 @@ public:
     HCRYPTKEY GetExchangeKeyHandle() const { return m_ExchangeKey; }
 
 private:
-    unsigned char m_ContainerSet;   // set by SetContainer
+    // The original's flag of a named container is removed: it equalled m_ContainerName != null.
     unsigned char m_BaseProvider;   // 1 from the constructor
     char* m_ContainerName;           // GunAlloc copy
     HCRYPTPROV m_Provider;

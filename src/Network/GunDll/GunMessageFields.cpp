@@ -82,10 +82,7 @@ namespace
         context->Buffer += written;
         item->ForEach(WriteHostProperty, context);
         if (context->Buffer == nullptr)
-        {
-            context->Buffer = nullptr;
             return false;
-        }
         written = _snwprintf(context->Buffer, context->MaxChars, XML_FORMAT_EMPTY_END);
         if (written < 0)
         {

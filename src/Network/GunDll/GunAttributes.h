@@ -60,7 +60,7 @@ public:
     ~GunAttributeTable();
 
     // A new table for item itemID: GunHashName, GunCompareName, no touch function,
-    // GUN_TABLE_BUCKETS buckets, Field_0x38 cleared. Null when it cannot be allocated.
+    // GUN_TABLE_BUCKETS buckets. Null when it cannot be allocated.
     static GunAttributeTable* Create(unsigned long itemID);
 
     // Replaces the value of name or adds the attribute. When the new value is too long for an
@@ -109,8 +109,8 @@ public:
     // Deletes every item, then the table (the nodes returned, the buckets freed).
     ~GunItemList();
 
-    // A new item list: item ids as their own hash, GUN_TABLE_BUCKETS buckets, id 0, Field_0x38
-    // cleared. Null when it cannot be allocated.
+    // A new item list: item ids as their own hash, GUN_TABLE_BUCKETS buckets, id 0. Null when it
+    // cannot be allocated.
     static GunItemList* Create();
 
     // The lookup of an item: the first item not removed whose id matches, after the touch

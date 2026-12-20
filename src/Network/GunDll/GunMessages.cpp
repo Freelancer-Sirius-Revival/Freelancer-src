@@ -40,26 +40,7 @@ namespace
     }
 } // namespace
 
-// Retail: 0x1001c480
-void GunInitSerialLock()
-{
-    s_SerialLock = 0;
-    s_SerialOwner = 0;
-}
 
-// Types and helpers local to this file.
-namespace
-{
-    // The static initialiser that runs GunInitSerialLock when the library loads.
-    // Retail: 0x1001c470
-    struct SerialLockInit
-    {
-        SerialLockInit()
-        {
-            GunInitSerialLock();
-        }
-    } s_SerialLockInit;
-} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // Base classes
@@ -91,15 +72,9 @@ CGunMessage::CGunMessage(unsigned long typeIn, CXmlDocument* documentIn)
 CGunMessage::~CGunMessage()
 {
     if (m_Document != nullptr)
-    {
         GunXMLRelease(m_Document);
-        m_Document = nullptr;
-    }
     if (m_Text != nullptr)
-    {
         GunFree(m_Text);
-        m_Text = nullptr;
-    }
 }
 
 // Marks the message ready before derived classes read their fields.
@@ -223,12 +198,6 @@ HRESULT __stdcall CGunMessageEvent::Parse()
     return CGunMessage::Parse();
 }
 
-// Retail: 0x1001ca10
-HRESULT __stdcall CGunMessageEvent::SetHeader(unsigned long param1)
-{
-    (void)param1;
-    return S_OK;
-}
 
 // Retail: 0x1001ca30
 HRESULT __stdcall CGunMessageEvent::WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)

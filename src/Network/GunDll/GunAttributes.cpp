@@ -113,10 +113,7 @@ GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
 {
     GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
     if (table != nullptr)
-    {
         table->ID = itemID;
-        table->Field_0x38 = 0;
-    }
     return table;
 }
 
@@ -343,10 +340,7 @@ GunItemList* GunItemList::Create()
 {
     GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, GUN_TABLE_BUCKETS);
     if (list != nullptr)
-    {
         list->ID = 0;
-        list->Field_0x38 = 0;
-    }
     return list;
 }
 

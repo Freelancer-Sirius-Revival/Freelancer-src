@@ -115,35 +115,6 @@ double GunClockNow()
     return now;
 }
 
-// Retail: 0x100332f0
-void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out)
-{
-    int parts[4] = {0, 0, 0, 0};
-    swscanf(text, L"%d.%d.%d.%d", &parts[0], &parts[1], &parts[2], &parts[3]);
-    out[0] = (unsigned char)parts[0];
-    out[1] = (unsigned char)parts[1];
-    out[2] = (unsigned char)parts[2];
-    out[3] = (unsigned char)parts[3];
-}
-
-// The port has its own size in bytes. Both reads use the same type variable.
-// Retail: 0x100333f0
-HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort* out)
-{
-    wchar_t hostName[0x40];
-    DWORD size = sizeof(hostName);
-    DWORD type = DPNA_DATATYPE_STRING;
-    DWORD port;
-    DWORD portSize = sizeof(port);
-    HRESULT result = address->GetComponentByName(DPNA_KEY_HOSTNAME, hostName, &size, &type);
-    if (result < 0)
-        return result;
-    GunParseIPv4W(hostName, out->Address);
-    result = address->GetComponentByName(DPNA_KEY_PORT, &port, &portSize, &type);
-    if (result >= 0)
-        out->Port = (unsigned short)port;
-    return result;
-}
 
 // The source pointers are read before any field is changed; a field whose pointer is
 // null keeps it and takes no room.

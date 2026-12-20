@@ -109,8 +109,6 @@ public:
     HRESULT __stdcall SetSignalMode(bool signal) override;
     HANDLE __stdcall GetEvent() override;
     HRESULT __stdcall GetStats(unsigned long* stats) override;
-    // E_NOTIMPL.
-    virtual HRESULT __stdcall NotImplemented(void* param1);
 
     // A copy of item from the allocator; null when memory runs out.
     Gun2::GUNQueueMessage* CopyItem(const Gun2::GUNQueueMessage* item);
@@ -123,10 +121,8 @@ private:
     volatile long m_RefCount;
     bool m_Signal;                      // set the event while items wait (0 from the ctor)
     HANDLE m_Event;                      // manual reset
-    FLink m_Head;                        // the list's sentinel; m_Head.Item is unused (0)
-    FLink* Field_0x24;                 // points at m_Head; not read
-    FLink* Field_0x28;                 // points at m_Head; not read
-    unsigned long Field_0x2c;          // 0; not read
+    FLink m_Head;                        // the list's sentinel; m_Head.Item is unused
+    // The original's two pointers at m_Head and a word cleared to 0 are removed: only written.
     unsigned long m_Count;               // items in the list (under the lock)
     volatile long m_Bytes;               // sum of the items' Size (interlocked)
     volatile long m_Items;               // items posted and not yet handled (interlocked)

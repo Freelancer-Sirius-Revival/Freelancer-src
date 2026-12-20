@@ -1018,12 +1018,8 @@ HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocu
         result = E_OUTOFMEMORY;
         goto FreeSource;
     }
-    result = CXmlSaxHandler::SetDocument(&handler, document);
-    if (result < 0)
-        goto FreeDocument;
-    result = lexer.Init(&handler);
-    if (result < 0)
-        goto FreeDocument;
+    CXmlSaxHandler::SetDocument(&handler, document);
+    lexer.Init(&handler);
     if (takeText)
     {
         source = text;

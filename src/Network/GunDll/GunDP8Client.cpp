@@ -99,7 +99,7 @@ HRESULT __stdcall CGunDP8Client::Create(CGunDP8Client** client, CGunAllocator* n
 }
 
 // The list's allocator byte is initialised from the low byte of the allocator argument; the
-// list's sentinel is a 12-byte block of operator new. Field_0x2c and m_Glue are not set.
+// list's sentinel is a 12-byte block of operator new. m_Glue is not set.
 // Retail: 0x1002f850
 CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newCallbacks, CGunQueue* newQueue)
 {
@@ -202,21 +202,6 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const 
     return result;
 }
 
-// On the async interface: runs a queued request and frees it. Async requests are
-// made only by the async forms of Connect and EnumHosts, which no path of the library uses.
-// Retail: 0x1002fba0
-HRESULT __stdcall CGunDP8Client::OnAsyncOp(void* param1, void* operation)
-{
-    (void)param1;
-    GunConnectRequest* const request = static_cast<GunConnectRequest*>(operation);
-    HRESULT result = E_FAIL;
-    if (request->Kind == GUN_REQUEST_ENUMERATION)
-        result = E_NOTIMPL;   // R1: the enumeration is not rebuilt.
-    else if (request->Kind == GUN_REQUEST_CONNECT)
-        result = DoConnect(request);
-    GunFree(request);
-    return result;
-}
 
 // One item of the transport queue, on the dispatching thread.
 //
@@ -227,8 +212,8 @@ HRESULT __stdcall CGunDP8Client::OnAsyncOp(void* param1, void* operation)
 //
 // Another message: CONNECT_COMPLETE (result GUN_CONNECT_OK, GUN_CONNECT_REJECTED when refused by
 // the host, GUN_CONNECT_FAILED for any other failure; the transport records at the start of the
-// reply data handled, the rest handed to the glue in a record reader), ENUM_HOSTS_RESPONSE,
-// SEND_COMPLETE (the buffer freed) and TERMINATE_SESSION (a GunTerminateReason) go to the glue. A
+// reply data handled, the rest handed to the glue in a record reader), SEND_COMPLETE (the buffer
+// freed) and TERMINATE_SESSION (a GunTerminateReason) go to the glue. A
 // message body the queue kept (flags exactly GUN_QUEUE_FLAG_KEEP_BODY) is freed at the end.
 // Retail: 0x1002fc00
 HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context)
@@ -292,24 +277,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
                 delete reader;
             break;
         }
-        case DPN_MSGID_ENUM_HOSTS_RESPONSE:
-        {
-            DPNMSG_ENUM_HOSTS_RESPONSE* const response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(item->Body);
-            GunHostPort host;
-            result = GunAddressToHostPort(response->pAddressSender, &host);
-            CGunRecordReader* reader = nullptr;
-            if (response->dwResponseDataSize > 0)
-                reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(response->pvResponseData),
-                                                             response->dwResponseDataSize, &m_RecordContext, this);
-            const DPN_APPLICATION_DESC* const desc = response->pApplicationDescription;
-            m_Callbacks->OnEnumHostsResponse(host, response->pvUserContext, reader, desc->pwszSessionName,
-                                           desc->guidInstance, desc->guidApplication, response->dwRoundTripLatencyMS,
-                                           context);
-            if (reader != nullptr)
-                delete reader;
-            response->pAddressSender->Release();
-            break;
-        }
+
         case DPN_MSGID_SEND_COMPLETE:
         {
             const DPNMSG_SEND_COMPLETE* const complete = reinterpret_cast<const DPNMSG_SEND_COMPLETE*>(item->Body);
@@ -369,18 +337,6 @@ void __stdcall CGunDP8Client::SetGlue(void* newGlue)
     m_Glue = newGlue;
 }
 
-// The enumeration of hosts. R1: not rebuilt (no path of the library enumerates).
-// Retail: 0x10030060
-HRESULT __stdcall CGunDP8Client::EnumHosts(void* param1, void* param2, void** asyncOut,
-                                           void* param4, void* param5)
-{
-    (void)param1;
-    (void)param2;
-    (void)asyncOut;
-    (void)param4;
-    (void)param5;
-    return E_NOTIMPL;
-}
 
 // Retail: 0x10030160
 HRESULT __stdcall CGunDP8Client::CancelEnum(DWORD handle)
@@ -388,21 +344,14 @@ HRESULT __stdcall CGunDP8Client::CancelEnum(DWORD handle)
     return m_DirectPlay->CancelAsyncOperation(handle, DPNCANCEL_ENUM);
 }
 
-// Every enumeration is cancelled first (handle 0). Without asyncOut the request is a local and
-// the connect runs at once. With asyncOut the request would be queued as an asynchronous
-// operation, which no path of the library asks for (R1: not rebuilt, E_NOTIMPL).
+// Every enumeration is cancelled first (handle 0); the connect runs at once.
 // Retail: 0x10030180
 HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort, const GUID* application,
-                                         const GUID* instance, void** asyncOut, DWORD* handleOut)
+                                         const GUID* instance, DWORD* handleOut)
 {
     CancelEnum(0);
-    if (asyncOut != nullptr)
-        return E_NOTIMPL;
     GunConnectRequest request;
     request.Host = host;
-    request.Kind = GUN_REQUEST_CONNECT;
-    request.UserDataSize = 0;
-    request.UserData = nullptr;
     request.HostPort = hostPort;
     request.Application = *application;
     request.Instance = *instance;
@@ -446,20 +395,6 @@ HRESULT __stdcall CGunDP8Client::CancelConnect(DWORD handle)
     return m_DirectPlay->CancelAsyncOperation(handle, DPNCANCEL_CONNECT);
 }
 
-// R1: not rebuilt.
-// Retail: 0x10030370
-HRESULT __stdcall CGunDP8Client::GetConnectionInfo(void* info)
-{
-    (void)info;
-    return E_NOTIMPL;
-}
-
-// Retail: 0x100303b0
-HRESULT __stdcall CGunDP8Client::NotSupported(void* param1)
-{
-    (void)param1;
-    return E_FAIL;
-}
 
 // The first node's endpoint, read without a test for an empty list.
 // Retail: 0x100303c0
@@ -483,17 +418,6 @@ void __stdcall CGunDP8Client::RemoveEndpoint(CGunEndpoint* endpoint)
     GunRemoveEndpoint(endpoint, &m_Endpoints);
 }
 
-// Retail: 0x10030430
-double __stdcall CGunDP8Client::GetTimeA()
-{
-    return 0.0;
-}
-
-// Retail: 0x10030440
-double __stdcall CGunDP8Client::GetTimeB()
-{
-    return 0.0;
-}
 
 // Retail: 0x10030450
 CGunQueue* CGunDP8Client::GetQueue()
@@ -510,9 +434,9 @@ CGunQueue* CGunDP8Client::GetQueue()
 //      the device address's port (skipped when the socket cannot be made or the port stays 0);
 //   4. IDirectPlay8Client::Initialize again with the same arguments (its result unused), then
 //      Connect(application description {0x48, DPNSESSION_CLIENT_SERVER, Instance, Application},
-//      host, device, no security, no credentials, the request's user data, no context, the
-//      handle, flags 0). DPNSUCCESS_PENDING counts as S_OK.
-// The library sets no DirectPlay caps: NoOp, called here with 3000, is empty.
+//      host, device, no security, no credentials, no user data, no context, the handle,
+//      flags 0). DPNSUCCESS_PENDING counts as S_OK.
+// The library sets no DirectPlay caps.
 // Retail: 0x10030610
 HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
 {
@@ -575,10 +499,9 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
             }
             if (result >= 0)
             {
-                NoOp(3000);
                 m_DirectPlay->Initialize(this, &CGunDP8Client::MessageHandler, 0);
-                result = m_DirectPlay->Connect(&desc, hostAddress, deviceAddress, nullptr, nullptr, request->UserData,
-                                             request->UserDataSize, nullptr, &handle, 0);
+                result = m_DirectPlay->Connect(&desc, hostAddress, deviceAddress, nullptr, nullptr, nullptr, 0,
+                                             nullptr, &handle, 0);
                 if (request->HandleOut != nullptr)
                     *request->HandleOut = handle;
                 if (result == DPNSUCCESS_PENDING)
@@ -655,14 +578,12 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
     {
         m_ClockStart = GunClockNow();
         m_ClockPending = 1;
-        NoOp((unsigned long)(-1));
     }
     else if (record->Phase == GUN_CLOCK_SECOND_HALF)
     {
         const double now = GunClockNow();
         m_ClockPending = 0;
         m_ClockOffset = m_ClockOffset - (now - m_ClockStart);
-        NoOp(3000);
     }
     const unsigned char* const head = reinterpret_cast<const unsigned char*>(record);
     const unsigned char* const data = head + record->Offset + sizeof(GunClockRecord);
@@ -674,11 +595,6 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
         delete reader;
 }
 
-// Retail: 0x10030c80
-void __stdcall CGunDP8Client::NoOp(unsigned long value)
-{
-    (void)value;
-}
 
 // On DirectPlay's threads. The message becomes an item {flags, kind, message id,
 // size, message} of the transport queue:
@@ -688,8 +604,7 @@ void __stdcall CGunDP8Client::NoOp(unsigned long value)
 //   CONNECT_COMPLETE (the time written over dwSize) and TERMINATE_SESSION: the structure and its
 //     data copied into one allocator block (GUN_QUEUE_FLAG_KEEP_BODY), E_OUTOFMEMORY when that
 //     fails;
-//   ENUM_HOSTS_RESPONSE: the same with the description, its two texts and the response data, the
-//     sender's address AddRef'ed;
+
 //   SEND_COMPLETE: the buffer freed here unless its completion flag asks for the item (0x14
 //     bytes copied); RETURN_BUFFER: the buffer freed here, no item;
 //   CREATE_PLAYER: the player id kept, the 0xc-byte structure queued;
@@ -729,31 +644,7 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
         client->m_Allocator->Free(buffer - 1);
         return result;
     }
-    case DPN_MSGID_ENUM_HOSTS_RESPONSE:
-    {
-        DPNMSG_ENUM_HOSTS_RESPONSE* const response = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(message);
-        DPN_APPLICATION_DESC* const desc = const_cast<DPN_APPLICATION_DESC*>(response->pApplicationDescription);
-        const unsigned long nameSize =
-            desc->pwszSessionName != nullptr ? (lstrlenW(desc->pwszSessionName) + 1) * sizeof(wchar_t) : 0;
-        const unsigned long passwordSize =
-            desc->pwszPassword != nullptr ? (lstrlenW(desc->pwszPassword) + 1) * sizeof(wchar_t) : 0;
-        GunMessagePiece pieces[4];
-        pieces[0].Field = reinterpret_cast<void**>(const_cast<DPN_APPLICATION_DESC**>(&response->pApplicationDescription));
-        pieces[0].Size = sizeof(DPN_APPLICATION_DESC);
-        pieces[1].Field = reinterpret_cast<void**>(&desc->pwszSessionName);
-        pieces[1].Size = (unsigned short)nameSize;
-        pieces[2].Field = reinterpret_cast<void**>(&desc->pwszPassword);
-        pieces[2].Size = (unsigned short)passwordSize;
-        pieces[3].Field = &response->pvResponseData;
-        pieces[3].Size = response->dwResponseDataSize;
-        void* const copy = GunCopyDpnMessage(message, sizeof(DPNMSG_ENUM_HOSTS_RESPONSE), pieces, 4, client->m_Allocator);
-        if (copy == nullptr)
-            return E_OUTOFMEMORY;
-        item.Body = static_cast<Gun2::GUNMessage*>(copy);
-        item.Flags = GUN_QUEUE_FLAG_KEEP_BODY;
-        response->pAddressSender->AddRef();
-        break;
-    }
+
     case DPN_MSGID_CONNECT_COMPLETE:
     {
         DPNMSG_CONNECT_COMPLETE* const complete = static_cast<DPNMSG_CONNECT_COMPLETE*>(message);

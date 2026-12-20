@@ -2,8 +2,8 @@
 // queues, the DirectPlay client and the send buffers allocate from. One instance serves the whole
 // library, created by the first Initialize of a connection.
 //
-// The methods have IMalloc's shape (Alloc, Realloc, Free, GetSize, DidAlloc, HeapMinimize, and
-// a tenth), but QueryInterface answers only IUnknown and the library's own interface id
+// The methods have the shape of IMalloc's first ones (Alloc, Realloc, Free, GetSize), but
+// QueryInterface answers only IUnknown and the library's own interface id
 // {AD27F0E2-CCB6-4A1D-B0C3-879DF73F8C0F}, never IID_IMalloc.
 //
 // Retail: gundll.dll, class CAllocator.
@@ -35,12 +35,6 @@ public:
     virtual void __stdcall Free(void* block);
     // HeapSize(heap, 0, block).
     virtual SIZE_T __stdcall GetSize(void* block);
-    // -1 (IMalloc's DidAlloc "don't know").
-    virtual int __stdcall DidAlloc(void* block);
-    // Nothing.
-    virtual void __stdcall HeapMinimize();
-    // Nothing.
-    virtual void __stdcall Slot9(void* param1);
 
 private:
     HANDLE m_Heap;               // GetProcessHeap()

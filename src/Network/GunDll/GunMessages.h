@@ -78,8 +78,6 @@ public:
     CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn);
     ~CGunMessageEvent() override;
     HRESULT __stdcall Parse() override;
-    // There is no header to set; returns S_OK.
-    HRESULT __stdcall SetHeader(unsigned long param1);
     // "<Name ".
     HRESULT __stdcall WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 };
@@ -376,5 +374,3 @@ private:
     unsigned long m_Fields[6];       // zero
 };
 
-// Clears the serialisation spin lock and its owner; runs when the library loads.
-void GunInitSerialLock();

@@ -562,7 +562,7 @@ Freelancer uses only `IGunConnection`, `IGunHost` and `IGunBrowser`. DALib, `FLS
 
 The original also supports HTTP requests (`0x10002bb0`), accounts (`0x100030f0..0x100036df`), chat rooms (`0x100036e0..0x1000416f`), friends (`0x10004170..0x1000478f`) and row helpers (`0x10006e40..0x10006e7f`).
 
-**COM interfaces.** The object has `IGunConnection`, `IGunHost` with `CreateSession` and `SetProperty`, and `IGunBrowser` with `RequestPage`. `QueryInterface` returns `E_NOINTERFACE` for the HTTP, account, chat, friends and row helper interfaces. The slot order of `IGunHost` and `IGunBrowser` differs from the original's, so the original `freelancer.exe`, `FLServer.exe` and DALib cannot use the decomp's gundll.dll. Inside the transport, the DirectPlay client's host enumeration and connection information and the endpoint's record append return `E_NOTIMPL`; nothing in the library calls them.
+**COM interfaces.** The object has `IGunConnection`, `IGunHost` with `CreateSession` and `SetProperty`, and `IGunBrowser` with `RequestPage`. `QueryInterface` returns `E_NOINTERFACE` for the HTTP, account, chat, friends and row helper interfaces. The slot order of `IGunHost` and `IGunBrowser` differs from the original's, so the original `freelancer.exe`, `FLServer.exe` and DALib cannot use the decomp's gundll.dll. Inside the transport, the DirectPlay client has no host enumeration and no connection information method, and the endpoint has no record append.
 
 The DirectPlay server and peer transports, the host glue, the asynchronous connect and the WinINet code are not built.
 

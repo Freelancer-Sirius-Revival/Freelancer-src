@@ -99,23 +99,6 @@ SIZE_T __stdcall CGunAllocator::GetSize(void* block)
     return HeapSize(m_Heap, 0, block);
 }
 
-// Retail: 0x1002f830
-int __stdcall CGunAllocator::DidAlloc(void* block)
-{
-    (void)block;
-    return -1;
-}
-
-// Retail: 0x1002f840
-void __stdcall CGunAllocator::HeapMinimize()
-{
-}
-
-// Retail: 0x1002f770
-void __stdcall CGunAllocator::Slot9(void* param1)
-{
-    (void)param1;
-}
 
 // Retail: 0x10008dc0
 CGunAllocator* GunCreateGlobalAllocator()

@@ -4,7 +4,7 @@
 // DirectPlay client and its transport queue, which the connection pumps.
 //
 // The connection keeps the sink of its current DirectPlay connection and deletes it through
-// this base class, whose destructor is not virtual. The six callbacks are pure in the base.
+// this base class, whose destructor is not virtual. The four callbacks are pure in the base.
 //
 // Retail: gundll.dll, the client glue, the sink base and the derived sink.
 
@@ -23,7 +23,8 @@ class CGunEventQueue;
 class CNetSinkBase;
 
 // The kind of a transport event as the derived sink posts it (copied by the queue): the
-// connection is up, it could not be made (a connect result below zero), or it ended.
+// connection is up, it could not be made (a connect result below zero), or it ended. The
+// original's sink also posted kinds 3 and 4, which the connection ignored.
 enum GunTransportEventType : unsigned long
 {
     GUN_TRANSPORT_CONNECTED = 0,
@@ -58,12 +59,10 @@ public:
     virtual CNetSinkBase* Clone() = 0;
     // The connect result.
     virtual HRESULT __stdcall OnConnectResult(HRESULT result) = 0;
-    virtual HRESULT __stdcall Slot2(unsigned long value) = 0;
     // Received bytes, a 16-bit length.
     virtual HRESULT __stdcall OnReceive(const char* data, unsigned long length) = 0;
     // The connection ended.
     virtual HRESULT __stdcall OnDisconnected(HRESULT reason) = 0;
-    virtual HRESULT __stdcall Slot5(unsigned long value) = 0;
 
     // m_Endpoint->Append, then m_Endpoint->Flush. GUN_E_NOTCONNECTED without an endpoint or when
     // the flush fails; the append's result when it fails.
@@ -107,15 +106,11 @@ public:
     // Event GUN_TRANSPORT_CONNECT_FAILED when result < 0, else GUN_TRANSPORT_CONNECTED, with this
     // sink and result. Returns the post's result.
     HRESULT __stdcall OnConnectResult(HRESULT result) override;
-    // Event 3 with this sink and S_OK; value is not used. The connection ignores event 3.
-    HRESULT __stdcall Slot2(unsigned long value) override;
     // Data parsed into a message (GunParseMessage) and posted; the message is deleted
     // when the post fails. Returns the parse's or the post's result.
     HRESULT __stdcall OnReceive(const char* data, unsigned long length) override;
     // Event GUN_TRANSPORT_DISCONNECTED with this sink and reason.
     HRESULT __stdcall OnDisconnected(HRESULT reason) override;
-    // Event 4 with this sink and value as the result. The connection ignores event 4.
-    HRESULT __stdcall Slot5(unsigned long value) override;
 
 private:
     CGunEventQueue* m_Queue;         // the connection's event queue
@@ -141,7 +136,7 @@ struct GunComInit
 private:
     unsigned char m_AllocatorReady;
     unsigned char m_ComInitialized;
-    unsigned char Field_0x02;         // cleared by the constructor, never read
+    // The original's third byte is removed: it was only cleared.
 };
 
 // The instance GUID of every connect; always GUID_NULL (any instance): nothing writes it (the
@@ -168,9 +163,7 @@ public:
                                           unsigned long context, unsigned long time) override;
         void __stdcall OnConnectComplete(unsigned long asyncHandle, unsigned long result, CGunRecordReader* replyData,
                                          unsigned long context) override;
-        void __stdcall OnEnumHostsResponse(GunHostPort host, void* userContext, CGunRecordReader* responseData,
-                                           const wchar_t* sessionName, GUID instance, GUID application,
-                                           unsigned long roundTrip, unsigned long context) override;
+
         void __stdcall OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
                                     unsigned long* size, unsigned long capacity, CGunDP8Client* client) override;
         bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) override;
@@ -240,5 +233,6 @@ private:
     CQueueHandler m_QueueHandler;
     CReplySink m_ReplySink;
     CGunDP8Client* m_Client;
-    DWORD m_ConnectHandle;           // an async connect handle; 0 (the client connects synchronously)
+    // The original's async connect handle is removed: the client connects synchronously, so it
+    // stayed 0.
 };

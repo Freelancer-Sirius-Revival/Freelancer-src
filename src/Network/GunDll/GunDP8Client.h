@@ -73,12 +73,6 @@ enum GunTerminateReason : unsigned long
     GUN_TERMINATE_OTHER = 3,
 };
 
-// GunConnectRequest::Kind.
-enum GunRequestKind : unsigned long
-{
-    GUN_REQUEST_ENUMERATION = 0,
-    GUN_REQUEST_CONNECT = 2,
-};
 
 // Host and port of a connect, passed by value: the IPv4 bytes used when no host name is given,
 // then the port.
@@ -101,10 +95,7 @@ public:
     // result is a GunConnectResult.
     virtual void __stdcall OnConnectComplete(unsigned long asyncHandle, unsigned long result,
                                              CGunRecordReader* replyData, unsigned long context) = 0;
-    // Nothing.
-    virtual void __stdcall OnEnumHostsResponse(GunHostPort host, void* userContext, CGunRecordReader* responseData,
-                                               const wchar_t* sessionName, GUID instance, GUID application,
-                                               unsigned long roundTrip, unsigned long context) = 0;
+
     // Before a send, may replace the data; nothing.
     virtual void __stdcall OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
                                         unsigned long* size, unsigned long capacity, CGunDP8Client* client) = 0;
@@ -138,25 +129,17 @@ public:
     // 2.
     virtual unsigned long __stdcall GetKind() = 0;
     virtual unsigned long __stdcall GetLocalPlayerID() = 0;
-    virtual HRESULT __stdcall GetConnectionInfo(void* info) = 0;
-    // E_FAIL.
-    virtual HRESULT __stdcall NotSupported(void* param1) = 0;
     virtual HRESULT __stdcall Close(unsigned long param1) = 0;
     virtual HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) = 0;
     virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) = 0;
-    virtual HRESULT __stdcall EnumHosts(void* param1, void* param2, void** asyncOut, void* param4,
-                                        void* param5) = 0;
     virtual HRESULT __stdcall CancelEnum(DWORD handle) = 0;
     virtual HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application,
-                                      const GUID* instance, void** asyncOut, DWORD* handleOut) = 0;
+                                      const GUID* instance, DWORD* handleOut) = 0;
     virtual void __stdcall Destroy() = 0;
     virtual HRESULT __stdcall CancelSend(DWORD handle) = 0;
     virtual HRESULT __stdcall CancelConnect(DWORD handle) = 0;
     virtual void __stdcall SetGlue(void* glue) = 0;
     virtual HRESULT __stdcall Init() = 0;
-    // Both 0.0.
-    virtual double __stdcall GetTimeA() = 0;
-    virtual double __stdcall GetTimeB() = 0;
 };
 
 // The send interface of the client.
@@ -167,19 +150,9 @@ public:
                                          unsigned long timeout, unsigned long flags, unsigned long headerWord) = 0;
 };
 
-// The client's interface of asynchronous operations.
-class CGunDP8AsyncSink
-{
-public:
-    virtual HRESULT __stdcall OnAsyncOp(void* param1, void* operation) = 0;
-};
-
-// A connect or enumeration request (a local of Connect).
+// A connect request (a local of Connect).
 struct GunConnectRequest
 {
-    GunRequestKind Kind;
-    const void* UserData;          // Connect's user connect data: null
-    unsigned short UserDataSize;
     const char* Host;
     GUID Application;
     GUID Instance;
@@ -187,7 +160,7 @@ struct GunConnectRequest
     GunHostPort HostPort;
 };
 
-class CGunDP8Client : public CGunDP8Transport, public CGunDP8Sender, public CGunDP8AsyncSink
+class CGunDP8Client : public CGunDP8Transport, public CGunDP8Sender
 {
 public:
     // A new client and its DirectPlay object (Init). The caller supplies a valid queue.
@@ -211,8 +184,6 @@ public:
     // A clock record.
     void OnClockRecord(const GunClockRecord* record);
     CGunQueue* GetQueue();
-    // Nothing (called with 3000 and -1).
-    static void __stdcall NoOp(unsigned long value);
 
     // DirectPlay's message handler (PFNDPNMESSAGEHANDLER), on DirectPlay's threads.
     static HRESULT WINAPI MessageHandler(void* context, DWORD messageID, void* message);
@@ -223,26 +194,19 @@ public:
     void* __stdcall GetGlue() override;
     unsigned long __stdcall GetKind() override;
     unsigned long __stdcall GetLocalPlayerID() override;
-    HRESULT __stdcall GetConnectionInfo(void* info) override;
-    HRESULT __stdcall NotSupported(void* param1) override;
     HRESULT __stdcall Close(unsigned long param1) override;
     HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) override;
     HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) override;
-    HRESULT __stdcall EnumHosts(void* param1, void* param2, void** asyncOut, void* param4,
-                                void* param5) override;
     HRESULT __stdcall CancelEnum(DWORD handle) override;
     HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application, const GUID* instance,
-                              void** asyncOut, DWORD* handleOut) override;
+                              DWORD* handleOut) override;
     void __stdcall Destroy() override;
     HRESULT __stdcall CancelSend(DWORD handle) override;
     HRESULT __stdcall CancelConnect(DWORD handle) override;
     void __stdcall SetGlue(void* glue) override;
     HRESULT __stdcall Init() override;
-    double __stdcall GetTimeA() override;
-    double __stdcall GetTimeB() override;
     HRESULT __stdcall SendBuffer(CGunClientEndpoint* endpoint, const _BUFFERDESC* buffer, unsigned long capacity,
                                  unsigned long timeout, unsigned long flags, unsigned long headerWord) override;
-    HRESULT __stdcall OnAsyncOp(void* param1, void* operation) override;
 
 private:
     IDirectPlay8Client* m_DirectPlay;
@@ -251,7 +215,7 @@ private:
     CGunQueue* m_Queue;                      // the transport queue
     GunEndpointList m_Endpoints;            // the server's endpoint
     unsigned long m_RoundTrip;               // averaged round trip in ms
-    unsigned long Field_0x2c;
+    // The original's word behind the round trip is removed: nothing wrote or read it.
     double m_ClockOffset;                    // changed by the second half of a measurement
     void* m_Glue;
     GunRecordContext m_RecordContext;       // {GUN_RECORD_CONTEXT_CLIENT, this}

@@ -2,7 +2,7 @@
 // element pools with a lock, the shared node pools, and length-prefixed byte blobs.
 //
 // A heap block is {'ZMem', size, data, 'ZEnd'}; operator new puts a further 8-byte header in
-// front of the data ({-1, unused}; -2 marks a pool element, whose second word is its pool).
+// front of the data ({-1, unused}).
 //
 // Retail: gundll.dll, operator new / delete, heap blocks and pools, shared pools.
 
@@ -23,7 +23,7 @@ constexpr unsigned long GUN_POOL_TAG_END = 0x444e4550;   // 'PEND' behind an ele
 
 // Tags in front of the data of operator new.
 constexpr long GUN_ALLOC_TAG_HEAP = -1;    // a heap block
-constexpr long GUN_ALLOC_TAG_POOL = -2;    // a pool element; the next word is its GunPool
+// -2 marked a pool element in the original; no block of the library carries it.
 constexpr long GUN_ALLOC_TAG_FREED = -3;   // written when the block is freed
 
 // A process-heap block of size data bytes between its tags; null when HeapAlloc fails.
@@ -73,15 +73,11 @@ public:
     // allocated.
     BOOL AddBlock();
 
-    // Frees a block of operator new whose header says it is a pool element (tag -2): marks the
-    // header freed and returns the element, header included.
-    static void FreeTaggedElement(GunPool* pool, void* data);
-
 private:
     unsigned long m_BlockSize;          // bytes per block: elements, link word, slack
     unsigned long m_ElementsPerBlock;
     unsigned long m_Stride;             // bytes per element, guards included
-    volatile long m_Outstanding;        // allocated elements (interlocked)
+    // The original's count of allocated elements is removed: it was only written.
     unsigned long m_EndTagOffset;       // offset of 'PEND' from the data; 0 without guards
     BOOL m_UseGuards;
     void* m_Blocks;                     // list of blocks, linked through their first word

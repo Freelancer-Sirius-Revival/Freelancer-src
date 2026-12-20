@@ -21,7 +21,6 @@ const char* const GUN_CRYPT_CONTAINER_NAME = "Gun2Key";
 // Retail: 0x10007470
 CryptContext::CryptContext()
 {
-    m_ContainerSet = 0;
     m_BaseProvider = 1;
     m_ContainerName = nullptr;
     m_Provider = 0;
@@ -47,7 +46,6 @@ HRESULT __stdcall CryptContext::SetContainer(const char* name, bool base)
     m_ContainerName = GunStrDupA(name);
     if (m_ContainerName == nullptr)
         return E_OUTOFMEMORY;
-    m_ContainerSet = 1;
     return S_OK;
 }
 
@@ -55,7 +53,7 @@ HRESULT __stdcall CryptContext::SetContainer(const char* name, bool base)
 // Retail: 0x10007ac0
 HRESULT __stdcall CryptContext::Acquire(bool create)
 {
-    if (!m_ContainerSet)
+    if (m_ContainerName == nullptr)
         return GUN_E_NOTINITIALIZED;
     if (m_Provider != 0)
         return S_OK;

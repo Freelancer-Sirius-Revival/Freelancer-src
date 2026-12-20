@@ -20,7 +20,7 @@ namespace
     struct GunAllocHeader
     {
         long Tag;               // GUN_ALLOC_TAG_*
-        GunPool* Pool;          // the pool of a GUN_ALLOC_TAG_POOL element; unused otherwise
+        long Unused;            // keeps the data 8-byte aligned
     };
 
     // The word that links a free pool element or a pool block into its list.
@@ -73,18 +73,14 @@ void* GunAlloc(size_t size)
     return GunAllocBlock((unsigned long)size);
 }
 
-// The tag selects the pool or the process heap. Unknown tags leave the block alone.
+// Unknown tags leave the block alone.
 // Retail: 0x10001d60
 void GunFree(void* data)
 {
     if (data == nullptr)
         return;
     GunAllocHeader* const header = static_cast<GunAllocHeader*>(data) - 1;
-    if (header->Tag == GUN_ALLOC_TAG_POOL)
-    {
-        GunPool::FreeTaggedElement(header->Pool, data);
-    }
-    else if (header->Tag == GUN_ALLOC_TAG_HEAP)
+    if (header->Tag == GUN_ALLOC_TAG_HEAP)
     {
         header->Tag = GUN_ALLOC_TAG_FREED;
         GunHeapFree(header);
@@ -147,21 +143,16 @@ void __cdecl operator delete[](void* data, const std::nothrow_t&) noexcept
     GunFree(data);
 }
 
-// GunFree is called with null on both paths.
 // Retail: 0x1000c140
 HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
 {
     GunBlob* const newBlob = static_cast<GunBlob*>(GunAlloc(sizeof(GunBlob) + length));
     if (newBlob == nullptr)
-    {
-        GunFree(nullptr);
         return E_OUTOFMEMORY;
-    }
     newBlob->Bytes = reinterpret_cast<unsigned char*>(newBlob + 1);
     newBlob->Length = length;
     memcpy(newBlob + 1, data, length);
     *blob = newBlob;
-    GunFree(nullptr);
     return S_OK;
 }
 
@@ -175,7 +166,6 @@ GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BO
     if (elementsPerBlockIn == 0)
         elementsPerBlockIn = 1;
     const unsigned long alignedSize = (elementSize + POOL_LINK_SIZE - 1) & ~(POOL_LINK_SIZE - 1);
-    m_Outstanding = 0;
     m_Blocks = nullptr;
     m_Cached = nullptr;
     m_FreeList = nullptr;
@@ -229,9 +219,6 @@ HRESULT GunPool::Grow()
     return S_OK;
 }
 
-// An element taken from the free list gets 0xeeeeeeee in its link word; the cached
-// element keeps its link word. The count is raised before the guard check, also when the check
-// then fails.
 // Retail: 0x1000c410
 void* GunPool::Alloc()
 {
@@ -247,10 +234,8 @@ void* GunPool::Alloc()
         }
         element = static_cast<unsigned long*>(m_FreeList);
         m_FreeList = *reinterpret_cast<void**>(element);
-        element[0] = 0xeeeeeeee;
         LeaveCriticalSection(&m_Lock);
     }
-    InterlockedIncrement(&m_Outstanding);
     if (m_UseGuards == FALSE)
         return element;
 
@@ -288,27 +273,16 @@ void GunPool::Free(void* elementIn)
         m_FreeList = displaced;
         LeaveCriticalSection(&m_Lock);
     }
-    InterlockedDecrement(&m_Outstanding);
 }
 
-// Retail: 0x1000c530
-void GunPool::FreeTaggedElement(GunPool* pool, void* data)
-{
-    GunAllocHeader* const header = static_cast<GunAllocHeader*>(data) - 1;
-    header->Tag = GUN_ALLOC_TAG_FREED;
-    header->Pool = nullptr;
-    pool->Free(header);
-}
-
-// The block is filled with 0xee; its first word links it into m_Blocks, the elements
-// follow and are pushed onto the free list in address order (so the last one is taken first).
+// The block's first word links it into m_Blocks, the elements follow and are pushed onto the
+// free list in address order (so the last one is taken first).
 // Retail: 0x1000c590
 BOOL GunPool::AddBlock()
 {
     unsigned char* const block = static_cast<unsigned char*>(GunHeapAlloc(m_BlockSize));
     if (block == nullptr)
         return FALSE;
-    memset(block, 0xee, m_BlockSize);
     *reinterpret_cast<void**>(block) = m_Blocks;
     m_Blocks = block;
     unsigned char* element = block + POOL_LINK_SIZE;

@@ -41,9 +41,8 @@ public:
 
     // m_BucketCount is size rounded up to a power of two (one bucket is kept inside the table).
     // A size of 0 never ends; a size above 0x8000 that is not a power of two gives no buckets
-    // and a mask of 0xffff. param5 is not read.
-    GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size,
-                 unsigned long param5);
+    // and a mask of 0xffff.
+    GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
     // Returns every node to the pool; values are left alone.
     ~GunHashTable();
 
@@ -80,29 +79,26 @@ protected:
     long m_IterationDepth;          // ForEach calls in progress
 };
 
-// The table object the library allocates: the hash table, a second copy of its hash
-// and compare functions, and the id of the item the table describes.
+// The table object the library allocates: the hash table and the id of the item the table
+// describes.
 template <class ValueType, class KeyType>
 class GunTable : public GunHashTable<ValueType, KeyType>
 {
 public:
-    // ID is left for the caller. The unread fifth argument of the hash table's constructor is
-    // given as 0x10.
+    // ID is left for the caller.
     GunTable(typename GunHashTable<ValueType, KeyType>::HashFn hashIn,
               typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
               typename GunHashTable<ValueType, KeyType>::TouchFn touchIn, unsigned short size);
 
-    typename GunHashTable<ValueType, KeyType>::HashFn HashCopy;       // written by the constructor
-    typename GunHashTable<ValueType, KeyType>::CompareFn CompareCopy; // written by the constructor
+    // The original's copies of the hash and compare functions are removed: they were only written.
     unsigned long ID;                                           // item id (0 for a list)
-    unsigned long Field_0x38;                                   // cleared by Create, never read
+    // The original's word behind the id is removed: it was only written.
 };
 
 template <class ValueType, class KeyType>
 GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn,
-                                           unsigned short size, unsigned long param5)
+                                           unsigned short size)
 {
-    (void)param5;
     GunHashNodePool::Acquire(GUN_SHARED_POOL_ELEMENTS_PER_BLOCK);
     m_Touch = touchIn;
     m_Hash = hashIn;
@@ -159,7 +155,6 @@ GunHashTable<ValueType, KeyType>::~GunHashTable()
     }
     if (m_BucketCount > 1)
         GunFree(m_Buckets);
-    m_Buckets = nullptr;
     GunHashNodePool::Release();
 }
 
@@ -195,10 +190,7 @@ void GunHashTable<ValueType, KeyType>::RemoveAll(DisposeFn dispose, void* contex
         while (node != head)
         {
             if (dispose != nullptr && node->Value != nullptr)
-            {
                 dispose(node->Value, context);
-                node->Value = nullptr;
-            }
             Node* const next = node->Next;
             UnlinkAndFree(node);
             node = next;
@@ -280,8 +272,6 @@ void GunHashTable<ValueType, KeyType>::UnlinkAndFree(Node* node)
 {
     node->Prev->Next = node->Next;
     node->Next->Prev = node->Prev;
-    node->Prev = nullptr;
-    node->Next = nullptr;
     GunHashNodePool::s_Pool->Free(node);
 }
 
@@ -290,8 +280,6 @@ GunTable<ValueType, KeyType>::GunTable(typename GunHashTable<ValueType, KeyType>
                                    typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
                                    typename GunHashTable<ValueType, KeyType>::TouchFn touchIn,
                                    unsigned short size)
-    : GunHashTable<ValueType, KeyType>(hashIn, compareIn, touchIn, size, 0x10)
+    : GunHashTable<ValueType, KeyType>(hashIn, compareIn, touchIn, size)
 {
-    HashCopy = hashIn;
-    CompareCopy = compareIn;
 }
