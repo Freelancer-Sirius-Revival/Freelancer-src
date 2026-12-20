@@ -23,7 +23,7 @@ struct CVoiceMsg : Archetype::IVoiceMsg
 {
 private:
     IDString m_ID;            // CreateID(msg)
-    int m_SmArchID;            // ISoundManager archetype, -1 when not created
+    int m_SmArchID;            // ISoundManager archetype, NO_SM_ARCH_ID when not created
     CVoiceProfile* m_Owner;
     signed char m_Priority;    // `priority =`
     signed char m_Attenuation; // `attenuation =`
@@ -45,9 +45,9 @@ public:
     int Release() override;
     int GetUseCount() override { return m_RefCount; }
     int GetAttenuation() override { return m_Attenuation; }
-    // A voice line has no range: both ends are -1.0f.
-    float GetRangeMin() override { return -1.f; }
-    float GetRangeMax() override { return -1.f; }
+    // A voice line has no range.
+    float GetRangeMin() override { return SOUND_NO_RANGE; }
+    float GetRangeMax() override { return SOUND_NO_RANGE; }
     unsigned char IsStreamer() override { return 0; }
     unsigned char Is2d() override { return 1; }
     float GetRandomPitch() override { return 0.f; }

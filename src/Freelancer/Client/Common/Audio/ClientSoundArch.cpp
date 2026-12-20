@@ -57,12 +57,21 @@ namespace
     static const float DEFAULT_RANGE_MIN = 50.f;
     static const float DEFAULT_RANGE_MAX = 300.f;
     static const unsigned DEFAULT_FLAGS = 0x10000000;
+    // A range key with one value: the far end is this many times the near end.
+    static const float RANGE_MAX_FACTOR = 30.f;
+    // The fade time of a source or ducking fade that is not running.
+    static const float NO_FADE_TIME = -1.f;
+    // The cone angle of a source without a cone, in degrees.
+    static const float FULL_CONE_DEGREES = 360.f;
 
     // CClientSoundArch::Flags. The low word holds the attenuation byte (dB, signed) and the
     // random pitch range byte; bits 16..19 the source type (SoundSourceType), 20 / 21 the
     // "persistent" key (space / gameflow).
     enum SoundArchFlag : unsigned
     {
+        SOUND_ARCH_ATTENUATION_MASK = 0xff,      // attenuation, dB (signed byte)
+        SOUND_ARCH_PITCH_RANGE_MASK = 0xff00,    // random pitch range (signed byte)
+        SOUND_ARCH_TYPE_MASK = 0xf0000,          // SoundSourceType
         SOUND_ARCH_PERSIST_SPACE = 0x100000,     // persistent = space
         SOUND_ARCH_PERSIST_GAMEFLOW = 0x200000,  // persistent = gameflow
         SOUND_ARCH_PITCH_BENDABLE = 0x1000000,   // IsPitchBendable, ini key pitch_bendable
@@ -71,6 +80,14 @@ namespace
         SOUND_ARCH2D = 0x8000000,              // Is2d, ini key is_2d
         SOUND_ARCH_LOD_RESOLVED = 0x20000000     // ResolveLOD has run
     };
+    static const unsigned SOUND_ARCH_PITCH_RANGE_SHIFT = 8;
+    static const unsigned SOUND_ARCH_PITCH_BENDABLE_SHIFT = 24;
+    static const unsigned SOUND_ARCH_STREAMER_SHIFT = 26;
+    static const unsigned SOUND_ARCH2D_SHIFT = 27;
+    static const unsigned SOUND_ARCH_TYPE_SHIFT = 16;
+    static const unsigned SOUND_ARCH_PERSIST_SHIFT = 20;
+    // The persistence field the category walks test, after the shift.
+    static const unsigned SOUND_ARCH_PERSIST_FIELD = 0xf;
 
     // A [Sound] archetype. GetSmArchID, Acquire, Release, GetUseCount and GetRandomPitch ask
     // GetLinked for the lod link and, when it is another archetype, hand the call on to that
@@ -107,11 +124,11 @@ namespace
         float GetStoredRangeMin() const { return m_RangeMin; }
         float GetStoredRangeMax() const { return m_RangeMax; }
 
-        // Both range ends -1.0 (no range), the far end first.
+        // Both range ends SOUND_NO_RANGE, the far end first.
         void ResetRange()
         {
-            m_RangeMax = -1.0f;
-            m_RangeMin = -1.0f;
+            m_RangeMax = SOUND_NO_RANGE;
+            m_RangeMin = SOUND_NO_RANGE;
         }
 
         // The nickname's id and the text kept beside it (truncated to 63 characters).
@@ -269,7 +286,7 @@ namespace
         void __thiscall SetPitch(float newPitch) override;
         // Not attached.
         // Retail: 0x00450870
-        int __thiscall GetAttachHandle() override { return -1; }
+        int __thiscall GetAttachHandle() override { return INVALID_INSTANCE_INDEX; }
 
         // Retail: 0x0044fd00
         unsigned char __thiscall IsFadedOut() override { return 0; }
@@ -339,10 +356,11 @@ namespace
     // The object the mixer reads the listener velocity from (GetVelocity).
     ICamera* s_SoundListenerObject = nullptr;
 
-    // A stream handle of IStreamer2::CreateStream counts only when it is neither 0 nor -1.
+    // A stream handle of IStreamer2::CreateStream counts only when it is neither 0 nor
+    // STREAM_HANDLE_NOT_FOUND.
     bool IsStreamHandle(void* handle)
     {
-        return handle != nullptr && handle != reinterpret_cast<void*>((intptr_t)(-1));
+        return handle != nullptr && handle != reinterpret_cast<void*>(STREAM_HANDLE_NOT_FOUND);
     }
 
     // A source that plays through IStreamer2 instead of a DALib::g_Sound buffer.
@@ -390,7 +408,7 @@ namespace
     private:
         void* m_StreamHandle;     // IStreamer2 handle (0 / -1 = none)
         float m_FadeTargetDB;     // the dB the fade runs to
-        float m_FadeTime;         // seconds left of the fade, -1 = no fade
+        float m_FadeTime;         // seconds left of the fade, NO_FADE_TIME = no fade
         unsigned char m_FadeOut; // set when the background slot let go of this source
     };
 
@@ -423,7 +441,7 @@ namespace
         // Retail: 0x0042a020
         unsigned char __thiscall Update(const Vector* listener, float deltaSeconds) override
         {
-            if (m_Source3DID != -1)
+            if (m_Source3DID != INVALID_INSTANCE_INDEX)
             {
                 // Only the Z product is rounded to float before adding the old position.
                 const float zStep = deltaSeconds * m_Velocity.z;
@@ -455,7 +473,7 @@ namespace
         float m_ConeInnerAngle;
         float m_ConeOuterAngle;
         float m_ConeOutsideVolume;
-        int m_Source3DID;    // attached engine instance, -1 = free
+        int m_Source3DID;    // attached engine instance, INVALID_INSTANCE_INDEX = free
     };
 
     // The three Heap pools of the sources, one per class size. SoundSourceAlloc /
@@ -485,7 +503,7 @@ namespace
     float s_DuckTargetDB = 0.f;
     float s_DuckCurrentDB = 0.f;
     int s_DuckRefCount = 0;
-    float s_DuckTimer = -1.f;
+    float s_DuckTimer = NO_FADE_TIME;
     Vector s_MixerListener = {0.f, 0.f, 0.f};
     static const unsigned MIXER_MAX_ENTRIES = 0x80;
     CSoundSource* s_MixerRanked[MIXER_MAX_ENTRIES] = {};
@@ -495,15 +513,33 @@ namespace
     static const Genresult GR_NO_VALUE = (Genresult)0xfffffff9;
     // The mixer score of a source that is not ranked.
     static const float MIXER_NO_SCORE = FLT_MAX;
-    // The silence floor every dB path clamps to.
-    static const float SILENCE_DB = -96.f;
+    // The audio-mode term that mutes a source.
+    static const float AUDIO_MODE_MUTE_DB = -1e10f;
+    // The mixer score of a source without a position.
+    static const float FLAT_SOURCE_SCORE = 100.f;
+    // SetPitch's limits, in percent.
+    static const float PITCH_MAX = 100.f;
+    // The sign bit of a float.
+    static const unsigned FLOAT_SIGN_BIT = 0x80000000;
+    // exp(dB * DB_TO_LN_POWER) is the power ratio of a dB value: ln(10) / 10 as a float.
+    static const float DB_TO_LN_POWER = 0.230258509516716f;
+    // 10^-9.6 as a float: the power ratio at SILENCE_DB.
+    static const float SILENCE_POWER_RATIO = 2.5118898627773945e-10f;
+    // IStreamer2::SetVolume takes hundredths of a dB: at or below the floor the stream is
+    // silent.
+    static const float STREAM_VOLUME_FLOOR = -9600.f;
+    static const long STREAM_VOLUME_SILENT = -9999;
+    // A ducking fade target or rate above this means the ducking config's value.
+    static const double DUCKING_CONFIG_THRESHOLD = 100000000.0;
+    // The fewest voices max_submitted_sounds can ask for.
+    static const unsigned MIN_MIXER_VOICES = 8;
 
     void ReleaseComponent(void* component);
 
     // The field defaults of a fresh archetype.
     // Retail: 0x0042b7b0
     CClientSoundArch::CClientSoundArch()
-        : m_NicknameID(0), m_File(nullptr), m_SmArchID(-1), m_RangeMin(DEFAULT_RANGE_MIN),
+        : m_NicknameID(0), m_File(nullptr), m_SmArchID(NO_SM_ARCH_ID), m_RangeMin(DEFAULT_RANGE_MIN),
           m_RangeMax(DEFAULT_RANGE_MAX), Flags(DEFAULT_FLAGS), m_Linked(nullptr), m_UnlinkedUseCount(0),
           m_UseCount(0), m_RefCount(1)
     {
@@ -519,7 +555,7 @@ namespace
             return m_SmArchID;
         if (m_Linked != nullptr)
             return m_Linked->GetSmArchID();
-        return -1;
+        return NO_SM_ARCH_ID;
     }
 
     // Retail: 0x0042adc0
@@ -531,7 +567,7 @@ namespace
     // Retail: 0x0042add0
     unsigned CClientSoundArch::GetSourceType()
     {
-        return (Flags >> 16) & 0xf;
+        return (Flags & SOUND_ARCH_TYPE_MASK) >> SOUND_ARCH_TYPE_SHIFT;
     }
 
     // The own count when GetLinked is this, the link's count when linked, else the signed
@@ -550,7 +586,7 @@ namespace
     // Retail: 0x0042ade0
     int CClientSoundArch::GetAttenuation()
     {
-        return (signed char)(Flags & 0xff);
+        return (signed char)(Flags & SOUND_ARCH_ATTENUATION_MASK);
     }
 
     // Retail: 0x0042adf0
@@ -592,7 +628,7 @@ namespace
         }
         if ((Flags & SOUND_ARCH_RANDOM_PITCH) == 0)
             return 0.f;
-        int const pitchRange = (signed char)((Flags >> 8) & 0xff);
+        int const pitchRange = (signed char)(Flags >> SOUND_ARCH_PITCH_RANGE_SHIFT);
         if (pitchRange <= 0)
             return 0.f;
         return (float)(rand() % (2 * pitchRange + 1) - pitchRange);
@@ -612,7 +648,7 @@ namespace
         if (mode == CLIENT_AUDIO_MODE_HUD && (source->Flags & SOURCE_COCKPIT) == 0)
             return GetClientCockpitAttenuation();
         if (mode == CLIENT_AUDIO_MODE_SPACE && (source->Flags & SOURCE_COCKPIT) != 0)
-            return -1e10f;
+            return AUDIO_MODE_MUTE_DB;
         return 0.f;
     }
 
@@ -637,7 +673,7 @@ namespace
             break;
         case SOUND_SOURCE_INTERFACE:
             if (mode == CLIENT_AUDIO_MODE_SPACE)
-                modeDB = -1e10f;
+                modeDB = AUDIO_MODE_MUTE_DB;
             else
                 base = s_AudioInterfaceDB;
             break;
@@ -783,8 +819,8 @@ namespace
     // Retail: 0x00429330
     void __thiscall CSoundSource::SetAttenuation(float attenuation)
     {
-        if (attenuation < -96.f)
-            attenuation = -96.f;
+        if (attenuation < SILENCE_DB)
+            attenuation = SILENCE_DB;
         else if (attenuation > 0.f)
             attenuation = 0.f;
         m_AttenuationDB = attenuation;
@@ -800,10 +836,10 @@ namespace
 
     void __thiscall CSoundSource::SetPan(float newPan)
     {
-        if (newPan < -10000.f)
-            m_Pan = -10000.f;
-        else if (newPan > 10000.f)
-            m_Pan = 10000.f;
+        if (newPan < (float)DSBPAN_LEFT)
+            m_Pan = (float)DSBPAN_LEFT;
+        else if (newPan > (float)DSBPAN_RIGHT)
+            m_Pan = (float)DSBPAN_RIGHT;
         else
             m_Pan = newPan;
     }
@@ -853,7 +889,7 @@ namespace
     // Retail: 0x00429d30
     Genresult DACOM_API CSpatialSource::GetPosition(Vector* out)
     {
-        if (m_Source3DID != -1)
+        if (m_Source3DID != INVALID_INSTANCE_INDEX)
         {
             const InstanceIndex instance = m_Source3DID;
             Transform const* const instXform =
@@ -876,7 +912,7 @@ namespace
     unsigned long __thiscall CSpatialSource::SetPosition(void* position)
     {
         Vector const* const worldPos = static_cast<Vector const*>(position);
-        if (m_Source3DID != -1)
+        if (m_Source3DID != INVALID_INSTANCE_INDEX)
         {
             const InstanceIndex instance = m_Source3DID;
             Transform const* const instXform =
@@ -922,7 +958,7 @@ namespace
     // test).
     bool CSpatialSource::HasCone() const
     {
-        return m_ConeInnerAngle > 0.f || m_ConeOuterAngle < 360.f;
+        return m_ConeInnerAngle > 0.f || m_ConeOuterAngle < FULL_CONE_DEGREES;
     }
 
     // Both angles truncated into ints.
@@ -943,7 +979,7 @@ namespace
     {
         if (!HasCone())
             return GR_NO_VALUE;
-        if (m_Source3DID != -1)
+        if (m_Source3DID != INVALID_INSTANCE_INDEX)
         {
             const InstanceIndex instance = m_Source3DID;
             Matrix const* const orient =
@@ -973,7 +1009,7 @@ namespace
     // Retail: 0x00429de0
     Genresult DACOM_API CSpatialSource::GetVelocity(Vector* out)
     {
-        if (m_Source3DID != -1)
+        if (m_Source3DID != INVALID_INSTANCE_INDEX)
         {
             const InstanceIndex instance = m_Source3DID;
             CObject* const user = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
@@ -1031,10 +1067,10 @@ namespace
     // Retail: 0x004299a0
     void __thiscall CSoundSource::SetPitch(float newPitch)
     {
-        if (newPitch > 100.f)
-            m_Pitch = 100.f;
-        else if (newPitch < -100.f)
-            m_Pitch = -100.f;
+        if (newPitch > PITCH_MAX)
+            m_Pitch = PITCH_MAX;
+        else if (newPitch < -PITCH_MAX)
+            m_Pitch = -PITCH_MAX;
         else
             m_Pitch = newPitch;
     }
@@ -1159,12 +1195,12 @@ namespace
     // it 10 * log10. The result stays on the FPU for the caller, so it is returned as a double.
     double DBBlend(float fromDB, float toDB, float dt, double remaining)
     {
-        double const k = (double)0.230258509516716f;
+        double const k = (double)DB_TO_LN_POWER;
         double const from = exp((double)fromDB * k);
         double const to = exp((double)toDB * k);
         double const value =
             (to - from) * ((double)dt / (remaining + (double)dt)) + from;
-        if (!(value > (double)(2.5118898627773945e-10f)))
+        if (!(value > (double)SILENCE_POWER_RATIO))
             return (double)SILENCE_DB;
         return log10(value) * 10.0;
     }
@@ -1180,7 +1216,7 @@ namespace
         if (m_Arch == nullptr)
             return 0;
         int const archID = m_Arch->GetSmArchID();
-        if (archID == -1)
+        if (archID == NO_SM_ARCH_ID)
             return 0;
 
         Microsoft::WRL::ComPtr<ISoundArchetype> archetype;
@@ -1193,10 +1229,10 @@ namespace
         if (GetPitch(&pitch) != GR_OK)
             return result;
 
-        if (pitch < -100.f)
-            pitch = -100.f;
-        else if (pitch > 100.f)
-            pitch = 100.f;
+        if (pitch < -PITCH_MAX)
+            pitch = -PITCH_MAX;
+        else if (pitch > PITCH_MAX)
+            pitch = PITCH_MAX;
         double const adjusted = (double)result /
             pow(2.0, (double)pitch * (double)0.01f);
         // ftol's low dword of a signed 64-bit truncation.
@@ -1220,7 +1256,7 @@ namespace
             return 0;
         if ((Flags & SOURCE_PLAYED) == 0)
             return 0;
-        if (m_Arch->GetSmArchID() == -1)
+        if (m_Arch->GetSmArchID() == NO_SM_ARCH_ID)
             return 1;
 
         unsigned const now = DALib::g_Sound->GetTickCountSlot();
@@ -1269,7 +1305,7 @@ namespace
                 break;
             case SOUND_SOURCE_INTERFACE:
                 if (GetClientAudioMode() == CLIENT_AUDIO_MODE_SPACE)
-                    modeDB = -1e10f;
+                    modeDB = AUDIO_MODE_MUTE_DB;
                 else
                     base = s_AudioInterfaceDB;
                 break;
@@ -1305,7 +1341,7 @@ namespace
 
         if (Is3d() == 0)
         {
-            m_MixerScale = m_AttenuationDB <= SILENCE_DB ? MIXER_NO_SCORE : 100.f;
+            m_MixerScale = m_AttenuationDB <= SILENCE_DB ? MIXER_NO_SCORE : FLAT_SOURCE_SCORE;
             return;
         }
 
@@ -1331,7 +1367,7 @@ namespace
         if (GetMinDistance(&minRange) != GR_OK)
             minRange = 1.f;
         unsigned bits = BitCast<unsigned>(distSq);
-        bits = 0x5f3759df - ((bits >> 1) | (bits & 0x80000000));
+        bits = FAST_INV_SQRT_SEED - ((bits >> 1) | (bits & FLOAT_SIGN_BIT));
         float guess = BitCast<float>(bits);
         float const half = 0.5f;
         float const threeHalves = 1.5f;
@@ -1379,8 +1415,8 @@ namespace
         double const sum = ((base + modeDB) + archDB) + (double)sourceDB;
         float const hundredths = (float)(sum * 100.0);
         long volume = 0;
-        if (hundredths < -9600.f)
-            volume = -9999;
+        if (hundredths < STREAM_VOLUME_FLOOR)
+            volume = STREAM_VOLUME_SILENT;
         else if (hundredths > 0.f)
             volume = 0;
         else
@@ -1406,14 +1442,14 @@ namespace
             double result = 0.0;
             if (!(newFade > 0.0))
             {
-                m_FadeTime = -1.f;
+                m_FadeTime = NO_FADE_TIME;
                 result = (double)toDB;
             }
             else
             {
                 result = DBBlend(fromDB, toDB, deltaSeconds, newFade);
             }
-            if (result < -96.0)
+            if (result < SILENCE_DB)
                 m_AttenuationDB = SILENCE_DB;
             else if (result > 0.0)
                 m_AttenuationDB = 0.f;
@@ -1582,7 +1618,7 @@ namespace
 
     // Retail: 0x00428850
     CStreamedSource::CStreamedSource(unsigned char oldFlags)
-        : CSoundSource(0, oldFlags), m_StreamHandle(nullptr), m_FadeTargetDB(0.f), m_FadeTime(-1.f),
+        : CSoundSource(0, oldFlags), m_StreamHandle(nullptr), m_FadeTargetDB(0.f), m_FadeTime(NO_FADE_TIME),
           m_FadeOut(0)
     {
     }
@@ -1590,7 +1626,8 @@ namespace
     // Retail: 0x00428790
     CSpatialSource::CSpatialSource(unsigned char oldFlags)
         : CSoundSource(1, oldFlags), m_Position{}, m_ConeDirection{0.f, 0.f, 1.f}, m_Velocity{},
-          m_ConeInnerAngle(0.f), m_ConeOuterAngle(360.f), m_ConeOutsideVolume(0.f), m_Source3DID(-1)
+          m_ConeInnerAngle(0.f), m_ConeOuterAngle(FULL_CONE_DEGREES), m_ConeOutsideVolume(0.f),
+          m_Source3DID(INVALID_INSTANCE_INDEX)
     {
     }
 
@@ -1706,7 +1743,7 @@ namespace
             m_StreamHandle = nullptr;
         }
         m_FadeTargetDB = 0.f;
-        m_FadeTime = -1.f;
+        m_FadeTime = NO_FADE_TIME;
         if (IsActive() == 0)
             return;
         StopLinked();
@@ -1766,7 +1803,7 @@ namespace
     void __thiscall CStreamedSource::SetAttenuation(float attenuation)
     {
         float value = attenuation;
-        if (attenuation < -96.f)
+        if (attenuation < SILENCE_DB)
             value = SILENCE_DB;
         else if (attenuation > 0.f)
             value = 0.f;
@@ -1782,19 +1819,19 @@ namespace
     void __thiscall CStreamedSource::SetPan(float newPan)
     {
         float value = newPan;
-        if (newPan < -10000.f)
-            value = -10000.f;
-        else if (newPan > 10000.f)
-            value = 10000.f;
+        if (newPan < (float)DSBPAN_LEFT)
+            value = (float)DSBPAN_LEFT;
+        else if (newPan > (float)DSBPAN_RIGHT)
+            value = (float)DSBPAN_RIGHT;
         m_Pan = value;
         if (m_StreamHandle == nullptr)
             return;
         long panOut = 0;
         GetPan(&panOut);
-        if (panOut < -10000)
-            panOut = -10000;
-        else if (panOut > 10000)
-            panOut = 10000;
+        if (panOut < DSBPAN_LEFT)
+            panOut = DSBPAN_LEFT;
+        else if (panOut > DSBPAN_RIGHT)
+            panOut = DSBPAN_RIGHT;
         DALib::g_Streamer->SetPan(m_StreamHandle, panOut);
     }
 
@@ -1858,10 +1895,10 @@ namespace
     {
         if (GetLinked() == this)
         {
-            if (m_SmArchID == -1 && DALib::g_Sound != nullptr)
+            if (m_SmArchID == NO_SM_ARCH_ID && DALib::g_Sound != nullptr)
                 m_SmArchID = CreateSoundArchWav(this, nullptr);
             ++m_UseCount;
-            return m_SmArchID != -1 ? 1 : 0;
+            return m_SmArchID != NO_SM_ARCH_ID ? 1 : 0;
         }
         if (m_Linked != nullptr)
             return m_Linked->Acquire();
@@ -1879,10 +1916,10 @@ namespace
             if (m_UseCount != 0)
                 --m_UseCount;
             // Signed compare.
-            if ((short)m_UseCount <= 0 && m_SmArchID != -1)
+            if ((short)m_UseCount <= 0 && m_SmArchID != NO_SM_ARCH_ID)
             {
                 DALib::g_Sound->DestroyArchetype(m_SmArchID);
-                m_SmArchID = -1;
+                m_SmArchID = NO_SM_ARCH_ID;
             }
             return (short)m_UseCount;
         }
@@ -2000,7 +2037,8 @@ namespace
         {
             if (_stricmp(value, TYPES[index]) == 0)
             {
-                Flags = ((TYPE_IDS[index] << 16) ^ Flags) & 0xf0000 ^ Flags;
+                Flags = ((TYPE_IDS[index] << SOUND_ARCH_TYPE_SHIFT) ^ Flags) &
+                        SOUND_ARCH_TYPE_MASK ^ Flags;
                 return true;
             }
         }
@@ -2022,15 +2060,16 @@ namespace
         if (reader.IsValue("attenuation"))
         {
             int const atten = (int)reader.GetValueFloat(0);
-            Flags = (Flags & 0xffffff00) | ((unsigned)atten & 0xff);
+            Flags = (Flags & ~SOUND_ARCH_ATTENUATION_MASK) |
+                    ((unsigned)atten & SOUND_ARCH_ATTENUATION_MASK);
             return true;
         }
         if (reader.IsValue("range"))
         {
             m_RangeMin = reader.GetValueFloat(0);
             if (reader.IsValueEmpty(1))
-                // One value: the far end is 30 times the near end.
-                m_RangeMax = m_RangeMin * 30.f;
+                // One value: the far end is a multiple of the near end.
+                m_RangeMax = m_RangeMin * RANGE_MAX_FACTOR;
             else
                 m_RangeMax = reader.GetValueFloat(1);
             return true;
@@ -2039,9 +2078,11 @@ namespace
         {
             char const* value = reader.GetValueString();
             if (_stricmp("space", value) == 0)
-                Flags = (Flags & 0xff1fffff) | SOUND_ARCH_PERSIST_SPACE;
+                Flags = (Flags & ~(SOUND_ARCH_PERSIST_GAMEFLOW | 0xc00000)) |
+                        SOUND_ARCH_PERSIST_SPACE;
             else if (_stricmp("gameflow", value) == 0)
-                Flags = (Flags & 0xff2fffff) | SOUND_ARCH_PERSIST_GAMEFLOW;
+                Flags = (Flags & ~(SOUND_ARCH_PERSIST_SPACE | 0xc00000)) |
+                        SOUND_ARCH_PERSIST_GAMEFLOW;
             else
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown 'persistent' value %s.\n",
                       __FILE__, __LINE__, value);
@@ -2060,29 +2101,30 @@ namespace
         if (reader.IsValue("streamer"))
         {
             unsigned const bit = reader.GetValueBool(0) ? 1u : 0u;
-            Flags = (bit << 26) ^ (Flags & ~SOUND_ARCH_STREAMER);
+            Flags = (bit << SOUND_ARCH_STREAMER_SHIFT) ^ (Flags & ~SOUND_ARCH_STREAMER);
             return true;
         }
         if (reader.IsValue("is_2d"))
         {
             unsigned const bit = reader.GetValueBool(0) ? 1u : 0u;
-            Flags = (bit << 27) ^ (Flags & ~SOUND_ARCH2D);
+            Flags = (bit << SOUND_ARCH2D_SHIFT) ^ (Flags & ~SOUND_ARCH2D);
             return true;
         }
         if (reader.IsValue("pitch_bendable"))
         {
             unsigned const bit = reader.GetValueBool(0) ? 1u : 0u;
-            Flags = (bit << 24) ^ (Flags & ~SOUND_ARCH_PITCH_BENDABLE);
+            Flags = (bit << SOUND_ARCH_PITCH_BENDABLE_SHIFT) ^ (Flags & ~SOUND_ARCH_PITCH_BENDABLE);
             return true;
         }
         if (reader.IsValue("crv_pitch"))
         {
             Flags = Flags | SOUND_ARCH_PITCH_BENDABLE | SOUND_ARCH_RANDOM_PITCH;
-            // The curve's random-pitch range goes into the Flags byte at bits 8-15 (consumed by
-            // GetRandomPitch as `Flags >> 8`).
+            // The curve's random-pitch range goes into SOUND_ARCH_PITCH_RANGE_MASK (read by
+            // GetRandomPitch).
             float const pitch = reader.GetValueFloat(0);
             unsigned char const pitchByte = (unsigned char)(int)pitch;
-            Flags = (Flags & 0xffff00ff) | ((unsigned)pitchByte << 8);
+            Flags = (Flags & ~SOUND_ARCH_PITCH_RANGE_MASK) |
+                    ((unsigned)pitchByte << SOUND_ARCH_PITCH_RANGE_SHIFT);
             return true;
         }
         // "lod1" fills both lod slots, "lod2" only the second.
@@ -2150,7 +2192,7 @@ namespace
 
         SoundPlayKey playKey = {};
         playKey.Offset = 0;
-        playKey.Flags = 4u | (flags & 1);
+        playKey.Flags = SOUND_KEY_STREAMER | (flags & SOUND_KEY_LOOP);
         playKey.Position = {0.0f, 0.0f, 0.0f};
         playKey.AttenuationDB = silenceFloat;
 
@@ -2482,12 +2524,12 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                 // The attenuation (signed low byte of Flags) clamped to [-96, 0]; an unordered
                 // compare keeps the value.
                 double const atten =
-                    (double)(signed char)(scratch.Flags & 0xff);
+                    (double)(signed char)(scratch.Flags & SOUND_ARCH_ATTENUATION_MASK);
                 float clamped;
                 if (atten > 0.0)
                     clamped = 0.0f;
-                else if (atten < -96.0)
-                    clamped = -96.0f;
+                else if (atten < SILENCE_DB)
+                    clamped = SILENCE_DB;
                 else
                     clamped = (float)atten;
                 if (!((double)clamped == atten))
@@ -2498,8 +2540,8 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                           __FILE__, __LINE__, TextOrEmpty(scratch.GetFile()));
                 }
                 int const clampedInt = (int)clamped;
-                scratch.Flags = (scratch.Flags & 0xffffff00) |
-                                ((unsigned)clampedInt & 0xff);
+                scratch.Flags = (scratch.Flags & ~SOUND_ARCH_ATTENUATION_MASK) |
+                                ((unsigned)clampedInt & SOUND_ARCH_ATTENUATION_MASK);
 
                 if (scratch.GetStoredRangeMin() < 0.0f)
                 {
@@ -2546,9 +2588,9 @@ void PreloadClientSoundArchesByCategory(unsigned mask)
     for (; it != s_SoundArchs.end(); ++it)
     {
         CClientSoundArch* const arch = it->second;
-        if ((((arch->Flags >> 20) & mask) & 0xf) == 0)
+        if ((((arch->Flags >> SOUND_ARCH_PERSIST_SHIFT) & mask) & SOUND_ARCH_PERSIST_FIELD) == 0)
             continue;
-        if (arch->GetSmArchID() == -1)
+        if (arch->GetSmArchID() == NO_SM_ARCH_ID)
             arch->Acquire();
     }
 }
@@ -2556,16 +2598,16 @@ void PreloadClientSoundArchesByCategory(unsigned mask)
 // Retail: 0x0042ad30
 void UnloadClientSoundArchesByCategory(unsigned mask)
 {
-    // Only archetypes whose DALib::g_Sound id is still -1 are released, the same test the
+    // Only archetypes whose DALib::g_Sound id is still NO_SM_ARCH_ID are released, the same test the
     // preload makes before its Acquire. An archetype the preload did load has an
     // id by now and keeps its reference.
     std::map<unsigned, CClientSoundArch*>::iterator it = s_SoundArchs.begin();
     for (; it != s_SoundArchs.end(); ++it)
     {
         CClientSoundArch* const arch = it->second;
-        if ((((arch->Flags >> 20) & mask) & 0xf) == 0)
+        if ((((arch->Flags >> SOUND_ARCH_PERSIST_SHIFT) & mask) & SOUND_ARCH_PERSIST_FIELD) == 0)
             continue;
-        if (arch->GetSmArchID() == -1)
+        if (arch->GetSmArchID() == NO_SM_ARCH_ID)
             arch->Release();
     }
 }
@@ -2680,14 +2722,14 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     unsigned char const* const keyFlags =
         playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey->Flags) : nullptr;
     CSoundSource* source = nullptr;
-    if (soundArch->IsStreamer() != 0 || (keyFlags != nullptr && (*keyFlags & 4) != 0))
+    if (soundArch->IsStreamer() != 0 || (keyFlags != nullptr && (*keyFlags & SOUND_KEY_STREAMER) != 0))
     {
         void* const block = s_StreamedHeap.Malloc();
         if (block == nullptr)
             return 0;
         source = new (block) CStreamedSource(BlockFlagByte(block));
     }
-    else if (keyFlags != nullptr && (*keyFlags & 2) != 0)
+    else if (keyFlags != nullptr && (*keyFlags & SOUND_KEY_SPATIAL) != 0)
     {
         void* const block = s_Source3DHeap.Malloc();
         if (block == nullptr)
@@ -2702,15 +2744,15 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
         source = new (block) CSoundSource(1, BlockFlagByte(block));
     }
 
-    // With a key: flag bit 1 = key bit 3, bit 0 = key bit 0, m_AttenuationDB = the key's
+    // With a key: SOURCE_COCKPIT = SOUND_KEY_COCKPIT, SOURCE_LOOP = SOUND_KEY_LOOP, m_AttenuationDB = the key's
     // attenuation, then SetPosition with the key's position (CSpatialSource: the world
     // position; the other classes: nothing). SetPosition takes a non-const pointer and only
     // reads it.
     if (playKey != nullptr)
     {
         unsigned char bits = source->Flags;
-        bits = (unsigned char)((((*keyFlags >> 2) ^ bits) & 2u) ^ bits);
-        bits = (unsigned char)(((*keyFlags ^ bits) & 1u) ^ bits);
+        bits = (unsigned char)((((*keyFlags >> 2) ^ bits) & SOURCE_COCKPIT) ^ bits);
+        bits = (unsigned char)(((*keyFlags ^ bits) & SOURCE_LOOP) ^ bits);
         source->Flags = bits;
         source->SetAttenuationDBBits(playKey->AttenuationDB);
         source->SetPosition(const_cast<Vector*>(&playKey->Position));
@@ -2859,9 +2901,9 @@ namespace
         float downTime = 0.f;
         GetClientDuckingConfig(&downBy, &downTime, nullptr);
         float target = targetDB;
-        if ((double)targetDB > 100000000.0)
+        if ((double)targetDB > DUCKING_CONFIG_THRESHOLD)
             target = downBy;
-        if ((double)rate > 100000000.0)
+        if ((double)rate > DUCKING_CONFIG_THRESHOLD)
         {
             source->SetFadeTime(downTime);
             source->SetFadeTargetDB(target);
@@ -2945,7 +2987,7 @@ void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch)
     s_DuckTargetDB = 0.f;
     s_DuckCurrentDB = 0.f;
     s_DuckRefCount = 0;
-    s_DuckTimer = -1.f;
+    s_DuckTimer = NO_FADE_TIME;
 }
 
 // Retail: 0x004284f0
@@ -2987,7 +3029,7 @@ namespace
         s_DuckTimer = (float)newTimer;
         if (!(newTimer > 0.0))
         {
-            s_DuckTimer = -1.f;
+            s_DuckTimer = NO_FADE_TIME;
             s_DuckCurrentDB = s_DuckTargetDB;
         }
         else
@@ -3037,8 +3079,8 @@ namespace
             unsigned const submitted = (unsigned)GetMaxSubmittedSounds();
             if (submitted >= MIXER_MAX_ENTRIES)
                 maxVoices = MIXER_MAX_ENTRIES;
-            else if ((int)submitted < 8)
-                maxVoices = 8;
+            else if ((int)submitted < (int)MIN_MIXER_VOICES)
+                maxVoices = MIN_MIXER_VOICES;
             else
                 maxVoices = submitted;
         }
@@ -3130,7 +3172,7 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
     // One function for both archetype kinds: CClientSoundArch and CVoiceMsg differ only in what
     // GetFileName / Is2d / IsPitchBendable return.
     if (DALib::g_Sound == nullptr || DALib::g_DataFileSystem == nullptr)
-        return -1;
+        return NO_SM_ARCH_ID;
 
     char const* const relPath = arch->GetFileName();
 
@@ -3139,7 +3181,7 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
     // ISoundManager::CreateArchetypeFromWav. This is what lets a CVoiceMsg read its wav out of
     // the profile .utf.
     void* childFs = nullptr;
-    int smID = -1;
+    int smID = NO_SM_ARCH_ID;
     if (OpenWavFileSystem(relPath, parentFs, &childFs) != 0)
     {
         // Falls through to the "failed to create" dump below too.
@@ -3163,7 +3205,7 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
         smID = DALib::g_Sound->CreateArchetypeFromWav(static_cast<IDAComponent*>(childFs), flags);
     }
 
-    if (smID == -1)
+    if (smID == NO_SM_ARCH_ID)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to create archetype for sound filename \"%s\"\n",
@@ -3176,22 +3218,27 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
 
 void DestroyClientSoundWav(int smArchID)
 {
-    // The tail of CVoiceMsg::Release, which has already tested m_SmArchID against -1.
+    // The tail of CVoiceMsg::Release, which has already tested m_SmArchID against
+    // NO_SM_ARCH_ID.
     DALib::g_Sound->DestroyArchetype(smArchID);
 }
 
 // Helpers local to this file.
 namespace
 {
+    // The slider value at SILENCE_DB, about 2^-9.6.
+    const float SILENCE_LINEAR_RATIO = 0.0012886f;
+    // 10 / ln 2: ln(x) times this is 10 * log2(x).
+    const double LN_TO_TEN_LOG2 = 14.426950454711914;
+
     // The shared body of the audio_* option callbacks: a 0..1 slider becomes 10*log2(x),
-    // floored at -96 dB (the threshold 0.0012886 approximates 2^-9.6).
+    // floored at SILENCE_DB (the threshold approximates 2^-9.6).
     float LinearToOptionDB(float linear)
     {
-        // Unordered takes -96 too.
-        if (!(linear > 0.0012886f))
-            return -96.f;
-        // 10 / ln 2.
-        return (float)(log((double)linear) * 14.426950454711914);
+        // Unordered takes SILENCE_DB too.
+        if (!(linear > SILENCE_LINEAR_RATIO))
+            return SILENCE_DB;
+        return (float)(log((double)linear) * LN_TO_TEN_LOG2);
     }
 } // namespace
 
@@ -3294,22 +3341,21 @@ bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, flo
     *remaining = (float)newRemaining;
     if (!(newRemaining > 0.0))
     {
-        *remaining = -1.0f;
+        *remaining = NO_FADE_TIME;
         *outDB = toDB;
         return true;
     }
 
-    // ln(10) / 10 as a float.
-    double const k = (double)0.230258509516716f;
+    double const k = (double)DB_TO_LN_POWER;
     double const from = exp((double)fromDB * k);
     double const to = exp((double)toDB * k);
     double const linear =
         from + (to - from) * ((double)dt / (newRemaining + (double)dt));
 
-    // 10^-9.6 as a float; NaN takes -96 too.
-    if (!(linear > (double)(2.5118898627773945e-10f)))
+    // NaN takes SILENCE_DB too.
+    if (!(linear > (double)SILENCE_POWER_RATIO))
     {
-        *outDB = -96.0f;
+        *outDB = SILENCE_DB;
         return true;
     }
     *outDB = (float)(log10(linear) * 10.0);

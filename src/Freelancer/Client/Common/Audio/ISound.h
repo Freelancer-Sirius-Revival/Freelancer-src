@@ -26,6 +26,11 @@ enum SoundSourceType
     SOUND_SOURCE_VOICE_DUCKED = 5  // audio_voice, also ducking the master volume
 };
 
+// The DALib::g_Sound archetype id of an archetype without a wav.
+const int NO_SM_ARCH_ID = -1;
+// Both ends of the range of a sound without a range.
+const float SOUND_NO_RANGE = -1.0f;
+
 namespace Archetype
 {
     struct ISound
@@ -45,9 +50,9 @@ namespace Archetype
         virtual int GetUseCount() = 0;
         // Attenuation in dB (signed byte).
         virtual int GetAttenuation() = 0;
-        // The near end of the range; CVoiceMsg answers -1.0f.
+        // The near end of the range; CVoiceMsg answers SOUND_NO_RANGE.
         virtual float GetRangeMin() = 0;
-        // The far end of the range; CVoiceMsg answers -1.0f.
+        // The far end of the range; CVoiceMsg answers SOUND_NO_RANGE.
         virtual float GetRangeMax() = 0;
         // CClientSoundArch: flag bit 26 (`streamer =`); CVoiceMsg: false.
         virtual unsigned char IsStreamer() = 0;

@@ -24,10 +24,10 @@ int LoadClientSoundArchINI(char const* fullPath, bool force);
 // id->GetString()) for an empty or unknown id.
 Archetype::ISound* LookupClientSoundArch(struct IDString const* id);
 // Every registered archetype whose persistence bits ((flags >> 20) & mask & 0xf) match and
-// whose DALib::g_Sound id is still -1 is acquired once. Mask 1 from the space entry, 2 from the
+// whose DALib::g_Sound id is still NO_SM_ARCH_ID is acquired once. Mask 1 from the space entry, 2 from the
 // base entry.
 void PreloadClientSoundArchesByCategory(unsigned mask);
-// The same walk and test (DALib::g_Sound id -1 included), releasing once. Mask 1
+// The same walk and test (DALib::g_Sound id NO_SM_ARCH_ID included), releasing once. Mask 1
 // from the space exit, 2 from the base exit.
 void UnloadClientSoundArchesByCategory(unsigned mask);
 
@@ -71,13 +71,20 @@ ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch);
 // The archetype that emitter holds (the equipment restarts the emitter with it).
 Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter);
 
+// SoundPlayKey::Flags. PlayClientSoundArch reads the low byte.
+enum SoundKeyFlag : unsigned
+{
+    SOUND_KEY_LOOP = 0x1,
+    SOUND_KEY_SPATIAL = 0x2,   // a 3D source
+    SOUND_KEY_STREAMER = 0x4,  // a streamed source
+    SOUND_KEY_COCKPIT = 0x8,   // the source belongs to the cockpit / interior mix
+};
+
 // The play key PlayClientSoundArch reads.
 struct SoundPlayKey
 {
     unsigned Offset;      // playback offset in milliseconds
-    // Low byte: bit 0 loop, bit 1 spatial, bit 2 streamer; bit 3 is copied into the source's
-    // flag bit 1.
-    unsigned Flags;
+    unsigned Flags;       // SoundKeyFlag bits
     Vector Position;      // handed to the source's SetPosition
     float AttenuationDB;  // copied as bits into the source's m_AttenuationDB
 };
@@ -85,6 +92,7 @@ struct SoundPlayKey
 // The flag byte of a SoundPlayKey from three values of which only bit 0 counts.
 inline unsigned MakeSoundKeyFlags(unsigned streamer, unsigned spatial, unsigned loop)
 {
+    // SOUND_KEY_STREAMER, SOUND_KEY_SPATIAL, SOUND_KEY_LOOP.
     return ((streamer & 1) << 2) | ((spatial & 1) << 1) | (loop & 1);
 }
 
@@ -148,9 +156,9 @@ void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume
 void SetClientSoundSourceType(ISoundSource* sourcePtr, int type);
 
 // One step of a dB fade. False when *remaining < 0 (no fade running).
-// Otherwise *remaining -= dt; at or below zero *remaining = -1 and *outDB = toDB; else
-// *outDB = fromDB..toDB interpolated dt / (old remaining) of the way in power-ratio space,
-// -96 dB at or below 10^-9.6. Returns true.
+// Otherwise *remaining -= dt; at or below zero *remaining = -1 (no fade) and *outDB = toDB;
+// else *outDB = fromDB..toDB interpolated dt / (old remaining) of the way in power-ratio
+// space, SILENCE_DB at or below 10^-9.6. Returns true.
 bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, float* outDB);
 
 // Refcounted spaceflight ducking of the whole mix.
@@ -181,7 +189,7 @@ unsigned GetClientSoundArchID(Archetype::ISound* arch);
 // Create arch's ISoundManager wav archetype. The name comes from GetFileName, the flags from
 // Is2d / IsPitchBendable and the [AUDIO]/PITCH_BEND_SOUNDS options; parentFs is the
 // IFileSystem the name lives in (a voice profile's .utf), null for DALib::g_DataFileSystem.
-// Returns the SM archetype id or -1.
+// Returns the SM archetype id or NO_SM_ARCH_ID.
 int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs);
 // ISoundManager::DestroyArchetype.
 void DestroyClientSoundWav(int smArchID);

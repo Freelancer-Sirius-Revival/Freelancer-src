@@ -21,7 +21,7 @@ namespace
 {
     // The start values; keys missing from audio\SoundCFG.ini keep them.
     float s_MusicFadeTime = 3.f;
-    float s_CrossFadeSilence = -96.f;
+    float s_CrossFadeSilence = SILENCE_DB;
     float s_DuckingRTCDownBy = -10.f;
     float s_DuckingRTCDownTime = 0.25f;
     float s_DuckingRTCUpTime = 1.f;
@@ -207,10 +207,10 @@ void SetClientAudioFade(float target, float seconds)
         GetClientDuckingConfig(nullptr, &seconds, nullptr);
 
     s_AudioFade.Target = target;
-    // At or below 0, or unordered, the rate is 1e6; otherwise computed on the x87 and stored
+    // At or below 0, or unordered, the rate is INSTANT_FADE_RATE; otherwise computed on the x87 and stored
     // as a float once.
     if (!(seconds > 0.f))
-        s_AudioFade.Rate = 1000000.f;
+        s_AudioFade.Rate = INSTANT_FADE_RATE;
     else
         s_AudioFade.Rate = (float)(
             fabs((double)target - (double)s_AudioFade.Current) /

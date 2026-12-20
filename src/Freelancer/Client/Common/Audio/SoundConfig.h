@@ -51,11 +51,17 @@ float GetClientCommDuckUpTime();
 float GetClientDialoguePanRange();
 float GetClientDialoguePanFactor();
 
-// Gf audio fade. Value is in dB: -96 = silent, 0 = full.
+// The silence floor every dB path clamps to.
+const float SILENCE_DB = -96.f;
+
+// The fade rate, in dB per second, of a fade without a duration: the value changes at once.
+const float INSTANT_FADE_RATE = 1000000.f;
+
+// Gf audio fade. Value is in dB: SILENCE_DB = silent, 0 = full.
 // Snap current and target, clear the rate, raise the dirty flag.
 void SnapClientAudioFade(float value);
 // Target + seconds; negative seconds fall back to the ducking down_time, and a zero-length
-// fade stores a rate of 1000000.0f.
+// fade stores INSTANT_FADE_RATE.
 void SetClientAudioFade(float target, float seconds);
 // A change or a snap makes the caller reapply the volume of every Gf script sound.
 bool TickClientAudioFade(float deltaSeconds);

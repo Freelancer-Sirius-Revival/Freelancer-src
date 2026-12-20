@@ -45,7 +45,7 @@ namespace
 
 // Retail: 0x004311d0
 CVoiceMsg::CVoiceMsg()
-    : m_SmArchID(-1), m_Owner(nullptr), m_Priority(0), m_Attenuation(0), m_RefCount(0)
+    : m_SmArchID(NO_SM_ARCH_ID), m_Owner(nullptr), m_Priority(0), m_Attenuation(0), m_RefCount(0)
 {
     m_ID.Clear();
 }
@@ -61,7 +61,7 @@ char const* CVoiceMsg::GetFileName()
 // Retail: 0x00431220
 unsigned char CVoiceMsg::Acquire()
 {
-    if (m_SmArchID == -1)
+    if (m_SmArchID == NO_SM_ARCH_ID)
     {
         // The wav is read out of the profile .utf when there is one.
         IFileSystem* scriptFs = m_Owner->OpenScriptFileSystem();
@@ -70,7 +70,7 @@ unsigned char CVoiceMsg::Acquire()
             ReleaseFileSystem(scriptFs);
     }
     ++m_RefCount;
-    return m_SmArchID != -1 ? 1 : 0;
+    return m_SmArchID != NO_SM_ARCH_ID ? 1 : 0;
 }
 
 // Retail: 0x00431260
@@ -79,10 +79,10 @@ int CVoiceMsg::Release()
     // Signed word compare.
     if (m_RefCount != 0)
         --m_RefCount;
-    if (m_RefCount < 1 && m_SmArchID != -1)
+    if (m_RefCount < 1 && m_SmArchID != NO_SM_ARCH_ID)
     {
         DestroyClientSoundWav(m_SmArchID);
-        m_SmArchID = -1;
+        m_SmArchID = NO_SM_ARCH_ID;
     }
     return m_RefCount;
 }
