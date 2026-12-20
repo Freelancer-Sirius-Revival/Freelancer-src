@@ -22,9 +22,10 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import probe_lock
+    from . import probe_lock, probe_mute
 except ImportError:  # runner.py run as a script
     import probe_lock
+    import probe_mute
 
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -2646,6 +2647,8 @@ def _run_scenario(
     intro_value = probe_meta.get("intro_movies", "").strip().lower()
     intro_movies: bool | str = "first" if intro_value == "first" else intro_value == "true"
     lockable = probe_meta.get("lockable_backbuffer", "true").strip().lower() != "false"
+    # mute: the game's sessions in the Windows volume mixer are muted for the run.
+    mute = probe_meta.get("mute", "").strip().lower() == "true"
     staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies, lockable, client_dlls)
     # freelancer_ini lines: the staged freelancer.ini (the client's, in multiplayer also the
     # server's) and, with lines for one side only, the server's own file.
@@ -2778,6 +2781,8 @@ def _run_scenario(
     staged_extra: list[Path] = []
     disturber: InputDisturber | None = None
     disturbance: dict[str, Any] | None = None
+    muter: probe_mute.GameMuter | None = None
+    audio_sessions_muted: int | None = None
     client_seconds: float | None = None
 
     spew_path = Path(os.environ.get("LOCALAPPDATA", "")) / profile["user_folder"] / profile["spew_file"]
@@ -2829,6 +2834,9 @@ def _run_scenario(
             startupinfo=no_activate_startupinfo(SW_SHOWNOACTIVATE),
         )
         note_child(proc.pid)
+        if mute:
+            muter = probe_mute.GameMuter(proc.pid)
+            muter.start()
         disturber = InputDisturber(proc.pid) if disturb else None
         if disturber is not None:
             disturber.start()
@@ -2860,6 +2868,8 @@ def _run_scenario(
     finally:
         if disturber is not None:
             disturbance = disturber.stop()
+        if muter is not None:
+            audio_sessions_muted = muter.stop()
         remove_staged_files(staged_extra)
         if server_ini is not None and server_ini.exists():
             shutil.copy2(server_ini, log_dir / f"{file_stem}.server_freelancer.ini")
@@ -3098,6 +3108,7 @@ def _run_scenario(
         "frame_rate": next((ev for ev in events if ev.get("event") == "frame_rate"), None),
         "input_isolation": next((ev for ev in events if ev.get("event") == "input_isolation"), None),
         "disturbance": disturbance,
+        "audio_sessions_muted": audio_sessions_muted,
         "animations": {name: sum(1 for ev in events if ev.get("event") == name)
                        for name in ("animation_started", "animation_skip", "animation_ended")},
         "other_game_processes": other_processes,
