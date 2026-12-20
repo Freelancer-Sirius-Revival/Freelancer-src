@@ -98,7 +98,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         CSrvGameObject* const obj = node->Data;
         if (obj->Csimple()->GetOwnerPlayer() != 0)
             continue;
-        CObject* const raw = (obj != nullptr) ? obj->GetCObject() : nullptr;
+        CObject* const raw = obj->GetCObject();
         CEqObj* const other = ObjectCast<CEqObj>(raw, CObject::CLASS_SHIP);
         IBehaviorManager* const behavior = other->GetBehaviorInterface();
         if (behavior == nullptr)
@@ -175,7 +175,7 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vecto
 
     if (obj->Csimple()->GetOwnerPlayer() == 0)
     {
-        CObject* const raw = (obj != nullptr) ? obj->GetCObject() : nullptr;
+        CObject* const raw = obj->GetCObject();
         CShip* const cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
         if ((bits & OBJ_JUMP_GATE) != 0 || (bits & OBJ_JUMP_HOLE) != 0)
@@ -246,7 +246,7 @@ void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dock
     CObject* const dockRaw = (dock != nullptr) ? dock->GetCObject() : nullptr;
     CEqObj* const dockEq = ObjectCast<CEqObj>(dockRaw, CObject::CLASS_EQ_OBJ);
 
-    CObject* const shipRaw = (shipObj != nullptr) ? shipObj->GetCObject() : nullptr;
+    CObject* const shipRaw = shipObj->GetCObject();
     CShip* const cs = ObjectCast<CShip>(shipRaw, CObject::CLASS_SHIP);
 
     cs->Launch(static_cast<IObjRW*>(shipObj), dockEq, dockPortIndex);
@@ -322,7 +322,7 @@ void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vecto
 
     m_Ships.Append(obj);
 
-    CObject* const shipRaw = (obj != nullptr) ? obj->GetCObject() : nullptr;
+    CObject* const shipRaw = obj->GetCObject();
     CShip* const cs = ObjectCast<CShip>(shipRaw, CObject::CLASS_SHIP);
 
     // Filled only when the object is a CShip.
@@ -341,14 +341,10 @@ void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vecto
 // The dock queue (StarSystem.h, SystemDockEntry).
 // ===========================================================================
 
-// The watcher's CWatchable back to the wrapper, with the null test. CWatchable is a
-// non-virtual base of IObjRW, so the downcast is a static one.
+// CWatchable is a non-virtual base of IObjRW.
 CSrvGameObject* SystemDockEntry::WatchedObject(BaseWatcher const& watcher)
 {
-    CWatchable const* const targetObject = watcher.Target();
-    if (targetObject == nullptr)
-        return nullptr;
-    return static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(targetObject)));
+    return static_cast<CSrvGameObject*>(::WatchedObject(watcher));
 }
 
 // Watches both objects until the system processes this landing or mooring request.
@@ -358,8 +354,8 @@ void CStarSystem::QueueDock(CSrvGameObject* object, CSrvGameObject* target,
 {
     // BaseWatcher::Set compares, then sets the pointer.
     SystemDockEntry element;
-    element.Object.Set(object != nullptr ? static_cast<CWatchable const*>(object) : nullptr);
-    element.Target.Set(target != nullptr ? static_cast<CWatchable const*>(target) : nullptr);
+    element.Object.Set(object);
+    element.Target.Set(target);
     element.BaseID = *baseID;
     element.Land = *land;
 
@@ -779,7 +775,6 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
                                      unsigned int count, float health, bool mission)
 {
     CECargo* stack = nullptr;
-    bool combined = false;
 
     // The mission flag SUPPRESSES the combine, so such an item always becomes its own entry.
     if (ArchIsCombinable(archID) && !mission)
@@ -802,7 +797,6 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
                 {
                     cargo->AddToStack(count, health);
                     stack = cargo;
-                    combined = true;
                 }
                 else
                 {
@@ -822,7 +816,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     if (slot != nullptr && (slot->ClientID == 0 || slot->ShipObjectID != objID))
         slot = nullptr;
 
-    if (combined)
+    if (stack != nullptr)
     {
         // AddEquipment with the cargo-bay hardpoint. The combine path forces the mission
         // and notify flags both to false.
@@ -836,7 +830,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     else
     {
         // Here the mission flag DOES travel on.
-        unsigned short equipID = SUBOBJ_ID_NONE;
+        unsigned short equipID;
         if (slot != nullptr)
         {
             equipID = slot->AddEquipment(archID,
@@ -855,11 +849,9 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         desc.SetArchID(archID);
         desc.SetCount((int)count);
         desc.SetStatus(health);
-        desc.SetEquipped(false);
         // A direct store, so the in-space path does put AddCargo's mission flag into
         // EquipDesc::Mission.
         desc.Mission = mission;
-        desc.MakeInternal();
 
         // No test of the narrowing.
         CEqObj* const eqObj = obj->Ceqobj();

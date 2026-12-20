@@ -291,41 +291,38 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
     }
     ++g_LookupCacheMisses;
 
+    if (g_LookupCacheSystem != nullptr)
+    {
+        outObj = g_LookupCacheSystem->FindObject(id);
+        outSys = g_LookupCacheSystem;
+    }
     if (outObj == nullptr)
     {
-        if (g_LookupCacheSystem != nullptr)
+        for (std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
+             it != g_InTransitObjects.end(); ++it)
         {
-            outObj = g_LookupCacheSystem->FindObject(id);
-            outSys = g_LookupCacheSystem;
+            if (it->Obj->GetID() == id)
+            {
+                outObj = it->Obj;
+                outSys = nullptr;
+            }
         }
         if (outObj == nullptr)
         {
-            for (std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
-                 it != g_InTransitObjects.end(); ++it)
+            for (SysDB::SysMapType::iterator sysIt = SysDB::g_SysMap.begin();
+                 sysIt != SysDB::g_SysMap.end(); ++sysIt)
             {
-                if (it->Obj->GetID() == id)
+                if (&sysIt->second == g_LookupCacheSystem)
+                    continue;
+                outObj = sysIt->second.FindObject(id);
+                if (outObj != nullptr)
                 {
-                    outObj = it->Obj;
-                    outSys = nullptr;
+                    outSys = &sysIt->second;
+                    break;
                 }
             }
             if (outObj == nullptr)
-            {
-                for (SysDB::SysMapType::iterator sysIt = SysDB::g_SysMap.begin();
-                     sysIt != SysDB::g_SysMap.end(); ++sysIt)
-                {
-                    if (&sysIt->second == g_LookupCacheSystem)
-                        continue;
-                    outObj = sysIt->second.FindObject(id);
-                    if (outObj != nullptr)
-                    {
-                        outSys = &sysIt->second;
-                        break;
-                    }
-                }
-                if (outObj == nullptr)
-                    return false;
-            }
+                return false;
         }
     }
 

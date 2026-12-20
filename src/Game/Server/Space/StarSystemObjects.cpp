@@ -36,7 +36,6 @@
 // Constants local to this file.
 namespace
 {
-    constexpr float HIT_PTS_USE_MAX = -1.0f;
     constexpr int REMOVE_WHOLE_STACK = -1;
     constexpr float MINED_LOOT_MAX_SPEED = 20.0f;
     constexpr float MINED_LOOT_MAX_ANGULAR_SPEED = 3.0f;
@@ -110,12 +109,10 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLoo
 
             // The CreateParms defaults come from the member initialisers.
             CLoot::CreateParms parms;
-            parms.MarkedByPlayerID = 0;
             parms.ID = record->ID;
             parms.ObjDB = this;
             parms.HitPts = record->HitPts;
             parms.Pos = record->Position;
-            parms.OwnerPlayer = 0;
             parms.Orient = record->Orientation;
             parms.Velocity = record->Velocity;
             parms.AngularVelocity = record->AngularVelocity;
@@ -198,7 +195,6 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     }
 
     parms.ObjDB = this;
-    parms.OwnerPlayer = 0;
     parms.Pos = rec.Position;
     parms.Orient = rec.Orientation;
     parms.Velocity = rec.Velocity;
@@ -284,7 +280,6 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     }
 
     parms.ObjDB = this;
-    parms.OwnerPlayer = 0;
     parms.Pos = rec.Position;
     parms.Orient = rec.Orientation;
     parms.Velocity = rec.Velocity;
@@ -357,7 +352,6 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     CGuided::CreateParms parms;
     parms.ID = id;
     parms.ObjDB = this;
-    parms.OwnerPlayer = 0;
     parms.Pos = rec.Position;
     parms.Orient = rec.Orientation;
     parms.Velocity = rec.Velocity;
@@ -430,17 +424,11 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 
     CBeam* const beam = obj->Cbeam();
 
-    // Every field is written here.
     CProjectile::CreateParms parms;
-    parms.ID = 0;
     parms.ObjDB = this;
-    parms.OwnerPlayer = 0;
-    parms.HitPts = HIT_PTS_USE_MAX;
     parms.Pos = rec.Position;
     parms.Orient = rec.Orientation;
     parms.Velocity = rec.Velocity;
-    parms.AngularVelocity = Vector{0.0f, 0.0f, 0.0f};
-    parms.MarkedByPlayerID = 0;
     parms.OwnerID = rec.OwnerID;
     // rec.EquipID is not read.
 
@@ -505,7 +493,6 @@ namespace
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
-    parms.MarkedByPlayerID = 0;
     parms.DockingBaseID = 0;
     parms.VibeID = 0;
     parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
@@ -530,18 +517,17 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.DockWithBaseID = 0;
 
     // The bool result is not read.
-    Archetype::CSolarArchetype* arch = nullptr;
+    Archetype::CSolarArchetype* arch;
     CSolar::ReadObj(reader, arch, parms);
     // Set after ReadObj and before the archetype test; CSolar::init's connect() hands it to
     // init_physics.
     parms.ObjDB = this;
 
-    ::CSrvSolar* wrapper = nullptr;
     if (arch == nullptr)
-        return wrapper;
+        return nullptr;
 
     arch->Load();
-    wrapper = new ::CSrvSolar();
+    ::CSrvSolar* const wrapper = new ::CSrvSolar();
     wrapper->Create(arch);
     wrapper->Csolar()->Init(parms);
 
@@ -568,28 +554,19 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CObject* const raw = wrapper->GetCObject();
     CSolar* const cs = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
-    // The CEqObj defaults: VibeID -1, the accessory ids not written.
     CSolar::CreateParms parms;
-    parms.SetEqObjDefaults();
-
-    parms.NicknameSrc.Clear();
-    parms.VisitValue = 0;
     reinterpret_cast<IDString&>(parms.ParentNicknameID).Clear();
-    parms.Destructible = 0;
-    parms.Dynamic = 0;
     parms.DestSystem = 0;
     reinterpret_cast<IDString&>(parms.DestGateID).Clear();
     parms.PrevRing = 0;
     parms.NextRing = 0;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = 0;
 
     parms.HitPts = (float)req.HitPts;
     parms.ID = req.ObjID;
     parms.ObjDB = this;
     parms.Pos = req.Position;
-    parms.OwnerPlayer = 0;
     Server_QuatToMatrix(parms.Orient, req.Orientation);
 
     // req.DockingBaseID feeds both DockingBaseID and DockWithBaseID.
@@ -697,14 +674,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         CObject* const raw = wrapper->GetCObject();
         cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
-        // The CEqObj defaults (see CreateSolar), then the CShip tail. CShip::Init does not
-        // read the rest of the CEqObj part.
         CShip::CreateParms parms;
-        parms.SetEqObjDefaults();
         parms.Field_0xe8 = 0;
-        parms.GroupNameID = 0;
-        parms.Rank = 0;
-        parms.UsingTradelane = 0;
 
         parms.HitPts = (float)copy.HitPts;
         parms.OwnerPlayer = copy.OwnerPlayer;
@@ -887,7 +858,6 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
     // The impulse pass; skipped only when the impulse is exactly 0.
     if (explosion->Impulse == 0.0f)
         return;
-    std::vector<unsigned int> pushed;
 
     for (std::vector<CObject*>::iterator it = roots.begin(); it != roots.end(); ++it)
     {
@@ -898,11 +868,6 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         // Players' objects are not pushed.
         if (simple->GetOwnerPlayer() != 0)
             continue;
-        // Unlike the damage pass, the result of the insert is not tested: an object whose
-        // several parts were in range is pushed once per part.
-        if (std::find(pushed.begin(), pushed.end(), simple->GetID()) == pushed.end())
-            pushed.push_back(simple->GetID());
-
         Vector const center = root->GetCenterOfMass();
         Vector dir;
         dir.x = center.x - blast.Position.x;
@@ -1050,29 +1015,19 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     CSrvGameObject* const target = FindObject(info.ObjectID);
     CSrvGameObject* const shooter = FindObject(info.AttackerID);
 
-    // Without PvP (g_AllowPvp), a player's shot at a missing or player target ends here.
-    if (!g_AllowPvp && shooter != nullptr && shooter->IsPlayer())
-    {
-        if (target == nullptr)
-            return;
-        if (target->IsPlayer())
-            return;
-    }
-
     if (target == nullptr)
+        return;
+    if (!g_AllowPvp && shooter != nullptr && shooter->IsPlayer() && target->IsPlayer())
         return;
     if (target->IsDestroyed())
         return;
 
-    MunitionImpact impact;
-    impact.ShooterID = 0;
-    impact.Munition = nullptr;
-    impact.SubObjID = SUBOBJ_ID_NONE;
     Archetype::CEquipmentArchetype* const munitionArch = Archetype::GetEquipment(info.ProjectileArchID);
     // A report whose projectile archetype is not a munition is ignored. The original uses
     // the lookup as a munition without a test.
     if (munitionArch == nullptr || munitionArch->GetClassType() != Archetype::A_CLASS_MUNITION)
         return;
+    MunitionImpact impact;
     impact.Munition = static_cast<Archetype::CMunitionArchetype const*>(munitionArch);
     impact.ShooterID = info.AttackerID;
     impact.SubObjID = info.SubObjID;
@@ -1118,15 +1073,9 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
 {
     CSrvGameObject* const source = FindObject(rec.SourceID);
 
-    // Without PvP (g_AllowPvp), a player source never damages a player target.
-    if (!g_AllowPvp && source != nullptr && source->IsPlayer())
-    {
-        if (target == nullptr)
-            return;
-        if (target->IsPlayer())
-            return;
-    }
     if (target == nullptr)
+        return;
+    if (!g_AllowPvp && source != nullptr && source->IsPlayer() && target->IsPlayer())
         return;
     if (target->IsDestroyed())
         return;
@@ -1140,7 +1089,6 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     DamageList damage;
     damage.Cause = DamageCause::COLLISION;
     damage.InflictorID = rec.SourceID;
-    damage.InflictorOwner = 0;
     if (source != nullptr)
         damage.InflictorOwner = source->Csimple()->GetOwnerPlayer();
 
@@ -1154,7 +1102,6 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
 void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                         unsigned short* outSubObjID)
 {
-    *outObj = nullptr;
     *outSubObjID = SUBOBJ_ID_NONE;
 
     // The wrapper of the part's root object.
@@ -1243,14 +1190,14 @@ void CStarSystem::ProcessCollisions()
 
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
-        CSrvGameObject* objA = nullptr;
-        unsigned short subA = 0;
+        CSrvGameObject* objA;
+        unsigned short subA;
         ResolveCollisionSide(event->ObjectA, event->PartIDA, &objA, &subA);
         if (objA == nullptr)
             continue;
 
-        CSrvGameObject* objB = nullptr;
-        unsigned short subB = 0;
+        CSrvGameObject* objB;
+        unsigned short subB;
         ResolveCollisionSide(event->ObjectB, event->PartIDB, &objB, &subB);
         if (objB == nullptr)
             continue;
@@ -1287,10 +1234,6 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 {
     // Two pad bytes of the record are never written.
     FLootRecord rec;
-    rec.Arch = nullptr;
-    rec.HitPts = 0.0f;
-    rec.ContentsHitPts = 0.0f;
-    rec.Count = 0;
     rec.MarkForPlayer = 0;
     rec.NameID = 0;
     rec.CanAITractor = true;
@@ -1351,16 +1294,12 @@ namespace
             return nullptr;
 
         SystemListNode* node = static_cast<SystemListNode*>(*cursorNode);
-        CSrvGameObject* data = nullptr;
         for (;;)
         {
             node = (node == nullptr) ? list->m_Head : node->Next;
             if (node == nullptr)
-            {
-                data = nullptr;
                 break;
-            }
-            data = node->Data;
+            CSrvGameObject* const data = node->Data;
             if (filter)
             {
                 unsigned int bits = 0;
@@ -1377,7 +1316,7 @@ namespace
         }
         *cursorNode = nullptr;
         *cursorList = nullptr;
-        return data;
+        return nullptr;
     }
 } // namespace
 
@@ -1389,7 +1328,7 @@ IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
 {
     CSrvGameObject* found = nullptr;
 
-    unsigned int mask = cursor->Mask;
+    unsigned int const mask = cursor->Mask;
     if ((mask & OBJ_SHIP_MASK) != 0)
     {
         found = StarSystem_ObjDBStep(mask, &m_Ships, &cursor->Node, &cursor->List,
@@ -1397,7 +1336,6 @@ IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
         if (found != nullptr)
             return found;
     }
-    mask = cursor->Mask;
     if ((mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
         found = StarSystem_ObjDBStep(mask, &m_Solars, &cursor->Node, &cursor->List,
@@ -1405,42 +1343,36 @@ IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
         if (found != nullptr)
             return found;
     }
-    mask = cursor->Mask;
     if ((mask & OBJ_LOOT) != 0)
     {
         found = StarSystem_ObjDBStep(mask, &m_Loot, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->Mask;
     if ((mask & OBJ_GUIDED) != 0)
     {
         found = StarSystem_ObjDBStep(mask, &m_GuidedMunitions, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->Mask;
     if ((mask & OBJ_BULLET) != 0)
     {
         found = StarSystem_ObjDBStep(mask, &m_Beams, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->Mask;
     if ((mask & OBJ_MINE) != 0)
     {
         found = StarSystem_ObjDBStep(mask, &m_Mines, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->Mask;
     if ((mask & OBJ_COUNTERMEASURE) != 0)
     {
         found = StarSystem_ObjDBStep(mask, &m_CounterMeasures, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
-    mask = cursor->Mask;
     if ((mask & OBJ_ASTEROID) != 0)
         found = StarSystem_ObjDBStep(mask, &m_MedAsteroids, &cursor->Node, &cursor->List, false);
     return found;

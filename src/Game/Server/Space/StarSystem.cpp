@@ -74,7 +74,7 @@ namespace
 
     // The multiplayer collision filter CStarSystem::Init installs into
     // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam
-    // or guided: CLASS_MUNITION). GetRoot is called on both and the results are dropped.
+    // or guided: CLASS_MUNITION).
     // Retail: 0x06d06c30
     IVP_BOOL __cdecl StarSystem_MPCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
@@ -91,11 +91,7 @@ namespace
         if (b->client_data == nullptr && b->controller_phantom != nullptr)
             return IVP_TRUE;
 
-        if (clientA != nullptr)
-            GetRoot(clientA);
         CObject* clientB = static_cast<CObject*>(b->client_data);
-        if (clientB != nullptr)
-            GetRoot(clientB);
 
         if (clientA != nullptr && !IsObjectClass(clientA, CObject::CLASS_MUNITION))
             clientA = nullptr;
@@ -237,7 +233,6 @@ void CStarSystem::Shutdown()
 // Retail: 0x06d07170
 void CStarSystem::LoadSolars()
 {
-    int count = 0;
     CObject* obj = CObject::FindFirst(CObject::CLASS_SOLAR);
     if (obj != nullptr)
     {
@@ -255,13 +250,11 @@ void CStarSystem::LoadSolars()
             obj->Release();
 
             m_Solars.Append(wrapper);
-            ++count;
 
             obj = CObject::FindNext();
         } while (obj != nullptr);
 
-        if (count != 0)
-            return;
+        return;
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -355,11 +348,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 // Everything else, a static solar included: its damage list, sent
                 // only when non-empty.
                 DamageList damage;
-                damage.SetDestroyed(false);
-                // The same cause the observer writes.
                 damage.SetCause(DamageCause::INITIAL_SYNC);
-                damage.SetInflictorID(0);
-                damage.SetInflictorOwnerPlayer(0);
                 obj->GetDamageList(damage, 1.0f);
                 if (!damage.Entries.empty())
                 {
@@ -679,7 +668,7 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     {
         if (count >= maxCount)
             return count;
-        IObjRW* const hit = (index < found.Count) ? static_cast<IObjRW*>(found.Items[index]) : nullptr;
+        IObjRW* const hit = static_cast<IObjRW*>(found.Items[index]);
         unsigned int hitType;
         if (hit->GetType(hitType) != 0)
             continue;
@@ -844,11 +833,8 @@ unsigned int CStarSystem::Update(float dt)
             step = (float)(interval - elapsed);
     }
 
-    if (!m_Players.empty())
-    {
-        for (CObserver& view : m_Players)
-            view.Update(interval);
-    }
+    for (CObserver& view : m_Players)
+        view.Update(interval);
     SendChangedAffiliations();
     return steps;
 }
@@ -859,9 +845,7 @@ void CStarSystem::DeleteDeferredObjects()
     SystemListNode* node = nullptr;
     while (m_Deferred.Traverse(node, true))
     {
-        if (node->Data != nullptr)
-            delete static_cast<CBase*>(node->Data);
-        node->Data = nullptr;
+        delete static_cast<CBase*>(node->Data);
         m_Deferred.Remove(node);
     }
 }
@@ -1071,8 +1055,7 @@ namespace
             node = (node == nullptr) ? list.m_Head : node->Next;
             if (node == nullptr)
                 break;
-            if (node->Data != nullptr)
-                StarSystem_DeleteObject(node->Data);
+            StarSystem_DeleteObject(node->Data);
         }
 
         node = list.m_Head;
@@ -1106,8 +1089,7 @@ void CStarSystem::Unload()
         SystemListNode* node = nullptr;
         while (m_Deferred.Traverse(node, true))
         {
-            if (node->Data != nullptr)
-                StarSystem_DeleteObject(node->Data);
+            StarSystem_DeleteObject(node->Data);
         }
         m_Deferred.Free();
     }
@@ -1169,8 +1151,7 @@ void SysDB_Shutdown()
     for (SysDB::SysMapType::iterator it = SysDB::g_SysMap.begin();
          it != SysDB::g_SysMap.end(); ++it)
     {
-        if (it->second.Loaded)
-            it->second.Shutdown();
+        it->second.Shutdown();
     }
     SysDB::g_SysMap.clear();
 }

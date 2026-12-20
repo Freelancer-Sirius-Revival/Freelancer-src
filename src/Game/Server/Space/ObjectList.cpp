@@ -58,9 +58,10 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
             continue;
         }
 
-        double const dx = (double)pos->x - (double)simple->GetPosition().x;
-        double const dy = (double)pos->y - (double)simple->GetPosition().y;
-        double const dz = (double)pos->z - (double)simple->GetPosition().z;
+        Vector const& position = simple->GetPosition();
+        double const dx = (double)pos->x - (double)position.x;
+        double const dy = (double)pos->y - (double)position.y;
+        double const dz = (double)pos->z - (double)position.z;
         double const distSq = (dx * dx + dz * dz) + dy * dy;
         if (distSq <= (double)radiusSq)
         {
