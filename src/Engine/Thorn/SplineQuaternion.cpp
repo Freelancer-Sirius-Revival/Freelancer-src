@@ -1,8 +1,7 @@
 // The quaternion and look-at helpers of the Thorn spline paths: the quaternion log, exp and
 // squad control points behind EvalCrOrientation (the Catmull-Rom orientation evaluator), and
 // BuildLookAtFromTangent (the look-at frame of a tangent). CSplinePath (SplinePath.cpp) calls
-// the two; the quaternion core they use (AcquireSplineCoreMathEngine, CoreQuatSlerp,
-// CoreQuatSlerpWithMath) is there.
+// the two; the quaternion core they use (CoreQuatSlerp, CoreQuatSlerpWithMath) is there.
 // Declared in ThornInternal.h.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp.
@@ -23,7 +22,7 @@ namespace
     // Retail: 0x06f249c0
     void CoreQuatMul(Quaternion& dst, const Quaternion& a, const Quaternion& b)
     {
-        CI3DMathEngine* math = AcquireSplineCoreMathEngine();
+        CI3DMathEngine* math = AcquireThornMathEngine();
         Quaternion inputA;
         Quaternion inputB;
         Quaternion product;
@@ -517,8 +516,8 @@ namespace
         Quaternion slerpQ;
         CoreQuatSlerp(slerpAb, a, b, t);
         CoreQuatSlerp(slerpQ, q1, q2, t);
-        // The math cache is acquired BEFORE T is read for Blend.
-        CI3DMathEngine* math = AcquireSplineCoreMathEngine();
+        // The math engine is acquired BEFORE T is read for Blend.
+        CI3DMathEngine* math = AcquireThornMathEngine();
         const float blend = SquadBlend(t);
         CoreQuatSlerpWithMath(math, dst, slerpQ, slerpAb, &blend);
     }

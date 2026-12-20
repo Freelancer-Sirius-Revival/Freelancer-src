@@ -87,7 +87,7 @@ ThornScene::ThornScene()
 
 void ThornScene::BuildInverseCsys(Transform* out12) const
 {
-    InvertParentCsys(out12, &m_SceneForwardCsys);
+    *out12 = InvertTransform(m_SceneForwardCsys);
 }
 
 // Every entity borrows the scene axes. Only SCENE supplies initial values.
@@ -345,12 +345,12 @@ Genresult ThornScene::GetEntityPos(int index, Vector* outVec3)
     // load-time pose (m_LoadPos, not the live m_Snap.Pos) and, with a parent csys, transforms
     // it through the math engine's TransformXform.
     CThornEntity* entity = EntityAt(index);
-    CopyPoseWordsForward(outVec3, &entity->GetLoadPos());
+    *outVec3 = entity->GetLoadPos();
     const ThornCsys* parent = entity->GetParentCsys();
     if (parent == nullptr)
         return GR_OK;
 
-    CI3DMathEngine* math = AcquireSceneCsysMathEngine();
+    CI3DMathEngine* math = AcquireThornMathEngine();
     Transform parentInput;
     Vector positionInput;
     Vector world;
@@ -358,10 +358,7 @@ Genresult ThornScene::GetEntityPos(int index, Vector* outVec3)
     parentInput.translation = parent->translation;
     positionInput = *outVec3;
     math->TransformXform(world, parentInput, positionInput);
-    // All three result words are loaded before any is stored.
-    unsigned int resultWords[3];
-    std::memcpy(resultWords, &world, sizeof(resultWords));
-    std::memcpy(outVec3, resultWords, sizeof(resultWords));
+    *outVec3 = world;
     return GR_OK;
 }
 
@@ -373,21 +370,19 @@ Genresult ThornScene::GetEntityOrient(int index, Matrix* outMat9)
     // The same lookup as GetEntityPos, then the nine load-time orientation words and, with a
     // parent csys, the math engine's MulMatrix by its orientation.
     CThornEntity* entity = EntityAt(index);
-    CopyPoseWordsForward(outMat9, &entity->GetLoadOrient());
+    *outMat9 = entity->GetLoadOrient();
     const ThornCsys* parent = entity->GetParentCsys();
     if (parent == nullptr)
         return GR_OK;
 
-    CI3DMathEngine* math = AcquireSceneCsysMathEngine();
+    CI3DMathEngine* math = AcquireThornMathEngine();
     Matrix parentOrientation;
     Matrix orientationInput;
     Matrix world;
     parentOrientation = parent->rotation;
     orientationInput = *outMat9;
     math->MulMatrix(world, parentOrientation, orientationInput);
-    float worldWords[9];
-    std::memcpy(worldWords, &world, sizeof(worldWords));
-    CopyPoseWordsForward(&outMat9->e[0][0], worldWords, 9);
+    *outMat9 = world;
     return GR_OK;
 }
 
@@ -434,7 +429,7 @@ void ThornScene::PushBoundGeoFromScene(const Transform& oldInverse, bool orient)
         if (orient)
             entity->GetGeoControl()->GetOrientation(&orientationWords);
 
-        CI3DMathEngine* math = AcquireSceneCsysMathEngine();
+        CI3DMathEngine* math = AcquireThornMathEngine();
         Vector position;
         Vector positionResult;
         position = positionWords;
@@ -447,7 +442,7 @@ void ThornScene::PushBoundGeoFromScene(const Transform& oldInverse, bool orient)
 
         // The math engine is reacquired after InnerSetPos; the orientation
         // was captured before it.
-        math = AcquireSceneCsysMathEngine();
+        math = AcquireThornMathEngine();
         Matrix orientation;
         Matrix orientationResult;
         orientation = orientationWords;

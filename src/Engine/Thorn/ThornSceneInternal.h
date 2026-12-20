@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <algorithm>
 #include <malloc.h>
 #include <new>
 #include <memory>
@@ -25,67 +26,15 @@
 #include <vector>
 #include <windows.h>
 
-extern CI3DMathEngine* g_SceneEventMathEngine; // ThornSceneHelpers.cpp
-extern CI3DMathEngine* g_SceneCsysMathEngine;  // ThornSceneHelpers.cpp
-
-
-CI3DMathEngine* AcquireSceneCsysMathEngine();
-
-CI3DMathEngine* AcquireSceneEventMathEngine();
-
-// Raw word-by-word pose copy. Forward reads and stores keep overlapping outputs right and avoid
-// x87 conversion.
-void CopyPoseWordsForward(float* dst, const float* src, int count);
-
-void CopyPoseWordsForward(Vector* dst, const Vector* src);
-
-void CopyPoseWordsForward(Matrix* dst, const Matrix* src);
-
-void Copy3(float* dst, const float* src);
-
-void Copy3(Vector* dst, const Vector* src);
-
-void Copy9(float* dst, const float* src);
-
-void Copy9(Matrix* dst, const Matrix* src);
-
 // All three components are read and negated before the first store, so result may be source.
 void NegateVector3(Vector* result, const Vector* source);
 
 // Every word is read before the first store, so out9 may be in9.
 void Transpose9(Matrix* out9, const Matrix* in9);
 
-// The math engine's TransposeTransform of the csys position by the csys rotation.
-void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys);
-
-// Nine then three forward DWORD copies. Reading each word
-// just before its store keeps overlapping buffers right.
-void PackCsysWords(void* destination, const void* orientation, const void* position);
-
-// Inverse of the parent csys: TransposeTransformCsysPos, NegateVector3 and Transpose9, packed
-// into one Transform.
-void InvertParentCsys(Transform* out12, const ThornCsys* csys);
-
-
-enum class EventInverseNegateOrder
-{
-    SHARED,
-    POSITION,
-    ORIENTATION
-};
-
-// The negation in GetRelativePosition's inline inverse: each component is stored before the
-// next.
-void NegateInversePositionWords(Vector* words);
-
-// The negation in GetRelativeOrientation's inline inverse runs Z, Y, X.
-void NegateInverseOrientationWords(Vector* words);
-
-// The inline inverse of the entity and event code. It uses its own cached math engine, separate
-// from TransposeTransformCsysPos's. The math engine's output is used even when its Genresult
-// reports failure.
-void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
-                           EventInverseNegateOrder negateOrder = EventInverseNegateOrder::SHARED);
+// The inverse of a csys: the transposed rotation, and the position rotated by it (the math
+// engine's TransposeTransform) and negated.
+Transform InvertTransform(const Transform& csys);
 
 // Calls the math engine directly; no wrapper guard runs first.
 Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source);
@@ -101,8 +50,6 @@ Genresult SceneMathMulTransform(CI3DMathEngine* math, Transform* out, const Tran
 Genresult SceneMathRotate(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source);
 // The inverse of csys times xform12, in place.
 void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12);
-// The floor event's form of MulXformByInverseCsys.
-void TransformFloorHardpoint(const ThornCsys* parent, Transform* hardpoint);
 // Look-at frame from a direction and the script's front and up axis IDs (0..5).
 void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, unsigned upAxis,
                     const unsigned int* sceneFrontAxis, const unsigned int* sceneUpAxis);

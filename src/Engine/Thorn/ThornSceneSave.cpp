@@ -26,13 +26,6 @@
 #include "ThornSceneInternal.h"
 #include "Decomp/BitCast.h"
 
-// Variables local to this file.
-namespace
-{
-    CI3DMathEngine* s_SpatialWriterMathEngine = nullptr; // Retained, never released.
-} // namespace
-
-
 // Types and helpers local to this file.
 namespace
 {
@@ -1054,7 +1047,7 @@ namespace
             {
                 // Converts to a matrix and prints its first four values (column order) as
                 // q_orient.
-                CI3DMathEngine* const math = MathEngineCached(s_SpatialWriterMathEngine);
+                CI3DMathEngine* const math = AcquireThornMathEngine();
                 Quaternion quat;
                 // Raw W/X/Y/Z, read after the lazy acquire.
                 std::memcpy(&quat, &packet->Rotation, sizeof(quat));

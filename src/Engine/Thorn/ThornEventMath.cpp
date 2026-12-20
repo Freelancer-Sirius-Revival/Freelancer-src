@@ -7,7 +7,6 @@
 
 #include "ThornScene.h"
 #include "ThornSceneInternal.h"
-#include "Decomp/BitCast.h"
 
 #include <cstring>
 
@@ -94,7 +93,7 @@ namespace
     // Retail: 0x06f44ce0
     void MulTransformByPreparedInverse(const Transform* inverse, Transform* destination, const Transform* source)
     {
-        CI3DMathEngine* math = AcquireSceneEventMathEngine();
+        CI3DMathEngine* math = AcquireThornMathEngine();
         Transform result;
         SceneMathMulTransform(math, &result, inverse, source);
         *destination = result;
@@ -207,30 +206,11 @@ Genresult SceneMathRotate(CI3DMathEngine* math, Vector* out, const Transform* xf
     return status;
 }
 
-// Inverts through InvertParentCsys (csys math cache), then applies the inverse with
-// MulTransformByPreparedInverse (event math cache).
+// Inverts the csys, then applies the inverse with MulTransformByPreparedInverse.
 void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12)
 {
-    Transform inverse;
-    InvertParentCsys(&inverse, csys);
+    const Transform inverse = InvertTransform(*csys);
     MulTransformByPreparedInverse(&inverse, xform12, xform12);
-}
-
-// Csys math cache, Z/Y/X negate, raw transpose (integer moves), then the event math cache.
-void TransformFloorHardpoint(const ThornCsys* parent, Transform* hardpoint)
-{
-    Vector negativePosition;
-    TransposeTransformCsysPos(&negativePosition, parent);
-    NegateInverseOrientationWords(&negativePosition);
-    Matrix transposed;
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            BitCopy(transposed.e[row][column], parent->rotation.e[column][row]);
-    }
-    Transform inverse;
-    PackCsysWords(&inverse, &transposed, &negativePosition);
-    MulTransformByPreparedInverse(&inverse, hardpoint, hardpoint);
 }
 
 // Look-at frame from direction + Lua up/front axis IDs (0..5).
@@ -252,19 +232,15 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
             frontIdx = (int)(*sceneFrontAxis);
     }
 
-    Vector tableFront;
-    Copy3(&tableFront, &AXIS_TABLE[frontIdx]);
-    Vector tableUp;
-    Copy3(&tableUp, &AXIS_TABLE[upIdx]);
+    const Vector tableFront = AXIS_TABLE[frontIdx];
+    const Vector tableUp = AXIS_TABLE[upIdx];
     Vector tableSide;
     CrossAxisSide3(&tableSide, &tableUp, &tableFront, true);
 
-    Vector dir;
-    Copy3(&dir, direction);
+    Vector dir = *direction;
     NormalizeAxis3(&dir);
 
-    Vector upVec;
-    Copy3(&upVec, &tableUp);
+    Vector upVec = tableUp;
 
     if (frontAxis > 2)
         NegateVector3(&dir, &dir);
@@ -482,17 +458,17 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
 void Quat4ToMat9(Matrix* out9, const Quaternion* src4)
 {
     Quaternion quat = *src4;
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    CI3DMathEngine* math = AcquireThornMathEngine();
     SceneQuatToMatrix(math, out9, quat);
 }
 
 void SlerpQuat4(Quaternion* out4, const Quaternion& from4, const Quaternion& to4, const float* u)
 {
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    CI3DMathEngine* math = AcquireThornMathEngine();
     Quaternion fromQuat;
     Quaternion toQuat;
     Quaternion resultQuat;
-    // Inputs are read after the math cache is acquired; U stays a pointer.
+    // Inputs are read after the math engine is acquired; U stays a pointer.
     fromQuat = from4;
     toQuat = to4;
     // QuatSlerp with the weight passed as raw bits.
@@ -614,13 +590,13 @@ void ApplyAxisRotFpu(Matrix* orient9, const Quaternion& baseQuat4, int axisID, c
         }
     }
 
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    CI3DMathEngine* math = AcquireThornMathEngine();
     Quaternion baseQuaternion;
     Matrix baseMatrix;
     baseQuaternion = baseQuat4;
     math->QuaternionToMatrix(baseMatrix, baseQuaternion);
     Matrix base9 = baseMatrix;
-    math = AcquireSceneEventMathEngine();
+    math = AcquireThornMathEngine();
     Matrix resultMatrix;
     if (kind <= 2)
         SceneMathMulMatrix(math, &resultMatrix, &rot, &base9);

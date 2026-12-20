@@ -50,10 +50,11 @@ IDAComponent* ThornCreateScriptEngine(IDAComponent* outer, IDAComponent** outInn
 IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
                                     IDAComponent** outInnerUnknown);
 
-// The quaternion core of the spline paths (SplinePath.cpp): the lazily cached math engine of
-// quaternion interpolation and its slerp. The look-at and orientation
-// evaluators built on it are in SplineQuaternion.cpp.
-CI3DMathEngine* AcquireSplineCoreMathEngine();
+// The math engine of all Thorn code (Thorn.cpp), created on first use and never released.
+CI3DMathEngine* AcquireThornMathEngine();
+
+// The quaternion core of the spline paths (SplinePath.cpp): the slerp of quaternion
+// interpolation. The look-at and orientation evaluators built on it are in SplineQuaternion.cpp.
 void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
     const Quaternion& a, const Quaternion& b, const float* t);
 void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t);

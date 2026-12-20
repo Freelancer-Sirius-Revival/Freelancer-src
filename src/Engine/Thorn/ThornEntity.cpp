@@ -495,23 +495,22 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
     // MulMatrix for Orient).
     if (m_ParentCsys != nullptr)
     {
-        Transform inv;
-        InvertEventParentCsys(&inv, m_ParentCsys);
-        CI3DMathEngine* math = AcquireSceneEventMathEngine();
+        const Transform inv = InvertTransform(*m_ParentCsys);
+        CI3DMathEngine* math = AcquireThornMathEngine();
         Vector localPos;
         SceneMathTransform(math, &localPos, &inv, &m_Snap.Pos);
-        CopyPoseWordsForward(&m_Snap.Pos, &localPos);
+        m_Snap.Pos = localPos;
         Matrix localOrient;
         SceneMathMulMatrix(math, &localOrient, &inv.rotation, &m_Snap.Orient);
-        CopyPoseWordsForward(&m_Snap.Orient, &localOrient);
+        m_Snap.Orient = localOrient;
     }
 
     // Every per-type ApplyDesc ends with a plain copy of the m_Snap pose into m_LoadPos /
     // m_LoadOrient, with no control publish (InnerSetPos / InnerSetOrient are called by the
     // constructors only). m_LoadPos and m_LoadOrient are what GetEntityPos and
     // GetEntityOrient report.
-    CopyPoseWordsForward(&m_LoadPos, &m_Snap.Pos);
-    CopyPoseWordsForward(&m_LoadOrient, &m_Snap.Orient);
+    m_LoadPos = m_Snap.Pos;
+    m_LoadOrient = m_Snap.Orient;
 
     if (m_DescriptorOwnerType == THORN_ENTITY_PSYS &&
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_PSYS)
@@ -520,19 +519,14 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
     if ((m_DescriptorOwnerType == THORN_ENTITY_SCENE || m_DescriptorOwnerType == THORN_ENTITY_SUB_SCENE) &&
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_SCENE)
     {
-        for (int index = 0; index < THORN_SCENE_WORD_COUNT; ++index)
-        {
-            unsigned int word;
-            word = snapIn->SceneBlob[index];
-            m_Snap.SceneBlob[index] = word;
-        }
+        std::copy_n(snapIn->SceneBlob, THORN_SCENE_WORD_COUNT, m_Snap.SceneBlob);
         ApplySceneBlob(m_Snap.SceneBlob, 0xFF);
     }
 
     if (m_DescriptorOwnerType == THORN_ENTITY_SOUND)
     {
         if ((snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_SOUND)
-            CopyPoseWordsForward(m_Snap.Audio, snapIn->Audio, THORN_AUDIO_SLOT_COUNT);
+            std::copy_n(snapIn->Audio, THORN_AUDIO_SLOT_COUNT, m_Snap.Audio);
         // Name/Template are read after the pose and tail.
         m_Snap.Name = AssignEntityName(snapIn->Name);
         m_Snap.TemplateName = AssignEntityTemplate(snapIn->TemplateName);
@@ -544,17 +538,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
 
     if (m_DescriptorOwnerType == THORN_ENTITY_LIGHT &&
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_LIGHT)
-    {
-        // Raw 36-word tail copy.
-        for (int index = 0; index < 36; ++index)
-        {
-            unsigned int word;
-            std::memcpy(&word, reinterpret_cast<const unsigned char*>(&snapIn->Light) +
-                                   index * sizeof(word), sizeof(word));
-            std::memcpy(reinterpret_cast<unsigned char*>(&m_Snap.Light) +
-                            index * sizeof(word), &word, sizeof(word));
-        }
-    }
+        m_Snap.Light = snapIn->Light;
 
     if ((m_DescriptorOwnerType == THORN_ENTITY_COMPOUND || m_DescriptorOwnerType == THORN_ENTITY_DEFORMABLE) &&
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 &&
@@ -572,17 +556,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
     if ((snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0 || snapIn->Type != THORN_ENTITY_CAMERA)
         return;
 
-    // Raw stores in Near/Far/Fov/Aspect order.
-    const int STORE_ORDER[4] = {THORN_CAMERA_NEAR, THORN_CAMERA_FAR, THORN_CAMERA_FOVH, THORN_CAMERA_ASPECT};
-    for (int index = 0; index < 4; ++index)
-    {
-        const int field = STORE_ORDER[index];
-        unsigned int word;
-        std::memcpy(&word, reinterpret_cast<const unsigned char*>(&snapIn->Camera) +
-                           field * sizeof(word), sizeof(word));
-        std::memcpy(reinterpret_cast<unsigned char*>(&m_Snap.Camera) +
-                    field * sizeof(word), &word, sizeof(word));
-    }
+    m_Snap.Camera = snapIn->Camera;
 }
 
 const Vector* CThornEntity::InnerGetPos()
@@ -609,7 +583,7 @@ void CThornEntity::InnerSetPos(const Vector* pos)
         if (m_ParentCsys != nullptr)
         {
             const ThornCsys* parent = m_ParentCsys;
-            CI3DMathEngine* math = AcquireSceneEventMathEngine();
+            CI3DMathEngine* math = AcquireThornMathEngine();
             Vector out;
             SceneMathTransform(math, &out, parent, pos);
             world = out;
@@ -633,17 +607,15 @@ void CThornEntity::InnerSetPos(const Vector* pos)
 void CThornEntity::InnerSetOrient(const Matrix* orient)
 {
     // After the store, a CAMERA entity passes the orientation on to each entity in
-    // m_MonitorLinks through its InnerSetOrient; MONITOR nodes are terminal. The copy goes
-    // forward one word at a time, which is defined for overlap.
-    for (int index = 0; index < 9; ++index)
-        BitCopy((&m_Snap.Orient.e[0][0])[index], (&orient->e[0][0])[index]);
+    // m_MonitorLinks through its InnerSetOrient; MONITOR nodes are terminal.
+    m_Snap.Orient = *orient;
     if (m_GeoControl != nullptr)
     {
         Matrix world = *orient;
         if (m_ParentCsys != nullptr)
         {
             const ThornCsys* parent = m_ParentCsys;
-            CI3DMathEngine* math = AcquireSceneEventMathEngine();
+            CI3DMathEngine* math = AcquireThornMathEngine();
             Matrix out9;
             SceneMathMulMatrix(math, &out9, &parent->rotation, orient);
             world = out9;
@@ -666,11 +638,11 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
 // Retail: 0x06f423d0
 void CThornEntity::CaptureAudioProps(float* out8)
 {
-    // Optional GET (result ignored), then a raw forward 8-word copy.
+    // Optional GET (result ignored), then a copy of the 8 slots.
     ISoundControl* control = m_SoundControl;
     if (control != nullptr)
         control->GetAudioProps(m_Audio, -1);
-    CopyPoseWordsForward(out8, m_Audio, THORN_AUDIO_SLOT_COUNT);
+    std::copy_n(m_Audio, THORN_AUDIO_SLOT_COUNT, out8);
 }
 
 // Retail: 0x06f42210
@@ -949,13 +921,7 @@ void CThornEntity::BindMotionPathFromDescObject()
 // Retail: 0x06f431d0
 void CThornEntity::ApplySceneBlob(const void* sceneBlob, unsigned char mask)
 {
-    const unsigned char* source = static_cast<const unsigned char*>(sceneBlob);
-    for (int index = 0; index < THORN_SCENE_WORD_COUNT; ++index)
-    {
-        unsigned int word;
-        std::memcpy(&word, source + index * sizeof(word), sizeof(word));
-        m_LiveSceneBlob[index] = word;
-    }
+    std::memcpy(m_LiveSceneBlob, sceneBlob, sizeof(m_LiveSceneBlob));
     if (m_UpAxisSink != nullptr)
         *m_UpAxisSink = m_LiveSceneBlob[THORN_SCENE_WORD_UP];
     if (m_FrontAxisSink != nullptr)
@@ -967,8 +933,8 @@ void CThornEntity::ApplySceneBlob(const void* sceneBlob, unsigned char mask)
     }
 }
 
-// m_GeoControl GetPosition, then the inline parent inverse and TransformXform through the
-// scene math engine.
+// m_GeoControl GetPosition, then the parent csys inverse and TransformXform through the math
+// engine.
 // Retail: 0x06f409a0
 void CThornEntity::GetRelativePosition(Vector* position)
 {
@@ -978,18 +944,15 @@ void CThornEntity::GetRelativePosition(Vector* position)
     if (m_ParentCsys == nullptr)
         return;
 
-    const ThornCsys* parent = m_ParentCsys;
-    Transform inv;
-    InvertEventParentCsys(&inv, parent, EventInverseNegateOrder::POSITION);
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    const Transform inv = InvertTransform(*m_ParentCsys);
+    CI3DMathEngine* math = AcquireThornMathEngine();
     Vector result;
     SceneMathTransform(math, &result, &inv, position);
     *position = result;
 }
 
-// m_GeoControl GetOrientation, then the inline parent inverse and MulMatrix through the
-// scene math engine. The inverse translation is computed although only the rotation is
-// used.
+// m_GeoControl GetOrientation, then the parent csys inverse and MulMatrix through the math
+// engine. The inverse translation is computed although only the rotation is used.
 // Retail: 0x06f40b30
 void CThornEntity::GetRelativeOrientation(Matrix* orientation)
 {
@@ -999,10 +962,8 @@ void CThornEntity::GetRelativeOrientation(Matrix* orientation)
     if (m_ParentCsys == nullptr)
         return;
 
-    const ThornCsys* parent = m_ParentCsys;
-    Transform inv;
-    InvertEventParentCsys(&inv, parent, EventInverseNegateOrder::ORIENTATION);
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    const Transform inv = InvertTransform(*m_ParentCsys);
+    CI3DMathEngine* math = AcquireThornMathEngine();
     Matrix result;
     SceneMathMulMatrix(math, &result, &inv.rotation, orientation);
     *orientation = result;
@@ -1014,7 +975,7 @@ void CThornEntity::ApplyAudioProps(const float* props8)
 {
     // The control is read before the copy.
     ISoundControl* control = m_SoundControl;
-    CopyPoseWordsForward(m_Audio, props8, THORN_AUDIO_SLOT_COUNT);
+    std::copy_n(props8, THORN_AUDIO_SLOT_COUNT, m_Audio);
     if (control != nullptr)
         control->SetAudioProps(m_Audio, -1);
 }
@@ -1023,13 +984,8 @@ void CThornEntity::ApplyAudioProps(const float* props8)
 // Retail: 0x06f41540
 void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
 {
-    // Raw writes in near/far/fov/aspect order, before the setters.
-    const int STORE_ORDER[4] = {THORN_CAMERA_NEAR, THORN_CAMERA_FAR, THORN_CAMERA_FOVH, THORN_CAMERA_ASPECT};
-    for (int index = 0; index < 4; ++index)
-    {
-        const int field = STORE_ORDER[index];
-        BitCopy(m_CameraRuntimeProps[field], fovNearFarAspect[field]);
-    }
+    // The runtime values are written before the setters.
+    std::copy_n(fovNearFarAspect, 4, m_CameraRuntimeProps);
     if (m_CameraControl != nullptr)
     {
         // Every argument and receiver is reread after the preceding callback.
@@ -1169,15 +1125,8 @@ void CThornEntity::UnpackLightProps(const ThornLightProps* in)
 void CThornEntity::ApplyLightProps(const ThornLightProps* props)
 {
     ID3DLightControl* d3DLight = m_D3DLightControl;
+    m_LightEntityDescriptor = *props;
     ThornLightProps& live = m_LightEntityDescriptor;
-    for (int index = 0; index < 36; ++index)
-    {
-        unsigned int word;
-        std::memcpy(&word, reinterpret_cast<const unsigned char*>(props) +
-                               index * sizeof(word), sizeof(word));
-        std::memcpy(reinterpret_cast<unsigned char*>(&live) +
-                        index * sizeof(word), &word, sizeof(word));
-    }
     if (d3DLight != nullptr)
     {
         d3DLight->SetOn(live.On);
@@ -1291,8 +1240,8 @@ const ThornLightProps& CThornEntity::RefreshLightProps()
 
 void CThornEntity::GetLivePose(Vector* pos, Matrix* orient)
 {
-    Copy3(pos, &m_Snap.Pos);
-    Copy9(orient, &m_Snap.Orient);
+    *pos = m_Snap.Pos;
+    *orient = m_Snap.Orient;
     if (m_GeoControl != nullptr)
     {
         m_GeoControl->GetPosition(pos);
@@ -1310,9 +1259,7 @@ void CThornEntity::CaptureCameraProps(float* out4)
         m_CameraControl->GetFar(&m_CameraRuntimeProps[THORN_CAMERA_FAR]);
         m_CameraControl->GetAspect(&m_CameraRuntimeProps[THORN_CAMERA_ASPECT]);
     }
-    // Forward raw copy, one word at a time.
-    for (int index = 0; index < 4; ++index)
-        BitCopy(out4[index], m_CameraRuntimeProps[index]);
+    std::copy_n(m_CameraRuntimeProps, 4, out4);
 }
 
 void CThornEntity::CaptureSceneFog()

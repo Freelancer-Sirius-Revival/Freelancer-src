@@ -30,7 +30,7 @@
 
 // Only a compound or deformable secondary has hardpoints. GetHardpointXform's result is not
 // tested, so each caller fills xform first. The parent csys is read once, after the hardpoint.
-bool CThornEvent::ReadTargetHardpoint(CThornEntity* secondary, Transform* xform, bool floorInverse)
+bool CThornEvent::ReadTargetHardpoint(CThornEntity* secondary, Transform* xform)
 {
     if (m_TargetPart == nullptr || m_TargetType == THORN_TARGET_ROOT)
         return false;
@@ -44,12 +44,7 @@ bool CThornEvent::ReadTargetHardpoint(CThornEntity* secondary, Transform* xform,
     compound->GetHardpointXform(m_TargetType, m_TargetPart, xform);
     const ThornCsys* parent = m_ParentCsys;
     if (parent != nullptr)
-    {
-        if (floorInverse)
-            TransformFloorHardpoint(parent, xform);
-        else
-            MulXformByInverseCsys(parent, xform);
-    }
+        MulXformByInverseCsys(parent, xform);
     return true;
 }
 
@@ -76,8 +71,9 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
     // With no parent the hardpoint result is ignored: the secondary position and identity
     // frame stay.
     Transform hardpoint;
-    PackCsysWords(&hardpoint, orient, pos);
-    if (ReadTargetHardpoint(*secondaryEntry, &hardpoint, false) && m_ParentCsys != nullptr)
+    hardpoint.rotation = *orient;
+    hardpoint.translation = *pos;
+    if (ReadTargetHardpoint(*secondaryEntry, &hardpoint) && m_ParentCsys != nullptr)
     {
         *orient = hardpoint.rotation;
         *pos = hardpoint.translation;
@@ -95,13 +91,13 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
     if (parent == nullptr)
         return;
 
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    CI3DMathEngine* math = AcquireThornMathEngine();
     Vector worldPosition;
     SceneMathTransform(math, &worldPosition, parent, &stablePosition);
     *pos = worldPosition;
     // The parent and the math engine are reread after the point transform.
     parent = m_ParentCsys;
-    math = AcquireSceneEventMathEngine();
+    math = AcquireThornMathEngine();
     Matrix worldOrientation;
     SceneMathMulMatrix(math, &worldOrientation, &parent->rotation, orient);
     *orient = worldOrientation;
@@ -493,13 +489,13 @@ unsigned char CThornEvent::StartSpatialPropAnim(ThornScene* scene)
     if (primaryEntry != nullptr)
     {
         CThornEntity* primary = *primaryEntry;
-        CopyPoseWordsForward(&m_CapturePos, primary->InnerGetPos());
+        m_CapturePos = *primary->InnerGetPos();
         primary = *primaryEntry;
-        CopyPoseWordsForward(&m_CaptureOrient, primary->InnerGetOrient());
+        m_CaptureOrient = *primary->InnerGetOrient();
         primary = *primaryEntry;
         // The third getter's result pointer is kept across the engine acquire.
         const Matrix* quaternionMatrix = primary->InnerGetOrient();
-        CI3DMathEngine* math = AcquireSceneEventMathEngine();
+        CI3DMathEngine* math = AcquireThornMathEngine();
         SpatialMatrixToQuaternion(math, m_CaptureQuat, quaternionMatrix);
     }
     // The secondary ID is read after the primary callbacks.
@@ -509,7 +505,7 @@ unsigned char CThornEvent::StartSpatialPropAnim(ThornScene* scene)
         if (secondaryEntry != nullptr)
         {
             CThornEntity* secondary = *secondaryEntry;
-            CopyPoseWordsForward(&m_TargetPos, secondary->InnerGetPos());
+            m_TargetPos = *secondary->InnerGetPos();
         }
     }
     m_SpatialWrapLast = 0.0f;
@@ -533,45 +529,21 @@ unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
     Transform child;
     TransformSetIdentity(child);
     CThornEntity* secondary = *secondaryEntry;
-    CopyPoseWordsForward(&child.translation, secondary->InnerGetPos());
+    child.translation = *secondary->InnerGetPos();
     secondary = *secondaryEntry;
-    CopyPoseWordsForward(&child.rotation, secondary->InnerGetOrient());
-    ReadTargetHardpoint(*secondaryEntry, &child, false);
+    child.rotation = *secondary->InnerGetOrient();
+    ReadTargetHardpoint(*secondaryEntry, &child);
 
     Transform primaryXform;
     TransformSetIdentity(primaryXform);
     CThornEntity* primary = *primaryEntry;
-    CopyPoseWordsForward(&primaryXform.translation, primary->InnerGetPos());
+    primaryXform.translation = *primary->InnerGetPos();
     primary = *primaryEntry;
-    CopyPoseWordsForward(&primaryXform.rotation, primary->InnerGetOrient());
+    primaryXform.rotation = *primary->InnerGetOrient();
 
-    // The child is read only after the math engine is acquired.
-    Vector transformedPosition;
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
-    Matrix childOrientation;
-    Vector childPosition;
-    Vector childInversePosition;
-    childOrientation = child.rotation;
-    childPosition = child.translation;
-    math->TransposeTransform(childInversePosition, childOrientation, childPosition);
-    transformedPosition = childInversePosition;
-    Vector negativePosition;
-    // Each Z/Y/X word is stored right after its negation.
-    negativePosition.z = -transformedPosition.z;
-    negativePosition.y = -transformedPosition.y;
-    negativePosition.x = -transformedPosition.x;
-    // Raw transpose with integer moves; unlike Transpose9 there is no x87 load/store of the
-    // matrix words.
-    Transform inverseChild;
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            BitCopy(inverseChild.rotation.e[row][column], child.rotation.e[column][row]);
-    }
-    PackCsysWords(&inverseChild, &inverseChild, &negativePosition);
+    const Transform inverseChild = InvertTransform(child);
     Transform result;
-    math = AcquireSceneEventMathEngine();
-    SceneMathMulTransform(math, &result, &inverseChild, &primaryXform);
+    SceneMathMulTransform(AcquireThornMathEngine(), &result, &inverseChild, &primaryXform);
     m_AttachXform = result;
     return 1;
 }
@@ -1233,7 +1205,7 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
         m_CapturePos = *primary->InnerGetPos();
         primary = *primaryEntry;
         const Matrix* primaryOrientation = primary->InnerGetOrient();
-        CI3DMathEngine* math = AcquireSceneEventMathEngine();
+        CI3DMathEngine* math = AcquireThornMathEngine();
         SpatialMatrixToQuaternion(math, m_CaptureQuat, primaryOrientation);
 
         // The index is reread after the primary math callback.
@@ -1244,18 +1216,18 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
             m_TargetPos = *secondary->InnerGetPos();
             secondary = *secondaryEntry;
             const Matrix* secondaryOrientation = secondary->InnerGetOrient();
-            math = AcquireSceneEventMathEngine();
+            math = AcquireThornMathEngine();
             SpatialMatrixToQuaternion(math, m_TargetQuat, secondaryOrientation);
             Transform hardpoint;
             InitializeEventFrameWords(&hardpoint.rotation);
             std::memset(&hardpoint.translation, 0, sizeof(float) * 3);
-            if (ReadTargetHardpoint(*secondaryEntry, &hardpoint, false))
+            if (ReadTargetHardpoint(*secondaryEntry, &hardpoint))
             {
                 // All 12 words are copied and the quaternion rebuilt even without a parent;
                 // the Genresult is ignored.
                 m_TargetOrient = hardpoint.rotation;
                 m_TargetPos = hardpoint.translation;
-                math = AcquireSceneEventMathEngine();
+                math = AcquireThornMathEngine();
                 SpatialMatrixToQuaternion(math, m_TargetQuat, &m_TargetOrient);
             }
         }
@@ -1306,14 +1278,14 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
     Transform child;
     TransformSetIdentity(child);
     CThornEntity* secondary = *secondaryEntry;
-    Copy3(&child.translation, secondary->InnerGetPos());
+    child.translation = *secondary->InnerGetPos();
     secondary = *secondaryEntry;
-    Copy9(&child.rotation, secondary->InnerGetOrient());
-    ReadTargetHardpoint(*secondaryEntry, &child, false);
+    child.rotation = *secondary->InnerGetOrient();
+    ReadTargetHardpoint(*secondaryEntry, &child);
     if ((m_Desc.Flags & THORN_FLAG_PARENT_CHILD) != 0)
     {
         Transform result;
-        SceneMathMulTransform(AcquireSceneEventMathEngine(), &result, &child, &m_AttachXform);
+        SceneMathMulTransform(AcquireThornMathEngine(), &result, &child, &m_AttachXform);
         if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0)
             (*primaryEntry)->InnerSetPos(&result.translation);
         if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
@@ -1323,13 +1295,12 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
     {
         if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0)
         {
-            Vector offset;
-            Copy3(&offset, &m_PathOffset);
+            Vector offset = m_PathOffset;
             if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
             {
                 Vector rotated;
-                SceneMathRotate(AcquireSceneEventMathEngine(), &rotated, &child, &offset);
-                Copy3(&offset, &rotated);
+                SceneMathRotate(AcquireThornMathEngine(), &rotated, &child, &offset);
+                offset = rotated;
             }
             Vector position;
             AddAttachOffset(&position, &child.translation, &offset, true);
@@ -1340,7 +1311,7 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
             if ((m_Desc.Flags & THORN_FLAG_ORIENT_RELATIVE) != 0)
             {
                 Transform result;
-                SceneMathMulTransform(AcquireSceneEventMathEngine(), &result, &child, &m_AttachXform);
+                SceneMathMulTransform(AcquireThornMathEngine(), &result, &child, &m_AttachXform);
                 (*primaryEntry)->InnerSetOrient(&result.rotation);
             }
             else
@@ -1348,13 +1319,12 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
         }
         else if ((m_Desc.Flags & THORN_FLAG_LOOK_AT) != 0)
         {
-            Vector offset;
-            Copy3(&offset, &m_PathOffset);
+            Vector offset = m_PathOffset;
             if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
             {
                 Vector rotated;
-                SceneMathRotate(AcquireSceneEventMathEngine(), &rotated, &child, &offset);
-                Copy3(&offset, &rotated);
+                SceneMathRotate(AcquireThornMathEngine(), &rotated, &child, &offset);
+                offset = rotated;
             }
             Vector target;
             AddAttachOffset(&target, &child.translation, &offset, false);
@@ -1394,9 +1364,9 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
     Vector position;
     Matrix orientation;
     CThornEntity* primary = *primaryEntry;
-    Copy3(&position, primary->InnerGetPos());
+    position = *primary->InnerGetPos();
     primary = *primaryEntry;
-    Copy9(&orientation, primary->InnerGetOrient());
+    orientation = *primary->InnerGetOrient();
 
     Vector pathVector;
     if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0 &&
@@ -1404,15 +1374,15 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
     {
         Transform pathXform;
         TransformSetIdentity(pathXform);
-        Copy9(&pathXform.rotation, secondary->InnerGetOrient());
-        Copy3(&pathXform.translation, secondary->InnerGetPos());
+        pathXform.rotation = *secondary->InnerGetOrient();
+        pathXform.translation = *secondary->InnerGetPos();
         Vector offsetPosition;
         // Offsets are read after both getters; Z/Y/X stores.
         AddAttachOffset(&offsetPosition, &pathVector, &m_PathOffset, true);
         Vector worldPosition;
-        CI3DMathEngine* math = AcquireSceneEventMathEngine();
+        CI3DMathEngine* math = AcquireThornMathEngine();
         SceneMathTransform(math, &worldPosition, &pathXform, &offsetPosition);
-        Copy3(&position, &worldPosition);
+        position = worldPosition;
     }
     if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
     {
@@ -1422,11 +1392,11 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
             {
                 Transform pathXform;
                 TransformSetIdentity(pathXform);
-                Copy9(&pathXform.rotation, secondary->InnerGetOrient());
+                pathXform.rotation = *secondary->InnerGetOrient();
                 Vector rotated;
-                CI3DMathEngine* math = AcquireSceneEventMathEngine();
+                CI3DMathEngine* math = AcquireThornMathEngine();
                 SceneMathRotate(math, &rotated, &pathXform, &pathVector);
-                Copy3(&pathVector, &rotated);
+                pathVector = rotated;
                 BuildAxisFrame(&orientation, &pathVector,
                                (unsigned)m_LookAtFrontAxis,
                                (unsigned)m_LookAtUpAxis, m_SceneFrontAxis, m_SceneUpAxis);
@@ -1439,14 +1409,14 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
             {
                 Quaternion quat = quaternionWords;
                 Matrix pathMatrix;
-                CI3DMathEngine* math = AcquireSceneEventMathEngine();
+                CI3DMathEngine* math = AcquireThornMathEngine();
                 math->QuaternionToMatrix(pathMatrix, quat);
                 // The getter's result pointer is kept across the next acquire.
                 const Matrix* secondaryMatrix = secondary->InnerGetOrient();
-                math = AcquireSceneEventMathEngine();
+                math = AcquireThornMathEngine();
                 Matrix combined;
                 SceneMathMulMatrix(math, &combined, secondaryMatrix, &pathMatrix);
-                Copy9(&orientation, &combined);
+                orientation = combined;
             }
         }
     }
@@ -1483,7 +1453,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
                 Transform hardpoint;
                 MatrixSetIdentity(hardpoint.rotation);
                 std::memset(&hardpoint.translation, 0, 3 * sizeof(float));
-                if (ReadTargetHardpoint(*secondaryEntry, &hardpoint, true))
+                if (ReadTargetHardpoint(*secondaryEntry, &hardpoint))
                     m_FloorTarget = hardpoint.translation.y;
             }
         }

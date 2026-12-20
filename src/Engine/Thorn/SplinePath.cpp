@@ -41,25 +41,7 @@ namespace
     const int CR_SAMPLES = 16;
     const float CR_STEP = 0.0625f;
     const int SAMPLES_PER_SEGMENT = CR_SAMPLES + 1;
-
-    // The lazily cached math engine the wrappers share; it is never released. Quaternion
-    // interpolation uses its own cache below.
-    CI3DMathEngine* s_SplineMathEngine = nullptr;
-
-    CI3DMathEngine* AcquireSplineMathEngine()
-    {
-        return MathEngineCached(s_SplineMathEngine);
-    }
-
-    // A separate cache for quaternion interpolation.
-    CI3DMathEngine* s_SplineCoreMathEngine = nullptr;
-
 } // namespace
-
-CI3DMathEngine* AcquireSplineCoreMathEngine()
-{
-    return MathEngineCached(s_SplineCoreMathEngine);
-}
 
 void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
     const Quaternion& a, const Quaternion& b, const float* t)
@@ -76,7 +58,7 @@ void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
 
 void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t)
 {
-    CI3DMathEngine* math = AcquireSplineCoreMathEngine();
+    CI3DMathEngine* math = AcquireThornMathEngine();
     CoreQuatSlerpWithMath(math, dst, a, b, t);
 }
 
@@ -613,7 +595,7 @@ namespace
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
-            CI3DMathEngine* math = AcquireSplineMathEngine();
+            CI3DMathEngine* math = AcquireThornMathEngine();
             Matrix matrixInput;
             Quaternion quaternionResult;
             std::memcpy(&matrixInput, matrixRecords, sizeof(matrixInput));
@@ -646,7 +628,7 @@ namespace
                 const Transform& record = transformRecords[index];
                 std::memcpy(positionBuffer + index * 3, &record.translation, sizeof(record.translation));
 
-                CI3DMathEngine* math = AcquireSplineMathEngine();
+                CI3DMathEngine* math = AcquireThornMathEngine();
                 Matrix matrixInput;
                 Quaternion quaternionResult;
                 matrixInput = record.rotation;
@@ -679,7 +661,7 @@ namespace
             GetKeyPoint(index, &position.x);
             std::memcpy(outTransform + 9, &position, sizeof(position));
 
-            CI3DMathEngine* math = AcquireSplineMathEngine();
+            CI3DMathEngine* math = AcquireThornMathEngine();
             Quaternion quaternionInput;
             Matrix matrixResult;
             quaternionInput = quat;
@@ -814,7 +796,7 @@ namespace
                 Quaternion orientation;
                 if (!EvalOrientation(t, &orientation.w))
                     return GR_GENERIC;
-                CI3DMathEngine* math = AcquireSplineMathEngine();
+                CI3DMathEngine* math = AcquireThornMathEngine();
                 Quaternion quaternionInput = orientation;
                 Matrix matrixResult;
                 math->QuaternionToMatrix(matrixResult, quaternionInput);
@@ -854,7 +836,7 @@ namespace
                 return GR_GENERIC;
             Matrix mat9;
             BuildTangentMatrix(tangent, &mat9);
-            CI3DMathEngine* math = AcquireSplineMathEngine();
+            CI3DMathEngine* math = AcquireThornMathEngine();
             Matrix matrixInput = mat9;
             Quaternion quaternionResult;
             math->MatrixToQuaternion(quaternionResult, matrixInput);

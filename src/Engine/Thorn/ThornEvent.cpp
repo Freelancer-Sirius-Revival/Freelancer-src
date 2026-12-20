@@ -740,16 +740,7 @@ void CThornEvent::ApplyLightEventDesc(const void* descIn)
     if (in->Type == THORN_TYPE_LIGHT_PROP_ANIM)
     {
         m_LightMask = in->Mask;
-        // Forward word copy; stays defined if the input aliases the
-        // destination.
-        unsigned char* destination = reinterpret_cast<unsigned char*>(&m_LightTarget);
-        const unsigned char* source = reinterpret_cast<const unsigned char*>(&in->Target);
-        for (int index = 0; index < 0x24; ++index)
-        {
-            unsigned int word;
-            std::memcpy(&word, source + index * sizeof(word), sizeof(word));
-            std::memcpy(destination + index * sizeof(word), &word, sizeof(word));
-        }
+        m_LightTarget = in->Target;
     }
     else
     {
@@ -843,7 +834,7 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
     {
         // Converts the descriptor's matrix, read after the engine is acquired,
         // not the m_TargetOrient copy.
-        SpatialMatrixToQuaternion(MathEngineCached(g_SceneEventMathEngine), m_TargetQuat,
+        SpatialMatrixToQuaternion(AcquireThornMathEngine(), m_TargetQuat,
             &in->Orient);
     }
     const char* targetPartName = in->TargetPart;
@@ -937,13 +928,8 @@ void CThornEvent::ApplyFogPropAnimDesc(const void* descIn)
     if (in->Type == THORN_TYPE_FOG_PROP_ANIM)
     {
         m_FogMask = in->Mask;
-        // Forward DWORD copy, flag bytes and padding included.
-        for (int index = 0; index < 8; ++index)
-        {
-            unsigned int word;
-            std::memcpy(&word, reinterpret_cast<const unsigned char*>(&in->Target) + index * 4, sizeof(word));
-            std::memcpy(reinterpret_cast<unsigned char*>(&m_FogTarget) + index * 4, &word, sizeof(word));
-        }
+        // The whole record, flag bytes and padding included.
+        m_FogTarget = in->Target;
     }
     else
         m_FogMask = 0;
@@ -986,13 +972,7 @@ void CThornEvent::ApplyAudioPropAnimDesc(const void* descIn)
     if (in->Type == THORN_TYPE_AUDIO_PROP_ANIM)
     {
         m_AudioMask = in->Mask;
-        // Forward DWORD copy; defined for overlapping input.
-        for (int index = 0; index < 8; ++index)
-        {
-            unsigned int word;
-            std::memcpy(&word, reinterpret_cast<const unsigned char*>(&in->Target) + index * 4, sizeof(word));
-            std::memcpy(reinterpret_cast<unsigned char*>(&m_AudioTarget) + index * 4, &word, sizeof(word));
-        }
+        m_AudioTarget = in->Target;
     }
     else
         m_AudioMask = 0;
@@ -1098,10 +1078,10 @@ void CThornEvent::ApplyIkPayload(const DescriptorType* descriptor)
         m_CountToRoot = descriptor->CountToRoot;
         m_LookAtUpAxis = descriptor->LookAtUpAxis;
         m_LookAtFrontAxis = descriptor->LookAtFrontAxis;
-        CopyPoseWordsForward(&m_Damping, &descriptor->Damping, 1);
+        m_Damping = descriptor->Damping;
         m_PointAtFlag = descriptor->PointAt;
         m_MoveTo = descriptor->MoveTo;
-        CopyPoseWordsForward(&m_TransitionDuration, &descriptor->TransitionDuration, 1);
+        m_TransitionDuration = descriptor->TransitionDuration;
         if (descriptor->EndEffector != nullptr)
         {
             m_IkEndEffectorStorage.Assign(descriptor->EndEffector);

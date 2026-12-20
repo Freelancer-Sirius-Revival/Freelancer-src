@@ -1,12 +1,11 @@
 // The helper functions of the Thorn scene code that the event, entity and scene files share:
-// the math engine caches, csys inversion and transforms, and pose copies.
+// csys inversion and the math-engine transforms.
 //
 // Declared in ThornSceneInternal.h.
 //
 // Retail: Thorn.dll, the helper functions of Src\THORN\Thorn.cpp.
 
 #include "ThornScene.h"
-#include "Decomp/BitCast.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cfloat>
@@ -24,65 +23,6 @@
 #include <vector>
 #include <windows.h>
 #include "ThornSceneInternal.h"
-
-CI3DMathEngine* g_SceneEventMathEngine = nullptr; // Retained, never released.
-CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // Retained, never released.
-
-
-CI3DMathEngine* AcquireSceneCsysMathEngine()
-{
-    return MathEngineCached(g_SceneCsysMathEngine);
-}
-
-CI3DMathEngine* AcquireSceneEventMathEngine()
-{
-    return MathEngineCached(g_SceneEventMathEngine);
-}
-
-// Raw word-by-word pose copy. Forward reads and stores keep overlapping outputs right and avoid
-// x87 conversion.
-void CopyPoseWordsForward(float* dst, const float* src, int count)
-{
-    for (int index = 0; index < count; ++index)
-    {
-        unsigned int word;
-        std::memcpy(&word, src + index, sizeof(word));
-        std::memcpy(dst + index, &word, sizeof(word));
-    }
-}
-
-void CopyPoseWordsForward(Vector* dst, const Vector* src)
-{
-    CopyPoseWordsForward(&dst->x, &src->x, 3);
-}
-
-void CopyPoseWordsForward(Matrix* dst, const Matrix* src)
-{
-    CopyPoseWordsForward(&dst->e[0][0], &src->e[0][0], 9);
-}
-
-void Copy3(float* dst, const float* src)
-{
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-}
-
-void Copy3(Vector* dst, const Vector* src)
-{
-    *dst = *src;
-}
-
-void Copy9(float* dst, const float* src)
-{
-    for (int index = 0; index < 9; ++index)
-        dst[index] = src[index];
-}
-
-void Copy9(Matrix* dst, const Matrix* src)
-{
-    Copy9(&dst->e[0][0], &src->e[0][0]);
-}
 
 // All three components are read before the first store, so result may be source.
 // Retail: 0x06f23090
@@ -120,107 +60,17 @@ void Transpose9(Matrix* out9, const Matrix* in9)
     out9->e[2][2] = e22;
 }
 
-// The math engine's TransposeTransform of the csys position by the csys rotation.
-// Retail: 0x06f3b9a0
-void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys)
-{
-    CI3DMathEngine* math = AcquireSceneCsysMathEngine();
-    // Snapshot the live input only after the math engine is acquired.
-    Matrix orientation;
-    Vector position;
-    Vector result;
-    orientation = csys->rotation;
-    position = csys->translation;
-    math->TransposeTransform(result, orientation, position);
-    *out3 = result;
-}
-
-// Nine then three forward DWORD copies. Reading each word
-// just before its store keeps overlapping buffers right.
-// Retail: 0x06f3b970
-void PackCsysWords(void* destination, const void* orientation, const void* position)
-{
-    unsigned char* output = static_cast<unsigned char*>(destination);
-    const unsigned char* input = static_cast<const unsigned char*>(orientation);
-    for (int index = 0; index < 9; ++index)
-    {
-        unsigned int word;
-        std::memcpy(&word, input + index * 4, sizeof(word));
-        std::memcpy(output + index * 4, &word, sizeof(word));
-    }
-    input = static_cast<const unsigned char*>(position);
-    for (int index = 0; index < 3; ++index)
-    {
-        unsigned int word;
-        std::memcpy(&word, input + index * 4, sizeof(word));
-        std::memcpy(output + 36 + index * 4, &word, sizeof(word));
-    }
-}
-
-// Inverse of the parent csys: TransposeTransformCsysPos, NegateVector3 and Transpose9, packed
-// into one Transform.
-void InvertParentCsys(Transform* out12, const ThornCsys* csys)
-{
-    Vector tmp;
-    TransposeTransformCsysPos(&tmp, csys);
-    Vector neg;
-    NegateVector3(&neg, &tmp);
-    Matrix transposed;
-    Transpose9(&transposed, &csys->rotation);
-    PackCsysWords(out12, &transposed, &neg);
-}
-
-// The negation in GetRelativePosition's inline inverse: each component is stored before the
-// next.
-void NegateInversePositionWords(Vector* words)
-{
-    words->x = -words->x;
-    words->y = -words->y;
-    words->z = -words->z;
-}
-
-// The negation in GetRelativeOrientation's inline inverse runs Z, Y, X.
-void NegateInverseOrientationWords(Vector* words)
-{
-    words->z = -words->z;
-    words->y = -words->y;
-    words->x = -words->x;
-}
-
-// The inline inverse of the entity and event code. It uses its own cached math engine, separate
-// from TransposeTransformCsysPos's. The math engine's output is used even when its Genresult
+// The math engine's TransposeTransform gives the rotated position; the inverse is the
+// transposed rotation and that position negated. The result is used even when the math engine
 // reports failure.
-void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
-                           EventInverseNegateOrder negateOrder)
+Transform InvertTransform(const Transform& csys)
 {
-    CI3DMathEngine* math = AcquireSceneEventMathEngine();
-    Matrix orientationInput;
-    Vector positionInput;
-    Vector transformedPosition;
-    orientationInput = csys->rotation;
-    positionInput = csys->translation;
-    math->TransposeTransform(transformedPosition, orientationInput, positionInput);
-    Vector tmp = transformedPosition;
-    Vector neg;
-    if (negateOrder == EventInverseNegateOrder::SHARED)
-        NegateVector3(&neg, &tmp);
-    else
-    {
-        neg = tmp;
-        if (negateOrder == EventInverseNegateOrder::POSITION)
-            NegateInversePositionWords(&neg);
-        else
-            NegateInverseOrientationWords(&neg);
-    }
-    // Raw word transpose, as in the inline inverse of GetRelativePosition and
-    // GetRelativeOrientation.
-    Matrix transposed;
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            BitCopy(transposed.e[row][column], csys->rotation.e[column][row]);
-    }
-    PackCsysWords(out12, &transposed, &neg);
+    Vector rotatedPosition;
+    AcquireThornMathEngine()->TransposeTransform(rotatedPosition, csys.rotation, csys.translation);
+    Transform inverse;
+    Transpose9(&inverse.rotation, &csys.rotation);
+    inverse.translation = -rotatedPosition;
+    return inverse;
 }
 
 // Calls the math engine directly; no wrapper guard runs first.
