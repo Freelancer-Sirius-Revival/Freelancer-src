@@ -1939,10 +1939,12 @@ namespace
         RPCUnflattenFmtStr(info.NameA, wire.NameABuffer, wire.NameASize);
         RPCUnflattenFmtStr(info.NameB, wire.NameBBuffer, wire.NameBSize);
 
-        // Unbounded wcscpy.
+        // A longer name than the record holds is cut.
         if (wire.DisplayName != nullptr)
         {
-            wcscpy(info.DisplayName, wire.DisplayName);
+            const unsigned int nameLength = sizeof(info.DisplayName) / sizeof(info.DisplayName[0]);
+            wcsncpy(info.DisplayName, wire.DisplayName, nameLength - 1);
+            info.DisplayName[nameLength - 1] = L'\0';
         }
 
         const RPCRelationList* list = &packet.Wire.Relations;

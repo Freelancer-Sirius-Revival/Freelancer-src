@@ -507,6 +507,7 @@ Guards of this kind, one row per fix:
 | RendComp.dll, `CSphereAnim::Draw` | A camera at the exact centre of a planet or sun (or a position that is not a number) faces none of the six faces, and the draw reads the corner list before the first face. | The sphere is not drawn in that frame. |
 | rpclocal.dll, `IServerImpl::Startup` | A module path of 260 or more characters is copied into the 260-character path buffer without a terminator, and the client proxy's startup reads past the buffer. | The path is cut to 259 characters and terminated. |
 | rpclocal.dll, `IServerImpl::Update` | An update of the single player server before `Connect` or after `Shutdown` reads its packets through a null connection. | The update does nothing. |
+| rpclocal.dll, `DeliverSetReputation` | A display name of more than 23 characters is written past the 24-character name of the reputation record. | The name is cut to 23 characters. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
