@@ -1,9 +1,9 @@
 // The equipment record list, the create-object header, the character-info record conversions
-// and the FmtStr flatten helpers declared in Containers.h.
+// and the FmtStr flatten helpers declared in ContainersInternal.h.
 //
 // Retail: rpclocal.dll.
 
-#include "Containers.h"
+#include "ContainersInternal.h"
 
 // EquipDesc::IsInternal and MakeInternal are the hardpoint gate on both sides of the wire.
 #include "Common/CmnMisc.h"

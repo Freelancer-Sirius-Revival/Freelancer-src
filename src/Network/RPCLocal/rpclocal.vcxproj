@@ -58,16 +58,16 @@
   <ItemGroup>
     <ClInclude Include="..\..\include\RPC\IServerImpl.h" />
     <ClInclude Include="..\..\include\RPC\IClient.h" />
-    <ClInclude Include="Transport.h" />
-    <ClInclude Include="Codec.h" />
-    <ClInclude Include="PayloadChannel1Records.h" />
-    <ClInclude Include="PayloadChannel2Records.h" />
-    <ClInclude Include="PayloadChannel3Records.h" />
-    <ClInclude Include="Containers.h" />
-    <ClInclude Include="PacketClasses.h" />
-    <ClInclude Include="PayloadChannel1.h" />
-    <ClInclude Include="PayloadChannel2.h" />
-    <ClInclude Include="PayloadChannel3.h" />
+    <ClInclude Include="TransportInternal.h" />
+    <ClInclude Include="CodecInternal.h" />
+    <ClInclude Include="PayloadChannel1RecordsInternal.h" />
+    <ClInclude Include="PayloadChannel2RecordsInternal.h" />
+    <ClInclude Include="PayloadChannel3RecordsInternal.h" />
+    <ClInclude Include="ContainersInternal.h" />
+    <ClInclude Include="PacketClassesInternal.h" />
+    <ClInclude Include="PayloadChannel1Internal.h" />
+    <ClInclude Include="PayloadChannel2Internal.h" />
+    <ClInclude Include="PayloadChannel3Internal.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="IServerImpl.cpp" />

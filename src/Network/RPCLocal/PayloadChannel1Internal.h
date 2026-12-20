@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "Codec.h"
-#include "PacketClasses.h"
+#include "CodecInternal.h"
+#include "PacketClassesInternal.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
 #include "Server/IServerTypes.h"

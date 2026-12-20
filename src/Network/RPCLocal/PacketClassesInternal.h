@@ -5,11 +5,11 @@
 
 #pragma once
 
-#include "Transport.h"
-#include "Containers.h"
-#include "PayloadChannel1Records.h"
-#include "PayloadChannel2Records.h"
-#include "PayloadChannel3Records.h"
+#include "TransportInternal.h"
+#include "ContainersInternal.h"
+#include "PayloadChannel1RecordsInternal.h"
+#include "PayloadChannel2RecordsInternal.h"
+#include "PayloadChannel3RecordsInternal.h"
 #include "Common/CmnMisc.h"
 #include "Common/DirectiveOps.h"
 #include "Common/PubTypes.h"
@@ -22,7 +22,7 @@
 
 // The abstract base of CServerCreateShipPacket and CServerCreateSolarPacket. The
 // create-object header is the first member of each derived payload, RPCCreateObjectWire
-// (Containers.h).
+// (ContainersInternal.h).
 class CRPCCreateObjectPacket : public CDAPacket
 {
 protected:
@@ -61,8 +61,8 @@ public:
     CLocalNoPayloadPacket() : CDAPacket(ID) {}
 };
 
-// The fill function of a packet with no payload (the senders' Fill, PayloadChannel2.h and
-// PayloadChannel3.h): nothing to write.
+// The fill function of a packet with no payload (the senders' Fill, PayloadChannel2Internal.h and
+// PayloadChannel3Internal.h): nothing to write.
 template<FLPacket ID>
 inline void Fill(CLocalNoPayloadPacket<ID>& /*packet*/)
 {
@@ -78,7 +78,7 @@ public:
 };
 
 // The buffer family of channel 1. OwnsBuffer says whether the packet frees Buffer; the
-// senders choose through the ownership tags of PayloadChannel1.h.
+// senders choose through the ownership tags of PayloadChannel1Internal.h.
 template<FLPacket ID>
 class CLocalBufferPacket : public CDAPacket
 {

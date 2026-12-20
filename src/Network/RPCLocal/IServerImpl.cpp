@@ -5,11 +5,11 @@
 // Retail: rpclocal.dll, RPCLocal\RPCServer.cpp, class IServerImpl.
 
 #include "Server/Pub.h"
-#include "Transport.h"
-#include "Codec.h"
-#include "PacketClasses.h"
-#include "PayloadChannel1.h"
-#include "PayloadChannel3.h"
+#include "TransportInternal.h"
+#include "CodecInternal.h"
+#include "PacketClassesInternal.h"
+#include "PayloadChannel1Internal.h"
+#include "PayloadChannel3Internal.h"
 #include "RPC/IClient.h"
 #include "RPC/IServerImpl.h"
 #include "Common/CmnMisc.h"
@@ -20,8 +20,8 @@
 
 // rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
 // Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
-// one of three channels. The transport is in Transport.{h,cpp}, the 162 packet types in
-// PacketClasses.h, the exported 126-slot IClient in LocalClientProxy.cpp and
+// one of three channels. The transport is in TransportInternal.h and Transport.cpp, the 162 packet types in
+// PacketClassesInternal.h, the exported 126-slot IClient in LocalClientProxy.cpp and
 // HandlePacket below.
 //
 // All 81 serializing IServerImpl methods (those that allocate a packet) build a packet and
@@ -50,7 +50,7 @@ namespace
 
     // ============================================================================
     // The IServer-direction senders fill their packets through the Fill overloads of
-    // PayloadChannel3.h (channel 3, client -> server only) and PayloadChannel1.h (channel 1,
+    // PayloadChannel3Internal.h (channel 3, client -> server only) and PayloadChannel1Internal.h (channel 1,
     // both directions; where the two directions fill a packet differently, the overload takes
     // the ServerBound tag).
     // ============================================================================

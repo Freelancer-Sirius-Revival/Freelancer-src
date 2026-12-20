@@ -1,6 +1,6 @@
 ﻿// The payload records of channel 1 (FLPACKET_COMMON_*, both directions): what the packet
-// classes of PacketClasses.h carry behind their CDAPacket base. The senders fill them through
-// the Fill overloads of PayloadChannel1.h; the deliver functions of PayloadChannel1.cpp read them.
+// classes of PacketClassesInternal.h carry behind their CDAPacket base. The senders fill them through
+// the Fill overloads of PayloadChannel1Internal.h; the deliver functions of PayloadChannel1.cpp read them.
 //
 // Retail: rpclocal.dll.
 
@@ -11,7 +11,7 @@
 //
 // UPDATEOBJECT, FIREWEAPON, SETTARGET and TRACTOROBJECTS carry their argument record itself
 // (CommonUpdateObjectInfo, FireWeaponInfo, SetTargetInfo, TractorObjectsInfo); their packet
-// classes are in PacketClasses.h.
+// classes are in PacketClassesInternal.h.
 // ===========================================================================
 
 // ch1 op 0x05 FLPACKET_COMMON_CHATMSG.
@@ -94,7 +94,7 @@ struct PayloadCommonBuffer
 // ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE.
 // Eight senders, all writing the same packet type with a different bitmask in SubType; the
 // receiver switches on it. Each sub-type writes only the fields it needs and leaves the rest
-// at the defaults of CCommonPlayerTradePacket's constructor (PacketClasses.h), including
+// at the defaults of CCommonPlayerTradePacket's constructor (PacketClassesInternal.h), including
 // 0xffffffff for EquipArchID.
 struct PayloadCommonPlayerTrade
 {

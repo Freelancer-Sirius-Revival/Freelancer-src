@@ -1,13 +1,13 @@
 // The channel-2 (server to client) packet types, filled and delivered: each type's Fill
-// (declared in PayloadChannel2.h) fills the payload from the arguments of the local client
+// (declared in PayloadChannel2Internal.h) fills the payload from the arguments of the local client
 // proxy's sender, and its Deliver calls the real IClient in freelancer.exe.
 //
 // Retail: rpclocal.dll, the channel-2 cases of IServerImpl::HandlePacket.
 
-#include "PayloadChannel2.h"
-#include "Codec.h"
-#include "PacketClasses.h"
-#include "Containers.h"
+#include "PayloadChannel2Internal.h"
+#include "CodecInternal.h"
+#include "PacketClassesInternal.h"
+#include "ContainersInternal.h"
 #include "RPC/IClient.h"
 #include "Common/Archetype.h"
 // The COMMON.DLL reputation calls of ch2 0x04 / 0x42, and SinglePlayer().
@@ -26,14 +26,14 @@
 // IServerImpl::HandlePacket) and the registry size. Where the sender permutes the argument
 // struct (LAUNCH, CREATEMINE, SETREMOVEITEM) the receiver's permutation is its strict inverse.
 //
-// Two conventions channel 1 does not use (see PayloadChannel2Records.h):
+// Two conventions channel 1 does not use (see PayloadChannel2RecordsInternal.h):
 //   * the "1" that replaces the session id is passed by reference where the slot takes
 //     uint const&;
 //   * five types deliver out of file-static storage instead of a stack temporary.
 
 // ---------------------------------------------------------------------------
 // Shared helpers. The block writers (RPCCopyBlock) and strlen (RPCStringLength) are in
-// Codec.h.
+// CodecInternal.h.
 // ---------------------------------------------------------------------------
 
 // Helpers local to this file.
@@ -42,7 +42,7 @@ namespace
     // ===========================================================================
     // Generic delivery shapes, one instance per IClient slot in the table. The senders of
     // these packets fill them through the one-dword, two-dword and blob templates of
-    // PayloadChannel2.h, or the Fill functions below.
+    // PayloadChannel2Internal.h, or the Fill functions below.
     // ===========================================================================
 
     // (LOCAL_CLIENT_ID, the payload's value converted to the slot's parameter type).
@@ -86,7 +86,7 @@ namespace
 
 // ===========================================================================
 // ch2 0x23 FLPACKET_SERVER_SETSHIPARCH / 0x56 FLPACKET_SERVER_SENDNNMESSAGE -- one dword, as
-// the one-dword template of PayloadChannel2.h writes it; these two packets have classes of
+// the one-dword template of PayloadChannel2Internal.h writes it; these two packets have classes of
 // their own.
 // ===========================================================================
 void Fill(CServerSetShipArchPacket& packet, unsigned int shipArchID)
@@ -729,7 +729,7 @@ bool DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& 
 }
 
 // ===========================================================================
-// The four container types of channel 2 (Containers.h): 0x24 SETEQUIPMENT, 0x25 SETCARGO,
+// The four container types of channel 2 (ContainersInternal.h): 0x24 SETEQUIPMENT, 0x25 SETCARGO,
 // 0x3d REMOTEOBJECTCARGOUPDATE and 0x48 SETCOLLISIONGROUPS.
 //
 // The first three carry one wire record per EquipDesc. SETEQUIPMENT and SETCARGO ship the
@@ -987,7 +987,7 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear)
 
 // ===========================================================================
 // ch2 0x54 FLPACKET_SERVER_MISCOBJUPDATE -- eight senders, eight slots, a two-byte
-// bitmask (Flags). See the flag/setter table in PayloadChannel2Records.h.
+// bitmask (Flags). See the flag/setter table in PayloadChannel2RecordsInternal.h.
 // ===========================================================================
 
 // Sets the text flag even for an empty message of the day.
@@ -1148,7 +1148,7 @@ namespace
 
 // ===========================================================================
 // The channel-2 payloads that carry a container, a permutation or a verbatim struct. The
-// per-type layout notes are next to the structs in PayloadChannel2Records.h.
+// per-type layout notes are next to the structs in PayloadChannel2RecordsInternal.h.
 // ===========================================================================
 
 // ===========================================================================
@@ -1423,7 +1423,7 @@ namespace
     //
     // The COMMON.DLL entry points used for this (Flatten, Unflatten, ~FmtStr,
     // Val::GetFlattenedSize) are declared in FmtStr.h; see the family section in
-    // PayloadChannel2Records.h. RPCFlattenFmtStr / RPCUnflattenFmtStr live in
+    // PayloadChannel2RecordsInternal.h. RPCFlattenFmtStr / RPCUnflattenFmtStr live in
     // Containers.cpp (ch1 POP_UP_DIALOG uses the same pair).
     // ===========================================================================
 
@@ -1708,7 +1708,7 @@ namespace
 
 // ===========================================================================
 // ch2 0x4d FLPACKET_SERVER_LOADHINT
-// The receiver calls the same method. The object is a CCostumeHint (see PayloadChannel2Records.h).
+// The receiver calls the same method. The object is a CCostumeHint (see PayloadChannel2RecordsInternal.h).
 //
 // The sender calls Serialize and CleanUp through the object's own virtuals, so it takes any
 // CBaseHint (the three virtuals are pure on CBaseHint), and IServer::LoadHint passes a
@@ -1907,7 +1907,7 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
 // ===========================================================================
 // ch2 0x42 FLPACKET_SERVER_CREATESOLAR and 0x04 FLPACKET_SERVER_CREATESHIP
 //
-// Both start with the create-object header (Containers.h) and both gate their reputation
+// Both start with the create-object header (ContainersInternal.h) and both gate their reputation
 // tail on SinglePlayer().
 // ===========================================================================
 // Both records are the types Server.dll builds (CSolarCreateInfo / CShipCreateInfo,

@@ -1,12 +1,12 @@
 ﻿// The payload records of channel 2 (FLPACKET_SERVER_*, server -> client): what the packet
-// classes of PacketClasses.h carry behind their CDAPacket base. The senders fill them through
-// the Fill overloads of PayloadChannel2.h; the deliver functions of PayloadChannel2.cpp read them.
+// classes of PacketClassesInternal.h carry behind their CDAPacket base. The senders fill them through
+// the Fill overloads of PayloadChannel2Internal.h; the deliver functions of PayloadChannel2.cpp read them.
 //
 // Retail: rpclocal.dll.
 
 #pragma once
 
-#include "Containers.h"
+#include "ContainersInternal.h"
 #include "Server/IServerTypes.h"
 #include "RPC/IClientArgs.h"
 #include "Common/DamageList.h"     // DamageList, the DAMAGEOBJECT payload member
@@ -276,7 +276,7 @@ struct PayloadServerPlayerList
 //   * Text is a wide string (std::wstring): the encoder doubles the character count, and the
 //     decoder allocates len*2+2 and measures with wcslen.
 //   * IDs is a std::vector<unsigned int>; AddID is its push_back.
-// Both are members of CServerMiscObjUpdatePacket (PacketClasses.h), built by its
+// Both are members of CServerMiscObjUpdatePacket (PacketClassesInternal.h), built by its
 // constructor.
 
 // ch2 0x54 FLPACKET_SERVER_MISCOBJUPDATE.
@@ -352,7 +352,7 @@ struct PayloadServerMiscObjUpdate
 
 // ch2 0x05 DAMAGEOBJECT holds the real Common.dll DamageList (DamageList.h). The packet
 // constructor builds it in place behind ObjectID; the sender assigns into it and the
-// receiver assigns it into a stack DamageList. The packet class (PacketClasses.h) holds
+// receiver assigns it into a stack DamageList. The packet class (PacketClassesInternal.h) holds
 // this struct as a typed member.
 struct PayloadServerDamageObject
 {
@@ -641,7 +641,7 @@ struct PayloadServerSendComm
 };
 
 // ===========================================================================
-// The payloads built from the containers of Containers.h
+// The payloads built from the containers of ContainersInternal.h
 // ===========================================================================
 
 // ch2 0x3d FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE. The SETEQUIPMENT, SETCARGO, REQEQUIPMENT
@@ -730,7 +730,7 @@ struct PayloadServerCreateShip
 // each.
 
 // ch2 0x03 FLPACKET_SERVER_CHARACTERINFO: the sender's save failure count and one wire record
-// per character (RPCCharacterInfoWireRecord, Containers.h). The receiver is
+// per character (RPCCharacterInfoWireRecord, ContainersInternal.h). The receiver is
 // IServerImpl::HandleCharacterInfo.
 struct PayloadServerCharacterInfo
 {

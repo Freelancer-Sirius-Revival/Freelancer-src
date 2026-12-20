@@ -1,14 +1,14 @@
 // The transport of rpclocal: its part of the packet base (Encode, Decode, the packet factory
 // instance and its statistics file), the embedded list helpers and the connection queues. The
-// classes are declared in Transport.h; the shared part of the packet base is
+// classes are declared in TransportInternal.h; the shared part of the packet base is
 // src/Network/RemoteCommon/PacketBase.cpp.
 //
 // Retail: rpclocal.dll.
 
-#include "Transport.h"
-#include "Containers.h"
+#include "TransportInternal.h"
+#include "ContainersInternal.h"
 #include "Server/IServerTypes.h"
-#include "PacketClasses.h"
+#include "PacketClassesInternal.h"
 
 #include <new>
 #include <ostream>

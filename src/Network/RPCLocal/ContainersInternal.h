@@ -1,13 +1,13 @@
 // The containers some packets carry: the equipment record list, the create-object header of
 // CREATESHIP and CREATESOLAR, the character-info records and the FmtStr flatten helpers
 // (implemented in Containers.cpp). The payload records that hold them are in
-// PayloadChannel2Records.h.
+// PayloadChannel2RecordsInternal.h.
 //
 // Retail: rpclocal.dll.
 
 #pragma once
 
-#include "Transport.h"
+#include "TransportInternal.h"
 // The CREATESHIP / CREATESOLAR source record, shared with Server.dll and freelancer.exe.
 #include "Server/CreateInfo.h"
 #include "Server/CharacterSet.h"
@@ -167,7 +167,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
 //
 // rpclocal imports COMMON.DLL's FmtStr::Flatten, Unflatten and
 // Val::GetFlattenedSize. The senders that inline the size walk compute exactly what
-// GetFlattenedSize computes (five copies, listed in PayloadChannel2Records.h).
+// GetFlattenedSize computes (five copies, listed in PayloadChannel2RecordsInternal.h).
 // ===========================================================================
 
 // Base 6 (the mad-lib id dword plus the ushort node count) plus one term per top node.

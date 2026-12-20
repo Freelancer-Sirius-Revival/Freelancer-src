@@ -376,7 +376,7 @@ protected:
 public:
     // --- the members of CDAPacket (the use count is CRPCRefObject's) ---
     // Every packet constructor zeroes it, but the connection queues
-    // (std::deque<CDAPacket*>, RPCConnection in src/Network/RPCLocal/Transport.h) do not use it.
+    // (std::deque<CDAPacket*>, RPCConnection in src/Network/RPCLocal/TransportInternal.h) do not use it.
     // Nothing in rpclocal, RemoteClient or RemoteServer reads it; its purpose is not known.
     CDAPacket* Field_0x08;
     unsigned int PacketID;      // channel << 16 | opcode

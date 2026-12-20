@@ -1,6 +1,6 @@
 ﻿// The payload records of channel 3 (FLPACKET_CLIENT_*, client -> server): what the packet
-// classes of PacketClasses.h carry behind their CDAPacket base. The senders fill them through
-// the Fill overloads of PayloadChannel3.h; the deliver functions of PayloadChannel3.cpp read them.
+// classes of PacketClassesInternal.h carry behind their CDAPacket base. The senders fill them through
+// the Fill overloads of PayloadChannel3Internal.h; the deliver functions of PayloadChannel3.cpp read them.
 //
 // Retail: rpclocal.dll.
 
@@ -22,7 +22,7 @@
 // first (InterfaceItemUsed, RTCDone, AbortMission, MissionSaveB, SetManeuver); for those
 // the second argument is serialized.
 //
-// The senders fill these payloads through the Fill overloads of PayloadChannel3.h.
+// The senders fill these payloads through the Fill overloads of PayloadChannel3Internal.h.
 // ===========================================================================
 
 // --- generic shapes, reused by many opcodes -------------------------------
@@ -210,7 +210,7 @@ struct PayloadClientMineAsteroid
 // packet-owned blocks.
 //
 // Constructor defaults: Orientation the identity {1,0,0,0}, everything else zero
-// (CClientDebugCreateShipPacket in PacketClasses.h).
+// (CClientDebugCreateShipPacket in PacketClassesInternal.h).
 //
 // Four variable-length blocks, element widths from the codec arithmetic:
 //   * NameCharCount   -> NameChars, 2 bytes per element (a wide string, count in characters)

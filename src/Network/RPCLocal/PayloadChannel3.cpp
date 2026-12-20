@@ -1,14 +1,14 @@
 // The client-to-server half of rpclocal: the channel-3 packet types, the fill functions
-// IServerImpl's senders call (declared in PayloadChannel3.h), and the client-side dispatcher
+// IServerImpl's senders call (declared in PayloadChannel3Internal.h), and the client-side dispatcher
 // that reads a packet's routing header and calls one slot of the real IServer Server.dll
 // handed back. The channel-1 deliver functions toward the server are in PayloadChannel1.cpp.
 //
 // Retail: rpclocal.dll, the channel-3 packet types and Network\FLServerPacketHandler.cpp.
 
-#include "PayloadChannel3.h"
-#include "Codec.h"
-#include "PacketClasses.h"
-#include "Containers.h"
+#include "PayloadChannel3Internal.h"
+#include "CodecInternal.h"
+#include "PacketClassesInternal.h"
+#include "ContainersInternal.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 // CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS, for which a real
@@ -32,15 +32,15 @@
 // ch3 0x0a GFREQUESTSHIPINFO is registered (payload 0) but has no sender and no case: a dead
 // entry (docs/re/rpclocal.md).
 //
-// The container types 0x16 REQEQUIPMENT, 0x17 REQCARGO and 0x36 REQCOLLISIONGROUPS use the
-// VC6 std::list wire layout from Containers.{h,cpp}; the real EquipDescList /
-// std::list<CollisionGroupDesc> are handed to IServer; rpclocal links Common.lib, so these
-// are the real Common types (docs/re/rpclocal.md), and the RPC*Mirror structures are
-// wire layouts only.
+// REQEQUIPMENT and REQCARGO use RPCEquipWireList (ContainersInternal.h and
+// Containers.cpp). The receiver rebuilds Common's EquipDescList before calling IServer.
+// REQCOLLISIONGROUPS carries a copy of the std::list<CollisionGroupDesc>.
+//
+// See docs/re/rpclocal.md for the packet layouts.
 
 // ---------------------------------------------------------------------------
 // REQADDITEM's and REQMODIFYITEM's hardpoint, SAVEGAME's description and TRADERESPONSE's blob
-// are copied with RPCCopyBlock (Codec.h) into a block the packet owns; block and length
+// are copied with RPCCopyBlock (CodecInternal.h) into a block the packet owns; block and length
 // are stored in two payload fields.
 // ---------------------------------------------------------------------------
 
@@ -142,7 +142,7 @@ namespace
 // 0x15 REQSHIPARCH / 0x1b REQSETCASH / 0x1c REQCHANGECASH / 0x24 DOCK -- one dword, the
 // FIRST argument; the session is the second and is not sent. Receivers pass (the payload
 // dword, sessionID) in that order. Except REQUESTLAUNCH, the senders fill through the one-dword
-// Fill of PayloadChannel3.h. REQHULLSTATUS and REQDIFFICULTYSCALE send one float the same way.
+// Fill of PayloadChannel3Internal.h. REQHULLSTATUS and REQDIFFICULTYSCALE send one float the same way.
 // ===========================================================================
 void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID)
 {
@@ -239,7 +239,7 @@ namespace
 // ch3 0x35 INTERFACEITEMUSED / 0x41 ABORT_MISSION / 0x45 MISSIONSAVEB / 0x47 RTCDONE --
 // these four take the session FIRST, so the SECOND argument is sent and the receiver passes
 // (sessionID, the payload dword). Except RTCDONE, the senders fill through the one-dword Fill
-// of PayloadChannel3.h.
+// of PayloadChannel3Internal.h.
 void Fill(CClientRTCDonePacket& packet, unsigned int rtcID)
 {
     packet.Wire.Field_0x00 = rtcID;
@@ -1003,7 +1003,7 @@ namespace
 } // namespace
 
 // ===========================================================================
-// The three container types, closed by the serializer in Containers.{h,cpp}.
+// Equipment, cargo and collision groups (ContainersInternal.h and Containers.cpp).
 //
 // 0x16 REQEQUIPMENT        -- IServerImpl::ReqEquipment -> IServer::ReqEquipment
 // 0x17 REQCARGO            -- IServerImpl::ReqCargo -> IServer::ReqCargo

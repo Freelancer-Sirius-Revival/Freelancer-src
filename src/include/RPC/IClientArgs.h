@@ -348,7 +348,7 @@ struct ServerRequestSpaceScriptInfo
     unsigned int PosXBits;                       // position x (float bits)
     unsigned int PosYBits;                       // position y (float bits)
     unsigned int PosZBits;                       // position z (float bits)
-    unsigned int CameraMode;                       // 1 or 2; see PayloadChannel2Records.h remap
+    unsigned int CameraMode;                       // 1 or 2; see PayloadChannel2RecordsInternal.h remap
 };
 
 // ---------------------------------------------------------------------------
@@ -410,7 +410,7 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 // CObserver builds it with the whole destroy kind; the senders put the object id and the
 // kind's low byte on the wire; the receivers zero-extend that byte into a file-static record
 // and pass its address, and freelancer.exe reads the whole dword. The wire shape is
-// PayloadServerDestroyObject (PayloadChannel2Records.h).
+// PayloadServerDestroyObject (PayloadChannel2RecordsInternal.h).
 // ---------------------------------------------------------------------------
 struct ServerDestroyObjectInfo
 {

@@ -2,16 +2,16 @@
 // Server.dll gets from GetClientInterface. Each packet sender fills a packet on channel 1 or 2
 // with its arguments and hands it to PushToClient.
 //
-// The payload layouts are in PayloadChannel1Records.h and PayloadChannel2Records.h. The
-// senders fill their packets through the Fill overloads of PayloadChannel1.h (channel 1) and
-// PayloadChannel2.h (channel 2).
+// The payload layouts are in PayloadChannel1RecordsInternal.h and PayloadChannel2RecordsInternal.h. The
+// senders fill their packets through the Fill overloads of PayloadChannel1Internal.h (channel 1) and
+// PayloadChannel2Internal.h (channel 2).
 //
 // Retail: rpclocal.dll, the Client object.
 
-#include "Transport.h"
-#include "Codec.h"
-#include "PayloadChannel1.h"
-#include "PayloadChannel2.h"
+#include "TransportInternal.h"
+#include "CodecInternal.h"
+#include "PayloadChannel1Internal.h"
+#include "PayloadChannel2Internal.h"
 #include "Common/Costume.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
@@ -77,7 +77,7 @@ public:
     // Sender helper.
     // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
-    // arguments through the Fill overload of that class (PayloadChannel1.h, PayloadChannel2.h)
+    // arguments through the Fill overload of that class (PayloadChannel1Internal.h, PayloadChannel2Internal.h)
     // and pushes it. A missing factory or an unregistered packet id drops the call.
     template<typename PacketType, typename... ArgType>
     void SendToClient(unsigned int clientID, FLPacket id, const ArgType&... args)

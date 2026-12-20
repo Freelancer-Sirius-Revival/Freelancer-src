@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Transport.h"
+#include "TransportInternal.h"
 
 #include <cstring>
 #include <new>
@@ -16,12 +16,12 @@
 // the receiver (the matching case of RPCHandleIncomingPacket, which rebuilds the argument
 // struct and calls one method of the real IClient or chat client).
 //
-// The sender passes its typed parameters to the packet's Fill function: PayloadChannel1.h for
-// channel 1 (both directions), PayloadChannel2.h for channel 2, PayloadChannel3.h for
+// The sender passes its typed parameters to the packet's Fill function: PayloadChannel1Internal.h for
+// channel 1 (both directions), PayloadChannel2Internal.h for channel 2, PayloadChannel3Internal.h for
 // channel 3.
 //
-// The payload records are in PayloadChannel1Records.h, PayloadChannel2Records.h and
-// PayloadChannel3Records.h.
+// The payload records are in PayloadChannel1RecordsInternal.h, PayloadChannel2RecordsInternal.h and
+// PayloadChannel3RecordsInternal.h.
 //
 // CONNECTRESPONSE carries the client id in its payload.
 
@@ -40,7 +40,7 @@ class IChatClient;
 typedef bool (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
 
 // A client-bound codec of channel 1 or 2: its senders fill the packet through the Fill
-// functions of PayloadChannel1.h or PayloadChannel2.h, so the table holds only the deliver.
+// functions of PayloadChannel1Internal.h or PayloadChannel2Internal.h, so the table holds only the deliver.
 struct RPCClientBoundCodec
 {
     unsigned short Opcode;
@@ -134,7 +134,7 @@ bool RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int
     return deliver(*static_cast<PacketType*>(packet), server, sessionID);
 }
 
-// The senders fill these packets through the Fill overloads of PayloadChannel3.h; the table
+// The senders fill these packets through the Fill overloads of PayloadChannel3Internal.h; the table
 // holds only the receiving side.
 struct RPCServerBoundCodec
 {

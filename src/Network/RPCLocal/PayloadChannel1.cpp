@@ -1,6 +1,6 @@
 ﻿// The 21 channel-1 (common) packet types, filled and delivered. Channel 1 travels in both
 // directions: the senders of the local client proxy and of IServerImpl fill the payload through
-// the Fill functions below (declared in PayloadChannel1.h). Each type has two Deliver
+// the Fill functions below (declared in PayloadChannel1Internal.h). Each type has two Deliver
 // functions: one calls the real client (the table COMMON_PACKET_CODECS, read by
 // IServerImpl::HandlePacket), the other the real server (COMMON_SERVER_BOUND_CODECS, read by
 // RPCDispatchToServer). Where both directions rebuild the same argument record, one function
@@ -9,11 +9,11 @@
 // Retail: rpclocal.dll, the channel-1 cases of IServerImpl::HandlePacket and of
 // RPCDispatchToServer.
 
-#include "PayloadChannel1.h"
-#include "Codec.h"
-#include "PacketClasses.h"
+#include "PayloadChannel1Internal.h"
+#include "CodecInternal.h"
+#include "PacketClassesInternal.h"
 #include "RPC/IClient.h"
-#include "Containers.h"
+#include "ContainersInternal.h"
 #include "Common/EquipDesc.h"
 #include "Server/IServer.h"
 
@@ -370,7 +370,7 @@ namespace
 
     // ===========================================================================
     // The buffer family. The senders fill these packets through the buffer templates of
-    // PayloadChannel1.h; the ownership tag of each sender is noted at the sender.
+    // PayloadChannel1Internal.h; the ownership tag of each sender is noted at the sender.
     // ===========================================================================
 
     // Toward the server: (session, Buffer, Size) to the packet's IServer method.
@@ -698,7 +698,7 @@ namespace
 // ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
 //
 // Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
-// section in PayloadChannel2Records.h). GetFlattenedSize includes nested strings recursively.
+// section in PayloadChannel2RecordsInternal.h). GetFlattenedSize includes nested strings recursively.
 // ===========================================================================
 void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, const FmtStr& text,
           unsigned int buttons)

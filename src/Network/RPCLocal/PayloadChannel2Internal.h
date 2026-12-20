@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "Codec.h"
-#include "PacketClasses.h"
+#include "CodecInternal.h"
+#include "PacketClassesInternal.h"
 #include "RPC/IClient.h"
 
 #include <list>
@@ -17,7 +17,7 @@
 #include <vector>
 
 // REVERT_CAMERA and CANCEL_MUSIC have no payload: their Fill is the no-payload template of
-// PacketClasses.h.
+// PacketClassesInternal.h.
 
 // A packet whose payload is one dword, the sender's one value: the five GFCOMPLETE*LIST
 // packets, SETCASH, SETNUMKILLS, SETMISSIONSUCCESSES, SETMISSIONFAILURES, SET_STORY_CUE,

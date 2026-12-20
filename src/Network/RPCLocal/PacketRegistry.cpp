@@ -1,16 +1,16 @@
-// The three channel registration functions for the 162 packet classes in PacketClasses.h.
+// The three channel registration functions for the 162 packet classes in PacketClassesInternal.h.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
-#include "Transport.h"
-#include "Containers.h"
+#include "TransportInternal.h"
+#include "ContainersInternal.h"
 #include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE, the default of three word fields
 
 #include <cstdlib>
 #include <new>
 #include <ostream>
 
-#include "PacketClasses.h"
+#include "PacketClassesInternal.h"
 
 // THE HIERARCHY:
 //   * CRPCRefObject, the refcounted root;
