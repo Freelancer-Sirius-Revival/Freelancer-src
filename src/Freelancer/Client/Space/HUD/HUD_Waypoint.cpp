@@ -403,7 +403,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     parms.NicknameSrc.ID = newObjectID;
     parms.ID = newObjectID;
     parms.VibeID = newObjectID;
-    int const& repGroup = reinterpret_cast<int const&>(parms.VibeID);
+    int const repGroup = (int)parms.VibeID;
     Reputation::Vibe::Alloc(repGroup);
     Reputation::Vibe::SetAffiliation(repGroup, NO_AFFILIATION, false);
 

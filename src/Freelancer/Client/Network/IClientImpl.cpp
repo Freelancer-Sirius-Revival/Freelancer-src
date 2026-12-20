@@ -398,8 +398,7 @@ void IClientImpl::SendServerSetReputation(unsigned int /*clientID*/, const Serve
 void IClientImpl::SendServerAdjustAttitude(unsigned int /*clientID*/, const PayloadServerAdjustAttitude& info)
 {
     int const playerVibe = GetPlayerRepVibe();
-    Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&info.VibeHandle), playerVibe,
-                                     info.Attitude);
+    Reputation::Vibe::AdjustAttitude((int)info.VibeHandle, playerVibe, info.Attitude);
 }
 
 // FLPACKET_SERVER_SET_MISSION_MESSAGE.
