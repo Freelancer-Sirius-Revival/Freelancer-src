@@ -245,12 +245,10 @@ void WeaponGroups::Activate(int id)
 
     if (index == NO_WEAPON_GROUP_INDEX)
     {
-        // No such group -- toggle every active launcher off. The hardpoint is fetched and not
-        // used.
+        // No such group -- toggle every active launcher off.
         CEquip* equip = eqObj->GetEquipManager().Traverse(walk);
         while (equip != nullptr)
         {
-            static_cast<CExternalEquip*>(equip)->GetParentHPName();
             if (equip->IsActive())
             {
                 SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);

@@ -44,7 +44,8 @@ protected:
 
 private:
     float m_SpinAngle;
-    float m_SpinSpeed;
+    // The original has a float here that the constructor sets to 180, the spin speed in degrees
+    // per second; nothing changes it.
     // The original has a float here that the constructor sets to 0.85f; nothing reads it.
     // The original has a float here that the constructor sets to 0.75f; nothing reads it.
     // The original has a byte here that the constructor zeroes; nothing reads it.

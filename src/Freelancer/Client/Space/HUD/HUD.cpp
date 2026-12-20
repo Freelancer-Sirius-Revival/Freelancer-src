@@ -115,7 +115,7 @@ namespace
         return eqObj;
     }
 
-    // The cursor Y block Render() repeats twice: with the mouse-flight lock on or the hold
+    // Render()'s cursor Y: with the mouse-flight lock on or the hold
     // timer past 0.25 s, "INVERSE MOUSE" flips the cursor against the surface height.
     int HUDSteerCursorY(int cursorY)
     {
@@ -188,21 +188,16 @@ void HUDMatrixRotateRows01(Matrix* m, float angle)
 
 CHUDItem::CHUDItem()
 {
-    // The target is cleared twice.
     m_Name.Length = 0;
     m_Name.Data[0] = '\0';
-    m_Target.Set(nullptr);
     Next = nullptr;
-    m_Target.Set(nullptr);
     m_ToolTipIDs = 0;
 }
 
 // Retail: 0x004c8630
 CHUDItem::~CHUDItem()
 {
-    // The member's own destructor then finds nothing to unlink.
-    if (m_Target.Target() != nullptr)
-        m_Target.Set(nullptr);
+    // m_Target's own destructor stops the watch.
 }
 
 // Retail: 0x0044fd00
@@ -274,13 +269,8 @@ void CHUDItem::ShowToolTip()
     if (m_ToolTipIDs == 0)
         return;
 
-    // The record's fields are reset, then filled: IDsAlt = the id and IDs = this + id (the
-    // tool-tip's "same source" key).
+    // IDsAlt = the id and IDs = this + id (the tool-tip's "same source" key).
     ToolTipHoverInfo info;
-    info.IDsAlt = 0;
-    info.IDs = -1;
-    info.AuxField = 0;
-    info.Live = 0;
     info.IDsAlt = m_ToolTipIDs;
     info.IDs = (int)(reinterpret_cast<intptr_t>(this) + m_ToolTipIDs);
     NNToolTipFeedHover(&info);
@@ -293,8 +283,6 @@ void CHUDItem::ShowToolTip()
 CHUDItemFactory::CHUDItemFactory(char const* name)
 {
     // A null name leaves it empty.
-    m_SectionName.Length = 0;
-    m_SectionName.Data[0] = '\0';
     m_Next = nullptr;
     m_SectionName = name;
     AddToFactoryList();
@@ -582,16 +570,7 @@ float HUDVectorAngle(float x, float y)
 
 CHUD_Steer::CHUD_Steer(INIReader& reader)
 {
-    m_MeshHolder.Construct();
-    m_MeshHolder.SetUserFloat(4, 1.0f);
-    m_MeshHolder.SetUserFloat(3, 1.0f);
-    m_MeshHolder.SetUserFloat(2, 1.0f);
-    m_MeshHolder.SetUserFloat(1, 1.0f);
-    m_MeshHolder.SetUserFloat(0, 1.0f);
-    m_MeshHolder.SetAnimOrArchIndex(-1);
     m_Name = "Steer";
-    Field_0x38 = 0;
-    m_Target.Set(nullptr);
     m_Range = 200.0f;
     m_Radius = 40.0f;
     m_MeshHolder.LoadFromPath("interface\\hud\\HUD_steeringarrow.3db", 0, true);
@@ -611,12 +590,6 @@ CHUD_Steer::~CHUD_Steer()
     // The holder's own destructor then runs the same release again and finds nothing.
     if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         m_MeshHolder.ReleaseWithAnim();
-}
-
-// Retail: 0x004c8670
-bool CHUD_Steer::Slot1()
-{
-    return Field_0x38 != 0;
 }
 
 // Once the cursor leaves the dead zone, space the arrows in units of steering range.
@@ -688,10 +661,9 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     if (length <= deadZone)
         length = 0.0f;
 
-    // The arrow's roll; the cursor Y is computed again here.
-    int const cursorYi2 = (int)(float)HUDSteerCursorY(cursorY);
+    // The arrow's roll.
     float const dx = (float)(cursorX - surfaceW / 2);
-    float const dy = (float)(surfaceH / 2 - cursorYi2);
+    float const dy = (float)(surfaceH / 2 - cursorYi);
     float const angle = -HUDVectorAngle(dx, dy);
 
     Win3DBeginDraw();
@@ -705,8 +677,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
 
     // The roll is multiplied by -0.99999994f instead of negated.
     Matrix rotation;
-    HUDMatrixRotationY(&rotation, 0.0f);
-    HUDMatrixRotateRows12(&rotation, 0.0f);
+    MatrixSetIdentity(rotation);
     HUDMatrixRotateRows01(&rotation,
                           (float)((double)angle * -0.9999999403953552));
 
@@ -730,8 +701,6 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
             xform.translation.x = placed.x;
             xform.translation.y = placed.y;
             xform.translation.z = ARROW_DEPTH;
-            if (s_HUDSteerMath == nullptr)
-                s_HUDSteerMath = Acquire3DMathEngine();
             float const scale = (float)((double)t * (double)s_ArrowSizePerLength +
                                                    ARROW_BASE_SIZE);
             s_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);

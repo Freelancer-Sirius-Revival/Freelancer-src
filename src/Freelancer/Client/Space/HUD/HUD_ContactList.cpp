@@ -1181,7 +1181,7 @@ void CHUD_ContactList::RebuildContacts()
     AddWatchListContacts(excludeID);
 
     // The player's target when nothing above listed it.
-    if (g_HUDTargetPanel->GetMode(false) != TARGET_PANEL_FORMATION &&
+    if (panelMode != TARGET_PANEL_FORMATION &&
         (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL))
     {
         IObjRW* const target = playerShip->GetTarget();
@@ -1201,7 +1201,7 @@ void CHUD_ContactList::RebuildContacts()
     }
 
     // Outside the formation list, nearest first. std::list::sort is stable.
-    if (g_HUDTargetPanel->GetMode(false) != TARGET_PANEL_FORMATION)
+    if (panelMode != TARGET_PANEL_FORMATION)
     {
         m_Contacts.sort([](HUDContactEntry const& left, HUDContactEntry const& right)
                       { return left.Distance < right.Distance; });
@@ -1605,7 +1605,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                     }
                     eqObj = static_cast<CEqObj const*>(object);
                 }
-                CSimple const* const simple = AsSimple(gameobj->Cobject());
+                CSimple const* const simple = AsSimple(object);
                 if (simple == nullptr)
                 {
                     continue;
@@ -2021,7 +2021,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
 
     // Waypoints violet, the rest by reputation; a white NPC ship with no faction marks
     // the list dirty and is not shown.
-    ColorRGBA8 colour = g_NNPaletteCyan;
+    ColorRGBA8 colour;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
         colour = g_NNPaletteViolet;
@@ -2029,7 +2029,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     else
     {
         ColorRGBA8 repColour = {0, 0, 0, 0};
-        HUDReputationColor(&repColour, player, entry.Object());
+        HUDReputationColor(&repColour, player, obj);
         colour = repColour;
         if (colour.r == g_NNPaletteWhite.r && colour.g == g_NNPaletteWhite.g &&
             colour.b == g_NNPaletteWhite.b)
@@ -2143,7 +2143,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     }
 
     // The colour (no faction test in this pass).
-    ColorRGBA8 colour = g_NNPaletteCyan;
+    ColorRGBA8 colour;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
         colour = g_NNPaletteViolet;
@@ -2151,7 +2151,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     else
     {
         ColorRGBA8 repColour = {0, 0, 0, 0};
-        HUDReputationColor(&repColour, player, entry.Object());
+        HUDReputationColor(&repColour, player, obj);
         colour = repColour;
     }
     if (target != 0)
@@ -2260,8 +2260,8 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
         CShip const* const ship = AsShip(object);
         if (ship != nullptr)
         {
-            // A ship. Cobject() is called a second time to narrow it to a CSimple.
-            CSimple const* const simple = AsSimple(obj->Cobject());
+            // A ship.
+            CSimple const* const simple = AsSimple(object);
             int const vibe = (int)ship->GetVibe();
             bool ownPlayer = false;
             if (!ship->IsPlayer() && entry.WatchListed == 0)
@@ -2380,7 +2380,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
             }
             else
             {
-                CSimple const* const simple = AsSimple(obj->Cobject());
+                CSimple const* const simple = AsSimple(object);
                 if (simple == nullptr)
                 {
                     if (named == 0)
@@ -2420,8 +2420,6 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                         if (caption.Text != nullptr)
                         {
                             free(caption.Text);
-                            caption.Text = nullptr;
-                            caption.Capacity = 0;
                         }
                     }
                     else

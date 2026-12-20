@@ -173,9 +173,8 @@ private:
     CNNTextControl* m_WeaponNumberText[HUD_WEAPON_ROWS]; // "WeaponNumberText%d"
     CNNTextControl* m_AmmoText[HUD_WEAPON_ROWS];       // "AmmoText%d"
     CWinControl* m_CloseButton;       // "StatusCloseButton"
-    unsigned char m_ThrustersOn;
-    unsigned char m_HasThruster;
-    unsigned char m_CruiseActive;
+    // The original has three bytes here that the refresh sets from the player ship (any
+    // thruster on, a thruster mounted, cruise active); nothing reads them.
     float m_RefreshTimer;
     std::vector<HUDStatusWeapon> m_Weapons;
     CWinControl* m_MinimizedFrame;    // "StatusMinimizedFrame"
@@ -186,7 +185,8 @@ private:
     CWinControl* m_RepairCountText;   // "RepairCountText"
     CWinControl* m_UseBatteryButton;  // "UseBatteryButton"
     CWinControl* m_BatteryCountText;  // "BatteryCountText"
-    unsigned char m_UsingTradeLane;
+    // The original has a byte here that the refresh sets while the player ship uses a trade
+    // lane; nothing reads it.
 public:
     // The turret view is up. Flipped by the space state's command switch, not by OnEvent. Read
     // by CHUD_Steer::Render, ClientShipGameobj.cpp, UpdateSpecialModeCaptions and OnEvent

@@ -62,8 +62,8 @@ private:
     CWinControl* m_PowerBar;      // "PowerBar"
     CNNTextControl* m_VelocityText; // "VelocityText"
     CNNTextControl* m_ThrustText; // "ThrustText"
-    int m_LastVelocity;          // ctor -999
-    int m_LastThrust;            // ctor -1
+    int m_LastVelocity;          // the speed last shown
+    int m_LastThrust;            // the thrust percentage last shown
     CWinControl* m_NumberBoxes;   // "Background2"
 
 private:

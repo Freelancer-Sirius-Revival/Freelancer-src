@@ -44,7 +44,7 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
     : m_CruiseProgressText(nullptr)
     , m_Charging(0)
 {
-    // Create(nullptr, nullptr) is a direct (non-virtual) call; m_Charging is written twice.
+    // Create(nullptr, nullptr) is a direct (non-virtual) call.
     m_ChargingCaption[0] = 0;
     m_CountdownCaption[0] = 0;
     CHUDItem::m_Name = "HUD_CruiseProgress";
@@ -52,7 +52,6 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
     CWin3D::SetName("HUD_CruiseProgress");
     Flags &= ~WIN3D_ACTIVE;
     ClassName = "HUD_CruiseProgress";
-    m_Charging = 0;
 }
 
 // Retail: 0x004d5d40

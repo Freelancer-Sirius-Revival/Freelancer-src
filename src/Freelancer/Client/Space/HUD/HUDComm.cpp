@@ -374,8 +374,6 @@ void CommDuck::Release()
 
 CommVoice::CommVoice() : m_Cursor(0)
 {
-    m_Speaker.Set(nullptr);
-    m_Static = nullptr;
     ResetState();
 }
 
@@ -385,7 +383,6 @@ CommVoice::~CommVoice()
     StopStatic();
     StopLines();
     DropDucking();
-    ResetState();
     // The vector's buffer and the watcher go with the members.
 }
 
@@ -399,7 +396,6 @@ void CommVoice::ResetState()
     m_Static = nullptr;
     m_Timer = 0.0f;
     m_Ducking = 0;
-    m_KeyBit2 = 0;
     m_Attenuation = 0.0f;
     m_DuckDB = 0.0f;
     m_WatchSpeaker = 1;
@@ -463,7 +459,6 @@ void CommVoice::StopVoice()
 void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
                       unsigned* outSender, unsigned* outReceiver, unsigned* outLastMsgID)
 {
-    m_KeyBit2 = 0;
     *outSender = 0;
     *outReceiver = 0;
     *outLastMsgID = 0;
@@ -617,10 +612,8 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
 // Retail: 0x004cbfc0
 bool CommVoice::PlayLine(CommLine* line)
 {
-    // The play key: flags with bits 0/1 cleared and bit 2 from m_KeyBit2, the attenuation,
-    // everything else 0.
+    // The play key: the attenuation, everything else 0.
     SoundPlayKey playKey = {};
-    playKey.Flags = (unsigned)((m_KeyBit2 << 2) & 4);
     playKey.AttenuationDB = (float)((double)m_Attenuation + m_DuckDB);
     if (PlayVoiceMsgArch(line->Msg, &playKey, &line->Source) != 0)
     {
@@ -883,18 +876,10 @@ CommChannel::~CommChannel()
     if (m_CommText != nullptr)
     {
         CWin3D::DeleteTree(m_CommText);
-        m_CommText = nullptr;
     }
     StopStatic();
     StopLines();
     DropDucking();
-    ResetState();
-    m_Body = nullptr;
-    m_NoPortrait = 0;
-    m_WasBusy = 0;
-    m_CompleteSender = 0;
-    m_CompleteReceiver = 0;
-    m_CompleteMsgID = 0;
 }
 
 // Discard the call and its caption while retaining the window state and cached body resource.
@@ -921,21 +906,7 @@ void CommChannel::Reset()
 // Retail: 0x004cad10
 void CommChannel::PlayNoPortrait(CommMessage const* msg, bool positionalArg)
 {
-    if (m_CommText != nullptr)
-    {
-        CWin3D::DeleteTree(m_CommText);
-        m_CommText = nullptr;
-    }
-    StopStatic();
-    StopLines();
-    DropDucking();
-    ResetState();
-    m_Body = nullptr;
-    m_CompleteSender = 0;
-    m_CompleteReceiver = 0;
-    m_NoPortrait = 0;
-    m_WasBusy = 0;
-    m_CompleteMsgID = 0;
+    Reset();
     Play(msg, false, false, positionalArg, &m_CompleteSender, &m_CompleteReceiver, &m_CompleteMsgID);
     m_Linger = msg->Linger;
 }
@@ -948,18 +919,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                               CVoiceProfile* profile, CWin3D* parent)
 {
     (void)receiverUnused;
-    if (m_CommText != nullptr)
-    {
-        CWin3D::DeleteTree(m_CommText);
-        m_CommText = nullptr;
-    }
-    StopVoice();
-    m_Body = nullptr;
-    m_NoPortrait = 0;
-    m_WasBusy = 0;
-    m_CompleteSender = 0;
-    m_CompleteReceiver = 0;
-    m_CompleteMsgID = 0;
+    Reset();
     CWatchable const* const watch = WatchableOf(speakerObject);
     if (watch != GetSpeaker().Target())
     {
@@ -974,13 +934,10 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
     {
         m_Body = g_EngineCharacterCache.FindOrCreate(speakerCostume);
-        m_NoPortrait = 0;
         if (m_Body != nullptr)
         {
             int const gender = GetCostumeDescriptions()->GetCostumeGender(speakerCostume);
             Transform pose;
-            Win3DIdentityRotation3X3(&pose.rotation); // then overwritten
-            pose.translation = {0.0f, 0.0f, 0.0f};
             pose.rotation = m_SpeakerRotate;
             if (gender == GENDER_MALE)
             {
@@ -1041,9 +998,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                                         BitCast<void*>(-1.0f), nullptr) == 0)
                     continue;
 
-                unsigned int flags = 0;
-                PackNibbleByte(&flags, 0x10000, 2);
-                g_Fdump(flags, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
                       __FILE__, __LINE__, scriptName);
             }
 
@@ -1549,7 +1504,6 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     CHUDItem::m_Name = "RadioReceiver";
-    m_Light = nullptr;
     // Only the near and far planes.
     m_Camera.ZNear = 1.4f;
     m_Camera.ZFar = 50.0f;
@@ -1662,7 +1616,6 @@ CHUD_Receiver::~CHUD_Receiver()
     {
         EngineLightDelete(m_Light);
     }
-    m_Light = nullptr;
     g_EngineCharacterCache.DeleteAll();
     SetHUDCommInstance(nullptr);
     m_Camera.ClearWatched();
@@ -1961,11 +1914,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
     if (!IsPlayerObjRwID(msg->Receiver) && !IsPlayerObjRwID(msg->Sender))
     {
         // Someone else's chatter, positional, no window.
-        CommChannel* const channel = slot->Channel;
-        channel->Reset();
-        channel->Play(msg, false, false, true, &channel->m_CompleteSender, &channel->m_CompleteReceiver,
-                      &channel->m_CompleteMsgID);
-        channel->m_Linger = msg->Linger;
+        slot->Channel->PlayNoPortrait(msg, true);
         return;
     }
 

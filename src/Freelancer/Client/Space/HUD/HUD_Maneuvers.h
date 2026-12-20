@@ -44,12 +44,13 @@ struct HUDManeuver
     FixedString<128> Mesh;             // value 3
     FixedString<128> GrayMesh;         // value 4 (hovered / selected / unavailable)
     int ToolTipIDs;                // value 1 -- the button's tooltip
-    int IDs2;                      // value 2 -- not read in this file
+    // The original has an int here that holds value 2; nothing reads it.
     // Key command of the button: USER_MANEUVER_DOCK, USER_MANEUVER_GOTO,
     // USER_MANEUVER_FORMATION or USER_MANEUVER_FREE_FLIGHT; else 0.
     int CommandID;
     int BehaviorID;                // BehaviorTypes::GetBehaviorID(Name)
-    unsigned char Selected;       // written by UpdateButtons(), not read in this file
+    // The original has a byte here that UpdateButtons() sets on the last available button;
+    // nothing reads it.
     ButtonMontageTile* MontageTile;     // FindButtonMontageTile(Mesh)
     ButtonMontageTile* GrayMontageTile; // FindButtonMontageTile(GrayMesh)
 };
@@ -119,7 +120,8 @@ private:
     // ActivateManeuver() set to -1; nothing reads them.
     // 100; USER_MANEUVER_TRAIL_CLOSER / USER_MANEUVER_TRAIL_FARTHER keep it in [20, 2000].
     float m_TrailDistance;
-    float Field_0x3b0;                     // 0; CDirectiveTrailOp::Field_0x14
+    // The original has a float here, always 0, that the trail request copies into
+    // CDirectiveTrailOp::Field_0x14, whose constructor already writes 0.
     int m_FrameButtonCount;                // SetFrameButtonCount()'s last count
     CWinControl* m_Frame;                   // "ManeuverFrame"
     CWinControl* m_Tab;                     // "ManeuverTab"

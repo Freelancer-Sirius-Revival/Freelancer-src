@@ -224,8 +224,8 @@ CHUD_Core::CHUD_Core(INIReader& /*reader*/)
     , m_PowerBar(nullptr)
     , m_VelocityText(nullptr)
     , m_ThrustText(nullptr)
-    , m_LastVelocity(0)
-    , m_LastThrust(0)
+    , m_LastVelocity(NO_SHOWN_SPEED)
+    , m_LastThrust(NO_SHOWN_THRUST)
     , m_NumberBoxes(nullptr)
 {
     // Create(nullptr, nullptr) is a direct (non-virtual) call.
@@ -233,8 +233,6 @@ CHUD_Core::CHUD_Core(INIReader& /*reader*/)
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
     ClassName = "HUD_Core";
-    m_LastVelocity = NO_SHOWN_SPEED;
-    m_LastThrust = NO_SHOWN_THRUST;
 }
 
 // Retail: 0x004d4f20

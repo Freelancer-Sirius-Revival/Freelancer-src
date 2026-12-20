@@ -278,7 +278,8 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
 
         maneuver.Name = reader.GetValueString(0);
         maneuver.ToolTipIDs = (int)reader.GetValueFloat(1);
-        maneuver.IDs2 = (int)reader.GetValueFloat(2);
+        // Value 2 (an ids) is read and not kept: a missing value is still reported.
+        reader.GetValueFloat(2);
         maneuver.Mesh = reader.GetValueString(3);
 
         int command = 0;
@@ -315,8 +316,6 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     CWin3D::SetName("HUD_Maneuvers");
     ClassName = "HUD_Maneuvers";
     m_FormationState = FORMATION_STATE_IDLE;
-    m_FormationTarget.Set(nullptr);
-    Field_0x3b0 = 0.0f;
     m_FrameButtonCount = 0;                      // Create left 9 here
     m_ThrottleRate = 0.0f;
     m_TrailDistance = DEFAULT_TRAIL_DISTANCE;
@@ -725,9 +724,6 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t param
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return 0;
-    // The behaviour manager is fetched and not used.
-    CShip* const ship = PlayerShip(player);
-    (void)ship->GetBehaviorInterface();
 
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
@@ -753,14 +749,12 @@ void CHUD_Maneuvers::UpdateButtons()
     int const maneuverCount = (int)m_Maneuvers.size();
 
     int const order[MANEUVER_BUTTON_COUNT] = {0, 2, 1, 3};
-    HUDManeuver* lastAvailable = nullptr;
     int shown = 0;
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         int const index = order[i];
         HUDManeuver* const maneuver = &m_Maneuvers.data()[index];
         int const id = maneuver->BehaviorID;
-        maneuver->Selected = 0;
 
         // Keep the active maneuver visible. A disrupted lane also keeps its
         // Dock button so the player can get the disruption warning.
@@ -783,7 +777,6 @@ void CHUD_Maneuvers::UpdateButtons()
         {
             ++shown;
             button->Show();
-            lastAvailable = maneuver;
             button->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteGrey), 0);
             bool const currentFlag = maneuver->BehaviorID == current;
             button->SetProperty(WIN_PROP_LIT, currentFlag ? 1u : 0u, 0);
@@ -816,9 +809,6 @@ void CHUD_Maneuvers::UpdateButtons()
             ++shown;
         }
     }
-    if (lastAvailable != nullptr)
-        lastAvailable->Selected = 1;
-
     SetFrameButtonCount(shown);
 
     // The visible buttons laid out left to right, 0.04 apart, centred (an even count starts
@@ -925,7 +915,6 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
             return false;
         op.TargetID = target->GetID();
         op.TrailDistance = m_TrailDistance;
-        op.Field_0x14 = Field_0x3b0;
         result = behavior->SetCurrentDirective(info, &op);
         break;
     }
@@ -1126,7 +1115,6 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         if (maneuver->BehaviorID == BEHAVIOR_TRAIL)
         {
             m_TrailDistance = DEFAULT_TRAIL_DISTANCE;
-            Field_0x3b0 = 0.0f;
         }
         return;
     }

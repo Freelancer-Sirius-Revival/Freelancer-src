@@ -90,12 +90,12 @@ void HUDHazardWarning::Update(float deltaSeconds)
 
     // Announce a jump hole within JUMP_HOLE_WARNING_RANGE when its scanned ID changes.
     bool anomalyInRange = false;
-    CShip* const shipForScan = HUDShipOfObjRw(player);
+    CShip* const ship = HUDShipOfObjRw(player);
     // A player object that is no ship ends the update with the hazard state unchanged.
-    if (shipForScan == nullptr)
+    if (ship == nullptr)
         return;
     CEScanner const* const scanner = static_cast<CEScanner const*>(
-        shipForScan->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+        ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner != nullptr)
     {
         for (int index = 0; index < scanner->Scans.GetCount(); ++index)
@@ -132,7 +132,6 @@ void HUDHazardWarning::Update(float deltaSeconds)
         AnomalyID = 0;
 
     // Nothing more while the ship rides a trade lane (no reset either).
-    CShip* const ship = HUDShipOfObjRw(player);
     if (ship->IsUsingTradelane())
         return;
 
@@ -155,7 +154,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     if (newFlags != ZoneFlags)
     {
         // Radiation is only reported outside an atmosphere.
-        bool const outsideAtmosphere = (ship != nullptr && ship->GetAtmosphereSolar() == nullptr);
+        bool const outsideAtmosphere = ship->GetAtmosphereSolar() == nullptr;
         unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
         if (radiation != 0)
         {

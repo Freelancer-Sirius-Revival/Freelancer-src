@@ -136,7 +136,7 @@ public:
     // The watcher built and cleared, the line vector, then ResetState.
     CommVoice();
     // The static stopped and released, every line's source stopped and released, the ducking
-    // dropped, ResetState, the vector freed, the watcher cleared.
+    // dropped, the vector freed, the watcher cleared.
     ~CommVoice();
 
     // The watcher cleared (when set), m_Static through m_DuckDB zero, m_WatchSpeaker = 1,
@@ -186,7 +186,8 @@ protected:
 
 private:
     unsigned char m_Ducking;
-    unsigned char m_KeyBit2;       // bit 2 of the play key's flags; only Play writes it (0)
+    // The original has a byte here, always 0, that PlayLine() puts into bit 2 of the play key's
+    // flags.
     float m_Attenuation;            // the message's Attenuation
     float m_DuckDB;                 // channel B: g_CommDuck.CurrentDB every frame
     unsigned char m_Positional;
@@ -242,14 +243,14 @@ class CommChannel : public CommVoice
 {
 public:
     CommChannel();
-    // Reset's body, then the window's and the voice's destructors.
+    // m_CommText's tree deleted, the static, the lines and the ducking stopped, then the
+    // window's and the voice's destructors.
     ~CommChannel();
 
     // m_CommText's tree deleted, StopVoice's body, m_Body = null and m_NoPortrait, m_WasBusy
     // and the CommComplete ids zeroed. The window stays as it is.
     void Reset();
-    // Reset without deleting the window state, then
-    // Play(msg, false, false, positionalArg) and the message's linger.
+    // Reset, then Play(msg, false, false, positionalArg) and the message's linger.
     void PlayNoPortrait(CommMessage const* msg, bool positionalArg);
     // Open the window on the speaker: the talking head from speakerCostume
     // (PERF_SLOT_DYNAMIC_COMM_HEAD above 0), the caption text control under parent with the

@@ -203,13 +203,6 @@ CHUD_DamageIndicator* GetHUDDamageIndicator()
 HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     : Flash(0.0f)
 {
-    Holder.Construct();
-    Holder.SetUserFloat(3, 1.0f);
-    Holder.SetUserFloat(2, 1.0f);
-    Holder.SetUserFloat(1, 1.0f);
-    Holder.SetUserFloat(0, 1.0f);
-    Holder.SetUserFloat(4, 1.0f);
-    Holder.SetAnimOrArchIndex(-1);
     Holder.LoadFromPath(path, 0, true);
     if (!Holder.HasInstance())
     {

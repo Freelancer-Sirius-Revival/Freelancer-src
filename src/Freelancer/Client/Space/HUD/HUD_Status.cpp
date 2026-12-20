@@ -280,13 +280,9 @@ HUDStatusCaption::~HUDStatusCaption()
 CHUD_Status::CHUD_Status(INIReader& /*reader*/)
     : m_PendingWeaponGroupInit(1)
     , m_ActiveWeaponGroup(0)
-    , m_ThrustersOn(0)
-    , m_HasThruster(0)
-    , m_CruiseActive(0)
     , m_RefreshTimer(s_RefreshSeconds)
     , m_ShowWeaponList(1)
     , m_LastShowWeaponList(1)
-    , m_UsingTradeLane(0)
     , TurretView(0)
     , RearView(0)
     , m_WeaponTopRow(0)
@@ -1253,64 +1249,6 @@ void CHUD_Status::Update()
                 m_RefreshTimer = (float)(sum - (double)s_RefreshSeconds);
                 if (!CButtonMover::IsActive() && !CButtonScaler::IsActive())
                 {
-                    m_ThrustersOn = 0;
-                    m_HasThruster = 0;
-                    m_UsingTradeLane = 0;
-                    m_CruiseActive = 0;
-
-                    IObjRW* const player = GetPlayerObjRW();
-                    if (player != nullptr)
-                    {
-                        // The first mine dropper and the first countermeasure dropper are asked
-                        // for their ammo count; both answers are dropped.
-                        CObject* const object = const_cast<CObject*>(player->Cobject());
-                        if (object != nullptr &&
-                            IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-                        {
-                            CEqObj* const owner = static_cast<CEqObj*>(object);
-                            EquipTraverser mineWalk(EQUIP_TYPE_MINE_DROPPER);
-                            CEquip* const mine = owner->GetEquipManager().Traverse(mineWalk);
-                            if (mine != nullptr)
-                            {
-                                CELauncher* const launcher = CELauncher::Cast(mine);
-                                if (launcher != nullptr)
-                                {
-                                    launcher->GetAmmoCount();
-                                }
-                            }
-                            EquipTraverser cmWalk(EQUIP_TYPE_CM_DROPPER);
-                            CEquip* const cm = owner->GetEquipManager().Traverse(cmWalk);
-                            if (cm != nullptr)
-                            {
-                                CELauncher* const launcher = CELauncher::Cast(cm);
-                                if (launcher != nullptr)
-                                {
-                                    launcher->GetAmmoCount();
-                                }
-                            }
-                        }
-
-                        // The ship-state bytes. When the chain gives no ship the code goes on
-                        // with a null ship and faults.
-                        CShip* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
-                        if (playerShip != nullptr)
-                        {
-                            m_ThrustersOn = playerShip->AnyThrustersOn() ? 1 : 0;
-                        }
-                        if (playerShip->IsUsingTradelane())
-                        {
-                            m_UsingTradeLane = 1;
-                        }
-                        if (playerShip->IsCruiseActive())
-                        {
-                            m_CruiseActive = 1;
-                        }
-                        if (playerShip->GetEquipManager().FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
-                        {
-                            m_HasThruster = 1;
-                        }
-                    }
-
                     UpdateRepairBatteryCounts();
                     if (IsLootInReach())
                     {
@@ -2099,38 +2037,12 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     }
 
     case USER_FIRE_WEAPON_GROUP1:
-    {
-        // Fire weapon group 0 -- the steps of FireWeaponGroup(0).
-        IObjRW* const shooter = GetPlayerObjRW();
-        if (shooter == nullptr)
-        {
-            return true;
-        }
-        Vector aim;
-        g_HUDTargetableObjects->GetAimPoint(&aim);
-        RememberWeaponGroup(0);
-        if (m_ActiveWeaponGroup == 0)
-        {
-            static_cast<IObjAffect*>(shooter)->FireWeapons(nullptr, 0, &aim,
-                                                       (int)GetPlayerConnectionID());
-            return true;
-        }
-        unsigned short ids[16];
-        int const count = g_WeaponGroups.GetGroupEquipIDs(0, ids, (int)_countof(ids));
-        if (count > 0)
-        {
-            static_cast<IObjAffect*>(shooter)->FireWeapons(ids, (unsigned)count, &aim,
-                                                       (int)GetPlayerConnectionID());
-        }
-        return true;
-    }
-
     case USER_FIRE_WEAPON_GROUP2:
     case USER_FIRE_WEAPON_GROUP3:
     case USER_FIRE_WEAPON_GROUP4:
     case USER_FIRE_WEAPON_GROUP5:
     case USER_FIRE_WEAPON_GROUP6:
-        // Fire weapon group 1..5.
+        // Fire weapon group 0..5.
         FireWeaponGroup((int)(msgID - USER_FIRE_WEAPON_GROUP1));
         return true;
 

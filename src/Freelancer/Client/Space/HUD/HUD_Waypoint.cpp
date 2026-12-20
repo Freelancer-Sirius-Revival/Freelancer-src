@@ -121,7 +121,7 @@ CHUD_Waypoint* CHUD_Waypoint::GetInstance()
 
 // Retail: 0x004f3af0
 CHUD_Waypoint::CHUD_Waypoint(INIReader& /*reader*/)
-    : m_SpawnCounter(0)
+    : m_SpawnCounter(-1)
     , m_SpinAngle(0.0f)
     , m_User(0)
     , m_Index(0)
@@ -130,18 +130,13 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*reader*/)
     , m_ID(-1)
     , m_Active(0)
 {
-    // Create's steps run here, with CWin3D::Create called directly; m_SpawnCounter is
-    // written twice.
+    // Create's steps run here, with CWin3D::Create called directly.
     s_HUDWaypoint = this;
     CHUDItem::m_Name = "Waypoint";
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
     CWin3D::Create(nullptr, nullptr);
-    m_SpawnCounter = 0;
-    m_SpinAngle = 0.0f;
     CWin3D::SetName("HUD_Waypoint");
-    m_SpawnCounter = -1;
-    m_ID = -1;
     ClassName = "HUD_Waypoint";
 }
 
@@ -331,8 +326,6 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
     float const cosValue = (float)cos(radians);
     float const sinValue = (float)sin((double)radiansF);
     Matrix rotation(cosValue, 0.0f, sinValue, 0.0f, 1.0f, 0.0f, -sinValue, 0.0f, cosValue);
-    HUDMatrixRotateRows12(&rotation, 0.0f);
-    HUDMatrixRotateRows01(&rotation, 0.0f);
 
     // Into the CObject's orientation when it is a CSimple.
     IObjRW* const obj = WatchedObject(m_Waypoint);

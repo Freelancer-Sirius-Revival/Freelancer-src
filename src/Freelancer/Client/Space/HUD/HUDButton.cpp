@@ -52,7 +52,6 @@ CWinButton::CWinButton()
     TransformSetIdentity(m_RestPose);
     m_Hover = 0;
     m_SpinAngle = 0.0f;
-    m_SpinSpeed = SPIN_DEGREES_PER_SECOND;
 }
 
 // Retail: 0x0059f200
@@ -111,7 +110,6 @@ bool CWinButton::HitTest(Vector const* ray)
 // Retail: 0x004c9320
 void CWinButton::SetPosition(Vector const* newPosition)
 {
-    Placement.translation = *newPosition;
     m_RestPose.translation = *newPosition;
     Placement.rotation = m_RestPose.rotation;
     Placement.translation = m_RestPose.translation;
@@ -142,34 +140,30 @@ void CWinButton::Update()
 {
     double const dt = GetClientFrameTimeCapped();
 
-    // Only a positive speed moves the angle.
-    if (m_SpinSpeed > 0.0f)
+    double const delta = dt * SPIN_DEGREES_PER_SECOND;
+    if (m_Hover != 0)
     {
-        double const delta = dt * m_SpinSpeed;
-        if (m_Hover != 0)
+        m_SpinAngle = (float)(delta + m_SpinAngle);
+    }
+    else
+    {
+        // Off the button the angle runs on at twice the speed to the nearer rest: past 180 it
+        // continues to 360 - SPIN_REST_SNAP_DEGREES and snaps to 0, otherwise it winds back
+        // below SPIN_REST_SNAP_DEGREES and snaps.
+        double const delta2 = delta + delta;
+        if (m_SpinAngle > 180.0f)
         {
-            m_SpinAngle = (float)(delta + m_SpinAngle);
+            double const next = delta2 + m_SpinAngle;
+            m_SpinAngle = (float)next;
+            if (next > 360.0 - SPIN_REST_SNAP_DEGREES)
+                m_SpinAngle = 0.0f;
         }
         else
         {
-            // Off the button the angle runs on at twice the speed to the nearer rest: past 180
-            // it continues to 360 - SPIN_REST_SNAP_DEGREES and snaps to 0, otherwise it winds back
-            // below SPIN_REST_SNAP_DEGREES and snaps.
-            double const delta2 = delta + delta;
-            if (m_SpinAngle > 180.0f)
-            {
-                double const next = delta2 + m_SpinAngle;
-                m_SpinAngle = (float)next;
-                if (next > 360.0 - SPIN_REST_SNAP_DEGREES)
-                    m_SpinAngle = 0.0f;
-            }
-            else
-            {
-                double const next = m_SpinAngle - delta2;
-                m_SpinAngle = (float)next;
-                if (next < SPIN_REST_SNAP_DEGREES)
-                    m_SpinAngle = 0.0f;
-            }
+            double const next = m_SpinAngle - delta2;
+            m_SpinAngle = (float)next;
+            if (next < SPIN_REST_SNAP_DEGREES)
+                m_SpinAngle = 0.0f;
         }
     }
 

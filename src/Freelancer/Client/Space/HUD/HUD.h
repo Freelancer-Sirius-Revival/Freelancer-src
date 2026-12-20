@@ -36,8 +36,8 @@ extern double g_PlayerNameDrop;
 // FilterCommand() and HandleCommand() receive the command record the space command dispatch
 // hands the active camera (SpaceCommand, whose first dword is the command id; CHUD_Button::
 // MouseEvent() builds one) through the HUD camera's FilterCommand() and HandleCommand(). No HUD
-// element overrides FilterCommand() to Slot10(), and only CHUD_Steer overrides Slot1(); the
-// purpose of Slot1(), Slot9() and Slot10() is not known.
+// element overrides Slot1() or FilterCommand() to Slot10(); the purpose of Slot1(), Slot9() and
+// Slot10() is not known.
 // -------------------------------------------------------------------------------------------
 
 class CHUDItem  // retail: HUDItem
@@ -135,13 +135,12 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     explicit CHUD_Steer(INIReader& reader);
     ~CHUD_Steer() override;
 
-    // Returns Field_0x38
-    bool Slot1() override;
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
 private:
     // The decomp leaves out the unused members noted below.
-    unsigned char Field_0x38;        // zeroed by the constructor, never set; Slot1() returns it
+    // The original has a byte here that the constructor zeroes and its Slot1() override returns;
+    // nothing sets it.
     float m_Radius;                  // "radius", 40.0f
     float m_Range;                   // "range", 200.0f
     // The original has a float here that the constructor sets to 0.2f; nothing reads it.
