@@ -215,7 +215,6 @@ struct ISoundManager : IDAComponent
     virtual Genresult DACOM_API SetDistanceFactor(float value) = 0;
     virtual Genresult DACOM_API SetDopplerFactor(float value) = 0;
     virtual Genresult DACOM_API SetRolloffFactor(float value) = 0;
-    // The next four return their last output pointer as a Genresult.
     // GetOrientationSpace writes (front, up) as SetOrientation took them (the stored front
     // negated back); GetOrientationMatrix writes columns (right, up, front), the inverse of
     // SetOrientationFromMatrix.

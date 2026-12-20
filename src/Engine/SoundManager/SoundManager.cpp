@@ -1497,8 +1497,7 @@ Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* front, Vector* up
     up->x = m_Up.x;
     up->y = m_Up.y;
     up->z = m_Up.z * scale;
-    // Returns the second out pointer.
-    return (Genresult)reinterpret_cast<uintptr_t>(up);
+    return GR_OK;
 }
 
 // Retail: 0x06ee25f0
@@ -1534,18 +1533,16 @@ Genresult DACOM_API CSoundManager::GetOrientationMatrix(Matrix* out9)
     out9->e[2][0] = static_cast<float>((double)m_CoordScale * right.z);
     out9->e[2][1] = spaceUp.z;
     out9->e[2][2] = spaceFront.z;
-    // Returns out9.
-    return (Genresult)reinterpret_cast<uintptr_t>(out9);
+    return GR_OK;
 }
 
 // Retail: 0x06ee27c0
 Genresult DACOM_API CSoundManager::GetListenerPosition(Vector* out)
 {
-    // Returns out (both getters).
     out->x = m_Position.x;
     out->y = m_Position.y;
     out->z = m_Position.z * (float)m_CoordScale;
-    return (Genresult)reinterpret_cast<uintptr_t>(out);
+    return GR_OK;
 }
 
 // Retail: 0x06ee2810
@@ -1554,7 +1551,7 @@ Genresult DACOM_API CSoundManager::GetListenerVelocity(Vector* out)
     out->x = m_Velocity.x;
     out->y = m_Velocity.y;
     out->z = m_Velocity.z * (float)m_CoordScale;
-    return (Genresult)reinterpret_cast<uintptr_t>(out);
+    return GR_OK;
 }
 
 float DACOM_API CSoundManager::GetDistanceFactor()
