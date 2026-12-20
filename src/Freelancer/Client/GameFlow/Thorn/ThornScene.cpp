@@ -280,10 +280,7 @@ Genresult DACOM_API CThornScene::GetReverb(unsigned int* outEnvironment, float* 
                                            float* outDecay, float* outDamping)
 {
     if (DALib::g_Sound != nullptr)
-        DALib::g_Sound->GetEaxPreview(reinterpret_cast<unsigned long*>(outEnvironment),
-                                    reinterpret_cast<unsigned long*>(outVolume),
-                                    reinterpret_cast<unsigned long*>(outDecay),
-                                    reinterpret_cast<unsigned long*>(outDamping));
+        DALib::g_Sound->GetEaxPreview(outEnvironment, outVolume, outDecay, outDamping);
     return GR_OK;
 }
 

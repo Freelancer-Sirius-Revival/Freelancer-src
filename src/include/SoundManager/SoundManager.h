@@ -213,10 +213,9 @@ struct ISoundManager : IDAComponent
     virtual unsigned long DACOM_API GetSpeakerConfig() = 0;
     virtual Genresult DACOM_API SetEaxPreview(int env, float vol, float decay,
                                               float damp) = 0;
-    // Write volume, decay and damping as raw float bits. Return the damping bits.
-    virtual Genresult DACOM_API GetEaxPreview(unsigned long* env, unsigned long* vol,
-                                              unsigned long* decay,
-                                              unsigned long* damp) = 0;
+    // Returns the bit pattern of the damping value.
+    virtual Genresult DACOM_API GetEaxPreview(unsigned int* env, float* vol, float* decay,
+                                              float* damp) = 0;
     virtual Genresult DACOM_API SetOrientation(Vector* front, Vector* up) = 0;
     // Front = column 2 (m[2], m[5], m[8]), Up = column 1 (m[1], m[4], m[7]).
     virtual Genresult DACOM_API SetOrientationFromMatrix(const Matrix* orient) = 0;

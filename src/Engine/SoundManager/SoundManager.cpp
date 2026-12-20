@@ -1377,16 +1377,14 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
 }
 
 // Retail: 0x06ee2350
-Genresult DACOM_API CSoundManager::GetEaxPreview(unsigned long* env, unsigned long* vol,
-                                                unsigned long* decay, unsigned long* damp)
+Genresult DACOM_API CSoundManager::GetEaxPreview(unsigned int* env, float* vol, float* decay,
+                                                float* damp)
 {
-    // Raw dword copies of m_EaxEnv..m_EaxDamp. Returns the m_EaxDamp bits.
-    *env = (unsigned long)m_EaxEnv;
-    *vol = BitCast<unsigned long>(m_EaxVol);
-    *decay = BitCast<unsigned long>(m_EaxDecay);
-    const unsigned long dampBits = BitCast<unsigned long>(m_EaxDamp);
-    *damp = dampBits;
-    return (Genresult)dampBits;
+    *env = (unsigned int)m_EaxEnv;
+    BitCopy(*vol, m_EaxVol);
+    BitCopy(*decay, m_EaxDecay);
+    BitCopy(*damp, m_EaxDamp);
+    return BitCast<Genresult>(*damp);
 }
 
 // Retail: 0x06ee6d50

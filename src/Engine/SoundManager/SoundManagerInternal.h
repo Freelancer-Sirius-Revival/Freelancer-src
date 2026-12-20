@@ -240,8 +240,7 @@ public:
     unsigned long DACOM_API GetMaxChannels() override;
     unsigned long DACOM_API GetSpeakerConfig() override;
     Genresult DACOM_API SetEaxPreview(int env, float vol, float decay, float damp) override;
-    Genresult DACOM_API GetEaxPreview(unsigned long* env, unsigned long* vol, unsigned long* decay,
-                                      unsigned long* damp) override;
+    Genresult DACOM_API GetEaxPreview(unsigned int* env, float* vol, float* decay, float* damp) override;
     Genresult DACOM_API SetOrientation(Vector* front, Vector* up) override;
     Genresult DACOM_API SetOrientationFromMatrix(const Matrix* orient) override;
     Genresult DACOM_API SetListenerPosition(Vector* pos) override;
