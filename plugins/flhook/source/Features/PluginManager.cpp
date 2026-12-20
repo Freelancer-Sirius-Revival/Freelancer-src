@@ -1,4 +1,5 @@
 ﻿#include "Global.hpp"
+#include "DecompApi.hpp"
 
 // Map of plugins to their relative communicators, if they have any.
 static std::map<std::string, PluginCommunicator*> pluginCommunicators;
@@ -116,6 +117,14 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	if (!fp)
 		return adminInterface->Print(std::format("ERR plugin {} not found", wstos(dllName)));
 	fclose(fp);
+
+	// Decomp port: plugins built for HD Edition's FLHook import FLHook.dll, which the port does
+	// not have; Windows would refuse to load them with a dialog box.
+	if (DecompApi::ImportsFlhookDll(pathToDLL))
+	{
+		return adminInterface->Print(std::format(
+		    "ERR plugin {} refused: it imports FLHook.dll, so it is built for HD Edition's FLHook; rebuild it against this port", wstos(dllName)));
+	}
 
 	auto plugin = std::make_shared<PluginData>();
 	plugin->dllName = dllName;
