@@ -82,9 +82,11 @@ struct MaterialTextureRow
 {
     char* Name;                 // owned char[] from StoreParameterValue
     int Handle;                 // ITextureLibrary2 playback group id, -1 = none
-    unsigned long Frame;        // current stage handle (GetFrame)
-    // The original has 16 bytes here that nothing writes or reads.
-    unsigned long WrapMode;     // "Texture Wrap Mode", default 4
+    // ITextureLibrary2::GetFrame writes both: the current stage handle and the frame's four UV
+    // floats.
+    unsigned long Frame;
+    float FrameUV[4];
+    unsigned long WrapMode;    // "Texture Wrap Mode", default 4
     unsigned long AddressU;     // "Texture U Address Mode"
     unsigned long AddressV;     // "Texture V Address Mode"
     unsigned char SingleFrame; // Setup: GetFrameCount == 1

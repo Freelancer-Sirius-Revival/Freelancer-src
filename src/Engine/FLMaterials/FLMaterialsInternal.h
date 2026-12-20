@@ -66,9 +66,10 @@ struct FlmTextureRecord
 {
     char* Name;                  // the texture-name parameter, malloc'ed; freed on release
     int PlaybackGroupID;         // the texture library playback group, -1 when none
-    unsigned long Handle;        // the current frame's texture, 0 when none
-    // Nothing writes or reads these; new[] leaves them uninitialised.
-    unsigned long Unused[4];
+    // ITextureLibrary2::GetFrame writes both: the current frame's texture (0 when none) and the
+    // frame's four UV floats, which nothing reads. new[] leaves the UV floats uninitialised.
+    unsigned long Handle;
+    float FrameUV[4];
     // The wrap parameter: from 4 up it selects texture coordinate set Wrap - 4. Initially 4.
     unsigned long Wrap;
     unsigned long AddressU;      // D3DTSS_ADDRESSU minus 1; initially 0
