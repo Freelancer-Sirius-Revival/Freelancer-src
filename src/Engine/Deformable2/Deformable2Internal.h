@@ -215,7 +215,7 @@ private:
     float m_SphereRadius;
 
     // GetMeshStats sums the vertex and per-draw counters.
-    friend struct CDeformable;
+    friend class CDeformInstance;
 
 public:
     void SetSkinned(unsigned char value) { m_Skinned = value; }
@@ -532,7 +532,7 @@ private:
 
     // CDeformInstance::AllocAimEvent sets up the event's fields;
     // StopAimNode and SweepExpiredList drive its stopped flag.
-    friend struct CDeformInstance;
+    friend class CDeformInstance;
 
 public:
     int* GetJointIDs() const { return m_JointIDs; }
@@ -600,29 +600,11 @@ struct DeformPart
 // Callback of CDeformInstance::WalkHardpoints: bone instance, hardpoint name, user data.
 typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
 
-// Playback notifications forward to the caller-provided channel sink.
-struct CDeformInstance : IChannelSink
+// A character built from parts: their LOD holders and meshes, and the list of its running
+// animations and aims. Playback notifications forward to the caller-provided channel sink.
+class CDeformInstance : public IChannelSink
 {
-    int PartCount;
-    DeformPart* PartArray;  // counted array
-    IkListNode* ListHead;
-    IkListNode* ListTail;
-    int ListCount;
-    IChannelSink* ForwardSink;  // Create's forwardSink: the sink the notifications go on to
-    void* DefaultScript;        // Create's defaultScript: the script of a Play without one
-    float BaseHeight;           // SetHeight; added to the pose Y
-    float RootHeightOffset;     // SweepExpiredList: root bone Y - BaseHeight
-    // Seconds to the next skin update. Each instance starts at a random phase.
-    float TimeUntilSkin;
-
-private:
-    // List primitives.
-    void UnlinkListNode(IkListNode* node);
-    void LinkListNode(IkListNode* node);
-    void DeleteListNode(IkListNode* node);
-
 public:
-
     void DACOM_API OnKeys(unsigned long channelKey, void* context,
                           ChannelKeyBatch* batch) override;
     void DACOM_API OnOpaqueNotification(void* param1, void* param2) override;
@@ -656,6 +638,53 @@ public:
                       void* weight, void* eventFlags, void* heading, InstanceIndex joint);
 
     unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);
+
+    // Selects each part's mesh and advances the shared skin timer by dt.
+    void SelectLODs(float dt, const int* lodIDs);
+
+    void SetPosePosition(const Vector& pos);
+
+    void SetPoseOrientation(const Matrix& orientation);
+
+    float GetHeight() const { return m_BaseHeight; }
+
+    void SetHeight(float height);
+
+    // The root bone's engine instance, INVALID_INSTANCE_INDEX before the parts exist.
+    InstanceIndex RootBoneInstance() const;
+
+    // Prunes expired entries first.
+    int CountList();
+
+    // Animation handles and aim event pointers in list order, without pruning.
+    void CopyList(int* out) const;
+
+    // False without parts.
+    bool GetMeshStats(unsigned int* out) const;
+
+    // False without parts or when the radius is not positive.
+    bool GetBoundSphere(float* outRadius, Vector* outCenter) const;
+
+private:
+    // List primitives.
+    void UnlinkListNode(IkListNode* node);
+    void LinkListNode(IkListNode* node);
+    void DeleteListNode(IkListNode* node);
+
+    // The first part's root bone. The parts must exist.
+    CBoneRuntime& RootBone() const { return m_Parts[0].LOD->GetBoneSlots()[0]; }
+
+    int m_PartCount;
+    DeformPart* m_Parts;  // counted array
+    IkListNode* m_ListHead;
+    IkListNode* m_ListTail;
+    int m_ListCount;
+    IChannelSink* m_ForwardSink;  // Create's forwardSink: the sink the notifications go on to
+    void* m_DefaultScript;        // Create's defaultScript: the script of a Play without one
+    float m_BaseHeight;           // SetHeight; added to the pose Y
+    float m_RootHeightOffset;     // SweepExpiredList: root bone Y - m_BaseHeight
+    // Seconds to the next skin update. Each instance starts at a random phase.
+    float m_TimeUntilSkin;
 };
 
 // ---- File-scope helpers shared between the Deformable2 source files -----------------------
@@ -685,5 +714,3 @@ extern const char* const PARENT_NODE;
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             unsigned char skinned);
 
-// DeformInstance.cpp
-InstanceIndex FirstBoneInstance(CDeformInstance* instance);

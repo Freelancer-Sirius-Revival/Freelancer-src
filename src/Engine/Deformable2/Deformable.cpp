@@ -440,10 +440,8 @@ namespace
 Genresult DACOM_API CDeformable::Destroy(void* instanceHandle)
 {
     CDeformInstance* instance = static_cast<CDeformInstance*>(instanceHandle);
-    // Teardown runs twice; the second run is a no-op on the emptied instance.
     if (instance == nullptr)
         return GR_GENERIC;
-    instance->Teardown();
     instance->Teardown();
     delete instance;
     return GR_OK;
@@ -540,27 +538,7 @@ Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    unsigned char changed = 0;
-    int index = 0;
-    while (index < deformInstance->PartCount)
-    {
-        changed = (unsigned char)(
-            changed | deformInstance->PartArray[index].SelectLOD(lodIDs[index]));
-        index += 1;
-    }
-    if (changed != 0)
-        deformInstance->TimeUntilSkin = -1.0f;
-    const double remaining = (double)deformInstance->TimeUntilSkin - (double)dt;
-    deformInstance->TimeUntilSkin = (float)remaining;
-    if (!(remaining < 0.0) && remaining != 0.0)
-        return GR_OK;
-    deformInstance->TimeUntilSkin = g_DeformRate;
-    int part = 0;
-    while (part < deformInstance->PartCount)
-    {
-        deformInstance->PartArray[part].MarkSkinDirty();
-        part += 1;
-    }
+    deformInstance->SelectLODs(dt, lodIDs);
     return GR_OK;
 }
 
@@ -589,13 +567,7 @@ Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
         *out = -1;
         return GR_GENERIC;
     }
-    if (deformInstance->PartArray == nullptr)
-    {
-        *out = -1;
-        return GR_OK;
-    }
-    *out = (int)(
-        (ptrdiff_t)(deformInstance->PartArray[0].LOD->GetBoneSlots()[0].Instance));
+    *out = (int)deformInstance->RootBoneInstance();
     return GR_OK;
 }
 
@@ -606,43 +578,7 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    deformInstance->SweepExpiredList();
-    Vector vec = *pos;
-    unsigned char foundAnimation = 0;
-    IkListNode* node = deformInstance->ListHead;
-    while (node != nullptr)
-    {
-        if (node->Kind == IK_NODE_ANIMATION)
-        {
-            const unsigned long handle = node->PlaybackID;
-            float rootHeight;
-            Vector sampledPos;
-            Vector mappedPos;
-            sampledPos = {0.0f, 0.0f, 0.0f};
-            mappedPos = {0.0f, 0.0f, 0.0f};
-            double sum = 0.0;
-            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
-            {
-                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
-                sum = (double)rootHeight + (double)sampledPos.y;
-            }
-            else
-                sum = (double)deformInstance->RootHeightOffset + 0.0;
-            const float y = (float)(sum + (double)deformInstance->BaseHeight);
-            vec.y = y;
-            Vector overlayPos;
-            overlayPos.x = pos->x;
-            overlayPos.y = y;
-            overlayPos.z = pos->z;
-            g_Animation->SetOverlayPos(handle, &overlayPos);
-            foundAnimation = 1;
-        }
-        node = node->Next;
-    }
-    if (foundAnimation == 0)
-        vec.y = deformInstance->RootHeightOffset + deformInstance->BaseHeight;
-    g_Engine->SetInstancePosition(FirstBoneInstance(deformInstance),
-                                  &vec);
+    deformInstance->SetPosePosition(*pos);
     return GR_OK;
 }
 
@@ -653,16 +589,7 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    IkListNode* node = deformInstance->ListHead;
-    while (node != nullptr)
-    {
-        if (node->Kind == IK_NODE_ANIMATION)
-            g_Animation->SetOverlayExtra(
-                node->PlaybackID,
-                ori);
-        node = node->Next;
-    }
-    g_Engine->SetInstanceOrientation(FirstBoneInstance(deformInstance), ori);
+    deformInstance->SetPoseOrientation(*ori);
     return GR_OK;
 }
 
@@ -672,7 +599,7 @@ Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    *out = deformInstance->BaseHeight;
+    *out = deformInstance->GetHeight();
     return GR_OK;
 }
 
@@ -683,46 +610,7 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    deformInstance->BaseHeight = height;
-    deformInstance->SweepExpiredList();
-    IkListNode* node = deformInstance->ListHead;
-    while (node != nullptr)
-    {
-        if (node->Kind == IK_NODE_ANIMATION)
-        {
-            const unsigned long handle = node->PlaybackID;
-            float rootHeight = 0.0f;
-            float base = 0.0f;
-            float sampledY = 0.0f;
-            float currentY = 0.0f;
-            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
-            {
-                Vector mappedPos;
-                Vector sampledPos;
-                mappedPos = {0.0f, 0.0f, 0.0f};
-                sampledPos = {0.0f, 0.0f, 0.0f};
-                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
-                base = rootHeight;
-                sampledY = sampledPos.y;
-                currentY = mappedPos.y;
-            }
-            else
-            {
-                base = deformInstance->RootHeightOffset;
-                sampledY = 0.0f;
-                currentY = deformInstance->PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.y;
-            }
-            const double delta = (((double)base + (double)sampledY) +
-                                  (double)deformInstance->BaseHeight) -
-                                 (double)currentY;
-            if (std::fabs(delta) > FLT_EPSILON)
-            {
-                Vector vec = {0.0f, (float)delta, 0.0f};
-                g_Animation->AddOverlayPos(handle, &vec);
-            }
-        }
-        node = node->Next;
-    }
+    deformInstance->SetHeight(height);
     return GR_OK;
 }
 
@@ -737,8 +625,7 @@ Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
         *out = 0;
         return GR_GENERIC;
     }
-    deformInstance->SweepExpiredList();
-    *out = deformInstance->ListCount;
+    *out = deformInstance->CountList();
     return GR_OK;
 }
 
@@ -749,14 +636,7 @@ Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
-    IkListNode* node = deformInstance->ListHead;
-    int* cursor = out;
-    while (node != nullptr)
-    {
-        *cursor = node->Handle();
-        cursor += 1;
-        node = node->Next;
-    }
+    deformInstance->CopyList(out);
     return GR_OK;
 }
 
@@ -776,40 +656,8 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
-    if (deformInstance->PartCount <= 0)
+    if (!deformInstance->GetMeshStats(out))
         return GR_GENERIC;
-    out[0] = (unsigned int)deformInstance->PartCount;
-    out[1] = 0xFFFFFFFF;
-    out[2] = 0;
-    out[3] = 0;
-    out[4] = 0;
-    out[5] = 0;
-    out[6] = 0;
-    out[7] = 0;
-    out[8] = 0;
-    int index = 0;
-    while (index < deformInstance->PartCount)
-    {
-        DeformPart* part = &deformInstance->PartArray[index];
-        const unsigned int lod = (unsigned int)part->LODIndex;
-        if (lod < out[1])
-            out[1] = lod;
-        out[6] += (unsigned int)part->LOD->GetBindCursor();
-        CDeformMesh* mesh = part->Current;
-        if (mesh != nullptr)
-        {
-            out[2] += (unsigned int)(mesh->GetVertexCapacity());
-            out[3] += (unsigned int)(mesh->GetIndexCount());
-            // Every mesh is read as a CMeshArchetype; for a CVmeshWrapper these reads go past its
-            // end.
-            const CMeshArchetype* archetype = static_cast<const CMeshArchetype*>(mesh);
-            out[4] += (unsigned int)archetype->m_VertexCount;
-            out[5] += archetype->m_SkinnedVertexCount;
-            out[7] += archetype->m_SkinnedBoneCount;
-            out[8] += (unsigned int)archetype->m_EyeUVTransformCount;
-        }
-        index += 1;
-    }
     return GR_OK;
 }
 
@@ -818,32 +666,10 @@ Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius
                                                       Vector* outCenter)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    if (deformInstance == nullptr || deformInstance->PartCount <= 0)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-
-    float bestRadius = 0.0f;
-    Vector firstCenter = {0.0f, 0.0f, 0.0f};
-    deformInstance->PartArray[0].BoundSphere(&bestRadius, &firstCenter);
-
-    int index = 0;
-    while (index < deformInstance->PartCount)
-    {
-        float radius = 0.0f;
-        Vector center = {0.0f, 0.0f, 0.0f};
-        deformInstance->PartArray[index].BoundSphere(&radius, &center);
-        const double dx = (double)center.x - (double)firstCenter.x;
-        const double dy = (double)center.y - (double)firstCenter.y;
-        const double dz = (double)center.z - (double)firstCenter.z;
-        const double reach = std::sqrt(dz * dz + dy * dy + dx * dx) + (double)radius;
-        radius = (float)reach;
-        if (reach > (double)bestRadius)
-            bestRadius = radius;
-        index += 1;
-    }
-    if (!(bestRadius > 0.0f))
+    if (!deformInstance->GetBoundSphere(outRadius, outCenter))
         return GR_GENERIC;
-    *outCenter = firstCenter;
-    *outRadius = bestRadius;
     return GR_OK;
 }
 

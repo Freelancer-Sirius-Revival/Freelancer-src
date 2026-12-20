@@ -84,19 +84,19 @@ namespace
 // Retail: 0x065f3650
 void CDeformInstance::ConstructBody()
 {
-    PartCount = 0;
-    PartArray = nullptr;
-    ListHead = nullptr;
-    ListTail = nullptr;
-    ListCount = 0;
-    ForwardSink = nullptr;
-    DefaultScript = nullptr;
-    BaseHeight = 0.0f;
-    RootHeightOffset = 0.0f;
+    m_PartCount = 0;
+    m_Parts = nullptr;
+    m_ListHead = nullptr;
+    m_ListTail = nullptr;
+    m_ListCount = 0;
+    m_ForwardSink = nullptr;
+    m_DefaultScript = nullptr;
+    m_BaseHeight = 0.0f;
+    m_RootHeightOffset = 0.0f;
     if (g_DeformRate > 0.0f)
-        TimeUntilSkin = (float)(rand()) * g_DeformRate * RAND_TO_UNIT;
+        m_TimeUntilSkin = (float)(rand()) * g_DeformRate * RAND_TO_UNIT;
     else
-        TimeUntilSkin = g_DeformRate;
+        m_TimeUntilSkin = g_DeformRate;
 }
 
 // Helpers local to this file.
@@ -126,23 +126,23 @@ namespace
 // Retail: 0x065f36c0
 bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript)
 {
-    ForwardSink = static_cast<IChannelSink*>(forwardSink);
-    DefaultScript = defaultScript;
-    PartCount = parts->Count;
-    int* block = (int*)new unsigned char[(size_t)PartCount * sizeof(DeformPart) + sizeof(int)];
-    *block = PartCount;
+    m_ForwardSink = static_cast<IChannelSink*>(forwardSink);
+    m_DefaultScript = defaultScript;
+    m_PartCount = parts->Count;
+    int* block = (int*)new unsigned char[(size_t)m_PartCount * sizeof(DeformPart) + sizeof(int)];
+    *block = m_PartCount;
     DeformPart* array = reinterpret_cast<DeformPart*>((block + 1));
     int index = 0;
-    while (index < PartCount)
+    while (index < m_PartCount)
     {
         array[index].Construct();
         index += 1;
     }
-    PartArray = array;
+    m_Parts = array;
 
     DeformPartDesc* descs = parts->Entries;
     int partIndex = 0;
-    while (partIndex < PartCount)
+    while (partIndex < m_PartCount)
     {
         DeformPartDesc* entry = &descs[partIndex];
         const char* path = entry->Path;
@@ -289,7 +289,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                         rootFs->FindClose((unsigned long)finder);
                     }
                     entry->LODCount = loadedCount;
-                    if (!PartArray[partIndex].BindMeshes(holder, loaded, loadedCount))
+                    if (!m_Parts[partIndex].BindMeshes(holder, loaded, loadedCount))
                     {
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                               __FILE__, __LINE__, "warning: couldnt create part.");
@@ -317,9 +317,9 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
     WalkHardpoints(&HardpointConnectCallback, &context);
 
     partIndex = 0;
-    while (partIndex < PartCount)
+    while (partIndex < m_PartCount)
     {
-        FLODHolder* lod = PartArray[partIndex].LOD;
+        FLODHolder* lod = m_Parts[partIndex].LOD;
         int bone = 1;
         while (bone < lod->GetBindCursor())
         {
@@ -345,14 +345,14 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
 void CDeformInstance::UnlinkListNode(IkListNode* node)
 {
     if (node->Prev == nullptr)
-        ListHead = node->Next;
+        m_ListHead = node->Next;
     else
         node->Prev->Next = node->Next;
     if (node->Next == nullptr)
-        ListTail = node->Prev;
+        m_ListTail = node->Prev;
     else
         node->Next->Prev = node->Prev;
-    ListCount -= 1;
+    m_ListCount -= 1;
 }
 
 namespace
@@ -375,43 +375,42 @@ namespace
 // Retail: 0x065f3ed0
 void CDeformInstance::Teardown()
 {
-    IkListNode* node = ListHead;
+    IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
         DestroyNodePayload(node);
         node = node->Next;
     }
-    while (ListCount != 0)
+    while (m_ListCount != 0)
     {
-        IkListNode* head = ListHead;
+        IkListNode* head = m_ListHead;
         UnlinkListNode(head);
         delete head;
     }
 
-    if (PartArray != nullptr)
+    if (m_Parts != nullptr)
     {
-        InstanceIndex root = PartArray[0].LOD->GetBoneSlots()[0].Instance;
+        InstanceIndex root = RootBone().Instance;
         if (root != INVALID_INSTANCE_INDEX)
             g_Engine->DestroyInstance(root);
-        int* header = (int*)PartArray - 1;
+        int* header = (int*)m_Parts - 1;
         int index = *header;
         while (index > 0)
         {
             index -= 1;
-            PartArray[index].Reset();
+            m_Parts[index].Reset();
         }
         delete[] (unsigned char*)header;
-        PartArray = nullptr;
+        m_Parts = nullptr;
     }
-    PartCount = 0;
+    m_PartCount = 0;
 }
 
-// The root-bone read of several sites; PartArray is the only test.
-InstanceIndex FirstBoneInstance(CDeformInstance* instance)
+InstanceIndex CDeformInstance::RootBoneInstance() const
 {
-    if (instance->PartArray == nullptr)
+    if (m_Parts == nullptr)
         return INVALID_INSTANCE_INDEX;
-    return instance->PartArray[0].LOD->GetBoneSlots()[0].Instance;
+    return RootBone().Instance;
 }
 
 
@@ -422,7 +421,7 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
                                 unsigned long flags)
 {
     *outLOD = 0;
-    if (PartCount <= 0)
+    if (m_PartCount <= 0)
         return;
     static_assert(sizeof(ICamera*) == sizeof(float), "the radius shares the camera's slot");
     float radius;
@@ -431,7 +430,7 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
     int index = 0;
     do
     {
-        DeformPart* const part = &PartArray[index];
+        DeformPart* const part = &m_Parts[index];
         part->BoundSphere(&radius, &center);
         const Transform* const view = camera->GetViewTransform();
         Vector viewCenter;
@@ -452,11 +451,11 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
                 *outLOD = SPHERE_STRADDLING;
         }
         index += 1;
-    } while (index < PartCount);
+    } while (index < m_PartCount);
 
     if (*outLOD < SPHERE_STRADDLING)
         return;
-    const InstanceIndex bone = FirstBoneInstance(this);
+    const InstanceIndex bone = RootBoneInstance();
     // Submit the root instance and merge its renderer rank into the LOD result.
     const int rank = g_Renderer->RenderInstance(
         camera, bone, 1.0f, flags | DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr, renderArg);
@@ -472,15 +471,15 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
 
 void CDeformInstance::LinkListNode(IkListNode* node)
 {
-    IkListNode* oldTail = ListTail;
-    ListTail = node;
+    IkListNode* oldTail = m_ListTail;
+    m_ListTail = node;
     if (oldTail == nullptr)
-        ListHead = node;
+        m_ListHead = node;
     else
         oldTail->Next = node;
     node->Prev = oldTail;
     node->Next = nullptr;
-    ListCount += 1;
+    m_ListCount += 1;
 }
 
 // Start playback on the root bone. A negative twist takes the heading from the current pose.
@@ -491,19 +490,19 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
 {
     SweepExpiredList();
     int boneHandle = -1;
-    if (PartArray != nullptr)
+    if (m_Parts != nullptr)
         boneHandle = (int)(
-            (ptrdiff_t)(PartArray[0].LOD->GetBoneSlots()[0].Instance));
+            (ptrdiff_t)(RootBone().Instance));
     void* script = scriptOrNull;
     if (script == nullptr)
-        script = DefaultScript;
+        script = m_DefaultScript;
     const int handle = (int)(g_Animation->PlayScript(
         name, boneHandle, (const char*)extra,
         this, script));
     if (handle == -1)
         return -1;
 
-    CBoneRuntime* bone = PartArray[0].LOD->GetBoneSlots();
+    CBoneRuntime* bone = m_Parts[0].LOD->GetBoneSlots();
     const Vector* bonePos =
         &bone->LocalTransform.translation;
     Vector vec = {0.0f, 0.0f, 0.0f};
@@ -529,9 +528,9 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     float rootHeight = 0.0f;
     float y = 0.0f;
     if (g_Animation->GetNamedRootHeight(name, (const char*)extra, &rootHeight) != 0)
-        y = rootHeight + BaseHeight;
+        y = rootHeight + m_BaseHeight;
     else
-        y = RootHeightOffset + BaseHeight;
+        y = m_RootHeightOffset + m_BaseHeight;
     Vector pos;
     pos.x = bonePos->x + vec.x;
     pos.y = vec.y + y;
@@ -618,7 +617,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, voi
     const unsigned long play = (unsigned long)playHandle;
     const float time = FloatFromOpaqueDword(startTime);
 
-    const InstanceIndex stop = FirstBoneInstance(this);
+    const InstanceIndex stop = RootBoneInstance();
 
     ChannelBinding query = {BIND_KIND_JOINT, nullptr, nullptr, INVALID_INSTANCE_INDEX};
     std::vector<const EngineJointBlock*> relatives;
@@ -709,7 +708,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, voi
         index -= 1;
     }
 
-    const float* const bonePos = &PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.x;
+    const float* const bonePos = &RootBone().LocalTransform.translation.x;
     const float diffZ = (float)((double)startPos[2] - bonePos[2]);
     Vector delta;
     delta.x = (float)((double)startPos[0] - bonePos[0] -
@@ -734,7 +733,7 @@ void CDeformInstance::DeleteListNode(IkListNode* node)
 // Retail: 0x065f4c80
 void CDeformInstance::DestroyAllList()
 {
-    IkListNode* node = ListHead;
+    IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
         IkListNode* next = node->Next;
@@ -747,7 +746,7 @@ void CDeformInstance::DestroyAllList()
 // Retail: 0x065f4d30
 void CDeformInstance::DestroyListByHandle(int handle)
 {
-    IkListNode* node = ListHead;
+    IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
         IkListNode* next = node->Next;
@@ -766,7 +765,7 @@ void CDeformInstance::DestroyListByHandle(int handle)
 // Retail: 0x065f4de0
 void CDeformInstance::SweepExpiredList()
 {
-    IkListNode* node = ListHead;
+    IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
         IkListNode* next = node->Next;
@@ -784,9 +783,9 @@ void CDeformInstance::SweepExpiredList()
             DeleteListNode(node);
         node = next;
     }
-    if (ListCount == 0)
+    if (m_ListCount == 0)
     {
-        RootHeightOffset = PartArray[0].LOD->GetBoneSlots()[0].LocalTransform.translation.y - BaseHeight;
+        m_RootHeightOffset = RootBone().LocalTransform.translation.y - m_BaseHeight;
     }
 }
 
@@ -795,10 +794,10 @@ void CDeformInstance::SweepExpiredList()
 void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
                                        ChannelKeyBatch* batch)
 {
-    if (ForwardSink == nullptr)
+    if (m_ForwardSink == nullptr)
         return;
     unsigned long cookie = 0;
-    IkListNode* node = ListHead;
+    IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
         if (node->Kind == IK_NODE_ANIMATION)
@@ -812,16 +811,16 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
         }
         node = node->Next;
     }
-    ForwardSink->OnKeys(cookie, context, batch);
+    m_ForwardSink->OnKeys(cookie, context, batch);
 }
 
-// Forwards to ForwardSink.
+// Forwards to m_ForwardSink.
 // Retail: 0x065f5290
 void DACOM_API CDeformInstance::OnOpaqueNotification(void* param1, void* param2)
 {
-    if (ForwardSink == nullptr)
+    if (m_ForwardSink == nullptr)
         return;
-    ForwardSink->OnOpaqueNotification(param1, param2);
+    m_ForwardSink->OnOpaqueNotification(param1, param2);
 }
 
 // Restore root height and keep only the rotation about Y before forwarding the loop.
@@ -829,7 +828,7 @@ void DACOM_API CDeformInstance::OnOpaqueNotification(void* param1, void* param2)
 void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xform, void* context)
 {
     int handle = -1;
-    IkListNode* node = ListHead;
+    IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
         if (node->Kind == IK_NODE_ANIMATION)
@@ -849,9 +848,9 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     float rootHeight = 0.0f;
     float height = 0.0f;
     if (g_Animation->GetPlaybackRootHeight((unsigned long)handle, &rootHeight) != 0)
-        height = rootHeight + BaseHeight;
+        height = rootHeight + m_BaseHeight;
     else
-        height = RootHeightOffset + BaseHeight;
+        height = m_RootHeightOffset + m_BaseHeight;
     xform->translation.y = height;
     const double half =
         std::atan2((double)xform->rotation.e[0][2], (double)xform->rotation.e[2][2]) *
@@ -866,9 +865,9 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     math->QuaternionToMatrix(mat,
                              quat);
     xform->rotation = mat;
-    if (ForwardSink == nullptr)
+    if (m_ForwardSink == nullptr)
         return;
-    ForwardSink->OnLoop(channelKey, xform, context);
+    m_ForwardSink->OnLoop(channelKey, xform, context);
 }
 
 // Constants local to this file.
@@ -883,8 +882,8 @@ namespace
 IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blendDuration)
 {
     int rootInstance = -1;
-    if (PartArray != nullptr)
-        rootInstance = (int)((ptrdiff_t)(PartArray[0].LOD->GetBoneSlots()[0].Instance));
+    if (m_Parts != nullptr)
+        rootInstance = (int)((ptrdiff_t)(RootBone().Instance));
 
     std::vector<int> chain;
     unsigned char sphereAxis = 0;
@@ -1079,9 +1078,9 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
     }
 
     int partIndex = 0;
-    while (partIndex < PartCount)
+    while (partIndex < m_PartCount)
     {
-        FLODHolder* lod = PartArray[partIndex].LOD;
+        FLODHolder* lod = m_Parts[partIndex].LOD;
         int bone = 0;
         while (bone < lod->GetBindCursor())
         {
@@ -1100,4 +1099,220 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
     if (hardpoint != nullptr)
         hardpoint->Release();
     return 1;
+}
+
+// Select each part's mesh and advance the shared skin timer. A mesh change brings the
+// next skin update forward for every part.
+void CDeformInstance::SelectLODs(float dt, const int* lodIDs)
+{
+    unsigned char changed = 0;
+    int index = 0;
+    while (index < m_PartCount)
+    {
+        changed = (unsigned char)(
+            changed | m_Parts[index].SelectLOD(lodIDs[index]));
+        index += 1;
+    }
+    if (changed != 0)
+        m_TimeUntilSkin = -1.0f;
+    const double remaining = (double)m_TimeUntilSkin - (double)dt;
+    m_TimeUntilSkin = (float)remaining;
+    if (!(remaining < 0.0) && remaining != 0.0)
+        return;
+    m_TimeUntilSkin = g_DeformRate;
+    int part = 0;
+    while (part < m_PartCount)
+    {
+        m_Parts[part].MarkSkinDirty();
+        part += 1;
+    }
+}
+
+// Use the supplied X and Z for every animation. The last animation's height sets the root Y.
+void CDeformInstance::SetPosePosition(const Vector& pos)
+{
+    SweepExpiredList();
+    Vector vec = pos;
+    unsigned char foundAnimation = 0;
+    IkListNode* node = m_ListHead;
+    while (node != nullptr)
+    {
+        if (node->Kind == IK_NODE_ANIMATION)
+        {
+            const unsigned long handle = node->PlaybackID;
+            float rootHeight;
+            Vector sampledPos;
+            Vector mappedPos;
+            sampledPos = {0.0f, 0.0f, 0.0f};
+            mappedPos = {0.0f, 0.0f, 0.0f};
+            double sum = 0.0;
+            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
+            {
+                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+                sum = (double)rootHeight + (double)sampledPos.y;
+            }
+            else
+                sum = (double)m_RootHeightOffset + 0.0;
+            const float y = (float)(sum + (double)m_BaseHeight);
+            vec.y = y;
+            Vector overlayPos;
+            overlayPos.x = pos.x;
+            overlayPos.y = y;
+            overlayPos.z = pos.z;
+            g_Animation->SetOverlayPos(handle, &overlayPos);
+            foundAnimation = 1;
+        }
+        node = node->Next;
+    }
+    if (foundAnimation == 0)
+        vec.y = m_RootHeightOffset + m_BaseHeight;
+    g_Engine->SetInstancePosition(RootBoneInstance(), &vec);
+}
+
+// Update the animation overlays before setting the root orientation.
+void CDeformInstance::SetPoseOrientation(const Matrix& orientation)
+{
+    IkListNode* node = m_ListHead;
+    while (node != nullptr)
+    {
+        if (node->Kind == IK_NODE_ANIMATION)
+            g_Animation->SetOverlayExtra(node->PlaybackID, &orientation);
+        node = node->Next;
+    }
+    g_Engine->SetInstanceOrientation(RootBoneInstance(), &orientation);
+}
+
+// Adjust each animation overlay by the difference between the requested and current root Y.
+void CDeformInstance::SetHeight(float height)
+{
+    m_BaseHeight = height;
+    SweepExpiredList();
+    IkListNode* node = m_ListHead;
+    while (node != nullptr)
+    {
+        if (node->Kind == IK_NODE_ANIMATION)
+        {
+            const unsigned long handle = node->PlaybackID;
+            float rootHeight = 0.0f;
+            float base = 0.0f;
+            float sampledY = 0.0f;
+            float currentY = 0.0f;
+            if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight) != 0)
+            {
+                Vector mappedPos;
+                Vector sampledPos;
+                mappedPos = {0.0f, 0.0f, 0.0f};
+                sampledPos = {0.0f, 0.0f, 0.0f};
+                g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+                base = rootHeight;
+                sampledY = sampledPos.y;
+                currentY = mappedPos.y;
+            }
+            else
+            {
+                base = m_RootHeightOffset;
+                sampledY = 0.0f;
+                currentY = RootBone().LocalTransform.translation.y;
+            }
+            const double delta = (((double)base + (double)sampledY) +
+                                  (double)m_BaseHeight) -
+                                 (double)currentY;
+            if (std::fabs(delta) > FLT_EPSILON)
+            {
+                Vector vec = {0.0f, (float)delta, 0.0f};
+                g_Animation->AddOverlayPos(handle, &vec);
+            }
+        }
+        node = node->Next;
+    }
+}
+
+int CDeformInstance::CountList()
+{
+    SweepExpiredList();
+    return m_ListCount;
+}
+
+void CDeformInstance::CopyList(int* out) const
+{
+    IkListNode* node = m_ListHead;
+    int* cursor = out;
+    while (node != nullptr)
+    {
+        *cursor = node->Handle();
+        cursor += 1;
+        node = node->Next;
+    }
+}
+
+// Report the lowest LOD index and sum geometry, binding and skinning counts across parts.
+bool CDeformInstance::GetMeshStats(unsigned int* out) const
+{
+    if (m_PartCount <= 0)
+        return false;
+    out[0] = (unsigned int)m_PartCount;
+    out[1] = 0xFFFFFFFF;
+    out[2] = 0;
+    out[3] = 0;
+    out[4] = 0;
+    out[5] = 0;
+    out[6] = 0;
+    out[7] = 0;
+    out[8] = 0;
+    int index = 0;
+    while (index < m_PartCount)
+    {
+        DeformPart* part = &m_Parts[index];
+        const unsigned int lod = (unsigned int)part->LODIndex;
+        if (lod < out[1])
+            out[1] = lod;
+        out[6] += (unsigned int)part->LOD->GetBindCursor();
+        CDeformMesh* mesh = part->Current;
+        if (mesh != nullptr)
+        {
+            out[2] += (unsigned int)(mesh->GetVertexCapacity());
+            out[3] += (unsigned int)(mesh->GetIndexCount());
+            // Every mesh is read as a CMeshArchetype; for a CVmeshWrapper these reads go past its
+            // end.
+            const CMeshArchetype* archetype = static_cast<const CMeshArchetype*>(mesh);
+            out[4] += (unsigned int)archetype->m_VertexCount;
+            out[5] += archetype->m_SkinnedVertexCount;
+            out[7] += archetype->m_SkinnedBoneCount;
+            out[8] += (unsigned int)archetype->m_EyeUVTransformCount;
+        }
+        index += 1;
+    }
+    return true;
+}
+
+// Keep the first part's center and extend its radius to enclose every part.
+bool CDeformInstance::GetBoundSphere(float* outRadius, Vector* outCenter) const
+{
+    if (m_PartCount <= 0)
+        return false;
+
+    float bestRadius = 0.0f;
+    Vector firstCenter = {0.0f, 0.0f, 0.0f};
+    m_Parts[0].BoundSphere(&bestRadius, &firstCenter);
+
+    int index = 0;
+    while (index < m_PartCount)
+    {
+        float radius = 0.0f;
+        Vector center = {0.0f, 0.0f, 0.0f};
+        m_Parts[index].BoundSphere(&radius, &center);
+        const double dx = (double)center.x - (double)firstCenter.x;
+        const double dy = (double)center.y - (double)firstCenter.y;
+        const double dz = (double)center.z - (double)firstCenter.z;
+        const double reach = std::sqrt(dz * dz + dy * dy + dx * dx) + (double)radius;
+        radius = (float)reach;
+        if (reach > (double)bestRadius)
+            bestRadius = radius;
+        index += 1;
+    }
+    if (!(bestRadius > 0.0f))
+        return false;
+    *outCenter = firstCenter;
+    *outRadius = bestRadius;
+    return true;
 }
