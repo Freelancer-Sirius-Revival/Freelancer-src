@@ -893,7 +893,7 @@ extern "C" ICOManager* DACOM_Acquire()
 }
 
 // The outputs are zeroed first; the version reported is the product version
-// (dwProductVersionMS/LS). A failed VerQueryValueA leaks the block.
+// (dwProductVersionMS/LS).
 // Retail: 0x065b3320
 extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned int* major,
                                                  unsigned int* minor, unsigned int* build)
@@ -925,7 +925,10 @@ extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned in
     VS_FIXEDFILEINFO* info = nullptr;
     UINT infoLength = 0;
     if (!VerQueryValueA(block, "\\", reinterpret_cast<void**>(&info), &infoLength))
+    {
+        delete[] block;
         return GR_GENERIC;
+    }
 
     const VS_FIXEDFILEINFO fixed = *info;
     delete[] block;
