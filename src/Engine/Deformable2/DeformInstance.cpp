@@ -9,6 +9,7 @@
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Math/X87Trig.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -517,15 +518,15 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     if (twist < 0.0f)
     {
         // The bone's Z axis, turned about Y.
-        const float angle = (float)(std::atan2((double)bone->LocalTransform.rotation.e[0][2],
-                                               (double)bone->LocalTransform.rotation.e[2][2]));
+        const float angle = X87Atan2F((double)bone->LocalTransform.rotation.e[0][2],
+                                      (double)bone->LocalTransform.rotation.e[2][2]);
         AxisAngleToQuat(&quat, upAxis, angle);
     }
     else
     {
         const double half = (double)twist * 0.5;
-        quat.w = (float)(std::cos(half));
-        const float scale = (float)(std::sin(half) / std::sqrt(1.0));
+        quat.w = X87CosF(half);
+        const float scale = (float)(X87Sin(half) / std::sqrt(1.0));
         quat.x = upAxis.x * scale;
         quat.y = upAxis.y * scale;
         quat.z = upAxis.z * scale;
@@ -564,8 +565,8 @@ namespace
         const double length = std::sqrt((double)axis.x * axis.x +
                                         (double)axis.y * axis.y +
                                         (double)axis.z * axis.z);
-        const float scale = (float)(std::sin(half) / length);
-        quat->w = (float)(std::cos(half));
+        const float scale = (float)(X87Sin(half) / length);
+        quat->w = X87CosF(half);
         quat->x = scale * axis.x;
         quat->y = scale * axis.y;
         quat->z = scale * axis.z;
@@ -819,11 +820,11 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
         height = m_RootHeightOffset + m_BaseHeight;
     xform->translation.y = height;
     const double half =
-        std::atan2((double)xform->rotation.e[0][2], (double)xform->rotation.e[2][2]) *
+        X87Atan2((double)xform->rotation.e[0][2], (double)xform->rotation.e[2][2]) *
         0.5;
-    const float sinScaled = (float)(std::sin(half) / std::sqrt(1.0));
+    const float sinScaled = (float)(X87Sin(half) / std::sqrt(1.0));
     Quaternion quat;
-    quat.w = (float)(std::cos(half));
+    quat.w = X87CosF(half);
     const float side = sinScaled * 0.0f;
     quat.x = side;
     quat.y = sinScaled;

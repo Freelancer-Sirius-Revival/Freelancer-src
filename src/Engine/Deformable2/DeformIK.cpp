@@ -8,6 +8,7 @@
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Math/X87Trig.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -1039,27 +1040,27 @@ namespace
         {
             if (alt)
             {
-                *outYaw = (float)(std::atan2((double)mat->e[1][2], -(double)mat->e[1][1]));
-                *outPitch = (float)(std::atan2(m6, -hyp));
+                *outYaw = X87Atan2F((double)mat->e[1][2], -(double)mat->e[1][1]);
+                *outPitch = X87Atan2F(m6, -hyp);
             }
             else
             {
-                *outYaw = (float)(std::atan2(-(double)mat->e[1][2], (double)mat->e[1][1]));
-                *outPitch = (float)(std::atan2(-m6, hyp));
+                *outYaw = X87Atan2F(-(double)mat->e[1][2], (double)mat->e[1][1]);
+                *outPitch = X87Atan2F(-m6, hyp);
             }
             *outRoll = 0.0f;
             return;
         }
         if (alt)
         {
-            *outYaw = (float)(std::atan2((double)mat->e[2][1], -(double)mat->e[2][2]));
-            *outPitch = (float)(std::atan2(-m6, -hyp));
-            *outRoll = (float)(std::atan2(m3, -m0));
+            *outYaw = X87Atan2F((double)mat->e[2][1], -(double)mat->e[2][2]);
+            *outPitch = X87Atan2F(-m6, -hyp);
+            *outRoll = X87Atan2F(m3, -m0);
             return;
         }
-        *outYaw = (float)(std::atan2((double)mat->e[2][1], (double)mat->e[2][2]));
-        *outPitch = (float)(std::atan2(-m6, hyp));
-        *outRoll = (float)(std::atan2(m3, m0));
+        *outYaw = X87Atan2F((double)mat->e[2][1], (double)mat->e[2][2]);
+        *outPitch = X87Atan2F(-m6, hyp);
+        *outRoll = X87Atan2F(m3, m0);
     }
 
     // The double widening of 1e-5f.
@@ -1075,7 +1076,7 @@ namespace
             *out = {0.0f, 0.0f, 0.0f};
             return;
         }
-        const double scale = std::acos(w) / std::sqrt(1.0 - w * w);
+        const double scale = X87Acos(w) / std::sqrt(1.0 - w * w);
         out->x = (float)(scale * (double)quat->x);
         out->y = (float)(scale * (double)quat->y);
         out->z = (float)(scale * (double)quat->z);
@@ -1094,8 +1095,8 @@ namespace
             *out = {1.0f, 0.0f, 0.0f, 0.0f};
             return;
         }
-        const float w = (float)(std::cos(len));
-        const double scale = std::sin(len) / len;
+        const float w = X87CosF(len);
+        const double scale = X87Sin(len) / len;
         out->w = w;
         out->x = (float)(scale * (double)axis->x);
         out->y = (float)(scale * (double)axis->y);

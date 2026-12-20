@@ -4,6 +4,7 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp and DeformablePart.cpp.
 
 #include "DeformMath.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 
@@ -25,12 +26,12 @@ CI3DMathEngine* AcquireMathEngine()
 // The Euler rebuild AllocAimEvent and the IK code share.
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
 {
-    const double sinY = std::sin((double)yaw);
-    const double cosY = std::cos((double)yaw);
-    const double sinP = std::sin((double)pitch);
-    const double cosP = std::cos((double)pitch);
-    const double sinR = std::sin((double)roll);
-    const double cosR = std::cos((double)roll);
+    const double sinY = X87Sin((double)yaw);
+    const double cosY = X87Cos((double)yaw);
+    const double sinP = X87Sin((double)pitch);
+    const double cosP = X87Cos((double)pitch);
+    const double sinR = X87Sin((double)roll);
+    const double cosR = X87Cos((double)roll);
     const double sinPSinY = sinP * sinY;
     const float sinRCosY = (float)(sinR * cosY);
     const float cosRCosY = (float)(cosR * cosY);

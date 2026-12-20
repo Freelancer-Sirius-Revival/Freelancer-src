@@ -43,6 +43,8 @@ When a Thorn scene asks a character to aim at a target, `StartIk` passes the tra
 2. The first `CIkEvent::Apply` callback in each round solves the chain. A single joint uses `SolveSingleJoint`. Longer chains use damped least squares and an SVD pseudo-inverse. Each callback uses its channel key to pick one quaternion from the solution.
 3. `StopAimNode` unregisters the joints immediately. The mixer can still call the event during the transition. A stopped event returns the current joint parameters without solving again. `SweepExpiredList` deletes the stopped event once its first channel has left the mixer.
 
+The module computes `sin`, `cos` and `atan2` with the x87 instructions, as the original does (`X87Trig.h`). `acos` is `X87Acos`, the x87 code of msvcrt.dll's `_CIacos` at the current precision control. With the UCRT `acos`, the IK pull towards the bind pose differed from the original in the last bits from the second solve on.
+
 ## Memory
 
 Arrays of objects are typed: `new T[n]` with constructors (character parts, part meshes, bone slots, IK joint arrays) or `std::vector` (face groups, per-bone vertex lists, the vertex remap). The original's count headers in front of arrays and its hand-written vector copies are gone. Meshes, LOD holders and materials are still released last to first, as in the original, because their releases free engine handles and mesh cache entries. The mesh's vertices are `DeformVertex` records (position, normal); `GetBoundSphere` still reads them as flat floats with a three-float stride (EN-012).

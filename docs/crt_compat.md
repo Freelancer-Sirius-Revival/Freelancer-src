@@ -60,6 +60,7 @@ Measured coverage (`crt_numeric_regression`, `Release|Win32`): 20,025 `atof` com
 | `iswctype` | mask differences at U+00AA/B5/BA, U+0085, U+00AD, U+0009/A0 | - |
 | `strftime("%c")` in the C locale | `06/06/24 08:02:03` | `Thu Jun  6 08:02:03 2024` |
 | `acos(0.5)` (scalar export) | differs by 1 ULP | - |
+| `_CIacos` / `acos` with 24-bit x87 precision control | x87 code at that precision (the SSE2 code only after `_set_SSE2_enable(1)`) | SSE2 code, correctly rounded `double` |
 | `pow(NaN, 0)` | NaN, `EDOM` | 1, `errno` = 0 |
 | `localtime` < 0 | NULL, `errno` not set | NULL, `EINVAL` |
 | `_ftol` / out-of-range conversion | low 32 bits (4294967296 -> 0) | `0x80000000` |

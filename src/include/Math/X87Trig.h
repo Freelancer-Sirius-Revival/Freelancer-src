@@ -28,9 +28,11 @@
 // register, where the decomp holds it in a double (53 bits): an angle that comes out of a trig
 // call inside the step can differ from the original's in the last bits.
 //
-// NOT here: asin / acos. The original calls MSVCRT's _CIasin / _CIacos. On the target system
-// msvcrt.dll's _CIasin / _CIacos and ucrtbase's asin / acos dispatch, with default MXCSR and
-// masked x87 exceptions, to the same SSE2 code, so CRT asin / acos already match the original.
+// acos: the original calls MSVCRT's _CIacos. msvcrt.dll uses its SSE2 code only after
+// _set_SSE2_enable(1), which the original never calls, so it runs its x87 code:
+// atan2(sqrt((1 + x) * (1 - x)), x) at the current precision control. With the 24-bit control
+// of the game's main thread its last bits differ from the UCRT acos; X87Acos runs the same code.
+// asin is not here.
 //
 // There is no fallback for out-of-range operands (|x| >= 2^63).
 
@@ -124,6 +126,42 @@ inline float X87AtanF(double x)
         fld1
         fpatan
         fstp dword ptr [result]
+    }
+    return result;
+}
+
+// acos as msvcrt.dll's x87 code computes it, rounded once to double (no domain check: x is
+// a quaternion component in [-1, 1]).
+inline double X87Acos(double x)
+{
+    double result;
+    __asm
+    {
+        fld qword ptr [x]
+        fld1
+        fadd st(0), st(1)
+        fld1
+        fsub st(0), st(2)
+        fmulp st(1), st(0)
+        fsqrt
+        fxch st(1)
+        fpatan
+        fstp qword ptr [result]
+    }
+    return result;
+}
+
+// atan2(y, x) as VC6 inlines it (atan of y / x, quadrant from both signs), rounded once to
+// double.
+inline double X87Atan2(double y, double x)
+{
+    double result;
+    __asm
+    {
+        fld qword ptr [y]
+        fld qword ptr [x]
+        fpatan
+        fstp qword ptr [result]
     }
     return result;
 }
