@@ -24,6 +24,32 @@
 
 using namespace CmnAiSteer;
 
+// Constants local to this file.
+namespace
+{
+    // The spread of a dodge away from the user zone's approach direction.
+    constexpr float AVOIDANCE_SPREAD_ANGLE = PI_FLOAT / 16.0f;
+
+    // The player's DODGE_STYLE_WAGGLE_RANDOM frame is built around the preferred forward
+    // unless the forward is within this cosine of the world up.
+    constexpr float PERPENDICULAR_FRAME_DOT_LIMIT = 0.999f;
+
+    // A new slide direction closer than this cosine to the last one is reversed.
+    constexpr float SLIDE_REPEAT_COSINE = 0.7f;
+
+    // The band around the desired clearance in which the ship matches the watched object's
+    // speed, and the least speed it follows at.
+    constexpr double DODGE_CLEARANCE_TOLERANCE = 5.0;
+    constexpr float MIN_CHASE_SPEED = 50.0f;
+
+    // The reference angle of the turn limit in the waggle and slide styles.
+    constexpr float DODGE_REFERENCE_ANGLE = PI_FLOAT / 8.0f;
+
+    // A slide direction within this cosine of the ship's forward axis slides to the right
+    // instead.
+    constexpr float SLIDE_PARALLEL_COSINE = 0.9999f;
+} // namespace
+
 // ----------------------------------------------------------------------------
 // CDodgeIdea
 // ----------------------------------------------------------------------------
@@ -148,11 +174,11 @@ int CDodgeIdea::Update(float deltaTime)
         Vector probeDirection{};
         if (pathfind->GetUserZoneApproachDirection(&probeDirection) == 0)
         {
-            // Avoidance: spread a basis down the probe direction by pi/16, then skip
-            // the first switch.
+            // Avoidance: spread a basis down the probe direction by AVOIDANCE_SPREAD_ANGLE,
+            // then skip the first switch.
             Matrix basis;
             BuildOrientationBasis(basis, *IfaceOrientation(sys), probeDirection, nullptr);
-            BuildRandomSpreadFrame(m_WorkingFrame, basis, PI_FLOAT / 16.0f, 0.0f);
+            BuildRandomSpreadFrame(m_WorkingFrame, basis, AVOIDANCE_SPREAD_ANGLE, 0.0f);
         }
         else
         {
@@ -258,7 +284,8 @@ int CDodgeIdea::Update(float deltaTime)
                 // pass, else the ship's orientation read again with m_RollAngle.
                 Matrix perpendicular;
                 if (sys->Thrust.CheckSteeringGate() &&
-                    BuildPerpendicularFrame(m_PreferredForward, &perpendicular, 0.999f, nullptr))
+                    BuildPerpendicularFrame(m_PreferredForward, &perpendicular,
+                                            PERPENDICULAR_FRAME_DOT_LIMIT, nullptr))
                 {
                     BuildRandomSpreadFrame(m_WorkingFrame, perpendicular, coneAngle, 0.0f);
                     break;
@@ -269,13 +296,13 @@ int CDodgeIdea::Update(float deltaTime)
 
             case DODGE_STYLE_SLIDE:
             {
-                // Dot summed z, y, x in double against 0.7f; less, equal or NaN keeps the
-                // draw, more takes its opposite.
+                // Dot summed z, y, x in double against SLIDE_REPEAT_COSINE; less, equal or NaN
+                // keeps the draw, more takes its opposite.
                 Vector const draw = RandomVector(1.0f);
                 double const dot = ((double)draw.z * m_SlideDirection.z +
                                     (double)draw.y * m_SlideDirection.y) +
                                    (double)draw.x * m_SlideDirection.x;
-                if (dot > (double)0.7f)
+                if (dot > (double)SLIDE_REPEAT_COSINE)
                     m_SlideDirection = Vector{ -draw.x, -draw.y, -draw.z };
                 else
                     m_SlideDirection = draw;
@@ -312,16 +339,16 @@ int CDodgeIdea::Update(float deltaTime)
             IObjInspect const* const selfIface = ObjInspectOf(m_Object);
             float targetSpeed = Behavior_GetSpeed(ObjInspectOf(target), 1.0f, THRUST_EQUIP_ENGINE);
 
-            // Match the target within five units of the desired clearance. Farther away,
-            // scale its speed. Closer in, use the ship's own speed.
+            // Match the target within DODGE_CLEARANCE_TOLERANCE of the desired clearance.
+            // Farther away, scale its speed. Closer in, use the ship's own speed.
             double const desiredClearance = (double)m_DodgeDistanceScale * m_DodgeDistance;
-            if (desiredClearance + 5.0 < (double)clearance)
+            if (desiredClearance + DODGE_CLEARANCE_TOLERANCE < (double)clearance)
                 targetSpeed = (float)((double)targetSpeed * m_ChaseSpeedScale);
-            else if (desiredClearance - 5.0 > (double)clearance)
+            else if (desiredClearance - DODGE_CLEARANCE_TOLERANCE > (double)clearance)
                 targetSpeed = Behavior_GetSpeed(selfIface, 1.0f, THRUST_EQUIP_ENGINE);
 
-            if ((double)targetSpeed < 50.0)
-                targetSpeed = 50.0f;
+            if ((double)targetSpeed < MIN_CHASE_SPEED)
+                targetSpeed = MIN_CHASE_SPEED;
 
             throttleCommand = Behavior_GetProjectedThrottle(selfIface, targetSpeed, THRUST_EQUIP_ENGINE);
         }
@@ -360,7 +387,7 @@ int CDodgeIdea::Update(float deltaTime)
         IObjRW* const turnObject = sys->OwnerObject();
         Vector limited;
         LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &m_WorkingFrame,
-                                 0.0f, PI_FLOAT / 8.0f, true);
+                                 0.0f, DODGE_REFERENCE_ANGLE, true);
         axisThrottle = limited;
 
         if (sys->Timers.IsRollDamageTimerActive())
@@ -375,13 +402,13 @@ int CDodgeIdea::Update(float deltaTime)
         if (pathfind->GetAvoidRecordKind() != AVOID_RECORD_NONE)
             return IDEA_RESULT_RUNNING;
 
-        // Dot summed z, y, x in double; compared against (double)0.9999f, NaN takes the
+        // Dot summed z, y, x in double; compared against SLIDE_PARALLEL_COSINE, NaN takes the
         // else arm.
         Matrix const& current = *IfaceOrientation(sys);
         double const dot = ((double)current.e[2][2] * m_SlideDirection.z +
                             (double)current.e[1][2] * m_SlideDirection.y) +
                            (double)current.e[0][2] * m_SlideDirection.x;
-        if (std::fabs(dot) < (double)0.9999f)
+        if (std::fabs(dot) < (double)SLIDE_PARALLEL_COSINE)
         {
             // Cross product formed in double, each component rounded once.
             Matrix const& second = *IfaceOrientation(sys);
@@ -420,7 +447,7 @@ int CDodgeIdea::Update(float deltaTime)
         IObjRW* const turnObject = sys->OwnerObject();
         Vector limited;
         LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &frame,
-                                 0.0f, PI_FLOAT / 8.0f, true);
+                                 0.0f, DODGE_REFERENCE_ANGLE, true);
         axisThrottle = limited;
 
         if (sys->Timers.IsRollDamageTimerActive())

@@ -23,6 +23,27 @@
 
 using namespace CmnAiSteer;
 
+// Constants local to this file.
+namespace
+{
+    // Below this speed the ship looks ahead along its heading instead of its velocity.
+    constexpr double STOPPED_SPEED = 1.0;
+
+    // The look-ahead samples the spline one ship radius plus this beyond the projected point,
+    // in wide mode and otherwise.
+    constexpr float WIDE_LOOKAHEAD_MARGIN = 200.0f;
+    constexpr float LOOKAHEAD_MARGIN = 50.0f;
+
+    // A look-ahead delta shorter than this keeps the full coasting distance.
+    constexpr float MIN_LOOKAHEAD_DELTA = 0.9999f;
+
+    // The least part of the coasting distance the throttle is computed for.
+    constexpr float MIN_COAST_SCALE = 0.1f;
+
+    // The end probe lies this much farther back from P2 than the arrival range.
+    constexpr float END_PROBE_MARGIN = 1.0f;
+} // namespace
+
 // ----------------------------------------------------------------------------
 // CSplineMoveIdea
 // ----------------------------------------------------------------------------
@@ -164,12 +185,12 @@ int CSplineMoveIdea::Update(float deltaTime)
     // The ship's current spline point is sampled and discarded.
     (void)m_Spline->CalculateSplineVector(shipT);
 
-    // Unrounded |v| against 1.0f; not less (and NaN) normalises the velocity.
+    // Unrounded |v| against STOPPED_SPEED; not less (and NaN) normalises the velocity.
     Vector const velocity = m_Object->GetVelocity();
     double const speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
                                    (double)velocity.x * velocity.x);
     Vector travelDir;
-    if (!(speed < 1.0))
+    if (!(speed < STOPPED_SPEED))
     {
         VecNormalize3(&velocity, &travelDir);
     }
@@ -195,7 +216,7 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     // Sample one ship radius plus the look-ahead bonus beyond the projected point.
     self->RefreshPos();
-    float const lookaheadRadiusBonus = wide ? 200.0f : 50.0f;
+    float const lookaheadRadiusBonus = wide ? WIDE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
     float const farT = (float)(((double)self->CachedRadius + lookaheadRadiusBonus) /
                                m_SplineLength + lookaheadT);
     Vector const farPoint = m_Spline->CalculateSplineVector(farT);
@@ -203,17 +224,17 @@ int CSplineMoveIdea::Update(float deltaTime)
     if (!wide)
     {
         Vector const delta = Sub(farPoint, lookaheadPoint);
-        // Unrounded |delta| against 0.99989998f; not less (and NaN) takes the dot arm.
+        // Unrounded |delta| against MIN_LOOKAHEAD_DELTA; not less (and NaN) takes the dot arm.
         double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                           (double)delta.x * delta.x);
         double coastScale = 1.0f;
-        if (!(deltaLen < 0.99989998f))
+        if (!(deltaLen < MIN_LOOKAHEAD_DELTA))
         {
-            // Unrounded dot, floored at 0.1f (NaN kept).
+            // Unrounded dot, floored at MIN_COAST_SCALE (NaN kept).
             Vector normDelta;
             VecNormalize3(&delta, &normDelta);
             double const dot = ClampedDot3(normDelta, travelDir);
-            coastScale = (dot < 0.1f) ? (double)0.1f : dot;
+            coastScale = (dot < MIN_COAST_SCALE) ? (double)MIN_COAST_SCALE : dot;
         }
 
         // The speed that coasts the scaled distance, then the engine throttle for it.
@@ -260,12 +281,12 @@ int CSplineMoveIdea::Update(float deltaTime)
     if (moveResult != IDEA_RESULT_DONE && !((double)shipT > 1.0))
         return IDEA_RESULT_RUNNING;
 
-    // probePos = P2 + normalize(P3 - P2) * s, s = -m_ExtrapolateBase - 1.0f unrounded;
-    // the x and y products round before their adds, z's does not.
+    // probePos = P2 + normalize(P3 - P2) * s, s = -m_ExtrapolateBase - END_PROBE_MARGIN
+    // unrounded; the x and y products round before their adds, z's does not.
     Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
     Vector chordDir;
     VecNormalize3(&chord, &chordDir);
-    double const extrapolateFactor = -(double)m_ExtrapolateBase - 1.0f;
+    double const extrapolateFactor = -(double)m_ExtrapolateBase - END_PROBE_MARGIN;
     float const scaledX = (float)(chordDir.x * extrapolateFactor);
     float const scaledY = (float)(chordDir.y * extrapolateFactor);
     Vector const probePos{

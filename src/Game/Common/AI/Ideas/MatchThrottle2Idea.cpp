@@ -29,6 +29,29 @@
 // Helpers local to this file.
 namespace
 {
+    // The bits of the first guess of the fast inverse square root.
+    constexpr int INV_SQRT_SEED = 0x5f3759df;
+
+    // A follower engages cruise once the watched ship is faster than this.
+    constexpr float CRUISE_JOIN_SPEED = 30.0f;
+
+    // Inside this part of the standoff distance the aim is zero.
+    constexpr double STANDOFF_HOLD_FRACTION = 0.95;
+
+    // A watched ship that cruises at a matching throttle above this lifts the follower's cruise
+    // throttle to s_FollowerMinCruiseThrottle.
+    constexpr float LEADER_CRUISE_THROTTLE = 0.8f;
+
+    // A target outside the bearing cone and farther than this from the ship gets no catch-up
+    // and no thrusters.
+    constexpr float OFF_BEARING_CLEARANCE = 200.0f;
+
+    // A throttle above this switches the thrusters on.
+    constexpr float THRUSTERS_THROTTLE = 2.0f;
+
+    // A watched ship's nudge vector shorter than this is not matched.
+    constexpr float MIN_NUDGE_LENGTH = 0.1f;
+
     // The shared end of SetWatchAndPosition and SetWatchAndDistance: the watched object is
     // read back (watching null crashes) and its position copied to
     // PathfindManager::CachedTargetPosition.
@@ -127,7 +150,7 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* handle,
     return true;
 }
 
-// A follower joins cruise only after the watched ship is moving faster than 30.
+// A follower joins cruise only after the watched ship is moving faster than CRUISE_JOIN_SPEED.
 // Retail: 0x062d5bf0
 void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 {
@@ -150,11 +173,11 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 
     if (cruise)
     {
-        // Engage once the watched ship is faster than 30 (squared: 900); NaN leaves.
+        // Engage once the watched ship is faster than CRUISE_JOIN_SPEED; NaN leaves.
         double const speedSq = ((double)velocity.y * velocity.y +
                                 (double)velocity.z * velocity.z) +
                                (double)velocity.x * velocity.x;
-        if (speedSq > 900.0f && engaged == 0)
+        if (speedSq > CRUISE_JOIN_SPEED * CRUISE_JOIN_SPEED && engaged == 0)
             thrust.EngageCruise(true);
         return;
     }
@@ -223,14 +246,14 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     delta.y = nav->CachedPos.y - watchedPos.y;
     delta.x = nav->CachedPos.x - watchedPos.x;
 
-    // The distance by the fast inverse square root (one Newton step from the 0x5f3759df
-    // seed): distSq stays double except for the rounded copy that supplies the bit pattern;
+    // The distance by the fast inverse square root (one Newton step from the INV_SQRT_SEED
+    // guess): distSq stays double except for the rounded copy that supplies the bit pattern;
     // distSq * s * (1.5 - 0.5 * s * s * distSq).
     double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
                           (double)delta.z * delta.z;
     float const distSqF = (float)distSq;
     int const distSqBits = BitCast<int>(distSqF);
-    int const seedBits = 0x5f3759df - (distSqBits >> 1);           // arithmetic shift
+    int const seedBits = INV_SQRT_SEED - (distSqBits >> 1);           // arithmetic shift
     float const seed = BitCast<float>(seedBits);
     float const distance = (float)(
         ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq);
@@ -262,8 +285,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         Vector watchedCenter;
         GetIfacePositionOrZero(&watchedCenter, watched);
 
-        // Inside 95% of the standoff (0.95 as a double) the aim is zero.
-        if ((double)m_Distance * 0.95 > distance)
+        // Inside STANDOFF_HOLD_FRACTION of the standoff the aim is zero.
+        if ((double)m_Distance * STANDOFF_HOLD_FRACTION > distance)
         {
             aim = Vector{ 0.0f, 0.0f, 0.0f };
         }
@@ -379,7 +402,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     if (watchedCruise)
     {
         mode = THROTTLE_MODE_CRUISE;
-        if (matchThrottle > 0.8f && throttle < s_FollowerMinCruiseThrottle)
+        if (matchThrottle > LEADER_CRUISE_THROTTLE && throttle < s_FollowerMinCruiseThrottle)
             throttle = s_FollowerMinCruiseThrottle;
     }
     else
@@ -387,10 +410,10 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         mode = THROTTLE_MODE_ENGINE;
     }
 
-    // Target outside the bearing cone and more than 200 out: set the throttle
-    // (cruise) or 0, skipping catch-up and the thrusters.
+    // Target outside the bearing cone and more than OFF_BEARING_CLEARANCE out: set the
+    // throttle (cruise) or 0, skipping catch-up and the thrusters.
     if (BearingAngleToPoint(owner, m_Position) > m_MaxBearing &&
-        GetSignedRadialClearanceToPoint(nav, m_Position) > 200.0f)
+        GetSignedRadialClearanceToPoint(nav, m_Position) > OFF_BEARING_CLEARANCE)
     {
         sys->Thrust.SetThrottle((mode == THROTTLE_MODE_CRUISE) ? throttle : 0.0f, mode);
     }
@@ -408,7 +431,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             bool const thrustersAllowed =
                 !sys->SelfTarget.Iface->IsPlayer() || !s_CatchUpThrustersNpcOnly;
             if (thrustersAllowed && mode == THROTTLE_MODE_ENGINE)
-                sys->Thrust.SetThrustersActive(throttle > 2.0f);
+                sys->Thrust.SetThrustersActive(throttle > THRUSTERS_THROTTLE);
         }
         else
         {
@@ -428,7 +451,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     double const nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
                                        (double)nudge.x * nudge.x);
     float const nudgeLen = (float)nudgeLenD;
-    if (!(nudgeLenD > 0.1f))
+    if (!(nudgeLenD > MIN_NUDGE_LENGTH))
     {
         Vector const zero{ 0.0f, 0.0f, 0.0f };
         sys->Thrust.SetNudgeDirection(zero);

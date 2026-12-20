@@ -21,6 +21,16 @@
 
 using namespace CmnAiSteer;
 
+// Constants local to this file.
+namespace
+{
+    // Update leads a watched target that moves faster than this.
+    constexpr double LEAD_MIN_TARGET_SPEED = 1.0;
+
+    // The reference angle of the turn limit while Update leads a moving target.
+    constexpr float LEAD_REFERENCE_ANGLE = 0.35f;
+} // namespace
+
 // ----------------------------------------------------------------------------
 // CFaceIdea
 // ----------------------------------------------------------------------------
@@ -365,12 +375,12 @@ int CFaceIdea::Update(float /*deltaTime*/)
                                    steerVector, BANK_VECTOR_WORLD);
     }
 
-    // Use the lead angle only when the watched target moves faster than 1 m/s.
+    // Use the lead angle only when the watched target moves faster than LEAD_MIN_TARGET_SPEED.
     IObjInspect const* const boundObject = m_Object;
     IObjRW* const leadTarget = WatchedObject(m_Watcher);
 
     Vector limitedSteer{ 0.0f, 0.0f, 0.0f };
-    if (leadTarget != nullptr && GetIfaceSpeed(leadTarget) > 1.0)
+    if (leadTarget != nullptr && GetIfaceSpeed(leadTarget) > LEAD_MIN_TARGET_SPEED)
     {
         // The second delta leads the target by one second of its velocity; the
         // angle between the two deltas is how far the aim point has to swing.
@@ -403,7 +413,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
         (void)Behavior_GetProjectedAxisThrottleXY(boundObject, leadAngle);
 
         LimitAxisThrottleForTurn(limitedSteer, boundObject, steerVector, &throttleFrame,
-                                 leadAngle, 0.35f, true);
+                                 leadAngle, LEAD_REFERENCE_ANGLE, true);
     }
     else
     {

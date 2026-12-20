@@ -20,6 +20,21 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    // The float bits of the squared distance of a direction target or of no target, beyond
+    // every arrival and braking range.
+    constexpr unsigned int UNLIMITED_DISTANCE_SQUARED_BITS = 0x7effffffu;
+
+    // Braking starts when the target is within this part of the braking distance plus the
+    // arrival range.
+    constexpr float BRAKING_DISTANCE_SCALE = 0.8f;
+
+    // A ship faster than this still brakes inside the braking range.
+    constexpr double MOVING_SPEED = 0.1;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -91,7 +106,7 @@ int CMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_NO_TARGET;
     }
 
-    float distanceSq = BitCast<float>(0x7effffffu);
+    float distanceSq = BitCast<float>((unsigned int)UNLIMITED_DISTANCE_SQUARED_BITS);
 
     // Neither m_Handle nor the ship's interface is tested.
     AITarget* const nav = &m_Handle->SelfTarget;
@@ -194,7 +209,7 @@ int CMoveIdea::Update(float deltaTime)
         }
     }
 
-    double const scaledBrakingDistance = (double)brakingDistance * 0.8f;
+    double const scaledBrakingDistance = (double)brakingDistance * BRAKING_DISTANCE_SCALE;
 
     // The mode for this tick, read after the cruise end above. An avoidance point from the
     // avoidance system, or one scaled below 1, forces engine mode.
@@ -218,8 +233,8 @@ int CMoveIdea::Update(float deltaTime)
         if (withinBrakingRange)
         {
             Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
-            // Against 0.1 in double; NaN skips.
-            if (VelocityMagnitude(velocity) > 0.1)
+            // Compared in double; NaN skips.
+            if (VelocityMagnitude(velocity) > MOVING_SPEED)
             {
                 m_Handle->Thrust.EngageCruise(false);
 
@@ -253,7 +268,7 @@ int CMoveIdea::Update(float deltaTime)
         if (withinBrakingRange)
         {
             Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
-            if (VelocityMagnitude(velocity) > 0.1)                   // double 0.1
+            if (VelocityMagnitude(velocity) > MOVING_SPEED)
             {
                 Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
                 m_Handle->Thrust.SetNudgeDirection(zeroVector);
@@ -280,8 +295,9 @@ int CMoveIdea::Update(float deltaTime)
     if (withinBrakingRange)
     {
         Vector const velocity = m_Handle->SelfTarget.Iface->GetVelocity();
-        // This arm compares against the float 0.1f, not the double the other two arms use.
-        if (VelocityMagnitude(velocity) > (double)0.1f)
+        // This arm compares against the speed rounded to float, not the double the other two
+        // arms use.
+        if (VelocityMagnitude(velocity) > (double)(float)MOVING_SPEED)
         {
             if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
             {

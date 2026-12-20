@@ -21,6 +21,23 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    // m_IntervalElapsed after the constructor and Commit: beyond any interval, so that the
+    // next tick draws a direction.
+    constexpr float DRAW_AT_ONCE_ELAPSED = 100000.0f;
+
+    // The reference angle of the turn limit in BREAK_STYLE_SIDEWAYS.
+    constexpr float SIDEWAYS_REFERENCE_ANGLE = 1.0f;
+
+    // EvaluateBreakAwayClearance's heading cones: the watched object is almost exactly dead
+    // astern (a half-angle of about 179.2 degrees), and astern (about 135 degrees; not quite
+    // -sqrt(2)/2).
+    constexpr float NEARLY_ASTERN_COSINE = -0.9999f;
+    constexpr float ASTERN_COSINE = -0.707f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -81,7 +98,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_BreakFrame(0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f)
-    , m_IntervalElapsed(100000.0f)
+    , m_IntervalElapsed(DRAW_AT_ONCE_ELAPSED)
     , m_IntervalTime(100000.0f)
     , m_AfterburnerDelay(0.0f)
     , m_AfterburnerElapsed(0.0f)
@@ -136,8 +153,8 @@ int CBreakAwayIdea::Update(float deltaTime)
     }
 
     // Direction draw: the unrounded sum is compared, a new direction is drawn on >= (NaN
-    // skips). Both members start at 100000.0f, so the first tick always draws; Commit
-    // re-arms that.
+    // skips). m_IntervalElapsed starts at DRAW_AT_ONCE_ELAPSED, so the first tick always
+    // draws; Commit re-arms that.
     double const rerollClock = (double)deltaTime + m_IntervalElapsed;
     m_IntervalElapsed = (float)rerollClock;
     if (rerollClock >= m_IntervalTime)
@@ -270,7 +287,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 
             Vector limited{ 0.0f, 0.0f, 0.0f };
             LimitAxisThrottleForTurn(limited, ObjInspectOf(m_Object), command, &m_BreakFrame,
-                                     0.0f, 1.0f, true);
+                                     0.0f, SIDEWAYS_REFERENCE_ANGLE, true);
             command = limited;
 
             Vector const up = manager->GetShipUpDirection();
@@ -352,14 +369,13 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
         return REVERSE_NOT_READY;
     }
 
-    // Only tested while m_Reversing is clear. The cosine -0.9999f: the watched object is
-    // almost exactly dead astern (a half-angle of about 179.2 degrees).
+    // Only tested while m_Reversing is clear.
     bool nearlyAstern = false;
     if (m_Reversing == 0)
     {
         nearlyAstern = IsPointOutsideHeadingCone(ObjInspectOf(watched)->GetPosition(),
                                                   ObjInspectOf(m_Object),
-                                                  -0.9999f);
+                                                  NEARLY_ASTERN_COSINE);
 
         Vector const nudge{ nearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
         m_Handle->Thrust.SetNudgeDirection(nudge);
@@ -381,10 +397,9 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
             return REVERSE_NOT_READY;
         }
 
-        // The cosine -0.707f, a cone of about 135 degrees; not quite -sqrt(2)/2.
         bool const astern = IsPointOutsideHeadingCone(ObjInspectOf(watched)->GetPosition(),
                                                        ObjInspectOf(m_Object),
-                                                       -0.707f);
+                                                       ASTERN_COSINE);
         if (!astern || nearlyAstern)
         {
             m_Reversing = 0;
@@ -425,7 +440,7 @@ void CBreakAwayIdea::SetWatchObject(IObjRW const* object)
 // Retail: 0x062d93e0
 void CBreakAwayIdea::Commit()
 {
-    m_IntervalElapsed = 100000.0f;   // the constructor's value
+    m_IntervalElapsed = DRAW_AT_ONCE_ELAPSED;
     m_AfterburnerElapsed = 0.0f;
 
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
