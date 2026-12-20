@@ -2,9 +2,8 @@
 // material and UV animation, CTriMeshPlugin, the plugin that creates and draws them, and the
 // TriMesh factory's CreateInstance.
 //
-// CRenderPlugin, the base class, is declared in RenderPlugin.h and its instance-map methods are
-// defined here. The TriMesh archetype data is declared in TriMeshArch.h and loaded in
-// TriMeshArch.cpp.
+// The plugin's base classes are declared in RenderPlugin.h. The TriMesh archetype data is
+// declared in TriMeshArch.h and loaded in TriMeshArch.cpp.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
@@ -540,98 +539,7 @@ int CTriMeshArch::CreateInstance(InstanceIndex instID, CTriMeshAnim** out)
     return 0;
 }
 
-// A miss leaves the previous successful lookup cached.
-CTriMeshAnim* CRenderPlugin::FindInstance(void* instID)
-{
-    if (m_LastHit && m_LastHitKey == instID)
-        return m_LastHitAnim;
-    std::map<long, CTriMeshAnim*>::iterator found = m_InstanceMap.find(reinterpret_cast<long>(instID));
-    if (found == m_InstanceMap.end())
-        return nullptr;
-    m_LastHitKey = instID;
-    m_LastHitAnim = found->second;
-    m_LastHit = true;
-    return m_LastHitAnim;
-}
-
-void CRenderPlugin::ClearLastHit(void* instID)
-{
-    if (m_LastHit && m_LastHitKey == instID)
-    {
-        m_LastHit = false;
-        m_LastHitKey = nullptr;
-        m_LastHitAnim = nullptr;
-    }
-}
-
-void CRenderPlugin::DropInstance(void* instID)
-{
-    CTriMeshAnim* anim = FindInstance(instID);
-    if (anim == nullptr)
-        return;
-    anim->Reset();
-    delete anim;
-    ClearLastHit(instID);
-    m_InstanceMap.erase(reinterpret_cast<long>(instID));
-}
-
-// The IRenderComponent tick argument deltaBits carries the bits of a float.
-void CRenderPlugin::TickInstance(void* instID, void* deltaBits)
-{
-    CTriMeshAnim* anim = FindInstance(instID);
-    if (anim == nullptr)
-        return;
-    // Through the instance's ITriMeshAnim facet.
-    anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)deltaBits));
-}
-
-// deltaBits as in TickInstance.
-void CRenderPlugin::TickAllInstances(void* deltaBits)
-{
-    std::map<long, CTriMeshAnim*>::iterator walk = m_InstanceMap.begin();
-    for (; walk != m_InstanceMap.end(); ++walk)
-    {
-        CTriMeshAnim* anim = walk->second;
-        if (anim != nullptr)
-            anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)deltaBits));
-    }
-}
-
-// DropInstance owns deletion. Clearing the map alone leaves outstanding instances alive.
-void CRenderPlugin::DestroyInstanceMap()
-{
-    m_InstanceMap.clear();
-}
-
-CRenderPlugin::~CRenderPlugin()
-{
-    DestroyInstanceMap();
-}
-
-// Switch the instance to the chosen LOD only while its live and bound archetypes agree.
-// Retail: 0x06c21a00
-int DACOM_API CRenderPlugin::BindMeshInstance(InstanceIndex instID, void* handle)
-{
-    if (!IsValidHandle(handle))
-        return -1;
-    CTriMeshAnim* anim = FindInstance((void*)instID);
-    if (anim == nullptr)
-        return -1;
-    if (anim->GetMeshLive() != anim->GetMesh())
-        return -1;
-    anim->BindMesh(static_cast<CTriMeshArch*>(handle));
-    return 0;
-}
-
-int DACOM_API CRenderPlugin::QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out)
-{
-    CTriMeshAnim* anim = FindInstance((void*)instID);
-    if (anim == nullptr)
-        return -1;
-    return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? 0 : -1;
-}
-
-class CTriMeshPlugin : public CRenderPlugin
+class CTriMeshPlugin : public CMeshPlugin<CTriMeshAnim>
 {
 private:
     int m_Tristrips; // Initialize fills it, Claim passes it on
@@ -642,17 +550,15 @@ public:
     {
     }
 
+    // Instances still mapped are reported, not freed.
     // Retail: 0x06c21080
     ~CTriMeshPlugin()
     {
-        std::map<long, CTriMeshAnim*>::iterator walk = m_InstanceMap.begin();
-        for (; walk != m_InstanceMap.end(); ++walk)
-        {
+        ForEachInstance([](InstanceIndex instID, CTriMeshAnim* /*Anim*/) {
             char line[0x2000];
-            _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n",
-                      (int)walk->first);
+            _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n", (int)instID);
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, line);
-        }
+        });
     }
 
     // See TriMeshPluginReadProfile.
@@ -679,16 +585,13 @@ public:
     {
         if (!IsValidHandle(handle))
             return 0;
-        if (FindInstance((void*)instID) != nullptr)
+        if (FindInstance(instID) != nullptr)
             return 1;
         CTriMeshArch* arch = static_cast<CTriMeshArch*>(handle);
         CTriMeshAnim* anim = nullptr;
         if (arch->CreateInstance(instID, &anim) < 0)
             return 0;
-        m_InstanceMap[instID] = anim;
-        m_LastHitKey = (void*)instID;
-        m_LastHitAnim = anim;
-        m_LastHit = true;
+        AddInstance(instID, anim);
         Vector center = {0.0f, 0.0f, 0.0f};
         float radius = 0.0f;
         arch->GetSphere(&center, &radius);
@@ -696,15 +599,48 @@ public:
         return 1;
     }
 
+    // The tick argument deltaBits carries the bits of a float: the seconds the instance's UV
+    // animation advances.
     int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* deltaBits) override
     {
-        TickInstance((void*)instID, deltaBits);
+        CTriMeshAnim* anim = FindInstance(instID);
+        if (anim != nullptr)
+            anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)deltaBits));
         return 0;
     }
 
+    // As UpdateMeshInstance, for every instance.
     int DACOM_API UpdateMeshInstances(void* deltaBits) override
     {
-        TickAllInstances(deltaBits);
+        const float seconds = BitCast<float>((unsigned long)(uintptr_t)deltaBits);
+        ForEachInstance([seconds](InstanceIndex /*instID*/, CTriMeshAnim* anim) {
+            if (anim != nullptr)
+                anim->AdvanceUVAnimation(seconds);
+        });
+        return 0;
+    }
+
+    int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid,
+                                    void** out) override
+    {
+        CTriMeshAnim* anim = FindInstance(instID);
+        if (anim == nullptr)
+            return -1;
+        return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? 0 : -1;
+    }
+
+    // Switch the instance to the chosen LOD only while its live and bound archetypes agree.
+    // Retail: 0x06c21a00
+    int DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override
+    {
+        if (!IsValidHandle(handle))
+            return -1;
+        CTriMeshAnim* anim = FindInstance(instID);
+        if (anim == nullptr)
+            return -1;
+        if (anim->GetMeshLive() != anim->GetMesh())
+            return -1;
+        anim->BindMesh(static_cast<CTriMeshArch*>(handle));
         return 0;
     }
 
@@ -774,7 +710,7 @@ public:
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
                          const Transform* xform, void* extra) override
     {
-        CTriMeshAnim* anim = FindInstance((void*)inst);
+        CTriMeshAnim* anim = FindInstance(inst);
         if (anim == nullptr)
             return 0;
         unsigned long remapped = 0;

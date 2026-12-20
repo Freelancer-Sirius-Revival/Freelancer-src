@@ -1,8 +1,6 @@
-// The base class of the TriMesh and SphereMesh render plugins: the IRenderComponent plumbing, the
-// instance map with its last-hit cache and the tick helpers.
-//
-// Methods that touch CTriMeshAnim are defined in TriMesh.cpp; CSphereMeshPlugin
-// derives from this class too.
+// The base classes of the mesh render plugins: CRenderPluginBase holds the IRenderComponent
+// plumbing all three plugins share, CMeshPlugin adds the per-instance map with its last-hit cache
+// for the plugins that keep an object per instance (TriMesh, SphereMesh).
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
@@ -10,10 +8,9 @@
 
 #include "RendCompInternal.h"
 
-#include <cstddef>
-#include <cstdint>
 #include <cstring>
 #include <map>
+#include <utility>
 
 // Modes 0 and 2 request triangle counts. Mode 3 requests the vertex count.
 inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
@@ -29,38 +26,23 @@ inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
     return true;
 }
 
-class CTriMeshAnim;
-
-class CRenderPlugin : public IRenderComponent
+// The reference count, the interface query and the answers every mesh plugin gives alike.
+class CRenderPluginBase : public IRenderComponent
 {
 private:
     unsigned long m_RefCount;
 
-protected:
-    std::map<long, CTriMeshAnim*> m_InstanceMap;   // retail: std::map<long,...>, signed keys
-    void* m_LastHitKey;
-    CTriMeshAnim* m_LastHitAnim;
-    bool m_LastHit;
-    // The original has two lookup counters here that the lookups increment; nothing reads them.
-
 public:
-    CRenderPlugin()
+    CRenderPluginBase()
         : m_RefCount(1)
-        , m_LastHitKey(nullptr)
-        , m_LastHitAnim(nullptr)
-        , m_LastHit(false)
     {
     }
 
-    virtual ~CRenderPlugin();
+    virtual ~CRenderPluginBase()
+    {
+    }
 
-    CTriMeshAnim* FindInstance(void* instID);
-    void ClearLastHit(void* instID);
-    void DropInstance(void* instID);
-    void TickInstance(void* instID, void* deltaBits);
-    void TickAllInstances(void* deltaBits);
-    void DestroyInstanceMap();
-
+    // Only IRenderComponent; a miss -> *out = 0, GR_INTERFACE_UNSUPPORTED.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         if (std::strcmp(iid, IID_IRenderComponent) != 0)
@@ -68,9 +50,8 @@ public:
             *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
         }
-        IRenderComponent* interfaceObject = static_cast<IRenderComponent*>(this);
-        interfaceObject->AddRef();
-        *out = interfaceObject;
+        AddRef();
+        *out = static_cast<IRenderComponent*>(this);
         return GR_OK;
     }
 
@@ -80,24 +61,25 @@ public:
         return m_RefCount;
     }
 
+    // Decrement when above 0; at 0 pin the count at 1 and delete the object.
     unsigned long DACOM_API Release() override
     {
-        if (m_RefCount != 0)
+        if (m_RefCount > 0)
             m_RefCount -= 1;
-        const unsigned long count = m_RefCount;
-        if (count == 0)
-        {
-            delete this;
-            return 0;
-        }
-        return count;
+        if (m_RefCount != 0)
+            return m_RefCount;
+        m_RefCount = 1;
+        delete this;
+        return 0;
     }
 
+    // The handle is not cloned.
     int DACOM_API CloneHandle(void* /*Handle*/) override
     {
         return (int)HANDLE_FAIL;
     }
 
+    // Invalid handle -> -1, else the handle object's QueryInterface.
     int DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
     {
         if (!IsValidHandle(handle))
@@ -106,49 +88,14 @@ public:
         return object->QueryInterface(iid, out);
     }
 
-    int DACOM_API CreateMeshInstance(InstanceIndex /*instID*/, void* handle) override
-    {
-        return IsValidHandle(handle) ? 1 : 0;
-    }
-
-    int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*Handle*/) override
-    {
-        DropInstance((void*)instID);
-        return 0;
-    }
-
     int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*deltaBits*/) override
     {
         return 0;
     }
 
-    // Defined in TriMesh.cpp, after CTriMeshAnim.
-    int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override;
-
     int DACOM_API UpdateMeshInstances(void* /*deltaBits*/) override
     {
         return 0;
-    }
-
-    // The base implementation checks the request only. Each mesh plugin supplies its own counts.
-    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*param5*/, int* out, void* /*param7*/) override
-    {
-        if (!IsValidHandle(handle))
-            return 0;
-        const int mode = (int)((intptr_t)queryMode);
-        const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
-        return QueryGeometryCanWrite(mode, flagBits, out) ? 1 : 0;
-    }
-
-    int DACOM_API GetBounds(void* handle, float /*Lod*/, float* /*Out*/) override
-    {
-        return IsValidHandle(handle) ? 1 : 0;
-    }
-
-    int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* /*Out*/) override
-    {
-        return IsValidHandle(handle) ? 1 : 0;
     }
 
     // The split is not supported: 0.
@@ -158,7 +105,75 @@ public:
     {
         return 0;
     }
+};
 
-    // SphereMesh overrides it. Defined in TriMesh.cpp, after CTriMeshAnim.
-    int DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override;
+// A mesh plugin that keeps one InstanceType object per engine instance. The objects are created
+// by the plugin's CreateMeshInstance and deleted by DestroyMeshInstance; the map's destructor only
+// frees its nodes.
+template <typename InstanceType>
+class CMeshPlugin : public CRenderPluginBase
+{
+private:
+    std::map<InstanceIndex, InstanceType*> m_Instances;
+    // The last instance found, so that the calls of one draw find it without a map search.
+    InstanceIndex m_LastHitKey;
+    InstanceType* m_LastHit;
+
+public:
+    CMeshPlugin()
+        : m_LastHitKey(INVALID_INSTANCE_INDEX)
+        , m_LastHit(nullptr)
+    {
+    }
+
+    // Reset and delete the instance's object and drop it from the map. Returns 0.
+    int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*Handle*/) override
+    {
+        InstanceType* object = FindInstance(instID);
+        if (object == nullptr)
+            return 0;
+        object->Reset();
+        delete object;
+        if (m_LastHit != nullptr && m_LastHitKey == instID)
+        {
+            m_LastHit = nullptr;
+            m_LastHitKey = INVALID_INSTANCE_INDEX;
+        }
+        m_Instances.erase(instID);
+        return 0;
+    }
+
+protected:
+    // The cached instance first, else a map search that caches a hit. A miss keeps the cache.
+    InstanceType* FindInstance(InstanceIndex instID)
+    {
+        if (m_LastHit != nullptr && m_LastHitKey == instID)
+            return m_LastHit;
+        typename std::map<InstanceIndex, InstanceType*>::iterator found = m_Instances.find(instID);
+        if (found == m_Instances.end())
+            return nullptr;
+        m_LastHitKey = instID;
+        m_LastHit = found->second;
+        return m_LastHit;
+    }
+
+    // Map the object to the instance unless the instance is mapped already. Returns the mapped
+    // object, which becomes the cached one.
+    InstanceType* AddInstance(InstanceIndex instID, InstanceType* object)
+    {
+        std::pair<typename std::map<InstanceIndex, InstanceType*>::iterator, bool> inserted =
+            m_Instances.insert(std::make_pair(instID, object));
+        m_LastHitKey = instID;
+        m_LastHit = inserted.first->second;
+        return m_LastHit;
+    }
+
+    // function(instance, object) for every mapped instance, in instance order.
+    template <typename FunctionType>
+    void ForEachInstance(FunctionType function)
+    {
+        for (typename std::map<InstanceIndex, InstanceType*>::iterator walk = m_Instances.begin();
+             walk != m_Instances.end(); ++walk)
+            function(walk->first, walk->second);
+    }
 };

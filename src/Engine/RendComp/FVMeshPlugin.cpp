@@ -8,6 +8,7 @@
 #include "FVMeshPart.h"
 #include "Decomp/BitCast.h"
 #include "RendCompInternal.h"
+#include "RenderPlugin.h"
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 
@@ -17,54 +18,20 @@
 #include <cstring>
 #include <new>
 
-class CFVMeshPlugin : public IRenderComponent
+// The VMesh parts are shared by all their instances, so the plugin keeps no object per instance.
+class CFVMeshPlugin : public CRenderPluginBase
 {
 public:
     CFVMeshPlugin()
         : m_Bound(nullptr)
-        , m_RefCount(1)
     {
     }
 
 private:
     CFVMeshPart* m_Bound;          // set by BindMeshInstance
     // The original has a dword here that its allocation zeroes; nothing reads it.
-    unsigned long m_RefCount;
 
 public:
-    // Table {"1.11_IRenderComponent", 0}; miss -> 0, -3.
-    // Retail: 0x06c2dc30
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-    {
-        if (std::strcmp(IID_IRenderComponent, iid) != 0)
-        {
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
-        }
-        AddRef();
-        *out = static_cast<IRenderComponent*>(this);
-        return GR_OK;
-    }
-
-    // Retail: 0x06c2dce0
-    unsigned long DACOM_API AddRef() override
-    {
-        m_RefCount += 1;
-        return m_RefCount;
-    }
-
-    // Decrement when above 0; at 0 pin the count at 1 and delete the object.
-    // Retail: 0x06c2dcf0
-    unsigned long DACOM_API Release() override
-    {
-        if (m_RefCount > 0)
-            m_RefCount -= 1;
-        if (m_RefCount != 0)
-            return m_RefCount;
-        m_RefCount = 1;
-        delete this;
-        return 0;
-    }
 
     // Return the new part as the LOD handle. DestroyHandle owns its deletion.
     int DACOM_API Claim(IFileSystem* fileArg) override
@@ -100,15 +67,6 @@ public:
         if (IsValidHandle(handle))
             delete static_cast<CFVMeshPart*>(handle);
         return 0;
-    }
-
-    // Invalid handle -> -1, else the part's QueryInterface.
-    // Retail: 0x06c219d0
-    int DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
-    {
-        if (!IsValidHandle(handle))
-            return -1;
-        return static_cast<CFVMeshPart*>(handle)->QueryInterface(iid, out);
     }
 
     // Count this use of the shared part and supply its bounds only for a nonpositive instance radius.
@@ -149,24 +107,10 @@ public:
         return (int)(part->Release());
     }
 
-    // Empty. Returns 0.
-    // Retail: 0x06c2da60
-    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*deltaBits*/) override
-    {
-        return 0;
-    }
-
     // Retail: 0x06c2daa0
     int DACOM_API QueryMeshInstance(InstanceIndex /*instID*/, void* handle, const char* iid, void** out) override
     {
         return QueryHandle(handle, iid, out);
-    }
-
-    // Empty. Returns 0.
-    // Retail: 0x06c2fb50
-    int DACOM_API UpdateMeshInstances(void* /*deltaBits*/) override
-    {
-        return 0;
     }
 
     // For the supported count query, mode 3 returns vertices and modes 0 and 2 return triangles.
@@ -210,15 +154,6 @@ public:
             return 0;
         std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->Center, sizeof(VmeshRef::Center));
         return 1;
-    }
-
-    // Returns false.
-    // Retail: 0x06c2d850
-    int DACOM_API SplitByPlane(void* /*Handle*/, float* /*Plane*/, void* /*PlaneDBits*/,
-                               void** /*OutFront*/, void** /*OutBack*/, void* /*flags*/,
-                               void* /*param7*/) override
-    {
-        return 0;
     }
 
     // Draw the part bound by BindMeshInstance (the handle argument is not read) with the

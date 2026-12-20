@@ -2,7 +2,7 @@
 // the animated instance (CSphereAnim), CSphereMeshPlugin, which creates and draws them, and the
 // SphereMesh factory's CreateInstance.
 //
-// CSphereMeshPlugin derives from CRenderPlugin (RenderPlugin.h) and keeps its own instance map.
+// CSphereMeshPlugin's base classes are declared in RenderPlugin.h.
 //
 // Retail: RendComp.dll, Src\RendComp\SphereMesh\SphereMeshArchetype.cpp.
 
@@ -1287,51 +1287,20 @@ public:
     }
 };
 
-class CSphereMeshPlugin : public CRenderPlugin
+class CSphereMeshPlugin : public CMeshPlugin<CSphereAnim>
 {
-private:
-    std::map<void*, CSphereAnim*> m_SphereMap;
-    // The base cache is typed for CTriMeshAnim, so the sphere plugin keeps its own pointer and
-    // shares m_LastHit / m_LastHitKey with the base.
-    CSphereAnim* m_LastHitSphere;
-
 public:
-    CSphereMeshPlugin()
-        : m_LastHitSphere(nullptr)
-    {
-    }
-
-    // The lookup over the sphere map: the cached key first, else a map find that sets the cache
-    // on a hit.
-    CSphereAnim* FindSphereCached(void* instID)
-    {
-        if (m_LastHit && m_LastHitKey == instID)
-            return m_LastHitSphere;
-        std::map<void*, CSphereAnim*>::iterator found = m_SphereMap.find(instID);
-        if (found == m_SphereMap.end())
-            return nullptr;
-        m_LastHitKey = instID;
-        m_LastHitSphere = found->second;
-        m_LastHit = true;
-        return m_LastHitSphere;
-    }
-
     // Retail: 0x06c29f70
     int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override
     {
-        CSphereAnim* anim = FindSphereCached((void*)instID);
+        CSphereAnim* anim = FindInstance(instID);
         if (anim == nullptr)
             return -1;
         return (anim->QueryInterface(iid, out) >= 0) ? 0 : -1;
     }
 
     // At refcount 0 only the map nodes are erased and the plugin freed; the instances in the
-    // map are not released or freed, and nothing is reported. m_SphereMap's own destructor does
-    // exactly the node part.
-    ~CSphereMeshPlugin()
-    {
-    }
-
+    // map are not released or freed, and nothing is reported.
     // Set the scaled bounds before checking for another LOD that already owns this instance.
     int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
@@ -1350,30 +1319,11 @@ public:
         if (0.0f <= sphere->Radius)
             extent = sphere->Scale * sphere->Radius;
         g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
-        // A non-multi insert; the returned iterator is never end(). An instID already mapped (a
-        // model whose LOD levels name the sphere plugin twice) keeps its old node, and the new
-        // instance is freed.
-        std::pair<std::map<void*, CSphereAnim*>::iterator, bool> inserted =
-            m_SphereMap.insert(std::map<void*, CSphereAnim*>::value_type((void*)instID, anim));
-        if (!inserted.second)
+        // An instID already mapped (a model whose LOD levels name the sphere plugin twice) keeps
+        // its old instance, and the new one is freed.
+        if (AddInstance(instID, anim) != anim)
             delete anim;
-        m_LastHitKey = inserted.first->first;
-        m_LastHitSphere = inserted.first->second;
-        m_LastHit = true;
         return 1;
-    }
-
-    int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*Handle*/) override
-    {
-        CSphereAnim* anim = FindSphereCached((void*)instID);
-        if (anim == nullptr)
-            return 0;
-        anim->Reset();
-        delete anim;
-        if (m_LastHit && m_LastHitKey == (void*)instID)
-            m_LastHit = false;
-        m_SphereMap.erase((void*)instID);
-        return 0;
     }
 
     int DACOM_API Claim(IFileSystem* file) override
@@ -1455,7 +1405,7 @@ public:
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long /*Flags*/,
                          const Transform* xform, void* extra) override
     {
-        CSphereAnim* anim = FindSphereCached((void*)inst);
+        CSphereAnim* anim = FindInstance(inst);
         if (anim == nullptr)
             return 0;
         return anim->Draw(camera, xform,
