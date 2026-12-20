@@ -33,7 +33,7 @@ MAX_RUN_SECONDS = 900.0
 GAME_EVENTS_IN_SUMMARY = {"guide_not_followed", "mission_message", "tether_object", "content_hooks"}
 # The only host the staged configuration may name.
 LOOPBACK_HOST = "127.0.0.1"
-# Exit code of a game process whose network guard could not be installed (fl_probe.cpp).
+# Exit code of a game process whose network guard could not be installed (probe/net_guard.cpp).
 NET_GUARD_FAILED_EXIT_CODE = 0x4E47
 
 
@@ -108,31 +108,35 @@ def build_probe(force: bool = False) -> Path:
     cpp_path = PACKAGE_DIR / "fl_probe.cpp"
     if not cpp_path.is_file():
         raise FileNotFoundError(f"Missing probe source: {cpp_path}")
+    probe_dir = PACKAGE_DIR / "probe"
+    probe_cpps = [cpp_path, *sorted(probe_dir.glob("*.cpp"))]
 
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     dll_path = BUILD_DIR / "fl_probe.dll"
-    obj_path = BUILD_DIR / "fl_probe.obj"
+    obj_dir = BUILD_DIR / "obj"
     pdb_path = BUILD_DIR / "fl_probe.pdb"
     lib_path = BUILD_DIR / "fl_probe.lib"
 
     channel_cpp = PACKAGE_DIR / "channel_probe.cpp"
     channel_obj = BUILD_DIR / "channel_probe.obj"
-    sources = [cpp_path, channel_cpp, *PACKAGE_DIR.glob("*.h"),
+    sources = [*probe_cpps, channel_cpp, *PACKAGE_DIR.glob("*.h"), *probe_dir.glob("*.h"),
                *REPO_ROOT.glob("src/include/EngBase/*.h")]
     newest_source = max(p.stat().st_mtime for p in sources)
     if not force and dll_path.is_file() and dll_path.stat().st_mtime >= newest_source:
         return dll_path
 
     vcvars = find_vcvars32()
+    obj_dir.mkdir(exist_ok=True)
+    probe_srcs = " ".join(f'"{p}"' for p in probe_cpps)
     build_cmd = BUILD_DIR / "_build.cmd"
     build_cmd.write_text(
         "@echo off\r\n"
         f'call "{vcvars}" >nul || exit /b 1\r\n'
         f'cl /nologo /c /std:c++17 /arch:IA32 /MD /O2 /W4 /Z7 /EHsc /D_ITERATOR_DEBUG_LEVEL=1 '
         f'/I"{REPO_ROOT / "src/include"}" /Fo"{channel_obj}" "{channel_cpp}" || exit /b 1\r\n'
-        "cl /nologo /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /Oy- /W4 /Zi "
+        "cl /nologo /MP /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /Oy- /W4 /Zi "
         "/DWIN32 /D_CRT_SECURE_NO_WARNINGS /D_ITERATOR_DEBUG_LEVEL=1 /EHsc "
-        f'/Fo"{obj_path}" /Fd"{pdb_path.with_name("vc_" + pdb_path.name)}" "{cpp_path}" "{channel_obj}" '
+        f'/Fo"{obj_dir}\\\\" /Fd"{pdb_path.with_name("vc_" + pdb_path.name)}" {probe_srcs} "{channel_obj}" '
         # The linker's PDB next to the DLL: the fault log names the probe's own functions.
         f'/Fe"{dll_path}" /link /DEBUG /OPT:REF /OPT:ICF /PDB:"{pdb_path}" /IMPLIB:"{lib_path}"\r\n',
         encoding="ascii",

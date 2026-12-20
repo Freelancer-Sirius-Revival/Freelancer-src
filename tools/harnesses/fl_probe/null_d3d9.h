@@ -4,7 +4,7 @@
 // without a picture. Resources keep their data in system memory, Lock returns that memory, and
 // Present waits for the next 60 Hz tick so the frame rate stays that of a vsynced display.
 //
-// Included once, by fl_probe.cpp.
+// Included once, by probe/render_pipeline.cpp.
 
 #pragma once
 
