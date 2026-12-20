@@ -237,6 +237,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.laneTrace = ParseBool(val, false);
     } else if (key == "channel_trace") {
         cfg.channelTrace = ParseBool(val, false);
+    } else if (key == "joint_dump") {
+        cfg.jointDump = ParseBool(val, false);
     } else if (key == "trace_interval") {
         const double sec = std::atof(val.c_str());
         if (sec > 0.0) cfg.traceInterval = sec;

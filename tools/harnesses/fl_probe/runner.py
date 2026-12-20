@@ -213,7 +213,9 @@ def build_probe(force: bool = False) -> Path:
 
     channel_cpp = PACKAGE_DIR / "channel_probe.cpp"
     channel_obj = BUILD_DIR / "channel_probe.obj"
-    sources = [*probe_cpps, channel_cpp, *PACKAGE_DIR.glob("*.h"), *probe_dir.glob("*.h"),
+    joint_cpp = PACKAGE_DIR / "joint_probe.cpp"
+    joint_obj = BUILD_DIR / "joint_probe.obj"
+    sources = [*probe_cpps, channel_cpp, joint_cpp, *PACKAGE_DIR.glob("*.h"), *probe_dir.glob("*.h"),
                *REPO_ROOT.glob("src/include/EngBase/*.h")]
     newest_source = max(p.stat().st_mtime for p in sources)
     if not force and dll_path.is_file() and dll_path.stat().st_mtime >= newest_source:
@@ -228,9 +230,11 @@ def build_probe(force: bool = False) -> Path:
         f'call "{vcvars}" >nul || exit /b 1\r\n'
         f'cl /nologo /c /std:c++17 /arch:IA32 /MD /O2 /W4 /Z7 /EHsc /D_ITERATOR_DEBUG_LEVEL=1 '
         f'/I"{REPO_ROOT / "src/include"}" /Fo"{channel_obj}" "{channel_cpp}" || exit /b 1\r\n'
+        f'cl /nologo /c /std:c++17 /arch:IA32 /MD /O2 /W4 /Z7 /EHsc /D_ITERATOR_DEBUG_LEVEL=1 '
+        f'/I"{REPO_ROOT / "src/include"}" /Fo"{joint_obj}" "{joint_cpp}" || exit /b 1\r\n'
         "cl /nologo /MP /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /Oy- /W4 /Zi "
         "/DWIN32 /D_CRT_SECURE_NO_WARNINGS /D_ITERATOR_DEBUG_LEVEL=1 /EHsc "
-        f'/Fo"{obj_dir}\\\\" /Fd"{pdb_path.with_name("vc_" + pdb_path.name)}" {probe_srcs} "{channel_obj}" '
+        f'/Fo"{obj_dir}\\\\" /Fd"{pdb_path.with_name("vc_" + pdb_path.name)}" {probe_srcs} "{channel_obj}" "{joint_obj}" '
         # The linker's PDB next to the DLL: the fault log names the probe's own functions.
         f'/Fe"{dll_path}" /link /DEBUG /OPT:REF /OPT:ICF /PDB:"{pdb_path}" /IMPLIB:"{lib_path}"\r\n',
         encoding="ascii",

@@ -58,6 +58,7 @@
 #pragma comment(lib, "ws2_32.lib")
 
 void ProbeChannelPlayback(void (*emit)(const char*));
+void ProbeJointDump(void (*emit)(const char*));
 
 namespace nulld3d9 {
 extern bool g_PacePresent;  // null_d3d9.h, included by render_pipeline.cpp
@@ -547,6 +548,8 @@ struct ProbeConfig {
     // rpclocal.dll (local_packets.cpp); written to the trace file also without trace = true.
     bool localPacketTrace = false;
     bool channelTrace = false;
+    // joint_dump: once in space, dump the joint blocks of every .cmp file (joint_probe.cpp).
+    bool jointDump = false;
     bool laneTrace = false;
     bool audioFocusTest = false;
     double traceInterval = 1.0;

@@ -866,6 +866,11 @@ void TraceTickBody() {
         g_Config.channelTrace = false;
         ProbeChannelPlayback([](const char* line) { WriteGameEvent(line); });
     }
+    if (g_Config.jointDump && player[0] != 0) {
+        g_Config.jointDump = false;
+        ProbeJointDump([](const char* line) { WriteGameEvent(line); });
+        CountGameEvent("joint_dump_done");
+    }
     if (!g_TracePlayerKnown || std::memcmp(player, g_TracePlayer, sizeof(player)) != 0) {
         const unsigned int nowhere[3] = {};
         NotePlayerChange(g_TracePlayerKnown ? g_TracePlayer : nowhere, player);

@@ -68,7 +68,7 @@ Each scenario lists its tiers in `[probe] tier`. Use `pass <name> [<name> ...]` 
 | `settings` | quick + `decompext_*`, `space_light_count_4` | the `decomp_extended.ini` loader |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario with a tier except `smoke` only, `compat`, `guide` and `measure`: the areas, `engine` and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
-| `engine` | `client_channels`, `client_lane_entry`, `client_audio_focus` (also in `full`) | after changes to playback, lane entry effects or background audio |
+| `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` (also in `full`) | after changes to playback, joint blocks, lane entry effects or background audio |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
 | `measure` | `mp_position_updates`, `mp_connection_lifecycle` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`); their checks run in `mp_lane_ride` and `mp_session` |
@@ -555,6 +555,8 @@ python -I $probe compare "$probe/scenarios/crash_base_npcs.ini" --retail-client 
 `--module` accepts `EngBase` (default), `Deformable2` and `x86math`. Use `--bin` once to select a decomp build. The runner stages copies, prints the DLL hashes, checks which components loaded and reports the first trace difference. No files change in the original installation. Equal gameplay events do not show that individual poses are equal.
 
 `client_channels.ini` creates a private mixer and samples an owner-driven channel. Check `channel_sample` for the playhead, callback time and count, binding and mixer membership. At twice normal speed, a 0.125 s tick advances the playhead to 0.25 s. Stopping leaves the channel in the mixer. Destruction removes it.
+
+`client_joint_dump.ini` (`joint_dump = true`) dumps the joint blocks of every `.cmp` file under `DATA` once the player is in space: `joint_cons` for each constraint record of the archetype, `joint_part` for each part of an instance with its joint block and its transform after one update, both as hex bytes. Stock data has Fix, Pris, Rev and Sphere joints. Compare the trace of two builds, or run it with `compare --module EngBase`.
 
 ## Client audio tests
 
