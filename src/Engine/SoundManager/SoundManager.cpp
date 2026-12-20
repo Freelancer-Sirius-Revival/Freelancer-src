@@ -3482,10 +3482,10 @@ Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource* playKey)
 }
 
 // Retail: 0x06ee5530
-Genresult DACOM_API CSoundManager::GetArchetypeFormat(void* id, void* out)
+Genresult DACOM_API CSoundManager::GetArchetypeFormat(int id, void* out)
 {
     // A hit returns Release's result.
-    CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
+    CSoundArchetype* archetype = LookupArchetype(id);
     if (archetype == nullptr)
         return GR_OK;
     archetype->GetFormat(out);
@@ -3493,10 +3493,10 @@ Genresult DACOM_API CSoundManager::GetArchetypeFormat(void* id, void* out)
 }
 
 // Retail: 0x06ee5570
-Genresult DACOM_API CSoundManager::GetArchetypeSamples(void* id, void* out)
+Genresult DACOM_API CSoundManager::GetArchetypeSamples(int id, void* out)
 {
     // A miss returns 0 without an FDUMP.
-    CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
+    CSoundArchetype* archetype = LookupArchetype(id);
     if (archetype == nullptr)
         return GR_OK;
     const Genresult result = archetype->GetSamples(out);
@@ -3504,9 +3504,9 @@ Genresult DACOM_API CSoundManager::GetArchetypeSamples(void* id, void* out)
     return result;
 }
 
-unsigned long DACOM_API CSoundManager::GetArchetypeFrames(void* id)
+unsigned long DACOM_API CSoundManager::GetArchetypeFrames(int id)
 {
-    CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
+    CSoundArchetype* archetype = LookupArchetype(id);
     if (archetype == nullptr)
         return 0;
     const unsigned long frames = archetype->GetNumFrames();
@@ -3515,10 +3515,10 @@ unsigned long DACOM_API CSoundManager::GetArchetypeFrames(void* id)
 }
 
 // Retail: 0x06ee55f0
-float DACOM_API CSoundManager::GetArchetypeGain(void* id)
+float DACOM_API CSoundManager::GetArchetypeGain(int id)
 {
     // The gain is read before Release.
-    CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
+    CSoundArchetype* archetype = LookupArchetype(id);
     if (archetype == nullptr)
         return 0.0f;
     const float value = archetype->GetGain();
@@ -3527,9 +3527,9 @@ float DACOM_API CSoundManager::GetArchetypeGain(void* id)
 }
 
 // Retail: 0x06ee5630
-unsigned long DACOM_API CSoundManager::GetArchetypeChannels(void* id)
+unsigned long DACOM_API CSoundManager::GetArchetypeChannels(int id)
 {
-    CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
+    CSoundArchetype* archetype = LookupArchetype(id);
     if (archetype == nullptr)
         return 0;
     const unsigned long count = archetype->GetChannelCount();
@@ -3547,9 +3547,9 @@ Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*param1*/, void* /
 }
 
 // Retail: 0x06ee56a0
-unsigned long DACOM_API CSoundManager::GetArchetypeReady(void* id)
+unsigned long DACOM_API CSoundManager::GetArchetypeReady(int id)
 {
-    CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
+    CSoundArchetype* archetype = LookupArchetype(id);
     if (archetype == nullptr)
         return 0;
     const unsigned long ready = archetype->IsReady();

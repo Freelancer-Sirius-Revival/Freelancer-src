@@ -284,13 +284,13 @@ public:
     Genresult DACOM_API MixerTick(ISoundListenerPose* listenerPose) override;
     Genresult DACOM_API StopInstanceBuffer(ISoundSource* playKey) override;
     Genresult DACOM_API PlayInstanceBuffer(ISoundSource* playKey) override;
-    Genresult DACOM_API GetArchetypeFormat(void* id, void* out) override;
-    Genresult DACOM_API GetArchetypeSamples(void* id, void* out) override;
-    unsigned long DACOM_API GetArchetypeFrames(void* id) override;
-    float DACOM_API GetArchetypeGain(void* id) override;
-    unsigned long DACOM_API GetArchetypeChannels(void* id) override;
+    Genresult DACOM_API GetArchetypeFormat(int id, void* out) override;
+    Genresult DACOM_API GetArchetypeSamples(int id, void* out) override;
+    unsigned long DACOM_API GetArchetypeFrames(int id) override;
+    float DACOM_API GetArchetypeGain(int id) override;
+    unsigned long DACOM_API GetArchetypeChannels(int id) override;
     Genresult DACOM_API SetArchetypeSamples(void* param1, void* param2, void* param3) override;
-    unsigned long DACOM_API GetArchetypeReady(void* id) override;
+    unsigned long DACOM_API GetArchetypeReady(int id) override;
 
     Genresult DACOM_API GetInstanceStatus(int index, void* out) override;
     Genresult DACOM_API BindParser() override;

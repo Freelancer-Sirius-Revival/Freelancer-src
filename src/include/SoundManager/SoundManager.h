@@ -267,12 +267,12 @@ struct ISoundManager : IDAComponent
     virtual Genresult DACOM_API StopInstanceBuffer(ISoundSource* playKey) = 0;
     virtual Genresult DACOM_API PlayInstanceBuffer(ISoundSource* playKey) = 0;
     // On a hit, write the format and return the remaining reference count.
-    virtual Genresult DACOM_API GetArchetypeFormat(void* id, void* out) = 0;
-    virtual Genresult DACOM_API GetArchetypeSamples(void* id, void* out) = 0;
-    virtual unsigned long DACOM_API GetArchetypeFrames(void* id) = 0;
-    virtual float DACOM_API GetArchetypeGain(void* id) = 0;
-    virtual unsigned long DACOM_API GetArchetypeChannels(void* id) = 0;
+    virtual Genresult DACOM_API GetArchetypeFormat(int id, void* out) = 0;
+    virtual Genresult DACOM_API GetArchetypeSamples(int id, void* out) = 0;
+    virtual unsigned long DACOM_API GetArchetypeFrames(int id) = 0;
+    virtual float DACOM_API GetArchetypeGain(int id) = 0;
+    virtual unsigned long DACOM_API GetArchetypeChannels(int id) = 0;
     // Log the unsupported operation and return GR_OK.
     virtual Genresult DACOM_API SetArchetypeSamples(void* param1, void* param2, void* param3) = 0;
-    virtual unsigned long DACOM_API GetArchetypeReady(void* id) = 0;
+    virtual unsigned long DACOM_API GetArchetypeReady(int id) = 0;
 };
