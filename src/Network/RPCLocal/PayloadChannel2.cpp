@@ -143,40 +143,45 @@ namespace
     }
 
     // ===========================================================================
-    // Generic delivery shapes.
-    //
-    // Every channel-2 case passes the literal 1 in place of the session id; where the slot takes
-    // uint const& it passes the address of a stack local holding 1 (...ByRef).
+    // Generic delivery shapes, one instance per IClient slot in the table.
     // ===========================================================================
 
-    // int / unsigned long parameters get the same 32 bits, converted explicitly.
-#define RPC_SERVER_DELIVER_DWORD(FnName, PacketClass, SlotCall, ParamType)                     \
-    static bool FnName(const PacketClass& packet, IClient* client, IChatClient*) {          \
-        client->SlotCall(1u, static_cast<ParamType>(packet.Wire.Field_0x00));               \
-        return true;                                                                        \
+    // (LOCAL_CLIENT_ID, the payload's value converted to the slot's parameter type).
+    template<typename PacketType, typename ParamType,
+             void (IClient::*Method)(unsigned int, ParamType)>
+    bool DeliverValue(const PacketType& packet, IClient* client, IChatClient*)
+    {
+        (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Field_0x00);
+        return true;
     }
 
-#define RPC_SERVER_DELIVER_DWORD_BYREF(FnName, PacketClass, SlotCall, ParamType)               \
-    static bool FnName(const PacketClass& packet, IClient* client, IChatClient*) {          \
-        unsigned int clientID = 1u;                                                         \
-        client->SlotCall(clientID, static_cast<ParamType>(packet.Wire.Field_0x00));         \
-        return true;                                                                        \
+    // As DeliverValue, for the slots whose client id is a const reference.
+    template<typename PacketType, typename ParamType,
+             void (IClient::*Method)(const unsigned int&, ParamType)>
+    bool DeliverValueByRef(const PacketType& packet, IClient* client, IChatClient*)
+    {
+        (client->*Method)(LOCAL_CLIENT_ID, (ParamType)packet.Wire.Field_0x00);
+        return true;
     }
 
-    // (1, Field_0x00, Field_0x04)
-#define RPC_SERVER_DELIVER_PAIR(FnName, PacketClass, SlotCall)                                 \
-    static bool FnName(const PacketClass& packet, IClient* client, IChatClient*) {          \
-        client->SlotCall(1u, packet.Wire.Field_0x00, packet.Wire.Field_0x04);               \
-        return true;                                                                        \
+    // (LOCAL_CLIENT_ID, Field_0x00, Field_0x04).
+    template<typename PacketType,
+             void (IClient::*Method)(unsigned int, unsigned int, unsigned int)>
+    bool DeliverPair(const PacketType& packet, IClient* client, IChatClient*)
+    {
+        (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.Field_0x00, packet.Wire.Field_0x04);
+        return true;
     }
 
-    // (1, buffer, size) -- the blob shapes, buffer first then length, in either payload order
+    // (LOCAL_CLIENT_ID, buffer, size): buffer first, then the length, in either payload order
     // (PayloadServerBlob or PayloadServerBlobReversed).
-#define RPC_SERVER_DELIVER_BLOB(FnName, PacketClass, SlotCall)                                 \
-    static bool FnName(const PacketClass& packet, IClient* client, IChatClient*) {          \
-        client->SlotCall(1u, static_cast<const unsigned char*>(packet.Wire.Buffer),         \
-                         packet.Wire.Size);                                                 \
-        return true;                                                                        \
+    template<typename PacketType,
+             void (IClient::*Method)(unsigned int, const unsigned char*, unsigned int)>
+    bool DeliverBlob(const PacketType& packet, IClient* client, IChatClient*)
+    {
+        (client->*Method)(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(packet.Wire.Buffer),
+                          packet.Wire.Size);
+        return true;
     }
 
     // ===========================================================================
@@ -191,7 +196,7 @@ namespace
     {
         const PayloadServerByte& wire = packet.Wire;
         s_LoginResponseStatic = wire.Field_0x00;
-        client->SendServerLoginResponse(1, s_LoginResponseStatic);
+        client->SendServerLoginResponse(LOCAL_CLIENT_ID, s_LoginResponseStatic);
         return true;
     }
 
@@ -219,7 +224,7 @@ namespace
         s_DestroyObjectStatic.ObjectID = wire.ObjectID;
         // The byte zero-extended into the dword.
         s_DestroyObjectStatic.DestroyType = wire.DestroyType;
-        client->SendServerDestroyObject(1, s_DestroyObjectStatic);
+        client->SendServerDestroyObject(LOCAL_CLIENT_ID, s_DestroyObjectStatic);
         return true;
     }
 
@@ -249,7 +254,7 @@ namespace
         info.LaunchPosIndex = wire.LaunchPosIndex;
         info.Orientation = wire.Orientation;
         info.Position = wire.Position;
-        client->SendServerLaunch(1, info);
+        client->SendServerLaunch(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -281,7 +286,7 @@ namespace
         s_ActivateObjectStatic.Pad_0x05[1] = 0;
         s_ActivateObjectStatic.Pad_0x05[2] = 0;
         s_ActivateObjectStatic.ActivateParam = wire.ActivateParam;
-        client->SendServerActivateObject(1, s_ActivateObjectStatic);
+        client->SendServerActivateObject(LOCAL_CLIENT_ID, s_ActivateObjectStatic);
         return true;
     }
 
@@ -307,7 +312,7 @@ namespace
         info.ShipID = wire.ShipID;
         info.DockID = wire.DockID;
         info.BaseID = wire.BaseID;
-        client->SendServerLand(1, info);
+        client->SendServerLand(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -335,7 +340,7 @@ namespace
         const ServerSystemSwitchOutInfo& wire = packet.Wire;
         s_SystemSwitchOutStatic.ShipID = wire.ShipID;
         s_SystemSwitchOutStatic.GateID = wire.GateID;
-        client->SendServerSystemSwitchOut(1, s_SystemSwitchOutStatic);
+        client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, s_SystemSwitchOutStatic);
         return true;
     }
 
@@ -356,7 +361,7 @@ namespace
     {
         const PayloadServerRequestCreateShipResp& wire = packet.Wire;
         // The receiver pushes the byte zero-extended; the sender only ever stored a bool's 0/1.
-        client->SendServerRequestCreateShipResp(1, wire.Success != 0, wire.ShipID);
+        client->SendServerRequestCreateShipResp(LOCAL_CLIENT_ID, wire.Success != 0, wire.ShipID);
         return true;
     }
 
@@ -418,7 +423,7 @@ namespace
         RPCSetFloatBits(info.AngularVelocity.y, wire.AngVelYBits);
         RPCSetFloatBits(info.AngularVelocity.z, wire.AngVelZBits);
         info.OwnerPlayer = wire.OwnerPlayer;
-        client->SendServerCreateMine(1, info);
+        client->SendServerCreateMine(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -490,7 +495,7 @@ namespace
         {
             desc.MakeInternal();
         }
-        client->SendServerSetAddItem(1, (int)wire.AddResult, desc);
+        client->SendServerSetAddItem(LOCAL_CLIENT_ID, (int)wire.AddResult, desc);
         return true;
     }
 
@@ -511,7 +516,7 @@ namespace
                               IClient* client, IChatClient*)
     {
         const PayloadServerSetRemoveItem& wire = packet.Wire;
-        client->SendServerSetRemoveItem(1, (int)wire.RemoveResult,
+        client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, (int)wire.RemoveResult,
                                         (unsigned short)(wire.ItemID & 0xffff),
                                         (int)wire.Count);
         return true;
@@ -543,7 +548,7 @@ namespace
         RPCSetFloatBits(info.Offset.x, wire.OffsetXBits);
         RPCSetFloatBits(info.Offset.y, wire.OffsetYBits);
         RPCSetFloatBits(info.Offset.z, wire.OffsetZBits);
-        client->SendServerExplodeAsteroidMine(1, info);
+        client->SendServerExplodeAsteroidMine(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -576,8 +581,7 @@ namespace
         info.Pad_0x05[1] = 0;
         info.Pad_0x05[2] = 0;
         info.State = (unsigned int)wire.State;
-        unsigned int clientID = 1;
-        client->SendServerSetMissionObjectiveState(clientID, info);
+        client->SendServerSetMissionObjectiveState(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -602,13 +606,13 @@ namespace
     {
         const PayloadServerItemTractored& wire = packet.Wire;
         PayloadServerItemTractored info = wire;
-        client->SendServerItemTractored(1, info);
+        client->SendServerItemTractored(LOCAL_CLIENT_ID, info);
         return true;
     }
 
     // ===========================================================================
     // ch2 0x3c FLPACKET_SERVER_REPAIROBJECT
-    // The literal 1 is passed by value here, unlike most of its neighbouring methods.
+    // LOCAL_CLIENT_ID is passed by value here, unlike most of its neighbouring methods.
     // ===========================================================================
     bool MarshalRepairObject(CServerRepairObjectPacket& packet,
                              const unsigned int* args, unsigned int argCount)
@@ -631,7 +635,7 @@ namespace
         info.EquipID = (unsigned short)(wire.EquipID & 0xffff);
         info.Pad_0x06 = 0;
         info.Points = wire.Points;
-        client->SendServerRepairObject(1, info);
+        client->SendServerRepairObject(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -672,8 +676,7 @@ namespace
         info.Pad_0x19[0] = wire.Pad_0x19[0];
         info.Pad_0x19[1] = wire.Pad_0x19[1];
         info.Pad_0x19[2] = wire.Pad_0x19[2];
-        unsigned int clientID = 1;
-        client->SendServerBurnFuse(clientID, info);
+        client->SendServerBurnFuse(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -686,8 +689,7 @@ namespace
     {
         const PayloadServerDword& wire = packet.Wire;
         PayloadServerDword info = wire;
-        unsigned int clientID = 1;
-        client->SendServerSetStoryCue(clientID, info.Field_0x00);
+        client->SendServerSetStoryCue(LOCAL_CLIENT_ID, info.Field_0x00);
         return true;
     }
 
@@ -711,8 +713,7 @@ namespace
                                 IClient* client, IChatClient*)
     {
         const PayloadServerRequestReturned& wire = packet.Wire;
-        unsigned int clientID = 1;
-        client->SendServerRequestReturned(clientID,
+        client->SendServerRequestReturned(LOCAL_CLIENT_ID,
                        wire.ShipID,
                        (int)wire.RequestType,       // zero-extended
                        (int)wire.Response,       // sign-extended
@@ -736,8 +737,7 @@ namespace
                         IChatClient*)
     {
         const PayloadServerMarkObj& wire = packet.Wire;
-        unsigned int clientID = 1;
-        client->SendServerMarkObj(clientID, wire.ObjectID, (int)wire.MarkType);
+        client->SendServerMarkObj(LOCAL_CLIENT_ID, wire.ObjectID, (int)wire.MarkType);
         return true;
     }
 
@@ -768,8 +768,7 @@ namespace
         info.Pad_0x09[0] = 0;
         info.Pad_0x09[1] = 0;
         info.Pad_0x09[2] = 0;
-        unsigned int clientID = 1;
-        client->SendServerCfgInterfaceNotification(clientID, info);
+        client->SendServerCfgInterfaceNotification(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -803,7 +802,7 @@ namespace
                                 IClient* client, IChatClient*)
     {
         const PayloadServerSetGuidedTarget& wire = packet.Wire;
-        client->SendServerSetGuidedTarget(1, wire.GuidedID, wire.TargetID, wire.TargetSubObjID);
+        client->SendServerSetGuidedTarget(LOCAL_CLIENT_ID, wire.GuidedID, wire.TargetID, wire.TargetSubObjID);
         return true;
     }
 
@@ -824,8 +823,7 @@ namespace
     {
         const PayloadServerSetCamera& wire = packet.Wire;
         PayloadServerSetCamera info = wire;
-        unsigned int clientID = 1;
-        client->SendServerSetCamera(clientID, info);
+        client->SendServerSetCamera(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -836,15 +834,14 @@ namespace
     bool DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
                              IChatClient*)
     {
-        unsigned int clientID = 1;
-        client->SendServerRevertCamera(clientID);
+        client->SendServerRevertCamera(LOCAL_CLIENT_ID);
         return true;
     }
 
     bool DeliverCancelMusic(const CServerCancelMusicPacket&, IClient* client,
                             IChatClient*)
     {
-        client->SendServerCancelMusic(1);
+        client->SendServerCancelMusic(LOCAL_CLIENT_ID);
         return true;
     }
 
@@ -867,71 +864,10 @@ namespace
     {
         const PayloadServerUseItem& wire = packet.Wire;
         PayloadServerUseItem info = wire;
-        client->SendServerUseItem(1, info);
+        client->SendServerUseItem(LOCAL_CLIENT_ID, info);
         return true;
     }
 } // namespace
-
-// ===========================================================================
-// The generic deliverers, one per slot.
-// ===========================================================================
-
-RPC_SERVER_DELIVER_DWORD(DeliverSetShipArch, CServerSetShipArchPacket,
-                      SendServerSetShipArch, unsigned int)
-RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteCharList, CServerGFCompleteCharListPacket,
-                      SendServerGFCompleteCharList, unsigned int)
-RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteScriptBehaviorList, CServerGFCompleteScriptBehaviorListPacket,
-                      SendServerGFCompleteScriptBehaviorList, unsigned int)
-RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteAmbientScriptList, CServerGFCompleteAmbientScriptListPacket,
-                      SendServerGFCompleteAmbientScriptList, unsigned int)
-RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteMissionComputerList, CServerGFCompleteMissionComputerListPacket,
-                      SendServerGFCompleteMissionComputerList, unsigned int)
-RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteNewsBroadcastList, CServerGFCompleteNewsBroadcastListPacket,
-                      SendServerGFCompleteNewsBroadcastList, unsigned int)
-RPC_SERVER_DELIVER_DWORD(DeliverSendNNMessage, CServerSendNNMessagePacket,
-                      SendServerSendNNMessage, unsigned int)
-RPC_SERVER_DELIVER_DWORD(DeliverMissionSaveA, CServerMissionSaveAPacket,
-                      SendServerMissionSaveA, unsigned long)
-RPC_SERVER_DELIVER_DWORD(DeliverPlaySoundEffect, CServerPlaySoundEffectPacket,
-                      SendServerPlaySoundEffect, unsigned int)
-
-RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetCash, CServerSetCashPacket,
-                            SendServerSetCash, int)
-RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetNumKills, CServerSetNumKillsPacket,
-                            SendServerSetNumKills, int)
-RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetMissionSuccesses, CServerSetMissionSuccessesPacket,
-                            SendServerSetMissionSuccesses, int)
-RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetMissionFailures, CServerSetMissionFailuresPacket,
-                            SendServerSetMissionFailures, int)
-
-RPC_SERVER_DELIVER_PAIR(DeliverSetStartRoom, CServerSetStartRoomPacket,
-                     SendServerSetStartRoom)
-RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyCharacter, CServerGFDestroyCharacterPacket,
-                     SendServerGFDestroyCharacter)
-RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyScriptBehavior, CServerGFDestroyScriptBehaviorPacket,
-                     SendServerGFDestroyScriptBehavior)
-RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyAmbientScript, CServerGFDestroyAmbientScriptPacket,
-                     SendServerGFDestroyAmbientScript)
-RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyMissionComputer, CServerGFDestroyMissionComputerPacket,
-                     SendServerGFDestroyMissionComputer)
-RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyNewsBroadcast, CServerGFDestroyNewsBroadcastPacket,
-                     SendServerGFDestroyNewsBroadcast)
-RPC_SERVER_DELIVER_PAIR(DeliverScanNotify, CServerScanNotifyPacket,
-                     SendServerScanNotify)
-
-RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateChar, CServerGFUpdateCharPacket,
-                     SendServerGFUpdateChar)
-RPC_SERVER_DELIVER_BLOB(DeliverGFScriptBehavior, CServerGFScriptBehaviorPacket,
-                     SendServerGFScriptBehavior)
-RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateMissionComputer, CServerGFUpdateMissionComputerPacket,
-                     SendServerGFUpdateMissionComputer)
-RPC_SERVER_DELIVER_BLOB(DeliverGFMissionVendorAcceptance, CServerGFMissionVendorAcceptancePacket,
-                     SendServerGFMissionVendorAcceptance)
-RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateNewsBroadcast, CServerGFUpdateNewsBroadcastPacket,
-                     SendServerGFUpdateNewsBroadcast)
-
-RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateAmbientScript, CServerGFUpdateAmbientScriptPacket,
-                     SendServerGFUpdateAmbientScript)
 
 // Types and helpers local to this file.
 namespace
@@ -942,7 +878,7 @@ bool DeliverSetHullStatus(const CServerSetHullStatusPacket& packet,
 {
     float hullStatus = 0.0f;
     std::memcpy(&hullStatus, &packet.Wire.HullStatus, sizeof(unsigned int));
-    client->SendServerSetHullStatus(1, hullStatus);
+    client->SendServerSetHullStatus(LOCAL_CLIENT_ID, hullStatus);
     return true;
 }
 
@@ -951,7 +887,7 @@ bool DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& 
                                     IClient* client, IChatClient*)
 {
     const PayloadServerByte& wire = packet.Wire;
-    client->SendServerGFMissionVendorWhyEmpty(1, (unsigned int)wire.Field_0x00);
+    client->SendServerGFMissionVendorWhyEmpty(LOCAL_CLIENT_ID, (unsigned int)wire.Field_0x00);
     return true;
 }
 
@@ -1028,7 +964,7 @@ bool DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* clien
     {
         return true;
     }
-    client->SendServerSetEquipment(1, scope.Vector);
+    client->SendServerSetEquipment(LOCAL_CLIENT_ID, scope.Vector);
     return true;
 }
 
@@ -1047,7 +983,7 @@ bool DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
     {
         return true;
     }
-    client->SendServerSetCargo(1, scope.Vector);
+    client->SendServerSetCargo(LOCAL_CLIENT_ID, scope.Vector);
     return true;
 }
 
@@ -1073,8 +1009,7 @@ bool DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& 
     {
         return true;
     }
-    unsigned int clientID = 1;
-    client->SendServerRemoteObjectCargoUpdate(clientID, packet.ObjectID, scope.Vector, packet.Flag);
+    client->SendServerRemoteObjectCargoUpdate(LOCAL_CLIENT_ID, packet.ObjectID, scope.Vector, packet.Flag);
     return true;
 }
 
@@ -1100,7 +1035,7 @@ bool DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
     // Rebuilt into a real std::list first, as DeliverReqCollisionGroups does.
     std::list<CollisionGroupDesc> groups;
     RPCCollisionGroupListFromWire(groups, &packet.Wire);
-    client->SendServerSetCollisionGroups(1, groups);
+    client->SendServerSetCollisionGroups(LOCAL_CLIENT_ID, groups);
     return true;
 }
 
@@ -1154,7 +1089,7 @@ bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
     const unsigned long long timeBits =
         ((unsigned long long)wire.ServerTimeHi << 32) | wire.ServerTimeLo;
     BitCopy(info.ServerTime, timeBits);
-    client->SendServerCharSelectVerified(1, info);
+    client->SendServerCharSelectVerified(LOCAL_CLIENT_ID, info);
     return true;
 }
 
@@ -1176,7 +1111,7 @@ bool DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
                            IClient* client, IChatClient*)
 {
     RPCPayloadWrite(s_SystemSwitchInStatic, packet.Wire);
-    client->SendServerSystemSwitchIn(1, s_SystemSwitchInStatic);
+    client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, s_SystemSwitchInStatic);
     return true;
 }
 
@@ -1200,7 +1135,7 @@ bool DeliverAdjustAttitude(const CServerAdjustAttitudePacket& packet,
     // A byte copy: the float is not moved through the FPU.
     PayloadServerAdjustAttitude local;
     RPCPayloadWrite(local, packet.Wire);
-    client->SendServerAdjustAttitude(1, local);
+    client->SendServerAdjustAttitude(LOCAL_CLIENT_ID, local);
     return true;
 }
 
@@ -1222,7 +1157,7 @@ bool DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
 {
     const PayloadServerFormationUpdate& wire = packet.Wire;
     Vector local = wire.Offset;
-    client->SendServerFormationUpdate(1, wire.LeaderID, local);
+    client->SendServerFormationUpdate(LOCAL_CLIENT_ID, wire.LeaderID, local);
     return true;
 }
 
@@ -1249,7 +1184,7 @@ bool DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
 {
     const PayloadServerSetMusic& wire = packet.Wire;
     // The byte is pushed zero-extended; the sender only ever stores 0/1 there.
-    client->SendServerSetMusic(1, wire.SpaceMusic, wire.DangerMusic, wire.BattleMusic, wire.OverrideMusic,
+    client->SendServerSetMusic(LOCAL_CLIENT_ID, wire.SpaceMusic, wire.DangerMusic, wire.BattleMusic, wire.OverrideMusic,
                                wire.NoLoop != 0, wire.Fade);
     return true;
 }
@@ -1316,17 +1251,17 @@ bool DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
     const PayloadServerPlayerList& wire = packet.Wire;
     if (wire.Kind == PLAYER_LIST_KIND_CLEAR)
     {
-        client->SendServerPlayerListClear(1);
+        client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
         return true;
     }
     if (wire.Kind == PLAYER_LIST_KIND_ENTRY)
     {
-        client->SendServerPlayerListAdd(1, wire.Name, wire.PlayerID, wire.AlreadyPresent != 0);
+        client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, wire.Name, wire.PlayerID, wire.AlreadyPresent != 0);
         return true;
     }
     if (wire.Kind == PLAYER_LIST_KIND_DROP)
     {
-        client->SendServerPlayerListRemove(1, wire.PlayerID);
+        client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, wire.PlayerID);
         return true;
     }
     // Any other kind (the constructor's 3 included) is discarded with no call.
@@ -1446,47 +1381,47 @@ namespace
 
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
-            client->SendServerMiscObjUpdateAffiliation(1, wire->ObjectID, wire->Affiliation);
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire->ObjectID, wire->Affiliation);
             delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
         {
             if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
             {
-                client->SendServerMiscObjUpdatePlayerGroup(1, wire->PlayerID, wire->GroupID);
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire->PlayerID, wire->GroupID);
             }
             else
             {
-                client->SendServerMiscObjUpdateObjectGroup(1, wire->ObjectID, wire->GroupID);
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire->ObjectID, wire->GroupID);
             }
             delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
         {
-            client->SendServerMiscObjUpdateMission(1, wire->MissionID, wire->MissionSetBy);
+            client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, wire->MissionID, wire->MissionSetBy);
             delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
         {
             // The string inside the packet is passed by address, not copied out.
-            client->SendServerMiscObjUpdateMotd(1, wire->Text);
+            client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, wire->Text);
             delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
         {
             // Zero-extended.
-            client->SendServerMiscObjUpdateRank(1, wire->PlayerID, (int)wire->Rank);
+            client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, wire->PlayerID, (int)wire->Rank);
             delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
         {
-            client->SendServerMiscObjUpdateSystem(1, wire->PlayerID, wire->SystemID);
+            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, wire->PlayerID, wire->SystemID);
             delivered = true;
         }
         if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
         {
             // Passed by address.
-            client->SendServerMiscObjUpdateFormation(1, wire->IDs);
+            client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, wire->IDs);
             delivered = true;
         }
         return delivered;
@@ -1523,14 +1458,14 @@ namespace
         // The destination DamageList lives on the stack and is torn down after the call.
         DamageList local;
         local = wire->Damage;
-        client->SendServerDamageObject(1, wire->ObjectID, local);
+        client->SendServerDamageObject(LOCAL_CLIENT_ID, wire->ObjectID, local);
         return true;
     }
 } // namespace
 
 // The body of IServerImpl::HandleDamageObject, the exported member IServerImpl.cpp forwards
 // to. Same as the HandlePacket case except the client method's first argument is the third
-// parameter instead of the literal 1, and a null packet returns false.
+// parameter instead of LOCAL_CLIENT_ID, and a null packet returns false.
 __declspec(dllexport) bool RPCHandleDamageObject(const CDAPacket* packet, IClient* client, unsigned int clientID)
 {
     if (packet == nullptr)
@@ -1547,7 +1482,7 @@ __declspec(dllexport) bool RPCHandleDamageObject(const CDAPacket* packet, IClien
 
 // ===========================================================================
 // ch2 0x28 FLPACKET_SERVER_CREATELOOT
-// The literal 1 travels by value on both sides.
+// LOCAL_CLIENT_ID travels by value on both sides.
 // ===========================================================================
 // The argument is Server.dll's ServerCreateLootRequest with its array of ServerLootDesc
 // (CreateInfo.h). Floats move as bits in both directions.
@@ -1684,14 +1619,14 @@ namespace
         info.Pad11[0] = 0;
         info.Pad11[1] = 0;
         info.Pad11[2] = 0;
-        client->SendServerCreateLoot(1, info);
+        client->SendServerCreateLoot(LOCAL_CLIENT_ID, info);
         ::operator delete(items);
         return true;
     }
 
     // ===========================================================================
     // ch2 0x2d FLPACKET_SERVER_CREATECOUNTER
-    // Eighteen fields, permuted; the receiver is the strict inverse. The literal 1 is by
+    // Eighteen fields, permuted; the receiver is the strict inverse. LOCAL_CLIENT_ID is by
     // reference.
     // ===========================================================================
     bool MarshalCreateCounter(CServerCreateCounterPacket& packet,
@@ -1747,14 +1682,13 @@ namespace
         RPCSetFloatBits(info.AngularVelocity.y, wire.AngVelYBits);
         RPCSetFloatBits(info.AngularVelocity.z, wire.AngVelZBits);
         info.OwnerPlayer = wire.OwnerPlayer;
-        unsigned int clientID = 1;
-        client->SendServerCreateCounter(clientID, info);
+        client->SendServerCreateCounter(LOCAL_CLIENT_ID, info);
         return true;
     }
 
     // ===========================================================================
     // ch2 0x37 FLPACKET_SERVER_CREATEGUIDED
-    // Fourteen fields, rotated; the receiver is the strict inverse. The literal 1 is by
+    // Fourteen fields, rotated; the receiver is the strict inverse. LOCAL_CLIENT_ID is by
     // reference.
     // ===========================================================================
     bool MarshalCreateGuided(CServerCreateGuidedPacket& packet,
@@ -1804,14 +1738,13 @@ namespace
         info.OwnerID = wire.OwnerID;
         info.SubObjID = wire.SubObjID;
         info.Pad36 = 0;
-        unsigned int clientID = 1;
-        client->SendServerCreateGuided(clientID, info);
+        client->SendServerCreateGuided(LOCAL_CLIENT_ID, info);
         return true;
     }
 
     // ===========================================================================
     // ch2 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT
-    // The literal 1 is by value here.
+    // LOCAL_CLIENT_ID is by value here.
     // ===========================================================================
     bool MarshalRequestSpaceScript(CServerRequestSpaceScriptPacket& packet,
                                    const unsigned int* args, unsigned int argCount)
@@ -1888,14 +1821,14 @@ namespace
                 dest[i] = wire.Name[i];
             } while (wire.Name[i++] != '\0');
         }
-        client->SendServerRequestSpaceScript(1, info);
+        client->SendServerRequestSpaceScript(LOCAL_CLIENT_ID, info);
         return true;
     }
 
     // ===========================================================================
     // ch2 0x4e FLPACKET_SERVER_SETDIRECTIVE
     // The payload is the argument struct: the receiver copies it whole, the sender writes the
-    // same fields one at a time. The literal 1 is by reference.
+    // same fields one at a time. LOCAL_CLIENT_ID is by reference.
     // ===========================================================================
     bool MarshalSetDirective(CServerSetDirectivePacket& packet,
                              const unsigned int* args, unsigned int argCount)
@@ -1917,8 +1850,7 @@ namespace
     {
         const PayloadServerSetDirective& wire = packet.Wire;
         PayloadServerSetDirective info = wire;
-        unsigned int clientID = 1;
-        client->SendServerSetDirective(clientID, info);
+        client->SendServerSetDirective(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -1935,7 +1867,7 @@ namespace
     // ch2 0x29 FLPACKET_SERVER_SETREPUTATION
     // The receiver calls the same method on the real IClient, so the argument struct
     // round-trips: VibeHandle, Attitude and Affiliation, the relation array via the packet's
-    // list, both FmtStrs and the wide name. The literal 1 is by value.
+    // list, both FmtStrs and the wide name. LOCAL_CLIENT_ID is by value.
     //
     // The sender omits Rank even when Reputation::Vibe::Get fills it.
     // ===========================================================================
@@ -2069,7 +2001,7 @@ namespace
             info.Relations = reinterpret_cast< ::Reputation::Relation*>(items);
         }
 
-        client->SendServerSetReputation(1, info);
+        client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
 
         // Freed only when the byte count is non-zero, so a list of exactly 256*k
         // relations leaks the array. Count and pointer are read back from the local.
@@ -2187,7 +2119,7 @@ namespace
             info.Relations = reinterpret_cast< ::Reputation::Relation*>(items);
         }
 
-        client->SendServerSetGroupFeelings(1, info);
+        client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
 
         // The relation array is never freed, so every SETGROUPFEELINGS leaks it.
         return true;
@@ -2231,14 +2163,13 @@ namespace
         info.Pad_0x21[2] = 0;
         RPCUnflattenFmtStr(info.Text, wire.TextBuffer, wire.TextSize);
 
-        unsigned int clientID = 1;
-        client->SendServerReplaceMissionObjective(clientID, info);
+        client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
         return true;
     }
 
     // ===========================================================================
     // ch2 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE
-    // The receiver calls the same method. One FmtStr and one dword. The literal 1 is by
+    // The receiver calls the same method. One FmtStr and one dword. LOCAL_CLIENT_ID is by
     // reference.
     // ===========================================================================
     bool MarshalSetMissionMessage(CServerSetMissionMessagePacket& packet,
@@ -2266,8 +2197,7 @@ namespace
         info.Type = wire.Type;
         RPCUnflattenFmtStr(info.Text, wire.TextBuffer, wire.TextSize);
 
-        unsigned int clientID = 1;
-        client->SendServerSetMissionMessage(clientID, info);
+        client->SendServerSetMissionMessage(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -2279,7 +2209,7 @@ namespace
     // The receiver rebuilds the element array with an array new (count cookie, FmtStr
     // constructor per element) and walks the list with the linear accessor
     // RPCMissionObjectiveListAt (element i costs i steps; null once the walk runs off the
-    // end). The literal 1 is by reference.
+    // end). LOCAL_CLIENT_ID is by reference.
     // ===========================================================================
     bool MarshalSetMissionObjectives(CServerSetMissionObjectivesPacket& packet,
                                      const unsigned int* args, unsigned int argCount)
@@ -2368,8 +2298,7 @@ namespace
             info.Entries = entries;
         }
 
-        unsigned int clientID = 1;
-        client->SendServerSetMissionObjectives(clientID, info);
+        client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
 
         // Count and pointer are re-read from the local the slot was handed.
         if (info.Count != 0 && info.Entries != nullptr)
@@ -2452,9 +2381,8 @@ bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
     }
 
     // For a kind other than the costume the hint pointer goes out null, and the exe's handler
-    // reads the hint's kind through it. The literal 1 travels by reference.
-    unsigned int clientID = 1;
-    client->SendServerLoadHint(clientID, hint);
+    // reads the hint's kind through it. LOCAL_CLIENT_ID travels by reference.
+    client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
 
     delete hint;
     return true;
@@ -2496,8 +2424,7 @@ bool DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
     // No setter: Mission is written directly, normalised to 0/1.
     desc.Mission = (wire.Mission != 0);
 
-    unsigned int clientID = 1;
-    client->SendServerObjectCargoUpdate(clientID, wire.ObjectID, desc);
+    client->SendServerObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID, desc);
     return true;
 }
 
@@ -2583,7 +2510,7 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
     commCostume.AccessoryCount = (unsigned int)wire.CommCostume.Count;
     float duration = 0.0f;
     RPCSetFloatBits(duration, wire.DurationBits);
-    client->SendServerSendComm(1,
+    client->SendServerSendComm(LOCAL_CLIENT_ID,
                                wire.SenderID, wire.ReceiverID, wire.VoiceID,
                                commCostume,
                                wire.CaptionIDs,
@@ -2680,7 +2607,7 @@ bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
         Reputation::Vibe::SetAttitudeTowardsPlayer(wire->Header.VibeGroupID,
                                                    wire->Attitude);
     }
-    client->SendServerCreateSolar(1, s_CreateSolar);
+    client->SendServerCreateSolar(LOCAL_CLIENT_ID, s_CreateSolar);
     // The base Clear() (no override for the solar type).
     s_CreateSolar.Clear();
     return true;
@@ -2805,7 +2732,7 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
         Reputation::Vibe::SetAttitudeTowardsPlayer(wire->Header.VibeGroupID,
                                                    wire->Attitude);
     }
-    client->SendServerCreateShip(1, s_CreateShip);
+    client->SendServerCreateShip(LOCAL_CLIENT_ID, s_CreateShip);
     // CShipCreateInfo::Clear().
     s_CreateShip.Clear();
     return true;
@@ -2990,65 +2917,65 @@ const RPCPayloadCodec SERVER_PACKET_CODECS[] = {
       RPCMarshalAs<MarshalThreeDwordsByRef>,         RPCDeliverAs<DeliverLand> },
     { FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM),
       RPCMarshalAs<MarshalServerDwordPair<CServerSetStartRoomPacket>>,
-      RPCDeliverAs<DeliverSetStartRoom> },
+      RPCDeliverAs<DeliverPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST),
       RPCMarshalAs<MarshalServerDword<CServerGFCompleteNewsBroadcastListPacket>>,
-      RPCDeliverAs<DeliverGFCompleteNewsBroadcastList> },
+      RPCDeliverAs<DeliverValue<CServerGFCompleteNewsBroadcastListPacket, unsigned int, &IClient::SendServerGFCompleteNewsBroadcastList>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST),
       RPCMarshalAs<MarshalServerDword<CServerGFCompleteCharListPacket>>,
-      RPCDeliverAs<DeliverGFCompleteCharList> },
+      RPCDeliverAs<DeliverValue<CServerGFCompleteCharListPacket, unsigned int, &IClient::SendServerGFCompleteCharList>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST),
       RPCMarshalAs<MarshalServerDword<CServerGFCompleteMissionComputerListPacket>>,
-      RPCDeliverAs<DeliverGFCompleteMissionComputerList> },
+      RPCDeliverAs<DeliverValue<CServerGFCompleteMissionComputerListPacket, unsigned int, &IClient::SendServerGFCompleteMissionComputerList>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST),
       RPCMarshalAs<MarshalServerDword<CServerGFCompleteScriptBehaviorListPacket>>,
-      RPCDeliverAs<DeliverGFCompleteScriptBehaviorList> },
+      RPCDeliverAs<DeliverValue<CServerGFCompleteScriptBehaviorListPacket, unsigned int, &IClient::SendServerGFCompleteScriptBehaviorList>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST),
       RPCMarshalAs<MarshalServerDword<CServerGFCompleteAmbientScriptListPacket>>,
-      RPCDeliverAs<DeliverGFCompleteAmbientScriptList> },
+      RPCDeliverAs<DeliverValue<CServerGFCompleteAmbientScriptListPacket, unsigned int, &IClient::SendServerGFCompleteAmbientScriptList>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST),
       RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyNewsBroadcastPacket>>,
-      RPCDeliverAs<DeliverGFDestroyNewsBroadcast> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER),
       RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyCharacterPacket>>,
-      RPCDeliverAs<DeliverGFDestroyCharacter> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER),
       RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyMissionComputerPacket>>,
-      RPCDeliverAs<DeliverGFDestroyMissionComputer> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR),
       RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyScriptBehaviorPacket>>,
-      RPCDeliverAs<DeliverGFDestroyScriptBehavior> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT),
       RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyAmbientScriptPacket>>,
-      RPCDeliverAs<DeliverGFDestroyAmbientScript> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR),
       RPCMarshalAs<MarshalServerBlob<CServerGFScriptBehaviorPacket>>,
-      RPCDeliverAs<DeliverGFScriptBehavior> },
+      RPCDeliverAs<DeliverBlob<CServerGFScriptBehaviorPacket, &IClient::SendServerGFScriptBehavior>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER),
       RPCMarshalAs<MarshalServerBlob<CServerGFUpdateMissionComputerPacket>>,
-      RPCDeliverAs<DeliverGFUpdateMissionComputer> },
+      RPCDeliverAs<DeliverBlob<CServerGFUpdateMissionComputerPacket, &IClient::SendServerGFUpdateMissionComputer>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST),
       RPCMarshalAs<MarshalServerBlob<CServerGFUpdateNewsBroadcastPacket>>,
-      RPCDeliverAs<DeliverGFUpdateNewsBroadcast> },
+      RPCDeliverAs<DeliverBlob<CServerGFUpdateNewsBroadcastPacket, &IClient::SendServerGFUpdateNewsBroadcast>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT),
-      RPCMarshalAs<MarshalServerBlobReversed>,          RPCDeliverAs<DeliverGFUpdateAmbientScript> },
+      RPCMarshalAs<MarshalServerBlobReversed>,          RPCDeliverAs<DeliverBlob<CServerGFUpdateAmbientScriptPacket, &IClient::SendServerGFUpdateAmbientScript>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE),
       RPCMarshalAs<MarshalServerBlob<CServerGFMissionVendorAcceptancePacket>>,
-      RPCDeliverAs<DeliverGFMissionVendorAcceptance> },
+      RPCDeliverAs<DeliverBlob<CServerGFMissionVendorAcceptancePacket, &IClient::SendServerGFMissionVendorAcceptance>> },
     { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT),
       RPCMarshalAs<MarshalDwordPairByRef>,           RPCDeliverAs<DeliverSystemSwitchOut> },
     { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN),
       RPCMarshalAs<MarshalSystemSwitchIn>,           RPCDeliverAs<DeliverSystemSwitchIn> },
     { FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH),
       RPCMarshalAs<MarshalServerDword<CServerSetShipArchPacket>>,
-      RPCDeliverAs<DeliverSetShipArch> },
+      RPCDeliverAs<DeliverValue<CServerSetShipArchPacket, unsigned int, &IClient::SendServerSetShipArch>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETEQUIPMENT),
       RPCMarshalAs<MarshalSetEquipment>,             RPCDeliverAs<DeliverSetEquipment> },
     { FLPacketOpcode(FLPACKET_SERVER_SETCARGO),
       RPCMarshalAs<MarshalSetCargo>,                 RPCDeliverAs<DeliverSetCargo> },
     { FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR),
       RPCMarshalAs<MarshalServerBlob<CServerGFUpdateCharPacket>>,
-      RPCDeliverAs<DeliverGFUpdateChar> },
+      RPCDeliverAs<DeliverBlob<CServerGFUpdateCharPacket, &IClient::SendServerGFUpdateChar>> },
     { FLPacketOpcode(FLPACKET_SERVER_REQUESTCREATESHIPRESP),
       RPCMarshalAs<MarshalRequestCreateShipResp>,    RPCDeliverAs<DeliverRequestCreateShipResp> },
     { FLPacketOpcode(FLPACKET_SERVER_CREATELOOT),
@@ -3069,7 +2996,7 @@ const RPCPayloadCodec SERVER_PACKET_CODECS[] = {
       RPCMarshalAs<MarshalSetRemoveItem>,            RPCDeliverAs<DeliverSetRemoveItem> },
     { FLPacketOpcode(FLPACKET_SERVER_SETCASH),
       RPCMarshalAs<MarshalServerDword<CServerSetCashPacket>>,
-      RPCDeliverAs<DeliverSetCash> },
+      RPCDeliverAs<DeliverValueByRef<CServerSetCashPacket, int, &IClient::SendServerSetCash>> },
     { FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE),
       RPCMarshalAs<MarshalFourDwordsByRef>,          RPCDeliverAs<DeliverExplodeAsteroidMine> },
     { FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT),
@@ -3087,20 +3014,20 @@ const RPCPayloadCodec SERVER_PACKET_CODECS[] = {
       RPCMarshalAs<MarshalItemTractored>,            RPCDeliverAs<DeliverItemTractored> },
     { FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY),
       RPCMarshalAs<MarshalServerDwordPair<CServerScanNotifyPacket>>,
-      RPCDeliverAs<DeliverScanNotify> },
+      RPCDeliverAs<DeliverPair<CServerScanNotifyPacket, &IClient::SendServerScanNotify>> },
     { FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT),
       RPCMarshalAs<MarshalRepairObject>,             RPCDeliverAs<DeliverRepairObject> },
     { FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE),
       RPCMarshalAs<MarshalRemoteObjectCargoUpdate>,  RPCDeliverAs<DeliverRemoteObjectCargoUpdate> },
     { FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS),
       RPCMarshalAs<MarshalServerDword<CServerSetNumKillsPacket>>,
-      RPCDeliverAs<DeliverSetNumKills> },
+      RPCDeliverAs<DeliverValueByRef<CServerSetNumKillsPacket, int, &IClient::SendServerSetNumKills>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES),
       RPCMarshalAs<MarshalServerDword<CServerSetMissionSuccessesPacket>>,
-      RPCDeliverAs<DeliverSetMissionSuccesses> },
+      RPCDeliverAs<DeliverValueByRef<CServerSetMissionSuccessesPacket, int, &IClient::SendServerSetMissionSuccesses>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES),
       RPCMarshalAs<MarshalServerDword<CServerSetMissionFailuresPacket>>,
-      RPCDeliverAs<DeliverSetMissionFailures> },
+      RPCDeliverAs<DeliverValueByRef<CServerSetMissionFailuresPacket, int, &IClient::SendServerSetMissionFailures>> },
     { FLPacketOpcode(FLPACKET_SERVER_BURNFUSE),
       RPCMarshalAs<MarshalBurnFuse>,                 RPCDeliverAs<DeliverBurnFuse> },
     { FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR),
@@ -3144,19 +3071,19 @@ const RPCPayloadCodec SERVER_PACKET_CODECS[] = {
       RPCMarshalAs<MarshalObjectCargoUpdate>,        RPCDeliverAs<DeliverObjectCargoUpdate> },
     { FLPacketOpcode(FLPACKET_SERVER_SENDNNMESSAGE),
       RPCMarshalAs<MarshalServerDword<CServerSendNNMessagePacket>>,
-      RPCDeliverAs<DeliverSendNNMessage> },
+      RPCDeliverAs<DeliverValue<CServerSendNNMessagePacket, unsigned int, &IClient::SendServerSendNNMessage>> },
     { FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC),
       RPCMarshalAs<MarshalSetMusic>,                 RPCDeliverAs<DeliverSetMusic> },
     { FLPacketOpcode(FLPACKET_SERVER_CANCEL_MUSIC),
       MarshalServerEmpty,                               RPCDeliverAs<DeliverCancelMusic> },
     { FLPacketOpcode(FLPACKET_SERVER_PLAY_SOUND_EFFECT),
       RPCMarshalAs<MarshalServerDword<CServerPlaySoundEffectPacket>>,
-      RPCDeliverAs<DeliverPlaySoundEffect> },
+      RPCDeliverAs<DeliverValue<CServerPlaySoundEffectPacket, unsigned int, &IClient::SendServerPlaySoundEffect>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY),
       RPCMarshalAs<MarshalServerByte>,                  RPCDeliverAs<DeliverGFMissionVendorWhyEmpty> },
     { FLPacketOpcode(FLPACKET_SERVER_MISSIONSAVEA),
       RPCMarshalAs<MarshalServerDword<CServerMissionSaveAPacket>>,
-      RPCDeliverAs<DeliverMissionSaveA> },
+      RPCDeliverAs<DeliverValue<CServerMissionSaveAPacket, unsigned long, &IClient::SendServerMissionSaveA>> },
 };
 
 const unsigned int SERVER_PACKET_CODEC_COUNT =

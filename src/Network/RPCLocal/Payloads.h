@@ -24,9 +24,12 @@
 // per argument, a reference or pointer as its address -- which CLocalClientProxy
 // (LocalClientProxy.cpp) builds from the typed parameters.
 //
-// Client-bound calls use local client ID 1. CONNECTRESPONSE carries the ID in its payload.
+// CONNECTRESPONSE carries the client id in its payload.
 
 class IClient;
+
+// The client id of every client-bound call: the one local player.
+const unsigned int LOCAL_CLIENT_ID = 1;
 class IChatClient;
 
 // ===========================================================================

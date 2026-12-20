@@ -19,7 +19,7 @@
 // implements) and its IServerImpl method (client -> server). Where a documented struct
 // exists the two agree field for field.
 //
-// Every Deliver() below makes the call of its HandlePacket case, with the literal 1 in place
+// Every Deliver() below makes the call of its HandlePacket case, with LOCAL_CLIENT_ID in place
 // of the session id.
 
 // Helpers local to this file.
@@ -60,7 +60,7 @@ namespace
         info.Pad_0x29[0] = 0;
         info.Pad_0x29[1] = 0;
         info.Pad_0x29[2] = 0;
-        client->SendCommonUpdateObject(1, info);
+        client->SendCommonUpdateObject(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -118,7 +118,7 @@ namespace
         {
             info.Hardpoints.assign(wire.Hardpoints.Begin, wire.Hardpoints.Begin + count);
         }
-        client->SendCommonFireWeapon(1, info);
+        client->SendCommonFireWeapon(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -148,7 +148,7 @@ namespace
         info.TargetObjectID = wire.TargetObjectID;
         info.TargetSubObjID = wire.TargetSubObjID;
         info.Pad_0x0e = 0;
-        client->SendCommonSetTarget(1, info);
+        client->SendCommonSetTarget(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -214,7 +214,7 @@ namespace
         info.EquipID = wire.EquipID;
         info.Activate = (wire.Activate != 0);
         info.Pad_0x07 = 0;
-        client->SendCommonActivateEquip(1, info);
+        client->SendCommonActivateEquip(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -244,7 +244,7 @@ namespace
         info.DisruptCruise = (wire.DisruptCruise != 0) ? 1u : 0u;
         info.Pad_0x06[0] = 0;
         info.Pad_0x06[1] = 0;
-        client->SendCommonActivateCruise(1, info);
+        client->SendCommonActivateCruise(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -278,7 +278,7 @@ namespace
         info.Pad_0x0d[0] = 0;
         info.Pad_0x0d[1] = 0;
         info.Pad_0x0d[2] = 0;
-        client->SendCommonGoTradeLane(1, info);
+        client->SendCommonGoTradeLane(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -300,7 +300,7 @@ namespace
                               IClient* client, IChatClient*)
     {
         const PayloadCommonStopTradelane& wire = packet.Wire;
-        client->SendCommonStopTradeLane(1, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
+        client->SendCommonStopTradeLane(LOCAL_CLIENT_ID, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
         return true;
     }
 
@@ -340,7 +340,7 @@ namespace
                                IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonSetWeaponGroup(1, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonSetWeaponGroup(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -356,7 +356,7 @@ namespace
                                 IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonSetVisitedState(1, static_cast<unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonSetVisitedState(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -371,7 +371,7 @@ namespace
                                 IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonRequestBestPath(1, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonRequestBestPath(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -385,7 +385,7 @@ namespace
                                       IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonRequestGroupPositions(1, static_cast<unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonRequestGroupPositions(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -400,7 +400,7 @@ namespace
                                    IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonRequestPlayerStats(1, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonRequestPlayerStats(LOCAL_CLIENT_ID, static_cast<const unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -414,7 +414,7 @@ namespace
                               IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonSetMissionLog(1, static_cast<unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonSetMissionLog(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -428,7 +428,7 @@ namespace
                                  IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonRequestRankLevel(1, static_cast<unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonRequestRankLevel(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -442,7 +442,7 @@ namespace
                                   IClient* client, IChatClient*)
     {
         const PayloadCommonBuffer& wire = packet.Wire;
-        client->SendCommonSetInterfaceState(1, static_cast<unsigned char*>(wire.Buffer), wire.Size);
+        client->SendCommonSetInterfaceState(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
 
@@ -526,13 +526,13 @@ namespace
         switch (wire.SubType)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
-            client->SendCommonPlayerTradeInitiateTrade(1, wire.ShipID);
+            client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, wire.ShipID);
             return true;
         case PLAYER_TRADE_TERMINATE_TRADE:
-            client->SendCommonPlayerTradeTerminateTrade(1, (int)wire.Reason);
+            client->SendCommonPlayerTradeTerminateTrade(LOCAL_CLIENT_ID, (int)wire.Reason);
             return true;
         case PLAYER_TRADE_SET_TRADE_MONEY:
-            client->SendCommonPlayerTradeSetTradeMoney(1, wire.ShipID, wire.Money);
+            client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID, wire.ShipID, wire.Money);
             return true;
         case PLAYER_TRADE_ADD_TRADE_EQUIP:
         {
@@ -543,7 +543,7 @@ namespace
             desc.SetCount((int)wire.EquipCount);
             desc.SetStatus(wire.EquipStatus);
             desc.SetID(wire.EquipID);
-            client->SendCommonPlayerTradeAddTradeEquip(1, wire.ShipID, desc);
+            client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID, wire.ShipID, desc);
             return true;
         }
         case PLAYER_TRADE_DEL_TRADE_EQUIP:
@@ -553,18 +553,18 @@ namespace
             desc.SetArchID(wire.EquipArchID);
             desc.SetCount((int)wire.EquipCount);
             desc.SetID(wire.EquipID);
-            client->SendCommonPlayerTradeDelTradeEquip(1, wire.ShipID, desc);
+            client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID, wire.ShipID, desc);
             return true;
         }
         case PLAYER_TRADE_REQUEST_TRADE:
-            client->SendCommonPlayerTradeRequestTrade(1, wire.ShipID);
+            client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, wire.ShipID);
             return true;
         case PLAYER_TRADE_ACCEPT_TRADE:
             // The byte goes out zero-extended; the sender only ever stored a bool's 0/1.
-            client->SendCommonPlayerTradeAcceptTrade(1, wire.ShipID, wire.Accepted != 0);
+            client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, wire.ShipID, wire.Accepted != 0);
             return true;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            client->SendCommonPlayerTradeStopTradeRequest(1, wire.ShipID);
+            client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, wire.ShipID);
             return true;
         default:
             // Any other sub-type falls out and the packet is dropped.
@@ -596,7 +596,7 @@ namespace
         info.ItemID = wire.ItemID;
         info.Pad_0x06 = 0;
         info.Count = wire.Count;
-        client->SendCommonJettisonCargo(1, info);
+        client->SendCommonJettisonCargo(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -626,7 +626,7 @@ namespace
         info.Pad_0x05[0] = 0;
         info.Pad_0x05[1] = 0;
         info.Pad_0x05[2] = 0;
-        client->SendCommonActivateThrusters(1, info);
+        client->SendCommonActivateThrusters(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -671,7 +671,7 @@ namespace
         FmtStr text;
         RPCUnflattenFmtStr(title, wire.TitleData, wire.TitleSize);
         RPCUnflattenFmtStr(text, wire.TextData, wire.TextSize);
-        client->SendCommonPopUpDialog(1, title, text, wire.Buttons);
+        client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire.Buttons);
         return true;
     }
 
@@ -729,7 +729,7 @@ namespace
         {
             info.TargetIDs.assign(wire.TargetIDs.Begin, wire.TargetIDs.End);
         }
-        client->SendCommonTractorObjects(1, info);
+        client->SendCommonTractorObjects(LOCAL_CLIENT_ID, info);
         return true;
     }
 } // namespace
