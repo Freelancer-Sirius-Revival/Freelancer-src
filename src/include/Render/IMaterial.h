@@ -86,6 +86,19 @@ enum MaterialParamType
     MATERIAL_PARAM_UNKNOWN_10 = 10,  // copied like the other single-dword tags; no table declares it
 };
 
+// The number of floats a value of the type holds: 1 for MATERIAL_PARAM_FLOAT, 3 or 4 for the
+// vectors, 0 for the other types.
+inline unsigned long MaterialParamFloatCount(unsigned long type)
+{
+    switch (type)
+    {
+    case MATERIAL_PARAM_FLOAT: return 1;
+    case MATERIAL_PARAM_VECTOR3: return 3;
+    case MATERIAL_PARAM_VECTOR4: return 4;
+    default: return 0;
+    }
+}
+
 // Flags dword of a material parameter descriptor (ShadingPropertyRecord::Flags).
 enum MaterialParamFlag
 {

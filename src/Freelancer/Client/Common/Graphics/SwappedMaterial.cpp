@@ -145,7 +145,7 @@ bool SwappedMaterial::CaptureOriginal()
             material->GetParameterValue(parameter, &value);
             if (value.Type == MATERIAL_PARAM_TEXTURE_NAME)
             {
-                MallocStrcpy(&OriginalTexture, reinterpret_cast<char const*>(value.Payload0));
+                MallocStrcpy(&OriginalTexture, value.Text);
                 FindTextureRecord(OriginalTexture, &OriginalTexRecord);
                 found = true;
             }
@@ -185,10 +185,10 @@ void SwappedMaterial::SetDtName(char const* textureName)
             material->GetParameterValue(parameter, &value);
             if (value.Type == MATERIAL_PARAM_TEXTURE_NAME)
             {
-                if (value.Payload0 != 0)
+                if (value.Text != nullptr)
                 {
-                    HeapFree(GetProcessHeap(), 0, reinterpret_cast<void*>(value.Payload0));
-                    value.Payload0 = 0;
+                    HeapFree(GetProcessHeap(), 0, value.Text);
+                    value.Text = nullptr;
                 }
                 if (textureName != nullptr)
                 {
@@ -196,7 +196,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
                     size_t const size = strlen(textureName) + 1;
                     char* const copy = static_cast<char*>(HeapAlloc(GetProcessHeap(), 0, size));
                     memcpy(copy, textureName, size);
-                    value.Payload0 = reinterpret_cast<unsigned long>(copy);
+                    value.Text = copy;
                 }
                 material->SetParameterValue(parameter, &value);
                 found = true;

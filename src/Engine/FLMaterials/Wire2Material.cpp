@@ -105,43 +105,8 @@ Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*param1*/)
 // Retail: 0x066fbe90
 Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    void* raw = GetParameterAddress(index);
-    if (raw != nullptr)
-    {
-        const unsigned long* srcWords = (const unsigned long*)(value);
-        unsigned long* destWords = (unsigned long*)(raw);
-        switch (srcWords[0])
-        {
-        case MATERIAL_PARAM_VECTOR3:
-            destWords[2] = srcWords[3];
-            destWords[1] = srcWords[2];
-            destWords[0] = srcWords[1];
-            break;
-        case MATERIAL_PARAM_VECTOR4:
-            destWords[3] = srcWords[4];
-            destWords[2] = srcWords[3];
-            destWords[1] = srcWords[2];
-            destWords[0] = srcWords[1];
-            break;
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_FLOAT:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            destWords[0] = srcWords[1];
-            break;
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-            FlmAssignStringRaw((void**)(raw), srcWords);
-            break;
-        case MATERIAL_PARAM_COMPONENT:
-            FlmAssignInterfaceRaw((void**)(raw),
-                                  reinterpret_cast<IDAComponent*>((srcWords[1])));
-            break;
-        default:
-            break;
-        }
-    }
+    const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
+    StoreIntoParameter(index, typed);
 
     const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
@@ -154,8 +119,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
     if (index != WIRE_COLOR)
         return GR_OK;
 
-    const float* components = (const float*)(
-        (const unsigned long*)(value) + 1);
+    const float* components = typed->Floats;
     unsigned long red;
     unsigned long green;
     unsigned long blue;
@@ -175,7 +139,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
 // Retail: 0x066fbd20
 unsigned long __thiscall CWire2Material::GetParameterTable(void** outBase)
 {
-    void* table = FlmWireColorDescBase(true);
+    ShadingPropertyRecord* table = FlmWireColorDescBase(true);
     if (outBase != nullptr)
         *outBase = table;
     return WIRE_PARAM_COUNT;

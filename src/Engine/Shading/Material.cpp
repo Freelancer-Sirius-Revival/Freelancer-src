@@ -391,15 +391,15 @@ namespace
 ShadingPropertyRecord* ShadingPropertyRecord::Construct()
 {
     Current.Type = MATERIAL_PARAM_NONE;
-    Current.Payload0 = 0;
+    Current.Integer = 0;
     Minimum.Type = MATERIAL_PARAM_NONE;
-    Minimum.Payload0 = 0;
+    Minimum.Integer = 0;
     Maximum.Type = MATERIAL_PARAM_NONE;
-    Maximum.Payload0 = 0;
+    Maximum.Integer = 0;
     Flags = 0;
     Name = nullptr;
     Description = nullptr;
-    Callback = nullptr;
+    Metadata = nullptr;
     return this;
 }
 
@@ -439,21 +439,6 @@ void ConstructPropertyRecords(ShadingPropertyRecord* records, unsigned long coun
         records[index].Construct();
 }
 
-// All schema on-exit bodies clear the COM pointer before calling Release.
-void ReleaseSchemaPayload(ShadingPropertyValue& value)
-{
-    if (value.Type == MATERIAL_PARAM_COMPONENT)
-    {
-        IDAComponent* component = reinterpret_cast<IDAComponent*>(value.Payload0);
-        value.Payload0 = 0;
-        if (component != nullptr)
-            component->Release();
-        value.Payload0 = 0;
-    }
-    else
-        value.ReleaseOwnedPayload();
-}
-
 void DestroyPropertyRecords(ShadingPropertyRecord* records, unsigned long count)
 {
     for (unsigned long remaining = count; remaining != 0; --remaining)
@@ -462,10 +447,10 @@ void DestroyPropertyRecords(ShadingPropertyRecord* records, unsigned long count)
         record.Flags = 0;
         record.Name = nullptr;
         record.Description = nullptr;
-        record.Callback = nullptr;
-        ReleaseSchemaPayload(record.Maximum);
-        ReleaseSchemaPayload(record.Minimum);
-        ReleaseSchemaPayload(record.Current);
+        record.Metadata = nullptr;
+        record.Maximum.ReleaseOwnedPayload();
+        record.Minimum.ReleaseOwnedPayload();
+        record.Current.ReleaseOwnedPayload();
     }
 }
 
@@ -494,35 +479,47 @@ void DestroyDcDtEtPropertySchema()
     DestroyPropertyRecords(s_DcDtEtPropertySchema, _countof(s_DcDtEtPropertySchema));
 }
 
-void SetAtmospherePropertyRecord(ShadingPropertyRecord& record, unsigned long flags,
-                                 const char* name, const char* description,
-                                 unsigned long currentType, const void* current,
-                                 unsigned long minimumType, const void* minimum,
-                                 unsigned long maximumType, const void* maximum)
+// The schema builders: the metadata of a record, then its default, minimum and maximum, in that
+// order, all of one type.
+void SetPropertyRecordHeader(ShadingPropertyRecord& record, unsigned long flags, const char* name,
+                             const char* description)
 {
     record.Flags = flags;
     record.Name = name;
     record.Description = description;
-    record.Callback = s_EmptyPropertyMetadata;
-    record.Current.Assign(currentType, current);
-    record.Minimum.Assign(minimumType, minimum);
-    record.Maximum.Assign(maximumType, maximum);
+    record.Metadata = s_EmptyPropertyMetadata;
 }
 
-void SetSinglePassPropertyRecord(ShadingPropertyRecord& record, unsigned long flags,
-                                 const char* name, const char* description,
-                                 unsigned long currentType, const void* current,
-                                 unsigned long minimumType, const void* minimum,
-                                 unsigned long maximumType, const void* maximum)
+// MATERIAL_PARAM_INTEGER, WRAP_MODE or ADDRESS_MODE.
+void SetIntegerPropertyRecord(ShadingPropertyRecord& record, unsigned long flags, const char* name,
+                              const char* description, unsigned long type, unsigned long current,
+                              unsigned long minimum, unsigned long maximum)
 {
-    record.Flags = flags;
-    record.Name = name;
-    record.Description = description;
-    // The address of the metadata block is stored, not its contents.
-    record.Callback = s_EmptyPropertyMetadata;
-    record.Current.Assign(currentType, current);
-    record.Minimum.Assign(minimumType, minimum);
-    record.Maximum.Assign(maximumType, maximum);
+    SetPropertyRecordHeader(record, flags, name, description);
+    record.Current.AssignInteger(type, current);
+    record.Minimum.AssignInteger(type, minimum);
+    record.Maximum.AssignInteger(type, maximum);
+}
+
+// MATERIAL_PARAM_FLOAT, VECTOR3 or VECTOR4.
+void SetFloatPropertyRecord(ShadingPropertyRecord& record, unsigned long flags, const char* name,
+                            const char* description, unsigned long type, const float* current,
+                            const float* minimum, const float* maximum)
+{
+    SetPropertyRecordHeader(record, flags, name, description);
+    record.Current.AssignFloats(type, current);
+    record.Minimum.AssignFloats(type, minimum);
+    record.Maximum.AssignFloats(type, maximum);
+}
+
+// MATERIAL_PARAM_TEXTURE_NAME: a default name and no bounds.
+void SetTextPropertyRecord(ShadingPropertyRecord& record, unsigned long flags, const char* name,
+                           const char* description, unsigned long type, const char* current)
+{
+    SetPropertyRecordHeader(record, flags, name, description);
+    record.Current.AssignText(type, current);
+    record.Minimum.AssignText(type, nullptr);
+    record.Maximum.AssignText(type, nullptr);
 }
 
 void InitializeAtmospherePropertySchema()
@@ -539,54 +536,36 @@ void InitializeAtmospherePropertySchema()
     static const float AMBIENT_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float AMBIENT_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float AMBIENT_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_AMBIENT], 0x0, "Ac", "Ambient Color",
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MAXIMUM);
+    SetFloatPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_AMBIENT], 0x0, "Ac", "Ambient Color",
+                           MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT, AMBIENT_MINIMUM, AMBIENT_MAXIMUM);
     static const float DIFFUSE_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float DIFFUSE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float DIFFUSE_MAXIMUM[] = {10.0f, 10.0f, 10.0f};
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_DIFFUSE], 0x0, "Dc", "Diffuse Color",
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MAXIMUM);
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_NAME], 0x0, "Dt_name", "Fade 1D Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_WRAP], 0x0, "Dt_flags", "Fade 1D Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Fade 1D Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Fade 1D Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
+    SetFloatPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+                           MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT, DIFFUSE_MINIMUM, DIFFUSE_MAXIMUM);
+    SetTextPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_NAME], 0x0, "Dt_name", "Fade 1D Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_WRAP], 0x0, "Dt_flags", "Fade 1D Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Fade 1D Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
+    SetIntegerPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Fade 1D Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
     static const float FADE_OFF_DEFAULT[] = {1.0f};
     static const float FADE_OFF_MINIMUM[] = {-FLT_MAX};
     static const float FADE_OFF_MAXIMUM[] = {FLT_MAX};
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_OFF], 0x0, "Fade", "Fade Off",
-                                MATERIAL_PARAM_FLOAT, FADE_OFF_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, FADE_OFF_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, FADE_OFF_MAXIMUM);
+    SetFloatPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_FADE_OFF], 0x0, "Fade", "Fade Off",
+                           MATERIAL_PARAM_FLOAT, FADE_OFF_DEFAULT, FADE_OFF_MINIMUM, FADE_OFF_MAXIMUM);
     static const float ALPHA_DEFAULT[] = {0.75f};
     static const float ALPHA_MINIMUM[] = {-FLT_MAX};
     static const float ALPHA_MAXIMUM[] = {FLT_MAX};
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_ALPHA], 0x0, "Alpha", "Alpha",
-                                MATERIAL_PARAM_FLOAT, ALPHA_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, ALPHA_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, ALPHA_MAXIMUM);
+    SetFloatPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_ALPHA], 0x0, "Alpha", "Alpha",
+                           MATERIAL_PARAM_FLOAT, ALPHA_DEFAULT, ALPHA_MINIMUM, ALPHA_MAXIMUM);
     static const float SCALE_DEFAULT[] = {1.025f};
     static const float SCALE_MINIMUM[] = {-FLT_MAX};
     static const float SCALE_MAXIMUM[] = {FLT_MAX};
-    SetAtmospherePropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_SCALE], 0x0, "Scale", "Scale",
-                                MATERIAL_PARAM_FLOAT, SCALE_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, SCALE_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, SCALE_MAXIMUM);
+    SetFloatPropertyRecord(s_AtmospherePropertySchema[ATMOSPHERE_SCALE], 0x0, "Scale", "Scale",
+                           MATERIAL_PARAM_FLOAT, SCALE_DEFAULT, SCALE_MINIMUM, SCALE_MAXIMUM);
 }
 
 void InitializeSinglePassPropertySchema()
@@ -603,61 +582,41 @@ void InitializeSinglePassPropertySchema()
     static const float AMBIENT_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float AMBIENT_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float AMBIENT_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_AMBIENT], 0x0, "Ac", "Ambient Color",
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MAXIMUM);
+    SetFloatPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_AMBIENT], 0x0, "Ac", "Ambient Color",
+                           MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT, AMBIENT_MINIMUM, AMBIENT_MAXIMUM);
     static const float DIFFUSE_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float DIFFUSE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float DIFFUSE_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_DIFFUSE], 0x0, "Dc", "Diffuse Color",
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MAXIMUM);
+    SetFloatPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+                           MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT, DIFFUSE_MINIMUM, DIFFUSE_MAXIMUM);
     static const float EMISSIVE_DEFAULT[] = {0.0f, 0.0f, 0.0f};
     static const float EMISSIVE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float EMISSIVE_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_EMISSIVE], 0x0, "Ec", "Emissive Color",
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_MAXIMUM);
+    SetFloatPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_EMISSIVE], 0x0, "Ec", "Emissive Color",
+                           MATERIAL_PARAM_VECTOR3, EMISSIVE_DEFAULT, EMISSIVE_MINIMUM, EMISSIVE_MAXIMUM);
     static const float SPECULAR_DEFAULT[] = {0.0f, 0.0f, 0.0f};
     static const float SPECULAR_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float SPECULAR_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_SPECULAR], 0x0, "Sc", "Specular Color",
-                                MATERIAL_PARAM_VECTOR3, SPECULAR_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, SPECULAR_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, SPECULAR_MAXIMUM);
+    SetFloatPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_SPECULAR], 0x0, "Sc", "Specular Color",
+                           MATERIAL_PARAM_VECTOR3, SPECULAR_DEFAULT, SPECULAR_MINIMUM, SPECULAR_MAXIMUM);
     static const float SPECULAR_POWER_DEFAULT[] = {0.0f};
     static const float SPECULAR_POWER_MINIMUM[] = {0.0f};
     static const float SPECULAR_POWER_MAXIMUM[] = {1.0f};
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
-                                MATERIAL_PARAM_FLOAT, SPECULAR_POWER_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, SPECULAR_POWER_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, SPECULAR_POWER_MAXIMUM);
+    SetFloatPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
+                           MATERIAL_PARAM_FLOAT, SPECULAR_POWER_DEFAULT, SPECULAR_POWER_MINIMUM, SPECULAR_POWER_MAXIMUM);
     static const float OPACITY_DEFAULT[] = {1.0f};
     static const float OPACITY_MINIMUM[] = {0.0f};
     static const float OPACITY_MAXIMUM[] = {1.0f};
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_OPACITY], 0x0, "Oc", "Opacity ",
-                                MATERIAL_PARAM_FLOAT, OPACITY_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, OPACITY_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, OPACITY_MAXIMUM);
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
+    SetFloatPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_OPACITY], 0x0, "Oc", "Opacity ",
+                           MATERIAL_PARAM_FLOAT, OPACITY_DEFAULT, OPACITY_MINIMUM, OPACITY_MAXIMUM);
+    SetTextPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(s_SinglePassPropertySchema[SINGLE_PASS_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
 }
 
 void InitializeDetailPropertyRecords(ShadingPropertyRecord* records)
@@ -665,55 +624,42 @@ void InitializeDetailPropertyRecords(ShadingPropertyRecord* records)
     static const float ZERO3[3] = {0.0f, 0.0f, 0.0f};
     static const float WHITE3[3] = {1.0f, 1.0f, 1.0f};
 
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_AMBIENT], 0, "Ac", "Ambient Color", MATERIAL_PARAM_VECTOR3,
-                                WHITE3, MATERIAL_PARAM_VECTOR3, ZERO3, MATERIAL_PARAM_VECTOR3, WHITE3);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE], 0, "Dc", "Diffuse Color", MATERIAL_PARAM_VECTOR3,
-                                WHITE3, MATERIAL_PARAM_VECTOR3, ZERO3, MATERIAL_PARAM_VECTOR3, WHITE3);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0, "Dt_name",
-                                "Diffuse Texture Name", MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME, MATERIAL_PARAM_TEXTURE_NAME, nullptr, MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0, "Dt_flags",
-                                "Diffuse Texture Wrap Mode", MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr, MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags",
-                                "Diffuse Texture U Address Mode", MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP, MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags",
-                                "Diffuse Texture V Address Mode", MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP, MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_FLIP_U], 0, "flip u", "Flip U ", MATERIAL_PARAM_INTEGER,
-                                nullptr, MATERIAL_PARAM_INTEGER, nullptr, MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_FLIP_V], 0, "flip v", "Flip V ", MATERIAL_PARAM_INTEGER,
-                                nullptr, MATERIAL_PARAM_INTEGER, nullptr, MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_NAME], 0, "Dm0_name",
-                                "Detail Texture Alpha0 Name", MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME, MATERIAL_PARAM_TEXTURE_NAME, nullptr, MATERIAL_PARAM_TEXTURE_NAME,
-                                nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_WRAP], 0, "Dm0_flags",
-                                "Detail Texture Alpha0 Wrap Mode", MATERIAL_PARAM_WRAP_MODE,
-                                (const void*)WRAP_MODE_COORD_SET_0, MATERIAL_PARAM_WRAP_MODE, nullptr, MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm0_flags",
-                                "Detail Texture Alpha0 U Address Mode", MATERIAL_PARAM_ADDRESS_MODE, nullptr, MATERIAL_PARAM_ADDRESS_MODE,
-                                nullptr, MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm0_flags",
-                                "Detail Texture Alpha0 V Address Mode", MATERIAL_PARAM_ADDRESS_MODE, nullptr, MATERIAL_PARAM_ADDRESS_MODE,
-                                nullptr, MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_TILE_RATE0], 0, "TileRate0",
-                                "Tile Rate Alpha0", MATERIAL_PARAM_FLOAT, &DEFAULT_TILE_RATE, MATERIAL_PARAM_FLOAT, &FLOAT_LOWEST, MATERIAL_PARAM_FLOAT,
-                                &FLOAT_HIGHEST);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_NAME], 0, "Dm1_name",
-                                "Detail Texture Alpha1 Name", MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME, MATERIAL_PARAM_TEXTURE_NAME, nullptr, MATERIAL_PARAM_TEXTURE_NAME,
-                                nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_WRAP], 0, "Dm1_flags",
-                                "Detail Texture Alpha1 Wrap Mode", MATERIAL_PARAM_WRAP_MODE,
-                                (const void*)WRAP_MODE_COORD_SET_0, MATERIAL_PARAM_WRAP_MODE, nullptr, MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm1_flags",
-                                "Detail Texture Alpha1 U Address Mode", MATERIAL_PARAM_ADDRESS_MODE, nullptr, MATERIAL_PARAM_ADDRESS_MODE,
-                                nullptr, MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm1_flags",
-                                "Detail Texture Alpha1 V Address Mode", MATERIAL_PARAM_ADDRESS_MODE, nullptr, MATERIAL_PARAM_ADDRESS_MODE,
-                                nullptr, MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[TWO_DETAIL_MAP_TILE_RATE1], 0, "TileRate1",
-                                "Tile Rate Alpha1", MATERIAL_PARAM_FLOAT, &DEFAULT_TILE_RATE, MATERIAL_PARAM_FLOAT, &FLOAT_LOWEST, MATERIAL_PARAM_FLOAT,
-                                &FLOAT_HIGHEST);
+    SetFloatPropertyRecord(records[TWO_DETAIL_MAP_AMBIENT], 0, "Ac", "Ambient Color",
+                           MATERIAL_PARAM_VECTOR3, WHITE3, ZERO3, WHITE3);
+    SetFloatPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE], 0, "Dc", "Diffuse Color",
+                           MATERIAL_PARAM_VECTOR3, WHITE3, ZERO3, WHITE3);
+    SetTextPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0, "Dt_name", "Diffuse Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0, "Dt_flags", "Diffuse Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_FLIP_U], 0, "flip u", "Flip U ",
+                             MATERIAL_PARAM_INTEGER, 0, 0, 1);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_FLIP_V], 0, "flip v", "Flip V ",
+                             MATERIAL_PARAM_INTEGER, 0, 0, 1);
+    SetTextPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_NAME], 0, "Dm0_name", "Detail Texture Alpha0 Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_WRAP], 0, "Dm0_flags", "Detail Texture Alpha0 Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm0_flags", "Detail Texture Alpha0 U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_ALPHA0_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm0_flags", "Detail Texture Alpha0 V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetFloatPropertyRecord(records[TWO_DETAIL_MAP_TILE_RATE0], 0, "TileRate0", "Tile Rate Alpha0",
+                           MATERIAL_PARAM_FLOAT, &DEFAULT_TILE_RATE, &FLOAT_LOWEST, &FLOAT_HIGHEST);
+    SetTextPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_NAME], 0, "Dm1_name", "Detail Texture Alpha1 Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_WRAP], 0, "Dm1_flags", "Detail Texture Alpha1 Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm1_flags", "Detail Texture Alpha1 U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(records[TWO_DETAIL_MAP_ALPHA1_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm1_flags", "Detail Texture Alpha1 V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetFloatPropertyRecord(records[TWO_DETAIL_MAP_TILE_RATE1], 0, "TileRate1", "Tile Rate Alpha1",
+                           MATERIAL_PARAM_FLOAT, &DEFAULT_TILE_RATE, &FLOAT_LOWEST, &FLOAT_HIGHEST);
 }
 
 void InitializeIllumDetailPropertySchema()
@@ -755,40 +701,32 @@ void InitializeDetail2PassPropertyRecords(ShadingPropertyRecord* records)
     static const float WHITE3[3] = {1.0f, 1.0f, 1.0f};
     static const float TEN3[3] = {10.0f, 10.0f, 10.0f};
 
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_AMBIENT], 0, "Ac", "Ambient Color", MATERIAL_PARAM_VECTOR3,
-                                WHITE3, MATERIAL_PARAM_VECTOR3, ZERO3, MATERIAL_PARAM_VECTOR3, WHITE3);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DIFFUSE], 0, "Dc", "Diffuse Color", MATERIAL_PARAM_VECTOR3,
-                                WHITE3, MATERIAL_PARAM_VECTOR3, ZERO3, MATERIAL_PARAM_VECTOR3, TEN3);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0, "Dt_name",
-                                "Diffuse Texture Name", MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME, MATERIAL_PARAM_TEXTURE_NAME, nullptr, MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0, "Dt_flags",
-                                "Diffuse Texture Wrap Mode", MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr, MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags",
-                                "Diffuse Texture U Address Mode", MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP, MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags",
-                                "Diffuse Texture V Address Mode", MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP, MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_FLIP_U], 0, "flip u", "Flip U ", MATERIAL_PARAM_INTEGER,
-                                nullptr, MATERIAL_PARAM_INTEGER, nullptr, MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_FLIP_V], 0, "flip v", "Flip V ", MATERIAL_PARAM_INTEGER,
-                                nullptr, MATERIAL_PARAM_INTEGER, nullptr, MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_NAME], 0, "Dm1_name",
-                                "Detail Texture Name", MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME, MATERIAL_PARAM_TEXTURE_NAME, nullptr, MATERIAL_PARAM_TEXTURE_NAME,
-                                nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_WRAP], 0, "Dm1_flags",
-                                "Detail Texture Wrap Mode", MATERIAL_PARAM_WRAP_MODE,
-                                (const void*)WRAP_MODE_COORD_SET_0, MATERIAL_PARAM_WRAP_MODE, nullptr, MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm1_flags",
-                                "Detail Texture U Address Mode", MATERIAL_PARAM_ADDRESS_MODE, nullptr, MATERIAL_PARAM_ADDRESS_MODE,
-                                nullptr, MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm1_flags",
-                                "Detail Texture V Address Mode", MATERIAL_PARAM_ADDRESS_MODE, nullptr, MATERIAL_PARAM_ADDRESS_MODE,
-                                nullptr, MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[DETAIL_MAP_TILE_RATE], 0, "TileRate",
-                                "Tile Rate ", MATERIAL_PARAM_FLOAT, &DEFAULT_TILE_RATE, MATERIAL_PARAM_FLOAT, &FLOAT_LOWEST, MATERIAL_PARAM_FLOAT,
-                                &FLOAT_HIGHEST);
+    SetFloatPropertyRecord(records[DETAIL_MAP_AMBIENT], 0, "Ac", "Ambient Color",
+                           MATERIAL_PARAM_VECTOR3, WHITE3, ZERO3, WHITE3);
+    SetFloatPropertyRecord(records[DETAIL_MAP_DIFFUSE], 0, "Dc", "Diffuse Color",
+                           MATERIAL_PARAM_VECTOR3, WHITE3, ZERO3, TEN3);
+    SetTextPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0, "Dt_name", "Diffuse Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0, "Dt_flags", "Diffuse Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_FLIP_U], 0, "flip u", "Flip U ",
+                             MATERIAL_PARAM_INTEGER, 0, 0, 1);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_FLIP_V], 0, "flip v", "Flip V ",
+                             MATERIAL_PARAM_INTEGER, 0, 0, 1);
+    SetTextPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_NAME], 0, "Dm1_name", "Detail Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_WRAP], 0, "Dm1_flags", "Detail Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm1_flags", "Detail Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(records[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm1_flags", "Detail Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetFloatPropertyRecord(records[DETAIL_MAP_TILE_RATE], 0, "TileRate", "Tile Rate ",
+                           MATERIAL_PARAM_FLOAT, &DEFAULT_TILE_RATE, &FLOAT_LOWEST, &FLOAT_HIGHEST);
 }
 
 void DestroyDetail2PassPropertySchema()
@@ -830,64 +768,38 @@ void InitializeDetailMapPropertySchema()
     static const float AMBIENT_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float AMBIENT_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float AMBIENT_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_AMBIENT], 0x0, "Ac", "Ambient Color",
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MAXIMUM);
+    SetFloatPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_AMBIENT], 0x0, "Ac", "Ambient Color",
+                           MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT, AMBIENT_MINIMUM, AMBIENT_MAXIMUM);
     static const float DIFFUSE_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float DIFFUSE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float DIFFUSE_MAXIMUM[] = {10.0f, 10.0f, 10.0f};
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE], 0x0, "Dc", "Diffuse Color",
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MAXIMUM);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, (const void*)ADDRESS_MODE_CLAMP,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_FLIP_U], 0x0, "flip u", "Flip U ",
-                                MATERIAL_PARAM_INTEGER, nullptr,
-                                MATERIAL_PARAM_INTEGER, nullptr,
-                                MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_FLIP_V], 0x0, "flip v", "Flip V ",
-                                MATERIAL_PARAM_INTEGER, nullptr,
-                                MATERIAL_PARAM_INTEGER, nullptr,
-                                MATERIAL_PARAM_INTEGER, (void*)1);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_NAME], 0x0, "Dm_name", "Detail Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_WRAP], 0x0, "Dm_flags", "Detail Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm_flags", "Detail Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm_flags", "Detail Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
+    SetFloatPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+                           MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT, DIFFUSE_MINIMUM, DIFFUSE_MAXIMUM);
+    SetTextPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, ADDRESS_MODE_CLAMP, 0, 0);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_FLIP_U], 0x0, "flip u", "Flip U ",
+                             MATERIAL_PARAM_INTEGER, 0, 0, 1);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_FLIP_V], 0x0, "flip v", "Flip V ",
+                             MATERIAL_PARAM_INTEGER, 0, 0, 1);
+    SetTextPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_NAME], 0x0, "Dm_name", "Detail Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_WRAP], 0x0, "Dm_flags", "Detail Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dm_flags", "Detail Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dm_flags", "Detail Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
     static const float TILE_RATE_DEFAULT[] = {4.0f};
     static const float TILE_RATE_MINIMUM[] = {-FLT_MAX};
     static const float TILE_RATE_MAXIMUM[] = {FLT_MAX};
-    SetSinglePassPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_TILE_RATE], 0x0, "TileRate", "Tile Rate ",
-                                MATERIAL_PARAM_FLOAT, TILE_RATE_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, TILE_RATE_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, TILE_RATE_MAXIMUM);
+    SetFloatPropertyRecord(s_DetailMapPropertySchema[DETAIL_MAP_TILE_RATE], 0x0, "TileRate", "Tile Rate ",
+                           MATERIAL_PARAM_FLOAT, TILE_RATE_DEFAULT, TILE_RATE_MINIMUM, TILE_RATE_MAXIMUM);
 }
 
 void DestroyBtDetailPropertySchema()
@@ -909,95 +821,61 @@ void InitializeBtDetailPropertySchema()
     static const float AMBIENT_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float AMBIENT_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float AMBIENT_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_AMBIENT], 0x0, "Ac", "Ambient Color",
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, AMBIENT_MAXIMUM);
+    SetFloatPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_AMBIENT], 0x0, "Ac", "Ambient Color",
+                           MATERIAL_PARAM_VECTOR3, AMBIENT_DEFAULT, AMBIENT_MINIMUM, AMBIENT_MAXIMUM);
     static const float DIFFUSE_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float DIFFUSE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float DIFFUSE_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DIFFUSE], 0x0, "Dc", "Diffuse Color",
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MAXIMUM);
+    SetFloatPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+                           MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT, DIFFUSE_MINIMUM, DIFFUSE_MAXIMUM);
     static const float EMISSIVE_DEFAULT[] = {0.0f, 0.0f, 0.0f};
     static const float EMISSIVE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float EMISSIVE_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_EMISSIVE], 0x0, "Ec", "Emissive Color",
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_MAXIMUM);
+    SetFloatPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_EMISSIVE], 0x0, "Ec", "Emissive Color",
+                           MATERIAL_PARAM_VECTOR3, EMISSIVE_DEFAULT, EMISSIVE_MINIMUM, EMISSIVE_MAXIMUM);
     static const float SPECULAR_DEFAULT[] = {0.0f, 0.0f, 0.0f};
     static const float SPECULAR_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float SPECULAR_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_SPECULAR], 0x0, "Sc", "Specular Color",
-                                MATERIAL_PARAM_VECTOR3, SPECULAR_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, SPECULAR_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, SPECULAR_MAXIMUM);
+    SetFloatPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_SPECULAR], 0x0, "Sc", "Specular Color",
+                           MATERIAL_PARAM_VECTOR3, SPECULAR_DEFAULT, SPECULAR_MINIMUM, SPECULAR_MAXIMUM);
     static const float SPECULAR_POWER_DEFAULT[] = {0.0f};
     static const float SPECULAR_POWER_MINIMUM[] = {0.0f};
     static const float SPECULAR_POWER_MAXIMUM[] = {1.0f};
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
-                                MATERIAL_PARAM_FLOAT, SPECULAR_POWER_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, SPECULAR_POWER_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, SPECULAR_POWER_MAXIMUM);
+    SetFloatPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_SPECULAR_POWER], 0x0, "Sp", "Specular Power",
+                           MATERIAL_PARAM_FLOAT, SPECULAR_POWER_DEFAULT, SPECULAR_POWER_MINIMUM, SPECULAR_POWER_MAXIMUM);
     static const float OPACITY_DEFAULT[] = {1.0f};
     static const float OPACITY_MINIMUM[] = {0.0f};
     static const float OPACITY_MAXIMUM[] = {1.0f};
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_OPACITY], 0x0, "Oc", "Opacity ",
-                                MATERIAL_PARAM_FLOAT, OPACITY_DEFAULT,
-                                MATERIAL_PARAM_FLOAT, OPACITY_MINIMUM,
-                                MATERIAL_PARAM_FLOAT, OPACITY_MAXIMUM);
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_NAME], 0x0, "Bt_name", "DetailTexture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_WRAP], 0x0, "Bt_flags", "DetailTexture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Bt_flags", "DetailTexture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
+    SetFloatPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_OPACITY], 0x0, "Oc", "Opacity ",
+                           MATERIAL_PARAM_FLOAT, OPACITY_DEFAULT, OPACITY_MINIMUM, OPACITY_MAXIMUM);
+    SetTextPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_NAME], 0x0, "Dt_name", "Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_WRAP], 0x0, "Dt_flags", "Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetTextPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_NAME], 0x0, "Bt_name", "DetailTexture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_WRAP], 0x0, "Bt_flags", "DetailTexture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_BtDetailPropertySchema[BT_DETAIL_DETAIL_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Bt_flags", "DetailTexture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
 
 }
 
 // The one-texture records shared by the Nebula and light-map schemas.
 void InitializeTexturePropertyRecords(ShadingPropertyRecord* records)
 {
-    SetSinglePassPropertyRecord(records[NEBULA_TEXTURE_NAME], 0, "Dt_name", "Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(records[NEBULA_TEXTURE_WRAP], 0, "Dt_flags", "Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[NEBULA_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(records[NEBULA_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
+    SetTextPropertyRecord(records[NEBULA_TEXTURE_NAME], 0, "Dt_name", "Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(records[NEBULA_TEXTURE_WRAP], 0, "Dt_flags", "Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(records[NEBULA_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(records[NEBULA_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
 }
 
 // Retail: 0x06ebc720
@@ -1054,26 +932,16 @@ void InitializeEcEtPropertySchema()
     static const float EMISSIVE_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float EMISSIVE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float EMISSIVE_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE], MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE, "Ec", "Emissive Color",
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, EMISSIVE_MAXIMUM);
-    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
+    SetFloatPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE], MATERIAL_PARAM_FLAG_REPORT_LOAD_FAILURE, "Ec", "Emissive Color",
+                           MATERIAL_PARAM_VECTOR3, EMISSIVE_DEFAULT, EMISSIVE_MINIMUM, EMISSIVE_MAXIMUM);
+    SetTextPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(s_EcEtPropertySchema[EC_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
 }
 
 void InitializeDcDtEtPropertySchema()
@@ -1090,42 +958,24 @@ void InitializeDcDtEtPropertySchema()
     static const float DIFFUSE_DEFAULT[] = {1.0f, 1.0f, 1.0f};
     static const float DIFFUSE_MINIMUM[] = {0.0f, 0.0f, 0.0f};
     static const float DIFFUSE_MAXIMUM[] = {1.0f, 1.0f, 1.0f};
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE], 0x0, "Dc", "Diffuse Color",
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MINIMUM,
-                                MATERIAL_PARAM_VECTOR3, DIFFUSE_MAXIMUM);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
-                                MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr,
-                                MATERIAL_PARAM_TEXTURE_NAME, nullptr);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
-                                MATERIAL_PARAM_WRAP_MODE, (const void*)WRAP_MODE_COORD_SET_0,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr,
-                                MATERIAL_PARAM_WRAP_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
-    SetSinglePassPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr,
-                                MATERIAL_PARAM_ADDRESS_MODE, nullptr);
+    SetFloatPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE], 0x0, "Dc", "Diffuse Color",
+                           MATERIAL_PARAM_VECTOR3, DIFFUSE_DEFAULT, DIFFUSE_MINIMUM, DIFFUSE_MAXIMUM);
+    SetTextPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_NAME], 0x0, "Dt_name", "Diffuse Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_WRAP], 0x0, "Dt_flags", "Diffuse Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_DIFFUSE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetTextPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_NAME], 0x0, "Et_name", "Emissive Texture Name",
+                          MATERIAL_PARAM_TEXTURE_NAME, NO_TEXTURE_NAME);
+    SetIntegerPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_WRAP], 0x0, "Et_flags", "Emissive Texture Wrap Mode",
+                             MATERIAL_PARAM_WRAP_MODE, WRAP_MODE_COORD_SET_0, 0, 0);
+    SetIntegerPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_U], MATERIAL_PARAM_FLAG_ADDRESS_U, "Et_flags", "Emissive Texture U Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
+    SetIntegerPropertyRecord(s_DcDtEtPropertySchema[DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V], MATERIAL_PARAM_FLAG_ADDRESS_V, "Et_flags", "Emissive Texture V Address Mode",
+                             MATERIAL_PARAM_ADDRESS_MODE, 0, 0, 0);
 }
 } // namespace
 
@@ -1338,10 +1188,9 @@ Genresult CMaterial::InitializeOwnedSchema()
 // Helpers local to this file.
 namespace
 {
-    // Reads one word or float; the output is written only when the whole read succeeds.
+    // Reads one word; the output is written only when the whole read succeeds.
     // Retail: 0x06eb3450
-    Genresult ReadSinglePassWord(IFileSystem* fileSystem, const char* name, unsigned long* output,
-                                 bool floatFlag = false)
+    Genresult ReadSinglePassWord(IFileSystem* fileSystem, const char* name, unsigned long* output)
     {
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
@@ -1353,13 +1202,7 @@ namespace
         const int readResult = fileSystem->Read(handle, &readValue, sizeof(readValue), &bytesRead, 0);
         const bool success = readResult != 0 && bytesRead == sizeof(readValue);
         if (success)
-        {
-            // The float case copies the word as a float.
-            if (floatFlag)
-                *reinterpret_cast<float*>(output) = *reinterpret_cast<const float*>(&readValue);
-            else
-                *output = readValue;
-        }
+            *output = readValue;
         fileSystem->CloseFile(handle);
         return success ? GR_OK : GR_GENERIC;
     }
@@ -1441,15 +1284,20 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
         switch (value.Type)
         {
         case MATERIAL_PARAM_INTEGER:
-            result = ReadSinglePassWord(fileSystem, record.Name, &value.Payload0);
+            result = ReadSinglePassWord(fileSystem, record.Name, &value.Integer);
             break;
         case MATERIAL_PARAM_FLOAT:
-            result = ReadSinglePassWord(fileSystem, record.Name, &value.Payload0, true);
+        {
+            unsigned long bits;
+            result = ReadSinglePassWord(fileSystem, record.Name, &bits);
+            if (result >= 0)
+                value.Floats[0] = BitCast<float>(bits);
             break;
+        }
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            result = ReadSinglePassVector(fileSystem, record.Name, value.Type == MATERIAL_PARAM_VECTOR3 ? 3 : 4,
-                                          &value.Payload0, nullptr);
+            result = ReadSinglePassVector(fileSystem, record.Name, MaterialParamFloatCount(value.Type),
+                                          value.Floats, nullptr);
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
@@ -1458,7 +1306,7 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
             result = ReadSinglePassString(fileSystem, record.Name, 0, &rawString);
             if (result >= 0)
             {
-                value.Assign(value.Type, rawString);
+                value.AssignText(value.Type, rawString);
                 delete[] rawString;
             }
             // A failed read does not move rawString into value.
@@ -1473,13 +1321,13 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
                 break;
 
             if (value.Type == MATERIAL_PARAM_WRAP_MODE)
-                value.Payload0 = (packed >> DT_FLAGS_WRAP_SHIFT) & DT_FLAGS_WRAP_FIELD;
+                value.Integer = (packed >> DT_FLAGS_WRAP_SHIFT) & DT_FLAGS_WRAP_FIELD;
             else
             {
                 const bool v = (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 &&
                                 (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
-                value.Payload0 = (packed >> (v ? DT_FLAGS_ADDRESS_V_SHIFT : DT_FLAGS_ADDRESS_U_SHIFT)) &
-                                 DT_FLAGS_ADDRESS_FIELD;
+                value.Integer = (packed >> (v ? DT_FLAGS_ADDRESS_V_SHIFT : DT_FLAGS_ADDRESS_U_SHIFT)) &
+                                DT_FLAGS_ADDRESS_FIELD;
             }
             break;
         }
@@ -1551,57 +1399,56 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
         switch (value.Type)
         {
         case MATERIAL_PARAM_VECTOR4:
-            value.Payload3 = target[3];
+            BitCopy(value.Floats[3], target[3]);
             [[fallthrough]];
         case MATERIAL_PARAM_VECTOR3:
-            value.Payload2 = target[2];
-            value.Payload1 = target[1];
+            BitCopy(value.Floats[2], target[2]);
+            BitCopy(value.Floats[1], target[1]);
             [[fallthrough]];
         default:
-            value.Payload0 = target[0];
+            value.Integer = target[0];
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
+            value.AssignText(value.Type, reinterpret_cast<const char*>(target[0]));
+            break;
         case MATERIAL_PARAM_COMPONENT:
-            value.Assign(value.Type, (const void*)(target[0]));
+            value.AssignComponent(reinterpret_cast<IDAComponent*>(target[0]));
             break;
         }
         Genresult writeResult = GR_OK;
         switch (value.Type)
         {
         case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_FLOAT:
-            writeResult = WriteMaterialPropertyBytes(files, record.Name, &value.Payload0, sizeof(value.Payload0));
+            writeResult = WriteMaterialPropertyBytes(files, record.Name, &value.Integer, sizeof(value.Integer));
             break;
+        case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            writeResult = WriteMaterialPropertyBytes(files, record.Name, &value.Payload0,
-                                                     value.Type == MATERIAL_PARAM_VECTOR3 ? 3 * sizeof(float) : 4 * sizeof(float));
+            writeResult = WriteMaterialPropertyBytes(files, record.Name, value.Floats,
+                                                     MaterialParamFloatCount(value.Type) * sizeof(float));
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
-        {
-            const char* text = (const char*)(value.Payload0);
-            writeResult = WriteMaterialPropertyBytes(files, record.Name, text,
-                (unsigned long)(std::strlen(text) + 1));
+            writeResult = WriteMaterialPropertyBytes(files, record.Name, value.Text,
+                (unsigned long)(std::strlen(value.Text) + 1));
             break;
-        }
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
             unsigned long packed = 0;
             ReadSinglePassWord(files, record.Name, &packed); // Read failure is ignored.
             if (value.Type == MATERIAL_PARAM_WRAP_MODE)
-                packed = (packed & ~DT_FLAGS_WRAP_MASK) | ((value.Payload0 << DT_FLAGS_WRAP_SHIFT) & DT_FLAGS_WRAP_MASK);
+                packed = (packed & ~DT_FLAGS_WRAP_MASK) | ((value.Integer << DT_FLAGS_WRAP_SHIFT) & DT_FLAGS_WRAP_MASK);
             else
             {
                 const bool v = (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 &&
                                 (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
                 if (!v)
-                    packed = (packed & ~DT_FLAGS_ADDRESS_U_MASK) | (value.Payload0 & DT_FLAGS_ADDRESS_U_MASK);
+                    packed = (packed & ~DT_FLAGS_ADDRESS_U_MASK) | (value.Integer & DT_FLAGS_ADDRESS_U_MASK);
                 // U also writes the V bits.
                 packed = (packed & ~DT_FLAGS_ADDRESS_V_MASK) |
-                         ((value.Payload0 << DT_FLAGS_ADDRESS_V_SHIFT) & DT_FLAGS_ADDRESS_V_MASK);
+                         ((value.Integer << DT_FLAGS_ADDRESS_V_SHIFT) & DT_FLAGS_ADDRESS_V_MASK);
             }
             writeResult = WriteMaterialPropertyBytes(files, record.Name, &packed, sizeof(packed));
             break;
@@ -2853,42 +2700,21 @@ void ShadingPropertyValue::CopyFrom(const ShadingPropertyValue* source)
     SetType(sourceType);
     switch (sourceType)
     {
-    case MATERIAL_PARAM_VECTOR4:
-        Payload3 = source->Payload3;
-        [[fallthrough]];
+    case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_VECTOR3:
-        Payload2 = source->Payload2;
-        Payload1 = source->Payload1;
-        [[fallthrough]];
-    default:
-        Payload0 = source->Payload0;
+    case MATERIAL_PARAM_VECTOR4:
+        AssignFloats(sourceType, source->Floats);
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
-    {
-        const char* text = (const char*)(source->Payload0);
-        if (Payload0 != 0)
-            HeapFree(GetProcessHeap(), 0, (void*)(Payload0));
-        Payload0 = 0;
-        if (text != nullptr)
-        {
-            char* copy = (char*)(HeapAlloc(GetProcessHeap(), 0, std::strlen(text) + 1));
-            Payload0 = (unsigned long)copy;
-            std::strcpy(copy, text);
-        }
+        AssignText(sourceType, source->Text);
         break;
-    }
     case MATERIAL_PARAM_COMPONENT:
-    {
-        IDAComponent* component = reinterpret_cast<IDAComponent*>(source->Payload0);
-        IDAComponent* previous = reinterpret_cast<IDAComponent*>(Payload0);
-        Payload0 = (unsigned long)component;
-        if (component != nullptr)
-            component->AddRef();
-        if (previous != nullptr)
-            previous->Release();
+        AssignComponent(source->Component);
         break;
-    }
+    default:
+        Integer = source->Integer;
+        break;
     }
 }
 
@@ -2906,7 +2732,7 @@ Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index, void*
     destination->Flags = source->Flags;
     destination->Name = source->Name;
     destination->Description = source->Description;
-    destination->Callback = source->Callback;
+    destination->Metadata = source->Metadata;
     destination->Current.CopyFrom(&source->Current);
     destination->Minimum.CopyFrom(&source->Minimum);
     destination->Maximum.CopyFrom(&source->Maximum);
@@ -2934,51 +2760,25 @@ Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* outD
 
     switch (result->Type)
     {
-    case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_WRAP_MODE:
-    case MATERIAL_PARAM_ADDRESS_MODE:
-    case MATERIAL_PARAM_UNKNOWN_10:
-        result->Payload0 = *(unsigned long*)target;
-        break;
     case MATERIAL_PARAM_VECTOR4:
-        result->Payload3 = ((unsigned long*)target)[3];
-        [[fallthrough]];
     case MATERIAL_PARAM_VECTOR3:
-        result->Payload2 = ((unsigned long*)target)[2];
-        result->Payload1 = ((unsigned long*)target)[1];
-        result->Payload0 = ((unsigned long*)target)[0];
+    {
+        const unsigned long* words = static_cast<const unsigned long*>(target);
+        for (unsigned long component = MaterialParamFloatCount(result->Type); component != 0; --component)
+            BitCopy(result->Floats[component - 1], words[component - 1]);
         break;
+    }
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
-    {
-        const char* source = *(const char* const*)target;
-        if (result->Payload0 != 0)
-            HeapFree(GetProcessHeap(), 0, (void*)(result->Payload0));
-        result->Payload0 = 0;
-        if (source == nullptr)
-            break;
-
-        const size_t size = std::strlen(source) + 1;
-        char* copy = (char*)(HeapAlloc(GetProcessHeap(), 0, size));
-        result->Payload0 = (unsigned long)copy;
-        std::strcpy(copy, source);
+        result->AssignText(result->Type, *static_cast<const char* const*>(target));
         break;
-    }
     case MATERIAL_PARAM_COMPONENT:
-    {
-        IDAComponent* component = *static_cast<IDAComponent**>(target);
-        IDAComponent* previous = reinterpret_cast<IDAComponent*>(result->Payload0);
-        result->Payload0 = (unsigned long)component;
-        if (component != nullptr)
-            component->AddRef();
-        if (previous != nullptr)
-            previous->Release();
+        result->AssignComponent(*static_cast<IDAComponent**>(target));
         break;
-    }
     default:
-        // Unknown types also copy the first word.
-        result->Payload0 = *(unsigned long*)target;
+        // The integer and mode types; unknown types also copy the first word.
+        result->Integer = *static_cast<unsigned long*>(target);
         break;
     }
     return GR_OK;
@@ -3100,45 +2900,34 @@ Genresult __thiscall CMaterial::Setup()
 // Helpers local to this file.
 namespace
 {
-    bool IsShadingPropertyValueWithinRange(unsigned long valueBits, unsigned long minimumBits,
-                                           unsigned long maximumBits)
+    bool IsShadingPropertyValueWithinRange(float value, float minimum, float maximum)
     {
         // Compare widened bounds against the stored float without rounding the bounds.
-        const double value = BitCast<float>(valueBits);
+        const double wideValue = value;
         const double epsilon = FLT_EPSILON;
-        const double upper = (double)(BitCast<float>(maximumBits)) + epsilon;
-        if (upper <= value)
+        const double upper = (double)maximum + epsilon;
+        if (upper <= wideValue)
             return false;
-        const double lower = (double)(BitCast<float>(minimumBits)) - epsilon;
-        return !(lower >= value);
+        const double lower = (double)minimum - epsilon;
+        return !(lower >= wideValue);
     }
 } // namespace
 
 bool __thiscall CMaterial::ValueWithinDeclaredRange(unsigned long index, void* entry, void* value)
 {
-    // Require matching value types before checking the declared range.
+    // Require matching value types before checking the declared range; only the float types
+    // have one.
     const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
     const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
     if (typed->Type != record->Current.Type)
         return false;
 
-    if (typed->Type == MATERIAL_PARAM_FLOAT)
-    {
-        return IsShadingPropertyValueWithinRange(typed->Payload0, record->Minimum.Payload0,
-                                                 record->Maximum.Payload0);
-    }
-    if (typed->Type != MATERIAL_PARAM_VECTOR3 && typed->Type != MATERIAL_PARAM_VECTOR4)
-        return true;
-
-    const unsigned long componentCount = typed->Type == MATERIAL_PARAM_VECTOR3 ? 3UL : 4UL;
-    const unsigned long* valuePayload = &typed->Payload0;
-    const unsigned long* minimumPayload = &record->Minimum.Payload0;
-    const unsigned long* maximumPayload = &record->Maximum.Payload0;
+    const unsigned long componentCount = MaterialParamFloatCount(typed->Type);
     for (unsigned long componentIndex = 0; componentIndex < componentCount; ++componentIndex)
     {
-        if (!IsShadingPropertyValueWithinRange(valuePayload[componentIndex],
-                                               minimumPayload[componentIndex],
-                                               maximumPayload[componentIndex]))
+        if (!IsShadingPropertyValueWithinRange(typed->Floats[componentIndex],
+                                               record->Minimum.Floats[componentIndex],
+                                               record->Maximum.Floats[componentIndex]))
         {
             return false;
         }
@@ -3155,45 +2944,42 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
     void* target = GetParameterAddress(index);
     if (target != nullptr)
     {
-        unsigned long* words = (unsigned long*)target;
+        unsigned long* words = static_cast<unsigned long*>(target);
         switch (typed->Type)
         {
-        case MATERIAL_PARAM_VECTOR4:
-            words[3] = typed->Payload3;
-            [[fallthrough]];
-        case MATERIAL_PARAM_VECTOR3:
-            words[2] = typed->Payload2;
-            words[1] = typed->Payload1;
-            [[fallthrough]];
-        case MATERIAL_PARAM_INTEGER:
         case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            for (unsigned long component = MaterialParamFloatCount(typed->Type); component != 0; --component)
+                BitCopy(words[component - 1], typed->Floats[component - 1]);
+            break;
+        case MATERIAL_PARAM_INTEGER:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         case MATERIAL_PARAM_UNKNOWN_10:
-            words[0] = typed->Payload0;
+            words[0] = typed->Integer;
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
-            char** textTarget = (char**)target;
+            char** textTarget = static_cast<char**>(target);
             delete[] *textTarget;
             *textTarget = nullptr;
-            const char* source = (const char*)(typed->Payload0);
-            if (source == nullptr)
+            if (typed->Text == nullptr)
                 break;
 
-            const size_t size = std::strlen(source) + 1;
+            const size_t size = std::strlen(typed->Text) + 1;
             char* copy = new char[size];
             *textTarget = copy;
             // The source is read again after the allocation is stored.
-            std::strcpy(copy, (const char*)(typed->Payload0));
+            std::strcpy(copy, typed->Text);
             break;
         }
         case MATERIAL_PARAM_COMPONENT:
         {
             IDAComponent** componentTarget = static_cast<IDAComponent**>(target);
             IDAComponent* previous = *componentTarget;
-            IDAComponent* component = reinterpret_cast<IDAComponent*>(typed->Payload0);
+            IDAComponent* component = typed->Component;
             *componentTarget = component;
             if (component != nullptr)
                 component->AddRef();

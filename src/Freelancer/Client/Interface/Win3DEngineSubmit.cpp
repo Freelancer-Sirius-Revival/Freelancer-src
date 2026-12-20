@@ -161,10 +161,10 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     ShadingPropertyValue tint;
     tint.Type = MATERIAL_PARAM_VECTOR4;
     double const byteToUnit = 0.00392156862745098;
-    BitCopy(tint.Payload0, (float)((double)colour.r * byteToUnit));
-    BitCopy(tint.Payload1, (float)((double)colour.g * byteToUnit));
-    BitCopy(tint.Payload2, (float)((double)colour.b * byteToUnit));
-    BitCopy(tint.Payload3, (float)((double)colour.a * byteToUnit));
+    tint.Floats[0] = (float)((double)colour.r * byteToUnit);
+    tint.Floats[1] = (float)((double)colour.g * byteToUnit);
+    tint.Floats[2] = (float)((double)colour.b * byteToUnit);
+    tint.Floats[3] = (float)((double)colour.a * byteToUnit);
     material->SetParameterValue(0, &tint);
 
     Transform const* xform = nullptr;
@@ -234,14 +234,14 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     ShadingPropertyValue ambient;
     ambient.Type = MATERIAL_PARAM_VECTOR4;
     double const byteToUnit = 0.00392156862745098;
-    BitCopy(ambient.Payload0, (float)((double)colour.r * byteToUnit));
-    BitCopy(ambient.Payload1, (float)((double)colour.g * byteToUnit));
-    BitCopy(ambient.Payload2, (float)((double)colour.b * byteToUnit));
-    BitCopy(ambient.Payload3, (float)((double)colour.a * byteToUnit));
+    ambient.Floats[0] = (float)((double)colour.r * byteToUnit);
+    ambient.Floats[1] = (float)((double)colour.g * byteToUnit);
+    ambient.Floats[2] = (float)((double)colour.b * byteToUnit);
+    ambient.Floats[3] = (float)((double)colour.a * byteToUnit);
     material->SetParameterValue(COLORIZE_AMBIENT, &ambient);
     ShadingPropertyValue options = {};
     options.Type = MATERIAL_PARAM_INTEGER;
-    options.Payload0 = (useColorizeTexture != 0) ? 1u : 0u;
+    options.Integer = (useColorizeTexture != 0) ? 1u : 0u;
     material->SetParameterValue(COLORIZE_OPTIONS, &options);
 
     unsigned long slotFlags = flags | DRAW_NO_CULL;

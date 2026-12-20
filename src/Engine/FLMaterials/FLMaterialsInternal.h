@@ -144,6 +144,8 @@ protected:
     Genresult SubmitReplacedMaterial(MaterialSubmitContext* context, unsigned long primType,
                                      unsigned long start, unsigned long count, unsigned long ibStart,
                                      unsigned long indexSpan, unsigned long flags);
+    // Copies a value into the storage GetParameterAddress gives for index, by the value's type.
+    void StoreIntoParameter(unsigned long index, const ShadingPropertyValue* value);
     void ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record);
     unsigned long TextureHandleAt(const FlmTextureRecord* record) const;
     bool ContextWantsColorVertex(MaterialSubmitContext* context) const;
@@ -584,57 +586,53 @@ const unsigned long COLOR_OPAQUE_WHITE = 0xFFFFFFFF;
 const unsigned long COLOR_RGB_WHITE = 0x00FFFFFF;
 const unsigned long COLOR_ALPHA_SHIFT = 24;
 
-// The words of a ShadingPropertyValue: the type and four payload words.
-const unsigned long TYPED_VALUE_WORDS = sizeof(ShadingPropertyValue) / sizeof(unsigned long);
-
 // The low byte of component * 255, without clamp (FLM_WIRE_COLOR_SCALE in FLMaterialClasses.cpp).
 unsigned char FlmWireColorByte(float component);
 
-// Size of one declared property descriptor.
-const int FLM_PARAM_DESC_SIZE = 0x4C;
-
-// Colorize declared property descriptor; some fields are type-dependent.
-struct FlmMaterialParamDesc
+// The default and the bounds of one row of a material's parameter table, by the row's type:
+// Current, Minimum and Maximum for MATERIAL_PARAM_FLOAT, VECTOR3 and VECTOR4; Integer, the
+// default of the integer and mode types, whose bounds are 0; Text, the default of
+// MATERIAL_PARAM_TEXTURE_NAME, whose bounds are null.
+struct FlmParameterSeed
 {
-    unsigned long Path; // EntryFlags for the U/V address-mode entries, else 0
-    const char* ShortTag;
+    unsigned long Flags;     // MaterialParamFlag: the U / V flag of the address-mode rows
     const char* Name;
-    const char* Metadata; // "", or "flcopt" for Colorize Options
-    unsigned long Type0;
-    unsigned long Value0[4];
-    unsigned long Type1;
-    unsigned long Value1[4];
-    unsigned long Type2;
-    unsigned long Value2[4];
-
-    // The constructor body: only the first payload word of each typed block is cleared.
-    FlmMaterialParamDesc* Construct();
-    void Set(int type, unsigned long flags, const char* tag, const char* nameText,
-             const char* metadataText, const void* currentValue, const void* minimumValue,
-             const void* maximumValue);
-    // The destructor body.
-    void Reset();
+    const char* Description;
+    const char* Metadata;    // "", or "flcopt" for ColorizeMaterial's options word
+    unsigned long Type;
+    float Current[4];
+    float Minimum[4];
+    float Maximum[4];
+    unsigned long Integer;
+    const char* Text;
 };
-static_assert(sizeof(FlmMaterialParamDesc) == sizeof(ShadingPropertyRecord), "shared property descriptor size");
-static_assert(offsetof(FlmMaterialParamDesc, Type0) == offsetof(ShadingPropertyRecord, Current), "current value boundary");
-static_assert(offsetof(FlmMaterialParamDesc, Type1) == offsetof(ShadingPropertyRecord, Minimum), "minimum value boundary");
-static_assert(offsetof(FlmMaterialParamDesc, Type2) == offsetof(ShadingPropertyRecord, Maximum), "maximum value boundary");
+
+// The constructor of a table row: clears the metadata, the three tags and their first payload
+// words.
+void FlmConstructParameter(ShadingPropertyRecord* record);
+// Fills a row from its seed: the metadata, then the default, minimum and maximum in that order.
+void FlmSetParameter(ShadingPropertyRecord* record, const FlmParameterSeed& seed);
+// The destructor of a table row: clears the metadata, then releases the maximum, minimum and
+// default values; the earlier values are still released when a later release throws.
+void FlmResetParameter(ShadingPropertyRecord* record);
+
+// Releases a value's string or component when it leaves scope, also when an exception unwinds.
+struct FlmScopedValue
+{
+    ShadingPropertyValue Value = {};
+    ~FlmScopedValue() noexcept(false) { Value.ReleaseOwnedPayload(); }
+};
 
 // The one-entry colour table of CWireMaterial, or of CWire2Material when wire2 is set. The
-// entry is constructed once; its defaults are filled on every call while its Type0 is zero.
-void* FlmWireColorDescBase(bool wire2);
+// entry is constructed once; its defaults are filled on every call while its type is none.
+ShadingPropertyRecord* FlmWireColorDescBase(bool wire2);
 
-// Typed property values own strings and interfaces according to their current type.
-// Release the value resource for its current type, then clear the payload.
-void FlmReleaseTypedValue(unsigned long* slot);
+// A text parameter's storage in a material: a malloc'ed copy of the value's text, or null.
+void FlmStoreText(char** slot, const ShadingPropertyValue* value);
 
-// Raw property storage needs its own assignment path, distinct from typed values.
-void FlmAssignStringRaw(void** slot, const unsigned long* value);
-
-void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface);
-
-// Integer and mode values travel in the pointer bits. Floats and vectors use a pointer to the data.
-void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr);
+// A component parameter's storage in a material: the new component is AddRef'd before the old
+// one is released.
+void FlmStoreComponent(IDAComponent** slot, IDAComponent* component);
 
 // Holds a queried interface and releases it at scope exit, also when an exception unwinds.
 // Pass Object as the output of the query so that it is owned from the start.

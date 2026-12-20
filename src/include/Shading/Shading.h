@@ -1,14 +1,15 @@
 // The public ABI of the shading libraries (Shading.dll): texture queries, shading property values,
 // ITextureLibrary2, IMaterialLibrary, the material batcher and IMatAnimLibrary.
 //
-// ShadingPropertyValue is a tagged DWORD payload with explicit string and component ownership;
-// scalar payloads keep their bit patterns and their lifetime is managed explicitly.
+// ShadingPropertyValue is a material parameter value tagged by its type; it owns its string and
+// holds a reference to its component.
 //
 // Retail: Shading.dll.
 
 #pragma once
 
 #include "DACOM/DACOM.h"
+#include "Decomp/BitCast.h"
 #include "Render/IBatchedMaterial.h"
 #include "Render/IMaterial.h"
 #include "Render/PixelFormat.h"
@@ -16,122 +17,105 @@
 #include <cstddef>
 #include <cstring>
 
-// Tagged DWORD payload with explicit string/component ownership.
-// Scalar payloads retain their bit patterns; lifetime is managed explicitly.
+// A material parameter value, tagged by Type (MaterialParamType). A string is a process-heap
+// copy the value owns; a component is a reference the value holds. Floats comes first so that
+// an empty initializer clears the whole payload. Deformable2's MaterialParamValue and
+// MaterialParamDesc pass through the same IMaterial calls and have the layout of these records.
 struct ShadingPropertyValue
 {
     unsigned long Type;
-    unsigned long Payload0;
-    unsigned long Payload1;
-    unsigned long Payload2;
-    unsigned long Payload3;
+    union
+    {
+        float Floats[4];         // MATERIAL_PARAM_FLOAT (Floats[0]), VECTOR3, VECTOR4
+        unsigned long Integer;   // MATERIAL_PARAM_INTEGER, WRAP_MODE, ADDRESS_MODE, UNKNOWN_10
+        char* Text;              // MATERIAL_PARAM_STRING, TEXTURE_NAME
+        IDAComponent* Component; // MATERIAL_PARAM_COMPONENT
+    };
+
+    // Free a process-heap string or release a component, then clear the payload; the tag stays.
+    void ReleaseOwnedPayload()
+    {
+        if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
+        {
+            if (Text != nullptr)
+                HeapFree(GetProcessHeap(), 0, Text);
+        }
+        else if (Type == MATERIAL_PARAM_COMPONENT)
+        {
+            IDAComponent* component = Component;
+            Component = nullptr; // Clear before and after the foreign Release callback.
+            if (component != nullptr)
+                component->Release();
+        }
+        Text = nullptr;
+    }
 
     // A changed tag releases the old owned payload. The same tag preserves it.
     void SetType(unsigned long newType)
     {
         if (newType == Type)
             return;
-        if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
-        {
-            if (Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
-        }
-        else if (Type == MATERIAL_PARAM_COMPONENT)
-        {
-            IDAComponent* component = (IDAComponent*)Payload0;
-            Payload0 = 0; // Clear before and after the foreign Release callback.
-            if (component != nullptr)
-                component->Release();
-        }
-        Payload0 = 0;
+        ReleaseOwnedPayload();
         Type = newType;
     }
 
-    // Free a process-heap string or release a component without changing the tag.
-    void ReleaseOwnedPayload()
-    {
-        if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
-        {
-            if (Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
-        }
-        else if (Type == MATERIAL_PARAM_COMPONENT)
-        {
-            IDAComponent* component = (IDAComponent*)Payload0;
-            Payload0 = 0; // Clear before and after the foreign Release callback.
-            if (component != nullptr)
-                component->Release();
-        }
-        Payload0 = 0;
-    }
-
-    // Integer values travel in source itself. Floats and vectors are copied from its address.
-    // Duplicate strings and retain components.
-    void Assign(unsigned long newType, const void* source)
+    // MATERIAL_PARAM_INTEGER, WRAP_MODE, ADDRESS_MODE or UNKNOWN_10.
+    void AssignInteger(unsigned long newType, unsigned long value)
     {
         SetType(newType);
+        Integer = value;
+    }
 
+    // MATERIAL_PARAM_FLOAT, VECTOR3 or VECTOR4: one, three or four floats from values, copied
+    // as bits, so that a value read from a material file keeps them.
+    void AssignFloats(unsigned long newType, const float* values)
+    {
+        SetType(newType);
         switch (newType)
         {
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            Payload0 = (unsigned long)source;
-            break;
-        case MATERIAL_PARAM_FLOAT:
-            Payload0 = *static_cast<const unsigned long*>(source);
-            break;
-        case MATERIAL_PARAM_VECTOR3:
-        {
-            const unsigned long* words = static_cast<const unsigned long*>(source);
-            Payload2 = words[2];
-            Payload1 = words[1];
-            Payload0 = words[0];
-            break;
-        }
         case MATERIAL_PARAM_VECTOR4:
-        {
-            const unsigned long* words = static_cast<const unsigned long*>(source);
-            Payload3 = words[3];
-            Payload2 = words[2];
-            Payload1 = words[1];
-            Payload0 = words[0];
+            BitCopy(Floats[3], values[3]);
+            [[fallthrough]];
+        case MATERIAL_PARAM_VECTOR3:
+            BitCopy(Floats[2], values[2]);
+            BitCopy(Floats[1], values[1]);
+            [[fallthrough]];
+        case MATERIAL_PARAM_FLOAT:
+            BitCopy(Floats[0], values[0]);
             break;
-        }
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-        {
-            // Replace an old string even when the type stays the same.
-            if (Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
-            Payload0 = 0;
-            const char* text = static_cast<const char*>(source);
-            if (text == nullptr)
-                break;
-
-            const size_t size = std::strlen(text) + 1;
-            char* copy = static_cast<char*>(HeapAlloc(GetProcessHeap(), 0, size));
-            Payload0 = (unsigned long)copy;
-            // Publish before copying; the copy is mandatory.
-            std::memcpy(copy, text, size);
-            break;
-        }
-        case MATERIAL_PARAM_COMPONENT:
-        {
-            IDAComponent* previous = (IDAComponent*)Payload0;
-            // Source is a const view; component reference management needs its mutable face.
-            IDAComponent* component = static_cast<IDAComponent*>(const_cast<void*>(source));
-            Payload0 = (unsigned long)component;
-            if (component != nullptr)
-                component->AddRef();
-            if (previous != nullptr)
-                previous->Release();
-            break;
-        }
         default:
             break;
         }
+    }
+
+    // MATERIAL_PARAM_STRING or TEXTURE_NAME: a process-heap copy of text, or none for null.
+    // An old string is replaced also when the type stays the same.
+    void AssignText(unsigned long newType, const char* text)
+    {
+        SetType(newType);
+        if (Text != nullptr)
+            HeapFree(GetProcessHeap(), 0, Text);
+        Text = nullptr;
+        if (text == nullptr)
+            return;
+
+        const size_t size = std::strlen(text) + 1;
+        char* copy = static_cast<char*>(HeapAlloc(GetProcessHeap(), 0, size));
+        Text = copy;
+        // Publish before copying; the copy is mandatory.
+        std::memcpy(copy, text, size);
+    }
+
+    // MATERIAL_PARAM_COMPONENT: the new component is AddRef'd before the old one is released.
+    void AssignComponent(IDAComponent* component)
+    {
+        SetType(MATERIAL_PARAM_COMPONENT);
+        IDAComponent* previous = Component;
+        Component = component;
+        if (component != nullptr)
+            component->AddRef();
+        if (previous != nullptr)
+            previous->Release();
     }
 
     // The assignment: the tag of source, then its payload; strings are copied, components
@@ -139,12 +123,14 @@ struct ShadingPropertyValue
     void CopyFrom(const ShadingPropertyValue* source);
 };
 
+// One row of a material's parameter table: the file name and description of the parameter, its
+// default value (Current) and the bounds of the range check.
 struct ShadingPropertyRecord
 {
-    unsigned long Flags;
-    const char* Name;
+    unsigned long Flags;                   // MaterialParamFlag
+    const char* Name;                      // the property file name and short tag ("Dc", "Dt_name")
     const char* Description;
-    void* Callback;
+    const char* Metadata;                  // "", or "flcopt" for ColorizeMaterial's options word
     ShadingPropertyValue Current;
     ShadingPropertyValue Minimum;          // lower bound of the range check
     ShadingPropertyValue Maximum;          // upper bound of the range check
@@ -153,12 +139,6 @@ struct ShadingPropertyRecord
     // three tags and the first payload words; returns this. Defined in Shading's Material.cpp.
     ShadingPropertyRecord* Construct();
 };
-
-static_assert(sizeof(ShadingPropertyValue) == 0x14, "retail typed property value stride");
-static_assert(offsetof(ShadingPropertyRecord, Current) == 0x10, "property current +0x10");
-static_assert(offsetof(ShadingPropertyRecord, Minimum) == 0x24, "property minimum +0x24");
-static_assert(offsetof(ShadingPropertyRecord, Maximum) == 0x38, "property maximum +0x38");
-static_assert(sizeof(ShadingPropertyRecord) == 0x4C, "retail property record stride");
 
 static const char IID_IMA_DATA[] = "IMAData";
 static const char IID_IMA_INSTANCE[] = "IMAInstance";

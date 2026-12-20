@@ -59,7 +59,7 @@ Main lifecycle:
 
 The conventions follow from the calling side, because `RET n` alone does not distinguish them. `ResolveTextures(float Delta)` takes `float` by value.
 
-**Parameter system.** Most materials describe their properties with a table of records of `0x4C` bytes (`ShadingPropertyRecord`: four service dwords and three typed values of `0x14` bytes each, for current, default and saved).
+**Parameter system.** Most materials describe their properties with a table of records of `0x4C` bytes (`ShadingPropertyRecord`: flags, file name, description and metadata, then three typed values (`ShadingPropertyValue`) of `0x14` bytes each: the default, the minimum and the maximum of the range check).
 
 - The type tag of a value: 1, 8, 9 and 10 are a 32-bit word. 2 is a float. 3 and 4 are a vector of three or four floats. 5 and 7 are an owned string (process heap). 6 is `IDAComponent*` with `AddRef` and `Release`.
 - Slots 16, 17, 18 and 19 are the parameter count, the descriptor, and reading and writing a value by index. Slot 27 returns the table and the record count, 25 is the range check, 26 writes a value into a table record, and 28 returns a field address.

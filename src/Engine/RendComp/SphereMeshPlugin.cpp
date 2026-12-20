@@ -220,20 +220,20 @@ public:
                         {
                             ShadingPropertyValue value;
                             value.Type = 0;
-                            value.Payload0 = 0;
+                            value.Integer = 0;
                             candidate->GetParameterValue(8, &value);
-                            BitCopy(Scale, value.Payload0); // a pointer for types 5-7
+                            BitCopy(Scale, value.Floats[0]); // a pointer for types 5-7
                             if (value.Type == MATERIAL_PARAM_STRING || value.Type == MATERIAL_PARAM_TEXTURE_NAME)
                             {
-                                if (value.Payload0 != 0)
+                                if (value.Text != nullptr)
                                     HeapFree(GetProcessHeap(), 0,
-                                             (void*)value.Payload0);
+                                             value.Text);
                             }
                             else if (value.Type == MATERIAL_PARAM_COMPONENT)
                             {
                                 IDAComponent* component =
-                                    reinterpret_cast<IDAComponent*>(value.Payload0);
-                                value.Payload0 = 0;
+                                    value.Component;
+                                value.Component = nullptr;
                                 if (component != nullptr)
                                     component->Release();
                             }

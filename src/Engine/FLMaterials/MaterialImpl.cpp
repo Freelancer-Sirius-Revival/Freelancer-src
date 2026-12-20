@@ -20,11 +20,6 @@ namespace
     // 2^-23, the tolerance of the range tests; the bounds are widened by it in double.
     const double FLM_VERIFY_EPSILON = 0x1p-23;
 
-    // The bytes of one value in a property file: a vector of three or four floats, or one word.
-    constexpr unsigned long VECTOR3_BYTES = 3 * sizeof(float);
-    constexpr unsigned long VECTOR4_BYTES = 4 * sizeof(float);
-    constexpr unsigned long WORD_BYTES = sizeof(unsigned long);
-
     // The "Dt_flags" word: the U and V address modes are two-bit fields in bits 0..3, the wrap
     // mode is bits 4..7.
     constexpr unsigned long ADDRESS_MODE_FIELD_BITS = 2;
@@ -40,75 +35,63 @@ namespace
     // SetName keeps at most this many bytes, terminator included.
     constexpr size_t INSTANCE_NAME_CAPACITY = 64;
 
-    // Typed strings use the process heap because their values cross material boundaries.
-    void FlmAssignString(unsigned long* slot, const char* newStr)
+    // The assignment of a value: the tag of source, then its payload; strings are copied,
+    // components AddRef'd. Type none and unknown types copy no payload.
+    void FlmCopyValue(ShadingPropertyValue* dest, const ShadingPropertyValue* source)
     {
-        if (slot[1] != 0)
+        const unsigned long type = source->Type;
+        dest->SetType(type);
+        switch (type)
         {
-            HeapFree(GetProcessHeap(), 0, (void*)(slot[1]));
-            slot[1] = 0;
-        }
-        if (newStr == nullptr)
-            return;
-
-        const size_t len = std::strlen(newStr) + 1;
-        void* copy = HeapAlloc(GetProcessHeap(), 0, len);
-        slot[1] = (unsigned long)copy;
-        std::memcpy(copy, newStr, len);
-    }
-
-    // Owned-interface-pointer swap -- AddRef the new pointer before
-    // Release-ing the old one.
-    // Retail: 0x066f1b80
-    void FlmAssignInterface(unsigned long* slot, IDAComponent* newIface)
-    {
-        IDAComponent* old = reinterpret_cast<IDAComponent*>((slot[1]));
-        slot[1] = (unsigned long)newIface;
-        if (newIface != nullptr)
-            newIface->AddRef();
-        if (old != nullptr)
-            old->Release();
-    }
-
-    // Release the old payload when its type changes, then copy by the new type.
-    ShadingPropertyValue* FlmAssignTypedValue(ShadingPropertyValue* dest, const ShadingPropertyValue* src)
-    {
-        // Ownership helpers also accept raw tagged DWORD storage.
-        const unsigned long newType = src->Type;
-        if (dest->Type != newType)
-            FlmReleaseTypedValue((unsigned long*)dest);
-        dest->Type = newType;
-        switch (newType)
-        {
+        case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_VECTOR3:
-            dest->Payload2 = src->Payload2;
-            dest->Payload1 = src->Payload1;
-            dest->Payload0 = src->Payload0;
-            break;
         case MATERIAL_PARAM_VECTOR4:
-            dest->Payload3 = src->Payload3;
-            dest->Payload2 = src->Payload2;
-            dest->Payload1 = src->Payload1;
-            dest->Payload0 = src->Payload0;
+            dest->AssignFloats(type, source->Floats);
             break;
         case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         case MATERIAL_PARAM_UNKNOWN_10:
-            dest->Payload0 = src->Payload0;
+            dest->Integer = source->Integer;
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
-            FlmAssignString((unsigned long*)dest, (const char*)src->Payload0);
+            dest->AssignText(type, source->Text);
             break;
         case MATERIAL_PARAM_COMPONENT:
-            FlmAssignInterface((unsigned long*)dest, reinterpret_cast<IDAComponent*>(src->Payload0));
+            dest->AssignComponent(source->Component);
             break;
         default:
             break;
         }
-        return dest;
+    }
+
+    // One value of a table row from its seed: the floats of the float types, the seed's integer
+    // or 0 for the integer and mode types, the seed's text or null for the text types.
+    void FlmSeedValue(ShadingPropertyValue* value, unsigned long type, const float* floats,
+                      unsigned long integer, const char* text)
+    {
+        switch (type)
+        {
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            value->AssignFloats(type, floats);
+            break;
+        case MATERIAL_PARAM_INTEGER:
+        case MATERIAL_PARAM_WRAP_MODE:
+        case MATERIAL_PARAM_ADDRESS_MODE:
+        case MATERIAL_PARAM_UNKNOWN_10:
+            value->AssignInteger(type, integer);
+            break;
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
+            value->AssignText(type, text);
+            break;
+        default:
+            value->SetType(type);
+            break;
+        }
     }
 
     unsigned long FsOpen(IFileSystem* fileSystem, const char* path)
@@ -209,13 +192,6 @@ namespace
         return ok ? (unsigned long)S_OK : (unsigned long)E_FAIL;
     }
 
-    // Keep the copied property value alive through serialization and unwind cleanup.
-    struct FlmScopedTypedValue
-    {
-        unsigned long Words[TYPED_VALUE_WORDS] = {};
-        ~FlmScopedTypedValue() noexcept(false) { FlmReleaseTypedValue(Words); }
-    };
-
     Genresult RpDrawIndexed(IRPDraw* rpDraw, unsigned long prim, unsigned long start, unsigned long count,
                             const void* indices, unsigned long indexSpan)
     {
@@ -284,106 +260,62 @@ namespace
     }
 } // namespace
 
-void FlmReleaseTypedValue(unsigned long* slot)
-{
-    const unsigned long oldType = slot[0];
-    if (oldType == MATERIAL_PARAM_STRING || oldType == MATERIAL_PARAM_TEXTURE_NAME)
-    {
-        if (slot[1] != 0)
-        {
-            HeapFree(GetProcessHeap(), 0, (void*)(slot[1]));
-            slot[1] = 0;
-        }
-        return;
-    }
-    if (oldType == MATERIAL_PARAM_COMPONENT)
-    {
-        IDAComponent* old = reinterpret_cast<IDAComponent*>((slot[1]));
-        slot[1] = 0;
-        if (old != nullptr)
-            old->Release();
-        slot[1] = 0; // Cleared again after Release.
-        return;
-    }
-    slot[1] = 0;
-}
-
-// Raw material strings use malloc and free. Tagged copies use the process heap.
-void FlmAssignStringRaw(void** slot, const unsigned long* value)
+// A material's own strings use malloc and free; the strings of values use the process heap.
+void FlmStoreText(char** slot, const ShadingPropertyValue* value)
 {
     if (*slot != nullptr)
     {
         std::free(*slot);
         *slot = nullptr;
     }
-    const char* source = (const char*)(value[1]);
-    if (source == nullptr)
+    if (value->Text == nullptr)
         return;
 
-    const size_t len = std::strlen(source) + 1;
-    void* copy = std::malloc(len);
+    char* copy = static_cast<char*>(std::malloc(std::strlen(value->Text) + 1));
     if (copy == nullptr)
         throw std::bad_alloc();
     *slot = copy;
-    // value[1] is read again after *slot is set; this matters when value aliases slot.
-    source = (const char*)(value[1]);
-    char* dest = (char*)(copy);
-    char character;
-    do
-    {
-        character = *source++;
-        *dest++ = character;
-    } while (character != '\0');
+    // value->Text is read again after *slot is set; this matters when value aliases slot.
+    std::strcpy(copy, value->Text);
 }
 
-void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface)
+void FlmStoreComponent(IDAComponent** slot, IDAComponent* component)
 {
-    IDAComponent* old = static_cast<IDAComponent*>((*slot));
-    *slot = newIface;
-    if (newIface != nullptr)
-        newIface->AddRef();
-    if (old != nullptr)
-        old->Release();
+    IDAComponent* previous = *slot;
+    *slot = component;
+    if (component != nullptr)
+        component->AddRef();
+    if (previous != nullptr)
+        previous->Release();
 }
 
-// Integer and mode values arrive in the pointer bits. Float and vector values are indirect.
-void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr)
+void CMaterialImpl::StoreIntoParameter(unsigned long index, const ShadingPropertyValue* value)
 {
-    const int oldType = (int)(subBlock[0]);
-    if (oldType != newType)
-        FlmReleaseTypedValue(subBlock);
-    subBlock[0] = (unsigned long)newType;
-    const int* values = (const int*)(valuePtr);
-    switch (newType)
+    void* target = GetParameterAddress(index);
+    if (target == nullptr)
+        return;
+
+    unsigned long* words = static_cast<unsigned long*>(target);
+    switch (value->Type)
     {
+    case MATERIAL_PARAM_FLOAT:
+    case MATERIAL_PARAM_VECTOR3:
+    case MATERIAL_PARAM_VECTOR4:
+        for (unsigned long component = MaterialParamFloatCount(value->Type); component != 0; --component)
+            BitCopy(words[component - 1], value->Floats[component - 1]);
+        break;
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
-        subBlock[1] = (unsigned long)valuePtr;
-        break;
-    case MATERIAL_PARAM_FLOAT:
-        subBlock[1] = (unsigned long)(values[0]);
-        break;
-    case MATERIAL_PARAM_VECTOR3:
-        subBlock[3] = (unsigned long)(values[2]);
-        subBlock[2] = (unsigned long)(values[1]);
-        subBlock[1] = (unsigned long)(values[0]);
-        break;
-    case MATERIAL_PARAM_VECTOR4:
-        subBlock[4] = (unsigned long)(values[3]);
-        subBlock[3] = (unsigned long)(values[2]);
-        subBlock[2] = (unsigned long)(values[1]);
-        subBlock[1] = (unsigned long)(values[0]);
+        words[0] = value->Integer;
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
-        FlmAssignString(subBlock, (const char*)(valuePtr));
+        FlmStoreText(static_cast<char**>(target), value);
         break;
     case MATERIAL_PARAM_COMPONENT:
-        // COM ownership requires a mutable face from this const payload parameter.
-        FlmAssignInterface(subBlock,
-                          reinterpret_cast<IDAComponent*>(const_cast<void*>(valuePtr)));
+        FlmStoreComponent(static_cast<IDAComponent**>(target), value->Component);
         break;
     default:
         break;
@@ -420,55 +352,48 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
                              indexSpan, flags);
 }
 
-// Only the first payload word of each typed block is cleared.
 // Retail: 0x066f3ca0
-FlmMaterialParamDesc* FlmMaterialParamDesc::Construct()
+void FlmConstructParameter(ShadingPropertyRecord* record)
 {
-    Type0 = 0;
-    Value0[0] = 0;
-    Type1 = 0;
-    Value1[0] = 0;
-    Type2 = 0;
-    Value2[0] = 0;
-    Path = 0;
-    ShortTag = nullptr;
-    Name = nullptr;
-    Metadata = nullptr;
-    return this;
+    record->Current.Type = MATERIAL_PARAM_NONE;
+    record->Current.Integer = 0;
+    record->Minimum.Type = MATERIAL_PARAM_NONE;
+    record->Minimum.Integer = 0;
+    record->Maximum.Type = MATERIAL_PARAM_NONE;
+    record->Maximum.Integer = 0;
+    record->Flags = 0;
+    record->Name = nullptr;
+    record->Description = nullptr;
+    record->Metadata = nullptr;
 }
 
-// Stores the header fields, then the current, minimum and maximum values in that order.
 // Retail: 0x066f3de0
-void FlmMaterialParamDesc::Set(int type, unsigned long flags, const char* tag, const char* nameText,
-                               const char* metadataText, const void* currentValue,
-                               const void* minimumValue, const void* maximumValue)
+void FlmSetParameter(ShadingPropertyRecord* record, const FlmParameterSeed& seed)
 {
-    Path = flags;
-    ShortTag = tag;
-    Name = nameText;
-    Metadata = metadataText;
-    FlmSetDescriptorSubBlockValue(&Type0, type, currentValue);
-    FlmSetDescriptorSubBlockValue(&Type1, type, minimumValue);
-    FlmSetDescriptorSubBlockValue(&Type2, type, maximumValue);
+    record->Flags = seed.Flags;
+    record->Name = seed.Name;
+    record->Description = seed.Description;
+    record->Metadata = seed.Metadata;
+    FlmSeedValue(&record->Current, seed.Type, seed.Current, seed.Integer, seed.Text);
+    FlmSeedValue(&record->Minimum, seed.Type, seed.Minimum, 0, nullptr);
+    FlmSeedValue(&record->Maximum, seed.Type, seed.Maximum, 0, nullptr);
 }
 
-// Clears the borrowed header pointers, then releases the typed values in reverse order; the
-// earlier values are still released when a later release throws.
 // Retail: 0x066f3cd0
-void FlmMaterialParamDesc::Reset()
+void FlmResetParameter(ShadingPropertyRecord* record)
 {
-    Path = 0;
-    ShortTag = nullptr;
-    Name = nullptr;
-    Metadata = nullptr;
-    struct ReleaseSubBlock
+    record->Flags = 0;
+    record->Name = nullptr;
+    record->Description = nullptr;
+    record->Metadata = nullptr;
+    struct ReleaseValue
     {
-        unsigned long* Value;
-        ~ReleaseSubBlock() noexcept(false) { FlmReleaseTypedValue(Value); }
+        ShadingPropertyValue* Value;
+        ~ReleaseValue() noexcept(false) { Value->ReleaseOwnedPayload(); }
     };
-    ReleaseSubBlock first{&Type0};
-    ReleaseSubBlock second{&Type1};
-    ReleaseSubBlock third{&Type2};
+    ReleaseValue current{&record->Current};
+    ReleaseValue minimum{&record->Minimum};
+    ReleaseValue maximum{&record->Maximum};
 }
 
 // The loaded value is stored through StoreParameterValue only after a successful read. Types
@@ -477,9 +402,9 @@ void FlmMaterialParamDesc::Reset()
 bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry,
                                           unsigned long index)
 {
-    FlmScopedTypedValue value;
+    FlmScopedValue value;
     const unsigned long type = entry->Current.Type;
-    value.Words[0] = type;
+    value.Value.Type = type;
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
         const char* path = entry->Name;
@@ -488,8 +413,8 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
             return false;
         const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
-        value.Words[1] = FlmUnpackTwoBitField(rawValue, fieldIndex);
-        StoreParameterValue(index, entry, value.Words);
+        value.Value.Integer = FlmUnpackTwoBitField(rawValue, fieldIndex);
+        StoreParameterValue(index, entry, &value.Value);
         return true;
     }
     if (type >= MATERIAL_PARAM_INTEGER && type <= MATERIAL_PARAM_WRAP_MODE && type != MATERIAL_PARAM_COMPONENT)
@@ -518,22 +443,25 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
                 delete[] buffer;
                 return false;
             }
-            FlmAssignString(value.Words, buffer);
+            value.Value.AssignText(type, buffer);
             delete[] buffer;
         }
         else
         {
-            const unsigned long size = type == MATERIAL_PARAM_VECTOR3 ? VECTOR3_BYTES
-                                     : type == MATERIAL_PARAM_VECTOR4 ? VECTOR4_BYTES : WORD_BYTES;
-            const bool ok = FsRead(fs, handle, value.Words + 1, size);
+            const unsigned long floatCount = MaterialParamFloatCount(type);
+            bool ok;
+            if (floatCount != 0)
+                ok = FsRead(fs, handle, value.Value.Floats, floatCount * sizeof(float));
+            else
+                ok = FsRead(fs, handle, &value.Value.Integer, sizeof(value.Value.Integer));
             fs->CloseFile(handle);
             if (!ok)
                 return false;
             if (type == MATERIAL_PARAM_WRAP_MODE)
-                value.Words[1] = (value.Words[1] >> WRAP_MODE_FIELD_SHIFT) & WRAP_MODE_FIELD_MASK;
+                value.Value.Integer = (value.Value.Integer >> WRAP_MODE_FIELD_SHIFT) & WRAP_MODE_FIELD_MASK;
         }
     }
-    StoreParameterValue(index, entry, value.Words);
+    StoreParameterValue(index, entry, &value.Value);
     return true;
 }
 
@@ -542,27 +470,32 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
 bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                               unsigned long index)
 {
-    FlmScopedTypedValue value;
+    FlmScopedValue value;
     const unsigned long type = entry->Current.Type;
-    value.Words[0] = type;
-    const unsigned long* raw = (const unsigned long*)(GetParameterAddress(index));
+    value.Value.Type = type;
+    const unsigned long* raw = static_cast<const unsigned long*>(GetParameterAddress(index));
     if (raw == nullptr)
         return false;
     switch (type)
     {
-    case MATERIAL_PARAM_VECTOR4: value.Words[4] = raw[3]; [[fallthrough]];
+    case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_VECTOR3:
-        value.Words[3] = raw[2];
-        value.Words[2] = raw[1];
-        [[fallthrough]];
-    case MATERIAL_PARAM_INTEGER: case MATERIAL_PARAM_FLOAT: case MATERIAL_PARAM_WRAP_MODE: case MATERIAL_PARAM_ADDRESS_MODE: case MATERIAL_PARAM_UNKNOWN_10:
-        value.Words[1] = raw[0];
+    case MATERIAL_PARAM_VECTOR4:
+        for (unsigned long component = MaterialParamFloatCount(type); component != 0; --component)
+            BitCopy(value.Value.Floats[component - 1], raw[component - 1]);
         break;
-    case MATERIAL_PARAM_STRING: case MATERIAL_PARAM_TEXTURE_NAME:
-        FlmAssignString(value.Words, (const char*)(raw[0]));
+    case MATERIAL_PARAM_INTEGER:
+    case MATERIAL_PARAM_WRAP_MODE:
+    case MATERIAL_PARAM_ADDRESS_MODE:
+    case MATERIAL_PARAM_UNKNOWN_10:
+        value.Value.Integer = raw[0];
+        break;
+    case MATERIAL_PARAM_STRING:
+    case MATERIAL_PARAM_TEXTURE_NAME:
+        value.Value.AssignText(type, reinterpret_cast<const char*>(raw[0]));
         break;
     case MATERIAL_PARAM_COMPONENT:
-        FlmAssignInterface(value.Words, reinterpret_cast<IDAComponent*>((raw[0])));
+        value.Value.AssignComponent(reinterpret_cast<IDAComponent*>(raw[0]));
         break;
     default:
         break;
@@ -581,7 +514,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
                 packed = readValue;
             fileSystem->CloseFile(handle);
         }
-        packed ^= (packed ^ (value.Words[1] << WRAP_MODE_FIELD_SHIFT)) & (WRAP_MODE_FIELD_MASK << WRAP_MODE_FIELD_SHIFT);
+        packed ^= (packed ^ (value.Value.Integer << WRAP_MODE_FIELD_SHIFT)) & (WRAP_MODE_FIELD_MASK << WRAP_MODE_FIELD_SHIFT);
         return (long)(FlmWriteSmallConfigValue(fileSystem, path, &packed)) >= 0;
     }
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
@@ -590,19 +523,21 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         FlmReadPackedWord(fileSystem, path, &packed);
         const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
-        FlmPackTwoBitField(&packed, value.Words[1], fieldIndex);
+        FlmPackTwoBitField(&packed, value.Value.Integer, fieldIndex);
         return (long)(FlmWriteSmallConfigValue(fileSystem, path, &packed)) >= 0;
     }
-    const void* buffer = value.Words + 1;
-    unsigned long size = WORD_BYTES;
-    if (type == MATERIAL_PARAM_VECTOR3)
-        size = VECTOR3_BYTES;
-    else if (type == MATERIAL_PARAM_VECTOR4)
-        size = VECTOR4_BYTES;
+    // The integer, the floats or the text with its terminator.
+    const void* buffer = &value.Value.Integer;
+    unsigned long size = sizeof(value.Value.Integer);
+    if (MaterialParamFloatCount(type) != 0)
+    {
+        buffer = value.Value.Floats;
+        size = MaterialParamFloatCount(type) * sizeof(float);
+    }
     else if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
     {
-        buffer = (const char*)(value.Words[1]);
-        size = (unsigned long)(std::strlen((const char*)(buffer))) + 1;
+        buffer = value.Value.Text;
+        size = (unsigned long)(std::strlen(value.Value.Text)) + 1;
     }
     const unsigned long handle = FsOpenForWrite(fileSystem, path);
     if (handle == NO_FILE_HANDLE)
@@ -951,11 +886,11 @@ Genresult DACOM_API CMaterialImpl::GetParameterDescriptor(unsigned long index, v
     out->Flags = entry->Flags;
     out->Name = entry->Name;
     out->Description = entry->Description;
-    out->Callback = entry->Callback;
+    out->Metadata = entry->Metadata;
 
-    FlmAssignTypedValue(&out->Current, &entry->Current);
-    FlmAssignTypedValue(&out->Minimum, &entry->Minimum);
-    FlmAssignTypedValue(&out->Maximum, &entry->Maximum);
+    FlmCopyValue(&out->Current, &entry->Current);
+    FlmCopyValue(&out->Minimum, &entry->Minimum);
+    FlmCopyValue(&out->Maximum, &entry->Maximum);
     return GR_OK;
 }
 
@@ -972,41 +907,35 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
 
     ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(outDesc);
     if (result->Type != realType)
-        FlmReleaseTypedValue((unsigned long*)result);
+        result->ReleaseOwnedPayload();
     result->Type = realType;
 
     void* raw = GetParameterAddress(index);
     if (raw == nullptr)
         return GR_GENERIC;
-    const unsigned long* rawWords = (const unsigned long*)raw;
+    const unsigned long* rawWords = static_cast<const unsigned long*>(raw);
 
     // The output type is read again after GetParameterAddress returns.
     switch (result->Type)
     {
+    case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_VECTOR3:
-        result->Payload2 = rawWords[2];
-        result->Payload1 = rawWords[1];
-        result->Payload0 = rawWords[0];
-        return GR_OK;
     case MATERIAL_PARAM_VECTOR4:
-        result->Payload3 = rawWords[3];
-        result->Payload2 = rawWords[2];
-        result->Payload1 = rawWords[1];
-        result->Payload0 = rawWords[0];
+        for (unsigned long component = MaterialParamFloatCount(result->Type); component != 0; --component)
+            BitCopy(result->Floats[component - 1], rawWords[component - 1]);
         return GR_OK;
     case MATERIAL_PARAM_INTEGER:
-    case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
-        result->Payload0 = rawWords[0];
+        result->Integer = rawWords[0];
         return GR_OK;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
-        FlmAssignString((unsigned long*)result, (const char*)rawWords[0]);
+        result->AssignText(result->Type, reinterpret_cast<const char*>(rawWords[0]));
         return GR_OK;
     case MATERIAL_PARAM_COMPONENT:
-        FlmAssignInterface((unsigned long*)result, reinterpret_cast<IDAComponent*>(rawWords[0]));
+        result->AssignComponent(reinterpret_cast<IDAComponent*>(rawWords[0]));
         return GR_OK;
     default:
         return GR_OK;
@@ -1095,19 +1024,11 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
     if (entryType != typed->Type)
         return false;
 
-    unsigned long componentCount = 0;
-    if (entryType == MATERIAL_PARAM_FLOAT)
-        componentCount = 1;
-    else if (entryType == MATERIAL_PARAM_VECTOR3)
-        componentCount = 3;
-    else if (entryType == MATERIAL_PARAM_VECTOR4)
-        componentCount = 4;
-    else
-        return true; // types without a range are always accepted
-
-    const float* lo = (const float*)(&record->Minimum.Payload0);
-    const float* hi = (const float*)(&record->Maximum.Payload0);
-    const float* val = (const float*)(&typed->Payload0);
+    // Only the float types have a range; the others are always accepted.
+    const unsigned long componentCount = MaterialParamFloatCount(entryType);
+    const float* lo = record->Minimum.Floats;
+    const float* hi = record->Maximum.Floats;
+    const float* val = typed->Floats;
 
     for (unsigned long component = 0; component < componentCount; ++component)
     {
@@ -1126,43 +1047,7 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
 // Retail: 0x066f2ad0
 Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    void* raw = GetParameterAddress(index);
-    if (raw != nullptr)
-    {
-        const unsigned long* srcWords = (const unsigned long*)(value);
-        unsigned long* destWords = (unsigned long*)(raw);
-        switch (srcWords[0])
-        {
-        case MATERIAL_PARAM_VECTOR3:
-            destWords[2] = srcWords[3];
-            destWords[1] = srcWords[2];
-            destWords[0] = srcWords[1];
-            break;
-        case MATERIAL_PARAM_VECTOR4:
-            destWords[3] = srcWords[4];
-            destWords[2] = srcWords[3];
-            destWords[1] = srcWords[2];
-            destWords[0] = srcWords[1];
-            break;
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_FLOAT:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            destWords[0] = srcWords[1];
-            break;
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-            FlmAssignStringRaw((void**)(raw), srcWords);
-            break;
-        case MATERIAL_PARAM_COMPONENT:
-            FlmAssignInterfaceRaw((void**)(raw),
-                                  reinterpret_cast<IDAComponent*>((srcWords[1])));
-            break;
-        default:
-            break;
-        }
-    }
+    StoreIntoParameter(index, static_cast<const ShadingPropertyValue*>(value));
 
     const char* shortTag = static_cast<const ShadingPropertyRecord*>(entry)->Name;
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
