@@ -165,17 +165,6 @@ struct TextureFrame
     float V1;
 };
 
-// The word form of a TextureFrame, kept for callers not yet converted.
-enum TextureFrameWord
-{
-    TEXTURE_FRAME_HANDLE = 0,
-    TEXTURE_FRAME_U0 = 1,
-    TEXTURE_FRAME_V0 = 2,
-    TEXTURE_FRAME_U1 = 3,
-    TEXTURE_FRAME_V1 = 4,
-    TEXTURE_FRAME_WORDS = 5
-};
-
 // Frame argument of ITextureLibrary2::GetFrame / GetTextureFrame / SetFrameHandle / SetFrameRect
 // when it is not a frame index.
 enum TextureFrameSelector
@@ -279,12 +268,7 @@ struct ITextureLibrary2 : IDAComponent
     // Allocate a fresh unnamed group with no playback members.
     virtual Genresult DACOM_API AllocateNewTextureID(int* outID) = 0;
 
-    // The word form of GetTextureFrame and GetFrame (TextureFrameWord), kept for callers not
-    // yet converted.
-    Genresult GetTextureFrame(void* tex, int frame, unsigned long* out)
-    {
-        return GetTextureFrame(tex, frame, reinterpret_cast<TextureFrame*>(out));
-    }
+    // Eye materials store the frame handle immediately before the UV rectangle.
     Genresult GetFrame(int id, int frame, unsigned long* out)
     {
         return GetFrame(id, frame, reinterpret_cast<TextureFrame*>(out));
