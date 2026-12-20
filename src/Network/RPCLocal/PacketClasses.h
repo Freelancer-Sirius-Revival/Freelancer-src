@@ -1609,6 +1609,10 @@ public:
     CClientSaveGamePacket() : CDAPacket(FLPACKET_CLIENT_SAVEGAME)
     {
         Wire.CharID[0] = 0;
+        // Set here so that a packet released before the sender stored a description frees
+        // nothing.
+        Wire.Description = nullptr;
+        Wire.DescriptionCount = 0;
     }
     ~CClientSaveGamePacket() override
     {
