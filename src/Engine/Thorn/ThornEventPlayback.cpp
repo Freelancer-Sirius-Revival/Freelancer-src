@@ -28,6 +28,31 @@
 #include "ThornSceneInternal.h"
 #include "Decomp/BitCast.h"
 
+// Only a compound or deformable secondary has hardpoints. GetHardpointXform's result is not
+// tested, so each caller fills xform first. The parent csys is read once, after the hardpoint.
+bool CThornEvent::ReadTargetHardpoint(CThornEntity* secondary, Transform* xform, bool floorInverse)
+{
+    if (m_TargetPart == nullptr || m_TargetType == THORN_TARGET_ROOT)
+        return false;
+    const int secondaryType = secondary->GetType();
+    if (secondaryType != THORN_ENTITY_COMPOUND && secondaryType != THORN_ENTITY_DEFORMABLE)
+        return false;
+    ICompoundControl* compound = secondary->GetCompoundControl();
+    if (compound == nullptr)
+        return false;
+
+    compound->GetHardpointXform(m_TargetType, m_TargetPart, xform);
+    const ThornCsys* parent = m_ParentCsys;
+    if (parent != nullptr)
+    {
+        if (floorInverse)
+            TransformFloorHardpoint(parent, xform);
+        else
+            MulXformByInverseCsys(parent, xform);
+    }
+    return true;
+}
+
 // The effector xform is event-owned and kept after the first hardpoint write.
 void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEntry,
                               Vector* pos, Matrix* orient)
@@ -48,28 +73,14 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
     const Vector* secondaryPosition = (*secondaryEntry)->InnerGetPos();
     *pos = *secondaryPosition;
 
-    if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
+    // With no parent the hardpoint result is ignored: the secondary position and identity
+    // frame stay.
+    Transform hardpoint;
+    PackCsysWords(&hardpoint, orient, pos);
+    if (ReadTargetHardpoint(*secondaryEntry, &hardpoint, false) && m_ParentCsys != nullptr)
     {
-        const int secondaryType = (*secondaryEntry)->GetType();
-        if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
-        {
-            ICompoundControl* compound = (*secondaryEntry)->GetCompoundControl();
-            if (compound != nullptr)
-            {
-                Transform hardpoint;
-                PackCsysWords(&hardpoint, orient, pos);
-                compound->GetHardpointXform(m_TargetType, m_TargetPart, &hardpoint);
-                const ThornCsys* parent = m_ParentCsys;
-                // With no parent the hardpoint result is ignored: the
-                // secondary position and identity frame stay.
-                if (parent != nullptr)
-                {
-                    MulXformByInverseCsys(parent, &hardpoint);
-                    *orient = hardpoint.rotation;
-                    *pos = hardpoint.translation;
-                }
-            }
-        }
+        *orient = hardpoint.rotation;
+        *pos = hardpoint.translation;
     }
 
     Vector stablePosition = *pos;
@@ -525,21 +536,7 @@ unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
     CopyPoseWordsForward(&child.translation, secondary->InnerGetPos());
     secondary = *secondaryEntry;
     CopyPoseWordsForward(&child.rotation, secondary->InnerGetOrient());
-    if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
-    {
-        const int secondaryType = (*secondaryEntry)->GetType();
-        if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
-        {
-            ICompoundControl* compound = (*secondaryEntry)->GetCompoundControl();
-            if (compound != nullptr)
-            {
-                compound->GetHardpointXform(m_TargetType, m_TargetPart, &child);
-                const ThornCsys* parent = m_ParentCsys;
-                if (parent != nullptr)
-                    MulXformByInverseCsys(parent, &child);
-            }
-        }
-    }
+    ReadTargetHardpoint(*secondaryEntry, &child, false);
 
     Transform primaryXform;
     TransformSetIdentity(primaryXform);
@@ -1249,32 +1246,17 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
             const Matrix* secondaryOrientation = secondary->InnerGetOrient();
             math = AcquireSceneEventMathEngine();
             SpatialMatrixToQuaternion(math, m_TargetQuat, secondaryOrientation);
-            if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
+            Transform hardpoint;
+            InitializeEventFrameWords(&hardpoint.rotation);
+            std::memset(&hardpoint.translation, 0, sizeof(float) * 3);
+            if (ReadTargetHardpoint(*secondaryEntry, &hardpoint, false))
             {
-                const int secondaryType = (*secondaryEntry)->GetType();
-                // The name is reread after the type getter.
-                const char* partName = m_TargetPart;
-                if (partName != nullptr &&
-                    (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE))
-                {
-                    ICompoundControl* compound = (*secondaryEntry)->GetCompoundControl();
-                    if (compound != nullptr)
-                    {
-                        Transform hpXform;
-                        InitializeEventFrameWords(&hpXform.rotation);
-                        std::memset(&hpXform.translation, 0, sizeof(float) * 3);
-                        compound->GetHardpointXform(m_TargetType, partName, &hpXform);
-                        const ThornCsys* parent = m_ParentCsys;
-                        if (parent != nullptr)
-                            MulXformByInverseCsys(parent, &hpXform);
-                        // All 12 words are copied and the quaternion rebuilt
-                        // even without a parent; the Genresult is ignored.
-                        m_TargetOrient = hpXform.rotation;
-                        m_TargetPos = hpXform.translation;
-                        math = AcquireSceneEventMathEngine();
-                        SpatialMatrixToQuaternion(math, m_TargetQuat, &m_TargetOrient);
-                    }
-                }
+                // All 12 words are copied and the quaternion rebuilt even without a parent;
+                // the Genresult is ignored.
+                m_TargetOrient = hardpoint.rotation;
+                m_TargetPos = hardpoint.translation;
+                math = AcquireSceneEventMathEngine();
+                SpatialMatrixToQuaternion(math, m_TargetQuat, &m_TargetOrient);
             }
         }
 
@@ -1327,21 +1309,7 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
     Copy3(&child.translation, secondary->InnerGetPos());
     secondary = *secondaryEntry;
     Copy9(&child.rotation, secondary->InnerGetOrient());
-    if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
-    {
-        const int secondaryType = (*secondaryEntry)->GetType();
-        if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
-        {
-            ICompoundControl* compound = (*secondaryEntry)->GetCompoundControl();
-            if (compound != nullptr)
-            {
-                compound->GetHardpointXform(m_TargetType, m_TargetPart, &child);
-                const ThornCsys* parent = m_ParentCsys;
-                if (parent != nullptr)
-                    MulXformByInverseCsys(parent, &child);
-            }
-        }
-    }
+    ReadTargetHardpoint(*secondaryEntry, &child, false);
     if ((m_Desc.Flags & THORN_FLAG_PARENT_CHILD) != 0)
     {
         Transform result;
@@ -1512,27 +1480,11 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
             {
                 CThornEntity* secondary = *secondaryEntry;
                 m_FloorTarget = secondary->InnerGetPos()->y;
-                if (m_TargetPart != nullptr && m_TargetType != THORN_TARGET_ROOT)
-                {
-                    const int secondaryType = (*secondaryEntry)->GetType();
-                    if (m_TargetPart != nullptr &&
-                        (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE))
-                    {
-                        ICompoundControl* hardpointControl = (*secondaryEntry)->GetCompoundControl();
-                        if (hardpointControl != nullptr)
-                        {
-                            Transform hardpoint;
-                            MatrixSetIdentity(hardpoint.rotation);
-                            std::memset(&hardpoint.translation, 0, 3 * sizeof(float));
-                            hardpointControl->GetHardpointXform(m_TargetType, m_TargetPart, &hardpoint);
-                            // One parent read serves both math calls.
-                            const ThornCsys* parent = m_ParentCsys;
-                            if (parent != nullptr)
-                                TransformFloorHardpoint(parent, &hardpoint);
-                            m_FloorTarget = hardpoint.translation.y;
-                        }
-                    }
-                }
+                Transform hardpoint;
+                MatrixSetIdentity(hardpoint.rotation);
+                std::memset(&hardpoint.translation, 0, 3 * sizeof(float));
+                if (ReadTargetHardpoint(*secondaryEntry, &hardpoint, true))
+                    m_FloorTarget = hardpoint.translation.y;
             }
         }
         // The primary pointer from before the callbacks is used.

@@ -506,6 +506,11 @@ public:
     void PackConnectDesc();
 
 private:
+    // Writes the secondary's target-part hardpoint into xform, brought into the parent csys.
+    // floorInverse selects the floor event's inverse. Returns false, with xform untouched, when
+    // there is no target part, the part is ROOT, or the secondary has no compound control.
+    bool ReadTargetHardpoint(CThornEntity* secondary, Transform* xform, bool floorInverse);
+
     // The original also keeps an owns-parent flag, a word after the end time and a user event
     // text; they stay zero or null.
     ThornCsys* m_ParentCsys;
