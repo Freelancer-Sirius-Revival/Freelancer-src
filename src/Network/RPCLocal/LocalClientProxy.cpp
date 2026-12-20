@@ -1,21 +1,21 @@
 // The server-to-client sender of rpclocal: its own IClient and IChatClient, the object that
-// Server.dll gets from GetClientInterface. Each packet sender turns its typed
-// arguments into a stack image, serializes it into a packet on channel 1 or 2 and hands
-// it to PushToClient.
+// Server.dll gets from GetClientInterface. Each packet sender fills a packet on channel 1 or 2
+// with its arguments and hands it to PushToClient.
 //
-// The payload layouts are in Payloads.h and the Marshal / Deliver pairs of
-// PayloadChannel1.cpp and PayloadChannel2.cpp.
+// The payload layouts are in Payloads.h. The channel-2 senders fill their packets through the
+// Fill overloads of PayloadChannel2.h; the channel-1 senders through the Marshal functions of
+// PayloadChannel1.cpp.
 //
 // Retail: rpclocal.dll, the Client object.
 
 #include "Transport.h"
 #include "Payloads.h"
+#include "PayloadChannel2.h"
 #include "Common/Costume.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
 #include "Server/IServerTypes.h"
 #include "Common/Reputation.h"
-#include "Decomp/BitCast.h"
 
 #include <cstdint>
 #include <cstring>
@@ -30,11 +30,10 @@
 // payload, then hands the packet to PushToClient. Opcodes and arities are listed in
 // docs/re/rpclocal.md.
 //
-// The per-type payload layout lives in the Marshal/Deliver pairs of PayloadChannel1.cpp /
-// PayloadChannel2.cpp, whose Marshal side reads the sender's arguments as a stack
-// image -- one dword per argument slot, a by-reference or pointer argument as its address, a
-// by-value Costume as its thirteen dwords. Each slot converts its typed arguments into that
-// image (RPCArgAddress / RPCArgPointer, BitCast for a float).
+// The channel-1 Marshal functions of PayloadChannel1.cpp read the sender's arguments as a
+// stack image -- one dword per argument slot, a by-reference or pointer argument as its
+// address. Each channel-1 slot converts its typed arguments into that image (RPCArgAddress /
+// RPCArgPointer).
 
 // ---------------------------------------------------------------------------
 // IClient's special members are declared out of line (rpclocal exports its constructor and
@@ -60,8 +59,8 @@ IClient& IClient::operator=(const IClient& other)
 namespace
 {
     // ---------------------------------------------------------------------------
-    // The argument-image conversions: a by-reference / pointer argument is its address, a float
-    // is its bit pattern. The codecs consume exactly that image.
+    // The argument-image conversions of the channel-1 senders: a by-reference / pointer
+    // argument is its address. The channel-1 Marshal functions consume exactly that image.
     // ---------------------------------------------------------------------------
     template<typename T>
     unsigned int RPCArgAddress(const T& value)
@@ -74,9 +73,6 @@ namespace
         return (unsigned int)reinterpret_cast<uintptr_t>(value);
     }
 } // namespace
-
-// A Costume by value occupies thirteen argument dwords.
-static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords by value");
 
 // Variables local to this file.
 namespace
@@ -102,8 +98,30 @@ public:
     }
 
     // -----------------------------------------------------------------------
-    // Sender helpers -- the shape every sender slot repeats.
+    // Sender helpers.
     // -----------------------------------------------------------------------
+    // Channel 2: allocates the packet class PacketType registered for id, fills it with the
+    // sender's arguments through the Fill overload of that class (PayloadChannel2.h) and pushes
+    // it. Without a packet factory (Startup could not allocate it; Server.dll goes on after a
+    // failed client start-up) or with a refused allocation nothing is sent; a fill that fails
+    // (a block it cannot allocate when memory is exhausted) releases the packet.
+    template<typename PacketType, typename... ArgType>
+    void SendToClient(unsigned int clientID, FLPacket id, const ArgType&... args)
+    {
+        PacketType* packet = nullptr;
+        if (m_PacketFactory == nullptr || m_PacketFactory->AllocateAs(id, &packet) != 0)
+        {
+            return;
+        }
+        if (!Fill(*packet, args...))
+        {
+            packet->Release();
+            return;
+        }
+        PushToClient(clientID, packet);
+    }
+
+    // Channel 1: the shape every channel-1 sender slot repeats.
     void SendPacket(unsigned int channel, unsigned int opcode,
                     const unsigned int* args, unsigned int argCount)
     {
@@ -111,22 +129,10 @@ public:
         SendPacketEx(channel, opcode, argCount > 0 ? args[0] : 0, args, argCount);
     }
 
-    // As SendPacket, for the senders whose client id is a `const unsigned int&` (args[0] = its
-    // address): the dword is read through it and handed to PushToClient (e.g.
-    // SendServerSetCash). PushToClient never reads the value, so the read is the whole of the
-    // difference.
-    void SendPacketClientRef(unsigned int channel, unsigned int opcode,
-                             const unsigned int* args, unsigned int argCount)
-    {
-        const unsigned int clientID = *reinterpret_cast<const unsigned int*>(args[0]);
-        SendPacketEx(channel, opcode, clientID, args, argCount);
-    }
-
     // As SendPacket, but with the value handed to PushToClient given separately from
     // the dwords the payload codec marshals. FLPACKET_COMMON_PLAYER_TRADE needs that split:
     // its payload starts with a sub-type literal that is not one of the slot's arguments.
-    // Without a packet factory (Startup could not allocate it; Server.dll goes on after a
-    // failed client start-up) nothing is sent.
+    // Without a packet factory nothing is sent, as in SendToClient.
     void SendPacketEx(unsigned int channel, unsigned int opcode, unsigned int pushClientID,
                       const unsigned int* args, unsigned int argCount)
     {
@@ -308,23 +314,20 @@ public:
     // Retail: 0x06d883a0
     void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(status) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE), args, 2);
+        SendToClient<CServerLoginResponsePacket>(clientID, FLPACKET_SERVER_LOGINRESPONSE, status);
     }
 
     // Retail: 0x06d89890
     void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(characters) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO), args, 2);
+        SendToClient<CDAPCharacterInfo>(clientID, FLPACKET_SERVER_CHARACTERINFO, characters);
     }
 
     // Retail: 0x06d8a030
     void SendServerCharSelectVerified(unsigned int clientID,
                                       const ServerCharSelectVerifiedInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED), args, 2);
+        SendToClient<CServerCharSelectVerifiedPacket>(clientID, FLPACKET_SERVER_CHARSELECTVERIFIED, info);
     }
 
     // The interfaces published in the session and the pump flags are not touched;
@@ -365,8 +368,7 @@ public:
             // runs.
             if (m_PacketFactory != nullptr)
             {
-                const unsigned int noArgs[1] = { 0 };
-                SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), 1, noArgs, 0);
+                SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID, FLPACKET_SERVER_CONNECTRESPONSE);
             }
         }
         if (!session.Connected)
@@ -420,222 +422,203 @@ public:
     // Retail: 0x06d883e0
     void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override
     {
-        const unsigned int args[2] = { clientID, shipArchID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH), args, 2);
+        SendToClient<CServerSetShipArchPacket>(clientID, FLPACKET_SERVER_SETSHIPARCH, shipArchID);
     }
 
-    // The codec copies the argument slot's bits.
+    // The float's bits are copied.
     // Retail: 0x06d88420
     void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override
     {
-        const unsigned int args[2] = { clientID, BitCast<unsigned int>(hullStatus) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS), args, 2);
+        SendToClient<CServerSetHullStatusPacket>(clientID, FLPACKET_SERVER_SETHULLSTATUS, hullStatus);
     }
 
     // Retail: 0x06d88460
     void SendServerSetCollisionGroups(unsigned int clientID,
                                       const std::list<CollisionGroupDesc>& groups) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(groups) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETCOLLISIONGROUPS), args, 2);
+        SendToClient<CServerSetCollisionGroupsPacket>(clientID, FLPACKET_SERVER_SETCOLLISIONGROUPS, groups);
     }
 
     // Retail: 0x06d884a0
     void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(equipment) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETEQUIPMENT), args, 2);
+        SendToClient<CServerSetEquipmentPacket>(clientID, FLPACKET_SERVER_SETEQUIPMENT, equipment);
     }
 
     // Retail: 0x06d88530
     void SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(cargo) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETCARGO), args, 2);
+        SendToClient<CServerSetCargoPacket>(clientID, FLPACKET_SERVER_SETCARGO, cargo);
     }
 
     // Retail: 0x06d885c0
     void SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) override
     {
-        const unsigned int args[3] = { clientID, (unsigned int)addResult,
-                                       RPCArgAddress(item) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETADDITEM), args, 3);
+        SendToClient<CServerSetAddItemPacket>(clientID, FLPACKET_SERVER_SETADDITEM, addResult, item);
     }
 
     // Retail: 0x06d88670
     void SendServerSetRemoveItem(unsigned int clientID, int removeResult, unsigned short itemID,
                                  int count) override
     {
-        const unsigned int args[4] = { clientID, (unsigned int)removeResult,
-                                       (unsigned int)itemID,
-                                       (unsigned int)count };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETREMOVEITEM), args, 4);
+        SendToClient<CServerSetRemoveItemPacket>(clientID, FLPACKET_SERVER_SETREMOVEITEM, removeResult, itemID,
+                                                         count);
     }
 
     // Retail: 0x06d886d0
     void SendServerSetStartRoom(unsigned int clientID, unsigned int baseID, unsigned int roomID) override
     {
-        const unsigned int args[3] = { clientID, baseID, roomID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM), args, 3);
+        SendToClient<CServerSetStartRoomPacket>(clientID, FLPACKET_SERVER_SETSTARTROOM, baseID, roomID);
     }
 
     // Retail: 0x06d88720
     void SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key) override
     {
-        const unsigned int args[3] = { clientID, roomID, key };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER), args, 3);
+        SendToClient<CServerGFDestroyCharacterPacket>(clientID, FLPACKET_SERVER_GFDESTROYCHARACTER, roomID, key);
     }
 
     // Retail: 0x06d88770
     void SendServerGFUpdateChar(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR), args, 3);
+        SendToClient<CServerGFUpdateCharPacket>(clientID, FLPACKET_SERVER_GFUPDATECHAR, data, size);
     }
 
     // Retail: 0x06d887c0
     void SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) override
     {
-        const unsigned int args[2] = { clientID, roomID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST), args, 2);
+        SendToClient<CServerGFCompleteCharListPacket>(clientID, FLPACKET_SERVER_GFCOMPLETECHARLIST, roomID);
     }
 
     // Retail: 0x06d88800
     void SendServerGFScriptBehavior(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR), args, 3);
+        SendToClient<CServerGFScriptBehaviorPacket>(clientID, FLPACKET_SERVER_GFSCRIPTBEHAVIOR, data, size);
     }
 
     // Retail: 0x06d88850
     void SendServerGFDestroyScriptBehavior(unsigned int clientID, unsigned int roomID,
                                            unsigned int behaviorID) override
     {
-        const unsigned int args[3] = { clientID, roomID, behaviorID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR), args, 3);
+        SendToClient<CServerGFDestroyScriptBehaviorPacket>(clientID, FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR,
+                                                                  roomID, behaviorID);
     }
 
     // Retail: 0x06d888a0
     void SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) override
     {
-        const unsigned int args[2] = { clientID, roomID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST), args, 2);
+        SendToClient<CServerGFCompleteScriptBehaviorListPacket>(clientID,
+                                                                      FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, roomID);
     }
 
     // Retail: 0x06d888e0
     void SendServerGFUpdateAmbientScript(unsigned int clientID, const unsigned char* data,
                                          unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT), args, 3);
+        SendToClient<CServerGFUpdateAmbientScriptPacket>(clientID, FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, data,
+                                                                size);
     }
 
     // Retail: 0x06d88930
     void SendServerGFDestroyAmbientScript(unsigned int clientID, unsigned int roomID, unsigned int key) override
     {
-        const unsigned int args[3] = { clientID, roomID, key };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT), args, 3);
+        SendToClient<CServerGFDestroyAmbientScriptPacket>(clientID, FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, roomID,
+                                                                 key);
     }
 
     // Retail: 0x06d88980
     void SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) override
     {
-        const unsigned int args[2] = { clientID, roomID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST), args, 2);
+        SendToClient<CServerGFCompleteAmbientScriptListPacket>(clientID,
+                                                                     FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, roomID);
     }
 
     // Retail: 0x06d889c0
     void SendServerGFDestroyMissionComputer(unsigned int clientID, unsigned int baseID, unsigned int key) override
     {
-        const unsigned int args[3] = { clientID, baseID, key };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER), args, 3);
+        SendToClient<CServerGFDestroyMissionComputerPacket>(clientID, FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER,
+                                                                   baseID, key);
     }
 
     // Retail: 0x06d88a10
     void SendServerGFUpdateMissionComputer(unsigned int clientID, const unsigned char* data,
                                            unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER), args, 3);
+        SendToClient<CServerGFUpdateMissionComputerPacket>(clientID, FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER,
+                                                                  data, size);
     }
 
     // Retail: 0x06d88a60
     void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) override
     {
-        const unsigned int args[2] = { clientID, baseID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST), args, 2);
+        SendToClient<CServerGFCompleteMissionComputerListPacket>(clientID,
+                                                                       FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, baseID);
     }
 
     // Retail: 0x06d88aa0
     void SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data,
                                              unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE), args, 3);
+        SendToClient<CServerGFMissionVendorAcceptancePacket>(clientID,
+                                                                    FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, data, size);
     }
 
     // Retail: 0x06d88af0
     void SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) override
     {
-        const unsigned int args[2] = { clientID, reason };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY), args, 2);
+        SendToClient<CServerGFMissionVendorWhyEmptyPacket>(clientID, FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY,
+                                                                  reason);
     }
 
     // Retail: 0x06d88b30
     void SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsigned int baseID, unsigned int key) override
     {
-        const unsigned int args[3] = { clientID, baseID, key };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST), args, 3);
+        SendToClient<CServerGFDestroyNewsBroadcastPacket>(clientID, FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, baseID,
+                                                                 key);
     }
 
     // Retail: 0x06d88b80
     void SendServerGFUpdateNewsBroadcast(unsigned int clientID, const unsigned char* data,
                                          unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST), args, 3);
+        SendToClient<CServerGFUpdateNewsBroadcastPacket>(clientID, FLPACKET_SERVER_GFUPDATENEWSBROADCAST, data,
+                                                                size);
     }
 
     // Retail: 0x06d88bd0
     void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) override
     {
-        const unsigned int args[2] = { clientID, baseID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST), args, 2);
+        SendToClient<CServerGFCompleteNewsBroadcastListPacket>(clientID,
+                                                                     FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, baseID);
     }
 
     // Retail: 0x06d89190
     void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR), args, 2);
+        SendToClient<CServerCreateSolarPacket>(clientID, FLPACKET_SERVER_CREATESOLAR, info);
     }
 
     // Retail: 0x06d89410
     void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATESHIP), args, 2);
+        SendToClient<CServerCreateShipPacket>(clientID, FLPACKET_SERVER_CREATESHIP, info);
     }
 
     // Retail: 0x06d8aae0
     void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATELOOT), args, 2);
+        SendToClient<CServerCreateLootPacket>(clientID, FLPACKET_SERVER_CREATELOOT, info);
     }
 
     // Retail: 0x06d8a180
     void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATEMINE), args, 2);
+        SendToClient<CServerCreateMinePacket>(clientID, FLPACKET_SERVER_CREATEMINE, info);
     }
 
     // Retail: 0x06d8a730
     void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED), args, 2);
+        SendToClient<CServerCreateGuidedPacket>(clientID, FLPACKET_SERVER_CREATEGUIDED, info);
     }
 
     // clientID by reference.
@@ -643,24 +626,21 @@ public:
     void SendServerCreateCounter(const unsigned int& clientID,
                                  const ServerCreateProjectileInfo& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER), args, 2);
+        SendToClient<CServerCreateCounterPacket>(clientID, FLPACKET_SERVER_CREATECOUNTER, info);
     }
 
     // Retail: 0x06d8a360
     void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE), args, 2);
+        SendToClient<CServerExplodeAsteroidMinePacket>(clientID, FLPACKET_SERVER_EXPLODEASTEROIDMINE, info);
     }
 
     // Retail: 0x06d8a800
     void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                    unsigned short targetSubObjID) override
     {
-        const unsigned int args[4] = { clientID, guidedID, targetID,
-                                       (unsigned int)targetSubObjID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET), args, 4);
+        SendToClient<CServerSetGuidedTargetPacket>(clientID, FLPACKET_SERVER_SETGUIDEDTARGET, guidedID, targetID,
+                                                           targetSubObjID);
     }
 
     // Retail: 0x06d897c0
@@ -673,140 +653,111 @@ public:
     // Retail: 0x06d89140
     void SendServerDestroyObject(unsigned int clientID, const ServerDestroyObjectInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT), args, 2);
+        SendToClient<CServerDestroyObjectPacket>(clientID, FLPACKET_SERVER_DESTROYOBJECT, info);
     }
 
     // Retail: 0x06d89770
     void SendServerActivateObject(unsigned int clientID, const PayloadServerActivateObject& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT), args, 2);
+        SendToClient<CServerActivateObjectPacket>(clientID, FLPACKET_SERVER_ACTIVATEOBJECT, info);
     }
 
     // Retail: 0x06d8a860
     void SendServerSystemSwitchOut(unsigned int clientID, const ServerSystemSwitchOutInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT), args, 2);
+        SendToClient<CServerSystemSwitchOutPacket>(clientID, FLPACKET_SERVER_SYSTEM_SWITCH_OUT, info);
     }
 
     // Retail: 0x06d8a8b0
     void SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN), args, 2);
+        SendToClient<CServerSystemSwitchInPacket>(clientID, FLPACKET_SERVER_SYSTEM_SWITCH_IN, info);
     }
 
     // Retail: 0x06d8a990
     void SendServerLand(unsigned int clientID, const ServerLandInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LAND), args, 2);
+        SendToClient<CServerLandPacket>(clientID, FLPACKET_SERVER_LAND, info);
     }
 
     // Retail: 0x06d8a080
     void SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LAUNCH), args, 2);
+        SendToClient<CServerLaunchPacket>(clientID, FLPACKET_SERVER_LAUNCH, info);
     }
 
-    // The codec keeps the argument slot's low byte.
     // Retail: 0x06d8a130
     void SendServerRequestCreateShipResp(unsigned int clientID, bool success, unsigned int shipID) override
     {
-        const unsigned int args[3] = { clientID, success ? 1u : 0u, shipID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REQUESTCREATESHIPRESP), args, 3);
+        SendToClient<CServerRequestCreateShipRespPacket>(clientID, FLPACKET_SERVER_REQUESTCREATESHIPRESP, success,
+                                                                shipID);
     }
 
     // Retail: 0x06d8aa40
     void SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT), args, 2);
+        SendToClient<CServerRequestSpaceScriptPacket>(clientID, FLPACKET_SERVER_REQUESTSPACESCRIPT, info);
     }
 
     // Retail: 0x06d88c10
     void SendServerDamageObject(unsigned int clientID, unsigned int objectID, const DamageList& damage) override
     {
-        const unsigned int args[3] = { clientID, objectID, RPCArgAddress(damage) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT), args, 3);
+        SendToClient<CDAPDamageSpaceObj>(clientID, FLPACKET_SERVER_DAMAGEOBJECT, objectID, damage);
     }
 
     // Retail: 0x06d88c60
     void SendServerItemTractored(unsigned int clientID, const PayloadServerItemTractored& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_ITEMTRACTORED), args, 2);
+        SendToClient<CServerItemTractoredPacket>(clientID, FLPACKET_SERVER_ITEMTRACTORED, info);
     }
 
     // Retail: 0x06d88cc0
     void SendServerUseItem(unsigned int clientID, const PayloadServerUseItem& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_USE_ITEM), args, 2);
+        SendToClient<CServerUseItemPacket>(clientID, FLPACKET_SERVER_USE_ITEM, info);
     }
 
     // Retail: 0x06d88d70
     void SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION), args, 2);
+        SendToClient<CServerSetReputationPacket>(clientID, FLPACKET_SERVER_SETREPUTATION, info);
     }
 
     // Retail: 0x06d88f70
     void SendServerAdjustAttitude(unsigned int clientID, const PayloadServerAdjustAttitude& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE), args, 2);
+        SendToClient<CServerAdjustAttitudePacket>(clientID, FLPACKET_SERVER_ADJUSTATTITUDE, info);
     }
 
-    // MarshalSendComm reads the 23 argument dwords of the stack image:
-    // clientID, senderID, receiverID, voiceID, the thirteen dwords of the by-value Costume,
-    // captionIDs, textIDs, textCount, permutationIDs, duration's bits, the bool's slot.
     // Retail: 0x06d88fc0
     void SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                             unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                             const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                             float duration, bool receiverIsOwnShip) override
     {
-        unsigned int args[23];
-        args[0] = clientID;
-        args[1] = senderID;
-        args[2] = receiverID;
-        args[3] = voiceID;
-        std::memcpy(&args[4], &commCostume, sizeof(Costume));      // args[4..16]
-        args[17] = captionIDs;
-        args[18] = RPCArgPointer(textIDs);
-        args[19] = (unsigned int)textCount;
-        args[20] = permutationIDs;
-        args[21] = BitCast<unsigned int>(duration);
-        // The sender keeps one byte of this slot; a bool argument is 0 or 1.
-        args[22] = receiverIsOwnShip ? 1u : 0u;
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDCOMM), args, 23);
+        SendToClient<CServerSendCommPacket>(clientID, FLPACKET_SERVER_SENDCOMM, senderID, receiverID, voiceID,
+                                             commCostume, captionIDs, textIDs, textCount, permutationIDs,
+                                             duration, receiverIsOwnShip);
     }
 
     // Retail: 0x06d89100
     void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) override
     {
-        const unsigned int args[2] = { clientID, messageID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDNNMESSAGE), args, 2);
+        SendToClient<CServerSendNNMessagePacket>(clientID, FLPACKET_SERVER_SENDNNMESSAGE, messageID);
     }
 
     // Retail: 0x06d8af60
     void SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(message) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_MISSION_MESSAGE), args, 2);
+        SendToClient<CServerSetMissionMessagePacket>(clientID, FLPACKET_SERVER_SET_MISSION_MESSAGE, message);
     }
 
     // Retail: 0x06d8ad90
     void SendServerReplaceMissionObjective(const unsigned int& clientID,
                                            const ServerReplaceMissionObjectiveInfo& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE), args, 2);
+        SendToClient<CServerReplaceMissionObjectivePacket>(clientID, FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE,
+                                                                  info);
     }
 
     // The client id is read through its reference.
@@ -814,99 +765,87 @@ public:
     void SendServerSetMissionObjectives(const unsigned int& clientID,
                                         const ServerSetMissionObjectivesInfo& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES), args, 2);
+        SendToClient<CServerSetMissionObjectivesPacket>(clientID, FLPACKET_SERVER_SETMISSIONOBJECTIVES, info);
     }
 
     // Retail: 0x06d8ac40
     void SendServerSetMissionObjectiveState(const unsigned int& clientID,
                                             const ServerMissionObjectiveStateInfo& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE), args, 2);
+        SendToClient<CServerSetMissionObjectiveStatePacket>(clientID, FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE,
+                                                                   info);
     }
 
     // Retail: 0x06d8aca0
     void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override
     {
-        const unsigned int args[2] = { clientID, (unsigned int)missionID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISSIONSAVEA), args, 2);
+        SendToClient<CServerMissionSaveAPacket>(clientID, FLPACKET_SERVER_MISSIONSAVEA, (unsigned int)missionID);
     }
 
     // Retail: 0x06d8ace0
     void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType) override
     {
-        const unsigned int args[3] = { RPCArgAddress(clientID), objectID,
-                                       (unsigned int)markType };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MARKOBJ), args, 3);
+        SendToClient<CServerMarkObjPacket>(clientID, FLPACKET_SERVER_MARKOBJ, objectID, markType);
     }
 
     // Retail: 0x06d8ad30
     void SendServerCfgInterfaceNotification(const unsigned int& clientID,
                                             const PayloadServerCfgInterfaceNotification& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION), args, 2);
+        SendToClient<CServerCfgInterfaceNotificationPacket>(clientID, FLPACKET_SERVER_CFGINTERFACENOTIFICATION,
+                                                                   info);
     }
 
     // Retail: 0x06d8b210
     void SendServerSetCash(const unsigned int& clientID, int cash) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), (unsigned int)cash };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETCASH), args, 2);
+        SendToClient<CServerSetCashPacket>(clientID, FLPACKET_SERVER_SETCASH, (unsigned int)cash);
     }
 
     // Retail: 0x06d8b250
     void SendServerSetNumKills(const unsigned int& clientID, int numKills) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), (unsigned int)numKills };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS), args, 2);
+        SendToClient<CServerSetNumKillsPacket>(clientID, FLPACKET_SERVER_SETNUMKILLS, (unsigned int)numKills);
     }
 
     // Retail: 0x06d8b290
     void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), (unsigned int)numSuccesses };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES), args, 2);
+        SendToClient<CServerSetMissionSuccessesPacket>(clientID, FLPACKET_SERVER_SETMISSIONSUCCESSES,
+                                                               (unsigned int)numSuccesses);
     }
 
     // Retail: 0x06d8b2d0
     void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), (unsigned int)numFailures };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES), args, 2);
+        SendToClient<CServerSetMissionFailuresPacket>(clientID, FLPACKET_SERVER_SETMISSIONFAILURES,
+                                                              (unsigned int)numFailures);
     }
 
     // Retail: 0x06d8a3c0
     void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgPointer(hint) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LOADHINT), args, 2);
+        SendToClient<CServerLoadHintPacket>(clientID, FLPACKET_SERVER_LOADHINT, hint);
     }
 
     // Retail: 0x06d8a5c0
     void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS), args, 2);
+        SendToClient<CServerSetGroupFeelingsPacket>(clientID, FLPACKET_SERVER_SETGROUPFEELINGS, info);
     }
 
     // Retail: 0x06d8a9e0
     void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
                                    int response, int extra) override
     {
-        const unsigned int args[5] = { RPCArgAddress(clientID), shipID,
-                                       (unsigned int)requestType,
-                                       (unsigned int)response,
-                                       (unsigned int)extra };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REQUEST_RETURNED), args, 5);
+        SendToClient<CServerRequestReturnedPacket>(clientID, FLPACKET_SERVER_REQUEST_RETURNED, shipID, requestType,
+                                                          response, extra);
     }
 
     // Retail: 0x06d8bfe0
     void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT), args, 2);
+        SendToClient<CServerRepairObjectPacket>(clientID, FLPACKET_SERVER_REPAIROBJECT, info);
     }
 
     // The packet includes only unequipped items from the supplied vector.
@@ -914,45 +853,39 @@ public:
     void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override
     {
-        const unsigned int args[4] = { RPCArgAddress(clientID), objectID, RPCArgAddress(cargo),
-                                       (unsigned int)flag };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE), args, 4);
+        SendToClient<CServerRemoteObjectCargoUpdatePacket>(clientID, FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE,
+                                                                  objectID, cargo, flag);
     }
 
     // Retail: 0x06d8c0f0
     void SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                      const EquipDesc& item) override
     {
-        const unsigned int args[3] = { RPCArgAddress(clientID), objectID, RPCArgAddress(item) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE), args, 3);
+        SendToClient<CServerObjectCargoUpdatePacket>(clientID, FLPACKET_SERVER_OBJECTCARGOUPDATE, objectID, item);
     }
 
     // Retail: 0x06d8c170
     void SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_BURNFUSE), args, 2);
+        SendToClient<CServerBurnFusePacket>(clientID, FLPACKET_SERVER_BURNFUSE, info);
     }
 
     // Retail: 0x06d8ae90
     void SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA), args, 2);
+        SendToClient<CServerSetCameraPacket>(clientID, FLPACKET_SERVER_SET_CAMERA, info);
     }
 
     // Retail: 0x06d8af20
     void SendServerRevertCamera(const unsigned int& clientID) override
     {
-        const unsigned int args[1] = { RPCArgAddress(clientID) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REVERT_CAMERA), args, 1);
+        SendToClient<CServerRevertCameraPacket>(clientID, FLPACKET_SERVER_REVERT_CAMERA);
     }
 
     // Retail: 0x06d8ae50
     void SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(cueID) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE), args, 2);
+        SendToClient<CServerSetStoryCuePacket>(clientID, FLPACKET_SERVER_SET_STORY_CUE, cueID);
     }
 
     // The packet borrows data until the client processes it.
@@ -1024,8 +957,7 @@ public:
     // Retail: 0x06d8a480
     void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) override
     {
-        const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
-        SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE), args, 2);
+        SendToClient<CServerSetDirectivePacket>(clientID, FLPACKET_SERVER_SETDIRECTIVE, info);
     }
 
     // Retail: 0x06d8b8e0
@@ -1091,127 +1023,115 @@ public:
     // Retail: 0x06d8a430
     void SendServerScanNotify(unsigned int clientID, unsigned int scannerID, unsigned int goodID) override
     {
-        const unsigned int args[3] = { clientID, scannerID, goodID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY), args, 3);
+        SendToClient<CServerScanNotifyPacket>(clientID, FLPACKET_SERVER_SCANNOTIFY, scannerID, goodID);
     }
 
-    // The codec keeps the last argument's low byte.
     // Retail: 0x06d8c500
     void SendServerPlayerListAdd(unsigned int clientID, const wchar_t* name, unsigned int playerID,
                                  bool alreadyPresent) override
     {
-        const unsigned int args[4] = { PLAYER_LIST_KIND_ENTRY, RPCArgPointer(name), playerID,
-                                       alreadyPresent ? 1u : 0u };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST), clientID, args, 4);
+        SendToClient<CServerPlayerListPacket>(clientID, FLPACKET_SERVER_PLAYERLIST, PlayerListAdd(), name, playerID,
+                                               alreadyPresent);
     }
 
     // Retail: 0x06d8c560
     void SendServerPlayerListRemove(unsigned int clientID, unsigned int playerID) override
     {
-        const unsigned int args[2] = { PLAYER_LIST_KIND_DROP, playerID };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST), clientID, args, 2);
+        SendToClient<CServerPlayerListPacket>(clientID, FLPACKET_SERVER_PLAYERLIST, PlayerListRemove(), playerID);
     }
 
     // Retail: 0x06d8c5b0
     void SendServerPlayerListClear(unsigned int clientID) override
     {
-        const unsigned int args[1] = { PLAYER_LIST_KIND_CLEAR };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST), clientID, args, 1);
+        SendToClient<CServerPlayerListPacket>(clientID, FLPACKET_SERVER_PLAYERLIST, PlayerListClear());
     }
 
     // Retail: 0x06d8c1f0
     void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID,
                                             unsigned int groupID) override
     {
-        const unsigned int args[3] = { MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP, objectID, groupID };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 3);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateObjectGroup(),
+                                                       objectID, groupID);
     }
 
     // Retail: 0x06d8c290
     void SendServerMiscObjUpdateMission(unsigned int clientID, unsigned int missionID,
                                         unsigned int missionSetBy) override
     {
-        const unsigned int args[3] = { MISC_OBJ_UPDATE_VARIANT_MISSION, missionID, missionSetBy };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 3);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateMission(),
+                                                       missionID, missionSetBy);
     }
 
     // Retail: 0x06d8c430
     void SendServerMiscObjUpdateMotd(unsigned int clientID, const std::wstring& motd) override
     {
-        const unsigned int args[2] = { MISC_OBJ_UPDATE_VARIANT_MOTD, RPCArgAddress(motd) };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 2);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateMotd(), motd);
     }
 
     // Retail: 0x06d8c240
     void SendServerMiscObjUpdateAffiliation(unsigned int clientID, unsigned int objectID,
                                             unsigned int affiliation) override
     {
-        const unsigned int args[3] = { MISC_OBJ_UPDATE_VARIANT_AFFILIATION, objectID, affiliation };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 3);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateAffiliation(),
+                                                       objectID, affiliation);
     }
 
     // Retail: 0x06d8c2e0
     void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) override
     {
-        const unsigned int args[3] = { MISC_OBJ_UPDATE_VARIANT_RANK, playerID,
-                                       (unsigned int)rank };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 3);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateRank(),
+                                                       playerID, rank);
     }
 
     // Retail: 0x06d8c390
     void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID,
                                             unsigned int groupID) override
     {
-        const unsigned int args[3] = { MISC_OBJ_UPDATE_VARIANT_PLAYER_GROUP, playerID, groupID };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 3);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdatePlayerGroup(),
+                                                       playerID, groupID);
     }
 
     // Retail: 0x06d8c3e0
     void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID,
                                        unsigned int systemID) override
     {
-        const unsigned int args[3] = { MISC_OBJ_UPDATE_VARIANT_SYSTEM, playerID, systemID };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 3);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateSystem(),
+                                                       playerID, systemID);
     }
 
     // Retail: 0x06d8c330
     void SendServerMiscObjUpdateFormation(unsigned int clientID,
                                           const std::vector<unsigned int>& memberIDs) override
     {
-        const unsigned int args[2] = { MISC_OBJ_UPDATE_VARIANT_FORMATION, RPCArgAddress(memberIDs) };
-        SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), clientID, args, 2);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, FLPACKET_SERVER_MISCOBJUPDATE, MiscObjUpdateFormation(),
+                                                       memberIDs);
     }
 
     // Retail: 0x06d8c600
     void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) override
     {
-        const unsigned int args[3] = { clientID, leaderID, RPCArgAddress(offset) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_FORMATION_UPDATE), args, 3);
+        SendToClient<CServerFormationUpdatePacket>(clientID, FLPACKET_SERVER_FORMATION_UPDATE, leaderID, offset);
     }
 
-    // The codec keeps flag's low byte and fade's bits.
     // Retail: 0x06d8c660
     void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                             unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                             float fade) override
     {
-        const unsigned int args[7] = { clientID, spaceMusic, dangerMusic, battleMusic, overrideMusic,
-                                       flag ? 1u : 0u, BitCast<unsigned int>(fade) };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC), args, 7);
+        SendToClient<CServerSetMusicPacket>(clientID, FLPACKET_SERVER_SET_MUSIC, spaceMusic, dangerMusic, battleMusic,
+                                             overrideMusic, flag, fade);
     }
 
     // Retail: 0x06d8c6e0
     void SendServerCancelMusic(unsigned int clientID) override
     {
-        const unsigned int args[1] = { clientID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CANCEL_MUSIC), args, 1);
+        SendToClient<CServerCancelMusicPacket>(clientID, FLPACKET_SERVER_CANCEL_MUSIC);
     }
 
     // Retail: 0x06d8c710
     void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) override
     {
-        const unsigned int args[2] = { clientID, soundID };
-        SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAY_SOUND_EFFECT), args, 2);
+        SendToClient<CServerPlaySoundEffectPacket>(clientID, FLPACKET_SERVER_PLAY_SOUND_EFFECT, soundID);
     }
 
     // Asks the packet factory singleton afresh rather than m_PacketFactory, as

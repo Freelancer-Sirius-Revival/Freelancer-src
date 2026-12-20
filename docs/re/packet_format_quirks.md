@@ -20,7 +20,7 @@ Both versions queue all packets. The original uses shared `.data` objects for so
 
 ### 1.3 Session id passed by reference
 
-The unit replacing the session id is passed by reference for ch2 `0x30, 0x33, 0x3e, 0x3f, 0x40, 0x41, 0x43, 0x44, 0x46, 0x47, 0x4b, 0x4c` and by value for the rest; `IClient` slot 9 has the original shape `(x, Packet)` (`src/include/RPC/IClient.h`, `LocalClientProxy.cpp`: `SendPacketClientRef` dereferences, like `06d8b238`).
+The unit replacing the session id is passed by reference for ch2 `0x30, 0x33, 0x3e, 0x3f, 0x40, 0x41, 0x43, 0x44, 0x46, 0x47, 0x4b, 0x4c` and by value for the rest; `IClient` slot 9 has the original shape `(x, Packet)` (`src/include/RPC/IClient.h`; in `LocalClientProxy.cpp` these senders take `const unsigned int&` and push to the value it refers to, like `06d8b238`).
 
 ### 1.4 Packet statistics
 

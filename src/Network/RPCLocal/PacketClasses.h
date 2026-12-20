@@ -113,6 +113,14 @@ public:
     CLocalNoPayloadPacket() : CDAPacket(ID) {}
 };
 
+// The fill function of a packet with no payload (the senders' Fill, PayloadChannel2.h and
+// PayloadChannel3.h): nothing to write.
+template<FLPacket ID>
+inline bool Fill(CLocalNoPayloadPacket<ID>& /*packet*/)
+{
+    return true;
+}
+
 // A packet whose payload the constructor leaves unset; the sender fills all of it.
 template<FLPacket ID, typename PayloadType>
 class CLocalPacket : public CDAPacket

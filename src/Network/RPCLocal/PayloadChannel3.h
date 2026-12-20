@@ -14,13 +14,8 @@
 
 #include <list>
 
-// A packet with no payload: REQUESTCHARINFO, REQUESTCREATESHIP, REQUESTNEWCHARINFO and
-// SKIP_AUTOSAVE.
-template<FLPacket ID>
-inline bool Fill(CLocalNoPayloadPacket<ID>& /*packet*/)
-{
-    return true;
-}
+// REQUESTCHARINFO, REQUESTCREATESHIP, REQUESTNEWCHARINFO and SKIP_AUTOSAVE have no payload:
+// their Fill is the no-payload template of PacketClasses.h.
 
 // A packet whose payload is one dword, the sender's one value.
 template<FLPacket ID>

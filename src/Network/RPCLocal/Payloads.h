@@ -1,5 +1,5 @@
-﻿// Local packet payload layouts, with the Marshal and Deliver
-// entry points of each type's codec.
+﻿// Local packet payload layouts, with the codec tables' entry points: Marshal and Deliver on
+// channel 1, Deliver on channel 2, and Deliver on channel 3.
 //
 // Retail: rpclocal.dll.
 
@@ -20,9 +20,10 @@
 // the receiver (the matching case of RPCHandleIncomingPacket, which rebuilds the argument
 // struct and calls one method of the real IClient or chat client).
 //
-// Marshal functions read the sender's arguments as a stack image -- one dword
-// per argument, a reference or pointer as its address -- which CLocalClientProxy
-// (LocalClientProxy.cpp) builds from the typed parameters.
+// On channel 1 the Marshal functions read the sender's arguments as a stack image -- one
+// dword per argument, a reference or pointer as its address -- which CLocalClientProxy
+// (LocalClientProxy.cpp) builds from the typed parameters. On channel 2 the sender passes its
+// typed parameters to the packet's Fill function (PayloadChannel2.h).
 //
 // CONNECTRESPONSE carries the client id in its payload.
 
@@ -36,14 +37,15 @@ class IChatClient;
 // Codec table entry
 // ===========================================================================
 
-// Packs the sender's raw argument dwords into the payload. Returns false when the
-// arguments cannot be marshalled (e.g. an unknown sender variant).
+// Packs the sender's raw argument dwords into the payload (channel 1). Returns false when
+// the arguments cannot be marshalled (e.g. an unknown sender variant).
 typedef bool (*RPCMarshalFn)(CDAPacket* packet, const unsigned int* args, unsigned int argCount);
 
 // Rebuilds the argument list out of the payload and makes the one call of its HandlePacket
 // case. Returns false when the packet cannot be delivered.
 typedef bool (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
 
+// A channel-1 codec: its senders go through the argument dwords and Marshal.
 struct RPCPayloadCodec
 {
     unsigned short Opcode;
@@ -51,8 +53,20 @@ struct RPCPayloadCodec
     RPCDeliverFn Deliver;
 };
 
-// nullptr for a channel/opcode with no codec.
+// A channel-2 codec: its senders fill the packet through the Fill functions of
+// PayloadChannel2.h, so the table holds only the deliver.
+struct RPCClientBoundCodec
+{
+    unsigned short Opcode;
+    RPCDeliverFn Deliver;
+};
+
+// The channel-1 codec of an opcode; nullptr for any other channel and for an opcode with
+// no codec.
 extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsigned int channel, unsigned int opcode);
+
+// The deliver of a channel-1 or channel-2 packet; nullptr for a channel/opcode with no codec.
+RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode);
 
 // ===========================================================================
 // Typed payload access. Unchecked: the packet is the concrete class the registry built, with
@@ -733,15 +747,15 @@ struct PayloadServerPlayerList
 //   0x0009 -> the object-group method (1, objectID, groupID)
 //   0x0005 -> the player-group method (1, playerID, groupID)
 //
-// Sender variant -> mask:
-//   MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP  0x0009
-//   MISC_OBJ_UPDATE_VARIANT_MISSION       0x0002
-//   MISC_OBJ_UPDATE_VARIANT_MOTD          0x0010 (a wide string)
-//   MISC_OBJ_UPDATE_VARIANT_AFFILIATION   0x0028
-//   MISC_OBJ_UPDATE_VARIANT_RANK          0x0044 (the word is zero-extended)
-//   MISC_OBJ_UPDATE_VARIANT_PLAYER_GROUP  0x0005
-//   MISC_OBJ_UPDATE_VARIANT_SYSTEM        0x0084
-//   MISC_OBJ_UPDATE_VARIANT_FORMATION     0x0100 (const std::vector<uint>&)
+// Sender -> mask:
+//   SendServerMiscObjUpdateObjectGroup  0x0009
+//   SendServerMiscObjUpdateMission      0x0002
+//   SendServerMiscObjUpdateMotd         0x0010 (a wide string)
+//   SendServerMiscObjUpdateAffiliation  0x0028
+//   SendServerMiscObjUpdateRank         0x0044 (the word is zero-extended)
+//   SendServerMiscObjUpdatePlayerGroup  0x0005
+//   SendServerMiscObjUpdateSystem       0x0084
+//   SendServerMiscObjUpdateFormation    0x0100 (const std::vector<uint>&)
 struct PayloadServerMiscObjUpdate
 {
     unsigned short Flags;             // the sender sets one bit per field group
@@ -770,23 +784,11 @@ struct PayloadServerMiscObjUpdate
 };
 // CServerMiscObjUpdatePacket holds it as a typed member.
 
-// The sender variant, prepended to the argument dwords the way SendTradePacket prepends
-// PLAYER_TRADE's sub-type. One value per IClient::SendServerMiscObjUpdate* method, in
-// declaration order, named after the method's suffix.
-const unsigned int MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP = 0;
-const unsigned int MISC_OBJ_UPDATE_VARIANT_MISSION     = 1;
-const unsigned int MISC_OBJ_UPDATE_VARIANT_MOTD        = 2;
-const unsigned int MISC_OBJ_UPDATE_VARIANT_AFFILIATION = 3;
-const unsigned int MISC_OBJ_UPDATE_VARIANT_RANK        = 4;
-const unsigned int MISC_OBJ_UPDATE_VARIANT_PLAYER_GROUP = 5;
-const unsigned int MISC_OBJ_UPDATE_VARIANT_SYSTEM      = 6;
-const unsigned int MISC_OBJ_UPDATE_VARIANT_FORMATION   = 7;
-
 // ===========================================================================
 // ch2 0x05 FLPACKET_SERVER_DAMAGEOBJECT.
 //
-// The payload is { dword, a std::list, a four-field tail }: ObjectID = A1, then the
-// sender assigns A2 into Damage -- the three-phase std::list assignment, then a tail
+// The payload is { dword, a std::list, a four-field tail }: ObjectID, then the sender
+// assigns its DamageList into Damage -- the three-phase std::list assignment, then a tail
 // of one byte and three dwords. The receiver is the mirror.
 //
 // The tail is copied shallow both ways (never deep-copied or freed): four plain fields, not
@@ -1134,7 +1136,7 @@ struct PayloadServerSetMissionObjectives
     void* TextABuffer;
     unsigned int TextBSize;         // flattened size of the second FmtStr
     void* TextBBuffer;
-    // MarshalSetMissionObjectives increments Count after each successful list insertion.
+    // The SETMISSIONOBJECTIVES fill increments Count after each successful list insertion.
     unsigned int Count;
     RPCMissionObjectiveList Objectives;
 };
@@ -1207,22 +1209,13 @@ struct RPCCostume
 
 // ch2 0x4f FLPACKET_SERVER_SENDCOMM.
 //
-// The sender takes 23 dword arguments A0..A22 (A0 the session id, which never travels);
-// the receiver reads every field back:
-//
-//   A1       SenderID
-//   A2       ReceiverID
-//   A3       VoiceID
-//   A4..A16  CommCostume, the 13-dword block
-//   A17      CaptionIDs
-//   A18      TextIDs
-//   A19      TextCount, a signed byte
-//   A20      PermutationIDs
-//   A21      DurationBits, a float
-//   A22      not read -- the receiver passes 0
+// The sender's arguments after the client id, in order: senderID, receiverID, voiceID, the
+// by-value Costume (CommCostume), captionIDs, textIDs, textCount, permutationIDs, duration
+// (DurationBits, its bits) and receiverIsOwnShip. The receiver reads every field back except
+// ReceiverIsOwnShip, for which it passes 0.
 //
 // On the wire:
-//   * TextCount is a byte on the wire though the sender takes a dword, and the reader
+//   * TextCount is a byte on the wire though the sender takes an int, and the reader
 //     sign-extends it: a count of 0x80..0xff arrives negative at the method.
 //   * ReceiverIsOwnShip is never read by the delivery path, but the wire codec
 //     pair uses it as the discriminator for the costume block: when it is zero the encoder
@@ -1234,18 +1227,18 @@ struct PayloadServerSendComm
     unsigned int VoiceID;
     RPCCostume CommCostume;
     unsigned int CaptionIDs;
-    unsigned int* TextIDs;           // operator new(A19 << 2), copied from A18
-    unsigned char TextCount;      // the low byte of A19
+    unsigned int* TextIDs;           // operator new(textCount << 2), copied from textIDs
+    unsigned char TextCount;      // the low byte of textCount
     unsigned int PermutationIDs;
     // A float, moved as its raw bits.
     unsigned int DurationBits;
-    unsigned char ReceiverIsOwnShip;       // the low byte of A22; never read back
+    unsigned char ReceiverIsOwnShip;       // 0 or 1 from the sender's bool; never read back
 };
 
 // The channel-2 codecs live in PayloadChannel2.cpp. The payloads of 0x03 CHARACTERINFO,
 // 0x04 CREATESHIP and 0x42 CREATESOLAR are declared in Containers.h, next to the
 // container mirrors they are built from.
-extern const RPCPayloadCodec SERVER_PACKET_CODECS[];
+extern const RPCClientBoundCodec SERVER_PACKET_CODECS[];
 extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 
 // ===========================================================================

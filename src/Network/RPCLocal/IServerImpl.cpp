@@ -1052,12 +1052,12 @@ bool RPCHandleIncomingPacket(CDAPacket* packet)
     // SERVER_PACKET_CODECS, and none of the default slots has one (ch1 defaults 3,6,7,9,a,b,c,d;
     // ch2 defaults 9,c,12,18,1b,1c,36,3a,3b,50; 21 + 81 = 102 codecs). A missing codec
     // therefore IS the default branch.
-    const RPCPayloadCodec* codec = RPCFindPayloadCodec(packet->GetChannel(), packet->GetOpcode());
-    if (codec == nullptr)
+    const RPCDeliverFn deliver = RPCFindClientBoundDeliver(packet->GetChannel(), packet->GetOpcode());
+    if (deliver == nullptr)
     {
         return false;
     }
-    return codec->Deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
+    return deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
 }
 
 // Export ordinal 41. HandlePacket's channel-2 case 3 calls it with (packet, the real

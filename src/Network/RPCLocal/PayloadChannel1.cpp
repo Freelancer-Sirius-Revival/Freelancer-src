@@ -785,19 +785,31 @@ const RPCPayloadCodec COMMON_PACKET_CODECS[] = {
 const unsigned int COMMON_PACKET_CODEC_COUNT =
     (unsigned int)(sizeof(COMMON_PACKET_CODECS) / sizeof(COMMON_PACKET_CODECS[0]));
 
-// Looks up client-bound calls on the common and server channels. Channel 3 has its own table.
+// Looks up a common-channel codec. The server channel's table holds no Marshal (see
+// RPCFindClientBoundDeliver), and channel 3 has its own table.
 extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsigned int channel, unsigned int opcode)
+{
+    if (channel != PACKET_CHANNEL_COMMON)
+    {
+        return nullptr;
+    }
+    for (unsigned int i = 0; i < COMMON_PACKET_CODEC_COUNT; ++i)
+    {
+        if (COMMON_PACKET_CODECS[i].Opcode == (unsigned short)opcode)
+        {
+            return &COMMON_PACKET_CODECS[i];
+        }
+    }
+    return nullptr;
+}
+
+// Looks up the deliver of a client-bound packet on the common and server channels.
+RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode)
 {
     if (channel == PACKET_CHANNEL_COMMON)
     {
-        for (unsigned int i = 0; i < COMMON_PACKET_CODEC_COUNT; ++i)
-        {
-            if (COMMON_PACKET_CODECS[i].Opcode == (unsigned short)opcode)
-            {
-                return &COMMON_PACKET_CODECS[i];
-            }
-        }
-        return nullptr;
+        const RPCPayloadCodec* codec = RPCFindPayloadCodec(channel, opcode);
+        return (codec != nullptr) ? codec->Deliver : nullptr;
     }
     if (channel == PACKET_CHANNEL_SERVER)
     {
@@ -806,7 +818,7 @@ extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsi
         {
             if (SERVER_PACKET_CODECS[i].Opcode == (unsigned short)opcode)
             {
-                return &SERVER_PACKET_CODECS[i];
+                return SERVER_PACKET_CODECS[i].Deliver;
             }
         }
         return nullptr;
