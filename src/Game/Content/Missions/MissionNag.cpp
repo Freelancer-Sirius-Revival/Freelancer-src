@@ -653,8 +653,7 @@ CActNagDistTowards::CActNagDistTowards(CMissionScript* mission)
     m_Target.Clear();
 }
 
-// s0 "OBJ" / "POS" picks the form, POS by default. The POS form calls IsValueEmpty(5) / (9)
-// without using them, and its f7 has no -1 default.
+// s0 "OBJ" / "POS" picks the form, POS by default. The POS form's f7 has no -1 default.
 // Retail: 0x06ecba90
 void CActNagDistTowards::Parse(INIReader& reader)
 {
@@ -676,8 +675,6 @@ void CActNagDistTowards::Parse(INIReader& reader)
             ParseNagCombatMode(reader, 6, &m_NagInCombat, &m_NagOutOfCombat);
         return;
     }
-    (void)reader.IsValueEmpty(5);
-    (void)reader.IsValueEmpty(9);
     float const z = reader.GetValueFloat(5);
     float const y = reader.GetValueFloat(4);
     float const x = reader.GetValueFloat(3);

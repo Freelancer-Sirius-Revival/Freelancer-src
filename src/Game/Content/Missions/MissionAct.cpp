@@ -54,7 +54,7 @@ namespace
 
 // Return -2 for an unknown REP_* name, outside the normal range of -1 to 1.
 // Retail: 0x06ec9530
-float GetRepValueFromName(CMissionScript* /*Script*/, FixedString<0x40> name)
+float GetRepValueFromName(FixedString<0x40> name)
 {
     if (_stricmp(name.Data, "REP_HOSTILE_MAXIMUM") == 0)
         return -1.0f;
@@ -244,7 +244,6 @@ void CActRandomPopSphere::Parse(INIReader& reader)
     m_Center.z = reader.GetValueFloat(2);
     m_Radius = reader.GetValueFloat(3);
     FixedString<0x40> modeName;
-    modeName.Clear();
     modeName = reader.GetValueString(4);
     if (_stricmp(modeName.Data, "on") == 0)
     {
@@ -340,8 +339,6 @@ bool CActSave::Execute()
 {
     m_Mission->TriggerSavePending = 1;
     m_Mission->SetSaveTriggerID(m_SaveTriggerID);
-    // The lookup's result is discarded.
-    (void)m_Mission->GetTriggerMap().lower_bound(m_SaveTriggerID);
     FmtStr text;
     text.BeginMadLib(SAVE_MESSAGE_STRID);
     text.EndMadLib();
@@ -445,7 +442,6 @@ CActForceLand::CActForceLand(CMissionScript* mission)
 void CActForceLand::Parse(INIReader& reader)
 {
     FixedString<0x20> name;
-    name.Clear();
     name = reader.GetValueString(0);
     pub::GetBaseID(m_BaseID, name.Data);
 }
@@ -641,7 +637,6 @@ CActDebugMsg::CActDebugMsg(CMissionScript* mission)
     : CAct(mission)
 {
     m_Text.Clear();
-    m_Text = "";
 }
 
 // Retail: 0x06ec7af0
@@ -665,7 +660,6 @@ CActDisableEnc::CActDisableEnc(CMissionScript* mission)
     : CAct(mission)
 {
     m_Encounter.Clear();
-    m_Encounter = "";
 }
 
 // Retail: 0x06ec83e0
@@ -692,7 +686,6 @@ CActEnableEnc::CActEnableEnc(CMissionScript* mission)
     : CAct(mission)
 {
     m_Encounter.Clear();
-    m_Encounter = "";
 }
 
 // Retail: 0x06ec83e0
@@ -931,7 +924,6 @@ CActRemoveRTC::CActRemoveRTC(CMissionScript* mission)
     : CAct(mission)
 {
     m_RTCFile.Clear();
-    m_RTCFile = "";
 }
 
 // Retail: 0x06ec1be0
@@ -1338,9 +1330,7 @@ CActCallThorn::CActCallThorn(CMissionScript* mission)
     , m_Mode(0)
 {
     m_Target.Clear();
-    m_Target = "";
     m_Script.Clear();
-    m_Script = "";
 }
 
 // The position is read as integers, in the order 3, 2, 1.
@@ -1462,8 +1452,6 @@ CActLockDock::CActLockDock(CMissionScript* mission)
 {
     m_Target.Clear();
     m_Gate.Clear();
-    m_Target = "";
-    m_Gate = "";
 }
 
 // Retail: 0x06ec5d60
@@ -1530,7 +1518,6 @@ CActDestroy::CActDestroy(CMissionScript* mission)
     , m_DestroyMode(DESTROY_FUSE)
 {
     m_Label.Clear();
-    m_Label = "";
 }
 
 // Retail: 0x06ec7f90
@@ -1567,9 +1554,7 @@ CActLightFuse::CActLightFuse(CMissionScript* mission)
     , m_Delay(0.0f)
 {
     m_Label.Clear();
-    m_Label = "";
     m_Fuse.Clear();
-    m_Fuse = "";
 }
 
 // Retail: 0x06ec5960
@@ -1672,7 +1657,6 @@ CActAddRTC::CActAddRTC(CMissionScript* mission)
     , m_Repeatable(0)
 {
     m_Path.Clear();
-    m_Path = "";
 }
 
 // Retail: 0x06ec7d40
@@ -1771,7 +1755,6 @@ void CActPopUpDialog::Parse(INIReader& reader)
     if (reader.IsValueEmpty(2))
         return;
     FixedString<0x40> kind;
-    kind.Clear();
     kind = reader.GetValueString(2);
     if (_stricmp(kind.Data, "YES_NO") == 0)
     {
@@ -2004,7 +1987,6 @@ CActGiveObjList::CActGiveObjList(CMissionScript* mission)
     , m_ListID(0)
 {
     m_Npc.Clear();
-    m_Npc = "";
 }
 
 // Retail: 0x06ecae40
@@ -2102,8 +2084,8 @@ bool CActInvulnerable::Execute()
 
     do
     {
-        int const result = pub::SpaceObj::SetInvincible(member->second, m_Invulnerable != 0,
-                                                        m_PlayerCanDamage != 0, m_MaxHPLoss);
+        pub::SpaceObj::SetInvincible(member->second, m_Invulnerable != 0, m_PlayerCanDamage != 0,
+                                     m_MaxHPLoss);
         FixedString<0x30> const name = m_Mission->GetMissionObjectName(&member->second);
         bool listedFlag = false;
         std::list<MissionInvulnerable>::iterator listed = m_Mission->Invulnerables.begin();
@@ -2130,9 +2112,6 @@ bool CActInvulnerable::Execute()
         {
             m_Mission->Invulnerables.erase(listed);
         }
-        // The lookup's result is discarded.
-        if (result != 0)
-            (void)m_Mission->FindNpcByID(&member->second);
         ++member;
     } while (member != m_Mission->LabelObjects.upper_bound(key));
     return true;
@@ -2148,7 +2127,6 @@ CActMarkObj::CActMarkObj(CMissionScript* mission)
     , m_Mode(0)
 {
     m_Label.Clear();
-    m_Label = "";
 }
 
 // Retail: 0x06ec6050
@@ -2247,7 +2225,6 @@ bool CActJumper::Execute()
         if (m_Jumper != 0)
         {
             FixedString<0x30> name;
-            name.Clear();
             name = npc->Nickname.Data;
             if (m_Mission->FindJumperNpc(&name) == nullptr)
             {
@@ -2279,9 +2256,7 @@ CActSendComm::CActSendComm(CMissionScript* mission)
     , m_Duration(-1)
 {
     m_Sender.Clear();
-    m_Sender = "";
     m_Receiver.Clear();
-    m_Receiver = "";
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
 
@@ -2302,7 +2277,6 @@ void CActSendComm::Parse(INIReader& reader)
     }
     if (!reader.IsValueEmpty(4))
     {
-        (void)reader.IsValueEmpty(7);
         pub::GetVoiceID(m_VoiceID, reader.GetValueString(4));
         if (!reader.IsValueEmpty(5))
             m_CaptionIDs = (unsigned int)reader.GetValueInt(5);
@@ -2390,7 +2364,6 @@ CActEtherComm::CActEtherComm(CMissionScript* mission)
     , m_Duration(-1)
 {
     m_Receiver.Clear();
-    m_Receiver = "";
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
 
@@ -2594,7 +2567,6 @@ CActRelocateShip::CActRelocateShip(CMissionScript* mission)
 {
     TransformSetIdentity(m_Placement);
     m_Label.Clear();
-    m_Label = "";
 }
 
 // Retail: 0x06ecdd30
@@ -2671,7 +2643,6 @@ bool CActRemoveCargo::Execute()
     pub::TranslateArchToGood(record->Info.EquipArchID, goodID);
     CCargoGoodFinder finder;
     finder.GoodID = goodID;
-    finder.Found = 0;
     finder.SubObjID = SUBOBJ_ID_NONE;
     pub::Player::EnumerateCargo(m_Mission->PlayerID, finder);
     if ((finder.SubObjID & ID_VALUE_MASK) == 0)
@@ -2809,7 +2780,6 @@ namespace
         void SetLabel(FixedString<0x30> const& value) { m_Label = value; }
         Vector const& GetPosition() const { return m_Position; }
         bool IsFound() const { return m_Found != 0; }
-        void SetFound(unsigned char value) { m_Found = value; }
 
     private:
         FixedString<0x30> m_Label;
@@ -2852,7 +2822,6 @@ void CActNNPath::Parse(INIReader& reader)
     pub::GetSystemID(m_SystemID, reader.GetValueString(3));
     CNNPathObjectFinder finder;
     finder.SetLabel(m_Label);
-    finder.SetFound(0);
     if (pub::System::EnumerateObjects(m_SystemID, finder) != 0)
         return;
     if (finder.IsFound())
@@ -2896,7 +2865,6 @@ CActPlayerForm::CActPlayerForm(CMissionScript* mission)
     , m_Formation(nullptr)
 {
     m_Npc.Clear();
-    m_Npc = "";
 }
 
 // Retail: 0x06eccf30
@@ -2944,7 +2912,6 @@ CActSetRep::CActSetRep(CMissionScript* mission)
 {
     m_Label.Clear();
     m_Faction.Clear();
-    m_Faction = "";
 }
 
 // A number, else a REP_* name (GetRepValueFromName).
@@ -2960,13 +2927,11 @@ void CActSetRep::Parse(INIReader& reader)
         return;
     }
     FixedString<0x40> name;
-    name.Clear();
     name = reader.GetIndexedValue(2);
-    m_Value = GetRepValueFromName(m_Mission, name);
+    m_Value = GetRepValueFromName(name);
 }
 
-// "Player" is compared exactly (case-sensitive). FindNpcByName after SpaceObj::GetRep has its
-// result dropped.
+// "Player" is compared exactly (case-sensitive).
 // Retail: 0x06ec97e0
 bool CActSetRep::Execute()
 {
@@ -2985,7 +2950,6 @@ bool CActSetRep::Execute()
     else
     {
         result = pub::SpaceObj::GetRep(objectID, rep);
-        (void)m_Mission->FindNpcByName(&m_Label);
     }
     if (result == 0)
         pub::Reputation::SetReputation(rep, m_GroupID, m_Value);
@@ -3059,25 +3023,24 @@ namespace
     }
 
     // The value parse shared by the four vibe Acts.
-    float ParseVibeValue(INIReader& reader, CMissionScript* script, int index)
+    float ParseVibeValue(INIReader& reader, int index)
     {
         if (IsNumberText(reader.GetValueString(index)))
             return reader.GetValueFloat(index);
         FixedString<0x40> name;
-        name.Clear();
         name = reader.GetIndexedValue(index);
-        return GetRepValueFromName(script, name);
+        return GetRepValueFromName(name);
     }
 
     // Values 2 and 3 of the four vibe Acts.
-    void ParseVibeRange(INIReader& reader, CMissionScript* script, float* lo, float* hi)
+    void ParseVibeRange(INIReader& reader, float* lo, float* hi)
     {
-        float const first = ParseVibeValue(reader, script, 2);
+        float const first = ParseVibeValue(reader, 2);
         *lo = first;
         *hi = first;
         if (reader.IsValueEmpty(3))
             return;
-        *hi = ParseVibeValue(reader, script, 3);
+        *hi = ParseVibeValue(reader, 3);
     }
 } // namespace
 
@@ -3108,9 +3071,7 @@ CActSetVibe::CActSetVibe(CMissionScript* mission)
     , m_Hi(0.0f)
 {
     m_LabelA.Clear();
-    m_LabelA = "";
     m_LabelB.Clear();
-    m_LabelB = "";
 }
 
 // Retail: 0x06ec9ea0
@@ -3118,7 +3079,7 @@ void CActSetVibe::Parse(INIReader& reader)
 {
     m_LabelA = reader.GetValueString(0);
     m_LabelB = reader.GetValueString(1);
-    ParseVibeRange(reader, m_Mission, &m_Lo, &m_Hi);
+    ParseVibeRange(reader, &m_Lo, &m_Hi);
 }
 
 // Retail: 0x06eca050
@@ -3148,7 +3109,7 @@ void CActSetVibeLbl::Parse(INIReader& reader)
 {
     m_LabelA = CreateID(reader.GetValueString(0));
     m_LabelB = CreateID(reader.GetValueString(1));
-    ParseVibeRange(reader, m_Mission, &m_Lo, &m_Hi);
+    ParseVibeRange(reader, &m_Lo, &m_Hi);
 }
 
 // Visit NPC targets before solar targets for each NPC. Solars affect only NPCs,
@@ -3207,7 +3168,6 @@ CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* mission)
 {
     m_LabelID = CreateID(nullptr);
     m_Ship.Clear();
-    m_Ship = "";
 }
 
 // Retail: 0x06eca610
@@ -3215,7 +3175,7 @@ void CActSetVibeLblToShip::Parse(INIReader& reader)
 {
     m_LabelID = CreateID(reader.GetValueString(0));
     m_Ship = reader.GetValueString(1);
-    ParseVibeRange(reader, m_Mission, &m_Lo, &m_Hi);
+    ParseVibeRange(reader, &m_Lo, &m_Hi);
 }
 
 // The upper bound is re-taken each pass.
@@ -3242,7 +3202,6 @@ CActSetVibeShipToLbl::CActSetVibeShipToLbl(CMissionScript* mission)
     , m_Hi(0.0f)
 {
     m_Ship.Clear();
-    m_Ship = "";
     m_LabelID = CreateID(nullptr);
 }
 
@@ -3251,7 +3210,7 @@ void CActSetVibeShipToLbl::Parse(INIReader& reader)
 {
     m_Ship = reader.GetValueString(0);
     m_LabelID = CreateID(reader.GetValueString(1));
-    ParseVibeRange(reader, m_Mission, &m_Lo, &m_Hi);
+    ParseVibeRange(reader, &m_Lo, &m_Hi);
 }
 
 // Retail: 0x06ecaab0
@@ -3383,13 +3342,9 @@ CActSpawnShip::CActSpawnShip(CMissionScript* mission)
     : CAct(mission)
     , m_Position(0)
     , m_Orientation(0)
-    , m_Rename(0)
     , m_ObjList(0)
 {
     m_Name.Clear();
-    m_Name = "";
-    m_NewNickname.Clear();
-    m_NewNickname = "";
     TransformSetIdentity(m_Placement);
 }
 
@@ -3438,8 +3393,6 @@ bool CActSpawnShip::Execute()
         }
         if (m_Orientation != 0)
             group.Orientation = m_Placement.rotation;
-        if (m_Rename != 0)
-            group.Ships.front().Nickname = m_NewNickname.Data;
     }
     m_Mission->SpawnMissionShipGroup(&group);
     return true;
@@ -3555,7 +3508,6 @@ CActSpawnSolar::CActSpawnSolar(CMissionScript* mission)
 {
     TransformSetIdentity(m_Placement);
     m_Name.Clear();
-    m_Name = "";
 }
 
 // Retail: 0x06ec7450
@@ -3596,7 +3548,6 @@ CActSpawnFormation::CActSpawnFormation(CMissionScript* mission)
 {
     TransformSetIdentity(m_Placement);
     m_Name.Clear();
-    m_Name = "";
 }
 
 // Retail: 0x06ec7450

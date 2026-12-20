@@ -57,7 +57,6 @@ namespace
     void ParseBaseCondition(INIReader& reader, unsigned int& baseID)
     {
         FixedString<0x20> name;
-        name.Clear();
         name = reader.GetValueString(0);
         if (strcmp(name.Data, "ANY") != 0)
             pub::GetBaseID(baseID, name.Data);
@@ -111,7 +110,6 @@ namespace
     void ParseSpaceCondition(INIReader& reader, unsigned int& systemID)
     {
         FixedString<0x40> name;
-        name.Data[0] = '\0';
         name = reader.GetValueString(0);
         if (reader.IsValueEmpty(0))
             return;
@@ -1121,7 +1119,6 @@ CCndHasMsn::CCndHasMsn(CMissionScript* mission)
 void CCndHasMsn::Parse(INIReader& reader)
 {
     FixedString<0x40> answer;
-    answer.Data[0] = '\0';
     answer = reader.GetValueString(0);
     if (strcmp(answer.Data, "yes") == 0)
     {
@@ -1276,7 +1273,6 @@ void CCndInTradelane::Parse(INIReader& reader)
     m_ObjectLabel = reader.GetValueString(1);
 }
 
-// IsInTradeLane is called twice.
 // Retail: 0x06ec27c0
 bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -1291,10 +1287,8 @@ bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* 
         object = m_Mission->FindNpcByName(&m_ObjectLabel);
     if (object == nullptr)
         return false;
-    if (object->IsInTradeLane() && m_InLane != 0)
-        return true;
     if (object->IsInTradeLane())
-        return false;
+        return m_InLane != 0;
     return m_InLane == 0;
 }
 
@@ -1668,7 +1662,6 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
         if (_stricmp(reader.GetValueString((unsigned int)slot), "Player") != 0)
         {
             NpcSystemEntry entry;
-            entry.Label.Data[0] = '\0';
             entry.Label = reader.GetValueString((unsigned int)slot);
             entry.SystemID = 0;
             m_Ships.push_back(entry);
@@ -1677,14 +1670,9 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
     }
 
     NpcSystemEntry playerEntry;
-    playerEntry.Label.Data[0] = '\0';
     playerEntry.Label = "Player";
     playerEntry.SystemID = 0;
     m_Ships.push_back(playerEntry);
-
-    std::list<NpcSystemEntry>::iterator it = m_Ships.begin();
-    for (; it != m_Ships.end(); ++it)
-        it->SystemID = 0;
 }
 
 // Track arrivals in the same system. A player jump or the last awaited NPC creation
@@ -1830,7 +1818,6 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
             while (slot < NPC_SYSTEM_VALUE_LIMIT)
             {
                 NpcSystemEntry entry;
-                entry.Label.Clear();
                 entry.Label = reader->GetValueString((unsigned int)slot);
                 entry.SystemID =
                     (unsigned int)reader->GetValueInt((unsigned int)(slot + 1));
@@ -1871,16 +1858,11 @@ void CCndNpcSystemExit::Parse(INIReader& reader)
     while (!reader.IsValueEmpty((unsigned int)slot) && slot < NPC_SYSTEM_VALUE_LIMIT)
     {
         NpcSystemEntry entry;
-        entry.Label.Data[0] = '\0';
         entry.Label = reader.GetValueString((unsigned int)slot);
         entry.SystemID = 0;
         m_Ships.push_back(entry);
         ++slot;
     }
-
-    std::list<NpcSystemEntry>::iterator it = m_Ships.begin();
-    for (; it != m_Ships.end(); ++it)
-        it->SystemID = 0;
 }
 
 // Compare the other ships' last exits with the reported system. For the exiting ship,
@@ -1960,13 +1942,11 @@ void CCndNpcSystemExit::Load(INIReader* reader)
             continue;
         m_Pending.clear();
         FixedString<0x40> next;
-        next.Clear();
         next = reader->GetValueString(0);
         int slot = 0;
         while (next.Length != 0 && slot < NPC_SYSTEM_VALUE_LIMIT)
         {
             NpcSystemEntry entry;
-            entry.Label.Clear();
             entry.Label = reader->GetValueString((unsigned int)slot);
             // Truncated to a 64-bit integer, the low 32 bits kept.
             entry.SystemID = (unsigned int)(long long)(
@@ -2082,7 +2062,6 @@ CCndPopUpDialog::CCndPopUpDialog(CMissionScript* mission)
 void CCndPopUpDialog::Parse(INIReader& reader)
 {
     FixedString<0x40> button;
-    button.Data[0] = '\0';
     button = reader.GetValueString(0);
     if (_stricmp(button.Data, "YES") == 0)
     {
@@ -2840,9 +2819,8 @@ void CCndWatchVibe::Parse(INIReader& reader)
     else
     {
         FixedString<0x40> repName;
-        repName.Clear();
         repName = reader.GetIndexedValue(2);
-        m_Value = GetRepValueFromName(m_Mission, repName);
+        m_Value = GetRepValueFromName(repName);
     }
     if (reader.IsValueEmpty(3))
         return;

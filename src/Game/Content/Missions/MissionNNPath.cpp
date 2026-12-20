@@ -320,7 +320,7 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
                                       m_Mission->MissionType, m_Mission->MissionOffer);
 }
 
-// The label is cleared twice and the list's Owner is left alone.
+// The list's Owner is left alone.
 // Retail: 0x06f1c990
 void MissionNNPath::Reset()
 {
@@ -330,7 +330,6 @@ void MissionNNPath::Reset()
     m_TargetObjectID = 0;
     m_Label = static_cast<char const*>(nullptr);
     m_TargetRadius = 0.0f;
-    m_Label = static_cast<char const*>(nullptr);
     m_TravelIDs = IDS_BLANK;
     m_TargetIDs = IDS_BLANK;
     m_Position = {0.0f, 0.0f, 0.0f};

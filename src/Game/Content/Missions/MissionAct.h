@@ -26,8 +26,8 @@ struct Formation;
 struct CMissionScript;
 
 // REP_* name -> reputation value (-1, -0.6, -0.2, 0, 0.2, 0.6, 1); any other name gives -2.
-// The script pointer is unused. The name is passed by value.
-float GetRepValueFromName(CMissionScript* script, FixedString<0x40> name);
+// The name is passed by value.
+float GetRepValueFromName(FixedString<0x40> name);
 
 // Base of the trigger actions. m_Mission is the owning trigger's mission; m_TriggerID is the
 // owning trigger's id, set by SetTriggerID right after Parse.
@@ -1117,13 +1117,10 @@ public:
 
 private:
     FixedString<0x30> m_Name;        // s0: [MsnShip] / [MsnFormation] nickname
-    FixedString<0x30> m_NewNickname; // (ctor "") the first slot's nickname with m_Rename
     // Rotation from the normalized quaternion f5..f8 (ctor identity), position f2..f4.
     Transform m_Placement;
     unsigned char m_Position;   // (ctor 0) value 2 present
     unsigned char m_Orientation; // (ctor 0) value 5 present
-    // (ctor 0) Parse never sets it, so Execute's rename branch never runs.
-    unsigned char m_Rename;
     unsigned int m_ObjList;      // CreateID(s1): the first slot's init_objectives
 };
 
