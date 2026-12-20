@@ -200,12 +200,6 @@ double CDPClientProxy::GetLinkSaturation()
     return m_LinkSaturation;
 }
 
-// Empty. Called for DPN_MSGID_SEND_COMPLETE by CDPServer::HandleDPServerMsg.
-// Retail: 0x065c3af0
-void CDPClientProxy::OnMsgSent(unsigned long /*sendTime*/)
-{
-}
-
 // A 3-slot rolling history of queued bytes (own + CDPServer-side, via GetSendQBytes), refreshed
 // at most once a second; m_LinkSaturation is the integer average of the history times 0.0005.
 // Retail: 0x065c3b10

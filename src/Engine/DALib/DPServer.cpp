@@ -616,15 +616,6 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         self->m_IncomingMsgs.Add(message);
         break;
     }
-    case DPN_MSGID_SEND_COMPLETE:
-    {
-        // The send's user context is the CDPClientProxy SendTo passed.
-        const DPNMSG_SEND_COMPLETE* const msg = static_cast<DPNMSG_SEND_COMPLETE*>(msgData);
-        CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->pvUserContext);
-        if (proxy != nullptr)
-            proxy->OnMsgSent(msg->dwSendTime);
-        break;
-    }
     case DPN_MSGID_RECEIVE:
     {
         const DPNMSG_RECEIVE* const msg = static_cast<DPNMSG_RECEIVE*>(msgData);

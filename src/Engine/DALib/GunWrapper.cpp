@@ -41,7 +41,6 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     m_Connection = nullptr;
     m_Host = nullptr;
     m_Browser = nullptr;
-    Field_0x08 = 0;
     m_ServerName = _strdup(serverNameIn);
     m_Port = portIn;
     m_Status = IGunConnection::STATUS_NONE;
@@ -97,7 +96,6 @@ CGunWrapper::~CGunWrapper()
         FreeLibrary(m_Module);
     }
     free(m_ServerName);
-    Field_0x08 = 0;
 }
 
 // Retail: 0x065c5b40

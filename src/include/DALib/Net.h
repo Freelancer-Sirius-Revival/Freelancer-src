@@ -227,7 +227,7 @@ protected:
 private:
     IDirectPlay8Client* m_Client = nullptr;
     bool m_Connected = false;
-    unsigned long Field_0x0c = 0;            // set by the constructor, never read within DALib.dll
+    // The original has a dword here that the constructor sets.
 
     CDPMsgList m_IncomingMsgs;                 // fed by HandleClientMsg (IO thread)
     CDPMsgList m_WorkingMsgs;                  // DispatchMsgs's own working copy
@@ -265,8 +265,6 @@ public:
     void UpdateQueueHistory();
     unsigned int GetSendQSize();
     unsigned int GetSendQBytes();
-    // DPN_MSGID_SEND_COMPLETE hook, called from CDPServer::HandleDPServerMsg. The body is empty.
-    void OnMsgSent(unsigned long sendTime);
 
 private:
     CDPServer* m_Owner = nullptr;
@@ -391,9 +389,7 @@ public:
 
 private:
     HMODULE m_Module;                         // LoadLibraryA(dllPath)
-    // Zeroed by the constructor and destructor, copied by the copy constructor and operator=,
-    // never read.
-    unsigned char Field_0x08;
+    // The original has a byte here that the constructor and destructor zero.
     IGunConnection* m_Connection;
     IGunHost* m_Host;
     IGunBrowser* m_Browser;
