@@ -330,7 +330,7 @@ These features lack code or data in both the original and the decomp.
 | Mission debug texts | 16 `Act_DebugMsg` lines in the missions M01A, M04, M05 and M06 ("Player getting too far from juni.", "All random encounters destroyed") | [[CActDebugMsg::Execute]] returns without showing the text. |
 | Main menu asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) at the volcano planet | The script's events start the volcanic glows, the storm and the sun, and none of these three. With CB-176 fixed, the names resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
 | Debug packets | Codecs for `DBGCREATESHIP`, `DBGLOADSYSTEM`, `DBGCONSOLE`, `DBGFREESYSTEM` and others | No client sends them; the server logs "... encountered in release mode" and does nothing else. |
-| A death penalty in multiplayer | The stock `freelancer.ini` has `death_penalty = 100` in `[Server]` | FLServer.exe tests the key name and discards the value. |
+| A death penalty in multiplayer | The stock `freelancer.ini` has `death_penalty = 100` in `[Server]` | No code of FLServer.exe reads the key. |
 
 [[NebulaLightning::Draw]] returns while the countdown is negative. [[NebulaLightning::LoadINI]] sets the countdown to `gap` times a random factor between -1.5 and -0.8, and no code changes it, so a positive `gap` draws nothing. With a `gap` of 0 or less, NaN or no `gap` key, the original continues and reads the null texture, which crashes the client (XS-009 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). The decomp also returns while the texture is null.
 

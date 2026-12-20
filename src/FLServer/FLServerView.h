@@ -19,7 +19,6 @@ protected:
 public:
 	CFLServerDoc* GetDocument() { return (CFLServerDoc*)m_pDocument; }
 
-	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
 	virtual void OnInitialUpdate();
 	virtual BOOL OnPreparePrinting(CPrintInfo* info);
 

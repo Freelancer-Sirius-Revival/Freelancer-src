@@ -52,12 +52,6 @@ CFLServerDoc::~CFLServerDoc()
 	}
 }
 
-// Retail: 0x0040d9c0
-BOOL CFLServerDoc::OnNewDocument()
-{
-	return CRichEditDoc::OnNewDocument() ? TRUE : FALSE;
-}
-
 // Retail: 0x0040d9d0
 CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* richEditObject) const
 {
@@ -184,11 +178,7 @@ void CFLServerDoc::GetStats(ServerStats* outStats)
 
 // The rich-edit selection always comes from the app's main view.
 // Retail: 0x0040dcb0
-COleClientItem* CFLServerDoc::GetPrimarySelectedItem(CView* view)
+COleClientItem* CFLServerDoc::GetPrimarySelectedItem(CView*)
 {
-	if (view != g_App->GetMainView())
-	{
-		view = g_App->GetMainView();
-	}
-	return CRichEditDoc::GetPrimarySelectedItem(view);
+	return CRichEditDoc::GetPrimarySelectedItem(g_App->GetMainView());
 }

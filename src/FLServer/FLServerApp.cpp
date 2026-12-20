@@ -84,6 +84,9 @@ namespace
     // The gun host's item of the session.
     constexpr unsigned long GUN_SESSION_ITEM = 0;
 
+    // The server thread's frame period in seconds: 30 frames a second.
+    constexpr float SERVER_FRAME_PERIOD = 1.0f / 30.0f;
+
     // The control word bits _control87 sets without unmasked exceptions: every bit below the
     // denormal control.
     constexpr unsigned int FPU_CONTROL_LOW_BITS = 0xfffff;
@@ -98,10 +101,6 @@ namespace
 {
     // The CGunWrapper status the gun thread last logged.
     IGunConnection::ConnectStatus s_LastGunStatus = IGunConnection::STATUS_NONE;
-    // Server frames run since startup (incremented by the server thread, no reader).
-    unsigned int s_ServerFrameCount = 0;
-    // The server thread's frame period in seconds (1/30). Nothing writes it.
-    float s_ServerFramePeriod = 1.0f / 30.0f;
 } // namespace
 
 // The loading screen InitInstance registers with Common: both functions are empty, so
@@ -430,8 +429,8 @@ namespace
         {
             long long const ticks = Timing::ReadTicks();
             double const elapsed = Timing::Seconds(ticks - lastTicks);
-            if ((double)s_ServerFramePeriod > elapsed)
-                SleepEx((DWORD)(long)(((double)s_ServerFramePeriod - elapsed) * 1000.0), FALSE);
+            if ((double)SERVER_FRAME_PERIOD > elapsed)
+                SleepEx((DWORD)(long)(((double)SERVER_FRAME_PERIOD - elapsed) * 1000.0), FALSE);
 
             // The load display includes the permission wait, but excludes the frame cap.
             DWORD const frameStart = timeGetTime();
@@ -446,7 +445,6 @@ namespace
             ReleaseMutex(g_ServerMutex);
 
             Timing::Read();
-            ++s_ServerFrameCount;
             GiveClientRunPermission();
             DWORD const frameEnd = timeGetTime();
             if (document == NULL)
@@ -860,14 +858,6 @@ bool CFLServerApp::ReadFreelancerINI(const char* path)
 				{
 					m_ServerControl.SetListServerPort((int)reader.GetValueFloat(0));
 				}
-			}
-		}
-		else if (reader.IsHeader("Server"))
-		{
-			// "death_penalty" is tested, and the answer is ignored.
-			while (reader.ReadValue())
-			{
-				reader.IsValue("death_penalty");
 			}
 		}
 		else if (reader.IsHeader("Resources"))

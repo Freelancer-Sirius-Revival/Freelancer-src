@@ -78,7 +78,7 @@ Optional; absent from the shipped files.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `death_penalty` | int | n/a | The server reader tests for this key and **discards it** (the original does the same). The shipped comment describes it as a percentage of cargo lost on death in multiplayer, but no code reads the value. | [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
+| `death_penalty` | int | n/a | No code reads this key. The shipped comment describes it as a percentage of cargo lost on death in multiplayer, but no code reads the value. | [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) |
 | `name`, `description` | string | n/a | Commented out in the file in `bin\`; not read from this file. | n/a |
 
 ## `[Initial SP DLLs]` and `[Initial MP DLLs]`

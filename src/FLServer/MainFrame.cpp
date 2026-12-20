@@ -120,7 +120,6 @@ namespace
 	const int CLIENT_STATS_CAPACITY = 128;
 	ClientStats s_ClientStats[CLIENT_STATS_CAPACITY];
 	ClientStats s_PrevClientStats[CLIENT_STATS_CAPACITY];
-	bool s_ClientStatsCleared = false;
 
 	// 1/1024 (bytes to KB) and 0.001 (bits to kbit).
 	const double BYTES_TO_KB = 1.0 / 1024.0;
@@ -365,13 +364,6 @@ void CMainFrame::OnGetMinMaxInfo(MINMAXINFO* info)
 	}
 }
 
-// The base's answer normalised to 0/1.
-// Retail: 0x00412180
-BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
-{
-	return CFrameWnd::PreCreateWindow(cs) != 0 ? TRUE : FALSE;
-}
-
 // Retail: 0x004121a0
 void CMainFrame::OnUpdateTraffic(CCmdUI* cmdUI)
 {
@@ -408,11 +400,8 @@ void CMainFrame::OnUpdatePacketsIn(CCmdUI* cmdUI)
 // Retail: 0x004124c0
 void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
 {
-	CString uptime("00:00:00:00");
-	CString text("");
 	CTimeSpan span = CTime::GetTickCount() - m_StartTime;   // GetCurrentTime macro, see the ctor
-	uptime = span.Format("%D:%H:%M:%S");
-	text = text + uptime;
+	CString text = span.Format("%D:%H:%M:%S");
 
 	int textWidth = StatusTextWidth(text);
 	UINT id;
@@ -433,12 +422,6 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 {
 	if (idEvent == BANDWIDTH_SAMPLE_TIMER_ID)
 	{
-		if (!s_ClientStatsCleared)
-		{
-			memset(s_ClientStats, 0, sizeof(s_ClientStats));
-			memset(s_PrevClientStats, 0, sizeof(s_PrevClientStats));
-			s_ClientStatsCleared = true;
-		}
 		m_PrevTotalBytes = m_TotalBytes;
 		m_PrevSampleTime = m_SampleTime;
 		m_SampleTime = timeGetTime();

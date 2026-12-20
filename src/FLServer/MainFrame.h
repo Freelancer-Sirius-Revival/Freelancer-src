@@ -20,7 +20,6 @@ public:
 	// Clears WS_THICKFRAME from the default style, then the base.
 	virtual BOOL LoadFrame(UINT idResource, DWORD defaultStyle = WS_OVERLAPPEDWINDOW | FWS_ADDTOTITLE,
 		CWnd* parentWnd = NULL, CCreateContext* context = NULL) override;
-	virtual BOOL PreCreateWindow(CREATESTRUCT& cs) override;
 
 	// (Re)opens the bandwidth CSV log; called by CFLServerApp::OnServerStartupFinished.
 	void OpenBandwidthLog(const char* path);
@@ -52,7 +51,7 @@ private:
 
 	CTime m_StartTime;                 // CTime::GetCurrentTime() in the ctor
 	CStatusBar m_StatusBar;
-	CToolBar m_ToolBar;                // never created
+	// The original has a CToolBar here that nothing creates.
 	// Traffic summed over every client at the last 1 s sample (OnTimer).
 	unsigned int m_TotalBytes;         // sent + received
 	unsigned int m_BytesReceived;

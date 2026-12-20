@@ -31,7 +31,6 @@ public:
 	void GetStats(ServerStats* stats);
 
 	virtual CRichEditCntrItem* CreateClientItem(REOBJECT* richEditObject) const;
-	virtual BOOL OnNewDocument();
 	virtual void Serialize(CArchive& ar);
 	virtual void SetTitle(LPCTSTR title);
 	virtual BOOL SaveModified();

@@ -385,7 +385,7 @@ A shutdown thread then calls `Shutdown` in `Server.dll` while a wait dialog is o
 | `decomp_extended.ini` `[Startup] play_movies`, `[Display] mode`, `[Log] spew_log`, `spew_file`, `spew_to_console` | game | Intro movies, display mode at start, the spew log ([reference](../ini/decomp_extended.md)). |
 | `FLServer.exe` `/c`, `/p<port>`, `/l<file>` | server | `/c` skips the options dialog, `/p` sets the port and `/l` writes the console log to a file. |
 
-The server's 30 ticks a second (`s_ServerFramePeriod`, 1/30 s), the 0.2 s cap of a system's step in multiplayer and the run-permission timeouts are constants in the code.
+The server's 30 ticks a second (`SERVER_FRAME_PERIOD`, 1/30 s), the 0.2 s cap of a system's step in multiplayer and the run-permission timeouts are constants in the code.
 
 ## Differences from the original
 

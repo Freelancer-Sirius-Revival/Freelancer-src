@@ -113,12 +113,6 @@ CFLServerView::~CFLServerView()
 	ReleaseMutex(g_LogMutex);
 }
 
-// Retail: 0x0040e040
-BOOL CFLServerView::PreCreateWindow(CREATESTRUCT& cs)
-{
-	return CRichEditView::PreCreateWindow(cs);
-}
-
 // Retail: 0x0040e050
 void CFLServerView::OnInitialUpdate()
 {
@@ -167,6 +161,8 @@ void CFLServerView::OnDestroy()
 	}
 }
 
+// The map entry gives the view CRichEditView's Shift+F10 context menu, which the base's own
+// message map does not route.
 // Retail: 0x0040e680
 void CFLServerView::OnKeyDown(UINT charValue, UINT repCnt, UINT flags)
 {

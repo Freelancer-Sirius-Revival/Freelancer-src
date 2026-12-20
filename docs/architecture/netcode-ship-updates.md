@@ -189,7 +189,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
 
 ## Server processing of ship updates
 
-[[ServerThreadProc]] runs a server tick every 1/30 s (`s_ServerFramePeriod`). Each tick handles the received packets before it advances the simulation.
+[[ServerThreadProc]] runs a server tick every 1/30 s (`SERVER_FRAME_PERIOD`). Each tick handles the received packets before it advances the simulation.
 
 [[Server::IServerImpl::SPObjUpdate]] drops a report in two cases:
 

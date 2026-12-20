@@ -23,10 +23,6 @@ void SaveMotd()
 	{
 		return;
 	}
-	// The text is copied into a zeroed 0x1400-wchar stack buffer, then wcslen(copy) characters
-	// are written starting at the string's own buffer.
-	wchar_t copy[0x1400] = L"";
-	wcscpy(copy, g_Motd.c_str());
-	fwrite(g_Motd.c_str(), sizeof(wchar_t), wcslen(copy), file);
+	fwrite(g_Motd.c_str(), sizeof(wchar_t), g_Motd.size(), file);
 	fclose(file);
 }
