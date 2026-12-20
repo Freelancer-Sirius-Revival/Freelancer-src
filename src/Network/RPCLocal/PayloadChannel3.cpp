@@ -533,7 +533,8 @@ namespace
                                 IServer* server, unsigned int sessionID)
     {
         const PayloadClientMissionResponse& wire = packet.Wire;
-        server->MissionResponse(wire.OfferID, wire.OfferKind, wire.Accepted, sessionID);
+        server->MissionResponse(wire.OfferID, (pub::Controller::MissionOfferKind)wire.OfferKind,
+                                wire.Accepted != 0, sessionID);
         return true;
     }
 
@@ -574,7 +575,7 @@ namespace
     {
         const PayloadClientReqAddItem& wire = packet.Wire;
         server->ReqAddItem(wire.ArchID, wire.Hardpoint, wire.Count, wire.Health,
-                           wire.Mounted, sessionID);
+                           wire.Mounted != 0, sessionID);
         return true;
     }
 
@@ -613,7 +614,7 @@ namespace
         const PayloadClientReqModifyItem& wire = packet.Wire;
         // EquipID is read back as a word, not the dword the sender wrote.
         server->ReqModifyItem((unsigned short)(wire.EquipID & 0xffff), wire.Hardpoint, wire.Count,
-                              wire.Health, wire.Mounted, sessionID);
+                              wire.Health, wire.Mounted != 0, sessionID);
         return true;
     }
 
@@ -821,8 +822,8 @@ namespace
                              IServer* server, unsigned int sessionID)
     {
         const PayloadClientRequestEvent& wire = packet.Wire;
-        server->RequestEvent((int)wire.EventType, wire.ShipID, wire.TargetID, wire.SecondID,
-                             (unsigned long)wire.Flag, sessionID);
+        server->RequestEvent((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID, wire.SecondID,
+                             wire.Flag == 1, sessionID);
         return true;
     }
 
@@ -847,7 +848,7 @@ namespace
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientRequestCancel& wire = packet.Wire;
-        server->RequestCancel((int)wire.EventType, wire.ShipID, wire.TargetID,
+        server->RequestCancel((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID,
                               (unsigned long)wire.Field_0x0c, sessionID);
         return true;
     }
@@ -1018,7 +1019,7 @@ namespace
                                        IServer* server, unsigned int sessionID)
     {
         const PayloadClientInvincibility& wire = packet.Wire;
-        server->SPRequestInvincibility(wire.ShipID, wire.Invincible,
+        server->SPRequestInvincibility(wire.ShipID, wire.Invincible != 0,
                                        (InvincibilityReason)wire.Reason, sessionID);
         return true;
     }
@@ -1482,7 +1483,7 @@ namespace
                 server->InitiateTrade(sessionID, wire.ShipID);
                 return true;
             case PLAYER_TRADE_TERMINATE_TRADE:
-                server->TerminateTrade(sessionID, (int)wire.Reason);
+                server->TerminateTrade(sessionID, (TradeEndReason)wire.Reason);
                 return true;
             case PLAYER_TRADE_SET_TRADE_MONEY:
                 server->SetTradeMoney(sessionID, wire.Money);
@@ -1595,7 +1596,7 @@ namespace
         {
             const PayloadCommonPopUpDialog& wire =
                 static_cast<const CCommonPopUpDialogPacket*>(packet)->Wire;
-            server->PopUpDialog(sessionID, wire.Buttons);
+            server->PopUpDialog(sessionID, (PopUpButton)wire.Buttons);
             return true;
         }
         case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE): // SET_INTERFACE_STATE -> SetInterfaceState

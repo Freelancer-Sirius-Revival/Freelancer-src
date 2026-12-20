@@ -629,7 +629,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
                 if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION)
                     SetMissionOfferSequence(seq);
                 g_Server->MissionResponse((unsigned)seq->m_OfferID,
-                                          (unsigned long)seq->m_OfferKind,
+                                          (pub::Controller::MissionOfferKind)seq->m_OfferKind,
                                           seq->m_OfferAccepted != 0, GetPlayerConnectionID());
             }
         }
@@ -645,7 +645,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
             seq->m_OfferAnswered = 1;
             seq->m_OfferAccepted = 0;
             g_Server->MissionResponse((unsigned)seq->m_OfferID,
-                                      (unsigned long)seq->m_OfferKind, false,
+                                      (pub::Controller::MissionOfferKind)seq->m_OfferKind, false,
                                       GetPlayerConnectionID());
         }
     }

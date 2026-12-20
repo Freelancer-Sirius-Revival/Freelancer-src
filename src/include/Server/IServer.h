@@ -19,6 +19,15 @@
 //
 // The session ID is implicit in single player. Its position in the interface varies by
 // method. For example, GoTradelane takes it first and PlayerLaunch takes it last.
+namespace pub
+{
+namespace Controller
+{
+enum MissionOfferKind : unsigned;  // Controller.h
+}
+}
+enum RequestEventType : int;  // Common/IObjInspectImpl.h
+
 struct IServer
 {
     virtual void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) = 0;
@@ -47,7 +56,7 @@ struct IServer
     virtual void Shutdown() = 0;
 
     // Server.dll pumps the client interface here. ElapseTime advances the simulation.
-    virtual int Update() = 0;
+    virtual void Update() = 0;
 
     // Step physics and subsystems by dt seconds, then run heartbeats and timers.
     virtual void ElapseTime(float dt) = 0;
@@ -92,11 +101,11 @@ struct IServer
 
     virtual void ReqCargo(const EquipDescList& cargo, unsigned int sessionID) = 0;
 
-    virtual void ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID) = 0;
+    virtual void ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, bool mounted, unsigned int sessionID) = 0;
 
     virtual void ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID) = 0;
 
-    virtual void ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID) = 0;
+    virtual void ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, bool mounted, unsigned int sessionID) = 0;
 
     virtual void ReqSetCash(int cash, unsigned int sessionID) = 0;
 
@@ -119,7 +128,7 @@ struct IServer
     virtual void GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID) = 0;
 
     // The answer to a mission offer: offerKind (MissionOfferKind) says what offerID identifies.
-    virtual void MissionResponse(unsigned int offerID, unsigned long offerKind, unsigned char accepted, unsigned int sessionID) = 0;
+    virtual void MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, unsigned int sessionID) = 0;
 
     virtual void TradeResponse(const unsigned char* data, int size, unsigned int sessionID) = 0;
 
@@ -155,7 +164,7 @@ struct IServer
 
     virtual void SPRequestUseItem(const SPUseItem& info, unsigned int sessionID) = 0;
 
-    virtual void SPRequestInvincibility(unsigned int shipID, unsigned char invincible, InvincibilityReason reason, unsigned int sessionID) = 0;
+    virtual void SPRequestInvincibility(unsigned int shipID, bool invincible, InvincibilityReason reason, unsigned int sessionID) = 0;
 
     virtual void SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID) = 0;
 
@@ -163,11 +172,12 @@ struct IServer
     virtual void MissionSaveB(unsigned int sessionID, unsigned long missionID) = 0;
 
     // Server.dll resolves objectID and calls its
-    // IObjAffect::RequestEvent(eventType, &targetID, &secondID, flag, nullptr).
-    virtual void RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) = 0;
+    // IObjAffect::RequestEvent(eventType, &targetID, &secondID, noTimeout, nullptr). The wire
+    // receivers pass noTimeout for a flag byte of exactly 1.
+    virtual void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID) = 0;
 
     // IObjAffect::RequestCancel(eventType, &targetID, param4) on objectID.
-    virtual void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+    virtual void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                                unsigned long param4, unsigned int sessionID) = 0;
 
     virtual void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) = 0;
@@ -196,11 +206,10 @@ struct IServer
 
     virtual void RequestPlayerStats(unsigned int sessionID, unsigned char* data, int size) = 0;
 
-    // buttons = the button the player answered a mission pop-up with: 1 yes, 2 no, 4 later,
-    // 8 close/ok (freelancer.exe's CNNMissionMessage, and 4 when another panel takes the
-    // pop-up down) -- the same bits Content's Cnd_PopUpDialog tests (YES 1 / NO 2 / LATER 4 /
-    // CLOSE 8).
-    virtual void PopUpDialog(unsigned int sessionID, unsigned int buttons) = 0;
+    // button = the button the player answered a mission pop-up with (freelancer.exe's
+    // CNNMissionMessage, and LATER when another panel takes the pop-up down) -- the same bits
+    // Content's Cnd_PopUpDialog tests.
+    virtual void PopUpDialog(unsigned int sessionID, PopUpButton button) = 0;
 
     virtual void RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size) = 0;
 
@@ -212,7 +221,7 @@ struct IServer
 
     virtual void InitiateTrade(unsigned int sessionID, unsigned int targetSessionID) = 0;
 
-    virtual void TerminateTrade(unsigned int sessionID, int reason) = 0;
+    virtual void TerminateTrade(unsigned int sessionID, TradeEndReason reason) = 0;
 
     virtual void AcceptTrade(unsigned int sessionID, bool accepted) = 0;
 

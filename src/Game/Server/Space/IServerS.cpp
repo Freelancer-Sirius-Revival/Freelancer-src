@@ -591,19 +591,19 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
 
 // IObjAffect::RequestEvent with no CRequestCB. sessionID is not read. No controller message.
 // Retail: 0x06cf08e0
-void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID)
+void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID)
 {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(objectID);
     if (obj == nullptr)
         return;
     static_cast<IObjAffect*>(obj)->RequestEvent(eventType, &targetID, &secondID,
-                                                 (int)flag, nullptr);
+                                                 noTimeout ? 1 : 0, nullptr);
 }
 
 // IObjAffect::RequestCancel. sessionID is not read. No controller message.
 // Retail: 0x06cf0930
-void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                                 unsigned long param4, unsigned int sessionID)
 {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
@@ -875,9 +875,9 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
 
 // Unconditional.
 // Retail: 0x06cf0ff0
-void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons)
+void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
 {
-    pub::Controller::PopUpDialogMessage msgData = { sessionID, buttons };
+    pub::Controller::PopUpDialogMessage msgData = { sessionID, button };
     Server_ControllerDispatch(0, pub::Controller::Message::POP_UP_DIALOG, &msgData);
 }
 
@@ -1108,7 +1108,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
 // INVINCIBILITY_DOCKING (the ship is in some dockable solar's dock queue) or
 // INVINCIBILITY_CAMERA.
 // Retail: 0x06cf1380
-void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible,
+void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
                                 InvincibilityReason reason, unsigned int sessionID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
@@ -1311,7 +1311,7 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID)
 
 // The partner slot is indexed raw; the requester is always notified, offer or not.
 // Retail: 0x06cf1990
-void IServerImpl::TerminateTrade(unsigned int sessionID, int reason)
+void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
 {
     PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;

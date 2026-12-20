@@ -118,7 +118,7 @@ namespace
                     server->InitiateTrade(clientID, wire->TargetPlayer);
                     break;
                 case PLAYER_TRADE_TERMINATE_TRADE:
-                    server->TerminateTrade(clientID, wire->Reason);
+                    server->TerminateTrade(clientID, (TradeEndReason)wire->Reason);
                     break;
                 case PLAYER_TRADE_SET_TRADE_MONEY:
                     server->SetTradeMoney(clientID, (unsigned long)wire->Money);
@@ -217,7 +217,7 @@ namespace
             case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
             {
                 const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
-                server->PopUpDialog(clientID, wire->Buttons);
+                server->PopUpDialog(clientID, (PopUpButton)wire->Buttons);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
@@ -377,7 +377,8 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE):
             {
                 const CMissionResponsePacket* wire = static_cast<const CMissionResponsePacket*>(packet);
-                server->MissionResponse(wire->OfferID, wire->OfferKind, wire->Accepted, clientID);
+                server->MissionResponse(wire->OfferID, (pub::Controller::MissionOfferKind)wire->OfferKind,
+                                        wire->Accepted != 0, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH):
@@ -462,7 +463,7 @@ namespace
             {
                 const CRequestAddItemPacket* wire = static_cast<const CRequestAddItemPacket*>(packet);
                 server->ReqAddItem(wire->ArchID, wire->Hardpoint, wire->Count, wire->Health,
-                                   wire->Mounted, clientID);
+                                   wire->Mounted != 0, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM):
@@ -475,7 +476,7 @@ namespace
             {
                 const CRequestModifyItemPacket* wire = static_cast<const CRequestModifyItemPacket*>(packet);
                 server->ReqModifyItem((unsigned short)wire->EquipID, wire->Hardpoint, wire->Count,
-                                      wire->Health, wire->Mounted, clientID);
+                                      wire->Health, wire->Mounted != 0, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQSETCASH):
@@ -566,16 +567,15 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT):
             {
                 const CRequestEventPacket* wire = static_cast<const CRequestEventPacket*>(packet);
-                const int signExtendedFlag = (signed char)wire->Flag;
-                server->RequestEvent((int)wire->EventType, wire->ShipID, wire->TargetID, wire->SecondID,
-                                     (unsigned long)signExtendedFlag, clientID);
+                server->RequestEvent((RequestEventType)wire->EventType, wire->ShipID, wire->TargetID,
+                                     wire->SecondID, wire->Flag == 1, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL):
             {
                 const CRequestCancelPacket* wire = static_cast<const CRequestCancelPacket*>(packet);
                 const int signExtendedArg3 = (signed char)wire->Field_0x0c;
-                server->RequestCancel((int)wire->EventType, wire->ShipID, wire->TargetID,
+                server->RequestCancel((RequestEventType)wire->EventType, wire->ShipID, wire->TargetID,
                                       (unsigned long)signExtendedArg3, clientID);
                 break;
             }
@@ -685,7 +685,7 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY):
             {
                 const CRequestInvincibilityPacket* wire = static_cast<const CRequestInvincibilityPacket*>(packet);
-                server->SPRequestInvincibility(wire->ShipID, wire->Invincible,
+                server->SPRequestInvincibility(wire->ShipID, wire->Invincible != 0,
                                                (InvincibilityReason)wire->Reason, clientID);
                 break;
             }

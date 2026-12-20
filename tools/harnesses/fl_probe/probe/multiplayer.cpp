@@ -1022,9 +1022,13 @@ void RunClientReport(const ProbeStep& step) {
         const std::string hardpoint = Trim(StepValue(step, "hardpoint"));
         const int amount = std::atoi(StepValue(step, "amount", "1").c_str());
         const float health = ReportFloat(StepValue(step, "health", "1"));
-        const unsigned char mounted = static_cast<unsigned char>(std::atoi(StepValue(step, "mounted", "0").c_str()));
-        using FnAdd = void(__fastcall*)(void*, void*, unsigned int, const char*, int, float, unsigned char, unsigned int);
-        const auto fn = RemoteServerExport<FnAdd>("?ReqAddItem@IServerImpl@@UAEXIPBDHMEI@Z");
+        const bool mounted = std::atoi(StepValue(step, "mounted", "0").c_str()) != 0;
+        // The decomp's parameter is bool, the original's unsigned char; both pass one byte.
+        using FnAdd = void(__fastcall*)(void*, void*, unsigned int, const char*, int, float, bool, unsigned int);
+        auto fn = RemoteServerExport<FnAdd>("?ReqAddItem@IServerImpl@@UAEXIPBDHM_NI@Z");
+        if (fn == nullptr) {
+            fn = RemoteServerExport<FnAdd>("?ReqAddItem@IServerImpl@@UAEXIPBDHMEI@Z");
+        }
         for (int i = 0; fn != nullptr && i < count; ++i) {
             fn(server, nullptr, arch, hardpoint.c_str(), amount, health, mounted, session);
         }

@@ -423,7 +423,7 @@ void IServerImpl::Shutdown()
 // RunPostConnectGate -> InvokeServerBeginLogin) before the frame tick reaches Update. The
 // pointer is re-read for every pop.
 // Retail: 0x06d8f400
-int IServerImpl::Update()
+void IServerImpl::Update()
 {
     GiveServerRunPermission();
 
@@ -438,7 +438,6 @@ int IServerImpl::Update()
 
     // The client-side pump.
     RPCClientPump();
-    return 1;
 }
 
 // Forwards straight to the real IServer, no test.
@@ -579,11 +578,11 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 }
 // Retail: 0x06d8d230
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
-                unsigned char mounted, unsigned int sessionID)
+                bool mounted, unsigned int sessionID)
 {
     const unsigned int args[6] = {
         archID, reinterpret_cast<unsigned int>(hardpoint), (unsigned int)count,
-        BitCast<unsigned int>(health), (unsigned int)mounted, sessionID
+        BitCast<unsigned int>(health), mounted ? 1u : 0u, sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM), args, 6);
 }
@@ -595,11 +594,11 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
 }
 // Retail: 0x06d8d300
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
-                   unsigned char mounted, unsigned int sessionID)
+                   bool mounted, unsigned int sessionID)
 {
     const unsigned int args[6] = {
         (unsigned int)equipID, reinterpret_cast<unsigned int>(hardpoint), (unsigned int)count,
-        BitCast<unsigned int>(health), (unsigned int)mounted, sessionID
+        BitCast<unsigned int>(health), mounted ? 1u : 0u, sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM), args, 6);
 }
@@ -674,10 +673,10 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED), args, 2);
 }
 // Retail: 0x06d8da80
-void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind, unsigned char accepted, unsigned int sessionID)
+void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, unsigned int sessionID)
 {
     const unsigned int args[4] = {
-        offerID, (unsigned int)offerKind, accepted, sessionID
+        offerID, (unsigned int)offerKind, accepted ? 1u : 0u, sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE), args, 4);
 }
@@ -776,12 +775,12 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM), args, 2);
 }
 // Retail: 0x06d8ec80
-void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible,
+void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
                             InvincibilityReason reason, unsigned int sessionID)
 {
     // The reason and the flag are written as single bytes.
     const unsigned int args[4] = {
-        shipID, invincible, (unsigned int)reason, sessionID
+        shipID, invincible ? 1u : 0u, (unsigned int)reason, sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY), args, 4);
 }
@@ -804,16 +803,16 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
 
 // === Events and mining ===
 // Retail: 0x06d8eaf0
-void IServerImpl::RequestEvent(int eventType, unsigned int shipID, unsigned int targetID, unsigned int secondID,
-                  unsigned long flag, unsigned int sessionID)
+void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int shipID, unsigned int targetID, unsigned int secondID,
+                  bool noTimeout, unsigned int sessionID)
 {
     const unsigned int args[6] = {
-        (unsigned int)eventType, shipID, targetID, secondID, (unsigned int)flag, sessionID
+        (unsigned int)eventType, shipID, targetID, secondID, noTimeout ? 1u : 0u, sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT), args, 6);
 }
 // Retail: 0x06d8eb60
-void IServerImpl::RequestCancel(int eventType, unsigned int shipID, unsigned int targetID,
+void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int shipID, unsigned int targetID,
                                 unsigned long param4, unsigned int sessionID)
 {
     const unsigned int args[5] = {
@@ -932,10 +931,10 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS), args, 3);
 }
 // Retail: 0x06d8e180
-void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int button)
+void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
 {
     // One dword in Buttons and nothing else.
-    const unsigned int args[2] = { sessionID, button };
+    const unsigned int args[2] = { sessionID, (unsigned int)button };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), args, 2, RPCMarshalAs<MarshalServerBoundPopUpDialog>);
 }
 // Retail: 0x06d8e1c0
@@ -988,7 +987,7 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessi
     RPCSendTradeToServer(this, PLAYER_TRADE_INITIATE_TRADE, targetSessionID, 0);
 }
 // Retail: 0x06d8e410
-void IServerImpl::TerminateTrade(unsigned int sessionID, int reason)
+void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
 {
     (void)sessionID;
     RPCSendTradeToServer(this, PLAYER_TRADE_TERMINATE_TRADE, (unsigned int)reason, 0);

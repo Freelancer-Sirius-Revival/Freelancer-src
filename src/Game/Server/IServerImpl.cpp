@@ -194,13 +194,12 @@ void IServerImpl::Shutdown()
 }
 
 // RemoteClient dispatches incoming requests here. Single player drains its queues in rpclocal.
-int IServerImpl::Update()
+void IServerImpl::Update()
 {
     // Decomp-only: the plugins' UPDATE hooks.
     ServerPluginsUpdate(DECOMP_HOOK_BEFORE);
     g_ClientInterface->Update();
     ServerPluginsUpdate(DECOMP_HOOK_AFTER);
-    return 1;
 }
 
 // The server clock advances by measured time. Simulation and timers use the supplied step.
@@ -458,7 +457,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 // just bought is charged once it is added (AntiCheat::OnAddItem).
 // Retail: 0x06d17460
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
-                    unsigned char mounted, unsigned int sessionID)
+                    bool mounted, unsigned int sessionID)
 {
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     CacheString hp;
@@ -478,7 +477,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
 }
 // Retail: 0x06d17530
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
-                       unsigned char mounted, unsigned int sessionID)
+                       bool mounted, unsigned int sessionID)
 {
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     CacheString hp;
@@ -671,8 +670,8 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
 }
 // Accepted is a single byte; the padding after it stays unwritten.
 // Retail: 0x06d45770
-void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
-                                 unsigned char accepted, unsigned int sessionID)
+void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind,
+                                 bool accepted, unsigned int sessionID)
 {
     pub::Controller::MissionResponseMessage message;
     message.Kind = offerKind;

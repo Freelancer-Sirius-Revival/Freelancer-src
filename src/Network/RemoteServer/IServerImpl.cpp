@@ -120,9 +120,8 @@ void IServerImpl::Shutdown()
 {
 }
 
-int IServerImpl::Update()
+void IServerImpl::Update()
 {
-    return 1;
 }
 
 void IServerImpl::ElapseTime(float dt)
@@ -326,7 +325,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
     PushToServer(packet);
 }
 
-void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID)
+void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, bool mounted, unsigned int sessionID)
 {
     CRequestAddItemPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQADDITEM, &packet) != 0)
@@ -334,7 +333,7 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     packet->ArchID = archID;
     packet->Count = count;
     packet->Health = health;
-    packet->Mounted = mounted;
+    packet->Mounted = mounted ? 1 : 0;
     packet->CopyHardpoint(hardpoint, (unsigned int)(strlen(hardpoint) + 1));
     PushToServer(packet);
 }
@@ -349,7 +348,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
     PushToServer(packet);
 }
 
-void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID)
+void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, bool mounted, unsigned int sessionID)
 {
     CRequestModifyItemPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQMODIFYITEM, &packet) != 0)
@@ -357,7 +356,7 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     packet->EquipID = equipID;
     packet->Count = count;
     packet->Health = health;
-    packet->Mounted = mounted;
+    packet->Mounted = mounted ? 1 : 0;
     packet->CopyHardpoint(hardpoint, (unsigned int)(strlen(hardpoint) + 1));
     PushToServer(packet);
 }
@@ -456,14 +455,14 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
     PushToServer(packet);
 }
 
-void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind, unsigned char accepted, unsigned int sessionID)
+void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, unsigned int sessionID)
 {
     CMissionResponsePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_MISSIONRESPONSE, &packet) != 0)
         return;
     packet->OfferID = offerID;
     packet->OfferKind = offerKind;
-    packet->Accepted = accepted;
+    packet->Accepted = accepted ? 1 : 0;
     PushToServer(packet);
 }
 
@@ -614,14 +613,14 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
     PushToServer(packet);
 }
 
-void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible, InvincibilityReason reason, unsigned int sessionID)
+void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible, InvincibilityReason reason, unsigned int sessionID)
 {
     CRequestInvincibilityPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQINVINCIBILITY, &packet) != 0)
         return;
     packet->ShipID = shipID;
     packet->Reason = (unsigned char)reason;
-    packet->Invincible = invincible;
+    packet->Invincible = invincible ? 1 : 0;
     PushToServer(packet);
 }
 
@@ -645,7 +644,7 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
     PushToServer(packet);
 }
 
-void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID)
+void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID)
 {
     CRequestEventPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQUEST_EVENT, &packet) != 0)
@@ -654,11 +653,11 @@ void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned in
     packet->ShipID = objectID;
     packet->TargetID = targetID;
     packet->SecondID = secondID;
-    packet->Flag = (unsigned char)flag;
+    packet->Flag = noTimeout ? 1 : 0;
     PushToServer(packet);
 }
 
-void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                                 unsigned long param4, unsigned int sessionID)
 {
     CRequestCancelPacket* packet = nullptr;
@@ -791,12 +790,12 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
 }
 
 // The reply carries the button choice with empty title and text blocks.
-void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons)
+void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
 {
     CPopUpDialogPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_POP_UP_DIALOG, &packet) != 0)
         return;
-    packet->Buttons = buttons;
+    packet->Buttons = button;
     PushToServer(packet);
 }
 
@@ -846,7 +845,7 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessi
     PushToServer(packet);
 }
 
-void IServerImpl::TerminateTrade(unsigned int sessionID, int reason)
+void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
 {
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)

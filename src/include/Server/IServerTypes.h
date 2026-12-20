@@ -42,6 +42,17 @@ struct RetailVector
 };
 
 // Reasons sent by IServer::TerminateTrade and the corresponding client notification.
+// The Buttons bits of pub::Player::PopUpDialog (and the Pressed button of the message 0x30):
+// Content's Act_PopUpDialog YES_NO is 3, YES_NO_LATER 7, CLOSE 8; the Cnd_PopUpDialog keywords
+// YES, NO, LATER, CLOSE name the bits.
+enum PopUpButton : unsigned int
+{
+    POP_UP_BUTTON_YES = 1,
+    POP_UP_BUTTON_NO = 2,
+    POP_UP_BUTTON_LATER = 4,
+    POP_UP_BUTTON_CLOSE = 8    // OK in the client's dialog
+};
+
 enum TradeEndReason : int
 {
     TRADE_END_CANCELLED = 0,

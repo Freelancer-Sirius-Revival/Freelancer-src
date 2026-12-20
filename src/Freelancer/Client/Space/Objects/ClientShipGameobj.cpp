@@ -1662,8 +1662,8 @@ int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
     unsigned const second = *secondID;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    GetLocalServerInterface()->RequestEvent(requestType, selfID, target, second,
-                                (unsigned long)flag, GetPlayerConnectionID());
+    GetLocalServerInterface()->RequestEvent((RequestEventType)requestType, selfID, target, second,
+                                flag == 1, GetPlayerConnectionID());
     return 0;
 }
 
@@ -1674,7 +1674,7 @@ int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID,
     m_PendingRequestCB = nullptr;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)param3,
+    GetLocalServerInterface()->RequestCancel((RequestEventType)requestType, selfID, target, (unsigned long)param3,
                                  GetPlayerConnectionID());
     return 0;
 }

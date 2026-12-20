@@ -659,7 +659,8 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
             if (m_Selected < 0)
                 return 0;
             MissionVendorProperties const& offer = m_Offers[m_Selected];
-            g_Server->MissionResponse(offer.OfferID, offer.OfferKind, true, GetPlayerConnectionID());
+            g_Server->MissionResponse(offer.OfferID, (pub::Controller::MissionOfferKind)offer.OfferKind,
+                                      true, GetPlayerConnectionID());
             return 0;
         }
 

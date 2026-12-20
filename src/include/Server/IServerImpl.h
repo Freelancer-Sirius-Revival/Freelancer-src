@@ -45,7 +45,7 @@ public:
     void JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info) override;
     bool Startup(const StartupInfo& info) override;
     void Shutdown() override;
-    int Update() override;
+    void Update() override;
     void ElapseTime(float dt) override;
     void SetActiveConnection(FLConnection conn) override;
     bool SwapConnections(FLConnection connA, FLConnection connB) override;
@@ -64,9 +64,9 @@ public:
     void ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID) override;
     void ReqEquipment(const EquipDescList& equipment, unsigned int sessionID) override;
     void ReqCargo(const EquipDescList& cargo, unsigned int sessionID) override;
-    void ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID) override;
+    void ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, bool mounted, unsigned int sessionID) override;
     void ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID) override;
-    void ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, unsigned char mounted, unsigned int sessionID) override;
+    void ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, bool mounted, unsigned int sessionID) override;
     void ReqSetCash(int cash, unsigned int sessionID) override;
     void ReqChangeCash(int delta, unsigned int sessionID) override;
     void BaseEnter(unsigned int baseID, unsigned int sessionID) override;
@@ -77,7 +77,7 @@ public:
     void LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full) override;
     void GFObjSelect(unsigned int objectID, unsigned int sessionID) override;
     void GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID) override;
-    void MissionResponse(unsigned int offerID, unsigned long offerKind, unsigned char accepted, unsigned int sessionID) override;
+    void MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, unsigned int sessionID) override;
     void TradeResponse(const unsigned char* data, int size, unsigned int sessionID) override;
     void GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) override;
     void GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) override;
@@ -91,11 +91,11 @@ public:
     void SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID) override;
     void SPObjCollision(const SPObjCollisionInfo& info, unsigned int sessionID) override;
     void SPRequestUseItem(const SPUseItem& info, unsigned int sessionID) override;
-    void SPRequestInvincibility(unsigned int shipID, unsigned char invincible, InvincibilityReason reason, unsigned int sessionID) override;
+    void SPRequestInvincibility(unsigned int shipID, bool invincible, InvincibilityReason reason, unsigned int sessionID) override;
     void SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID) override;
     void MissionSaveB(unsigned int sessionID, unsigned long missionID) override;
-    void RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) override;
-    void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+    void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID) override;
+    void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                        unsigned long param4, unsigned int sessionID) override;
     void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) override;
     void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
@@ -110,13 +110,13 @@ public:
     void SetVisitedState(unsigned int sessionID, unsigned char* data, int size) override;
     void RequestBestPath(unsigned int sessionID, unsigned char* data, int size) override;
     void RequestPlayerStats(unsigned int sessionID, unsigned char* data, int size) override;
-    void PopUpDialog(unsigned int sessionID, unsigned int buttons) override;
+    void PopUpDialog(unsigned int sessionID, PopUpButton button) override;
     void RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size) override;
     void SetMissionLog(unsigned int sessionID, unsigned char* data, int size) override;
     void SetInterfaceState(unsigned int sessionID, unsigned char* data, int size) override;
     void RequestRankLevel(unsigned int sessionID, unsigned char* data, int size) override;
     void InitiateTrade(unsigned int sessionID, unsigned int targetSessionID) override;
-    void TerminateTrade(unsigned int sessionID, int reason) override;
+    void TerminateTrade(unsigned int sessionID, TradeEndReason reason) override;
     void AcceptTrade(unsigned int sessionID, bool accepted) override;
     void SetTradeMoney(unsigned int sessionID, unsigned long money) override;
     void AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) override;

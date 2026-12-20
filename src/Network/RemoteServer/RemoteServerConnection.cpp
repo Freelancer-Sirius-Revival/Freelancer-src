@@ -97,7 +97,7 @@ struct CRemoteServerImpl final : IServerImpl
 {
     bool Startup(const StartupInfo& info) override;
     void Shutdown() override;
-    int Update() override;
+    void Update() override;
     void PushToServer(CDAPacket* packet) override;
     void Connect(const char* serverName, unsigned short* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
@@ -181,12 +181,11 @@ void CRemoteServerImpl::Shutdown()
 // Dispatch DirectPlay messages with a DISPATCH_TIMEOUT_MS timeout while the server has permission
 // to run.
 // Retail: 0x06bd9c90
-int CRemoteServerImpl::Update()
+void CRemoteServerImpl::Update()
 {
     GiveServerRunPermission();
     m_Connection->DispatchMsgs(DISPATCH_TIMEOUT_MS);
     WaitForClientRunPermission();
-    return 1;
 }
 
 // Releases the packet whether or not encoding and sending succeed.

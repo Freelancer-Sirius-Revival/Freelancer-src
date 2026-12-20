@@ -76,7 +76,7 @@ enum ObjResult
 // The RequestType of IObjAffect::RequestEvent / RequestCancel and the first argument of
 // CRequestCB::OnResult: the controller message each one sends (DockRequest / DOCK_CANCEL,
 // FORMATION_REQUEST / FORMATION_LEAVE, TRADELANE_REQUEST / TRADELANE_RELEASE).
-enum RequestEventType
+enum RequestEventType : int
 {
     REQUEST_EVENT_DOCK = 0,
     REQUEST_EVENT_FORMATION = 1,
