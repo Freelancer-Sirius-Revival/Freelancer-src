@@ -14,6 +14,7 @@
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
 #include <windows.h>
+#include <climits>
 #include <cstring>
 #include <cwchar>
 #include <list>
@@ -52,7 +53,7 @@
 //
 // A ChatID value from a player/session id: the low word, bytes 2 and 3 zero.
 // Retail: 0x06d19180
-unsigned int MakeChatID(unsigned int id) { return id & 0xffff; }
+unsigned int MakeChatID(unsigned int id) { return id & CHAT_PLAYER_MASK; }
 
 // The exported hook slots g_PrivateChatHook / g_SystemChatHook /
 // g_UniverseChatHook are declared in Pub.h and defined further down this
@@ -66,22 +67,38 @@ namespace
     // ChatID whose byte 2 is zero names a player. CHAT_ID_CONSOLE is the console, or
     // "nobody". Every comparison in SubmitChat compares the full dword against these.
     // ---------------------------------------------------------------------------
-    const unsigned int CHAT_ID_CONSOLE  = 0x00000000;
-    const unsigned int CHAT_ID_UNIVERSE = 0x00010000;
     const unsigned int CHAT_ID_SYSTEM   = 0x00010001;
     const unsigned int CHAT_ID_LOCAL    = 0x00010002;
-    const unsigned int CHAT_ID_GROUP    = 0x00010003;
+    constexpr int CHAT_CHANNEL_SHIFT = 16;
+    constexpr unsigned int CHAT_CHANNEL_MASK = 0xff;
+    constexpr unsigned int GROUP_PARAM_MASK = 0xffff;
+    constexpr int CHAT_ENCODED_CAPACITY = 1024;
+
+    constexpr unsigned short TEXT_STYLE_NOTICE = 0x3ea8;
+    constexpr unsigned short TEXT_STYLE_CHAT_SYSTEM = 0xd801;
+    constexpr unsigned short TEXT_STYLE_CHAT_LOCAL = 0x1d9d;
+    constexpr unsigned short TEXT_STYLE_CHAT_GROUP = 0xba28;
+    constexpr unsigned short TEXT_STYLE_PLAYER_NAME = 0xd5ec;
+    constexpr unsigned short TEXT_STYLE_CONSOLE_NAME = 0x6c0e;
+    constexpr unsigned int CHAT_TOO_BIG_ATTRIBUTES = 0x1d1dbf11;
+    constexpr unsigned int ALL_TEXT_ATTRIBUTES = 0xffffffff;
+
+    // BinaryRDLReader.cpp stores the type and payload length ahead of each record.
+    constexpr unsigned int RDL_HEADER_BYTES = sizeof(int) + sizeof(unsigned int);
+    constexpr unsigned int RDL_TRA_BYTES = sizeof(unsigned long) + sizeof(unsigned int);
+    constexpr unsigned int RDL_POSITION_BYTES = sizeof(unsigned char) + 2 * sizeof(float);
+    constexpr unsigned int RDL_STYLE_BYTES = sizeof(unsigned short);
 
     // The most members a group takes ([Group] max_members); invite and join refuse a
     // full group.
-    int s_MaxGroupMembers = 8;
+    int s_MaxGroupMembers = DEFAULT_GROUP_MEMBERS;
 
     // Invite and join refuse a player on a group mission ([Group]
     // block_invites_on_mission).
     bool s_BlockInvitesOnMission = true;
 
     const DecompExtended::Key GROUP_KEYS[] = {
-        DecompExtended::Int("Group", "max_members", &s_MaxGroupMembers, 8,
+        DecompExtended::Int("Group", "max_members", &s_MaxGroupMembers, DEFAULT_GROUP_MEMBERS,
                           DecompExtended::SIDE_SERVER, "players",
                           "Most players in one multiplayer group.")
             .AtLeast(1.0),
@@ -105,7 +122,7 @@ void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int p
     PlayerData* slot = g_Players.TraverseActive(nullptr);
     if (slot == nullptr)
         return;
-    unsigned int const word = param & 0xffff;
+    unsigned int const word = param & GROUP_PARAM_MASK;
     do
     {
         unsigned int const target = MakeChatID(slot->ClientID);
@@ -128,12 +145,12 @@ namespace
     // while the message is delivered (a plugin's hook) does not overwrite it.
     struct ChatMessage
     {
-        wchar_t Text[0x400];        // decoded text
-        char Encoded[0x400];        // the encoded outgoing message
+        wchar_t Text[CHAT_TEXT_CAPACITY];        // decoded text
+        char Encoded[CHAT_ENCODED_CAPACITY];        // the encoded outgoing message
         unsigned int EncodedSize;
     };
 
-    char s_ChatCommandBuffer[0x400];  // echo / channel re-encodes
+    char s_ChatCommandBuffer[CHAT_ENCODED_CAPACITY];  // echo / channel re-encodes
 
     // The second writer is used only by the command handlers. The constructors of all three
     // have no side effects.
@@ -166,7 +183,7 @@ namespace
     {
         ChatGroupControl payload;
         payload.Type = type;
-        payload.ClientID = clientID & 0xffff;
+        payload.ClientID = clientID & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(recipient)),
                                                   ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
     }
@@ -347,11 +364,11 @@ namespace
     {
         std::wstring classObject;
         classObject.push_back(L'[');
-        classObject.push_back((wchar_t)0x09);
+        classObject.push_back(L'\t');
         classObject.push_back(L'-');
-        classObject.push_back((wchar_t)0x0d);
-        classObject.push_back((wchar_t)0x20);
-        for (unsigned int code = 0x100; code <= 0xffff; ++code)
+        classObject.push_back(L'\r');
+        classObject.push_back(L' ');
+        for (unsigned int code = UCHAR_MAX + 1; code <= USHRT_MAX; ++code)
         {
             const wchar_t ch = (wchar_t)code;
             WORD type = 0;
@@ -417,10 +434,10 @@ bool ChatCommand::Match(ChatCommandContext* ctx, const wchar_t* text) const
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...)
 {
-    wchar_t text[0x400];
+    wchar_t text[CHAT_TEXT_CAPACITY];
     va_list args;
     va_start(args, fmt);
-    _vsnwprintf_s(text, 0x400, _TRUNCATE, fmt, args);
+    _vsnwprintf_s(text, CHAT_TEXT_CAPACITY, _TRUNCATE, fmt, args);
     va_end(args);
 
     RenderDisplayList rdl;
@@ -429,11 +446,11 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
         Server_RdlAppend(rdl, node);
     }
     {
-        CTextNode node(static_cast<const wchar_t*>(text), -1);
+        CTextNode node(static_cast<const wchar_t*>(text), TEXT_TO_TERMINATOR);
         Server_RdlAppend(rdl, node);
     }
     unsigned int size = 0;
-    if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+    if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
     {
         g_ChatClientInterface->SendCommonChatMsg(ChatID(target), ChatID(CHAT_ID_CONSOLE), size,
                                                   s_ChatCommandBuffer);
@@ -456,11 +473,11 @@ namespace
             Server_RdlAppend(rdl, node);
         }
         {
-            CTextNode node(message, -1);                            // basic_string overload
+            CTextNode node(message, TEXT_TO_TERMINATOR);                            // basic_string overload
             Server_RdlAppend(rdl, node);
         }
         unsigned int size = 0;
-        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
         {
             ctx->Data = s_ChatCommandBuffer;
             ctx->Size = size;
@@ -479,21 +496,21 @@ namespace
     {
         RenderDisplayList rdl;
         {
-            CStyleNode node(0x3ea8);
+            CStyleNode node(TEXT_STYLE_NOTICE);
             Server_RdlAppend(rdl, node);
         }
         if (args->size() == 2)
         {
-            CTextNode node((*args)[1], -1);                         // basic_string overload
+            CTextNode node((*args)[1], TEXT_TO_TERMINATOR);                         // basic_string overload
             Server_RdlAppend(rdl, node);
         }
         else
         {
-            CTextNode node(L"invalid argument count", -1);
+            CTextNode node(L"invalid argument count", TEXT_TO_TERMINATOR);
             Server_RdlAppend(rdl, node);
         }
         unsigned int size = 0;
-        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
         {
             g_ChatClientInterface->SendCommonChatMsg(ctx->Sender, ctx->Sender, size, s_ChatCommandBuffer);
         }
@@ -509,7 +526,7 @@ namespace
     // Retail: 0x06d1a1a0
     bool __cdecl ChatCommand_Invite(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
-        if (((ctx->Sender.ID >> 16) & 0xff) != 0)
+        if (((ctx->Sender.ID >> CHAT_CHANNEL_SHIFT) & CHAT_CHANNEL_MASK) != 0)
             return true;
         if (args->size() < 3)
             return false;
@@ -524,7 +541,7 @@ namespace
     // Retail: 0x06d1a570
     bool __cdecl ChatCommand_Join(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
-        if (((ctx->Sender.ID >> 16) & 0xff) != 0)
+        if (((ctx->Sender.ID >> CHAT_CHANNEL_SHIFT) & CHAT_CHANNEL_MASK) != 0)
             return true;
         if (args->size() < 3)
             return false;
@@ -539,7 +556,7 @@ namespace
     // Retail: 0x06d1a740
     bool __cdecl ChatCommand_Leave(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
-        if (((ctx->Sender.ID >> 16) & 0xff) != 0)
+        if (((ctx->Sender.ID >> CHAT_CHANNEL_SHIFT) & CHAT_CHANNEL_MASK) != 0)
             return true;
         if (args->size() < 2)
             return false;
@@ -552,7 +569,7 @@ namespace
     bool __cdecl ChatCommand_Universe(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_UNIVERSE, 0xd681);
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_UNIVERSE, TEXT_STYLE_CHAT_UNIVERSE);
         return true;
     }
 
@@ -560,7 +577,7 @@ namespace
     bool __cdecl ChatCommand_System(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_SYSTEM, 0xd801);
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_SYSTEM, TEXT_STYLE_CHAT_SYSTEM);
         return true;
     }
 
@@ -568,7 +585,7 @@ namespace
     bool __cdecl ChatCommand_Local(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_LOCAL, 0x1d9d);
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_LOCAL, TEXT_STYLE_CHAT_LOCAL);
         return true;
     }
 
@@ -576,7 +593,7 @@ namespace
     bool __cdecl ChatCommand_Group(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
-            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_GROUP, 0xba28);
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_GROUP, TEXT_STYLE_CHAT_GROUP);
         return true;
     }
 
@@ -585,15 +602,15 @@ namespace
     {
         RenderDisplayList rdl;
         {
-            CStyleNode node(0x3ea8);
+            CStyleNode node(TEXT_STYLE_NOTICE);
             Server_RdlAppend(rdl, node);
         }
         {
-            CTextNode node(text, -1);
+            CTextNode node(text, TEXT_TO_TERMINATOR);
             Server_RdlAppend(rdl, node);
         }
         unsigned int size = 0;
-        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, sizeof(s_ChatCommandBuffer), size))
         {
             g_ChatClientInterface->SendCommonChatMsg(ctx->Sender, ctx->Sender, size, s_ChatCommandBuffer);
         }
@@ -632,7 +649,7 @@ namespace
     bool __cdecl ChatCommand_Teleport(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         const unsigned int playerID = ctx->Sender.GetPlayerID();
-        if (((ctx->Sender.ID >> 16) & 0xff) != 0 || !g_Players.IsValid(playerID))
+        if (((ctx->Sender.ID >> CHAT_CHANNEL_SHIFT) & CHAT_CHANNEL_MASK) != 0 || !g_Players.IsValid(playerID))
             return true;
         PlayerData& player = g_Players[playerID];
         if (player.Account == nullptr || !player.Account->Admin)
@@ -662,25 +679,26 @@ namespace
         unsigned long left = size;
         while (left != 0)
         {
-            if (left < 8)
+            if (left < RDL_HEADER_BYTES)
                 return false;
             int type;
             unsigned int length;
             memcpy(&type, cursor, sizeof(type));
-            memcpy(&length, cursor + 4, sizeof(length));
-            if (length > left - 8)
+            memcpy(&length, cursor + sizeof(type), sizeof(length));
+            if (length > left - RDL_HEADER_BYTES)
                 return false;
             if (length != 0)
             {
                 if (type == RDL_RECORD_TEXT &&
-                    wmemchr(reinterpret_cast<const wchar_t*>(cursor + 8), L'\0', length / 2) == nullptr)
+                    wmemchr(reinterpret_cast<const wchar_t*>(cursor + RDL_HEADER_BYTES), L'\0', length / sizeof(wchar_t)) == nullptr)
                     return false;
-                if ((type == RDL_RECORD_TRA && length < 8) || (type == RDL_RECORD_POSITION && length < 9) ||
-                    (type == RDL_RECORD_STYLE && length < 2))
+                if ((type == RDL_RECORD_TRA && length < RDL_TRA_BYTES) ||
+                    (type == RDL_RECORD_POSITION && length < RDL_POSITION_BYTES) ||
+                    (type == RDL_RECORD_STYLE && length < RDL_STYLE_BYTES))
                     return false;
             }
-            cursor += 8 + length;
-            left -= 8 + length;
+            cursor += RDL_HEADER_BYTES + length;
+            left -= RDL_HEADER_BYTES + length;
         }
         return true;
     }
@@ -696,16 +714,16 @@ namespace
         if (g_PrivateChatHook != nullptr)
         {
             if (sender.ID == CHAT_ID_CONSOLE)
-                g_PrivateChatHook(message.Text, (int)(target.ID & 0xffff));
+                g_PrivateChatHook(message.Text, (int)(target.ID & CHAT_PLAYER_MASK));
             else if (target.ID == CHAT_ID_CONSOLE)
                 g_PrivateChatHook(message.Text, (int)senderWord);
         }
         // To the target, when it is a live player ...
-        bool const targetIsPlayer = g_Players.IsValid(target.ID & 0xffff);
+        bool const targetIsPlayer = g_Players.IsValid(target.ID & CHAT_PLAYER_MASK);
         if (targetIsPlayer)
             g_ChatClientInterface->SendCommonChatMsg(target, sender, message.EncodedSize, message.Encoded);
         // ... and back to the sender, unless the sender is that player and already has it.
-        if (!targetIsPlayer || (sender.ID & 0xffff) != (target.ID & 0xffff))
+        if (!targetIsPlayer || (sender.ID & CHAT_PLAYER_MASK) != (target.ID & CHAT_PLAYER_MASK))
             g_ChatClientInterface->SendCommonChatMsg(sender, target, message.EncodedSize, message.Encoded);
     }
 
@@ -731,7 +749,7 @@ namespace
     // 10. System: the sender's system and/or systemID.
     void SendSystemChat(ChatID target, PlayerData* senderSlot, int systemID, ChatMessage& message)
     {
-        if (senderSlot == nullptr && systemID == -1)
+        if (senderSlot == nullptr && systemID == NO_CHAT_SYSTEM_ID)
         {
             ChatNotice(__LINE__, "System chat attempted without a player or console system.\n");
             return;
@@ -823,7 +841,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     // 2. Group control: {verb, player id}.
     if (target.ID == GROUP_CHAT_SOURCE_ID)
     {
-        if (size != 8)
+        if (size != sizeof(ChatGroupControl))
             return;
         const unsigned int* const control = static_cast<const unsigned int*>(data);
         switch (control[0])
@@ -851,7 +869,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     // writes. It starts non-zero, so the gate reduces to `message.Text[0] == '/'`.
     ChatMessage message;
     unsigned int decodedSize = 1;
-    s_ChatReader.ExtractTextFromBuffer(message.Text, 0x400, decodedSize,
+    s_ChatReader.ExtractTextFromBuffer(message.Text, CHAT_TEXT_CAPACITY, decodedSize,
                                          static_cast<const char*>(data), size);
 
     // 4. The command pass, walking the table BACKWARDS, matching the text after the '/'.
@@ -885,37 +903,37 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     if (senderSlot != nullptr)
     {
         {
-            CStyleNode node(0xd5ec);
+            CStyleNode node(TEXT_STYLE_PLAYER_NAME);
             Server_RdlAppend(rdl, node);
         }
         if (senderSlot->HasSelectedCharacter())
         {
-            CTextNode node(senderSlot->GetCharacterName(), -1);
+            CTextNode node(senderSlot->GetCharacterName(), TEXT_TO_TERMINATOR);
             Server_RdlAppend(rdl, node);
         }
         else
         {
-            CTextNode node(L"<unnamed>", -1);
+            CTextNode node(L"<unnamed>", TEXT_TO_TERMINATOR);
             Server_RdlAppend(rdl, node);
         }
     }
     else
     {
         {
-            CStyleNode node(0x6c0e);
+            CStyleNode node(TEXT_STYLE_CONSOLE_NAME);
             Server_RdlAppend(rdl, node);
         }
         {
-            CTextNode node(L"CONSOLE", -1);
+            CTextNode node(L"CONSOLE", TEXT_TO_TERMINATOR);
             Server_RdlAppend(rdl, node);
         }
     }
     {
-        CTextNode node(L": ", -1);
+        CTextNode node(L": ", TEXT_TO_TERMINATOR);
         Server_RdlAppend(rdl, node);
     }
     unsigned int& encodedSize = message.EncodedSize;
-    if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, 0x400, encodedSize))
+    if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), encodedSize))
     {
         ChatNotice(__LINE__, "Failed to encode chat sender name.\n");
         return;
@@ -923,7 +941,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
 
     // 6. Append the caller's payload after the header when it fits (32-bit sum), else a
     // red notice appended to the header list and the whole thing re-encoded.
-    if (encodedSize + size <= 0x400)
+    if (encodedSize + size <= sizeof(message.Encoded))
     {
         memcpy(message.Encoded + encodedSize, data, size);
         encodedSize = encodedSize + size;
@@ -931,16 +949,16 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     else
     {
         TextRenderAttributes attrs;
-        attrs.Packed = 0x1d1dbf11;
+        attrs.Packed = CHAT_TOO_BIG_ATTRIBUTES;
         {
-            CTRANode node(attrs, 0xffffffff, 0);
+            CTRANode node(attrs, ALL_TEXT_ATTRIBUTES, 0);
             Server_RdlAppend(rdl, node);
         }
         {
-            CTextNode node(L"<message too big>", -1);
+            CTextNode node(L"<message too big>", TEXT_TO_TERMINATOR);
             Server_RdlAppend(rdl, node);
         }
-        if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, 0x400, encodedSize))
+        if (!s_ChatWriter.WriteBuffer(rdl, message.Encoded, sizeof(message.Encoded), encodedSize))
         {
             ChatNotice(__LINE__, "Failed to encode \"too big chat\" error message.\n");
             return;
@@ -948,11 +966,11 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
 
     // 7. Decode the final message for the hooks.
-    s_ChatReader.ExtractTextFromBuffer(message.Text, 0x400, decodedSize,
+    s_ChatReader.ExtractTextFromBuffer(message.Text, CHAT_TEXT_CAPACITY, decodedSize,
                                          message.Encoded, encodedSize);
 
     // 8-12. The routes: by byte 2 of the target, then by the channel ids.
-    if (((target.ID >> 16) & 0xff) == 0)
+    if (((target.ID >> CHAT_CHANNEL_SHIFT) & CHAT_CHANNEL_MASK) == 0)
     {
         SendPrivateChat(sender, target, senderWord, message);
         return;

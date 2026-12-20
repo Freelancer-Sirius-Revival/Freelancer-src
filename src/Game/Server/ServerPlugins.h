@@ -7,6 +7,7 @@
 #pragma once
 
 #include "Decomp/PluginServer.h"
+#include "ServerInternal.h"
 #include "Server/IServerTypes.h"
 
 class IChatClient;
@@ -36,7 +37,7 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step);
 struct ServerPluginsChatLine
 {
     DecompServerSubmitChatArgs Args;
-    wchar_t Text[0x400];
+    wchar_t Text[CHAT_TEXT_CAPACITY];
 };
 
 // Fills line and runs the BEFORE hooks of SUBMIT_CHAT; the text is decoded only when a plugin

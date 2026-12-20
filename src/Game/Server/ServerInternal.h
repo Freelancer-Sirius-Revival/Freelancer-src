@@ -14,8 +14,18 @@ struct CEqObj;
 class CSrvGameObject;
 class RenderDisplayList;
 class CRDLNode;
+class IClient;
+class IChatClient;
 
 // FLChatServer.cpp
+constexpr int DEFAULT_GROUP_MEMBERS = 8;
+constexpr int CHAT_TEXT_CAPACITY = 1024;
+constexpr unsigned int CHAT_PLAYER_MASK = 0xffff;
+constexpr unsigned int CHAT_ID_CONSOLE = 0;
+constexpr unsigned int CHAT_ID_UNIVERSE = 0x00010000;
+constexpr unsigned int CHAT_ID_GROUP = 0x00010003;
+constexpr int NO_CHAT_SYSTEM_ID = -1;
+constexpr unsigned short TEXT_STYLE_CHAT_UNIVERSE = 0xd681;
 unsigned int MakeChatID(unsigned int id);
 // Server.dll's own display-list append (shared with the cheat report).
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node);
@@ -42,6 +52,7 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID);
 void Server_VibeID_Alloc(unsigned int* outID);
 
 // PlayerDB.cpp
+constexpr int ACCOUNT_NAME_FILE_CHARS = 1024;
 unsigned short AccountNameFileXorKey();
 // A name a client chose, for a log line: every character that is a control character or a
 // line or paragraph separator, or that a (char) cast turns into a control character, becomes

@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <windows.h>
 #include <cstdio>
 #include <string>
 
@@ -81,9 +82,10 @@ private:
 //
 // [Saves] encrypt_saves controls the final rewrite in both game modes.
 //
-// The magic is passed to fprintf as the whole format string, with no arguments.
+// The four magic bytes are written without the trailing null.
 // ---------------------------------------------------------------------------
-extern char const SERVER_FLS1_MAGIC[5];   // "FLS1"
+constexpr int SAVE_MAGIC_SIZE = 4;
+extern char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];   // "FLS1"
 
 // The stand-alone reading pair that the character-file readers keep on their stack.
 //
@@ -120,8 +122,9 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 
 // The path PlayerData::SerializeToFile last opened for writing;
 // PlayerData::MissionSave copies it to AutoSave.fl.
-extern char g_ServerLastSavePath[0x104];
+extern char g_ServerLastSavePath[MAX_PATH];
 
 // The base name of the restart save in an account folder, "Restart" ([Saves]
 // restart_file_name of decomp_extended.ini, defined in PlayerData.cpp).
-extern char g_RestartFileName[0x40];
+constexpr int RESTART_FILENAME_SIZE = 64;
+extern char g_RestartFileName[RESTART_FILENAME_SIZE];

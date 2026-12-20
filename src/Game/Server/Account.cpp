@@ -93,9 +93,9 @@ void CAccount::InitFromFolder(const char* folderPath)
     FILE* file = fopen(path, "rb");
     if (file != nullptr)
     {
-        unsigned short raw[0x400];
-        wchar_t decoded[0x400 + 1];
-        size_t const count = fread(raw, 2, 0x400, file);
+        unsigned short raw[ACCOUNT_NAME_FILE_CHARS];
+        wchar_t decoded[ACCOUNT_NAME_FILE_CHARS + 1];
+        size_t const count = fread(raw, sizeof(raw[0]), ACCOUNT_NAME_FILE_CHARS, file);
         // decoded has a spare slot for the terminator of a full 0x400-character read.
         decoded[count] = L'\0';
         fclose(file);

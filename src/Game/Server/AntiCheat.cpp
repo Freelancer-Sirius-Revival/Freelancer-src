@@ -43,18 +43,26 @@
 // The keys of decomp_extended.ini this file reads, and the state of each session.
 namespace
 {
+    constexpr double DEFAULT_MARGIN_PERCENT = 100.0;
+    constexpr float DEFAULT_MINING_REPORT_DISTANCE = 2000.0f;
+    constexpr double NO_PAYMENT_TIME = -1.0e9;
+    constexpr int REPORT_HIT_INTERVAL = 100;
+    constexpr float REPAIR_HEALTH_TOLERANCE = 0.001f;
+    constexpr int MAX_REPORTED_ITEM_CHARS = 400;
+    constexpr double RATE_GRACE_SECONDS = 1.0;
+
     // Measured values are logged at all ([AntiCheat] log_measured).
     bool s_LogMeasured = true;
     // How far a measured value may exceed the server's value before it is logged, in percent.
-    double s_HitRateMargin = 100.0;
-    double s_HitRangeMargin = 100.0;
-    double s_MiningRateMargin = 100.0;
-    double s_SpeedMargin = 100.0;
-    double s_TeleportMargin = 100.0;
-    double s_TradeDistanceMargin = 100.0;
+    double s_HitRateMargin = DEFAULT_MARGIN_PERCENT;
+    double s_HitRangeMargin = DEFAULT_MARGIN_PERCENT;
+    double s_MiningRateMargin = DEFAULT_MARGIN_PERCENT;
+    double s_SpeedMargin = DEFAULT_MARGIN_PERCENT;
+    double s_TeleportMargin = DEFAULT_MARGIN_PERCENT;
+    double s_TradeDistanceMargin = DEFAULT_MARGIN_PERCENT;
     // How far a mined asteroid may lie from the reporting ship and outside its loot zone
     // ([AntiCheat] mining_report_distance).
-    float s_MiningReportDistance = 2000.0f;
+    float s_MiningReportDistance = DEFAULT_MINING_REPORT_DISTANCE;
 
     const DecompExtended::Key ANTI_CHEAT_KEYS[] = {
         DecompExtended::Bool("AntiCheat", "log_measured", &s_LogMeasured, true,
@@ -62,35 +70,35 @@ namespace
                            "Log reports that exceed the server's tolerance for hit "
                            "rate, hit range, mining rate, speed, position changes or "
                            "trade distance. The server still accepts these reports."),
-        DecompExtended::Double("AntiCheat", "hit_rate_margin", &s_HitRateMargin, 100.0,
+        DecompExtended::Double("AntiCheat", "hit_rate_margin", &s_HitRateMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
                              "Percentage by which reported hits may exceed the number of shots the "
                              "ship can fire in ten seconds before the server logs the discrepancy.")
             .AtLeast(0.0),
-        DecompExtended::Double("AntiCheat", "hit_range_margin", &s_HitRangeMargin, 100.0,
+        DecompExtended::Double("AntiCheat", "hit_range_margin", &s_HitRangeMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
                              "Distance from the shooting ship to the hit object beyond the gun's "
                              "range, and of the reported impact point from the hit object beyond "
                              "its radius, before the hit is logged (plus 100 m for lag).")
             .AtLeast(0.0),
-        DecompExtended::Double("AntiCheat", "mining_rate_margin", &s_MiningRateMargin, 100.0,
+        DecompExtended::Double("AntiCheat", "mining_rate_margin", &s_MiningRateMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
                              "Percentage by which mining reports may exceed the number of shots the "
                              "ship can fire in ten seconds before the server logs the discrepancy.")
             .AtLeast(0.0),
-        DecompExtended::Double("AntiCheat", "speed_margin", &s_SpeedMargin, 100.0,
+        DecompExtended::Double("AntiCheat", "speed_margin", &s_SpeedMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
                              "Tolerance above cruise speed for the two-second "
                              "average. The server skips trade lanes and the first "
                              "few seconds after a launch, jump or lane exit.")
             .AtLeast(0.0),
-        DecompExtended::Double("AntiCheat", "teleport_margin", &s_TeleportMargin, 100.0,
+        DecompExtended::Double("AntiCheat", "teleport_margin", &s_TeleportMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
                              "Tolerance for movement between position reports. The "
                              "server compares the distance with cruise speed times "
                              "elapsed time and allows an extra 50 m before logging.")
             .AtLeast(0.0),
-        DecompExtended::Double("AntiCheat", "trade_distance_margin", &s_TradeDistanceMargin, 100.0,
+        DecompExtended::Double("AntiCheat", "trade_distance_margin", &s_TradeDistanceMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
                              "Tolerance above 1500 m when a trade "
                              "completes. The server logs larger "
@@ -98,7 +106,7 @@ namespace
                              "the default [Trade] max_distance.")
             .AtLeast(0.0),
         DecompExtended::Float("AntiCheat", "mining_report_distance", &s_MiningReportDistance,
-                            2000.0f, DecompExtended::SIDE_SERVER, "m",
+                            DEFAULT_MINING_REPORT_DISTANCE, DecompExtended::SIDE_SERVER, "m",
                             "Maximum distance from the reported asteroid to the ship and from the "
                             "asteroid to its loot zone. The server ignores reports beyond this limit.")
             .AtLeast(0.0),
@@ -226,7 +234,7 @@ namespace
         PendingAmmo Ammo;
         PendingSale Sale;
         // When the client last sent a cash request in a base.
-        double LastPaymentAt = -1.0e9;
+        double LastPaymentAt = NO_PAYMENT_TIME;
         // The ship packages bought during the current base visit: good id, purchases.
         std::map<unsigned int, unsigned int> VisitPackages;
     };
@@ -245,7 +253,7 @@ namespace
         while (text != nullptr && *text != L'\0')
         {
             wchar_t const ch = *text;
-            out.append(1, (ch >= 0x20 && ch <= 0x7e) ? (char)ch : '?');
+            out.append(1, (ch >= L' ' && ch <= L'~') ? (char)ch : '?');
             ++text;
         }
         return out;
@@ -314,7 +322,7 @@ namespace
         SessionState& state = s_Sessions[sessionID];
         StartLineSecond(state, sessionID);
         unsigned int const hit = ++state.Hits[check];
-        if (hit % 100 != 1)
+        if (hit % REPORT_HIT_INTERVAL != 1)
             return;
         char detail[256];
         vsnprintf(detail, sizeof(detail), format, args);
@@ -427,7 +435,7 @@ namespace
             return 0.0;
         double rate = 0.0;
         EquipManager& equipment = eqobj->GetEquipManager();
-        EquipTraverser walk(-1, true);
+        EquipTraverser walk((int)ALL_EQUIP_TYPES, true);
         for (CEquip* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
         {
             CELauncher const* const launcher = CELauncher::Cast(equip);
@@ -451,7 +459,7 @@ namespace
             return 0.0;
         double range = 0.0;
         EquipManager& equipment = eqobj->GetEquipManager();
-        EquipTraverser walk(-1, true);
+        EquipTraverser walk((int)ALL_EQUIP_TYPES, true);
         for (CEquip* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
         {
             CEGun const* const gun = CEGun::Cast(equip);
@@ -478,7 +486,7 @@ namespace
         if (perSecond <= 0.0)
             return;
         // One second more for reports that arrive together.
-        double const allowed = (RATE_WINDOW + 1.0) * perSecond * (1.0 + margin / 100.0);
+        double const allowed = (RATE_WINDOW + RATE_GRACE_SECONDS) * perSecond * (1.0 + margin / 100.0);
         if ((double)times.size() > allowed)
             ReportMeasured(sessionID, check, "%u reports in %.0f s, %.1f allowed", (unsigned int)times.size(),
                            RATE_WINDOW, allowed);
@@ -1056,7 +1064,7 @@ void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth)
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
-    if (!(newHealth > oldHealth + 0.001f))
+    if (!(newHealth > oldHealth + REPAIR_HEALTH_TOLERANCE))
         return;
     // A repair or a ship purchase sends its cash request first, whatever the amount.
     if (Now() - state->LastPaymentAt <= REPAIR_PAYMENT_WINDOW)
@@ -1095,7 +1103,7 @@ void ReportDetector(PlayerData const& player, char const* reason, long long surp
             continue;
         char item[40];
         snprintf(item, sizeof(item), "%s%u x%lld", items.empty() ? "" : ", ", it->first, it->second);
-        if (items.size() + strlen(item) > 400)
+        if (items.size() + strlen(item) > MAX_REPORTED_ITEM_CHARS)
             break;
         items += item;
     }

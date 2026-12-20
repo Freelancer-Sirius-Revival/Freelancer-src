@@ -24,7 +24,8 @@
 namespace
 {
     // The host the server's plugins run under; 0 while none is attached.
-    DecompHost s_Host = (DecompHost)0;
+    constexpr DecompHost NO_PLUGIN_HOST = (DecompHost)0;
+    DecompHost s_Host = NO_PLUGIN_HOST;
 
     // The chat interface the server sends through, behind the filter.
     IChatClient* s_ChatClient = nullptr;
@@ -169,10 +170,10 @@ void ServerPluginsAttach()
 
 void ServerPluginsDetach()
 {
-    if (s_Host == (DecompHost)0)
+    if (s_Host == NO_PLUGIN_HOST)
         return;
     PluginHost::Detach(s_Host);
-    s_Host = (DecompHost)0;
+    s_Host = NO_PLUGIN_HOST;
 }
 
 IChatClient* ServerPluginsWrapChatClient(IChatClient* chatClient)

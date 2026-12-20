@@ -17,6 +17,7 @@
 #include "RPC/IClient.h"
 #include "Common/AsteroidSystem.h"
 #include "ServerInternal.h"
+#include "Space/SrvGameObject.h"
 #include <windows.h>
 #include <cmath>
 #include <cstring>
@@ -31,6 +32,7 @@
 // Variables local to this file.
 namespace
 {
+    constexpr float HEARTBEAT_DISABLED = -1.0f;
     IClient* s_LoadedClientInterface = nullptr;
 
     IChatClient* s_LoadedChatClientInterface = nullptr;
@@ -291,7 +293,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     node->InterfacePtr = nullptr;
     node->ModuleHandle = mod;
     node->HeartbeatAccum = 0.0f;
-    node->HeartbeatPeriod = -1.0f;
+    node->HeartbeatPeriod = HEARTBEAT_DISABLED;
     node->Flid = flid;
     node->Priority = priority;
 
@@ -340,7 +342,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
 void Server_LoadInitialDlls(const char* iniPath)
 {
     struct PriorityRow { const char* Name; pub::Controller::Priority Value; };
-    static const PriorityRow priorityTable[5] = {
+    static const PriorityRow priorityTable[] = {
         { "HIGHEST", pub::Controller::HIGHEST }, { "ABOVE_NORMAL", pub::Controller::ABOVE_NORMAL },
         { "NORMAL", pub::Controller::NORMAL }, { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
         { "LOWEST", pub::Controller::LOWEST },
@@ -388,7 +390,7 @@ void Server_LoadInitialDlls(const char* iniPath)
                 else if (reader.IsValue("DLL"))
                 {
                     char dllName[MAX_PATH];
-                    char interfaceName[0x104];
+                    char interfaceName[MAX_PATH];
                     char priorityName[0x20];
                     const char* value = reader.GetValueString(0);
                     dllName[0] = '\0';
@@ -399,7 +401,7 @@ void Server_LoadInitialDlls(const char* iniPath)
                     value = reader.GetValueString(2);
                     priorityName[0] = '\0';
                     if (value != nullptr) Bounded::Copy(priorityName, sizeof(priorityName), value);
-                    for (unsigned int row = 0; row < 5; ++row)
+                    for (unsigned int row = 0; row < sizeof(priorityTable) / sizeof(priorityTable[0]); ++row)
                     {
                         if (_stricmp(priorityTable[row].Name, priorityName) == 0)
                         {
@@ -563,7 +565,7 @@ extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float in
     ControllerNode* node = Server_ControllerFind(flid);
     if (node == nullptr) return PUB_RESULT_NOT_FOUND;
     node->HeartbeatPeriod = interval;
-    node->HeartbeatAccum = (float)rand() * (1.0f / 32768.0f) * interval;
+    node->HeartbeatAccum = (float)rand() * RAND_SCALE_FLOAT * interval;
     return 0;
 }
 

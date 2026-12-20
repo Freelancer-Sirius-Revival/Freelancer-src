@@ -10,12 +10,14 @@
 #include <cstring>
 
 // Four bytes, with no trailing newline in the file.
-char const SERVER_FLS1_MAGIC[5] = "FLS1";
+char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1] = "FLS1";
 
 // Constants local to this file.
 namespace
 {
-    // The encoder indexes it with `i & 3`, so only "Gene" is ever reachable.
+    // The encoder cycles through the first four bytes.
+    constexpr int FLS1_KEY_INDEX_MASK = 3;
+    constexpr unsigned int FLS1_KEY_HIGH_BIT = 0x80u;
     char const* const FLS1_KEY_STRING =
         "Genesis - In the beginning Yahweh created the heavens and the ea";
 
@@ -42,10 +44,10 @@ void Server_FLS1Transform(char* data, int length)
 
     for (int i = 0; i < length; ++i)
     {
-        unsigned char const keyByte = (unsigned char)FLS1_KEY_STRING[i & 3];
+        unsigned char const keyByte = (unsigned char)FLS1_KEY_STRING[i & FLS1_KEY_INDEX_MASK];
         // 8-bit add that wraps; the forced top bit keeps the mask non-zero.
         unsigned char const mask = (unsigned char)(
-            (unsigned char)(keyByte + (unsigned char)i) | 0x80u);
+            (unsigned char)(keyByte + (unsigned char)i) | FLS1_KEY_HIGH_BIT);
         data[i] = (char)((unsigned char)data[i] ^ mask);
     }
 }
@@ -159,7 +161,7 @@ bool CSaveGameWriter::RewriteEncoded()
     if (output == nullptr)
         return false;
 
-    bool const complete = fwrite(SERVER_FLS1_MAGIC, 1, 4, output) == 4 &&
+    bool const complete = fwrite(SERVER_FLS1_MAGIC, 1, SAVE_MAGIC_SIZE, output) == SAVE_MAGIC_SIZE &&
                           fwrite(Contents.data(), 1, Contents.size(), output) == Contents.size();
     int const result = fclose(output);
     return complete && result == 0;

@@ -65,6 +65,7 @@ namespace
     // ElapseTime adds ReadDt() into, never reset; g_ServerTimeBase is the base a loaded game
     // or world file sets (Server_LoadSinglePlayerState, Server_LoadWorldState) and Startup
     // zeroes.
+    constexpr float MAX_DIFFICULTY_SCALE = 2.0f;
     Timing::Delta s_TimingDelta;
 } // namespace
 double g_ElapsedTimeAccum = 0.0;
@@ -782,7 +783,7 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
     // The tests are written as negations: below, equal or unordered takes the 0.0f arm;
     // not-below or unordered then takes the 2.0f arm.
     if (!(scale > 0.0f)) scale = 0.0f;
-    if (!(scale < 2.0f)) scale = 2.0f;
+    if (!(scale < MAX_DIFFICULTY_SCALE)) scale = MAX_DIFFICULTY_SCALE;
     player->DifficultyScale = scale;
 }
 // Ignores `this` and reads PlayerDB::m_ServerID through g_Players; IServerImpl embeds no
@@ -882,14 +883,14 @@ bool g_AllowPvp = true;
 // Retail: 0x06d5f040
 void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...)
 {
-    char local[0x100];
+    char local[sizeof(out->Data)];
     va_list args;
     va_start(args, fmt);
     vsprintf(local, fmt, args);
     va_end(args);
     unsigned int len = (unsigned int)strlen(local);
-    if (len >= 0x100)
-        len = 0xff;
+    if (len >= sizeof(local))
+        len = sizeof(local) - 1;
     memcpy(out->Data, local, len);
     out->Data[len] = '\0';
     out->Length = len;

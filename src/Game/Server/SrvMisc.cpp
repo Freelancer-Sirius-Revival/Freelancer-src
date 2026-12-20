@@ -18,6 +18,12 @@
 #include <new>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    constexpr int MAX_POD_CARGO_TYPES = 2;
+} // namespace
+
 namespace pub
 {
 namespace SpaceObj
@@ -114,7 +120,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 remainingUnits -= unitsPerHardpoint;
             }
             (out->End - 1)->SetCount(remainingUnits + unitsPerHardpoint);
-            if (++cargoIndex > 1)                                        // first two nodes only
+            if (++cargoIndex > MAX_POD_CARGO_TYPES - 1)
                 return;
         }
         return;
