@@ -1,8 +1,8 @@
 # Freelancer Decomp
 
 Freelancer Decomp reconstructs the Freelancer client, dedicated server and engine DLLs in C++
-from the binaries of Freelancer 1.1 (Digital Anvil / Microsoft, 2003). It runs on Windows 10
-and 11 and needs the game data of an existing installation.
+from the binaries of Freelancer 1.1 (Digital Anvil / Microsoft, 2003). It runs on Windows 11
+and needs the game data of an existing installation.
 
 The [documentation](docs/README.md) covers configuration, modding and development. It can be
 read online, together with the source code and the guides, at

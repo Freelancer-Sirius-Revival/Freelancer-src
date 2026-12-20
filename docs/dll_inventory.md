@@ -70,7 +70,7 @@ More in [resources.md](re/resources.md).
 |-----|------|-------------|
 | `jflp.dll`, `HudShift.dll` | mods: patch code at fixed addresses | adding them to `bin/DACOM.INI` crashes the game. See [Plugins and mods built for the original](#plugins-and-mods-built-for-the-original) |
 | `ebueula.dll` | EULA dialog | a third-party binary of the original, called from `freelancer.exe` as is |
-| `unicows.dll` | Layer for Unicode (Win9x) | not needed on Windows 10 and later |
+| `unicows.dll` | Layer for Unicode (Win9x) | not needed on Windows 11 |
 | `debuglib.dll` | developer library: a TCP channel for debug messages (`DebugServer`, `DebugClient`) and a small HTTP server (`HTTPServer`); named in the original's `dacomsrv.ini`, its components are created by no module of the original | left out, see [deviations.md](deviations.md) |
 
 ## Plugins and mods built for the original
