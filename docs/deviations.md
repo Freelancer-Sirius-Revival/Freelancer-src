@@ -466,6 +466,7 @@ Guards of this kind, one row per fix:
 | Deformable2.dll, `CMeshArchetype::LoadFaceGroups` | A `.dfm` face group without index nodes, or with a strip of fewer than three indices, crashes the load. | The group has no triangles. |
 | Deformable2.dll, `CMeshArchetype::LoadTables` | A `.dfm` bone id at or above the number of bones bound for the part writes past the per-bone vertex lists. | The vertex is not listed under that bone. |
 | Deformable2.dll, `CMeshArchetype::LoadFaceGroups` | A negative face group count in a `.dfm` file crashes the load. | The mesh has no face groups. |
+| RendComp.dll, `TriMeshReadArray`, `TriMeshReadPool` | A .3db TriMesh leaf whose size is not a whole number of elements is read past the end of its buffer; a "Points" leaf that fails to read leaves its freed buffer as the position stream, which is freed again. | Only whole elements are read; a pool that fails to read hands out no buffer. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

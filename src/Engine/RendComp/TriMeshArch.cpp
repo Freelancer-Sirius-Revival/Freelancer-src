@@ -90,9 +90,9 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // count = size / element, a count * element buffer, one read of the whole leaf size. A
-    // non-zero read result stores the count and the buffer (the read length is not checked); a
-    // zero result deletes the buffer.
+    // count = size / element, a count * element buffer, one read of count whole elements;
+    // trailing bytes of a damaged leaf are not read. A non-zero read result stores the count
+    // and the buffer (the read length is not checked); a zero result deletes the buffer.
     template<typename ElementType>
     Genresult TriMeshReadArray(IFileSystem* file, const char* name, unsigned int shift,
                                unsigned long* outCount, ElementType** outData)
@@ -107,7 +107,7 @@ namespace
             const unsigned long count = size >> shift;
             unsigned char* buffer = new unsigned char[count << shift];
             unsigned long readCount = 0;
-            result = file->Read((unsigned long)handle, buffer, size, &readCount, 0);
+            result = file->Read((unsigned long)handle, buffer, count << shift, &readCount, 0);
             if (result != 0)
             {
                 *outCount = count;
@@ -1103,8 +1103,9 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 namespace
 {
     // One pool of the "Geometry" node: count = size / elementSize, a count * elementSize
-    // buffer, one read of the whole leaf. A non-zero read keeps the buffer and reports the
-    // count; a zero read deletes it. Returns false when the leaf is missing.
+    // buffer, one read of count whole elements; trailing bytes of a damaged leaf are not read.
+    // A non-zero read hands out the buffer and reports the count; a zero read deletes it and
+    // leaves *outBuffer unchanged. Returns false when the leaf is missing.
     template<typename ElementType>
     bool TriMeshReadPool(IFileSystem* file, const char* name, unsigned long elementSize,
                          ElementType** outBuffer, unsigned long* outCount, bool* outRead)
@@ -1117,10 +1118,10 @@ namespace
         const unsigned long size = file->GetSize((unsigned long)handle, 0);
         const unsigned long count = size / elementSize;
         unsigned char* buffer = new unsigned char[count * elementSize];
-        *outBuffer = reinterpret_cast<ElementType*>(buffer);
         unsigned long readCount = 0;
-        if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
+        if (file->Read((unsigned long)handle, buffer, count * elementSize, &readCount, 0) != 0)
         {
+            *outBuffer = reinterpret_cast<ElementType*>(buffer);
             *outCount = count;
             *outRead = true;
         }
