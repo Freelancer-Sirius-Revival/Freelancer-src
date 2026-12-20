@@ -27,7 +27,7 @@ extern SystemPathTable g_SystemPathsGate;
 extern SystemPathTable g_SystemPathsHole;
 
 // Size of the fromSystemID -> toSystemID path in the table for type, -1 if none.
-int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, int type);
+int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, ConnectionType type);
 
 // The connection object in fromSystemID leading to the second system of the
 // fromSystemID -> toSystemID path (0 when there is none).

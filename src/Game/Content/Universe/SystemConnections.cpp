@@ -58,11 +58,11 @@ unsigned int const ANY_PLAYER_ID = 0;
 // difference between the types: the CONN_TYPE_ALL pass tests that the SOURCE system has a
 // CSystemInfo and on a miss keeps the path queued (unreachable, the sources come from
 // g_SystemInfos), the other two test the path's LAST system and drop the path on a miss.
-void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable* table)
+void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, SystemPathTable* table)
 {
     std::list<std::list<unsigned int>> queue;
     std::list<unsigned int> neighbours;
-    CollectOpenConnectionSystems(sourceSystemID, &neighbours, (ConnectionType)type);
+    CollectOpenConnectionSystems(sourceSystemID, &neighbours, type);
     for (std::list<unsigned int>::iterator it = neighbours.begin(); it != neighbours.end(); ++it)
     {
         std::list<unsigned int> path;
@@ -129,7 +129,7 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
         }
 
         // Every open connection of the last system extends the path.
-        CollectOpenConnectionSystems(lastSystemID, &next, (ConnectionType)type);
+        CollectOpenConnectionSystems(lastSystemID, &next, type);
         for (std::list<unsigned int>::iterator it = next.begin(); it != next.end(); ++it)
         {
             std::list<unsigned int> longer(path);
@@ -182,7 +182,7 @@ void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable cons
 } // namespace
 
 // Retail: 0x06f29b20
-int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, int type)
+int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, ConnectionType type)
 {
     SystemPathTable* table = GetSystemPathTable(type);
     if (table == nullptr)

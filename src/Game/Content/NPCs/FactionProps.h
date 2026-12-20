@@ -61,13 +61,13 @@ struct CFactionProps : public CCommReferrable
 
 
     std::vector<unsigned int> NpcShips;             // npc_ship, CreateID
-    int JumpPreference;                             // FactionJumpPreference, 0
+    FactionJumpPreference JumpPreference;            // FACTION_JUMP_ANY
     std::vector<FactionScanCargo> ScanForCargo;    // scan_for_cargo, each pair once
     float ScanChance;                               // scan_chance, 1.0f
     bool ScanAnnounce;                             // scan_announce, true
     std::vector<unsigned int> MarketGoods;          // commodities_per_faction MarketGood
     std::vector<unsigned int> AssassinateTargets;   // assassinate_target, CreateID
-    int Legality;                                   // FactionLegality, 0
+    FactionLegality Legality;                       // FACTION_LEGALITY_UNSET
     // nickname_plurality: singular true, plural false; true
     bool SingularNickname;
     // formation: CreateID(v0) -> CreateID(v1), first one kept
@@ -88,7 +88,7 @@ struct CFactionProps : public CCommReferrable
 
     // False when there is no voice; else *out = 1 (male) with the probability
     // of the voices supporting role 1, else 2.
-    bool PickGender(int* out) const;
+    bool PickGender(CostumeGender* out) const;
 };
 
 // A name range "first, last" of the name keys.
@@ -159,7 +159,7 @@ struct FactionNames
     // outFirst null the key is {1, last}, with outLast null {first, 1} and the walk
     // uses the last-name count; once every pair is used the draw is random, false, and a null
     // outLast sets the first name to 1.
-    bool PickPilotName(int* outFirst, int* outLast, int gender, bool reserve);
+    bool PickPilotName(int* outFirst, int* outLast, CostumeGender gender, bool reserve);
 
     // A designation and a number 0..19; false (and a random pair) once every
     // pair is used.
@@ -271,4 +271,4 @@ void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned 
 void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsigned int count);
 
 // 0.0f when group has no list.
-float __cdecl GetFactionEventRate(unsigned int group, int event);
+float __cdecl GetFactionEventRate(unsigned int group, FactionEmpathyEvent event);

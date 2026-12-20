@@ -51,8 +51,8 @@ struct SpaceObjAttacker
     float FirstTime;           // time the attacker was first recorded
     float LastTime;            // time of the latest hit; the lowest is recycled
     float HostilityTime;       // time of the last +10 step
-    unsigned char Warned;     // Hostility > 25 reported (DAMAGE_REPUTATION, Provoked 0)
-    unsigned char Provoked;   // Hostility >= 50 reported (Provoked 1)
+    bool Warned;            // Hostility > 25 reported
+    bool Provoked;          // Hostility >= 50 reported
 };
 
 // An element of CContentSpaceObj::PendingComms: one line of a mission dialog. The whole

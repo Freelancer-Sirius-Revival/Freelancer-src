@@ -47,9 +47,9 @@ namespace
         {
             VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(&npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
-                name.Gender = VOICE_GENDER_MALE;
+                name.Gender = GENDER_MALE;
             else if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_FEMALE))
-                name.Gender = VOICE_GENDER_FEMALE;
+                name.Gender = GENDER_FEMALE;
             else
                 PickNpcNameGender(npc.Affiliation, &name);
 
@@ -69,7 +69,7 @@ namespace
     }
 
     // A missing head selects a full faction costume. The voice has a separate fallback.
-    void SetMissionNpcAppearance(MsnNpc const& npc, int gender, CContentNpcShipParams& params)
+    void SetMissionNpcAppearance(MsnNpc const& npc, CostumeGender gender, CContentNpcShipParams& params)
     {
         params.Voice = npc.Voice;
         params.CommCostume.CopyFrom(&npc.Appearance);
@@ -332,8 +332,8 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         CFactionProps* faction = GetFactionProps(&solar->Faction);
         if (faction != nullptr)
         {
-            int gender = genderSlot;
-            faction->PickGender(&gender);
+            CostumeGender picked;
+            int const gender = faction->PickGender(&picked) ? (int)picked : genderSlot;
             if ((solar->SpaceCostume.PartIDs[COSTUME_HEAD] & ID_VALUE_MASK) == 0)
             {
                 // info's costume fields go through a Costume copy. The pick writes it only on

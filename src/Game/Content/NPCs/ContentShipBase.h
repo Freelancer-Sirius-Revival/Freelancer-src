@@ -102,9 +102,9 @@ public:
     int GetPriority() const;
     void SetPriority(int const* priority);
 
-    bool IsScanTarget() const { return m_ScanTarget != 0; }
-    void MarkScanTarget() { m_ScanTarget = 1; }
-    void ClearScanTarget() { m_ScanTarget = 0; }
+    bool IsScanTarget() const { return m_ScanTarget; }
+    void MarkScanTarget() { m_ScanTarget = true; }
+    void ClearScanTarget() { m_ScanTarget = false; }
     std::vector<unsigned int> const& GetClassIDs() const { return m_ClassIDs; }
     unsigned int GetShipArchID() const { return m_ShipArchID; }
     unsigned int GetFormationSlot() const { return m_FormationSlot; }
@@ -115,12 +115,12 @@ public:
 
 protected:
     // NPC: set from CombatStateNotification; player: set while hostile contacts exist.
-    unsigned char m_InCombat = 0;
+    bool m_InCombat = false;
 
 private:
     // The ship (formation leader) is claimed as a patrol cargo-scan target; cleared for a
     // player entering a system.
-    unsigned char m_ScanTarget = 0;
+    bool m_ScanTarget = false;
     unsigned int m_TradeLaneEntryRing = 0;                          // 0 = not in a lane
     unsigned int m_TradeLaneEndRing = 0;
     std::vector<unsigned int> m_ClassIDs;

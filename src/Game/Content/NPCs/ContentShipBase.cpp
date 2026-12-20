@@ -49,7 +49,7 @@ bool CContentShipBase::IsNpcShip()
 // Retail: 0x06f33cf0
 bool CContentShipBase::IsInCombat()
 {
-    return m_InCombat != 0;
+    return m_InCombat;
 }
 
 // Retail: 0x06f57c30

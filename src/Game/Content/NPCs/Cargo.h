@@ -58,7 +58,7 @@ void __cdecl GenerateCargo(CSystemInfo* system, CContentNpcShipParams* params,
                            std::vector<CargoPick>* out);
 
 // The feeling masks GetFactionFeelingMask / GetVibeFeelingMask return.
-enum FeelingMask
+enum FeelingMask : unsigned int
 {
     FEELING_FRIENDLY = 1,   // reputation >= 0.2
     FEELING_NEUTRAL = 2,    // above -0.2
@@ -67,10 +67,10 @@ enum FeelingMask
 
 // pub::Reputation::GetReputation(fromGroup, toGroup) (group / group) >= 0.2 ->
 // FEELING_FRIENDLY, > -0.2 -> FEELING_NEUTRAL, else FEELING_HOSTILE.
-unsigned int __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int toGroup);
+FeelingMask __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int toGroup);
 
 // The same thresholds over pub::Reputation::GetReputation(vibeHandle, group) (vibe / group).
-unsigned int __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle);
+FeelingMask __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle);
 
 // Of the total weight of factions, *outHostileFrom = the share of the factions *group is
 // hostile to, *outHostileTo = the share of the factions hostile to *group; both 0 for an

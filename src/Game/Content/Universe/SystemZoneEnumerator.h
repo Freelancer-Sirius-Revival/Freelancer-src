@@ -18,7 +18,7 @@ struct ZonePathLabel;
 
 // SystemZone::VignetteType, the "vignette_type" of the zone, also the bits of a random
 // mission node's allowable_zone_types (CRmVignetteParams::AllowableZoneTypes).
-enum VignetteZoneType
+enum VignetteZoneType : unsigned int
 {
     VIGNETTE_ZONE_OPEN = 1,        // the default ("open")
     VIGNETTE_ZONE_FIELD = 2,       // "field"
@@ -39,7 +39,7 @@ struct SystemZone
     bool Tradelane = false;            // "Tradelane" ring zone, 10x longer than wide
     bool Lawful = false;               // mission_type lawful, or a "vignette" nickname
     bool Unlawful = false;             // mission_type unlawful
-    unsigned int VignetteType = VIGNETTE_ZONE_OPEN;
+    VignetteZoneType VignetteType = VIGNETTE_ZONE_OPEN;
     ZonePopulation Population;
 
     SystemZone() = default;

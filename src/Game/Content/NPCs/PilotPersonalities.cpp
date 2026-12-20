@@ -1211,20 +1211,11 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     if (found == s_JobBlocks.end())
         return false;
 
-    // force_attack_formation only replaces ours when the block set it
-    // (ForceAttackFormationSet); after a copy with it set, it stays 1.
+    // Keep the pilot's formation setting if the job leaves it unspecified.
     Personality::JobStruct job = found->second;
-    bool forceAttackFormationSet = false;
-    unsigned char forceAttackFormation = job.ForceAttackFormation;
-    if (job.ForceAttackFormationSet != 0)
-        forceAttackFormationSet = true;
-    else
-        forceAttackFormation = outPersonality->JobParams.ForceAttackFormation;
-
+    if (job.ForceAttackFormationSet == 0)
+        job.ForceAttackFormation = outPersonality->JobParams.ForceAttackFormation;
     outPersonality->JobParams = job;
-    outPersonality->JobParams.ForceAttackFormation = forceAttackFormation;
-    if (forceAttackFormationSet)
-        outPersonality->JobParams.ForceAttackFormationSet = 1;
     return true;
 }
 

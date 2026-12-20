@@ -34,7 +34,7 @@ constexpr float NO_LONGEVITY = -1.0f;
 
 // CContentNpcShipParams::CreationType / CContentNpcShip::m_CreationKind: what created the ship
 // (GetCreationType maps it to the CContentCallback enum).
-enum NpcCreationKind
+enum NpcCreationKind : unsigned int
 {
     NPC_CREATION_MISSION = 0,         // a mission script ship (CMissionObject spawn)
     NPC_CREATION_RANDOM_MISSION = 1,   // a random mission ship (the vignette machine)
@@ -46,7 +46,7 @@ enum NpcCreationKind
 struct CContentNpcShipParams : public CContentShipParams
 {
     // Unused members of the original are left out; the notes below mark them.
-    unsigned char ExcludeFromShipCount = 0;             // -> ship m_ExcludeFromShipCount
+    bool ExcludeFromShipCount = false;             // -> ship m_ExcludeFromShipCount
     unsigned int Loadout = 0;                            // ShipInfo::LoadoutID; NpcShipArch::Loadout
     std::vector<pub::SpaceObj::CargoDesc> Cargo;         // copied into ShipInfo::Cargo
     Matrix Orientation;                                  // identity
@@ -71,7 +71,7 @@ struct CContentNpcShipParams : public CContentShipParams
     unsigned int GuideTargetID = 0;
     std::list<unsigned int> LabelIDs;                 // -> ship m_LabelIDs
     pub::AI::Personality PilotPersonality;
-    unsigned int CreationType = NPC_CREATION_ENCOUNTER;                       // -> ship m_CreationKind
+    NpcCreationKind CreationType = NPC_CREATION_ENCOUNTER;
     int Level = 0;                                       // NpcShipArch::Level; ShipInfo::ReputationRank
 
     CContentNpcShipParams();
@@ -89,11 +89,9 @@ void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* 
 // when the arch exists.
 bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job);
-// Costume and voice of factionID's faction properties. gender goes to the costume pick as is
-// and to the voice pick as (gender != GENDER_MALE) + 1. gender is a costume skeleton gender:
-// the costume pick matches it against pub::GF::GetCostumeSkeletonGender, and the name pick
-// takes the male first names for GENDER_MALE.
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, int gender, CContentNpcShipParams* params);
+// Match the costume by skeleton gender. Choose a male voice for GENDER_MALE,
+// a female voice otherwise.
+bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, CContentNpcShipParams* params);
 
 // An NPC ship: the ship base with the AI content callbacks, an optional guide, the flee
 // destination and the comm-line count.
@@ -171,10 +169,10 @@ public:
     void AddLabelID(unsigned int labelID) { m_LabelIDs.push_back(labelID); }
     CContentPlayerState* GetLastHailPlayer() const { return m_LastHailPlayer; }
     double GetLastHailTime() const { return m_LastHailTime; }
-    unsigned int GetCreationKind() const { return m_CreationKind; }
+    NpcCreationKind GetCreationKind() const { return m_CreationKind; }
     void SetCommLinesLeft(int value) { m_CommLinesLeft = value; }
     IDString const& GetPilotID() const { return m_PilotID; }
-    bool IsExcludedFromShipCount() const { return m_ExcludeFromShipCount != 0; }
+    bool IsExcludedFromShipCount() const { return m_ExcludeFromShipCount; }
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
 private:
@@ -190,7 +188,7 @@ private:
         FLEE_STATE_OBJECT = 2,        // SetFleeObject without dock: answers FLEE_DEST_OBJECT
         FLEE_STATE_DOCK = 3           // SetFleeObject with dock: answers FLEE_DEST_DOCK
     };
-    int m_FleeState = FLEE_STATE_GUIDE;
+    FleeState m_FleeState = FLEE_STATE_GUIDE;
     float m_FleeDistance = 0.0f;                     // returned as outFloat
     Vector m_FleePosition;
     unsigned int m_FleeObjectID = 0;
@@ -201,7 +199,7 @@ private:
     bool m_CommMuted = false;                      // see SetCommMuted
     // params CreationType, mapped by GetCreationType (the name CreationType is taken by
     // CContentCallback's enum).
-    unsigned int m_CreationKind;
+    NpcCreationKind m_CreationKind;
     // NPC_COMM_LINE_LIMIT from the ctor and from the event list's timer; each call-back comm
     // line that has played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
     int m_CommLinesLeft = NPC_COMM_LINE_LIMIT;
@@ -225,7 +223,7 @@ private:
     pub::AI::Personality m_Personality;
     // params ExcludeFromShipCount: when set, CountNpcShipsNear (the encounter density count)
     // skips the ship. Only the params ctor writes it here (0).
-    unsigned char m_ExcludeFromShipCount;
+    bool m_ExcludeFromShipCount;
     // Cleared by the ctor; the only writer is EncounterParameters::Spawn: the
     // [EncounterParameters] nickname id of the encounter that spawned the ship. Content has
     // no reader.

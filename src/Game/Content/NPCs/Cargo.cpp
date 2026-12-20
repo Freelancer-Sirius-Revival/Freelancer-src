@@ -48,7 +48,7 @@ namespace
 
     // The thresholds shared by GetFactionFeelingMask, GetVibeFeelingMask and
     // GetHostileFactionShares; both are ordered compares, so NaN is hostile.
-    unsigned int GetFeelingMask(float feeling)
+    FeelingMask GetFeelingMask(float feeling)
     {
         if (feeling >= s_FriendlyFeeling)
             return FEELING_FRIENDLY;
@@ -59,7 +59,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f350f0
-unsigned int __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int toGroup)
+FeelingMask __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int toGroup)
 {
     float feeling = 0.0f;
     pub::Reputation::GetReputation(fromGroup, toGroup, feeling);
@@ -68,7 +68,7 @@ unsigned int __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int 
 
 // The vibe is the second argument.
 // Retail: 0x06f35140
-unsigned int __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle)
+FeelingMask __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle)
 {
     float feeling = 0.0f;
     pub::Reputation::GetReputation(vibeHandle, group, feeling);

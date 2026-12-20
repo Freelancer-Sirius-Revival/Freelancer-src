@@ -95,7 +95,7 @@ namespace
         std::vector<VendorFaction>::iterator faction = items.begin();
         while (faction != items.end())
         {
-            unsigned int const mask = GetVibeFeelingMask(faction->first, state->GetReputation());
+            FeelingMask const mask = GetVibeFeelingMask(faction->first, state->GetReputation());
             if (mask == FEELING_FRIENDLY || mask == FEELING_NEUTRAL)
                 ++faction;
             else

@@ -299,7 +299,7 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 }
 
 // Retail: 0x06f4f7c0
-bool CFactionProps::PickGender(int* out) const
+bool CFactionProps::PickGender(CostumeGender* out) const
 {
     unsigned int maleCount = 0;
     for (std::vector<unsigned int>::const_iterator it = Voices.begin(); it != Voices.end(); ++it)
@@ -457,7 +457,7 @@ unsigned int FactionNames::GetRankDesig(int const* level) const
 }
 
 // Retail: 0x06f51520
-bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool reserve)
+bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gender, bool reserve)
 {
     FactionNameList const* firstNames = (gender == GENDER_MALE) ? &m_MaleFirstNames : &m_FemaleFirstNames;
     int const firstCount = firstNames->Count;
@@ -998,7 +998,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             else if (reader.IsValue("event"))
             {
                 char const* event = reader.GetValueString(0);
-                int index;
+                FactionEmpathyEvent index;
                 if (_stricmp(event, "object_destruction") == 0)
                     index = FACTION_EVENT_OBJECT_DESTRUCTION;
                 else if (_stricmp(event, "random_mission_success") == 0)
@@ -1130,7 +1130,7 @@ void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsi
 }
 
 // Retail: 0x06f50f90
-float __cdecl GetFactionEventRate(unsigned int group, int event)
+float __cdecl GetFactionEventRate(unsigned int group, FactionEmpathyEvent event)
 {
     FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
     if (entry == g_FactionEmpathy.end())

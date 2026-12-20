@@ -7,6 +7,7 @@
 
 #include "Server/Controller.h"
 #include "Common/INIReader.h"
+#include "Common/PubAI.h"
 
 #include <list>
 
@@ -35,14 +36,15 @@ struct NpcShipEvent
     unsigned int CommLineID;      // SetCommLine; matched by COMM_COMPLETE
     unsigned int TimerID;         // 0 = no timer pending
     unsigned int ObjectID;        // lead / tether object
-    unsigned int LeadProgress;
-    unsigned int FollowStatus;    // NPC_SHIP_EVENT_FOLLOW only; nothing in Content writes it
-    unsigned int TetherStatus;
+    pub::AI::CContentCallback::LeadProgressType LeadProgress;
+    // Only NPC_SHIP_EVENT_FOLLOW uses this. Content never sets it.
+    pub::AI::CContentCallback::FollowStatusType FollowStatus;
+    pub::AI::CContentCallback::TetherStatusType TetherStatus;
     float Value;                  // lead value (NPC_SHIP_EVENT_FOLLOW: follow distance)
     Vector Position;
     // What the timer reports (NpcShipEventKind): NPC_SHIP_EVENT_UNMUTE_COMM clears the ship's
     // m_CommMuted, the others call LeadObjectEvent, FollowEvent or TetherObjectEvent.
-    int Kind;
+    NpcShipEventKind Kind;
 };
 
 class NpcShipEventList
@@ -57,19 +59,28 @@ public:
     // Mute the ship (SetCommMuted(true)) for delay seconds.
     void StartTimer(CContentNpcShip* ship, float delay);
     // Report the lead event again in 30 s.
-    void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID, unsigned int progress,
+    void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
+                        pub::AI::CContentCallback::LeadProgressType progress,
                         float value, Vector const* position);
     // Report the tether event again in 30 s.
-    void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID, unsigned int status,
+    void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
+                          pub::AI::CContentCallback::TetherStatusType status,
                           Vector const* position);
 
-    unsigned int GetLastLeadProgress() const { return m_LastLeadProgress; }
-    unsigned int GetLastTetherStatus() const { return m_LastTetherStatus; }
+    pub::AI::CContentCallback::LeadProgressType GetLastLeadProgress() const
+    {
+        return m_LastLeadProgress;
+    }
+
+    pub::AI::CContentCallback::TetherStatusType GetLastTetherStatus() const
+    {
+        return m_LastTetherStatus;
+    }
 
 private:
     std::list<NpcShipEvent> m_Events;
-    unsigned int m_LastLeadProgress = 0;
-    unsigned int m_LastTetherStatus = 0;
+    pub::AI::CContentCallback::LeadProgressType m_LastLeadProgress = {};
+    pub::AI::CContentCallback::TetherStatusType m_LastTetherStatus = {};
 };
 
 extern NpcShipEventList g_NpcShipEvents;

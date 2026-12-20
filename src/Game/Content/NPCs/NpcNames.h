@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Core/ContentPlayerState.h"
+#include "Common/Costume.h"
 #include "Common/Reputation.h"
 
 struct MsnNpc;                   // NpcArchetypes.h
@@ -45,7 +46,7 @@ struct NpcNameParams
     FmtStr First;                       // the Reputation::Alloc name
     FmtStr Second;                      // the Reputation::Alloc nickname
     // 1 male / 2 female; passed to PickPilotName and PickSpaceCostume.
-    int Gender = 0;
+    CostumeGender Gender = GENDER_NONE;
     unsigned int Affiliation = NO_AFFILIATION;   // written by BuildNpcName
 };
 

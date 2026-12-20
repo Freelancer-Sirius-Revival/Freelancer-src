@@ -43,25 +43,25 @@ namespace
     // Attitudes are directional. Each row describes how this object sees the others.
     struct NpcReputationScanEntry
     {
-        unsigned char Valid;
+        bool Valid;
         unsigned int SpaceObjID;
         Vector Position;
         unsigned int Type;
         unsigned int Affiliation;
         int Reputation;
-        unsigned char Player;
+        bool Player;
         float Attitudes[REPUTATION_SCAN_LIMIT];
 
-        bool CanParticipate() const { return Valid != 0 && SpaceObjID != 0; }
+        bool CanParticipate() const { return Valid && SpaceObjID != 0; }
 
         // Retail: 0x06f70530
         NpcReputationScanEntry()
-            : Valid(1)
+            : Valid(true)
             , SpaceObjID(0)
             , Type(0)
             , Affiliation(NO_AFFILIATION)
             , Reputation(-1)
-            , Player(0)
+            , Player(false)
         {
             for (int index = 0; index < REPUTATION_SCAN_LIMIT; ++index)
                 Attitudes[index] = 0.0f;
@@ -263,9 +263,9 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         (float)((double)event.RelativeDamage * HOSTILITY_DAMAGE_FACTOR + slot->Hostility);
 
     // At 50 the victim and its formation turn hostile together.
-    if (slot->Hostility >= HOSTILITY_PROVOKE_LEVEL && slot->Provoked == 0)
+    if (slot->Hostility >= HOSTILITY_PROVOKE_LEVEL && !slot->Provoked)
     {
-        slot->Provoked = 1;
+        slot->Provoked = true;
         SendDamageReputation(true, event, system);
         pub::Reputation::SetAttitude(victimRep, attackerRep, REP_HOSTILE_MAXIMUM);
         CContentSpaceObj* victim = system->FindSpaceObj(event.ObjID);
@@ -289,9 +289,9 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     // Above 25 warns once.
     if (!(slot->Hostility > HOSTILITY_WARN_LEVEL))
         return;
-    if (slot->Warned != 0)
+    if (slot->Warned)
         return;
-    slot->Warned = 1;
+    slot->Warned = true;
     SendDamageReputation(false, event, system);
 }
 
@@ -354,8 +354,8 @@ namespace
             entry.Type = 0;
             entry.Affiliation = NO_AFFILIATION;
             entry.Reputation = -1;
-            entry.Valid = 1;
-            entry.Player = 0;
+            entry.Valid = true;
+            entry.Player = false;
             for (float& attitude : entry.Attitudes)
                 attitude = 0.0f;
             entry.SpaceObjID = found[index];
@@ -363,13 +363,13 @@ namespace
             {
                 CContentPlayerShip* ship = player->GetShipObject();
                 if (ship != nullptr && ship->SpaceObjID == entry.SpaceObjID)
-                    entry.Player = 1;
+                    entry.Player = true;
             }
             if (entry.SpaceObjID == 0)
                 continue;
             if (ExcludedFromReputationScan(system, entry.SpaceObjID, multiplayer, missionObjects))
             {
-                entry.Valid = 0;
+                entry.Valid = false;
                 continue;
             }
 
@@ -390,7 +390,7 @@ namespace
             if (locationResult != 0 || repResult != 0 || affiliationResult != 0)
             {
                 entry.SpaceObjID = 0;
-                entry.Valid = 0;
+                entry.Valid = false;
             }
         }
     }
@@ -437,7 +437,7 @@ namespace
         NpcReputationScanEntry const& rival = s_NpcReputationScan[rivalIndex];
         if (!rival.CanParticipate())
             return;
-        if (ally.Player != 0 && rival.Player != 0)
+        if (ally.Player && rival.Player)
             return;
         if (ally.Affiliation == NO_AFFILIATION && rival.Affiliation == NO_AFFILIATION)
             return;

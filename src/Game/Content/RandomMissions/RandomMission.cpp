@@ -480,7 +480,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     // The offering faction's jump preference (PickObjectiveZone has made sure the faction has
     // props); 0 = any jump type.
     unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
-    int const jumpPreference = GetFactionProps(&offerGroupID)->JumpPreference;
+    FactionJumpPreference const jumpPreference = GetFactionProps(&offerGroupID)->JumpPreference;
 
     for (unsigned int jumpIndex = 0; jumpIndex < system->GetJumps().size(); ++jumpIndex)
     {
@@ -495,7 +495,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         float const distance = (float)distanceExact;
         if (!(distanceExact > 0.0))
             continue;
-        if (jumpPreference != 0 && jumpPreference != jump.Type)
+        if (jumpPreference != FACTION_JUMP_ANY && (int)jumpPreference != (int)jump.Type)
             continue;
 
         double const remainingExact = (double)range -

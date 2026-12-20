@@ -115,21 +115,17 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
             ship->SetCommMuted(false);
             break;
         case NPC_SHIP_EVENT_LEAD:
-            m_LastLeadProgress = 0;
-            ship->LeadObjectEvent(ship->SpaceObjID, it->ObjectID,
-                                    (pub::AI::CContentCallback::LeadProgressType)it->LeadProgress,
-                                    it->Value, it->Position);
+            m_LastLeadProgress = {};
+            ship->LeadObjectEvent(ship->SpaceObjID, it->ObjectID, it->LeadProgress,
+                                  it->Value, it->Position);
             break;
         case NPC_SHIP_EVENT_FOLLOW:
-            ship->FollowEvent(ship->SpaceObjID, it->ObjectID,
-                               (pub::AI::CContentCallback::FollowStatusType)it->FollowStatus,
-                               it->Value);
+            ship->FollowEvent(ship->SpaceObjID, it->ObjectID, it->FollowStatus, it->Value);
             break;
         case NPC_SHIP_EVENT_TETHER:
-            m_LastTetherStatus = 0;
-            ship->TetherObjectEvent(ship->SpaceObjID, it->ObjectID,
-                                      (pub::AI::CContentCallback::TetherStatusType)it->TetherStatus,
-                                      it->Position);
+            m_LastTetherStatus = {};
+            ship->TetherObjectEvent(ship->SpaceObjID, it->ObjectID, it->TetherStatus,
+                                    it->Position);
             break;
         default:
             break;
@@ -199,15 +195,16 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
     timer.UserData = 0;
-    m_LastLeadProgress = 0;
-    m_LastTetherStatus = 0;
+    m_LastLeadProgress = {};
+    m_LastTetherStatus = {};
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
 // Replace the ship's pending timer with a repeat of the lead report in 30 seconds.
 // Retail: 0x06f68710
 void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
-                                       unsigned int progress, float value, Vector const* position)
+                                      pub::AI::CContentCallback::LeadProgressType progress,
+                                      float value, Vector const* position)
 {
     unsigned int id = g_ContentNextUniqueID++;
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
@@ -244,7 +241,8 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
 // Replace the ship's pending timer with a repeat of the tether report in 30 seconds.
 // Retail: 0x06f68840
 void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
-                                         unsigned int status, Vector const* position)
+                                        pub::AI::CContentCallback::TetherStatusType status,
+                                        Vector const* position)
 {
     unsigned int id = g_ContentNextUniqueID++;
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);

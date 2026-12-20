@@ -12,6 +12,7 @@
 #include "SpaceSupport/DockQueues.h"
 #include "FactionProps.h"
 #include "Comms/Gcs.h"
+#include "Comms/Voices.h"
 #include "Guides/Guides.h"
 #include "Missions/MissionObjList.h"
 #include "NpcArchetypes.h"
@@ -139,13 +140,14 @@ bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int co
 
 // Both pick results are ignored.
 // Retail: 0x06f34a80
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, int gender, CContentNpcShipParams* params)
+bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, CContentNpcShipParams* params)
 {
     CFactionProps* factionProps = GetFactionProps(&factionID);
     if (factionProps == nullptr)
         return false;
     factionProps->PickSpaceCostume(gender, &params->CommCostume);
-    factionProps->PickVoice((unsigned int)((gender != GENDER_MALE) ? 1 : 0) + 1, &params->Voice);
+    factionProps->PickVoice(gender == GENDER_MALE ? VOICE_GENDER_MALE : VOICE_GENDER_FEMALE,
+                            &params->Voice);
     return true;
 }
 
@@ -370,7 +372,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
 {
     if (m_CommMuted)
         return;
-    if (g_NpcShipEvents.GetLastTetherStatus() == (unsigned int)status)
+    if (g_NpcShipEvents.GetLastTetherStatus() == status)
         return;
     CSystemInfo* sys = GetSystem();
     if (sys == nullptr)
@@ -384,7 +386,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     // On a failed pick lineID stays 0.
     FixedString<0x40> line;
     line.Clear();
-    switch ((int)status)
+    switch (status)
     {
     case TETHER_ENTER_NEAR:     // "bc_enter_near_teth"
         if (PickVoiceLine("bc_enter_near_teth", "", voice, &line) == 0)
@@ -422,8 +424,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
 void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
                                         float value, Vector const& position)
 {
-    unsigned int const progressValue = (unsigned int)progress;
-    if (!m_CommMuted && g_NpcShipEvents.GetLastLeadProgress() != progressValue)
+    if (!m_CommMuted && g_NpcShipEvents.GetLastLeadProgress() != progress)
     {
         CSystemInfo* sys = GetSystem();
         if (sys != nullptr)
@@ -436,7 +437,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
             FixedString<0x40> line;
             line.Clear();
             bool sendComm = true;
-            switch ((int)progressValue)
+            switch (progress)
             {
             case LEAD_GOTO_POS:     // "bc_goto_pos"
                 if (PickVoiceLine("bc_goto_pos", "", voice, &line) == 0)
@@ -454,13 +455,13 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
             case LEAD_FOLLOW_POS_APP_OFF:     // "bc_follow_pos_app_off"
             case LEAD_FOLLOW_NEG:     // "bc_follow_neg"
             {
-                char const* const name = progressValue == LEAD_GOTO_NEG ? "bc_goto_neg" :
-                                         progressValue == LEAD_FOLLOW_POS_APP_OFF ? "bc_follow_pos_app_off" :
+                char const* const name = progress == LEAD_GOTO_NEG ? "bc_goto_neg" :
+                                         progress == LEAD_FOLLOW_POS_APP_OFF ? "bc_follow_pos_app_off" :
                                                               "bc_follow_neg";
                 if (PickVoiceLine(name, "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
                 g_NpcShipEvents.SetCommLine(this, lineID);
-                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progressValue, value, &position);
+                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, &position);
                 break;
             }
             case LEAD_FOLLOW_FLAT:     // "bc_follow_flat"
@@ -469,7 +470,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 if (PickVoiceLine("bc_follow_flat", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
                 g_NpcShipEvents.SetCommLine(this, lineID);
-                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progressValue, value, &position);
+                g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, &position);
                 break;
             case LEAD_SELF:
             case LEAD_FOLLOW_POS:
@@ -605,7 +606,7 @@ void CContentNpcShip::CombatStateNotification(CSNType type, Uint objectID, Uint 
     msg.ObjectID = objectID;
     msg.TargetID = targetID;
     msg.SystemID = GetSystem()->GetSystemID();
-    m_InCombat = (type == CSN_ENGAGE) ? 1 : 0;
+    m_InCombat = (type == CSN_ENGAGE);
     unsigned int controller = 0;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
 }

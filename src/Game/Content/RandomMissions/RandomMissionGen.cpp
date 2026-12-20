@@ -2449,7 +2449,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
         FactionNames* const names = GetFactionNames(&scaled.EnemyGroup);
         if (names->GetMaleFirstNames().IsEmpty())
             return false;
-        offer->TargetName.Gender = 1;
+        offer->TargetName.Gender = GENDER_MALE;
         NpcNameRequest request;
         if (!BuildNpcName(scaled.EnemyGroup, &request, &offer->TargetName, true))
             return false;
@@ -2923,14 +2923,14 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
 {
     CRmPathFilter* filter = new CRmPathFilter();
     CSystemInfo* system = FindSystemInfo(&query->DestSys);
-    unsigned int const zoneTypes = system->FindZone(query->ObjectiveZone)->VignetteType;
+    VignetteZoneType const zoneType = system->FindZone(query->ObjectiveZone)->VignetteType;
 
     bool builtFlag = false;
     CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
     std::vector<char>::const_iterator bitIt = path->Bits.begin();
     for (; bitIt != path->Bits.end(); ++bitIt)
     {
-        if ((node->Params.AllowableZoneTypes & zoneTypes) == 0)
+        if ((node->Params.AllowableZoneTypes & zoneType) == 0)
             break;
         char const bit = *bitIt;
         if (filter->ApplyNode(node, bit) && filter->HasMissionType())
