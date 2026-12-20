@@ -40,7 +40,7 @@ struct CThornComponent : ICompoundControl,
                          IFogControl,
                          IReverbControl
 {
-    // m_EntityIndex -1, m_RefCount 1, the script's frame copied, the owner, the entity's type,
+    // m_RefCount 1, the script's frame copied, the owner, the entity's type,
     // a MallocStrcpy of its name, the reference bit (Flags & 1).
     CThornComponent(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
@@ -174,13 +174,12 @@ struct CThornComponent : ICompoundControl,
     // disconnect" FDUMP unless it answers 1.
     void DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
 
-    void SetEntityIndex(int value) { m_EntityIndex = value; }
     Csys const& GetFrame() const { return m_Frame; }
     GFScript* GetOwner() const { return m_Owner; }
     char* GetName() const { return m_Name; }
 
 private:
-    int m_EntityIndex;          // -1 (written by the spawn)
+    // The original has the entity index here (-1, then written by the spawn); nothing reads it.
     unsigned long m_RefCount;
     Csys m_Frame;               // the owning script's frame (GFScript::m_Frame)
     GFScript* m_Owner;

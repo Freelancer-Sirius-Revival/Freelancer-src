@@ -115,7 +115,6 @@ GFScriptEntry::GFScriptEntry()
     Frame.SetIdentity();
 }
 
-// Everything goes back to the ctor's values.
 // Retail: 0x00454d70
 GFScriptEntry::~GFScriptEntry()
 {
@@ -124,11 +123,6 @@ GFScriptEntry::~GFScriptEntry()
     MallocStrfree(&ScriptFile);
     ThornScriptDestroy(&Engine);
     delete Script;
-    Script = nullptr;
-    Engine = nullptr;
-    ScriptFile = nullptr;
-    Frame.SetIdentity();
-    Kind = SCRIPT_ENTRY_PLAIN;
 }
 
 // A second run reloads the engine from the file before the new script.
@@ -144,7 +138,6 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
         Engine = GFLoadScriptEngine(ScriptFile);
     }
     Script = new GFScript();
-    Script->Init();
     Script->SetRoom(room, seq);
     Script->SetFrame(Frame);
     return Script;
@@ -396,7 +389,6 @@ void GFScriptSequence::Setup()
         unsigned char music = 0;
         GFScriptCharacterAnimations(engine, true);
         GFScriptFindBackgroundAudio(engine, &ambient, &music);
-        GFScriptTouchEntities(engine, true);
         if (ambient != 0)
             m_HasAmbient = 1;
         if (music != 0)
@@ -530,9 +522,7 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
 
     for (int index = 0; index < m_Count; ++index)
     {
-        IScriptEngine* const engine = m_Entries[index].Engine;
-        GFScriptTouchEntities(engine, false);
-        GFScriptCharacterAnimations(engine, false);
+        GFScriptCharacterAnimations(m_Entries[index].Engine, false);
     }
 
     m_Stopped = 1;

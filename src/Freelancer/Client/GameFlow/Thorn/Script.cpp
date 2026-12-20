@@ -77,10 +77,8 @@ GFScript::~GFScript()
     {
         if (m_Spawned[index] != nullptr)
             delete m_Spawned[index];
-        m_Spawned[index] = nullptr;
     }
     delete[] m_Spawned;
-    m_Spawned = nullptr;
     m_SoundEvents.clear();
 }
 
@@ -529,18 +527,6 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbien
         if (out != nullptr)
             *out = 1;
     }
-}
-
-// Retail: 0x0044fb80
-void GFScriptTouchEntities(IScriptEngine* script, bool acquire)
-{
-    // The entity count, then every entity's descriptor, nothing kept. acquire is never read.
-    (void)acquire;
-    if (script == nullptr)
-        return;
-    int const count = (int)script->GetEntityCount();
-    for (int index = 0; index < count; ++index)
-        script->GetEntityDesc(index);
 }
 
 // =========================================================================================

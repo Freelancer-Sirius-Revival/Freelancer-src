@@ -21,7 +21,6 @@ struct CThornCompound : CThornComponent
 {
     CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
                    ThornEntitySnap const* desc);
-    ~CThornCompound() override;
 
     // ICompoundControl
     Genresult DACOM_API StartMotion(void* desc) override;
@@ -56,7 +55,6 @@ struct CThornCompound : CThornComponent
 
     void SetObject(CRoomObject* value) { m_Object = value; }
     void SetAnimScript(void* value) { m_AnimScript = value; }
-    void SetCategory(int value) { m_Category = value; }
     void SetUseScene(unsigned char value) { m_UseScene = value; }
 
 private:
@@ -71,8 +69,7 @@ private:
     CRoomObject* m_Object;               // the room object owning m_Instance, or null
     long m_Instance;                     // INVALID_INSTANCE_INDEX until SetInstance
     void* m_AnimScript;                  // IAnimation2 script, COMPOUND_NO_ANIM_SCRIPT = none
-    // -1; the spawn's Petal category (GetCategory of the "category" property, 6 for a prop).
-    int m_Category;
+    // The original has the Petal category of the entity here; nothing reads it.
     unsigned char m_UseScene;           // not written by the ctor (the spawn sets it)
     Csys m_Offset;                       // the instance frame relative to the entity
     Csys m_Local;                        // identity; the last frame the script set

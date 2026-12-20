@@ -83,10 +83,7 @@ void GFLightRegistryRemove(int index)
 GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* source,
                                       Vector const* direction, unsigned char group)
 {
-    // Both fields zeroed first.
     GFLightWrapper* wrapper = new GFLightWrapper;
-    wrapper->Light = nullptr;
-    wrapper->Group = 0;
     // The light, its source, position and look-at orientation, then the enable -- all of it is
     // EngineLightCreate.
     wrapper->Light = EngineLightCreate(frame12, source, direction);
@@ -102,8 +99,6 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
         return;
     if (wrapper->Light != nullptr)
         EngineLightDestroy(wrapper->Light);
-    wrapper->Light = nullptr;
-    wrapper->Group = 0;
     delete wrapper;
     *field = nullptr;
 }
@@ -284,9 +279,7 @@ void CThornLight::PushLightOrientation()
 // light group; the registry slot takes the enable byte Light.On != 0.
 // Retail: 0x00452fa0
 CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, owner, desc),
-      m_Wrapper(nullptr),
-      m_RegistryIndex(NO_LIGHT_REGISTRY_SLOT)
+    : CThornComponent(scriptFrame, owner, desc)
 {
     ThornLightProps const* const props = &desc->Light;
     Csys const frame = CsysInit(desc->Pos, desc->Orient);

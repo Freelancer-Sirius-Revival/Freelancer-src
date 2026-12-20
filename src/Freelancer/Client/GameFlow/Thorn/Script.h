@@ -137,7 +137,7 @@ struct GFScript
     CThornComponent* SpawnMarker(ThornEntitySnap const* snap);
     CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);
     void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
-                            float const* cameraProps4);
+                            float const* cameraProps3);
     CThornComponent* SpawnCamera(ThornEntitySnap const* snap);
     CThornComponent* SpawnCameraReference(ThornEntitySnap const* snap);
     CThornComponent* SpawnCompound(int index, ThornEntitySnap const* snap);
@@ -151,7 +151,7 @@ struct GFScript
     CThornComponent* SpawnPlayerEnginePsys(ThornEntitySnap const* snap);
     // What a COMPOUND entity drives.
     void ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
-                               void** outAnimScript, Csys* outOffset, int* outCategory,
+                               void** outAnimScript, Csys* outOffset,
                                unsigned char* outUseScene);
     // The character a DEFORMABLE entity drives.
     CCharacterObject* ResolveCharacter(ThornEntitySnap const* snap, char const* actor);
@@ -248,10 +248,6 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire);
 // out may be null).
 void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbient,
                                  unsigned char* outMusic);
-
-// IScriptEngine::GetEntityDesc on every entity, the results dropped. The body never reads
-// acquire.
-void GFScriptTouchEntities(IScriptEngine* script, bool acquire);
 
 // ThornScriptLoad (Common) on path, unless path leaves the game's data folder as ReadFile
 // resolves it (a leading '\' or '/', a ':' anywhere, a leading "..", or a ".." component that

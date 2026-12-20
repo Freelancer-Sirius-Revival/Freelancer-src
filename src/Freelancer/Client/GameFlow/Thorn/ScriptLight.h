@@ -52,14 +52,14 @@ struct GFLightWrapper
     unsigned char Group;
 };
 
-// A zeroed wrapper, then the engine light (EngineLightCreate: frame12 = position + 3x3
+// A new wrapper with the engine light (EngineLightCreate: frame12 = position + 3x3
 // orientation, direction = the local direction the orientation turns), then the group byte.
 // Returns the wrapper.
 GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* source,
                                       Vector const* direction, unsigned char group);
 
-// Nothing when *field is null; otherwise the light is destroyed when present, both wrapper
-// fields cleared, the wrapper freed and *field nulled.
+// Nothing when *field is null; otherwise the light is destroyed when present, the wrapper freed
+// and *field nulled.
 void GFLightWrapperDestroy(GFLightWrapper** field);
 
 // How strongly a light reaches pos3, for the nearest-light pick.

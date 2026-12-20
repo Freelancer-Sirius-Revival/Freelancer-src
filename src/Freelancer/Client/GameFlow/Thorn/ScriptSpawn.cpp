@@ -177,7 +177,6 @@ void GFScript::Spawn()
             continue;
         // The compound control base: the object has more than one IDAComponent base.
         m_Engine->AttachEntity(index, static_cast<ICompoundControl*>(m_Spawned[index]));
-        m_Spawned[index]->SetEntityIndex(index);
     }
 
     for (int index = 0; index < count; ++index)
@@ -219,11 +218,10 @@ void GFScript::Spawn()
         }
         else if (type == THORN_ENTITY_CAMERA)
         {
-            float cameraProps[4];
+            float cameraProps[3];
             cameraProps[0] = snap->Camera.Fovh;
             cameraProps[1] = snap->Camera.NearPlane;
             cameraProps[2] = snap->Camera.FarPlane;
-            cameraProps[3] = snap->Camera.Aspect;
             ApplySpecialCamera(snap, object, cameraProps);
         }
     }
@@ -323,7 +321,7 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 // name maps to with that segment, in the script frame, and takes CameraProps' fov / near / far.
 // Retail: 0x0044da40
 void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
-                                   float const* cameraProps4)
+                                   float const* cameraProps3)
 {
     char const* const entityName = snap->Name;
     size_t const prefixLength = strlen("camera/");
@@ -348,9 +346,9 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
 
     Csys const local = m_Frame.TransToFrame(info->Frame);
     SetGeoPose(obj, &local.Pos, &local.Orient);
-    obj->SetFov(&cameraProps4[0]);
-    obj->SetNear(&cameraProps4[1]);
-    obj->SetFar(&cameraProps4[2]);
+    obj->SetFov(&cameraProps3[0]);
+    obj->SetNear(&cameraProps3[1]);
+    obj->SetFar(&cameraProps3[2]);
 }
 
 // A CThornCamera that never becomes the active one by itself (Register with 0).
@@ -417,17 +415,13 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     long instance = INVALID_INSTANCE_INDEX;
     void* animScript = nullptr;
     Csys offset;
-    // The category starts at the CThornCompound default, -1, for the case that
-    // ResolveCompoundTarget finds no referenced prop.
-    int category = -1;
     unsigned char useScene = 0;
-    ResolveCompoundTarget(index, &object, &instance, &animScript, &offset, &category, &useScene);
+    ResolveCompoundTarget(index, &object, &instance, &animScript, &offset, &useScene);
 
     CThornCompound* const compound = new CThornCompound(m_Frame, offset, this, snap);
     compound->SetObject(object);
     compound->SetInstance(instance);
     compound->SetAnimScript(animScript);
-    compound->SetCategory(category);
     compound->SetUseScene(useScene);
     if (object == nullptr)
         return compound;
@@ -560,13 +554,12 @@ CThornComponent* GFScript::SpawnPlayerEnginePsys(ThornEntitySnap const* snap)
     return new CThornPlayerEnginePsys(m_Frame, this, snap);
 }
 
-// The category is not written up front. A reference takes the room prop of that name
-// (FindProp). PETAL_CATEGORY_SPACESHIP on the "PlayerShip" template takes the Gf ship and its "HpMount"
-// offset (GFShipMountOffset). Anything else creates a CObjectProp, handed to the sequence unless
-// m_PropsToRoom sends it to the room.
+// A reference takes the room prop of that name (FindProp). PETAL_CATEGORY_SPACESHIP on the
+// "PlayerShip" template takes the Gf ship and its "HpMount" offset (GFShipMountOffset).
+// Anything else creates a CObjectProp, handed to the sequence unless m_PropsToRoom sends it to the room.
 // Retail: 0x0044e430
 void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
-                                      void** outAnimScript, Csys* outOffset, int* outCategory,
+                                      void** outAnimScript, Csys* outOffset,
                                       unsigned char* outUseScene)
 {
     *outObject = nullptr;
@@ -588,14 +581,12 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         *outObject = prop;
         *outInstance = prop->GetEngineInstance();
         *outAnimScript = reinterpret_cast<void*>((uintptr_t)prop->GetMainScript());
-        *outCategory = PETAL_CATEGORY_PROP;
-        *outUseScene = 0;
         return;
     }
 
-    *outCategory =
+    int const meshCategory =
         PetalInterfaceDatabase::GetCategory(ThornGetUserString(m_Engine, index, "category"));
-    if (*outCategory == PETAL_CATEGORY_SPACESHIP && _stricmp(snap->TemplateName, "PlayerShip") == 0)
+    if (meshCategory == PETAL_CATEGORY_SPACESHIP && _stricmp(snap->TemplateName, "PlayerShip") == 0)
     {
         CObjectShip* const ship = GFObjectShip();
         // A missing ship (no player ship in the room) is reported, and the target stays
@@ -607,22 +598,18 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         }
         *outObject = ship;
         *outInstance = ship->GetEngineInstance();
-        *outAnimScript = COMPOUND_NO_ANIM_SCRIPT;
         const InstanceIndex shipInstance = ship->GetEngineInstance();
         *outOffset = GFShipMountOffset(ship->GetHardpointSummary(), "HpMount", shipInstance);
         return;
     }
 
-    int const meshCategory = *outCategory;
-    *outCategory = PETAL_CATEGORY_PROP;
     *outUseScene = 1;
-    ThornEntitySnap const* const propSnap = EntitySnap(m_Engine, index); // read again
     PropData data;
-    data.TemplateObject = propSnap->TemplateName;
-    data.Name = propSnap->Name;
+    data.TemplateObject = snap->TemplateName;
+    data.Name = snap->Name;
     data.Type = meshCategory;
-    data.Pos = propSnap->Pos;
-    data.Orient = propSnap->Orient;
+    data.Pos = snap->Pos;
+    data.Orient = snap->Orient;
     char const* const loadout = ThornGetUserString(m_Engine, index, "loadout");
     data.Loadout = TextOrEmpty(loadout);
 
@@ -630,7 +617,6 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
     *outObject = prop;
     *outInstance = prop->GetEngineInstance();
     *outAnimScript = reinterpret_cast<void*>((uintptr_t)prop->GetMainScript());
-    *outUseScene = 1;
     if (m_PropsToRoom == 0)
         m_Sequence->AddProp(prop, data.Name.c_str());
     else

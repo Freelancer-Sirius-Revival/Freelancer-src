@@ -19,8 +19,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The QueryInterface table: {IID, facet offset}, null-terminated. An offset with the high
-    // bit set would name a field holding the facet pointer; none of the nine entries uses it.
+    // The QueryInterface table: {IID, facet offset}, null-terminated.
     struct ThornFacetEntry
     {
         char const* InterfaceID;
@@ -41,8 +40,7 @@ namespace
 // Retail: 0x0044fbe0
 CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* owner,
                                  ThornEntitySnap const* desc)
-    : m_EntityIndex(-1),
-      m_RefCount(1),
+    : m_RefCount(1),
       m_Frame(scriptFrame),
       m_Owner(owner),
       m_Type(desc->Type)
@@ -68,12 +66,8 @@ Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
         if (std::strcmp(THORN_FACET_TABLE[index].InterfaceID, iid) != 0)
             continue;
 
-        unsigned long const offset = THORN_FACET_TABLE[index].Offset;
-        IDAComponent* facet = nullptr;
-        if ((offset & 0x80000000) != 0)
-            facet = *reinterpret_cast<IDAComponent**>(base + (offset & 0x7fffffff));
-        else
-            facet = reinterpret_cast<IDAComponent*>(base + offset);
+        IDAComponent* const facet =
+            reinterpret_cast<IDAComponent*>(base + THORN_FACET_TABLE[index].Offset);
         facet->AddRef();
         *out = facet;
         return GR_OK;
@@ -89,10 +83,10 @@ unsigned long DACOM_API CThornComponent::AddRef()
     return m_RefCount;
 }
 
-// A count of 0 is not decremented. At zero the count goes back to 1 and operator delete frees
-// the block: the destructor does not run, so the name copy (and a derived class's resources)
-// is never released on this path. delete through the virtual destructor
-// is the path that does run it.
+// A count of 0 is not decremented. At zero operator delete frees the block: the destructor
+// does not run, so the name copy (and a derived class's resources) is never released on
+// this path.
+// delete through the virtual destructor is the path that does run it.
 // Retail: 0x00450190
 unsigned long DACOM_API CThornComponent::Release()
 {
@@ -100,7 +94,6 @@ unsigned long DACOM_API CThornComponent::Release()
         --m_RefCount;
     if (m_RefCount != 0)
         return m_RefCount;
-    m_RefCount = 1;
     ::operator delete(static_cast<void*>(this));
     return 0;
 }

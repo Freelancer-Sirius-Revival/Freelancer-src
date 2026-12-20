@@ -66,11 +66,6 @@ CThornDeformable::CThornDeformable(Csys const& scriptFrame, GFScript* owner,
 {
 }
 
-// Retail: 0x004520c0
-CThornDeformable::~CThornDeformable()
-{
-}
-
 // With a locked bone the answer of IAnimation2::RegisterHandle is returned, otherwise
 // IDeformable::Play's.
 // Retail: 0x00452240
@@ -156,15 +151,12 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
             DALib::g_Anim->UnregisterHandle((unsigned long)part);
     }
 
-    // When no slot matches it returns, as for a slot that is not active. The original uses the
-    // slot in front of m_Motions then.
+    // When no slot matches it returns GR_OK. The original uses the slot in front of m_Motions
+    // then.
     if (slot == NO_SLOT)
         return GR_OK;
     MotionSlot& motion = m_Motions[slot];
     m_Character->RemoveMotionHandle(motion.Handle);
-    if (motion.Active == 0)
-        return GR_OK;
-
     DALib::g_Deform->DestroyHandle(m_Character->GetLOD().Instance, motion.Handle);
     GetCharacterInfoDB()->ReleaseScript(motion.ScriptID);
     motion.Handle = NO_MOTION_HANDLE;
@@ -385,18 +377,15 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
         }
     }
 
-    // When no aim matches it returns GR_GENERIC, the answer for an aim that is not active.
+    // When no aim matches it returns GR_GENERIC.
     if (slot == NO_SLOT)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
     m_Character->RemoveAimHandle(aim.Handle);
     Genresult result = GR_GENERIC;
-    if (aim.Active != 0)
-    {
-        if (aim.Started != 0)
-            result = DALib::g_Deform->StopAim(m_Character->GetLOD().Instance, aim.Handle);
-        aim.Active = 0;
-    }
+    if (aim.Started != 0)
+        result = DALib::g_Deform->StopAim(m_Character->GetLOD().Instance, aim.Handle);
+    aim.Active = 0;
     return result;
 }
 

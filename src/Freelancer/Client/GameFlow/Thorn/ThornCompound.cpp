@@ -106,7 +106,6 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
       m_Object(nullptr),
       m_Instance(INVALID_INSTANCE_INDEX),
       m_AnimScript(COMPOUND_NO_ANIM_SCRIPT),
-      m_Category(-1),
       m_Offset(offset)
 {
     m_Local.Pos = {0.0f, 0.0f, 0.0f};
@@ -119,12 +118,6 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
         m_Playing[slot] = 0;
     }
     m_Hardpoints.Clear();
-}
-
-// m_Hardpoints' destructor, then the base destructor.
-// Retail: 0x00451240
-CThornCompound::~CThornCompound()
-{
 }
 
 // Reserve the event slot before starting playback. A failed start still occupies the slot.
@@ -184,11 +177,9 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
             break;
         }
     }
-    // When no slot matches it returns, as for a slot that is not playing. The original goes on
+    // When no slot matches it returns GR_OK. The original goes on
     // with the index at -1 and stops a playback whose id it reads in front of the arrays.
     if (slot == NO_MOTION_SLOT)
-        return GR_OK;
-    if (m_Playing[slot] == 0)
         return GR_OK;
 
     DALib::g_Anim->StopPlayback(m_Playback[slot]);
@@ -373,9 +364,6 @@ void CThornCompound::Stop()
             continue;
         DALib::g_Anim->StopPlayback(m_Playback[slot]);
         DALib::g_Anim->DestroyScript(m_Playback[slot]);
-        m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-        m_EventID[slot] = NO_MOTION_EVENT;
-        m_Playing[slot] = 0;
     }
     ResetMotionSlots();
     if (m_Object == nullptr)

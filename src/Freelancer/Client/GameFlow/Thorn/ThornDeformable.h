@@ -18,7 +18,6 @@ struct CCharacterObject;
 struct CThornDeformable : CThornComponent
 {
     CThornDeformable(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
-    ~CThornDeformable() override;
 
     // ICompoundControl
     Genresult DACOM_API StartMotion(void* desc) override;
