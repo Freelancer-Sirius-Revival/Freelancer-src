@@ -40,7 +40,7 @@ namespace
     struct SvdMatrix
     {
     private:
-        float m_Cell[SVD_MAX_DIM][SVD_MAX_DIM]; // first member: IkDlsCells reads the cells flat
+        float m_Cell[SVD_MAX_DIM][SVD_MAX_DIM];
         int m_RowCount;
         int m_ColCount;
 
@@ -49,6 +49,8 @@ namespace
     public:
         int GetRowCount() const { return m_RowCount; }
         int GetColCount() const { return m_ColCount; }
+        // The cells, flat, SVD_MAX_DIM per row.
+        float* Cells() { return &m_Cell[0][0]; }
         void SetSize(int rows, int cols)
         {
             m_RowCount = rows;
@@ -92,13 +94,6 @@ namespace
                         bool alt);
 
     void IkMathMulMatrix(Matrix* out, const Matrix* left, const Matrix* right);
-
-
-    // IK current and trial poses; row zero holds the start joint.
-    Matrix s_IkCurRot[IK_MAX_JOINTS + 1];
-    Vector s_IkCurPos[IK_MAX_JOINTS + 1];
-    Vector s_IkNewPos[IK_MAX_JOINTS + 1];
-    Matrix s_IkNewRot[IK_MAX_JOINTS + 1];
 } // namespace
 
 // Retail: 0x065f9d70
@@ -116,19 +111,6 @@ void SvdMatrix::Transpose(SvdMatrix* out) const
 }
 
 // Shared helpers for the two damped-least-squares solvers.
-
-// Types local to this file.
-namespace
-{
-    // Keep Rest9 adjacent: a locked first joint writes into the preceding cells.
-    struct IkDlsJacobian
-    {
-        Matrix Rest9;
-        SvdMatrix j;
-    };
-
-    static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
-} // namespace
 
 // The locals both solvers share. Nothing in the frame is cleared except JointStep: the Jacobian,
 // the vectors and TargetPos / TargetMat when their flag is clear hold whatever was there.
@@ -149,7 +131,12 @@ struct IkDlsFrame
     Matrix TargetMat;        // m_TargetOrientation, copied when Ori
     Quaternion TargetQ;
     Vector JointStep;
-    IkDlsJacobian Block;
+    // Current and trial poses of the chain: row 0 holds the start joint, row i + 1 joint i.
+    Matrix CurRot[IK_MAX_JOINTS + 1];
+    Vector CurPos[IK_MAX_JOINTS + 1];
+    Vector NewPos[IK_MAX_JOINTS + 1];
+    Matrix NewRot[IK_MAX_JOINTS + 1];
+    SvdMatrix J;
     SvdMatrix JtJ;
     SvdMatrix Jt;
     SvdMatrix Pinv;
@@ -167,7 +154,7 @@ namespace
     // as stored; Transpose, MulAB and MulVec rewrite the others.
     void IkDlsSetup(IkDlsFrame* frame)
     {
-        frame->Block.j.SetSize(frame->TaskDim, frame->Dof);
+        frame->J.SetSize(frame->TaskDim, frame->Dof);
         frame->Jt.SetSize(frame->Dof, frame->TaskDim);
         frame->JtJ.SetSize(frame->TaskDim + frame->Dof, frame->Dof);
         frame->Delta.Count = frame->Dof;
@@ -1266,12 +1253,6 @@ CIkEvent::~CIkEvent()
 // Helpers local to this file.
 namespace
 {
-    // The Jacobian's cells, flat, 12 per row, from the first cell.
-    float* IkDlsCells(IkDlsJacobian* block)
-    {
-        return (float*)block + 9;
-    }
-
     // An unlocked joint's position rows: the skew matrix of the joint's lever arm (x, y, z) in
     // columns col..col+2 of rows 0..2.
     void IkDlsWriteSkew(float* cells, int col, float axisX, float axisY, float axisZ)
@@ -1289,8 +1270,7 @@ namespace
 
     // A locked joint's position rows: its skew terms are ADDED into the previous three columns (the
     // joint moves with the last unlocked one). Each add rounds to float once. A locked joint before
-    // the first unlocked one has no columns to add to; the original writes into the cells in front
-    // of the Jacobian there.
+    // the first unlocked one has no columns to add to.
     void IkDlsAddSkew(float* cells, int col, float axisX, float axisY, float axisZ)
     {
         if (col == 0)
@@ -1326,15 +1306,15 @@ namespace
 } // namespace
 
 // The write-back: for each unlocked joint among the first jointIters, the local rotation
-// transpose(s_IkNewRot[i]) x s_IkNewRot[i + 1] goes to the event's quaternion i.
-void CIkEvent::WriteQuats(int jointIters)
+// transpose(NewRot[i]) x NewRot[i + 1] goes to the event's quaternion i.
+void CIkEvent::WriteQuats(const IkDlsFrame* frame)
 {
     int joint = 0;
-    while (joint < jointIters)
+    while (joint < frame->JointIters)
     {
         if (m_LockBytes[joint] == 0)
         {
-            const Matrix* parent = &s_IkNewRot[joint];
+            const Matrix* parent = &frame->NewRot[joint];
             Matrix parentT;
             parentT.e[0][0] = parent->e[0][0];
             parentT.e[0][1] = parent->e[1][0];
@@ -1346,7 +1326,7 @@ void CIkEvent::WriteQuats(int jointIters)
             parentT.e[2][1] = parent->e[1][2];
             parentT.e[2][2] = parent->e[2][2];
             Matrix product;
-            IkMathMulMatrix(&product, &parentT, &s_IkNewRot[joint + 1]);
+            IkMathMulMatrix(&product, &parentT, &frame->NewRot[joint + 1]);
             Matrix local;
             IkCopy9(&local, &product);
             Quaternion q;
@@ -1358,13 +1338,13 @@ void CIkEvent::WriteQuats(int jointIters)
 }
 
 // The entry reads of the chain start's position and orientation.
-void CIkEvent::ReadStart()
+void CIkEvent::ReadStart(IkDlsFrame* frame)
 {
     const Vector* startPos = g_Engine->GetInstancePosition(m_StartJoint);
-    IkCopy3(&s_IkNewPos[0], startPos);
-    IkCopy3(&s_IkCurPos[0], startPos);
-    IkCopy9(&s_IkNewRot[0], g_Engine->GetInstanceOrientation(m_StartJoint));
-    IkCopy9(&s_IkCurRot[0], &s_IkNewRot[0]);
+    IkCopy3(&frame->NewPos[0], startPos);
+    IkCopy3(&frame->CurPos[0], startPos);
+    IkCopy9(&frame->NewRot[0], g_Engine->GetInstanceOrientation(m_StartJoint));
+    IkCopy9(&frame->CurRot[0], &frame->NewRot[0]);
 }
 
 // Helpers local to this file.
@@ -1374,7 +1354,7 @@ namespace
     bool IkDlsOriOff(const IkDlsFrame* frame)
     {
         Quaternion curQ;
-        IkMathMatrixToQuat(&curQ, &s_IkCurRot[frame->EndIndex]);
+        IkMathMatrixToQuat(&curQ, &frame->CurRot[frame->EndIndex]);
         Vector log3;
         IkQuatLog(&log3, &curQ, &frame->TargetQ);
         const double x = (double)log3.x;
@@ -1447,21 +1427,22 @@ void SvdMatrix::Damp(float damp)
 }
 
 // Pull unlocked joints towards the rotations captured at bind time.
-void CIkEvent::FillRestPull(int jointIters, Matrix* rest9, float* pull)
+void CIkEvent::FillRestPull(const IkDlsFrame* frame, float* pull)
 {
     float* cursor = pull + 1;
     int joint = 0;
-    while (joint < jointIters)
+    while (joint < frame->JointIters)
     {
         if (m_LockBytes[joint] == 0)
         {
             Matrix product;
-            IkMathMulMatrix(&product, &s_IkCurRot[joint], &m_BindMats[joint]);
-            IkCopy9(rest9, &product);
+            IkMathMulMatrix(&product, &frame->CurRot[joint], &m_BindMats[joint]);
+            Matrix rest;
+            IkCopy9(&rest, &product);
             Quaternion curQ;
-            IkMathMatrixToQuat(&curQ, &s_IkCurRot[joint + 1]);
+            IkMathMatrixToQuat(&curQ, &frame->CurRot[joint + 1]);
             Quaternion restQ;
-            IkMathMatrixToQuat(&restQ, rest9);
+            IkMathMatrixToQuat(&restQ, &rest);
             Vector log3;
             IkQuatLog(&log3, &curQ, &restQ);
             cursor[-1] = log3.x;
@@ -1485,8 +1466,10 @@ namespace
 } // namespace
 
 // Locked joints reuse the last unlocked joint's rotation step without consuming a delta.
-void CIkEvent::StepJoints(int jointIters, const float* delta, Vector* jointStep)
+void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
 {
+    const int jointIters = frame->JointIters;
+    Vector* const jointStep = &frame->JointStep;
     const float* cursor = delta + 2;
     int joint = 0;
     while (joint < jointIters)
@@ -1506,27 +1489,27 @@ void CIkEvent::StepJoints(int jointIters, const float* delta, Vector* jointStep)
         Matrix stepM;
         IkMathQuatToMatrix(&stepM, &stepQ);
         Matrix rotated;
-        IkMathMulMatrix(&rotated, &stepM, &s_IkCurRot[joint + 1]);
-        IkCopy9(&s_IkNewRot[joint + 1], &rotated);
+        IkMathMulMatrix(&rotated, &stepM, &frame->CurRot[joint + 1]);
+        IkCopy9(&frame->NewRot[joint + 1], &rotated);
         Vector arm;
-        IkMathTransform(&arm, &s_IkNewRot[joint], &bone->ParentPos);
-        s_IkNewPos[joint + 1].x = (float)((double)arm.x + (double)s_IkNewPos[joint].x);
-        s_IkNewPos[joint + 1].y = (float)((double)arm.y + (double)s_IkNewPos[joint].y);
-        s_IkNewPos[joint + 1].z = (float)((double)arm.z + (double)s_IkNewPos[joint].z);
+        IkMathTransform(&arm, &frame->NewRot[joint], &bone->ParentPos);
+        frame->NewPos[joint + 1].x = (float)((double)arm.x + (double)frame->NewPos[joint].x);
+        frame->NewPos[joint + 1].y = (float)((double)arm.y + (double)frame->NewPos[joint].y);
+        frame->NewPos[joint + 1].z = (float)((double)arm.z + (double)frame->NewPos[joint].z);
         joint += 1;
     }
 
     // A position-only SolveDls leaves the last joint's rotation out, but its trial end position
     // is still needed: the last joint moves with the step of the joint above it. The original
-    // reads s_IkNewPos[m_JointCount] here as an earlier solve left it.
+    // reads that row as an earlier solve left it.
     if (jointIters < m_JointCount)
     {
         const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[jointIters]);
         Vector arm;
-        IkMathTransform(&arm, &s_IkNewRot[jointIters], &bone->ParentPos);
-        s_IkNewPos[jointIters + 1].x = (float)((double)arm.x + (double)s_IkNewPos[jointIters].x);
-        s_IkNewPos[jointIters + 1].y = (float)((double)arm.y + (double)s_IkNewPos[jointIters].y);
-        s_IkNewPos[jointIters + 1].z = (float)((double)arm.z + (double)s_IkNewPos[jointIters].z);
+        IkMathTransform(&arm, &frame->NewRot[jointIters], &bone->ParentPos);
+        frame->NewPos[jointIters + 1].x = (float)((double)arm.x + (double)frame->NewPos[jointIters].x);
+        frame->NewPos[jointIters + 1].y = (float)((double)arm.y + (double)frame->NewPos[jointIters].y);
+        frame->NewPos[jointIters + 1].z = (float)((double)arm.z + (double)frame->NewPos[jointIters].z);
     }
 }
 
@@ -1553,8 +1536,8 @@ namespace
 // leaving the trial joint deltas unscaled. Return whether to rebuild the Jacobian.
 bool CIkEvent::SolveRound(IkDlsFrame* frame)
 {
-    frame->Block.j.Transpose(&frame->Jt);
-    frame->Jt.MulAB(&frame->Block.j, &frame->JtJ);
+    frame->J.Transpose(&frame->Jt);
+    frame->Jt.MulAB(&frame->J, &frame->JtJ);
     frame->JtJ.Damp(m_Damping);
     frame->Pinv.SetSize(frame->JtJ.GetColCount(), frame->JtJ.GetRowCount());
     frame->JtJ.PseudoInverse(&frame->Pinv);
@@ -1562,7 +1545,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
     const bool pull = (m_AimFlags & IK_AIM_NO_CLAMP) == 0;
     frame->Pull.Count = frame->Dof;
     if (pull)
-        FillRestPull(frame->JointIters, &frame->Block.Rest9, frame->Pull.Cell);
+        FillRestPull(frame, frame->Pull.Cell);
 
     float step = 2.0f;
     float prevErr = FLT_MAX;
@@ -1570,7 +1553,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
     for (;;)
     {
         step = (float)((double)step * 0.5);
-        const Vector* const end = &s_IkCurPos[frame->EndIndex];
+        const Vector* const end = &frame->CurPos[frame->EndIndex];
         Vector diff;
         diff.x = (float)((double)frame->TargetPos.x - (double)end->x);
         diff.y = (float)((double)frame->TargetPos.y - (double)end->y);
@@ -1591,7 +1574,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         if (frame->Ori)
         {
             Quaternion curQ;
-            IkMathMatrixToQuat(&curQ, &s_IkCurRot[frame->EndIndex]);
+            IkMathMatrixToQuat(&curQ, &frame->CurRot[frame->EndIndex]);
             Vector log3;
             IkQuatLog(&log3, &curQ, &frame->TargetQ);
             frame->Error.Cell[frame->PosDim] = log3.x;
@@ -1617,10 +1600,10 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
 
         Vector oldEnd;
         IkCopy3(&oldEnd, end);
-        StepJoints(frame->JointIters, frame->Delta.Cell, &frame->JointStep);
+        StepJoints(frame, frame->Delta.Cell);
         if (frame->Pos)
         {
-            const Vector* const newEnd = &s_IkNewPos[frame->EndIndex];
+            const Vector* const newEnd = &frame->NewPos[frame->EndIndex];
             frame->Achieved.Cell[0] = (float)((double)newEnd->x - (double)oldEnd.x);
             frame->Achieved.Cell[1] = (float)((double)newEnd->y - (double)oldEnd.y);
             frame->Achieved.Cell[2] = (float)((double)newEnd->z - (double)oldEnd.z);
@@ -1628,7 +1611,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         if (frame->Ori)
         {
             Quaternion newQ;
-            IkMathMatrixToQuat(&newQ, &s_IkNewRot[frame->EndIndex]);
+            IkMathMatrixToQuat(&newQ, &frame->NewRot[frame->EndIndex]);
             Vector log3;
             IkQuatLog(&log3, &newQ, &frame->TargetQ);
             frame->Achieved.Cell[frame->PosDim] = log3.x;
@@ -1678,14 +1661,14 @@ void CIkEvent::SolveDls()
         frame.Dof += locked * -3;
     }
 
-    ReadStart();
+    ReadStart(&frame);
     int joint = 0;
     while (joint < m_JointCount)
     {
         g_Engine->GetJointParams(m_JointIDs[joint], 0, &m_Quats[joint].w);
         g_Engine->GetInstanceRelative(m_JointIDs[joint]);
-        IkCopy3(&s_IkCurPos[joint + 1], g_Engine->GetInstancePosition(m_JointIDs[joint]));
-        IkCopy9(&s_IkCurRot[joint + 1], g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
+        IkCopy3(&frame.CurPos[joint + 1], g_Engine->GetInstancePosition(m_JointIDs[joint]));
+        IkCopy9(&frame.CurRot[joint + 1], g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
         joint += 1;
     }
 
@@ -1697,7 +1680,7 @@ void CIkEvent::SolveDls()
     bool positionOffTarget = false;
     if (frame.Pos)
     {
-        const Vector* const end = &s_IkCurPos[frame.EndIndex];
+        const Vector* const end = &frame.CurPos[frame.EndIndex];
         const double dx = (double)frame.TargetPos.x - (double)end->x;
         const double dy = (double)frame.TargetPos.y - (double)end->y;
         const double dz = (double)frame.TargetPos.z - (double)end->z;
@@ -1716,7 +1699,7 @@ void CIkEvent::SolveDls()
     frame.JointIters = frame.Ori ? m_JointCount : m_JointCount - 1;
     do
     {
-        float* const cells = IkDlsCells(&frame.Block);
+        float* const cells = frame.J.Cells();
         int limit = m_JointCount;
         if (frame.Ori)
             limit += 1;
@@ -1734,7 +1717,7 @@ void CIkEvent::SolveDls()
                 else
                 {
                     const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
-                    IkMathTransform(&arm, &s_IkCurRot[link], &bone->ParentPos);
+                    IkMathTransform(&arm, &frame.CurRot[link], &bone->ParentPos);
                 }
                 if (m_LockBytes[link - 1] != 0)
                     IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
@@ -1748,7 +1731,7 @@ void CIkEvent::SolveDls()
             link += 1;
         }
     } while (SolveRound(&frame));
-    WriteQuats(frame.JointIters);
+    WriteQuats(&frame);
 }
 
 // The sphere-axis variant includes the final rotation even for position-only targets.
@@ -1769,13 +1752,13 @@ void CIkEvent::SolveDlsAlt()
     else if (frame.Pos)
         frame.Dof += m_LockCount * -3;
 
-    ReadStart();
+    ReadStart(&frame);
     int joint = 0;
     while (joint < m_JointCount)
     {
         g_Engine->GetJointParams(m_JointIDs[joint], 0, &m_Quats[joint].w);
-        IkCopy3(&s_IkCurPos[joint + 1], g_Engine->GetInstancePosition(m_JointIDs[joint]));
-        IkCopy9(&s_IkCurRot[joint + 1], g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
+        IkCopy3(&frame.CurPos[joint + 1], g_Engine->GetInstancePosition(m_JointIDs[joint]));
+        IkCopy9(&frame.CurRot[joint + 1], g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
         joint += 1;
     }
 
@@ -1787,7 +1770,7 @@ void CIkEvent::SolveDlsAlt()
     bool positionOffTarget = false;
     if (frame.Pos)
     {
-        const Vector* const end = &s_IkCurPos[frame.EndIndex];
+        const Vector* const end = &frame.CurPos[frame.EndIndex];
         const float fx = (float)((double)frame.TargetPos.x - (double)end->x);
         const float fy = (float)((double)frame.TargetPos.y - (double)end->y);
         const float fz = (float)((double)frame.TargetPos.z - (double)end->z);
@@ -1809,7 +1792,7 @@ void CIkEvent::SolveDlsAlt()
     frame.JointIters = m_JointCount;
     do
     {
-        float* const cells = IkDlsCells(&frame.Block);
+        float* const cells = frame.J.Cells();
         const int limit = m_JointCount + 1;
         int col = 0;
         int link = 1;
@@ -1825,7 +1808,7 @@ void CIkEvent::SolveDlsAlt()
                 else
                 {
                     const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
-                    IkMathTransform(&arm, &s_IkCurRot[link], &bone->ParentPos);
+                    IkMathTransform(&arm, &frame.CurRot[link], &bone->ParentPos);
                 }
                 if (m_LockBytes[link - 1] != 0)
                     IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
@@ -1839,7 +1822,7 @@ void CIkEvent::SolveDlsAlt()
             link += 1;
         }
     } while (SolveRound(&frame));
-    WriteQuats(frame.JointIters);
+    WriteQuats(&frame);
 }
 
 // Helpers local to this file.

@@ -570,11 +570,11 @@ private:
     void SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone);
 
     // The steps both DLS solvers share.
-    void ReadStart();
-    void FillRestPull(int jointIters, Matrix* rest9, float* pull);
-    void StepJoints(int jointIters, const float* delta, Vector* jointStep);
+    void ReadStart(IkDlsFrame* frame);
+    void FillRestPull(const IkDlsFrame* frame, float* pull);
+    void StepJoints(IkDlsFrame* frame, const float* delta);
     bool SolveRound(IkDlsFrame* frame);
-    void WriteQuats(int jointIters);
+    void WriteQuats(const IkDlsFrame* frame);
 };
 
 // Material-context VB listing followed by its allocation capacity.
