@@ -212,6 +212,15 @@ enum MaterialRenderFlag
     MATERIAL_RENDER_REBIND = 0x20,     // bind for each draw even if the material hasn't changed
 };
 
+// The engine instance user data the HUDIcon and ExclusionZone materials draw with, set by the
+// client (CMeshHolder's user floats, the nebula exclusion shells): the ambient colour (the
+// ExclusionZone material reads r, g and b), then the diffuse alpha.
+struct MaterialInstanceColor
+{
+    D3DCOLORVALUE Ambient;
+    float DiffuseAlpha;
+};
+
 // Borrowed index-buffer handle and draw offset.
 struct IBScratch
 {

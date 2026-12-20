@@ -148,13 +148,6 @@ namespace
     const unsigned long WIRE2_VERTICES_PER_EDGE = 12;
     const unsigned long FLOATS_PER_POSITION = 3;
 
-    // The user data of an ExclusionZone or HUDIcon instance: ambient RGBA, then diffuse alpha.
-    struct InstanceColorData
-    {
-        float Ambient[4];
-        float DiffuseAlpha;
-    };
-
     // A parameter table that keeps the values of its rows until module teardown; the rows are
     // released in reverse order.
     template<unsigned long count>
@@ -753,9 +746,11 @@ namespace
             void* result = g_FlmEngineOuter->GetInstanceUserData(context->Inst);
             if (result != nullptr)
             {
-                const InstanceColorData* data = static_cast<const InstanceColorData*>(result);
-                std::memcpy(&material->Diffuse.a, &data->DiffuseAlpha, sizeof(float));
-                std::memcpy(&material->Ambient, data->Ambient, 3 * sizeof(float));
+                const MaterialInstanceColor* data = static_cast<const MaterialInstanceColor*>(result);
+                material->Diffuse.a = data->DiffuseAlpha;
+                material->Ambient.r = data->Ambient.r;
+                material->Ambient.g = data->Ambient.g;
+                material->Ambient.b = data->Ambient.b;
             }
         }
 
@@ -1529,11 +1524,11 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
     PipelineApplyTssTable(m_Pipeline, 1, GLASS_TSS1);
     if (context != nullptr && g_FlmEngineOuter != nullptr)
     {
-        const InstanceColorData* instanceValues = static_cast<const InstanceColorData*>(
+        const MaterialInstanceColor* instanceValues = static_cast<const MaterialInstanceColor*>(
             g_FlmEngineOuter->GetInstanceUserData(context->Inst));
         if (instanceValues != nullptr)
         {
-            std::memcpy(&m_Material.Ambient, instanceValues->Ambient, sizeof(instanceValues->Ambient));
+            m_Material.Ambient = instanceValues->Ambient;
             m_Material.Diffuse.a = instanceValues->DiffuseAlpha;
         }
     }
