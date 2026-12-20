@@ -36,9 +36,10 @@ void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera,
 bool SetAppearanceInstanceValue(InstanceIndex instID, void* value);
 bool GetAppearanceOverrideMaterial(unsigned long index, void** out);
 
-// The layerFlags bits CGameCamera::DrawScene tests (the in-space frame passes 0xffff).
+// The layerFlags bits CGameCamera::DrawScene tests (the in-space frame passes SCENE_LAYER_ALL).
 enum SceneLayer
 {
+    SCENE_LAYER_ALL = 0xffff,       // every layer
     SCENE_LAYER_BACKGROUND = 0x1,   // the background star sphere
     SCENE_LAYER_SHIPS = 0x20,       // the ships' gameobj list (with option SHIPS)
     SCENE_LAYER_SOLARS = 0x40,      // every large solar

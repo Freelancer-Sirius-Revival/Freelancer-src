@@ -21,9 +21,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The same third of a second every cinematic camera uses.
-    const float LETTERBOX_SPEED = 3.0f;
-
     // The elapsed counter is seeded with a tenth of a second, not with zero.
     const float DOCKING_ELAPSED_SEED = 0.1f;
 
@@ -65,7 +62,7 @@ bool CDockingCamera::Activate(int const* viewRect4)
 {
     const bool baseResult = CGameCamera::Activate(viewRect4);
 
-    SetLetterboxTarget(1.0f, LETTERBOX_SPEED);
+    SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
 
     // Clears the FLAG only: the two floats keep whatever the last sequence left, and the arm
     // rewrites both.
@@ -80,7 +77,7 @@ bool CDockingCamera::Activate(int const* viewRect4)
 void CDockingCamera::Deactivate()
 {
     // The base Deactivate() does nothing and is not called.
-    SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
+    SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
 
     m_FadePending = 0;
 }

@@ -36,14 +36,11 @@ namespace
     // The user property that marks the entity the camera should follow.
     const char MAIN_OBJECT_PROPERTY[] = "main_object";
 
-    // The code a failed QueryInterface returns (not in DACOM.h).
-    const Genresult FL_GR_INTERFACE_UNSUPPORTED = (Genresult)0xFFFFFFFD;
+    // An entity handle that is bound to no script entity.
+    const int NO_SCRIPT_ENTITY = -1;
 
     // The script engine is ticked in whole MILLISECONDS.
     const double SECONDS_TO_MILLISECONDS = 1000.0;
-
-    // The bars slide over a third of a second either way.
-    const float LETTERBOX_SPEED = 3.0f;
 
     // The script camera's own lazily acquired 3DMathEngine.
     CI3DMathEngine* s_ScriptCameraMathEngine = nullptr;
@@ -76,17 +73,17 @@ void CScriptCamera::TearDownScript()
 
     IScriptEngine* const script = m_Script;
 
-    // Each handle is returned only if bound, and reset to -1.
-    if (m_CameraEntity != -1)
+    // Each handle is returned only if bound, and reset to NO_SCRIPT_ENTITY.
+    if (m_CameraEntity != NO_SCRIPT_ENTITY)
     {
         script->DetachEntity(m_CameraEntity);
-        m_CameraEntity = -1;
+        m_CameraEntity = NO_SCRIPT_ENTITY;
     }
-    if (m_ObjectEntity != -1)
+    if (m_ObjectEntity != NO_SCRIPT_ENTITY)
     {
         // m_Script is read again here.
         m_Script->DetachEntity(m_ObjectEntity);
-        m_ObjectEntity = -1;
+        m_ObjectEntity = NO_SCRIPT_ENTITY;
     }
 
     m_Script->Release();
@@ -113,7 +110,7 @@ Genresult DACOM_API CScriptCamSink::QueryInterface(const char* iid, void** out)
     }
 
     *out = nullptr;
-    return FL_GR_INTERFACE_UNSUPPORTED;
+    return GR_INTERFACE_UNSUPPORTED;
 }
 
 // Retail: 0x0051e8e0
@@ -261,8 +258,8 @@ void CScriptCamera::Construct()
     if (m_ObjectTransform != nullptr)
         new (m_ObjectTransform) CScriptCamObjectTransform();
 
-    m_CameraEntity = -1;
-    m_ObjectEntity = -1;
+    m_CameraEntity = NO_SCRIPT_ENTITY;
+    m_ObjectEntity = NO_SCRIPT_ENTITY;
 }
 
 // Free both sinks here. Deactivate owns the script engine release.
@@ -423,7 +420,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     // CGameCamera's activate, which also runs the viewport reset.
     const bool baseResult = CGameCamera::Activate(viewRect4);
 
-    SetLetterboxTarget(1.0f, LETTERBOX_SPEED);
+    SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
 
     // The ship and the server are told the view has gone cinematic.
     NotifyCinematicView(true);
@@ -441,7 +438,7 @@ void CScriptCamera::Deactivate()
 
     NotifyCinematicView(false);
 
-    SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
+    SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
 }
 
 // Advance Thorn in whole milliseconds and transform its local camera pose into world space.

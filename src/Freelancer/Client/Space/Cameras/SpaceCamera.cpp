@@ -137,7 +137,8 @@ void CSpaceCamera::RebuildPlaneY(double tanY)
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
 {
     // Inclusive edges, as SetViewport() counts them.
-    return WidescreenHorPlusScale((long long)cam->Viewport[2] - cam->Viewport[0] + 1);
+    return WidescreenHorPlusScale((long long)cam->Viewport[VIEW_RECT_RIGHT] -
+                                  cam->Viewport[VIEW_RECT_LEFT] + 1);
 }
 
 // Retail: 0x0040f8c0
@@ -187,14 +188,14 @@ void CSpaceCamera::SetNearFar(float zNear, float zFar)
 // Retail: 0x0040fd60
 bool CSpaceCamera::SetViewport(const int* viewRect4)
 {
-    Viewport[0] = viewRect4[0];
-    Viewport[1] = viewRect4[1];
-    Viewport[2] = viewRect4[2];
-    Viewport[3] = viewRect4[3];
+    Viewport[VIEW_RECT_LEFT] = viewRect4[VIEW_RECT_LEFT];
+    Viewport[VIEW_RECT_TOP] = viewRect4[VIEW_RECT_TOP];
+    Viewport[VIEW_RECT_RIGHT] = viewRect4[VIEW_RECT_RIGHT];
+    Viewport[VIEW_RECT_BOTTOM] = viewRect4[VIEW_RECT_BOTTOM];
 
     // Both extents are the difference PLUS ONE (inclusive edges).
-    const int width = Viewport[2] - Viewport[0] + 1;
-    const int height = Viewport[3] - Viewport[1] + 1;
+    const int width = Viewport[VIEW_RECT_RIGHT] - Viewport[VIEW_RECT_LEFT] + 1;
+    const int height = Viewport[VIEW_RECT_BOTTOM] - Viewport[VIEW_RECT_TOP] + 1;
 
     // The centre x adds the float half-width, the centre y the unrounded half-height (0.5 is
     // a double).
@@ -204,8 +205,8 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
     HalfWidth = halfWidthStored;
     const double halfHeight = (double)height * 0.5;
     this->HalfHeight = (float)halfHeight;
-    ScreenCenterX = (float)((double)Viewport[0] + halfWidthStored);
-    ScreenCenterY = (float)((double)Viewport[1] + halfHeight);
+    ScreenCenterX = (float)((double)Viewport[VIEW_RECT_LEFT] + halfWidthStored);
+    ScreenCenterY = (float)((double)Viewport[VIEW_RECT_TOP] + halfHeight);
 
     // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
@@ -310,21 +311,21 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
         // The game window's client rect as an inclusive view rect.
         RECT client;
         GetClientRect(g_ClientGlobals.Window, &client);
-        int view[4];
-        view[0] = 0;
-        view[1] = 0;
-        view[2] = client.right - 1;
-        view[3] = client.bottom - 1;
+        int view[VIEW_RECT_EDGE_COUNT];
+        view[VIEW_RECT_LEFT] = 0;
+        view[VIEW_RECT_TOP] = 0;
+        view[VIEW_RECT_RIGHT] = client.right - 1;
+        view[VIEW_RECT_BOTTOM] = client.bottom - 1;
 
         // Attach to the player before activating the viewport.
         newCam->Attach(GetPlayerObjRW());
 
         // Activate() with that rect when both extents are positive (signed), else with the
         // surface's. The result is not read.
-        if (view[2] <= 0 || view[3] <= 0)
+        if (view[VIEW_RECT_RIGHT] <= 0 || view[VIEW_RECT_BOTTOM] <= 0)
         {
-            view[2] = (int)g_RenderSurfaceWidth - 1;
-            view[3] = (int)g_RenderSurfaceHeight - 1;
+            view[VIEW_RECT_RIGHT] = (int)g_RenderSurfaceWidth - 1;
+            view[VIEW_RECT_BOTTOM] = (int)g_RenderSurfaceHeight - 1;
         }
         newCam->Activate(view);
 
@@ -392,16 +393,16 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
 
     s_LastModeWasScript = false;
 
-    int selected = -1;
+    int selected = SPACE_CAMERA_NONE;
     bool crosshair = false;
 
     if (strcmp(name, "player") == 0)
     {
         // The rear and turret views are closed (here and in the next two branches).
         CloseRearAndTurretViewsForDocking();
-        if (g_SpaceApp.m_PlayerPreference == 0)
+        if (g_SpaceApp.m_PlayerPreference == SPACE_CAMERA_FIRST_PERSON)
             selected = SPACE_CAMERA_FIRST_PERSON;
-        else if (g_SpaceApp.m_PlayerPreference == 1)
+        else if (g_SpaceApp.m_PlayerPreference == SPACE_CAMERA_THIRD_PERSON)
             selected = SPACE_CAMERA_THIRD_PERSON;
         // Any other stored value selects nothing at all, but still reaches the crosshair branch.
         crosshair = true;
@@ -409,14 +410,14 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     else if (strcmp(name, "first_person") == 0)
     {
         CloseRearAndTurretViewsForDocking();
-        g_SpaceApp.m_PlayerPreference = 0;
+        g_SpaceApp.m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
         selected = SPACE_CAMERA_FIRST_PERSON;
         crosshair = true;
     }
     else if (strcmp(name, "third_person") == 0)
     {
         CloseRearAndTurretViewsForDocking();
-        g_SpaceApp.m_PlayerPreference = 1;
+        g_SpaceApp.m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
         selected = SPACE_CAMERA_THIRD_PERSON;
         crosshair = true;
     }
@@ -688,7 +689,7 @@ void CSpaceApp::RequestCameraMode(const char* modeName)
 Genresult DACOM_API CSpaceCamera::QueryInterface(char const* iid, void** out)
 {
     *out = nullptr;
-    return -1;
+    return GR_GENERIC;
 }
 
 // Retail: 0x0040f360

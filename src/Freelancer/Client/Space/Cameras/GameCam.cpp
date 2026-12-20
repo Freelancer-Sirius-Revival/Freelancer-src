@@ -54,6 +54,39 @@
 
 const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;
 
+// Constants local to this file.
+namespace
+{
+    // The keyboard steering: a change of the summed key vector longer than this restarts the
+    // ramp, and a vector shorter than the root of STEER_IDLE_LENGTH_SQUARED counts as no
+    // steering.
+    constexpr double STEER_CHANGE_RESET_LENGTH = 0.5;
+    constexpr double STEER_IDLE_LENGTH_SQUARED = 0.01;
+
+    // The seed of the fast inverse square root (one Newton step follows).
+    constexpr int INV_SQRT_SEED = 0x5f3759df;
+
+    // The bit of GetKeyState's result that is set while the key is down.
+    constexpr int KEY_STATE_DOWN = 0x8000;
+
+    // Shift-steering towards the target: scale = SHIFT_STEER_GAIN * (1 - dot^exponent), clamped
+    // to [SHIFT_STEER_MIN_SCALE, 1]. The clamp stores the minimum rounded to float.
+    constexpr double SHIFT_STEER_GAIN = 1.5;
+    constexpr double SHIFT_STEER_MIN_SCALE = 0.1;
+
+    // The shake amplitude below which the shake stops.
+    constexpr float SHAKE_CUTOFF = 1.0e-4f;
+
+    // 1 / 32768: rand() scaled to [0, 1).
+    constexpr float RAND_UNIT = 1.0f / 32768.0f;
+
+    // The arrival caption's zone query is a sphere of this radius around the player.
+    constexpr float NAMED_ZONE_QUERY_RADIUS = 1.0f;
+
+    // HUDCameraScanVisits() scans once per this many seconds.
+    constexpr float VISIT_SCAN_INTERVAL_SECONDS = 1.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -504,10 +537,10 @@ namespace
     void ShowZoneCaption(DecompStrings::Text const& format, int nameIDs)
     {
         wchar_t name[0x80];
-        GetIDsStringWWithRawFallback((unsigned)nameIDs, name, 0x80);
+        GetIDsStringWWithRawFallback((unsigned)nameIDs, name, _countof(name));
         wchar_t text[0x100];
-        _snwprintf(text, 0xff, DecompStrings::Get(format), name);
-        text[0xff] = L'\0';
+        _snwprintf(text, _countof(text) - 1, DecompStrings::Get(format), name);
+        text[_countof(text) - 1] = L'\0';
         if (s_ZoneNamesCaps)
             CharUpperW(text);
         NNArrivalTextShowText(text);
@@ -524,7 +557,7 @@ namespace
 
         Geometry::Sphere query;
         query.center = playerPos;
-        query.radius = 1.0f;
+        query.radius = NAMED_ZONE_QUERY_RADIUS;
         SpatialQueryResult result;
         result.Capacity = _countof(result.Items);
         result.Count = 0;
@@ -684,9 +717,9 @@ namespace
         // Keep the fractional remainder and run at most one scan per frame.
         const double clock = GetClientFrameTimeCapped() + s_HUDVisitScanClock;
         s_HUDVisitScanClock = (float)clock;
-        if (clock < 1.0f)
+        if (clock < VISIT_SCAN_INTERVAL_SECONDS)
             return;
-        s_HUDVisitScanClock = (float)((double)s_HUDVisitScanClock - 1.0f);
+        s_HUDVisitScanClock = (float)((double)s_HUDVisitScanClock - VISIT_SCAN_INTERVAL_SECONDS);
 
         IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
@@ -720,14 +753,14 @@ void CHUDCamera::Update(float deltaSeconds)
             {
                 SetClientMouseCursorDrawFlag(0);
                 if (!IsLetterboxVisible())
-                    SetLetterboxTarget(1.0f, 3.0f);
+                    SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
             }
         }
         else
         {
             SetClientMouseCursorDrawFlag(1);
             if (IsLetterboxVisible())
-                SetLetterboxTarget(0.0f, 3.0f);
+                SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
         }
     }
 
@@ -817,8 +850,8 @@ void CHUDCamera::Update(float deltaSeconds)
     steer.y = s_HUDKeySteerNegY + s_HUDKeySteerPosY;
     steer.z = s_HUDKeySteerNegZ + s_HUDKeySteerPosZ;
 
-    // The change since last frame; its length (the 0x5f3759df estimate with one Newton step,
-    // times the squared length) over 0.5 drops the ramp.
+    // The change since last frame; its length (the INV_SQRT_SEED estimate with one Newton step,
+    // times the squared length) over STEER_CHANGE_RESET_LENGTH drops the ramp.
     {
         Vector delta;
         delta.x = steer.x - s_PreviousSteer.x;
@@ -829,11 +862,11 @@ void CHUDCamera::Update(float deltaSeconds)
                              (double)delta.x * delta.x;
         const float lenSqF = (float)lenSq;
         int bits = BitCast<int>(lenSqF);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = INV_SQRT_SEED - (bits >> 1);
         const float seed = BitCast<float>(bits);
         const double length =
             ((1.5 - (double)seed * seed * lenSq * 0.5) * seed) * lenSq;
-        if (length > 0.5)
+        if (length > STEER_CHANGE_RESET_LENGTH)
             s_HUDSteerRamp = 0.0f;
     }
 
@@ -859,7 +892,7 @@ void CHUDCamera::Update(float deltaSeconds)
         const double lenSq = (double)steer.y * steer.y +
                              (double)steer.x * steer.x +
                              (double)steer.z * steer.z;
-        if (lenSq < 0.01)
+        if (lenSq < STEER_IDLE_LENGTH_SQUARED)
         {
             s_HUDSteerRamp = 0.0f;
         }
@@ -872,10 +905,11 @@ void CHUDCamera::Update(float deltaSeconds)
         }
     }
 
-    if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
+    if ((GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
     {
         // With a target, steering is scaled by how far the nose is off it:
-        // s = 1.5 * (1 - dot^exp), clamped to [0.1, 1], dot = target direction . nose (minus the
+        // s = SHIFT_STEER_GAIN * (1 - dot^exp), clamped to [SHIFT_STEER_MIN_SCALE, 1],
+        // dot = target direction . nose (minus the
         // third orientation column). The ramp is NOT applied on this path.
         IObjRW* const object = WatchedObject(m_Watched);
         IObjRW* target = nullptr;
@@ -904,9 +938,9 @@ void CHUDCamera::Update(float deltaSeconds)
                                (double)nose.y * dir.y +
                                (double)nose.x * dir.x;
 
-            double scale = (1.0 - pow(dot, (double)s_HUDShiftSteerExponent)) * 1.5;
-            if (scale < 0.1)
-                scale = 0.1f;
+            double scale = (1.0 - pow(dot, (double)s_HUDShiftSteerExponent)) * SHIFT_STEER_GAIN;
+            if (scale < SHIFT_STEER_MIN_SCALE)
+                scale = (float)SHIFT_STEER_MIN_SCALE;
             if (scale > 1.0)
                 scale = 1.0f;
             steer.x = (float)(steer.x * scale);
@@ -947,13 +981,13 @@ void ResetCameraShakeAmount()
 // Retail: 0x0051db00
 void CHUDCamera::UpdateShake()
 {
-    // A positive amplitude decays per call and snaps to zero once under 1e-4f (compared
+    // A positive amplitude decays per call and snaps to zero once under SHAKE_CUTOFF (compared
     // unrounded).
     if (s_CameraShakeAmount > 0.0f)
     {
         const double decayed = (double)s_CameraShakeAmount - s_CameraShakeDecay;
         s_CameraShakeAmount = (float)decayed;
-        if (decayed < 9.999999747378752e-05f)
+        if (decayed < SHAKE_CUTOFF)
             s_CameraShakeAmount = 0.0f;
     }
 
@@ -1002,12 +1036,12 @@ void CHUDCamera::ApplyShake(Matrix* orientation)
     if (!(s_CameraShakeAmount > 0.0f))
         return;
 
-    // a = rand() * (1/32768) * (amp - -amp) + -amp; cos rounded to float, sin kept unrounded.
+    // a = rand() * RAND_UNIT * (amp - -amp) + -amp; cos rounded to float, sin kept unrounded.
     {
         const float amp = s_CameraShakeAmount;
         const float negAmp = -s_CameraShakeAmount;
         const int random = rand();
-        const double angle = (double)random * 3.0517578125e-05f *
+        const double angle = (double)random * RAND_UNIT *
                                  ((double)amp - negAmp) + negAmp;
         const float cosA = (float)cos(angle);
         const double sinA = sin(angle);
@@ -1028,7 +1062,7 @@ void CHUDCamera::ApplyShake(Matrix* orientation)
         const float amp = s_CameraShakeAmount;
         const float negAmp = -s_CameraShakeAmount;
         const int random = rand();
-        const double angle = (double)random * 3.0517578125e-05f *
+        const double angle = (double)random * RAND_UNIT *
                                  ((double)amp - negAmp) + negAmp;
         const float cosB = (float)cos(angle);
         const double sinB = sin(angle);

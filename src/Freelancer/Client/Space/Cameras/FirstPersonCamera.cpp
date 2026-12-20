@@ -9,6 +9,7 @@
 
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
 #include "Common/Csys.h"
@@ -48,6 +49,24 @@ namespace
 
     // The capacity of both strings the loader collects.
     const unsigned INI_STRING_CAPACITY = 0x104;
+
+    // A perf option value above this counts as on: the "cockpit" option draws the cockpit mesh
+    // and keeps the head lag and roll, the effect option admits dynamic lights.
+    constexpr double PERF_OPTION_ON = 0.999;
+
+    // The head lag moves this fraction of the way to its target per update, by at most
+    // HEAD_LAG_MAX_RATE per second.
+    constexpr double HEAD_LAG_EASE = 0.01;
+    constexpr double HEAD_LAG_MAX_RATE = 3.0;
+
+    // The cockpit mesh pass: its near and far planes, and the depth range split between the
+    // world [0, COCKPIT_DEPTH_SPLIT] and the cockpit [COCKPIT_DEPTH_SPLIT, 1].
+    constexpr float COCKPIT_Z_NEAR = 0.05f;
+    constexpr float COCKPIT_Z_FAR = 500.0f;
+    constexpr float COCKPIT_DEPTH_SPLIT = 0.75f;
+
+    // The CompoundInstanceAnalyze result when no part of the cockpit mesh is a camera part.
+    constexpr long NO_COCKPIT_CAMERA_PART = -1;
 
     // Update()'s head-motion state and tuning, each read only by that update.
     float s_CockpitLastForwardSpeed = 0.0f;
@@ -151,8 +170,8 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         }
         else
         {
-            // No cockpit hardpoint: four units behind the origin, identity.
-            m_CockpitHPPosition = {0.0f, 0.0f, -4.0f};
+            // No cockpit hardpoint: NO_COCKPIT_HARDPOINT_Z along z, identity.
+            m_CockpitHPPosition = {0.0f, 0.0f, NO_COCKPIT_HARDPOINT_Z};
             MatrixSetIdentity(m_CockpitHPOrientation);
         }
     }
@@ -252,16 +271,16 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         }
 
         // The lag the head wants, (1 - 1/(|a| + 1)) * 0.3f with a's sign, less the current lag,
-        // times 0.01.
+        // times HEAD_LAG_EASE.
         double step = (1.0 - 1.0 / (fabs((double)accel) + 1.0)) * s_CockpitLagScale;
         if (accel < 0.0f)
             step = -step;
         step = step - s_CockpitHeadLag;
         s_CockpitLastForwardSpeed = localVelocity.z;
-        step = step * 0.01;
+        step = step * HEAD_LAG_EASE;
 
-        // At most 3 * dt either way.
-        const float limit = (float)(deltaSeconds * 3.0);
+        // At most HEAD_LAG_MAX_RATE * dt either way.
+        const float limit = (float)(deltaSeconds * HEAD_LAG_MAX_RATE);
         const float negLimit = -limit;
         if (step < negLimit)
             step = negLimit;
@@ -338,10 +357,10 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             m_EyePosition.z = moved.z + meshPos->z;
         }
 
-        // The "cockpit" perf option under 0.999 keeps the head rigid; otherwise the lag and roll
-        // stay.
+        // The "cockpit" perf option under PERF_OPTION_ON keeps the head rigid; otherwise the lag
+        // and roll stay.
         Matrix final;
-        if (FindPerfOption("cockpit")->Applied < 0.999)
+        if (FindPerfOption("cockpit")->Applied < PERF_OPTION_ON)
         {
             // The eye back to the rigid point; mesh x m_HeadOrientation x m_EyeOrientation.
             m_EyePosition = eye;
@@ -389,18 +408,18 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
     const float applied = FindPerfOption("cockpit")->Applied;
 
     // Strictly greater (ordered) clears depth outright; otherwise only with the HUD option on.
-    if ((double)applied > 0.999 || GetGameOption(GAME_OPT_HUD) != 0)
+    if ((double)applied > PERF_OPTION_ON || GetGameOption(GAME_OPT_HUD) != 0)
         ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
 
     space->EnvFXBeginCockpitPass();
 
-    if ((double)applied > 0.999)
+    if ((double)applied > PERF_OPTION_ON)
     {
-        // The cockpit mesh pass, under near/far 0.05 / 500.
+        // The cockpit mesh pass, under its own near and far planes.
         ICamera* const camera = AsCamera(space);
         const float savedNear = camera->GetZNear();
         const float savedFar = camera->GetZFar();
-        space->SetNearFar(0.05f, 500.0f);
+        space->SetNearFar(COCKPIT_Z_NEAR, COCKPIT_Z_FAR);
         Win3DApplyCamera(camera);
 
         // The player in a jump tunnel (read without a class test): registered lights cleared,
@@ -422,19 +441,19 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
             // removed; the mesh is then lit with no nebula.
             Vector center;
             const float radius = m_Mesh.GetBoundingSphere(&center);
-            unsigned char flag = 1;
-            if (SpaceEffectPerfOneMinus() < 0.999)
-                flag = 0;
+            unsigned char includeDynamicLights = 1;
+            if (SpaceEffectPerfOneMinus() < PERF_OPTION_ON)
+                includeDynamicLights = 0;
             float fogFactor = 0.0f;
             CNebulaEffect* const nebula = (ship != nullptr) ? ship->GetNebula(&fogFactor) : nullptr;
-            SpaceApplyObjectLighting(&center, radius, space, nebula, fogFactor, flag);
+            SpaceApplyObjectLighting(&center, radius, space, nebula, fogFactor, includeDynamicLights);
         }
 
-        // The cockpit draws in depth range [0.75, 1], the world in [0, 0.75].
-        DALib::g_Pipeline->SetDepthRange(0.75f, 1.0f);
+        // The cockpit draws in front of the world, in its own part of the depth range.
+        DALib::g_Pipeline->SetDepthRange(COCKPIT_DEPTH_SPLIT, 1.0f);
         if (m_Mesh.HasInstance())
-            m_Mesh.Render(space, 0x100);
-        DALib::g_Pipeline->SetDepthRange(0.0f, 0.75f);
+            m_Mesh.Render(space, DRAW_NO_CULL);
+        DALib::g_Pipeline->SetDepthRange(0.0f, COCKPIT_DEPTH_SPLIT);
         space->SetNearFar(savedNear, savedFar);
     }
 
@@ -530,10 +549,10 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
 
     // The head transform comes from the part whose name contains "cam", if any: its orientation
     // into m_HeadOrientation and its position into m_HeadPosition.
-    long cameraPart = -1;
+    long cameraPart = NO_COCKPIT_CAMERA_PART;
     CompoundInstanceAnalyze(reinterpret_cast<long>(m_Mesh.EngineInstance),
                             &FindCockpitCameraPart, &cameraPart);
-    if (cameraPart != -1)
+    if (cameraPart != NO_COCKPIT_CAMERA_PART)
     {
         const InstanceIndex part = cameraPart;
         m_HeadOrientation = *DALib::g_Engine->GetInstanceOrientation(part);

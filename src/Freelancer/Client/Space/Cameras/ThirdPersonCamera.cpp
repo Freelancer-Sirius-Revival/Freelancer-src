@@ -50,6 +50,13 @@ namespace
     const double MIN_TURN_ANGLE = 0.0001;
     const float  DOWN_TURN_YAW_SCALE = 0.800000011920929f;
 
+    // The turn limits of the ship archetypes are per frame at this frame rate.
+    constexpr float TURN_LIMIT_FRAME_RATE = 60.0f;
+
+    // A view switch is placed ahead by the ship's movement only up to this frame time (8 frames
+    // per second).
+    constexpr float SWITCH_OFFSET_MAX_FRAME_TIME = 0.125f;
+
     // Whether the level-camera key switches the level camera.
     bool s_LevelCameraToggle = true;
     // The chase camera's look-ahead: speed times this is the distance it looks ahead.
@@ -183,7 +190,7 @@ namespace
         if (IsLetterboxVisible())
             return false;
         const float frameTime = (float)GetClientFrameTimeCapped();
-        if (!(frameTime <= 0.125f))
+        if (!(frameTime <= SWITCH_OFFSET_MAX_FRAME_TIME))
             return false;
 
         Vector local = {0.0f, 0.0f, 0.0f};
@@ -352,7 +359,8 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         space->WorldXform.translation.y = xform.translation.y;
         space->WorldXform.translation.z = xform.translation.z;
 
-        // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0, -4) and identity.
+        // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0,
+        // NO_COCKPIT_HARDPOINT_Z) and identity.
         long hardpointHandle = 0;
         HardpointInfo info;
         if (FindHardpointPS(WatchedObject(this)->GetIndex(), "HpCockpit", hardpointHandle, info))
@@ -364,7 +372,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         }
         else
         {
-            m_HardpointPos = {0.0f, 0.0f, -4.0f};
+            m_HardpointPos = {0.0f, 0.0f, NO_COCKPIT_HARDPOINT_Z};
             MatrixSetIdentity(m_HardpointOrient);
         }
     }
@@ -839,8 +847,8 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     // fraction dt / angle * W (1.0f for an angle not above 1e-4), capped by
     // m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is kept
     // in m_PrevAngularRate.
-    // Both limits are per frame at 60 frames per second; scale to this frame's length (CB-174).
-    const float frameScale = 60.0f * deltaSeconds;
+    // Both limits are per frame at TURN_LIMIT_FRAME_RATE; scale to this frame's length (CB-174).
+    const float frameScale = TURN_LIMIT_FRAME_RATE * deltaSeconds;
     const float angularAcceleration = m_AngularAcceleration * frameScale;
     const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
     const double invDt = 1.0f / (double)deltaSeconds;

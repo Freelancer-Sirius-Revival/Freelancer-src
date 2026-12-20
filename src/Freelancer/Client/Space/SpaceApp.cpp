@@ -107,6 +107,13 @@ namespace
     unsigned s_PendingJumpSystem = 0;
     unsigned s_PendingJumpFlag = 0;
 
+    // The radius around the camera in which a solar makes the death camera's surroundings
+    // crowded: its drift is then limited to DEATH_CROWDED_MAX_DRIFT_SPEED, else
+    // DEATH_OPEN_MAX_DRIFT_SPEED.
+    constexpr float DEATH_CROWDED_RADIUS = 50.0f;
+    constexpr float DEATH_CROWDED_MAX_DRIFT_SPEED = 100.0f;
+    constexpr float DEATH_OPEN_MAX_DRIFT_SPEED = 200.0f;
+
     // Docking requires a ship. Shutdown also accepts other equipment-bearing objects.
     CEqObj* PlayerEqObj(CObject::Class objectClass)
     {
@@ -183,7 +190,7 @@ void CSpaceApp::UpdateSpaceDocking()
                     HUDPostCommand(USER_AUTO_TURRET, 0);
                 if (!IsLetterboxVisible())
                 {
-                    SetLetterboxTarget(1.0f, 3.0f);
+                    SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
                     SetClientMouseCursorDrawFlag(0);
                 }
                 eqObj->SetControlExclusion(CONTROL_EXCLUSION_CINEMATIC);
@@ -192,8 +199,8 @@ void CSpaceApp::UpdateSpaceDocking()
     }
 
     // While docking with a player object, the ship Gameobj's jump state steers m_DockingActive:
-    // raised once the state leaves 0, and when it is back at 0 with m_DockingActive raised both
-    // bytes drop.
+    // raised once the state leaves JUMP_STATE_NONE, and when it is back at JUMP_STATE_NONE with
+    // m_DockingActive raised both bytes drop.
     IObjRW* const playerObjRW = GetPlayerObjRW();
     if (m_DockingPending == 0 || playerObjRW == nullptr)
         return;
@@ -202,13 +209,13 @@ void CSpaceApp::UpdateSpaceDocking()
     int const dockState = ship->GetJumpState();
     if (m_DockingActive != 0)
     {
-        if (dockState == 0)
+        if (dockState == JUMP_STATE_NONE)
         {
             m_DockingActive = 0;
             m_DockingPending = 0;
         }
     }
-    else if (dockState != 0)
+    else if (dockState != JUMP_STATE_NONE)
     {
         m_DockingActive = 1;
     }
@@ -245,7 +252,7 @@ CSpaceApp::CSpaceApp()
     m_SpaceReady = 0;
     m_ScriptCameraLatch = 0;
     m_InitInProgress = 0;
-    m_PlayerPreference = 1;
+    m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
 }
 
 // Retail: 0x00548f30
@@ -355,11 +362,11 @@ void CSpaceApp::Resize(int width, int height)
     CGameCamera* const active = m_ActiveCamera;
     if (active == nullptr)
         return;
-    int viewRect[4];
-    viewRect[0] = 0;
-    viewRect[1] = 0;
-    viewRect[2] = width - 1;
-    viewRect[3] = height - 1;
+    int viewRect[VIEW_RECT_EDGE_COUNT];
+    viewRect[VIEW_RECT_LEFT] = 0;
+    viewRect[VIEW_RECT_TOP] = 0;
+    viewRect[VIEW_RECT_RIGHT] = width - 1;
+    viewRect[VIEW_RECT_BOTTOM] = height - 1;
     active->ApplyViewport(viewRect);
 }
 
@@ -394,17 +401,17 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         // The first/third-person toggle, refused while the mouse pick is blocked.
         if (HUDIsMousePickBlocked())
             return false;
-        if (m_PlayerPreference == 0)
+        if (m_PlayerPreference == SPACE_CAMERA_FIRST_PERSON)
         {
-            m_PlayerPreference = 1;
+            m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
             if (m_CameraReady != 0)
                 SwitchCameraMode("third_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, false);
             return true;
         }
-        if (m_PlayerPreference == 1)
+        if (m_PlayerPreference == SPACE_CAMERA_THIRD_PERSON)
         {
-            m_PlayerPreference = 0;
+            m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
             if (m_CameraReady != 0)
                 SwitchCameraMode("first_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, true);
@@ -569,23 +576,23 @@ void CSpaceApp::ArmDeathCamera()
     bool crowded = false;
     if (bucket != nullptr)
     {
-        // Everything within 50 of the active camera's position, capacity 0x800.
+        // Everything within DEATH_CROWDED_RADIUS of the active camera's position.
         Geometry::Sphere query;
         const Vector* const cameraPos = AsCamera(g_SpaceApp.m_ActiveCamera)->GetPosition();
         query.center = *cameraPos;
-        query.radius = 50.0f;
+        query.radius = DEATH_CROWDED_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = 0x800;
+        result.Capacity = _countof(result.Items);
         result.Count = 0;
         if (SpatialFill(bucket, &query, &result) != 0)
         {
             // Something close -- the rear view and the turret view closed when up, and the
-            // drift limited to 100.
+            // drift limited.
             if (GetHUDStatus()->RearView == 1)
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
             if (GetHUDStatus()->TurretView == 1)
                 HUDPostCommand(USER_AUTO_TURRET, 0);
-            death->MaxDriftSpeed = 100.0f;
+            death->MaxDriftSpeed = DEATH_CROWDED_MAX_DRIFT_SPEED;
             crowded = true;
         }
         else
@@ -596,7 +603,7 @@ void CSpaceApp::ArmDeathCamera()
         }
     }
     if (!crowded)
-        death->MaxDriftSpeed = 200.0f;
+        death->MaxDriftSpeed = DEATH_OPEN_MAX_DRIFT_SPEED;
 
     // A first-person view goes to "third_person" on the player's object first.
     death->DriftDamping = 0.5f;
@@ -897,10 +904,10 @@ bool CSpaceApp::Init(int param)
 
     // Registered on the event handler, in this order.
     {
-        const unsigned eventIDs[7] = {USER_NEXT_OBJECT, USER_PREV_OBJECT, USER_CANCEL,
-                                      USER_COCKPIT_CAMERA_MODE, USER_REARVIEW_CAMERA_MODE_OFF,
-                                      USER_REARVIEW_CAMERA_MODE, USER_AUTO_TURRET};
-        for (int index = 0; index < 7; ++index)
+        const unsigned eventIDs[] = {USER_NEXT_OBJECT, USER_PREV_OBJECT, USER_CANCEL,
+                                     USER_COCKPIT_CAMERA_MODE, USER_REARVIEW_CAMERA_MODE_OFF,
+                                     USER_REARVIEW_CAMERA_MODE, USER_AUTO_TURRET};
+        for (int index = 0; index < (int)_countof(eventIDs); ++index)
             RegisterEvent(eventIDs[index]);
     }
 
@@ -909,10 +916,10 @@ bool CSpaceApp::Init(int param)
     NNArrivalTextShowSystemNow();
 
     // SESSION_FIRST_PERSON -> first person; otherwise the preference stays (the
-    // ctor's 1, or the last choice).
+    // ctor's third person, or the last choice).
     m_SpaceReady = 1;
     if (TestGameSessionFlags(SESSION_FIRST_PERSON))
-        m_PlayerPreference = 0;
+        m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
 
     if (m_ActiveCamera == nullptr)
         SwitchCameraMode("player", nullptr);
@@ -976,7 +983,7 @@ void CSpaceApp::DrawSpaceFrame(float deltaSeconds)
     if (camera != nullptr)
     {
         camera->BeginFrame();
-        GetActiveCamera()->DrawScene(0xffff, 0);
+        GetActiveCamera()->DrawScene(SCENE_LAYER_ALL, 0);
     }
 
     Win3DImmedBatchFlushAll();

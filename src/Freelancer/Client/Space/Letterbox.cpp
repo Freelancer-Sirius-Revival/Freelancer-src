@@ -21,10 +21,10 @@
 // Helpers local to this file.
 namespace
 {
-    // All zero at start except the speed, which holds 3.0f.
-    float       s_LetterboxAmount = 0.0f;
-    float       s_LetterboxTarget = 0.0f;
-    float       s_LetterboxSpeed = 3.0f;
+    // No bars at start, and the usual slide speed.
+    float       s_LetterboxAmount = LETTERBOX_AMOUNT_NONE;
+    float       s_LetterboxTarget = LETTERBOX_AMOUNT_NONE;
+    float       s_LetterboxSpeed = LETTERBOX_SLIDE_SPEED;
     bool        s_LetterboxAnimating = false;
     // ONE slot shared by both updates: the space camera update and the room camera update
     // store and compare the same pointer, so switching between the two kinds of camera also

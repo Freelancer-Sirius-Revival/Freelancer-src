@@ -39,6 +39,17 @@ enum SpaceCameraSlot
     CAM_SLOT_SET_PROPERTY       = 0x4c   // "fovx" / "fovy" / "znear" / "zfar"
 };
 
+// The four ints of a view rectangle (Viewport and the viewRect4 arguments), inclusive pixel
+// edges.
+enum ViewRectEdge
+{
+    VIEW_RECT_LEFT = 0,
+    VIEW_RECT_TOP = 1,
+    VIEW_RECT_RIGHT = 2,
+    VIEW_RECT_BOTTOM = 3,
+    VIEW_RECT_EDGE_COUNT = 4
+};
+
 // The base in-flight camera. The world and view blocks are each one Transform: an orientation
 // followed by a position.
 struct CSpaceCamera : ICamera
@@ -160,6 +171,7 @@ double SpaceCameraHorPlusScale(const CSpaceCamera* cam);
 // controller.
 enum SpaceCameraMode
 {
+    SPACE_CAMERA_NONE = -1,         // no camera selected
     SPACE_CAMERA_FIRST_PERSON = 0,
     SPACE_CAMERA_THIRD_PERSON = 1,
     SPACE_CAMERA_TURRET      = 2,

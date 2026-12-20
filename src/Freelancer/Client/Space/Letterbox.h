@@ -23,9 +23,16 @@
 struct CSpaceCamera;
 class CRoomCamera;
 
+// The two ends of the amount: no bars, and the full crop.
+constexpr float LETTERBOX_AMOUNT_NONE = 0.0f;
+constexpr float LETTERBOX_AMOUNT_FULL = 1.0f;
+// The speed every cinematic camera and screen moves the bars at: a third of a second from one
+// end to the other.
+constexpr float LETTERBOX_SLIDE_SPEED = 3.0f;
+
 // Aim the bars at Target, moving at Speed per second. ScriptCamera calls this with
-// (1.0f, 3.0f) when a script takes over and (0.0f, 3.0f) when it lets go, so the bars take a
-// third of a second either way.
+// (LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED) when a script takes over and
+// (LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED) when it lets go.
 //
 // If the screen is already covered by the fade (IsFadeOpaque), the amount JUMPS to the target
 // instead of animating -- there is nothing to see, so there is no reason to spend the third of

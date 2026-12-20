@@ -11,13 +11,6 @@
 #include "Space/Letterbox.h"
 #include "Interface/EventHandler.h"
 
-// Constants local to this file.
-namespace
-{
-    // The same third of a second the script camera uses.
-    const float LETTERBOX_SPEED = 3.0f;
-} // namespace
-
 void StaticCameraConstruct(CStaticCamera* cam)
 {
     // The controller runs the CGameCamera constructor directly; there is no constructor of its
@@ -31,7 +24,7 @@ bool CStaticCamera::Activate(int const* viewRect4)
 {
     const bool baseResult = CGameCamera::Activate(viewRect4);
 
-    SetLetterboxTarget(1.0f, LETTERBOX_SPEED);
+    SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
 
     NotifyCinematicView(true);
 
@@ -46,7 +39,7 @@ void CStaticCamera::Deactivate()
     // The reverse of activate's order: notify BEFORE the bars here, AFTER them there.
     NotifyCinematicView(false);
 
-    SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
+    SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
 }
 
 // Cancel returns the view to the player but leaves the command available for further routing.

@@ -139,7 +139,9 @@ private:
     CStaticCamera      m_Static;
     CDockingCamera     m_Docking;
     CGameCamera*       m_ActiveCamera;
-    int                m_PlayerPreference;   // 0 first person, 1 third (ctor 1)
+    // SPACE_CAMERA_FIRST_PERSON or SPACE_CAMERA_THIRD_PERSON, the camera "player" selects
+    // (ctor third person).
+    int                m_PlayerPreference;
     // Raised by SetupScriptCamera (a script camera was set up) and read by
     // GetScriptCameraLatch; the frame drops it when the view returns to "player", and
     // UpdateSpaceDocking keeps the camera where it is while it is up.

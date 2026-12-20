@@ -169,7 +169,7 @@ public:
 protected:
     // Defined in SceneObjDraw.cpp. With a watched object, the scene through
     // CGameCamera::DrawScene, a depth clear when the HUD option is on, then the HUD through CHUDCamera::DrawScene. The
-    // in-space frame passes layerFlags=0xffff, param2=0. It is the DrawScene() of the
+    // in-space frame passes layerFlags=SCENE_LAYER_ALL, param2=0. It is the DrawScene() of the
     // rear-view, third-person and turret cameras.
     void DrawSceneAndHUD(unsigned layerFlags, unsigned param2);
 };
@@ -180,6 +180,10 @@ inline CSpaceCamera* SpaceCameraOf(CHUDCamera* cam)  { return cam; }
 
 // The half-FOV both intermediate constructors start from: 35 degrees.
 extern const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG;
+
+// The cockpit position the first-person and third-person cameras take on a ship without an
+// "HpCockpit" hardpoint: this far along z from the ship's origin, with an identity orientation.
+constexpr float NO_COCKPIT_HARDPOINT_Z = -4.0f;
 
 // The two intermediate classes' own name literals.
 const char* GameCameraGetName();

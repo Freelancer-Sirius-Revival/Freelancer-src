@@ -34,6 +34,17 @@ namespace
     const float TURRET_YAW_WRAP = TWO_PI_FLOAT;
     const float TURRET_MOUSE_AIM_DELAY = 0.25f;
 
+    // The bit of GetClientMouseButtons() for the left button.
+    constexpr unsigned MOUSE_BUTTON_LEFT = 0x1;
+
+    // A wheel notch without modifier keys multiplies the distance by WHEEL_ZOOM_NEAR_FACTOR
+    // below WHEEL_ZOOM_FAR_DISTANCE and by WHEEL_ZOOM_FAR_FACTOR beyond; outwards it moves by
+    // at least WHEEL_ZOOM_MIN_OUTWARD_STEP.
+    constexpr float WHEEL_ZOOM_FAR_DISTANCE = 5000.0f;
+    constexpr float WHEEL_ZOOM_NEAR_FACTOR = 1.5f;
+    constexpr float WHEEL_ZOOM_FAR_FACTOR = 1.1f;
+    constexpr float WHEEL_ZOOM_MIN_OUTWARD_STEP = 1.0f;
+
     // The limits of the camera's target pitch: in degrees as decomp_extended.ini gives them, and
     // in radians as ComputeView() clamps with them (pi/3 and -pi/3).
     float s_PitchMaxDegrees = 60.0f;
@@ -118,11 +129,12 @@ namespace
         }
         else
         {
-            float const factor = (distance < 5000.0f) ? 1.5f : 1.1f;
+            float const factor =
+                (distance < WHEEL_ZOOM_FAR_DISTANCE) ? WHEEL_ZOOM_NEAR_FACTOR : WHEEL_ZOOM_FAR_FACTOR;
             result = outward ? distance * factor : distance / factor;
             // A distance near 0 still moves out.
-            if (outward && result < distance + 1.0f)
-                result = distance + 1.0f;
+            if (outward && result < distance + WHEEL_ZOOM_MIN_OUTWARD_STEP)
+                result = distance + WHEEL_ZOOM_MIN_OUTWARD_STEP;
         }
 
         if (result < 0.0f)
@@ -205,7 +217,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     float yaw = 0.0f;
     double pitch = 0.0;
     bool steer = true;
-    if ((GetClientMouseButtons() & 1) != 1 && !IsMouseFlightLocked())
+    if ((GetClientMouseButtons() & MOUSE_BUTTON_LEFT) == 0 && !IsMouseFlightLocked())
     {
         // Keys: the clock resets; each non-zero key rate (only an ordered zero skips) times its
         // speed and dt.
