@@ -24,9 +24,12 @@ bool IChatHook::Deliver(const DecompServerChatDeliverArgs& args)
 			const std::wstring buffer = DecompApi::RdlToText(rdl, size);
 
 			const std::wstring sender = IServerImplHook::chatData->characterName;
-			// Decomp port: a message shorter than the sender's name has no name in front of it.
-			const int spaceAfterColonOffset = buffer.length() > sender.length() + 1 && buffer[sender.length() + 1] == ' ' ? sender.length() + 2 : 0;
-			const std::wstring text = buffer.substr(spaceAfterColonOffset, buffer.length() - spaceAfterColonOffset);
+			// Decomp port: only the sender's own line ("<name>: <text>") is reformatted or ignored; other
+			// messages sent while the line is handled, such as the server's answers to its commands, pass.
+			const std::wstring prefix = sender + L": ";
+			if (sender.empty() || buffer.compare(0, prefix.length(), prefix) != 0)
+				return false;
+			const std::wstring text = buffer.substr(prefix.length());
 
 			if (FLHookConfig::i()->userCommands.userCmdIgnore && ((clientTo & 0xFFFF) != 0))
 			{ // check ignores
