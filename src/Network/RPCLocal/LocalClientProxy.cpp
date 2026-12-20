@@ -24,7 +24,7 @@
 // StartupInfo's module path, calls its GetClientInterface and gets this object, because
 // IServerImpl::Startup overwrites the first 0x104 bytes of the StartupInfo copy it forwards
 // with rpclocal's own module path. The caller's original path (freelancer.exe) is kept in
-// g_CallerModulePath, and Startup loads that one to reach the real client interface.
+// the session's CallerModulePath, and Startup loads that one to reach the real client interface.
 //
 // Every sender allocates a packet from m_PacketFactory for its channel and opcode, fills the
 // payload, then hands the packet to PushToClient. Opcodes and arities are listed in
@@ -81,27 +81,12 @@ static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dword
 // Variables local to this file.
 namespace
 {
-    // Set by Update the first time it runs while connected, cleared by DisconnectClient.
-    // Nothing else touches it.
-    bool s_ClientPumpStarted = false;
-} // namespace
-// The connected flag, shared with IServerImpl; see Transport.h.
-bool g_RPCConnected = false;
-
-// Variables local to this file.
-namespace
-{
-    // The interfaces Startup gets from the real client module; Startup copies them into
-    // g_RealClient / g_RealChatClient, and Shutdown clears only these two.
+    // The interfaces Startup gets from the real client module; Startup publishes them in the
+    // session, and Shutdown clears only these two.
     IClient* s_CachedRealClient = nullptr;
     IChatClient* s_CachedRealChatClient = nullptr;
     // The module handle from Startup's LoadLibraryA.
     HMODULE s_RealClientModule = nullptr;
-    // The IClient proxy's copy of the connection pointer: written only by Update (the
-    // RPCCreateConnection result once connected), read by Update and PushToClient. Never
-    // cleared: after IServerImpl::Shutdown frees the object it dangles (see g_RPCConnection in
-    // Transport.h).
-    RPCConnection* s_ClientConnection = nullptr;
 } // namespace
 
 // ===========================================================================
@@ -247,17 +232,18 @@ public:
     }
 
     // The single outbound enqueue point: pushes the packet onto the connection's client-bound
-    // queue. The client id is never used. Before the pump has fetched the connection (Update,
-    // once IServerImpl::Connect set the connected flag) the packet is dropped and released;
-    // the push result is discarded. Every type is queued,
+    // queue. The client id is never used. Before the pump has attached to the connection
+    // (Update, once IServerImpl::Connect set the connected flag) and after
+    // IServerImpl::Shutdown the packet is dropped and released. Every type is queued,
     // FLPACKET_COMMON_SET_WEAPON_GROUP included.
     // Retail: 0x06d8f080
     void PushToClient(unsigned int clientID, CDAPacket* packet) override
     {
         (void)clientID;
-        if (s_ClientConnection != nullptr)
+        const LocalSession& session = RPCSession();
+        if (session.ClientAttached && session.Connection != nullptr)
         {
-            s_ClientConnection->PushClientBound(packet);
+            session.Connection->PushClientBound(packet);
         }
         else
         {
@@ -265,7 +251,7 @@ public:
         }
     }
 
-    // Loads the module path IServerImpl::Startup saved (g_CallerModulePath, i.e.
+    // Loads the module path IServerImpl::Startup saved (the session's CallerModulePath, i.e.
     // freelancer.exe) on every call; on a load failure
     // the cached interfaces keep whatever they held. Forwards both arguments to the real
     // client's Startup, then gets the packet factory and registers channel 2, then channel 1.
@@ -275,7 +261,8 @@ public:
         typedef IClient* (__cdecl *GetClientInterfaceFn)();
         typedef IChatClient* (__cdecl *GetChatClientInterfaceFn)();
 
-        s_RealClientModule = LoadLibraryA(g_CallerModulePath);
+        LocalSession& session = RPCSession();
+        s_RealClientModule = LoadLibraryA(session.CallerModulePath);
         if (s_RealClientModule != nullptr)
         {
             GetClientInterfaceFn getClient =
@@ -289,9 +276,9 @@ public:
         {
             return false;
         }
-        g_RealChatClient = s_CachedRealChatClient;
-        g_RealClient = s_CachedRealClient;
-        if (!g_RealClient->Startup(maxPlayers, port))
+        session.RealChatClient = s_CachedRealChatClient;
+        session.RealClient = s_CachedRealClient;
+        if (!session.RealClient->Startup(maxPlayers, port))
         {
             return false;
         }
@@ -340,8 +327,8 @@ public:
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED), args, 2);
     }
 
-    // The published copies g_RealClient / g_RealChatClient and the two pump flags are not
-    // touched.
+    // The interfaces published in the session and the pump flags are not touched;
+    // IServerImpl::Shutdown resets the session.
     // Retail: 0x06d8ef80
     void Shutdown() override
     {
@@ -363,14 +350,17 @@ public:
     // Retail: 0x06d8efc0
     int Update() override
     {
-        if (!s_ClientPumpStarted)
+        LocalSession& session = RPCSession();
+        if (!session.PumpStarted)
         {
-            if (!g_RPCConnected)
+            if (!session.Connected)
             {
                 return 1;
             }
-            s_ClientConnection = RPCCreateConnection();
-            s_ClientPumpStarted = true;
+            // Connected implies the connection exists: IServerImpl::Connect sets the flag only
+            // when it made one.
+            session.ClientAttached = true;
+            session.PumpStarted = true;
             // No packet factory (Startup has not run): no CONNECTRESPONSE; the drain below still
             // runs.
             if (m_PacketFactory != nullptr)
@@ -379,18 +369,17 @@ public:
                 SendPacketEx(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), 1, noArgs, 0);
             }
         }
-        if (!g_RPCConnected)
+        if (!session.Connected)
         {
             return 1;
         }
-        // PopServerBound answers null for a missing or empty queue. The pointer is re-read for
-        // every pop.
-        CDAPacket* packet = s_ClientConnection->PopServerBound();
+        // PopServerBound answers null for an empty queue.
+        CDAPacket* packet = session.Connection->PopServerBound();
         while (packet != nullptr)
         {
             RPCDispatchToServer(packet, 1);
             packet->Release();
-            packet = s_ClientConnection->PopServerBound();
+            packet = session.Connection->PopServerBound();
         }
         return 1;
     }
@@ -400,8 +389,8 @@ public:
     void DisconnectClient(unsigned int clientID) override
     {
         (void)clientID;
-        s_ClientPumpStarted = false;
-        g_RPCConnected = false;
+        RPCSession().PumpStarted = false;
+        RPCSession().Connected = false;
     }
 
     // Always 0.

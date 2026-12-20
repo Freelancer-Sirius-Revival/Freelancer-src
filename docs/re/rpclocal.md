@@ -10,6 +10,7 @@ See [server startup](server.md) for the connection sequence and [multiplayer pac
 - Payload layouts: `Payloads.h`, `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
 - `src/Network/RemoteCommon/PacketBase.cpp` holds the packet base that rpclocal shares with the remote DLLs; `Transport.cpp` holds rpclocal's `Encode`, `Decode` and packet factory instance. Local packets inherit the [base Encode and Decode methods](../deviations.md#local-rpc-packet-encoding) because local delivery never calls them.
 - `Containers.{h,cpp}` manages packet-owned lists and strings.
+- `LocalSession` (`Transport.h`) holds the state `IServerImpl` and the IClient proxy share: the connection, the packet factory, the connected and pump flags, the real interfaces of Server.dll and the client, and the caller's module path. `IServerImpl::Shutdown` frees the connection and resets the session, so a later `Startup` and `Connect` start a new one.
 
 ## Local RPC responsibilities
 

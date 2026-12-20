@@ -21,7 +21,7 @@
 
 // RPCDispatchToServer reads the routing
 // header, switches on the channel, and for channels 1 and 3 calls one method of the real
-// IServer Server.dll handed back (g_RealServer, filled by IServerImpl::Startup). Channel 2
+// IServer Server.dll handed back (the session's RealServer, set by IServerImpl::Startup). Channel 2
 // never reaches it.
 //
 // The 27 channel-1 and 53 channel-3 cases reach 80 distinct IServer methods whose arity and
@@ -37,13 +37,6 @@
 // std::list<CollisionGroupDesc> are handed to IServer; rpclocal links Common.lib, so these
 // are the real Common types (docs/re/rpclocal.md), and the RPC*Mirror structures are
 // wire layouts only.
-
-// ---------------------------------------------------------------------------
-// The real interfaces Server.dll handed back. IServerImpl::Startup sets both pointers.
-// Shutdown leaves them set.
-// ---------------------------------------------------------------------------
-IServer* g_RealServer = nullptr;
-IChatServer* g_RealChatServer = nullptr;
 
 // ---------------------------------------------------------------------------
 // Shared helpers. The three block writers (REQADDITEM's and REQMODIFYITEM's hardpoint,
@@ -137,12 +130,9 @@ namespace
     // ch3 0x01 FLPACKET_CLIENT_LOGIN -- sender IServerImpl::Login,
     // IServer::Login(LoginInfo const&, uint).
     //
-    // The receiver fills a file-static LoginInfo (not re-entrant) and
-    // passes its address; it caps the two names at 0x28 and 0x10 wide characters and
-    // terminates both explicitly.
+    // The receiver caps the two names at 0x28 and 0x10 wide characters and terminates both
+    // explicitly.
     // ===========================================================================
-
-    LoginInfo s_StaticLoginInfo;
 
     bool MarshalLogin(CClientLoginPacket& packet, const unsigned int* args,
                       unsigned int argCount)
@@ -169,16 +159,14 @@ namespace
     {
         const PayloadClientLogin* wire =
             &packet.Wire;
-        // wcsncpy pads with NULs up to the count. The static is never cleared; bytes not
-        // overwritten keep their initial zeros.
-        wcsncpy(s_StaticLoginInfo.AccountName, wire->AccountName, 0x28);
-        wcsncpy(s_StaticLoginInfo.Password, wire->Password, 0x10);
-        // A byte store into CreateFlag; its upper three bytes stay as they were.
-        *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = wire->CreateFlag;
-        // Two explicit terminator stores.
-        s_StaticLoginInfo.AccountName[0x27] = 0;
-        s_StaticLoginInfo.Password[0x0f] = 0;
-        server->Login(s_StaticLoginInfo, sessionID);
+        // wcsncpy pads with NULs up to the count.
+        LoginInfo info = {};
+        wcsncpy(info.AccountName, wire->AccountName, 0x28);
+        wcsncpy(info.Password, wire->Password, 0x10);
+        info.CreateFlag = wire->CreateFlag;
+        info.AccountName[0x27] = 0;
+        info.Password[0x0f] = 0;
+        server->Login(info, sessionID);
         return true;
     }
 
@@ -889,10 +877,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x39 CREATENEWCHAR -- IServer::CreateNewCharacter. As with LOGIN, the receiver
-    // fills a file-static CreateCharacterInfo and passes its address.
+    // ch3 0x39 CREATENEWCHAR -- IServer::CreateNewCharacter.
     // ===========================================================================
-    CreateCharacterInfo s_StaticCreateCharacterInfo;
 
     bool MarshalCreateNewCharacter(CClientCreateNewCharacterPacket& packet,
                                    const unsigned int* args, unsigned int argCount)
@@ -916,15 +902,15 @@ namespace
         const PayloadClientCreateNewChar& wire = packet.Wire;
         // The payload's name has room for 0x3f characters; a longer name than the record holds
         // is cut.
-        const unsigned int nameLength =
-            sizeof(s_StaticCreateCharacterInfo.Name) / sizeof(s_StaticCreateCharacterInfo.Name[0]);
-        wcsncpy(s_StaticCreateCharacterInfo.Name, wire.Name, nameLength - 1);
-        s_StaticCreateCharacterInfo.Name[nameLength - 1] = 0;
-        s_StaticCreateCharacterInfo.FactionID = wire.FactionID;
-        s_StaticCreateCharacterInfo.BaseID = wire.BaseID;
-        s_StaticCreateCharacterInfo.PackageID = wire.PackageID;
-        s_StaticCreateCharacterInfo.PilotID = wire.PilotID;
-        server->CreateNewCharacter(s_StaticCreateCharacterInfo, sessionID);
+        CreateCharacterInfo info = {};
+        const unsigned int nameLength = sizeof(info.Name) / sizeof(info.Name[0]);
+        wcsncpy(info.Name, wire.Name, nameLength - 1);
+        info.Name[nameLength - 1] = 0;
+        info.FactionID = wire.FactionID;
+        info.BaseID = wire.BaseID;
+        info.PackageID = wire.PackageID;
+        info.PilotID = wire.PilotID;
+        server->CreateNewCharacter(info, sessionID);
         return true;
     }
 
@@ -1655,7 +1641,7 @@ bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID)
     {
         return false;
     }
-    IServer* server = g_RealServer;
+    IServer* server = RPCSession().RealServer;
     if (server == nullptr)
     {
         return false;
@@ -1664,7 +1650,7 @@ bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID)
     const unsigned int channel = packet->GetChannel();
     if (channel == PACKET_CHANNEL_COMMON)
     {
-        return DispatchCommonPacketToServer(packet, server, g_RealChatServer, sessionID);
+        return DispatchCommonPacketToServer(packet, server, RPCSession().RealChatServer, sessionID);
     }
     if (channel != PACKET_CHANNEL_CLIENT)
     {

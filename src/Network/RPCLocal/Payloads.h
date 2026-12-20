@@ -1252,7 +1252,7 @@ extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 // Channel-3 payload structures (client -> server, the IServer direction).
 //
 // The sender is the IServerImpl method, the receiver the channel-3 case of
-// RPCDispatchToServer, which calls one method of the real IServer (g_RealServer); the
+// RPCDispatchToServer, which calls one method of the real IServer (the session's RealServer); the
 // IServer signatures in IServer.h agree with every field order. Where the sender permutes its
 // argument struct (OBJCOLLISION, BADLANDSOBJCOLLISION, REQMODIFYITEM, REQINVINCIBILITY,
 // CREATENEWCHAR) the receiver is the strict inverse.
@@ -1655,10 +1655,6 @@ struct PayloadClientInvincibility
 // ===========================================================================
 struct IServer;
 class IChatServer;
-
-// IServerImpl::Startup sets these pointers for RPCDispatchToServer. Shutdown leaves them set.
-extern IServer* g_RealServer;
-extern IChatServer* g_RealChatServer;
 
 // Rebuilds the argument list out of the payload and makes the single IServer call of the
 // dispatcher's matching case. sessionID is the dispatcher's own argument, which stands in

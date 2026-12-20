@@ -16,6 +16,8 @@
 class CDAPacket;
 class IClient;
 class IChatClient;
+struct IServer;
+class IChatServer;
 
 // CRPCRefObject, CDAPacket, PacketFactoryFn, the factory / registry return codes,
 // PacketTypeInfo and CPacketFactory are shared with remoteserver.dll (its
@@ -29,8 +31,8 @@ class IChatClient;
 //     CDAPacket (channel 1 or 2) and hands it to its packet send.
 // The queues pass packet pointers directly. Encode and Decode are unused here.
 // IServerImpl::Update drains the client-bound queue and RPCHandleIncomingPacket
-// re-dispatches each packet into the real IClient inside freelancer.exe (g_RealClient) or
-// the chat client (g_RealChatClient).
+// re-dispatches each packet into the real IClient inside freelancer.exe or the chat client
+// (LocalSession::RealClient and RealChatClient).
 //
 // Routing header: CDAPacket's PacketID.
 //   Channel = header >> 16 ; Opcode = header & 0xfff ; the payload follows the CDAPacket base.
@@ -49,12 +51,9 @@ void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize);
 // frees them first.
 void RPCPacketDestroyEmbeddedList(void* listHeader);
 
-// The packet factory singleton. Returns the cached object when there is one (use count not
-// incremented), otherwise builds and publishes a new one (null included). Nothing ever clears
-// the cache, so after IServerImpl::Shutdown releases the
-// object the cache dangles; harmless because freelancer.exe FreeLibrary()s the module right
-// after Shutdown (ShutdownServerConnection and FreeServerModule in
-// src/Freelancer/Client/Network/ServerConnect.cpp).
+// The session's packet factory. Returns it when there is one (use count not incremented),
+// otherwise builds and stores a new one (null when it cannot be allocated).
+// IServerImpl::Shutdown releases it and clears the session.
 CPacketFactory* RPCGetPacketFactory();
 
 // The three registrators (PacketRegistry.cpp), 162 entries in total. Each returns 4 when
@@ -89,32 +88,44 @@ private:
 };
 
 // ===========================================================================
-// Module-wide transport state
+// LocalSession -- the state IServerImpl and the IClient proxy share
 // ===========================================================================
-// The connection. Three pointers to the same singleton:
-//   RPCCreateConnection's own cache          -> g_RPCConnection (here)
-//   the server-side pointer (IServerImpl)    -> s_ServerConnection (IServerImpl.cpp)
-//   the client-side pointer (IClient proxy)  -> s_ClientConnection (LocalClientProxy.cpp)
-// IServerImpl::Shutdown frees the object and clears only
-// s_ServerConnection, so a second Connect in the same load would get the freed pointer back.
-// freelancer.exe never does that: it FreeLibrary()s the module right after Shutdown
-// (ShutdownServerConnection, FreeServerModule; src/Freelancer/Client/Network/ServerConnect.cpp).
-extern RPCConnection* g_RPCConnection;
-// The packet-type registry is not a module global: IServerImpl and the IClient proxy each
-// hold it as a member, filled from RPCGetPacketFactory().
-// The real client interfaces inside freelancer.exe.
-extern IClient* g_RealClient;
-extern IChatClient* g_RealChatClient;
-// The caller's module path, saved by IServerImpl::Startup.
-extern char g_CallerModulePath[MAX_PATH];
-// The "connected" flag: set by IServerImpl::Connect once the connection started, cleared by
-// DisConnect, Shutdown and the IClient proxy's DisconnectClient, read by the pump
-// (RPCClientPump). Defined in LocalClientProxy.cpp.
-extern bool g_RPCConnected;
+struct LocalSession
+{
+    // Made by IServerImpl::Connect (RPCCreateConnection), freed by IServerImpl::Shutdown.
+    RPCConnection* Connection = nullptr;
+    // Made by the first RPCGetPacketFactory, released by IServerImpl::Shutdown.
+    CPacketFactory* Factory = nullptr;
+    // Set by IServerImpl::Connect when it makes the connection; cleared by DisConnect, Shutdown
+    // and the IClient proxy's DisconnectClient. Read by the client pump.
+    bool Connected = false;
+    // Set by the client pump the first time it runs while connected, cleared by
+    // DisconnectClient.
+    bool PumpStarted = false;
+    // Set together with PumpStarted, cleared only by Shutdown. Until then the IClient proxy
+    // drops the packets it sends.
+    bool ClientAttached = false;
+    // Server.dll's interfaces, set by IServerImpl::Startup once Server.dll's Startup succeeded.
+    // Read by RPCDispatchToServer.
+    IServer* RealServer = nullptr;
+    IChatServer* RealChatServer = nullptr;
+    // The client interfaces inside freelancer.exe, set by the IClient proxy's Startup before it
+    // calls the real client's Startup.
+    IClient* RealClient = nullptr;
+    IChatClient* RealChatClient = nullptr;
+    // The caller's module path, saved by IServerImpl::Startup. The IClient proxy's Startup loads
+    // this module to reach the real client.
+    char CallerModulePath[MAX_PATH] = {};
+};
 
-// Returns the singleton, creating it on first call. IServerImpl::Connect creates it; the
-// client pump only fetches it. A packet pushed before Connect is dropped by PushToServer or
-// the IClient proxy's packet send.
+LocalSession& RPCSession();
+
+// Deletes the connection (and the packets still queued) and resets every field of the
+// session. IServerImpl::Shutdown calls it after releasing the packet factory.
+void RPCEndSession();
+
+// Returns the session's connection, creating it when there is none (null when it cannot be
+// allocated).
 RPCConnection* RPCCreateConnection();
 
 // ===========================================================================

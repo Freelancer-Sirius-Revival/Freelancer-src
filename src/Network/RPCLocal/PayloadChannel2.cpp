@@ -186,25 +186,20 @@ namespace
 
     // ===========================================================================
     // ch2 0x02 FLPACKET_SERVER_LOGINRESPONSE
-    // The receiver copies the byte into a file static and passes the address of that static,
-    // not of a temporary.
     // ===========================================================================
-    unsigned char s_LoginResponseStatic = 0;
 
     bool DeliverLoginResponse(const CServerLoginResponsePacket& packet,
                               IClient* client, IChatClient*)
     {
         const PayloadServerByte& wire = packet.Wire;
-        s_LoginResponseStatic = wire.Field_0x00;
-        client->SendServerLoginResponse(LOCAL_CLIENT_ID, s_LoginResponseStatic);
+        const unsigned char status = wire.Field_0x00;
+        client->SendServerLoginResponse(LOCAL_CLIENT_ID, status);
         return true;
     }
 
     // ===========================================================================
     // ch2 0x06 FLPACKET_SERVER_DESTROYOBJECT
-    // The receiver delivers through a file-static pair.
     // ===========================================================================
-    ServerDestroyObjectInfo s_DestroyObjectStatic = { 0, 0 };
 
     bool MarshalDestroyObject(CServerDestroyObjectPacket& packet,
                               const unsigned int* args, unsigned int argCount)
@@ -221,10 +216,11 @@ namespace
                               IClient* client, IChatClient*)
     {
         const PayloadServerDestroyObject& wire = packet.Wire;
-        s_DestroyObjectStatic.ObjectID = wire.ObjectID;
+        ServerDestroyObjectInfo info;
+        info.ObjectID = wire.ObjectID;
         // The byte zero-extended into the dword.
-        s_DestroyObjectStatic.DestroyType = wire.DestroyType;
-        client->SendServerDestroyObject(LOCAL_CLIENT_ID, s_DestroyObjectStatic);
+        info.DestroyType = wire.DestroyType;
+        client->SendServerDestroyObject(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -260,9 +256,7 @@ namespace
 
     // ===========================================================================
     // ch2 0x0a FLPACKET_SERVER_ACTIVATEOBJECT
-    // The receiver delivers through file statics.
     // ===========================================================================
-    PayloadServerActivateObject s_ActivateObjectStatic = { 0, 0, { 0, 0, 0 }, 0 };
 
     bool MarshalActivateObject(CServerActivateObjectPacket& packet,
                                const unsigned int* args, unsigned int argCount)
@@ -280,13 +274,11 @@ namespace
                                IClient* client, IChatClient*)
     {
         const PayloadServerActivateObject& wire = packet.Wire;
-        s_ActivateObjectStatic.ObjectID = wire.ObjectID;
-        s_ActivateObjectStatic.Activate = wire.Activate;
-        s_ActivateObjectStatic.Pad_0x05[0] = 0;
-        s_ActivateObjectStatic.Pad_0x05[1] = 0;
-        s_ActivateObjectStatic.Pad_0x05[2] = 0;
-        s_ActivateObjectStatic.ActivateParam = wire.ActivateParam;
-        client->SendServerActivateObject(LOCAL_CLIENT_ID, s_ActivateObjectStatic);
+        PayloadServerActivateObject info = { 0, 0, { 0, 0, 0 }, 0 };
+        info.ObjectID = wire.ObjectID;
+        info.Activate = wire.Activate;
+        info.ActivateParam = wire.ActivateParam;
+        client->SendServerActivateObject(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -318,10 +310,9 @@ namespace
 
     // ===========================================================================
     // ch2 0x21 FLPACKET_SERVER_SYSTEM_SWITCH_OUT
-    // The receiver delivers through a file static. The payload is ServerSystemSwitchOutInfo
-    // as it stands (the generic dword-pair shape on the wire).
+    // The payload is ServerSystemSwitchOutInfo as it stands (the generic dword-pair shape on
+    // the wire).
     // ===========================================================================
-    ServerSystemSwitchOutInfo s_SystemSwitchOutStatic = { 0, 0 };
 
     bool MarshalDwordPairByRef(CServerSystemSwitchOutPacket& packet,
                                const unsigned int* args, unsigned int argCount)
@@ -338,9 +329,10 @@ namespace
                                 IClient* client, IChatClient*)
     {
         const ServerSystemSwitchOutInfo& wire = packet.Wire;
-        s_SystemSwitchOutStatic.ShipID = wire.ShipID;
-        s_SystemSwitchOutStatic.GateID = wire.GateID;
-        client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, s_SystemSwitchOutStatic);
+        ServerSystemSwitchOutInfo info;
+        info.ShipID = wire.ShipID;
+        info.GateID = wire.GateID;
+        client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, info);
         return true;
     }
 
@@ -1094,10 +1086,8 @@ bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
 }
 
 // ===========================================================================
-// ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN. Delivered out of a file-static block, so not
-// re-entrant.
+// ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN
 // ===========================================================================
-PayloadServerSystemSwitchIn s_SystemSwitchInStatic;
 
 bool MarshalSystemSwitchIn(CServerSystemSwitchInPacket& packet,
                            const unsigned int* args, unsigned int argCount)
@@ -1110,8 +1100,9 @@ bool MarshalSystemSwitchIn(CServerSystemSwitchInPacket& packet,
 bool DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
                            IClient* client, IChatClient*)
 {
-    RPCPayloadWrite(s_SystemSwitchInStatic, packet.Wire);
-    client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, s_SystemSwitchInStatic);
+    PayloadServerSystemSwitchIn info;
+    RPCPayloadWrite(info, packet.Wire);
+    client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, info);
     return true;
 }
 
@@ -2578,22 +2569,19 @@ bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
     return wire->NameABuffer != nullptr && wire->NameBBuffer != nullptr;
 }
 
-// Reuses the solar record across calls and clears it after delivery.
 bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
                         IChatClient*)
 {
     const PayloadServerCreateSolar* wire =
         &packet.Wire;
-    // The one-time init is CSolarCreateInfo's constructor.
-    static CSolarCreateInfo s_CreateSolar;
-    RPCCreateObjectHeaderRead(s_CreateSolar, &wire->Header);
-    if (!RPCCreateObjectEquipmentComplete(s_CreateSolar, wire->Header))
+    CSolarCreateInfo info;
+    RPCCreateObjectHeaderRead(info, &wire->Header);
+    if (!RPCCreateObjectEquipmentComplete(info, wire->Header))
     {
-        s_CreateSolar.Clear();
         return true;
     }
-    s_CreateSolar.Destructible = wire->Destructible;
-    s_CreateSolar.MarkedBy = wire->MarkedBy;
+    info.Destructible = wire->Destructible;
+    info.MarkedBy = wire->MarkedBy;
     if (!SinglePlayer())
     {
         FmtStr nameA;
@@ -2607,9 +2595,7 @@ bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
         Reputation::Vibe::SetAttitudeTowardsPlayer(wire->Header.VibeGroupID,
                                                    wire->Attitude);
     }
-    client->SendServerCreateSolar(LOCAL_CLIENT_ID, s_CreateSolar);
-    // The base Clear() (no override for the solar type).
-    s_CreateSolar.Clear();
+    client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
     return true;
 }
 
@@ -2688,35 +2674,33 @@ bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned int* args
     return true;
 }
 
-// Applies multiplayer reputation before the client sees the ship, then clears the shared record.
+// Applies multiplayer reputation before the client sees the ship.
 bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
                        IChatClient*)
 {
     const PayloadServerCreateShip* wire =
         &packet.Wire;
-    // The one-time init is CShipCreateInfo's constructor.
-    static CShipCreateInfo s_CreateShip;
-    RPCCreateObjectHeaderRead(s_CreateShip, &wire->Header);
-    if (!RPCCreateObjectEquipmentComplete(s_CreateShip, wire->Header))
+    CShipCreateInfo info;
+    RPCCreateObjectHeaderRead(info, &wire->Header);
+    if (!RPCCreateObjectEquipmentComplete(info, wire->Header))
     {
-        s_CreateShip.Clear();
         return true;
     }
-    s_CreateShip.UsingTradelane = wire->UsingTradelane;
-    s_CreateShip.OwnerPlayer = wire->OwnerPlayer;
-    s_CreateShip.GroupID = (unsigned int)wire->GroupID;      // zero-extended
-    s_CreateShip.GroupNameID = (unsigned int)wire->GroupNameID;      // zero-extended
-    s_CreateShip.ReputationRank = (unsigned int)wire->ReputationRank;  // zero-extended
-    s_CreateShip.Throttle = wire->Throttle;
-    std::memcpy(&s_CreateShip.AngularVelocity.x, &wire->AngVelXBits,
+    info.UsingTradelane = wire->UsingTradelane;
+    info.OwnerPlayer = wire->OwnerPlayer;
+    info.GroupID = (unsigned int)wire->GroupID;      // zero-extended
+    info.GroupNameID = (unsigned int)wire->GroupNameID;      // zero-extended
+    info.ReputationRank = (unsigned int)wire->ReputationRank;  // zero-extended
+    info.Throttle = wire->Throttle;
+    std::memcpy(&info.AngularVelocity.x, &wire->AngVelXBits,
                 sizeof(wire->AngVelXBits));
-    s_CreateShip.AngularVelocity.y = wire->AngVelY;
-    s_CreateShip.AngularVelocity.z = wire->AngVelZ;
-    std::memcpy(&s_CreateShip.Velocity.x, &wire->VelXBits,
+    info.AngularVelocity.y = wire->AngVelY;
+    info.AngularVelocity.z = wire->AngVelZ;
+    std::memcpy(&info.Velocity.x, &wire->VelXBits,
                 sizeof(wire->VelXBits));
-    s_CreateShip.Velocity.y = wire->VelY;
-    s_CreateShip.Velocity.z = wire->VelZ;
-    s_CreateShip.MarkedBy = wire->MarkedBy;
+    info.Velocity.y = wire->VelY;
+    info.Velocity.z = wire->VelZ;
+    info.MarkedBy = wire->MarkedBy;
     if (!SinglePlayer())
     {
         FmtStr nameA;
@@ -2732,9 +2716,7 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
         Reputation::Vibe::SetAttitudeTowardsPlayer(wire->Header.VibeGroupID,
                                                    wire->Attitude);
     }
-    client->SendServerCreateShip(LOCAL_CLIENT_ID, s_CreateShip);
-    // CShipCreateInfo::Clear().
-    s_CreateShip.Clear();
+    client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
     return true;
 }
 

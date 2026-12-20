@@ -100,22 +100,28 @@ CPacketFactory::CPacketFactory()
 // Variables local to this file.
 namespace
 {
-    // The packet factory singleton, written once and never cleared.
-    CPacketFactory* s_RPCPacketFactory = nullptr;
+    LocalSession s_Session;
 } // namespace
 
-// Return the cached singleton, else construct and publish it (null included,
-// since VC6 operator new returned null rather than throwing; nothrow new is the same
-// contract).
+LocalSession& RPCSession()
+{
+    return s_Session;
+}
+
+void RPCEndSession()
+{
+    delete s_Session.Connection;
+    s_Session = LocalSession();
+}
+
 // Retail: 0x06d95e50
 CPacketFactory* RPCGetPacketFactory()
 {
-    if (s_RPCPacketFactory != nullptr)
+    if (s_Session.Factory == nullptr)
     {
-        return s_RPCPacketFactory;
+        s_Session.Factory = new (std::nothrow) CPacketFactory();
     }
-    s_RPCPacketFactory = new (std::nothrow) CPacketFactory();
-    return s_RPCPacketFactory;
+    return s_Session.Factory;
 }
 
 // IServerImpl::DumpPacketStats and the IClient proxy's stats dump both land here. The
@@ -209,22 +215,12 @@ CDAPacket* RPCConnection::PopClientBound()
     return PopPacket(m_ClientBound);
 }
 
-// ===========================================================================
-// Module-wide transport state
-// ===========================================================================
-RPCConnection* g_RPCConnection = nullptr;
-IClient* g_RealClient = nullptr;
-IChatClient* g_RealChatClient = nullptr;
-char g_CallerModulePath[MAX_PATH] = { 0 };
-
-// Return the cached singleton, creating it on the first call (caching null
-// again when operator new fails). It does not start the connection.
 // Retail: 0x06d88280
 RPCConnection* RPCCreateConnection()
 {
-    if (g_RPCConnection == nullptr)
+    if (s_Session.Connection == nullptr)
     {
-        g_RPCConnection = new (std::nothrow) RPCConnection();
+        s_Session.Connection = new (std::nothrow) RPCConnection();
     }
-    return g_RPCConnection;
+    return s_Session.Connection;
 }

@@ -6,7 +6,7 @@
 
 #include "Server/Pub.h"
 #include "Transport.h"
-#include "Payloads.h"       // g_RealServer / g_RealChatServer, read by RPCDispatchToServer
+#include "Payloads.h"
 #include "PacketClasses.h" // the channel-1 classes the IServer-direction marshallers fill
 #include "RPC/IClient.h"
 #include "RPC/IServerImpl.h"
@@ -35,12 +35,10 @@ namespace
     // Global state
     // ============================================================================
     HMODULE s_ServerDll = nullptr;
+    // The interfaces Startup gets from server.dll; published in the session once Server.dll's
+    // Startup succeeded.
     IServer* s_ServerInterface = nullptr;
-    void* s_ChatServerInterface = nullptr;
-    // IServerImpl's own copy of the CDAConnection pointer, written only by
-    // Connect and cleared only by Shutdown; read by Update and PushToServer. See
-    // Transport.h for the other two copies.
-    RPCConnection* s_ServerConnection = nullptr;
+    IChatServer* s_ChatServerInterface = nullptr;
 
     // Our own HMODULE, captured in DllMain(DLL_PROCESS_ATTACH).
     // IServerImpl::Startup needs it for GetModuleFileNameA.
@@ -324,13 +322,14 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
 // Retail: 0x06d8f1e0
 bool IServerImpl::Startup(const StartupInfo& info)
 {
-    // strncpy into the 0x104-byte g_CallerModulePath with n = the whole buffer, so a path of
+    // strncpy into the 0x104-byte CallerModulePath with n = the whole buffer, so a path of
     // 260+ characters leaves it unterminated. The client proxy's startup
     // LoadLibraryA's this path to reach the real client.
-    strncpy(g_CallerModulePath, info.ModulePath, MAX_PATH);
+    LocalSession& session = RPCSession();
+    strncpy(session.CallerModulePath, info.ModulePath, MAX_PATH);
 
     typedef IServer* (*GetServerInterfaceFn)();
-    typedef void* (*GetChatServerInterfaceFn)();
+    typedef IChatServer* (*GetChatServerInterfaceFn)();
 
     s_ServerDll = LoadLibraryA("server.dll");
     if (s_ServerDll != nullptr)
@@ -369,9 +368,9 @@ bool IServerImpl::Startup(const StartupInfo& info)
         return false;
     }
 
-    // The copies RPCDispatchToServer reads.
-    g_RealServer = s_ServerInterface;
-    g_RealChatServer = static_cast<IChatServer*>(s_ChatServerInterface);
+    // The interfaces RPCDispatchToServer reads.
+    session.RealServer = s_ServerInterface;
+    session.RealChatServer = s_ChatServerInterface;
 
     // The packet factory singleton, stored whatever it is. Server.dll's Startup has usually
     // created it already through the client proxy's startup, which registers channels 2
@@ -395,37 +394,31 @@ bool IServerImpl::Startup(const StartupInfo& info)
 // The whole body is guarded by the connection: with none, Shutdown does nothing (no
 // Server.dll call, no FreeLibrary, no packet factory release). Otherwise: the real
 // IServer::Shutdown, FreeLibrary (clearing the HMODULE and chat server), s_ServerInterface = 0,
-// destroy and free the connection, release the packet factory, clear the connected byte.
-//
-// The packet factory's use count is 1 and never raised, so the release destroys it while the
-// IClient proxy and another module-level pointer still hold it. g_RealServer /
-// g_RealChatServer stay set, and the client proxy's shutdown is not called here (Server.dll's
-// own Shutdown calls it).
+// release the packet factory, then end the session (the connection is freed and every session
+// field reset). The client proxy's shutdown is not called here (Server.dll's own Shutdown
+// calls it).
 // Retail: 0x06d8f300
 void IServerImpl::Shutdown()
 {
-    if (s_ServerConnection == nullptr)
+    if (RPCSession().Connection == nullptr)
     {
         return;
     }
 
     RPCShutdownServerDll();
 
-    // Only this copy is cleared; g_RPCConnection and the IClient proxy's copy keep the freed
-    // pointer (see Transport.h).
-    delete s_ServerConnection;
-    s_ServerConnection = nullptr;
-
+    // The use count is 1 and never raised, so the release destroys the factory.
     m_PacketFactory->Release();
+    m_PacketFactory = nullptr;
 
-    g_RPCConnected = false;
+    RPCEndSession();
 }
 
 // COMMON.DLL GiveServerRunPermission, drain the client-bound read queue through HandlePacket
 // (which releases each packet), COMMON.DLL WaitForClientRunPermission, then the client pump
 // RPCClientPump; returns 1.
 //
-// Update before Connect faults: s_ServerConnection is null then.
+// Update before Connect faults: the session has no connection then.
 // freelancer.exe connects in the synchronous sequence after Startup (RunConnectFlow ->
 // RunPostConnectGate -> InvokeServerBeginLogin) before the frame tick reaches Update. The
 // pointer is re-read for every pop.
@@ -434,11 +427,11 @@ int IServerImpl::Update()
 {
     GiveServerRunPermission();
 
-    CDAPacket* packet = s_ServerConnection->PopClientBound();
+    CDAPacket* packet = RPCSession().Connection->PopClientBound();
     while (packet != nullptr)
     {
         HandlePacket(packet);   // releases the packet
-        packet = s_ServerConnection->PopClientBound();
+        packet = RPCSession().Connection->PopClientBound();
     }
 
     WaitForClientRunPermission();
@@ -474,13 +467,10 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password)
     // An existing connection is reused and the connected byte left as it was. Otherwise
     // create one (RPCCreateConnection); a new connection sets the connected byte. Always
     // forwarded to the real IServer.
-    if (s_ServerConnection == nullptr)
+    LocalSession& session = RPCSession();
+    if (session.Connection == nullptr && RPCCreateConnection() != nullptr)
     {
-        s_ServerConnection = RPCCreateConnection();
-        if (s_ServerConnection != nullptr)
-        {
-            g_RPCConnected = true;
-        }
+        session.Connected = true;
     }
     s_ServerInterface->Connect(serverName, password);
 }
@@ -489,7 +479,7 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password)
 void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
     s_ServerInterface->DisConnect(sessionID, type);
-    g_RPCConnected = false;
+    RPCSession().Connected = false;
 }
 // The same shared empty function as SetActiveConnection. A no-op.
 // Retail: 0x06d8eae0
@@ -1095,9 +1085,10 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
 // Retail: 0x06d8f460
 void IServerImpl::PushToServer(CDAPacket* packet)
 {
-    if (s_ServerConnection != nullptr)
+    RPCConnection* connection = RPCSession().Connection;
+    if (connection != nullptr)
     {
-        s_ServerConnection->PushServerBound(packet);
+        connection->PushServerBound(packet);
     }
     else
     {
@@ -1122,7 +1113,7 @@ void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* ms
 // IServerImpl::HandlePacket is the whole server -> client half: channel = header >> 16,
 // opcode = header & 0xfff, then a channel-1 switch (op 1..0x1d) or channel-2 switch
 // (op 1..0x5b). Each case deserializes the payload and calls one IClient method
-// (g_RealClient), or IChatClient (g_RealChatClient) for channel 1 op 5. The case bodies are
+// (the session's RealClient), or IChatClient (RealChatClient) for channel 1 op 5. The case bodies are
 // the Deliver halves in PayloadChannel1.cpp / PayloadChannel2.cpp, selected by
 // RPCHandleIncomingPacket. Every path, the default included, releases the packet.
 // Retail: 0x06d81170
@@ -1148,7 +1139,7 @@ bool RPCHandleIncomingPacket(CDAPacket* packet)
     {
         return false;
     }
-    return codec->Deliver(packet, g_RealClient, g_RealChatClient);
+    return codec->Deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
 }
 
 // Export ordinal 41. HandlePacket's channel-2 case 3 calls it with (packet, the real
