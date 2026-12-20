@@ -23,12 +23,24 @@
 namespace
 {
     void* const REGISTER_PRIORITY = (void*)0x40000000;
-    const unsigned long BIG_IMAGE_DESC_SIZE = 0x2C;
+    const unsigned long BIG_IMAGE_DESC_SIZE = sizeof(BigImageDesc);
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
     const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
     const char SET_LEVEL_FAILED[] = " failed to set texture level data ";
     const char ALLOCATE_FAILED[] = "Failed to allocate %d by %d, %d bpp texture.";
+    // The bit depth the allocation-failure warning prints, whatever the tile format.
+    const int ALLOCATE_FAILED_REPORTED_BPP = 16;
+    // White, the tint of a new image.
+    const unsigned long PACKED_RGB_WHITE = 0x00FFFFFF;
+    // The bits above the red byte. After the two shifts of SetColor they are the 0xFF high
+    // byte of the packed colour.
+    const unsigned long PACKED_RGB_HIGH_BITS = 0xFFFFFF00;
+    // Four UV pairs per tile, in the order of BigImageDrawTileFn's uvQuad.
+    const int UV_CORNERS_PER_TILE = 4;
+    const int UV_FLOATS_PER_TILE = UV_CORNERS_PER_TILE * 2;
+    // Moves the destination by half a pixel so that texel centres meet pixel centres.
+    const double HALF_PIXEL_OFFSET = 0.5;
 
     // Turns the bit count into bytes: (bits + 7) >> 3.
     // The bit count is the Bpp of the format's descriptor.
@@ -50,7 +62,8 @@ namespace
     {
         char message[FORMAT_SCRATCH_SIZE];
         g_Fdump(FDUMP_WARNING, WARNING_FORMAT, __FILE__, line,
-              FormatFdumpText(message, ALLOCATE_FAILED, width, height, 0x10));
+              FormatFdumpText(message, ALLOCATE_FAILED, width, height,
+                              ALLOCATE_FAILED_REPORTED_BPP));
     }
 
     void DumpSetLevelWarning(int line)
@@ -173,9 +186,9 @@ namespace
             , m_TilesY(0)
             , m_Width(0)
             , m_Height(0)
-            , m_PackedRGB(0x00FFFFFF)
+            , m_PackedRGB(PACKED_RGB_WHITE)
             , m_Alpha(0xFF)
-            , m_FormatID((unsigned long)(PixelFormatFromD3D(0)))
+            , m_FormatID((unsigned long)(PixelFormatFromD3D(D3DFMT_UNKNOWN)))
             , m_DrawTile(nullptr)
             , m_AbilitySquareOnly(0)
             , m_AbilityMaxWidth(0)
@@ -292,7 +305,7 @@ namespace
             {
                 float destY = (float)dest->top;
                 // Column U span is read from the row-0 tile of this column.
-                const float* colUV = m_Uvs + col * 8;
+                const float* colUV = m_Uvs + col * UV_FLOATS_PER_TILE;
                 const float uSpan = colUV[2] - colUV[0];
                 unsigned long pixW = m_AbilityMaxWidth;
                 if (col == (long)m_TilesX - 1)
@@ -307,7 +320,7 @@ namespace
                 while (row < (long)m_TilesY)
                 {
                     const unsigned long index = m_TilesX * (unsigned long)row + (unsigned long)col;
-                    float* uv = m_Uvs + index * 8;
+                    float* uv = m_Uvs + index * UV_FLOATS_PER_TILE;
                     // V span stays on the FPU stack.
                     const double vSpan = (double)(uv[5]) - (double)(uv[1]);
                     unsigned long pixH = m_AbilityMaxHeight;
@@ -326,10 +339,10 @@ namespace
                         {
                             // The callback's Y endpoints reverse the destination RECT.
                             float destXy[4];
-                            destXy[0] = (float)((double)destX - 0.5);
-                            destXy[1] = (float)((double)rowH + (double)destY - 0.5);
-                            destXy[2] = (float)((double)colW + (double)destX - 0.5);
-                            destXy[3] = (float)((double)destY - 0.5);
+                            destXy[0] = (float)((double)destX - HALF_PIXEL_OFFSET);
+                            destXy[1] = (float)((double)rowH + (double)destY - HALF_PIXEL_OFFSET);
+                            destXy[2] = (float)((double)colW + (double)destX - HALF_PIXEL_OFFSET);
+                            destXy[3] = (float)((double)destY - HALF_PIXEL_OFFSET);
                             const unsigned long color =
                                 ((unsigned long)m_Alpha << 24) | m_PackedRGB;
                             m_DrawTile(m_Handles[index], color, destXy, uv);
@@ -368,7 +381,7 @@ namespace
         {
             unsigned long packed = (unsigned long)(FtolLow((double)(rgb[1]) * 255.0)) & 0xFF;
             unsigned long red = (unsigned long)(FtolLow((double)(rgb[0]) * 255.0));
-            red = red | 0xFFFFFF00;
+            red = red | PACKED_RGB_HIGH_BITS;
             red = red << 8;
             packed = packed | red;
             packed = packed << 8;
@@ -476,11 +489,11 @@ namespace
             return GR_OK;
         }
 
-        // Returns -7. Its purpose is not known.
+        // Returns GR_NOT_IMPLEMENTED. Its purpose is not known.
         Genresult DACOM_API ReturnMinusSeven(void* param1) override
         {
             (void)param1;
-            return (Genresult)-7;
+            return GR_NOT_IMPLEMENTED;
         }
 
         // The creation work after the constructor. Returns GR_GENERIC unless the tiles were
@@ -525,7 +538,7 @@ namespace
         // Try the requested format first. If conversion fails, retry in the source's own format.
         int LoadFromImageSource(IBigImageSource* imageSource, unsigned long* srcFormat)
         {
-            unsigned long sourceFormat = (unsigned long)(PixelFormatFromD3D(0));
+            unsigned long sourceFormat = (unsigned long)(PixelFormatFromD3D(D3DFMT_UNKNOWN));
             if (imageSource->GetFormat(&sourceFormat) != GR_OK)
                 return 0;
 
@@ -585,8 +598,8 @@ namespace
             if (m_TileCount == 0)
                 return 1;
 
-            // Eight UV floats per tile; only the handles are zeroed.
-            m_Uvs = new float[m_TileCount * 8];
+            // Only the handles are zeroed.
+            m_Uvs = new float[m_TileCount * UV_FLOATS_PER_TILE];
             m_Handles = new void*[m_TileCount]();
 
             const unsigned char* base = static_cast<const unsigned char*>(pixels);
@@ -743,9 +756,9 @@ namespace
                     while (rowClear < m_TilesY)
                     {
                         int corner = 0;
-                        while (corner < 4)
+                        while (corner < UV_CORNERS_PER_TILE)
                         {
-                            float* uv = m_Uvs + ((m_TilesX * rowClear + col) * 4 + corner) * 2;
+                            float* uv = m_Uvs + (m_TilesX * rowClear + col) * UV_FLOATS_PER_TILE + corner * 2;
                             uv[0] = 0.0f;
                             uv[1] = 0.0f;
                             ++corner;
@@ -773,7 +786,7 @@ namespace
                 unsigned long row = 0;
                 while (row < m_TilesY)
                 {
-                    float* uv = m_Uvs + (m_TilesX * row + col) * 8;
+                    float* uv = m_Uvs + (m_TilesX * row + col) * UV_FLOATS_PER_TILE;
                     unsigned long spanH = m_AbilityMaxHeight;
                     const unsigned long topTile = (unsigned long)src->top / spanH;
                     const unsigned long topRem = (unsigned long)src->top % spanH;
@@ -822,7 +835,7 @@ namespace
         IRenderPipeline* m_Pipeline;
         ITextureLibrary2* m_TextureLibrary;
         void** m_Handles;
-        float* m_Uvs;                      // 8 floats per tile
+        float* m_Uvs;                      // UV_FLOATS_PER_TILE floats per tile
         unsigned long m_TileCount;
         unsigned long m_TilesX;
         unsigned long m_TilesY;
