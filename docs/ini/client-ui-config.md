@@ -456,7 +456,7 @@ The client-side ship archetype key `cockpit = <path>` ([CliArch.cpp:1106](../../
 |---|---|---|---|---|---|
 | `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. | [FirstPersonCamera.cpp:479](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L479) |
 | `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. | [FirstPersonCamera.cpp:494](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L494) |
-| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Maximum head turn: horizontal and vertical angle (degrees; not validated). These two values are global to the cockpit camera. | [FirstPersonCamera.cpp:508](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp#L508) |
+| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Ignored. The original stores the two angles and no code uses them; the decomp does not read the key. | - |
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 
