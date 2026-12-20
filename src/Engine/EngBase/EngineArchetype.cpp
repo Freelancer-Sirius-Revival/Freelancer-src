@@ -309,7 +309,7 @@ namespace
     unsigned long JointTypeFromName(const char* name)
     {
         if (name == nullptr)
-            return 0xFFFFFFFF;
+            return JOINT_TYPE_NONE;
         if (DACOM_CRC::CompareStringsI(name, NAME_FIX) == 0)
             return JOINT_TYPE_FIX;
         if (DACOM_CRC::CompareStringsI(name, NAME_PRIS) == 0)
@@ -324,7 +324,7 @@ namespace
             return JOINT_TYPE_TRANS;
         if (DACOM_CRC::CompareStringsI(name, NAME_LOOSE) == 0)
             return JOINT_TYPE_LOOSE;
-        return 0xFFFFFFFF;
+        return JOINT_TYPE_NONE;
     }
 
     // The Cons pass of ParseCmpndChildren.
@@ -349,7 +349,7 @@ namespace
                 const unsigned long fileSize = fs->GetSize((unsigned long)file, 0);
                 const unsigned long type = JointTypeFromName(findData.cFileName);
                 const unsigned long recordSize = JointUTFRecordSize(type);
-                if (type == 0xFFFFFFFF)
+                if (type == JOINT_TYPE_NONE)
                 {
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "Engine: unknown joint type, probably random garbage");

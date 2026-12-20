@@ -262,11 +262,12 @@ void RegisterEngBaseComponents();
 struct IFileSystem;
 
 
-struct AnimHandleNode
-{
-    AnimHandleNode* Next;
-    unsigned long Key;
-};
+// The result of an IAnimation2 or IChannel call that failed.
+const unsigned long ANIM_FAILED = 0xFFFFFFFF;
+// The key of no channel, as IChannel hands out and takes channel keys.
+const unsigned long INVALID_CHANNEL_KEY = 0xFFFFFFFF;
+// EngineJointBlock::Type of an instance without a joint, and the joint type of no type name.
+const unsigned long JOINT_TYPE_NONE = 0xFFFFFFFF;
 
 // TypedChannel.cpp
 bool IsTypedChannelType(unsigned long type);
@@ -275,7 +276,6 @@ CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetyp
 
 // Anim.cpp
 extern const char* const FDUMP_FILE_ANIM;
-extern AnimHandleNode* g_AnimHandleHead;
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem);
 unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSystem,
                                        const char** names, int count);
@@ -283,11 +283,12 @@ AnimNameEntry* FindAnimName(CAnimScript* script, unsigned long crc);
 bool FindAnimHandle(unsigned long key);
 unsigned long RegisterAnimHandle(unsigned long key);
 void UnregisterAnimHandle(unsigned long key);
+void ClearAnimHandles();
 
 // ---- Shared with Mixer.cpp -------------------------------------------------------------
 
 // The IEngine the Animation component queries in CAnimationObject::Initialize.
 extern IEngine* g_AnimEngine;
-// Create-on-first-use over Create3DMathEngine. One cache serves every site except
-// EngineInstance::ComposeWorld and the joint helpers, which have their own.
+// Create-on-first-use over Create3DMathEngine, for every site of the module. The math engine
+// holds no state: each CreateInstance returns the same component.
 CI3DMathEngine* Acquire3DMathEngine();

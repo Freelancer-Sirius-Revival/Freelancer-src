@@ -137,13 +137,13 @@ struct EngineInstance
     // ApplyJointToLocal applies it to LocalTransform.
     EngineJointBlock Relative;  // 0x17 dwords, EngBase/EngBase.h
     float JointState[7];
-    unsigned char WorldDirty;
+    bool WorldDirty;
     float Extent;       // Cached subtree radius, -1 when invalidated.
     Vector ExtentVec;   // Sphere center in local coordinates.
     ArchetypeChild* PartChild;
 
 private:
-    unsigned long ApplyJointToLocal(unsigned char force);
+    bool ApplyJointToLocal(bool force);
     void InitInstanceMatrix();
 
 public:
@@ -154,13 +154,13 @@ public:
 
     // Read the instance's own bounding sphere through its callbacks.
     void GetOwnExtent(float* outExtent, Vector* outVec);
-    unsigned char ConnectChild(EngineInstance* child, const unsigned long* payload);
-    unsigned char InvalidateExtentChain(unsigned char fromThis);
-    void SetExtentAndInvalidate(float extent, const Vector* center, unsigned char selfOnly);
-    unsigned char UnlinkChild(EngineInstance* node);
+    void ConnectChild(EngineInstance* child, const unsigned long* payload);
+    void InvalidateExtentChain(bool fromThis);
+    void SetExtentAndInvalidate(float extent, const Vector* center, bool selfOnly);
+    void UnlinkChild(EngineInstance* node);
     EngineInstance* Root();
     unsigned char ComposeWorld();
-    void ComputeInstanceExtent(unsigned char recursive, float* outExtent, Vector* outVec);
+    void ComputeInstanceExtent(bool recursive, float* outExtent, Vector* outVec);
     // The subtree sphere's radius and its centre in world space (EngineInstance.cpp).
     void WorldSphere(float* radius, float* world);
     EngineInstance* Init(ArchetypeHandle* handle);
@@ -229,7 +229,7 @@ private:
     IDAComponent* m_SearchPath = nullptr;
     EngineInstanceMap m_Instances;
     ArchetypeMap m_Archetypes;
-    unsigned char m_Initialized = 0;
+    bool m_Initialized = false;
     // The aggregated components in [Engine] order; the engine holds a reference to each.
     std::list<EngineComponentEntry> m_Components;
     // Their IEngineComponent facets, borrowed.

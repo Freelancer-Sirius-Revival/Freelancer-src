@@ -178,9 +178,9 @@ void MixerStack::Evaluate(float* out)
 
 // CTypedChannel::Tick.
 // Retail: 0x0661d110
-unsigned long CMixerLeaf::Tick(float dt)
+bool CMixerLeaf::Tick(float dt)
 {
-    return Typed->Tick(dt);
+    return Typed->Tick(dt) == 1;
 }
 
 // CTypedChannel::CopySampled. The stack argument is not read.
@@ -209,13 +209,11 @@ Vector* CMixerLeaf::SampleDisplacement(Vector* out, float dt)
 // The unrounded sum is compared; "less" and unordered answer 0, so only
 // Sum >= Duration answers 1.
 // Retail: 0x0661d130
-unsigned long CMixerBlend::Tick(float dt)
+bool CMixerBlend::Tick(float dt)
 {
     const double sum = (double)dt + (double)Time;
     Time = (float)sum;
-    if (sum >= (double)Duration)
-        return 1;
-    return 0;
+    return sum >= (double)Duration;
 }
 
 // Pop the newer input first but evaluate the older one first. If either input is a
@@ -415,10 +413,10 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
 
 // Returns 0.
 // Retail: 0x0661d700
-unsigned long CMixerOverlay::Tick(float dt)
+bool CMixerOverlay::Tick(float dt)
 {
     (void)dt;
-    return 0;
+    return false;
 }
 
 // Copies m_Count floats from m_Values.
@@ -677,7 +675,7 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
     const std::vector<CMixerNode*> nodes = list->Snapshot();
     for (CMixerNode* node : nodes)
     {
-        if (node->Tick(dt) != 1)
+        if (!node->Tick(dt))
             continue;
         if (node->Type == CMixerNode::BLEND_NODE)
             FinishBlend(desc, list, static_cast<CMixerBlend*>(node));

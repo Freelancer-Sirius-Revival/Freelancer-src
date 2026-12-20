@@ -16,21 +16,21 @@ struct CTypedChannel
     explicit CTypedChannel(IChannelOwner* newOwner);
     explicit CTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    virtual unsigned long Interpolate(float* out, const float* left, const float* right, double alpha);
-    virtual unsigned long BindHeader(const ChannelPlayHeader* header);
-    virtual unsigned long Apply(const float* left, const float* right, double alpha);
-    virtual unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha);
-    virtual unsigned long SetTime(float time);
-    virtual unsigned long GetType();
-    virtual unsigned long CopySampled(float* out);
-    virtual unsigned long BindMap(const ChannelBinding* binding, long mixerKey);
-    virtual unsigned long SetOverlayPos(const Vector* pos);
-    virtual unsigned long SetOverlayExtra(const Matrix* extra);
-    virtual unsigned long AddOverlayPos(const Vector* delta);
+    virtual void Interpolate(float* out, const float* left, const float* right, double alpha);
+    virtual void BindHeader(const ChannelPlayHeader* header);
+    virtual void Apply(const float* left, const float* right, double alpha);
+    virtual void InterpolatePose(float* out, const float* left, const float* right, double alpha);
+    virtual bool SetTime(float time);
+    virtual unsigned long GetType() const;
+    virtual void CopySampled(float* out);
+    virtual bool BindMap(const ChannelBinding* binding, long mixerKey);
+    virtual void SetOverlayPos(const Vector* pos);
+    virtual void SetOverlayExtra(const Matrix* extra);
+    virtual void AddOverlayPos(const Vector* delta);
     virtual float* GetSampled();
-    virtual unsigned long TouchMapped(Vector* outPos, Vector* outSampledPos);
-    virtual unsigned long UpdateDeltaRate(float dt);
-    virtual unsigned long Step(Vector* out, float dt);
+    virtual void TouchMapped(Vector* outPos, Vector* outSampledPos);
+    virtual void UpdateDeltaRate(float dt);
+    virtual void Step(Vector* out, float dt);
     // Releases the archetype. Last, so the slots above keep their places.
     virtual ~CTypedChannel();
 
@@ -102,16 +102,16 @@ struct CScalarTypedChannel : CTypedChannel
     explicit CScalarTypedChannel(IChannelOwner* newOwner);
     explicit CScalarTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    unsigned long Apply(const float* left, const float* right, double alpha) override;
-    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
-    unsigned long GetType() override;
-    unsigned long CopySampled(float* out) override;
-    unsigned long BindMap(const ChannelBinding* binding, long mixerKey) override;
+    void Apply(const float* left, const float* right, double alpha) override;
+    void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
+    unsigned long GetType() const override;
+    void CopySampled(float* out) override;
+    bool BindMap(const ChannelBinding* binding, long mixerKey) override;
     float* GetSampled() override;
 
 private:
     float m_Sampled[1];
-    // 0xFFFFFFFF at construction, the bound instance's joint type (GetInstanceRelative) after
+    // JOINT_TYPE_NONE at construction, the bound instance's joint type (GetInstanceRelative) after
     // BindMap; InterpolatePose wraps the lerp for JOINT_TYPE_REV.
     unsigned long m_JointType;
 };
@@ -122,10 +122,10 @@ struct CVectorTypedChannel : CTypedChannel
     explicit CVectorTypedChannel(IChannelOwner* newOwner);
     explicit CVectorTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    unsigned long Apply(const float* left, const float* right, double alpha) override;
-    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
-    unsigned long GetType() override;
-    unsigned long CopySampled(float* out) override;
+    void Apply(const float* left, const float* right, double alpha) override;
+    void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
+    unsigned long GetType() const override;
+    void CopySampled(float* out) override;
     float* GetSampled() override;
 
 private:
@@ -138,10 +138,10 @@ struct CQuatTypedChannel : CTypedChannel
     explicit CQuatTypedChannel(IChannelOwner* newOwner);
     explicit CQuatTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    unsigned long Apply(const float* left, const float* right, double alpha) override;
-    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
-    unsigned long GetType() override;
-    unsigned long CopySampled(float* out) override;
+    void Apply(const float* left, const float* right, double alpha) override;
+    void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
+    unsigned long GetType() const override;
+    void CopySampled(float* out) override;
     float* GetSampled() override;
 
 private:
@@ -154,19 +154,19 @@ struct CPosQuatTypedChannel : CTypedChannel
     explicit CPosQuatTypedChannel(IChannelOwner* newOwner);
     explicit CPosQuatTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    unsigned long Interpolate(float* out, const float* left, const float* right, double alpha) override;
-    unsigned long BindHeader(const ChannelPlayHeader* header) override;
-    unsigned long Apply(const float* left, const float* right, double alpha) override;
-    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
-    unsigned long GetType() override;
-    unsigned long CopySampled(float* out) override;
-    unsigned long SetOverlayPos(const Vector* pos) override;
-    unsigned long SetOverlayExtra(const Matrix* extra) override;
-    unsigned long AddOverlayPos(const Vector* delta) override;
+    void Interpolate(float* out, const float* left, const float* right, double alpha) override;
+    void BindHeader(const ChannelPlayHeader* header) override;
+    void Apply(const float* left, const float* right, double alpha) override;
+    void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
+    unsigned long GetType() const override;
+    void CopySampled(float* out) override;
+    void SetOverlayPos(const Vector* pos) override;
+    void SetOverlayExtra(const Matrix* extra) override;
+    void AddOverlayPos(const Vector* delta) override;
     float* GetSampled() override;
-    unsigned long TouchMapped(Vector* outPos, Vector* outSampledPos) override;
-    unsigned long UpdateDeltaRate(float dt) override;
-    unsigned long Step(Vector* out, float dt) override;
+    void TouchMapped(Vector* outPos, Vector* outSampledPos) override;
+    void UpdateDeltaRate(float dt) override;
+    void Step(Vector* out, float dt) override;
 
     const Vector& GetAppliedPos() const { return m_AppliedPos; }
     const Quaternion& GetAppliedQuat() const { return m_AppliedQuat; }

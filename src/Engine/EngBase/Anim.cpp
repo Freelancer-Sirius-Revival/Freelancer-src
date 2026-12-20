@@ -103,12 +103,13 @@ AnimNameEntry::~AnimNameEntry()
     }
 }
 
-// Variables local to this file.
+// Constants local to this file.
 namespace
 {
-    unsigned long s_JointMapLength = 0;
-    unsigned long s_ObjectMapLength = 0;
-    unsigned long s_EventMapLength = 0;
+    // The map directory names are compared by these prefixes.
+    const size_t JOINT_MAP_LENGTH = sizeof("Joint map") - 1;
+    const size_t OBJECT_MAP_LENGTH = sizeof("Object map") - 1;
+    const size_t EVENT_MAP_LENGTH = sizeof("Event map") - 1;
 } // namespace
 
 // The "Root height" file of the script: one float.
@@ -123,7 +124,7 @@ void AnimNameEntry::ReadRootHeight(IFileSystem* fileSystem, int findHandle, cons
     unsigned long bytesRead = 0;
     fileSystem->Read((unsigned long)handle, &RootHeight, 4, &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)handle);
-    HasRootHeight = 1;
+    HasRootHeight = true;
 }
 
 // A Joint map or Object map directory becomes a track; any other name gives a track without a
@@ -132,13 +133,13 @@ void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float*
 {
     Tracks.resize(Tracks.size() + 1, AnimTrack());
     AnimTrack* track = &Tracks.back();
-    if (std::strncmp(mapName, NAME_JOINT_MAP, s_JointMapLength) == 0)
+    if (std::strncmp(mapName, NAME_JOINT_MAP, JOINT_MAP_LENGTH) == 0)
     {
         track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
         track->ChildCRC = ReadUTFNameCRC(mapFs, NAME_CHILD_NAME, &track->ChildName);
         track->LoadChannelNode(mapFs);
     }
-    else if (std::strncmp(mapName, NAME_OBJECT_MAP, s_ObjectMapLength) == 0)
+    else if (std::strncmp(mapName, NAME_OBJECT_MAP, OBJECT_MAP_LENGTH) == 0)
     {
         track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
         track->LoadChannelNode(mapFs);
@@ -186,7 +187,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         desc.FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
         fileSystem->CreateInstance(&desc, (void**)&mapFs);
-        if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, s_EventMapLength) != 0)
+        if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, EVENT_MAP_LENGTH) != 0)
             LoadMapTrack(mapFs, findData.cFileName, &bestDuration);
         if (mapFs != nullptr)
             mapFs->Release();
@@ -203,20 +204,12 @@ namespace
     {
         return &script->Names[crc];
     }
-
-    void StoreAnimMapNameLengths()
-    {
-        s_JointMapLength = (unsigned long)(std::strlen(NAME_JOINT_MAP));
-        s_ObjectMapLength = (unsigned long)(std::strlen(NAME_OBJECT_MAP));
-        s_EventMapLength = (unsigned long)(std::strlen(NAME_EVENT_MAP));
-    }
 } // namespace
 
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
 {
     if (fileSystem->OpenNode(NAME_SCRIPT) == 0)
         return 0;
-    StoreAnimMapNameLengths();
     WIN32_FIND_DATAA findData;
     const int findHandle = fileSystem->FindFirst(NAME_STAR,
                                       &findData);
@@ -283,7 +276,6 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
 {
     if (fileSystem->OpenNode(NAME_SCRIPT) == 0)
         return 0;
-    StoreAnimMapNameLengths();
     for (int index = 0; index < count; ++index)
     {
         const char* name = names[index];
@@ -349,9 +341,9 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
     }
 }
 
-// Return 1 if no non-base channel in this playback belongs to a mixer.
+// True if no non-base channel in this playback belongs to a mixer.
 // Retail: 0x06612250
-unsigned long AnimPlayback::FilterTyped(IChannel* filter)
+bool AnimPlayback::FilterTyped(IChannel* filter)
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     while (cursor != this->Typed.end())
@@ -361,24 +353,24 @@ unsigned long AnimPlayback::FilterTyped(IChannel* filter)
         if (type != TYPED_TYPE_BASE)
         {
             if (filter->InMixer((unsigned long)((size_t)typed)) != 0)
-                return 0;
+                return false;
         }
         ++cursor;
     }
-    return 1;
+    return true;
 }
 
 // Retail: 0x066122a0
-unsigned long AnimPlayback::HasTyped(void* object)
+bool AnimPlayback::HasTyped(void* object)
 {
     std::vector<CTypedChannel*>::iterator cursor = Typed.begin();
     while (cursor != Typed.end())
     {
         if (*cursor == object)
-            return 1;
+            return true;
         ++cursor;
     }
-    return 0;
+    return false;
 }
 
 // Use the first vector or position-quaternion channel in track order.
@@ -400,18 +392,17 @@ unsigned long AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledP
     return 0;
 }
 
-AnimHandleNode* g_AnimHandleHead = nullptr;
+// Variables local to this file.
+namespace
+{
+    // The instances excluded from track binding (IAnimation2::RegisterHandle), shared by every
+    // Animation object.
+    std::set<unsigned long> s_AnimHandles;
+} // namespace
 
 bool FindAnimHandle(unsigned long key)
 {
-    AnimHandleNode* node = g_AnimHandleHead;
-    while (node != nullptr)
-    {
-        if (node->Key == key)
-            return true;
-        node = node->Next;
-    }
-    return false;
+    return s_AnimHandles.count(key) != 0;
 }
 
 // Helpers local to this file.
@@ -564,7 +555,7 @@ namespace
         while (index < playback->Typed.size())
         {
             if ((playback->Typed[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
-                result = 0xFFFFFFFF;                                 // no break
+                result = ANIM_FAILED;                                 // no break
             index += 1;
         }
         return result;
@@ -624,7 +615,7 @@ unsigned long AnimPlayback::EvalStoredTyped()
     if (LongestTyped == nullptr)
     {
         ReportNoBoundChannel(this);
-        return 0xFFFFFFFF;
+        return ANIM_FAILED;
     }
     CTypedChannel* longest = LongestTyped;
     ChannelPlayHeader header;
@@ -719,37 +710,20 @@ float AnimPlayback::StoredDuration()
 // Exclude the instance from later track binding. Repeated registration succeeds.
 unsigned long RegisterAnimHandle(unsigned long key)
 {
-    if (key == 0xFFFFFFFF)
-        return 0xFFFFFFFF;
-    if (FindAnimHandle(key))
-        return 0;
-    AnimHandleNode* node = static_cast<AnimHandleNode*>(std::calloc(1, sizeof(AnimHandleNode)));
-    if (node == nullptr)
-        return 0xFFFFFFFF;
-    node->Key = key;
-    node->Next = g_AnimHandleHead;
-    g_AnimHandleHead = node;
+    if ((InstanceIndex)key == INVALID_INSTANCE_INDEX)
+        return ANIM_FAILED;
+    s_AnimHandles.insert(key);
     return 0;
 }
 
 void UnregisterAnimHandle(unsigned long key)
 {
-    AnimHandleNode* prev = nullptr;
-    AnimHandleNode* node = g_AnimHandleHead;
-    while (node != nullptr)
-    {
-        if (node->Key == key)
-        {
-            if (prev != nullptr)
-                prev->Next = node->Next;
-            else
-                g_AnimHandleHead = node->Next;
-            std::free(node);
-            return;
-        }
-        prev = node;
-        node = node->Next;
-    }
+    s_AnimHandles.erase(key);
+}
+
+void ClearAnimHandles()
+{
+    s_AnimHandles.clear();
 }
 
 // Retail: 0x06612a00
@@ -792,7 +766,7 @@ unsigned long DACOM_API CAnimScript::RejectOperation(void* param1, void* param2)
 {
     (void)param1;
     (void)param2;
-    return 0xFFFFFFFF;
+    return ANIM_FAILED;
 }
 
 // Retail: 0x066131d0

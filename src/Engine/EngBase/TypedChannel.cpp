@@ -30,7 +30,7 @@ bool IsTypedChannelType(unsigned long type)
 // Shared by the base, scalar, vector and quaternion channels; the position-quaternion channel
 // calls it first.
 // Retail: 0x0661af30
-unsigned long CTypedChannel::BindHeader(const ChannelPlayHeader* header)
+void CTypedChannel::BindHeader(const ChannelPlayHeader* header)
 {
     LoopFlags = header->LoopFlags;
     Rate = header->Rate;
@@ -38,7 +38,6 @@ unsigned long CTypedChannel::BindHeader(const ChannelPlayHeader* header)
     TranslationScale = header->TranslationScale;
     SetTime(header->StartTime);
     PlayFlags &= ~(CHANNEL_STATE_POSE_APPLIED | CHANNEL_STATE_AT_END);
-    return PlayFlags;
 }
 
 // Helpers local to this file.
@@ -54,14 +53,14 @@ namespace
 
 // Set the object reference frame. Unless LOOP_FLAG_BIND_AS_AT_START is set, a
 // nonzero start time offsets the sampled position to match the requested origin.
-unsigned long CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
+void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
 {
     CTypedChannel::BindHeader(header);
     if (BindOut.Kind != BIND_KIND_OBJECT)
     {
         MatrixSetIdentity(m_Orientation);
         m_Delta = {0.0f, 0.0f, 0.0f};
-        return 0;
+        return;
     }
     const Transform* block = header->PlayTransform;
     const InstanceIndex instance = BindOut.Instance;
@@ -71,13 +70,13 @@ unsigned long CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
         {
             m_Orientation = block->rotation;
             m_Delta = block->translation;
-            return BitCast<unsigned long>(block->translation.x);
+            return;
         }
         const Matrix* orient = g_AnimEngine->GetInstanceOrientation(instance);
         m_Orientation = *orient;
         const Vector* position = g_AnimEngine->GetInstancePosition(instance);
         m_Delta = *position;
-        return (unsigned long)((size_t)position);
+        return;
     }
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
@@ -127,18 +126,17 @@ unsigned long CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
         m_Delta.y = position->y - xformed.y;
         m_Delta.z = position->z - xformed.z;
     }
-    return BitCast<unsigned long>(m_Delta.y);
 }
 
 // Store the target before checking whether the channel payload fits it. Owner-driven
 // channels skip this size check.
 // Retail: 0x0661adc0
-unsigned long CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
+bool CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
 {
     BindOut = *binding;
     MixerRoot = mixerKey;
     if (Owner != nullptr)
-        return 1;
+        return true;
     unsigned long flags = 0;
     Archetype->GetFlags(&flags);
     const unsigned long bytes = ChannelFrameBytes(flags);
@@ -150,20 +148,20 @@ unsigned long CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKe
         if (relative != nullptr)
             count = JointStateOf(relative->Type).Count;
         if (count * 4 == bytes)
-            return 1;
-        return 0;
+            return true;
+        return false;
     }
     if (BindOut.Kind == BIND_KIND_ROOT)
-        return flags == CHANNEL_FLAG_SCALAR_ONLY ? 1 : 0;
-    return bytes == 0x1C ? 1 : 0;
+        return flags == CHANNEL_FLAG_SCALAR_ONLY;
+    return bytes == 0x1C;
 }
 
 // Remember the joint type so revolute channels can interpolate across the angle wrap.
 // Retail: 0x0661b830
-unsigned long CScalarTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
+bool CScalarTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
 {
-    const unsigned long bound = CTypedChannel::BindMap(binding, mixerKey);
-    if (bound != 0)
+    const bool bound = CTypedChannel::BindMap(binding, mixerKey);
+    if (bound)
     {
         EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(binding->Instance);
         if (relative != nullptr)
@@ -172,32 +170,32 @@ unsigned long CScalarTypedChannel::BindMap(const ChannelBinding* binding, long m
     return bound;
 }
 
-unsigned long CTypedChannel::GetType()
+unsigned long CTypedChannel::GetType() const
 {
     return TYPED_TYPE_BASE;
 }
 
 // Retail: 0x0661b870
-unsigned long CScalarTypedChannel::GetType()
+unsigned long CScalarTypedChannel::GetType() const
 {
     return TYPED_TYPE_SCALAR;
 }
 
 // Retail: 0x0661d040
-unsigned long CVectorTypedChannel::GetType()
+unsigned long CVectorTypedChannel::GetType() const
 {
     return TYPED_TYPE_VECTOR;
 }
 
 // Retail: 0x0661b940
-unsigned long CQuatTypedChannel::GetType()
+unsigned long CQuatTypedChannel::GetType() const
 {
     return TYPED_TYPE_QUAT;
 }
 
 // For revolute joints, adjust the target by one turn when the difference exceeds pi.
 // Retail: 0x0661b8a0
-unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
+void CScalarTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
 
     const double left = a[0];
@@ -222,12 +220,11 @@ unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, c
     out[0] = (float)sum;
     out[0] = Scale * out[0];
 
-    return (unsigned long)((size_t)out);
 }
 
 // Scale the interpolated rotation by blending from the identity quaternion.
 // Retail: 0x0661b950
-unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
+void CQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
     Quaternion rightCopy = {right[0], right[1], right[2], right[3]};
     Quaternion leftCopy = {left[0], left[1], left[2], left[3]};
@@ -240,19 +237,18 @@ unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, 
     out[3] = result.z;
     const unsigned long scaleBits = GetScaleBits();
     if (scaleBits == BitCast<unsigned long>(1.0f))
-        return (unsigned long)((size_t)out);
+        return;
     result = {1.0f, 0.0f, 0.0f, 0.0f};
     math->QuatSlerp(leftCopy, result, *reinterpret_cast<const Quaternion*>(out), Scale);
     out[0] = leftCopy.w;
     out[1] = leftCopy.x;
     out[2] = leftCopy.y;
     out[3] = leftCopy.z;
-    return (unsigned long)((size_t)out);
 }
 
 // Apply both translation factors after interpolation, keeping each axis's rounding.
 // Retail: 0x0661cfa0
-unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
+void CVectorTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
     const double d0 = (double)(b[0]) - (double)(a[0]);
     const double d1 = (double)(b[1]) - (double)(a[1]);
@@ -271,63 +267,56 @@ unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, c
     out[0] = (float)(factor * (double)(out[0]));
     out[1] = (float)(factor * (double)(out[1]));
     out[2] = (float)(factor * (double)(out[2]));
-    return (unsigned long)((size_t)out);
 }
 
 // The base class's empty methods return 0.
 // Retail: 0x0661b810
-unsigned long CTypedChannel::Apply(const float* left, const float* right, double alpha)
+void CTypedChannel::Apply(const float* left, const float* right, double alpha)
 {
     (void)left;
     (void)right;
     (void)alpha;
-    return 0;
 }
 
 // Empty; InterpolatePose has the same body and shares its address.
 // Retail: 0x0661b820
-unsigned long CTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
+void CTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
     (void)out;
     (void)left;
     (void)right;
     (void)alpha;
-    return 0;
 }
 
 // Retail: 0x0661b820
-unsigned long CTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
+void CTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
     (void)out;
     (void)left;
     (void)right;
     (void)alpha;
-    return 0;
 }
 
-unsigned long CTypedChannel::CopySampled(float* out)
+void CTypedChannel::CopySampled(float* out)
 {
     (void)out;
-    return 0;
 }
 
-unsigned long CTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
+void CTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
 {
     (void)outPos;
     (void)outSampledPos;
-    return 0;
 }
 
 // Shared by every class but CPosQuatTypedChannel, whose Step takes Dt as a float; the method
 // keeps that one signature.
 // Retail: 0x06612170
-unsigned long CTypedChannel::Step(Vector* out, float dt)
+void CTypedChannel::Step(Vector* out, float dt)
 {
     (void)dt;
     if (out == nullptr)
-        return 0;
+        return;
     *out = {0.0f, 0.0f, 0.0f};
-    return 0;
 }
 
 // Start, end and resume are valid even for owner-driven channels without an archetype.
@@ -677,10 +666,10 @@ unsigned long CTypedChannel::Tick(float dt)
 
 // Offset the current scaled sample to the requested position without changing time.
 // Retail: 0x0661caf0
-unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
+void CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
 {
     if (BindOut.Kind != BIND_KIND_OBJECT)
-        return 0;
+        return;
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
@@ -703,12 +692,11 @@ unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     m_Delta.y = target->y - xformed.y;
     m_Delta.z = target->z - xformed.z;
     m_AppliedPos = *target;
-    return BitCast<unsigned long>(target->z);
 }
 
 // Lerp position, slerp quaternion. Not IK.
 // Retail: 0x0661bc80
-unsigned long CPosQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
+void CPosQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
     PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
     const PosQuatSample* const leftPose = reinterpret_cast<const PosQuatSample*>(left);
@@ -721,29 +709,27 @@ unsigned long CPosQuatTypedChannel::InterpolatePose(float* out, const float* lef
     Quaternion quat;
     math->QuatSlerp(quat, leftPose->Quat, rightPose->Quat, blend);
     outPose->Quat = quat;
-    return BitCast<unsigned long>(quat.x);
 }
 
 // Scale only the rotation here. Object translation is scaled when the pose is applied.
 // Retail: 0x0661ba60
-unsigned long CPosQuatTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
+void CPosQuatTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
     InterpolatePose(out, left, right, alpha);
     const unsigned long scaleBits = GetScaleBits();
     if (scaleBits == BitCast<unsigned long>(1.0f))
-        return scaleBits;
+        return;
     PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
     CI3DMathEngine* math = Acquire3DMathEngine();
     const Quaternion identity = { 1.0f, 0.0f, 0.0f, 0.0f };
     Quaternion slerped;
     math->QuatSlerp(slerped, identity, outPose->Quat, Scale);
     outPose->Quat = slerped;
-    return BitCast<unsigned long>(slerped.z);
 }
 
 // Transform object samples into world space. Joint samples stay in local coordinates.
 // Retail: 0x0661bb10
-unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right, double alpha)
+void CPosQuatTypedChannel::Apply(const float* left, const float* right, double alpha)
 {
     float local[7];
     Interpolate(local, left, right, alpha);
@@ -769,96 +755,90 @@ unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right,
                               matrixQuat,
                               sample->Quat);
         m_AppliedQuat = composed;
-        return BitCast<unsigned long>(composed.z);
+        return;
     }
     if (kind != BIND_KIND_JOINT)
-        return kind;
+        return;
 
     m_AppliedPos = sample->Pos;
     m_AppliedQuat = sample->Quat;
-    return BitCast<unsigned long>(sample->Quat.z);
 }
 
 // A time of -1 selects the end and -2 keeps the current time.
 // Retail: 0x0661afe0
-unsigned long CTypedChannel::SetTime(float time)
+bool CTypedChannel::SetTime(float time)
 {
     if (time == CHANNEL_TIME_END)
     {
         float duration = time;
         Archetype->GetDuration(&duration);
         this->Time = duration;
-        return 1;
+        return true;
     }
     if (time == 0.0f)
     {
         this->Time = 0.0f;
-        return 1;
+        return true;
     }
     if (time == CHANNEL_TIME_RESUME)
-        return 1;
+        return true;
     if (time < 0.0f)
-        return 0;
+        return false;
     this->Time = time;
-    return 1;
+    return true;
 }
 
 // Retail: 0x0661cf90
-unsigned long CPosQuatTypedChannel::GetType()
+unsigned long CPosQuatTypedChannel::GetType() const
 {
     return TYPED_TYPE_POS_QUAT;
 }
 
-// Copies the sampled float and returns its bits.
+// Copies the sampled float.
 // Retail: 0x06612190
-unsigned long CScalarTypedChannel::CopySampled(float* out)
+void CScalarTypedChannel::CopySampled(float* out)
 {
     out[0] = m_Sampled[0];
-    return BitCast<unsigned long>(m_Sampled[0]);
 }
 
 // The sampled quaternion.
 // Retail: 0x066121b0
-unsigned long CQuatTypedChannel::CopySampled(float* out)
+void CQuatTypedChannel::CopySampled(float* out)
 {
     out[0] = m_Sampled.w;
     out[1] = m_Sampled.x;
     out[2] = m_Sampled.y;
     out[3] = m_Sampled.z;
-    return (unsigned long)((size_t)out);
 }
 
 // The sampled vector.
 // Retail: 0x066121d0
-unsigned long CVectorTypedChannel::CopySampled(float* out)
+void CVectorTypedChannel::CopySampled(float* out)
 {
     TypedCopyVec3(out, &m_Sampled.x);
-    return (unsigned long)((size_t)out);
 }
 
-// m_AppliedPos, then m_AppliedQuat; returns the address of the quaternion in Out. No null
+// m_AppliedPos, then m_AppliedQuat. No null
 // checks.
 // Retail: 0x066121f0
-unsigned long CPosQuatTypedChannel::CopySampled(float* out)
+void CPosQuatTypedChannel::CopySampled(float* out)
 {
     TypedCopyVec3(out, &m_AppliedPos.x);
     out[3] = m_AppliedQuat.w;
     out[4] = m_AppliedQuat.x;
     out[5] = m_AppliedQuat.y;
     out[6] = m_AppliedQuat.z;
-    return (unsigned long)((size_t)(out + 3));
 }
 
 // Reapply an already posed channel after shifting its reference position.
 // Retail: 0x0661c6d0
-unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
+void CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
 {
     m_Delta.x += add->x;
     m_Delta.y += add->y;
     m_Delta.z += add->z;
     if ((PlayFlags & CHANNEL_STATE_POSE_APPLIED) != 0)
         ApplyFromArchetype();
-    return (unsigned long)((size_t)add);
 }
 
 // m_AppliedPos.
@@ -870,7 +850,7 @@ float* CPosQuatTypedChannel::GetSampled()
 
 // Return the unscaled local position and the same point in the object's reference frame.
 // Retail: 0x0661c5c0
-unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
+void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
 {
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
@@ -894,7 +874,6 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
     outPos->x = xformed.x + m_Delta.x;
     outPos->y = xformed.y + m_Delta.y;
     outPos->z = xformed.z + m_Delta.z;
-    return (unsigned long)((size_t)outPos);
 }
 
 // One sampling pass of UpdateDeltaRate, which makes two.
@@ -917,7 +896,7 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
 
 // Estimate velocity from two positions dt apart. Only the sign of Rate selects the direction.
 // Retail: 0x0661c320
-unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
+void CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
     const float shifted = (double)Rate < 0.0
                               ? (float)((double)Time - (double)dt)
@@ -940,7 +919,6 @@ unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
     const double dz = (double)s2 - (double)now.z;
     const double inv = 1.0 / (double)dt;
     m_StepDelta = {(float)((double)dx * inv), (float)(dy * inv), (float)(dz * inv)};
-    return BitCast<unsigned long>(m_StepDelta.y);
 }
 
 // The scaled end frame Step takes twice; each scaling step is rounded to float.
@@ -957,7 +935,7 @@ void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
 // When a step wraps, add the motion on each side of the loop boundary. This excludes the jump
 // between the last and first positions.
 // Retail: 0x0661bd30
-unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
+void CPosQuatTypedChannel::Step(Vector* out, float dt)
 {
     const float ratedDt = dt * Rate;
     float duration = 0.0f;
@@ -1038,15 +1016,14 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     Vector xformed;
     Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, step);
     *out = xformed;
-    return (unsigned long)((size_t)out);
 }
 
 // Rotate the reference frame around the current sampled position and refresh the applied pose.
 // Retail: 0x0661cc40
-unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
+void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
 {
     if (BindOut.Kind != BIND_KIND_OBJECT)
-        return 0;
+        return;
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
@@ -1093,28 +1070,27 @@ unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     Matrix r3;
     Acquire3DMathEngine()->MulMatrix(r3, r2, quatMatrix);
     Acquire3DMathEngine()->MatrixToQuaternion(m_AppliedQuat, r3);
-    return BitCast<unsigned long>(m_AppliedQuat.z);
 }
 
 // The base class's remaining empty methods.
-unsigned long CTypedChannel::SetOverlayPos(const Vector* pos) { (void)pos; return 0; }
-unsigned long CTypedChannel::SetOverlayExtra(const Matrix* extra) { (void)extra; return 0; }
-unsigned long CTypedChannel::AddOverlayPos(const Vector* delta) { (void)delta; return 0; }
+void CTypedChannel::SetOverlayPos(const Vector* pos) { (void)pos; }
+void CTypedChannel::SetOverlayExtra(const Matrix* extra) { (void)extra; }
+void CTypedChannel::AddOverlayPos(const Vector* delta) { (void)delta; }
 float* CTypedChannel::GetSampled() { return nullptr; }
-unsigned long CTypedChannel::UpdateDeltaRate(float dt) { (void)dt; return 0; }
+void CTypedChannel::UpdateDeltaRate(float dt) { (void)dt; }
 // The three Apply bodies below are the same code and share one address.
 // Retail: 0x0661b880
-unsigned long CScalarTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(m_Sampled, left, right, alpha); }
+void CScalarTypedChannel::Apply(const float* left, const float* right, double alpha) { InterpolatePose(m_Sampled, left, right, alpha); }
 // Retail: 0x066121a0
 float* CScalarTypedChannel::GetSampled() { return m_Sampled; }
 
 // Retail: 0x0661b880
-unsigned long CVectorTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(&m_Sampled.x, left, right, alpha); }
+void CVectorTypedChannel::Apply(const float* left, const float* right, double alpha) { InterpolatePose(&m_Sampled.x, left, right, alpha); }
 // Retail: 0x066121a0
 float* CVectorTypedChannel::GetSampled() { return &m_Sampled.x; }
 
 // Retail: 0x0661b880
-unsigned long CQuatTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(&m_Sampled.w, left, right, alpha); }
+void CQuatTypedChannel::Apply(const float* left, const float* right, double alpha) { InterpolatePose(&m_Sampled.w, left, right, alpha); }
 // Retail: 0x066121a0
 float* CQuatTypedChannel::GetSampled() { return &m_Sampled.w; }
 
@@ -1165,10 +1141,10 @@ CTypedChannel::~CTypedChannel()
         Archetype->Release();
 }
 
-// The derived constructors: the scalar channel starts m_JointType at 0xFFFFFFFF; the others
+// The derived constructors: the scalar channel starts m_JointType at JOINT_TYPE_NONE; the others
 // add nothing.
-CScalarTypedChannel::CScalarTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) { m_JointType = 0xFFFFFFFF; }
-CScalarTypedChannel::CScalarTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) { m_JointType = 0xFFFFFFFF; }
+CScalarTypedChannel::CScalarTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) { m_JointType = JOINT_TYPE_NONE; }
+CScalarTypedChannel::CScalarTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) { m_JointType = JOINT_TYPE_NONE; }
 CVectorTypedChannel::CVectorTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
 CVectorTypedChannel::CVectorTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
 CQuatTypedChannel::CQuatTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}

@@ -187,7 +187,7 @@ void CEngineObject::CollectEngineComponents()
 // Retail: 0x0661f930
 Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemContainer)
 {
-    if (m_Initialized != 0)
+    if (m_Initialized)
         return GR_OK;
 
     if (systemContainer == nullptr)
@@ -215,7 +215,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         InitializeAggregates();
         CollectEngineComponents();
     }
-    m_Initialized = 1;
+    m_Initialized = true;
     parser->Release();
     return GR_OK;
 }
@@ -448,7 +448,7 @@ Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex instanceIndex
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return GR_OK;
-    instance->SetExtentAndInvalidate(extent, center, (unsigned char)(flags & INSTANCE_EXTENT_SELF));
+    instance->SetExtentAndInvalidate(extent, center, (flags & INSTANCE_EXTENT_SELF) != 0);
     return GR_OK;
 }
 
@@ -469,10 +469,10 @@ Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex instanceIndex
     }
     if ((flags & INSTANCE_EXTENT_SELF) != 0)
     {
-        instance->ComputeInstanceExtent(0, outExtent, outCenter);
+        instance->ComputeInstanceExtent(false, outExtent, outCenter);
         return GR_OK;
     }
-    instance->ComputeInstanceExtent(1, outExtent, outCenter);
+    instance->ComputeInstanceExtent(true, outExtent, outCenter);
     return GR_OK;
 }
 
@@ -600,7 +600,7 @@ unsigned long DACOM_API CEngineObject::RejectOperation(void* param1, void* param
 {
     (void)param1;
     (void)param2;
-    return 0xFFFFFFFF;
+    return ANIM_FAILED;
 }
 
 // Retail: 0x06622480

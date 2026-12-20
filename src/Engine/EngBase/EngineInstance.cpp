@@ -56,15 +56,15 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
     *this = EngineInstance();
     Archetype = handle;
     Extent = -1.0f;
-    WorldDirty = 1;
+    WorldDirty = true;
     JointState[3] = 1.0f;
-    Relative.Type = 0xFFFFFFFF;
+    Relative.Type = JOINT_TYPE_NONE;
     InitInstanceMatrix();
     return this;
 }
 
 // Retail: 0x0661ec30
-unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
+void EngineInstance::UnlinkChild(EngineInstance* node)
 {
     if (node->PrevSibling == nullptr)
         FirstChild = node->NextSibling;
@@ -78,14 +78,13 @@ unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
     node->Parent = nullptr;
     node->NextSibling = nullptr;
     node->PrevSibling = nullptr;
-    return 1;
 }
 
 // Copy the joint payload into the child's Relative, then link it as the last child.
 // Retail: 0x0661ec90
-unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned long* payload)
+void EngineInstance::ConnectChild(EngineInstance* child, const unsigned long* payload)
 {
-    child->WorldDirty = 1;
+    child->WorldDirty = true;
     std::memcpy(&child->Relative, payload, sizeof(child->Relative));
     EngineInstance* last = LastChild;
     LastChild = child;
@@ -97,24 +96,23 @@ unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned
     child->PrevSibling = last;
     ChildCount += 1;
     child->Parent = this;
-    InvalidateExtentChain(1);
-    return 1;
+    InvalidateExtentChain(true);
 }
 
 // Changing a part invalidates its whole subtree sphere. Replacing the cached subtree
 // sphere invalidates only its ancestors.
 // Retail: 0x0661ece0
-void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* center, unsigned char selfOnly)
+void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* center, bool selfOnly)
 {
-    if (selfOnly != 0)
+    if (selfOnly)
     {
         Callbacks->SetCenteredRadius(ToIndex(this), extent, *center);
-        InvalidateExtentChain(selfOnly);
+        InvalidateExtentChain(true);
         return;
     }
     this->Extent = extent;
     ExtentVec = *center;
-    InvalidateExtentChain(0);
+    InvalidateExtentChain(false);
 }
 
 // Retail: 0x0661ed40
@@ -126,10 +124,10 @@ void EngineInstance::GetOwnExtent(float* outExtent, Vector* outVec)
 // Walk up the parents, writing -1 to Extent until one already holds -1 (compared bit for
 // bit). No test of this.
 // Retail: 0x0661ed60
-unsigned char EngineInstance::InvalidateExtentChain(unsigned char fromThis)
+void EngineInstance::InvalidateExtentChain(bool fromThis)
 {
     EngineInstance* cursor = this;
-    if (fromThis == 0)
+    if (!fromThis)
         cursor = cursor->Parent;
     while (cursor != nullptr)
     {
@@ -138,7 +136,6 @@ unsigned char EngineInstance::InvalidateExtentChain(unsigned char fromThis)
         cursor->Extent = -1.0f;
         cursor = cursor->Parent;
     }
-    return 1;
 }
 
 // Helpers local to this file.
@@ -161,7 +158,7 @@ void EngineInstance::WorldSphere(float* radius, float* world)
 {
     const Transform& xf = Callbacks->GetTransform(ToIndex(this));
     Vector local;
-    ComputeInstanceExtent(1, radius, &local);
+    ComputeInstanceExtent(true, radius, &local);
     Acquire3DMathEngine()->TransformXform(*reinterpret_cast<Vector*>(world),
                                                   xf,
                                                   local);
@@ -169,10 +166,10 @@ void EngineInstance::WorldSphere(float* radius, float* world)
 
 // The bounding sphere of the instance and its children, cached in Extent.
 // Retail: 0x0661ed90
-void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outExtent,
+void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
                                             Vector* outVec)
 {
-    if (recursive == 0)
+    if (!recursive)
     {
         GetOwnExtent(outExtent, outVec);
         return;
@@ -277,8 +274,6 @@ namespace
         }
     }
 
-    // ComposeWorld's own lazily created 3DMathEngine.
-    CI3DMathEngine* s_ComposeMath = nullptr;
 } // namespace
 
 // Compose the local joint transform with the parent before notifying descendants.
@@ -287,15 +282,15 @@ unsigned char EngineInstance::ComposeWorld()
 {
     if (Parent == nullptr)
         return 0;
-    const unsigned long applied = ApplyJointToLocal(0);
+    const bool applied = ApplyJointToLocal(false);
     const Transform& parentWorld = Parent->Callbacks->GetTransform(ToIndex(Parent));
     Transform composed;
-    MathEngineCached(s_ComposeMath)->MulTransform(composed, parentWorld, LocalTransform);
+    Acquire3DMathEngine()->MulTransform(composed, parentWorld, LocalTransform);
     Transform copy = composed;
     Callbacks->SetTransform(ToIndex(this), copy);
-    if ((applied & 0xFF) != 0)
+    if (applied)
     {
-        InvalidateExtentChain(1);
+        InvalidateExtentChain(true);
         if (MarkInstanceWorldDirty(this) != 0)
             EngineWalkDirtyChildren(this);
     }
@@ -626,7 +621,7 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceInde
         return 1;
     }
 
-    instance->WorldDirty = 1;
+    instance->WorldDirty = true;
     const unsigned long type = instance->Relative.Type;
     if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
     {
@@ -701,8 +696,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
         }
 
         lastParent = parent->second;
-        if (!lastParent->ConnectChild(child->second, constraint.Payload))
-            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "Unable to connect child to parent");
+        lastParent->ConnectChild(child->second, constraint.Payload);
     }
 
     // Without a resolved joint, the part with the lowest CRC acts as the root.
@@ -783,19 +777,11 @@ namespace
         dest->z = a->z - b->z;
     }
 
-    // The 3DMathEngine every joint helper re-checks before each call.
-    CI3DMathEngine* s_JointMath = nullptr;
-
-    CI3DMathEngine* JointMath()
-    {
-        return MathEngineCached(s_JointMath);
-    }
-
     // Rev / Sphere tail: T = parentPos - Dest 3x3 * childPos, float subtractions.
     void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
     {
         Vector rotated;
-        JointMath()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
+        Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
         SubVec3(&dest->translation, &rel->ParentPos, &rotated);
     }
 
@@ -805,9 +791,9 @@ namespace
         Quaternion quat;
         Matrix rot;
         AxisAngleToQuat(&quat, &rel->Axis, jointState[0]);
-        JointMath()->QuaternionToMatrix(rot, quat);
+        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rot, rel->Orient);
+        Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
         ApplyRestTranslation(dest, rel);
     }
@@ -830,7 +816,7 @@ namespace
     {
         CopyRelative3X3(dest, rel);
         Vector rotated;
-        JointMath()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
+        Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
     }
 
@@ -841,12 +827,12 @@ namespace
         Quaternion quat;
         Matrix rot;
         AxisAngleToQuat(&quat, &rel->Axis, jointState[1]);
-        JointMath()->QuaternionToMatrix(rot, quat);
+        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rel->Orient, rot);
+        Acquire3DMathEngine()->MulMatrix(product, rel->Orient, rot);
         dest->rotation = product;
         Vector rotated;
-        JointMath()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
+        Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
     }
 
@@ -856,9 +842,9 @@ namespace
         Quaternion quat;
         std::memcpy(&quat, jointState + 3, sizeof(quat));
         Matrix rot;
-        JointMath()->QuaternionToMatrix(rot, quat);
+        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rot, rel->Orient);
+        Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
         ApplyRestTranslation(dest, rel);
     }
@@ -869,9 +855,9 @@ namespace
         Quaternion quat;
         std::memcpy(&quat, jointState + 3, sizeof(quat));
         Matrix rot;
-        JointMath()->QuaternionToMatrix(rot, quat);
+        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;
-        JointMath()->MulMatrix(product, rot, rel->Orient);
+        Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
         dest->rotation = product;
         AddVec3(&dest->translation, jointState, &rel->ChildPos);
     }
@@ -879,14 +865,14 @@ namespace
 
 // Consume the dirty flag and rebuild the local transform for a recognized joint type.
 // Retail: 0x06625560
-unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
+bool EngineInstance::ApplyJointToLocal(bool force)
 {
-    if (WorldDirty == 0 && force == 0)
-        return 0;
-    WorldDirty = 0;
+    if (!WorldDirty && !force)
+        return false;
+    WorldDirty = false;
     const unsigned long type = Relative.Type;
-    if (type == 0xFFFFFFFF)
-        return 0;
+    if (type == JOINT_TYPE_NONE)
+        return false;
 
     Transform* dest = &LocalTransform;
     const EngineJointBlock* rel = &Relative;
@@ -906,6 +892,6 @@ unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
     else if (type == JOINT_TYPE_LOOSE)
         ApplyLooseJoint(dest, rel, state);
     else
-        return 0;
-    return 1;
+        return false;
+    return true;
 }

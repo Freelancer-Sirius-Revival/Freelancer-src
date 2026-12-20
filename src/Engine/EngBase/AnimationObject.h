@@ -36,7 +36,7 @@ struct AnimNameEntry
     // GetScriptDuration.
     struct CChannelArchetypeObject* LongestChannel = nullptr;
     // Set to 1 once a "Root height" file was read.
-    unsigned long HasRootHeight = 0;
+    bool HasRootHeight = false;
     // The "Root height" float, read back by GetNamedRootHeight and GetPlaybackRootHeight.
     float RootHeight = 0.0f;
     char* Name = nullptr;                    // _strdup'd
@@ -158,8 +158,8 @@ struct CMixerNode
     explicit CMixerNode(NodeType type) : Type(type) {}
     virtual ~CMixerNode() = default;
 
-    // Advance by Dt; 1 means "finished".
-    virtual unsigned long Tick(float dt) = 0;
+    // Advance by Dt; true when finished.
+    virtual bool Tick(float dt) = 0;
     // Write this node's value into Out, popping any inputs it needs from Stack.
     virtual void Evaluate(float* out, MixerStack* stack) = 0;
     // Advance the sampled delta rate; blend and overlay nodes ignore Dt.
@@ -182,7 +182,7 @@ struct CMixerLeaf : CMixerNode
 
     CTypedChannel* Typed;
 
-    unsigned long Tick(float dt) override;
+    bool Tick(float dt) override;
     void Evaluate(float* out, MixerStack* stack) override;
     void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
@@ -219,7 +219,7 @@ struct CMixerBlend : CMixerNode
     // predicted one relative to Rate. Defined in Mixer.cpp.
     void SetPoseCurve(const Vector* rate, const Vector& predicted);
 
-    unsigned long Tick(float dt) override;
+    bool Tick(float dt) override;
     void Evaluate(float* out, MixerStack* stack) override;
     void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
@@ -267,7 +267,7 @@ public:
         m_Values[2] = (float)((double)delta->z + m_Values[2]);
     }
 
-    unsigned long Tick(float dt) override;
+    bool Tick(float dt) override;
     void Evaluate(float* out, MixerStack* stack) override;
     void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
@@ -315,10 +315,10 @@ struct AnimPlayback
     void CloneTypedChannels(AnimNameEntry* entry);
 
     // True when none of the sampled channels belongs to a mixer.
-    unsigned long FilterTyped(IChannel* filter);
+    bool FilterTyped(IChannel* filter);
 
     // Defined in Anim.cpp.
-    unsigned long HasTyped(void* object);
+    bool HasTyped(void* object);
 
     // Defined in Anim.cpp.
     unsigned long TouchMappedTyped(Vector* outPos, Vector* outSampledPos);
@@ -475,8 +475,8 @@ public:
     AnimPlayback* FindPlayback(unsigned long playbackID);
     // The shared tail IChannel::CreateTyped and CreateFromObject inline.
     unsigned long BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
-                                       unsigned char freeOnRefusal);
+                                       bool freeOnRefusal);
     // The channel-set lookup the IChannel methods inline: the channel whose pointer is Key, or
-    // null for the key 0xFFFFFFFF or a key not in the set.
+    // null for INVALID_CHANNEL_KEY or a key not in the set.
     CTypedChannel* FindTypedChannel(unsigned long key);
 };
