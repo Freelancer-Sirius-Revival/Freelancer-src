@@ -26,6 +26,15 @@ namespace AlchemyImpl
     static const char COLIDE_TYPO[] = "FxColideField";
     static const char COLLIDE_FIXED[] = "FxCollideField";
     const char ALE_LEAVE_NODE[] = "..";
+
+    // Constants local to this file.
+    namespace
+    {
+        // The name CRC's starting value, and the mask of the low byte that indexes the table.
+        constexpr unsigned long CRC32_INITIAL = 0xFFFFFFFF;
+        constexpr unsigned long CRC32_BYTE_MASK = 0xFF;
+        constexpr int CRC32_BYTE_BITS = 8;
+    } // namespace
     // The name CRC table, the same 256 entries as dacom.dll's (not the IEEE 0xEDB88320
     // table). The hash is case-preserving, unlike DACOM_CRC::GetCRC32, which lowercases. VisEffect effect_crc and
     // InsertArchetype keys are this hash of the ALE effect name.
@@ -84,16 +93,16 @@ namespace AlchemyImpl
     // Retail: 0x0623ef70
     unsigned long HashNameCRC(const char* name)
     {
-        // Starts at 0xFFFFFFFF, returns ~crc. No lowercasing.
+        // Starts at CRC32_INITIAL, returns ~crc. No lowercasing.
         if (name == nullptr)
             return 0;
         EnsureCRC32Table();
-        unsigned long crc = 0xFFFFFFFF;
+        unsigned long crc = CRC32_INITIAL;
         const unsigned char* bytes = reinterpret_cast<const unsigned char*>(name);
         while (*bytes != 0)
         {
-            const unsigned long mix = (unsigned long)(*bytes) ^ (crc & 0xFF);
-            crc = (crc >> 8) ^ g_CRC32Table[mix];
+            const unsigned long mix = (unsigned long)(*bytes) ^ (crc & CRC32_BYTE_MASK);
+            crc = (crc >> CRC32_BYTE_BITS) ^ g_CRC32Table[mix];
             bytes += 1;
         }
         return ~crc;
@@ -219,7 +228,7 @@ namespace AlchemyImpl
         if (manager == nullptr)
             return nullptr;
         MathDesc desc;
-        desc.Size = 0xC;
+        desc.Size = sizeof(desc);
         desc.InterfaceName = "3DMathEngine";
         desc.implementation = nullptr;
         void* instance = nullptr;

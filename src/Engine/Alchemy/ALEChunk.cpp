@@ -15,6 +15,14 @@ namespace AlchemyImpl
 {
     static const char ALE_FILE_SYSTEM_NAME[] = "FileSystem";
 
+    // Constants local to this file.
+    namespace
+    {
+        // The transferred byte count before the file system sets it. No request is this
+        // size, so a count left unset fails the size test.
+        constexpr unsigned long NO_BYTE_COUNT = 0xFFFFFFFF;
+    } // namespace
+
     int ALEChunk::OpenNode(const char* name)
     {
         return m_Filesys->OpenNode(name);
@@ -40,9 +48,8 @@ namespace AlchemyImpl
             desc.ShareMode = 0;
             desc.Creation = CREATE_ALWAYS;
         }
-        const int result = m_Filesys->OpenByDesc(&desc);
-        m_Handle = (unsigned long)result;
-        if (result == -1)
+        m_Handle = (unsigned long)m_Filesys->OpenByDesc(&desc);
+        if (m_Handle == NO_FILE_HANDLE)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                   __FILE__, __LINE__,
@@ -62,7 +69,7 @@ namespace AlchemyImpl
 
     int ALEChunk::ReadBytes(void* buffer, unsigned long size)
     {
-        unsigned long bytes = 0xFFFFFFFF;
+        unsigned long bytes = NO_BYTE_COUNT;
         const int ok = m_Filesys->Read(m_Handle, buffer, size, &bytes, 0);
         if (ok == 0)
             return -1;
@@ -71,7 +78,7 @@ namespace AlchemyImpl
 
     int ALEChunk::WriteBytes(const void* buffer, unsigned long size)
     {
-        unsigned long bytes = 0xFFFFFFFF;
+        unsigned long bytes = NO_BYTE_COUNT;
         const int ok = m_Filesys->Write(
             m_Handle, buffer, size, &bytes, nullptr);
         if (ok == 0)
@@ -84,7 +91,7 @@ namespace AlchemyImpl
     int ALEChunk::ReadString(char* buffer, unsigned long maxChars)
     {
         unsigned short length = 0;
-        if (ReadBytes(&length, 2) < 0)
+        if (ReadBytes(&length, sizeof(length)) < 0)
             return -1;
         if (length == 0)
         {
@@ -108,7 +115,7 @@ namespace AlchemyImpl
         unsigned short length = 0;
         if (text != nullptr)
             length = (unsigned short)(std::strlen(text) + 1);
-        WriteBytes(&length, 2);
+        WriteBytes(&length, sizeof(length));
         if (length == 0)
             return 0;
         int result = WriteBytes(text, length);

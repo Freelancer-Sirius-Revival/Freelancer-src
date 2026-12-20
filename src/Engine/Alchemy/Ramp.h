@@ -164,15 +164,18 @@ namespace AlchemyImpl
         }
 
     private:
+        // The part of the key count added when the buffer grows.
+        static constexpr float GROWTH_FRACTION = 0.1f;
+
         // When count + 1 exceeds m_Capacity, the new capacity is
-        // count + max(1, ftol(count * 0.1f)) (multiplied on the x87 stack), and the old
-        // buffer (m_Capacity keys) is copied over and freed.
+        // count + max(1, ftol(count * GROWTH_FRACTION)) (multiplied on the x87 stack), and
+        // the old buffer (m_Capacity keys) is copied over and freed.
         void Grow()
         {
             const int currentCount = m_LastIndex + 1;
             if (currentCount + 1 <= m_Capacity)
                 return;
-            const double scaled = (double)currentCount * (double)0.1f;
+            const double scaled = (double)currentCount * (double)GROWTH_FRACTION;
             int step = (int)(long long)scaled;
             if (step <= 1)
                 step = 1;
@@ -483,6 +486,18 @@ namespace AlchemyImpl
     class CFXAnimatedTransform final : public IAnimatedTransform
     {
     public:
+        // The channels, each the index of its child.
+        static const unsigned long CHANNEL_TRANSLATE_X = 0;
+        static const unsigned long CHANNEL_TRANSLATE_Y = 1;
+        static const unsigned long CHANNEL_TRANSLATE_Z = 2;
+        static const unsigned long CHANNEL_ROTATE_X = 3;
+        static const unsigned long CHANNEL_ROTATE_Y = 4;
+        static const unsigned long CHANNEL_ROTATE_Z = 5;
+        static const unsigned long CHANNEL_SCALE_X = 6;
+        static const unsigned long CHANNEL_SCALE_Y = 7;
+        static const unsigned long CHANNEL_SCALE_Z = 8;
+        static const unsigned long CHANNEL_COUNT = 9;
+
         CFXAnimatedTransform();
 
         // Children 8..0, Release then clear each slot; if a Release throws, the remaining
@@ -540,22 +555,22 @@ namespace AlchemyImpl
             return m_ChannelFlags == CHANNEL_ALL_IDENTITY ? 1 : 0;
         }
 
-        // Packs 3 nibbles, no masking on write: a caller value above 0xF bleeds into the
-        // adjacent nibble.
+        // Packs 3 nibbles, no masking on write: a caller value above MODE_MASK bleeds into
+        // the adjacent nibble.
         Genresult DACOM_API SetPackedModes(unsigned long highMode, unsigned long middleMode,
                                            unsigned long lowMode) override
         {
-            m_PackedModes = (((highMode << 4) | middleMode) << 4) | lowMode;
+            m_PackedModes = (((highMode << MODE_BITS) | middleMode) << MODE_BITS) | lowMode;
             return GR_OK;
         }
 
-        // Unpacks the same 3 nibbles (top/mid/low), masked 0xF on read.
+        // Unpacks the same 3 nibbles (top/mid/low), masked with MODE_MASK on read.
         Genresult DACOM_API GetPackedModes(unsigned long* highMode, unsigned long* middleMode,
                                            unsigned long* lowMode) override
         {
-            *highMode = (m_PackedModes >> 8) & 0xF;
-            *middleMode = (m_PackedModes >> 4) & 0xF;
-            *lowMode = m_PackedModes & 0xF;
+            *highMode = (m_PackedModes >> (2 * MODE_BITS)) & MODE_MASK;
+            *middleMode = (m_PackedModes >> MODE_BITS) & MODE_MASK;
+            *lowMode = m_PackedModes & MODE_MASK;
             return GR_OK;
         }
 
@@ -565,12 +580,18 @@ namespace AlchemyImpl
         Genresult DACOM_API Slot12(unsigned long /*param1*/) override { return GR_OK; }
 
     private:
-        static const unsigned long CHANNEL_COUNT = 9;
+        // The width and mask of one packed mode.
+        static const unsigned long MODE_BITS = 4;
+        static const unsigned long MODE_MASK = 0xF;
+        // The packed modes of a new transform: high 4, middle 3, low 5. What the modes
+        // select is not known.
+        static const unsigned long DEFAULT_PACKED_MODES = 0x435;
+
         // Translate X/Y/Z, Rotate X/Y/Z (degrees), Scale X/Y/Z.
         static const float s_ChannelDefaults[CHANNEL_COUNT];
 
         // The rotation into a 3x3 block from three angles in degrees (Evaluate passes
-        // child 3, child 5, child 4).
+        // rotate X, rotate Z, rotate Y).
         static void BuildEulerRotation3X3(float* out9, const float& angleA,
                                          const float& angleB, const float& angleC);
 

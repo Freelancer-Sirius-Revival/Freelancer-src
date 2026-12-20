@@ -246,7 +246,7 @@ namespace AlchemyImpl
     // Retail: 0x0621ed20
     Genresult DACOM_API CFXEffectArchetype::GetHeader16(unsigned char* out16)
     {
-        for (unsigned long index = 0; index < 16; index += 4)
+        for (unsigned long index = 0; index < sizeof(m_Header16); index += sizeof(unsigned long))
         {
             unsigned long word;
             std::memcpy(&word, m_Header16 + index, sizeof(word));
@@ -258,7 +258,7 @@ namespace AlchemyImpl
     // Retail: 0x0621ed50
     Genresult DACOM_API CFXEffectArchetype::SetHeader16(const unsigned char* header16)
     {
-        for (unsigned long index = 0; index < 16; index += 4)
+        for (unsigned long index = 0; index < sizeof(m_Header16); index += sizeof(unsigned long))
         {
             unsigned long word;
             std::memcpy(&word, header16 + index, sizeof(word));

@@ -26,6 +26,13 @@ namespace AlchemyImpl
     // (m_TransformExtra); the name behind it is not known.
     constexpr unsigned long TRANSFORM_FOLDER_NAME_HASH = 0xEE223B51;
 
+    // ALERec16::Kind: a node made from a node-library prototype, or an FxNode group.
+    constexpr unsigned long ALE_REC_KIND_PROTOTYPE = 0;
+    constexpr unsigned long ALE_REC_KIND_GROUP = 1;
+
+    // The centre distance up to which merging two bounding spheres leaves the centre in place.
+    constexpr double SPHERE_MERGE_MIN_DISTANCE = 1e-6;
+
     // Every instance of an effect meets the same faults of its archetype; each is reported
     // once per effect and node ids.
     static bool IsFirstReport(IFxEffectArchetype* archetype, unsigned long firstID,
@@ -473,7 +480,7 @@ namespace AlchemyImpl
                 const double newRadius =
                     (((double)nodeSphere.Radius + sphere->Radius) + distance) * 0.5;
                 // An ordered <= epsilon skips; unordered continues.
-                if (!((double)distance <= 1e-6))
+                if (!((double)distance <= SPHERE_MERGE_MIN_DISTANCE))
                 {
                     const double reciprocal = 1.0 / distance;
                     const double normalX = (double)dx * reciprocal;
@@ -644,7 +651,7 @@ namespace AlchemyImpl
 
             FXTemporaryInterface created;
             IDAComponent*& node = created.Value;
-            if (rec.Kind == 0)
+            if (rec.Kind == ALE_REC_KIND_PROTOTYPE)
             {
                 // rec.NameHash is the node-name hash (HashNameCRC, as LoadNodeLibrary inserts it),
                 // not rec.ParentID, the parent tag used later for the list insert.
@@ -660,7 +667,7 @@ namespace AlchemyImpl
             else
             {
                 ComponentDesc desc = {};
-                desc.Size = 8;
+                desc.Size = sizeof(desc);
                 desc.InterfaceName = FX_NODE_FACTORY;
                 if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&node)) < 0)
                 {
@@ -714,13 +721,13 @@ namespace AlchemyImpl
         FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc, initialArchetype);
         BindRec8Associates(initialArchetype);
 
-        // Every record of kind 1 (Kind = rec.Kind, the "FxNode" groups) gets the max duration
+        // Every record of kind ALE_REC_KIND_GROUP (the "FxNode" groups) gets the max duration
         // of its subtree (ComputeMaxSubtreeDuration) through SetNodeDuration; a group with
         // no children gets 0. Leaf nodes keep their own 100.0 default.
         FXEffectNodeRec* durationRecord = m_Nodes;
         for (; durationRecord != attachedEnd; ++durationRecord)
         {
-            if (durationRecord->Kind != 1)
+            if (durationRecord->Kind != ALE_REC_KIND_GROUP)
                 continue;
             IDAComponent* child = AsFX(durationRecord->Node)->GetFirstChild();
             const float maxDuration = (child != nullptr) ? ComputeMaxSubtreeDuration(child) : 0.0f;

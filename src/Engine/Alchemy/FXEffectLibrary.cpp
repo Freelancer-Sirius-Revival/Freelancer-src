@@ -160,7 +160,7 @@ namespace AlchemyImpl
         }
 
         FXEffectCreateDesc desc;
-        desc.Size = 8;
+        desc.Size = sizeof(ComponentDesc);
         desc.InterfaceName = "FxEffect";
         desc.Archetype = archetype;
         desc.RootParent = rootParent;
@@ -182,8 +182,8 @@ namespace AlchemyImpl
         chunk.OpenNode(ALE_NODE_NAME);
         chunk.OpenChunk(filesys, ALE_NODE_NAME, 1);
         const unsigned long versionBits = ALE_VERSION11_BITS;
-        chunk.WriteBytes(&versionBits, 4);
-        chunk.WriteBytes(&m_EntryCount, 4);
+        chunk.WriteBytes(&versionBits, sizeof(versionBits));
+        chunk.WriteBytes(&m_EntryCount, sizeof(m_EntryCount));
         ALELibEntry* entry = m_Head;
         while (entry != nullptr)
         {
@@ -194,20 +194,20 @@ namespace AlchemyImpl
             chunk.WriteBytes(header16, 12);
             chunk.WriteBytes(header16 + 12, 4);
             unsigned long recCount = archetype->GetRec16Count();
-            chunk.WriteBytes(&recCount, 4);
+            chunk.WriteBytes(&recCount, sizeof(recCount));
             for (long index = 0; index < (long)recCount; ++index)
             {
                 ALERec16 rec;
                 archetype->GetRec16((unsigned long)index, &rec);
-                chunk.WriteBytes(&rec, 16);
+                chunk.WriteBytes(&rec, sizeof(rec));
             }
             recCount = archetype->GetRec8Count();
-            chunk.WriteBytes(&recCount, 4);
+            chunk.WriteBytes(&recCount, sizeof(recCount));
             for (long index = 0; index < (long)recCount; ++index)
             {
                 ALERec8 rec;
                 archetype->GetRec8((unsigned long)index, &rec);
-                chunk.WriteBytes(&rec, 8);
+                chunk.WriteBytes(&rec, sizeof(rec));
             }
             entry = entry->Next;
         }
@@ -229,7 +229,7 @@ namespace AlchemyImpl
         chunk.OpenChunk(filesys, ALE_NODE_NAME, 0);
         unsigned long versionBits = 0;
         long count = 0;
-        if (chunk.ReadBytes(&versionBits, 4) < 0 || chunk.ReadBytes(&count, 4) < 0)
+        if (chunk.ReadBytes(&versionBits, sizeof(versionBits)) < 0 || chunk.ReadBytes(&count, sizeof(count)) < 0)
         {
             chunk.CloseChunk();
             return GR_ALE_LOAD_FAIL;
@@ -266,22 +266,22 @@ namespace AlchemyImpl
             archetype->SetHeader16(header16);
 
             long recCount = 0;
-            if (chunk.ReadBytes(&recCount, 4) < 0)
+            if (chunk.ReadBytes(&recCount, sizeof(recCount)) < 0)
                 break;
             for (long recIndex = 0; recIndex < recCount; ++recIndex)
             {
                 ALERec16 rec;
-                if (chunk.ReadBytes(&rec, 16) < 0)
+                if (chunk.ReadBytes(&rec, sizeof(rec)) < 0)
                     break;
                 archetype->AddRec16(&rec, nullptr, rec.ID);
             }
 
-            if (chunk.ReadBytes(&recCount, 4) < 0)
+            if (chunk.ReadBytes(&recCount, sizeof(recCount)) < 0)
                 break;
             for (long recIndex = 0; recIndex < recCount; ++recIndex)
             {
                 ALERec8 rec;
-                if (chunk.ReadBytes(&rec, 8) < 0)
+                if (chunk.ReadBytes(&rec, sizeof(rec)) < 0)
                     break;
                 archetype->AddRec8(&rec);
             }

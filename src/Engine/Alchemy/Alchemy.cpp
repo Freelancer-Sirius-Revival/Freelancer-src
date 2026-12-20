@@ -732,7 +732,7 @@ namespace AlchemyImpl
             m_InitNode = nullptr;
         }
         ComponentDesc desc;
-        desc.Size = 8;
+        desc.Size = sizeof(desc);
         desc.InterfaceName = FX_NODE_FACTORY;
         DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));
         // FLT_MAX.

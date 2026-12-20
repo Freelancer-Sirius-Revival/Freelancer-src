@@ -32,6 +32,16 @@ namespace AlchemyImpl
 {
     static const void* const REGISTER_PRIORITY = reinterpret_cast<void*>(0x80000000);
 
+    // Constants local to this file.
+    namespace
+    {
+        // The rows of COMPONENT_SPECS that InitializeAlchemyModule registers before the pools,
+        // and the first row registered after them.
+        constexpr int ALCHEMY_SPEC_INDEX = 0;
+        constexpr int FX_RUNTIME_SPEC_INDEX = 1;
+        constexpr int FIRST_LATE_SPEC_INDEX = 2;
+    } // namespace
+
     static IDAComponent* CreateGenericFXLeaf(const char* primaryIID, const char* name);
 
     IDAComponent* CreateComponent(const ComponentSpec& spec)
@@ -374,14 +384,14 @@ namespace AlchemyImpl
         ICOManager* manager = DACOM_Acquire();
         if (manager != nullptr)
         {
-            RegisterComponent(manager, COMPONENT_SPECS[0]);
-            RegisterComponent(manager, COMPONENT_SPECS[1]);
+            RegisterComponent(manager, COMPONENT_SPECS[ALCHEMY_SPEC_INDEX]);
+            RegisterComponent(manager, COMPONENT_SPECS[FX_RUNTIME_SPEC_INDEX]);
         }
 
         ApplyAlchemyINIAndPools(manager);
 
         const int count = (int)(sizeof(COMPONENT_SPECS) / sizeof(COMPONENT_SPECS[0]));
-        for (int index = 2; index < count; ++index)
+        for (int index = FIRST_LATE_SPEC_INDEX; index < count; ++index)
         {
             RegisterComponent(COMPONENT_SPECS[index]);
         }

@@ -54,8 +54,8 @@ namespace AlchemyImpl
         chunk.OpenNode(NODE_LIB_NAME);
         chunk.OpenChunk(filesys, NODE_LIB_NAME, 1);
         const unsigned long versionBits = ALE_VERSION11_BITS;
-        chunk.WriteBytes(&versionBits, 4);
-        chunk.WriteBytes(&m_Count, 4);
+        chunk.WriteBytes(&versionBits, sizeof(versionBits));
+        chunk.WriteBytes(&m_Count, sizeof(m_Count));
         IDAComponent* node = m_Head;
         while (node != nullptr)
         {
@@ -285,12 +285,12 @@ namespace AlchemyImpl
         chunk.OpenChunk(filesys, NODE_LIB_NAME, 0);
         unsigned long versionBits = 0;
         int count = 0;
-        if (chunk.ReadBytes(&versionBits, 4) < 0)
+        if (chunk.ReadBytes(&versionBits, sizeof(versionBits)) < 0)
         {
             chunk.CloseChunk();
             return GR_ALE_LOAD_FAIL;
         }
-        Genresult result = chunk.ReadBytes(&count, 4);
+        Genresult result = chunk.ReadBytes(&count, sizeof(count));
         if (result < 0)
         {
             chunk.CloseChunk();
@@ -299,8 +299,8 @@ namespace AlchemyImpl
 
         for (int index = 0; index < count; ++index)
         {
-            char name[256];
-            result = chunk.ReadString(name, ALE_NAME_MAX);
+            char name[ALE_NAME_MAX];
+            result = chunk.ReadString(name, sizeof(name));
             if (result < 0)
                 break;
             FixColideFieldAlias(name);

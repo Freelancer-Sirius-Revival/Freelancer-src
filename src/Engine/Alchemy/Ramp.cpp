@@ -19,6 +19,42 @@
 
 namespace AlchemyImpl
 {
+    // Constants local to this file.
+    namespace
+    {
+        // The modes RAMP_MODE_STEP..RAMP_MODE_EASE_IN_WHEN_RISING. The interpolator tables
+        // hold the x87 bodies for these modes, then the SSE bodies.
+        constexpr unsigned long RAMP_MODE_COUNT = RAMP_MODE_EASE_IN_WHEN_RISING + 1;
+
+        // CPUID: the leaf with the feature flags, and EDX's place in the register array.
+        constexpr int CPUID_FEATURE_LEAF = 1;
+        constexpr int CPUID_EDX = 3;
+
+        // A packed colour 0x00RRGGBB: the channel shifts, the masks and the channel count.
+        constexpr int PACKED_RED_SHIFT = 16;
+        constexpr int PACKED_GREEN_SHIFT = 8;
+        constexpr int PACKED_CHANNEL_BITS = 8;
+        constexpr unsigned long PACKED_CHANNEL_MASK = 0xFF;
+        constexpr unsigned long PACKED_RED_MASK = 0xFF0000;
+        constexpr unsigned long PACKED_GREEN_MASK = 0xFF00;
+        constexpr int PACKED_COLOR_CHANNELS = 3;
+
+        // The largest channel value, which is also the full blend weight. A channel blend
+        // multiplies by a weight of 0..PACKED_CHANNEL_MAX and shifts right by
+        // BLEND_WEIGHT_BITS.
+        constexpr int PACKED_CHANNEL_MAX = 0xFF;
+        constexpr int BLEND_WEIGHT_BITS = 8;
+
+        // The signed 16-bit saturation of the MMX channel sum.
+        constexpr int MMX_WORD_MAX = 0x7FFF;
+
+        // The smallest key span ComputeSlopes divides by.
+        constexpr float MIN_KEY_SPAN = 0.0001f;
+
+        // An animated single key's OutSlope with all bits set marks a step segment.
+        constexpr unsigned long STEP_SLOPE_BITS = 0xFFFFFFFF;
+    } // namespace
+
     // Helpers local to this file.
     namespace
     {
@@ -58,8 +94,8 @@ namespace AlchemyImpl
     static bool RampCPUHasSse()
     {
         int registers[4] = {0, 0, 0, 0};
-        __cpuid(registers, 1);
-        return (registers[3] & CPUID_FEATURE_SSE) != 0;
+        __cpuid(registers, CPUID_FEATURE_LEAF);
+        return (registers[CPUID_EDX] & CPUID_FEATURE_SSE) != 0;
     }
 
     // The ramp constants; RAMP_INV255 is 1/255 rounded up to float.
@@ -140,7 +176,7 @@ namespace AlchemyImpl
     // tables are one array: x87 entries 0..6, SSE entries 7..13. SetMode refuses a mode
     // above 6.
     typedef double (*RampSingleInterpolatorFn)(float a, float b, float t);
-    static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[14] = {
+    static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[2 * RAMP_MODE_COUNT] = {
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
         RampSingleSmooth,   RampSingleEaseByRise, RampSingleEaseByFall,
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
@@ -156,18 +192,18 @@ namespace AlchemyImpl
     static unsigned long RampColorBlend(unsigned long a, unsigned long b, double weight)
     {
         const long w = RampFtol(weight * RAMP255);
-        const long redA = (long)((a >> 16) & 0xFF);
-        const long greenA = (long)((a >> 8) & 0xFF);
-        const long blueA = (long)(a & 0xFF);
-        const long redB = (long)((b >> 16) & 0xFF);
-        const long greenB = (long)((b >> 8) & 0xFF);
-        const long blueB = (long)(b & 0xFF);
-        const long red = (((redB - redA) * w) >> 8) + redA;
-        const long green = (((greenB - greenA) * w) >> 8) + greenA;
-        const long blue = (((blueB - blueA) * w) >> 8) + blueA;
-        return (((unsigned long)red << 16) & 0xFF0000) |
-               (((unsigned long)green << 8) & 0xFF00) |
-               ((unsigned long)blue & 0xFF);
+        const long redA = (long)((a >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
+        const long greenA = (long)((a >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
+        const long blueA = (long)(a & PACKED_CHANNEL_MASK);
+        const long redB = (long)((b >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
+        const long greenB = (long)((b >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
+        const long blueB = (long)(b & PACKED_CHANNEL_MASK);
+        const long red = (((redB - redA) * w) >> BLEND_WEIGHT_BITS) + redA;
+        const long green = (((greenB - greenA) * w) >> BLEND_WEIGHT_BITS) + greenA;
+        const long blue = (((blueB - blueA) * w) >> BLEND_WEIGHT_BITS) + blueA;
+        return (((unsigned long)red << PACKED_RED_SHIFT) & PACKED_RED_MASK) |
+               (((unsigned long)green << PACKED_GREEN_SHIFT) & PACKED_GREEN_MASK) |
+               ((unsigned long)blue & PACKED_CHANNEL_MASK);
     }
 
     // Entry 0: step, the whole dword including its top byte.
@@ -235,30 +271,31 @@ namespace AlchemyImpl
         const float weight = (t * -2.0f + 3.0f) * t * t * RAMP255;
         const int w = _mm_cvtss_si32(_mm_set_ss(weight));
         const unsigned short weightB = (unsigned short)w;
-        const unsigned short weightA = (unsigned short)(0xFF - weightB);
+        const unsigned short weightA = (unsigned short)(PACKED_CHANNEL_MAX - weightB);
         unsigned long result = 0;
-        for (int channel = 0; channel < 3; ++channel)
+        for (int channel = 0; channel < PACKED_COLOR_CHANNELS; ++channel)
         {
-            const unsigned int byteA = (a >> (channel * 8)) & 0xFF;
-            const unsigned int byteB = (b >> (channel * 8)) & 0xFF;
-            const unsigned int partB = (unsigned short)(byteB * weightB) >> 8;
-            const unsigned int partA = (unsigned short)(byteA * weightA) >> 8;
+            const int shift = channel * PACKED_CHANNEL_BITS;
+            const unsigned int byteA = (a >> shift) & PACKED_CHANNEL_MASK;
+            const unsigned int byteB = (b >> shift) & PACKED_CHANNEL_MASK;
+            const unsigned int partB = (unsigned short)(byteB * weightB) >> BLEND_WEIGHT_BITS;
+            const unsigned int partA = (unsigned short)(byteA * weightA) >> BLEND_WEIGHT_BITS;
             int sum = (int)(short)partB +
                       (int)(short)partA;
-            if (sum > 0x7FFF)
-                sum = 0x7FFF;
+            if (sum > MMX_WORD_MAX)
+                sum = MMX_WORD_MAX;
             if (sum < 0)
                 sum = 0;
-            if (sum > 0xFF)
-                sum = 0xFF;
-            result |= (unsigned long)sum << (channel * 8);
+            if (sum > PACKED_CHANNEL_MAX)
+                sum = PACKED_CHANNEL_MAX;
+            result |= (unsigned long)sum << shift;
         }
         return result;
     }
 
     // CRampColor::SetMode's two adjacent seven-entry tables, picked like the single ramp's.
     typedef unsigned long (*RampColorInterpolatorFn)(unsigned long a, unsigned long b, float t);
-    static const RampColorInterpolatorFn RAMP_COLOR_INTERPOLATORS[14] = {
+    static const RampColorInterpolatorFn RAMP_COLOR_INTERPOLATORS[2 * RAMP_MODE_COUNT] = {
         RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
         RampColorSmooth, RampColorEaseByRise, RampColorEaseByFall,
         RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
@@ -274,8 +311,8 @@ namespace AlchemyImpl
             (unsigned long)RampFtol((double)rgb[1] * RAMP255);
         const unsigned long red =
             (unsigned long)RampFtol((double)rgb[0] * RAMP255);
-        unsigned long packed = green | (red << 8);
-        packed <<= 8;
+        unsigned long packed = green | (red << PACKED_CHANNEL_BITS);
+        packed <<= PACKED_CHANNEL_BITS;
         const unsigned long blue =
             (unsigned long)RampFtol((double)rgb[2] * RAMP255);
         return packed | blue;
@@ -284,9 +321,9 @@ namespace AlchemyImpl
     // GetKeyRGB / EvalRGB: each byte as a float times RAMP_INV255.
     static void RampUnpackRGB(unsigned long packed, float* out)
     {
-        out[0] = (float)((packed >> 16) & 0xFF) * RAMP_INV255;
-        out[1] = (float)((packed >> 8) & 0xFF) * RAMP_INV255;
-        out[2] = (float)(packed & 0xFF) * RAMP_INV255;
+        out[0] = (float)((packed >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK) * RAMP_INV255;
+        out[1] = (float)((packed >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK) * RAMP_INV255;
+        out[2] = (float)(packed & PACKED_CHANNEL_MASK) * RAMP_INV255;
     }
 
     // ---- CRampSingle ---------------------------------------------------------------------
@@ -488,7 +525,7 @@ namespace AlchemyImpl
         if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
             return GR_GENERIC;
         m_Mode = mode;
-        const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
+        const unsigned long tableBase = RampCPUHasSse() ? RAMP_MODE_COUNT : 0;
         m_Interpolator = RAMP_SINGLE_INTERPOLATORS[tableBase + mode];
         return GR_OK;
     }
@@ -721,7 +758,7 @@ namespace AlchemyImpl
         if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
             return GR_GENERIC;
         m_Mode = mode;
-        const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
+        const unsigned long tableBase = RampCPUHasSse() ? RAMP_MODE_COUNT : 0;
         m_Interpolator = RAMP_COLOR_INTERPOLATORS[tableBase + mode];
         return GR_OK;
     }
@@ -780,7 +817,7 @@ namespace AlchemyImpl
     // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference.
     // Retail: 0x06207490
     template <typename TraitsType>
-    CNestedSingleRamp<TraitsType>::CNestedSingleRamp() : m_Mode(4), m_RefCount(1)
+    CNestedSingleRamp<TraitsType>::CNestedSingleRamp() : m_Mode(RAMP_MODE_EASE_IN_OUT), m_RefCount(1)
     {
     }
 
@@ -1082,7 +1119,7 @@ namespace AlchemyImpl
 
     // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference.
     // Retail: 0x062108b0
-    CRampColorRamp::CRampColorRamp() : m_Mode(4), m_RefCount(1)
+    CRampColorRamp::CRampColorRamp() : m_Mode(RAMP_MODE_EASE_IN_OUT), m_RefCount(1)
     {
     }
 
@@ -1329,12 +1366,12 @@ namespace AlchemyImpl
 
         const unsigned long next = m_Keys.At(index + 1).Value->EvalPacked(innerTime);
         const unsigned long floor = m_Keys.At(index).Value->EvalPacked(innerTime);
-        const long redNext = (long)((next >> 16) & 0xFF);
-        const long greenNext = (long)((next >> 8) & 0xFF);
-        const long blueNext = (long)(next & 0xFF);
-        const long redFloor = (long)((floor >> 16) & 0xFF);
-        const long greenFloor = (long)((floor >> 8) & 0xFF);
-        const long blueFloor = (long)(floor & 0xFF);
+        const long redNext = (long)((next >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
+        const long greenNext = (long)((next >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
+        const long blueNext = (long)(next & PACKED_CHANNEL_MASK);
+        const long redFloor = (long)((floor >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
+        const long greenFloor = (long)((floor >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
+        const long blueFloor = (long)(floor & PACKED_CHANNEL_MASK);
         // The segment position of outerTime with the mode easing, as EvalRGB computes it;
         // the span cannot be 0 here (the search ends with t(i) <= outerTime < t(i+1)).
         // RAMP_MODE_EASE_IN_WHEN_FALLING and RAMP_MODE_EASE_IN_WHEN_RISING compare the
@@ -1370,12 +1407,12 @@ namespace AlchemyImpl
             break;
         }
         const long weight = RampFtol(eased * RAMP255);
-        const long red = (((redNext - redFloor) * weight) >> 8) + redFloor;
-        const long green = (((greenNext - greenFloor) * weight) >> 8) + greenFloor;
-        const long blue = (((blueNext - blueFloor) * weight) >> 8) + blueFloor;
-        return (((unsigned long)red << 16) & 0xFF0000) |
-               (((unsigned long)green << 8) & 0xFF00) |
-               ((unsigned long)blue & 0xFF);
+        const long red = (((redNext - redFloor) * weight) >> BLEND_WEIGHT_BITS) + redFloor;
+        const long green = (((greenNext - greenFloor) * weight) >> BLEND_WEIGHT_BITS) + greenFloor;
+        const long blue = (((blueNext - blueFloor) * weight) >> BLEND_WEIGHT_BITS) + blueFloor;
+        return (((unsigned long)red << PACKED_RED_SHIFT) & PACKED_RED_MASK) |
+               (((unsigned long)green << PACKED_GREEN_SHIFT) & PACKED_GREEN_MASK) |
+               ((unsigned long)blue & PACKED_CHANNEL_MASK);
     }
 
     // Retail: 0x062080f0
@@ -1467,7 +1504,7 @@ namespace AlchemyImpl
     Genresult CreateRampKeyValue(const char* name, IDAComponent** out)
     {
         ComponentDesc desc;
-        desc.Size = 8;
+        desc.Size = sizeof(desc);
         desc.InterfaceName = name;
         ICOManager* manager = DACOM_Acquire();
         return manager->CreateInstance(&desc, reinterpret_cast<void**>(out));
@@ -1848,13 +1885,13 @@ namespace AlchemyImpl
             Key& cur = m_Keys[curIndex];
             float dt = cur.Time - prev.Time;
             const float dv = cur.Value - prev.Value;
-            if (dt < 0.0001f)
-                dt = 0.0001f;
+            if (dt < MIN_KEY_SPAN)
+                dt = MIN_KEY_SPAN;
             const double half = (double)dv / ((double)dt * 0.5f);
             switch (mode)
             {
             case RAMP_MODE_STEP:
-                BitCopy(prev.OutSlope, 0xFFFFFFFF); // the step marker, tested as an integer
+                BitCopy(prev.OutSlope, STEP_SLOPE_BITS); // tested as an integer
                 break;
             case RAMP_MODE_LINEAR:
             {
@@ -1918,7 +1955,7 @@ namespace AlchemyImpl
         const double span = (double)b->Time - a->Time;
         const float u = (float)(((double)time - a->Time) / span);
         const unsigned long outBits = BitCast<unsigned long>(a->OutSlope);
-        if (outBits == 0xFFFFFFFF)
+        if (outBits == STEP_SLOPE_BITS)
             return a->Value;
         const double u2 = (double)u * u;
         const double u3 = u * u2;
@@ -2063,7 +2100,7 @@ namespace AlchemyImpl
     // Each channel gets a CAnimatedSingleRamp holding one default key, then Reset rebuilds
     // them all again.
     // Retail: 0x062434c0
-    CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(0x435), m_ChannelFlags(0)
+    CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(DEFAULT_PACKED_MODES), m_ChannelFlags(0)
     {
         for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
             m_Children[index] = nullptr;
@@ -2218,7 +2255,7 @@ namespace AlchemyImpl
     {
         const double radC = (double)angleC * DEGREES_TO_RADIANS_FLOAT;
         out9[1] = 0.0f;
-        out9[4] = BitCast<float>(0x3F800000u);
+        out9[4] = 1.0f;
         out9[5] = 0.0f;
         out9[7] = 0.0f;
         float radCf;
@@ -2258,8 +2295,8 @@ namespace AlchemyImpl
         }
     }
 
-    // The ramp's outer time is timeA. Rotation children are evaluated in the order 4, 5, 3,
-    // then BuildEulerRotation3X3(out; child3, child5, child4).
+    // The ramp's outer time is timeA. Rotation children are evaluated in the order Y, Z, X,
+    // then BuildEulerRotation3X3(out; X, Z, Y).
     // Retail: 0x06243a60
     void DACOM_API CFXAnimatedTransform::Evaluate(float timeA, float timeB,
                                                   Transform* out)
@@ -2271,16 +2308,16 @@ namespace AlchemyImpl
 
         if ((m_ChannelFlags & CHANNEL_ROTATE_MASK) != CHANNEL_ROTATE_MASK)
         {
-            CAnimatedSingleRamp* const child4 = m_Children[4];
-            CAnimatedSingleRamp* const child5 = m_Children[5];
-            CAnimatedSingleRamp* const child3 = m_Children[3];
-            float rotate4;
-            float rotate5;
-            float rotate3;
-            StoreAlchemyFpuFloat(rotate4, ForwardAppearanceSingleEval(child4, timeA, timeB));
-            StoreAlchemyFpuFloat(rotate5, ForwardAppearanceSingleEval(child5, timeA, timeB));
-            StoreAlchemyFpuFloat(rotate3, ForwardAppearanceSingleEval(child3, timeA, timeB));
-            BuildEulerRotation3X3(&out->rotation.e[0][0], rotate3, rotate5, rotate4);
+            CAnimatedSingleRamp* const rotateYChild = m_Children[CHANNEL_ROTATE_Y];
+            CAnimatedSingleRamp* const rotateZChild = m_Children[CHANNEL_ROTATE_Z];
+            CAnimatedSingleRamp* const rotateXChild = m_Children[CHANNEL_ROTATE_X];
+            float rotateY;
+            float rotateZ;
+            float rotateX;
+            StoreAlchemyFpuFloat(rotateY, ForwardAppearanceSingleEval(rotateYChild, timeA, timeB));
+            StoreAlchemyFpuFloat(rotateZ, ForwardAppearanceSingleEval(rotateZChild, timeA, timeB));
+            StoreAlchemyFpuFloat(rotateX, ForwardAppearanceSingleEval(rotateXChild, timeA, timeB));
+            BuildEulerRotation3X3(&out->rotation.e[0][0], rotateX, rotateZ, rotateY);
         }
 
         // Scale on a local identity's diagonal; the 3DMathEngine (created on first use)
@@ -2290,11 +2327,11 @@ namespace AlchemyImpl
             Transform scaleXform;
             TransformSetIdentity(scaleXform);
             StoreAlchemyFpuFloat(scaleXform.rotation.e[0][0],
-                                 ForwardAppearanceSingleEval(m_Children[6], timeA, timeB));
+                                 ForwardAppearanceSingleEval(m_Children[CHANNEL_SCALE_X], timeA, timeB));
             StoreAlchemyFpuFloat(scaleXform.rotation.e[1][1],
-                                 ForwardAppearanceSingleEval(m_Children[7], timeA, timeB));
+                                 ForwardAppearanceSingleEval(m_Children[CHANNEL_SCALE_Y], timeA, timeB));
             StoreAlchemyFpuFloat(scaleXform.rotation.e[2][2],
-                                 ForwardAppearanceSingleEval(m_Children[8], timeA, timeB));
+                                 ForwardAppearanceSingleEval(m_Children[CHANNEL_SCALE_Z], timeA, timeB));
 
             CI3DMathEngine* math = Shared3DMath();
             Transform composed;
@@ -2308,17 +2345,17 @@ namespace AlchemyImpl
         if ((m_ChannelFlags & CHANNEL_TRANSLATE_MASK) == CHANNEL_TRANSLATE_MASK)
             return;
 
-        // Translation children are evaluated in the order 2, 1, 0.
-        CAnimatedSingleRamp* const child2 = m_Children[2];
-        CAnimatedSingleRamp* const child1 = m_Children[1];
-        CAnimatedSingleRamp* const child0 = m_Children[0];
-        float translate2;
-        float translate1;
-        StoreAlchemyFpuFloat(translate2, ForwardAppearanceSingleEval(child2, timeA, timeB));
-        StoreAlchemyFpuFloat(translate1, ForwardAppearanceSingleEval(child1, timeA, timeB));
-        StoreAlchemyFpuFloat(out->translation.x, ForwardAppearanceSingleEval(child0, timeA, timeB));
-        out->translation.y = translate1;
-        out->translation.z = translate2;
+        // Translation children are evaluated in the order Z, Y, X.
+        CAnimatedSingleRamp* const translateZChild = m_Children[CHANNEL_TRANSLATE_Z];
+        CAnimatedSingleRamp* const translateYChild = m_Children[CHANNEL_TRANSLATE_Y];
+        CAnimatedSingleRamp* const translateXChild = m_Children[CHANNEL_TRANSLATE_X];
+        float translateZ;
+        float translateY;
+        StoreAlchemyFpuFloat(translateZ, ForwardAppearanceSingleEval(translateZChild, timeA, timeB));
+        StoreAlchemyFpuFloat(translateY, ForwardAppearanceSingleEval(translateYChild, timeA, timeB));
+        StoreAlchemyFpuFloat(out->translation.x, ForwardAppearanceSingleEval(translateXChild, timeA, timeB));
+        out->translation.y = translateY;
+        out->translation.z = translateZ;
     }
 #pragma float_control(pop)
 

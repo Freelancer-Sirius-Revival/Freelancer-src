@@ -32,6 +32,20 @@ namespace AlchemyImpl
         constexpr float DEFAULT_COLLIDE_REFLECT = 0.7f;
         constexpr float DEFAULT_COLLIDE_WIDTH = 10.0f;
         constexpr float DEFAULT_COLLIDE_HEIGHT = 10.0f;
+        constexpr float DEFAULT_DUST_RADIUS = 60.1f;
+
+        // The air, radial and turbulence fields move a velocity towards their target by
+        // dt * approach * APPROACH_BLEND_RATE per update, at most all the way.
+        constexpr float APPROACH_BLEND_RATE = 4.0f;
+
+        // CFXRadialField::UpdateNode: a radius below RADIAL_MIN_RADIUS_TEST (compared in
+        // double) is replaced by RADIAL_MIN_RADIUS, the same value rounded to float.
+        constexpr double RADIAL_MIN_RADIUS_TEST = 0.001;
+        constexpr float RADIAL_MIN_RADIUS = 0.001f;
+
+        // CFXDustField::ApplyFieldToVel: below the plane, the part of the squared radius
+        // beyond which a particle fades out.
+        constexpr float DUST_FADE_START = 0.8f;
 
         // CFXCollideField::BeginField's scale of the unit plane normal into m_ScaledNormal.
         const float COLLIDE_NORMAL_SCALE = 5.0f;
@@ -233,12 +247,12 @@ namespace AlchemyImpl
         cleanup.ReleaseRemaining();
     }
 
-    // A one-key CAnimatedSingleRamp of 60.1.
+    // A one-key CAnimatedSingleRamp of DEFAULT_DUST_RADIUS.
     // Retail: 0x06212810
     CFXDustFieldPropertySet::CFXDustFieldPropertySet() : m_RadiusRamp(nullptr)
     {
         FieldRampCleanup cleanup = {{&m_RadiusRamp, nullptr, nullptr}, 1};
-        MakeAnimatedSingleRamp(60.1f, &m_RadiusRamp);
+        MakeAnimatedSingleRamp(DEFAULT_DUST_RADIUS, &m_RadiusRamp);
         cleanup.Remaining = 0;
     }
 
@@ -400,7 +414,7 @@ namespace AlchemyImpl
         CFXAirFieldPropertySet* const set = AirProps();
         m_Approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        m_Blend = dt * m_Approach * 4.0f;
+        m_Blend = dt * m_Approach * APPROACH_BLEND_RATE;
         if (m_Blend > 1.0f)
             m_Blend = 1.0f;
         return GR_OK;
@@ -494,7 +508,7 @@ namespace AlchemyImpl
         return WalkPropertyRows(RADIAL_PROPERTY_ROWS, callback, context);
     }
 
-    // An ordered radius < 0.001 (compared in double) becomes float 0.001 before 1 / R.
+    // An ordered radius < RADIAL_MIN_RADIUS_TEST becomes RADIAL_MIN_RADIUS before 1 / R.
     // ApplyFieldToVel negates the magnitude at its one use.
     // Retail: 0x06236450
     Genresult DACOM_API CFXRadialField::UpdateNode(float dt)
@@ -502,13 +516,13 @@ namespace AlchemyImpl
         TickLifetime(dt);
         CFXRadialFieldPropertySet* const set = RadialProps();
         const double radius = set->RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
-        if (radius < 0.001)
-            m_DistScale = (float)(1.0 / (double)0.001f);
+        if (radius < RADIAL_MIN_RADIUS_TEST)
+            m_DistScale = (float)(1.0 / (double)RADIAL_MIN_RADIUS);
         else
             m_DistScale = (float)(1.0 / radius);
         m_Approach = (float)set->ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->MagnitudeRamp->Eval(m_AppearanceOuterTime, m_Age);
-        m_Blend = dt * m_Approach * 4.0f;
+        m_Blend = dt * m_Approach * APPROACH_BLEND_RATE;
         if (m_Blend > 1.0f)
             m_Blend = 1.0f;
         return GR_OK;
@@ -555,7 +569,7 @@ namespace AlchemyImpl
         const double targetX = (double)dx * scale;
         const float targetY = (float)((double)dy * scale);
         const float targetZ = (float)((double)dz * scale);
-        // m_Blend: min(dt * approach * 4.0f, 1.0f) from UpdateNode.
+        // m_Blend: min(dt * approach * APPROACH_BLEND_RATE, 1.0f) from UpdateNode.
         LerpVel3(vel, targetX, targetY, targetZ, m_Blend);
     }
 
@@ -623,7 +637,7 @@ namespace AlchemyImpl
         CFXTurbulenceFieldPropertySet* const magnitudeSet = TurbulenceProps();
         m_Approach = (float)approach;
         m_Magnitude = (float)magnitudeSet->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        const double blend = (double)dt * m_Approach * 4.0;
+        const double blend = (double)dt * m_Approach * (double)APPROACH_BLEND_RATE;
         m_Blend = (float)blend;
         if (blend > 1.0)
             m_Blend = 1.0f;
@@ -965,7 +979,7 @@ namespace AlchemyImpl
         double fade = 1.0;
         if (local.z < 0.0f)
         {
-            const float band = m_RadiusSq * 0.8f;
+            const float band = m_RadiusSq * DUST_FADE_START;
             if (distSq > band)
                 fade = 1.0 - ((double)distSq - band) /
                                  ((double)m_RadiusSq - band);

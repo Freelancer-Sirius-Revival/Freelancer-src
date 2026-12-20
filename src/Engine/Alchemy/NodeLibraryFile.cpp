@@ -24,6 +24,25 @@ namespace AlchemyImpl
 {
     const unsigned long ALE_VERSION10_BITS = 0x3F800000;
     const unsigned long ALE_VERSION11_BITS = 0x3F8CCCCD; // 1.1f
+
+    // Constants local to this file.
+    namespace
+    {
+        // The animated transform header: three packed-mode bytes, then this byte, which has
+        // TRANSFORM_HEADER_HAS_CHANNELS set when the nine channels follow.
+        constexpr int TRANSFORM_HEADER_CHANNELS_BYTE = 3;
+        constexpr unsigned char TRANSFORM_HEADER_HAS_CHANNELS = 0x80;
+
+        // The LOD curve hashes of old node libraries and the hashes of Emitter_LODCurve and
+        // Appearance_LODCurve that replace them.
+        constexpr unsigned long OLD_EMITTER_LOD_CURVE_HASH = 0xEE1429BA;
+        constexpr unsigned long EMITTER_LOD_CURVE_HASH = 0xFE077E05;
+        constexpr unsigned long OLD_APPEARANCE_LOD_CURVE_HASH = 0xF0382D6B;
+        constexpr unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;
+
+        // The type word that ends a node's property list.
+        constexpr unsigned short NODE_LIB_TYPE_END = 0;
+    } // namespace
     template <typename InterfaceType>
     struct AlchemyReaderRef
     {
@@ -50,20 +69,20 @@ namespace AlchemyImpl
             return GR_GENERIC;
         target->Reset();
         unsigned char mode;
-        if (chunk->ReadBytes(&mode, 1) < 0)
+        if (chunk->ReadBytes(&mode, sizeof(mode)) < 0)
             return GR_ALE_LOAD_FAIL;
         target->SetMode(mode);
         unsigned char count;
-        int result = chunk->ReadBytes(&count, 1);
+        int result = chunk->ReadBytes(&count, sizeof(count));
         if (result < 0)
             return GR_ALE_LOAD_FAIL;
         for (unsigned char index = 0; index < count; ++index)
         {
             float time;
-            if (chunk->ReadBytes(&time, 4) < 0)
+            if (chunk->ReadBytes(&time, sizeof(time)) < 0)
                 return GR_ALE_LOAD_FAIL;
             float value;
-            result = chunk->ReadBytes(&value, 4);
+            result = chunk->ReadBytes(&value, sizeof(value));
             if (result < 0)
                 return GR_ALE_LOAD_FAIL;
             target->AddKey(time, &value);
@@ -79,20 +98,20 @@ namespace AlchemyImpl
             return GR_GENERIC;
         target->Reset();
         unsigned char mode;
-        if (chunk->ReadBytes(&mode, 1) < 0)
+        if (chunk->ReadBytes(&mode, sizeof(mode)) < 0)
             return GR_ALE_LOAD_FAIL;
         target->SetMode(mode);
         unsigned char count;
-        int result = chunk->ReadBytes(&count, 1);
+        int result = chunk->ReadBytes(&count, sizeof(count));
         if (result < 0)
             return GR_ALE_LOAD_FAIL;
         for (unsigned char index = 0; index < count; ++index)
         {
             float time;
-            if (chunk->ReadBytes(&time, 4) < 0)
+            if (chunk->ReadBytes(&time, sizeof(time)) < 0)
                 return GR_ALE_LOAD_FAIL;
             float rgb[3];
-            result = chunk->ReadBytes(rgb, 0xC);
+            result = chunk->ReadBytes(rgb, sizeof(rgb));
             if (result < 0)
                 return GR_ALE_LOAD_FAIL;
             target->AddKey(time, rgb);
@@ -115,13 +134,13 @@ namespace AlchemyImpl
             return GR_GENERIC;
         target->Reset();
         float weight;
-        if (chunk->ReadBytes(&weight, 4) < 0)
+        if (chunk->ReadBytes(&weight, sizeof(weight)) < 0)
             return GR_ALE_LOAD_FAIL;
         unsigned short loopType;
-        if (chunk->ReadBytes(&loopType, 2) < 0)
+        if (chunk->ReadBytes(&loopType, sizeof(loopType)) < 0)
             return GR_ALE_LOAD_FAIL;
         unsigned short keyCount;
-        int result = chunk->ReadBytes(&keyCount, 2);
+        int result = chunk->ReadBytes(&keyCount, sizeof(keyCount));
         if (result < 0)
             return GR_ALE_LOAD_FAIL;
         target->SetWeight(weight);
@@ -129,9 +148,9 @@ namespace AlchemyImpl
         {
             float time;
             float value[3] = {0.0f, 0.0f, 0.0f};
-            if (chunk->ReadBytes(&time, 4) < 0)
+            if (chunk->ReadBytes(&time, sizeof(time)) < 0)
                 return GR_ALE_LOAD_FAIL;
-            result = chunk->ReadBytes(value, 0xC);
+            result = chunk->ReadBytes(value, sizeof(value));
             if (result < 0)
                 return GR_ALE_LOAD_FAIL;
             target->AddKey(time, value);
@@ -165,18 +184,18 @@ namespace AlchemyImpl
         if (versionBits == ALE_VERSION11_BITS)
         {
             unsigned char mode;
-            if (chunk->ReadBytes(&mode, 1) < 0)
+            if (chunk->ReadBytes(&mode, sizeof(mode)) < 0)
                 return GR_ALE_LOAD_FAIL;
             outer->SetMode(mode);
             unsigned char count;
-            int result = chunk->ReadBytes(&count, 1);
+            int result = chunk->ReadBytes(&count, sizeof(count));
             if (result < 0)
                 return GR_ALE_LOAD_FAIL;
             for (unsigned char index = 0; index < count; ++index)
             {
                 AlchemyReaderRef<IFxAnimatedSingle> child(new CFXAnimatedSingle());
                 float time;
-                if (chunk->ReadBytes(&time, 4) < 0)
+                if (chunk->ReadBytes(&time, sizeof(time)) < 0)
                     return GR_ALE_LOAD_FAIL;
                 result = ReadAnimatedSingleBlock(chunk, child.Pointer);
                 if (result < 0)
@@ -197,15 +216,15 @@ namespace AlchemyImpl
         if (anim == nullptr)
             return GR_GENERIC;
         signed char header[4];
-        int result = chunk->ReadBytes(header, 4);
+        int result = chunk->ReadBytes(header, sizeof(header));
         if (result < 0)
             return GR_ALE_LOAD_FAIL;
         anim->SetPackedModes((unsigned long)(long)header[0],
                              (unsigned long)(long)header[1],
                              (unsigned long)(long)header[2]);
-        if (header[3] >= 0)
+        if (header[TRANSFORM_HEADER_CHANNELS_BYTE] >= 0)
             return result;
-        for (unsigned long channel = 0; channel < 9; ++channel)
+        for (unsigned long channel = 0; channel < CFXAnimatedTransform::CHANNEL_COUNT; ++channel)
         {
             AlchemyReaderRef<IDAComponent> child;
             anim->GetChild(channel, &child.Pointer);
@@ -235,17 +254,17 @@ namespace AlchemyImpl
         else if (versionBits == ALE_VERSION11_BITS)
         {
             unsigned char mode;
-            if (chunk->ReadBytes(&mode, 1) < 0)
+            if (chunk->ReadBytes(&mode, sizeof(mode)) < 0)
                 return;
             ramp->SetMode(mode);
             unsigned char count;
-            if (chunk->ReadBytes(&count, 1) < 0)
+            if (chunk->ReadBytes(&count, sizeof(count)) < 0)
                 return;
             for (unsigned char index = 0; index < count; ++index)
             {
                 AlchemyReaderRef<IRampSingle> child(new CRampSingle());
                 float time;
-                if (chunk->ReadBytes(&time, 4) < 0)
+                if (chunk->ReadBytes(&time, sizeof(time)) < 0)
                     return;
                 if (ReadRampSingleBlock(chunk, child.Pointer) < 0)
                     return;
@@ -286,17 +305,17 @@ namespace AlchemyImpl
         else if (versionBits == ALE_VERSION11_BITS)
         {
             unsigned char mode;
-            if (chunk->ReadBytes(&mode, 1) < 0)
+            if (chunk->ReadBytes(&mode, sizeof(mode)) < 0)
                 return;
             ramp->SetMode(mode);
             unsigned char count;
-            if (chunk->ReadBytes(&count, 1) < 0)
+            if (chunk->ReadBytes(&count, sizeof(count)) < 0)
                 return;
             for (unsigned char index = 0; index < count; ++index)
             {
                 AlchemyReaderRef<IRampColor> child(new CRampColor());
                 float time;
-                if (chunk->ReadBytes(&time, 4) < 0)
+                if (chunk->ReadBytes(&time, sizeof(time)) < 0)
                     return;
                 if (ReadRampColorBlock(chunk, child.Pointer) < 0)
                     return;
@@ -386,10 +405,10 @@ namespace AlchemyImpl
     // Map old LOD curve hashes to Emitter_LODCurve and Appearance_LODCurve.
     unsigned long RemapNodeLibHash(unsigned long hash)
     {
-        if (hash == 0xEE1429BA)
-            return 0xFE077E05;
-        if (hash == 0xF0382D6B)
-            return 0x0C53B008;
+        if (hash == OLD_EMITTER_LOD_CURVE_HASH)
+            return EMITTER_LOD_CURVE_HASH;
+        if (hash == OLD_APPEARANCE_LOD_CURVE_HASH)
+            return APPEARANCE_LOD_CURVE_HASH;
         return hash;
     }
 
@@ -424,7 +443,7 @@ namespace AlchemyImpl
         else if (kind == FX_PROP_INT || kind == FX_PROP_FLOAT)
         {
             unsigned long value;
-            if (chunk->ReadBytes(&value, 4) < 0)
+            if (chunk->ReadBytes(&value, sizeof(value)) < 0)
                 return;
             if (kind == FX_PROP_INT)
             {
@@ -447,7 +466,7 @@ namespace AlchemyImpl
         else if (kind == FX_PROP_PAIR)
         {
             unsigned long pair[2];
-            if (chunk->ReadBytes(pair, 8) < 0)
+            if (chunk->ReadBytes(pair, sizeof(pair)) < 0)
                 return;
             set->SetPropPair(hash, pair);
         }
@@ -526,15 +545,15 @@ namespace AlchemyImpl
         for (;;)
         {
             unsigned short type = 0;
-            if (chunk->ReadBytes(&type, 2) < 0)
+            if (chunk->ReadBytes(&type, sizeof(type)) < 0)
             {
                 result = -1;
                 break;
             }
-            if (type == 0)
+            if (type == NODE_LIB_TYPE_END)
                 break;
             unsigned long hash = 0;
-            if (chunk->ReadBytes(&hash, 4) < 0)
+            if (chunk->ReadBytes(&hash, sizeof(hash)) < 0)
             {
                 result = -1;
                 break;
@@ -564,16 +583,16 @@ namespace AlchemyImpl
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
             const unsigned char count = (unsigned char)ramp->GetKeyCount();
-            chunk->WriteBytes(&mode, 1);
-            chunk->WriteBytes(&count, 1);
+            chunk->WriteBytes(&mode, sizeof(mode));
+            chunk->WriteBytes(&count, sizeof(count));
             for (unsigned char index = 0; index < count; ++index)
             {
                 float time = 0.0f;
                 float value = 0.0f;
                 ramp->GetKeyTime(index, &time);
                 ramp->GetKeyValue(index, &value);
-                chunk->WriteBytes(&time, 4);
-                chunk->WriteBytes(&value, 4);
+                chunk->WriteBytes(&time, sizeof(time));
+                chunk->WriteBytes(&value, sizeof(value));
             }
         }
 
@@ -583,16 +602,16 @@ namespace AlchemyImpl
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
             const unsigned char count = (unsigned char)ramp->GetKeyCount();
-            chunk->WriteBytes(&mode, 1);
-            chunk->WriteBytes(&count, 1);
+            chunk->WriteBytes(&mode, sizeof(mode));
+            chunk->WriteBytes(&count, sizeof(count));
             for (unsigned char index = 0; index < count; ++index)
             {
                 float time = 0.0f;
                 float rgb[3];
                 ramp->GetKeyTime(index, &time);
                 ramp->GetKeyRGB(index, rgb);
-                chunk->WriteBytes(&time, 4);
-                chunk->WriteBytes(rgb, 0xC);
+                chunk->WriteBytes(&time, sizeof(time));
+                chunk->WriteBytes(rgb, sizeof(rgb));
             }
         }
 
@@ -607,9 +626,9 @@ namespace AlchemyImpl
             const unsigned long keyCount = (unsigned long)single->GetKeyCount();
             unsigned long loopType = 0;
             single->GetLoopType(&loopType);
-            chunk->WriteBytes(&weight, 4);
-            chunk->WriteBytes(&loopType, 2);
-            chunk->WriteBytes(&keyCount, 2);
+            chunk->WriteBytes(&weight, sizeof(weight));
+            chunk->WriteBytes(&loopType, sizeof(unsigned short));
+            chunk->WriteBytes(&keyCount, sizeof(unsigned short));
             const unsigned short count = (unsigned short)keyCount;
             for (unsigned short index = 0; index < count; ++index)
             {
@@ -617,8 +636,8 @@ namespace AlchemyImpl
                 float time = 0.0f;
                 single->GetKeyTime(index, &time);
                 single->GetKeyValue(index, value);
-                chunk->WriteBytes(&time, 4);
-                chunk->WriteBytes(value, 0xC);
+                chunk->WriteBytes(&time, sizeof(time));
+                chunk->WriteBytes(value, sizeof(value));
             }
         }
 
@@ -630,15 +649,15 @@ namespace AlchemyImpl
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
             const unsigned char count = (unsigned char)ramp->GetKeyCount();
-            chunk->WriteBytes(&mode, 1);
-            chunk->WriteBytes(&count, 1);
+            chunk->WriteBytes(&mode, sizeof(mode));
+            chunk->WriteBytes(&count, sizeof(count));
             for (unsigned char index = 0; index < count; ++index)
             {
                 float time = 0.0f;
                 IDAComponent* child = nullptr;
                 ramp->GetKeyTime(index, &time);
                 ramp->GetKeyValue(index, &child);
-                chunk->WriteBytes(&time, 4);
+                chunk->WriteBytes(&time, sizeof(time));
                 WriteRampSingleBlock(chunk, static_cast<IRampSingle*>(child));
                 if (child != nullptr)
                     child->Release();
@@ -649,15 +668,15 @@ namespace AlchemyImpl
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
             const unsigned char count = (unsigned char)ramp->GetKeyCount();
-            chunk->WriteBytes(&mode, 1);
-            chunk->WriteBytes(&count, 1);
+            chunk->WriteBytes(&mode, sizeof(mode));
+            chunk->WriteBytes(&count, sizeof(count));
             for (unsigned char index = 0; index < count; ++index)
             {
                 float time = 0.0f;
                 IDAComponent* child = nullptr;
                 ramp->GetKeyTime(index, &time);
                 ramp->GetKeyValue(index, &child);
-                chunk->WriteBytes(&time, 4);
+                chunk->WriteBytes(&time, sizeof(time));
                 WriteAnimatedSingleBlock(chunk, static_cast<IFxAnimatedSingle*>(child));
                 if (child != nullptr)
                     child->Release();
@@ -670,15 +689,15 @@ namespace AlchemyImpl
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
             const unsigned char count = (unsigned char)ramp->GetKeyCount();
-            chunk->WriteBytes(&mode, 1);
-            chunk->WriteBytes(&count, 1);
+            chunk->WriteBytes(&mode, sizeof(mode));
+            chunk->WriteBytes(&count, sizeof(count));
             for (unsigned char index = 0; index < count; ++index)
             {
                 float time = 0.0f;
                 IRampColor* child = nullptr;
                 ramp->GetKeyTime(index, &time);
                 ramp->GetKeyValue(index, &child);
-                chunk->WriteBytes(&time, 4);
+                chunk->WriteBytes(&time, sizeof(time));
                 WriteRampColorBlock(chunk, child);
                 if (child != nullptr)
                     child->Release();
@@ -686,7 +705,8 @@ namespace AlchemyImpl
         }
 
         // GetPackedModes into header bytes 0..2, UpdateChannelFlags, GetChannelFlags; byte
-        // 3 = 0 when the flags are CHANNEL_ALL_IDENTITY, else 0x80; the four bytes; then,
+        // TRANSFORM_HEADER_CHANNELS_BYTE = 0 when the flags are CHANNEL_ALL_IDENTITY, else
+        // TRANSFORM_HEADER_HAS_CHANNELS; the four bytes; then,
         // unless the flags are CHANNEL_ALL_IDENTITY, each of the nine channels (GetChild,
         // AddRef'd) as a nested animated-single ramp, released.
         // Retail: 0x06227ef0
@@ -701,11 +721,12 @@ namespace AlchemyImpl
             anim->UpdateChannelFlags();
             unsigned long flags = 0;
             anim->GetChannelFlags(&flags);
-            header[3] = flags == CHANNEL_ALL_IDENTITY ? 0 : 0x80;
-            chunk->WriteBytes(header, 4);
+            header[TRANSFORM_HEADER_CHANNELS_BYTE] =
+                flags == CHANNEL_ALL_IDENTITY ? 0 : TRANSFORM_HEADER_HAS_CHANNELS;
+            chunk->WriteBytes(header, sizeof(header));
             if (flags == CHANNEL_ALL_IDENTITY)
                 return;
-            for (unsigned long channel = 0; channel < 9; ++channel)
+            for (unsigned long channel = 0; channel < CFXAnimatedTransform::CHANNEL_COUNT; ++channel)
             {
                 IDAComponent* childObject = nullptr;
                 anim->GetChild(channel, &childObject);
@@ -740,8 +761,8 @@ namespace AlchemyImpl
                 if (value != 0)
                     type = (unsigned short)(type | NODE_LIB_TYPE_BOOL_SET);
             }
-            chunk->WriteBytes(&type, 2);
-            chunk->WriteBytes(&hash, 4);
+            chunk->WriteBytes(&type, sizeof(type));
+            chunk->WriteBytes(&hash, sizeof(hash));
 
             if (kind == FX_PROP_BOOL)
             {
@@ -750,13 +771,13 @@ namespace AlchemyImpl
             {
                 unsigned long value = 0;
                 set->GetPropInt(hash, &value);
-                chunk->WriteBytes(&value, 4);
+                chunk->WriteBytes(&value, sizeof(value));
             }
             else if (kind == FX_PROP_FLOAT)
             {
                 float value = 0.0f;
                 set->GetPropFloat(hash, &value);
-                chunk->WriteBytes(&value, 4);
+                chunk->WriteBytes(&value, sizeof(value));
             }
             else if (kind == FX_PROP_SINGLE_RAMP)
             {
@@ -790,7 +811,7 @@ namespace AlchemyImpl
             {
                 unsigned long pair[2];
                 set->GetPropPair(hash, pair);
-                chunk->WriteBytes(pair, 8);
+                chunk->WriteBytes(pair, sizeof(pair));
             }
             else if (kind == FX_PROP_TRANSFORM)
             {
@@ -856,8 +877,8 @@ namespace AlchemyImpl
         context.Chunk = chunk;
         context.Set = owner.Set;
         owner.Set->EnumerateProps(&WriteNodeProperty, &context);
-        const unsigned short end = 0;
-        chunk->WriteBytes(&end, 2);
+        const unsigned short end = NODE_LIB_TYPE_END;
+        chunk->WriteBytes(&end, sizeof(end));
         return 0;
     }
 } // namespace AlchemyImpl
