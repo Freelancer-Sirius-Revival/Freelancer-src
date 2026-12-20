@@ -17,6 +17,13 @@
 
 namespace AlchemyImpl
 {
+    // Constants local to this file.
+    namespace
+    {
+        // TestParticleSpawn refuses a particle that would live shorter than this (seconds).
+        constexpr double MIN_SPAWN_DURATION = 0.01;
+    } // namespace
+
     // Types and helpers local to this file.
     namespace
     {
@@ -513,13 +520,13 @@ namespace AlchemyImpl
     }
 
     // The emitter calls it before SpawnParticle and spawns only when it is not negative.
-    // duration < 0.01 returns GR_GENERIC; unordered continues. One spawn/age copy lives
+    // duration < MIN_SPAWN_DURATION returns GR_GENERIC; unordered continues. One spawn/age copy lives
     // across the whole field walk; the fields are borrowed from the array, no
     // QueryInterface. ApplyFieldToVel takes the position and the age.
     // Retail: 0x062445c0
     Genresult DACOM_API CGenericFXObjectBase::TestParticleSpawn(const ParticleSpawn* spawn, float age, float duration)
     {
-        if ((double)duration < 0.01)
+        if ((double)duration < MIN_SPAWN_DURATION)
             return GR_GENERIC;
 
         ParticleSpawn spawnCopy = *spawn;

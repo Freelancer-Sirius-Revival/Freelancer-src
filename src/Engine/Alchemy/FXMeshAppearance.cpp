@@ -69,7 +69,7 @@ namespace AlchemyImpl
                 return;
             const float newRadius = (float)(
                 ((0.0 + (double)sphere->Radius) + roundedDistance) * 0.5);
-            if (!((double)roundedDistance <= 1e-6))
+            if (!((double)roundedDistance <= BOUNDS_MERGE_MIN_DISTANCE))
             {
                 const double inverseDistance = 1.0 / roundedDistance;
                 difference[0] = (float)(inverseDistance * difference[0]);
@@ -92,20 +92,20 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-        // The class table, walked after the base table.
-        const NodePropertyRow MESH_PROPERTY_ROWS[] = {
-            {"MeshApp_MeshId", 0x0B7EE41CU, FX_PROP_INT, 0.0f, 0.0f},
-            {"MeshApp_MeshName", 0x18DADCA8U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"MeshApp_UseParticleTransform", 0x001FC112U, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"MeshApp_ParticleTransform", 0xF0004D58, FX_PROP_TRANSFORM, 0.0f, 0.0f},
-            {nullptr, 0, 0, 0.0f, 0.0f},
-        };
-
         // The mesh set's property hashes.
         const unsigned long MESH_USE_PARTICLE_TRANSFORM_HASH = 0x001FC112;
         const unsigned long MESH_ID_HASH = 0x0B7EE41C;
         const unsigned long MESH_NAME_HASH = 0x18DADCA8;
         const unsigned long MESH_PARTICLE_TRANSFORM_HASH = 0xF0004D58;
+
+        // The class table, walked after the base table.
+        const NodePropertyRow MESH_PROPERTY_ROWS[] = {
+            {"MeshApp_MeshId", MESH_ID_HASH, FX_PROP_INT, 0.0f, 0.0f},
+            {"MeshApp_MeshName", MESH_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"MeshApp_UseParticleTransform", MESH_USE_PARTICLE_TRANSFORM_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"MeshApp_ParticleTransform", MESH_PARTICLE_TRANSFORM_HASH, FX_PROP_TRANSFORM, 0.0f, 0.0f},
+            {nullptr, 0, 0, 0.0f, 0.0f},
+        };
     } // namespace
 
     // Retail: 0x06224a40

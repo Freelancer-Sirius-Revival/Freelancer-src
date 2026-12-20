@@ -10,6 +10,13 @@
 
 namespace AlchemyImpl
 {
+    // Constants local to this file.
+    namespace
+    {
+        // The batch bin of translucent materials (MATERIAL_RENDER_TRANSLUCENT).
+        constexpr unsigned long TRANSLUCENT_BATCH_BIN = 1;
+    } // namespace
+
     CFALMaterial g_DefaultALMaterial;
 
     // ---- CFALBatchedMaterialFacet ("1.11_IBatchedMaterial") -----
@@ -33,19 +40,19 @@ namespace AlchemyImpl
     // Retail: 0x062032a0
     Genresult DACOM_API CFALBatchedMaterialFacet::CreateInnerMaterial(char const*)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x062032b0
     Genresult DACOM_API CFALBatchedMaterialFacet::SetBatchBin(unsigned long)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x062032c0
     Genresult DACOM_API CFALBatchedMaterialFacet::GetBatchBin(unsigned long* out)
     {
-        *out = 1;
+        *out = TRANSLUCENT_BATCH_BIN;
         return GR_OK;
     }
 
@@ -150,25 +157,25 @@ namespace AlchemyImpl
                                             void* /*start*/, void* /*count*/, void* /*ibStart*/,
                                             void* /*indexSpan*/, void* /*flags*/)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x06203220
     Genresult DACOM_API CFALMaterial::SetName(void* /*name*/)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x06203230
     Genresult DACOM_API CFALMaterial::GetName(void* /*out*/, void* /*size*/)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x06203240
     Genresult DACOM_API CFALMaterial::CopyClassName(void* /*out*/, void* /*size*/)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x06203250
@@ -181,7 +188,7 @@ namespace AlchemyImpl
     // Retail: 0x062032d0
     Genresult DACOM_API CFALMaterial::GetRenderFlags(unsigned long* out)
     {
-        *out = 2;
+        *out = MATERIAL_RENDER_TRANSLUCENT;
         return GR_OK;
     }
 
@@ -195,19 +202,19 @@ namespace AlchemyImpl
     // Retail: 0x06203270
     Genresult DACOM_API CFALMaterial::GetParameterDescriptor(void* /*index*/, void* /*outDesc*/)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x06203280
     Genresult DACOM_API CFALMaterial::GetParameterValue(void* /*index*/, void* /*outDesc*/)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x06203290
     Genresult DACOM_API CFALMaterial::SetParameterValue(void* /*index*/, void* /*value*/)
     {
-        return -1;
+        return GR_GENERIC;
     }
 
     // Retail: 0x06203340

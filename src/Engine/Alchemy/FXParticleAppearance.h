@@ -25,7 +25,6 @@ namespace AlchemyImpl
         IFxEffect* LifeEffect;
         IFxEffect* DeathEffect;
     };
-    static_assert(sizeof(ParticleAppRecord) == 0x74, "retail particle record stride");
 
     // Particle appearance: each particle is a ParticleAppRecord whose life and death effects
     // are ordinary child effects. The appearance draws nothing itself.

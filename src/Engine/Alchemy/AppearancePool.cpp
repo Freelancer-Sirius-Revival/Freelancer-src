@@ -35,14 +35,14 @@ namespace AlchemyImpl
     const unsigned long DEFAULT_USE_MATERIAL_BATCHER = 1;
 
     // The item size of each appearance pool (AllocateAppearancePool's stride).
-    const unsigned long STRIDE_BASIC = 0x30;
-    const unsigned long STRIDE_PARTICLE = 0x74;
-    const unsigned long STRIDE_RECT = 0x30;
-    const unsigned long STRIDE_PERP = 0x3C;
-    const unsigned long STRIDE_MESH = 0x34;
-    const unsigned long STRIDE_ORIENTED = 0x30;
-    const unsigned long STRIDE_DUST = 0x3C;
-    const unsigned long STRIDE_BEAM = 0x34;
+    const unsigned long STRIDE_BASIC = sizeof(PooledParticle);
+    const unsigned long STRIDE_PARTICLE = sizeof(ParticleAppRecord);
+    const unsigned long STRIDE_RECT = sizeof(PooledParticle);
+    const unsigned long STRIDE_PERP = sizeof(PooledPerpParticle);
+    const unsigned long STRIDE_MESH = sizeof(PooledMeshParticle);
+    const unsigned long STRIDE_ORIENTED = sizeof(PooledParticle);
+    const unsigned long STRIDE_DUST = sizeof(PooledDustParticle);
+    const unsigned long STRIDE_BEAM = sizeof(PooledBeamParticle);
 
     const char CHARSET_VALUE[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
     const char CHARSET_DIGITS[] = "0123456789+-";
@@ -343,7 +343,7 @@ namespace AlchemyImpl
         const unsigned long linkOffset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(node) -
             reinterpret_cast<std::uintptr_t>(FreeNodes));
-        const unsigned long itemOffset = (linkOffset >> 3) * Stride;
+        const unsigned long itemOffset = (linkOffset / sizeof(PoolLink)) * Stride;
         return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(Items) +
                                        itemOffset);
     }
@@ -525,11 +525,12 @@ namespace AlchemyImpl
             return *out;
 
         *out = defaultValue;
-        void* section = owned.Parser->OpenSection(sectionName, 3);
+        void* section = owned.Parser->OpenSection(sectionName, IProfileParser::OPEN_SECTION_FLAGS);
         if (section == nullptr)
             return *out;
 
-        const int got = owned.Parser->GetString(section, key, g_AlchemyINIBuffer, 0x400);
+        const int got = owned.Parser->GetString(section, key, g_AlchemyINIBuffer,
+                                                 sizeof(g_AlchemyINIBuffer));
         if (got != 0)
             *out = ParseAlchemyINIValue(g_AlchemyINIBuffer, defaultValue);
         owned.Parser->CloseSection(section);

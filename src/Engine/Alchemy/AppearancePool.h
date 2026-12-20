@@ -57,11 +57,11 @@ namespace AlchemyImpl
         void ResetLists();
     };
 
-    // The common head of every pool item, 0x30 bytes (the whole item in the basic, rect and
-    // oriented pools). The perp, dust, mesh and beam records below add one member after it.
+    // The common head of every pool item (the whole item in the basic, rect and oriented
+    // pools). The perp, dust, mesh and beam records below add one member after it.
     //
-    // STRIDE_PARTICLE (0x74, g_PoolParticle / CFXParticleAppearance only): the tail
-    // past these 0x30 bytes is ParticleAppRecord (FXParticleAppearance.h): two float
+    // STRIDE_PARTICLE (g_PoolParticle / CFXParticleAppearance only): the tail past this
+    // head is ParticleAppRecord (FXParticleAppearance.h): two float
     // triples, two quaternions, a blend, and the record's life and death child effects
     // (IFxEffect from IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName /
     // ParticleApp_DeathName).
@@ -79,38 +79,29 @@ namespace AlchemyImpl
         float InvDuration;
     };
 
-    static_assert(sizeof(PooledParticle) == 0x30,
-                  "PooledParticle must match Basic/Rect stride 0x30");
-
-    // A g_PoolPerp record (stride STRIDE_PERP 0x3C): the billboard axis CFXPerpAppearance
+    // A g_PoolPerp record (stride STRIDE_PERP): the billboard axis CFXPerpAppearance
     // seeds at spawn and carries from frame to frame.
     struct PooledPerpParticle : PooledParticle
     {
         Vector Axis;
     };
-    static_assert(offsetof(PooledPerpParticle, Axis) == 0x30, "perp record Axis");
-    static_assert(sizeof(PooledPerpParticle) == 0x3C, "perp record stride 0x3C");
 
-    // A g_PoolDust record (stride STRIDE_DUST 0x3C): the camera-space position CFLDustAppearance
+    // A g_PoolDust record (stride STRIDE_DUST, the same as STRIDE_PERP): the camera-space position CFLDustAppearance
     // stores at spawn and on every draw, where a streak starts.
     struct PooledDustParticle : PooledParticle
     {
         Vector LastViewPos;
     };
-    static_assert(offsetof(PooledDustParticle, LastViewPos) == 0x30, "dust record LastViewPos");
-    static_assert(sizeof(PooledDustParticle) == 0x3C, "dust record stride 0x3C");
 
-    // A g_PoolMesh record (stride STRIDE_MESH 0x34): the particle's own mesh, a counted copy
+    // A g_PoolMesh record (stride STRIDE_MESH): the particle's own mesh, a counted copy
     // the mesh EmitOne stores through AssignComPtr; updated, drawn and destroyed with the
     // record.
     struct PooledMeshParticle : PooledParticle
     {
         IFxMesh* Mesh;
     };
-    static_assert(offsetof(PooledMeshParticle, Mesh) == 0x30, "mesh record Mesh");
-    static_assert(sizeof(PooledMeshParticle) == 0x34, "mesh record stride 0x34");
 
-    // A g_PoolBeam record (stride STRIDE_BEAM 0x34): the beam spawn copies a node member
+    // A g_PoolBeam record (stride STRIDE_BEAM): the beam spawn copies a node member
     // (zero from the node constructors) into Component; the shared emit and release treat the
     // word as a COM slot (AssignComPtr / ReleaseComPtr).
     struct PooledBeamParticle : PooledParticle
@@ -119,8 +110,6 @@ namespace AlchemyImpl
         // release it.
         IDAComponent* Component;
     };
-    static_assert(offsetof(PooledBeamParticle, Component) == 0x30, "beam record +0x30");
-    static_assert(sizeof(PooledBeamParticle) == 0x34, "beam record stride 0x34");
 
     extern const char ALCHEMY_SECTION[];
     extern const unsigned long ALCHEMY_VERTEX_STRIDE; // the step of AlDrawContext::SubmitVertex

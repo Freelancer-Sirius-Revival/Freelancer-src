@@ -81,6 +81,15 @@ namespace AlchemyImpl
         float v;
     };
 
+    // The vertices and indices one particle needs in the draw buffers: a quad (two
+    // triangles) for the billboard appearances, and for the beam one ring of four vertices
+    // plus the centre vertex and the eight triangles that join it to the previous ring.
+    constexpr unsigned long QUAD_VERTEX_COUNT = 4;
+    constexpr unsigned long QUAD_INDEX_COUNT = 6;
+    constexpr unsigned long TRIANGLE_INDEX_COUNT = 3;
+    constexpr unsigned long BEAM_RING_VERTEX_COUNT = 5;
+    constexpr unsigned long BEAM_RING_INDEX_COUNT = 24;
+
     extern const unsigned int ALCHEMY_VB_FVF; // D3DFVF_XYZ|DIFFUSE|TEX1
     // FlushAppearanceBatches draws the lists in this order.
     enum AppearanceBatchList : unsigned long

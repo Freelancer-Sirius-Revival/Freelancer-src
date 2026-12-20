@@ -78,7 +78,7 @@ namespace AlchemyImpl
             return;
         const float newRadius = (float)(
             (((double)radius + sphere->Radius) + roundedDistance) * 0.5);
-        if (!((double)roundedDistance <= 1e-6))
+        if (!((double)roundedDistance <= BOUNDS_MERGE_MIN_DISTANCE))
         {
             const double inverseDistance = 1.0 / roundedDistance;
             difference[0] = (float)(inverseDistance * difference[0]);
@@ -160,184 +160,219 @@ namespace AlchemyImpl
     {
         typedef CAppearanceRampDescriptor CSet;
 
+        // The property hashes of the billboard sets, with the property names of the class
+        // tables below.
+        const unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;        // Appearance_LODCurve
+        const unsigned long BASIC_TRI_TEXTURE_HASH = 0xF863872E;           // BasicApp_TriTexture
+        const unsigned long BASIC_QUAD_TEXTURE_HASH = 0xF87B5FD5;          // BasicApp_QuadTexture
+        const unsigned long BASIC_MOTION_BLUR_HASH = 0xE91467F1;           // BasicApp_MotionBlur
+        const unsigned long BILLBOARD_COLOR_HASH = 0x048767E8;             // BasicApp_Color
+        const unsigned long BASIC_ALPHA_HASH = 0x04FC9016;                 // BasicApp_Alpha
+        const unsigned long BASIC_SIZE_HASH = 0xF7C2EBA9;                  // BasicApp_Size
+        const unsigned long BASIC_H_TO_V_ASPECT_HASH = 0xE0E97650;         // BasicApp_HToVAspect
+        const unsigned long BASIC_ROTATE_HASH = 0x05DB630E;                // BasicApp_Rotate
+        const unsigned long BILLBOARD_TEX_NAME_HASH = 0x1BA23359;          // BasicApp_TexName
+        const unsigned long BILLBOARD_BLEND_INFO_HASH = 0x1506EB6C;        // BasicApp_BlendInfo
+        const unsigned long BASIC_USE_COMMON_TEX_FRAME_HASH = 0xE2F60EEB;  // BasicApp_UseCommonTexFrame
+        const unsigned long BASIC_TEX_FRAME_HASH = 0x015A6F47;             // BasicApp_TexFrame
+        const unsigned long BASIC_COMMON_TEX_FRAME_HASH = 0xF52B8DD5;      // BasicApp_CommonTexFrame
+        const unsigned long BASIC_FLIP_TEX_U_HASH = 0xF3D52EE4;            // BasicApp_FlipTexU
+        const unsigned long BASIC_FLIP_TEX_V_HASH = 0xE8DC7F5E;            // BasicApp_FlipTexV
+        const unsigned long RECT_CENTER_ON_POS_HASH = 0xFB7958C1;          // RectApp_CenterOnPos
+        const unsigned long RECT_VIEWING_ANGLE_FADE_HASH = 0xF9FEBF0D;     // RectApp_ViewingAngleFade
+        const unsigned long RECT_SCALE_HASH = 0xFBA203B8;                  // RectApp_Scale
+        const unsigned long RECT_LENGTH_HASH = 0xE48DDAE2;                 // RectApp_Length
+        const unsigned long RECT_WIDTH_HASH = 0x1266735F;                  // RectApp_Width
+        const unsigned long ORIENTED_HEIGHT_HASH = 0xF267B8E1;             // OrientedApp_Height
+        const unsigned long ORIENTED_WIDTH_HASH = 0xFA03992F;              // OrientedApp_Width
+        const unsigned long BEAM_DISABLE_PLACE_HOLDER_HASH = 0x08508C35;   // BeamApp_DisablePlaceHolder
+        const unsigned long BEAM_DUPE_FIRST_PARTICLE_HASH = 0xE8B8CDE7;    // BeamApp_DupeFirstParticle
+        const unsigned long BEAM_LINE_APPEARANCE_HASH = 0x1C65B7B9;        // BeamApp_LineAppearance
+
+        // The transform property hashes for which GetPropTransform hands out
+        // LocalTransform: the oriented set's MeshApp_ParticleTransform, and the beam set's,
+        // whose name is not known.
+        const unsigned long ORIENTED_PARTICLE_TRANSFORM_HASH = 0xF0004D58;
+        const unsigned long BEAM_TRANSFORM_HASH = 0x0BA0B3BB;
+
         // Bool tables (GetPropBool and SetPropBool test the same hashes in the same order).
         const DescriptorFlagBit BASIC_FLAGS[] = {
-            {0xF863872E, APP_FLAG_TRI_TEXTURE},         {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
-            {0xE91467F1, APP_FLAG_MOTION_BLUR},         {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
-            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},           {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
+            {BASIC_TRI_TEXTURE_HASH, APP_FLAG_TRI_TEXTURE},         {BASIC_QUAD_TEXTURE_HASH, APP_FLAG_QUAD_TEXTURE},
+            {BASIC_MOTION_BLUR_HASH, APP_FLAG_MOTION_BLUR},         {BASIC_USE_COMMON_TEX_FRAME_HASH, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {BASIC_FLIP_TEX_U_HASH, APP_FLAG_FLIP_TEX_U},           {BASIC_FLIP_TEX_V_HASH, APP_FLAG_FLIP_TEX_V},
         };
         const DescriptorFlagBit RECT_FLAGS[] = {
-            {0xFB7958C1, APP_FLAG_CENTER_ON_POS},        {0xE91467F1, APP_FLAG_MOTION_BLUR},
-            {0xF9FEBF0D, APP_FLAG_VIEWING_ANGLE_FADE},   {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
-            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},           {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
+            {RECT_CENTER_ON_POS_HASH, APP_FLAG_CENTER_ON_POS},        {BASIC_MOTION_BLUR_HASH, APP_FLAG_MOTION_BLUR},
+            {RECT_VIEWING_ANGLE_FADE_HASH, APP_FLAG_VIEWING_ANGLE_FADE},   {BASIC_USE_COMMON_TEX_FRAME_HASH, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {BASIC_FLIP_TEX_U_HASH, APP_FLAG_FLIP_TEX_U},           {BASIC_FLIP_TEX_V_HASH, APP_FLAG_FLIP_TEX_V},
         };
         const DescriptorFlagBit PERP_FLAGS[] = {
-            {0xF9FEBF0D, APP_FLAG_VIEWING_ANGLE_FADE},
-            {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
-            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
-            {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
+            {RECT_VIEWING_ANGLE_FADE_HASH, APP_FLAG_VIEWING_ANGLE_FADE},
+            {BASIC_USE_COMMON_TEX_FRAME_HASH, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {BASIC_FLIP_TEX_U_HASH, APP_FLAG_FLIP_TEX_U},
+            {BASIC_FLIP_TEX_V_HASH, APP_FLAG_FLIP_TEX_V},
         };
         const DescriptorFlagBit ORIENTED_FLAGS[] = {
-            {0xF9FEBF0D, APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE},
-            {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
-            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
-            {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
+            {RECT_VIEWING_ANGLE_FADE_HASH, APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE},
+            {BASIC_USE_COMMON_TEX_FRAME_HASH, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {BASIC_FLIP_TEX_U_HASH, APP_FLAG_FLIP_TEX_U},
+            {BASIC_FLIP_TEX_V_HASH, APP_FLAG_FLIP_TEX_V},
         };
         const DescriptorFlagBit DUST_FLAGS[] = {
-            {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
-            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
-            {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
+            {BASIC_USE_COMMON_TEX_FRAME_HASH, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {BASIC_FLIP_TEX_U_HASH, APP_FLAG_FLIP_TEX_U},
+            {BASIC_FLIP_TEX_V_HASH, APP_FLAG_FLIP_TEX_V},
         };
-        // Hashes 0x03503B61 / 0xE2F60EEB / 0x0ABE0402 share the tail that reads 0 or leaves
-        // Flags alone and returns GR_OK.
+        // Hashes 0x03503B61 (name not known), BASIC_USE_COMMON_TEX_FRAME_HASH and 0x0ABE0402
+        // (name not known) share the tail that reads 0 or leaves Flags alone and returns GR_OK.
         const DescriptorFlagBit BEAM_FLAGS[] = {
-            {0x08508C35u, APP_FLAG_BEAM_DISABLE_PLACE_HOLDER}, {0xE8B8CDE7, APP_FLAG_BEAM_DUPE_FIRST_PARTICLE},
-            {0x1C65B7B9u, APP_FLAG_BEAM_LINE_APPEARANCE},     {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
-            {0x03503B61u, 0x0},   {0xE2F60EEB, 0x0},
+            {BEAM_DISABLE_PLACE_HOLDER_HASH, APP_FLAG_BEAM_DISABLE_PLACE_HOLDER}, {BEAM_DUPE_FIRST_PARTICLE_HASH, APP_FLAG_BEAM_DUPE_FIRST_PARTICLE},
+            {BEAM_LINE_APPEARANCE_HASH, APP_FLAG_BEAM_LINE_APPEARANCE},     {BASIC_QUAD_TEXTURE_HASH, APP_FLAG_QUAD_TEXTURE},
+            {0x03503B61u, 0x0},   {BASIC_USE_COMMON_TEX_FRAME_HASH, 0x0},
             {0x0ABE0402u, 0x0},
         };
 
         // GetPropSingleRampRamp tables.
         const BillboardRampSlot BASIC_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::AlphaRamp},
-            {0xF7C2EBA9, &CSet::PrimarySizeRamp},
-            {0x05DB630Eu, &CSet::TexFrameRamp},
-            {0x015A6F47u, &CSet::AxisOverrideRamp},
-            {0xE0E97650, &CSet::CommonTexFrameRamp},
+            {BASIC_ALPHA_HASH, &CSet::AlphaRamp},
+            {BASIC_SIZE_HASH, &CSet::PrimarySizeRamp},
+            {BASIC_ROTATE_HASH, &CSet::TexFrameRamp},
+            {BASIC_TEX_FRAME_HASH, &CSet::AxisOverrideRamp},
+            {BASIC_H_TO_V_ASPECT_HASH, &CSet::CommonTexFrameRamp},
         };
         const BillboardRampSlot RECT_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::AlphaRamp},
-            {0xFBA203B8, &CSet::PrimarySizeRamp},
-            {0xE48DDAE2, &CSet::TexFrameRamp},
-            {0x1266735Fu, &CSet::AxisOverrideRamp},
-            {0x015A6F47u, &CSet::FrameRamp},
+            {BASIC_ALPHA_HASH, &CSet::AlphaRamp},
+            {RECT_SCALE_HASH, &CSet::PrimarySizeRamp},
+            {RECT_LENGTH_HASH, &CSet::TexFrameRamp},
+            {RECT_WIDTH_HASH, &CSet::AxisOverrideRamp},
+            {BASIC_TEX_FRAME_HASH, &CSet::FrameRamp},
         };
         const BillboardRampSlot PERP_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::AlphaRamp},
-            {0xF7C2EBA9, &CSet::PrimarySizeRamp},
-            {0x015A6F47u, &CSet::TexFrameRamp},
+            {BASIC_ALPHA_HASH, &CSet::AlphaRamp},
+            {BASIC_SIZE_HASH, &CSet::PrimarySizeRamp},
+            {BASIC_TEX_FRAME_HASH, &CSet::TexFrameRamp},
         };
         const BillboardRampSlot ORIENTED_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::AlphaRamp},
-            {0xFBA203B8, &CSet::PrimarySizeRamp},
-            {0xF267B8E1, &CSet::TexFrameRamp},
-            {0xFA03992F, &CSet::AxisOverrideRamp},
-            {0x015A6F47u, &CSet::FrameRamp},
+            {BASIC_ALPHA_HASH, &CSet::AlphaRamp},
+            {RECT_SCALE_HASH, &CSet::PrimarySizeRamp},
+            {ORIENTED_HEIGHT_HASH, &CSet::TexFrameRamp},
+            {ORIENTED_WIDTH_HASH, &CSet::AxisOverrideRamp},
+            {BASIC_TEX_FRAME_HASH, &CSet::FrameRamp},
         };
         const BillboardRampSlot BEAM_SINGLE_RAMPS[] = {
-            {0x04FC9016u, &CSet::AlphaRamp},
-            {0xFBA203B8, &CSet::PrimarySizeRamp},
-            {0xE48DDAE2, &CSet::CommonTexFrameRamp},
-            {0x1266735Fu, &CSet::TexFrameRamp},
-            {0x015A6F47u, &CSet::FrameRamp},
+            {BASIC_ALPHA_HASH, &CSet::AlphaRamp},
+            {RECT_SCALE_HASH, &CSet::PrimarySizeRamp},
+            {RECT_LENGTH_HASH, &CSet::CommonTexFrameRamp},
+            {RECT_WIDTH_HASH, &CSet::TexFrameRamp},
+            {BASIC_TEX_FRAME_HASH, &CSet::FrameRamp},
         };
 
         // GetPropAnimatedSingleRamp tables: BasicApp_CommonTexFrame in all six, handed out
         // from a field that differs by class.
-        const BillboardRampSlot BASIC_ANIMATED_RAMPS[] = {{0xF52B8DD5, &CSet::FrameRamp}};
+        const BillboardRampSlot BASIC_ANIMATED_RAMPS[] = {{BASIC_COMMON_TEX_FRAME_HASH, &CSet::FrameRamp}};
         const BillboardRampSlot COMMON_TEX_FRAME_ANIMATED_RAMPS[] = {
-            {0xF52B8DD5, &CSet::CommonTexFrameRamp}};
+            {BASIC_COMMON_TEX_FRAME_HASH, &CSet::CommonTexFrameRamp}};
         const BillboardRampSlot AXIS_OVERRIDE_ANIMATED_RAMPS[] = {
-            {0xF52B8DD5, &CSet::AxisOverrideRamp}};
+            {BASIC_COMMON_TEX_FRAME_HASH, &CSet::AxisOverrideRamp}};
 
         // The class tables, walked after the base table.
         const NodePropertyRow BASIC_PROPERTY_ROWS[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
-            {"BasicApp_TriTexture", 0xF863872E, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_QuadTexture", 0xF87B5FD5, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_MotionBlur", 0xE91467F1, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Size", 0xF7C2EBA9, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"BasicApp_HToVAspect", 0xE0E97650, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"BasicApp_Rotate", 0x05DB630EU, FX_PROP_SINGLE_RAMP_RAMP, -NODE_PROPERTY_ROW_MAX, NODE_PROPERTY_ROW_MAX},
-            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"Appearance_LODCurve", APPEARANCE_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"BasicApp_TriTexture", BASIC_TRI_TEXTURE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_QuadTexture", BASIC_QUAD_TEXTURE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_MotionBlur", BASIC_MOTION_BLUR_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_Color", BILLBOARD_COLOR_HASH, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", BASIC_ALPHA_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Size", BASIC_SIZE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_HToVAspect", BASIC_H_TO_V_ASPECT_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_Rotate", BASIC_ROTATE_HASH, FX_PROP_SINGLE_RAMP_RAMP, -NODE_PROPERTY_ROW_MAX, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", BILLBOARD_TEX_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", BILLBOARD_BLEND_INFO_HASH, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", BASIC_USE_COMMON_TEX_FRAME_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", BASIC_TEX_FRAME_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", BASIC_COMMON_TEX_FRAME_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", BASIC_FLIP_TEX_U_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", BASIC_FLIP_TEX_V_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
         const NodePropertyRow RECT_PROPERTY_ROWS[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
-            {"BasicApp_MotionBlur", 0xE91467F1, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"RectApp_CenterOnPos", 0xFB7958C1, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"RectApp_Scale", 0xFBA203B8, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"RectApp_Length", 0xE48DDAE2, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"RectApp_Width", 0x1266735FU, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"Appearance_LODCurve", APPEARANCE_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"BasicApp_MotionBlur", BASIC_MOTION_BLUR_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"RectApp_CenterOnPos", RECT_CENTER_ON_POS_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"RectApp_ViewingAngleFade", RECT_VIEWING_ANGLE_FADE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_Color", BILLBOARD_COLOR_HASH, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", BASIC_ALPHA_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"RectApp_Scale", RECT_SCALE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"RectApp_Length", RECT_LENGTH_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"RectApp_Width", RECT_WIDTH_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", BILLBOARD_TEX_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", BILLBOARD_BLEND_INFO_HASH, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", BASIC_USE_COMMON_TEX_FRAME_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", BASIC_TEX_FRAME_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", BASIC_COMMON_TEX_FRAME_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", BASIC_FLIP_TEX_U_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", BASIC_FLIP_TEX_V_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
         const NodePropertyRow PERP_PROPERTY_ROWS[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
-            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Size", 0xF7C2EBA9, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"Appearance_LODCurve", APPEARANCE_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"RectApp_ViewingAngleFade", RECT_VIEWING_ANGLE_FADE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_Color", BILLBOARD_COLOR_HASH, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", BASIC_ALPHA_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Size", BASIC_SIZE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", BILLBOARD_TEX_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", BILLBOARD_BLEND_INFO_HASH, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", BASIC_USE_COMMON_TEX_FRAME_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", BASIC_TEX_FRAME_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", BASIC_COMMON_TEX_FRAME_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", BASIC_FLIP_TEX_U_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", BASIC_FLIP_TEX_V_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
         const NodePropertyRow ORIENTED_PROPERTY_ROWS[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
-            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"MeshApp_ParticleTransform", 0xF0004D58, FX_PROP_TRANSFORM, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"RectApp_Scale", 0xFBA203B8, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"OrientedApp_Height", 0xF267B8E1, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"OrientedApp_Width", 0xFA03992F, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"Appearance_LODCurve", APPEARANCE_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"RectApp_ViewingAngleFade", RECT_VIEWING_ANGLE_FADE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"MeshApp_ParticleTransform", ORIENTED_PARTICLE_TRANSFORM_HASH, FX_PROP_TRANSFORM, 0.0f, 0.0f},
+            {"BasicApp_Color", BILLBOARD_COLOR_HASH, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", BASIC_ALPHA_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"RectApp_Scale", RECT_SCALE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"OrientedApp_Height", ORIENTED_HEIGHT_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"OrientedApp_Width", ORIENTED_WIDTH_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", BILLBOARD_TEX_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", BILLBOARD_BLEND_INFO_HASH, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", BASIC_USE_COMMON_TEX_FRAME_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", BASIC_TEX_FRAME_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", BASIC_COMMON_TEX_FRAME_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", BASIC_FLIP_TEX_U_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", BASIC_FLIP_TEX_V_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
         const NodePropertyRow DUST_PROPERTY_ROWS[] = {
-            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Size", 0xF7C2EBA9, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
-            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_Color", BILLBOARD_COLOR_HASH, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", BASIC_ALPHA_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Size", BASIC_SIZE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", BILLBOARD_TEX_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", BILLBOARD_BLEND_INFO_HASH, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", BASIC_USE_COMMON_TEX_FRAME_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", BASIC_TEX_FRAME_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", BASIC_COMMON_TEX_FRAME_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", BASIC_FLIP_TEX_U_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", BASIC_FLIP_TEX_V_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
         const NodePropertyRow BEAM_PROPERTY_ROWS[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
-            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"RectApp_Scale", 0xFBA203B8, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1000.0f},
-            {"RectApp_Width", 0x1266735FU, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1001.0f},
-            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
-            {"BasicApp_QuadTexture", 0xF87B5FD5, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BeamApp_DisablePlaceHolder", 0x08508C35U, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BeamApp_DupeFirstParticle", 0xE8B8CDE7, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"BeamApp_LineAppearance", 0x1C65B7B9U, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"Appearance_LODCurve", APPEARANCE_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"BasicApp_Color", BILLBOARD_COLOR_HASH, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", BASIC_ALPHA_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"RectApp_Scale", RECT_SCALE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1000.0f},
+            {"RectApp_Width", RECT_WIDTH_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1001.0f},
+            {"BasicApp_TexName", BILLBOARD_TEX_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", BILLBOARD_BLEND_INFO_HASH, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", BASIC_TEX_FRAME_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_QuadTexture", BASIC_QUAD_TEXTURE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BeamApp_DisablePlaceHolder", BEAM_DISABLE_PLACE_HOLDER_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BeamApp_DupeFirstParticle", BEAM_DUPE_FIRST_PARTICLE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BeamApp_LineAppearance", BEAM_LINE_APPEARANCE_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
 
@@ -347,16 +382,6 @@ namespace AlchemyImpl
             return n;
         }
 
-        // The billboard sets' shared hashes.
-        const unsigned long BILLBOARD_TEX_NAME_HASH = 0x1BA23359;
-        const unsigned long BILLBOARD_BLEND_INFO_HASH = 0x1506EB6C;
-        const unsigned long BILLBOARD_COLOR_HASH = 0x048767E8;
-
-        // The transform property hashes for which GetPropTransform hands out
-        // LocalTransform: the oriented set's MeshApp_ParticleTransform, and the beam set's,
-        // whose name is not known.
-        const unsigned long ORIENTED_PARTICLE_TRANSFORM_HASH = 0xF0004D58;
-        const unsigned long BEAM_TRANSFORM_HASH = 0x0BA0B3BB;
     } // namespace
 
     // GetPropTransform: basic / rect / perp / dust use the base getter alone; oriented
@@ -577,7 +602,7 @@ namespace AlchemyImpl
 
         const NameKey key = {TEX_NAME_UNKNOWN, m_Descriptor->TextureCRC};
         m_Texture.SetTexture(&key);
-        if (m_Texture.GetHandle() == -1)
+        if (m_Texture.GetHandle() == FXTextureWrapper::NO_HANDLE)
             m_Texture.Resolve();
         if ((m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0)
         {
@@ -589,7 +614,7 @@ namespace AlchemyImpl
         // Common frames follow the node's age. Per-particle frames follow each particle's lifetime.
         const float position = (float)ForwardAppearanceSingleEval(
             m_Descriptor->*commonFrame, m_AppearanceOuterTime, m_Age);
-        if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != -1)
+        if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != FXTextureWrapper::NO_HANDLE)
         {
             const std::uint32_t span = m_Texture.GetFrameCount() - 1u;
             const std::int64_t frame = (std::int64_t)((double)span * position);

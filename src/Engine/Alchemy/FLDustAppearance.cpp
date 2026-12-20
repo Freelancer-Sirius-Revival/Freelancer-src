@@ -19,6 +19,16 @@
 
 namespace AlchemyImpl
 {
+    // Constants local to this file.
+    namespace
+    {
+        // A dust particle is drawn only when its position and its last position both lie
+        // at least this far in front of the camera (view z at or below it).
+        constexpr float MAX_VIEW_Z = -1.0f;
+        // Below this projection of the camera motion the streak runs along the view y axis.
+        constexpr double MIN_STREAK_PROJECTION = 0.025;
+    } // namespace
+
     // Helpers local to this file.
     namespace
     {
@@ -54,7 +64,7 @@ namespace AlchemyImpl
     // Retail: 0x062125e0
     Genresult DACOM_API CFLDustAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *out = m_LiveInstanceCount << 2;
+        *out = m_LiveInstanceCount * QUAD_VERTEX_COUNT;
         return GR_OK;
     }
 
@@ -62,7 +72,7 @@ namespace AlchemyImpl
     // Retail: 0x06212600
     Genresult DACOM_API CFLDustAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *out = m_LiveInstanceCount * 6;
+        *out = m_LiveInstanceCount * QUAD_INDEX_COUNT;
         return GR_OK;
     }
 
@@ -101,7 +111,7 @@ namespace AlchemyImpl
         key.Name = TEX_NAME_UNKNOWN;
         key.CRC = m_Descriptor->TextureCRC;
         m_Texture.SetTexture(&key);
-        if (m_Texture.GetHandle() == -1)
+        if (m_Texture.GetHandle() == FXTextureWrapper::NO_HANDLE)
             m_Texture.Resolve();
         if ((m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == APP_FLAG_USE_COMMON_TEX_FRAME)
         {
@@ -114,7 +124,7 @@ namespace AlchemyImpl
             if (frameCount != 1)
             {
                 const int handle = m_Texture.GetHandle();
-                if (handle != -1)
+                if (handle != FXTextureWrapper::NO_HANDLE)
                 {
                     const unsigned long span = (unsigned long)frameCount - 1;
                     const std::int64_t spanWide = (std::int64_t)span;
@@ -330,7 +340,7 @@ namespace AlchemyImpl
                     m_ViewXform,
                     particle->Pos);
 
-                if (!(viewPos.z > -1.0f) && !(lastView->z > -1.0f))
+                if (!(viewPos.z > MAX_VIEW_Z) && !(lastView->z > MAX_VIEW_Z))
                 {
                     float innerTime;
                     StoreAlchemyFpuFloat(innerTime, (
@@ -381,7 +391,7 @@ namespace AlchemyImpl
                     StoreAlchemyFpuFloat(wx, (scaledMx * invDt));
                     double proj = (((double)wy * uy + (double)wx * ux) +
                         (double)wz * uz) * 0.5;
-                    if (proj < 0.025)
+                    if (proj < MIN_STREAK_PROJECTION)
                     {
                         ux = 0.0f;
                         uy = 1.0f;

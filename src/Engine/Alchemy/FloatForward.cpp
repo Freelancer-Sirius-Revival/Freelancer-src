@@ -24,7 +24,7 @@ namespace AlchemyImpl
     // Retail: 0x06244ef0
     void FXTextureWrapper::Advance(const float& dt)
     {
-        if (m_Handle == -1)
+        if (m_Handle == NO_HANDLE)
             return;
         g_TextureLibrary->AdvanceTime(m_Handle, dt);
         g_TextureLibrary->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, &m_Frame);

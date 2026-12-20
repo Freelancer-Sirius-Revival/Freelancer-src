@@ -28,7 +28,7 @@ namespace AlchemyImpl
         Genresult DACOM_API BeginBatchedDraw(unsigned long verts, unsigned long indices) override;
         Genresult DACOM_API EndBatchedDraw() override;
         Genresult DACOM_API FillBatchedGeometry() override;
-        // 5 verts / 0x18 indices per particle, one more unit when
+        // BEAM_RING_VERTEX_COUNT / BEAM_RING_INDEX_COUNT per particle, one more ring when
         // APP_FLAG_BEAM_DUPE_FIRST_PARTICLE is set.
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
         Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) override;
@@ -39,10 +39,13 @@ namespace AlchemyImpl
         void CreatePropertySet() override;
 
     private:
+        // Idx[0] of a BeamRingState before the first ring.
+        static constexpr unsigned short NO_PREVIOUS_RING = 0xffff;
+
         // FillRibbon's ring state, handed to EvalRingParams / EmitRing: the previous ring's
-        // four vertex indices (Idx[0] == 0xffff until the first ring), the ring counter, the
-        // node, the ribbon basis (the camera transform composed with m_NodeWorldXform) and
-        // the previous ring's centre.
+        // four vertex indices (Idx[0] == NO_PREVIOUS_RING until the first ring), the ring
+        // counter, the node, the ribbon basis (the camera transform composed with
+        // m_NodeWorldXform) and the previous ring's centre.
         struct BeamRingState
         {
             unsigned short Idx[4];
@@ -63,7 +66,7 @@ namespace AlchemyImpl
         static unsigned long PackRingColor(const float* rgba);
         // One ring of four vertices at pos, joined to the previous ring.
         void EmitRing(BeamRingState& state, const PooledParticle* p, const float* pos);
-        // The join both of them run once Idx[0] != 0xffff: APP_FLAG_QUAD_TEXTURE -> a centre
+        // The join both of them run once Idx[0] != NO_PREVIOUS_RING: APP_FLAG_QUAD_TEXTURE -> a centre
         // vertex and eight triangles, else two quads.
         void JoinRing(const BeamRingState& state, const float* pos, unsigned long diffuse,
                       const unsigned short* newIdx);

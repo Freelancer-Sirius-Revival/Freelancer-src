@@ -24,6 +24,26 @@
 
 namespace AlchemyImpl
 {
+    // Constants local to this file.
+    namespace
+    {
+        // The index buffer handle that selects the pipeline's own scratch index buffer
+        // (IRPIndexBuffer::LockIB).
+        constexpr std::uintptr_t SCRATCH_INDEX_BUFFER = (std::uintptr_t)-1;
+
+        // The sign bit and the other bits of a float.
+        constexpr unsigned long FLOAT_SIGN_BIT = 0x80000000;
+        constexpr unsigned long FLOAT_MAGNITUDE_MASK = 0x7FFFFFFF;
+
+        // ComputeSinCosSse: 2/pi turns the angle into quarter turns, and
+        // sin(x * pi/2) ~ x * (c1 + c3 x^2 + c5 x^4 + c7 x^6) on [-1, 1]. Float bits.
+        constexpr unsigned long SINCOS_TWO_OVER_PI_BITS = 0x3F22F983;   // 0.63661975
+        constexpr unsigned long SINCOS_C1_BITS = 0x3FC90FDB;            // pi/2
+        constexpr unsigned long SINCOS_C3_BITS = 0xBF255DE7;            // -0.64596409
+        constexpr unsigned long SINCOS_C5_BITS = 0x3DA335E3;            // 0.079692625
+        constexpr unsigned long SINCOS_C7_BITS = 0xBB996966;            // -0.0046817539
+    } // namespace
+
     const unsigned int ALCHEMY_VB_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     const unsigned long BATCH_LIST_COUNT = 4;
     const char MSG_END_BEFORE_BEGIN[] = "End() called before Begin()\n";
@@ -136,22 +156,22 @@ namespace AlchemyImpl
     }
 
     // Products wrap to 32 bits before the signed comparisons.
-    // Basic/Rect/Perp/Oriented/Dust use *4/*6; Beam uses *5/*0x18.
+    // Basic/Rect/Perp/Oriented/Dust need a quad per particle, Beam a ring.
     // Retail: 0x06203480
     void ComputeDrawBufferHints()
     {
-        unsigned long vertices = g_Defaults.BasicPoolSize * 4;
-        unsigned long indices = g_Defaults.BasicPoolSize * 6;
-        vertices = MaxSignedDword(vertices, g_Defaults.RectPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.RectPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.PerpPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.PerpPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.OrientedPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.OrientedPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.DustPoolSize * 4);
-        indices = MaxSignedDword(indices, g_Defaults.DustPoolSize * 6);
-        vertices = MaxSignedDword(vertices, g_Defaults.BeamPoolSize * 5);
-        indices = MaxSignedDword(indices, g_Defaults.BeamPoolSize * 0x18);
+        unsigned long vertices = g_Defaults.BasicPoolSize * QUAD_VERTEX_COUNT;
+        unsigned long indices = g_Defaults.BasicPoolSize * QUAD_INDEX_COUNT;
+        vertices = MaxSignedDword(vertices, g_Defaults.RectPoolSize * QUAD_VERTEX_COUNT);
+        indices = MaxSignedDword(indices, g_Defaults.RectPoolSize * QUAD_INDEX_COUNT);
+        vertices = MaxSignedDword(vertices, g_Defaults.PerpPoolSize * QUAD_VERTEX_COUNT);
+        indices = MaxSignedDword(indices, g_Defaults.PerpPoolSize * QUAD_INDEX_COUNT);
+        vertices = MaxSignedDword(vertices, g_Defaults.OrientedPoolSize * QUAD_VERTEX_COUNT);
+        indices = MaxSignedDword(indices, g_Defaults.OrientedPoolSize * QUAD_INDEX_COUNT);
+        vertices = MaxSignedDword(vertices, g_Defaults.DustPoolSize * QUAD_VERTEX_COUNT);
+        indices = MaxSignedDword(indices, g_Defaults.DustPoolSize * QUAD_INDEX_COUNT);
+        vertices = MaxSignedDword(vertices, g_Defaults.BeamPoolSize * BEAM_RING_VERTEX_COUNT);
+        indices = MaxSignedDword(indices, g_Defaults.BeamPoolSize * BEAM_RING_INDEX_COUNT);
         SetAlchemyMaxVertices(vertices);
         SetAlchemyMaxIndices(indices);
     }
@@ -240,7 +260,7 @@ namespace AlchemyImpl
     void AlDrawContext::SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2,
                                           unsigned short i3)
     {
-        if ((long)m_IndexCount + 5 > (long)m_RequestedIndices)
+        if ((long)m_IndexCount + (long)(QUAD_INDEX_COUNT - 1) > (long)m_RequestedIndices)
             return;
         unsigned short* const index = m_LockedIndices;
         index[0] = i0;
@@ -249,9 +269,9 @@ namespace AlchemyImpl
         index[3] = i2;
         index[4] = i1;
         index[5] = i3;
-        m_IndexCount = (unsigned short)(m_IndexCount + 6);
+        m_IndexCount = (unsigned short)(m_IndexCount + QUAD_INDEX_COUNT);
         m_PrimCount = (unsigned short)(m_PrimCount + 2);
-        m_LockedIndices = index + 6;
+        m_LockedIndices = index + QUAD_INDEX_COUNT;
     }
 
     // One triangle. The last index offset may equal the requested index count
@@ -259,15 +279,15 @@ namespace AlchemyImpl
     // Retail: 0x06208b00
     void AlDrawContext::SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2)
     {
-        if ((long)m_IndexCount + 2 > (long)m_RequestedIndices)
+        if ((long)m_IndexCount + (long)(TRIANGLE_INDEX_COUNT - 1) > (long)m_RequestedIndices)
             return;
         unsigned short* const index = m_LockedIndices;
         index[0] = i0;
         index[1] = i1;
         index[2] = i2;
-        m_IndexCount = (unsigned short)(m_IndexCount + 3);
+        m_IndexCount = (unsigned short)(m_IndexCount + TRIANGLE_INDEX_COUNT);
         m_PrimCount = (unsigned short)(m_PrimCount + 1);
-        m_LockedIndices = index + 3;
+        m_LockedIndices = index + TRIANGLE_INDEX_COUNT;
     }
 
     // Scalar SSE intrinsics keep every multiply and add at float precision and the
@@ -276,18 +296,18 @@ namespace AlchemyImpl
     static void ComputeSinCosSse(float angleRadians, float* out)
     {
         const unsigned long angleBits = BitCast<unsigned long>(angleRadians);
-        const unsigned long absBits = angleBits & 0x7FFFFFFF;
+        const unsigned long absBits = angleBits & FLOAT_MAGNITUDE_MASK;
         const float absAngle = BitCast<float>(absBits);
         __m128 cosValue = _mm_load_ss(&absAngle);
-        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(0x3F22F983u)));
+        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_TWO_OVER_PI_BITS)));
         __m128 sinValue = cosValue;
         cosValue = _mm_add_ss(cosValue, _mm_set_ss(1.0f));
         const int cosQuadrant = _mm_cvtt_ss2si(cosValue);
         const int sinQuadrant = _mm_cvtt_ss2si(sinValue);
         const unsigned long cosSign =
-            ((unsigned long)cosQuadrant << 30) & 0x80000000;
-        const unsigned long sinSign = (angleBits & 0x80000000) ^
-            (((unsigned long)sinQuadrant << 30) & 0x80000000);
+            ((unsigned long)cosQuadrant << 30) & FLOAT_SIGN_BIT;
+        const unsigned long sinSign = (angleBits & FLOAT_SIGN_BIT) ^
+            (((unsigned long)sinQuadrant << 30) & FLOAT_SIGN_BIT);
         const __m128 cosQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), cosQuadrant);
         const __m128 sinQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), sinQuadrant);
         cosValue = _mm_sub_ss(cosValue, cosQuadrantFloat);
@@ -303,24 +323,24 @@ namespace AlchemyImpl
         sinValue = _mm_mul_ss(sinValue, sinValue);
         BitCopy(out[0], cosSign);
         const __m128 cosSquare = cosValue;
-        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(0xBB996966)));
+        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C7_BITS)));
         const __m128 sinSquare = sinValue;
-        sinValue = _mm_mul_ss(sinValue, _mm_set_ss(BitCast<float>(0xBB996966)));
-        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
+        sinValue = _mm_mul_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C7_BITS)));
+        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C5_BITS)));
         BitCopy(out[1], sinSign);
-        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
+        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C5_BITS)));
         cosValue = _mm_mul_ss(cosValue, cosSquare);
         const __m128 cosSignValue = _mm_load_ss(&out[0]);
         sinValue = _mm_mul_ss(sinValue, sinSquare);
         const __m128 sinSignValue = _mm_load_ss(&out[1]);
-        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
-        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
+        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C3_BITS)));
+        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C3_BITS)));
         cosValue = _mm_mul_ss(cosValue, cosSquare);
         cosFactor = _mm_or_ps(cosFactor, cosSignValue);
         sinValue = _mm_mul_ss(sinValue, sinSquare);
         sinFactor = _mm_or_ps(sinFactor, sinSignValue);
-        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
-        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
+        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(SINCOS_C1_BITS)));
+        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(SINCOS_C1_BITS)));
         cosValue = _mm_mul_ss(cosValue, cosFactor);
         sinValue = _mm_mul_ss(sinValue, sinFactor);
         _mm_store_ss(&out[0], cosValue);
@@ -391,7 +411,7 @@ namespace AlchemyImpl
             g_DrawVBHandle, &m_VBOffset, reinterpret_cast<void**>(&LockedVerts), verts);
         const Genresult ibLock =
             g_RpIndexBuffer
-                ->LockIB(reinterpret_cast<void*>((unsigned int)(-1)),
+                ->LockIB(reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
                          &m_IBOffset, reinterpret_cast<void**>(&m_LockedIndices), indices);
         return vbLock >= 0 && ibLock >= 0;
     }
@@ -408,7 +428,7 @@ namespace AlchemyImpl
             return 0;
         }
         CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
-        CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
+        CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER));
         if ((long)m_RequestedVerts < (long)VertCount)
         {
             FdumpDrawContextError(__FILE__, __LINE__, MSG_MORE_VERTS);
@@ -436,7 +456,7 @@ namespace AlchemyImpl
         }
         if (CallSelectVB(g_RpVertexBuffer, g_DrawVBHandle) < 0)
             return GR_OK;
-        if (CallSelectIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)),
+        if (CallSelectIB(g_RpIndexBuffer, reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER),
                          m_VBOffset) < 0)
             return GR_OK;
         CallDrawIndexed(g_RpDraw, m_Prim, 0, VertCount, m_IBOffset,

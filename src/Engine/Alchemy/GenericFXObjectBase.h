@@ -34,6 +34,10 @@
 // CFXEmitterBase in Emitters.h.
 namespace AlchemyImpl
 {
+    // The GetBoundingSphere merges move the centre towards a new sphere only when the two
+    // centres are farther apart than this.
+    constexpr double BOUNDS_MERGE_MIN_DISTANCE = 1e-6;
+
     // The appearance texture path passes ITextureLibrary a NameKey with the name "???" and
     // the descriptor's texture CRC.
 
@@ -43,6 +47,9 @@ namespace AlchemyImpl
     // Retail: alchemy.dll, class ImpFxTexInfo.
     struct FXTextureWrapper
     {
+        // The texture library's playback id while no texture is resolved.
+        static constexpr int NO_HANDLE = -1;
+
         FXTextureWrapper();
         void ReleaseHandle();
         void SetTexture(const NameKey* key);
@@ -62,7 +69,7 @@ namespace AlchemyImpl
 
     private:
         unsigned long m_TexCRC;
-        int m_Handle;               // the texture library's id, -1 = none
+        int m_Handle;               // the texture library's playback id, or NO_HANDLE
         // The texture library's GetFrame output.
         TextureFrame m_Frame;
         int m_FrameCount;           // the texture library's frame count
@@ -108,7 +115,7 @@ namespace AlchemyImpl
         // The sign bit of the node flags.
         Genresult DACOM_API IsNodeDead() override
         {
-            return (Genresult)(m_NodeFlags >> 31);
+            return (Genresult)((m_NodeFlags & NODE_FLAG_DEAD) != 0);
         }
         // The node flags.
         Genresult DACOM_API GetNodeFlags(unsigned long* out) override

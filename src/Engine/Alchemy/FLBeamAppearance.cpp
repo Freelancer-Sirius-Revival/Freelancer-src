@@ -18,6 +18,13 @@
 
 namespace AlchemyImpl
 {
+    // Constants local to this file.
+    namespace
+    {
+        // The squared length a beam segment must exceed to give a ribbon direction.
+        constexpr float MIN_SEGMENT_LENGTH_SQUARED = 0.01f;
+    } // namespace
+
     // Helpers local to this file.
     namespace
     {
@@ -99,10 +106,10 @@ namespace AlchemyImpl
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
         NameKey key;
-        key.Name = "???";
+        key.Name = TEX_NAME_UNKNOWN;
         key.CRC = m_Descriptor->TextureCRC;
         m_Texture.SetTexture(&key);
-        if (m_Texture.GetHandle() == -1)
+        if (m_Texture.GetHandle() == FXTextureWrapper::NO_HANDLE)
             m_Texture.Resolve();
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolBeam, dt);
@@ -177,7 +184,7 @@ namespace AlchemyImpl
                 return;
             const float newRadius = (float)(
                 (((double)radius + sphere->Radius) + roundedDistance) * 0.5);
-            if (!((double)roundedDistance <= 1e-6))
+            if (!((double)roundedDistance <= BOUNDS_MERGE_MIN_DISTANCE))
             {
                 const double inverseDistance = 1.0 / roundedDistance;
                 StoreAlchemyFpuFloat(difference[0], inverseDistance * difference[0]);
@@ -308,25 +315,25 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 5 per particle plus 5 for the cap (APP_FLAG_BEAM_DUPE_FIRST_PARTICLE).
+    // One ring per particle plus one for the cap (APP_FLAG_BEAM_DUPE_FIRST_PARTICLE).
     // Retail: 0x06206a30
     Genresult DACOM_API CFLBeamAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        unsigned long count = ResolveLiveInstanceCount() * 5;
+        unsigned long count = ResolveLiveInstanceCount() * BEAM_RING_VERTEX_COUNT;
         *out = count;
         if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
-            *out = count + 5;
+            *out = count + BEAM_RING_VERTEX_COUNT;
         return GR_OK;
     }
 
-    // 0x18 per particle plus 0x18 for the cap.
+    // One ring per particle plus one for the cap.
     // Retail: 0x06206a70
     Genresult DACOM_API CFLBeamAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        unsigned long count = ResolveLiveInstanceCount() * 0x18;
+        unsigned long count = ResolveLiveInstanceCount() * BEAM_RING_INDEX_COUNT;
         *out = count;
         if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
-            *out = count + 0x18;
+            *out = count + BEAM_RING_INDEX_COUNT;
         return GR_OK;
     }
 
@@ -425,7 +432,7 @@ namespace AlchemyImpl
             const double y = (double)value[1] * value[1];
             const double xy = x + y;
             const double z = (double)value[2] * value[2];
-            return xy + z > 0.01f;
+            return xy + z > MIN_SEGMENT_LENGTH_SQUARED;
         }
         __declspec(noinline) void BeamNegate(Vector& out, const Vector& value)
         {
@@ -448,7 +455,7 @@ namespace AlchemyImpl
             const double z = (double)value[2] * value[2];
             const double xz = x + z;
             const double y = (double)value[1] * value[1];
-            return xz + y > 0.01f;
+            return xz + y > MIN_SEGMENT_LENGTH_SQUARED;
         }
         // The cap ring's writer copies its arguments as raw words. EmitRing's writer converts
         // them through x87 only after its capacity gate (v, u, z, y, x, in that order).
@@ -523,7 +530,7 @@ namespace AlchemyImpl
             IGenericFx* field = AsFXNode(m_AssociatedFields[fieldIndex]);
             const char* name = field->GetFXFactoryName();
             bool match = true;
-            for (int byte = 0; byte < 12; ++byte)
+            for (int byte = 0; byte < (int)sizeof(BEAM_FIELD_NAME); ++byte)
             {
                 if (name[byte] != BEAM_FIELD_NAME[byte])
                 {
@@ -573,7 +580,7 @@ namespace AlchemyImpl
         }
 
         BeamRingState state;
-        state.Idx[0] = 0xffff;
+        state.Idx[0] = NO_PREVIOUS_RING;
         state.Idx[1] = 0;
         state.Idx[2] = 0;
         state.Idx[3] = 0;
@@ -620,7 +627,7 @@ namespace AlchemyImpl
                 BeamAdd(vertexPos, tip, side);
                 newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
 
-                if (state.Idx[0] != 0xffff)
+                if (state.Idx[0] != NO_PREVIOUS_RING)
                     JoinRing(state, tip, diffuse, newIdx);
 
                 std::memcpy(state.PrevPos, tip, sizeof(state.PrevPos));
@@ -765,7 +772,7 @@ namespace AlchemyImpl
         BeamAdd(vertexPos, pos, side);
         newIdx[3] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
 
-        if (state.Idx[0] != 0xffff)
+        if (state.Idx[0] != NO_PREVIOUS_RING)
             JoinRing(state, pos, diffuse, newIdx);
 
         state.Idx[0] = newIdx[0];

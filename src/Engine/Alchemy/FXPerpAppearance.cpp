@@ -43,7 +43,7 @@ namespace AlchemyImpl
     // Retail: 0x06235b90
     Genresult DACOM_API CFXPerpAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *out = m_LiveInstanceCount << 2;
+        *out = m_LiveInstanceCount * QUAD_VERTEX_COUNT;
         return GR_OK;
     }
 
@@ -51,7 +51,7 @@ namespace AlchemyImpl
     // Retail: 0x06235bb0
     Genresult DACOM_API CFXPerpAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *out = m_LiveInstanceCount * 6;
+        *out = m_LiveInstanceCount * QUAD_INDEX_COUNT;
         return GR_OK;
     }
 

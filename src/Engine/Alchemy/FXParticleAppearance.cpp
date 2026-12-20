@@ -19,6 +19,27 @@
 
 namespace AlchemyImpl
 {
+    // Constants local to this file.
+    namespace
+    {
+        // The hashes of the bool and name properties.
+        const unsigned long PARTICLE_USE_DYNAMIC_ROTATION_HASH = 0xE34C3C55;
+        const unsigned long PARTICLE_SMOOTH_ROTATION_HASH = 0x049A6DBE;
+        const unsigned long PARTICLE_LIFE_NAME_HASH = 0x0EC7A290;
+        const unsigned long PARTICLE_DEATH_NAME_HASH = 0x03B76E6C;
+
+        // UseDynamicRotation: from this |N.y| on, the direction is too close to the y axis
+        // to turn about it, and the rotation is built about the x axis instead.
+        constexpr float DYNAMIC_ROTATION_MAX_ABS_Y = 0.99f;
+        // SmoothRotation: below this speed the record turns back towards identity, the
+        // blend growing by dt plus SMOOTH_ROTATION_BLEND_STEP each update.
+        constexpr float SMOOTH_ROTATION_MIN_SPEED = 0.5f;
+        constexpr float SMOOTH_ROTATION_BLEND_STEP = 0.01f;
+        // UseDynamicRotation's twist about z: about -pi/4 (-0.7853981573134661), slightly
+        // off the true -pi/4. Double bits.
+        constexpr unsigned long long DYNAMIC_ROTATION_TWIST_BITS = 0xbfe921fb51000000ull;
+    } // namespace
+
     // Helpers local to this file.
     namespace
     {
@@ -44,18 +65,12 @@ namespace AlchemyImpl
 
         // The class table, walked after the base table.
         const NodePropertyRow PARTICLE_PROPERTY_ROWS[] = {
-            {"ParticleApp_LifeName", 0x0EC7A290U, FX_PROP_NAME, 0.0f, 0.0f},
-            {"ParticleApp_DeathName", 0x03B76E6CU, FX_PROP_NAME, 0.0f, 0.0f},
-            {"ParticleApp_UseDynamicRotation", 0xE34C3C55, FX_PROP_BOOL, 0.0f, 0.0f},
-            {"ParticleApp_SmoothRotation", 0x049A6DBEU, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"ParticleApp_LifeName", PARTICLE_LIFE_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"ParticleApp_DeathName", PARTICLE_DEATH_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
+            {"ParticleApp_UseDynamicRotation", PARTICLE_USE_DYNAMIC_ROTATION_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"ParticleApp_SmoothRotation", PARTICLE_SMOOTH_ROTATION_HASH, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-
-        // The hashes of the bool and name properties.
-        const unsigned long PARTICLE_USE_DYNAMIC_ROTATION_HASH = 0xE34C3C55;
-        const unsigned long PARTICLE_SMOOTH_ROTATION_HASH = 0x049A6DBE;
-        const unsigned long PARTICLE_LIFE_NAME_HASH = 0x0EC7A290;
-        const unsigned long PARTICLE_DEATH_NAME_HASH = 0x03B76E6C;
     } // namespace
 
     CFXParticleAppearance::CFXParticleAppearance(const char* primaryIID, const char* factoryName)
@@ -296,10 +311,9 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-        // About -pi/4 (-0.7853981573134661); the value is slightly off the true -pi/4.
         double ParticleTwistAngle()
         {
-            return BitCast<double>(0xbfe921fb51000000ull);
+            return BitCast<double>(DYNAMIC_ROTATION_TWIST_BITS);
         }
 
         // One sphere of GetBoundingSphere's merge, after the first: out grows to hold child.
@@ -355,7 +369,7 @@ namespace AlchemyImpl
             const float newRadius = (float)(
                 (((double)child->Radius + roundedDist) + out->Radius) * 0.5);
             // An ordered less-or-equal skips the shift; unordered shifts.
-            if (!((double)roundedDist <= 1e-06))
+            if (!((double)roundedDist <= BOUNDS_MERGE_MIN_DISTANCE))
             {
                 const double inv = 1.0 / roundedDist;
                 StoreAlchemyFpuFloat(d[0], inv * d[0]);
@@ -380,9 +394,11 @@ namespace AlchemyImpl
     } // namespace
 
     // Moves the record and poses its life effect (SetTransform).
-    //   UseDynamicRotation: orient along the velocity (fast rsqrt; |N.y| < 0.99f picks the
-    //     axis, otherwise a -pi/4 twist about z is applied).
-    //   SmoothRotation: speed < 0.5f slerps towards identity by (dt + Blend) + 0.01f,
+    //   UseDynamicRotation: orient along the velocity (fast rsqrt; |N.y| <
+    //     DYNAMIC_ROTATION_MAX_ABS_Y picks the axis, otherwise a -pi/4 twist about z is
+    //     applied).
+    //   SmoothRotation: speed < SMOOTH_ROTATION_MIN_SPEED slerps towards identity by
+    //     (dt + Blend) + SMOOTH_ROTATION_BLEND_STEP,
     //     else by speed * dt, clamped to 1; Blend is zeroed first.
 #pragma float_control(except, on, push)
     // Retail: 0x0622ff00
@@ -424,8 +440,8 @@ namespace AlchemyImpl
             const float speed = (float)(ParticleInverseSqrt(lenSqB) * lenSqB);
 
             Quaternion q;
-            // >= 0.99 or unordered takes the other axis.
-            if (std::fabs((double)n.y) < 0.9900000095367432)
+            // At or past the limit, or unordered, takes the other axis.
+            if (std::fabs((double)n.y) < DYNAMIC_ROTATION_MAX_ABS_Y)
             {
                 const float axis[3] = {(float)nz, 0.0f, -n.x};
                 const double half = std::acos((double)n.y) * 0.5;
@@ -467,15 +483,16 @@ namespace AlchemyImpl
             // The class cache is reloaded after the MulQuat callback.
             if ((ParticleProps()->GetFlags() & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
             {
-                // Speed >= 0.5 (or unordered) takes Speed * Dt.
-                if (speed < 0.5f)
+                // A faster record (or unordered speed) takes Speed * Dt.
+                if (speed < SMOOTH_ROTATION_MIN_SPEED)
                 {
                     r->VelQuat.w = 1.0f;
                     r->VelQuat.x = 0.0f;
                     r->VelQuat.y = 0.0f;
                     r->VelQuat.z = 0.0f;
+                    // The step goes through its bits so the add reads it as a float.
                     r->Blend = ((double)dt + r->Blend) +
-                        (double)BitCast<float>(0x3c23d70au);
+                        (double)BitCast<float>(BitCast<unsigned int>(SMOOTH_ROTATION_BLEND_STEP));
                 }
                 else
                 {

@@ -25,7 +25,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06244b20
     FXTextureWrapper::FXTextureWrapper()
-        : m_TexCRC(0), m_Handle(-1), m_FrameCount(0), m_Flags(0)
+        : m_TexCRC(0), m_Handle(NO_HANDLE), m_FrameCount(0), m_Flags(0)
     {
         m_Frame.Handle = 0;
         m_Frame.U0 = 0.0f;
@@ -38,10 +38,10 @@ namespace AlchemyImpl
     // Retail: 0x06244b50
     void FXTextureWrapper::ReleaseHandle()
     {
-        if (m_Handle != -1 && g_TextureLibrary != nullptr)
+        if (m_Handle != NO_HANDLE && g_TextureLibrary != nullptr)
         {
             TexInfoLibrary()->DecRefByID(m_Handle);
-            m_Handle = -1;
+            m_Handle = NO_HANDLE;
         }
         m_TexCRC = 0;
     }
@@ -52,10 +52,10 @@ namespace AlchemyImpl
     {
         if (m_TexCRC == key->CRC)
             return;
-        if (m_Handle != -1 && g_TextureLibrary != nullptr)
+        if (m_Handle != NO_HANDLE && g_TextureLibrary != nullptr)
         {
             TexInfoLibrary()->DecRefByID(m_Handle);
-            m_Handle = -1;
+            m_Handle = NO_HANDLE;
         }
         m_TexCRC = 0;
         m_TexCRC = key->CRC;
@@ -64,8 +64,8 @@ namespace AlchemyImpl
     // Retail: 0x06244df0
     void FXTextureWrapper::Resolve()
     {
-        int id = -1;
-        if (m_Handle != -1)
+        int id = NO_HANDLE;
+        if (m_Handle != NO_HANDLE)
             return;
         if (m_TexCRC == 0)
             return;
@@ -93,7 +93,7 @@ namespace AlchemyImpl
     // Retail: 0x06244f30
     void FXTextureWrapper::LookupFrame(int frameIndex, TextureFrame* out)
     {
-        if (m_Handle == -1)
+        if (m_Handle == NO_HANDLE)
             return;
         TexInfoLibrary()->GetFrame(m_Handle, frameIndex, out);
     }
