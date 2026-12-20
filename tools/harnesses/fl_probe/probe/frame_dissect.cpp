@@ -631,7 +631,6 @@ bool ShouldSavePrevCandidate(const DissectDrawRecord& prev, const DissectDrawRec
     if (prev.transforms.projection != cur.transforms.projection) return true;
     if (prev.rsZEnable != cur.rsZEnable || prev.rsZWriteEnable != cur.rsZWriteEnable) return true;
     if (prev.rsAlphaBlendEnable != cur.rsAlphaBlendEnable) return true;
-    if (prev.renderTarget != cur.renderTarget) return true;
     if (prev.viewport != cur.viewport) return true;
     if (prev.stackAddrs != cur.stackAddrs) return true;
     return false;
@@ -1051,7 +1050,6 @@ std::vector<DissectStageRecord> BuildDissectStages() {
         int zEnable = 1;
         int zWrite = 1;
         int alpha = 0;
-        void* rt = nullptr;
         DissectViewport vp;
     };
 
@@ -1070,7 +1068,6 @@ std::vector<DissectStageRecord> BuildDissectStages() {
             g.zEnable = d.rsZEnable;
             g.zWrite = d.rsZWriteEnable;
             g.alpha = d.rsAlphaBlendEnable;
-            g.rt = d.renderTarget;
             g.vp = d.viewport;
             groups.push_back(g);
             continue;
@@ -1078,9 +1075,7 @@ std::vector<DissectStageRecord> BuildDissectStages() {
 
         RawGroup& prev = groups.back();
         std::string reason;
-        if (d.renderTarget != prev.rt) {
-            reason = "render target change";
-        } else if (hadClearBetween(prev.lastDraw, d.n)) {
+        if (hadClearBetween(prev.lastDraw, d.n)) {
             reason = "z-state change";
         } else if (d.viewport != prev.vp ||
                    IsOrthoProjection(d.transforms.projection) != IsOrthoProjection(prev.projIdx)) {
@@ -1103,7 +1098,6 @@ std::vector<DissectStageRecord> BuildDissectStages() {
             g.zEnable = d.rsZEnable;
             g.zWrite = d.rsZWriteEnable;
             g.alpha = d.rsAlphaBlendEnable;
-            g.rt = d.renderTarget;
             g.vp = d.viewport;
             groups.push_back(g);
         }
@@ -1119,7 +1113,6 @@ std::vector<DissectStageRecord> BuildDissectStages() {
             // Keep them separate so the viewer can step through the individual clouds.
             if (groups[i].bucket == "nebula_fill" || groups[i].bucket == "nebula_exterior") continue;
             if (len <= 2 && groups[i - 1].bucket == groups[i + 1].bucket &&
-                groups[i - 1].rt == groups[i + 1].rt &&
                 groups[i - 1].vp == groups[i + 1].vp &&
                 groups[i - 1].zEnable == groups[i + 1].zEnable &&
                 groups[i - 1].zWrite == groups[i + 1].zWrite &&
@@ -1140,7 +1133,7 @@ std::vector<DissectStageRecord> BuildDissectStages() {
         changed = false;
         for (size_t i = 0; i + 1 < groups.size(); ++i) {
             if (groups[i].bucket == "hud" && groups[i + 1].bucket == "hud" &&
-                groups[i].rt == groups[i + 1].rt && groups[i].vp == groups[i + 1].vp &&
+                groups[i].vp == groups[i + 1].vp &&
                 IsOrthoProjection(groups[i].projIdx) == IsOrthoProjection(groups[i + 1].projIdx) &&
                 !hadClearBetween(groups[i].lastDraw, groups[i + 1].firstDraw)) {
                 groups[i].lastDraw = groups[i + 1].lastDraw;
@@ -1541,8 +1534,6 @@ void WriteDissectFrameJson(const std::string& jsonPath, const std::vector<Dissec
             std::fprintf(f, ", ");
             writeFloat(ev.viewport.maxZ);
             std::fprintf(f, "]");
-        } else if (ev.type == "render_target") {
-            std::fprintf(f, ", \"value\": \"%s\"", JsonEscape(ev.renderTargetStr).c_str());
         }
         std::fprintf(f, " }%s\n", (i + 1 < g_DissectEvents.size()) ? "," : "");
     }
@@ -1593,7 +1584,6 @@ std::vector<uint8_t> g_DissectPrevBgra;
 DissectStateShadow g_DissectBeginState;
 DissectStateShadow g_DissectCurState;
 DissectViewport g_DissectCurViewport;
-void* g_DissectCurRenderTarget = nullptr;
 
 std::vector<DissectDrawRecord> g_DissectDraws;
 std::vector<DissectEventRecord> g_DissectEvents;
@@ -1955,7 +1945,6 @@ void RecordDissectDraw(void* pipeline, const char* apiName, unsigned long prim, 
     rec.transforms.view = g_EverSetView ? InternDissectMatrix(g_DissectViewMat) : -1;
     rec.transforms.projection = g_EverSetProjection ? InternDissectMatrix(g_DissectProjMat) : -1;
     rec.viewport = g_DissectCurViewport;
-    rec.renderTarget = g_DissectCurRenderTarget;
 
     CaptureFilteredStack(rec.stackAddrs);
 
@@ -1974,33 +1963,31 @@ void RecordDissectDraw(void* pipeline, const char* apiName, unsigned long prim, 
     rec.thumbRel = thumbRel;
     rec.maskRel = maskRel;
 
-    if (g_DissectCurRenderTarget == nullptr) {
-        uint32_t w = 0, h = 0, pfId = 0;
-        Genresult lgr = 0;
-        if (LockBackBufferToBgra(pipeline, w, h, pfId, g_DissectCurrBgra, &lgr) &&
-            w == g_DissectWidth && h == g_DissectHeight) {
-            ComputeDiffAndMask(g_DissectPrevBgra.data(), g_DissectCurrBgra.data(), w, h,
-                               g_DissectThumbW, g_DissectThumbH, rec.changedPixels, rec.hasBbox,
-                               rec.bbox, g_DissectDiffBits, g_DissectMaskGray);
-            g_DissectThumbBgra.resize(static_cast<size_t>(g_DissectThumbW) * g_DissectThumbH * 4);
-            DownscaleBgraBilinear(g_DissectCurrBgra.data(), w, h, g_DissectThumbBgra.data(),
-                                  g_DissectThumbW, g_DissectThumbH);
+    uint32_t w = 0, h = 0, pfId = 0;
+    Genresult lgr = 0;
+    if (LockBackBufferToBgra(pipeline, w, h, pfId, g_DissectCurrBgra, &lgr) &&
+        w == g_DissectWidth && h == g_DissectHeight) {
+        ComputeDiffAndMask(g_DissectPrevBgra.data(), g_DissectCurrBgra.data(), w, h,
+                           g_DissectThumbW, g_DissectThumbH, rec.changedPixels, rec.hasBbox,
+                           rec.bbox, g_DissectDiffBits, g_DissectMaskGray);
+        g_DissectThumbBgra.resize(static_cast<size_t>(g_DissectThumbW) * g_DissectThumbH * 4);
+        DownscaleBgraBilinear(g_DissectCurrBgra.data(), w, h, g_DissectThumbBgra.data(),
+                              g_DissectThumbW, g_DissectThumbH);
 
-            IWICImagingFactory* factory = EnsureDissectWicFactory();
-            SaveBgraJpegWicFast(factory, JoinPath(g_DissectBundleDir, rec.thumbRel),
-                                g_DissectThumbW, g_DissectThumbH, g_DissectThumbBgra.data(),
-                                g_DissectBgrScratch, g_DissectThumbQuality);
-            SaveGray8PngWicFast(factory, JoinPath(g_DissectBundleDir, rec.maskRel), g_DissectThumbW,
-                                g_DissectThumbH, g_DissectMaskGray.data());
+        IWICImagingFactory* factory = EnsureDissectWicFactory();
+        SaveBgraJpegWicFast(factory, JoinPath(g_DissectBundleDir, rec.thumbRel),
+                            g_DissectThumbW, g_DissectThumbH, g_DissectThumbBgra.data(),
+                            g_DissectBgrScratch, g_DissectThumbQuality);
+        SaveGray8PngWicFast(factory, JoinPath(g_DissectBundleDir, rec.maskRel), g_DissectThumbW,
+                            g_DissectThumbH, g_DissectMaskGray.data());
 
-            g_DissectPrevBgra.swap(g_DissectCurrBgra);
-        } else {
-            char msg[160];
-            std::snprintf(msg, sizeof(msg),
-                          "\"event\":\"frame_dissect_lock_error\",\"draw\":%d,\"gr\":%ld",
-                          rec.n, lgr);
-            WriteLogLine(msg);
-        }
+        g_DissectPrevBgra.swap(g_DissectCurrBgra);
+    } else {
+        char msg[160];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"frame_dissect_lock_error\",\"draw\":%d,\"gr\":%ld",
+                      rec.n, lgr);
+        WriteLogLine(msg);
     }
 
     g_DissectDraws.push_back(std::move(rec));

@@ -64,10 +64,6 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API SwapBuffers() = 0;
     virtual Genresult DACOM_API LockBuffer(RpLockedSurface* out) = 0;
     virtual Genresult DACOM_API UnlockBuffer() = 0;
-    // RP9 leaves the output untouched and reports unsupported when the buffers are ready.
-    virtual Genresult DACOM_API GetBufferInterface(void* out, void* param2) = 0;
-    // RP9 leaves the output untouched and reports unsupported while the device exists.
-    virtual Genresult DACOM_API GetDeviceStats(void* out) = 0;
     virtual Genresult DACOM_API SetViewportRect(int x, int y, int w, int h) = 0;
     virtual Genresult DACOM_API GetViewportRect(int* outX, int* outY, int* outW, int* outH) = 0;
     virtual Genresult DACOM_API SetDepthRange(float minZ, float maxZ) = 0;
@@ -111,9 +107,6 @@ struct IRenderPipeline : IDAComponent
     // Writes the width, the height and the level count (6 for a cube texture).
     virtual Genresult DACOM_API GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
                                               int* outLevels) = 0;
-    // The two arguments after the handle are never read.
-    virtual Genresult DACOM_API GetTextureInterface(void* handle, void* param2,
-                                                    void* param3) = 0;
     // Pitch counts source bytes per row. Even a level skipped by the LOD setting unbinds the texture.
     virtual Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                     unsigned int pitch, unsigned int* srcFormat,
@@ -122,10 +115,6 @@ struct IRenderPipeline : IDAComponent
     // The surface copy (D3DXLoadSurfaceFromSurface with D3DX_FILTER_POINT) runs with null rects.
     // The first pair is the destination.
     virtual Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) = 0;
-    // The two arguments after the handle are never read.
-    virtual Genresult DACOM_API SetRenderTarget(void* handle, void* param2,
-                                                void* param3) = 0;
-    virtual Genresult DACOM_API GetRenderTarget(void* handle) = 0;
     virtual Genresult DACOM_API BeginScene() = 0;
     virtual Genresult DACOM_API EndScene() = 0;
     virtual Genresult DACOM_API ResetRenderStatesToDefaults() = 0;

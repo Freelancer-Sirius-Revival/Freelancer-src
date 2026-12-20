@@ -119,7 +119,7 @@ Genresult __stdcall HookClearBuffers(void* self, unsigned long flags, const void
     CaptureFilteredStack(ev.stackAddrs);
     g_DissectEvents.push_back(std::move(ev));
 
-    if ((flags & 1ul) != 0 && g_DissectCurRenderTarget == nullptr) {
+    if ((flags & 1ul) != 0) {
         uint32_t w = 0, h = 0, pfId = 0;
         std::vector<uint8_t> clearedBgra;
         if (LockBackBufferToBgra(self, w, h, pfId, clearedBgra) &&
@@ -221,29 +221,6 @@ Genresult __stdcall HookDestroyTexture(void* self, void* handle) {
     return g_OrigDestroyTexture(self, handle);
 }
 
-Genresult __stdcall HookSetRenderTarget(void* self, void* handle, void* unusedA, void* unusedB) {
-    const Genresult gr = g_OrigSetRenderTarget(self, handle, unusedA, unusedB);
-    if (!g_DissectActive || gr < 0) {
-        return gr;
-    }
-    if (handle != g_DissectCurRenderTarget) {
-        g_DissectCurRenderTarget = handle;
-        DissectEventRecord ev;
-        ev.afterDraw = static_cast<int>(g_DissectDraws.size());
-        ev.type = "render_target";
-        if (handle == nullptr) {
-            ev.renderTargetStr = "back_buffer";
-        } else {
-            char buf[32];
-            std::snprintf(buf, sizeof(buf), "0x%08x",
-                          static_cast<unsigned int>(reinterpret_cast<uintptr_t>(handle)));
-            ev.renderTargetStr = buf;
-        }
-        g_DissectEvents.push_back(std::move(ev));
-    }
-    return gr;
-}
-
 Genresult __stdcall HookBeginScene(void* self) {
     g_PipelineSelf = self;
     const Genresult gr = g_OrigBeginScene(self);
@@ -256,7 +233,6 @@ Genresult __stdcall HookBeginScene(void* self) {
         if (g_DissectArmed && !g_DissectActive && !g_DissectCompletedThisStep) {
             ResetDissectFrameState();
             g_DissectFrameIndex = g_TotalFrames + 1;
-            g_DissectCurRenderTarget = nullptr;
             g_DissectCurViewport = ReadViewportFromPipeline(self);
             RefreshDissectTransforms(self);
             ReadShadowFromPipeline(self, g_DissectBeginState);

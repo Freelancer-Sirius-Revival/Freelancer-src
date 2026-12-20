@@ -346,18 +346,6 @@ Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, u
     return GR_OK;
 }
 
-Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*handle*/, void* /*param2*/,
-                                                   void* /*param3*/)
-{
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "get_texture_interface() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
-    return GR_NOT_IMPLEMENTED;
-}
-
 // Unbind the texture even when the LOD setting skips this level. pitch counts source bytes per row.
 // Retail: 0x06d0ea78
 Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int srcW, int srcH,
@@ -505,29 +493,6 @@ Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* 
     dstSurf->Release();
     dstSurf = nullptr;
     return (Genresult)(hr);
-}
-
-// Unsupported: no device call.
-Genresult DACOM_API CDirectX9::SetRenderTarget(void* /*handle*/, void* /*param2*/, void* /*param3*/)
-{
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "set_render_target() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
-    return GR_NOT_IMPLEMENTED;
-}
-
-Genresult DACOM_API CDirectX9::GetRenderTarget(void* /*handle*/)
-{
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "get_render_target() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
-    return GR_NOT_IMPLEMENTED;
 }
 
 // type is a D3D8 D3DTSS_* number; the D3D8 states D3D9 moved to sampler states go through

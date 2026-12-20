@@ -123,7 +123,6 @@ FnSetPerspective g_OrigSetPerspective = nullptr;
 FnDestroyTexture g_OrigDestroyTexture = nullptr;
 FnGetTextureFormat g_OrigGetTextureFormat = nullptr;
 FnGetTextureDim g_OrigGetTextureDim = nullptr;
-FnSetRenderTarget g_OrigSetRenderTarget = nullptr;
 FnBeginScene g_OrigBeginScene = nullptr;
 FnEndScene g_OrigEndScene = nullptr;
 FnResetRenderStates g_OrigResetRenderStates = nullptr;

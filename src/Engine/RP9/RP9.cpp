@@ -2982,32 +2982,6 @@ Genresult DACOM_API CDirectX9::UnlockBuffer()
     return GR_OK;
 }
 
-// Retail: 0x06d0a7ec
-Genresult DACOM_API CDirectX9::GetBufferInterface(void* /*Out*/, void* /*param2*/)
-{
-    // Checks the ready bit only (not the device pointer).
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "get_buffer_interface() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
-    return GR_NOT_IMPLEMENTED;
-}
-
-// Retail: 0x06d0a863
-Genresult DACOM_API CDirectX9::GetDeviceStats(void* /*Out*/)
-{
-    // Checks the device pointer only (not the ready bit).
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "get_device_stats() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
-    return GR_NOT_IMPLEMENTED;
-}
-
 Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
 {
     if (m_Device == nullptr)

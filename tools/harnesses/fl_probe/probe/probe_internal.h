@@ -158,69 +158,67 @@ constexpr size_t kSlotLockBuffer = 17;
 
 constexpr size_t kSlotUnlockBuffer = 18;
 
-constexpr size_t kSlotSetViewportRect = 21;
+constexpr size_t kSlotSetViewportRect = 19;
 
-constexpr size_t kSlotGetViewportRect = 22;
+constexpr size_t kSlotGetViewportRect = 20;
 
-constexpr size_t kSlotSetDepthRange = 23;
+constexpr size_t kSlotSetDepthRange = 21;
 
-constexpr size_t kSlotGetDepthRange = 24;
+constexpr size_t kSlotGetDepthRange = 22;
 
-constexpr size_t kSlotSetWorld = 27;
+constexpr size_t kSlotSetWorld = 25;
 
-constexpr size_t kSlotGetWorld = 28;
+constexpr size_t kSlotGetWorld = 26;
 
-constexpr size_t kSlotSetView = 29;
+constexpr size_t kSlotSetView = 27;
 
-constexpr size_t kSlotGetView = 30;
+constexpr size_t kSlotGetView = 28;
 
-constexpr size_t kSlotSetModelview = 31;
+constexpr size_t kSlotSetModelview = 29;
 
-constexpr size_t kSlotSetProjection = 33;
+constexpr size_t kSlotSetProjection = 31;
 
-constexpr size_t kSlotGetProjection = 34;
+constexpr size_t kSlotGetProjection = 32;
 
-constexpr size_t kSlotSetLookat = 35;
+constexpr size_t kSlotSetLookat = 33;
 
-constexpr size_t kSlotSetOrtho = 36;
+constexpr size_t kSlotSetOrtho = 34;
 
-constexpr size_t kSlotSetPerspective = 37;
+constexpr size_t kSlotSetPerspective = 35;
 
-constexpr size_t kSlotDestroyTexture = 46;
+constexpr size_t kSlotDestroyTexture = 44;
 
-constexpr size_t kSlotGetTextureFormat = 50;
+constexpr size_t kSlotGetTextureFormat = 48;
 
-constexpr size_t kSlotGetTextureDim = 51;
+constexpr size_t kSlotGetTextureDim = 49;
 
-constexpr size_t kSlotSetRenderTarget = 55;
+constexpr size_t kSlotBeginScene = 52;
 
-constexpr size_t kSlotBeginScene = 57;
+constexpr size_t kSlotEndScene = 53;
 
-constexpr size_t kSlotEndScene = 58;
+constexpr size_t kSlotResetRenderStates = 54;
 
-constexpr size_t kSlotResetRenderStates = 59;
+constexpr size_t kSlotSetRenderState = 55;
 
-constexpr size_t kSlotSetRenderState = 60;
+constexpr size_t kSlotGetRenderState = 56;
 
-constexpr size_t kSlotGetRenderState = 61;
+constexpr size_t kSlotSetTextureStageState = 57;
 
-constexpr size_t kSlotSetTextureStageState = 62;
+constexpr size_t kSlotGetTextureStageState = 58;
 
-constexpr size_t kSlotGetTextureStageState = 63;
+constexpr size_t kSlotSetTextureStageTexture = 61;
 
-constexpr size_t kSlotSetTextureStageTexture = 66;
+constexpr size_t kSlotGetTextureStageTexture = 62;
 
-constexpr size_t kSlotGetTextureStageTexture = 67;
+constexpr size_t kSlotDrawPrimitive = 64;
 
-constexpr size_t kSlotDrawPrimitive = 69;
+constexpr size_t kSlotDrawIndexedPrimitiveUp = 65;
 
-constexpr size_t kSlotDrawIndexedPrimitiveUp = 70;
+constexpr size_t kSlotDrawPrimitiveVB = 66;
 
-constexpr size_t kSlotDrawPrimitiveVB = 71;
+constexpr size_t kSlotDrawIndexedPrimitiveVB = 67;
 
-constexpr size_t kSlotDrawIndexedPrimitiveVB = 72;
-
-constexpr size_t kSlotSetWorldN = 76;
+constexpr size_t kSlotSetWorldN = 71;
 
 // Verified 0-based secondary interface vtable slot indices.
 constexpr size_t kRpDrawSlotDrawIndexedPrimitive = 3;
@@ -294,9 +292,6 @@ using FnGetTextureFormat = Genresult(__stdcall*)(void* self, void* handle, int* 
 
 using FnGetTextureDim = Genresult(__stdcall*)(void* self, void* handle, unsigned int* outW,
                                              unsigned int* outH, int* outLevels);
-
-using FnSetRenderTarget = Genresult(__stdcall*)(void* self, void* handle, void* unusedA,
-                                                void* unusedB);
 
 using FnBeginScene = Genresult(__stdcall*)(void* self);
 
@@ -753,7 +748,6 @@ extern FnSetPerspective g_OrigSetPerspective;
 extern FnDestroyTexture g_OrigDestroyTexture;
 extern FnGetTextureFormat g_OrigGetTextureFormat;
 extern FnGetTextureDim g_OrigGetTextureDim;
-extern FnSetRenderTarget g_OrigSetRenderTarget;
 extern FnBeginScene g_OrigBeginScene;
 extern FnEndScene g_OrigEndScene;
 extern FnResetRenderStates g_OrigResetRenderStates;
@@ -1713,7 +1707,6 @@ struct DissectDrawRecord {
     std::vector<DissectTextureEntry> textures;
     DissectTransformIdx transforms;
     DissectViewport viewport;
-    void* renderTarget = nullptr;
 
     std::vector<uintptr_t> stackAddrs;
     std::string thumbRel;
@@ -1725,12 +1718,11 @@ struct DissectDrawRecord {
 
 struct DissectEventRecord {
     int afterDraw = 0;
-    std::string type;  // "clear", "viewport", "render_target"
+    std::string type;  // "clear", "viewport"
     std::string flagsStr;
     std::string colorHex;
     float z = 1.0f;
     DissectViewport viewport;
-    std::string renderTargetStr;
     std::vector<uintptr_t> stackAddrs;
 };
 
@@ -1783,7 +1775,6 @@ extern std::vector<uint8_t> g_DissectPrevBgra;
 extern DissectStateShadow g_DissectBeginState;
 extern DissectStateShadow g_DissectCurState;
 extern DissectViewport g_DissectCurViewport;
-extern void* g_DissectCurRenderTarget;
 extern std::vector<DissectDrawRecord> g_DissectDraws;
 extern std::vector<DissectEventRecord> g_DissectEvents;
 extern std::unordered_map<void*, DissectTexMeta> g_DissectTexCache;
@@ -1851,7 +1842,6 @@ Genresult __stdcall HookSetOrtho(void* self, float left, float right, float bott
 Genresult __stdcall HookSetPerspective(void* self, float fovDeg, float aspect, float nearPlane,
                                        float farPlane);
 Genresult __stdcall HookDestroyTexture(void* self, void* handle);
-Genresult __stdcall HookSetRenderTarget(void* self, void* handle, void* unusedA, void* unusedB);
 Genresult __stdcall HookBeginScene(void* self);
 Genresult __stdcall HookEndScene(void* self);
 Genresult __stdcall HookResetRenderStates(void* self);
@@ -1866,9 +1856,9 @@ using FnSetLightEnable = Genresult(__stdcall*)(void* self, void* handle, int ena
 
 using FnDestroyLight = Genresult(__stdcall*)(void* self, void* handle);
 
-constexpr size_t kSlotDestroyLight = 39;
+constexpr size_t kSlotDestroyLight = 37;
 
-constexpr size_t kSlotSetLightEnable = 41;
+constexpr size_t kSlotSetLightEnable = 39;
 extern FnSetLightEnable g_OrigSetLightEnable;
 extern FnDestroyLight g_OrigDestroyLight;
 extern int g_LightsMaxSinceLine;

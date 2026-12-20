@@ -351,8 +351,6 @@ public:
     Genresult DACOM_API SwapBuffers() override;
     Genresult DACOM_API LockBuffer(RpLockedSurface* out) override;
     Genresult DACOM_API UnlockBuffer() override;
-    Genresult DACOM_API GetBufferInterface(void* out, void* param2) override;
-    Genresult DACOM_API GetDeviceStats(void* out) override;
     Genresult DACOM_API SetViewportRect(int x, int y, int w, int h) override;
     Genresult DACOM_API GetViewportRect(int* outX, int* outY, int* outW, int* outH) override;
     Genresult DACOM_API SetDepthRange(float minZ, float maxZ) override;
@@ -391,14 +389,11 @@ public:
     Genresult DACOM_API GetTextureFormat(void* handle, int* outFormat) override;
     Genresult DACOM_API GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
                                       int* outLevels) override;
-    Genresult DACOM_API GetTextureInterface(void* handle, void* param2, void* param3) override;
     Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                             unsigned int pitch, unsigned int* srcFormat,
                                             const void* pixels, void* param8,
                                             void* palette) override;
     Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) override;
-    Genresult DACOM_API SetRenderTarget(void* handle, void* param2, void* param3) override;
-    Genresult DACOM_API GetRenderTarget(void* handle) override;
     Genresult DACOM_API BeginScene() override;
     Genresult DACOM_API EndScene() override;
     Genresult DACOM_API ResetRenderStatesToDefaults() override;

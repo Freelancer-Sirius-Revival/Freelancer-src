@@ -844,7 +844,6 @@ bool InstallPipelineVtableHooks(void* pipelineInstance) {
     g_OrigDestroyTexture = reinterpret_cast<FnDestroyTexture>(vtbl[kSlotDestroyTexture]);
     g_OrigGetTextureFormat = reinterpret_cast<FnGetTextureFormat>(vtbl[kSlotGetTextureFormat]);
     g_OrigGetTextureDim = reinterpret_cast<FnGetTextureDim>(vtbl[kSlotGetTextureDim]);
-    g_OrigSetRenderTarget = reinterpret_cast<FnSetRenderTarget>(vtbl[kSlotSetRenderTarget]);
     g_OrigBeginScene = reinterpret_cast<FnBeginScene>(vtbl[kSlotBeginScene]);
     g_OrigEndScene = reinterpret_cast<FnEndScene>(vtbl[kSlotEndScene]);
     g_OrigResetRenderStates = reinterpret_cast<FnResetRenderStates>(vtbl[kSlotResetRenderStates]);
@@ -888,7 +887,6 @@ bool InstallPipelineVtableHooks(void* pipelineInstance) {
     vtbl[kSlotSetOrtho] = reinterpret_cast<void*>(&HookSetOrtho);
     vtbl[kSlotSetPerspective] = reinterpret_cast<void*>(&HookSetPerspective);
     vtbl[kSlotDestroyTexture] = reinterpret_cast<void*>(&HookDestroyTexture);
-    vtbl[kSlotSetRenderTarget] = reinterpret_cast<void*>(&HookSetRenderTarget);
     vtbl[kSlotBeginScene] = reinterpret_cast<void*>(&HookBeginScene);
     vtbl[kSlotEndScene] = reinterpret_cast<void*>(&HookEndScene);
     vtbl[kSlotResetRenderStates] = reinterpret_cast<void*>(&HookResetRenderStates);
