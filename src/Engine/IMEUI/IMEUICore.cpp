@@ -1105,6 +1105,9 @@ namespace
         if (messageData & GCS_RESULTSTR)
         {
             DWORD size = GetComposition(context, GCS_RESULTSTR, text, MAX_COMPSTRING_SIZE);
+            // An IMM error (negative) gives an empty string.
+            if ((LONG)size < 0)
+                size = 0;
             text[(size & ~1u) / 2] = 0;
             int length = (int)wcslen(text);
             RemoveComposition(g_Window, false, length);
@@ -1115,11 +1118,19 @@ namespace
         if (messageData & GCS_COMPSTR)
         {
             DWORD size = GetComposition(context, GCS_COMPSTR, text, MAX_COMPSTRING_SIZE);
+            if ((LONG)size < 0)
+                size = 0;
             text[(size & ~1u) / 2] = 0;
             int length = (int)wcslen(text);
             RemoveComposition(g_Window, false, length);
             wcscpy(g_Composition, text);
             LONG attributeSize = GetComposition(context, GCS_COMPATTR, s_CompositionAttributes, MAX_COMPSTRING_SIZE);
+            // The terminator stays inside the array: no attributes on an IMM error, the last
+            // one cut when the IMM fills the whole array.
+            if (attributeSize < 0)
+                attributeSize = 0;
+            if (attributeSize >= MAX_COMPSTRING_SIZE)
+                attributeSize = MAX_COMPSTRING_SIZE - 1;
             s_CompositionAttributes[attributeSize] = 0;
             if (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL && !GetIMEID(0))
             {
@@ -1490,12 +1501,17 @@ namespace
         if (kind == GCS_CURSORPOS) return (DWORD)result >> 1;
         if (kind == GCS_COMPATTR)
         {
+            if (result < 0)
+                return result;
             char text[512];
             LONG textResult = ImmGetCompositionStringA(context, GCS_COMPSTR, text, sizeof(text));
             if (!textResult) textResult = ImmGetCompositionStringA(context, GCS_RESULTSTR, text, sizeof(text));
             if (!textResult) return result;
             BYTE* next = static_cast<BYTE*>(output);
-            for (unsigned index = 0; index < (unsigned)result; ++index)
+            // At most capacity attributes are written.
+            for (unsigned index = 0;
+                 index < (unsigned)result && (DWORD)(next - static_cast<BYTE*>(output)) < capacity;
+                 ++index)
             {
                 *next++ = (BYTE)bytes[index];
                 if (s_LeadBytes[(BYTE)text[index]]) ++index;
@@ -1504,6 +1520,12 @@ namespace
         }
         if ((kind == GCS_COMPSTR || kind == GCS_RESULTSTR) && result)
         {
+            // A negative result is an IMM error; a full buffer loses its last byte to the
+            // terminator.
+            if (result < 0)
+                return 0;
+            if (result >= (LONG)sizeof(bytes))
+                result = sizeof(bytes) - 1;
             bytes[result] = 0;
             LONG converted = MultiByteToWideChar(s_CodePage, 0, bytes, -1, static_cast<wchar_t*>(output), capacity);
             result = converted ? converted * 2 - 2 : 0;
