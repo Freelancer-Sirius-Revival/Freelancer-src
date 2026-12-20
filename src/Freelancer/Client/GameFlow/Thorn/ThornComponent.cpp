@@ -12,29 +12,8 @@
 #include "Common/CmnMisc.h"
 #include "Script.h"
 
-#include <cstdint>
 #include <cstring>
 #include <new>
-
-// Types and helpers local to this file.
-namespace
-{
-    // The QueryInterface table: {IID, facet offset}, null-terminated.
-    struct ThornFacetEntry
-    {
-        char const* InterfaceID;
-        unsigned long Offset;
-    };
-
-    ThornFacetEntry const THORN_FACET_TABLE[] = {
-        {IID_ICompoundControl, 0x00},     {IID_ISoundControl, 0x04},
-        {IID_IIKControl, 0x08},           {IID_IGeoTransformControl, 0x0c},
-        {IID_ICameraControl, 0x10},       {IID_ID3DLightControl, 0x14},
-        {IID_IPSysControl, 0x18},         {IID_IFogControl, 0x1c},
-        {IID_IReverbControl, 0x20},       {nullptr, 0},
-    };
-
-} // namespace
 
 // m_Name is not cleared first: MallocStrcpy overwrites it.
 // Retail: 0x0044fbe0
@@ -55,21 +34,34 @@ CThornComponent::~CThornComponent()
     MallocStrfree(&m_Name);
 }
 
-// Resolve the requested facet relative to ICompoundControl and take one shared reference.
+// All nine control interfaces use the same reference count.
 // Retail: 0x004500d0
 Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
 {
-    unsigned char* base = reinterpret_cast<unsigned char*>(static_cast<ICompoundControl*>(this));
-    int index = 0;
-    for (; THORN_FACET_TABLE[index].InterfaceID != nullptr; ++index)
+    struct Facet
     {
-        if (std::strcmp(THORN_FACET_TABLE[index].InterfaceID, iid) != 0)
+        char const* InterfaceID;
+        IDAComponent* Control;
+    };
+    Facet const facets[] = {
+        {IID_ICompoundControl, static_cast<ICompoundControl*>(this)},
+        {IID_ISoundControl, static_cast<ISoundControl*>(this)},
+        {IID_IIKControl, static_cast<IIKControl*>(this)},
+        {IID_IGeoTransformControl, static_cast<IGeoTransformControl*>(this)},
+        {IID_ICameraControl, static_cast<ICameraControl*>(this)},
+        {IID_ID3DLightControl, static_cast<ID3DLightControl*>(this)},
+        {IID_IPSysControl, static_cast<IPSysControl*>(this)},
+        {IID_IFogControl, static_cast<IFogControl*>(this)},
+        {IID_IReverbControl, static_cast<IReverbControl*>(this)},
+    };
+
+    for (Facet const& facet : facets)
+    {
+        if (std::strcmp(facet.InterfaceID, iid) != 0)
             continue;
 
-        IDAComponent* const facet =
-            reinterpret_cast<IDAComponent*>(base + THORN_FACET_TABLE[index].Offset);
-        facet->AddRef();
-        *out = facet;
+        facet.Control->AddRef();
+        *out = facet.Control;
         return GR_OK;
     }
     *out = nullptr;

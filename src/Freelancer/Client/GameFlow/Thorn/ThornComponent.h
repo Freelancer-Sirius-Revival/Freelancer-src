@@ -15,14 +15,10 @@
 #include "Thorn/Controls.h"
 #include "Thorn/Thorn.h"
 
-#include <cstdint>
-
 struct CCharacterObject;
 struct CThornScene;
 struct GFScript;
 struct ICamera;
-
-static_assert(sizeof(void*) == 4, "the facet offsets of the QI table (0x005cca20) are x86 offsets");
 
 // The "not implemented" answer of the default facet functions. DACOM.h has no name for it.
 static const Genresult THORN_SLOT_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
