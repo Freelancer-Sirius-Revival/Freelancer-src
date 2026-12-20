@@ -382,9 +382,8 @@ namespace
     void EnsureRoomRuntime(FLocationRoomEntry* entry, unsigned locationID)
     {
         // CRoomRuntime::Create reads RoomData::BaseID itself. The lookup stays for its error on a
-        // miss.
-        unsigned const roomBaseID = FindLocationBaseEntry(entry->Room->BaseID)->Base->BaseID;
-        (void)roomBaseID;
+        // miss; a room whose base is missing is loaded without it.
+        FindLocationBaseEntry(entry->Room->BaseID);
         entry->State = new FLocationRoomState(); // the buckets' ctors clear Complete
         IServer* const server = GetLocationServer();
         if (server != nullptr)
@@ -790,7 +789,10 @@ CRoomRuntime* GetClientCurrentLocationRuntime()
     // value.
     if ((s_LocationCurrentRoom & ID_VALUE_MASK) == 0)
         return nullptr;
+    // An unknown room has no runtime.
     FLocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
+    if (entry == nullptr)
+        return nullptr;
     return entry->Runtime;
 }
 
@@ -816,7 +818,7 @@ ICamera* GetClientRoomCamera()
     if ((s_LocationCurrentRoom & ID_VALUE_MASK) == 0)
         return nullptr;
     FLocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
-    if (entry->Runtime == nullptr)
+    if (entry == nullptr || entry->Runtime == nullptr)
         return nullptr;
     return GetRoomRuntimeCamera(entry->Runtime);
 }
@@ -1101,6 +1103,13 @@ void ChangeClientLocation(unsigned location)
     // The room lookup (the room must belong to a loaded base); at a zero count
     // EnsureRoomRuntime loads the room.
     FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
+    if (roomEntry == nullptr)
+    {
+        DACOM_FatalError(__FILE__, __LINE__,
+                         "The player enters location 0x%08x, which is no room of a base ini "
+                         "file; the game cannot go on",
+                         s_LocationCurrentRoom);
+    }
     if (roomEntry->RefCount == 0)
         EnsureRoomRuntime(roomEntry, s_LocationCurrentRoom);
     roomEntry->RefCount += 1;
