@@ -10,7 +10,6 @@
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp, CV_CRSplinePath and CV_CROrientationSplinePath.
 
 #include "ThornInternal.h"
-#include "Decomp/BitCast.h"
 #include "ThornMath.h"
 
 #include <algorithm>
@@ -63,129 +62,6 @@ void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, co
 // Types and helpers local to this file.
 namespace
 {
-    // The tangent-to-matrix step of GetOrientationAt, in x87 code. Plain C++ rounds differently
-    // at 24-bit precision with round-down: for a subnormal tangent the matrix X comes out one ulp
-    // below 1.0 in Release, and Debug raises extra denormal-operand flags through reloads.
-    void BuildTangentMatrix(const Vector& tangent, Matrix* mat9)
-    {
-        float scratch[27];
-        std::memcpy(scratch + 3, &tangent, sizeof(tangent));
-        const float one = 1.0f;
-        const float zero = 0.0f;
-        __asm
-        {
-            lea edx, scratch
-            fld dword ptr [edx + 14h]
-            fmul dword ptr [edx + 14h]
-            fld dword ptr [edx + 10h]
-            fmul dword ptr [edx + 10h]
-            faddp st(1), st(0)
-            fld dword ptr [edx + 0ch]
-            fmul dword ptr [edx + 0ch]
-            faddp st(1), st(0)
-            fsqrt
-            fdivr one
-            fld dword ptr [edx + 0ch]
-            fmul st(0), st(1)
-            fstp dword ptr [edx + 0ch]
-            fld dword ptr [edx + 10h]
-            fmul st(0), st(1)
-            fstp dword ptr [edx + 10h]
-            fld dword ptr [edx + 14h]
-            fmul st(0), st(1)
-            fstp dword ptr [edx + 14h]
-            fstp st(0)
-            fld dword ptr [edx + 0ch]
-            fchs
-            fstp dword ptr [edx + 0ch]
-            fld dword ptr [edx + 10h]
-            fchs
-            fstp dword ptr [edx + 10h]
-            fld dword ptr [edx + 14h]
-            fchs
-            fstp dword ptr [edx + 14h]
-            fld dword ptr [edx + 10h]
-            fmul zero
-            fld dword ptr [edx + 14h]
-            fsub st(0), st(1)
-            fstp dword ptr [edx + 18h]
-            fld dword ptr [edx + 0ch]
-            fmul zero
-            fld dword ptr [edx + 14h]
-            fmul zero
-            fsubp st(1), st(0)
-            fstp dword ptr [edx + 1ch]
-            fsub dword ptr [edx + 0ch]
-            fst dword ptr [edx + 20h]
-            fmul dword ptr [edx + 20h]
-            fld dword ptr [edx + 1ch]
-            fmul dword ptr [edx + 1ch]
-            faddp st(1), st(0)
-            fld dword ptr [edx + 18h]
-            fmul dword ptr [edx + 18h]
-            faddp st(1), st(0)
-            fsqrt
-            fdivr one
-            fstp dword ptr [edx + 68h]
-            fld dword ptr [edx + 18h]
-            fmul dword ptr [edx + 68h]
-            fld dword ptr [edx + 1ch]
-            fmul dword ptr [edx + 68h]
-            fld dword ptr [edx + 20h]
-            fmul dword ptr [edx + 68h]
-            fstp dword ptr [edx + 20h]
-            fld dword ptr [edx + 10h]
-            fmul dword ptr [edx + 20h]
-            fld dword ptr [edx + 14h]
-            fmul st(0), st(2)
-            fsubp st(1), st(0)
-            fld dword ptr [edx + 14h]
-            fmul st(0), st(3)
-            fld dword ptr [edx + 0ch]
-            fmul dword ptr [edx + 20h]
-            fsubp st(1), st(0)
-            fstp dword ptr [edx + 28h]
-            fld dword ptr [edx + 0ch]
-            fmul st(0), st(2)
-            fld dword ptr [edx + 10h]
-            fmul st(0), st(4)
-            fsubp st(1), st(0)
-            fst dword ptr [edx + 2ch]
-            fmul dword ptr [edx + 2ch]
-            fld dword ptr [edx + 28h]
-            fmul dword ptr [edx + 28h]
-            faddp st(1), st(0)
-            fld st(1)
-            fmul st(0), st(2)
-            faddp st(1), st(0)
-            fsqrt
-            fdivr one
-            fstp dword ptr [edx + 68h]
-            fmul dword ptr [edx + 68h]
-            fld dword ptr [edx + 28h]
-            fmul dword ptr [edx + 68h]
-            fld dword ptr [edx + 2ch]
-            fmul dword ptr [edx + 68h]
-            fstp dword ptr [edx + 5ch]
-            fxch st(1)
-            fstp dword ptr [edx + 44h]
-            fstp dword ptr [edx + 50h]
-            fxch st(1)
-            fstp dword ptr [edx + 40h]
-            fstp dword ptr [edx + 4ch]
-        }
-        // Raw copies: the values may be subnormal (see above).
-        BitCopy(scratch[18], scratch[3]);
-        BitCopy(scratch[21], scratch[4]);
-        BitCopy(scratch[24], scratch[5]);
-        BitCopy(scratch[22], scratch[8]);
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int column = 0; column < 3; ++column)
-                BitCopy(mat9->e[row][column], scratch[16 + row * 3 + column]);
-        }
-    }
-
     static const char PERSIST_OPEN[] = "OPEN";
     static const char PERSIST_CLOSED[] = "CLOSED";
     static const char PERSIST_FLAG_FMT[] = "%s, ";
@@ -231,29 +107,10 @@ namespace
 
         if (index != needed)
             return false;
-        if (needed == 3)
+        for (int component = 0; component < needed; ++component)
         {
-            // The third float is loaded before the first output word, but
-            // its explicit float store follows that first publication.
-            volatile float x = local[0];
-            volatile float y = local[1];
-            const double z = (double)local[2];
-            std::memcpy(out, const_cast<const float*>(&x), sizeof(float));
-            volatile float storedZ = (float)z;
-            std::memcpy(out + 1, const_cast<const float*>(&y), sizeof(float));
-            std::memcpy(out + 2, const_cast<const float*>(&storedZ), sizeof(float));
-            return true;
+            out[component] = local[component];
         }
-        volatile float w = local[0];
-        volatile float x = local[1];
-        const double y = (double)local[2];
-        std::memcpy(out, const_cast<const float*>(&w), sizeof(float));
-        volatile float storedY = (float)y;
-        const double z = (double)local[3];
-        std::memcpy(out + 1, const_cast<const float*>(&x), sizeof(float));
-        volatile float storedZ = (float)z;
-        std::memcpy(out + 2, const_cast<const float*>(&storedY), sizeof(float));
-        std::memcpy(out + 3, const_cast<const float*>(&storedZ), sizeof(float));
         return true;
     }
 
@@ -570,7 +427,7 @@ namespace
             Vector tangent;
             if (!EvalTangent(&t, &tangent))
                 return GR_GENERIC;
-            BuildTangentMatrix(tangent, &outTransform->rotation);
+            outTransform->rotation = ThornMath::TangentFrame(tangent);
             return GR_OK;
         }
 
@@ -600,7 +457,7 @@ namespace
             if (!EvalTangent(&t, &tangent))
                 return GR_GENERIC;
             Matrix rotation;
-            BuildTangentMatrix(tangent, &rotation);
+            rotation = ThornMath::TangentFrame(tangent);
             AcquireThornMathEngine()->MatrixToQuaternion(*outOrientation, rotation);
             return GR_OK;
         }
@@ -710,12 +567,10 @@ namespace
             {
                 Vector point;
                 GetKeyPoint(written, &point);
-                volatile double pointZ = (double)point.z;
-                volatile double pointY = (double)point.y;
-                volatile double pointX = (double)point.x;
                 // The text stops at the end of the buffer; a cut point fails the save below.
                 const int vecWrote = std::snprintf(buffer + offset, size - offset, PERSIST_VEC3_FMT,
-                                                   (double)pointX, (double)pointY, (double)pointZ);
+                                                   (double)point.x, (double)point.y,
+                                                   (double)point.z);
                 if (vecWrote < 0 || (unsigned long)vecWrote >= size - offset)
                     break;
                 offset += (unsigned long)vecWrote;
@@ -724,13 +579,9 @@ namespace
                 {
                     Quaternion quat;
                     GetKeyOrientation(written, &quat);
-                    volatile double quatZ = (double)quat.z;
-                    volatile double quatY = (double)quat.y;
-                    volatile double quatX = (double)quat.x;
-                    volatile double quatW = (double)quat.w;
                     const int quatWrote = std::snprintf(buffer + offset, size - offset, PERSIST_QUAT_FMT,
-                                                        (double)quatW, (double)quatX, (double)quatY,
-                                                        (double)quatZ);
+                                                        (double)quat.w, (double)quat.x, (double)quat.y,
+                                                        (double)quat.z);
                     if (quatWrote < 0 || (unsigned long)quatWrote >= size - offset)
                         break;
                     offset += (unsigned long)quatWrote;
@@ -1101,20 +952,6 @@ namespace
         bool m_InnerAllocated;   // The spline core exists.
     };
 
-#pragma float_control(except, on, push)
-    // The ratio is rounded to float on store.
-    __declspec(noinline) float CalculateSampleRatio(const float* t,
-        const float* interval, float& ratio)
-    {
-        ratio = (*t - interval[0]) / (interval[1] - interval[0]);
-        return interval[0];
-    }
-
-    __declspec(noinline) float ReadPublishedRatio(const float& ratio)
-    {
-        return ratio;
-    }
-
     // Walks the time table to the segment that contains T.
     inline bool CSplinePath::FindPathSegment(const float* t, int& seg) const
     {
@@ -1163,15 +1000,12 @@ namespace
         // Less, equal and unordered select the preceding interval.
         if (!(*t > table[index]))
             --index;
-        // Divides unconditionally and stores the float ratio before the index.
+        // The position of T between the two samples, rounded to float.
         const float* interval = table + index;
-        float ratio;
-        (void)CalculateSampleRatio(t, interval, ratio);
+        fraction = (float)(((double)*t - interval[0]) / ((double)interval[1] - interval[0]));
         sampleIndex = index;
-        fraction = ReadPublishedRatio(ratio);
         return true;
     }
-#pragma float_control(pop)
 
     // Retail: 0x06f37400
     IDAComponent* CreateSplineObject(bool orientation, IDAComponent* outer,

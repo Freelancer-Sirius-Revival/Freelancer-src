@@ -251,6 +251,40 @@ namespace ThornMath
         dst = result;
     }
 
+    // The orientation of a path point with this tangent: the third column is the reversed unit
+    // tangent (back), the first the unit vector up x back with up (0, 1, 0) (side), the second
+    // the unit vector back x side.
+    inline Matrix TangentFrame(const Vector& tangent)
+    {
+        const double reciprocal =
+            1.0 / std::sqrt((double)tangent.z * tangent.z + (double)tangent.y * tangent.y +
+                            (double)tangent.x * tangent.x);
+        const float backX = -(float)(tangent.x * reciprocal);
+        const float backY = -(float)(tangent.y * reciprocal);
+        const float backZ = -(float)(tangent.z * reciprocal);
+
+        const float sideX = (float)(backZ - (double)backY * 0.0f);
+        const float sideY = (float)((double)backX * 0.0f - (double)backZ * 0.0f);
+        const double sideZ = (double)backY * 0.0f - backX;
+        const float sideZRounded = (float)sideZ;
+        const float sideScale = (float)(1.0 / std::sqrt(sideZ * sideZRounded +
+                                                        (double)sideY * sideY +
+                                                        (double)sideX * sideX));
+        const double unitSideX = (double)sideX * sideScale;
+        const double unitSideY = (double)sideY * sideScale;
+        const float unitSideZ = (float)((double)sideZRounded * sideScale);
+
+        const double upX = (double)backY * unitSideZ - backZ * unitSideY;
+        const float upY = (float)((double)backZ * unitSideX - (double)backX * unitSideZ);
+        const double upZ = (double)backX * unitSideY - backY * unitSideX;
+        const float upZRounded = (float)upZ;
+        const float upScale = (float)(1.0 / std::sqrt(upZ * upZRounded + (double)upY * upY +
+                                                      upX * upX));
+        return Matrix((float)unitSideX, (float)(upX * upScale), backX,
+                      (float)unitSideY, (float)((double)upY * upScale), backY,
+                      unitSideZ, (float)((double)upZRounded * upScale), backZ);
+    }
+
     // A property value at progress u: (to - from) * u + from.
     inline float LerpFloat(float from, float to, float u)
     {

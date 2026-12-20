@@ -1007,6 +1007,136 @@ namespace old_forms
         }
         *rotOut = rot;
     }
+
+    // ---- SplinePath.cpp: the tangent frame and the sample ratio ----
+
+    void BuildTangentMatrix(const Vector& tangent, Matrix* mat9)
+    {
+        float scratch[27];
+        std::memcpy(scratch + 3, &tangent, sizeof(tangent));
+        const float one = 1.0f;
+        const float zero = 0.0f;
+        __asm
+        {
+            lea edx, scratch
+            fld dword ptr [edx + 14h]
+            fmul dword ptr [edx + 14h]
+            fld dword ptr [edx + 10h]
+            fmul dword ptr [edx + 10h]
+            faddp st(1), st(0)
+            fld dword ptr [edx + 0ch]
+            fmul dword ptr [edx + 0ch]
+            faddp st(1), st(0)
+            fsqrt
+            fdivr one
+            fld dword ptr [edx + 0ch]
+            fmul st(0), st(1)
+            fstp dword ptr [edx + 0ch]
+            fld dword ptr [edx + 10h]
+            fmul st(0), st(1)
+            fstp dword ptr [edx + 10h]
+            fld dword ptr [edx + 14h]
+            fmul st(0), st(1)
+            fstp dword ptr [edx + 14h]
+            fstp st(0)
+            fld dword ptr [edx + 0ch]
+            fchs
+            fstp dword ptr [edx + 0ch]
+            fld dword ptr [edx + 10h]
+            fchs
+            fstp dword ptr [edx + 10h]
+            fld dword ptr [edx + 14h]
+            fchs
+            fstp dword ptr [edx + 14h]
+            fld dword ptr [edx + 10h]
+            fmul zero
+            fld dword ptr [edx + 14h]
+            fsub st(0), st(1)
+            fstp dword ptr [edx + 18h]
+            fld dword ptr [edx + 0ch]
+            fmul zero
+            fld dword ptr [edx + 14h]
+            fmul zero
+            fsubp st(1), st(0)
+            fstp dword ptr [edx + 1ch]
+            fsub dword ptr [edx + 0ch]
+            fst dword ptr [edx + 20h]
+            fmul dword ptr [edx + 20h]
+            fld dword ptr [edx + 1ch]
+            fmul dword ptr [edx + 1ch]
+            faddp st(1), st(0)
+            fld dword ptr [edx + 18h]
+            fmul dword ptr [edx + 18h]
+            faddp st(1), st(0)
+            fsqrt
+            fdivr one
+            fstp dword ptr [edx + 68h]
+            fld dword ptr [edx + 18h]
+            fmul dword ptr [edx + 68h]
+            fld dword ptr [edx + 1ch]
+            fmul dword ptr [edx + 68h]
+            fld dword ptr [edx + 20h]
+            fmul dword ptr [edx + 68h]
+            fstp dword ptr [edx + 20h]
+            fld dword ptr [edx + 10h]
+            fmul dword ptr [edx + 20h]
+            fld dword ptr [edx + 14h]
+            fmul st(0), st(2)
+            fsubp st(1), st(0)
+            fld dword ptr [edx + 14h]
+            fmul st(0), st(3)
+            fld dword ptr [edx + 0ch]
+            fmul dword ptr [edx + 20h]
+            fsubp st(1), st(0)
+            fstp dword ptr [edx + 28h]
+            fld dword ptr [edx + 0ch]
+            fmul st(0), st(2)
+            fld dword ptr [edx + 10h]
+            fmul st(0), st(4)
+            fsubp st(1), st(0)
+            fst dword ptr [edx + 2ch]
+            fmul dword ptr [edx + 2ch]
+            fld dword ptr [edx + 28h]
+            fmul dword ptr [edx + 28h]
+            faddp st(1), st(0)
+            fld st(1)
+            fmul st(0), st(2)
+            faddp st(1), st(0)
+            fsqrt
+            fdivr one
+            fstp dword ptr [edx + 68h]
+            fmul dword ptr [edx + 68h]
+            fld dword ptr [edx + 28h]
+            fmul dword ptr [edx + 68h]
+            fld dword ptr [edx + 2ch]
+            fmul dword ptr [edx + 68h]
+            fstp dword ptr [edx + 5ch]
+            fxch st(1)
+            fstp dword ptr [edx + 44h]
+            fstp dword ptr [edx + 50h]
+            fxch st(1)
+            fstp dword ptr [edx + 40h]
+            fstp dword ptr [edx + 4ch]
+        }
+        std::memcpy(&scratch[18], &scratch[3], 4);
+        std::memcpy(&scratch[21], &scratch[4], 4);
+        std::memcpy(&scratch[24], &scratch[5], 4);
+        std::memcpy(&scratch[22], &scratch[8], 4);
+        for (int row = 0; row < 3; ++row)
+        {
+            for (int column = 0; column < 3; ++column)
+                std::memcpy(&mat9->e[row][column], &scratch[16 + row * 3 + column], 4);
+        }
+    }
+
+#pragma float_control(except, on, push)
+    __declspec(noinline) float CalculateSampleRatio(const float* t, const float* interval,
+                                                    float& ratio)
+    {
+        ratio = (*t - interval[0]) / (interval[1] - interval[0]);
+        return interval[0];
+    }
+#pragma float_control(pop)
 } // namespace old_forms
 
 // ------------------------------------------------------------------------------------------
@@ -2077,6 +2207,52 @@ namespace
     }
 
     // ------------------------------------------------------------------------------------
+    // Part 6: the tangent frame and the sample ratio
+    // ------------------------------------------------------------------------------------
+
+    void AddPathFrameChecks()
+    {
+        // The tangent -> the nine elements.
+        Check frame;
+        frame.Name = "tangent-frame";
+        frame.Inputs = 3;
+        frame.Outputs = 9;
+        frame.Old = [](const float* in, float* out) {
+            Matrix result;
+            old_forms::BuildTangentMatrix(VectorAt(in), &result);
+            std::memcpy(out, &result, sizeof(result));
+        };
+        frame.New = [](const float* in, float* out) {
+            const Matrix result = ThornMath::TangentFrame(VectorAt(in));
+            std::memcpy(out, &result, sizeof(result));
+        };
+        // Tangents of the stock paths at the sample parameters.
+        for (const std::vector<float>& segment : StockSegments())
+        {
+            SetFpuMode(PC53);
+            const Vector tangent = ThornMath::CatmullRomTangent(
+                VectorAt(&segment[0]), VectorAt(&segment[3]), VectorAt(&segment[6]),
+                VectorAt(&segment[9]), segment[12]);
+            frame.Stock.push_back({tangent.x, tangent.y, tangent.z});
+        }
+
+        // t, interval start, interval end -> the fraction.
+        Check ratio;
+        ratio.Name = "sample-fraction";
+        ratio.Inputs = 3;
+        ratio.Outputs = 1;
+        ratio.Old = [](const float* in, float* out) {
+            old_forms::CalculateSampleRatio(&in[0], &in[1], out[0]);
+        };
+        ratio.New = [](const float* in, float* out) {
+            out[0] = (float)(((double)in[0] - in[1]) / ((double)in[2] - in[1]));
+        };
+
+        g_Checks.push_back(frame);
+        g_Checks.push_back(ratio);
+    }
+
+    // ------------------------------------------------------------------------------------
     // --exhaustive: the quaternion log for every float w in (-1, 1), the exp for every float
     // norm (the vector (x, 0, 0) for every x >= 0), at pc24 on all cores
     // ------------------------------------------------------------------------------------
@@ -2285,6 +2461,7 @@ int main(int argc, char** argv)
     AddCurveChecks();
     AddQuaternionChecks();
     AddPlaybackChecks();
+    AddPathFrameChecks();
 
     for (FpuMode mode : {PC24, PC53})
     {
