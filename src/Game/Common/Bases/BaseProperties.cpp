@@ -118,7 +118,6 @@ char const* MissionVendorProperties::GetIconTexture() const
 void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
 {
     Destroy();
-    Key = (int)NO_BASE_DB_HANDLE;
     BaseID = desc.BaseID;
     OfferID = desc.OfferID;
     OfferKind = desc.OfferKind;
@@ -344,7 +343,6 @@ char const* NewsBroadcastProperties::GetLogoTexture() const
 void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
 {
     Destroy();
-    Key = (int)NO_BASE_DB_HANDLE;
     BaseID = desc.BaseID;
     Breaking = desc.Breaking;
     Autoselect = desc.Autoselect;
@@ -452,9 +450,6 @@ void CharacterProperties::Destroy()
     MallocWstrfree(&NameWide);
     MallocStrfree(&NameAnsi);
     MallocStrfree(&Script);
-    NameWide = nullptr;
-    Script = nullptr;
-    NameAnsi = nullptr;
 }
 
 unsigned long CharacterProperties::GetKey() const
@@ -631,10 +626,7 @@ AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptPropert
 void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
 {
     MallocStrfree(&Name);
-    RoomID = 0;
-    ScriptID = 0;
     Key = 0;
-    SoundsUseFade = true;
     RoomID = desc.RoomID;
     ScriptID = desc.ScriptID;
     SoundsUseFade = (unsigned char)desc.Flags != 0;
@@ -726,8 +718,7 @@ void CCostumeHint::UnSerialize(unsigned char* buf, unsigned size)
 // Retail: 0x06311400
 void CCostumeHint::CleanUp(unsigned char* buf)
 {
-    if (buf != nullptr)
-        delete[] buf;
+    delete[] buf;
 }
 
 // m_Kind starts at zero.
