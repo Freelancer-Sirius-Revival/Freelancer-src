@@ -138,7 +138,9 @@ CWireStaticControl::CWireStaticControl()
     m_BlinkPhase = 0;
     m_BlinkTimer = 0.0f;
     m_WireState = WIRE_LIT_WHILE_PRESSED | WIRE_PULSE_WHILE_HOVERED;
-    // m_ToolTipAux and m_EdgeMask are not written here; Init writes the mask.
+    // No key command in the tool tip.
+    m_ToolTipAux = 0;
+    // m_EdgeMask is not written here; Init writes it.
 }
 
 // Retail: 0x005a3310

@@ -104,7 +104,7 @@ protected:
     unsigned char m_Blink;
     unsigned char m_BlinkPhase;
     float m_BlinkTimer;
-    int m_ToolTipAux;                // not written by any CWireStaticControl code
+    int m_ToolTipAux;                // the tool tip's key command id; 0, none
     std::string m_SoundName;
     ColorRGBA8 m_Colour;
     unsigned char m_UseColour;
