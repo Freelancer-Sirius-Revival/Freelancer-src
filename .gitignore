@@ -90,3 +90,4 @@ tools/harnesses/.staging/
 tools/harnesses/**/build/
 tools/harnesses/**/__pycache__/
 tools/harnesses/fl_probe/.out/
+tools/harnesses/thorn_tests/.out/

@@ -1,0 +1,16 @@
+-- Particle systems: starts, stops and sparam animations with edge values.
+duration = 2.000
+entities = {
+    { entity_name = "p1", type = PSYS, flags = LIT_DYNAMIC, psysprops = { sparam = 0.5 } },
+    { entity_name = "p2", type = PSYS, psysprops = { sparam = -1e30 } },
+}
+events = {
+    { 0.0, START_PSYS, {"p1"}, { duration = 1.5 } },
+    { 0.1, START_PSYS, {"p2"} },
+    { 0.0, START_PSYS_PROP_ANIM, {"p1"}, { duration = 1.0, psysprops = { sparam = 1 } } },
+    { 0.5, START_PSYS_PROP_ANIM, {"p2"}, { duration = 0.0, psysprops = { sparam = 1e-38 } } },
+    { 0.6, START_PSYS_PROP_ANIM, {"p2"}, { duration = 1.0, pcurve_period = 0,
+      param_curve = { CLSID = "BumpInPCurve", points = { {0, 0, 0, 0}, {1, 1, 0, 0} } },
+      psysprops = { sparam = 1e30 } } },
+    { 1.2, STOP, {"p2"} },
+}

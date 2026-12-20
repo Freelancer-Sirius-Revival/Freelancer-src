@@ -1,0 +1,23 @@
+-- Camera property animations and SET_CAMERA with edge values.
+duration = 2.500
+entities = {
+    { entity_name = "monitor", type = MONITOR },
+    { entity_name = "cam", type = CAMERA, spatialprops = { pos = {0, 10, -20} },
+      cameraprops = { fovh = 60, hvaspect = 1.333333, nearplane = 0.1, farplane = 100000 } },
+    { entity_name = "cam2", type = CAMERA,
+      cameraprops = { fovh = 0, hvaspect = 0, nearplane = 5, farplane = 5 } },
+}
+events = {
+    { 0.0, SET_CAMERA, {"monitor", "cam"} },
+    { 0.0, START_CAMERA_PROP_ANIM, {"cam"}, { duration = 1.0,
+      cameraprops = { fovh = 179.9, aspect = 2, near = 1e-6, far = 1e30 } } },
+    { 0.5, START_CAMERA_PROP_ANIM, {"cam"}, { duration = 1.0,
+      param_curve = { CLSID = "RampUpPCurve", points = { {0, 0, 0, 0}, {1, 1, 0, 0} } },
+      cameraprops = { fovh = 1 } } },
+    { 1.0, SET_CAMERA, {"monitor", "cam2"} },
+    { 1.0, START_CAMERA_PROP_ANIM, {"cam2"}, { duration = 0.0,
+      cameraprops = { fovh = 45, aspect = 1, near = 2, far = 1 } } },
+    { 1.2, START_CAMERA_PROP_ANIM, {"cam2"}, { duration = 1.1, pcurve_period = 300,
+      param_curve = { CLSID = "ThornParamCurve", points = { {0, 0, 0, 0}, {0.3, -1, 0, 0}, {1, 1, 0, 0} } },
+      cameraprops = { fovh = 90, aspect = 0.5 } } },
+}

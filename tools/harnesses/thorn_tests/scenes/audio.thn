@@ -1,0 +1,22 @@
+-- Sounds: audio property animations over every field, sound starts with flags.
+duration = 2.500
+entities = {
+    { entity_name = "s1", type = SOUND, spatialprops = { pos = {0, 0, 5} },
+      audioprops = { attenuation = 0, pan = 0, dmin = 1, dmax = 100, ain = 360, aout = 360,
+                     atout = 0, rmix = 0 } },
+    { entity_name = "s2", type = SOUND, flags = SPATIAL + LOOP,
+      audioprops = { attenuation = -10000, pan = -1, dmin = 0, dmax = 0, ain = 0, aout = -1,
+                     atout = -1e30, rmix = 1e30 } },
+}
+events = {
+    { 0.0, START_SOUND, {"s1"}, { duration = 1.0, start_time = 0.25 } },
+    { 0.1, START_SOUND, {"s2"}, { flags = LOOP + STREAM } },
+    { 0.0, START_AUDIO_PROP_ANIM, {"s1"}, { duration = 1.5,
+      audioprops = { attenuation = -20, pan = 1, dmin = 10, dmax = 1000, ain = 90, aout = 270,
+                     atout = -6, rmix = 0.5 } } },
+    { 0.4, START_AUDIO_PROP_ANIM, {"s2"}, { duration = 0.0, audioprops = { pan = 0.25 } } },
+    { 0.5, START_AUDIO_PROP_ANIM, {"s2"}, { duration = 1.0,
+      param_curve = { CLSID = "SmoothPCurve", points = { {0, 0, 0, 0}, {0.5, 1, 0, 0}, {1, 0, 0, 0} } },
+      audioprops = { attenuation = 0, ain = 2147483647, aout = -2147483647 } } },
+    { 2.0, STOP, {"s1"} },
+}

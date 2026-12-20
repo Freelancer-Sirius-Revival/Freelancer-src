@@ -1,0 +1,33 @@
+-- Scene entity with fog; fog and reverb animations; sub-scene, subtitle and user events
+-- (event types no stock scene has).
+duration = 3.000
+entities = {
+    { entity_name = "root", type = SCENE, ambient = {10, 20, 30}, up = Y_AXIS, front = Z_AXIS,
+      fogon = Y, fogtable = N, fogcolor = {100, 150, 200}, fogmode = F_LINEAR,
+      fogstart = 10, fogend = 1000, fogdensity = 0.5 },
+    { entity_name = "sub", type = SUB_SCENE, start_time = 0.5, template_name = "sub.thn",
+      ambient = {0, 0, 0}, up = NEG_Y_AXIS, front = X_AXIS, fogon = N },
+    { entity_name = "hp", type = 8, template_name = "HpMount" },
+    { entity_name = "talker", type = COMPOUND, template_name = "talker",
+      userprops = { voice = "trent", number = 7 } },
+    { entity_name = "speaker", type = DEFORMABLE, template_name = "speaker" },
+}
+events = {
+    { 0.0, START_FOG_PROP_ANIM, {"root"}, { duration = 1.0,
+      fogprops = { fogon = N, fogcolor = {0, 0, 0}, fogmode = F_EXP2, fogstart = 0, fogend = 0,
+                   fogdensity = 1e-30 } } },
+    { 1.0, START_FOG_PROP_ANIM, {"root"}, { duration = 0.0,
+      fogprops = { fogcolor = {255, 255, 255}, fogend = 5 } } },
+    { 1.2, START_FOG_PROP_ANIM, {"root"}, { duration = 1.0,
+      param_curve = { CLSID = "LinearPCurve", points = { {0, 0, 0, 0}, {0.5, 0.9, 0, 0}, {1, 1, 0, 0} } },
+      fogprops = { fogstart = -100, fogend = 1e30, fogdensity = 2 } } },
+    { 0.0, START_REVERB_PROP_ANIM, {"root"}, { duration = 1.0,
+      reverbprops = { env = 5, vol = 0.5, decay = 2, damping = 0.25 } } },
+    { 1.5, START_REVERB_PROP_ANIM, {"root"}, { duration = 0.0, reverbprops = { vol = 0 } } },
+    { 0.3, START_SUB_SCENE, {"sub"}, { duration = 1.0, start_time = 0.25 } },
+    { 0.4, SUBTITLE, {"talker"}, { duration = 0.5, strid = 123456 } },
+    { 0.5, SUBTITLE, {"speaker"}, { duration = 0.5, strid = 654321 } },
+    { 0.8, SUBTITLE, {"root"}, { strid = -1 } },
+    { 0.6, USER_EVENT, {"talker"}, { duration = 0.2, user_event_string = "say hello" } },
+    { 0.7, USER_EVENT, {"talker"}, { user_event_string = "" } },
+}

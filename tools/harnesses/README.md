@@ -729,3 +729,50 @@ The next six visual fixes are always active. For a comparison, use a build from 
 - `scene_bar_density.ini` (tier `guide`): the bar of Planet Manhattan (`rmzone/li01_docked_save.fl`, the bar button `6506`) with the game's interface hidden once the room camera stands still; `data_replace` sets the bar's `character_density` to 2 (`bar/bar_density_2.ini`); a first run with `--set data_files=off --label stock --out-dir <dir>/stock`, and the pair step of a second run puts the stock picture beside its own (`bar_density.png`).
 - `scene_rtc_juni.ini` (tier `guide`): a save docked at Planet Manhattan (`juni/li01_docked_juni_save.fl`) loads the test mission `juni/juni_offer_msn.ini`, which adds Mission 1's autoplay scene of Juni in the equipment room (`Act_AddRTC = missions\m01a\M001a_s005a_Li01_01_offer.ini`); the equipment room button (`0x528`), a 54 s recording from the start of the scene's letterbox (`juni_offer.mp4`; the offer dialog opens 52.8 s after the start) and a picture of the offer dialog.
 - `space_light_count.ini`: the ship near Manhattan fires 3 s with the bolt lights; `light_count`. `[expect.before]` `max_enabled_lights <= 4` (the original limit), `[expect.after]` `> 4` (the scenario sets `[Lighting] object_light_count = 8`). `space_light_count_4.ini`: the same with a `decomp_extended.ini` that sets `object_light_count = 4` (`decompext/light_count_4_decomp_extended.ini`); at most 4 with either build.
+
+## Thorn tests (`thorn_tests`)
+
+`thorn_tests` checks that a change to `Thorn.dll` (the scene script player) keeps its results. It runs without the game: two console programs load `dacom.dll`, `x86math.dll` and `Thorn.dll` from a copy of the binaries in `thorn_tests/.out/bins/<label>/` and write text logs. A run compares one hash per log with the reference in `thorn_tests/reference/`.
+
+- Replay test (`thorn_replay.exe`): loads one scene script with the stock `.thn` files of `DATA` and the test's own scenes in `thorn_tests/scenes/` (named `SYNTHETIC\<file>`), attaches stub objects to the entities, plays the scene on a fixed schedule (frame by frame, a seek, a pause, a backward step, large steps, looped playback) and saves it. The log holds every entity and event record, every call Thorn makes into a stub with its arguments (floats exact), the clock after each tick, the saved text and Thorn's warnings. Each scene runs in its own process, once per profile: `client` attaches what `freelancer.exe` attaches and answers the same interfaces; `extended` also attaches hardpoints and sub-scenes, answers the light interface without D3D, and gives the engine a COM context, so user events exist.
+- Numeric test (`thorn_numeric.exe`): calls the curve and path components directly with edge inputs, seeded random inputs and every curve and path of the stock scenes, and writes each result as exact bits (curve values also as the 80-bit x87 value). It runs once with the game's floating-point mode (24-bit precision, round to nearest, exceptions masked; `pc24`) and once with 53-bit precision (`pc53`, for information).
+
+```bash
+# From the repository root (python -I tools/harnesses/thorn_tests <command> in isolated mode)
+# Compile both programs into thorn_tests/build/
+python -m tools.harnesses.thorn_tests build
+
+# Copy bin/ (or --bin <folder>) into .out/bins/<commit>-<Thorn.dll hash>/, run both tests
+# and compare with the reference
+python -m tools.harnesses.thorn_tests all
+
+# One test, a few scenes, or one profile; --keep-logs also writes the logs into .out
+python -m tools.harnesses.thorn_tests replay "SCRIPTS\BASES\li_01_*" --profile client --keep-logs
+python -m tools.harnesses.thorn_tests numeric
+
+# Print the log difference of one scene or of the numeric groups between the reference's
+# binaries and bin/ (--old <label> and --bins <label> pick other staged copies)
+python -m tools.harnesses.thorn_tests diff "SCRIPTS\BASES\br_01_bar_ambi_int_01.thn"
+python -m tools.harnesses.thorn_tests numeric-diff --fpu pc24 --group "curve CatmullRom*"
+
+# Run both tests three times and compare the logs; make a run the new reference
+python -m tools.harnesses.thorn_tests determinism --runs 3
+python -m tools.harnesses.thorn_tests all --bins <label> --write-reference
+```
+
+The reference files name the staged binaries they come from (label, commit, hash of `Thorn.dll`). Keep that staged folder (or stage the same build again) so that `diff` can run the old binaries. `diff --ignore-ids` hides the event IDs. A full run of both tests takes two to three and a half minutes with eight scenes at a time (the replay test 110 to 195 s, the numeric test 5 to 9 s). Three runs of both tests on the same binaries give the same hashes.
+
+What the tests do not reach:
+- No stock scene has the event types `USER_EVENT`, `START_SUB_SCENE`, `REVERB_PROP_ANIM` and `SUBTITLE` or the entity types `HARDPOINT` and `SUB_SCENE`. Only the test's scenes in `scenes/` use them.
+- The stubs return fixed values (the hardpoint transforms are made from the entity and hardpoint name). A behaviour that depends on what the real game objects return is not checked.
+- The second `LinearPCurve` factory cannot be created by name; DACOM returns the first one.
+- Scenes run with `SetComContext` only in the `extended` profile; the loader's `SetLoadParser` and `SetSaveParser`, `LoadFromPath`, `SaveToPath` and the editing calls (`AddEntity`, `AddEvent`, `UpdateEntity`, `RemoveEvent`) are not called.
+
+Bugs in `Thorn.dll` the tests show (the logs keep them, so a fix changes the hashes):
+- A path's `Save` writes past the size `EstimateSize` gives when the point text is longer than the estimate (points around 1e15, some closed paths); with a buffer of the estimated size this corrupts the heap. The numeric test gives `Save` a larger buffer and logs how many bytes it wrote.
+- `GetTransformAt` of a position path (`CV_CRSplinePath`) writes NaN into six of the nine rotation entries.
+- `WrapEvaluate` with period 0, and with `INT_MIN` and period -1, ends with an integer division fault.
+- `AddKey` and `ReplaceKey` accept a NaN time. The values of such a curve then depend on memory contents and change from run to run; the numeric test logs only the keys of such curves.
+- For a NaN time the Hermite curves (all but CatmullRom and Linear) read outside their knot array; the result is NaN with a sign and payload that change from run to run. The numeric test writes only `nan` for it.
+- On an orientation path with one point (`LoadPoints` with count 1) `GetTransformAt` returns stack slots it never wrote. The numeric test fills the stack with zeros before each Thorn call, so such reads give the same values in every run.
+- The saved scene text writes `ain` and `aout` of audio animations as a `double` made of the value and a pointer (it prints `0.000000`), and a sub-scene's `start_time` as the low half of a `double`.
