@@ -29,6 +29,17 @@
 
 // ContentMathEngine() is defined in Core/Content.cpp (ContentInternal.h).
 
+// Constants local to this file.
+namespace
+{
+    // The "radius" of a [MsnSolar] without one.
+    constexpr float DEFAULT_SOLAR_RADIUS = 150.0f;
+    // The "radius" of an [MsnShip] without one.
+    constexpr float DEFAULT_SHIP_RADIUS = 7.0f;
+    // The "rel_pos" range of a ship group whose "rel_pos" gives none.
+    constexpr float DEFAULT_GROUP_REL_POS_RANGE = 2500.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -437,7 +448,7 @@ MissionSolar::MissionSolar()
     : SpaceObjID(0)
     , SpawnState(MISSION_OBJECT_UNSPAWNED)
     , Pilot(0)
-    , Radius(150.0f)
+    , Radius(DEFAULT_SOLAR_RADIUS)
     , ArchetypeID(0)
     , SystemID(0)
     , LoadoutID(0)
@@ -487,7 +498,7 @@ CMissionShip::CMissionShip()
     , RandomName(0)
     , HitPoints(-1)
     , OriginalHitPoints(-1)
-    , Radius(7.0f)
+    , Radius(DEFAULT_SHIP_RADIUS)
 {
     Nickname.Clear();
     NpcID.Clear();
@@ -562,7 +573,7 @@ CMissionShip::~CMissionShip()
 MissionShipGroup::MissionShipGroup()
     : System(nullptr)
     , RelPosHeading(0.0f)
-    , RelPosRange(2500.0f)
+    , RelPosRange(DEFAULT_GROUP_REL_POS_RANGE)
     , RelPos(0)
     , OrientationFlag(0)
     , ArrivalObjID(0)

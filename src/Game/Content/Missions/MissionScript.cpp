@@ -1818,9 +1818,9 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
     if (mode == PILOT_NO_FLEE)
     {
         localPersonality.JobParams.RangeThreshold = 0;
-        localPersonality.JobParams.SceneToughnessThreshold = 4;
+        localPersonality.JobParams.SceneToughnessThreshold = pub::AI::Personality::TOUGHNESS_HARDEST;
         localPersonality.JobParams.LootPreferenceMask = 0;
-        localPersonality.JobParams.FleeSceneThreatStyle = 4;
+        localPersonality.JobParams.FleeSceneThreatStyle = pub::AI::Personality::TOUGHNESS_HARDEST;
         localPersonality.JobParams.FleeWhenHullDamagedPercent = 0;
         localPersonality.JobParams.FleeWhenLeaderFleesStyle = 0;
         localPersonality.JobParams.FleeNoWeaponsStyle = 0;

@@ -1017,7 +1017,7 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
     {
         if (reader->IsValue("nickname"))
         {
-            std::strncpy(nickname, reader->GetValueString(0), 0x20);
+            std::strncpy(nickname, reader->GetValueString(0), sizeof(nickname));
         }
         else if (reader->IsValue("enabled"))
         {

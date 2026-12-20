@@ -34,6 +34,12 @@
 // Types and helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+    // The mission states Mission_01a and Mission_01b start in; neither is a
+    // MISSION_STATE_* value, so ApplyDesiredMissionState only records them.
+    constexpr int MISSION01A_START_STATE = 3;
+    constexpr int MISSION01B_START_STATE = 4;
+
     // Base ids looked up by the Mission_01a ctor.
     unsigned int s_Li0101BaseID = 0;
     unsigned int s_Li0102BaseID = 0;
@@ -69,7 +75,7 @@ namespace
         // and two bytes that it zeroes; nothing reads them.
     };
 
-    // The heartbeat is set to 0.0333 again here.
+    // The heartbeat is set to MISSION_HEARTBEAT_INTERVAL again here.
     // Retail: 0x06ea1880
     CMission01a::CMission01a(unsigned int const* controllerID,
                              CStoryMissionCreateParms const* parms)
@@ -77,9 +83,9 @@ namespace
         , m_BaseEnterHandled(0)
     {
         SetChapter(STORY_CHAPTER_MISSION01A, STORY_CHAPTER_MISSION01A_ACCEPTED, 0x5528, 0x7d00);
-        HeartbeatInterval = 0.0333333351f;
+        HeartbeatInterval = MISSION_HEARTBEAT_INTERVAL;
         pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);
-        m_MissionState = 3;
+        m_MissionState = MISSION01A_START_STATE;
         LoadMissionINI("Missions\\M01a\\m01a.ini");
         pub::GetBaseID(s_Li0101BaseID, "Li01_01_Base");
         pub::GetBaseID(s_Li0102BaseID, "Li01_02_Base");
@@ -143,7 +149,7 @@ namespace
                     int value = reader->GetValueInt(0);
                     m_PreviousMissionState = value;
                     m_MissionState = value;
-                    if (value != 3)
+                    if (value != MISSION01A_START_STATE)
                         RenumberAllObjectives();
                 }
             }
@@ -176,8 +182,8 @@ namespace
     {
         // The story controller accepts 01b as soon as 01a ends.
         SetChapter(STORY_CHAPTER_MISSION01B_ACCEPTED, STORY_CHAPTER_MISSION01B_ACCEPTED, 0x55f0, 0x7d64);
-        m_PreviousMissionState = 4;
-        m_MissionState = 4;
+        m_PreviousMissionState = MISSION01B_START_STATE;
+        m_MissionState = MISSION01B_START_STATE;
         LoadMissionINI("Missions\\M01b\\m01b.ini");
     }
 

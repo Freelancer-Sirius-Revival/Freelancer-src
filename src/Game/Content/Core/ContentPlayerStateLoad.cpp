@@ -63,6 +63,14 @@ namespace
     };
 
     DecompExtended::Registration s_RankKeysRegistration(RANK_KEYS);
+
+    // Constants local to this file.
+    // The points s_PlayerToughnessScale has room for before the first [PlayerToughnessScale].
+    constexpr std::size_t TOUGHNESS_SCALE_INITIAL_CAPACITY = 0x29;
+    // Multiplayer appends worth thresholds until one reaches this worth.
+    constexpr int MULTIPLAYER_MAX_RANK_WORTH = 999999999;
+    // The money needed to the next rank when no higher rank has a worth threshold.
+    constexpr int NO_NEXT_RANK_MONEY_NEEDED = 0x7fffffff;
 } // namespace
 
 // Called by CContentPlayerState::Load for unhandled [mPlayer] keys.
@@ -135,9 +143,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
         {
             if (reader->IsHeader("PlayerToughnessScale"))
             {
-                // Room for 0x29 points when the capacity is below that.
-                if (s_PlayerToughnessScale.capacity() < 0x29)
-                    s_PlayerToughnessScale.reserve(0x29u);
+                if (s_PlayerToughnessScale.capacity() < TOUGHNESS_SCALE_INITIAL_CAPACITY)
+                    s_PlayerToughnessScale.reserve(TOUGHNESS_SCALE_INITIAL_CAPACITY);
 
                 while (reader->ReadValue())
                 {
@@ -173,7 +180,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
     if (SinglePlayer())
         return;
 
-    while (maxExperience < 999999999)
+    while (maxExperience < MULTIPLAYER_MAX_RANK_WORTH)
     {
         maxExperience = maxExperience + (maxExperience / 8);
 
@@ -237,7 +244,7 @@ void CContentPlayerState::RecalculateRank()
     pub::Player::GetRank(m_PlayerID, playerRank);
     unsigned int currentRank = (unsigned int)playerRank;
 
-    int moneyNeeded = 0x7fffffff;
+    int moneyNeeded = NO_NEXT_RANK_MONEY_NEEDED;
     if (tableRank < currentRank)
     {
         unsigned int wantedRank = currentRank + 1;

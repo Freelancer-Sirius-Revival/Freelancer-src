@@ -58,6 +58,10 @@ namespace
 
     DecompExtended::Registration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
 
+    // Constants local to this file.
+    // UpdateHostileContacts only counts objects within 2500 of the player's ship.
+    constexpr float HOSTILE_CONTACT_RANGE_SQUARED = 2500.0f * 2500.0f;
+
     // The record is the bar character npcID's record at baseID.
     bool IsVnpcRecordOf(VnpcRecord const& record, unsigned int baseID, unsigned int npcID)
     {
@@ -286,7 +290,7 @@ void CContentPlayerState::Save(FILE* file)
         VnpcRecord const& record = m_Vnpcs[index];
         // The buffer is printed uninitialized when the lookup misses.
         char baseNickname[0x40];
-        pub::GetBaseNickname(baseNickname, 0x40, record.BaseID);
+        pub::GetBaseNickname(baseNickname, sizeof(baseNickname), record.BaseID);
         IDString vnpcID;
         vnpcID.ID = record.NpcID;
         fprintf(file, "%s = %u, %u, %u, %u ; %s, %s\n", "vnpc", record.BaseID,
@@ -993,7 +997,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         double distanceSquare = (double)delta.y * delta.y +
                                 (double)delta.z * delta.z +
                                 (double)delta.x * delta.x;
-        if (!(distanceSquare <= 6250000.0f))
+        if (!(distanceSquare <= HOSTILE_CONTACT_RANGE_SQUARED))
             continue;
 
         std::list<HostileContact>::iterator contact = m_HostileContacts.begin();

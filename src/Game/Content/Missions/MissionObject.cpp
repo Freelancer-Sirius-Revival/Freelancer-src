@@ -46,6 +46,8 @@ namespace
     constexpr float JUMP_GATE_ARRIVAL_OFFSET = 700.0f;
     // The Longevity a random-encounter NPC gets once its encounter takes it.
     constexpr float RAND_ENC_NPC_LONGEVITY = 24.0f;
+    // Seconds the JUMPER_WAITING_FOR_TIMER jumpers wait before they arrive.
+    constexpr int JUMPER_ARRIVAL_DELAY = 3;
 
     // Retail: 0x06f0e240
     FixedString<0x30> MakePlayerLabel()
@@ -79,7 +81,7 @@ CMissionObject::CMissionObject(unsigned int const* controllerID, void const* par
     , PlayerState(nullptr)
     , PlayerID(0)
     , Reward(0)
-    , HeartbeatInterval(0.0333333351f)
+    , HeartbeatInterval(MISSION_HEARTBEAT_INTERVAL)
     , TriggerSavePending(0)
     , PendingDestroy(0)
     , JumpPending(0)
@@ -87,7 +89,7 @@ CMissionObject::CMissionObject(unsigned int const* controllerID, void const* par
     , MissionType(7)
     , Destroyed(0)
     , ObjectiveResendTimer(0.0f)
-    , JumpDelay(3)
+    , JumpDelay(JUMPER_ARRIVAL_DELAY)
 {
     (void)parms;
     pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);

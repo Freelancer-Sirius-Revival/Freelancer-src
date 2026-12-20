@@ -359,6 +359,9 @@ extern unsigned int const ID_LOCAL_OBJECTIVE;           // CreateID("LOCAL_OBJEC
 extern FixedString<0x30> const PLAYER_LABEL;               // "Player"
 extern unsigned int const ID_MISSION_RANDOM_ENCOUNTER;   // CreateID("Mission_Random_Encounter")
 
+// The heartbeat interval of a mission controller: 1/30 s.
+constexpr float MISSION_HEARTBEAT_INTERVAL = 0.0333333351f;
+
 // The base of every mission controller (see the file comment).
 class CMissionObject : public IDLL
 {
