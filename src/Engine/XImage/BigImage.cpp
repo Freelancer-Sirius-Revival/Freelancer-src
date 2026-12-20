@@ -196,9 +196,8 @@ namespace
                     ++index;
                 }
             }
-            // Delete the byte arrays through their allocation type.
-            delete[] reinterpret_cast<unsigned char*>(m_Handles);
-            delete[] reinterpret_cast<unsigned char*>(m_Uvs);
+            delete[] m_Handles;
+            delete[] m_Uvs;
             ReleaseInterface(&m_TextureLibrary);
             ReleaseInterface(&m_Pipeline);
         }
@@ -586,10 +585,9 @@ namespace
             if (m_TileCount == 0)
                 return 1;
 
-            // Byte arrays preserve the wrapped DWORD extents; only handles are zeroed.
-            m_Uvs = reinterpret_cast<float*>(new unsigned char[m_TileCount * 32]);
-            m_Handles = reinterpret_cast<void**>(new unsigned char[m_TileCount * 4]);
-            std::memset(m_Handles, 0, m_TileCount * 4);
+            // Eight UV floats per tile; only the handles are zeroed.
+            m_Uvs = new float[m_TileCount * 8];
+            m_Handles = new void*[m_TileCount]();
 
             const unsigned char* base = static_cast<const unsigned char*>(pixels);
             long index = 0;

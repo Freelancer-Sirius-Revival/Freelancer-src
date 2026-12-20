@@ -885,8 +885,7 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     std::list< ::Reputation::Relation*> local;
     for (unsigned short index = 0; index < info.RelationCount; ++index)
     {
-        ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
-            ::operator new(sizeof(::Reputation::Relation), std::nothrow));
+        ::Reputation::Relation* copy = new (std::nothrow) ::Reputation::Relation;
         if (copy == nullptr)
             continue;
         copy->GroupID = info.Relations[index].GroupID;
@@ -898,7 +897,7 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     PushToClient(clientID, packet);
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
     {
-        if (*it != nullptr) ::operator delete(*it);
+        delete *it;
     }
 }
 
@@ -914,8 +913,7 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
     std::list< ::Reputation::Relation*> local;
     for (unsigned short index = 0; index < info.RelationCount; ++index)
     {
-        ::Reputation::Relation* copy = static_cast< ::Reputation::Relation*>(
-            ::operator new(sizeof(::Reputation::Relation), std::nothrow));
+        ::Reputation::Relation* copy = new (std::nothrow) ::Reputation::Relation;
         if (copy == nullptr)
             continue;
         copy->GroupID = info.Relations[index].GroupID;
@@ -926,7 +924,7 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
     PushToClient(clientID, packet);
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
     {
-        if (*it != nullptr) ::operator delete(*it);
+        delete *it;
     }
 }
 
