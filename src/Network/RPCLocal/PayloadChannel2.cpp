@@ -343,7 +343,7 @@ namespace
         // A Common.dll EquipDesc is filled through the exported setters, in this order.
         EquipDesc desc;
         desc.SetArchID(wire.ArchID);
-        desc.SetID((unsigned short)(wire.ID & 0xffff));   // as a word
+        desc.SetID((unsigned short)wire.ID);   // as a word
         desc.SetCount(wire.Count);
         desc.SetStatus(wire.Health);
         desc.SetEquipped(wire.Equipped);
@@ -386,7 +386,7 @@ namespace
     {
         const PayloadServerSetRemoveItem& wire = packet.Wire;
         client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, (int)wire.RemoveResult,
-                                        (unsigned short)(wire.ItemID & 0xffff),
+                                        (unsigned short)wire.ItemID,
                                         (int)wire.Count);
         return true;
     }
@@ -423,7 +423,7 @@ void Fill(CServerSetMissionObjectiveStatePacket& packet, const ServerMissionObje
     PayloadServerSetMissionObjectiveState& wire = packet.Wire;
     wire.MissionID = info.MissionID;
     wire.ObjectiveIndex = (unsigned int)info.ObjectiveIndex;
-    wire.State = (unsigned short)(info.State & 0xffff);
+    wire.State = (unsigned short)info.State;
 }
 
 // Helpers local to this file.
@@ -436,7 +436,7 @@ namespace
         ServerMissionObjectiveStateInfo info = {};
         info.MissionID = wire.MissionID;
         // The dword index cut back to its byte.
-        info.ObjectiveIndex = (unsigned char)(wire.ObjectiveIndex & 0xff);
+        info.ObjectiveIndex = (unsigned char)wire.ObjectiveIndex;
         info.State = (unsigned int)wire.State;
         client->SendServerSetMissionObjectiveState(LOCAL_CLIENT_ID, info);
         return true;
@@ -488,7 +488,7 @@ namespace
         ServerRepairObjectInfo info = {};
         info.ObjectID = wire.ObjectID;
         // The dword cut back to its word.
-        info.EquipID = (unsigned short)(wire.EquipID & 0xffff);
+        info.EquipID = (unsigned short)wire.EquipID;
         info.Points = wire.Points;
         client->SendServerRepairObject(LOCAL_CLIENT_ID, info);
         return true;
@@ -543,9 +543,9 @@ void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int request
 {
     PayloadServerRequestReturned& wire = packet.Wire;
     wire.ShipID = shipID;
-    wire.RequestType = (unsigned char)(requestType & 0xff);
-    wire.Response = (signed char)(response & 0xff);
-    wire.Extra = (signed char)(extra & 0xff);
+    wire.RequestType = (unsigned char)requestType;
+    wire.Response = (signed char)response;
+    wire.Extra = (signed char)extra;
 }
 
 // Helpers local to this file.
@@ -572,7 +572,7 @@ namespace
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, int markType)
 {
     packet.Wire.ObjectID = objectID;
-    packet.Wire.MarkType = (unsigned char)(markType & 0xff);
+    packet.Wire.MarkType = (unsigned char)markType;
 }
 
 // Helpers local to this file.
@@ -877,7 +877,7 @@ bool DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
 // ch2 0x5a FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY: the reason's low byte.
 void Fill(CServerGFMissionVendorWhyEmptyPacket& packet, unsigned int reason)
 {
-    packet.Wire.Field_0x00 = (unsigned char)(reason & 0xff);
+    packet.Wire.Field_0x00 = (unsigned char)reason;
 }
 
 // ch2 0x24 SETEQUIPMENT.
@@ -1006,7 +1006,7 @@ void PayloadServerMiscObjUpdate::AddID(unsigned int value)
     Flags = (unsigned short)(Flags | MISC_OBJ_UPDATE_FLAG_IDS);
     IDs.push_back(value);
     // Every push_back stores the low byte of the new size in IDCount, the wire count.
-    IDCount = (unsigned char)(IDs.size() & 0xff);
+    IDCount = (unsigned char)IDs.size();
 }
 
 // Each fill ORs its flags into the bitmask, which starts clear, and stores its fields.
@@ -1053,7 +1053,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int pl
     wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_PLAYER_ID);
     wire.PlayerID = playerID;
     wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_RANK);
-    wire.Rank = (unsigned short)(rank & 0xffff);
+    wire.Rank = (unsigned short)rank;
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned int playerID,
@@ -1221,7 +1221,7 @@ void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info)
         out.ContentsNickname = in.ContentsNickname;
         out.ContentsHitPts = in.ContentsHitPts;
         // The units cut to a word.
-        out.Units = (unsigned short)(in.Units & 0xffff);
+        out.Units = (unsigned short)in.Units;
         out.ContainerNickname = in.ContainerNickname;
         out.HitPts = in.HitPts;
         out.NameOverride = in.NameOverride;
@@ -1247,10 +1247,8 @@ namespace
             // An empty list drops the packet; the slot is never called.
             return true;
         }
-        // The list holds at most 255 items: the CREATELOOT fill walks the request's one-byte
-        // Count. Only the low byte of the list size is kept, as array length and as the count
-        // handed on.
-        const unsigned int count = (unsigned int)wire->Items.size() & 0xff;
+        // The list comes from the one-byte count in the CREATELOOT request.
+        const unsigned char count = (unsigned char)wire->Items.size();
         // Every element starts zeroed.
         std::vector<ServerLootDesc> items(count);
         for (unsigned int index = 0; index < count; ++index)
@@ -1279,7 +1277,7 @@ namespace
         info.OwnerID = wire->OwnerID;
         info.Kind = (LootCreateKind)wire->Kind;
         info.Items = items.data();
-        info.Count = (unsigned char)count;
+        info.Count = count;
         client->SendServerCreateLoot(LOCAL_CLIENT_ID, info);
         return true;
     }
@@ -1349,20 +1347,9 @@ void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScrip
     wire.Position.x = BitCast<float>(info.PosXBits);
     wire.Position.y = BitCast<float>(info.PosYBits);
     wire.Position.z = BitCast<float>(info.PosZBits);
-    // Only REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM and REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY
-    // are mapped; any other value keeps the constructor's seed of 1, so it ships 1.
-    if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
-    {
-        wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
-    }
-    else if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
-    {
-        wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_IDENTITY;
-    }
-    else
-    {
-        wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
-    }
+    // Unknown modes also keep the current transform.
+    wire.CameraModeWire = (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
+        ? SPACE_SCRIPT_CAMERA_WIRE_IDENTITY : SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
 
     // Name gets the pointer, NameSize the count. A zero-length name ships nothing (the name is an inline array, so the null half of the guard never
     // fires).
@@ -1524,7 +1511,7 @@ namespace
         // The whole list is copied; its size ships as a byte count. An empty list goes out as a
         // null array.
         std::vector< ::Reputation::Relation> items(wire.Relations);
-        info.RelationCount = (unsigned char)(items.size() & 0xff);
+        info.RelationCount = (unsigned char)items.size();
         info.Relations = items.empty() ? nullptr : items.data();
 
         client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
@@ -1583,7 +1570,7 @@ namespace
 
         // The receiver copies the relations.
         std::vector< ::Reputation::Relation> items(wire.Relations);
-        info.RelationCount = (unsigned char)(items.size() & 0xff);
+        info.RelationCount = (unsigned char)items.size();
         info.Relations = items.empty() ? nullptr : items.data();
 
         client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
@@ -1618,10 +1605,8 @@ namespace
 
         ServerReplaceMissionObjectiveInfo info = {};
         info.MissionID = wire.MissionID;
-        // The type is not sent: it is delivered as 0.
-        info.ObjectiveType = 0;
         // The dword index cut back to its byte.
-        info.ObjectiveIndex = (unsigned char)(wire.ObjectiveIndex & 0xff);
+        info.ObjectiveIndex = (unsigned char)wire.ObjectiveIndex;
         RPCUnflattenFmtStr(info.Text, wire.TextBuffer, wire.TextSize);
 
         client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
@@ -1681,7 +1666,7 @@ void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjec
     {
         wire->Objectives.push_back(RPCMissionObjectiveRecord());
         RPCMissionObjectiveRecord& record = wire->Objectives.back();
-        record.State = (unsigned char)(info.Entries[i].State & 0xff);
+        record.State = (unsigned char)info.Entries[i].State;
         record.TextBuffer = RPCFlattenFmtStr(info.Entries[i].Text, record.TextSize);
     }
 }
@@ -1701,7 +1686,7 @@ namespace
         const unsigned int count = (unsigned int)wire->Objectives.size();
         info.Count = count;
         // The dword type cut back to its byte.
-        info.MissionType = (unsigned char)(wire->MissionType & 0xff);
+        info.MissionType = (unsigned char)wire->MissionType;
 
         RPCUnflattenFmtStr(info.Title, wire->TextABuffer, wire->TextASize);
         RPCUnflattenFmtStr(info.Description, wire->TextBBuffer, wire->TextBSize);
@@ -1800,7 +1785,7 @@ void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const E
     wire->ObjectID = objectID;
     wire->EquipID = item.ID;                              // word
     wire->ArchID = item.ArchID;
-    wire->Count = (unsigned short)(item.Count & 0xffff);  // truncated to a word
+    wire->Count = (unsigned short)item.Count;  // truncated to a word
     wire->Status = item.Health;
     // The Mission byte as stored, not normalised.
     wire->Mission = *reinterpret_cast<const unsigned char*>(&item.Mission);
@@ -1883,7 +1868,7 @@ void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int rec
             static_cast<unsigned int*>(::operator new((unsigned int)textCount << TEXT_ID_SIZE_SHIFT));
     }
     // Truncated to a byte here and sign-extended back by the receiver; both reproduced.
-    wire.TextCount = (unsigned char)((unsigned int)textCount & 0xff);
+    wire.TextCount = (unsigned char)textCount;
     for (int i = 0; i < textCount; ++i)
     {
         wire.TextIDs[i] = textIDs[i];
@@ -2002,9 +1987,9 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
     wire->AngularVelocity = info.AngularVelocity;
     wire->Throttle = info.Throttle;
     wire->OwnerPlayer = info.OwnerPlayer;
-    wire->GroupNameID = (unsigned short)(info.GroupNameID & 0xffff);
-    wire->ReputationRank = (unsigned char)(info.ReputationRank & 0xff);
-    wire->GroupID = (unsigned short)(info.GroupID & 0xffff);
+    wire->GroupNameID = (unsigned short)info.GroupNameID;
+    wire->ReputationRank = (unsigned char)info.ReputationRank;
+    wire->GroupID = (unsigned short)info.GroupID;
     wire->MarkedBy = info.MarkedBy;
     // The name block, display name, Affiliation and Attitude stay zero.
     if (SinglePlayer())

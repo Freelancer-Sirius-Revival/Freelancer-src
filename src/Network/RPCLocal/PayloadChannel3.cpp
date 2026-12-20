@@ -564,7 +564,7 @@ namespace
     {
         const PayloadClientReqModifyItem& wire = packet.Wire;
         // EquipID is read back as a word, not the dword the sender wrote.
-        server->ReqModifyItem((unsigned short)(wire.EquipID & 0xffff), wire.Hardpoint, wire.Count,
+        server->ReqModifyItem((unsigned short)wire.EquipID, wire.Hardpoint, wire.Count,
                               wire.Health, wire.Mounted != 0, sessionID);
         return true;
     }
@@ -587,7 +587,7 @@ namespace
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientReqRemoveItem& wire = packet.Wire;
-        server->ReqRemoveItem((unsigned short)(wire.EquipID & 0xffff), (int)wire.Count, sessionID);
+        server->ReqRemoveItem((unsigned short)wire.EquipID, (int)wire.Count, sessionID);
         return true;
     }
 } // namespace

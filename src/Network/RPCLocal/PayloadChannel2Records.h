@@ -88,14 +88,6 @@ struct PayloadServerDestroyObject
 // payload is the argument struct, so PayloadServerActivateObject is declared in
 // IClientArgs.h.
 
-// Three dwords, the view of the shared three-dword codec.
-struct PayloadServerThreeDwords
-{
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
-};
-
 // ch2 0x0b FLPACKET_SERVER_LAND. Three dwords, order preserved: the payload is
 // ServerLandInfo (IClientArgs.h) as it stands.
 
@@ -183,13 +175,6 @@ struct PayloadServerRequestReturned
     unsigned char RequestType;   // 3rd argument, delivered zero-extended
     signed char Response;     // 4th argument, delivered sign-extended
     signed char Extra;     // 5th argument, delivered sign-extended
-};
-
-// A dword and a byte, the view of the shared dword-and-byte codec.
-struct PayloadServerDwordByte
-{
-    unsigned int Field_0x00;
-    unsigned char Field_0x04;
 };
 
 // ch2 0x46 FLPACKET_SERVER_MARKOBJ. The receiver zero-extends the byte into

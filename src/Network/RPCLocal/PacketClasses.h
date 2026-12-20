@@ -89,7 +89,6 @@ public:
         if (Wire.OwnsBuffer != 0 && Wire.Buffer != nullptr)
         {
             ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
         }
     }
     PayloadCommonBuffer Wire{};
@@ -240,11 +239,6 @@ public:
     CDAPDamageSpaceObj() : CDAPacket(FLPACKET_SERVER_DAMAGEOBJECT)
     {
     }
-    ~CDAPDamageSpaceObj() override
-    {
-        // The payload holds Common.dll's DamageList itself, whose destructor runs after this
-        // body.
-    }
     PayloadServerDamageObject Wire{};
 };
 
@@ -262,7 +256,6 @@ public:
         if (Wire.DisplayName != nullptr)
         {
             ::operator delete(Wire.DisplayName);
-            Wire.DisplayName = nullptr;
         }
         if (Wire.NameBBuffer != nullptr)
         {
@@ -464,7 +457,6 @@ public:
         if (Wire.Buffer != nullptr)
         {
             ::operator delete(Wire.Buffer);
-            Wire.Buffer = nullptr;
         }
     }
     PayloadServerLoadHint Wire{};
@@ -508,10 +500,6 @@ public:
     {
         Wire.Count = UNSET_REMOVE_ITEM_COUNT;
         Wire.RemoveResult = UNSET_REMOVE_ITEM_RESULT;
-    }
-    ~CServerSetRemoveItemPacket() override
-    {
-        // Nothing to free.
     }
     PayloadServerSetRemoveItem Wire{};
 };
@@ -697,7 +685,6 @@ public:
         {
             ::operator delete(Wire.TextIDs);
         }
-        Wire.TextIDs = nullptr;           // unconditional
     }
     PayloadServerSendComm Wire{};
 };
@@ -716,12 +703,9 @@ public:
     }
     ~CServerPlayerListPacket() override
     {
-        // Zeroes Wire.PlayerID and, after the free, Wire.Name.
-        Wire.PlayerID = 0;
         if (Wire.Name != nullptr)
         {
             ::free(Wire.Name);          // MSVCRT free, not delete
-            Wire.Name = nullptr;
         }
     }
     PayloadServerPlayerList Wire{};
@@ -737,11 +721,6 @@ public:
     {
         Wire.Affiliation = NO_AFFILIATION;
     }
-    ~CServerMiscObjUpdatePacket() override
-    {
-        // The vector is freed before the string: both are std members of
-        // the payload, destroyed in reverse declaration order.
-    }
     PayloadServerMiscObjUpdate Wire{};
 };
 
@@ -755,10 +734,6 @@ public:
     {
         Wire.Count = 1;
         Wire.Status = 1.0f;
-    }
-    ~CServerObjectCargoUpdatePacket() override
-    {
-        // Nothing to free.
     }
     PayloadServerObjectCargoUpdate Wire{};
 };
@@ -792,10 +767,6 @@ public:
     CClientRequestRemoveItemPacket() : CDAPacket(FLPACKET_CLIENT_REQREMOVEITEM)
     {
         Wire.Count = UNSET_REMOVE_ITEM_COUNT;
-    }
-    ~CClientRequestRemoveItemPacket() override
-    {
-        // Nothing to free.
     }
     PayloadClientReqRemoveItem Wire{};
 };
@@ -979,7 +950,6 @@ public:
     ~CClientTradeResponsePacket() override
     {
         ::operator delete(Wire.Buffer);   // no test
-        Wire.Buffer = nullptr;
     }
     PayloadClientBlob Wire{};
 };
@@ -1021,10 +991,6 @@ class CClientDebugFreeSystemPacket : public CDAPacket
 {
 public:
     CClientDebugFreeSystemPacket() : CDAPacket(FLPACKET_CLIENT_DBGFREESYSTEM) {}
-    ~CClientDebugFreeSystemPacket() override
-    {
-        // Nothing to free.
-    }
 };
 
 using CClientDockPacket = CLocalPacket<FLPACKET_CLIENT_DOCK, PayloadClientDword>;

@@ -40,13 +40,6 @@ struct PayloadClientFloat
     float Field_0x00;
 };
 
-// Two dwords. ch3 0x19, 0x2b, 0x3e, 0x43.
-struct PayloadClientDwordPair
-{
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-};
-
 // Three dwords. ch3 0x11 GFGOODSELL, 0x3c GFGOODVAPORIZED, 0x2f SETMANEUVER, 0x3f HAIL.
 struct PayloadClientDwordTriple
 {
@@ -55,18 +48,7 @@ struct PayloadClientDwordTriple
     unsigned int Field_0x08;
 };
 
-// Four dwords. ch3 0x12 GFGOODBUY, 0x37 COMMCOMPLETE.
-struct PayloadClientDwordQuad
-{
-    unsigned int Field_0x00;
-    unsigned int Field_0x04;
-    unsigned int Field_0x08;
-    unsigned int Field_0x0c;
-};
-
 // --- per-opcode views of the generic shapes --------------------------------
-// The wire codecs keep the shapes above; the fill functions and receivers use these.
-
 // ch3 0x19 REQREMOVEITEM: IServer::ReqRemoveItem(ushort, int, uint), the equip id
 // zero-extended into the first dword.
 struct PayloadClientReqRemoveItem

@@ -272,12 +272,7 @@ public:
             // when it made one.
             session.ClientAttached = true;
             session.PumpStarted = true;
-            // No packet factory (Startup has not run): no CONNECTRESPONSE; the drain below still
-            // runs.
-            if (m_PacketFactory != nullptr)
-            {
-                SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID, FLPACKET_SERVER_CONNECTRESPONSE);
-            }
+            SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID, FLPACKET_SERVER_CONNECTRESPONSE);
         }
         if (!session.Connected)
         {
@@ -1054,9 +1049,8 @@ public:
     }
 
 private:
-    // The packet-type registry: filled by Startup, tested by every sender (SendToClient) and
-    // by the pump. It is not released on this side; the one release is
-    // IServerImpl::Shutdown's, after which this pointer dangles.
+    // Startup sets the registry. SendToClient checks it before allocation.
+    // IServerImpl::Shutdown releases it and leaves this pointer dangling.
     CPacketFactory* m_PacketFactory;
 };
 
