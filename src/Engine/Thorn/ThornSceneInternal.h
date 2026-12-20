@@ -80,16 +80,6 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target);
 void ConvertCompactLight(ThornLightProps* blob);
 
 
-struct ThornSceneFogSnapshot
-{
-    unsigned int Prefix[THORN_SCENE_WORD_FOG];
-    ThornFog8 Fog;
-};
-static_assert(sizeof(ThornSceneFogSnapshot) == THORN_SCENE_WORD_COUNT * sizeof(unsigned int),
-              "packed scene snapshot");
-static_assert(offsetof(ThornSceneFogSnapshot, Fog) == THORN_SCENE_WORD_FOG * sizeof(unsigned int),
-              "packed fog offset");
-
 int LightColorToInteger(const float* value);
 
 

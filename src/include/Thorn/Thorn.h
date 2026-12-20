@@ -172,9 +172,9 @@ enum ThornAxis
 //   CAMERA / MONITOR      fovh, near, far, aspect
 //   COMPOUND / DEFORMABLE floor height
 //   LIGHT                 ThornLightProps
-//   SOUND                 eight audio floats
+//   SOUND                 ThornAudio8
 //   PSYS                  the sparam
-//   SCENE                 ambient, timing, axes and fog
+//   SCENE / SUB_SCENE     ThornSceneProps
 //   MOTION_PATH           ThornMotionPathDesc
 
 // The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::Camera).
@@ -186,34 +186,77 @@ struct ThornCameraProps
     float Aspect;
 };
 
-// SceneBlob starts with ambient RGB. Duration and start_time are milliseconds.
-// The last eight words hold ThornFog8.
-enum ThornSceneWord
+// ThornFog8::Mode, the script keywords F_NONE / F_EXP / F_EXP2 / F_LINEAR.
+enum ThornFogMode
 {
-    THORN_SCENE_WORD_DURATION = 3,
-    THORN_SCENE_WORD_START = 4,
-    THORN_SCENE_WORD_UP = 5,
-    THORN_SCENE_WORD_FRONT = 6,
-    THORN_SCENE_WORD_FOG = 7,
-    THORN_SCENE_WORD_FOG_COLOR = 8,
-    THORN_SCENE_WORD_FOG_MODE = 11,
-    THORN_SCENE_WORD_FOG_START = 12,
-    THORN_SCENE_WORD_COUNT = 15,
+    THORN_FOG_NONE = 0,
+    THORN_FOG_EXP = 1,
+    THORN_FOG_EXP2 = 2,
+    THORN_FOG_LINEAR = 3,
 };
 
-// The audioprops keys in descriptor and sound control order. The cone angles
-// ain and aout occupy float slots but carry integer degrees.
-enum ThornAudioSlot
+// Fog property bits of a SCENE's fog keys and of START_FOG_PROP_ANIM masks.
+enum ThornFogBit
 {
-    THORN_AUDIO_SLOT_ATTENUATION = 0,
-    THORN_AUDIO_SLOT_PAN = 1,
-    THORN_AUDIO_SLOT_DMIN = 2,
-    THORN_AUDIO_SLOT_DMAX = 3,
-    THORN_AUDIO_SLOT_AIN = 4,
-    THORN_AUDIO_SLOT_AOUT = 5,
-    THORN_AUDIO_SLOT_ATOUT = 6,
-    THORN_AUDIO_SLOT_RMIX = 7,
-    THORN_AUDIO_SLOT_COUNT = 8,
+    THORN_FOG_BIT_ON = 0x01,      // fogon
+    THORN_FOG_BIT_TABLE = 0x02,   // fogtable
+    THORN_FOG_BIT_COLOR = 0x04,   // fogcolor
+    THORN_FOG_BIT_MODE = 0x08,    // fogmode
+    THORN_FOG_BIT_START = 0x10,   // fogstart
+    THORN_FOG_BIT_END = 0x20,     // fogend
+    THORN_FOG_BIT_DENSITY = 0x40, // fogdensity
+};
+
+// The fog record of fog events, their captures and SCENE entities.
+struct ThornFog8
+{
+    unsigned char On;
+    unsigned char Table;
+    unsigned char Pad[2];
+    int Color[3];
+    unsigned int Mode;
+    float Start;
+    float End;
+    float Density;
+};
+
+// The SCENE / SUB_SCENE tail of an entity descriptor (ThornEntitySnap::Scene).
+struct ThornSceneProps
+{
+    int Ambient[3];          // RGB 0..255
+    int DurationMs;
+    int StartMs;             // start_time
+    unsigned int UpAxis;     // ThornAxis
+    unsigned int FrontAxis;  // ThornAxis
+    ThornFog8 Fog;
+};
+
+// Audio property bits of START_AUDIO_PROP_ANIM masks (the `audioprops` keys) and of
+// ISoundControl::SetAudioProps / GetAudioProps; bit i selects the i-th ThornAudio8 field.
+enum ThornAudioBit
+{
+    THORN_AUDIO_BIT_ATTENUATION = 0x01, // attenuation
+    THORN_AUDIO_BIT_PAN = 0x02,         // pan
+    THORN_AUDIO_BIT_DMIN = 0x04,        // dmin
+    THORN_AUDIO_BIT_DMAX = 0x08,        // dmax
+    THORN_AUDIO_BIT_AIN = 0x10,         // ain
+    THORN_AUDIO_BIT_AOUT = 0x20,        // aout
+    THORN_AUDIO_BIT_ATOUT = 0x40,       // atout
+    THORN_AUDIO_BIT_RMIX = 0x80,        // rmix
+};
+
+// The audio properties of a SOUND entity, of an AUDIO_PROP_ANIM event's target and of
+// ISoundControl::SetAudioProps / GetAudioProps. The cone angles ain and aout are integer degrees.
+struct ThornAudio8
+{
+    float Attenuation;
+    float Pan;
+    float Dmin;
+    float Dmax;
+    int Ain;
+    int Aout;
+    float Atout;
+    float Rmix;
 };
 
 struct ThornEntitySnap
@@ -232,9 +275,9 @@ struct ThornEntitySnap
         ThornCameraProps Camera;
         float FloorHeight;
         ThornLightProps Light;
-        float Audio[THORN_AUDIO_SLOT_COUNT];
+        ThornAudio8 Audio;
         float PsysSparam;
-        unsigned int SceneBlob[THORN_SCENE_WORD_COUNT];
+        ThornSceneProps Scene;
         ThornMotionPathDesc MotionPath;
         float Extra[36]; // the raw tail
     };
@@ -408,46 +451,6 @@ struct ThornConnectEventDesc : ThornEventDesc
     char const* ParentHardpoint;  // on the secondary entity
 };
 
-// ThornFog8::Mode, the script keywords F_NONE / F_EXP / F_EXP2 / F_LINEAR.
-enum ThornFogMode
-{
-    THORN_FOG_NONE = 0,
-    THORN_FOG_EXP = 1,
-    THORN_FOG_EXP2 = 2,
-    THORN_FOG_LINEAR = 3,
-};
-
-// Fog property bits of a SCENE's fog keys and of START_FOG_PROP_ANIM masks.
-enum ThornFogBit
-{
-    THORN_FOG_BIT_ON = 0x01,      // fogon
-    THORN_FOG_BIT_TABLE = 0x02,   // fogtable
-    THORN_FOG_BIT_COLOR = 0x04,   // fogcolor
-    THORN_FOG_BIT_MODE = 0x08,    // fogmode
-    THORN_FOG_BIT_START = 0x10,   // fogstart
-    THORN_FOG_BIT_END = 0x20,     // fogend
-    THORN_FOG_BIT_DENSITY = 0x40, // fogdensity
-};
-
-// The eight-word fog record of fog events, their captures and SCENE entities.
-struct ThornFog8
-{
-    unsigned char On;
-    unsigned char Table;
-    unsigned char Pad[2];
-    int Color[3];
-    unsigned int Mode;
-    float Start;
-    float End;
-    float Density;
-};
-
-static_assert(sizeof(ThornFog8) == 32, "fog 8-dword record");
-static_assert(offsetof(ThornFog8, Color) == 0x04, "FThornFog8 colour +0x04");
-static_assert(offsetof(ThornFog8, Mode) == 0x10, "FThornFog8 mode +0x10");
-static_assert(offsetof(ThornFog8, Start) == 0x14, "FThornFog8 start +0x14");
-static_assert(offsetof(ThornFog8, Density) == 0x1c, "FThornFog8 density +0x1c");
-
 // SPATIAL_PROP_ANIM: the event stores orientation/position, quaternion and axis/target data;
 // its getter hands out the whole descriptor.
 struct ThornSpatialEventDesc : ThornEventDesc
@@ -495,33 +498,8 @@ struct ThornReverbEventDesc : ThornEventDesc
     ThornReverb4 Target;
 };
 
-// Audio property bits of START_AUDIO_PROP_ANIM masks (the `audioprops` keys).
-enum ThornAudioBit
-{
-    THORN_AUDIO_BIT_ATTENUATION = 0x01, // attenuation
-    THORN_AUDIO_BIT_PAN = 0x02,         // pan
-    THORN_AUDIO_BIT_DMIN = 0x04,        // dmin
-    THORN_AUDIO_BIT_DMAX = 0x08,        // dmax
-    THORN_AUDIO_BIT_AIN = 0x10,         // ain
-    THORN_AUDIO_BIT_AOUT = 0x20,        // aout
-    THORN_AUDIO_BIT_ATOUT = 0x40,       // atout
-    THORN_AUDIO_BIT_RMIX = 0x80,        // rmix
-};
-
-// AUDIO_PROP_ANIM: the event copies the mask and eight raw target words; its getter returns the
-// complete descriptor. ain/aout keep their integer bits.
-struct ThornAudio8
-{
-    float Attenuation;
-    float Pan;
-    float Dmin;
-    float Dmax;
-    int Ain;
-    int Aout;
-    float Atout;
-    float Rmix;
-};
-
+// AUDIO_PROP_ANIM: the event copies the mask and the target; its getter returns the complete
+// descriptor.
 struct ThornAudioPropEventDesc : ThornEventDesc
 {
     int Mask;

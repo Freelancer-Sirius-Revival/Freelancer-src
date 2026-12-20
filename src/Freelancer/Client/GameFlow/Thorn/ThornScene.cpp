@@ -176,7 +176,7 @@ CThornScene::CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
     : CThornComponent(scriptFrame, owner, desc)
 {
     for (int index = 0; index < 3; ++index)
-        m_Ambient[index] = (int)desc->SceneBlob[index];
+        m_Ambient[index] = desc->Scene.Ambient[index];
 }
 
 // Retail: 0x00454450

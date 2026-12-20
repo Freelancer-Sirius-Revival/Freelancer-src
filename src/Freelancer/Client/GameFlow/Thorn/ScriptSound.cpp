@@ -5,7 +5,6 @@
 // Retail: freelancer.exe, Client\Gf\ScriptSound.cpp.
 
 #include "ScriptSound.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/FLIDMaker.h"
@@ -310,55 +309,55 @@ Genresult DACOM_API CThornSound::GetPan(float* outPan)
     return GR_OK;
 }
 
-// Mask bit i copies props8[i] into the i-th audio prop (m_Attenuation .. m_ReverbMix).
+// Each mask bit copies its field of props into the matching audio prop (m_Attenuation ..
+// m_ReverbMix).
 // Retail: 0x00457760
-Genresult DACOM_API CThornSound::SetAudioProps(float const* props8, int mask)
+Genresult DACOM_API CThornSound::SetAudioProps(ThornAudio8 const* props, int mask)
 {
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
     {
-        float const value = props8[THORN_AUDIO_SLOT_ATTENUATION];
-        m_Attenuation = value;
+        m_Attenuation = props->Attenuation;
         if (m_Ambient != 0)
-            SnapClientAudioFade(value);
+            SnapClientAudioFade(props->Attenuation);
     }
     if ((mask & THORN_AUDIO_BIT_PAN) != 0)
-        BitCopy(m_Pan, props8[THORN_AUDIO_SLOT_PAN]);
+        m_Pan = props->Pan;
     if ((mask & THORN_AUDIO_BIT_DMIN) != 0)
-        BitCopy(m_MinDistance, props8[THORN_AUDIO_SLOT_DMIN]);
+        m_MinDistance = props->Dmin;
     if ((mask & THORN_AUDIO_BIT_DMAX) != 0)
-        BitCopy(m_MaxDistance, props8[THORN_AUDIO_SLOT_DMAX]);
+        m_MaxDistance = props->Dmax;
     if ((mask & THORN_AUDIO_BIT_AIN) != 0)
-        BitCopy(m_ConeInsideAngle, props8[THORN_AUDIO_SLOT_AIN]);
+        m_ConeInsideAngle = (unsigned int)props->Ain;
     if ((mask & THORN_AUDIO_BIT_AOUT) != 0)
-        BitCopy(m_ConeOutsideAngle, props8[THORN_AUDIO_SLOT_AOUT]);
+        m_ConeOutsideAngle = (unsigned int)props->Aout;
     if ((mask & THORN_AUDIO_BIT_ATOUT) != 0)
-        BitCopy(m_ConeOutsideAttenuation, props8[THORN_AUDIO_SLOT_ATOUT]);
+        m_ConeOutsideAttenuation = props->Atout;
     if ((mask & THORN_AUDIO_BIT_RMIX) != 0)
-        BitCopy(m_ReverbMix, props8[THORN_AUDIO_SLOT_RMIX]);
+        m_ReverbMix = props->Rmix;
     RefreshSound();
     return GR_OK;
 }
 
-// Copy only the requested fields. The cone angles occupy integer slots in the float buffer.
+// Copy only the requested fields.
 // Retail: 0x00457810
-Genresult DACOM_API CThornSound::GetAudioProps(float* props8, int mask)
+Genresult DACOM_API CThornSound::GetAudioProps(ThornAudio8* props, int mask)
 {
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_ATTENUATION], m_Attenuation);
+        props->Attenuation = m_Attenuation;
     if ((mask & THORN_AUDIO_BIT_PAN) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_PAN], m_Pan);
+        props->Pan = m_Pan;
     if ((mask & THORN_AUDIO_BIT_DMIN) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_DMIN], m_MinDistance);
+        props->Dmin = m_MinDistance;
     if ((mask & THORN_AUDIO_BIT_DMAX) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_DMAX], m_MaxDistance);
+        props->Dmax = m_MaxDistance;
     if ((mask & THORN_AUDIO_BIT_AIN) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_AIN], m_ConeInsideAngle);
+        props->Ain = (int)m_ConeInsideAngle;
     if ((mask & THORN_AUDIO_BIT_AOUT) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_AOUT], m_ConeOutsideAngle);
+        props->Aout = (int)m_ConeOutsideAngle;
     if ((mask & THORN_AUDIO_BIT_ATOUT) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_ATOUT], m_ConeOutsideAttenuation);
+        props->Atout = m_ConeOutsideAttenuation;
     if ((mask & THORN_AUDIO_BIT_RMIX) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_RMIX], m_ReverbMix);
+        props->Rmix = m_ReverbMix;
     return GR_OK;
 }
 
@@ -496,11 +495,11 @@ Genresult DACOM_API CThornPlayerEngineSound::GetAttenuation(float* outAttenuatio
 
 // The ship accepts only attenuation from the audio block.
 // Retail: 0x00457a30
-Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(float const* props8, int mask)
+Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(ThornAudio8 const* props, int mask)
 {
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) == 0)
         return GR_OK;
-    BitCopy(m_Attenuation, props8[THORN_AUDIO_SLOT_ATTENUATION]);
+    m_Attenuation = props->Attenuation;
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
         ship->SetEngineSoundAttenuation(m_Attenuation);
@@ -509,10 +508,10 @@ Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(float const* props8, 
 
 // The ship accepts only attenuation from the audio block.
 // Retail: 0x00457a60
-Genresult DACOM_API CThornPlayerEngineSound::GetAudioProps(float* props8, int mask)
+Genresult DACOM_API CThornPlayerEngineSound::GetAudioProps(ThornAudio8* props, int mask)
 {
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
-        BitCopy(props8[THORN_AUDIO_SLOT_ATTENUATION], m_Attenuation);
+        props->Attenuation = m_Attenuation;
     return GR_OK;
 }
 
@@ -605,18 +604,18 @@ Genresult DACOM_API CThornSoundReference::GetPan(float* outPan)
 
 // The target's SetAudioProps, or -1.
 // Retail: 0x00457cf0
-Genresult DACOM_API CThornSoundReference::SetAudioProps(float const* props8, int mask)
+Genresult DACOM_API CThornSoundReference::SetAudioProps(ThornAudio8 const* props, int mask)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return static_cast<ISoundControl*>(GetTarget())->SetAudioProps(props8, mask);
+    return static_cast<ISoundControl*>(GetTarget())->SetAudioProps(props, mask);
 }
 
 // The target's GetAudioProps, or -1.
 // Retail: 0x00457d10
-Genresult DACOM_API CThornSoundReference::GetAudioProps(float* props8, int mask)
+Genresult DACOM_API CThornSoundReference::GetAudioProps(ThornAudio8* props, int mask)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return static_cast<ISoundControl*>(GetTarget())->GetAudioProps(props8, mask);
+    return static_cast<ISoundControl*>(GetTarget())->GetAudioProps(props, mask);
 }

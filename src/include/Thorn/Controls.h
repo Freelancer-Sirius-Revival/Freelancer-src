@@ -219,6 +219,8 @@ struct IPSysControl : IDAComponent
     virtual Genresult DACOM_API GetSparam(float* outValue) = 0;
 };
 
+struct ThornAudio8; // Thorn.h
+
 // "1.11_ISoundControl" -- sound entities.
 struct ISoundControl : IDAComponent
 {
@@ -232,10 +234,10 @@ struct ISoundControl : IDAComponent
     virtual Genresult DACOM_API SetPan(float pan) = 0;
     virtual Genresult DACOM_API GetAttenuation(float* outAttenuation) = 0;
     virtual Genresult DACOM_API GetPan(float* outPan) = 0;
-    // ThornScene sends (float* props8, int mask).
-    virtual Genresult DACOM_API SetAudioProps(float const* props8, int mask) = 0;
+    // Mask bit i (THORN_AUDIO_BIT_*) selects the i-th field of props.
+    virtual Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) = 0;
     // The capture half of the same pair.
-    virtual Genresult DACOM_API GetAudioProps(float* props8, int mask) = 0;
+    virtual Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) = 0;
 };
 
 // "1.11_ISubtitleControl". Thorn binds it separately from IUserEventControl: subtitle calls

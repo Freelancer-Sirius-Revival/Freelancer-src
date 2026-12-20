@@ -11,6 +11,7 @@
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
@@ -559,8 +560,7 @@ bool CThornEvent::StartFogPropAnim(ThornScene* scene)
         CThornEntity* primary = *primaryEntry;
         primary->CaptureSceneFog();
         // The entity pointer captured before the GET is used.
-        std::memcpy(&m_FogCapturePacked, &primary->GetLiveSceneBlob()[THORN_SCENE_WORD_FOG],
-                    sizeof(m_FogCapturePacked));
+        m_FogCapturePacked = primary->GetLiveScene().Fog;
     }
     ApplyEndTime();
     return true;
@@ -586,8 +586,7 @@ bool CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
                 // Less and unordered skip the discrete fields.
                 const bool snapDiscrete = u >= 1.0f;
                 CThornEntity* primary = *primaryEntry;
-                ThornSceneFogSnapshot out;
-                std::memcpy(&out, primary->GetLiveSceneBlob(), sizeof(out));
+                ThornSceneProps out = primary->GetLiveScene();
                 ThornFog8* resultFog = &out.Fog;
                 const ThornFog8* capture = &m_FogCapturePacked;
                 if (snapDiscrete)
@@ -611,7 +610,7 @@ bool CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
                     resultFog->Color[2] = FogLerpInteger(capture->Color[2], target.Color[2], &u);
                 }
                 // Mask 0.
-                primary->ApplySceneBlob(&out, 0);
+                primary->ApplySceneProps(&out, 0);
                 primary->ApplySceneFog((unsigned char)m_FogMask);
             }
         }
@@ -702,11 +701,7 @@ bool CThornEvent::StartAudioPropAnim(ThornScene* scene)
     // Primary lookup, THORN_ENTITY_SOUND entities only.
     CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
     if (primary != nullptr && primary->GetType() == THORN_ENTITY_SOUND)
-    {
-        float capturedWords[THORN_AUDIO_SLOT_COUNT];
-        primary->CaptureAudioProps(capturedWords);
-        std::memcpy(&m_AudioCapture, capturedWords, sizeof(m_AudioCapture));
-    }
+        primary->CaptureAudioProps(&m_AudioCapture);
     ApplyEndTime();
     return true;
 }
@@ -725,7 +720,7 @@ bool CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
         {
             CThornEntity* secondary = scene->EntityAt(m_SecondaryIndex);
             if (secondary != nullptr && secondary->GetType() == THORN_ENTITY_SOUND)
-                std::memcpy(&to, secondary->GetAudio(), sizeof(to)); // no foreign GET
+                to = secondary->GetAudio(); // no foreign GET
         }
         CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
         if (primaryEntry != nullptr)
@@ -742,8 +737,7 @@ bool CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
             // The entity is read after the curve callback.
             CThornEntity* primary = *primaryEntry;
             const int mask = m_AudioMask;
-            ThornAudio8 out;
-            std::memcpy(&out, primary->GetAudio(), sizeof(out));
+            ThornAudio8 out = primary->GetAudio();
             if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
                 AudioLerpFloat(&m_AudioCapture.Attenuation, &to.Attenuation, &out.Attenuation);
             if ((mask & THORN_AUDIO_BIT_PAN) != 0)
@@ -769,9 +763,7 @@ bool CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
                 AudioLerpFloat(&m_AudioCapture.Rmix, &to.Rmix, &out.Rmix);
             // Pop the progress before the output callback.
             __asm { fstp st(0) }
-            float outWords[THORN_AUDIO_SLOT_COUNT];
-            std::memcpy(outWords, &out, sizeof(out));
-            primary->ApplyAudioProps(outWords);
+            primary->ApplyAudioProps(&out);
         }
     }
     return IsStillRunning(timeMs, m_EndTimeMs);
@@ -1148,7 +1140,7 @@ bool CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
             {
                 CThornEntity* secondary = *secondaryEntry;
                 secondary->RefreshSceneAmbient();
-                std::memcpy(target.Color, secondary->GetLiveSceneBlob(), sizeof(target.Color));
+                std::copy_n(secondary->GetLiveScene().Ambient, 3, target.Color);
             }
         }
     }
@@ -1167,17 +1159,16 @@ bool CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
         else if ((*primaryEntry)->GetType() == THORN_ENTITY_SCENE)
         {
             // Only the three colour words reach the scene sink; the rest is zeroed.
-            std::memcpy(output.Color, (*primaryEntry)->GetLiveSceneBlob(), sizeof(output.Color));
+            std::copy_n((*primaryEntry)->GetLiveScene().Ambient, 3, output.Color);
         }
         EvalLightProps(&output, &m_LightCapture, &target, &m_LightMask, &u);
         if ((*primaryEntry)->GetType() == THORN_ENTITY_LIGHT)
             (*primaryEntry)->ApplyLightProps(&output);
         else if ((*primaryEntry)->GetType() == THORN_ENTITY_SCENE)
         {
-            unsigned int sceneSnapshot[THORN_SCENE_WORD_COUNT];
-            std::memcpy(sceneSnapshot, (*primaryEntry)->GetLiveSceneBlob(), sizeof(sceneSnapshot));
-            std::memcpy(sceneSnapshot, output.Color, sizeof(output.Color));
-            (*primaryEntry)->ApplySceneBlob(sceneSnapshot, 0xff);
+            ThornSceneProps sceneProps = (*primaryEntry)->GetLiveScene();
+            std::copy_n(output.Color, 3, sceneProps.Ambient);
+            (*primaryEntry)->ApplySceneProps(&sceneProps, 0xff);
         }
     }
     return IsStillRunning(timeMs, m_EndTimeMs);

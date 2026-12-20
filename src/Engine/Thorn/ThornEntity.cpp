@@ -1,5 +1,5 @@
 // The Thorn entity class: the monitor-link list (ThornMonitorLinks) and the entity itself with
-// its user properties, hardpoint resolution, pose and property updates, scene blob, fog, audio,
+// its user properties, hardpoint resolution, pose and property updates, scene, fog, audio,
 // camera, light and particle properties, the captures the events read, and its monitor links.
 //
 // CThornEntity and ThornMonitorLinks are declared in ThornScene.h. Helpers shared with the event
@@ -238,7 +238,7 @@ CThornEntity::CThornEntity()
       m_MotionPathDescriptorOwner(false), m_MotionPathConstructionComplete(false),
       m_ScriptControl(), m_DescriptorOwnerType(), m_CameraRuntimeProps(), m_FloorHeight(),
       m_LightEntityDescriptor(), m_Audio(), m_PsysRuntimeSparam(), m_PathType(),
-      m_PathTypeCapacity(), m_SceneAmbient(), m_LiveSceneBlob(), m_UpAxisSink(),
+      m_PathTypeCapacity(), m_SceneAmbient(), m_LiveScene(), m_UpAxisSink(),
       m_FrontAxisSink()
 {
     MatrixSetIdentity(m_Snap.Orient);
@@ -275,9 +275,9 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
         InitializeSoundDefaults();
     else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
     {
-        std::memset(m_Snap.SceneBlob, 0, sizeof(m_Snap.SceneBlob));
-        m_Snap.SceneBlob[THORN_SCENE_WORD_UP] = THORN_AXIS_UNSET;
-        m_Snap.SceneBlob[THORN_SCENE_WORD_FRONT] = THORN_AXIS_UNSET;
+        m_Snap.Scene = {};
+        m_Snap.Scene.UpAxis = THORN_AXIS_UNSET;
+        m_Snap.Scene.FrontAxis = THORN_AXIS_UNSET;
     }
     else if (type == THORN_ENTITY_MOTION_PATH)
     {
@@ -313,13 +313,13 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
     }
     else if (type == THORN_ENTITY_SOUND)
     {
-        ApplyAudioProps(m_Snap.Audio);
+        ApplyAudioProps(&m_Snap.Audio);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
     else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
     {
-        ApplySceneBlob(m_Snap.SceneBlob, 0xFF);
+        ApplySceneProps(&m_Snap.Scene, 0xFF);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
@@ -519,14 +519,14 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
     if ((m_DescriptorOwnerType == THORN_ENTITY_SCENE || m_DescriptorOwnerType == THORN_ENTITY_SUB_SCENE) &&
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_SCENE)
     {
-        std::copy_n(snapIn->SceneBlob, THORN_SCENE_WORD_COUNT, m_Snap.SceneBlob);
-        ApplySceneBlob(m_Snap.SceneBlob, 0xFF);
+        m_Snap.Scene = snapIn->Scene;
+        ApplySceneProps(&m_Snap.Scene, 0xFF);
     }
 
     if (m_DescriptorOwnerType == THORN_ENTITY_SOUND)
     {
         if ((snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->Type == THORN_ENTITY_SOUND)
-            std::copy_n(snapIn->Audio, THORN_AUDIO_SLOT_COUNT, m_Snap.Audio);
+            m_Snap.Audio = snapIn->Audio;
         // Name/Template are read after the pose and tail.
         m_Snap.Name = AssignEntityName(snapIn->Name);
         m_Snap.TemplateName = AssignEntityTemplate(snapIn->TemplateName);
@@ -636,27 +636,27 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
 }
 
 // Retail: 0x06f423d0
-void CThornEntity::CaptureAudioProps(float* out8)
+void CThornEntity::CaptureAudioProps(ThornAudio8* out)
 {
-    // Optional GET (result ignored), then a copy of the 8 slots.
+    // Optional GET (result ignored), then a copy of the properties.
     ISoundControl* control = m_SoundControl;
     if (control != nullptr)
-        control->GetAudioProps(m_Audio, -1);
-    std::copy_n(m_Audio, THORN_AUDIO_SLOT_COUNT, out8);
+        control->GetAudioProps(&m_Audio, -1);
+    *out = m_Audio;
 }
 
 // Retail: 0x06f42210
 void CThornEntity::InitializeSoundDefaults()
 {
-    // The sound descriptor defaults: dmin=1, dmax=1e9, integer cones=360.
+    // The sound descriptor defaults: dmin=1, dmax=1e9, cones=360 degrees.
     // The constructor copies them to the runtime cache after ApplyDesc.
-    std::memset(m_Audio, 0, sizeof(m_Audio));
-    m_Audio[THORN_AUDIO_SLOT_DMIN] = 1.0f;
-    m_Audio[THORN_AUDIO_SLOT_DMAX] = 1000000000.0f;
     const int DEFAULT_CONE_ANGLE = 360;
-    BitCopy(m_Audio[THORN_AUDIO_SLOT_AIN], DEFAULT_CONE_ANGLE); // integer cone angles in float slots
-    BitCopy(m_Audio[THORN_AUDIO_SLOT_AOUT], DEFAULT_CONE_ANGLE);
-    std::memcpy(m_Snap.Audio, m_Audio, sizeof(m_Snap.Audio));
+    m_Audio = {};
+    m_Audio.Dmin = 1.0f;
+    m_Audio.Dmax = 1000000000.0f;
+    m_Audio.Ain = DEFAULT_CONE_ANGLE;
+    m_Audio.Aout = DEFAULT_CONE_ANGLE;
+    m_Snap.Audio = m_Audio;
 }
 
 // Retail: 0x06f41a20
@@ -717,16 +717,16 @@ int CThornEntity::InnerBindControls(IDAComponent* engineObj)
         BindQi(engineObj, IID_IFogControl, m_FogControl, result);
         BindQi(engineObj, IID_IReverbControl, m_ReverbControl, result);
         BindQi(engineObj, IID_ISubtitleControl, m_SubtitleControl, result);
-        // An unset axis is replaced in descriptor and live blob alike.
-        if (m_Snap.SceneBlob[THORN_SCENE_WORD_FRONT] == THORN_AXIS_UNSET)
+        // An unset axis is replaced in descriptor and live scene alike.
+        if (m_Snap.Scene.FrontAxis == THORN_AXIS_UNSET)
         {
-            m_Snap.SceneBlob[THORN_SCENE_WORD_FRONT] = THORN_AXIS_NEG_Z;
-            m_LiveSceneBlob[THORN_SCENE_WORD_FRONT] = THORN_AXIS_NEG_Z;
+            m_Snap.Scene.FrontAxis = THORN_AXIS_NEG_Z;
+            m_LiveScene.FrontAxis = THORN_AXIS_NEG_Z;
         }
-        if (m_Snap.SceneBlob[THORN_SCENE_WORD_UP] == THORN_AXIS_UNSET)
+        if (m_Snap.Scene.UpAxis == THORN_AXIS_UNSET)
         {
-            m_Snap.SceneBlob[THORN_SCENE_WORD_UP] = THORN_AXIS_Y;
-            m_LiveSceneBlob[THORN_SCENE_WORD_UP] = THORN_AXIS_Y;
+            m_Snap.Scene.UpAxis = THORN_AXIS_Y;
+            m_LiveScene.UpAxis = THORN_AXIS_Y;
         }
     }
     else if (type == THORN_ENTITY_MOTION_PATH)
@@ -916,21 +916,18 @@ void CThornEntity::BindMotionPathFromDescObject()
                                           reinterpret_cast<void**>(&m_MotionPath));
 }
 
-// Copies 15 words, mirrors words 5/6 through the optional output pointers, and pushes the
-// colour to the light control on mask bit 1.
+// Copies the scene properties, mirrors the up / front axes through the optional output pointers,
+// and pushes the ambient colour to the light control on mask bit 1.
 // Retail: 0x06f431d0
-void CThornEntity::ApplySceneBlob(const void* sceneBlob, unsigned char mask)
+void CThornEntity::ApplySceneProps(const ThornSceneProps* props, unsigned char mask)
 {
-    std::memcpy(m_LiveSceneBlob, sceneBlob, sizeof(m_LiveSceneBlob));
+    m_LiveScene = *props;
     if (m_UpAxisSink != nullptr)
-        *m_UpAxisSink = m_LiveSceneBlob[THORN_SCENE_WORD_UP];
+        *m_UpAxisSink = m_LiveScene.UpAxis;
     if (m_FrontAxisSink != nullptr)
-        *m_FrontAxisSink = m_LiveSceneBlob[THORN_SCENE_WORD_FRONT];
+        *m_FrontAxisSink = m_LiveScene.FrontAxis;
     if (m_LightControl != nullptr && (mask & 1) != 0)
-    {
-        // SetColor reads RGB words 0..2.
-        m_LightControl->SetColor(reinterpret_cast<int*>(m_LiveSceneBlob));
-    }
+        m_LightControl->SetColor(m_LiveScene.Ambient);
 }
 
 // m_GeoControl GetPosition, then the parent csys inverse and TransformXform through the math
@@ -969,15 +966,15 @@ void CThornEntity::GetRelativeOrientation(Matrix* orientation)
     *orientation = result;
 }
 
-// Copies 8 words into m_Audio, then calls SetAudioProps.
+// Copies the properties into m_Audio, then calls SetAudioProps.
 // Retail: 0x06f423a0
-void CThornEntity::ApplyAudioProps(const float* props8)
+void CThornEntity::ApplyAudioProps(const ThornAudio8* props)
 {
     // The control is read before the copy.
     ISoundControl* control = m_SoundControl;
-    std::copy_n(props8, THORN_AUDIO_SLOT_COUNT, m_Audio);
+    m_Audio = *props;
     if (control != nullptr)
-        control->SetAudioProps(m_Audio, -1);
+        control->SetAudioProps(&m_Audio, -1);
 }
 
 // Publish the runtime values to the camera before forwarding them to its monitors.
@@ -1042,29 +1039,21 @@ bool CThornEntity::UnbindMonitorChildren()
     return true; // Also for an empty list.
 }
 
-// Pushes the packed fog words of the live scene blob to the IFogControl, one setter per
-// group of mask bits.
+// Pushes the live scene's fog record to the IFogControl, one setter per group of mask bits.
 // Retail: 0x06f43140
 void CThornEntity::ApplySceneFog(unsigned char mask)
 {
     if (m_FogControl == nullptr)
         return;
-    const unsigned char* fogBytes = reinterpret_cast<const unsigned char*>(&m_LiveSceneBlob[THORN_SCENE_WORD_FOG]);
+    const ThornFog8& fog = m_LiveScene.Fog;
     if ((mask & THORN_FOG_BIT_ON) != 0)
-        m_FogControl->SetOn(fogBytes[0]);
+        m_FogControl->SetOn(fog.On);
     if ((mask & (THORN_FOG_BIT_TABLE | THORN_FOG_BIT_MODE)) != 0)
-        m_FogControl->SetTableMode(fogBytes[1], m_LiveSceneBlob[THORN_SCENE_WORD_FOG_MODE]);
+        m_FogControl->SetTableMode(fog.Table, fog.Mode);
     if ((mask & (THORN_FOG_BIT_START | THORN_FOG_BIT_END | THORN_FOG_BIT_DENSITY)) != 0)
-    {
-        float rangeValues[3];
-        std::memcpy(rangeValues, &m_LiveSceneBlob[THORN_SCENE_WORD_FOG_START], sizeof(rangeValues));
-        m_FogControl->SetRangeValue(&rangeValues[0], &rangeValues[1], &rangeValues[2]);
-    }
+        m_FogControl->SetRangeValue(&fog.Start, &fog.End, &fog.Density);
     if ((mask & THORN_FOG_BIT_COLOR) != 0)
-    {
-        // The packed block's int colour, not a float copy.
-        m_FogControl->SetColor(reinterpret_cast<const int*>(&m_LiveSceneBlob[THORN_SCENE_WORD_FOG_COLOR]));
-    }
+        m_FogControl->SetColor(fog.Color);
 }
 
 // The descriptor's m_Snap.PsysSparam is untouched; m_PsysRuntimeSparam is runtime state.
@@ -1266,14 +1255,14 @@ void CThornEntity::CaptureSceneFog()
 {
     IFogControl* control = m_FogControl;
     if (control != nullptr)
-        control->GetPacked(reinterpret_cast<ThornFog8*>(&m_LiveSceneBlob[THORN_SCENE_WORD_FOG]));
+        control->GetPacked(&m_LiveScene.Fog);
 }
 
-// ILightControl::GetColor into the first three live blob words.
+// ILightControl::GetColor into the live scene's ambient colour.
 void CThornEntity::RefreshSceneAmbient()
 {
     if (m_LightControl != nullptr)
-        m_LightControl->GetColor(reinterpret_cast<int*>(m_LiveSceneBlob));
+        m_LightControl->GetColor(m_LiveScene.Ambient);
 }
 
 void CThornEntity::CapturePsysSparam()

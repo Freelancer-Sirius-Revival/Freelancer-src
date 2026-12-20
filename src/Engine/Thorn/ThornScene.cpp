@@ -95,8 +95,8 @@ void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
     if (entity->GetDescriptorOwnerType() == THORN_ENTITY_SCENE)
     {
-        m_SceneUpAxis = entity->GetSnap().SceneBlob[THORN_SCENE_WORD_UP];
-        m_SceneFrontAxis = entity->GetSnap().SceneBlob[THORN_SCENE_WORD_FRONT];
+        m_SceneUpAxis = entity->GetSnap().Scene.UpAxis;
+        m_SceneFrontAxis = entity->GetSnap().Scene.FrontAxis;
     }
     // Borrows the forward frame, not the inverse cache.
     entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);

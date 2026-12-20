@@ -145,16 +145,34 @@ namespace
         return out;
     }
 
-    std::string Audio8Text(const float* audio)
+    std::string Audio8Text(const Audio8& audio)
     {
-        int ain, aout;
-        std::memcpy(&ain, &audio[4], sizeof(ain));
-        std::memcpy(&aout, &audio[5], sizeof(aout));
-        std::string out = "atten=" + FloatText(audio[0]) + " pan=" + FloatText(audio[1]);
-        out += " dmin=" + FloatText(audio[2]) + " dmax=" + FloatText(audio[3]);
-        out += " ain=" + IntText(ain) + " aout=" + IntText(aout);
-        out += " atout=" + FloatText(audio[6]) + " rmix=" + FloatText(audio[7]);
+        std::string out = "atten=" + FloatText(audio.Attenuation) + " pan=" + FloatText(audio.Pan);
+        out += " dmin=" + FloatText(audio.Dmin) + " dmax=" + FloatText(audio.Dmax);
+        out += " ain=" + IntText(audio.Ain) + " aout=" + IntText(audio.Aout);
+        out += " atout=" + FloatText(audio.Atout) + " rmix=" + FloatText(audio.Rmix);
         return out;
+    }
+
+    // Copies the fields whose bit is set in mask (bit i: the i-th Audio8 field).
+    void CopyMaskedAudio(Audio8* to, const Audio8& from, int mask)
+    {
+        if ((mask & 0x01) != 0)
+            to->Attenuation = from.Attenuation;
+        if ((mask & 0x02) != 0)
+            to->Pan = from.Pan;
+        if ((mask & 0x04) != 0)
+            to->Dmin = from.Dmin;
+        if ((mask & 0x08) != 0)
+            to->Dmax = from.Dmax;
+        if ((mask & 0x10) != 0)
+            to->Ain = from.Ain;
+        if ((mask & 0x20) != 0)
+            to->Aout = from.Aout;
+        if ((mask & 0x40) != 0)
+            to->Atout = from.Atout;
+        if ((mask & 0x80) != 0)
+            to->Rmix = from.Rmix;
     }
 
     std::string EntitySnapText(const EntitySnap* snap)
@@ -188,14 +206,12 @@ namespace
         case ENTITY_SCENE:
         case ENTITY_SUB_SCENE:
         {
-            const unsigned int* words = snap->SceneWords;
-            out += " ambient=" + IntsText(reinterpret_cast<const int*>(words), 3);
-            out += " duration=" + IntText((int)words[SCENE_DURATION]);
-            out += " start=" + IntText((int)words[SCENE_START]);
-            out += " up=" + IntText((int)words[SCENE_UP]) + " front=" + IntText((int)words[SCENE_FRONT]);
-            Fog8 fog;
-            std::memcpy(&fog, &words[SCENE_FOG], sizeof(fog));
-            out += " fog: " + Fog8Text(fog);
+            const SceneProps& scene = snap->Scene;
+            out += " ambient=" + IntsText(scene.Ambient, 3);
+            out += " duration=" + IntText(scene.DurationMs);
+            out += " start=" + IntText(scene.StartMs);
+            out += " up=" + IntText((int)scene.UpAxis) + " front=" + IntText((int)scene.FrontAxis);
+            out += " fog: " + Fog8Text(scene.Fog);
             break;
         }
         case ENTITY_MOTION_PATH:
@@ -316,7 +332,7 @@ namespace
         {
             const AudioPropEventDesc* audio = static_cast<const AudioPropEventDesc*>(desc);
             out += " mask=" + HexText((unsigned)audio->Mask) + " " +
-                   Audio8Text(&audio->Target.Attenuation);
+                   Audio8Text(audio->Target);
             break;
         }
         case EVENT_FOG_PROP_ANIM:
@@ -440,7 +456,7 @@ namespace
         float Sparam = 0.0f;
         float Attenuation = 0.0f;
         float Pan = 0.0f;
-        float Audio[8] = {};
+        Audio8 Audio = {};
     };
 
     // Each facet is its own object, so that methods with the same name on two interfaces stay
@@ -1000,23 +1016,15 @@ namespace
             return GR_OK;
         }
         // The stub stores and hands out the slots the mask names (-1: all eight).
-        Genresult __stdcall SetAudioProps(const float* props, int mask) override
+        Genresult __stdcall SetAudioProps(const Audio8* props, int mask) override
         {
-            Call("SetAudioProps", Audio8Text(props) + " mask=" + HexText((unsigned)mask));
-            for (int slot = 0; slot < 8; ++slot)
-            {
-                if ((mask & (1 << slot)) != 0)
-                    State().Audio[slot] = props[slot];
-            }
+            Call("SetAudioProps", Audio8Text(*props) + " mask=" + HexText((unsigned)mask));
+            CopyMaskedAudio(&State().Audio, *props, mask);
             return GR_OK;
         }
-        Genresult __stdcall GetAudioProps(float* props, int mask) override
+        Genresult __stdcall GetAudioProps(Audio8* props, int mask) override
         {
-            for (int slot = 0; slot < 8; ++slot)
-            {
-                if ((mask & (1 << slot)) != 0)
-                    props[slot] = State().Audio[slot];
-            }
+            CopyMaskedAudio(props, State().Audio, mask);
             Call("GetAudioProps", "mask=" + HexText((unsigned)mask) + " " + Audio8Text(State().Audio));
             return GR_OK;
         }
@@ -1226,17 +1234,17 @@ namespace
                 m_State.D3dDirection = snap->Light.Direction;
                 break;
             case ENTITY_SOUND:
-                std::memcpy(m_State.Audio, snap->Audio, sizeof(m_State.Audio));
-                m_State.Attenuation = snap->Audio[0];
-                m_State.Pan = snap->Audio[1];
+                m_State.Audio = snap->Audio;
+                m_State.Attenuation = snap->Audio.Attenuation;
+                m_State.Pan = snap->Audio.Pan;
                 break;
             case ENTITY_PSYS:
                 m_State.Sparam = snap->PsysSparam;
                 break;
             case ENTITY_SCENE:
             case ENTITY_SUB_SCENE:
-                std::memcpy(m_State.LightColor, snap->SceneWords, sizeof(m_State.LightColor));
-                std::memcpy(&m_State.Fog, &snap->SceneWords[SCENE_FOG], sizeof(m_State.Fog));
+                std::memcpy(m_State.LightColor, snap->Scene.Ambient, sizeof(m_State.LightColor));
+                m_State.Fog = snap->Scene.Fog;
                 break;
             default:
                 break;

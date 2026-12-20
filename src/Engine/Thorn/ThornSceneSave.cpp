@@ -15,7 +15,6 @@
 #include <vector>
 
 #include "ThornSceneInternal.h"
-#include "Decomp/BitCast.h"
 
 // Types and helpers local to this file.
 namespace
@@ -27,9 +26,6 @@ namespace
         "SUB_SCENE",      "MOTION_PATH", "DELETED",    "PSYS"};
     const char* const AXIS_NAMES[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
                                       "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
-    // In ThornAudioSlot order.
-    const char* const AUDIO_KEYS[THORN_AUDIO_SLOT_COUNT] = {
-        "attenuation", "pan", "dmin", "dmax", "ain", "aout", "atout", "rmix"};
 
     // The light writer's degrees per radian, one float step below RADIANS_TO_DEGREES_FLOAT.
     const float LIGHT_DEGREES_PER_RADIAN = 57.2957763671875f;
@@ -486,15 +482,16 @@ namespace
 
     void SaveEntityAudio(ThornSaveText& text, const ThornEntitySnap& entity)
     {
+        const ThornAudio8& audio = entity.Audio;
         text.Append(",\r\n\t\taudioprops =\r\n\t\t{\r\n");
-        for (int slot = 0; slot < THORN_AUDIO_SLOT_COUNT; ++slot)
-        {
-            // The cone angles hold integer bits in their float slots.
-            if (slot == THORN_AUDIO_SLOT_AIN || slot == THORN_AUDIO_SLOT_AOUT)
-                text.Appendf("\t\t\t%s = %u,\r\n", AUDIO_KEYS[slot], BitCast<unsigned int>(entity.Audio[slot]));
-            else
-                text.Appendf("\t\t\t%s = %.6f,\r\n", AUDIO_KEYS[slot], entity.Audio[slot]);
-        }
+        text.Appendf("\t\t\tattenuation = %.6f,\r\n", audio.Attenuation);
+        text.Appendf("\t\t\tpan = %.6f,\r\n", audio.Pan);
+        text.Appendf("\t\t\tdmin = %.6f,\r\n", audio.Dmin);
+        text.Appendf("\t\t\tdmax = %.6f,\r\n", audio.Dmax);
+        text.Appendf("\t\t\tain = %u,\r\n", (unsigned int)audio.Ain);
+        text.Appendf("\t\t\taout = %u,\r\n", (unsigned int)audio.Aout);
+        text.Appendf("\t\t\tatout = %.6f,\r\n", audio.Atout);
+        text.Appendf("\t\t\trmix = %.6f,\r\n", audio.Rmix);
         text.Append("\t\t}");
     }
 
@@ -544,11 +541,10 @@ namespace
             break;
         case THORN_ENTITY_SCENE:
         case THORN_ENTITY_SUB_SCENE:
-            text.Appendf(",\r\n\t\tup = %s", AXIS_NAMES[entity.SceneBlob[THORN_SCENE_WORD_UP]]);
-            text.Appendf(",\r\n\t\tfront = %s", AXIS_NAMES[entity.SceneBlob[THORN_SCENE_WORD_FRONT]]);
-            // The first three words are the ambient colour.
-            text.Appendf(",\r\n\t\tambient = {%d,%d,%d}", (int)entity.SceneBlob[0],
-                         (int)entity.SceneBlob[1], (int)entity.SceneBlob[2]);
+            text.Appendf(",\r\n\t\tup = %s", AXIS_NAMES[entity.Scene.UpAxis]);
+            text.Appendf(",\r\n\t\tfront = %s", AXIS_NAMES[entity.Scene.FrontAxis]);
+            text.Appendf(",\r\n\t\tambient = {%d,%d,%d}", entity.Scene.Ambient[0],
+                         entity.Scene.Ambient[1], entity.Scene.Ambient[2]);
             break;
         case THORN_ENTITY_MOTION_PATH:
             SaveEntityPath(text, entity);
@@ -856,29 +852,42 @@ namespace
         SaveEventParamCurve(text, desc);
     }
 
+    // One key of a masked property list when its bit is set in mask, after ", " unless it is the
+    // first key written.
+    void AppendMaskedFloat(ThornSaveText& text, bool& wroteField, int mask, int bit, const char* key,
+                           float value)
+    {
+        if ((mask & bit) == 0)
+            return;
+        text.Appendf(wroteField ? ", %s = %.6f" : "%s = %.6f", key, value);
+        wroteField = true;
+    }
+
+    void AppendMaskedInt(ThornSaveText& text, bool& wroteField, int mask, int bit, const char* key,
+                         int value)
+    {
+        if ((mask & bit) == 0)
+            return;
+        text.Appendf(wroteField ? ", %s = %d" : "%s = %d", key, value);
+        wroteField = true;
+    }
+
     void SaveAudioPropAnim(ThornSaveText& text, const ThornEventDesc& desc)
     {
         const ThornAudioPropEventDesc& audio = static_cast<const ThornAudioPropEventDesc&>(desc);
         const ThornAudio8& target = audio.Target;
-        const float values[THORN_AUDIO_SLOT_COUNT] = {target.Attenuation, target.Pan, target.Dmin,
-                                                     target.Dmax, 0.0f, 0.0f, target.Atout, target.Rmix};
+        const int mask = audio.Mask;
         text.Append(", audioprops = {");
         bool wroteField = false;
-        for (int slot = 0; slot < THORN_AUDIO_SLOT_COUNT; ++slot)
-        {
-            // THORN_AUDIO_BIT_* is 1 << slot.
-            if ((audio.Mask & (1 << slot)) == 0)
-                continue;
-            if (wroteField)
-                text.Append(", ");
-            if (slot == THORN_AUDIO_SLOT_AIN)
-                text.Appendf("ain = %d", target.Ain);
-            else if (slot == THORN_AUDIO_SLOT_AOUT)
-                text.Appendf("aout = %d", target.Aout);
-            else
-                text.Appendf("%s = %.6f", AUDIO_KEYS[slot], values[slot]);
-            wroteField = true;
-        }
+        AppendMaskedFloat(text, wroteField, mask, THORN_AUDIO_BIT_ATTENUATION, "attenuation",
+                          target.Attenuation);
+        AppendMaskedFloat(text, wroteField, mask, THORN_AUDIO_BIT_PAN, "pan", target.Pan);
+        AppendMaskedFloat(text, wroteField, mask, THORN_AUDIO_BIT_DMIN, "dmin", target.Dmin);
+        AppendMaskedFloat(text, wroteField, mask, THORN_AUDIO_BIT_DMAX, "dmax", target.Dmax);
+        AppendMaskedInt(text, wroteField, mask, THORN_AUDIO_BIT_AIN, "ain", target.Ain);
+        AppendMaskedInt(text, wroteField, mask, THORN_AUDIO_BIT_AOUT, "aout", target.Aout);
+        AppendMaskedFloat(text, wroteField, mask, THORN_AUDIO_BIT_ATOUT, "atout", target.Atout);
+        AppendMaskedFloat(text, wroteField, mask, THORN_AUDIO_BIT_RMIX, "rmix", target.Rmix);
         text.Append("}");
         SaveUseScriptDuration(text, desc);
         SaveEventParamCurve(text, desc);

@@ -325,10 +325,10 @@ void RoomData::ReadSetScript(char const* relPath)
         }
         else if (type == THORN_ENTITY_SCENE)
         {
-            // Three ints at the head of the scene blob into AmbientColor.
-            AmbientColor.x = AmbientChannel(entity->SceneBlob[0]);
-            AmbientColor.y = AmbientChannel(entity->SceneBlob[1]);
-            AmbientColor.z = AmbientChannel(entity->SceneBlob[2]);
+            // The scene's ambient colour into AmbientColor.
+            AmbientColor.x = AmbientChannel(entity->Scene.Ambient[0]);
+            AmbientColor.y = AmbientChannel(entity->Scene.Ambient[1]);
+            AmbientColor.z = AmbientChannel(entity->Scene.Ambient[2]);
         }
     }
 

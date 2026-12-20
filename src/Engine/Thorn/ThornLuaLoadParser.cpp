@@ -805,32 +805,19 @@ namespace
         const lua_Object audio = GetFieldOrNil(table, "audioprops");
         if (templateName == nullptr && lua_istable(audio) != 0)
             templateName = lua_getstring(GetFieldOrNil(audio, "archetype"));
-        // Value-init defines the modern packet's unwritten tail/padding.
+        // Every property the script leaves out stays zero.
         ThornEntitySnap* descriptor = new ThornEntitySnap{};
-        std::memset(&descriptor->Audio[THORN_AUDIO_SLOT_ATTENUATION], 0, 2 * sizeof(float));
         if (lua_istable(audio) == 0)
             return descriptor;
-        const char* const keys[THORN_AUDIO_SLOT_COUNT] = {
-            "attenuation", "pan", "dmin", "dmax", "ain", "aout", "atout", "rmix"};
-        for (int index = 0; index < THORN_AUDIO_SLOT_COUNT; ++index)
-        {
-            const lua_Object value = GetFieldOrNil(audio, keys[index]);
-            if (lua_isnil(value) != 0)
-                continue;
-
-            if (index == THORN_AUDIO_SLOT_AIN || index == THORN_AUDIO_SLOT_AOUT)
-            {
-                const int bits = LuaNumberToInt(value);
-                // Integer bits in a float slot, written to the scene file as %u: copied as bits,
-                // never through the x87 stack.
-                std::memcpy(&descriptor->Audio[index], &bits, sizeof(bits));
-            }
-            else
-                descriptor->Audio[index] = (float)lua_getnumber(value);
-        }
-        // attenuation and pan are read again after all eight callbacks.
-        for (int index = 0; index < 2; ++index)
-            ReadFloatField(audio, keys[index], &descriptor->Audio[index]);
+        ThornAudio8& props = descriptor->Audio;
+        ReadFloatField(audio, "attenuation", &props.Attenuation);
+        ReadFloatField(audio, "pan", &props.Pan);
+        ReadFloatField(audio, "dmin", &props.Dmin);
+        ReadFloatField(audio, "dmax", &props.Dmax);
+        ReadIntField(audio, "ain", &props.Ain);
+        ReadIntField(audio, "aout", &props.Aout);
+        ReadFloatField(audio, "atout", &props.Atout);
+        ReadFloatField(audio, "rmix", &props.Rmix);
         return descriptor;
     }
 
@@ -845,31 +832,27 @@ namespace
     void LoadSceneEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
         // Defaults and the saved duration precede every property callback.
-        std::memset(descriptor->SceneBlob, 0, 3 * sizeof(unsigned int));
-        descriptor->SceneBlob[THORN_SCENE_WORD_DURATION] = s_Load.DurationMs;
-        descriptor->SceneBlob[THORN_SCENE_WORD_START] = 0;
-        descriptor->SceneBlob[THORN_SCENE_WORD_UP] = THORN_AXIS_UNSET;
-        descriptor->SceneBlob[THORN_SCENE_WORD_FRONT] = THORN_AXIS_UNSET;
-        ThornFog8 fogTarget = {};
-        descriptor->SceneBlob[THORN_SCENE_WORD_START] = (unsigned int)(
-            ReadSceneStartMilliseconds(GetFieldOrNil(table, "start_time")));
+        ThornSceneProps& props = descriptor->Scene;
+        props = {};
+        props.DurationMs = (int)s_Load.DurationMs;
+        props.UpAxis = THORN_AXIS_UNSET;
+        props.FrontAxis = THORN_AXIS_UNSET;
+        props.StartMs = ReadSceneStartMilliseconds(GetFieldOrNil(table, "start_time"));
         const lua_Object ambient = GetFieldOrNil(table, "ambient");
         if (lua_isnil(ambient) == 0)
         {
             float rgb[3];
             ReadLuaFloats(ambient, rgb, 3);
             for (int index = 0; index < 3; ++index)
-                descriptor->SceneBlob[index] = (unsigned int)FloatToLowInt(rgb[index]);
+                props.Ambient[index] = FloatToLowInt(rgb[index]);
         }
         const lua_Object up = GetFieldOrNil(table, "up");
         if (lua_isnil(up) == 0)
-            descriptor->SceneBlob[THORN_SCENE_WORD_UP] = (unsigned int)LuaNumberToInt(up);
+            props.UpAxis = (unsigned int)LuaNumberToInt(up);
         const lua_Object front = GetFieldOrNil(table, "front");
         if (lua_isnil(front) == 0)
-            descriptor->SceneBlob[THORN_SCENE_WORD_FRONT] = (unsigned int)LuaNumberToInt(front);
-        LoadFogKeys(table, &fogTarget, nullptr);
-        // Copy the entire fog record, including the two flag bytes and padding.
-        std::memcpy(&descriptor->SceneBlob[THORN_SCENE_WORD_FOG], &fogTarget, sizeof(fogTarget));
+            props.FrontAxis = (unsigned int)LuaNumberToInt(front);
+        LoadFogKeys(table, &props.Fog, nullptr);
     }
 
     // The camera defaults of a CAMERA / MONITOR entity.

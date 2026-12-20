@@ -198,7 +198,7 @@ void GFScript::Spawn()
         }
         else if (type == THORN_ENTITY_SOUND)
         {
-            object->SetAudioProps(snap->Audio, ALL_AUDIO_PROPS);
+            object->SetAudioProps(&snap->Audio, ALL_AUDIO_PROPS);
         }
 
         if (m_ApplySpatial != 0)

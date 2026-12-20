@@ -141,9 +141,9 @@ Genresult DACOM_API CThornComponent::SetPan(float) { return THORN_SLOT_NOT_IMPLE
 Genresult DACOM_API CThornComponent::GetAttenuation(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetPan(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fce0
-Genresult DACOM_API CThornComponent::SetAudioProps(float const*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetAudioProps(ThornAudio8 const*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fce0
-Genresult DACOM_API CThornComponent::GetAudioProps(float*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetAudioProps(ThornAudio8*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::StartIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }

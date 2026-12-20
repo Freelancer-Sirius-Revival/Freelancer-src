@@ -32,9 +32,12 @@ SAME_SIZE(abi::FogEventDesc, ThornFogEventDesc);
 SAME_SIZE(abi::FloorEventDesc, ThornFloorEventDesc);
 SAME_SIZE(abi::LightProps, ThornLightProps);
 SAME_SIZE(abi::Fog8, ThornFog8);
+SAME_SIZE(abi::Audio8, ThornAudio8);
+SAME_SIZE(abi::SceneProps, ThornSceneProps);
 
 static_assert(offsetof(abi::EntitySnap, Name) == offsetof(ThornEntitySnap, Name), "EntitySnap.Name");
 static_assert(offsetof(abi::EntitySnap, Camera) == offsetof(ThornEntitySnap, Camera), "EntitySnap tail");
+static_assert(offsetof(abi::SceneProps, Fog) == offsetof(ThornSceneProps, Fog), "SceneProps.Fog");
 static_assert(offsetof(abi::MotionEventDesc, Animation) == offsetof(ThornMotionEventDesc, Animation),
               "MotionEventDesc.Animation");
 static_assert(offsetof(abi::MotionEventDesc, LockedBone) == offsetof(ThornMotionEventDesc, LockedBone),

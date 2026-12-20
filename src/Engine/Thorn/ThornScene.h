@@ -131,21 +131,22 @@ public:
     // The live pose, from the geo control when bound.
     void GetLivePose(Vector* pos, Matrix* orient);
 
-    // Refresh the live audio payload, then copy all eight words out.
-    void CaptureAudioProps(float* out8);
-    // Copies the eight words into the entity, then sets them on the sound control.
-    void ApplyAudioProps(const float* props8);
+    // Refresh the live audio properties from the sound control, then copy them out.
+    void CaptureAudioProps(ThornAudio8* out);
+    // Copies the properties into the entity, then sets them on the sound control.
+    void ApplyAudioProps(const ThornAudio8* props);
     // Reads the camera control into the runtime words, then copies them out.
     void CaptureCameraProps(float* out4);
     // The camera runtime words, the camera control, then every monitor link.
     void ApplyCameraProps(const float* fovNearFarAspect);
-    // Applies the masked fields of the live fog block to the fog control.
+    // Applies the masked fields of the live fog record to the fog control.
     void ApplySceneFog(unsigned char mask);
-    // Reads the fog control into the fog block of the live scene blob (from word 7).
+    // Reads the fog control into the live scene's fog record.
     void CaptureSceneFog();
-    // Copies the 15 words, mirrors words 5/6, sets the light colour on mask bit 1.
-    void ApplySceneBlob(const void* sceneBlob, unsigned char mask);
-    // SCENE: GET the ambient colour into live blob words 0..2.
+    // Copies the scene properties, mirrors the up / front axes, sets the light colour on mask
+    // bit 1.
+    void ApplySceneProps(const ThornSceneProps* props, unsigned char mask);
+    // SCENE: GET the ambient colour into the live scene's Ambient.
     void RefreshSceneAmbient();
     // The runtime particle-system sparam, then the control.
     void ApplyPsysSparam(const float* value);
@@ -238,11 +239,9 @@ public:
     float GetFloorHeight() const { return m_FloorHeight; }
     void SetFloorHeight(float height) { m_FloorHeight = height; }
     const ThornLightProps& GetLightEntityDescriptor() const { return m_LightEntityDescriptor; }
-    // Eight words.
-    const float* GetAudio() const { return m_Audio; }
+    const ThornAudio8& GetAudio() const { return m_Audio; }
     float GetPsysRuntimeSparam() const { return m_PsysRuntimeSparam; }
-    // Fifteen words.
-    const unsigned int* GetLiveSceneBlob() const { return m_LiveSceneBlob; }
+    const ThornSceneProps& GetLiveScene() const { return m_LiveScene; }
 
 private:
     // Distinct from the published descriptor pointers; the constructor's
@@ -297,16 +296,15 @@ private:
     // and a path data text; the setup writes them and nothing reads them.
     // ApplyLightProps copies the 0x24-word descriptor here.
     ThornLightProps m_LightEntityDescriptor;
-    float m_Audio[THORN_AUDIO_SLOT_COUNT];
+    ThornAudio8 m_Audio;
     float m_PsysRuntimeSparam; // The retained input is m_Snap.PsysSparam.
     char* m_PathType;
     std::size_t m_PathTypeCapacity;
     int m_SceneAmbient[3];
-    // The live 15-word scene blob (ambient 0..2, up/front axes 5/6, the 8-word fog block from
-    // word 7); m_Snap.SceneBlob is the descriptor's copy.
-    unsigned int m_LiveSceneBlob[THORN_SCENE_WORD_COUNT];
-    // ApplySceneBlob mirrors blob words 5/6 (the up/front axes) through these; the scene binds
-    // them to its own axis fields.
+    // The live scene properties; m_Snap.Scene is the descriptor's copy.
+    ThornSceneProps m_LiveScene;
+    // ApplySceneProps mirrors the up / front axes through these; the scene binds them to its own
+    // axis fields.
     unsigned int* m_UpAxisSink;
     unsigned int* m_FrontAxisSink;
 };

@@ -237,6 +237,41 @@ namespace abi
         float Aspect;
     };
 
+    struct Fog8
+    {
+        unsigned char On;
+        unsigned char Table;
+        unsigned char Pad[2];
+        int Color[3];
+        unsigned int Mode;
+        float Start;
+        float End;
+        float Density;
+    };
+    static_assert(sizeof(Fog8) == 32, "Fog8");
+
+    struct Audio8
+    {
+        float Attenuation;
+        float Pan;
+        float Dmin;
+        float Dmax;
+        int Ain;
+        int Aout;
+        float Atout;
+        float Rmix;
+    };
+
+    struct SceneProps
+    {
+        int Ambient[3];
+        int DurationMs;
+        int StartMs;
+        unsigned int UpAxis;
+        unsigned int FrontAxis;
+        Fog8 Fog;
+    };
+
     struct EntitySnap
     {
         int Type;
@@ -253,25 +288,15 @@ namespace abi
             CameraProps Camera;
             float FloorHeight;
             LightProps Light;
-            float Audio[8];      // ain and aout (slots 4 and 5) hold integer bits
+            Audio8 Audio;
             float PsysSparam;
-            unsigned int SceneWords[15];
+            SceneProps Scene;
             MotionPathDesc MotionPath;
             unsigned int Words[36];
         };
     };
     static_assert(offsetof(EntitySnap, Camera) == 68, "EntitySnap tail");
     static_assert(sizeof(EntitySnap) == 68 + 144, "EntitySnap");
-
-    // The scene words of a SCENE / SUB_SCENE entity.
-    enum SceneWord
-    {
-        SCENE_DURATION = 3,
-        SCENE_START = 4,
-        SCENE_UP = 5,
-        SCENE_FRONT = 6,
-        SCENE_FOG = 7,
-    };
 
     struct IParamCurve;
 
@@ -371,19 +396,6 @@ namespace abi
         const char* ParentHardpoint;
     };
 
-    struct Fog8
-    {
-        unsigned char On;
-        unsigned char Table;
-        unsigned char Pad[2];
-        int Color[3];
-        unsigned int Mode;
-        float Start;
-        float End;
-        float Density;
-    };
-    static_assert(sizeof(Fog8) == 32, "Fog8");
-
     struct SpatialEventDesc : EventDesc
     {
         int Mask;
@@ -414,18 +426,6 @@ namespace abi
     {
         int Mask;
         Reverb4 Target;
-    };
-
-    struct Audio8
-    {
-        float Attenuation;
-        float Pan;
-        float Dmin;
-        float Dmax;
-        int Ain;
-        int Aout;
-        float Atout;
-        float Rmix;
     };
 
     struct AudioPropEventDesc : EventDesc
@@ -687,8 +687,8 @@ namespace abi
         virtual Genresult __stdcall SetPan(float value) = 0;
         virtual Genresult __stdcall GetAttenuation(float* out) = 0;
         virtual Genresult __stdcall GetPan(float* out) = 0;
-        virtual Genresult __stdcall SetAudioProps(const float* props8, int mask) = 0;
-        virtual Genresult __stdcall GetAudioProps(float* props8, int mask) = 0;
+        virtual Genresult __stdcall SetAudioProps(const Audio8* props, int mask) = 0;
+        virtual Genresult __stdcall GetAudioProps(Audio8* props, int mask) = 0;
     };
 
     struct ISubtitleControl : IDAComponent
