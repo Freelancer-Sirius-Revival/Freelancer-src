@@ -70,6 +70,19 @@
 #include <string.h>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    // ClientObjDB_FindObject's kind that searches every bucket.
+    constexpr int ANY_GAMEOBJ_KIND = (int)ClientGameobjKind::NONE;
+
+    // ServerCreateLootRequest::Kind of loot a ship jettisoned (CSrvShip::TickJettison).
+    constexpr unsigned LOOT_KIND_JETTISON = 1;
+
+    // RemovePlayerEquip's count that removes the whole item (EquipDescList::RemoveEquipmentItem).
+    constexpr int REMOVE_WHOLE_ITEM = -1;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -197,7 +210,7 @@ void IClientImpl::DumpPacketStats(const char* /*name*/)
 // Retail: 0x0053c2c0
 void IClientImpl::SendCommonFireWeapon(unsigned int /*clientID*/, const FireWeaponInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -210,7 +223,7 @@ void IClientImpl::SendCommonFireWeapon(unsigned int /*clientID*/, const FireWeap
 // Retail: 0x0053c730
 void IClientImpl::SendCommonActivateEquip(unsigned int /*clientID*/, const ActivateEquipInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -247,7 +260,7 @@ void IClientImpl::SendCommonActivateThrusters(unsigned int /*clientID*/, const A
 // Retail: 0x0053c9b0
 void IClientImpl::SendCommonSetTarget(unsigned int /*clientID*/, const SetTargetInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -256,7 +269,7 @@ void IClientImpl::SendCommonSetTarget(unsigned int /*clientID*/, const SetTarget
     {
         go->SetSubTarget(info.SubObjID, info.TargetObjectID, info.TargetSubObjID);
     }
-    CClientGameobj* const targetGo = ClientObjDB_FindObject(info.TargetObjectID, 0);
+    CClientGameobj* const targetGo = ClientObjDB_FindObject(info.TargetObjectID, ANY_GAMEOBJ_KIND);
     IObjRW* const target = targetGo;
     if (info.SubObjID == SUBOBJ_ID_NONE)
     {
@@ -271,7 +284,7 @@ void IClientImpl::SendCommonSetTarget(unsigned int /*clientID*/, const SetTarget
 // Retail: 0x0053c470
 void IClientImpl::SendCommonTractorObjects(unsigned int /*clientID*/, const TractorObjectsInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -280,7 +293,7 @@ void IClientImpl::SendCommonTractorObjects(unsigned int /*clientID*/, const Trac
     unsigned int const count = (unsigned int)info.TargetIDs.size();
     for (unsigned int index = 0; index < count; ++index)
     {
-        CClientGameobj* const found = ClientObjDB_FindObject(info.TargetIDs[index], 0);
+        CClientGameobj* const found = ClientObjDB_FindObject(info.TargetIDs[index], ANY_GAMEOBJ_KIND);
         if (found != nullptr)
         {
             targets.push_back(found);
@@ -314,7 +327,7 @@ void IClientImpl::SendCommonStopTradeLane(unsigned int /*clientID*/, unsigned in
 // Retail: 0x0053c570
 void IClientImpl::SendCommonJettisonCargo(unsigned int /*clientID*/, const JettisonCargoInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go != nullptr)
     {
         go->JettisonCargo(info.ItemID, (int)info.Count, 0);
@@ -675,7 +688,7 @@ namespace
         {
             return nullptr;
         }
-        CClientGameobj* const owner = ClientObjDB_FindObject(ownerID, 0);
+        CClientGameobj* const owner = ClientObjDB_FindObject(ownerID, ANY_GAMEOBJ_KIND);
         if (owner == nullptr)
         {
             return nullptr;
@@ -765,7 +778,7 @@ namespace
 } // namespace
 
 // ch2 CREATELOOT: one Loot gameobj per item;
-// then, for a kind-1 request, the owner's gameobj plays the cargo-jettisoned sound.
+// then, for a LOOT_KIND_JETTISON request, the owner's gameobj plays the cargo-jettisoned sound.
 // Retail: 0x0053b910
 void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCreateLootRequest& info)
 {
@@ -837,10 +850,10 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
     }
 
     // Only a ship plays the sound.
-    if (info.Kind != 1)
+    if (info.Kind != LOOT_KIND_JETTISON)
         return;
 
-    CClientGameobj* const owner = ClientObjDB_FindObject(info.OwnerID, 0);
+    CClientGameobj* const owner = ClientObjDB_FindObject(info.OwnerID, ANY_GAMEOBJ_KIND);
     if (owner != nullptr && owner->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         static_cast<CClientShipGameobj*>(owner)->PlayCargoJettisonSound();
@@ -903,7 +916,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const
             IClientSMath()->QuaternionToMatrix(parms.Orient,
                                                info.Orientation);
             parms.OwnerID = info.OwnerID;
-            CClientGameobj* const targetGo = ClientObjDB_FindObject(info.TargetID, 0);
+            CClientGameobj* const targetGo = ClientObjDB_FindObject(info.TargetID, ANY_GAMEOBJ_KIND);
             parms.SubTarget = info.TargetSubObjID;
             parms.Target = static_cast<IObjRW*>(targetGo);
             guided->Init(parms);
@@ -981,7 +994,7 @@ void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*clientID*/, const
 // Retail: 0x0053bd40
 void IClientImpl::SendCommonUpdateObject(unsigned int /*clientID*/, const CommonUpdateObjectInfo& info)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -1005,7 +1018,7 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*clientID*/, const Common
 void IClientImpl::SendServerDestroyObject(unsigned int /*clientID*/, const ServerDestroyObjectInfo& info)
 {
     unsigned int const destroyType = info.DestroyType;
-    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -1171,7 +1184,7 @@ void IClientImpl::SendServerLand(unsigned int /*clientID*/, const ServerLandInfo
         return;
     }
 
-    CClientGameobj* const dock = ClientObjDB_FindObject(info.DockID, 0);
+    CClientGameobj* const dock = ClientObjDB_FindObject(info.DockID, ANY_GAMEOBJ_KIND);
     if (dock != nullptr && dock->GetManagerKind() != ClientGameobjKind::SOLAR)
     {
         return;
@@ -1232,7 +1245,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunch
     CClientGameobj* launchGo = nullptr;
     if (info.LaunchObjID != 0)
     {
-        launchGo = ClientObjDB_FindObject(info.LaunchObjID, 0);
+        launchGo = ClientObjDB_FindObject(info.LaunchObjID, ANY_GAMEOBJ_KIND);
         if (launchGo == nullptr && ship->GetID() == GetPlayerCharacterID())
         {
             DACOM_FatalError(__FILE__, __LINE__,
@@ -1286,7 +1299,7 @@ void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*clientID*/, boo
 // Retail: 0x0053d9d0
 void IClientImpl::SendServerRequestSpaceScript(unsigned int /*clientID*/, const ServerRequestSpaceScriptInfo& info)
 {
-    CClientGameobj* const object = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const object = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (object == nullptr)
     {
         return;
@@ -1320,7 +1333,7 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*clientID*/, const 
 // Retail: 0x0053bdd0
 void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int objectID, const DamageList& damage)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -1345,13 +1358,13 @@ void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int
         {
             if (it->Fate != DamageEntry::SubObjFate::NONE)
             {
-                RemovePlayerEquip(0, id, -1);
+                RemovePlayerEquip(0, id, REMOVE_WHOLE_ITEM);
                 continue;
             }
             CEquip* const equip = eq->GetEquipManager().FindByID(id);
             if (equip == nullptr)
             {
-                RemovePlayerEquip(0, id, -1);
+                RemovePlayerEquip(0, id, REMOVE_WHOLE_ITEM);
                 continue;
             }
             EquipDesc desc;
@@ -1381,7 +1394,7 @@ void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int
 // Retail: 0x0053c5d0
 void IClientImpl::SendServerItemTractored(unsigned int /*clientID*/, const PayloadServerItemTractored& info)
 {
-    CClientGameobj* const tractoring = ClientObjDB_FindObject(info.ShipID, 0);
+    CClientGameobj* const tractoring = ClientObjDB_FindObject(info.ShipID, ANY_GAMEOBJ_KIND);
     if (tractoring != nullptr)
     {
         CClientEquip* const wrapper = tractoring->FindEquipFX(info.TractorEquipID);
@@ -1395,7 +1408,7 @@ void IClientImpl::SendServerItemTractored(unsigned int /*clientID*/, const Paylo
     {
         return;
     }
-    CClientGameobj* const lootGo = ClientObjDB_FindObject(info.LootID, 0);
+    CClientGameobj* const lootGo = ClientObjDB_FindObject(info.LootID, ANY_GAMEOBJ_KIND);
     if (lootGo == nullptr)
     {
         return;
@@ -1416,7 +1429,7 @@ void IClientImpl::SendServerUseItem(unsigned int /*clientID*/, const PayloadServ
 {
     if (!SinglePlayer())
     {
-        CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
+        CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
         if (go != nullptr)
         {
             // The step is skipped for a gameobj that is no equipped object.
@@ -1524,7 +1537,7 @@ void IClientImpl::SendServerRequestReturned(const unsigned int& /*clientID*/, un
 void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*clientID*/, unsigned int objectID,
                                                     const EquipDescVector& cargo, unsigned char /*flag*/)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -1549,7 +1562,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, 
     EquipDesc const* const desc = &item;
     if (!SinglePlayer())
     {
-        CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
+        CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
         // The step is skipped for a gameobj that is no equipped object.
         CEqObj* const eq =
             (go != nullptr) ? ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ) : nullptr;
@@ -1585,7 +1598,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, 
         ModifyPlayerEquip(desc->ID, &desc->GetHardpoint(), desc->Count, desc->Health, false);
         return;
     }
-    RemovePlayerEquip(0, desc->ID, -1);
+    RemovePlayerEquip(0, desc->ID, REMOVE_WHOLE_ITEM);
 }
 
 // ch2 BURNFUSE: the fuse is ignored for a gameobj that is not a CClientEquippedObj. Lit:
@@ -1593,7 +1606,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, 
 // Retail: 0x0053e090
 void IClientImpl::SendServerBurnFuse(const unsigned int& /*clientID*/, const ServerBurnFuseInfo& info)
 {
-    CClientGameobj* const found = ClientObjDB_FindObject(info.ObjectID, 0);
+    CClientGameobj* const found = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (found == nullptr || !IsEquippedGameobj(found))
     {
         return;
@@ -1777,7 +1790,7 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*clientID*/, unsigned
 // ch2 SETDIRECTIVE on the player's ship. Kinds 0..4 build the op and set it; 5 sets the idle
 // directive with no op and zeroes the current behavior's throttle and cruise. The
 // IDirectiveInfo is a behavior directive for Delay, Dock, Follow, Goto or Idle, or a cancel
-// with behavior -1.
+// with BEHAVIOR_NONE.
 // Retail: 0x0053db60
 void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const PayloadServerSetDirective& info)
 {
@@ -1795,7 +1808,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const
     case DIRECTIVE_KIND_CANCEL:
     {
         pub::AI::CDirectiveCancelOp op;
-        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, 0xffffffff), &op);
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, (unsigned)BEHAVIOR_NONE), &op);
         break;
     }
     case DIRECTIVE_KIND_DELAY:
@@ -1886,7 +1899,7 @@ void IClientImpl::SendServerScanNotify(unsigned int /*clientID*/, unsigned int s
 void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*clientID*/, unsigned int objectID,
                                                      unsigned int groupID)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -1925,7 +1938,7 @@ void IClientImpl::SendServerMiscObjUpdateMotd(unsigned int /*clientID*/, const s
 void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*clientID*/, unsigned int objectID,
                                                      unsigned int affiliation)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go != nullptr)
     {
         CEqObj const* const eq = ObjectCast<CEqObj>(go->Cobject(), CObject::CLASS_EQ_OBJ);
@@ -2011,7 +2024,7 @@ void IClientImpl::SendServerFormationUpdate(unsigned int /*clientID*/, unsigned 
         return;
     }
     IObjRW* const player = playerObj;
-    CClientGameobj* leaderGo = ClientObjDB_FindObject(leaderID, 0);
+    CClientGameobj* leaderGo = ClientObjDB_FindObject(leaderID, ANY_GAMEOBJ_KIND);
     if (leaderGo != nullptr && !IsEquippedGameobj(leaderGo))
     {
         leaderGo = nullptr;

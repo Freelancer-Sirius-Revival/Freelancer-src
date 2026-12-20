@@ -65,6 +65,9 @@ namespace
     // Read by GetPlayerWaypointTailTag, written only by RequestPlayerBestPath.
     static unsigned s_PlayerWaypointTailTag = 0;
 
+    // The points of a best-path request: from and to.
+    constexpr int BEST_PATH_REQUEST_POINTS = 2;
+
     // The multiplayer group mission-offer answer (PlayerSpawn.h).
     static unsigned s_MissionOfferAnswered = 0;
     static unsigned s_MissionOfferAcceptorID = 0;
@@ -137,7 +140,7 @@ void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, u
     BestPathRequest request;
     memset(&request, 0, sizeof(request));
     request.Header.ClientCookie = (unsigned)GetPlayerRepVibe();
-    request.Header.Count = 2;
+    request.Header.Count = BEST_PATH_REQUEST_POINTS;
     request.From.Position = from;
     request.From.SystemID = GetPlayerStarSystemID();
     request.To.Position = to;

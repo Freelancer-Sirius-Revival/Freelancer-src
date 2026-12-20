@@ -49,6 +49,18 @@ namespace
     // The hold threshold.
     constexpr float MOUSE_FLIGHT_HOLD_THRESHOLD = 0.25f;
 
+    // Moving the cursor more than MOUSE_FLIGHT_CANCEL_RADIUS pixels at a render surface
+    // MOUSE_FLIGHT_REFERENCE_WIDTH pixels wide (scaled by the width) ends the hold at once.
+    constexpr double MOUSE_FLIGHT_REFERENCE_WIDTH = 800.0;
+    constexpr double MOUSE_FLIGHT_CANCEL_RADIUS = 50.0;
+
+    // The bit of GetClientMouseButtons() for the left button (Mouse.cpp).
+    constexpr unsigned MOUSE_BUTTON_LEFT = 0x1;
+
+    // The throttle range.
+    constexpr float PLAYER_THROTTLE_MIN = -1.0f;
+    constexpr float PLAYER_THROTTLE_MAX = 1.0f;
+
     // Apply inversion using the lock and hold state at the time of each cursor reading.
     int MouseFlightAdjustedCursorY(int rawCursorY)
     {
@@ -225,10 +237,10 @@ void SetPlayerThrottle(float throttle)
     s_PlayerThrottle = throttle;
 
     // The low bound is compared as a double, the high as a float.
-    if ((double)throttle < -1.0)
-        s_PlayerThrottle = -1.0f;
-    else if (throttle > 1.0f)
-        s_PlayerThrottle = 1.0f;
+    if ((double)throttle < (double)PLAYER_THROTTLE_MIN)
+        s_PlayerThrottle = PLAYER_THROTTLE_MIN;
+    else if (throttle > PLAYER_THROTTLE_MAX)
+        s_PlayerThrottle = PLAYER_THROTTLE_MAX;
 
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
@@ -341,8 +353,7 @@ void UpdateMouseFlightDirection()
         suppressMouseFlight = true;
     }
 
-    // Bit 0 is the left button (Mouse.cpp).
-    bool const mouseButtonHeld = (GetClientMouseButtons() & 1) == 1;
+    bool const mouseButtonHeld = (GetClientMouseButtons() & MOUSE_BUTTON_LEFT) != 0;
 
     if ((!mouseButtonHeld && !s_MouseFlightLocked) || suppressMouseFlight)
     {
@@ -421,7 +432,7 @@ void UpdateMouseFlightDirection()
     int const adjustedY2 = MouseFlightAdjustedCursorY(cursorY);
     double const deltaY = (double)adjustedY2 - (double)s_MouseFlightOriginY;
     double const cancelRadius =
-        800.0 / (double)(int)g_RenderSurfaceWidth * 50.0;
+        MOUSE_FLIGHT_REFERENCE_WIDTH / (double)(int)g_RenderSurfaceWidth * MOUSE_FLIGHT_CANCEL_RADIUS;
     double const distSq =
         (double)deltaX * (double)deltaX + deltaY * deltaY;
     if (cancelRadius * cancelRadius < distSq)

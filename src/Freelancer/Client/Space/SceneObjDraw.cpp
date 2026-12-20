@@ -74,16 +74,72 @@
 #include <vector>
 #include <windows.h>
 
-float g_DistantFarPlane = 250000.0f;
+// Constants local to this file.
+namespace
+{
+    // The defaults of [Space] distant_far_plane and object_query_range.
+    constexpr float DEFAULT_DISTANT_FAR_PLANE = 250000.0f;
+    constexpr float DEFAULT_OBJECT_QUERY_RANGE = 150000.0f;
+
+    // The far clip lies this far beyond the draw range; it is also the smallest far clip.
+    constexpr float FAR_CLIP_MARGIN = 1000.0f;
+
+    // The draw queue's buckets: near objects, objects inside the controlling nebula, distant
+    // objects (drawn first, at the distant far plane), and the Nomad objects of the first two,
+    // DRAW_BUCKET_NOMAD_OFFSET buckets up.
+    constexpr unsigned DRAW_BUCKET_NEAR = 0;
+    constexpr unsigned DRAW_BUCKET_IN_FIELD = 1;
+    constexpr unsigned DRAW_BUCKET_DISTANT = 2;
+    constexpr unsigned DRAW_BUCKET_NOMAD_OFFSET = 3;
+    constexpr unsigned DRAW_BUCKET_COUNT = 5;
+
+    // A queue node's GetCategory.
+    constexpr int DRAW_CATEGORY_SHIP = 0;
+    constexpr int DRAW_CATEGORY_SOLAR = 1;
+    constexpr int DRAW_CATEGORY_OTHER = 2;
+
+    // The seed of the fast inverse square root estimate.
+    constexpr int INV_SQRT_SEED = 0x5f3759df;
+
+    // The solar types of the celestial bodies: with option PLANETS off they are not drawn, and
+    // without a star sphere their distance is taken from the surface.
+    constexpr unsigned CELESTIAL_BODY_TYPES = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
+
+    // An object in a nebula other than the controlling one is dropped above this fog factor.
+    constexpr double OTHER_NEBULA_MAX_FOG_FACTOR = 0.25;
+
+    // An asteroid field nearer than this fraction of the draw range scores as that distance;
+    // a piece within it is pushed out by ASTEROID_NEAR_SCORE_SCALE of the remainder.
+    constexpr double ASTEROID_NEAR_RANGE_FRACTION = 0.25;
+    constexpr float ASTEROID_NEAR_SCORE_SCALE = 0.05f;
+
+    // A planet ring is near within the draw range less this margin; a one-piece ring scores
+    // at least PLANET_RING_MIN_SCORE.
+    constexpr double PLANET_RING_NEAR_MARGIN = 5000.0;
+    constexpr float PLANET_RING_MIN_SCORE = 1.0f;
+
+    // The longest effect step of one frame, in seconds.
+    constexpr float EFFECT_MAX_STEP_SECONDS = 0.1f;
+
+    // SpaceEffectsDrawFrame's type index for every type.
+    constexpr int EFFECT_TYPE_ALL = -1;
+
+    // EffectPerfOneMinus() at or above this value lets dynamic lights light an object.
+    constexpr double FULL_EFFECT_PERF = 0.999;
+
+    // The light grid nodes CollectNearbyLights gathers and the lights it sorts.
+    constexpr int MAX_COLLECTED_LIGHT_NODES = 0x101;
+    constexpr int MAX_SORTED_LIGHTS = 0x100;
+} // namespace
+
+float g_DistantFarPlane = DEFAULT_DISTANT_FAR_PLANE;
 
 // Types and helpers local to this file.
 namespace
 {
-    // Five growable pointer vectors.
-    constexpr unsigned DRAW_BUCKET_COUNT = 5;
     constexpr unsigned OBJ_DB_TYPE_MASK = OBJ_SOLAR_NO_WAYPOINT_MASK;
     // The ObjDB fill query radius.
-    float s_ObjDBFillRange = 150000.0f;
+    float s_ObjDBFillRange = DEFAULT_OBJECT_QUERY_RANGE;
     // DistSq threshold for the near/far bucket bit.
     constexpr float NEAR_BUCKET_DIST_SQ = 40000.0f;
     // The draw range SpaceResetFarClip sets.
@@ -104,14 +160,16 @@ namespace
                             "servers that restrict visibility "
                             "must enforce their own limit.")
             .AtLeast(0.0),
-        DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 150000.0f,
+        DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange,
+                            DEFAULT_OBJECT_QUERY_RANGE,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Search radius around the camera for "
                             "small solars to draw each frame. Ships, "
                             "projectiles, loot and debris are not "
                             "limited by it.")
             .AtLeast(0.0),
-        DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane, 250000.0f,
+        DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane,
+                            DEFAULT_DISTANT_FAR_PLANE,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Far plane of the passes that draw distant solars, the star sphere "
                             "and asteroid bands, and of the level-of-detail pick of distant "
@@ -155,9 +213,9 @@ namespace
     {
         // The nebula's DrawFogShell(cam), then its DrawExteriorBitsPass(cam).
         void Draw(CSpaceCamera* cam) override;
-        // Return 2.
+        // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
-        int GetCategory() override { return 2; }
+        int GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CNebulaEffect* Nebula() const { return static_cast<CNebulaEffect*>(Object); }
     };
 
@@ -166,7 +224,8 @@ namespace
     {
         // Submit the cached LOD and discard the returned one.
         void Draw(CSpaceCamera* cam) override;
-        // The object's ClientGameobjKind: SHIP -> 0, SOLAR -> 1, anything else -> 2.
+        // The object's ClientGameobjKind: SHIP -> DRAW_CATEGORY_SHIP, SOLAR ->
+        // DRAW_CATEGORY_SOLAR, anything else -> DRAW_CATEGORY_OTHER.
         int GetCategory() override;
         CClientGameobj* Gameobj() const
         {
@@ -180,9 +239,9 @@ namespace
     {
         // The field's far-piece draw for (cam, LODWord).
         void Draw(CSpaceCamera* cam) override;
-        // Return 2.
+        // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
-        int GetCategory() override { return 2; }
+        int GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CliAsteroid* Field() const { return static_cast<CliAsteroid*>(Object); }
         unsigned LODWord;       // piece index
     };
@@ -193,9 +252,9 @@ namespace
         // The panels' DrawPiece(cam, LODWord), reached through TexturePanelsDrawPiece
         // (TexturePanels.h).
         void Draw(CSpaceCamera* cam) override;
-        // Return 2.
+        // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
-        int GetCategory() override { return 2; }
+        int GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CTexturePanels* Panels() const { return static_cast<CTexturePanels*>(Object); }
         unsigned LODWord;       // piece index
     };
@@ -206,17 +265,17 @@ namespace
     };
 
     // The node heaps by size.
-    Heap s_DrawNodeHeap(0x10, -1);
-    Heap s_DrawNodeHeap12(0xc, -1);
+    Heap s_DrawNodeHeap(sizeof(CFZItemGameObject), -1);
+    Heap s_DrawNodeHeap12(sizeof(CFZItemNebula), -1);
     // The five bucket vectors.
     DrawBucket s_Buckets[DRAW_BUCKET_COUNT];
 
     // Retail: 0x0051ec80
     void* ZItemAlloc(size_t size)
     {
-        if (size == 0xc)
+        if (size == sizeof(CFZItemNebula))
             return s_DrawNodeHeap12.Malloc();
-        if (size == 0x10)
+        if (size == sizeof(CFZItemGameObject))
             return s_DrawNodeHeap.Malloc();
         return malloc(size);
     }
@@ -232,11 +291,11 @@ namespace
 
     // The pass's far plane, written only by the scene draw and read back by EnqueueObject and
     // the drain.
-    float s_DrawCtxZFar = 250000.0f;
+    float s_DrawCtxZFar = DEFAULT_DISTANT_FAR_PLANE;
     // The scene draw's second argument. Nothing reads it.
     unsigned s_DrawCtxParam2 = 0;
-    // SpaceResetFarClip sets the far clip 1000 m beyond the draw range.
-    float s_SpaceDrawFar = 1000.0f + DEFAULT_DRAW_RANGE;
+    // SpaceResetFarClip sets the far clip FAR_CLIP_MARGIN beyond the draw range.
+    float s_SpaceDrawFar = FAR_CLIP_MARGIN + DEFAULT_DRAW_RANGE;
     // The scene draw's first argument.
     unsigned s_SceneLayerFlags = 0;
 
@@ -272,15 +331,15 @@ namespace
         }
     }
 
-    // push_back of node onto bucket vector 2. The pointer is appended as given, null too.
+    // push_back of node onto DRAW_BUCKET_DISTANT. The pointer is appended as given, null too.
     // Retail: 0x0051f140
     void ZItemQueuePushBucket2(CFZItem* node)
     {
-        s_Buckets[2].Nodes.push_back(node);
+        s_Buckets[DRAW_BUCKET_DISTANT].Nodes.push_back(node);
     }
 
     // SelectFieldControllers' nebula node push; the pointer -- null when the heap failed --
-    // goes to bucket 2.
+    // goes to DRAW_BUCKET_DISTANT.
     void PushNebulaZItem(float score, CNebulaEffect* nebula)
     {
         void* const mem = ZItemAlloc(sizeof(CFZItemNebula));
@@ -333,7 +392,7 @@ void CGameCamera::SelectFieldControllers()
         const double sumSq = dx * dx + dy * dy + dz * dz;
         const float sumSqF = (float)sumSq;
         int sumBits = BitCast<int>(sumSqF);
-        const int estimateBits = 0x5f3759df - (sumBits >> 1);
+        const int estimateBits = INV_SQRT_SEED - (sumBits >> 1);
         float estimate = BitCast<float>(estimateBits);
         const double newton =
             (1.5f - (double)estimate * estimate * sumSq * 0.5f) * estimate;
@@ -519,9 +578,9 @@ namespace
         query[4] = ir;
 
         // The root first when it holds a payload, then LightTreeCollect into its children in the
-        // same order as the recursion. The scratch array holds 0x101 slots and none of the
-        // appends is bounded.
-        FLightGridNode* scratch[0x101];
+        // same order as the recursion. The scratch array holds MAX_COLLECTED_LIGHT_NODES slots
+        // and none of the appends is bounded.
+        FLightGridNode* scratch[MAX_COLLECTED_LIGHT_NODES];
         int collected = 0;
         if (g_LightGridRoot.Payload != nullptr)
         {
@@ -547,8 +606,8 @@ namespace
 
         // Every payload of every collected node, skipped when a payload of the same light is
         // already listed, else inserted by binary search on the range (descending). The count
-        // stops at 0x100; an insertion point at the full count is dropped.
-        FLightGridPayload* sorted[0x100];
+        // stops at MAX_SORTED_LIGHTS; an insertion point at the full count is dropped.
+        FLightGridPayload* sorted[MAX_SORTED_LIGHTS];
         int sortedCount = 0;
         for (int i = 0; i < collected; ++i)
         {
@@ -576,7 +635,7 @@ namespace
                     else
                         hi = mid;
                 }
-                if (sortedCount < 0x100)
+                if (sortedCount < MAX_SORTED_LIGHTS)
                     ++sortedCount;
                 FLightGridPayload* carry = pay;
                 for (int k = hi; k < sortedCount; ++k)
@@ -747,7 +806,7 @@ namespace
     }
 
     // EnqueueObject's node push: the pointer -- null too, when the heap failed -- is appended to
-    // bucket vector bucket.
+    // bucket vector bucket (DRAW_BUCKET_*).
     void PushNode(unsigned bucket, IObjInspect* inspect, float distSq, unsigned lodWord)
     {
         void* const mem = s_DrawNodeHeap.Malloc();
@@ -765,11 +824,11 @@ namespace
 
     // The asteroid field / planet ring node pushes of EnqueueAsteroidFarHelpers and
     // EnqueueTexturePanelPieces; the pointer -- null when the heap failed -- is appended to
-    // bucket 0 or 2, the literal each site picks; kind picks the node class.
+    // DRAW_BUCKET_NEAR or DRAW_BUCKET_DISTANT, as each site picks; kind picks the node class.
     void PushTypedNode(unsigned bucket, DrawNodeKind kind, void* object, float distSq,
                        unsigned pieceOrLOD)
     {
-        void* const mem = ZItemAlloc(0x10);
+        void* const mem = ZItemAlloc(sizeof(CFZItemAsteroidField));
         CFZItem* node = nullptr;
         if (mem != nullptr)
         {
@@ -839,17 +898,17 @@ namespace
             if (go->GetNebula(&fogFactor) != nullptr)
                 return;
 
-            PushNode(2, go, distSq, lod); // bucket 2
+            PushNode(DRAW_BUCKET_DISTANT, go, distSq, lod);
             return;
         }
 
-        // A solar whose narrowed CSolar (null read unchecked) has any of the three lowest type
-        // bits and no star sphere: distSq -= r * r, stored float.
+        // A solar whose narrowed CSolar (null read unchecked) is a celestial body
+        // (CELESTIAL_BODY_TYPES) with no star sphere: distSq -= r * r, stored float.
         if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
         {
             CObject* const obj = go->GetObject();
             CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
-            if (((unsigned char)solar->GetType() & 7) != 0 &&
+            if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0 &&
                 static_cast<CClientSolarGameobj*>(go)->StarSphere == 0)
             {
                 Vector center;
@@ -859,7 +918,7 @@ namespace
         }
 
         // Only the controlling nebula's fog factor affects the enclosure tests below.
-        unsigned bucket = 0;
+        unsigned bucket = DRAW_BUCKET_NEAR;
         if (s_FieldController != nullptr)
         {
             float enclose = 0.0f;
@@ -868,17 +927,18 @@ namespace
             float controllerFogFactor;
             if (nebula != s_FieldController)
             {
-                // Another nebula -- above 0.25 (compared as double) is dropped.
-                if ((double)enclose > 0.25)
+                // Another nebula -- above OTHER_NEBULA_MAX_FOG_FACTOR (compared as double) is
+                // dropped.
+                if ((double)enclose > OTHER_NEBULA_MAX_FOG_FACTOR)
                     return;
                 controllerFogFactor = 0.0f;
             }
             else
             {
-                // This controller's enclosure -- strictly above 0 picks bucket 1.
+                // This controller's enclosure -- strictly above 0 picks DRAW_BUCKET_IN_FIELD.
                 controllerFogFactor = enclose;
                 if (enclose > 0.0f)
-                    bucket = 1;
+                    bucket = DRAW_BUCKET_IN_FIELD;
             }
 
             if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
@@ -910,16 +970,16 @@ namespace
 
         // >= and unordered keep the bucket.
         if (distSq < NEAR_BUCKET_DIST_SQ)
-            bucket = (s_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? 1u : 0u;
+            bucket = (s_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? DRAW_BUCKET_IN_FIELD : DRAW_BUCKET_NEAR;
 
-        // A CEqObj whose archetype has Nomad set goes three buckets up.
+        // A CEqObj whose archetype has Nomad set goes DRAW_BUCKET_NOMAD_OFFSET buckets up.
         CObject* const obj = go->GetObject();
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
             Archetype::CEqObjArchetype const* const arch =
                 static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
             if (arch != nullptr && arch->Nomad)
-                bucket += 3;
+                bucket += DRAW_BUCKET_NOMAD_OFFSET;
         }
 
         PushNode(bucket, go, distSq, lod);
@@ -935,8 +995,10 @@ namespace
             EnqueueObject(go, cam);
     }
 
-    // The insertion-sort threshold of the MSVC6 std::sort.
+    // The insertion-sort threshold of the MSVC6 std::sort, and the sorted nodes that guard its
+    // final insertion pass.
     constexpr int SORT_INSERT_THRESHOLD = 17;
+    constexpr int SORT_GUARD_COUNT = SORT_INSERT_THRESHOLD - 1;
 
     float NodeKey(CFZItem* node)
     {
@@ -999,7 +1061,8 @@ namespace
     }
 
     // Guarded insertion for [first, last): rotate-to-front when key > *first.
-    // Used for n < 17 and for the first 16 of the introsort finish.
+    // Used for n < SORT_INSERT_THRESHOLD and for the first SORT_GUARD_COUNT of the introsort
+    // finish.
     void InsertionSortGuarded(CFZItem** first, CFZItem** last)
     {
         if (first == last)
@@ -1030,7 +1093,8 @@ namespace
         }
     }
 
-    // Unguarded insertion from first to last (the final pass after the first 16 are sorted).
+    // Unguarded insertion from first to last (the final pass after the first SORT_GUARD_COUNT
+    // are sorted).
     void InsertionSortUnguarded(CFZItem** first, CFZItem** last)
     {
         for (CFZItem** next = first; next != last; ++next)
@@ -1048,7 +1112,7 @@ namespace
         }
     }
 
-    // Recursive introsort body; leaves runs < 17 for the top finish.
+    // Recursive introsort body; leaves runs < SORT_INSERT_THRESHOLD for the top finish.
     // Retail: 0x0051fc90
     void SortRangeIntrosort(CFZItem** first, CFZItem** last)
     {
@@ -1093,8 +1157,8 @@ namespace
         }
     }
 
-    // Sort far to near. Partition large ranges, then use the first 16 sorted nodes as a
-    // guard for the final insertion pass.
+    // Sort far to near. Partition large ranges, then use the first SORT_GUARD_COUNT sorted
+    // nodes as a guard for the final insertion pass.
     // Retail: 0x0051eda0
     void SortBucketNodes(std::vector<CFZItem*>& nodes)
     {
@@ -1112,7 +1176,7 @@ namespace
 
         CFZItem** lo = first;
         CFZItem** hi = last;
-        while ((hi - lo) > 16)
+        while ((hi - lo) > SORT_GUARD_COUNT)
         {
             int const span = (int)(hi - lo);
             CFZItem* pivot = MedianOfThree(*lo, *(lo + span / 2), *(hi - 1));
@@ -1129,8 +1193,8 @@ namespace
             }
         }
 
-        InsertionSortGuarded(first, first + 16);
-        InsertionSortUnguarded(first + 16, last);
+        InsertionSortGuarded(first, first + SORT_GUARD_COUNT);
+        InsertionSortUnguarded(first + SORT_GUARD_COUNT, last);
     }
 
     void SortBuckets()
@@ -1249,8 +1313,8 @@ namespace
         DALib::g_MaterialBatcher->SetBinOrder(1, -1);
 
         float clampedDt = dt;
-        if (clampedDt > 0.1f)
-            clampedDt = 0.1f;
+        if (clampedDt > EFFECT_MAX_STEP_SECONDS)
+            clampedDt = EFFECT_MAX_STEP_SECONDS;
 
         unsigned char didBeamBatch = 0;
 
@@ -1328,8 +1392,8 @@ namespace
         ClientGameobjKind const managerKind =
             Gameobj()->GetManagerKind();
         if (managerKind == ClientGameobjKind::SHIP)
-            return 0;
-        return (managerKind != ClientGameobjKind::SOLAR) ? 2 : 1;
+            return DRAW_CATEGORY_SHIP;
+        return (managerKind != ClientGameobjKind::SOLAR) ? DRAW_CATEGORY_OTHER : DRAW_CATEGORY_SOLAR;
     }
 
     // Retail: 0x0051ba00
@@ -1376,17 +1440,17 @@ namespace
         }
     }
 
-    // The far drain of bucket 2 at the distant far plane.
+    // The far drain of DRAW_BUCKET_DISTANT at the distant far plane.
     // Retail: 0x0051f8d0
     void DrainBucket2Special(CSpaceCamera* cam)
     {
-        if (s_Buckets[2].Nodes.empty())
+        if (s_Buckets[DRAW_BUCKET_DISTANT].Nodes.empty())
             return;
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, 0);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
-        DrainBucket(cam, 2, true);
+        DrainBucket(cam, DRAW_BUCKET_DISTANT, true);
     }
 
     // The near drain around the field controller. Every near/far switch is SetNearFar with far
@@ -1410,21 +1474,21 @@ namespace
                 cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
                 s_FieldController->DrawFogShell(cam);
                 cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
-                DrainBucket(cam, 1, false);
+                DrainBucket(cam, DRAW_BUCKET_IN_FIELD, false);
                 cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
                 s_FieldController->DrawExteriorBitsPass(cam);
                 cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
             }
             // The TexturePanels list, then the asteroid fields.
-            DrainBucket(cam, 0, false);
+            DrainBucket(cam, DRAW_BUCKET_NEAR, false);
             TexturePanelsDrawAll(cam);
             CliAsteroidTickFields(cam);
-            DrainBucket(cam, 3, false);
+            DrainBucket(cam, DRAW_BUCKET_NEAR + DRAW_BUCKET_NOMAD_OFFSET, false);
             return;
         }
 
-        DrainBucket(cam, 0, false);
-        DrainBucket(cam, 3, false);
+        DrainBucket(cam, DRAW_BUCKET_NEAR, false);
+        DrainBucket(cam, DRAW_BUCKET_NEAR + DRAW_BUCKET_NOMAD_OFFSET, false);
 
         // Partial enclosure.
         if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
@@ -1455,10 +1519,10 @@ namespace
             cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
         }
 
-        DrainBucket(cam, 1, false);
+        DrainBucket(cam, DRAW_BUCKET_IN_FIELD, false);
         s_FieldController->DrawExclusionShell(cam);
         CliAsteroidTickFields(cam);
-        DrainBucket(cam, 4, false);
+        DrainBucket(cam, DRAW_BUCKET_IN_FIELD + DRAW_BUCKET_NOMAD_OFFSET, false);
         s_FieldController->DrawCloudsPanels(cam);
     }
 
@@ -1469,13 +1533,14 @@ namespace
 
 // Every CliAsteroid field of the registry becomes asteroid field nodes. A one-piece field is
 // one node scored by its zone's exterior distance; a multi-piece field is one node per piece
-// that survives the camera's sphere test. Near go to bucket 0, far to bucket 2.
+// that survives the camera's sphere test. Near go to DRAW_BUCKET_NEAR, far to
+// DRAW_BUCKET_DISTANT.
 // Retail: 0x0051ba20
 void CGameCamera::EnqueueAsteroidFarHelpers()
 {
-    // 0.25 is a double; both are computed before the option tests.
+    // ASTEROID_NEAR_RANGE_FRACTION is a double; both are computed before the option tests.
     float const rangeSq = (float)((double)s_SpaceDrawRange * s_SpaceDrawRange);
-    double const nearRange = (double)s_SpaceDrawRange * 0.25;
+    double const nearRange = (double)s_SpaceDrawRange * ASTEROID_NEAR_RANGE_FRACTION;
     float const nearThresh = (float)(nearRange * nearRange);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
@@ -1518,7 +1583,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                                      (double)dx * dx;
                 float const sumSqF = (float)sumSq;
                 int bits = BitCast<int>(sumSqF);
-                bits = 0x5f3759df - (bits >> 1);
+                bits = INV_SQRT_SEED - (bits >> 1);
                 float estimate = BitCast<float>(bits);
                 float const length = (float)(
                     (1.5 - (double)estimate * estimate * sumSq * 0.5) *
@@ -1543,11 +1608,12 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 if (score < c->NearThresh)
                     score = c->NearThresh;
 
-                // >= RangeSq or unordered to bucket 2, strictly below to bucket 0.
+                // >= RangeSq or unordered to DRAW_BUCKET_DISTANT, strictly below to
+                // DRAW_BUCKET_NEAR.
                 if (score < c->RangeSq)
-                    PushTypedNode(0, DRAW_NODE_ASTEROID_FAR, field, score, 0);
+                    PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_ASTEROID_FAR, field, score, 0);
                 else
-                    PushTypedNode(2, DRAW_NODE_ASTEROID_FAR, field, score, 0);
+                    PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_ASTEROID_FAR, field, score, 0);
                 return;
             }
 
@@ -1578,21 +1644,21 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 double const pz = (double)piecePos.z - camPos->z;
                 double distSq = (pz * pz + px * px) + py * py;
 
-                // RangeSq strictly below DistSq -> bucket 2.
+                // RangeSq strictly below DistSq -> DRAW_BUCKET_DISTANT.
                 if ((double)c->RangeSq < distSq)
                 {
-                    PushTypedNode(2, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
+                    PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
                                   (unsigned)piece);
                     continue;
                 }
 
-                // Only NearThresh strictly above distSq rescales. The factor is 0.05f widened
-                // to a double, not the double 0.05. Then bucket 0.
+                // Only NearThresh strictly above distSq rescales. The factor is a float widened
+                // to a double, not the double 0.05. Then DRAW_BUCKET_NEAR.
                 if ((double)c->NearThresh > distSq)
                     distSq = ((double)c->NearThresh - distSq) *
-                                 (double)0.05f +
+                                 (double)ASTEROID_NEAR_SCORE_SCALE +
                              c->NearThresh;
-                PushTypedNode(0, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
+                PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
                               (unsigned)piece);
             }
         },
@@ -1601,13 +1667,14 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 
 // Every TexturePanels instance of the list becomes planet ring nodes. A one-piece ring is one
 // node scored by its zone's exterior distance; a multi-piece ring is one node per piece that
-// survives the camera's sphere test. Near pieces go to bucket 0, far ones to bucket 2. The
+// survives the camera's sphere test. Near pieces go to DRAW_BUCKET_NEAR, far ones to
+// DRAW_BUCKET_DISTANT. The
 // CTexturePanels methods are called directly, not virtually.
 // Retail: 0x0051be10
 void CGameCamera::EnqueueTexturePanelPieces()
 {
     // The difference of two floats squared is exact in a double.
-    double const rangeDiff = (double)s_SpaceDrawRange - 5000.0;
+    double const rangeDiff = (double)s_SpaceDrawRange - PLANET_RING_NEAR_MARGIN;
     float const thresh = (float)(rangeDiff * rangeDiff);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
@@ -1636,7 +1703,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
                                  (double)dx * dx;
             float const sumSqF = (float)sumSq;
             int bits = BitCast<int>(sumSqF);
-            bits = 0x5f3759df - (bits >> 1);
+            bits = INV_SQRT_SEED - (bits >> 1);
             float estimate = BitCast<float>(bits);
             float const length = (float)(
                 (1.5 - (double)estimate * estimate * sumSq * 0.5) * estimate *
@@ -1647,23 +1714,23 @@ void CGameCamera::EnqueueTexturePanelPieces()
             dir.y = (float)(dy * invLength);
             dir.z = (float)(dz * invLength);
 
-            // Past the zone surface (or unordered) the
-            // score is the squared overshoot, floored at 1.0f; otherwise 1.0f.
+            // Past the zone surface (or unordered) the score is the squared overshoot, floored
+            // at PLANET_RING_MIN_SCORE; otherwise PLANET_RING_MIN_SCORE.
             float const surface = zone->GetRadiusAlong(dir);
-            float score = 1.0f;
+            float score = PLANET_RING_MIN_SCORE;
             if (!(length <= surface))
             {
                 double const over = (double)length - surface;
                 score = (float)(over * over);
-                if (score < 1.0f)
-                    score = 1.0f;
+                if (score < PLANET_RING_MIN_SCORE)
+                    score = PLANET_RING_MIN_SCORE;
             }
 
-            // Below the threshold -> bucket 0, else (or unordered) bucket 2.
+            // Below the threshold -> DRAW_BUCKET_NEAR, else (or unordered) DRAW_BUCKET_DISTANT.
             if (score < thresh)
-                PushTypedNode(0, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
+                PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
             else
-                PushTypedNode(2, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
+                PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
             continue;
         }
 
@@ -1695,21 +1762,21 @@ void CGameCamera::EnqueueTexturePanelPieces()
             double const pz = (double)center->z - camPos->z;
             double const distSq = px * px + pz * pz + py * py;
 
-            // Strictly past the threshold -> bucket 2.
+            // Strictly past the threshold -> DRAW_BUCKET_DISTANT.
             if (distSq > (double)thresh)
             {
-                PushTypedNode(2, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)distSq,
+                PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)distSq,
                               (unsigned)piece);
                 continue;
             }
 
-            // Otherwise bucket 0 with the distance past the piece
+            // Otherwise DRAW_BUCKET_NEAR with the distance past the piece
             // radius (radius^2 subtracted), 0 when inside it.
             double const radiusSq = (double)radius * radius;
             double nearValue = 0.0;
             if (!(distSq < radiusSq))
                 nearValue = distSq - radiusSq;
-            PushTypedNode(0, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)nearValue,
+            PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)nearValue,
                           (unsigned)piece);
         }
     }
@@ -1732,7 +1799,7 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
     GetType(type);
     unsigned char includeDynamicLights =
         (unsigned char)(((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
-    if (EffectPerfOneMinus() < 0.999)
+    if (EffectPerfOneMinus() < FULL_EFFECT_PERF)
         includeDynamicLights = 0;
 
     Vector const& pos = GetPosition();
@@ -1882,7 +1949,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             Vector const* const camPos = camera->GetPosition();
             query.center = {camPos->x, camPos->y, camPos->z};
             SpatialQueryResult result;
-            result.Capacity = 0x800;
+            result.Capacity = _countof(result.Items);
             result.Count = 0;
             if (SpatialFill(bucket, &query, &result) != 0 && result.Count != 0)
             {
@@ -1909,9 +1976,9 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
         }
     }
 
-    // SCENE_LAYER_SOLARS with SOLAR plus [OBJECTS] -- every large solar; with PLANETS off, one
-    // whose solar type has any of the three lowest type bits is left out. The narrowed solar pointer
-    // is read without a test.
+    // SCENE_LAYER_SOLARS with SOLAR plus [OBJECTS] -- every large solar; with PLANETS off, a
+    // celestial body (CELESTIAL_BODY_TYPES) is left out. The narrowed solar pointer is read
+    // without a test.
     if ((layerFlags & SCENE_LAYER_SOLARS) != 0 && GetGameOption(GAME_OPT_SOLAR) != 0 &&
         GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
     {
@@ -1923,7 +1990,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             {
                 CObject* const obj = go->GetObject();
                 CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
-                if (((unsigned char)solar->GetType() & 7) != 0)
+                if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0)
                     continue;
             }
             EnqueueObject(go, cam);
@@ -1985,7 +2052,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             }
             // Back to the pass's far plane.
             cam->SetNearFar(camera->GetZNear(), farValue);
-            SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), -1);
+            SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFFECT_TYPE_ALL);
             Win3DDisable(WIN3D_FOG);
         }
         // Empty on the first-person camera.
@@ -2019,7 +2086,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 // Retail: 0x0051b250
 void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)
 {
-    // The in-space frame passes 0xffff, 0.
+    // The in-space frame passes SCENE_LAYER_ALL, 0.
     if (!CameraHasWatchedObject(this))
         return;
 
@@ -2093,19 +2160,20 @@ int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const*
 // Retail: 0x00410130
 void SpaceResetFarClip()
 {
-    // Allow 1000 m between the draw range and the far clip.
+    // Allow FAR_CLIP_MARGIN between the draw range and the far clip.
     s_SpaceDrawRange = s_DefaultDrawRange;
-    s_SpaceDrawFar = 1000.0f + s_DefaultDrawRange;
+    s_SpaceDrawFar = FAR_CLIP_MARGIN + s_DefaultDrawRange;
 }
 
 // Retail: 0x00410150
 void SpaceSetFarClip(float farClip)
 {
-    // farClip is kept when it is > 1000 (or unordered); otherwise it becomes 1000.
-    if (farClip < 1000.0f)
-        farClip = 1000.0f;
+    // farClip is kept when it is > FAR_CLIP_MARGIN (or unordered); otherwise it becomes
+    // FAR_CLIP_MARGIN.
+    if (farClip < FAR_CLIP_MARGIN)
+        farClip = FAR_CLIP_MARGIN;
     s_SpaceDrawFar = farClip;
-    s_SpaceDrawRange = farClip - 1000.0f;
+    s_SpaceDrawRange = farClip - FAR_CLIP_MARGIN;
 }
 
 CNebulaEffect* GetSpaceFieldController()
