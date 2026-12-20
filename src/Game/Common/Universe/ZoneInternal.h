@@ -216,8 +216,7 @@ inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
     return frame.ClampPointToBoxSurface(&src, &dst);
 }
 
-// The frame every shape builds from the zone (its orientation and position); the original's
-// identity initialisation before the copy does not survive.
+// The frame every shape builds from the zone (its orientation and position).
 inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 {
     ZoneFrame frame;

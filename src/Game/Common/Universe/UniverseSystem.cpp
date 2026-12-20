@@ -41,7 +41,6 @@ namespace CmnUniverse
     // The starting "best radius" of the smallest-zone queries.
     float const NO_ZONE_RADIUS = 1.0e20f;
 
-    // The original inlines it in LoadUniverseINI (the stack system).
     CSystem::CSystem()
         : m_Spatial(nullptr)
         , m_SpaceMusicID(0)
@@ -53,8 +52,8 @@ namespace CmnUniverse
         IDsInfo = 0;
         Visit = 0;
         NavMapScale = 1.0f;
-        // Pos is not written by the original's construction; LoadUniverseINI gives the stack
-        // CSystem the previous block's position (UniverseLoadCarry).
+        // Pos is not written here; LoadUniverseINI gives the stack CSystem the previous block's
+        // position (UniverseLoadCarry).
     }
 
     // Retail: 0x0633aee0
@@ -122,7 +121,7 @@ namespace CmnUniverse
             {
                 Universe::IZone const* zone = it->Zone;
                 SpatialEntry entry;
-                entry.Radius = zone->GetRadius();               // radius first, as in the original
+                entry.Radius = zone->GetRadius();               // radius first
                 entry.Position = zone->GetPos();
                 entry.Object = const_cast<Universe::IZone*>(zone);
                 SpatialAddObject(m_Spatial, &entry);
@@ -316,9 +315,7 @@ namespace CmnUniverse
         return (int)m_Connections.size();
     }
 
-    // The original returns false on every path, even after the copy; here it
-    // returns true when it copied, as GetSystemObject does. No caller in the game
-    // reads the result.
+    // Returns true when it copied, as GetSystemObject does.
     // Retail: 0x0633b7b0
     bool CSystem::GetConnection(unsigned index, Universe::SystemConnection* out) const
     {

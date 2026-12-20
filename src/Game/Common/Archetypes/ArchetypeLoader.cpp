@@ -24,7 +24,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // LoadEquipment's equipment sections, in the original's IsHeader order. FactoryTypeID is the
+    // LoadEquipment's equipment sections, in IsHeader order. FactoryTypeID is the
     // ICliObjFactory kind of each branch and also the record's GetClassType() value.
     struct EquipmentKind
     {
@@ -282,13 +282,9 @@ namespace
     //   - Companion, when non-null: AddRef, then Inherit with the donor's companion (the Solar
     //     loop skips Inherit when the donor's companion is null).
     //   - Save the nickname.
-    //   - Build a stack temp from the donor, copy the leaf fields into it, then run the base
-    //     operator= from the temp into the record; the temp's destruction releases the
-    //     companion it took from the donor.
+    //   - Run the base operator= from the donor into the record, then copy the leaf fields.
     //   - Release the record's (donor) companion, then restore Companion and the nickname.
-    // Here the base operator= runs straight from the donor: the original's temp has an
-    // uninitialised companion that CRootArchetype::operator= releases. The donor's companion
-    // nets to +0 references either way.
+    // The donor's companion nets to +0 references.
 
     // LoadShips' value loop. The donor lookup is ArchDB::Get(unsigned); no donor -> the
     // 'inherit' warning. Any other key goes to CShipArchetype::Read, and on false to
@@ -344,7 +340,6 @@ namespace
             record->StrafeForce = donor->StrafeForce;
             record->StrafePowerUsage = donor->StrafePowerUsage;
             record->MaxBankAngle = donor->MaxBankAngle;
-            // The original copies LegalHps through the temp.
             record->LegalHps = donor->LegalHps;
             record->NanobotLimit = donor->NanobotLimit;
             record->ShieldBatteryLimit = donor->ShieldBatteryLimit;
@@ -531,7 +526,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
             if (factory != nullptr)
                 factory->Create(Archetype::A_CLASS_SOLAR, &companion);
 
-            CSolarArchetype* record = new CSolarArchetype(companion);              // inlined in the original
+            CSolarArchetype* record = new CSolarArchetype(companion);
             groupIDs.Reset();
             ReadSolarValues(reader, record, companion);
             if (g_SolarDB.Insert(record, record->Nickname, "Solar"))
@@ -669,7 +664,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
             if (factory != nullptr)
                 factory->Create(Archetype::A_CLASS_ASTEROID, &companion);
 
-            CAsteroidArchetype* record = new CAsteroidArchetype(companion);        // inlined in the original
+            CAsteroidArchetype* record = new CAsteroidArchetype(companion);
             ReadAsteroidValues(reader, record, companion);
             // "Asteroid" for both headers.
             if (g_AsteroidDB.Insert(record, record->Nickname, "Asteroid"))

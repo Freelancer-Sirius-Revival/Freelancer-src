@@ -131,8 +131,7 @@ int PhySys::CRaySolverMaskedSurface::check_ray_against_compact_ledge_os(const IV
 namespace
 {
     // The HasInertia block of the three template builders: an explicit inertia box replaces
-    // the automatic one. The original copies the box as four floats, so the unused word after
-    // InertiaBoxVector gets an uninitialised stack value; here it keeps the constructor's value.
+    // the automatic one. The unused word after InertiaBoxVector keeps the constructor's value.
     void PhySys_FillTemplateInertia(IVP_RealObjectConstructionTemplate& bodyTemplate,
                                     Vector const& inertia)
     {
@@ -143,9 +142,8 @@ namespace
         bodyTemplate.RotInertiaClampFactor = 0.0f;
     }
 
-    // The CreateParms inputs PhySys_BuildPartIVP_Real and PhySys_ReMakeBody copy. In the
-    // original both also store an uninitialised stack float into the word after
-    // RotSpeedDampInputZ; here it keeps the constructor's 0.
+    // Copies the CreateParms mass and damping inputs. The word after RotSpeedDampInputZ keeps
+    // the constructor's 0.
     void PhySys_FillTemplateDamping(IVP_RealObjectConstructionTemplate& bodyTemplate,
                                     PhySys::CreateParms const& parms)
     {
@@ -491,7 +489,7 @@ namespace
             CObject* const childObject = PhySys_InstanceObject(childID);
             if (childObject != nullptr && childObject != ref)
             {
-                // False without a body. The collision manager itself is not tested.
+                // False without a body.
                 bool const desired = (childObject->BodyPtr != nullptr)
                     ? childObject->CollisionStateMgr->GetDesiredCollisionState()
                     : false;

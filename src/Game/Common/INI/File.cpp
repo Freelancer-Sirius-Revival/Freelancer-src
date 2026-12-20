@@ -27,9 +27,8 @@ File::~File()
 }
 
 // A null or empty path skips the whole body (the result is whether m_Handle is already
-// set). The original's copy into m_Name is unbounded (undefined past 0x80 bytes); here it
-// stops at the end of the buffer. An already open handle is overwritten without fclose,
-// as in the original.
+// set). The copy into m_Name stops at the end of the buffer. An already open handle is
+// overwritten without fclose.
 // Retail: 0x0630cdc0
 bool File::Open(char const* path)
 {
@@ -166,7 +165,7 @@ int File::GetLength()
 // Retail: 0x0630cd70
 void File::GetInfo()
 {
-    // No handle check, as in the original (callers only reach it with an open handle).
+    // No handle check: m_Handle must be open.
     fseek(m_Handle, 0, SEEK_END);
     m_Length = (int)ftell(m_Handle);
     m_Offset = 0;
@@ -176,8 +175,7 @@ void File::GetInfo()
 // Retail: 0x06262d90
 void File::SetName(char const* newName)
 {
-    // The original's copy is unbounded (undefined past 0x80 bytes); here it stops at the end
-    // of the buffer.
+    // The copy stops at the end of the buffer.
     size_t index = 0;
     for (; index < sizeof(m_Name) - 1 && newName[index] != '\0'; ++index)
         m_Name[index] = newName[index];
@@ -200,7 +198,7 @@ char const* File::GetName() const
     return m_Name;
 }
 
-// A raw copy of the whole object; the copy shares the source's FILE*, as in the original.
+// A raw copy of the whole object; the copy shares the source's FILE*.
 // Retail: 0x06262e10
 File& File::operator=(File const& other)
 {

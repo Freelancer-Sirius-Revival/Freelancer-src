@@ -2,8 +2,8 @@
 //
 // Common-internal: nothing outside Common.dll constructs, destroys or names a CZone; other
 // modules see IZone only (Universe.h). The universe loader builds one on its stack per [Zone]
-// block and copies it by value into the zone map, as the original does. The original keeps the
-// zone's data on ZONE; here it is on IZone (see the comment on IZone), so CZone adds no members.
+// block and copies it by value into the zone map. The zone's data is on IZone (see the comment
+// on IZone), so CZone adds no members.
 // Bodies are in src/Game/Common/Universe/Zone.cpp.
 //
 // Retail: Common.dll, struct ZONE.
@@ -19,7 +19,7 @@ struct CZone : Universe::IZone  // retail: ZONE
     CZone();
     // Member-wise copy.
     CZone(CZone const& other);
-    // Non-virtual, as in the original.
+    // Non-virtual.
     // Releases the mesh handle through DALib::g_Engine and frees
     // the owned loot record; the population buffer goes with IZone::m_Population.
     ~CZone();
@@ -62,7 +62,7 @@ struct CZone : Universe::IZone  // retail: ZONE
     void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) override;
     void SetVisit(unsigned char newVisit) override;
 
-    // The [Zone] block's values (Universe.cpp); the caller sets the system id.
+    // The [Zone] block's values (Universe.cpp); the system id is not set here.
     void ReadZoneValues(INIReader& reader);
 
 private:

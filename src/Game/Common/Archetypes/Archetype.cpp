@@ -158,12 +158,11 @@ namespace Archetype
             return true;
         }
 
-        // The hp-type arrays of CShieldGeneratorArchetype and CGunArchetype are vector<unsigned>
-        // in the original; here they are three pointers over a malloc'd block (the owners'
-        // destructors free it).
+        // The hp-type arrays of CShieldGeneratorArchetype and CGunArchetype are three pointers
+        // over a malloc'd block (the owners' destructors free it).
 
-        // The vector copy constructor the original inlines in the CShieldGeneratorArchetype and
-        // CGunArchetype copy constructors: a block of exactly size() elements -- an empty source
+        // The vector copy of the CShieldGeneratorArchetype and CGunArchetype copy constructors:
+        // a block of exactly size() elements -- an empty source
         // still gets a block.
         void CopyConstructHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
                                   unsigned const* srcBegin, unsigned const* srcEnd)
@@ -177,10 +176,9 @@ namespace Archetype
             cap = end;
         }
 
-        // The vector operator= the original inlines in the CShieldGeneratorArchetype and
-        // CGunArchetype operator=; the caller skips it for the same vector. Within capacity the
-        // elements are overwritten in place (the original's two in-place cases leave the same
-        // state); otherwise a block of exactly count elements is allocated.
+        // The vector assignment of the CShieldGeneratorArchetype and CGunArchetype operator=,
+        // not used for self-assignment. Within capacity the elements are overwritten in place;
+        // otherwise a block of exactly count elements is allocated.
         void AssignHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
                            unsigned const* srcBegin, unsigned const* srcEnd)
         {
@@ -357,8 +355,8 @@ namespace Archetype
 
 }  // namespace Archetype
 
-// A global export. No match warns and answers 0; no null test of name, as in the
-// original. Keys Collision::Load's damage-by-object-type map
+// A global export. No match warns and answers 0. Keys Collision::Load's damage-by-object-type
+// map
 // (Collision.cpp) and the archetype `type =` handler.
 // Retail: 0x062ef3d0
 unsigned __cdecl DecodeType(char const* name)
@@ -427,10 +425,8 @@ namespace Archetype
         ExplosionArch.Clear();
     }
 
-    // The three string members cleared, an empty surfaces map, then operator=(other). The
-    // original never initialises Companion, so operator='s Release of the old companion runs
-    // on garbage; here it starts at null. The only
-    // callers are the leaf copy constructors, reachable only through the export table.
+    // The three string members cleared, an empty surfaces map, then operator=(other).
+    // Companion starts at null before operator= releases the old companion.
     // Retail: 0x062f01f0
     CRootArchetype::CRootArchetype(CRootArchetype const& other)
     {
@@ -555,9 +551,7 @@ namespace Archetype
         }
     }
 
-    // Reached from the "inherit=" donor copy of LoadShips / LoadSolar through
-    // CEqObjArchetype::operator=. No self-assignment guard, as in the original.
-    // Companion is released, assigned and AddRef'd. PhyParts is a map
+    // No self-assignment guard. Companion is released, assigned and AddRef'd. PhyParts is a map
     // assignment; EngineIndex / AnimIndex are copied as plain ints (shared lookup indices, not
     // owned handles); the rest is a plain copy.
     CRootArchetype const& CRootArchetype::operator=(CRootArchetype const& other)
@@ -589,7 +583,7 @@ namespace Archetype
         return *this;
     }
 
-    // The caller checks the returned indices for missing resources. This overload always returns true.
+    // Missing resources show only in the returned indices; this overload always returns true.
     // Retail: 0x062efd80
     bool __cdecl LoadMesh(IFileSystem* filesys, long* engineIndex, int* animIndex)
     {
@@ -613,7 +607,7 @@ namespace Archetype
         *engineIndex = DALib::g_Engine->FindArchetype(&name);
         if (*engineIndex == -1)
         {
-            // The CRC is taken again, as in the original.
+            // The CRC is taken again.
             name.Name = pathBuf;
             name.CRC = DACOM_CRC::GetCRC32(pathBuf);
             *engineIndex = DALib::g_Engine->CreateArchetypeHandle(&name, filesys);
@@ -649,7 +643,6 @@ namespace Archetype
             return false;
         }
 
-        // The original inlines the IFileSystem overload here.
         LoadMesh(filesys, engineIndex, animIndex);
 
         filesys->Release();
@@ -799,7 +792,6 @@ namespace Archetype
     // Retail: 0x062f0af0
     void CRootArchetype::FreeResources()
     {
-        // DALib::g_Anim itself is not tested.
         if (AnimIndex != -1)
         {
             DALib::g_Anim->CloseScript((void*)(ptrdiff_t)AnimIndex);
@@ -983,5 +975,4 @@ namespace Archetype
 }
 
 // (ArchetypeLoadFromPath, a client-only helper, is in freelancer.exe:
-// src/Freelancer/Client/Common/Graphics/MeshHolder.cpp. The original Common.dll exports no such
-// function.)
+// src/Freelancer/Client/Common/Graphics/MeshHolder.cpp.)

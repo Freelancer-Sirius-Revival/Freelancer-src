@@ -351,7 +351,7 @@ void CNudgeEngine::SetNudgeVec(Vector const& vec)
     if (diffX * diffX <= thresholdSq && diffY * diffY <= thresholdSq && diffZ * diffZ <= thresholdSq)
         return;
 
-    // Wakeup() comes before m_CurrentNudge is written, as in the original.
+    // Wakeup() comes before m_CurrentNudge is written.
     Wakeup();
 
     // Only an ordered length > 1 normalises, by the unrounded reciprocal.

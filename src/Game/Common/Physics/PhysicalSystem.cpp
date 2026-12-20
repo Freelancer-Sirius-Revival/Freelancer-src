@@ -168,7 +168,7 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
         }
 
         // A class with the three low bits set (the projectile classes) is taken out of
-        // collision after its first contact. The body is not tested.
+        // collision after its first contact.
         if (IsObjectClass(objectA, CObject::CLASS_PROJECTILE))
         {
             objectA->BodyPtr->disable_simulation();
@@ -230,7 +230,7 @@ namespace
         object->SetOrientation(orientation);
 
         // Writing the sphere back invalidates the cached bounds up to the root.
-        // Retail reuses the position copy for the sphere centre.
+        // The position copy is reused for the sphere centre.
         if (object->GetIndex() != -1)
         {
             float extent;
@@ -261,8 +261,7 @@ void CPhysicalSystem::AddRef()
     Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
         &parms, "digitalanvil", 0x11c2de34);
 
-    // IVP's MAX_SPAWNED_MINDIST_COUNT is written between the division and the call, as in
-    // retail.
+    // IVP's MAX_SPAWNED_MINDIST_COUNT is written between the division and the call.
     float const psiTime = 1.0f / PhySys::g_PhysicalSimRate;
     G_IVP_MindistSettings.max_spawned_mindist_count = PhySys::g_MaxSpawnedMindistCount;
     Environment->set_delta_PSI_time(psiTime);
@@ -390,8 +389,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         start.z = (float)((double)start.z - half.z);
     }
 
-    // The direction is used as given (not normalised here). Retail leaves both fourth floats
-    // as stack garbage; the decomp stores 0.
+    // The direction is used as given (not normalised here). Both fourth floats are 0.
     IVP_Ray_Solver_Template rayTemplate;
     rayTemplate.ray_start_point.set(start.x, start.y, start.z);
     rayTemplate.ray_start_point.hesse = 0.0f;
@@ -459,8 +457,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         event.SurfaceNormal.y = normalWs.y;
         event.SurfaceNormal.z = normalWs.z;
 
-        // The client body's surface speed at the hit point. Retail never writes the point's
-        // fourth float; the decomp stores 0.
+        // The client body's surface speed at the hit point. The point's fourth float is 0.
         IVP_U_Point hitPointWs;
         hitPointWs.set(hitPoint.x, hitPoint.y, hitPoint.z);
         hitPointWs.hesse = 0.0f;
@@ -516,7 +513,7 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object,
     body->client_data = object;
 }
 
-// Leave the ball's client binding to the caller, which may need a phantom.
+// The ball is not bound to a client object.
 // Retail: 0x0628c860
 IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
                                          IVP_RealObjectConstructionTemplate* bodyTemplate)
@@ -554,8 +551,8 @@ void __cdecl PhySys::Startup(unsigned systemID)
     std::map<unsigned, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
     if (it == g_PhysicalSystems.end())
     {
-        // Retail builds the system on the stack and copies it into the map. The decomp builds it
-        // in place, since AddRef registers it with IVP by address.
+        // The system is built in place in the map, since AddRef registers it with IVP by
+        // address.
         it = g_PhysicalSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
                                        std::forward_as_tuple(systemID)).first;
     }
@@ -619,7 +616,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     const float dirY = (float)(dy * invLength);
     const float dirZ = (float)(dz * invLength);
 
-    // Retail leaves both fourth floats as stack garbage; the decomp stores 0.
+    // Both fourth floats are 0.
     IVP_Ray_Solver_Template rayTemplate;
     rayTemplate.ray_start_point.set(from.x, from.y, from.z);
     rayTemplate.ray_start_point.hesse = 0.0f;
@@ -686,7 +683,7 @@ int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CO
     record.Center.x = center.x;
     record.Center.y = center.y;
     record.Center.z = center.z;
-    record.Unwritten_0x0c = 0.0f;  // uninitialised in retail; never read
+    record.Unwritten_0x0c = 0.0f;  // never read
     record.Radius = radius;
     record.MaxLedgeTreeDepth = 4;
 

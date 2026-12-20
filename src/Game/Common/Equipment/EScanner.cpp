@@ -157,7 +157,7 @@ void ScanList::Remove(IObjRW* obj)
     m_Count = writeIndex;
 }
 
-// Two phases, each candidate gated through filt->AddObj (no null check on filt): a
+// Two phases, each candidate gated through filt->AddObj: a
 // spatial-bucket sphere query of up to 0x800 hits for the OBJ_SOLAR_NO_WAYPOINT_MASK types, then
 // a GetNext walk for the other types tested strictly closer than range. A full list ends
 // phase 1 but returns from phase 2. Returns the number appended.
@@ -320,9 +320,9 @@ void CEScanner::ClearCache()
 }
 
 // The scan is redone every tick; flags & CObject::NO_SCANNER skips it unless s_AlwaysScan is
-// set. As in the original, the bit is loaded from the exported constant; the volatile read
-// keeps the load, which link-time optimisation would otherwise replace by the constant's value.
-// IsFunctioning is tested twice, as in the original.
+// set. The bit is loaded from the exported constant; the volatile read keeps the load, which
+// link-time optimisation would otherwise replace by the constant's value. IsFunctioning is
+// tested twice.
 // Retail: 0x0629f6f0
 bool CEScanner::Update(float dt, unsigned flags)
 {

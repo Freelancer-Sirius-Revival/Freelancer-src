@@ -49,8 +49,7 @@ CMine::~CMine()
 // Retail: 0x062aca30
 void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // The name is _itoa(the owner, radix 24). No null test on the archetype and no zero test
-    // on the mass.
+    // The name is _itoa(the owner, radix 24). No zero test on the mass.
     PhySys::CreateParms phy;
     _itoa((int)GetOwner(), phy.Name, 0x18);
 
@@ -118,7 +117,6 @@ int CCounterMeasure::Update(float dt, unsigned flags)
     return CProjectile::Update(dt, flags);
 }
 
-// One body with CMine::ExpireSafeTime in the original.
 // Leave the owner collision group when safe time expires.
 // Retail: 0x062aca10
 void CCounterMeasure::ExpireSafeTime()

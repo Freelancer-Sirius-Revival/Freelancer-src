@@ -89,8 +89,7 @@ namespace SubObjectID
     // Retail: 0x06334510
     bool IsEquipID(unsigned short id)
     {
-        // Also covers the shield sub-range; callers test IsShieldEquipID first
-        // to tell shields apart.
+        // Also covers the shield sub-range; IsShieldEquipID tells shields apart.
         return id >= EQUIP_ID_BASE && id < EQUIP_ID_END;
     }
 

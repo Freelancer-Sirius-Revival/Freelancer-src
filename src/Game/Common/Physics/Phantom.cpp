@@ -118,8 +118,7 @@ void PhySys::CPhantom::ConvertToPhantom(PhantomParms const& parms)
     }
 }
 
-// The two pose helpers below are declared in PhySysInternal.h; their caller,
-// PhySys_BeamObject, is in PhySysQuery.cpp.
+// The two pose helpers below are declared in PhySysInternal.h.
 namespace CmnPhySys
 {
     // Null handle -> 1; else the body's position (the quaternion is dropped), 0.
@@ -138,7 +137,7 @@ namespace CmnPhySys
     }
 
     // Null handle -> 1; else beam the body to the target keeping its current
-    // orientation, 0. Retail never writes the target's fourth float; the beam reads x/y/z only.
+    // orientation, 0. The beam reads x/y/z only.
     // Retail: 0x0628b6e0
     int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition)
     {
@@ -163,8 +162,8 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     bodyTemplate.set_short_name(parms.Name);
     bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
-    // The lookup is not tested: a miss builds into the map head node's unconstructed storage
-    // (retail quirk, see PhySys_FindSystem).
+    // A miss of the lookup builds into the map head node's unconstructed storage (see
+    // PhySys_FindSystem).
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     CPhantom* const newPhantom = new CPhantom();
@@ -174,8 +173,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
         IVP_SurfaceBuilder_Ledge_Soup soup;
         IVP_U_Vector<IVP_U_Float_Point> points;
 
-        // The eight corners, appended in retail's order. Retail leaves each corner's fourth
-        // float as stack garbage; the decomp stores 0.
+        // The eight corners. Each corner's fourth float is 0.
         const float ex = halfExtents.x;
         const float ey = halfExtents.y;
         const float ez = halfExtents.z;
@@ -229,7 +227,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*
     bodyTemplate.set_short_name(parms.Name);
     bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
-    // A miss is not tested (retail quirk, see PhySys_FindSystem).
+    // A miss builds into the map head node's unconstructed storage (see PhySys_FindSystem).
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     CPhantom* const newPhantom = new CPhantom();
@@ -252,8 +250,8 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     CPhantom* const newPhantom = new CPhantom();
     newPhantom->SystemID = parms.SystemID;
 
-    // A part without a surface is a warning and result 1 with a null handle. Retail leaks the
-    // phantom on this path; so does the decomp.
+    // A part without a surface is a warning and result 1 with a null handle. The phantom leaks
+    // on this path.
     if (part.Surface == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__, "Failed to create Phantom surface.");
@@ -265,7 +263,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     bodyTemplate.set_short_name(parms.Name);
     bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
-    // A miss is not tested (retail quirk, see PhySys_FindSystem).
+    // A miss builds into the map head node's unconstructed storage (see PhySys_FindSystem).
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     // Over the part's own surface; Surface stays null, the part keeps owning it.
@@ -297,10 +295,9 @@ void __cdecl PhySys::DestroyPhantom(void* handle)
         return;
     CPhantom* const oldPhantom = static_cast<CPhantom*>(handle);
 
-    // The phantom leaves the listeners of its controller's object set (Body not tested).
-    // Retail quirk kept (inside RemoveElement): a phantom created without a listener is not in
-    // the vector, so the search gives -1 and the vector is corrupted. Retail's callers always
-    // pass a listener.
+    // The phantom leaves the listeners of its controller's object set. A phantom created
+    // without a listener is not in the vector, so the search inside RemoveElement gives -1 and
+    // the vector is corrupted.
     oldPhantom->Body->controller_phantom->set_of_objects->listeners.RemoveElement(oldPhantom);
 
     // The owner's phantom list loses the node directly, not through DetachPhantom (no IVP
@@ -322,7 +319,6 @@ void __cdecl PhySys::DestroyPhantom(void* handle)
 // Retail: 0x0628b560
 int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
 {
-    // object is not tested.
     if (handle == nullptr)
         return 1;
     CPhantom* const attachedPhantom = static_cast<CPhantom*>(handle);
@@ -348,7 +344,6 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
 // Retail: 0x0628b610
 int __cdecl PhySys::DetachPhantom(void* handle)
 {
-    // The owner is not tested.
     if (handle == nullptr)
         return 1;
     CPhantom* const detachedPhantom = static_cast<CPhantom*>(handle);
@@ -358,8 +353,8 @@ int __cdecl PhySys::DetachPhantom(void* handle)
     bodyTemplate.FlagsHi = 1;
     bodyTemplate.Material = g_PhySysMaterial;
 
-    // Retail quirk kept: the erase does not test for "not found", so when handle is not in the
-    // list retail unlinks and frees the list head itself. Owner is also left set.
+    // The erase does not test for "not found", so when handle is not in the list the list head
+    // itself is unlinked and freed. Owner is also left set.
     CObject* const owner = detachedPhantom->Owner;
     std::list<void*>::iterator it = owner->Phantoms.begin();
     while (it != owner->Phantoms.end() && *it != handle)
@@ -385,7 +380,6 @@ bool __cdecl PhySys::GetCollisionStatePhantom(void* const handle)
 // Retail: 0x0628b540
 void __cdecl PhySys::SetCollisionStatePhantom(void* handle, bool enable)
 {
-    // The body is not tested.
     if (handle == nullptr)
         return;
     static_cast<CPhantom*>(handle)->Body->enable_collision_detection(enable);
@@ -428,8 +422,7 @@ namespace
         dst.z = src.z * scale;
     }
 
-    // dot(a, b) as (z*z' + y*y') + x*x', returned unrounded as double. Each caller decides
-    // whether it is stored as float.
+    // dot(a, b) as (z*z' + y*y') + x*x', returned unrounded as double.
     // Retail: 0x0628be40
     double PhySys_Vec3Dot(Vector const& a, Vector const& b)
     {
@@ -437,8 +430,7 @@ namespace
     }
 } // namespace
 
-// dst = a + b * scale. Callers pass scale == -1.0f for a plain subtraction. Declared in
-// PhySysInternal.h (BeamBodyToWorldPose uses it too).
+// dst = a + b * scale. scale == -1.0f gives a plain subtraction. Declared in PhySysInternal.h.
 // Retail: 0x0628be60
 void CmnPhySys::PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale)
 {
@@ -479,9 +471,9 @@ namespace
         dst.z = (float)rz;
     }
 
-    // Normalizes v in place unless |v|^2 is below 1e-10f; returns whether it normalized (every
-    // caller here discards it). The original takes the normalizing path on qlen >= 1e-10f,
-    // while ivp_math.h's normize() uses >, so this stays a local copy. x87: the reciprocal
+    // Normalizes v in place unless |v|^2 is below 1e-10f and returns whether it normalized. It
+    // takes the normalizing path on qlen >= 1e-10f, while ivp_math.h's normize() uses >, so
+    // this stays a local copy. x87: the reciprocal
     // stays double.
     // Retail: 0x06347ef0
     bool PhySys_Vec3Normize(Vector& v)
@@ -528,7 +520,7 @@ namespace
         else if (t > 1.0f)
             t = 1.0f;
 
-        // Retail's store order: y, z, x.
+        // Store order: y, z, x.
         float const outY = (float)((double)eyF * t + a.y);
         float const outZ = (float)((double)ezF * t + a.z);
         float const outX = (float)((double)exF * t + a.x);
@@ -539,8 +531,8 @@ namespace
 } // namespace
 
 // The synapse is IVP_Synapse_Real (ivp_mindist.h): l_obj, edge (masked down to its triangle
-// for faces, unused for balls) and status (the switch key). The caller picks one of a
-// mindist's two synapses.
+// for faces, unused for balls) and status (the switch key). It is one of a mindist's two
+// synapses.
 
 // Feature-type switch keys. The compare is unsigned, so anything outside 0..3 (negatives
 // included) falls into the FDUMP branch.
@@ -638,7 +630,7 @@ namespace
 
             Vector edge0;  // v1 - v0
             Vector edge1;  // v2 - v0
-            Vector edge2;  // v2 - v1  -- retail computes it and never reads it.
+            Vector edge2;  // v2 - v1  -- computed and never read.
             PhySys_Vec3AddMul(edge0, v1, v0, -1.0f);
             PhySys_Vec3AddMul(edge1, v2, v0, -1.0f);
             PhySys_Vec3AddMul(edge2, v2, v1, -1.0f);
@@ -672,7 +664,7 @@ namespace
             PhySys_Vec3AddMul(out, out, v1, b1);
             PhySys_Vec3AddMul(out, out, v2, b2);
 
-            // Written as the outside test because every retail compare is strictly ordered: NaN
+            // Written as the outside test because every compare is strictly ordered: NaN
             // weights land on the inside path and keep the planar projection.
             bool const outside = (b1 < 0.0f) || (b1 > 1.0f) ||
                                   (b2 < 0.0f) || (b2 > 1.0f) ||
@@ -698,8 +690,8 @@ namespace
             PhySys_Vec3AddMul(delta, out, candV1V2, -1.0f);
             double const d3 = LengthSquaredX87(delta);
 
-            // Ordered <= tests (NaN fails them). The final else is IVP's core trap, as in the
-            // original, reachable only with a NaN distance.
+            // Ordered <= tests (NaN fails them). The final else is IVP's core trap, reachable only
+            // with a NaN distance.
             if (d1 <= d2 && d1 <= d3)
                 PhySys_Vec3Copy(out, candV0V1);
             else if (d2 <= d1 && d2 <= d3)

@@ -37,7 +37,7 @@ bool DamageEntry::operator!=(DamageEntry const& other) const
 // Retail: 0x062bbb90
 bool DamageEntry::operator<(DamageEntry const& other) const
 {
-    // As in the original, operator< and operator> are swapped (this one is "greater than").
+    // operator< and operator> are swapped (this one is "greater than").
     return other.SubObjID < SubObjID;
 }
 

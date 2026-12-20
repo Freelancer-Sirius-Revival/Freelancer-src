@@ -124,9 +124,9 @@ CECounterMeasureDropper::~CECounterMeasureDropper()
 // Retail: 0x0629a320
 bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 {
-    // As in the original, the bit is loaded from the exported constant
-    // CObject::NO_COUNTERMEASURE_AI; the volatile read keeps the load, which link-time
-    // optimisation would otherwise replace by the constant's value.
+    // The bit is loaded from the exported constant CObject::NO_COUNTERMEASURE_AI; the volatile
+    // read keeps the load, which link-time optimisation would otherwise replace by the
+    // constant's value.
     // With s_CountermeasureWatchWhenInactive the dropper's active state is not tested.
     bool const watching =
         s_CountermeasureWatchWhenInactive ? !IsDisabled() && !IsDestroyed() : IsFunctioning();
@@ -140,12 +140,12 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
             for (int index = 0; index < scanner->Scans.GetCount(); ++index)
             {
-                // Retail tests the watched pointer and the object it converts to.
+                // The watched pointer and the object it converts to are tested.
                 IObjRW* tracked = WatchedObject(scanner->Scans.GetEntries()[index]);
                 if (tracked == nullptr)
                     continue;
 
-                unsigned kind = 0;                  // the original leaves it unset
+                unsigned kind = 0;
                 tracked->GetType(kind);
                 if (kind != OBJ_GUIDED)
                     continue;

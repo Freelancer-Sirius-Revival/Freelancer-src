@@ -13,7 +13,7 @@
 #include "ObjectInternal.h"
 #include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
-#include "Math/X87Trig.h"   // the original's x87 sin / cos (CShip::GenerateFollowOffset)
+#include "Math/X87Trig.h"   // x87 sin / cos (CShip::GenerateFollowOffset)
 
 #include "Common/IObjDB.h"
 #include "Common/Constants.h"
@@ -118,7 +118,6 @@ CShip::CShip()
     m_FormationSpeed = 0.0f;
     m_JumpedOut = 0;
     m_AtmosphereSolar = nullptr;
-    // The original leaves m_GroupNameID unset; here it starts at zero.
     m_GroupNameID = 0;
     m_SubTargetIndex = SUBOBJ_ID_NONE;
     FormationOffset = {0.0f, 0.0f, 0.0f};
@@ -160,17 +159,15 @@ void AnimScriptRef::Release()
     }
 }
 
-// No callers in Common.dll, Server.dll or freelancer.exe (exported only because the class is).
-// The original repeats the bodies of CSimple's, CEqObj's and PhySys::CController's copy
-// constructors here; this one calls them, then copies the CShip fields. The watcher vectors are copied
-// exact-size with the watcher copy constructor, as std::vector does.
+// The base copy constructors run first, then the CShip fields are copied. The watcher vectors
+// are copied exact-size with the watcher copy constructor, as std::vector does.
 // Retail: 0x06287bb0
 CShip::CShip(CShip const& other)
     : CEqObj(other)
     , PhySys::CController(other)
-    // The CSteering / CNudgeEngine / CStrafeEngine copy constructors match the original,
-    // including not retargeting m_OwnerShip to this. ActionDB's implicit copy is the
-    // original's two-dword copy. m_FormationLeader re-watches the other ship's leader.
+    // The CSteering / CNudgeEngine / CStrafeEngine copy constructors do not retarget
+    // m_OwnerShip to this. ActionDB's implicit copy is a two-dword copy. m_FormationLeader
+    // re-watches the other ship's leader.
     , m_FormationLeader(other.m_FormationLeader)
     , m_FormationFollowers(other.m_FormationFollowers)
     , m_FollowLeader(other.m_FollowLeader)
@@ -219,8 +216,7 @@ CShip::~CShip()
 // Retail: 0x062b2850
 void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // Default dampings kept (unlike CGuided); collisions off; Name = _itoa(id, radix 24); no
-    // null test on the archetype.
+    // Default dampings kept (unlike CGuided); collisions off; Name = _itoa(id, radix 24).
     PhySys::CreateParms phy;
     _itoa((int)GetID(), phy.Name, 0x18);
     phy.Mass = GetArchetype()->Mass;
@@ -266,7 +262,7 @@ void CShip::Init(CreateParms const& parms)
 
     EnableControllers();
 
-    // Bay door animation (only its first byte is tested). No null test on the animation.
+    // Bay door animation (only its first byte is tested).
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     if (shipArch->BayDoorAnim.Value[0] != '\0')
     {
@@ -278,7 +274,7 @@ void CShip::Init(CreateParms const& parms)
     }
 
     // Guns that need no ammo start active. The walk ends at the first entry CEGun::Cast
-    // rejects; no null test on the projectile.
+    // rejects.
     EquipTraverser gunWalk(EQUIP_TYPE_GUN);
     for (CEGun* gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)); gun != nullptr;
          gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)))
@@ -315,8 +311,6 @@ void CShip::Init(CreateParms const& parms)
 CEquip* CShip::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                            bool missionFlag)
 {
-    // No null test on arch; the original also falls back to CEqObj::AllocEquip on a null
-    // allocation.
     int const classType = (int)arch->GetClassType();
     if (classType == Archetype::A_CLASS_ENGINE)
         return new CEEngine(this, equipID, static_cast<Archetype::CEngineArchetype const*>(arch), missionFlag);
@@ -347,7 +341,6 @@ bool CShip::IsUsingTradelane() const
 // Retail: 0x062b5f70
 unsigned CShip::GetName() const
 {
-    // No null test.
     return (unsigned)GetArchetype()->IDsName;
 }
 
@@ -616,8 +609,7 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
 // Retail: 0x062b32e0
 int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch) const
 {
-    // No null test on cargoArch or the archetype. A non-positive or unordered volume skips the
-    // hold step; the class limits still apply.
+    // A non-positive or unordered volume skips the hold step; the class limits still apply.
     int spaceForType = 0x7fffffff;
     float const itemVolume = cargoArch->Volume;
     if (itemVolume > 0.0f)
@@ -640,8 +632,8 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         spaceForType = (int)std::floor(remaining / itemVolume);
     }
 
-    // The smaller of the hold space and the class limit; as in the original, the limit is
-    // computed again for the return.
+    // The smaller of the hold space and the class limit; the limit is computed again for the
+    // return.
     switch (cargoArch->GetClassType())
     {
     case Archetype::A_CLASS_REPAIR_KIT:
@@ -830,7 +822,7 @@ FormationRtype CShip::AddFormationFollower(IObjRW* follower)
 // Retail: 0x062b4d10
 FormationRtype CShip::AddFollowFollower(IObjRW* follower)
 {
-    // No null test on follower. Same slot reuse as AddFormationFollower.
+    // Same slot reuse as AddFormationFollower.
     if (follower->GetID() == GetID())
         return FORMATION_RTYPE_SELF;
 
@@ -859,7 +851,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     if (inspect == nullptr)
         return false;
 
-    // As in the original, GetID() is called once up front and the result dropped.
+    // GetID() is called once up front and the result dropped.
     (void)inspect->GetID();
 
     // Index counts every slot, cleared ones included, from 1.
@@ -886,8 +878,8 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     offset.y = (float)((double)(0.0f) * ring);
     offset.z = (float)(ring * (double)FOLLOW_RING_DEPTH);
 
-    // angle = quad * pi (float) * 0.5 (double). As on the original's x87 stack, the cosine
-    // takes the unrounded angle and the sine the rounded one.
+    // angle = quad * pi (float) * 0.5 (double). The cosine takes the unrounded angle and the
+    // sine the rounded one.
     double const angle = (double)quad * (double)PI_FLOAT * 0.5;
     float const angleRounded = (float)angle;
     float const cos = X87CosF(angle);
@@ -1029,7 +1021,6 @@ float CShip::CloseBay()
 // Retail: 0x062b2d40
 void CShip::JumpIn(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration)
 {
-    // No null test on the new action.
     m_Actions.Add(new CJumpInAction(jumpObj, pos, orient, duration));
 
 }
@@ -1101,7 +1092,7 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
 void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
                                              float& outTorque, float& outAngularDrag) const
 {
-    // No null test on the archetype. Any other axis leaves outAngularDrag untouched.
+    // Any other axis leaves outAngularDrag untouched.
     outTorque = m_Steering.GetAxisSteeringTorque(axis, throttleVal);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const dragX = m_AngularDragFactor * shipArch->AngularDragX;
@@ -1119,8 +1110,7 @@ void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
 // Retail: 0x062b3730
 double CShip::GetLinearDrag() const
 {
-    // No null test on the archetype. Returns double: the zone-scaled drag is left unrounded
-    // and the three CEEngine callers keep it on the x87 stack.
+    // Returns double: the zone-scaled drag is left unrounded.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float totalDrag = shipArch->LinearDrag;
 
@@ -1142,7 +1132,6 @@ double CShip::GetLinearDrag() const
 // Retail: 0x062b37b0
 Vector CShip::GetAngularDrag() const
 {
-    // No null test on the archetype.
     Vector outDrag;
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     outDrag.x = m_AngularDragFactor * shipArch->AngularDragX;
@@ -1527,7 +1516,6 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
 // Retail: 0x06287ba0
 float CShip::GetMaxBankAngle() const
 {
-    // No null test on the archetype.
     return Shiparch()->MaxBankAngle;
 }
 
@@ -1552,7 +1540,7 @@ void CShip::VerifyTarget()
     if (m_SubTargetIndex == SUBOBJ_ID_NONE)
         return;
 
-    // Cobject() is fetched twice, as in the original.
+    // Cobject() is fetched twice.
     long subInst = -1;
     CObject const* const obj = targetObj->Cobject();
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
@@ -1722,7 +1710,6 @@ int CShip::Update(float dt, unsigned flags)
     {
         PhySys::Wakeup(this);
 
-        // No null test on the archetype.
         Archetype::CShipArchetype const* const shipArch = Shiparch();
         float drag = shipArch->LinearDrag;
 
@@ -1757,8 +1744,7 @@ int CShip::Update(float dt, unsigned flags)
     }
 
     // Bay door animation: opening becomes open when the stored duration reaches the script's
-    // (unordered keeps opening); closing becomes closed at <= 0. No null test on the
-    // animation.
+    // (unordered keeps opening); closing becomes closed at <= 0.
     if (m_BayState == BAY_OPENING)
     {
         float const scriptDuration =
@@ -1885,7 +1871,7 @@ double CShip::OpenBay()
 // Retail: 0x062b24d0
 void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
 {
-    // targetShip is the ship that started or stopped targeting this one; no null test.
+    // targetShip is the ship that started or stopped targeting this one.
     if ((targetShip->m_TypeBits & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return;
     unsigned const targeterID = targetShip->GetID();
@@ -1926,7 +1912,7 @@ void CShip::Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex)
     // The bay fields are not touched here.
     CLaunchAction* action = new CLaunchAction(dockObj, baseObj, dockPortIndex);
     m_Actions.Add(action);
-    // Called unconditionally (also with a null allocation in the original).
+    // Called unconditionally.
     action->Start();
 }
 
@@ -2396,7 +2382,7 @@ float const CShip::JETTISON_CLEARANCE_TIME = 4.0f;
 // Retail: 0x062b2310
 long CShip::GetRenderableSubtarget() const
 {
-    // Cobject() is fetched twice, as in the original.
+    // Cobject() is fetched twice.
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj == nullptr || m_SubTargetIndex == SUBOBJ_ID_NONE)
         return -1;

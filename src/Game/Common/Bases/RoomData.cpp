@@ -9,7 +9,7 @@
 #include "Common/RoomData.h"
 #include "Archetypes/GoodsInternal.h"
 #include "Decomp/BitCast.h"
-#include "Decomp/MsvcrtCompat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h"         // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, UCRT saturates
 #include "Core/MsvcrtAtof.h"
 #include "Thorn/Thorn.h"
 #include "Common/Fuse.h"
@@ -35,10 +35,8 @@ using CmnGoods::MallocCopy;
 // Helpers local to this file.
 namespace
 {
-    // The %s argument of ReadHotspotBlock's zoom_in / zoom_out errors: the original passes the
-    // address of INIReader::GetName, not its result, so the message prints that function's
-    // code bytes. Kept as in the original: this passes the code address of the decomp's own
-    // INIReader::GetName the same way.
+    // The %s argument of ReadHotspotBlock's zoom_in / zoom_out errors: the code address of
+    // INIReader::GetName, not its result, so the message prints that function's code bytes.
     char const* INIReaderGetNameCode()
     {
         char const* (INIReader::*method)() const = &INIReader::GetName;
@@ -104,8 +102,8 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
         }
         else if (reader.IsValue("hardpoint"))
         {
-            // As in the original, "hardpoint" and "setpoint" share one counter, m_NumLights, so
-            // they advance the same slot index.
+            // "hardpoint" and "setpoint" share one counter, m_NumLights, so they advance the same
+            // slot index.
             MallocStrcpy(const_cast<char**>(&m_HardpointNames[m_NumLights]),
                           reader.GetValueString());
             m_NumLights += 1;
@@ -121,8 +119,6 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
             // Line blocks only. Truncated from the unrounded x87 value.
             m_NumLineLights = (long)reader.ValueNum(0);
         }
-        // The original's final else calls GetFileName and discards the result (a gutted
-        // diagnostic).
     } while (reader.ReadValue());
 }
 
@@ -174,9 +170,8 @@ RoomData::RoomData()
     Clear();
 }
 
-// The vectors are already empty after Destroy(), so the purges find nothing, as in the
-// original. The original destroys Camera before the purges; here its member destructor does
-// it (disjoint members).
+// The vectors are already empty after Destroy(), so the purges find nothing. Camera's member
+// destructor destroys it after the purges (disjoint members).
 // Retail: 0x06274300
 RoomData::~RoomData()
 {
@@ -206,7 +201,7 @@ namespace
     }
 
     // Shadow / glare blob direction turned by the entity's 3x3 through the 3DMathEngine and
-    // normalised. No zero-length test, as in the original. The x87 sum is kept in double.
+    // normalised. No zero-length test. The x87 sum is kept in double.
     void TurnLightDirection(Csys const& frame, Vector const& blobDirection, Vector& out)
     {
         Vector turned;
@@ -222,9 +217,8 @@ namespace
     }
 } // namespace
 
-// Files every entity of the set script by type; AddSetScriptProp / Camera / Setpoint / Light
-// are inlined in the original. Then one CharPlaceInfo per setpoint whose name follows the
-// zs/zg convention.
+// Files every entity of the set script by type, then one CharPlaceInfo per setpoint whose name
+// follows the zs/zg convention.
 // Retail: 0x06274b40
 void RoomData::ReadSetScript(char const* relPath)
 {
@@ -357,7 +351,6 @@ void RoomData::ReadSetScript(char const* relPath)
         }
     }
 
-    // The original calls DAEngineReleaseFilesystem here, which has the same body.
     ThornScriptDestroy(&engine);
 
     // Every setpoint whose name follows the zs/zg convention gets a placement.
@@ -375,8 +368,7 @@ void RoomData::ReadSetScript(char const* relPath)
     }
 }
 
-// An unopenable file is silently nothing; the headers are tested in the original's order and
-// an unknown header is passed over.
+// An unopenable file is silently nothing; an unknown header is passed over.
 // Retail: 0x062770a0
 void RoomData::ReadFromINI(char const* relPath)
 {
@@ -441,7 +433,6 @@ void RoomData::ReadFromINI(char const* relPath)
         }
         else if (reader.IsHeader("ForSaleShipPlacement"))
         {
-            // Inlined in the original.
             ReadForSaleShipPlacementBlock(&reader);
         }
         else if (reader.IsHeader("MonitorPlacement"))
@@ -500,9 +491,8 @@ void RoomData::Load()
 }
 
 // The camera's name pointer is zeroed without a free (a name left by an earlier SetupCamera
-// with no UnsetupCamera in between leaks, as in the original). The three debug names install
-// a fixed pose (the original's constants); any other name takes the first camera of Cameras
-// with that name.
+// with no UnsetupCamera in between leaks). The three debug names install a fixed pose; any
+// other name takes the first camera of Cameras with that name.
 // Retail: 0x06275bb0
 void RoomData::SetupCamera()
 {
@@ -589,8 +579,7 @@ void RoomData::SetupCamera()
 
 // Does nothing: it neither clears Loaded nor frees the room contents, so a later Load() does
 // not re-read the INI. The contents are freed only by Destroy(), which ~RoomData runs when
-// BaseData tears its Rooms list down. Callers: freelancer.exe (per room on leaving a base) and
-// Server.dll's BaseDB leave-base walk.
+// BaseData tears its Rooms list down.
 // Retail: 0x062a8920
 void RoomData::Unload()
 {
@@ -712,7 +701,6 @@ void RoomData::Unfixup()
     UnfixupFlashLightList();
 }
 
-// No null test.
 // Retail: 0x06277000
 void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum)
 {
@@ -720,7 +708,6 @@ void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum
         FlashLightSets[setIndex]->Fixup(instance, hpSum, this);
 }
 
-// No null test.
 // Retail: 0x06277050
 void RoomData::UnfixupFlashLightList()
 {
@@ -1015,7 +1002,7 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
     char* startScript = nullptr;
     while (reader->ReadValue())
     {
-        // A repeated key overwrites the local without freeing it, as in the original.
+        // A repeated key overwrites the local without freeing it.
         if (reader->IsValue("name"))
             MallocStrcpy(&name, reader->GetValueString());
         else if (reader->IsValue("start_script"))
@@ -1133,7 +1120,7 @@ void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
 // Retail: 0x062769d0
 void RoomData::ReadHotspotBlock(INIReader* reader)
 {
-    // The "behavior=" option table in the original's order; no match gives -1.
+    // The "behavior=" option table; no match gives -1.
     static const OptionSpec EXIT_DOOR_BEHAVIORS[] = {
         {"ExitDoor", HOTSPOT_EXIT_DOOR},                 {"NewsVendor", HOTSPOT_NEWS_VENDOR},
         {"MissionVendor", HOTSPOT_MISSION_VENDOR},       {"Launch", HOTSPOT_LAUNCH},
@@ -1160,7 +1147,7 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
                 reader->GetFileName());
             MallocStrfree(const_cast<char**>(&text));
         }
-        // %s is the address of INIReader::GetName (see INIReaderGetNameCode), as in the original.
+        // %s is the address of INIReader::GetName (see INIReaderGetNameCode).
         else if (reader->IsValue("zoom_in"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in is obsolete in ini file %s\n",
                   __FILE__, __LINE__, INIReaderGetNameCode());
@@ -1249,7 +1236,6 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, in
     prop->RunningLights = runningLights;
 }
 
-// No null test on the properties.
 // Retail: 0x06275a50
 void RoomData::AddSetScriptCamera(unsigned long id, Csys const& frame, char const* name,
                                      ThornCameraProperties const* camProps)
@@ -1379,7 +1365,7 @@ CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
     return found;
 }
 
-// FindSetpoint inlined. No null test on outFrame.
+// FindSetpoint inlined.
 // Retail: 0x06276420
 SetpointInfo const* RoomData::ApplySetpoint(char const* name, char** outName,
                                              Csys* outFrame, char const* scriptName)

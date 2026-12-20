@@ -59,9 +59,8 @@ namespace
 
         while (reader.ReadValue())
         {
-            // The original stops reading the section once ids_name, nickname and group are
-            // known, which skips later infocard and archetype keys; here the whole section
-            // is read.
+            // The whole section is read. The original stopped once ids_name, nickname and group
+            // were known, which skipped later infocard and archetype keys.
             if (reader.IsValue("nickname"))
             {
                 nick.ID = CreateID(reader.GetValueString());

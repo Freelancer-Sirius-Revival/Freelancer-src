@@ -1,9 +1,6 @@
 // Helpers shared by the Equipment translation units (namespace CmnCequip); internal to
 // Common.dll, not part of the exported interface.
 //
-// The original calls the IEngine methods directly at every site, with no validity or null
-// wrappers.
-//
 // This header exists only in the decomp.
 
 #pragma once

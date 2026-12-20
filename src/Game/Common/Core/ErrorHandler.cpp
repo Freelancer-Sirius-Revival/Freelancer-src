@@ -89,8 +89,8 @@ namespace
     }
 
     // name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
-    // real file ("wb"). Decomp-only: the original copies name into the 0x80-byte buffer with an
-    // unbounded loop; here the copy stops at the buffer.
+    // real file ("wb"). Decomp-only: the copy of name stops at the 0x80-byte buffer, which the
+    // original's loop overran.
     // Retail: 0x0630b0f0
     void LogEntry::Configure(char const* name, int id, int limit, bool flagText,
                              bool flagWindow)
@@ -126,7 +126,7 @@ namespace
         Active = Enabled && (Text || Window || LogFile.IsOpen());
     }
 
-    // The callers delete the node (operator delete after the destructor).
+    // The node itself is freed by operator delete after the destructor.
     // Retail: 0x0630b220
     LogEntry::~LogEntry()
     {
@@ -225,7 +225,7 @@ namespace
                     now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute,
                     now.wSecond, now.wMilliseconds, line, addNewline ? "\n" : "");
         }
-        // Retail appends a newline only if the result fits its 512-byte scratch buffer.
+        // A newline is appended only if the result fits the 512-byte scratch buffer.
         else if (addNewline && length + 1 < 512)
             fprintf(file, "%s\n", line);
         else
@@ -260,8 +260,7 @@ namespace ErrorHandler
     void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window,
                          bool timestamps, bool collapseRepeats)
     {
-        // The original's operator new returns null on failure and the next read faults; here
-        // it throws, so there is no null branch.
+        // operator new throws on failure, so there is no null branch.
         LogEntry* e = new LogEntry;
         e->Next = nullptr;
         e->ResetDefaults();
@@ -275,7 +274,7 @@ namespace ErrorHandler
             return nullptr;
         }
 
-        // The asymmetric insert of the original: non-$Window channels are pushed to the front
+        // The asymmetric insert: non-$Window channels are pushed to the front
         // of the list; $Window channels are appended at the back. First-ever node becomes
         // both head and tail either way.
         if (!e->Window)
@@ -340,8 +339,8 @@ namespace ErrorHandler
 
     // Formats only while buffer[0] is still 0 (an empty result is re-formatted for the next
     // node) and writes only to nodes with a FILE*.
-    // Decomp-only: the original's format buffer is 0x100 bytes with an unbounded vsprintf; here it
-    // formats into 0x400 bytes, truncated, identical for lines shorter than 0x100.
+    // Decomp-only: formats into 0x400 bytes, truncated, identical for lines shorter than 0x100.
+    // The original's unbounded vsprintf into 0x100 bytes overran the buffer.
     // Retail: 0x0630b540
     void __cdecl LogComment(int logID, char const* format, ...)
     {
@@ -398,8 +397,7 @@ namespace ErrorHandler
     // Helpers local to this file.
     namespace
     {
-        // Installed as FDUMP by Activate. The original returns 0; the FDUMP pointer type here
-        // (DACOM.h) returns void.
+        // Installed as FDUMP by Activate. The FDUMP pointer type (DACOM.h) returns void.
         // Retail: 0x0630abd0
         void __cdecl FdumpHook(int flags, char const* format, ...)
         {
@@ -424,10 +422,9 @@ namespace ErrorHandler
                 if (severityBits > (unsigned)e->SeverityLimit)
                     continue;
 
-                // Formatted per node into 0x400 bytes. Decomp-only: the original calls an
-                // unbounded vsprintf into its 0x400-byte buffer; here it truncates
-                // (docs/deviations.md, "All modules: guards against faults the original also
-                // has").
+                // Formatted per node into 0x400 bytes. Decomp-only: the text is truncated at the
+                // buffer (docs/deviations.md, "All modules: guards against faults the original
+                // also has").
                 char line[0x400];
                 va_list args;
                 va_start(args, format);
@@ -475,8 +472,7 @@ namespace ErrorHandler
                         memcpy(name, nameSource, nameLen);
                         name[nameLen] = '\0';
                     }
-                    // The original builds the node inline with the same steps NewLog takes, so
-                    // NewLog is called here.
+                    // The node is built by NewLog.
                     int logID = -1;
                     int severityLimit = 100;
                     if (!reader.IsValueEmpty(1))

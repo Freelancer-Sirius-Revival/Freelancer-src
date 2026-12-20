@@ -111,8 +111,8 @@ static AnimEntry* AllocEntry()
 
 static void FreeEntry(AnimEntry* entry)
 {
-    // No null test: every caller hands it a live node. The embedded sub-list is emptied
-    // before the node is recycled.
+    // entry must be a live node. The embedded sub-list is emptied before the node is
+    // recycled.
     entry->Sub.Members.clear();
     entry->Channel = nullptr;
     entry->Sub.Root = nullptr;
@@ -227,7 +227,6 @@ void __cdecl Shutdown()
 // Retail: 0x0627d4a0
 void __cdecl Add(CVChannel* chan)
 {
-    // No null test on chan.
     AnimEntry* cur = s_VChannelSentinel->Next;
     while (cur != s_VChannelSentinel)
     {
@@ -249,8 +248,7 @@ void __cdecl Add(CVChannel* chan)
 
     entry->Channel = chan;
 
-    // As in the original, GetID() is called three times and neither the engine nor the user
-    // data is tested.
+    // GetID() is called three times.
     CObject* const instObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(chan->GetID()));
     entry->Sub.Root = GetRoot(instObj);
 
@@ -265,7 +263,7 @@ void __cdecl Add(CVChannel* chan)
 // Retail: 0x0627d680
 void __cdecl Rem(CVChannel const* chan)
 {
-    // Removes the first entry whose Channel is chan (pointer compare, no null test).
+    // Removes the first entry whose Channel is chan (pointer compare).
     AnimEntry* cur = s_VChannelSentinel->Next;
     while (cur != s_VChannelSentinel)
     {
@@ -293,8 +291,7 @@ static unsigned char __cdecl CollectChannel(void* channel, void* context)
 // Retail: 0x0627d8a0
 COMMON_API void __cdecl Add(int playbackID)
 {
-    // No guards on the id, DALib::g_Anim / g_Channel / g_Engine or the resolved instance, as
-    // in the original. An id already present is a no-op.
+    // An id already present is a no-op.
     std::pair<PlayMap::iterator, bool> const ins = s_PlayMap.try_emplace(playbackID);
     PlayMap::iterator const it = ins.first;
     if (!ins.second)
@@ -316,7 +313,7 @@ COMMON_API void __cdecl Add(int playbackID)
             continue;
         CObject* const inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(binding.Instance));
         lastInstance = inst;
-        if (inst->GetIndex() == binding.Instance)   // no null test
+        if (inst->GetIndex() == binding.Instance)
         {
             entry.Members.push_back(inst);
         }
@@ -397,8 +394,7 @@ void __cdecl Update(float dt)
     //   E. Push each objs object's transform into physics by PhysicsControlMode.
     //   F. Clear the CVChannel list: Add(CVChannel*) registration is per frame.
     //   G. Erase every map entry for which FilterObjects(key) is non-zero.
-    // As in the original, there is no early-out and no null check on Root, the members,
-    // DALib::g_Anim, DALib::g_Engine or the math singleton.
+    // There is no early-out.
 
     std::vector<int> seenIDs;
     std::vector<AnimSub*> subs;
@@ -464,7 +460,7 @@ void __cdecl Update(float dt)
 
             IVP_Time const now = PhySys::GetCurrentTime(obj->PhysicsSystemID);
 
-            // Lazily cached singleton, no null test.
+            // Lazily cached singleton.
             CI3DMathEngine* const golemMath = Acquire3DMathEngine();
 
             // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the ANIM_TECHNIQUE_MERGED branch.
@@ -483,7 +479,7 @@ void __cdecl Update(float dt)
 
         Vector const pos = obj->GetPosition();
 
-        // Lazily cached singleton, no null test.
+        // Lazily cached singleton.
         CI3DMathEngine* const math = Acquire3DMathEngine();
 
         Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -492,7 +488,6 @@ void __cdecl Update(float dt)
         // The components rotate by one place: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
-        // The original passes a fifth argument that BeamBodyToWorldPose never reads.
         PhySys::BeamBodyToWorldPose(nullptr, obj->BodyPtr, &ivpQuat, pos);
     }
 

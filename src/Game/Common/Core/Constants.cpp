@@ -162,7 +162,7 @@ namespace
     FixedString80 s_TestString = MakeTestString();
 } // namespace
 
-// [Constants] tuning values (declared in Common/Constants.h), with the original's defaults.
+// [Constants] tuning values (declared in Common/Constants.h), with their defaults.
 // g_FireFailedSound and g_SndCargoJettisoned are IDString globals defined in CmnMisc.cpp.
 float g_CollisionDamageFactor = 0.25f;
 float g_LootOwnerSafeTime = 1.0f;
@@ -188,7 +188,7 @@ int g_MaxPlayerAmmo = 50;
 
 namespace EngineEquipConsts
 {
-    // The original's defaults; most start at zero. ReadConstants can override all of them.
+    // Most start at zero. ReadConstants can override all of them.
     float g_CruisingSpeed = 300.0f;
     float g_CruiseAccelTime = 5.0f;
     float g_CruiseDrag = 3.0f;
@@ -223,7 +223,6 @@ namespace ThrusterEquipConsts
 
 namespace PhySys
 {
-    // The original's defaults.
     float g_PhysicalSimRate = 16.0f;
     int g_MaxSpawnedMindistCount = 100;
     float g_AnomLimitsMaxVelocity = 1000.0f;
@@ -249,9 +248,8 @@ namespace PhySys
 
 // The path goes through GetFileSysPath with DALib::g_DataFileSystem; an unopenable file returns
 // false with no message; otherwise every block is read and true is returned (the reader is never
-// closed explicitly, its destructor does it). Key tables per block test the same names against
-// the same destinations as the original's IsValue chains; the order of IsValue tests has no
-// side effect.
+// closed explicitly, its destructor does it). A key table per block maps each name to its
+// destination; the order of IsValue tests has no side effect.
 // Retail: 0x06304990
 bool __cdecl ReadConstants(char const* relPath)
 {

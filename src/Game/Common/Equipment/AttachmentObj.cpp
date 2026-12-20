@@ -3,8 +3,7 @@
 //
 // Connect / Disconnect link or release the equipment's engine instance (optionally leaving debris
 // behind), and EnableCollisions switches its collisions. Declared in Equip.h; engine
-// instances are IEngine void* handles that the attachments keep as long ids, as in the
-// original.
+// instances are IEngine void* handles that the attachments keep as long ids.
 //
 // Retail: Common.dll.
 
@@ -38,7 +37,7 @@ namespace
     }
 
     // For EnableCollisions(false): the first entry for instanceID is erased and its shield
-    // byte handed back; false when there is none. No null check on owner.
+    // byte handed back; false when there is none.
     bool RemovePartMapEntryByInstance(CObject* owner, long instanceID, unsigned char& outFlag)
     {
         for (std::vector<PartMapEntry>::iterator it = owner->PartMap.begin(); it != owner->PartMap.end(); ++it)
@@ -54,8 +53,8 @@ namespace
     }
 
 
-    // As in the original, the range is wrapped against 360 (degrees) in steps of 2pi. Kept
-    // unrounded (x87), so double here.
+    // The range is wrapped against 360 (degrees) in steps of 2pi. Kept unrounded (x87), so
+    // double here.
     double WrapLimitRange(double range)
     {
         while (range < 0.0)
@@ -99,7 +98,7 @@ namespace
                         {
                             EngineJointBlock joint;
                             joint.Type = JOINT_TYPE_REV;
-                            joint.Min2 = 0;  // the original leaves them unset (see EngineJointBlock)
+                            joint.Min2 = 0;  // see EngineJointBlock
                             joint.Max2 = 0;
                             joint.ParentPos = parentData.Position;
                             joint.ChildPos = childData.Position;
@@ -180,7 +179,6 @@ CAttachmentObj::~CAttachmentObj()
 // Retail: 0x062937a0
 CNonPhysAttachment::CNonPhysAttachment()
 {
-    // The original leaves m_CachedShieldFlag unset; here it starts at zero.
     m_EngineInstanceID = -1;
     m_HPCRC = 0;
     m_Collisions = 0;
@@ -425,8 +423,8 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
 
     if (m_EquipObject == nullptr)
     {
-        // Unreachable (m_EquipObject was dereferenced above). As in the original, Release is
-        // then called on the null pointer.
+        // Unreachable (m_EquipObject was dereferenced above). Release is then called on the
+        // null pointer.
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CAttachedEquip: Object (%s) failed to create attachment instance (Ignorable)\n",
               __FILE__, __LINE__, parentObj->GetArchetype()->Nickname.GetLogString());
@@ -435,7 +433,6 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
         return false;
     }
 
-    // Evaluated in the original's order.
     char const* childHP = arch->HPChild.Value;
     long const inst = m_EquipObject->GetIndex();
     char const* parentHP = equip->GetParentHPName().Value;

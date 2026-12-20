@@ -50,8 +50,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     m_CruiseActive = 0;
 
     // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..numExhaustNozzles.
-    // The scratch name and handle are reset once, before the loop. The owner's archetype is
-    // not tested for null.
+    // The scratch name and handle are reset once, before the loop.
     CacheString hpName;
     hpName.Clear();
     long hpHandle = -1;
@@ -75,7 +74,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
         newRecord.Offset.translation = info.Position;
     }
 
-    // The original calls the base Activate here and enables or disables the controller itself.
+    // Calls the base Activate, then enables or disables the controller itself.
     if (CEquip::Activate(true))
         EnableController();
     else
@@ -110,7 +109,6 @@ CEEngine* __cdecl CEEngine::Cast(CEquip* equip)
     return static_cast<CEEngine*>(equip);
 }
 
-// The original has one body for both overloads.
 // Retail: 0x06296620
 CEEngine const* __cdecl CEEngine::Cast(CEquip const* equip)
 {
@@ -143,7 +141,7 @@ bool CEEngine::IsFunctioning() const
            hasNozzleOrIndestructible;
 }
 
-// The original disengages cruise before it deactivates.
+// Cruise is disengaged before deactivating.
 // Retail: 0x06295f60
 bool CEEngine::Activate(bool on)
 {
@@ -177,8 +175,7 @@ bool CEEngine::DisableController()
 // Helpers local to this file.
 namespace
 {
-    // Casts the owner to CShip. The original repeats this cast before every CShip call in this
-    // file. Callers do not test the result for null.
+    // Casts the owner to CShip.
     CShip* OwnerShipOrNull(CEqObj* owner)
     {
         return ObjectCast<CShip>(owner, CObject::CLASS_SHIP);
@@ -206,8 +203,7 @@ namespace
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS);
 } // namespace
 
-// The sums of the timer and dt are compared unrounded, as in the original. A NaN timer takes the
-// not-less branches.
+// The sums of the timer and dt are compared unrounded. A NaN timer takes the not-less branches.
 // Retail: 0x06295fa0
 bool CEEngine::Update(float dt, unsigned flags)
 {
@@ -305,7 +301,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         return m_CruiseActive != 0;
     }
 
-    // The original also sets the throttle to 1 when cruise disengages.
+    // The throttle is also set to 1 when cruise disengages.
     OwnerShipOrNull(m_Owner)->SetThrottle(1.0f);
     CruiseState code;
     if (instant)
@@ -359,8 +355,7 @@ double CEEngine::GetCruiseDrag() const
     return (double)engineArch->LinearDrag + EngineEquipConsts::g_CruiseDrag;
 }
 
-// The products stay in double precision until the float return, which matches the original's
-// rounding.
+// The products stay in double precision until the float return.
 // Retail: 0x062961f0
 float CEEngine::GetThrust(float throttle) const
 {

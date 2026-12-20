@@ -28,7 +28,7 @@ FileMap::~FileMap()
     Close();
 }
 
-// Shares the original view and handles. Closing either map invalidates the other.
+// Shares the source's view and handles. Closing either map invalidates the other.
 // Retail: 0x06262ac0
 FileMap::FileMap(FileMap const& other)
     : m_FileName(other.m_FileName)
@@ -272,7 +272,7 @@ void LineParser32::Clear()
 // Retail: 0x06262e70
 void LineParser32::Set(char const* text, unsigned int count)
 {
-    // Unclamped: a count past 0x3ff overruns the buffer, as in the original.
+    // Unclamped: a count past 0x3ff overruns the buffer.
     memcpy(m_Buffer, text, count);
     m_Buffer[count] = '\0';
     m_Length = count;
@@ -324,7 +324,7 @@ int LineParser32::FindChar(char ch) const
 }
 
 // m_Position moves over the terminator, or past the NUL when there was none. No m_Length
-// bound and no null checks.
+// bound.
 // Retail: 0x06262f70
 unsigned int LineParser32::ReadString(char* dest, char const* terminators)
 {
@@ -351,8 +351,7 @@ bool LineParser32::TerminateLine(char ch)
     return false;
 }
 
-// m_Position is not advanced. A negative count copies (unsigned)count bytes, as in the
-// original.
+// m_Position is not advanced. A negative count copies (unsigned)count bytes.
 // Retail: 0x0630f170
 unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
 {

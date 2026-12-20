@@ -1,6 +1,5 @@
-// Declarations shared by the three translation units of the original's Systems.cpp:
-// Universe.cpp (loader, Universe:: API, registries), UniverseSystem.cpp (CSystem)
-// and UniverseBase.cpp (CBase). Internal to Common.dll, none of it exported.
+// Declarations shared by Universe.cpp (loader, Universe:: API, registries), UniverseSystem.cpp
+// (CSystem) and UniverseBase.cpp (CBase). Internal to Common.dll, none of it exported.
 
 #pragma once
 
@@ -17,7 +16,7 @@ namespace CmnUniverse
     // A star system: Universe::ISystem, CCommReferrable (msg_id_prefix) and the connection
     // and zone lists (the decomp keeps the scalars on ISystem, see its comment). The universe
     // loader builds one on the stack per [System] block of universe.ini and copies it into
-    // the system map by value, as the original does.
+    // the system map by value.
     // Retail: Common.dll, struct SYSTEM
     struct CSystem : public Universe::ISystem, public CCommReferrable
     {
@@ -61,8 +60,7 @@ namespace CmnUniverse
         void SetSpaceMusicID(unsigned value) { m_SpaceMusicID = value; }
 
     private:
-        // The lazy zone-tree build the original inlines at the head of GetZoneTree and the
-        // zone queries.
+        // The lazy zone-tree build at the head of GetZoneTree and the zone queries.
         ISpatialPartition* BuildZoneTree() const;
     };
 

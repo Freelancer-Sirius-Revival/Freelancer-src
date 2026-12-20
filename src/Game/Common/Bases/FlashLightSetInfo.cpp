@@ -71,7 +71,7 @@ void FlashLightSetInfo::Clear()
 // Retail: 0x06273d70
 void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
 {
-    // No bound check of m_Cursor against the LIGHT_SLOTS bank, as in the original.
+    // No bound check of m_Cursor against the LIGHT_SLOTS bank.
     m_FinalFrames[m_Cursor] = lightFrame;
     ++m_Cursor;
 }

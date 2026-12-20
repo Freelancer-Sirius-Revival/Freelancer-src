@@ -232,7 +232,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The hp_gun_type push, the original's vector<unsigned> push_back: when full it grows by
+        // The hp_gun_type push, a vector<unsigned> push_back: when full it grows by
         // the current size (by 1 when empty or below 2), else it appends in place. Mirrors
         // PushShieldHPType in ArchetypeEquipment.cpp.
         void PushGunHPType(CGunArchetype& weapon, unsigned value)
@@ -390,8 +390,7 @@ namespace Archetype
                 return EMPTY_GUN_HP_TYPES[index];
             return HP_TYPE_NONE;
         }
-        // The original also accepts index == count and reads the value past the end; here it
-        // answers HP_TYPE_NONE, as for every other out-of-range index.
+        // index == count answers HP_TYPE_NONE, as every other out-of-range index does.
         if (index >= 0 && (unsigned)index < count)
             return (HPAttachmentType)HPGunTypesBegin[index];
         return HP_TYPE_NONE;
@@ -521,9 +520,7 @@ namespace Archetype
         return A_CLASS_PROJECTILE;
     }
 
-    // The "inherit=" donor copy never calls it directly (in the original, the
-    // CMunitionArchetype, CMineArchetype and CCounterMeasureArchetype operator= inline the same
-    // copy). No self test.
+    // No self test.
     // Retail: 0x0626f250
     CProjectileArchetype& CProjectileArchetype::operator=(CProjectileArchetype const& other)
     {
@@ -680,8 +677,7 @@ namespace Archetype
     bool CMunitionArchetype::Load()
     {
         // Without a DA_archetype it takes the shared BEAM_ARCH handle and AddRefs it
-        // unconditionally (even while it is still -1). Otherwise CRootArchetype::Load, which the
-        // original inlines.
+        // unconditionally (even while it is still -1). Otherwise CRootArchetype::Load.
         if (DAArchetype.Value[0] == '\0')
         {
             EngineIndex = s_BeamArchIndex;
@@ -696,7 +692,7 @@ namespace Archetype
     void CMunitionArchetype::FreeResources()
     {
         // Without a DA_archetype it releases the BEAM_ARCH reference when held. Otherwise
-        // CRootArchetype::FreeResources, which the original inlines.
+        // CRootArchetype::FreeResources.
         if (DAArchetype.Value[0] == '\0')
         {
             if (EngineIndex != -1)
@@ -964,8 +960,8 @@ namespace Archetype
             return CachedMunitionRange;
         }
 
-        // The whole sum stays in double, in the original's order of operations; only the final
-        // value is rounded to float.
+        // The whole sum stays in double, in a fixed order of operations; only the final value is
+        // rounded to float.
         double const mv = MuzzleVelocity;
         double const burnTime = motor->Lifetime;
         double const accel = motor->Accel;

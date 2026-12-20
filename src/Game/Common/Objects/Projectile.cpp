@@ -63,7 +63,7 @@ CProjectile::~CProjectile()
 void CProjectile::Init(CreateParms const& parms)
 {
     // m_OwnerID is set before CSimple::Init; m_Lifetime and m_OwnerSafeTime come from the
-    // archetype with no null test.
+    // archetype.
     m_OwnerID = parms.OwnerID;
     CSimple::Init(parms);
     Archetype::CProjectileArchetype const* const proj = Projarch();
@@ -142,7 +142,6 @@ Archetype::CMunitionArchetype const* CBeam::Munitionarch() const
 // Retail: 0x06262d50
 Archetype::CMunitionArchetype const* CMunition::Munitionarch() const
 {
-    // No null check.
     return static_cast<Archetype::CMunitionArchetype const*>(GetArchetype());
 }
 
@@ -158,7 +157,6 @@ CGuided::CGuided(Class objectClass)
 // Retail: 0x062acc40
 CGuided::~CGuided()
 {
-    // The original unlinks the watcher explicitly; m_TargetWatch's destructor does the same.
 }
 
 // Watch the initial target and resolve the optional motor from the munition archetype.
@@ -171,7 +169,6 @@ void CGuided::Init(CreateParms const& parms)
     m_TargetWatch.Set(newTarget);
     m_SubTarget = parms.SubTarget;
     m_SeekerElapsed = 0.0f;
-    // No null test on the archetype.
     Archetype::CMunitionArchetype const* const mun = Munitionarch();
     if (mun->Motor.IsEmpty())
         m_MotorArch = nullptr;
@@ -219,7 +216,6 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
     float const dz = (float)dzWide;
     double const distSq = (dzWide * dz + (double)dy * dy) + (double)dx * dx;
 
-    // No null test on the archetype.
     Archetype::CMunitionArchetype const* const mun = Munitionarch();
     double const range = mun->SeekerRange;
     if (!(distSq < range * range))
@@ -237,8 +233,7 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
 // Retail: 0x062acf00
 void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // Mass from the archetype (no null test), both dampings 0, Name = _itoa(owner id,
-    // radix 24).
+    // Mass from the archetype, both dampings 0, Name = _itoa(owner id, radix 24).
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.0f;
     phy.AngularDamping = {0.0f, 0.0f, 0.0f};
@@ -266,7 +261,7 @@ IObjRW* CGuided::GetTarget() const
 // Retail: 0x062868c0
 void CGuided::SetTarget(IObjRW* target)
 {
-    // Only for a guided munition (no null test on the archetype).
+    // Only for a guided munition.
     if (!Munitionarch()->IsGuided())
         return;
     CWatchable const* newTarget = target;   // its CWatchable base; null stays null

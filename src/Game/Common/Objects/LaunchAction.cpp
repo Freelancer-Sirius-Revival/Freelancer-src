@@ -42,7 +42,7 @@
 
 using namespace CmnCequip;
 
-// Exported by the original; see ActionDB.h.
+// Exported; see ActionDB.h.
 namespace LaunchActionVars
 {
     COMMON_API float const LAUNCH_COAST_TIME = 0.5f;
@@ -91,9 +91,8 @@ namespace
 
     DecompExtended::Registration s_LaunchKeysRegistration(LAUNCH_KEYS);
 
-    // The `obj is a CEqObj ? obj : null` receiver the original builds before every
-    // CEqObj::SetControlExclusion call in this file; the call itself is made through the
-    // possibly-null result with no test.
+    // The `obj is a CEqObj ? obj : null` receiver of every CEqObj::SetControlExclusion call in
+    // this file; the call itself is made through the possibly-null result.
     CEqObj* EqObjOrNull(CObject* obj)
     {
         return ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
@@ -407,7 +406,6 @@ Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix co
             shipPos.z + shipOrient.e[2][2] * distanceBehind};
 }
 
-// The original inlines it in CShip::JumpIn.
 CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration)
     : m_JumpElapsed(0.0f)
     , m_JumpDuration(0.0f)

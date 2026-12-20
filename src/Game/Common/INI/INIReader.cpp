@@ -13,7 +13,7 @@
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail's MSVCRT.DLL atoi wraps, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL's atoi wraps, the UCRT saturates
 #include "DACOM/CallDacomStricmp.h"
 
 #include <ctype.h>
@@ -46,31 +46,28 @@ namespace
 
     char s_StringIndexScratch[0x400];
 
-    // The text-mode GetLinePtr buffer. The original's is 0x100 bytes and is filled by an
-    // unbounded sprintf("%s = %s") -- a line past 0xff chars overruns it (undefined
-    // behaviour). Name and parameters are each < 0x400 chars, so this size holds any line.
+    // The text-mode GetLinePtr buffer. Name and parameters are each < 0x400 chars, so this size
+    // holds any line.
     char s_TextLineScratch[0x808];
 
-    // The BINI GetLinePtr buffer, 0x100 bytes in the original and likewise overrun by long
-    // values (undefined behaviour); here it truncates past this size.
+    // The BINI GetLinePtr buffer; a line past this size is truncated.
     char s_BiniLineScratch[0x2000];
 
     // The "%d" / "%g" text of a numeric BINI parameter.
     char s_BiniNumScratch[0x100];
 
     // The BINI GetValueWstring result, written by mbstowcs(..., 0x100). The extra element is
-    // never written and keeps the result terminated when mbstowcs fills all 0x100 (which in
-    // the original needs a join that has already overrun its 0x100-byte buffer).
+    // never written and keeps the result terminated when mbstowcs fills all 0x100.
     wchar_t s_BiniWideScratch[0x101];
 
     ILoadingScreen* s_LoadingScreen = nullptr;
 
-    // 128 bytes of character classes immediately followed by 128 bytes of digit values, as in
-    // the original. Class bits: 0x01 letter, 0x02 upper, 0x04 lower, 0x08 decimal digit,
-    // 0x10 hex digit, 0x20 identifier, 0x40 white space (\t \n \r ' '), 0x80 operator. The
-    // class table is indexed with (c & 0x7f) and the digit table with the signed char, so a
-    // byte >= 0x80 reads the class table that precedes it, as in the original; PARSE_TABLES
-    // keeps both in one array so that read is the same.
+    // 128 bytes of character classes immediately followed by 128 bytes of digit values. Class
+    // bits: 0x01 letter, 0x02 upper, 0x04 lower, 0x08 decimal digit, 0x10 hex digit,
+    // 0x20 identifier, 0x40 white space (\t \n \r ' '), 0x80 operator. The class table is
+    // indexed with (c & 0x7f) and the digit table with the signed char, so a byte >= 0x80 reads
+    // the class table that precedes it; PARSE_TABLES keeps both in one array so that read stays
+    // inside it.
     unsigned char const PARSE_TABLES[256] = {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x40, 0x00, 0x00, 0x40, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -105,8 +102,7 @@ namespace
     }
 
     // ParseNumber's base-N accumulation. The digit compare is signed. The sign is applied by
-    // the caller. The original keeps the value on the x87 stack for the whole loop (80-bit);
-    // here it accumulates in double.
+    // the caller. The value accumulates in double.
     double ParseBaseN(char const* begin, char const* end, int base, char const* original)
     {
         double value = 0.0;
@@ -148,8 +144,7 @@ namespace
         return value;
     }
 
-    // strcat into a fixed buffer, truncating at its end. Stands in for the original's unbounded
-    // strcat into the 0x100-byte join / line buffers (see the buffer notes above).
+    // strcat into a fixed buffer, truncating at its end (see the buffer notes above).
     void AppendBounded(char* dest, unsigned int destChars, char const* src)
     {
         size_t const used = strlen(dest);
@@ -162,9 +157,7 @@ namespace
 } // namespace
 
 // Returns field index of a comma list, white space trimmed, in s_StringIndexScratch; a
-// missing field gives "" (only byte 0 is written). No null check of text. The original's
-// copy is unbounded (a field of 0x400+ bytes overflows - undefined behaviour); here at
-// most 0x3ff bytes are copied.
+// missing field gives "" (only byte 0 is written). At most 0x3ff bytes are copied.
 // Retail: 0x0631be30
 char const* __cdecl StringIndex(char const* text, unsigned int index)
 {
@@ -202,10 +195,9 @@ char const* __cdecl StringIndex(char const* text, unsigned int index)
     }
 }
 
-// No null check of text. A char literal ('x) is returned without the sign.
+// A char literal ('x) is returned without the sign.
 // Suffixes: a hex-digit run > 1 ending in 'd' / 'b' is base 10 / 2; a single digit
-// followed by a lowercase 'h' is base 16. The original's 'e' exponent scan after the
-// decimal digits only advances a pointer atof never sees, so it is left out here.
+// followed by a lowercase 'h' is base 16.
 // Retail: 0x0631bb70
 double __cdecl ParseNumber(char const* text)
 {
@@ -309,7 +301,7 @@ double __cdecl ParseNumber(char const* text)
     return value;
 }
 
-// MSVCRT atof directly, as in the original, and not ParseNumber, so "0x10" reads back as
+// MSVCRT atof directly, and not ParseNumber, so "0x10" reads back as
 // 0 and the base-N suffixes are not honoured.
 // Retail: 0x0631bee0
 double __cdecl ValueNum(char const* text, unsigned int index)
@@ -388,16 +380,15 @@ char const* INIReader::BiniFile::String(unsigned int offset) const
 
 BiniParam const* INIReader::BiniFile::ParamAt(unsigned int index) const
 {
-    // No null check of m_Params, which ReadValue leaves null when the file ends inside a value
-    // (a read through it faults, as in the original).
+    // ReadValue leaves m_Params null when the file ends inside a value; a read through it
+    // faults.
     return &m_Params[index];
 }
 
 void INIReader::BiniFile::ReportMissingParam(unsigned int index) const
 {
-    // The out-of-range branch of every BINI getter. m_Block is read without a check. The
-    // original's sprintf into the 0x100-byte buffer is unbounded (undefined behaviour for
-    // long names); here it truncates instead.
+    // The out-of-range branch of every BINI getter. The text is truncated at the 0x100-byte
+    // buffer.
     char buffer[0x100];
     _snprintf(buffer, sizeof(buffer), "header [%s] value %s missing parameter %u",
               String(m_Block->NameOffset), String(m_Value->NameOffset), index);
@@ -440,8 +431,7 @@ char const* INIReader::BiniFile::FormatParam(unsigned int index)
 char const* INIReader::BiniFile::JoinParams()
 {
     // The loop GetLinePtr, GetValueString() and GetValueWstring share. The parameter is
-    // formatted before ", " is appended. The original appends with unbounded strcat (see
-    // JOIN_CHARS).
+    // formatted before ", " is appended (see JOIN_CHARS).
     m_Joined[0] = '\0';
     if (m_Value == nullptr)
         return m_Joined;
@@ -484,8 +474,8 @@ INIReader::~INIReader()
 // Retail: 0x0630f9b0
 bool INIReader::Open(char const* path, bool fatal)
 {
-    // No null check of path or of DALib's g_FatalErrorFn pointer. Neither of
-    // the reader's own maps is closed first: whatever they still hold is overwritten.
+    // Neither of the reader's own maps is closed first: whatever they still hold is
+    // overwritten.
     RefreshLoadingProgress();
 
     FileMap temp;
@@ -820,7 +810,6 @@ char const* INIReader::GetName() const
 // Retail: 0x0630fe10
 char const* INIReader::GetLinePtr()
 {
-    // The original's sprintf / strcat are unbounded (see the scratch buffers).
     if (m_BiniFlag)
     {
         if (m_Bini.m_Value == nullptr)
@@ -991,8 +980,7 @@ double INIReader::ValueAsNumber(unsigned int index)
 // Retail: 0x063108f0
 double INIReader::GetValueFloat(unsigned int index)
 {
-    // The x87 result is returned unrounded; callers either store it as a
-    // float or use the full value.
+    // The x87 result is returned unrounded.
     return ValueAsNumber(index);
 }
 
@@ -1114,11 +1102,11 @@ void INIReader::SetState(State const& in)
 // Retail: 0x062ed730
 void INIReader::LogLink(char const* link) const
 {
-    // The original build compiled the link logging out; nothing happens.
+    // The link logging is compiled out; nothing happens.
     (void)link;
 }
 
-// No null check. A quoted letter ('a') is a number; after any other
+// A quoted letter ('a') is a number; after any other
 // quote the checks continue past the quote. "0x" with an empty rest is a number. One sign
 // is allowed, only after the exponent marker. tolower is MSVCRT's on the sign-extended char.
 // Retail: 0x06311080
@@ -1151,7 +1139,7 @@ bool INIReader::IsNumber(char const* candidate) const
         {
             if (ch >= '0' && ch <= '9')
                 continue;
-            int const lower = ParseToLower(ch); // -128..127: the byte compare retail does
+            int const lower = ParseToLower(ch); // -128..127: a signed byte compare
             if (lower < 'a' || lower > 'f')
                 return false;
         }

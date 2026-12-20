@@ -143,7 +143,7 @@ namespace Archetype
         }
 
         // The per-entry test of DamageObjInfoList::IsValid and of ReadCollisionGroup's two
-        // post-loop walks: an empty hardpoint string (no null test) or zero low 30 id bits.
+        // post-loop walks: an empty hardpoint string or zero low 30 id bits.
         bool DamageObjUnmatched(DamageObjInfo const& info)
         {
             if (info.Hardpoint.Value[0] == '\0')
@@ -154,8 +154,7 @@ namespace Archetype
         }
 
         // The two shapes of ReadDamagePair: a last entry with an empty hardpoint (*_hp) or an empty id
-        // (*_obj) is filled in, otherwise a new entry is appended. Retail reads the value after
-        // the test; the order does not matter.
+        // (*_obj) is filled in, otherwise a new entry is appended.
         void FillOrPushHP(std::vector<DamageObjInfo>& list, char const* hp)
         {
             if (!list.empty() && list.back().Hardpoint.Value[0] == '\0')
@@ -213,7 +212,7 @@ namespace Archetype
             return false;
         }
 
-        // One incomplete pair discards the entire list. The caller updates its count afterwards.
+        // One incomplete pair discards the entire list. The count is not updated here.
         void WarnUnmatchedDamage(CollisionGroup* group, std::vector<DamageObjInfo>* list,
                                  char const* fmt, int line)
         {
@@ -237,7 +236,6 @@ namespace Archetype
         Arch.Clear();
     }
 
-    // The original shares this body with operator=.
     // Retail: 0x06280ee0
     DamageObjInfo::DamageObjInfo(DamageObjInfo const& other)
         : Hardpoint(other.Hardpoint)
@@ -278,8 +276,6 @@ namespace Archetype
         return other.Arch.ID < Arch.ID;
     }
 
-    // The original's std::list is a vector here; the original leaves the allocator byte
-    // uninitialised.
     // Retail: 0x0626f8f0
     DamageObjInfoList::DamageObjInfoList()
         : Items(new std::vector<DamageObjInfo>())
@@ -287,7 +283,6 @@ namespace Archetype
     {
     }
 
-    // The original shares this body with the copy constructor of std::list<CollisionGroupDesc>.
     // Retail: 0x0626f920
     DamageObjInfoList::DamageObjInfoList(DamageObjInfoList const& other)
         : Items(new std::vector<DamageObjInfo>(*other.Items))
@@ -304,8 +299,7 @@ namespace Archetype
         Count = 0;
     }
 
-    // Returns at once on self-assignment. The vector assignment gives the same element-wise
-    // result as the original's node overwrite / erase / append.
+    // Returns at once on self-assignment.
     // Retail: 0x0626f9b0
     DamageObjInfoList& DamageObjInfoList::operator=(DamageObjInfoList const& other)
     {
@@ -391,7 +385,6 @@ namespace Archetype
 
     // Retail: 0x0626fa70
     CollisionGroup::CollisionGroup(CollisionGroup const& other)
-        // The original's three std::list members are vectors here; same contents.
         : Next(other.Next)
         , ID(other.ID)
         , ObjName(other.ObjName)
@@ -428,9 +421,8 @@ namespace Archetype
     // Retail: 0x0626fbc0
     CollisionGroup& CollisionGroup::operator=(CollisionGroup const& other)
     {
-        // The original reuses the list nodes in place; the vector assignment gives the same
-        // contents. The intrusive Next pointer is copied too, as in the original. No top-level
-        // self test; each list has its own.
+        // The intrusive Next pointer is copied too. No top-level self test; each list has its
+        // own.
         Next = other.Next;
         ID = other.ID;
         ObjName = other.ObjName;
@@ -457,7 +449,7 @@ namespace Archetype
         return *this;
     }
 
-    // Both callers (LoadShips, LoadSolar) pass a non-null owner. "obj", "type",
+    // owner must not be null. "obj", "type",
     // "separation_explosion" and "debris_type" read the whole value string; "fuse" and
     // "linked_equip" the indexed one.
     // Retail: 0x062f9b10
@@ -582,9 +574,8 @@ namespace Archetype
         Fuses = new std::vector<GroupFuse>();
     }
 
-    // CRootArchetype(nullptr), empty sub-objects, then operator=. The original never writes
-    // Nomad and DockingCamera, so they keep whatever the allocation held; here they get the
-    // default constructor's values (false / true).
+    // CRootArchetype(nullptr), empty sub-objects, then operator=. Nomad and DockingCamera get
+    // the default constructor's values (false / true).
     // Retail: 0x062f1460
     CEqObjArchetype::CEqObjArchetype(CEqObjArchetype const& other)
         : CRootArchetype(nullptr)
@@ -614,10 +605,9 @@ namespace Archetype
     }
 
     // Backs the ship and solar "inherit=" key (LoadShips / LoadSolar). Copies the
-    // CRootArchetype part, the docking spheres and a fresh copy of the CollisionGroup chain. As
-    // in the original, an existing destination chain is not freed first (both callers assign
-    // into a fresh CEqObjArchetype), and ShieldIDNext, ShieldLinks, Fuses, Nomad and
-    // DockingCamera are not copied. Returns CEqObjArchetype const&, as the original does.
+    // CRootArchetype part, the docking spheres and a fresh copy of the CollisionGroup chain. An
+    // existing destination chain is not freed first, and ShieldIDNext, ShieldLinks, Fuses,
+    // Nomad and DockingCamera are not copied. Returns CEqObjArchetype const&.
     CEqObjArchetype const& CEqObjArchetype::operator=(CEqObjArchetype const& other)
     {
         CRootArchetype::operator=(other);
@@ -872,7 +862,7 @@ namespace Archetype
         return A_CLASS_SOLAR;
     }
 
-    // An exported class constant in the original.
+    // An exported class constant.
     int const CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
 
     CShipArchetype::CShipArchetype(ICliObj* inCompanion)
@@ -909,8 +899,8 @@ namespace Archetype
     // Retail: 0x0626d000
     CShipArchetype::~CShipArchetype()
     {
-        // Each LegalHps entry owns an inner vector<CacheString>; clearing the vector frees the
-        // same buffers as the original. The pool strings are not freed, as in the original.
+        // Each LegalHps entry owns an inner vector<CacheString>; clearing the vector frees its
+        // buffers. The pool strings are not freed.
         LegalHps.clear();
     }
 
@@ -1087,7 +1077,7 @@ namespace Archetype
 
     // Copies only HPBaySurface, HPBayExternal, HPTractorSource and the physics scalars
     // (HoldSize .. MaxBankAngle); BayDoorAnim, IDsInfo1-3, ShipClass, NumExhaustNozzles and
-    // StrafePowerUsage stay as they are, as in the original.
+    // StrafePowerUsage stay as they are.
     // Retail: 0x062f27f0
     void CShipArchetype::Redefine(CRootArchetype const& other)
     {
@@ -1133,9 +1123,8 @@ namespace Archetype
 }
 
 // ===========================================================================
-// Explicit STL instantiation exported like retail's. Retail Common.dll exports all 55
-// members of its VC6 std::list<CollisionGroupDesc>; FreeLancer.exe, Server.dll and
-// rpclocal.dll import them by name. The decomp exports the modern instantiation; the
-// importing declaration is in Archetype.h.
+// Explicit STL instantiation, exported. FreeLancer.exe, Server.dll and rpclocal.dll import the
+// members of std::list<CollisionGroupDesc> by name; the importing declaration is in
+// Archetype.h.
 // ===========================================================================
 template class COMMON_API std::list<CollisionGroupDesc>;

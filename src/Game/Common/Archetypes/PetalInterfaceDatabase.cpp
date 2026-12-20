@@ -34,8 +34,7 @@ namespace
 
     PetalInterfaceDatabase s_PetalDB;
 
-    // The original copies LoadFromINI's values with unbounded strcpy loops into 0x400-byte
-    // heap buffers; here the copy stays inside the buffer. The source is never null:
+    // The copy stays inside the buffer. The source is never null:
     // GetValueString(int) returns "" for a missing parameter.
     void CopyZ(char* dest, unsigned destChars, char const* src)
     {
@@ -136,8 +135,7 @@ PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
 // Retail: 0x0631c210
 void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 {
-    // The original heap-allocates the 18 scratch buffers at 0x400 bytes each; here they sit on
-    // the stack with the same sizes.
+    // The 18 scratch buffers sit on the stack.
     char fullPath[PETAL_PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
@@ -177,8 +175,8 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             CopyZ(nicknameBuf, PETAL_NAME_CHARS, reader.GetValueString(0));
             CopyZ(meshBuf, PETAL_NAME_CHARS, reader.GetValueString(1));
 
-            // The original has no upper bound on the extras even though only 16 buffers exist
-            // (more than 16 write through garbage pointers); here the loop stops at 16.
+            // The loop stops at 16 extras, the number of buffers. The original had no bound and
+            // wrote through garbage pointers past 16.
             int extraCount = 0;
             unsigned paramIndex = 2;
             while (!reader.IsValueEmpty(paramIndex) && extraCount < MAX_PETAL_EXTRAS)
@@ -196,8 +194,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
         }
     }
 
-    // The reader is closed explicitly here, as in the original; the failed-open path does not
-    // close it.
+    // The reader is closed explicitly here; the failed-open path does not close it.
     reader.Close();
 }
 

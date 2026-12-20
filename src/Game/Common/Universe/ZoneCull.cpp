@@ -50,7 +50,7 @@ namespace
 } // namespace
 
 // d is computed from the unrounded normalised components. No guard:
-// a zero normal gives inf * 0, as in the original.
+// a zero normal gives inf * 0.
 // Retail: 0x0632f8b0
 void CullPlane::Set(Vector const& point, Vector const& n)
 {
@@ -86,7 +86,7 @@ namespace
 
     // v rotated by quat,
     //   out = (2w^2 - 1) v + 2 (q . v) q - 2w (v x q)
-    // with the original's float stores: (v x q).z, 2w, the x term of 2w (v x q), the y and z
+    // with these float stores: (v x q).z, 2w, the x term of 2w (v x q), the y and z
     // terms of 2 (q . v) q, the three (2w^2 - 1) v products and the z sum are floats; the rest
     // stays on the stack.
     // Retail: 0x0633d040
@@ -246,7 +246,7 @@ namespace
 {
     // True when the sphere lies wholly on the outer side of one of the six sides. The sides
     // follow Geometry::Frustum::GetPlane, except that the left, right and bottom normals
-    // use CullRotateAboutAxis. The original stores all six results in an unused array.
+    // use CullRotateAboutAxis.
     // Retail: 0x0633d1e0
     bool FrustumCullsSphere(Geometry::Frustum const& frustum, Geometry::Sphere const& sphere)
     {
@@ -530,7 +530,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
 }
 
 // Cull a sphere that misses the zone or merely touches it. The shape is asked again before
-// each test, as the original does.
+// each test.
 // Retail: 0x0633d770
 bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone)
 {
@@ -561,7 +561,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
     if (zone->GetShape() == Universe::ZONE_SHAPE_CYLINDER)
     {
         // Measured as a box of half extents {size.x, size.y * 0.5, size.x}; GetSize is called
-        // three times, as the original does.
+        // three times.
         float const dimX = zone->GetSize().x;
         float const dimZ = zone->GetSize().x;
         float const dimY = (float)((double)(zone->GetSize().y) * 0.5);

@@ -74,7 +74,7 @@ AsteroidField::AsteroidField()
     , m_FillDist(1000)
     , m_EmptyFreq(0.0f)
 {
-    // The original leaves m_SystemID unset (CreateField sets it); here it starts at zero.
+    // m_SystemID starts at zero (CreateField sets it).
     for (int axis = 0; axis < 3; ++axis)
     {
         m_Rotations.Angles[axis][0] = 0.0f;
@@ -87,7 +87,7 @@ AsteroidField::AsteroidField()
 // Retail: 0x062a47a0
 AsteroidField::~AsteroidField()
 {
-    // In the original's order; then the member destructors.
+    // In this order; then the member destructors.
     m_Cubes.clear();
     m_LootZones.clear();
     FlushChanges();
@@ -179,7 +179,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     entry.Extent.y = (float)(halfCube * extentY);
                     entry.Extent.z = (float)(halfCube * (float)extentZ);
 
-                    // They are read in the order 5, 4, 6, as in the original.
+                    // They are read in the order 5, 4, 6.
                     float angleX = 0.0f;
                     float angleY = 0.0f;
                     float angleZ = 0.0f;
@@ -402,8 +402,8 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             difficulty = 100;
                         entry->DynamicLootDifficulty = difficulty;
                     }
-                    // The original also tests "asteroid_loot_container" / "_commodity" / "_count" /
-                    // "_difficulty" but stores nothing for them (see LootableZoneEntry).
+                    // "asteroid_loot_container" / "_commodity" / "_count" / "_difficulty" are not
+                    // stored here (see LootableZoneEntry).
                 } while (reader.ReadValue());
 
                 if (!hasDynamicLoot)
@@ -585,8 +585,7 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     dir.z = (float)(delta.z * invLen);
     double const excess = (double)len - (double)m_Zone->GetRadiusAlong(dir);
 
-    // Unordered gives 0. The original returns the result unrounded; its only caller stores it
-    // as a float at once.
+    // Unordered gives 0.
     if (!(excess <= (double)dist))
         return 0.0f;
     return (float)(1.0 - excess / (double)dist);
@@ -712,8 +711,6 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     if (m_Zone->GetImmersion(candidate) == 0.0f)
         return;
 
-    // The original builds a temporary cube, copies it into a (cube id, cube) pair and inserts
-    // that; building in place gives the same node.
     AsteroidCube& newCube = m_Cubes.emplace(std::piecewise_construct,
         std::forward_as_tuple(cubeIDValue), std::forward_as_tuple(this)).first->second;
     newCube.State = CUBE_STATE_ACTIVE;
@@ -743,7 +740,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
         int const offsetY = (pos.y > grid.y) ? m_CubeSize : -m_CubeSize;
         int const offsetZ = (pos.z > grid.z) ? m_CubeSize : -m_CubeSize;
 
-        // z outer, y middle, x inner, as in the original.
+        // z outer, y middle, x inner.
         for (int cz = 0; cz < 2; ++cz)
         {
             for (int cy = 0; cy < 2; ++cy)
@@ -762,8 +759,8 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 
     if (s_AsteroidAheadSearch)
     {
-        // x87 rounding differs per axis, as in the original: x rounds once, y keeps the final
-        // sum unrounded, z rounds every step.
+        // x87 rounding differs per axis: x rounds once, y keeps the final sum unrounded, z
+        // rounds every step.
         double const c = (double)m_CubeSize;
         float const aheadX = (float)(c * dir.x * 1.25 + pos.x);
         float const scaledY = (float)(c * dir.y);

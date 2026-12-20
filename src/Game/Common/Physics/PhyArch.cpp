@@ -60,8 +60,8 @@ PhyArch::Part::Part()
     : NotFixed(1)
     , Surface(nullptr)
 {
-    // Retail quirk kept: both extents are left unwritten, so a part without an 'exts' chunk
-    // keeps whatever the storage held.
+    // Both extents are left unwritten, so a part without an 'exts' chunk keeps whatever the
+    // storage held.
 }
 
 // The surface pointer is copied shallow; the hardpoint ids get a fresh vector.
@@ -86,8 +86,8 @@ PhyArch::Part::~Part()
 // Retail: 0x0627fa90
 PhyArch::Part& PhyArch::Part::operator=(Part const& other)
 {
-    // Retail quirk kept: no self-assignment test, so `a = a` frees the own surface and then
-    // copies from the freed block. The pointer is not cleared here.
+    // No self-assignment test, so `a = a` frees the own surface and then copies from the
+    // freed block. The pointer is not cleared here.
     if (Surface != nullptr)
         ivp_free_aligned(Surface);
 
@@ -105,8 +105,8 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
         memcpy(copy, other.Surface, size);
         Surface = copy;
     }
-    // Retail quirk kept: without a source surface, Surface keeps the pointer just freed, so a
-    // later destructor or Clear() frees it again.
+    // Without a source surface, Surface keeps the pointer just freed, so a later destructor or
+    // Clear() frees it again.
     return *this;
 }
 
@@ -171,9 +171,8 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         return false;
     }
 
-    // The unchecked reads below land in variables retail never re-initialises, so a failed
-    // read keeps the previous part's or chunk's value. Retail leaves them uninitialised before
-    // the first read; the decomp starts them at 0.
+    // The unchecked reads below land in variables that are never re-initialised, so a failed
+    // read keeps the previous part's or chunk's value. They start at 0.
     unsigned partID = 0;
     int chunkCount = 0;
     unsigned surfaceSize = 0;
@@ -209,7 +208,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
 
             if (CallDacomStricmp(chunkTag, "surf") == 0)
             {
-                // A previous surface is not freed (leak, as retail). Neither read is tested.
+                // A previous surface is not freed (leak). Neither read is tested.
                 unsigned long surfGot = 0;
                 PhyArch_Read(filesys, &surfaceSize, 4, &surfGot);
                 IVP_Compact_Surface* const surfaceBlock =

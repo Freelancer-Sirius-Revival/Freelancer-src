@@ -22,7 +22,7 @@ using namespace CmnPhySys;
 // Mass / Inertia
 // ============================================================================
 
-// The object is not tested. change_mass scales the inertia by NewMass / Mass, then the saved
+// change_mass scales the inertia by NewMass / Mass, then the saved
 // pre-scale inertia is written back: only the mass changes.
 // Retail: 0x062841c0
 void __cdecl PhySys::SetMass(CObject* object, float mass)
@@ -35,7 +35,6 @@ void __cdecl PhySys::SetMass(CObject* object, float mass)
     object->BodyPtr->core->set_rotation_inertia(&savedInertia);
 }
 
-// The object is not tested.
 // Retail: 0x06284220
 float __cdecl PhySys::GetMass(CObject const* object)
 {
@@ -44,7 +43,6 @@ float __cdecl PhySys::GetMass(CObject const* object)
     return object->BodyPtr->core->Mass;
 }
 
-// The object is not tested.
 // Retail: 0x06284240
 void __cdecl PhySys::SetMomentOfInertia(CObject* object, Vector const& inertia)
 {
@@ -54,7 +52,6 @@ void __cdecl PhySys::SetMomentOfInertia(CObject* object, Vector const& inertia)
     object->BodyPtr->core->set_rotation_inertia(&copy);
 }
 
-// The object is not tested.
 // Retail: 0x06284290
 Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
 {
@@ -72,7 +69,6 @@ Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
 // Damping
 // ============================================================================
 
-// The object is not tested.
 // Retail: 0x06285570
 void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector& outAngular)
 {
@@ -89,8 +85,7 @@ void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector&
     outAngular.z = core->RotSpeedDamp.z;
 }
 
-// The original copies the angular triple as four floats, so the word after RotSpeedDamp gets
-// an uninitialised stack value; here it gets 0.
+// The word after RotSpeedDamp gets 0.
 // Retail: 0x062855c0
 void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& angular)
 {
@@ -101,7 +96,7 @@ void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& ang
     core->RotSpeedDamp.x = angular.x;
     core->RotSpeedDamp.y = angular.y;
     core->RotSpeedDamp.z = angular.z;
-    core->CenterOfMassX = 0.0f;               // garbage in retail
+    core->CenterOfMassX = 0.0f;
 }
 
 // ============================================================================
@@ -150,7 +145,6 @@ void __cdecl PhySys::AddToVelocity(CObject* object, Vector const& delta)
     object->BodyPtr->async_add_speed_object_ws(&speedWs);
 }
 
-// The object is not tested.
 // Retail: 0x062857a0
 Vector __cdecl PhySys::GetAngularVelocityOS(CObject const* object)
 {
@@ -192,7 +186,6 @@ void __cdecl PhySys::AddImpulseAtPoint(CObject* object, Vector const& impulse, V
     object->BodyPtr->async_push_object_ws(&pointWs, &impulseWs);
 }
 
-// The object is not tested.
 // Retail: 0x06285680
 void __cdecl PhySys::LinearImpulse(CObject* object, Vector const& direction, float magnitude)
 {
@@ -224,7 +217,6 @@ void __cdecl PhySys::AngularImpulseOS(CObject* object, Vector const& axis, float
 // Activation
 // ============================================================================
 
-// The object is not tested.
 // Retail: 0x06285620
 void __cdecl PhySys::Wakeup(CObject* object)
 {
@@ -237,7 +229,6 @@ void __cdecl PhySys::Wakeup(CObject* object)
 // Collision state
 // ============================================================================
 
-// The manager is not tested.
 // Report the requested state, including detection by a temporary phantom.
 // Retail: 0x062858c0
 bool __cdecl PhySys::GetCollisionState(CObject const* object)
@@ -255,7 +246,7 @@ void __cdecl PhySys::SetCollisionState(CObject* object, bool enable)
     object->CollisionStateMgr->EnableCollisions(enable, true);
 }
 
-// The object is not tested. Without a body the group is the empty name.
+// Without a body the group is the empty name.
 // Retail: 0x06284e10
 char const* __cdecl PhySys::GetCollisionGroup(CObject const* object)
 {
@@ -264,7 +255,7 @@ char const* __cdecl PhySys::GetCollisionGroup(CObject const* object)
     return object->BodyPtr->name;
 }
 
-// Then the body rechecks its collision filter. The object is not tested.
+// Then the body rechecks its collision filter.
 // Retail: 0x06284e20
 void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
 {
@@ -279,7 +270,7 @@ void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
 // Center of mass / Radius
 // ============================================================================
 
-// The object is not tested. Without a body the centre is the object's position.
+// Without a body the centre is the object's position.
 // Retail: 0x06284570
 Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
 {
@@ -561,8 +552,7 @@ namespace
     // A child whose user data is object itself is only recursed into. Any other child object
     // gets childNew = newXform * (invXform * childOld), then by its control mode:
     // ANIM_TECHNIQUE_GOLEM -> the body is beamed, ANIM_TECHNIQUE_MERGED -> the transform is
-    // stored and the jointed children re-posed, else an error; then it is recursed into. The
-    // child object is not tested for null.
+    // stored and the jointed children re-posed, else an error; then it is recursed into.
     // Retail: 0x06285190
     void PhySys_BeamR_Children(CObject* object, long instance, Transform const* newXform,
                                Transform const* invXform, bool optimize)
@@ -615,7 +605,7 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
     newXform.translation.y = pos.y;
     newXform.translation.z = pos.z;
 
-    // The inverse of Object's current transform. Object is not tested.
+    // The inverse of Object's current transform.
     Vector rotated;
     Acquire3DMathEngine()->TransposeTransform(rotated, object->GetOrientation(), object->GetPosition());
     Transform invXform;
@@ -729,8 +719,8 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
     return PhySys_FindRayIntersectObject(object, &rayTemplate, hits, maxHits);
 }
 
-// No miss test, unlike PhySys::FindRayCollisions: a miss queries the
-// head node's unconstructed storage (retail quirk, see PhySys_FindSystem).
+// Unlike PhySys::FindRayCollisions, a miss queries the head node's unconstructed storage (see
+// PhySys_FindSystem).
 // Retail: 0x06289ff0
 int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
                                           CObject** outObjects, int maxObjects)
@@ -762,7 +752,7 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     Universe::ISystem const* const system = beam->GetObjectDatabase()->GetZoneDB();
     unsigned const systemID = system->GetID();
 
-    // A miss is not tested (retail quirk, see PhySys_FindSystem).
+    // A miss uses the map head node's unconstructed storage (see PhySys_FindSystem).
     CPhysicalSystem& physSystem = PhySys_FindSystem(systemID);
 
     double const invLength = 1.0 / (double)length;
@@ -778,7 +768,7 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
 void __cdecl PhySys::GetCollisions(unsigned systemID, CollisionEvent const*& begin,
                                     CollisionEvent const*& end)
 {
-    // A miss is not tested (retail quirk, see PhySys_FindSystem).
+    // A miss uses the map head node's unconstructed storage (see PhySys_FindSystem).
     std::vector<CollisionEvent> const& collisions = PhySys_FindSystem(systemID).Collisions;
     begin = collisions.data();
     end = collisions.data() + collisions.size();
@@ -798,7 +788,7 @@ bool __cdecl PhySys::AnyActive()
 // Retail: 0x06289ad0
 unsigned __cdecl PhySys::MovingObjectCount(unsigned systemID)
 {
-    // A miss is not tested (retail quirk, see PhySys_FindSystem).
+    // A miss uses the map head node's unconstructed storage (see PhySys_FindSystem).
     return (unsigned)PhySys_FindSystem(systemID).MovingObjects.size();
 }
 
@@ -814,8 +804,8 @@ unsigned __cdecl PhySys::GetStepCount(unsigned systemID)
 // Retail: 0x06289a70
 IVP_Time __cdecl PhySys::GetCurrentTime(unsigned systemID)
 {
-    // The environment's split-precision time stamp, copied verbatim as its two halves. Neither the lookup (retail quirk, see PhySys_FindSystem) nor the environment
-    // pointer is tested.
+    // The environment's split-precision time stamp, copied verbatim as its two halves. A miss
+    // uses the map head node's unconstructed storage (see PhySys_FindSystem).
     IVP_Environment* const environment = PhySys_FindSystem(systemID).Environment;
     IVP_Time result;
     result.time_base = environment->current_time.time_base;

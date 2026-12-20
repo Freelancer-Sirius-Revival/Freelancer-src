@@ -78,8 +78,8 @@ namespace
 
     DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);
 
-    // CEGun's lock watcher watches CSimple::m_SelfWatchable; as in the original, the CSimple is
-    // recovered from it (null stays null) and the result is then tested for null as well.
+    // CEGun's lock watcher watches CSimple::m_SelfWatchable; the CSimple is recovered from it
+    // (null stays null) and the result is then tested for null as well.
     CSimple* DecodeLockWatchable(CWatchable const* watch)
     {
         if (watch == nullptr)
@@ -135,8 +135,8 @@ namespace
         Vector dir;
         if (useLead)
         {
-            // ComputeTgtLeadPosition's result is ignored, as in the original. On false (a
-            // destroyed gun) the original leaves the lead unset; here it starts at zero.
+            // ComputeTgtLeadPosition's result is ignored. On false (a destroyed gun) the lead stays
+            // zero.
             Vector lead = {0.0f, 0.0f, 0.0f};
             gun.ComputeTgtLeadPosition(lead);
             Vector origin = gun.GetTurretOrigin();
@@ -208,7 +208,6 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     if (DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &m_Current) != 0)
         return;
 
-    // No null guards on the owner chain.
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: ID(0x%X) Failed to get_joint_state() for gun.  Get Scott. ARCH(%s) FILE(%s)",
           __FILE__, __LINE__, m_Owner->m_Owner->GetID(), m_Owner->m_Arch->Nickname.GetLogString(),
@@ -304,8 +303,7 @@ CEGun::CEGun(CEGun const& other)
 CEGun::~CEGun()
 {
     // Destroy() while the object is still a CEGun, so its Disconnect reaches CEGun::Disconnect
-    // (LoseJoints); ~CELauncher destroys again. m_LockWatcher's destructor then unlinks the gun,
-    // in the original's order.
+    // (LoseJoints); ~CELauncher destroys again. m_LockWatcher's destructor then unlinks the gun.
     CExternalEquip::Destroy();
 }
 
@@ -404,7 +402,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                        Vector const& target) const
 {
     // out.LockTarget / out.LockSubID keep the caller's default unless the lock block at the end
-    // writes them. No null or class tests on the projectile, m_Owner or m_Arch.
+    // writes them.
     Archetype::CMunitionArchetype const* const munition = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
     if (munition->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
     {
@@ -590,9 +588,8 @@ bool CEGun::Update(float dt, unsigned flags)
     return true;
 }
 
-// The joint walk of CEGun::Connect and CEGun::LocateJoints. The root's relative block is
-// dereferenced with no null test; a revolute root is the yaw joint, and the last revolute child
-// is the pitch joint.
+// The joint walk of CEGun::Connect and CEGun::LocateJoints. A revolute root is the yaw joint,
+// and the last revolute child is the pitch joint.
 void CEGun::BindTurretJoints(long root)
 {
     const InstanceIndex rootInst = root;
@@ -633,7 +630,7 @@ void CEGun::ComputeTurretFrame()
     // m_TurretFrame = transpose(connOri) * [pitchAxisWS | yawAxisWS | pitchAxisWS x yawAxisWS],
     // i.e. the turret basis relative to the connector, not a world matrix. The two fallbacks
     // read different sources: unbound yaw uses the root's relative rest orientation, unbound
-    // pitch the root's raw instance orientation. No null tests anywhere.
+    // pitch the root's raw instance orientation.
     long const root = GetRootIndex();
     long const conn = GetParentConnector(false);
     Matrix const connOri = *DALib::g_Engine->GetInstanceOrientation(conn);
@@ -697,7 +694,7 @@ void CEGun::ComputeTurretFrame()
 void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const
 {
     // dir in the transposed (connOri * m_TurretFrame) frame, then yaw = atan2(x, -z) and
-    // pitch = atan(y / hypot(x, z)) through the x87 arctangent. No null tests.
+    // pitch = atan(y / hypot(x, z)) through the x87 arctangent.
     long conn = GetParentConnector(false);
     const Matrix* ori = DALib::g_Engine->GetInstanceOrientation(conn);
     Matrix connOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
@@ -730,7 +727,6 @@ void CEGun::LocateJoints()
 // Retail: 0x06297b20
 Vector CEGun::GetTurretOrigin() const
 {
-    // No null tests.
     if (m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE)
     {
         // The pitch joint's world position minus its oriented relative child position.
@@ -843,7 +839,7 @@ bool CEGun::CanSeeTargetObject(float angle) const
 namespace
 {
     // One joint's leg of CEGun::CanPointAt. The window [-angle, angle] is widened by a bound
-    // joint's limits (no null test), the low end rounded to float, then normalised by steps of
+    // joint's limits, the low end rounded to float, then normalised by steps of
     // 2pi so lo <= 0 <= hi. NaN fails.
     bool JointWindowContains(int engineIndex, float angle, float negAngle, float value)
     {
@@ -934,7 +930,7 @@ bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float s
     if (!(disc >= 0.0))
         return false;
     double const root = sqrt(disc);
-    double const inv = 1.0 / vel2; // no zero-denominator guard, as in the original
+    double const inv = 1.0 / vel2; // no zero-denominator guard
     float const t1 = (float)((root - dot) * inv);
     float const t2 = (float)((-dot - root) * inv);
     bool const firstPositive = t1 > 0.0f;
@@ -989,7 +985,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     relVel.y = tgtVel.y - shootVel.y;
     relVel.z = tgtVel.z - shootVel.z;
 
-    // A guided munition leads as if instantaneous. No class or null test.
+    // A guided munition leads as if instantaneous.
     float speed = GunArch()->MuzzleVelocity;
     if (MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
         speed = SEEKER_LEAD_SPEED;
@@ -1000,8 +996,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
         out = tgtPos;
         return true;
     }
-    // Leads with the relative velocity (target minus shooter), as in the original; product
-    // unrounded.
+    // Leads with the relative velocity (target minus shooter); product unrounded.
     out.x = (float)((double)relVel.x * time + tgtPos.x);
     out.y = (float)((double)relVel.y * time + tgtPos.y);
     out.z = (float)((double)relVel.z * time + tgtPos.z);

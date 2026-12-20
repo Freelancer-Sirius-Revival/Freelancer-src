@@ -19,7 +19,7 @@ PhySys::CController::CController()
 {
 }
 
-// A shallow copy; the core array is shared, not duplicated (retail).
+// A shallow copy; the core array is shared, not duplicated.
 // Retail: 0x0627ccf0
 PhySys::CController::CController(CController const& other)
 {

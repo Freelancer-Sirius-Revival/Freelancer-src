@@ -36,9 +36,9 @@ void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int
 // A complete entry advances the cursor. An invalid one clears the destination.
 void __cdecl ExtractMissionLogData(FmtStr* fmt, unsigned char*& buffer, int& remaining)
 {
-    // Decomp-only: the original passes a size of 0 to Unflatten, which reads on past remaining
-    // when the entry there is longer. Here fmt is emptied (as Unflatten of nothing does) and
-    // nothing moves when the entry does not fit in remaining or nests deeper than 16 levels.
+    // Decomp-only: fmt is emptied (as Unflatten of nothing does) and nothing moves when the
+    // entry does not fit in remaining or nests deeper than 16 levels. The original read on past
+    // remaining.
     if (remaining <= 0 || FmtStrFlatSize(buffer, (unsigned int)remaining) == 0)
     {
         fmt->Unflatten(nullptr, 0);
@@ -122,19 +122,19 @@ FmtStr::Val::~Val()
                 child = nextChild;
             }
             Subtree->m_Head = nullptr;
-            // Retail calls operator delete directly; ~FmtStr on the emptied subtree does nothing.
+            // ~FmtStr on the emptied subtree does nothing.
             delete Subtree;
         }
     }
     else if (TypeTag == FmtStr::TAG_NAV_MARKER)
     {
-        // No null test, no store afterwards.
+        // No store afterwards.
         delete Marker;
     }
 }
 
 // Next, TypeTag and Flags are copied shallowly; TAG_FMT_STR and TAG_NAV_MARKER payloads get
-// a fresh deep copy, as CopyChain does. No self-assignment guard, as in the original.
+// a fresh deep copy, as CopyChain does. No self-assignment guard.
 // Retail: 0x0630d6c0
 FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
 {
@@ -154,7 +154,6 @@ FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
     }
     else if (TypeTag == FmtStr::TAG_NAV_MARKER)
     {
-        // The new block is not null-tested, as retail.
         NavMarker* const newBlock = new (std::nothrow) NavMarker;
         *newBlock = *other.Marker;
         Marker = newBlock;
@@ -422,8 +421,6 @@ void FmtStr::CopyChain(Val const* src)
 // Retail: 0x0630e1f0
 FmtStr::FmtStr(const FmtStr& other)
 {
-    // The original zeroes only the head pointer and then runs operator=, which copies the id
-    // and all fourteen counters.
     m_Head = nullptr;
     m_MadLibID = 0;
     memset(m_ValueIndex, 0, sizeof(m_ValueIndex));
@@ -447,8 +444,8 @@ FmtStr::~FmtStr()
 }
 
 // The id, a deep copy of the chain, then all fourteen counters. Returns a const reference.
-// Decomp-only: the original has no self test (self-assignment frees the chain it is about to
-// copy); here self-assignment keeps the chain.
+// Decomp-only: self-assignment keeps the chain. The original freed the chain it was about to
+// copy.
 // Retail: 0x0630dda0
 const FmtStr& FmtStr::operator=(const FmtStr& other)
 {
@@ -499,7 +496,7 @@ void FmtStr::Destroy()
         }
         else if (current->TypeTag == FmtStr::TAG_NAV_MARKER)
         {
-            delete current->Marker; // no null test
+            delete current->Marker;
         }
         free(current);
         current = next;
@@ -568,8 +565,7 @@ void FmtStr::AppendNavMarker(const NavMarker& marker)
 }
 
 // A node straight from a serialized Val, so the flags come from the source and no counter
-// moves. Returns the bytes consumed. As in the original, a failed malloc returns the data
-// pointer itself.
+// moves. Returns the bytes consumed. A failed malloc returns the data pointer itself.
 // Retail: 0x0630d870
 int FmtStr::AppendVoid(void* data)
 {

@@ -20,9 +20,8 @@
 #include "Math/X87Trig.h"
 #include "Math/VectorX87.h"
 
-// Floating point: retail evaluates on the x87 stack with 53-bit precision control. A value that
-// stays on the stack is kept as double here; a value the original stores as a float is rounded
-// to float at the same point. Summation orders follow each function's own instruction order.
+// Floating point: x87 with 53-bit precision control. Intermediate values are double; a value
+// stored as a float is rounded to float at that point. Summation orders are deliberate.
 
 // Types and helpers local to this file.
 namespace
@@ -873,8 +872,8 @@ namespace
     }
 
     // The leaf test of both ray walks: the entry's sphere contains the origin, or it lies
-    // ahead of the origin and the ray passes closer than its radius. dist is the float the
-    // original stores and reuses; distExact is the value it compares against the radius first.
+    // ahead of the origin and the ray passes closer than its radius. dist is the stored float
+    // that is reused; distExact is the value compared against the radius first.
     bool RayHitsEntry(SpatialRay const* ray, SpatialEntry const& entry, Vector delta, double distExact)
     {
         float const dist = (float)distExact;

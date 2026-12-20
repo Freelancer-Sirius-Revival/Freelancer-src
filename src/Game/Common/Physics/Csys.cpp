@@ -16,7 +16,7 @@
 
 #include <cmath>
 #include <math.h>
-#include <stdlib.h>  // abs(int) -- retail truncates the dot product through it
+#include <stdlib.h>  // abs(int) -- GetDirectionMatrix truncates the dot product through it
 
 // Helpers local to this file.
 namespace
@@ -93,7 +93,7 @@ void Csys::SetTransform(Transform const& xform)
 }
 
 // The Csys transforms go through the 3DMathEngine (Acquire3DMathEngine); its return codes are
-// ignored, as in retail.
+// ignored.
 
 // TransformMatrix, then + Pos.
 // Retail: 0x06307490
@@ -456,10 +456,8 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
     dir.y = (float)(dy * invLen);
     dir.z = (float)(invLen * dz);
 
-    // How parallel column 1 already is to dir. Retail truncates the dot product to an integer
-    // and takes the integer abs before the 0.98 compare, so only |dot| >= 1 picks column 0.
-    // The decomp matches this on purpose; GetDirectionMatrix has no direct caller in
-    // freelancer.exe.
+    // How parallel column 1 already is to dir. The dot product is truncated to an integer and
+    // the integer abs is taken before the 0.98 compare, so only |dot| >= 1 picks column 0.
     const double dot = ((double)base.e[1][1] * dir.y + (double)base.e[2][1] * dir.z) +
                        (double)base.e[0][1] * dir.x;
     const int truncated = abs((int)(long long)dot);
@@ -644,7 +642,7 @@ Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
     return result;
 }
 
-// The Csys as a Transform, to SetInstanceMatrix. The engine is not tested.
+// The Csys as a Transform, to SetInstanceMatrix.
 // Retail: 0x06307960
 void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
 {

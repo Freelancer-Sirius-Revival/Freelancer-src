@@ -75,8 +75,7 @@ void CLoot::Init(CreateParms const& parms)
 // Retail: 0x062ac4c0
 void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // No null test on the container archetype. The name is _itoa(m_OwnerID, else the ID,
-    // radix 24).
+    // The name is _itoa(m_OwnerID, else the ID, radix 24).
     PhySys::CreateParms phy;
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
@@ -129,7 +128,6 @@ void CLoot::SetHitPts(float newHitPts)
 // Retail: 0x062ac740
 unsigned CLoot::GetName() const
 {
-    // No null test on m_ContentsArch.
     if (m_NameID != 0)
         return (unsigned)m_NameID;
     return (unsigned)m_ContentsArch->IDsName;
@@ -150,7 +148,7 @@ unsigned CLoot::GetUnits() const
 // Retail: 0x0629d4e0
 float CLoot::GetVolume() const
 {
-    // m_Units is widened as unsigned; no null test on the contents archetype.
+    // m_Units is widened as unsigned.
     return (float)((double)m_Units * ContentsArch()->Volume);
 }
 
@@ -189,7 +187,6 @@ Archetype::CEquipmentArchetype* CLoot::ContentsArch() const
     return const_cast<Archetype::CEquipmentArchetype*>(m_ContentsArch);
 }
 
-// One body with CAsteroid::Asteroidarch in the original.
 // Retail: 0x0629d480
 Archetype::CEquipmentArchetype* CLoot::ContainerArch() const
 {

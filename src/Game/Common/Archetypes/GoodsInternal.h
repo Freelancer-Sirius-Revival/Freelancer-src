@@ -1,8 +1,8 @@
 // Helpers shared by the goods translation units (namespace CmnGoods); internal to Common.dll,
 // nothing here is exported.
 //
-// AssignCostume is the Costume assignment the original inlines; MallocCopy is the malloc-string copy used
-// for room, placement and character property strings.
+// AssignCostume is the Costume assignment; MallocCopy is the malloc-string copy used for room,
+// placement and character property strings.
 //
 // This header exists only in the decomp.
 
@@ -14,10 +14,8 @@
 
 namespace CmnGoods
 {
-    // Costume's inline operator=, as the original expands it wherever a Costume is assigned
-    // (CCostumeHint::operator=, the character properties' Init / operator= / Unmarshal): only
-    // AccessoryCount accessory ids are copied, the count cut to the slots (Costume::CopyFrom);
-    // ids past the count keep their old values.
+    // Costume's inline operator=: only AccessoryCount accessory ids are copied, the count cut
+    // to the slots (Costume::CopyFrom); ids past the count keep their old values.
     inline void AssignCostume(Costume& dest, Costume const& src)
     {
         dest.CopyFrom(&src);

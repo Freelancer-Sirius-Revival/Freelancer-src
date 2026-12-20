@@ -133,8 +133,8 @@ bool CNullNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNo
 // Retail: 0x06328650
 CTRANode::CTRANode() : CRDLNode()
 {
-    // m_Attrs starts as DEFAULT_TEXT_ATTRIBS_PACKED. The original leaves m_Unused08 unset
-    // (nothing reads it); here it starts at zero.
+    // m_Attrs starts as DEFAULT_TEXT_ATTRIBS_PACKED. m_Unused08 starts at zero (nothing reads
+    // it).
     m_Attrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
     m_Unused08 = 0;
     m_Mask = 0;
@@ -145,8 +145,7 @@ CTRANode::CTRANode() : CRDLNode()
 CTRANode::CTRANode(const TextRenderAttributes& inAttrs, unsigned int inMask, unsigned int inDefaultMask)
     : CRDLNode()
 {
-    // m_Attrs is masked rather than copied. The original leaves m_Unused08 unset; here it is
-    // zeroed.
+    // m_Attrs is masked rather than copied. m_Unused08 is zeroed.
     m_Mask = inMask;
     m_Attrs.Packed = inAttrs.Packed & inMask;
     m_DefaultMask = inDefaultMask;
@@ -241,7 +240,7 @@ bool CTRANode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNod
 
 // --- CTextNode ---
 //
-// The original keeps one VC6 basic_string<unsigned short>; here it is a std::wstring.
+// The text is one std::wstring.
 
 // Retail: 0x06328750
 CTextNode::CTextNode() : CRDLNode()
@@ -376,8 +375,7 @@ namespace
 {
     // Shared by CTextNode::SplitAtSize and CTextPtrNode::SplitAtSize. Unless splitFlags bit 0 is
     // set, the fit count is moved back to just after the last whitespace (the left part keeps
-    // it); a run without whitespace fails the split rather than cutting the word. The only known
-    // caller (LayoutRichText) passes 0 for word wrapping and 1 for a forced split.
+    // it); a run without whitespace fails the split rather than cutting the word.
     // Retail: 0x06328f20
     bool SplitTextAtSize(const wchar_t* text, int textLen,
                          const CTextRenderContext& ctx, int maxWidth,
@@ -514,7 +512,6 @@ void CTextPtrNode::GetElementSize(int& outSize) const
 // Retail: 0x063293e0
 void CTextPtrNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const
 {
-    // No null test of m_TextPtr.
     int count = 0;
     GetElementSize(count);
     if (index >= 0 && index < count)
@@ -639,7 +636,6 @@ CRDLNode* CImageNode::Clone() const { return new (std::nothrow) CImageNode(*this
 // Retail: 0x06329620
 void CImageNode::Execute(CTextRenderContext& ctx, bool draw)
 {
-    // No null check of m_Img.
     ctx.ExecuteImage(m_Img, draw);
 }
 
@@ -735,7 +731,7 @@ void CPositionNode::SetRelV(bool rel) { m_RelV = rel; }
 CRDLNode* CPositionNode::Clone() const
 {
     // The fields are copied unconditionally after the null-checked new: a failed allocation
-    // writes through null, as in the original.
+    // writes through null.
     CPositionNode* const newNode = new (std::nothrow) CPositionNode();
     newNode->m_RelH = m_RelH;
     newNode->m_RelV = m_RelV;
@@ -813,8 +809,6 @@ bool CParagraphNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, C
 
 // --- CJustifyNode ---
 
-// The default argument (TEXT_JUSTIFY_LEFT) is the original's own: its exported default
-// constructor closure passes 0.
 // Retail: 0x063298d0
 CJustifyNode::CJustifyNode(TextJustify mode) : CRDLNode()
 {
@@ -959,7 +953,6 @@ CStyleNode& CStyleNode::operator=(const CStyleNode& other)
     return *this;
 }
 
-// Non-const in the original.
 // Retail: 0x06329a30
 unsigned short CStyleNode::GetStyleID() { return m_StyleID; }
 // Retail: 0x06329a40
@@ -1008,7 +1001,6 @@ const RenderDisplayList& CRDLRefNode::GetList()
 // Retail: 0x06329b70
 void CRDLRefNode::Update(float dt)
 {
-    // No null tests.
     RdlListNode* const sentinel = m_List.GetNodeList();
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
@@ -1029,7 +1021,7 @@ void CRDLRefNode::Execute(CTextRenderContext& ctx, bool draw)
 // Retail: 0x0628f050
 void CRDLRefNode::GetVisualSize(const CTextRenderContext&, VisualSize&) const
 {
-    // size is left exactly as the caller had it.
+    // size is left unchanged.
 }
 
 // Retail: 0x06329ba0
@@ -1051,7 +1043,6 @@ void CRDLRefNode::GetElementSize(int& outSize) const
 // Retail: 0x06329bf0
 void CRDLRefNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const
 {
-    // The original leaves the three floats uninitialised; here they start at zero.
     float outH = 0.0f;
     float outV = 0.0f;
     float outDepth = 0.0f;

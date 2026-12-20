@@ -20,9 +20,8 @@
 // The string slots (StringArray[i] / ScriptFiles[i]) own MallocStrcpy / MarshalBuffer::GetString
 // heap copies that MallocStrfree releases. Only the first IDArrayCount entries of StringArray
 // are ever freed (Destroy, the destructor, operator= and Init all loop to IDArrayCount), while
-// all 32 ScriptFiles entries are freed unconditionally. The original clamps neither count to
-// 32; here Unmarshal, the only reader of peer data, clamps them, and every other producer
-// keeps them <= 32.
+// all 32 ScriptFiles entries are freed unconditionally. Unmarshal, the only reader of peer
+// data, clamps both counts to 32, and every other producer keeps them <= 32.
 
 // The FmtStr members are empty when Clear runs. The string slots are still uninitialised.
 // Retail: 0x0632dcb0
@@ -33,8 +32,7 @@ ScriptBehavior::ScriptBehavior()
 
 // A plain memberwise copy: the pointer arrays are block-copied, so the copy
 // shares the source's strings; only the FmtStr members are deep-copied. Destroying both would
-// free the shared strings twice, as in the original; no module of the original calls this
-// overload (Server.dll and freelancer.exe import only the default constructor).
+// free the shared strings twice.
 // Retail: 0x0632d760
 ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     : NameFmtStr(other.NameFmtStr)
@@ -79,8 +77,8 @@ ScriptBehavior::~ScriptBehavior()
     Destroy();
 }
 
-// No self-assignment test, as in the original: it releases its own strings and FmtStr first
-// (Destroy()) and then copies from other.
+// No self-assignment test: it releases its own strings and FmtStr first (Destroy()) and then
+// copies from other.
 // Retail: 0x0632e370
 ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
 {
@@ -212,7 +210,7 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
     RTCID = desc.RtcID;
 }
 
-// Field order on the wire as in the original; PutBool normalises to 0/1 itself.
+// The field order is the wire format; PutBool normalises to 0/1 itself.
 // Retail: 0x0632df90
 void ScriptBehavior::Marshal(MarshalBuffer* buf) const
 {
@@ -245,11 +243,9 @@ void ScriptBehavior::Marshal(MarshalBuffer* buf) const
 }
 
 // No Clear(): every field is overwritten in place (string slots that still owned a string
-// leak, as in the original). Each dword is read through one scratch slot, as in the original,
-// so when GetVoid has too few bytes left and writes nothing, the field receives the slot's
-// previous content (initially the MarshalBuffer pointer itself). RTCID goes through a cell
-// the original leaves uninitialised; here it starts at 0 (a difference only on a truncated
-// buffer).
+// leak). Each dword is read through one scratch slot, so when GetVoid has too few bytes left
+// and writes nothing, the field receives the slot's previous content (initially the
+// MarshalBuffer pointer itself). RTCID goes through a cell that starts at 0.
 // Retail: 0x0632e160
 void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
 {
@@ -269,9 +265,8 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     BindSingleCharacter = buf->GetBool();
     buf->GetVoid(&scratch, 4);
     IDArrayCount = (int)scratch;
-    // The original reads IDArrayCount entries into the 32-entry arrays and re-reads the bound
-    // from the object each pass, so the 33rd string pointer lands on the count. Here at most 32
-    // are read.
+    // At most 32 entries are read into the 32-entry arrays. The original read IDArrayCount
+    // entries, so the 33rd string pointer landed on the count.
     if (IDArrayCount > BEHAVIOR_ID_SLOTS)
         IDArrayCount = BEHAVIOR_ID_SLOTS;
     for (int i = 0; i < IDArrayCount; ++i)
@@ -282,7 +277,7 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     }
     buf->GetVoid(&scratch, 4);
     ScriptCount = (int)scratch;
-    // The same for the second pair: in the original the 33rd kind lands on ScriptCount.
+    // The same for the second pair, where the 33rd kind would land on ScriptCount.
     if (ScriptCount > BEHAVIOR_SCRIPT_SLOTS)
         ScriptCount = BEHAVIOR_SCRIPT_SLOTS;
     for (int i = 0; i < ScriptCount; ++i)

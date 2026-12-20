@@ -47,9 +47,8 @@ namespace
 // Bases / markets
 // ---------------------------------------------------------------------------
 
-// Inlined into both callers (LoadMarketData, SetMarketGood). The 1.0f Price is the price
-// multiplier's default leaking into the field it feeds; not a plausible price, but what the
-// original stores.
+// The 1.0f Price is the price multiplier's default leaking into the field it feeds, not a
+// plausible price.
 // Retail: 0x06264950
 MarketGoodInfo::MarketGoodInfo()
     : GoodID(0)
@@ -194,12 +193,11 @@ void BaseData::ReadBaseBlock(INIReader* reader)
 
 // [Room] block. The RoomData is new-ed and appended BEFORE the keys are read; when
 // the block lacks a nickname or a file the never-initialised RoomData stays in the list, its
-// Loaded whatever the heap held (RoomData's constructor does not write it), as in the
-// original.
+// Loaded whatever the heap held (RoomData's constructor does not write it).
 // Retail: 0x06264ea0
 void BaseData::ReadRoomBlock(INIReader* reader)
 {
-    // As in the original, a (possibly null) pointer is appended either way.
+    // A (possibly null) pointer is appended either way.
     RoomData* room = new (std::nothrow) RoomData();
     Rooms.push_back(room);
 
@@ -462,8 +460,8 @@ void BaseDataList::LoadMarketData(char const* relPath)
                 {
                     MarketGoodInfo market;
                     market.GoodID = goodID;
-                    // No null test of the good; the product of two floats is exact in a
-                    // double, so it truncates as the x87 one does.
+                    // The product of two floats is exact in a double, so it truncates as the
+                    // x87 one does.
                     double const product =
                         (double)GoodList::FindByID(goodID)->Price * valuePriceMult;
                     market.Price = (float)(int)product;
@@ -489,7 +487,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
     reader.Close();
 }
 
-// The previous list is not destroyed -- it is simply overwritten, as in the original.
+// The previous list is not destroyed -- it is overwritten.
 // Retail: 0x06266110
 void __cdecl BaseDataListLoad()
 {
@@ -497,7 +495,6 @@ void __cdecl BaseDataListLoad()
     s_BaseDataList->Load();
 }
 
-// No null test of the global.
 // Retail: 0x06266270
 void __cdecl BaseDataListLoadMarketData(char const* relPath)
 {

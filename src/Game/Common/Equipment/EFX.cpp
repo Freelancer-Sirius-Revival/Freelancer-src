@@ -113,8 +113,7 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
                            bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_INTERNAL_FX, ownerObj, equipID, archObj, missionFlag)
 {
-    // A non-empty use_animation starts the ambient playback. No null test on the archetype,
-    // the owner's archetype or DALib::g_Anim.
+    // A non-empty use_animation starts the ambient playback.
     Archetype::CInternalFXEquipArchetype const* const fxArch = archObj;
     char const* const animName = fxArch->UseAnimation.Value;
     if (animName[0] == '\0')

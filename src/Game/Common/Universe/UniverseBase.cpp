@@ -35,7 +35,6 @@
 
 namespace CmnUniverse
 {
-    // The original inlines it in LoadUniverseINI (the stack base).
     CBase::CBase()
     {
         NicknameID = 0;

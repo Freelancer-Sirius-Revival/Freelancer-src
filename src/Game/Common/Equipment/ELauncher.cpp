@@ -40,9 +40,8 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    // The barrel count every CELauncher member uses: the leading run of bound barrels. The
-    // original has no upper bound, so with all eight bound it reads past m_Barrels[7] (CEGun's
-    // yaw joint, or whatever follows) until it meets a -1; here it stops at eight.
+    // The barrel count every CELauncher member uses: the leading run of bound barrels, at most
+    // eight (the original read on past m_Barrels[7]).
     unsigned CountLauncherBarrels(CELauncher const& launcher)
     {
         unsigned count = 0;
@@ -79,7 +78,7 @@ namespace
         return out;
     }
 
-    // Connect's hardpoint name ("HPFire0", capital P as in the original); the digit at index 7
+    // Connect's hardpoint name ("HPFire0", capital P); the digit at index 7
     // is patched per barrel.
     char s_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
 
@@ -103,8 +102,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     , m_Projectile(nullptr)
     , m_RefireElapsed(0.0f)
 {
-    // The original only sets each barrel's EngineIndex; here the rest of the records starts at
-    // zero.
+    // The barrel records start at zero.
     memset(m_Barrels, 0, sizeof(m_Barrels));
     unsigned barrel = 0;
     for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
@@ -136,8 +134,7 @@ CELauncher::CELauncher(CELauncher const& other)
 // Retail: 0x06299380
 CELauncher::~CELauncher()
 {
-    // The projectile is released with no null test (a missing one was only
-    // reported by the ctor).
+    // The projectile is released (a missing one was only reported by the ctor).
     CExternalEquip::Destroy();
     m_Projectile->Release();
 }
@@ -169,7 +166,7 @@ bool CELauncher::Update(float dt, unsigned flags)
 // Retail: 0x06299470
 bool CELauncher::IsDisabled() const
 {
-    // NaN health is not disabled. No m_Owner null test.
+    // NaN health is not disabled.
     if (m_Owner->GetWeaponsOffline() == 0)
         return false;
     return GetRelativeHealth() <= 0.0f;
@@ -198,7 +195,7 @@ void CELauncher::GetStatus(EquipStatus& outStatus) const
 // Retail: 0x062994a0
 bool CELauncher::Connect(char const* hpName)
 {
-    // As in the original, the shared name buffer is patched in place for every barrel.
+    // The shared name buffer is patched in place for every barrel.
     if (!CAttachedEquip::Connect(hpName))
         return false;
 
@@ -253,8 +250,7 @@ void CELauncher::ConsumeFireResources()
 // Retail: 0x06299630
 void CELauncher::ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector const& target) const
 {
-    // The original leaves the default record's Orient and padding unset; here they start at
-    // zero.
+    // The default record's Orient and padding start at zero.
     unsigned count = CountLauncherBarrels(*this);
     unsigned barrel = 0;
     for (; barrel < count; ++barrel)
@@ -310,8 +306,6 @@ bool CELauncher::AmmoNeedsMet() const
 // Retail: 0x06299f80
 FireResult CELauncher::CanFire(Vector const& target) const
 {
-    // The cloak percentage is read with no m_Owner test, yet the tradelane check tests m_Owner
-    // -- both as in the original.
     (void)target;
     if (IsDestroyed())
         return FIRE_DESTROYED;
@@ -358,7 +352,7 @@ void CELauncher::DrawPower(int barrelCount)
 // Retail: 0x0629a0a0
 void CELauncher::DrawAmmoFromCargo(int barrelCount)
 {
-    // The first matching cargo gives up the ammo. No null guards.
+    // The first matching cargo gives up the ammo.
     Archetype::CProjectileArchetype* proj = static_cast<Archetype::CProjectileArchetype*>(m_Projectile);
     if (!proj->RequiresAmmo)
         return;
@@ -391,7 +385,7 @@ bool CELauncher::RefireDelayElapsed() const
 void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                             Vector const& target) const
 {
-    // Leaves out.LockTarget / out.LockSubID as the caller's default. No m_Owner test.
+    // Leaves out.LockTarget / out.LockSubID as the caller's default.
     Vector const ownerVel = m_Owner->GetVelocity();
     // The barrel point.
     Vector muzzle = {0.0f, 0.0f, 0.0f};

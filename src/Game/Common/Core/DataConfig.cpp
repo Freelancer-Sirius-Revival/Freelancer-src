@@ -158,7 +158,6 @@ namespace
         else if (reader.IsValue("NewCharDB"))
         {
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            // No null test.
             NewChar::g_TheDB->Load(fullPath);
         }
         else if (reader.IsValue("RtcSlider"))
@@ -255,6 +254,5 @@ void __cdecl DataConfig::Shutdown()
     Reputation::Shutdown();
     FuseDB::Shutdown();
     WeaponModDBDestroy();
-    // No null test.
     NewChar::g_TheDB->Shutdown();
 }

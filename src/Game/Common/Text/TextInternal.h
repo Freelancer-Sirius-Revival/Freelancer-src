@@ -1,8 +1,6 @@
 // Declarations shared by the rich text translation units (TextRenderContext.cpp,
 // RDLNodes.cpp, RenderDisplayList.cpp, XMLReader.cpp and BinaryRDLReader.cpp); internal to
 // Common.dll, none of it exported.
-//
-// Retail keeps them in one translation unit, Common\RichDisplayList.cpp.
 
 #pragma once
 

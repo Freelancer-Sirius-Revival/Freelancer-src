@@ -71,7 +71,6 @@ ActionDB::ActionDB()
 {
 }
 
-// The original exports the destructor and Free as one shared body.
 // Retail: 0x062a00c0
 ActionDB::~ActionDB()
 {
@@ -91,7 +90,7 @@ ActionDB& ActionDB::operator=(ActionDB const& other)
 // Retail: 0x0629ff30
 void ActionDB::Add(IAction* action)
 {
-    // No null test; action->Next is left as is (the constructor and Remove() zero it).
+    // action->Next is left as is (the constructor and Remove() zero it).
     if (m_Tail != nullptr)
     {
         m_Tail->Next = action;
@@ -158,7 +157,6 @@ bool ActionDB::Remove(IAction* action)
 // Retail: 0x062a0030
 IAction* ActionDB::Find(char const* name) const
 {
-    // No null test on either string.
     for (IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
         char const* actionID = curr->GetID();

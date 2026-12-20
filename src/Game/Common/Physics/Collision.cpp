@@ -62,9 +62,9 @@ float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
     return 0.0f;
 }
 
-// Type damage * (|relVel| / max_impact_speed) * |normal . unit(relVel)|. No
-// retail binary calls it; the third argument is the velocity (its length is the one divided by
-// max_impact_speed). x87: the length stays unrounded; absDot and ratio are stored as floats.
+// Type damage * (|relVel| / max_impact_speed) * |normal . unit(relVel)|. The third argument is
+// the velocity (its length is the one divided by max_impact_speed). x87: the length stays
+// unrounded; absDot and ratio are stored as floats.
 // Returns 0 for a zero or NaN relVel length.
 // Retail: 0x06302ba0
 float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& normal,
@@ -96,8 +96,7 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
 }
 
 // g_CollisionDamageFactor * speed, scaled by otherMass / mass only when
-// mass > otherMass (NaN takes 1.0). Every retail caller passes the relative speed and two
-// GetMass results. x87: scaled stays unrounded.
+// mass > otherMass (NaN takes 1.0). x87: scaled stays unrounded.
 // Retail: 0x06302cb0
 float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float otherMass)
 {

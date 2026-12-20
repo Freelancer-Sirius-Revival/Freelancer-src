@@ -23,7 +23,6 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
     , m_IntruderTime(0.0f)
     , m_CollisionType(0)
 {
-    // object is not tested.
     Archetype::CRootArchetype const* const arch = object->GetArchetype();
     if (arch != nullptr)
         m_CollisionType = (unsigned char)arch->PhantomPhysics;
@@ -42,8 +41,7 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CPhyCollisionStateM
 // Retail: 0x062814f0
 PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
 {
-    // The owner is not tested. A body with a phantom controller has this manager
-    // removed from the phantom's listeners.
+    // A body with a phantom controller has this manager removed from the phantom's listeners.
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return;
@@ -102,7 +100,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
         }
         if (wasEnabled)
             return;
-        // The body pointer is re-read here and below, as in retail.
+        // The body pointer is re-read here and below.
         m_OwnerObject->BodyPtr->enable_collision_detection(true);
         return;
     }
@@ -143,7 +141,6 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
 // Retail: 0x06281630
 bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 {
-    // The owner is not tested.
     IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return false;

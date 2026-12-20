@@ -2,7 +2,7 @@
 // pass and LexCompare.
 //
 // Execute draws or measures the list through a CTextRenderContext and Update steps its nodes
-// (Optimize is empty, as in the original). The node classes are in RDLNodes.cpp, the
+// (Optimize is empty). The node classes are in RDLNodes.cpp, the
 // readers and writers in XMLReader.cpp and BinaryRDLReader.cpp.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
@@ -34,9 +34,8 @@
 // split (flag 0, only with wordWrap and not singleLine), a deferral to the next line (wordWrap
 // and the line not empty), a hard split (flag 1); a node that cannot be split is committed
 // whole (dropped in single-line mode). TEXT_JUSTIFY_CENTER centres, TEXT_JUSTIFY_RIGHT
-// right-aligns, anything else is left. As in the original, each node is cloned into a
-// temporary before the outRdl insert (InsertRdlCloneBefore) and the temporary is deleted
-// after.
+// right-aligns, anything else is left. Each node is cloned into a temporary before the outRdl
+// insert (InsertRdlCloneBefore) and the temporary is deleted after.
 // Types and helpers local to this file.
 namespace
 {
@@ -60,8 +59,7 @@ namespace
 namespace CmnText
 {
     // RenderDisplayList insert before where (a null prev link is replaced by the new node
-    // itself); the payload is a Clone() of *value. Every caller passes the list's sentinel,
-    // i.e. an append.
+    // itself); the payload is a Clone() of *value.
     // Retail: 0x0632c490
     void InsertRdlCloneBefore(RenderDisplayList& rdl, RdlListNode* where, CRDLNode* const& value)
     {
@@ -93,8 +91,6 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     ctx.m_StateStack.push_front(savedState);
     const int fullWidth = maxWidth;
 
-    // The original builds the CTRANode without a constructor call: SetAttributes, the default
-    // mask zeroed by hand.
     CTextNode ellipsis;
     ellipsis.SetText(L".", -1);
     TextRenderAttributes ellipsisAttrs;
@@ -372,15 +368,10 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
 // Compares the text runs (CTextNode / CTextPtrNode) of two display lists, raw when
 // caseSensitive is set, through towlower otherwise; returns the first difference (unsigned
 // 16-bit code units subtracted).
-// The original leaves b's cursor on the run it consumed (it only advances past nodes without
-// text), so every refill of b re-reads the same run and equal texts compare as -1; when b is a
-// proper prefix of a, a's remainder is compared with b again from its start. Here b's cursor
-// steps past a consumed run, so equal texts compare as 0 and a longer than b gives 1.
-// One quirk of the original is kept as it is:
-//   * b's end test compares b's cursor with a's sentinel.
-// Not kept: with distinct lists the original's b walk never meets a's sentinel, so a b with no
-// text left runs onto its own sentinel and dereferences its uninitialised payload. Here the
-// walk also stops at b's own sentinel (same result as reaching the end).
+// b's cursor steps past a consumed run, so equal texts compare as 0 and a longer than b gives 1
+// (the original re-read the run and compared equal texts as -1). b's end test compares b's
+// cursor with a's sentinel; the walk also stops at b's own sentinel (same result as reaching
+// the end).
 // Retail: 0x0632a020
 int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive)
 {
@@ -500,8 +491,7 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
             {
                 continue; // B keeps its run
             }
-            // The original leaves b's cursor on the run it consumed, so every refill re-reads it
-            // and equal texts compare as -1. Here the cursor steps past the consumed run.
+            // The cursor steps past the consumed run.
             bCur = bCur->Next;
             break; // B's run is dropped
         }
@@ -517,8 +507,8 @@ std::map<unsigned short, StyleCollection::Style> StyleCollection::s_Styles;
 // Helpers local to this file.
 namespace
 {
-    // The erase-everything loop the original inlines into SetStyle(id, rdl) and
-    // Style::ResetToAttributes. The sentinel stays.
+    // The erase-everything loop of SetStyle(id, rdl) and Style::ResetToAttributes. The
+    // sentinel stays.
     void EraseAllStyleNodes(RenderDisplayList& rdl)
     {
         RdlListNode* const sentinel = rdl.GetNodeList();
@@ -538,8 +528,6 @@ namespace
     }
 } // namespace
 
-// Called by SetStyle(id, attrs); the original name is not known (nothing about Style is
-// exported). No null test of the first clone.
 // Retail: 0x0632a2f0
 void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs)
 {
@@ -550,9 +538,9 @@ void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs
     delete firstClone;
 }
 
-// Decomp-only: the original reads rdl's first node before the erase loop, so passing the
-// entry itself (SetStyle(id, GetStyle(id))) walks freed nodes there. Here it is read after
-// the erase, so that case leaves the entry empty.
+// Decomp-only: rdl's first node is read after the erase loop, so passing the entry itself
+// (SetStyle(id, GetStyle(id))) leaves the entry empty. The original read it before the loop
+// and walked freed nodes.
 // Retail: 0x0632a3f0
 void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayList& rdl)
 {
@@ -597,7 +585,6 @@ void __cdecl StyleCollection::RemoveStyle(unsigned short)
 // Retail: 0x06325bb0
 RenderDisplayList::RenderDisplayList()
 {
-    // The original leaves m_Allocator uninitialised; here it is zeroed.
     m_Allocator = 0;
     RdlListNode* const sentinel = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
     sentinel->Next = sentinel;
@@ -610,7 +597,6 @@ RenderDisplayList::RenderDisplayList()
 // Retail: 0x06325be0
 RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 {
-    // No null tests of the head, the source list or the source nodes.
     m_Allocator = other.m_Allocator;
     RdlListNode* const sentinel = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
     sentinel->Next = sentinel;
@@ -626,7 +612,7 @@ RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 
         RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
         RdlListNode* tail = sentinel->Prev;
-        if (tail == nullptr) tail = newEntry;   // retail's degenerate-head fixup
+        if (tail == nullptr) tail = newEntry;   // degenerate-head fixup
         newEntry->Next = sentinel;
         newEntry->Prev = tail;
         sentinel->Prev = newEntry;
@@ -666,14 +652,11 @@ RenderDisplayList::~RenderDisplayList()
 // Retail: 0x06325cb0
 RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
 {
-    // The original is VC6 list::operator= over an owning-pointer element whose assignment is a
-    // plain pointer copy. m_Allocator is not touched (only the copy constructor copies it).
+    // m_Allocator is not touched (only the copy constructor copies it).
     //
-    // Not kept from the original: its step 1 leaks this list's old nodes and leaves both lists
-    // pointing at the same CRDLNode objects, so destroying either list later frees nodes the
-    // other still uses (a double delete once both are gone). Here step 1 deletes the old node
-    // and clones other's node into the slot, so the content after the assignment is the same,
-    // without the shared ownership.
+    // Step 1 deletes the old node and clones other's node into the slot, so the two lists never
+    // share CRDLNode objects. The original copied the pointer, a double delete once both lists
+    // were gone.
     if (this == &other)
     {
         return *this;
@@ -689,7 +672,7 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
     {
         CRDLNode* const old = cur->Node;
         CRDLNode* const src = otherCur->Node;
-        cur->Node = (src != nullptr) ? src->Clone() : nullptr; // retail copies the pointer, null too
+        cur->Node = (src != nullptr) ? src->Clone() : nullptr;
         delete old;
         cur = cur->Next;
         otherCur = otherCur->Next;
@@ -719,7 +702,7 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
         RdlListNode* tail = sentinel->Prev;
         if (tail == nullptr)
         {
-            tail = newEntry; // retail's degenerate-head fixup
+            tail = newEntry; // degenerate-head fixup
         }
         newEntry->Next = sentinel;
         newEntry->Prev = tail;
@@ -735,7 +718,6 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
 // Retail: 0x06329cd0
 void RenderDisplayList::Execute(CTextRenderContext& ctx, bool draw)
 {
-    // No null tests.
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
@@ -746,7 +728,6 @@ void RenderDisplayList::Execute(CTextRenderContext& ctx, bool draw)
 // Retail: 0x06329d00
 void RenderDisplayList::Update(float dt)
 {
-    // No null tests.
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
@@ -759,12 +740,11 @@ void RenderDisplayList::Update(float dt)
 void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
                                         float& outHeight, float& outDepth)
 {
-    // The original builds the state record PushState saves in the same stack bytes it then
-    // reuses as the VisualSize every GetVisualSize below writes into, so nodeSize starts out
-    // as that record: Ascent holds the saved PosV. Only Ascent is read.
+    // nodeSize starts with Ascent holding the PosV that PushState saves. Only Ascent is
+    // read.
     VisualSize nodeSize;
     nodeSize.Width = (int)ctx.GetCurrentAttributes().Packed;
-    nodeSize.Height = 0; // never written by the original; never read here
+    nodeSize.Height = 0; // never read
     nodeSize.Ascent = ctx.GetPosV();
     nodeSize.Descent = ctx.GetPosH();
     ctx.PushState();

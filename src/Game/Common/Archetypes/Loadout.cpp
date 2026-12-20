@@ -8,7 +8,7 @@
 #include "Common/Loadout.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, UCRT saturates
 #include "Core/MsvcrtAtof.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
@@ -29,14 +29,12 @@ namespace
         return CreateNicknameID(text);
     }
 
-    // EquipDescVector::AddEquipmentItem over the vector Loadout::Map keeps where the original
-    // has an EquipDescVector. With combinable: find an element with the same arch, mission
-    // byte, owner and hardpoint (DACOM stricmp). The original restarts the scan at the start
-    // when mission byte, owner or hardpoint differ, so it finds the same element again and
-    // never ends; here the scan moves on to the next element with the same arch and appends
-    // when none matches all fields. On a full match the health-aware merge
-    // (EquipDesc::AddToStack) runs and 1 is returned. Otherwise the item is appended and 0
-    // returned.
+    // EquipDescVector::AddEquipmentItem over the vector Loadout::Map keeps. With combinable:
+    // find an element with the same arch, mission byte, owner and hardpoint (DACOM stricmp).
+    // The scan moves on to the next element with the same arch and appends when none matches
+    // all fields (the original restarted the scan and never ended). On a full match the
+    // health-aware merge (EquipDesc::AddToStack) runs and 1 is returned. Otherwise the item is
+    // appended and 0 returned.
     int AddEquipmentItem(std::vector<EquipDesc>& items, EquipDesc const& desc, bool combinable)
     {
         if (combinable)

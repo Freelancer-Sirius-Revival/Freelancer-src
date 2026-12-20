@@ -169,7 +169,7 @@ void CLaneAction::Stop(bool skipStopTradelane)
 // Retail: 0x062c1880
 void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform)
 {
-    // As in the original, the traveller's GetOrientation is called and its result dropped.
+    // The traveller's GetOrientation is called and its result dropped.
     (void)TradelaneObj()->GetOrientation();
 
     outXform.Ring = ring;

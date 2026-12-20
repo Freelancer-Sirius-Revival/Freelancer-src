@@ -20,8 +20,7 @@
 CAsteroid::CAsteroid()
     : CSimple(CLASS_ASTEROID)
 {
-    // The original leaves m_Mine and m_InstantKill for Init(), which always follows; here
-    // they start at zero.
+    // m_Mine and m_InstantKill start at zero; Init() always follows.
     m_AsteroidID = 0;
     m_CubeID = 0;
     m_Mine = false;
@@ -70,8 +69,8 @@ void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocit
     phy.AngularDamping = {1000000.0f, 1000000.0f, 1000000.0f};
     phy.SystemID = m_SystemID;
     phy.PhysicalUnmoveable = 1;
-    // Retail's sprintf of "Asteroid" into the 8-byte Name writes its NUL into HasInertia,
-    // which it zeroes next; 8 raw bytes give the same content without UB.
+    // Name holds the 8 bytes of "Asteroid" without a terminator; HasInertia, the next field,
+    // is zeroed next.
     memcpy(phy.Name, "Asteroid", 8);
     PhySys::BuildIVPReal(this, phy);
 }

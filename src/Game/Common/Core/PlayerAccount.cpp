@@ -134,7 +134,7 @@ CPlayerAccount::~CPlayerAccount()
     TossHashes();
 }
 
-// Ignores index and leaves s_AccountIndex untouched, as in the original.
+// Ignores index and leaves s_AccountIndex untouched.
 // Retail: 0x062a8920
 void CPlayerAccount::SetAcctIndex(unsigned long index)
 {
@@ -156,7 +156,7 @@ void CPlayerAccount::TossHashes()
     }
 }
 
-// AsString is called twice (length, then pointer), as in the original.
+// AsString is called twice (length, then pointer).
 // Retail: 0x063065d0
 void CPlayerAccount::GenerateAccount(const char* name)
 {
@@ -233,7 +233,7 @@ bool CPlayerAccount::VerifyAccount()
 }
 
 // outKey = MD5(machine seed [+ account index]) text + "-" + the last four characters of the MD5
-// of that text. The three debug lines are the original's own.
+// of that text.
 // Retail: 0x06306df0
 bool CPlayerAccount::GenerateTextKey(char* outKey)
 {
@@ -313,7 +313,6 @@ bool CPlayerAccount::GetTextKey(char* outKey)
 {
     HKEY key = nullptr;
     bool result = false;
-    // Decomp-only: the original leaves the 0x2c-byte stack buffer unset; here it starts zeroed.
     char buffer[0x2c] = {};
     if (RegOpenKeyExA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)

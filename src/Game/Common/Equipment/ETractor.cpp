@@ -62,7 +62,7 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     , m_Arms()
 {
     // Identity unless the owner is a ship with a HPTractorSource hardpoint, which then supplies
-    // the ship-space Transform. The archetype and the hardpoint name are not tested.
+    // the ship-space Transform.
     TransformSetIdentity(m_HPXform);
 
     if (ownerObj == nullptr || !IsObjectClass(ownerObj, CObject::CLASS_SHIP))
@@ -85,8 +85,8 @@ CETractor::CETractor(CETractor const& other)
     , m_HPXform(other.m_HPXform)
     , m_Arms(other.m_Arms)
 {
-    // The vector<TractorArm> copy is TractorArm(TractorArm const&) per arm. As in the original,
-    // each copied arm's Owner still points at the source CETractor.
+    // The vector<TractorArm> copy is TractorArm(TractorArm const&) per arm. Each copied arm's
+    // Owner still points at the source CETractor.
 }
 
 // Retail: 0x0629e170
@@ -212,8 +212,6 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
             return TRACTOR_OUT_OF_RANGE;
     }
 
-    // The accessors below are called on shipOwner, and the contents archetype is read, with no
-    // null test.
     CShip* const shipOwner = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
 
     Archetype::CEquipmentArchetype const* contentsArch = target->ContentsArch();

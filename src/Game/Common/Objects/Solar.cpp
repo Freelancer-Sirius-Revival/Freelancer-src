@@ -79,8 +79,8 @@ CSolar::CSolar(Class objectClass)
     m_ParentNickname.Clear();
 }
 
-// No callers (exported only). Calls the CEqObj copy constructor, then copies the CSolar
-// fields. m_GateAnim's handle is copied raw, as in the original.
+// Calls the CEqObj copy constructor, then copies the CSolar fields. m_GateAnim's handle is
+// copied raw.
 // Retail: 0x0629a860
 CSolar::CSolar(CSolar const& other)
     : CEqObj(other), m_Nickname(other.m_Nickname), m_Destructible(other.m_Destructible),
@@ -256,7 +256,7 @@ void CSolar::CachePhysicalProps()
 // Retail: 0x0629ad00
 float CSolar::GetMass() const
 {
-    // Never consults the physics body; no null test on the archetype.
+    // Never consults the physics body.
     return GetArchetype()->Mass;
 }
 
@@ -408,7 +408,6 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         phy.AngularDamping = {0.0f, 0.0f, 0.0f};
     }
 
-    // No null test on the archetype.
     Archetype::CSolarArchetype const* const solarArch = static_cast<Archetype::CSolarArchetype const*>(GetArchetype());
     phy.Mass = GetArchetype()->Mass;
     phy.Type = PhySys::ANIM_TECHNIQUE_GOLEM;
@@ -447,7 +446,7 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 // Retail: 0x062b7a00
 void CSolar::ConfigureSystemGate(char const* animName)
 {
-    // The same gate-animation start as in CSolar::Init. No null test on animName.
+    // The same gate-animation start as in CSolar::Init.
     if (animName[0] == '\0')
         return;
 
@@ -666,7 +665,7 @@ namespace
 // Retail: 0x062b7ff0
 bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& parms)
 {
-    // The original saves the reader state without restoring it.
+    // The reader state is saved and not restored.
     INIReader::State savedState;
     reader.GetState(savedState);
 
@@ -682,7 +681,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         {
             IDString archName;
             archName.ID = CreateNicknameID(reader.GetValueString());
-            // GetAsteroidID, as the original calls it; it has the same body as GetSolarID.
+            // GetAsteroidID has the same body as GetSolarID.
             unsigned const archID = Archetype::GetAsteroidID(archName);
             outArch = Archetype::GetSolar(archID);
             if (outArch == nullptr)
@@ -827,10 +826,9 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
                           __FILE__, __LINE__, reader.GetValueString(1));
                 }
             }
-            // Every further value is an accessory. The original stores FindAccessory's result
-            // with no null test (an unknown nickname faults) and no bound (a ninth accessory
-            // overwrites the count). Here an unknown accessory is skipped and at most the eight
-            // AccessoryIDs are stored.
+            // Every further value is an accessory. An unknown accessory is skipped and at most
+            // the eight AccessoryIDs are stored. In the original an unknown nickname faulted and
+            // a ninth accessory overwrote the count.
             unsigned* const accessorySlots = costumeOut->AccessoryIDs;
             unsigned index = 2;
             while (!reader.IsValueEmpty(index))
@@ -863,7 +861,6 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
     // Reported only when the solar radius is strictly larger (unordered is not).
     if (atmosphereSet && outArch != nullptr && parms.AtmosphereRange < outArch->SolarRadius)
     {
-        // Arguments fetched in the original's order.
         char const* const fileName = reader.GetFileName();
         int const atmosphereInt = (int)parms.AtmosphereRange;
         char const* const archStr = outArch->Nickname.GetLogString();

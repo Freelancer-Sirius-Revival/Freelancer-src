@@ -16,7 +16,7 @@
 // Helpers local to this file.
 namespace
 {
-    // CLoot* -> its CSimple::m_SelfWatchable; null stays null, as in the original.
+    // CLoot* -> its CSimple::m_SelfWatchable; null stays null.
     CWatchable const* LootWatchable(CLoot* target)
     {
         if (target == nullptr)
@@ -67,8 +67,7 @@ TractorArm& TractorArm::operator=(TractorArm const& other)
 // Retail: 0x0629dbd0
 TractorArm::~TractorArm()
 {
-    // As in the original, the target is unwatched here and then again in the BaseWatcher
-    // member destructor.
+    // The target is unwatched here and then again in the BaseWatcher member destructor.
     TargetWatch.Set(nullptr);
     State = MODE_OFF;
     PullOffset = Vector{0.0f, 0.0f, 0.0f};

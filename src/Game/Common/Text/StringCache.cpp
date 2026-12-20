@@ -156,9 +156,8 @@ namespace
 
 void __cdecl StringCacheSetSource(unsigned int clientID)
 {
-    // Decomp-only (the original has no such function): RemoteClient.dll names the client whose
-    // packet the server thread is handling, and 0 again afterwards; an id outside 1..128 counts
-    // as 0.
+    // Decomp-only: RemoteClient.dll names the client whose packet the server thread is
+    // handling, and 0 again afterwards; an id outside 1..128 counts as 0.
     s_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;
 }
 

@@ -114,7 +114,7 @@ namespace
     }
 
 
-    // One `rep` value of LoadFeelings, which the original has inline.
+    // One `rep` value of LoadFeelings.
     void ReadRepValue(Group& group, INIReader& reader)
     {
         // A unique insert: a group already in the map keeps its first value.
@@ -134,9 +134,8 @@ namespace
         CopyGroupNickname(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
 
-        // Unique insert of an empty record; an existing group keeps its feelings. The
-        // original's stack record leaves the three ids uninitialised, but all are overwritten
-        // below on every path.
+        // Unique insert of an empty record; an existing group keeps its feelings. The three ids
+        // are overwritten below on every path.
         Group& group = s_Groups[id];
         group.Nickname = name;
 
@@ -195,9 +194,8 @@ void __cdecl Reputation::Save(ISave* writer)
         std::map<unsigned, float>::const_iterator feelIt = group.Feelings.begin();
         for (; feelIt != group.Feelings.end(); ++feelIt)
         {
-            // For a stale relation (the id no longer names a group) the original prints the
-            // uninitialised value of the map's head node; here the nickname is an empty string
-            // and the line is still written.
+            // For a stale relation (the id no longer names a group) the nickname is an empty
+            // string and the line is still written.
             Group const* other = FindGroupConst(feelIt->first);
             char const* otherNick = (other != nullptr) ? other->Nickname.Data : "";
             char buffer[260];
@@ -222,8 +220,7 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         reader.ReadValue();
         CopyGroupNickname(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
-        // The original does not test find() against end(), so an unknown group's `rep` lines go
-        // into the head node's uninitialised map; here the lines are skipped.
+        // An unknown group's `rep` lines are skipped.
         Group* group = FindGroup(id);
         if (group == nullptr)
         {
@@ -424,17 +421,16 @@ void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, 
     }
     else
     {
-        // The new group has an empty nickname, not name. The original carries uninitialised
-        // IDsName, IDsInfo and IDsShortName into the registry; here they start at 0.
+        // The new group has an empty nickname, not name. IDsName, IDsInfo and IDsShortName start
+        // at 0.
         Group record = Group();
         record.Nickname.Clear();
         it = s_Groups.insert(std::pair<unsigned const, Group>(id, record)).first;
     }
 
     // Unique inserts: for a repeated GroupID in rels the first value wins.
-    // The original loop has no exit: after the count == 0 test it reads on past rels until the
-    // read faults; here it stops after count entries. The only caller is Freelancer's
-    // SETGROUPFEELINGS handler, and no server code sends that packet.
+    // The loop stops after count entries. The original read on past rels until the read
+    // faulted.
     if (count == 0)
         return;
     std::map<unsigned, float>& feelings = it->second.Feelings;

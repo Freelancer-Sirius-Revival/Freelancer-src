@@ -97,7 +97,7 @@ CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
 }
 
 // The walk keeps the last element whose GoodID matches; with combinable it is combined into and
-// 1 returned, otherwise a new GoodDesc is appended and 0 returned. No null check of list.
+// 1 returned, otherwise a new GoodDesc is appended and 0 returned.
 // Retail: 0x0630a9d0
 COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float field0C,
                                      bool combinable, CGoodDescList* list)
@@ -127,7 +127,7 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
 
 // The walk keeps the last node whose GoodID matches; none -> -1. A count of -1 zeroes the
 // element. A non-zero result returns 1; at zero the element and its node are removed and 0
-// returned. No null check of list.
+// returned.
 // Retail: 0x0630aab0
 COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list)
 {
@@ -159,7 +159,7 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
     return 0;
 }
 
-// Returns the last node / GoodDesc with a matching GoodID. No null check of list.
+// Returns the last node / GoodDesc with a matching GoodID.
 // Retail: 0x0630a990
 COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode)
@@ -296,8 +296,7 @@ CGoodInfo const* GoodInfoList::FindByArchetype(unsigned archID) const
 // Retail: 0x06271300
 CGoodInfo const* GoodInfoList::FindByShipArch(unsigned archID) const
 {
-    // The first match in insertion order. Each entry is dereferenced without a null test, as in
-    // the original.
+    // The first match in insertion order.
     std::list<CGoodInfo*>::const_iterator it = m_Goods.begin();
     for (; it != m_Goods.end(); ++it)
     {
@@ -611,11 +610,9 @@ void GoodInfoList::Load(char const* relPath)
         {
             CGoodInfo* info = new CGoodInfo();
             ReadGoodBlock(&reader, info);
-            // The original also pushes and keys the record when ReadGoodBlock stopped at a
-            // duplicate nickname, so a good with ID 0 (blank unless keys preceded the nickname
-            // line) lands in the list and in m_ByID[0] / m_ByArch[0]. Here it is dropped; the
-            // first good with that nickname stays. A good without its equipment is dropped
-            // too.
+            // A good whose ReadGoodBlock stopped at a duplicate nickname is dropped; the first
+            // good with that nickname stays. The original kept it as a good with ID 0 in the list
+            // and in m_ByID[0] / m_ByArch[0]. A good without its equipment is dropped too.
             if (s_GoodBlockRejected)
             {
                 delete info;
@@ -636,7 +633,7 @@ void GoodInfoList::Load(char const* relPath)
         }
         else if (reader.IsHeader("GoodType"))
         {
-            // The argument is the caller's relative path, not the reader's name.
+            // The argument is the relative path passed in, not the reader's name.
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodType] is obsolete in ini file %s\n",
                   __FILE__, __LINE__, relPath);
         }
@@ -703,11 +700,10 @@ bool __cdecl ArchIsCombinable(unsigned int archID)
 
 // ===========================================================================
 // COwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/Pub.h. This explicit
-// instantiation makes Common.dll emit and export the members the original Common.dll exports:
-// the two constructors, the destructor, operator=, the vtable and Free. Server.dll and
-// freelancer.exe carry the same instantiation.
+// instantiation makes Common.dll emit and export its members: the two constructors, the
+// destructor, operator= and Free. Server.dll and freelancer.exe carry the same instantiation.
 // ===========================================================================
-// Member-level export (Pub.h): the vtable is the one export of the original this cannot emit.
+// Member-level export (Pub.h); the vtable is not exported.
 OWNERLIST_CARGODESC_EXPORTS
 
 // CMetaList<GoodDesc> and COwnerList<GoodDesc>: Common.dll exports every member of both.

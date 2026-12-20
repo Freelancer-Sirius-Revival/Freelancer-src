@@ -51,9 +51,8 @@ bool NewChar::CDatabase::Load(char const* path)
         return false;
     }
 
-    // As in the original, StridName / StridDesc / Money are not reset between [Package]
-    // sections, so a [Package] missing those keys keeps the previous [Package]'s values. The
-    // first one starts from 0; the original leaves it uninitialised.
+    // StridName / StridDesc / Money are not reset between [Package] sections, so a [Package]
+    // missing those keys keeps the previous [Package]'s values. The first one starts from 0.
     int packageStridName = 0;
     int packageStridDesc = 0;
     int packageMoney = 0;
@@ -243,7 +242,7 @@ NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
 // Retail: 0x06313f50
 bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const
 {
-    // In ascending key order. No null test of callback, as in the original.
+    // In ascending key order.
     for (std::map<unsigned, NewCharFaction>::const_iterator it = m_Factions.begin(); it != m_Factions.end(); ++it)
     {
         if (!callback(it->first, &it->second, context))

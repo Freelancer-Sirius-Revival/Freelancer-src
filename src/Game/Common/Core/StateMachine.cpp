@@ -338,7 +338,6 @@ void CStateMachine::HandleStateChange()
 // CMessageHandler
 // ===========================================================================
 
-// No null check, as in the original.
 // Retail: 0x063333a0
 CMessageHandler::CMessageHandler(IMessageRouter* inRouter)
     : m_Router(inRouter)
@@ -346,7 +345,6 @@ CMessageHandler::CMessageHandler(IMessageRouter* inRouter)
     m_HandlerID = m_Router->RegisterHandler(this);
 }
 
-// No null check, as in the original.
 // Retail: 0x063333f0
 CMessageHandler::~CMessageHandler()
 {
@@ -392,7 +390,7 @@ CStateMachineMessageHandler::CStateMachineMessageHandler(IMessageRouter* inRoute
 // Retail: 0x06333480
 void CStateMachineMessageHandler::ReceiveMessage(CStateMachineMessage* msg)
 {
-    // A stack CSMMessage through the virtual Process(). No null check on msg.
+    // A stack CSMMessage through the virtual Process().
     CSMMessage event(msg);
     Process(&event);
 }
@@ -442,8 +440,7 @@ CStateMachineGroup::~CStateMachineGroup()
 }
 
 // CStateMachine::Process written out, a dying-machine pass, then -- unless the event is an
-// SMET_MESSAGE -- every machine processes it and a second pass follows. No null checks on the
-// event or the machines.
+// SMET_MESSAGE -- every machine processes it and a second pass follows.
 // Retail: 0x06333840
 void CStateMachineGroup::Process(const CSMEventData* event)
 {
@@ -489,7 +486,7 @@ void CStateMachineGroup::RemoveStateMachine(const CStateMachineMessageHandler* h
 }
 
 // The null-preserving down-cast from the CMessageHandler sub-object; the virtual call is made
-// even for null. No null test of the router.
+// even for null.
 // Retail: 0x06333800
 void CStateMachineGroup::RemoveStateMachine(unsigned int id)
 {

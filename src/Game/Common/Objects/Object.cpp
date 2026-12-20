@@ -184,8 +184,6 @@ CObject::CObject(Class objectClass)
     RefCount = 0;
 }
 
-// CEqObj's copy constructor calls it; the original's CSimple copy constructor repeats the same
-// copies, in this order.
 // Retail: 0x0627ce00
 CObject::CObject(CObject const& other)
     : CEngineObject(other)
@@ -298,9 +296,8 @@ void CObject::operator delete(void* ptr, unsigned int size)
 // Retail: 0x062aee50
 CObject* __cdecl CObject::Alloc(Class objectClass)
 {
-    // `new X()` resolves to CObject::operator new(sizeof(X)), the same pool the original uses.
-    // AddRef has no null test, so a failed allocation crashes, as in the original. Any other
-    // class returns 0.
+    // `new X()` resolves to CObject::operator new(sizeof(X)), the object pool. A failed
+    // allocation crashes in AddRef. Any other class returns 0.
     CObject* result = nullptr;
     switch (objectClass)
     {
@@ -400,9 +397,9 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 // Retail: 0x062aeb00
 CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
 {
-    // Matches CSimple's id. The original reads the id even in the CLASS_OBJECT,
-    // CLASS_EQUIPMENT_OBJ and CLASS_DYNAMIC_ASTEROID lists, past the end of those objects;
-    // here those entries are skipped.
+    // Matches CSimple's id. Entries of the CLASS_OBJECT, CLASS_EQUIPMENT_OBJ and
+    // CLASS_DYNAMIC_ASTEROID lists are skipped; the original read the id past the end of those
+    // objects.
     std::list<CObject*>* list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
@@ -457,8 +454,7 @@ CObject* __cdecl CObject::FindNext()
 // Retail: 0x062af260
 void __cdecl CObject::ShrinkHeaps()
 {
-    // No live object is released: the original frees its cached list nodes (std::list has no
-    // counterpart) and shrinks the six size pools, in this order.
+    // No live object is released; the six size pools shrink, in this order.
     s_ObjectHeapBase.Shrink();
     s_ObjectHeapBeam.Shrink();
     s_ObjectHeapGuided.Shrink();
@@ -471,7 +467,6 @@ void __cdecl CObject::ShrinkHeaps()
 // Retail: 0x062af400
 void CObject::Open(Archetype::CRootArchetype* arch)
 {
-    // No null test.
     arch->Load();
     Archetype = arch;
 }
@@ -497,8 +492,7 @@ float CObject::GetPhysicalRadiusR(Vector& outCenter) const
     if (BodyPtr != nullptr)
         return PhySys::GetRadiusR(this, false, outCenter);
 
-    // Otherwise the engine extent, its centre transformed to world by the 3DMathEngine. No
-    // null tests.
+    // Otherwise the engine extent, its centre transformed to world by the 3DMathEngine.
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, INSTANCE_EXTENT_SUBTREE, &radius, &outCenter);
     CI3DMathEngine* const math = Acquire3DMathEngine();
@@ -519,8 +513,7 @@ float CObject::HierarchyRadius() const
 namespace
 {
     // A child whose user data is parent is descended with the same parent; any other user
-    // data is inserted into set and descended from its own engine instance. No null test on
-    // the user data.
+    // data is inserted into set and descended from its own engine instance.
     // Retail: 0x062ad6f0
     void CollectHierarchyObjects(CObject* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
     {
@@ -578,7 +571,6 @@ Vector CObject::GetVelocity() const
 // Retail: 0x062ada60
 float CObject::GetMass() const
 {
-    // No null test on the archetype.
     if (BodyPtr != nullptr)
         return PhySys::GetMass(this);
     return Archetype->Mass;
@@ -756,7 +748,6 @@ void CObject::Advise(CBase* advisor, bool on)
 // Retail: 0x062ad540
 void CObject::EnableCollisionsR(bool enable)
 {
-    // No null tests.
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
@@ -783,7 +774,7 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj)
     return eqObj->CreateBehaviorInterface(obj, 0);
 }
 
-// CObject update-flag constants, exported by the original. UPDATE_DUMB is
+// CObject update-flag constants, exported. UPDATE_DUMB is
 // NO_DYNAMICS|NO_SCANNER|NO_BEHAVIOR|NO_ACTIONS|NO_COUNTERMEASURE_AI.
 unsigned int const CObject::UPDATE_DEFAULT = 0x00;
 unsigned int const CObject::NO_DYNAMICS = 0x01;
@@ -803,7 +794,7 @@ Vector CObject::GetCenterOfMass() const
     return m_WorldPosition;
 }
 
-// Does nothing, as in the original.
+// Does nothing.
 // Retail: 0x062a8920
 void __cdecl ToggleIceCap(bool on)
 {

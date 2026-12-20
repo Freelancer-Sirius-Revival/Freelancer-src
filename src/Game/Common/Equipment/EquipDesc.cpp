@@ -252,7 +252,7 @@ EquipDescVector::EquipDescVector(EquipDescVector const& other)
     , Cap(nullptr)
 {
     int count = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
-    if (count < 0) // the original allocator's own clamp
+    if (count < 0) // the allocator's clamp
         count = 0;
     Begin = static_cast<EquipDesc*>(::operator new(count * sizeof(EquipDesc)));
     EquipDesc* dst = Begin;
@@ -272,7 +272,7 @@ EquipDescVector::~EquipDescVector()
     Cap = nullptr;
 }
 
-// The original's vector assignment (unsigned size compares). AllocPad is never touched.
+// A vector assignment (unsigned size compares). AllocPad is never touched.
 // Shrinking or equal assigns in place; within capacity assigns then copy-constructs the rest
 // after End; otherwise reallocates to exactly other.size().
 // Retail: 0x06263d90
@@ -308,7 +308,7 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
 
     ::operator delete(Begin);
     int newCount = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
-    if (newCount < 0) // the original allocator's own clamp
+    if (newCount < 0) // the allocator's clamp
         newCount = 0;
     Begin = static_cast<EquipDesc*>(::operator new(newCount * sizeof(EquipDesc)));
     EquipDesc* dst = Begin;
@@ -319,8 +319,7 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
     return *this;
 }
 
-// Growth helper for Append, the ctor from a list and AddEquipmentItem. The original roughly
-// doubles the capacity; this grows to exactly the size needed.
+// Growth helper; grows to exactly the size needed.
 void EquipDescVector::EnsureCapacity(unsigned extraCount)
 {
     const unsigned oldCount = (unsigned)(End - Begin);
@@ -384,10 +383,9 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
     {
-        // The original restarts the scan at Begin when the first entry with the archetype
-        // differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again and never
-        // ends; here the scan goes on to the next entry with the archetype and appends when
-        // none matches all three.
+        // An entry with the archetype matches when mission flag, owner and hardpoint (DACOM
+        // stricmp) are equal; the scan goes on to the next entry with the archetype and appends
+        // when none matches all three (the original restarted the scan and never ended).
         for (EquipDesc* it = Begin; it != End; ++it)
         {
             if (!it->IsSameStack(desc))
@@ -446,10 +444,9 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
     {
-        // The original restarts the scan at begin() when the first entry with the archetype
-        // differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again and
-        // never ends; here the scan goes on to the next entry with the archetype and appends
-        // when none matches all three.
+        // An entry with the archetype matches when mission flag, owner and hardpoint (DACOM
+        // stricmp) are equal; the scan goes on to the next entry with the archetype and appends
+        // when none matches all three (the original restarted the scan and never ended).
         for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
             if (!it->IsSameStack(desc))
@@ -571,7 +568,6 @@ EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc c
 
 // For stacks, take the first with enough units. For individual items, minimise the signed
 // difference targetHealth - Health. A healthier item can win even if it is farther from the target.
-// The original restarts the scan on each rejected candidate.
 // Retail: 0x0630a790
 EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
 {
@@ -617,14 +613,12 @@ float EquipDescList::GetCargoSpaceOccupied() const
 }
 
 // ===========================================================================
-// The original Common.dll exports every member of its std::list<EquipDesc> (55) and
-// std::vector<EquipDesc> (47); FreeLancer.exe, Server.dll and rpclocal.dll import them by
-// name. Here the current instantiations are exported; the importing declarations are in
-// EquipDesc.h.
+// FreeLancer.exe, Server.dll and rpclocal.dll import the members of std::list<EquipDesc> and
+// std::vector<EquipDesc> by name; the importing declarations are in EquipDesc.h.
 // ===========================================================================
 template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;
 
-// WeightedVector<unsigned int>: the original exports nine members (three ctors, the dtor, two
-// operator=, GetSumOfWeights and the const and non-const Pick).
+// WeightedVector<unsigned int>: three ctors, the dtor, two operator=, GetSumOfWeights and the
+// const and non-const Pick are exported.
 template class COMMON_API WeightedVector<unsigned int>;

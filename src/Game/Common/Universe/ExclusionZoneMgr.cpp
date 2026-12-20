@@ -56,14 +56,13 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
 
     if (shape == Universe::ZONE_SHAPE_SPHERE)
     {
-        // Summed in (z, y, x) order, as in the original.
+        // Summed in (z, y, x) order.
         len = (float)(sqrt(((double)dz * dz + (double)dy * dy) + (double)dx * dx));
         radius = ZonePtr->GetRadius();
     }
     else if (shape == Universe::ZONE_SHAPE_ELLIPSOID)
     {
-        // Summed in (z, x, y) order, unlike the sphere case, as in the original. No
-        // zero-length test.
+        // Summed in (z, x, y) order, unlike the sphere case. No zero-length test.
         len = (float)(sqrt(((double)dz * dz + (double)dx * dx) + (double)dy * dy));
         double const inv = 1.0f / (double)len;
         Vector dir;
@@ -78,7 +77,7 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
         return;
     }
 
-    // Unordered (NaN) takes the square branch, as in the original.
+    // Unordered (NaN) takes the square branch.
     double const dist = len - radius;
     if (dist < 0.0)
         MaxDistSq = 0.0f;
@@ -101,7 +100,7 @@ Universe::IZone const* AsteroidExclusionZone::GetZone()
 // Retail: 0x062bc620
 bool AsteroidExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
 {
-    // parent is not tested; an unordered immersion compares false.
+    // An unordered immersion compares false.
     ZonePtr = zone;
     if (zone == nullptr)
         return false;
@@ -117,7 +116,7 @@ NebulaExclusionZone::NebulaExclusionZone()
     , MaxDistSq(10000000.0f)
     , FogFar(-1.0f)
 {
-    // The original clears ZoneShellName twice (before and after the stores).
+    // ZoneShellName is cleared twice (before and after the stores).
     ZoneShellName.Clear();
 }
 
@@ -187,8 +186,8 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
     if (immersion >= 1.0)
         return inside > 0.0f;
 
-    // The original passes the two zone ids (uints) for the two %s, which is undefined
-    // behaviour; here the same ids are printed as IDString text ("0x...").
+    // The two zone ids are printed as IDString text ("0x..."). The original passed them as
+    // uints for the two %s, which is undefined behaviour.
     IDString parentID;
     parentID.ID = parent->GetID();
     IDString zoneID;
@@ -217,8 +216,8 @@ void NebulaExclusionZone::SetZoneShellName(const char* name)
 // --- The managers' zone arrays ---
 //
 // Both managers hold a VC6-style vector of zone pointers (m_Begin, m_End, m_CapacityEnd). The
-// helpers below are the vector members the original calls or inlines, on operator new /
-// operator delete as VC6's allocator does.
+// helpers below are its vector members, on operator new / operator delete as VC6's allocator
+// does.
 namespace
 {
     // vector<T*>::insert(last, 1, value), shared by every pointer vector, as both push_back
@@ -375,8 +374,6 @@ CAsteroidExclusionZoneMgr::~CAsteroidExclusionZoneMgr()
 // Retail: 0x062bbe70
 bool CAsteroidExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue)
 {
-    // The original inlines the EOT_CLI_ASTEROID, EOT_CMN_ASTEROID and EOT_DYNAMIC_ASTEROID
-    // cases and calls IsBillboardExcluded for EOT_BILLBOARD.
     switch ((unsigned)type)
     {
     case EOT_CLI_ASTEROID:
@@ -405,7 +402,6 @@ void CAsteroidExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe:
 // Retail: 0x062bbfe0
 void CAsteroidExclusionZoneMgr::Sort(Vector const* observer)
 {
-    // No null tests.
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
         (*it)->UpdateDist(*observer);
     Vc6Sort::Sort(m_Begin, m_End, ZoneCloser());
@@ -465,7 +461,7 @@ void CAsteroidExclusionZoneMgr::SetMaxDynamicasteroidExclusionDistance(float dis
 // Retail: 0x062bc200
 bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* outFrequency)
 {
-    // No null tests. The zones are sorted by distance, so the scan stops at the first one
+    // The zones are sorted by distance, so the scan stops at the first one
     // beyond m_MaxCliDist. A negative or unordered EmptyCubeFrequency excludes
     // outright; otherwise the last containing zone's value is reported.
     *outFrequency = -1.0f;
@@ -551,11 +547,8 @@ CNebulaExclusionZoneMgr::CNebulaExclusionZoneMgr()
     , m_Begin(nullptr)
     , m_End(nullptr)
     , m_CapacityEnd(nullptr)
-    // The original leaves m_MaxDist unset until SetMaxDistance; here it starts at zero.
     , m_MaxDist(0.0f)
 {
-    // The original copies m_ZonesAllocator from an uninitialised stack byte; the value is
-    // never read.
 }
 
 // Retail: 0x062a2dc0
@@ -586,7 +579,7 @@ CNebulaExclusionZoneMgr::~CNebulaExclusionZoneMgr()
 // Retail: 0x062bc840
 bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue)
 {
-    // outValue is not touched; no null tests.
+    // outValue is not touched.
     (void)outValue;
     if (type != EOT_NEBULA)
         return false;
@@ -624,7 +617,7 @@ void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::I
 void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
 {
     // NebulaExclusionZone::UpdateDist inlined with two differences: the deltas are rounded to
-    // float and summed in (y, z, x) order. observer is not tested.
+    // float and summed in (y, z, x) order.
     Vector const& observerPos = *observer;
     for (NebulaExclusionZone** it = m_Begin; it != m_End; ++it)
     {

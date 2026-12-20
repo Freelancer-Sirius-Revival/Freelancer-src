@@ -59,7 +59,7 @@ CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     m_BoundsValid = 0;
     m_BoundRadius = 0.0f;
     m_BoundCenter = {0.0f, 0.0f, 0.0f};
-    // m_Arch->Load() with no null test, then the non-virtual CEquip::GetMaxHitPoints.
+    // m_Arch->Load(), then the non-virtual CEquip::GetMaxHitPoints.
     m_Arch->Load();
     m_HitPts = CEquip::GetMaxHitPoints();
 }
@@ -95,7 +95,6 @@ CAttachedEquip::~CAttachedEquip()
 // Retail: 0x06293200
 int CAttachedEquip::GetToughness() const
 {
-    // No null check.
     return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch)->Toughness;
 }
 
@@ -138,7 +137,6 @@ bool CAttachedEquip::IsConnected() const
 // Retail: 0x062932a0
 bool CAttachedEquip::Connect(char const* hpName)
 {
-    // No null tests on hpName or the parent's user data.
     if (!CExternalEquip::Connect(hpName))
         return false;
 
@@ -193,9 +191,8 @@ void CAttachedEquip::Disconnect()
         {
             m_Owner->Notify(INotify::EQUIP_DETACHED_IN_PLACE, this);
             m_Attachment->Disconnect(this, false);
-            // The original warns for every fate but DISAPPEAR and LOOT, including FUSE_LOOT,
-            // which ArchGroup::Destroy accepts with the other two. Here FUSE_LOOT counts as
-            // known too; the detach in place is the same either way.
+            // Every fate but DISAPPEAR, LOOT and FUSE_LOOT warns (ArchGroup::Destroy accepts the
+            // same three). The detach in place is the same either way.
             if (m_Fate != (int)DamageEntry::SubObjFate::DISAPPEAR &&
                 m_Fate != (int)DamageEntry::SubObjFate::LOOT &&
                 m_Fate != (int)DamageEntry::SubObjFate::FUSE_LOOT)

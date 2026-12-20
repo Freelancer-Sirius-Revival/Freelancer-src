@@ -2,8 +2,7 @@
 //
 // Covers the attached equipment, power, engine, armor, shield, shield generator, thruster,
 // scanner, light, tractor, cargo pod, FX equipment, repair droid, cloaking device, commodity,
-// repair kit, shield battery, trade lane and loot crate archetypes. The original has all
-// archetypes in one translation unit; here they are split by family.
+// repair kit, shield battery, trade lane and loot crate archetypes.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
 
@@ -122,11 +121,10 @@ namespace Archetype
             if (donor != nullptr)
             {
                 // The donor copy, an immediately invoked lambda so that no invented name is
-                // exported. A dispatch on GetClassType() grouped by memory shape: the original
-                // reuses one leaf's operator= for siblings of the same layout. Classes with no
-                // case (root, eq-obj, solar, ship, asteroid, dynamic asteroid, bare equipment,
-                // attached equipment, projectile, and A_CLASS_ARMOR) copy no fields at all, as in
-                // the original.
+                // exported. A dispatch on GetClassType() grouped by memory shape: one leaf's
+                // operator= serves siblings of the same layout. Classes with no case (root,
+                // eq-obj, solar, ship, asteroid, dynamic asteroid, bare equipment, attached
+                // equipment, projectile, and A_CLASS_ARMOR) copy no fields at all.
                 [&](CEquipmentArchetype const& src)
                 {
                     if (GetClassType() != src.GetClassType())
@@ -193,7 +191,7 @@ namespace Archetype
                     }
 
                     case A_CLASS_SHIELD_GENERATOR:
-                        // CShieldGeneratorArchetype::operator='s body, which the original inlines.
+                        // CShieldGeneratorArchetype::operator='s body.
                         (CShieldGeneratorArchetype&)*this = (CShieldGeneratorArchetype const&)src;
                         break;
 
@@ -209,8 +207,7 @@ namespace Archetype
 
                     case A_CLASS_LAUNCHER:
                     {
-                        // The original inlines this copy rather than calling
-                        // CLauncherArchetype::operator=; same result.
+                        // The same result as CLauncherArchetype::operator=.
                         (CAttachedEquipmentArchetype&)*this = (CAttachedEquipmentArchetype const&)src;
                         CLauncherArchetype& dst = (CLauncherArchetype&)*this;
                         CLauncherArchetype const& leafSrc = (CLauncherArchetype const&)src;
@@ -224,7 +221,7 @@ namespace Archetype
                     }
 
                     case A_CLASS_GUN:
-                        // CGunArchetype::operator='s body, which the original inlines.
+                        // CGunArchetype::operator='s body.
                         (CGunArchetype&)*this = (CGunArchetype const&)src;
                         break;
 
@@ -341,7 +338,7 @@ namespace Archetype
                 return true;
             }
 
-            // ArchDB::Get() has already dumped an ERROR; retail warns as well.
+            // ArchDB::Get() has already dumped an ERROR; this warns as well.
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
                   __FILE__, __LINE__, reader.GetValueString());
             return true;
@@ -359,7 +356,7 @@ namespace Archetype
             return true;
         }
 
-        // Never reached, as in the original: CRootArchetype::Read already takes "hit_pts".
+        // Never reached: CRootArchetype::Read already takes "hit_pts".
         if (reader.IsValue("hit_pts"))
         {
             HitPts = reader.GetValueFloat(0);
@@ -447,7 +444,6 @@ namespace Archetype
         return PodAppearance;
     }
 
-    // One body in the original for both classes.
     // Retail: 0x062f4e30
     CEquipmentArchetype* CRepairKitArchetype::GetLootAppearance()
     {
@@ -752,8 +748,6 @@ namespace Archetype
         return true;
     }
 
-    // The original shares one body with the CCommodityArchetype and CRepairDroidArchetype
-    // Redefine.
     // Retail: 0x062f46f0
     void CArmorArchetype::Redefine(CRootArchetype const& other)
     {
@@ -780,8 +774,7 @@ namespace Archetype
         return s_ArmorIsAttached;
     }
 
-    // The original's "inherit=" donor copy also uses it for CRepairDroidArchetype,
-    // CRepairKitArchetype and CShieldBatteryArchetype (same one-field shape). No self test.
+    // No self test.
     // Retail: 0x0626dd20
     CArmorArchetype& CArmorArchetype::operator=(CArmorArchetype const& other)
     {
@@ -877,7 +870,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The hp_shield_type push, the original's vector<unsigned> push_back: when full it grows
+        // The hp_shield_type push, a vector<unsigned> push_back: when full it grows
         // by the current size (by 1 when empty or below 2), else it appends in place.
         void PushShieldHPType(CShieldGeneratorArchetype& gen, unsigned value)
         {
@@ -1294,7 +1287,6 @@ namespace Archetype
         return true;
     }
 
-    // The original shares one body with the CArmorArchetype and CCommodityArchetype Redefine.
     // Retail: 0x062f46f0
     void CRepairDroidArchetype::Redefine(CRootArchetype const& other)
     {
@@ -1428,7 +1420,6 @@ namespace Archetype
 
     }
 
-    // The original shares one body with the CArmorArchetype and CRepairDroidArchetype Redefine.
     // Retail: 0x062f46f0
     void CCommodityArchetype::Redefine(CRootArchetype const& other)
     {
@@ -1564,16 +1555,15 @@ namespace Archetype
                              : 0;
         if (count == 0)
         {
-            // As in the original, 0..34 are accepted; index 34 is one past the table and reads
-            // the value stored after it, CMunitionArchetype::s_BeamArchIndex.
+            // 0..34 are accepted; index 34 is one past the table and reads the value stored
+            // after it, CMunitionArchetype::s_BeamArchIndex.
             if (index >= 0 && index < DEFAULT_SHIELD_HP_COUNT)
                 return DEFAULT_SHIELD_HP_TYPES[index];
             if (index == DEFAULT_SHIELD_HP_COUNT)
                 return (HPAttachmentType)CMunitionArchetype::s_BeamArchIndex;
             return HP_TYPE_NONE;
         }
-        // The original also accepts index == count (one past the end); here the range stops at
-        // count, like CGunArchetype::GetHPTypeByIndex.
+        // The range stops at count, like CGunArchetype::GetHPTypeByIndex.
         if (index >= 0 && (unsigned)index < count)
             return (HPAttachmentType)HPShieldTypesBegin[index];
         return HP_TYPE_NONE;

@@ -81,7 +81,6 @@ CECargoPod::~CECargoPod()
     CExternalEquip::Destroy();
 }
 
-// No null test.
 // Retail: 0x06295980
 void CECargoPod::FillPod(CECargo* cargoObj)
 {
@@ -123,7 +122,6 @@ CERepairDroid::CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
                              Archetype::CRepairDroidArchetype const* archObj, bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_REPAIR_DROID, ownerObj, equipID, archObj, missionFlag)
 {
-    // The original leaves m_HitPts unset; here it starts at zero.
     m_HitPts = 0.0f;
 }
 

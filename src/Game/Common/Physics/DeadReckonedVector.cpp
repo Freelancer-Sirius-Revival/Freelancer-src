@@ -19,12 +19,12 @@
 // primary quadratic's value at tau=m_ConvergeWindow. Doit() renders Q2 until
 // m_ElapsedTime reaches m_ConvergeWindow and Q from then on.
 //
-// x87: retail works at 53-bit precision. Every Vector component is rounded to float (each
-// Vector goes through MakeVector or the operator helpers); coefficients, lengths, dots and
-// times stay double. A float temporary below means retail stored one.
+// x87: 53-bit precision. Every Vector component is rounded to float (each Vector goes through
+// MakeVector or the operator helpers); coefficients, lengths, dots and times stay double. A
+// float temporary below is a deliberate rounding to float.
 //
 // The copy constructor, operator=, CalcError, GetSample and the two Normalize
-// members are inline in Common/DeadReckonedVector.h, as retail compiled them.
+// members are inline in Common/DeadReckonedVector.h.
 // ============================================================================
 
 // Helpers local to this file.
@@ -362,7 +362,7 @@ Vector const& CDeadReckonedVector::GetProjectedPosition()
     return m_ProjectedPosition;
 }
 
-// The original adds half the acceleration times dt squared to the velocity.
+// Adds half the acceleration times dt squared to the velocity.
 // Retail: 0x062916e0
 Vector CDeadReckonedVector::ProjectVelocity(double dt)
 {

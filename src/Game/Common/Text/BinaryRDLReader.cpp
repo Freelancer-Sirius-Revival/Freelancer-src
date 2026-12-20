@@ -67,10 +67,9 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
     const unsigned char* cur = reinterpret_cast<const unsigned char*>(buffer);
     do
     {
-        // Decomp-only: the original steps by Length + 8 and takes that from size without a test,
-        // reads the fixed records' fields whatever Length says and the text to its terminator;
-        // here the read returns false at a record that does not fit in the bytes left, a fixed
-        // record shorter than its fields, or a text record without a terminator.
+        // Decomp-only: the read returns false at a record that does not fit in the bytes left, a
+        // fixed record shorter than its fields, or a text record without a terminator. The
+        // original read on without these tests.
         if (size < sizeof(RdlRecordHeader))
             return false;
         const RdlRecordHeader* const header = reinterpret_cast<const RdlRecordHeader*>(cur);
@@ -142,7 +141,7 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
     return ok;
 }
 
-// Always false in retail.
+// Always false.
 // Retail: 0x0632c0c0
 bool CBinaryRDLReader::ReadFile(RenderDisplayList&, const char*)
 {
@@ -150,9 +149,9 @@ bool CBinaryRDLReader::ReadFile(RenderDisplayList&, const char*)
 }
 
 // Concatenates the text of every RDL_RECORD_TEXT record into dest, truncating to maxSize wide
-// characters and always NUL-terminating. As in the original, every record type outside 1..5,
-// including RDL_RECORD_STYLE, the record the writer emits, clears the success flag, so a styled
-// message extracts its full text and still returns false. The third parameter is never touched.
+// characters and always NUL-terminating. Every record type outside 1..5, including
+// RDL_RECORD_STYLE, the record the writer emits, clears the success flag, so a styled message
+// extracts its full text and still returns false. The third parameter is never touched.
 // Retail: 0x0632a8a0
 bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize,
                                                unsigned int& /*OutSize*/,
@@ -173,10 +172,9 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
 
     while (size != 0 && written < maxSize)
     {
-        // Decomp-only: the original steps by Length + 8 and takes that from size without a test
-        // (a Length of 0xfffffff8 never moves) and runs wcslen on a text record with no bound;
-        // here the walk ends (false, the text so far kept) at a record that does not fit in
-        // the bytes left or a text record without a terminator.
+        // Decomp-only: the walk ends (false, the text so far kept) at a record that does not fit
+        // in the bytes left or a text record without a terminator. The original read on without
+        // these tests.
         if (size < sizeof(RdlRecordHeader))
         {
             ok = false;
@@ -359,7 +357,7 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
     return true;
 }
 
-// Always false in retail.
+// Always false.
 // Retail: 0x0632c0c0
 bool CBinaryRDLWriter::WriteFile(const RenderDisplayList&, const char*)
 {

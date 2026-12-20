@@ -120,8 +120,7 @@ bool CFuseAction::IsTriggered(unsigned short subObjID) const
 // Retail: 0x062bd730
 void CFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
-    // The source id is not used by the base class. The original runs a second find after the
-    // insert; it has no side effect.
+    // The source id is not used by the base class.
     (void)sourceID;
     m_Triggered = true;
     std::vector<unsigned short>::iterator it =
@@ -209,7 +208,7 @@ CFuse::CFuse(CFuse const& other)
     , m_DeathFuse(other.m_DeathFuse)
     , m_NeedsRandomize(other.m_NeedsRandomize)
 {
-    // Burns are never copied. Every action is cloned (no null check) and inserted under
+    // Burns are never copied. Every action is cloned and inserted under
     // other's key rather than the clone's trigger time.
     for (std::multimap<float, CFuseAction*>::const_iterator it = other.m_Actions.begin();
          it != other.m_Actions.end(); ++it)
@@ -398,7 +397,6 @@ bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 // Retail: 0x062be040
 void CFuse::Load() const
 {
-    // No null check.
     for (std::multimap<float, CFuseAction*>::const_iterator it = m_Actions.begin();
          it != m_Actions.end(); ++it)
         it->second->Load();
@@ -407,7 +405,6 @@ void CFuse::Load() const
 // Retail: 0x062be070
 void CFuse::UnLoad() const
 {
-    // No null check.
     for (std::multimap<float, CFuseAction*>::const_iterator it = m_Actions.begin();
          it != m_Actions.end(); ++it)
         it->second->UnLoad();
@@ -449,9 +446,8 @@ bool CFuse::OverrideLifetime(float newLifetime)
 }
 
 // ===========================================================================
-// Explicit STL instantiation exported like retail's. Retail Common.dll exports all 47
-// members of its VC6 std::vector<unsigned short>, the type of CFuseAction's
-// sub-object id list. The element is a real unsigned short, not a VC6 wide character.
+// Explicit STL instantiation, exported: std::vector<unsigned short>, the type of
+// CFuseAction's sub-object id list. The element is a real unsigned short, not a VC6 wide character.
 // Importing declaration: Fuse.h.
 // ===========================================================================
 template class COMMON_API std::vector<unsigned short>;

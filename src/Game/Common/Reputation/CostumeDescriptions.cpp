@@ -9,7 +9,7 @@
 #include "Common/Reputation.h"
 #include "Common/Costume.h"
 #include "ReputationInternal.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, UCRT saturates
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -37,7 +37,7 @@ namespace
 
     CostumeDescriptions* s_CostumeDescriptions = nullptr;
 
-    // atol(name), CreateID(name) when that is 0. No null test.
+    // atol(name), CreateID(name) when that is 0.
     // Retail: 0x062feba0
     unsigned NicknameToCreateID(char const* name)
     {
@@ -61,9 +61,8 @@ namespace
         return false;
     }
 
-    // Scans the bodypart type names with DACOM stricmp(entry, name). The original's table pairs
-    // each name with an id equal to its index, so its `id == -1` tests never fire; -1 here means
-    // "no entry matched".
+    // Scans the bodypart type names with DACOM stricmp(entry, name). -1 means "no entry
+    // matched".
     int BodypartTypeFromName(char const* name)
     {
         unsigned index = 0;
@@ -96,8 +95,7 @@ namespace
         }
 
         out.AccessoryCount = desc != nullptr ? desc->AccessoryCount : 0;
-        // As in the original, the unused accessory slots are left untouched, also for a missing
-        // costume.
+        // The unused accessory slots are left untouched, also for a missing costume.
         for (index = 0; index < out.AccessoryCount; ++index)
             out.AccessoryIDs[index] = desc->Accessories[index]->ID;
     }
@@ -254,9 +252,8 @@ void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count)
     target.m_Table.reserve(count);
 }
 
-// Keys run in descending order (data() avoids debug-iterator checks). Returns double
-// because the original leaves the result unrounded on the x87 stack and its caller in
-// freelancer.exe compares it before any store.
+// Keys run in descending order (data() avoids debug-iterator checks). Returns double: the
+// result is left unrounded.
 // Retail: 0x062fecb0
 double DetailSwitchTable::GetSwitchDistance(float x) const
 {
@@ -295,8 +292,7 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
 // Retail: 0x062fed60
 float DetailSwitchTable::AdjustDistance(float distance, float angleDeg, float /*Unused*/) const
 {
-    // All on the x87 stack. The only caller (in freelancer.exe) stores the result as a float at
-    // once.
+    // All on the x87 stack.
     double const degToRad = (double)0.017453277f;
     double const tanAngle = X87Tan((double)angleDeg * degToRad);
     double const tanFov = X87Tan((double)m_FovXHalf * degToRad);
@@ -390,8 +386,7 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
             materialLibrary.push_back(std::string(reader->GetValueString()));
     }
 
-    // As in the original, there is no nickname test; such an accessory goes in under
-    // CreateID("").
+    // There is no nickname test; such an accessory goes in under CreateID("").
     unsigned id = NicknameToCreateID(nickname.c_str());
 
     // Filled field by field rather than through Accessory::Init; map::insert keeps an existing
@@ -537,15 +532,15 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             continue;
         }
 
-        // The original leaves Accessories[] uninitialised (only the first AccessoryCount
-        // entries are read); here the whole record starts at zero.
+        // The whole record starts at zero (only the first AccessoryCount entries of
+        // Accessories[] are read).
         CostumeEntry scratch;
         std::memset(&scratch, 0, sizeof(scratch));
 
         while (reader.ReadValue())
         {
-            // As in the original, the name buffer is cleared on every value line and only the
-            // nickname branch fills it, so the warnings below always print an empty name.
+            // The name buffer is cleared on every value line and only the nickname branch fills
+            // it, so the warnings below always print an empty name.
             memset(nicknameText, 0, sizeof(nicknameText));
 
             if (reader.IsValue("nickname"))
@@ -564,8 +559,8 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 Accessory const* acc = FindAccessory((unsigned long)NicknameToCreateID(accName));
                 if (acc != nullptr)
                 {
-                    // The original stores with no bound, so a ninth line overwrites
-                    // AccessoryCount; here accessories past 8 are dropped.
+                    // Accessories past 8 are dropped. In the original a ninth line overwrote
+                    // AccessoryCount.
                     if (scratch.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
                     {
                         scratch.Accessories[scratch.AccessoryCount] = acc;
@@ -785,15 +780,15 @@ int CostumeDescriptions::GetCostumeGender(unsigned long nicknameID) const
 // Retail: 0x06301090
 void __cdecl LoadBodypartDescriptions(char const* path)
 {
-    // The CostumeDescriptions instance is created on first use; no null test.
+    // The CostumeDescriptions instance is created on first use.
     EnsureCostumeDescriptions()->LoadBodyparts(path);
 }
 
 // Retail: 0x06301030
 bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b)
 {
-    // As in the original, a part mismatch does not return early, and only the first
-    // AccessoryCount entries are compared.
+    // A part mismatch does not return early, and only the first AccessoryCount entries are
+    // compared.
     bool equal = true;
     unsigned part = 0;
     for (; part < COSTUME_PART_COUNT; ++part)

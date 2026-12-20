@@ -79,9 +79,8 @@ bool CEThruster::CouldThrust() const
 // Retail: 0x0629d2d0
 void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // coreList is never read. The ship cast result is dereferenced with no null test. The
-    // cost stays unrounded; above the pool or NaN notifies and returns. The push direction is
-    // read from m_Owner, not from the cast ship.
+    // coreList is never read. The cost stays unrounded; above the pool or NaN notifies and
+    // returns. The push direction is read from m_Owner, not from the cast ship.
     (void)coreList;
     m_CouldThrust = false;
     if (!IsFunctioning())

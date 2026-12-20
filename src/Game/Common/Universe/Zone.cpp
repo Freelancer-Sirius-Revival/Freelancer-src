@@ -4,12 +4,11 @@
 // A zone has a shape (sphere, ellipsoid, box, cylinder, ring or mesh), a transform, properties
 // and an immersion test for a point. Declared in Zone.h.
 //
-// Floating point: the original evaluates on the x87 stack at 53-bit precision and rounds only
-// where it stores a float. A value it keeps on the stack is a double here, a value it stores to
-// a float local is a float, and the functions whose result other functions consume in-register
-// (GetImmersion, GetDistance, GetRadiusAlong, ClassifyPoint) return double. Comparisons are
-// written (`!(a >= b)` and the like) so that an unordered (NaN) operand takes the same branch as
-// in the original.
+// Floating point: x87 at 53-bit precision, rounded only where a float is stored. Intermediate
+// values are double, a value stored to a float local is a float, and the functions whose result
+// other functions consume in-register (GetImmersion, GetDistance, GetRadiusAlong,
+// ClassifyPoint) return double. Comparisons are written (`!(a >= b)` and the like) so that the
+// branch an unordered (NaN) operand takes is fixed.
 //
 // The frustum and sphere culling is in ZoneCull.cpp.
 //
@@ -322,8 +321,8 @@ namespace
                                          segment.End.z - box.xform.translation.z);
         Vector const localEnd = EngineTransposeTransform(box.xform.rotation, endRel);
 
-        // As in the original, a start inside the box returns the start in the box's local
-        // frame, not in world space. x compares the unrounded half extent.
+        // A start inside the box returns the start in the box's local frame, not in world
+        // space. x compares the unrounded half extent.
         double const halfX = (double)(box.dim[0]) * 0.5;
         float const halfXF = (float)halfX;
         float const halfYF = (float)((double)(box.dim[1]) * 0.5);
@@ -440,7 +439,6 @@ namespace
     }
 } // namespace
 
-// The original inlines it in LoadUniverseINI (the stack zone).
 CZone::CZone()
 {
     m_NicknameID = 0;
@@ -466,11 +464,10 @@ CZone::CZone()
     m_Visit = VISIT_ZONE;
     m_IDsName = 0;
     m_IDsInfo = 0;
-    // (The original also calls CreateID(0) and drops the result: no effect.)
 }
 
 // Memberwise, the mesh handle and loot pointer included -- so every copy's destructor releases
-// them again, as in the original (see InsertZone).
+// them again (see InsertZone).
 // Retail: 0x0633e3f0
 CZone::CZone(CZone const& other) = default;
 
@@ -622,7 +619,6 @@ float CZone::GetRadius() const
         break;
 
     default:
-        // The original caches a local zeroed before the switch.
         ZoneTypeNotSupported(__FILE__, __LINE__);
         m_CachedRadius = 0.0f;
         break;
@@ -721,7 +717,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     }
 
     case Universe::ZONE_SHAPE_MESH:
-        // Both outcomes of the original's mesh-handle test return false.
+        // Both outcomes of the mesh-handle test return false.
         return false;
 
     default:
@@ -849,8 +845,8 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_BOX:
     {
         // The cylinder is measured as a box of half extents {m_Size.x, m_Size.y * 0.5,
-        // m_Size.x}. The original runs the clamp twice: the first pass feeds
-        // EngineTransformXform, whose result is overwritten unread.
+        // m_Size.x}. The clamp runs twice: the first pass feeds EngineTransformXform, whose
+        // result is overwritten unread.
         ZoneFrame frame = GetZoneFrame(*this);
         if (m_Shape == Universe::ZONE_SHAPE_CYLINDER)
         {
@@ -904,8 +900,7 @@ double CZone::GetDistance(Vector const& point) const
     default:
     {
         // The length of GetSurfacePoint's result relative to m_Pos, negative when InZone says
-        // the point is inside. As in the original, measured from the zone centre, not from
-        // point.
+        // the point is inside. Measured from the zone centre, not from point.
         Vector const surface = GetSurfacePoint(point);
         Vector const delta = Vec3Sub(surface, m_Pos);
         float const length = (float)(sqrt(((double)delta.z * delta.z +
@@ -918,8 +913,7 @@ double CZone::GetDistance(Vector const& point) const
     }
 }
 
-// The radius along a world direction, left on the x87 stack (callers inside CZone
-// consume it in-register).
+// The radius along a world direction, returned as double (CZone consumes it in-register).
 // Retail: 0x06339ff0
 double CZone::GetRadiusAlong(Vector const& direction) const
 {
@@ -1051,8 +1045,7 @@ double CZone::ClassifyPoint(Vector const& point) const
         double const rimZ = local.z * scale;
         Vector tube = MakeVector(local.x - rimX, local.y - rimY,
                                  (float)((double)local.z - rimZ));
-        // The original sums the length twice (same value): once stored as float, once kept for the
-        // test.
+        // The length is summed twice (same value): once stored as float, once kept for the test.
         double const tubeLength = sqrt(((double)tube.y * tube.y + (double)tube.z * tube.z) +
                                        (double)tube.x * tube.x);
         lengthF = (float)tubeLength;

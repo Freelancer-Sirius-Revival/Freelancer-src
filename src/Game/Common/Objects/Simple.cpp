@@ -63,11 +63,11 @@ CSimple::CSimple(Class objectClass)
     m_TypeBits = 0;
 }
 
-// In the original's copy order; the CObject half is CObject's copy constructor.
+// The CObject half is CObject's copy constructor.
 // Retail: 0x062811b0
 CSimple::CSimple(CSimple const& other)
     : CObject(other)
-    // Only bit 0 (targetable) is copied, as in the original.
+    // Only bit 0 (targetable) is copied.
     , m_SimpleFlags((unsigned char)(other.m_SimpleFlags & SIMPLE_FLAG_TARGETABLE))
     , m_CurrentZone(other.m_CurrentZone)
     , m_ZoneImmersion(other.m_ZoneImmersion)
@@ -80,8 +80,7 @@ CSimple::CSimple(CSimple const& other)
     , m_CachedRadius(other.m_CachedRadius)
     , m_TypeBits(other.m_TypeBits)
 {
-    // As in the original, m_SelfWatchable copies only the raw Head, sharing the source's
-    // watcher chain.
+    // m_SelfWatchable copies only the raw Head, sharing the source's watcher chain.
     m_SelfWatchable.Head = other.m_SelfWatchable.Head;
 }
 
@@ -105,7 +104,7 @@ void CSimple::Disconnect(IObjDB* objDB)
         m_ObjectDB = nullptr;
 }
 
-// Use the archetype type only if the object has none yet. The caller creates the instance.
+// Use the archetype type only if the object has none yet. The instance is not created here.
 // Retail: 0x062b5cd0
 void CSimple::Open(Archetype::CRootArchetype* arch)
 {
@@ -134,7 +133,6 @@ void CSimple::CachePhysicalProps()
 // Retail: 0x062b5fb0
 float CSimple::GetMaxHitPts() const
 {
-    // No null test.
     return GetArchetype()->HitPts;
 }
 
@@ -154,7 +152,7 @@ void CSimple::SetHitPts(float newHitPts)
 // Retail: 0x062b5fe0
 double CSimple::GetRelativeHealth() const
 {
-    // Unrounded, as on the original's x87 stack; no null or zero test on the archetype.
+    // Unrounded. The archetype's HitPts is not tested for zero.
     return (double)m_HitPts / GetArchetype()->HitPts;
 }
 
@@ -218,7 +216,6 @@ void CSimple::SetOwnerPlayer(unsigned int playerID)
 // Retail: 0x062b5f70
 unsigned CSimple::GetName() const
 {
-    // No null test.
     return (unsigned)GetArchetype()->IDsName;
 }
 
@@ -232,7 +229,6 @@ bool CSimple::IsTargetable() const
 // Retail: 0x062b5b60
 void CSimple::Init(CreateParms const& parms)
 {
-    // No null tests on Archetype or DALib::g_Engine.
     m_ID = parms.ID;
     Connect(parms.ObjDB);
     m_OwnerPlayer = parms.OwnerPlayer;
@@ -322,7 +318,6 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
         pos = m_WorldPosition;
     }
 
-    // The system is used without a null check.
     Universe::ISystem const* const zoneDB = m_ObjectDB->GetZoneDB();
     Universe::IZone const* const zone = zoneDB->GetSmallestPhysicalZoneAt(&pos);
     m_CurrentZone = const_cast<Universe::IZone*>(zone);

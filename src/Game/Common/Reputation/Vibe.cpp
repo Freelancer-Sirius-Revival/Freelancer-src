@@ -85,8 +85,8 @@ namespace
 
     DecompExtended::Registration s_AffiliationKeysRegistration(AFFILIATION_KEYS);
 
-    // As in the original, static-store keys are compared by subtraction (in the sort and in the
-    // bsearch comparator). The 32-bit difference wraps for keys more than
+    // Static-store keys are compared by subtraction (in the sort and in the bsearch
+    // comparator). The 32-bit difference wraps for keys more than
     // 2^31 apart (nickname hashes, so such pairs exist), which makes the order non-transitive:
     // the sort result, and which keys bsearch then finds, depend on the exact algorithms, so
     // the sort is the VC6 one (Vc6Sort) and the lookup MSVCRT's bsearch.
@@ -111,8 +111,7 @@ namespace
         return StaticVibeKeyDiff(*static_cast<int const*>(keyPtr), static_cast<VibeSlot const*>(slotPtr)->Key);
     }
 
-    // The static-store lookup. The original's bsearch key is a whole static slot of which only
-    // the key is read; here the key alone is passed. A miss also becomes the (null) cache.
+    // The static-store lookup. A miss also becomes the (null) cache.
     // Retail: 0x06320290
     Reputation::Vibe::VibeValue* FindStaticVibe(int key)
     {
@@ -700,8 +699,7 @@ int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, 
     affiliationOut = v->Affiliation;
     rankOut = v->Rank;
 
-    // Single-byte counter: wraps at 256 like retail's (see the declaration in
-    // Reputation.h).
+    // Single-byte counter: wraps at 256 (see the declaration in Reputation.h).
     countOut = 0;
     for (std::size_t i = 0; i < v->GroupFeelings.size(); ++i)
     {
@@ -770,7 +768,7 @@ namespace
     //  set again. base is 0 for a player-owned to. override is the TARGET's GroupFeelings entry
     //  for the FROM side's faction. The delta is looked up by the *raw* target group id, not
     //  its affiliation, matching AdjustAttitude's bookkeeping.
-    // The result stays on the x87 stack for every caller, so it is double here.
+    // The result is returned unrounded as double.
     // Retail: 0x0631ff70
     double BlendAttitudeRaw(Reputation::Vibe::VibeValue const& from, Reputation::Vibe::VibeValue const& to, int rawToGroupID)
     {
@@ -835,7 +833,7 @@ namespace
 
     // AttitudeTowardsCore's quantize step, after ClampAttitude: the attitude is rounded half
     // away from zero to two decimal places, and a value within 1e-8 of zero snaps to 0. The
-    // original computes step and halfStep at startup as these divisions; they stay divisions.
+    // divisions compute step and halfStep.
     float QuantizeAttitude(double value)
     {
         double const step = 1.0 / 0.01;
@@ -871,8 +869,7 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffil
 namespace
 {
     // The body of AttitudeTowards (null out2) and AttitudeTowardsSymmetrical. out2
-    // is not touched before the end. The blend, the clamp and the quantize input stay on the x87
-    // stack in the original: double here.
+    // is not touched before the end. The blend, the clamp and the quantize input are double.
     // Retail: 0x063217e0
     int AttitudeTowardsCore(int const& fromGroupID, int const& toGroupID, float& out1, float* out2)
     {
@@ -909,10 +906,8 @@ int __cdecl Reputation::Vibe::AttitudeTowardsSymmetrical(int const& fromGroupID,
 // Retail: 0x06321af0
 int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta)
 {
-    // The original also calls the attitude blend and discards the result; it is a pure read, so
-    // it is not called here. The repeated lookups find the records the first two did and are
-    // kept as the original has them. When GetFeelingsTowards fails the delta is stored
-    // unclamped.
+    // The repeated lookups find the records the first two did. When GetFeelingsTowards fails
+    // the delta is stored unclamped.
     VibeValue* from = FindVibe(fromGroupID);
     if (from == nullptr)
         return -2;

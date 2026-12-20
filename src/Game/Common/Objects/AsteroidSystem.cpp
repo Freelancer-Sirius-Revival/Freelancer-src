@@ -102,9 +102,9 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
 // Helpers local to this file.
 namespace
 {
-    // CRT-rand()-style LCG. The original reseeds its own state from the seed on every
-    // ComputeCubeOrientation call, so a local seed reproduces it without touching the
-    // process-wide rand() stream.
+    // CRT-rand()-style LCG. The state is reseeded from the seed on every
+    // ComputeCubeOrientation call; a local seed does that without touching the process-wide
+    // rand() stream.
     inline unsigned NextLcgRaw(unsigned& seed)
     {
         seed = seed * 214013 + 2531011u;
@@ -151,8 +151,8 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, Axi
     float const angleY = rot.Angles[1][axisIndices[1]];
     float const angleZ = rot.Angles[2][axisIndices[2]];
 
-    // Row-mixing rotations applied in place (the caller passes identity); the second axis uses
-    // the opposite sign order, as in the original. The cosine is rounded to float; the sine
+    // Row-mixing rotations applied in place; the second axis uses the opposite sign order. The
+    // cosine is rounded to float; the sine
     // stays on the x87 stack until the row loop ends.
     double c = X87CosF((double)angleX);
     double s = X87Sin((double)angleX);
@@ -201,8 +201,7 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
     , SystemID(0)
     , Empty(false)
 {
-    // The original leaves CubeID, Orient, Pos and SystemID for Init() and writes a stale value
-    // into a byte nothing reads; here they start at zero, Orient at identity.
+    // CubeID, Pos and SystemID start at zero, Orient at identity.
     Pos = {0.0f, 0.0f, 0.0f};
     for (int row = 0; row < 3; ++row)
         for (int col = 0; col < 3; ++col)
@@ -212,7 +211,6 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
 // Retail: 0x062a6190
 AsteroidCube::~AsteroidCube()
 {
-    // No null test on the asteroids.
     for (std::list<CObject*>::iterator it = Asteroids.begin(); it != Asteroids.end(); ++it)
         (*it)->Release();
     Asteroids.clear();
@@ -306,7 +304,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         // The rock's FLID nickname.
         char nameBuf[64];
         std::sprintf(nameBuf, "%i%i", (int)CubeID, (int)asteroidLocalID);
-        parms.ID = maker->CreateStaticID(nameBuf); // no null test on maker
+        parms.ID = maker->CreateStaticID(nameBuf);
 
         parms.OwnerField = Owner;
         parms.Pos.x = Pos.x + localOffset.x;
@@ -320,7 +318,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         parms.Mine = entry.Mine;
         parms.InstantKill = entry.InstantKill;
 
-        // No null test on Alloc. The system id is set directly, not via CreateParms.
+        // The system id is set directly, not via CreateParms.
         // CreateInstance's result is discarded (the engine writes the id through
         // InitializeInstance).
         CObject* newObj = CObject::Alloc(CObject::CLASS_ASTEROID);
@@ -404,8 +402,7 @@ AsteroidSystem::AsteroidSystem()
     : RefCount(0)
     , SystemID(0)
 {
-    // The original leaves FindIter unset; here it starts at end(), so FindNext before any
-    // FindFirst returns null.
+    // FindIter starts at end(), so FindNext before any FindFirst returns null.
     FindIter = Fields.end();
 }
 

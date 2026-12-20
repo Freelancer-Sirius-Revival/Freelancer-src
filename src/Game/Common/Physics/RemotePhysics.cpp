@@ -67,8 +67,7 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
 
     CRemotePhysicsSimulation::Doit((double)eventSim->delta_time);
 
-    // The original copies a stack IVP_U_Point as four floats, so CurrentTargetPosition's hesse
-    // gets an uninitialised stack value; here hesse is left as it is.
+    // CurrentTargetPosition's hesse is left as it is.
     CurrentTargetPosition.k[0] = m_ProjectedPosition.x;
     CurrentTargetPosition.k[1] = m_ProjectedPosition.y;
     CurrentTargetPosition.k[2] = m_ProjectedPosition.z;
@@ -109,9 +108,7 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
 
     FLControllerGolemParms parms;
 
-    // The original copies a stack IVP_U_Point as four floats, so the word after
-    // MaxTranslationForce gets an uninitialised value. Nothing reads it; here it keeps the
-    // 0.0f default.
+    // The word after MaxTranslationForce keeps the 0.0f default. Nothing reads it.
     parms.MaxTranslationForce[0] = 1.0e12f;
     parms.MaxTranslationForce[1] = 1.0e12f;
     parms.MaxTranslationForce[2] = 1.0e12f;
@@ -159,9 +156,9 @@ void __cdecl PhySys::RCEnd(CSimple* object)
     }
 }
 
-// CRemotePhysicsSimulation's eight members retail compiled into Common.dll, Server.dll and
-// freelancer.exe (GetSimulationTime, CalcPositionError, GetSampleCount, GetLatestUpdate,
-// GetSample, SetLogging, the copy constructor and operator=) are inline in Common/RemotePhysics.h.
+// Eight members of CRemotePhysicsSimulation (GetSimulationTime, CalcPositionError,
+// GetSampleCount, GetLatestUpdate, GetSample, SetLogging, the copy constructor and operator=)
+// are inline in Common/RemotePhysics.h.
 
 // ============================================================================
 // CRemotePhysicsSimulation -- the seven members Common.dll exports and Server.dll
@@ -256,7 +253,6 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
                                             Quaternion const& orientation,
                                             double timestamp)
 {
-    // The engine is not tested for null, as in retail.
     Matrix basis;
     CI3DMathEngine* const math = Acquire3DMathEngine();
     math->QuaternionToMatrix(basis, orientation);
@@ -347,7 +343,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
     Vec3Assign(&v, (float)(perp.x * invPerpLen), (float)(perp.y * invPerpLen),
                (float)(perp.z * invPerpLen));
 
-    // cross(U, V), each component one unrounded expression in retail's operand order.
+    // cross(U, V), each component one unrounded expression.
     Vector cross;
     Vec3Assign(&cross,
                (float)((double)v.z * u.y - (double)u.z * v.y),
@@ -359,7 +355,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
                        u.y, v.y, cross.y,
                        u.z, v.z, cross.z);
 
-    // Written directly into m_Orientation; the engine is not tested for null.
+    // Written directly into m_Orientation.
     CI3DMathEngine* const math = Acquire3DMathEngine();
     math->MatrixToQuaternion(m_Orientation, basis);
 
@@ -411,11 +407,11 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
     // clamped at 10.0.
     double blendScale = 1.0;
     {
-        // Retail keeps these at x87 extended precision; double is the closest available.
+        // These are double, the closest available to x87 extended precision.
         double const dx = (double)observerPosition.x - position.x;
         double const dy = (double)observerPosition.y - position.y;
         double const dz = (double)observerPosition.z - position.z;
-        // Retail's summation order: (Dz^2 + Dx^2) + Dy^2.
+        // Summation order: (Dz^2 + Dx^2) + Dy^2.
         double const sampleDist = sqrt((dz * dz + dx * dx) + dy * dy);
         if (sampleDist > 500.0)
         {
@@ -441,7 +437,6 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
 
     if (!forceSync)
     {
-        // The engine is not tested for null.
         Matrix basis;
         CI3DMathEngine* const math = Acquire3DMathEngine();
         math->QuaternionToMatrix(basis, orientation);

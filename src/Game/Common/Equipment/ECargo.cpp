@@ -174,8 +174,8 @@ void CECargo::SetHitPoints(float hit)
 bool CECargo::GetEquipDesc(EquipDesc& desc) const
 {
     // Unlike CEquip::GetEquipDesc: fails on m_Count == 0, not equipped, the hardpoint from
-    // the linked pod (else internal). No m_Arch null test; the health is
-    // m_HitPts / m_Arch->HitPts, not the virtual GetRelativeHealth.
+    // the linked pod (else internal). The health is m_HitPts / m_Arch->HitPts, not the virtual
+    // GetRelativeHealth.
     if (m_Count == 0)
         return false;
     desc.SetArchID(m_Arch->GetID());
@@ -206,7 +206,6 @@ void CECargo::SetCount(unsigned newCount)
 // Retail: 0x06295710
 float CECargo::GetDecayDamagePerSecond() const
 {
-    // No m_Arch null test.
     if (m_Arch->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return 0.0f;
     return static_cast<Archetype::CCommodityArchetype*>(m_Arch)->GetDecayPerSecond();

@@ -82,17 +82,16 @@ namespace
     DecompExtended::Registration s_UniverseKeysRegistration(UNIVERSE_KEYS);
 
 
-    // The universe tables: the system, base and zone maps and the gate map. As in the
-    // original, the records sit by value in the map nodes, copied from a stack record through
-    // an {id, record} pair (LoadUniverseINI).
+    // The universe tables: the system, base and zone maps and the gate map. The records sit by
+    // value in the map nodes, copied from a stack record through an {id, record} pair
+    // (LoadUniverseINI).
     std::map<unsigned, CSystem> s_Systems;
     std::map<unsigned, CBase> s_Bases;
     std::map<unsigned, CZone> s_Zones;
     std::map<unsigned, unsigned> s_GateSystems;
 
-    // The GetFirst/GetNext walks. The original keeps a bare node
-    // pointer that starts as 0 and is written only by those four functions, so a GetNext
-    // before any GetFirst dereferences it; a value-initialised iterator is the same null node.
+    // The GetFirst/GetNext walks. Each iterator starts value-initialised (a null node) and is
+    // written only by those four functions, so a GetNext before any GetFirst dereferences it.
     std::map<unsigned, CSystem>::iterator s_SystemWalk;
     std::map<unsigned, CBase>::iterator s_BaseWalk;
 } // namespace
@@ -101,18 +100,17 @@ namespace CmnUniverse
 {
     // The shared [Object] record pool of ISystem::GetObjectCount / GetSystemObject.
     std::vector<Universe::SystemObject> g_SystemObjectPool;
-    // The CSystem whose file the pool currently holds. Never reset, as in the original.
+    // The CSystem whose file the pool currently holds. Never reset.
     CSystem const* g_SystemObjectPoolOwner = nullptr;
 }
 
 // Types and helpers local to this file.
 namespace
 {
-    // Locals of LoadUniverseINI that outlive one INI section, because the original never
-    // re-initialises them per section: the stack CSystem's position (a [System] without
+    // Locals of LoadUniverseINI that outlive one INI section, because they are never
+    // re-initialised per section: the stack CSystem's position (a [System] without
     // pos / real_pos keeps the previous block's) and the [Object] nickname (an object without a
-    // nickname key uses the previous object's). The original starts them with whatever the
-    // stack held; here both start at zero.
+    // nickname key uses the previous object's). Both start at zero.
     struct UniverseLoadCarry
     {
         Vector SystemPos;
@@ -131,8 +129,7 @@ namespace
     }
 
     // The four erases Startup, LoadUniverseINI and Shutdown make, in this order. Strings are
-    // StringCache pointers and are never freed. The walk iterators are reset too; the original
-    // leaves them pointing into the erased nodes.
+    // StringCache pointers and are never freed. The walk iterators are reset too.
     void ClearUniverseTables()
     {
         s_SystemWalk = s_Systems.end();
@@ -268,8 +265,7 @@ namespace
         }
 
         // A system without msg_id_prefix is an error unless it is one of the listed
-        // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice, as in
-        // the original.
+        // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice.
         if (record.GetMsgIDPrefix().Length != 0)
             return;
 
@@ -334,8 +330,7 @@ namespace
     }
 
     // The path copy of LoadUniverseINI / LoadSystemObjectPool without the universe directory
-    // file system. The original's copy into the stack buffer is unbounded; here it stops at
-    // the end of the buffer.
+    // file system. The copy stops at the end of the buffer.
     void CopyRelPath(char* dest, char const* relFile)
     {
         unsigned index = 0;
@@ -356,7 +351,7 @@ namespace
 
 } // namespace
 
-// LoadUniverseINI's [Zone] value loop; the caller sets the system id.
+// LoadUniverseINI's [Zone] value loop; the system id is not set here.
 void CZone::ReadZoneValues(INIReader& reader)
 {
     if (!reader.ReadValue())
@@ -517,9 +512,9 @@ namespace
 {
     // LoadUniverseINI after the [Zone] value loop. Returns the map's zone, or null when it was
     // not inserted (empty id, or a duplicate: no overwrite, no error), which decides whether it
-    // goes onto its CSystem's zone list. As in the original, the pair's destructor (~CZone)
-    // releases the mesh handle the map node still holds, and the stack zone's destructor does
-    // again -- a zone mesh is released twice for the one Archetype::LoadMesh.
+    // goes onto its CSystem's zone list. The pair's destructor (~CZone) releases the mesh
+    // handle the map node still holds, and the stack zone's destructor does again -- a zone
+    // mesh is released twice for the one Archetype::LoadMesh.
     Universe::IZone* InsertZone(CZone const& record)
     {
         if (record.GetNicknameID() == 0)
@@ -561,8 +556,7 @@ namespace
         return Universe::SOLAR_GATE_NONE;
     }
 
-    // Read one [Object] section of a system file into a pool record. The key
-    // order below is the original's IsValue order.
+    // Read one [Object] section of a system file into a pool record.
     // Retail: 0x06336380
     void ReadSystemObject(Universe::SystemObject& record, INIReader& reader)
     {

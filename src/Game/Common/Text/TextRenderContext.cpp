@@ -36,7 +36,6 @@ CTextRenderContext::CTextRenderContext()
     , m_DefaultAttrs()
     , m_Unused28(0)
 {
-    // The original never writes m_Unused20 or m_Unused28; here they are zeroed.
     m_DefaultAttrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
     m_CurrentAttrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
     m_PosH = 0;
@@ -119,8 +118,7 @@ void CTextRenderContext::PushDefaultAttributes()
     m_AttrStack.push_front(m_CurrentAttrs);
 }
 
-// Decomp-only: the original has no empty check, and an empty stack frees the head node
-// itself; here an empty stack is left alone.
+// Decomp-only: an empty stack is left alone. The original freed the head node itself.
 // Retail: 0x06327510
 void CTextRenderContext::PopDefaultAttributes()
 {
@@ -205,15 +203,15 @@ void CTextRenderContext::PushState()
 {
     State saved;
     saved.Attributes = m_CurrentAttrs.Packed;
-    saved.Unused04 = 0; // the original leaves this unwritten; nothing reads it
+    saved.Unused04 = 0; // nothing reads it
     saved.PosV = m_PosV;
     saved.PosH = m_PosH;
     GetClipRect(saved.ClipRect);
     m_StateStack.push_front(saved);
 }
 
-// Decomp-only: the original has no empty check, and an empty stack restores from the head
-// node's uninitialised payload and frees the head; here an empty stack is left alone.
+// Decomp-only: an empty stack is left alone. The original restored from the head node's
+// uninitialised payload and freed the head.
 // Retail: 0x06327700
 void CTextRenderContext::PopState()
 {
@@ -233,9 +231,8 @@ void CTextRenderContext::PopState()
 // Retail: 0x06327600
 void CTextRenderContext::ResetToDefault()
 {
-    // The "size %d" OutputDebugStringA is the original's own leak diagnostic. The non-empty
-    // branch after the clear is dead but kept as the original has it. m_PosH / m_PosV are not
-    // touched.
+    // The "size %d" OutputDebugStringA is a leak diagnostic. The non-empty branch after the
+    // clear is dead. m_PosH / m_PosV are not touched.
     if (m_AttrStack.size() != 0)
     {
         char buffer[0x2000];
@@ -293,7 +290,7 @@ CDeviceTRC::CDeviceTRC()
 // Retail: 0x06327bf0
 CDeviceTRC::CDeviceTRC(HDC inDC)
 {
-    // The original leaves m_ClipRect unwritten; here it is zeroed.
+    // m_ClipRect is zeroed.
     m_MHdc = inDC;
     m_ClipRect.left = 0;
     m_ClipRect.top = 0;
@@ -439,7 +436,6 @@ CDeviceTRC::WinFont::~WinFont()
 }
 
 // FontDesc to LOGFONTA. lfHeight is the unscaled size (UnscaledSize); the caller rescales it.
-// No null guard on desc.Name.
 // Retail: 0x063277f0
 void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc)
 {
@@ -479,9 +475,9 @@ namespace
         }
     }
 
-    // One style's eight bold/italic/underline fonts. The original inlines this loop in both
-    // CDeviceTRC::StaticSetFont and ReinitializeRichTextFonts; only each combination row's flag
-    // bytes are used (name and size come from base). The scratch DC is not null-checked.
+    // One style's eight bold/italic/underline fonts, for CDeviceTRC::StaticSetFont and
+    // ReinitializeRichTextFonts. Only each combination row's flag bytes are used (name and size
+    // come from base).
     void RebuildRichTextStyleFonts(CDeviceTRC::WinFont* styleFonts,
                                    CTextRenderContext::FontDesc const& base, float scale)
     {
@@ -527,7 +523,7 @@ namespace
 // Retail: 0x06326570
 void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const& desc)
 {
-    // No bounds check: an index outside 0..31 writes past the table, as in the original.
+    // No bounds check: an index outside 0..31 writes past the table.
     StandardFontStyle& style = s_StandardFonts[styleIndex];
     SafeStrcpy(style.NameBuffer, sizeof(style.NameBuffer), desc.Name);
     style.Name = style.NameBuffer;
@@ -556,7 +552,7 @@ bool __cdecl InitializeRichText(int screenHeight)
     CDeviceTRC::s_DropShadowY = CDeviceTRC::s_DropShadowX;
 
     // Fonts are not created here (see ReinitializeRichTextFonts). GetVersionExA is
-    // version-shimmed on modern Windows; any answer above NT4 is the original's answer there too.
+    // version-shimmed on modern Windows; every answer above NT4 gives the same result.
     OSVERSIONINFOA version;
     memset(&version, 0, sizeof(version));
     version.dwOSVersionInfoSize = sizeof(version);
@@ -806,8 +802,7 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
         ExtTextOutW(m_MHdc, m_PosH + m_OriginH, m_PosV + m_OriginV, ETO_CLIPPED, nullptr, text, len, nullptr);
     }
 
-    // Decomp-only: the original's SIZE is uninitialised and is added even when the call fails;
-    // here it is zeroed (a failed measure advances by 0).
+    // Decomp-only: SIZE starts zeroed, so a failed measure advances by 0.
     SIZE textSize = {};
     GetTextExtentPoint32W(m_MHdc, text, len, &textSize);
     m_PosH += textSize.cx;
@@ -906,9 +901,8 @@ public:
 // Retail: 0x06328370
 void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
 {
-    // Both axes are scaled by the one image scale (g_RichTextImageScale). No null checks on
-    // the image, its DC or this DC. Every image this context draws came from its own
-    // CreateImage.
+    // Both axes are scaled by the one image scale (g_RichTextImageScale). Every image this
+    // context draws came from its own CreateImage.
     const CBMPImage* const devImg = static_cast<const CBMPImage*>(img);
     if (draw)
     {

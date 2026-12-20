@@ -152,10 +152,9 @@ void MissionVendorProperties::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&Reward, 4);
 }
 
-// As in the original, every dword before the texts goes through one scratch cell that starts
-// as the MarshalBuffer pointer, so when GetVoid has too few bytes left the field receives the
-// cell's previous content. Reward goes through a cell the original leaves uninitialised; here
-// it starts at 0 (a difference only on a truncated buffer).
+// Every dword before the texts goes through one scratch cell that starts as the MarshalBuffer
+// pointer, so when GetVoid has too few bytes left the field receives the cell's previous
+// content. Reward goes through a cell that starts at 0.
 // Retail: 0x0631ab00
 void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
 {
@@ -271,8 +270,8 @@ NewsBroadcastProperties::NewsBroadcastProperties()
 }
 
 // The compiler's memberwise copy -- LogoTexture is copied as a pointer, not
-// duplicated, although Destroy() frees it: destroying both the copy and the original frees the
-// string twice, as in the original. No module of the original calls this constructor.
+// duplicated, although Destroy() frees it: destroying both the copy and the source frees the
+// string twice.
 // Retail: 0x06308dd0
 NewsBroadcastProperties::NewsBroadcastProperties(NewsBroadcastProperties const& other)
     : Key(other.Key)
@@ -313,7 +312,7 @@ NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastPropert
 }
 
 // The texts are released and zeroed; LogoTexture is only set to null (not
-// freed), so Clear() on a record that still owns one leaks it, as in the original.
+// freed), so Clear() on a record that still owns one leaks it.
 // Retail: 0x0631b300
 void NewsBroadcastProperties::Clear()
 {
@@ -408,7 +407,7 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 // ---------------------------------------------------------------------------
 
 // The inline Costume constructor zeroes the four part ids and the accessory
-// count; the original leaves Cost.AccessoryIDs uninitialised, here they are zeroed too.
+// count. Cost.AccessoryIDs are zeroed too.
 // Retail: 0x0632d890
 CharacterProperties::CharacterProperties()
     : Key(0)
@@ -474,7 +473,7 @@ unsigned long CharacterProperties::GetKey() const
 }
 
 // No Destroy(): NameWide is set to null and the two strings are duplicated
-// over the old pointers, so Init() on a populated record leaks them, as in the original.
+// over the old pointers, so Init() on a populated record leaks them.
 // Retail: 0x0632dc10
 void CharacterProperties::Init(CharacterDescription const& desc)
 {
@@ -682,7 +681,7 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
 // CCostumeHint / CBaseHint
 // ---------------------------------------------------------------------------
 
-// The original leaves m_Cost.AccessoryIDs uninitialised; here they are zeroed.
+// m_Cost.AccessoryIDs are zeroed.
 // Retail: 0x06311370
 CCostumeHint::CCostumeHint()
 {
@@ -727,8 +726,7 @@ unsigned CCostumeHint::Serialize(unsigned char** outBuf)
     return sizeof(Costume);
 }
 
-// No test of buf or of size: a size above sizeof(Costume) runs past the Costume, as in the
-// original.
+// No test of buf or of size: a size above sizeof(Costume) runs past the Costume.
 // Retail: 0x063113d0
 void CCostumeHint::UnSerialize(unsigned char* buf, unsigned size)
 {
@@ -742,7 +740,7 @@ void CCostumeHint::CleanUp(unsigned char* buf)
         delete[] buf;
 }
 
-// The original leaves m_Kind uninitialised; here it starts at zero.
+// m_Kind starts at zero.
 // Retail: 0x063111e0
 CBaseHint::CBaseHint()
     : m_Kind(0)
@@ -795,7 +793,7 @@ CBase& CBase::operator=(CBase const& other)
     return *this;
 }
 
-// Does nothing, as in the original.
+// Does nothing.
 // Retail: 0x062ed730
 void CBase::Advise(bool flag)
 {
@@ -819,7 +817,7 @@ long CBase::GetIndex() const
     return m_Object->GetIndex();
 }
 
-// Does nothing, as in the original.
+// Does nothing.
 // Retail: 0x062ed730
 void CBase::NotifyOfDestruction(void* ptr)
 {

@@ -78,7 +78,7 @@ CEqObj::CEqObj(Class objectClass)
 {
     m_EquipManager.Init(this);
     m_VibeID = -1;
-    // The accessory ids are left unwritten, as in the original.
+    // The accessory ids are left unwritten.
     m_SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
     m_SpaceCostume.PartIDs[COSTUME_BODY] = 0;
     m_SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
@@ -103,8 +103,7 @@ CEqObj::CEqObj(Class objectClass)
     BehaviorIndex = -1;
 }
 
-// No caller in any module (exported only because the class is). Copies member by member in
-// declaration order; m_DockingPoints is copied at its exact size.
+// Copies member by member in declaration order; m_DockingPoints is copied at its exact size.
 // Retail: 0x062872c0
 CEqObj::CEqObj(CEqObj const& other)
     : CSimple(other)
@@ -184,7 +183,6 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
     Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
-        // The object's archetype is read without a null test.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%s)\n",
               __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), FormatLogID(desc.ArchID, true));
@@ -268,8 +266,7 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
         if (m_EquipManager.FindByID(desc.ID) != nullptr)
             continue;
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
-        // The original builds the CECargo on the lookup without a test; here an entry whose
-        // archetype is unknown is skipped, as AddCargoItem refuses one.
+        // An entry whose archetype is unknown is skipped, as AddCargoItem refuses one.
         if (arch == nullptr)
             continue;
         CECargo* const cargo = new CECargo(this, desc.ID, arch, desc.Mission);
@@ -284,7 +281,6 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
 CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                             bool missionFlag)
 {
-    // No null test on arch.
     int const classType = (int)arch->GetClassType();
 
     // A gun or dropper whose projectile archetype does not exist is not created; the item is
@@ -347,7 +343,6 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
 // Retail: 0x062abbe0
 void CEqObj::LinkShields()
 {
-    // No null test on the archetype.
     Archetype::CEqObjArchetype const* const eq = Eqobjarch();
     std::vector<Archetype::ShieldLink> const& links = eq->ShieldLinks;
     for (std::vector<Archetype::ShieldLink>::const_iterator linkIt = links.begin(); linkIt != links.end(); ++linkIt)
@@ -385,7 +380,7 @@ void CEqObj::LinkShields()
 // Retail: 0x062a9420
 void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
 {
-    // The archetype is not tested. Only an exact 0.0 health kills the group.
+    // Only an exact 0.0 health kills the group.
     Archetype::CEqObjArchetype* const eq = Eqobjarch();
     for (std::list<CollisionGroupDesc>::const_iterator it = descs.begin(); it != descs.end(); ++it)
     {
@@ -497,7 +492,7 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
 {
     m_DockingPointBaseID = baseID;
 
-    // The vector is not cleared: entries are appended. No null test on the archetype.
+    // The vector is not cleared: entries are appended.
     Archetype::CEqObjArchetype const* const arch = Eqobjarch();
     m_DockingPoints.reserve(arch->DockingSpheres.size());
 
@@ -543,9 +538,8 @@ void CEqObj::Init(CreateParms const& parms)
 
     // No Vibe::Alloc here; player/NPC Alloc is a separate Common helper.
 
-    // The original stores the count unclamped and copies without a bound, so a count above 8
-    // writes past the accessory array over the following members; here the copy stops at the
-    // 8-entry array.
+    // The count is stored unclamped, but the copy stops at the 8-entry accessory array. The
+    // original's copy ran past the array over the following members.
     m_SpaceCostume.AccessoryCount = parms.SpaceCostume.AccessoryCount;
     int const accessoryCount = (int)m_SpaceCostume.AccessoryCount;
     for (int accessoryIndex = 0; accessoryIndex < accessoryCount &&
@@ -641,7 +635,7 @@ int CEqObj::IsCloaked() const
 // Retail: 0x062aa640
 float CEqObj::AttitudeTowards(CEqObj const* other) const
 {
-    // No null test on other; 0.0f when the reputation call fails.
+    // 0.0f when the reputation call fails.
     float attitude = 0.0f;
     int const result = Reputation::Vibe::AttitudeTowards(m_VibeID, other->m_VibeID, attitude);
     if (result != 0)
@@ -653,7 +647,7 @@ float CEqObj::AttitudeTowards(CEqObj const* other) const
 void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
                                           float& outReverse) const
 {
-    // No null test on other; both outputs are zeroed only when the call fails.
+    // Both outputs are zeroed only when the call fails.
     int const result = Reputation::Vibe::AttitudeTowardsSymmetrical(
         m_VibeID, other->m_VibeID, outAtt, outReverse);
     if (result != 0)
@@ -726,7 +720,6 @@ int CEqObj::Update(float dt, unsigned flags)
         item = m_EquipManager.Traverse(trav);
     }
 
-    // The original brackets the tick with two calls to an empty function.
     if (m_BehaviorMgr != nullptr && !weaponsOfflineDestroyed && (flags & NO_BEHAVIOR) == 0 &&
         (m_ControlExclusion & CONTROL_EXCLUSION_BEHAVIOR) == 0)
     {
@@ -942,9 +935,8 @@ void CEqObj::DisableControllers()
 // Retail: 0x062aa980
 bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) const
 {
-    // hardpointIndex selects one of the archetype's docking spheres (no null test on the
-    // archetype); an invalid index, or a hardpoint the model does not have, takes the fallback
-    // below.
+    // hardpointIndex selects one of the archetype's docking spheres; an invalid index, or a
+    // hardpoint the model does not have, takes the fallback below.
     Archetype::CEqObjArchetype* arch = Eqobjarch();
     if (hardpointIndex != -1 && (unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
     {
@@ -961,7 +953,6 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
             float const scale = (float)(X87Sin(SPREAD_ANGLE) / len);
             Quaternion const quat{ w, scale * col1.x, scale * col1.y, scale * col1.z };
 
-            // No null test on the math engine.
             CI3DMathEngine* math = Acquire3DMathEngine();
             Matrix spreadMatrix;
             math->QuaternionToMatrix(spreadMatrix, quat);
@@ -1021,7 +1012,6 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
 {
     // Same scheme as ArchGroup::GetBoundingSphere, over the root group's instances.
     // Gathered in world space; only the final centre goes back to object space.
-    // No null tests (DALib::g_Engine, the math engine).
 
     CI3DMathEngine* const math = Acquire3DMathEngine();
     Transform const& xform = GetTransform();
@@ -1207,7 +1197,7 @@ int CEqObj::EnumerateSubObjs() const
 // Retail: 0x062ab100
 unsigned CEqObj::GetBaseName() const
 {
-    // The base's name string id; no null test on GetBase.
+    // The base's name string id.
     if ((m_DockingBaseID & ID_VALUE_MASK) == 0)
         return 0;
     return (unsigned)Universe::GetBase(m_DockingBaseID)->GetStridName();
@@ -1352,8 +1342,8 @@ unsigned short CEqObj::InstToSubobjID(long instance) const
 // Retail: 0x062aad30
 void CEqObj::FlushAnimations()
 {
-    // DestroyScript here, where CShip::FlushAnimations uses StopPlayback. No null test on
-    // DALib::g_Anim. The vector keeps its capacity.
+    // DestroyScript here, where CShip::FlushAnimations uses StopPlayback. The vector keeps its
+    // capacity.
     for (std::vector<DockAnimInfo>::iterator it = m_DockingPoints.begin(); it != m_DockingPoints.end(); ++it)
     {
         if (it->AnimChannel != -1)
@@ -1496,8 +1486,8 @@ void CEqObj::Disconnect(IObjDB* objDB)
         m_BehaviorMgr->ConnectObjectDB(nullptr);
     CSimple::Disconnect(objDB);
 
-    // The first scanner's scan and cargo results are emptied (storage kept). Retail uses
-    // the FindFirst result without a type re-check.
+    // The first scanner's scan and cargo results are emptied (storage kept). The FindFirst
+    // result is used without a type re-check.
     CEquip* eq = const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
     if (eq != nullptr)
     {
@@ -1512,7 +1502,7 @@ void CEqObj::Connect(INotify* notifyParam)
     m_Notify = notifyParam;
 }
 
-// Clear the sole listener regardless of which pointer the caller supplies.
+// Clear the sole listener regardless of notifyParam.
 void CEqObj::Disconnect(INotify* notifyParam)
 {
     m_Notify = nullptr;

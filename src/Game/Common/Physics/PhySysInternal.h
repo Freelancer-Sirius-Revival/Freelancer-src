@@ -1,5 +1,5 @@
-// Common-internal declarations shared by the physics source files that retail's physys.cpp and
-// PhyObj.cpp are split into, and the include set they share.
+// Common-internal declarations shared by the physics source files, and the include set they
+// share.
 //
 // Shared helpers live in namespace CmnPhySys; CPhysicalSystem and FLControllerGolemParms keep
 // their global names because other headers forward-declare them.
@@ -97,7 +97,6 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     int FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects);
     // Attach the new polygon body to the object and register the object as its IVP client.
     void CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* bodyTemplate);
-    // The caller binds the new ball to an object or converts it to a phantom.
     IVP_Ball* CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
                              IVP_RealObjectConstructionTemplate* bodyTemplate);
 

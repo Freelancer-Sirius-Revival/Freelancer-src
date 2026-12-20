@@ -20,7 +20,6 @@
 #include <cmath>
 #include <cstring>
 
-// No null test on anything.
 // Retail: 0x0627bc60
 char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key)
 {
@@ -32,7 +31,7 @@ char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char co
     return out;
 }
 
-// ThornGetUserString inlined. No null test on out.
+// ThornGetUserString inlined.
 // Retail: 0x0627bd00
 bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key, int* out)
 {
@@ -53,7 +52,7 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key
     return true;
 }
 
-// The second argument is ignored, as in the original; no null test of entity.
+// The second argument is ignored.
 // Retail: 0x0627bd60
 unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* unused)
 {
@@ -65,7 +64,7 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* 
     return result;
 }
 
-// Return an engine for the caller to release with ThornScriptDestroy, even if Load fails.
+// Return an engine to be released with ThornScriptDestroy, even if Load fails.
 // Retail: 0x0627b8f0
 IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 {
@@ -115,7 +114,6 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 // Retail: 0x0627ba10
 void __cdecl ThornScriptDestroy(IScriptEngine** engine)
 {
-    // The outer pointer is not tested.
     if (*engine != nullptr)
     {
         (*engine)->Release();

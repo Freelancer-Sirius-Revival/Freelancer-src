@@ -56,7 +56,7 @@ void CSphereIntruderChecker::Deleted(CObject* /*Object*/)
 
 // A ball phantom with this as its listener: switching its collision state on
 // reports each intruder through Added(), then it is destroyed. Adjacent duplicates are removed
-// (list::unique) and the result copied to out. The result of CreatePhantom is not tested.
+// (list::unique) and the result copied to out.
 // Retail: 0x06332660
 void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center, float radius,
                                          std::list<CObject*>& out)

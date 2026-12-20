@@ -105,7 +105,7 @@ void MarshalBuffer::PutVoid(const void* src, int count)
     unsigned char* dst = m_Cursor;
     const unsigned char* s = static_cast<const unsigned char*>(src);
 
-    // Dwords, then the 0..3 tail bytes, as in the original.
+    // Dwords, then the 0..3 tail bytes.
     unsigned int dwords = (unsigned int)count >> 2;
     for (unsigned int i = 0; i < dwords; i++)
     {
@@ -174,7 +174,7 @@ void MarshalBuffer::PutU8(unsigned char value)
 
 // GetU8, GetU16, GetU32 and GetFloat start their result from the value of `this`, so when
 // GetVoid reads nothing they return the high byte, the high word, the whole pointer, or the
-// pointer's bits as a float. As in the original, on purpose.
+// pointer's bits as a float. This is deliberate.
 // Retail: 0x06263aa0
 unsigned char MarshalBuffer::GetU8()
 {
@@ -239,15 +239,14 @@ float MarshalBuffer::GetFloat()
 // Retail: 0x06312940
 void MarshalBuffer::PutBool(bool value)
 {
-    // As in the original, writes the byte directly rather than through PutVoid, with no bounds
-    // check.
+    // Writes the byte directly rather than through PutVoid, with no bounds check.
     *m_Cursor = value ? 1 : 0;
     m_Cursor++;
     m_Remaining--;
     m_NumWritten++;
 }
 
-// An empty buffer compares the high byte of `this` with 1, as in the original.
+// An empty buffer compares the high byte of `this` with 1.
 // Retail: 0x06312970
 bool MarshalBuffer::GetBool()
 {
@@ -288,9 +287,8 @@ void MarshalBuffer::PutString(const char* str)
     }
 }
 
-// With fewer than 4 bytes left the length is the value of `this`, as in the original; a real
-// object address is at least MARSHAL_DEFAULT_BUFFER_SIZE, so that returns NULL. malloc is not
-// tested.
+// With fewer than 4 bytes left the length is the value of `this`; a real object address is at
+// least MARSHAL_DEFAULT_BUFFER_SIZE, so that returns NULL.
 // Retail: 0x06312b70
 char* MarshalBuffer::GetString()
 {
@@ -318,7 +316,7 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
     // maxLen - 1 is compared unsigned with the length.
     unsigned int const cap = (unsigned int)(maxLen - 1);
 
-    // With fewer than 4 bytes left the length is the value of buf, as in the original; for a
+    // With fewer than 4 bytes left the length is the value of buf; for a
     // real pointer (at least MARSHAL_DEFAULT_BUFFER_SIZE) that ends in buf[0] = 0.
     unsigned int len = (unsigned int)(std::uintptr_t)buf;
     if (m_Remaining >= 4)
@@ -377,7 +375,7 @@ void MarshalBuffer::PutWstring(const wchar_t* str)
     }
 }
 
-// The wide twin of GetString (the same `this`-as-length behaviour; malloc not tested).
+// The wide twin of GetString (the same `this`-as-length behaviour).
 // Retail: 0x06312a40
 wchar_t* MarshalBuffer::GetWstring()
 {
@@ -422,7 +420,7 @@ void MarshalBuffer::PutFLID(unsigned int id)
     m_NumWritten += 4;
 }
 
-// Fewer than 4 bytes left returns the value of `this`, as in the original.
+// Fewer than 4 bytes left returns the value of `this`.
 // Retail: 0x06313560
 unsigned int MarshalBuffer::GetFLID()
 {
@@ -438,8 +436,7 @@ unsigned int MarshalBuffer::GetFLID()
 // --- Complex type marshalling ---
 
 // An upper-bound size from the recursive per-node sizer (FmtStr::Val::GetFlattenedSize),
-// Flatten() into a temporary, then exactly what Flatten() reports writing is copied out. The
-// allocation is not tested.
+// Flatten() into a temporary, then exactly what Flatten() reports writing is copied out.
 // Retail: 0x06312ce0
 void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
 {
@@ -457,10 +454,9 @@ void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
     delete[] tempBuf;
 }
 
-// Unflatten with a size argument of 0; the cursor moves by its result. The original's Unflatten
-// ignores the size and reads on past the buffer when the FmtStr there is longer than what is
-// left; here an empty FmtStr comes back and nothing moves, as GetVoid moves nothing for a value
-// that does not fit.
+// Unflatten with a size argument of 0; the cursor moves by its result. When the FmtStr there is
+// longer than what is left, an empty FmtStr comes back and nothing moves, as GetVoid moves
+// nothing for a value that does not fit.
 // Retail: 0x06312dd0
 FmtStr MarshalBuffer::GetFmtStr()
 {
@@ -509,7 +505,7 @@ EquipDescList MarshalBuffer::GetEquipDescList()
         EquipDesc item;
         item.ArchID = GetU32();
 
-        // As in the original, the malloc'd text is never freed; it leaks on every item.
+        // The malloc'd text is never freed; it leaks on every item.
         char* hpText = GetString();
         CacheString hpCache;
         hpCache.Value = StringAlloc(hpText, false);
@@ -575,9 +571,8 @@ void MarshalBuffer::PutCostume(const Costume& c)
         PutFLID(c.AccessoryIDs[index]);
 }
 
-// The inverse of PutCostume. A short read keeps the previous value. Decomp-only: in the original a
-// short read of the first five dwords stores the hidden return pointer and unwritten accessory
-// slots are left unset; here those read as 0 and the local starts zeroed.
+// The inverse of PutCostume. A short read keeps the previous value. The local starts zeroed, so
+// a short read of the first five dwords and unwritten accessory slots read as 0.
 // Retail: 0x06313680
 Costume MarshalBuffer::GetCostume()
 {
@@ -603,10 +598,8 @@ Costume MarshalBuffer::GetCostume()
         m_Remaining -= 4;
     }
     c.AccessoryCount = scratch;
-    // The original re-reads the bound from the count every pass, so a count above the eight
-    // AccessoryIDs writes the ninth id over the count and runs on past the costume. Here at most
-    // eight ids are read and the stored count is at most eight; a negative count reads none, as
-    // in the original.
+    // At most eight ids are read and the stored count is at most eight; a negative count reads
+    // none. The original wrote a ninth id over the count and ran on past the costume.
     if ((int)c.AccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
         c.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
     scratch = 0;

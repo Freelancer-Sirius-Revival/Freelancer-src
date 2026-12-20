@@ -49,8 +49,8 @@ CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
     CEquip::Activate(true);
 }
 
-// As in the original, m_LinkedShield is copied raw, not re-linked into the shield's generator
-// list (as in CEShield's copy ctor).
+// m_LinkedShield is copied raw, not re-linked into the shield's generator list (as in
+// CEShield's copy ctor).
 // Retail: 0x0629bc50
 CEShieldGenerator::CEShieldGenerator(CEShieldGenerator const& other)
     : CAttachedEquip(other)
@@ -84,7 +84,7 @@ bool CEShieldGenerator::IsFunctioning() const
 // Retail: 0x0629ce60
 bool CEShieldGenerator::Update(float dt, unsigned flags)
 {
-    // As in the original, dt is replaced by the real elapsed global time (read twice).
+    // dt is replaced by the real elapsed global time (read twice).
     (void)dt;
     float realDt = (float)(Timing::GetGlobalTime() - m_LastUpdateTime);
     m_LastUpdateTime = Timing::GetGlobalTime();
@@ -129,7 +129,6 @@ void CEShieldGenerator::Destroy()
 // Retail: 0x0629cf50
 void CEShieldGenerator::LinkShield(CEShield* shield)
 {
-    // No null test.
     m_LinkedShield = shield;
     shield->AddGen(this);
 }
@@ -167,7 +166,6 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
                    bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_SHIELD, ownerObj, equipID, archObj, missionFlag)
 {
-    // In the original's order.
     m_Online = 0;
     m_CurrentHitPoints = 0.0f;
     m_OfflineEndTime = 0.0;
@@ -190,7 +188,7 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
 CEShield::CEShield(CEShield const& other)
     : CAttachedEquip(other)
 {
-    // As in the original, the generators are copied without re-linking them to the new shield.
+    // The generators are copied without re-linking them to the new shield.
     m_Online = other.m_Online;
     m_CurrentHitPoints = other.m_CurrentHitPoints;
     m_OfflineEndTime = other.m_OfflineEndTime;
@@ -215,17 +213,14 @@ CEShield::~CEShield()
 // Retail: 0x0629c110
 void CEShield::Destroy()
 {
-    // No null test of the generators.
     unsigned index = 0;
     for (; index < m_Gens->size(); ++index)
         (*m_Gens)[index]->SetLinkedShield(nullptr);
     m_Gens->clear();
     if (m_IntruderChecker != nullptr)
     {
-        // The original calls DestroyPhantom(0) only when the checker's phantom is already null,
-        // so a live phantom is never destroyed, and leaves m_IntruderChecker pointing at the
-        // deleted checker. Here a live phantom is destroyed and the pointer cleared. Nothing
-        // creates a checker, so this does not run.
+        // A live phantom is destroyed and the pointer cleared. Nothing creates a checker, so this
+        // does not run.
         if (m_IntruderChecker->GetPhantom() != nullptr)
             PhySys::DestroyPhantom(m_IntruderChecker->GetPhantom());
         delete m_IntruderChecker;
@@ -362,7 +357,7 @@ bool CEShield::Connect(char const* hpName)
     }
 
     // Publish the shield's physical sphere as the root instance's local-space extent. The
-    // radius argument is the rounded float local. No null tests.
+    // radius argument is the rounded float local.
     long const root = GetAttachment()->GetRootIndex();
     CObject* radiusOwner = GetAttachment()->GetPhysicsOwner();
     Vector worldCenter;
@@ -447,7 +442,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     unsigned byte = 0;
     do
     {
-        parms.Name[byte] = group[byte];   // unbounded strcpy, as in the original
+        parms.Name[byte] = group[byte];   // unbounded strcpy
     } while (group[byte++] != '\0');
     parms.SystemID = body->PhysicsSystemID;
     shield->GetConnectionPosition(&parms.Position, &parms.Orientation);
@@ -542,8 +537,8 @@ void CEShield::RemGen(CEShieldGenerator* gen)
         ++it;
     }
 
-    // Notify when the dominant archetype's nickname changed. The old one is dereferenced with
-    // no null test (it cannot be null while a generator remains).
+    // Notify when the dominant archetype's nickname changed. The old one cannot be null while a
+    // generator remains.
     if (m_DominantGenArch != nullptr && m_DominantGenArch->Nickname.ID != oldDominantGenArch->Nickname.ID)
     {
         Notify(INotify::SHIELD_GENERATOR_SET_CHANGED, nullptr);

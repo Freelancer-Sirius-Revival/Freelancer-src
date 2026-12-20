@@ -150,9 +150,8 @@ struct RdlxParseContext
     bool TextNodeOpen;
 };
 
-// The three content callbacks of the RDLX sink: startElement, endElement and characters. The
-// original passes the full SAX argument list; here only the arguments that are read are
-// passed. Every other sink method is a no-op.
+// The three content callbacks of the RDLX sink: startElement, endElement and characters. Only
+// the arguments that are read are passed. Every other sink method is a no-op.
 
 // Helpers local to this file.
 namespace
@@ -203,10 +202,8 @@ namespace
         return 0;
     }
 
-    // Also inlined at every numeric RDLX attribute. The original copies len + 1 characters (the
-    // one after the value, normally the closing quote, too) into an alloca buffer without a
-    // terminator; "0x" is case-sensitive. Here the same len + 1 characters are copied and
-    // terminated; the original's parse could run on into uninitialised stack.
+    // Used for every numeric RDLX attribute. len + 1 characters (the one after the value,
+    // normally the closing quote, too) are copied and terminated; "0x" is case-sensitive.
     // Retail: 0x0632bd50
     unsigned long ParseRdlxNumber(wchar_t const* value, int len)
     {
@@ -218,8 +215,7 @@ namespace
         return (unsigned long)wcstol(temp.c_str(), nullptr, 10);
     }
 
-    // Boolean attribute parser for TRA's bold/italic/underline and POS's relV/relH (inlined at
-    // each site in the original).
+    // Boolean attribute parser for TRA's bold/italic/underline and POS's relV/relH.
     bool ParseRdlxBool(wchar_t const* value, int len)
     {
         if (wcsncmp(value, L"true", len) == 0)
@@ -294,9 +290,8 @@ namespace
                 {
                     if (valueLen == 7)
                     {
-                        // #RRGGBB. As in the original, each channel's two hex digits are
-                        // swapped (second digit in the high nibble) before packing as a
-                        // 0x00BBGGRR COLORREF.
+                        // #RRGGBB. Each channel's two hex digits are swapped (second digit in
+                        // the high nibble) before packing as a 0x00BBGGRR COLORREF.
                         unsigned int r2 = RdlxHexNibble(value[2]);
                         unsigned int r1 = RdlxHexNibble(value[1]);
                         unsigned int g2 = RdlxHexNibble(value[4]);
@@ -453,8 +448,7 @@ namespace
         RdlxAppendNode(*rdl, temp);
     }
 
-    // The STYLE tag: a CStyleNode from id. The original also compares "name" but discards the
-    // result.
+    // The STYLE tag: a CStyleNode from id.
     void ParseStyleTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
     {
         CStyleNode temp;
@@ -563,7 +557,7 @@ namespace
 
     // "RDL" and "TRA" are compared first, which matters: wcsncmp over tagNameLen also matches
     // prefixes, so a length of 0 or a name such as "T" stops at those probes and never clears the
-    // flag. The original's POS/PARA/STYLE probes after TEXT have no effect and are left out.
+    // flag.
     // Retail: 0x0632bdd0
     void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen)
     {
@@ -596,7 +590,6 @@ namespace
             return;
         }
 
-        // The original inlines the wstring append here; CTextNode::AppendText does the same.
         asText->AppendText(text, (int)len);
     }
 } // namespace
@@ -607,8 +600,7 @@ CXMLReader::CXMLReader(const CXMLReader&) {}
 // ============================================================================
 // CXMLReader::ReadBuffer / ReadFile drive MSXML2's SAXXMLReader COM object (not a DOM
 // document) with a sink built on their own stack. Neither initialises COM: the calling thread
-// must already have done so, else CoCreateInstance fails and they return false, as in the
-// original.
+// must already have done so, else CoCreateInstance fails and they return false.
 // ============================================================================
 
 // Types and helpers local to this file.
@@ -700,7 +692,7 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
     HRESULT hr = CoCreateInstance(CLSID_SAXXMLReader_Rdlx, nullptr,
                                   CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER,
                                   IID_ISAXXMLReader_Rdlx, reinterpret_cast<void**>(&handler.m_Ctx.Reader));
-    // Only a negative HRESULT fails; the reader is then used without a null check.
+    // Only a negative HRESULT fails.
     if (hr < 0)
     {
         return false;
@@ -718,7 +710,6 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
         return false;
     }
 
-    // The original leaves a name that fills the limit unterminated.
     constexpr int FILENAME_CAPACITY = 1000;
     wchar_t wideFilename[FILENAME_CAPACITY];
     mbstowcs(wideFilename, filename, FILENAME_CAPACITY - 1);
@@ -762,8 +753,8 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
 
     _bstr_t raw(SysAllocStringByteLen(buffer, size), false);
 
-    // VC6's inline _variant_t(const _bstr_t&). Retail writes only vt and bstrVal; the reserved
-    // words are zeroed here rather than left as stack contents.
+    // VC6's inline _variant_t(const _bstr_t&): vt and bstrVal, with the reserved words
+    // zeroed.
     VARIANT input;
     memset(&input, 0, sizeof(input));
     input.vt = VT_BSTR;

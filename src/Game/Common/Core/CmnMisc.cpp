@@ -165,7 +165,7 @@ void __cdecl GiveServerRunPermission()
 }
 
 // Waits on one object but keeps the message queue moving. WM_QUIT stops the wait and reports a
-// timeout; as in the original, it is removed from the queue and not re-posted.
+// timeout; it is removed from the queue and not re-posted.
 // Retail: 0x062fd4c0
 unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeout)
 {
@@ -179,9 +179,8 @@ unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeo
             DispatchMessageA(&msg);
         }
 
-        // Retail passes 0xff literally. That was QS_ALLINPUT when this shipped;
-        // on Vista and later QS_ALLINPUT gained QS_RAWINPUT and became 0x4ff, so the constant
-        // is spelled out here to keep the wake mask retail's.
+        // 0xff was QS_ALLINPUT when Freelancer shipped. On Vista and later QS_ALLINPUT gained
+        // QS_RAWINPUT and became 0x4ff, so the constant is spelled out here.
         unsigned long const RETAIL_WAKE_MASK = 0xff;
         DWORD const result =
             MsgWaitForMultipleObjects(1, &handle, FALSE, timeout, RETAIL_WAKE_MASK);
@@ -319,8 +318,8 @@ void __cdecl WideToHex(wchar_t const* src, char* dst)
     *out = '\0';
 }
 
-// As in the original, the brace search runs over text, but the null-GUID shortcut compares the
-// start of text, not the position found.
+// The brace search runs over text, but the null-GUID shortcut compares the start of text, not
+// the position found.
 // Retail: 0x0631b980
 _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
 {
@@ -337,9 +336,9 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
         return nullptr;
     }
 
-    // Decomp-only: the original also copies the rest of the string into a stack buffer here and
-    // never reads it back, so a long tail overruns the frame; here the copy is left out
-    // (docs/deviations.md, "All modules: guards against faults the original also has").
+    // Decomp-only: the rest of the string is not copied into a stack buffer, where a long tail
+    // overran the original's frame (docs/deviations.md, "All modules: guards against faults the
+    // original also has").
     cursor += 1;
 
     char const* field = cursor;
@@ -376,27 +375,26 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
     out->Data3 = (unsigned short)data3;
     memcpy(out->Data4, data4, sizeof(data4));
 
-    // Retail compares against a never-written zero static, i.e. GUID_NULL.
+    // GUID_NULL.
     static _GUID const NULL_GUID = {0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}};
     if (memcmp(out, &NULL_GUID, sizeof(_GUID)) == 0)
         return nullptr;
     return out;
 }
 
-// FrustumCull / SphereCull and their helpers live in Zone.cpp (Systems.cpp in retail).
+// FrustumCull / SphereCull and their helpers live in Zone.cpp.
 
 // ============================================================================
-// Global constants (initialized with the original's values)
+// Global constants
 // ============================================================================
 
 double g_DaysPerSecond = 1.0 / 60.0;         // 1/60: the game's "day" is 60 real seconds
 
 bool g_PlayerTrailAvailable = false;
 
-// These four are IDString objects in the original too, each set by its own static initializer.
-// CreateID only touches FLIDMaker's lazily built singleton, so this is safe regardless of
-// translation-unit init order. ReadConstants can override the first three from the ini, as in
-// the original.
+// These four are IDString objects, each set by its own static initializer. CreateID only
+// touches FLIDMaker's lazily built singleton, so this is safe regardless of translation-unit
+// init order. ReadConstants can override the first three from the ini.
 IDString g_DeathCommFuse = { CreateID("death_comm") };
 IDString g_FireFailedSound = { CreateID("fire_dry") };
 IDString g_SndCargoJettisoned = { CreateID("cargo_jettison") };
@@ -409,7 +407,7 @@ unsigned short const SUBOBJ_ID_POWER = 2;
 // SMM_CHANGE_STATE and SMM_TIMEOUT are message-type ids, not literals: each has its own static
 // initialiser that calls CStateMachineMessage::GenerateUniqueMessageType(). Nothing else draws
 // an id first, so they are 1 and 2 and the first runtime call returns 3. The declaration order
-// below is load-bearing: it reproduces the original initialisation order.
+// below is load-bearing: it fixes the initialisation order and so the ids.
 unsigned const SMM_CHANGE_STATE = CStateMachineMessage::GenerateUniqueMessageType();  // == 1
 unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType();       // == 2
 
@@ -417,8 +415,8 @@ unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType(); 
 // Utility functions
 // ============================================================================
 
-// Constants shared by the Random* family, with the original's values.
-// Values that stay on the x87 stack in the original are held as double here.
+// Constants shared by the Random* family.
+// Values used at x87 stack precision are held as double here.
 // Helpers local to this file.
 namespace
 {
@@ -438,7 +436,7 @@ double RandUnit()
 } // namespace
 
 // x and y are rounded to float, z stays exact; no rejection loop. All three draws equal to
-// 0x3fff divide by zero, as in the original.
+// 0x3fff divide by zero.
 // Retail: 0x06303450
 Vector __cdecl RandomVector(float radius)
 {
@@ -567,7 +565,7 @@ Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
 }
 
 // Draws a direction with z between -sin(angle) and 1, then rotates +z onto dir.
-// The cross product keeps the original's zero terms. A direction of +z gives 0/0.
+// The cross product keeps its zero terms. A direction of +z gives 0/0.
 // Retail: 0x0631deb0
 Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 {
@@ -614,8 +612,7 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 
 // A random direction at an angle in [minAngle, maxAngle) from +z, spun about z, then rotated so
 // that +z maps onto dir, unless dir is already within the 0.998 dot (NaN included), when the
-// spun vector is returned as is. As in the original, cos takes the unrounded phi but sin the
-// float-rounded one.
+// spun vector is returned as is. cos takes the unrounded phi but sin the float-rounded one.
 // Retail: 0x0631e050
 Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle)
 {
@@ -694,8 +691,7 @@ char* __cdecl SafeStrcpy(char* dest, int size, char const* src)
     return result;
 }
 
-// A full destination returns null. strncat's terminator may land on dest[size], as in the
-// original.
+// A full destination returns null. strncat's terminator may land on dest[size].
 // Retail: 0x06304800
 char* __cdecl SafeStrcat(char* dest, int size, char const* src)
 {
@@ -727,7 +723,7 @@ bool __cdecl Strequal(char const* a, char const* b)
     return strcmp(a, b) == 0;
 }
 
-// No null check on path. Each prefix ending at a '\\', and the whole path, is created when
+// Each prefix ending at a '\\', and the whole path, is created when
 // missing; a trailing '\\' ends the walk.
 // Retail: 0x06304410
 void __cdecl BuildDirectory(char const* path)
@@ -763,9 +759,8 @@ void __cdecl BuildDirectory(char const* path)
     }
 }
 
-// Formats and sends the text nowhere. Decomp-only: the original formats with an unbounded
-// vsprintf into its 0x100-byte buffer, so a text of 0x100 chars or more overruns the stack;
-// here the copy is bounded to the buffer (the text is discarded either way).
+// Formats and sends the text nowhere. Decomp-only: the text is bounded to the 0x100-byte buffer,
+// which the original's unbounded vsprintf overran (the text is discarded either way).
 // Retail: 0x06302dc0
 void __cdecl DebugPrint(char const* format, ...)
 {
@@ -980,7 +975,7 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
     _makepath(dest, nullptr, rootDir, relOrAbs, nullptr);
 }
 
-// No absolute-path short-circuit and no null check of DALib::g_DataFileSystem.
+// No absolute-path short-circuit.
 // Retail: 0x06302ea0
 char const* __cdecl GetFullFilename(char const* relOrAbs)
 {
@@ -1034,9 +1029,8 @@ bool __cdecl GetScreenShotPath(char* const dest)
     return AppendAndEnsureDir(dest, s_ScreenshotFolder);
 }
 
-// No null checks of out or DALib::g_DataFileSystem, and no retry: a "FileSystem" path that is a
-// UTF file is resolved by the DOS file system itself (ReadFile re-enters ICOManager with the DOS
-// object as parent), not here.
+// No retry: a "FileSystem" path that is a UTF file is resolved by the DOS file system itself
+// (ReadFile re-enters ICOManager with the DOS object as parent), not here.
 // Retail: 0x06303140
 void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
                                         char const* implementation)
@@ -1062,7 +1056,6 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
     }
 }
 
-// No null check of filesys itself.
 // Retail: 0x0627ba10
 void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys)
 {
@@ -1086,8 +1079,8 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID /*lpvReserved*/)
 }
 
 
-// dist (the centre distance) is the first argument. Values the original keeps on the
-// x87 stack are double here; the result is narrowed by the float return type.
+// dist (the centre distance) is the first argument. Intermediate values are double; the result
+// is narrowed by the float return type.
 // Retail: 0x06304320
 float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
 {
@@ -1115,7 +1108,7 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
     return (float)(caps - lens);
 }
 
-// x87 intermediates are carried in double; every float store of the original is a float here.
+// x87 intermediates are carried in double; stored values are float.
 // A centre behind the near plane leaves the outputs untouched. Otherwise the outputs
 // are written even when the projected disc misses the viewport and the test returns 0.
 // Retail: 0x063044d0
@@ -1168,7 +1161,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     float const deltaX = (float)(std::fabs((double)outScreenX - (double)centerX));
     float const deltaY = (float)(std::fabs(screenY - (double)centerY));
 
-    // x87 arctangent and tangent, as in the original, with the CRT asin.
+    // x87 arctangent and tangent, with the CRT asin.
     float const absXOverZ = (float)(std::fabs((double)xOverZ));
     double const angle = X87Atan((double)absXOverZ);
     double const halfAngle = std::asin((double)radius / (double)dist);

@@ -35,7 +35,7 @@ RoomCameraInfo::~RoomCameraInfo()
 }
 
 // No self-assignment test, so assigning an object to itself drops its Name and
-// resets its Frame, as in the original.
+// resets its Frame.
 // Retail: 0x06273370
 RoomCameraInfo& RoomCameraInfo::operator=(RoomCameraInfo const& other)
 {
@@ -103,7 +103,7 @@ SetpointProperties::SetpointProperties(SetpointProperties const& other)
 }
 
 // A plain member copy. Segment is copied as a pointer, so the two objects share it and the
-// old one leaks, as in the original.
+// old one leaks.
 // Retail: 0x06261270
 SetpointProperties& SetpointProperties::operator=(SetpointProperties const& other)
 {
@@ -117,8 +117,8 @@ SetpointProperties& SetpointProperties::operator=(SetpointProperties const& othe
     return *this;
 }
 
-// Segment is overwritten with null without being freed (it leaks here, as in the original;
-// Destroy() is the freeing variant).
+// Segment is overwritten with null without being freed (it leaks here; Destroy() is the
+// freeing variant).
 // Retail: 0x0627b1b0
 void SetpointProperties::Clear()
 {
@@ -139,9 +139,8 @@ void SetpointProperties::Destroy()
 }
 
 // This sets the uppercase name token in NameBuffer. Segment holds a separate token.
-// The unbounded copy is the original's (a source longer than 15 characters runs into
-// Posture), kept as is. toupper through unsigned char gives the C-locale result MSVCRT gives
-// for the sign-extended char the original passes.
+// The copy is unbounded (a source longer than 15 characters runs into Posture). toupper
+// through unsigned char gives MSVCRT's C-locale result for a sign-extended char.
 // Retail: 0x0627b250
 void SetpointProperties::SetSegment(char const* newSegment)
 {
@@ -163,7 +162,7 @@ namespace
 // Retail: 0x0627b2b0
 void SetpointProperties::ExtractFromName(char const* fullName)
 {
-    // A null name crashes in the strlen, as in the original. tolower as in SetSegment.
+    // A null name crashes in the strlen. tolower as in SetSegment.
     char* work = nullptr;
     MallocStrcpy(&work, fullName);
     size_t length = strlen(work);
@@ -177,7 +176,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     char* nameToken = strtok(nullptr, "/");
     char const* postureToken = strtok(nullptr, "/");
 
-    // Neither "zs" nor "zg": not a setpoint, no dump. A null prefix crashes, as in the original.
+    // Neither "zs" nor "zg": not a setpoint, no dump. A null prefix crashes.
     if (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0)
     {
         Valid = 0;
@@ -186,7 +185,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     }
 
     // A missing token 0..4 is reported and parsing carries on regardless (a null token then
-    // crashes below, as in the original).
+    // crashes below).
     if (postureToken == nullptr)
         postureToken = "";
     Valid = 1;
@@ -268,7 +267,7 @@ char const* SetpointProperties::CombineToName() const
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid occupancy value for setpoint\n");
 
-    // No null test: a null Segment faults, as in the original.
+    // A null Segment faults.
     strcat(s_SetpointNameBuffer, Segment);
     strcat(s_SetpointNameBuffer, "/");
 
@@ -300,7 +299,7 @@ SetpointInfo::SetpointInfo()
     Frame.SetIdentity();
 }
 
-// Name is copied as a pointer: the copy shares it with other, as in the original.
+// Name is copied as a pointer: the copy shares it with other.
 // Retail: 0x062612d0
 SetpointInfo::SetpointInfo(SetpointInfo const& other)
     : Name(other.Name)
@@ -466,7 +465,7 @@ RoomLightInfo::RoomLightInfo()
     // Direction is the ThornLightProperties direction (see the header).
     Frame.SetIdentity();
     Direction = {0.0f, 0.0f, -1.0f};
-    // D3d stays uninitialized, as in the original; AddSetScriptLight overwrites it before use.
+    // D3d stays uninitialized; AddSetScriptLight overwrites it before use.
 }
 
 RoomLightInfo::~RoomLightInfo()
@@ -594,7 +593,7 @@ ExhaustNozzleInfo& ExhaustNozzleInfo::operator=(ExhaustNozzleInfo const& other)
     return *this;
 }
 
-// Leave the caller's transform untouched when there is no subobject.
+// out is left untouched when there is no subobject.
 // Retail: 0x06295bf0
 bool ExhaustNozzleInfo::GetHardpointOffsetNS(Transform& out) const
 {

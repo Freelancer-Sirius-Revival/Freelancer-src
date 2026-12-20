@@ -28,7 +28,7 @@ CWatchable::~CWatchable()
 
 CWatchable& CWatchable::operator=(const CWatchable& other)
 {
-    // Copies only the head pointer, as in the original.
+    // Copies only the head pointer.
     Head = other.Head;
     return *this;
 }
@@ -100,10 +100,6 @@ bool CCommReferrable::HasVoiceInfo() const
     return m_MsgIDPrefix.Length != 0;
 }
 
-// The original's three "clear the embedded BaseWatcher" helpers run only on the exception path:
-// they are the compiler's member destructor. Here the BaseWatcher members' own destructor
-// (Set(nullptr)) runs there, so those helpers have no body of their own.
-
 // ---------------------------------------------------------------------------
 // BaseWatcher
 // ---------------------------------------------------------------------------
@@ -114,8 +110,6 @@ BaseWatcher::BaseWatcher()
 {
 }
 
-// The original's second null test, of the CWatchable sub-object, is never false once target is
-// not null and is left out.
 // Retail: 0x062c2920
 BaseWatcher::BaseWatcher(IObjRW* target)
     : m_Watched(nullptr)

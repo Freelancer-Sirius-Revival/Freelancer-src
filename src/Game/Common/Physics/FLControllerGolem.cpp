@@ -164,14 +164,13 @@ void IVP_Controller_Golem::reset_time(IVP_Time delta)
     } while (!(offset >= 0.0));
 }
 
-// Stores the target position and speed with their time stamp and wakes the core. Callers are
-// AttachGolemController and AnimDB::Update.
+// Stores the target position and speed with their time stamp and wakes the core.
 // Retail: 0x06343580
 void IVP_Controller_Golem::set_target_position(Vector const& inTargetPosition,
                                                Vector const& inTargetSpeed,
                                                IVP_Time const& time)
 {
-    // Retail copies the stamp as two raw dwords.
+    // The stamp is copied as two raw dwords.
     TargetPositionTime[0] = time.time_base;
     TargetPositionTime[1] = time.time_offset;
 
@@ -182,8 +181,6 @@ void IVP_Controller_Golem::set_target_position(Vector const& inTargetPosition,
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
-// The callers pass the IVP-ordered quaternion, the same IVP_Time as the position call, and
-// null, 0.
 // Retail: 0x06343670
 void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
                                                  IVP_Time const& time,
@@ -208,7 +205,7 @@ void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
     else
     {
         bHasTargetRotQuat = 0;
-        // InvRotDeltaTime is left as it was, as in retail.
+        // InvRotDeltaTime is left as it was.
     }
 
     // A separate stamp from set_target_position's, copied after the branch.
@@ -280,15 +277,15 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     float const iDt = eventSim->i_delta_time;
     IVP_Time const& now = eventSim->environment->current_time;
 
-    // Everything retail keeps on the x87 stack is double below; a value is rounded only where
-    // retail stores it to a float slot.
+    // Intermediate values are double below. A value is rounded only where it is stored to a
+    // float slot.
 
     // ---- 1. Extrapolate the stored target pose to this instant ----
     // The stamp halves are subtracted separately (IVP_Time is a float pair).
     double const posElapsed = (((double)now.time_base - TargetPositionTime[0])
                                + now.time_offset) - TargetPositionTime[1];
 
-    // Retail's store order: z, x, y.
+    // Store order: z, x, y.
     CurrentTargetPosition.k[2] = (float)(posElapsed * TargetSpeed.k[2] + TargetPosition.k[2]);
     CurrentTargetPosition.k[0] = (float)(posElapsed * TargetSpeed.k[0] + TargetPosition.k[0]);
     CurrentTargetPosition.k[1] = (float)(posElapsed * TargetSpeed.k[1] + TargetPosition.k[1]);
@@ -389,7 +386,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
          + (double)Core->QWorldFCoreNext.y * CurrentTargetQuat.y)
         + (double)CurrentTargetQuat.x * Core->QWorldFCoreNext.x;
 
-    // Negated on dot >= 0, kept on dot < 0 or unordered, as in retail.
+    // Negated on dot >= 0, kept on dot < 0 or unordered.
     double rotScale = (double)iDt * TorqueFactor;
     if (quatDot >= 0.0)
         rotScale = -rotScale;
@@ -471,8 +468,6 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
 {
 
     // ---- The reference/base transform ----
-    // The original constructs the matrices through Csys::Csys, which writes nothing; not
-    // reproduced.
     IVP_U_Matrix localBase;
     if (referenceBodyOrNull != nullptr)
     {
@@ -524,7 +519,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     combined.mimult4(&coreWorld, &objectFromCore);
     object->ApplyLocalCsys(&objectFromCore);
 
-    // ---- Widen the hull margin, in retail's write order ----
+    // ---- Widen the hull margin ----
     IVP_Hull_Manager& hull = object->hull_manager;
     // x87: one extended sum, rounded at the stores.
     float const newOuter = (float)((double)hull.OuterValueAtNextPsi + 0.01f);
@@ -539,7 +534,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     object->recalc_invalid_mindists();
 
     // ---- Drain hull-pool listeners ----
-    // Retail tests the guard before decrementing it, so the body runs at most 102 times.
+    // The guard is tested before it is decremented, so the body runs at most 102 times.
     int guard = 100;
     // The difference goes to the listener as a float but is compared unrounded (a tiny
     // negative value would round to -0.0f). The loop continues while it is negative or NaN.
@@ -597,15 +592,12 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         golemParms.MaxDeltaPosition = PhySys::g_GolemMaxDeltaPosition;
         golemParms.DeltaOrientation = PhySys::g_GolemDeltaOrientation;
 
-        // The original copies an uninitialised stack local into Field_0x1c. Nothing reads that
-        // field, so the decomp keeps the 0.0f default.
+        // Field_0x1c keeps the 0.0f default. Nothing reads that field.
 
-        // The original stores a null result and then calls set_target_position
-        // on it, a crash reproduced with nothrow.
+        // A failed allocation stores a null golem and then calls set_target_position on it.
         CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->BodyPtr, golemParms);
         object->GolemController = golem;
 
-        // No miss test on the system lookup, as in retail.
         IVP_Time const now = PhySys::GetCurrentTime(parms.SystemID);
 
         CI3DMathEngine* const math = Acquire3DMathEngine();
@@ -613,7 +605,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
         math->MatrixToQuaternion(mathQuat, object->GetOrientation());
 
-        // Quaternion is (W,X,Y,Z); retail rotates it into IVP's (X,Y,Z,W).
+        // Quaternion is (W,X,Y,Z), rotated here into IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
         Vector const zeroSpeed = {0.0f, 0.0f, 0.0f};

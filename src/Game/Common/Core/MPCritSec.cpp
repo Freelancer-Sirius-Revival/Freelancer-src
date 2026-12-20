@@ -16,8 +16,7 @@
 // MPCritSec
 // ===========================================================================
 
-// Decomp-only: the original stores only the flag and leaves the section bytes unset until Lock();
-// here they start zeroed.
+// The section bytes start zeroed.
 // Retail: 0x06304750
 MPCritSec::MPCritSec()
     : m_Initialized(false)
@@ -59,7 +58,7 @@ void MPCritSec::Lock()
     EnterCriticalSection(&m_CriticalSection);
 }
 
-// As in the original, no m_Initialized check.
+// No m_Initialized check.
 // Retail: 0x063047b0
 void MPCritSec::Unlock()
 {

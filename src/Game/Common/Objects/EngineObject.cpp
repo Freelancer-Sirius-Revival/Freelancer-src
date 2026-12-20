@@ -98,7 +98,6 @@ Transform const& DACOM_API CEngineObject::GetTransform(long inst) const
 void DACOM_API CEngineObject::GetCenteredRadius(long inst, float* outRadius,
                                                  Vector* outCenter) const
 {
-    // No null tests on the outputs.
     (void)inst;
     *outRadius = m_Radius;
     *outCenter = m_RadiusCenter;

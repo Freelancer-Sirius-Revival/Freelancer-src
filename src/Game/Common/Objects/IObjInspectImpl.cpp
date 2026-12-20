@@ -151,8 +151,7 @@ Vector IObjInspectImpl::GetAngularVelocity() const
     return m_Object->GetAngularVelocity();
 }
 
-// One body with GetOrientation in the original: the orientation followed by the world
-// position is one Transform.
+// The orientation followed by the world position is one Transform.
 // Retail: 0x062bf1f0
 Transform const& IObjInspectImpl::GetTransform() const
 {
@@ -174,8 +173,7 @@ long IObjInspectImpl::GetIndex() const
 // Retail: 0x062bf210
 unsigned int const IObjInspectImpl::GetID() const
 {
-    // Reads the ID through the CSimple narrowing with no null test (Server.dll's copy is
-    // identical).
+    // Reads the ID through the CSimple narrowing.
     return InspectSimple(m_Object)->GetID();
 }
 
@@ -742,7 +740,6 @@ bool IObjInspectImpl::IsPlayer() const
 // Retail: 0x062bfe90
 int IObjInspectImpl::GetHardpoint(char const* name, Vector* pos, Matrix* orient) const
 {
-    // No null test on the object.
     bool success = HardpointPosition(m_Object->GetIndex(), name, pos, orient);
     return success ? 0 : OBJ_RESULT_NOT_FOUND;
 }
@@ -769,7 +766,7 @@ int IObjInspectImpl::FindEquipment(CEquip const*& outEquip, unsigned short const
 int IObjInspectImpl::FindEquipment(unsigned short* const buf, Uint maxCount,
                                     Uint typeMask) const
 {
-    // Always 0 for a CEqObj. No null test on buf.
+    // Always 0 for a CEqObj.
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -1038,7 +1035,6 @@ int IObjInspectImpl::GetSubtargetCenterOfMass(Vector& outCenter) const
 // Retail: 0x062c0360
 Vector IObjInspectImpl::GetCenterOfMass() const
 {
-    // No null check.
     return m_Object->GetCenterOfMass();
 }
 
@@ -1068,7 +1064,7 @@ bool IObjInspectImpl::IsTargetable() const
 // Retail: 0x062c03e0
 int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const
 {
-    // No null test on the CEqObj narrowing, so there is no OBJ_RESULT_NOT_SUPPORTED path.
+    // There is no OBJ_RESULT_NOT_SUPPORTED path.
     outList = nullptr;
     CEqObj* eq = InspectEqObj(m_Object);
     CEquip* equip = const_cast<CEquip*>(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
@@ -1111,7 +1107,7 @@ CObject const* IObjInspectImpl::Cobject() const
 // Retail: 0x062c0870
 bool IObjInspectImpl::HasDockHardpoints() const
 {
-    // No null test on the archetype. TERM_BERTH, TERM_RING (ring or pad) and TERM_JUMP count.
+    // TERM_BERTH, TERM_RING (ring or pad) and TERM_JUMP count.
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_EQ_OBJ))
         return false;
 
@@ -1148,7 +1144,7 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
     if (distance != nullptr)
         *distance = sphere.Radius;
 
-    // xformA from the mount hardpoint (GetHardpoint). No null test on xformA.
+    // xformA from the mount hardpoint (GetHardpoint).
     char const* const mountName = sphere.HardpointName.c_str();
     if (GetHardpoint(mountName, &xformA->translation, &xformA->rotation) != 0)
     {
@@ -1218,8 +1214,8 @@ int IObjInspectImpl::EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerat
 // Retail: 0x062c0b70
 int IObjInspectImpl::EnumerateCargo(CCargoEnumerator* cargoEnumerator) const
 {
-    // cargoEnumerator is not tested; the EQUIP_TYPE_CARGO traverser yields cargo only, so the
-    // count is read without a cast check. The id is passed by reference to a copy.
+    // The EQUIP_TYPE_CARGO traverser yields cargo only, so the count is read without a cast
+    // check. The id is passed by reference to a copy.
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -1360,7 +1356,7 @@ int IObjInspectImpl::GetAtmosphereRange(float& outRange) const
 // Retail: 0x062c1040
 int IObjInspectImpl::IsUsingTradelane(bool* outUsing) const
 {
-    // Always writes, with no null check, and returns 0.
+    // Always writes and returns 0.
     CShip* ship = InspectShip(m_Object);
     *outUsing = (ship != nullptr) ? ship->IsUsingTradelane() : false;
     return 0;
@@ -1378,7 +1374,7 @@ namespace
         if (owner == nullptr || ring == nullptr)
             return -4;
 
-        // As in the original, GetOrientation is called and its result dropped.
+        // GetOrientation is called and its result dropped.
         (void)ring->GetOrientation();
 
         // GetLaneDirection: from the given next ring against the ring's frame, else from the
@@ -1443,7 +1439,7 @@ namespace
 int IObjInspectImpl::GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
                                      Vector& outStart, Vector& outDirection) const
 {
-    // The object database is read through the CSimple narrowing with no null test.
+    // The object database is read through the CSimple narrowing.
     CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE);
     return ResolveLaneStart(this, ring, inOutLane, outStart, outDirection, simple->GetObjectDatabase());
 }
@@ -1518,8 +1514,8 @@ bool IObjInspectImpl::IsDying() const
 }
 
 // ===========================================================================
-// Retail Common.dll exports all 47 members of its VC6 std::vector<IObjInspect*>; the decomp
-// exports the modern instantiation. The importing declaration is in IObjInspectImpl.h.
+// Common.dll exports the std::vector<IObjInspect*> instantiation. The importing declaration is
+// in IObjInspectImpl.h.
 // ===========================================================================
 template class COMMON_API std::vector<IObjInspect*>;
 
@@ -1527,11 +1523,9 @@ template class COMMON_API std::vector<IObjInspect*>;
 // EquipStatus::InitBits
 // ---------------------------------------------------------------------------
 
-// EquipStatus's out-of-line default constructor in the original: clears the low 3 bits of
-// the flag byte and the low 29 bits of the next dword. HasReadyWeaponSlot and
-// SetWatcherActive zero-initialise instead. Nothing calls it: its one caller in the
-// original, SystemManagerTimerTable::FindClosestObstacleToAvoid, does not call it here. A
-// named member rather than a constructor, so EquipStatus has no user-provided constructor.
+// Clears the low 3 bits of the flag byte and the low 29 bits of the next dword.
+// HasReadyWeaponSlot and SetWatcherActive zero-initialise instead. Nothing calls it. A named
+// member rather than a constructor, so EquipStatus has no user-provided constructor.
 // Retail: 0x062e8270
 void EquipStatus::InitBits()
 {
