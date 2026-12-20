@@ -90,34 +90,42 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // count = size / element, a count * element buffer, one read of count whole elements;
-    // trailing bytes of a damaged leaf are not read. A non-zero read result stores the count
-    // and the buffer (the read length is not checked); a zero result deletes the buffer.
+    // Reads a leaf of whole elements of elementBytes bytes (a multiple of the ElementType size)
+    // into a new ElementType array; trailing bytes of a damaged leaf are not read. True after a
+    // good read, with the array and the element count handed out (the read length is not
+    // checked); otherwise the outputs are unchanged.
     template<typename ElementType>
-    Genresult TriMeshReadArray(IFileSystem* file, const char* name, unsigned int shift,
-                               unsigned long* outCount, ElementType** outData)
+    bool TriMeshReadLeaf(IFileSystem* file, const char* name, unsigned long elementBytes,
+                         ElementType** outData, unsigned long* outCount)
     {
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
-        int result = 0;
         const int handle = file->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle == -1)
+            return false;
+        const unsigned long count = file->GetSize((unsigned long)handle, 0) / elementBytes;
+        const unsigned long length = count * (elementBytes / sizeof(ElementType));
+        ElementType* data = new ElementType[length];
+        unsigned long readCount = 0;
+        const bool read = file->Read((unsigned long)handle, data, length * sizeof(ElementType),
+                                     &readCount, 0) != 0;
+        if (read)
         {
-            const unsigned long size = file->GetSize((unsigned long)handle, 0);
-            const unsigned long count = size >> shift;
-            unsigned char* buffer = new unsigned char[count << shift];
-            unsigned long readCount = 0;
-            result = file->Read((unsigned long)handle, buffer, count << shift, &readCount, 0);
-            if (result != 0)
-            {
-                *outCount = count;
-                *outData = reinterpret_cast<ElementType*>(buffer);
-            }
-            else
-                delete[] buffer;
-            file->CloseFile((unsigned long)handle);
+            *outData = data;
+            *outCount = count;
         }
-        return (result != 0) ? GR_OK : TRI_MESH_READ_FAILED;
+        else
+            delete[] data;
+        file->CloseFile((unsigned long)handle);
+        return read;
+    }
+
+    // A leaf of single ElementType values.
+    template<typename ElementType>
+    bool TriMeshReadArray(IFileSystem* file, const char* name, unsigned long* outCount,
+                          ElementType** outData)
+    {
+        return TriMeshReadLeaf(file, name, sizeof(ElementType), outData, outCount);
     }
 } // namespace
 
@@ -168,8 +176,8 @@ CTriMeshArch::~CTriMeshArch()
         m_MaterialLibrary->Release();
         m_MaterialLibrary = nullptr;
     }
-    delete[] (const unsigned char*)m_UVAnim.Lookup;
-    delete[] (const unsigned char*)m_UVAnim.Frames;
+    delete[] m_UVAnim.Lookup;
+    delete[] m_UVAnim.Frames;
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
@@ -194,8 +202,8 @@ int CTriMeshArch::Reset()
     }
     m_Groups.clear();
     TriMeshDescFree(&Vertices);
-    delete[] (const unsigned char*)m_UVAnim.Lookup;
-    delete[] (const unsigned char*)m_UVAnim.Frames;
+    delete[] m_UVAnim.Lookup;
+    delete[] m_UVAnim.Frames;
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
     m_Flags = 0;
     m_EditMode = 0;
@@ -930,8 +938,8 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
     TriMeshGroup* group = m_Groups[m_Cursor];
     if (group->IndexCount != (unsigned long)count)
     {
-        delete[] (const unsigned char*)group->Indices;
-        group->Indices = (unsigned short*)new unsigned char[(unsigned long)count * 2];
+        delete[] group->Indices;
+        group->Indices = new unsigned short[(unsigned long)count];
         group->IndexCount = (unsigned long)count;
     }
     return 0;
@@ -956,7 +964,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         result = 0;
         if (desc->Position.IndexArray == nullptr)
         {
-            desc->Position.IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->Position.IndexArray = new unsigned long[desc->SrcCount];
             desc->SrcFvf |= D3DFVF_XYZ;
         }
     }
@@ -965,7 +973,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         result = 0;
         if (desc->Normal.IndexArray == nullptr)
         {
-            desc->Normal.IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->Normal.IndexArray = new unsigned long[desc->SrcCount];
             desc->SrcFvf |= D3DFVF_NORMAL;
         }
     }
@@ -974,7 +982,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         result = 0;
         if (desc->Tex[0].IndexArray == nullptr)
         {
-            desc->Tex[0].IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->Tex[0].IndexArray = new unsigned long[desc->SrcCount];
             desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
         }
     }
@@ -983,7 +991,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         result = 0;
         if (desc->Tex[1].IndexArray == nullptr)
         {
-            desc->Tex[1].IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->Tex[1].IndexArray = new unsigned long[desc->SrcCount];
             desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX2;
         }
     }
@@ -992,7 +1000,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         result = 0;
         if (desc->Diffuse.IndexArray == nullptr)
         {
-            desc->Diffuse.IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
+            desc->Diffuse.IndexArray = new unsigned long[desc->SrcCount];
             desc->SrcFvf |= D3DFVF_DIFFUSE;
         }
     }
@@ -1009,7 +1017,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         if (group->ExtraStreams[extra].IndexArray == nullptr)
         {
             group->ExtraStreams[extra].IndexArray =
-                (unsigned long*)new unsigned char[desc->SrcCount * 4];
+                new unsigned long[desc->SrcCount];
             group->ExtraIndexCounts[extra] = desc->SrcCount;
         }
     }
@@ -1078,7 +1086,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     }
     if ((flags & MESH_CHANNEL_EDGE_INDICES) != 0)
     {
-        delete[] (const unsigned char*)group->EdgeIndices;
+        delete[] group->EdgeIndices;
         group->EdgeIndices = nullptr;
         if (group->EdgeAngles == nullptr)
             group->EdgeCount = 0;
@@ -1087,7 +1095,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     if ((flags & MESH_CHANNEL_EDGE_ANGLES) == 0)
         return result;
 
-    delete[] (const unsigned char*)group->EdgeAngles;
+    delete[] group->EdgeAngles;
     group->EdgeAngles = nullptr;
     if (group->EdgeIndices == nullptr)
         group->EdgeCount = 0;
@@ -1102,52 +1110,17 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 // Helpers local to this file.
 namespace
 {
-    // One pool of the "Geometry" node: count = size / elementSize, a count * elementSize
-    // buffer, one read of count whole elements; trailing bytes of a damaged leaf are not read.
-    // A non-zero read hands out the buffer and reports the count; a zero read deletes it and
-    // leaves *outBuffer unchanged. Returns false when the leaf is missing.
-    template<typename ElementType>
-    bool TriMeshReadPool(IFileSystem* file, const char* name, unsigned long elementSize,
-                         ElementType** outBuffer, unsigned long* outCount, bool* outRead)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        const int handle = file->OpenByDesc(&desc);
-        if (handle == -1)
-            return false;
-        const unsigned long size = file->GetSize((unsigned long)handle, 0);
-        const unsigned long count = size / elementSize;
-        unsigned char* buffer = new unsigned char[count * elementSize];
-        unsigned long readCount = 0;
-        if (file->Read((unsigned long)handle, buffer, count * elementSize, &readCount, 0) != 0)
-        {
-            *outBuffer = reinterpret_cast<ElementType*>(buffer);
-            *outCount = count;
-            *outRead = true;
-        }
-        else
-        {
-            delete[] buffer;
-            *outRead = false;
-        }
-        file->CloseFile((unsigned long)handle);
-        return true;
-    }
-
-    // A "*_indices" leaf: dwords, count = size >> 2. A good read sets SrcCount and the
-    // stream's index array; a failed one deletes the buffer.
+    // A "*_indices" leaf of corner dwords. A good read sets SrcCount and the stream's index
+    // array.
     void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,
                                   RpVertexStream* stream)
     {
-        unsigned long* buffer = nullptr;
+        unsigned long* indices = nullptr;
         unsigned long count = 0;
-        bool read = false;
-        if (!TriMeshReadPool(file, name, 4, &buffer, &count, &read))
-            return;
-        if (read)
+        if (TriMeshReadArray(file, name, &count, &indices))
         {
             desc->SrcCount = count;
-            stream->IndexArray = buffer;
+            stream->IndexArray = indices;
         }
     }
 } // namespace
@@ -1168,29 +1141,20 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
 
     if (file->OpenNode("Geometry") != 0)
     {
-        // The pool pointer handed from each pool read to its stream.
+        // The pool bytes handed from each pool read to its stream.
         unsigned char* poolBase = nullptr;
-        unsigned char* buffer = nullptr;
         unsigned long count = 0;
-        bool read = false;
 
-        if (TriMeshReadPool(file, "Points", 0xC, &buffer, &count, &read))
-        {
-            poolBase = buffer;
-            if (read)
-                Vertices.Position.Count = count;
-        }
+        if (TriMeshReadLeaf(file, "Points", 0xC, &poolBase, &count))
+            Vertices.Position.Count = count;
         Vertices.Position.Base = poolBase;
         Vertices.SrcFvf = D3DFVF_XYZ;
         Vertices.Position.Stride = 0xC;
         Vertices.Position.ByteSize = 0xC;
         TriMeshReadCornerIndices(file, "Point_indices", &Vertices, &Vertices.Position);
 
-        if (TriMeshReadPool(file, "Vertex_normals", 0xC, &buffer, &count, &read) && read)
-        {
+        if (TriMeshReadLeaf(file, "Vertex_normals", 0xC, &poolBase, &count))
             Vertices.Normal.Count = count;
-            poolBase = buffer;
-        }
         if (Vertices.Normal.Count != 0)
         {
             Vertices.SrcFvf |= D3DFVF_NORMAL;
@@ -1200,11 +1164,8 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
             TriMeshReadCornerIndices(file, "Vertex_normal_indices", &Vertices, &Vertices.Normal);
         }
 
-        if (TriMeshReadPool(file, "UV0", 0x8, &buffer, &count, &read) && read)
-        {
+        if (TriMeshReadLeaf(file, "UV0", 0x8, &poolBase, &count))
             Vertices.Tex[0].Count = count;
-            poolBase = buffer;
-        }
         if (Vertices.Tex[0].Count != 0)
         {
             Vertices.SrcFvf = (Vertices.SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
@@ -1214,11 +1175,8 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
             TriMeshReadCornerIndices(file, "UV0_indices", &Vertices, &Vertices.Tex[0]);
         }
 
-        if (TriMeshReadPool(file, "UV1", 0x8, &buffer, &count, &read) && read)
-        {
+        if (TriMeshReadLeaf(file, "UV1", 0x8, &poolBase, &count))
             Vertices.Tex[1].Count = count;
-            poolBase = buffer;
-        }
         if (Vertices.Tex[1].Count != 0)
         {
             Vertices.SrcFvf = (Vertices.SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX2;
@@ -1230,11 +1188,8 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
 
         // Color0 hands its buffer over in a slot of its own, not the pool slot.
         unsigned char* colorBase = nullptr;
-        if (TriMeshReadPool(file, "Color0", 0x4, &buffer, &count, &read) && read)
-        {
+        if (TriMeshReadLeaf(file, "Color0", 0x4, &colorBase, &count))
             Vertices.Diffuse.Count = count;
-            colorBase = buffer;
-        }
         if (Vertices.Diffuse.Count != 0)
         {
             Vertices.SrcFvf |= D3DFVF_DIFFUSE;
@@ -1244,13 +1199,12 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
             TriMeshReadCornerIndices(file, "Color0_indices", &Vertices, &Vertices.Diffuse);
         }
 
-        TriMeshReadArray(file, "UV0_anim_lookup", 2, &m_UVAnim.LookupCount,
-                         &m_UVAnim.Lookup);
+        TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
         if (m_UVAnim.LookupCount != 0)
         {
             TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.FrameCount);
             unsigned long frameEntries = 0;
-            TriMeshReadArray(file, "UV0_anim", 3, &frameEntries, &m_UVAnim.Frames);
+            TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
             TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
             TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
             // FrameCount - 1 is converted as an unsigned 32-bit value.
@@ -1281,8 +1235,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
                     _strlwr(materialName);
                     group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
                 }
-                TriMeshReadArray(file, "Tristrip_indices", 1, &group->IndexCount,
-                                 &group->Indices);
+                TriMeshReadArray(file, "Tristrip_indices", &group->IndexCount, &group->Indices);
                 if (group->Indices != nullptr)
                 {
                     group->Type = D3DPT_TRIANGLESTRIP;
@@ -1292,13 +1245,11 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
                 else
                 {
                     group->Type = D3DPT_TRIANGLELIST;
-                    TriMeshReadArray(file, "Face_indices", 1, &group->IndexCount,
-                                     &group->Indices);
+                    TriMeshReadArray(file, "Face_indices", &group->IndexCount, &group->Indices);
                 }
-                TriMeshReadArray(file, "Edge_indices", 1, &group->EdgeCount,
-                                 &group->EdgeIndices);
+                TriMeshReadArray(file, "Edge_indices", &group->EdgeCount, &group->EdgeIndices);
                 unsigned long angleCount = 0;
-                TriMeshReadArray(file, "Edge_angles", 2, &angleCount, &group->EdgeAngles);
+                TriMeshReadArray(file, "Edge_angles", &angleCount, &group->EdgeAngles);
                 group->Rebase();
                 group->Vertices = &Vertices;
                 group->SharedVertices = group->Vertices;
@@ -1426,7 +1377,7 @@ int CTriMeshArch::LockChannel(unsigned long channel)
     const unsigned long* source = *indexArray;
     if (source == nullptr)
         return -1;
-    unsigned short* copy = (unsigned short*)new unsigned char[group->IndexCount * 2];
+    unsigned short* copy = new unsigned short[group->IndexCount];
     m_Locked[slot] = copy;
     const unsigned long* base = source + group->MinIndex;
     for (unsigned long index = 0; index < group->IndexCount; ++index)
@@ -1465,7 +1416,7 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
             dest[edited->Indices[index]] = written[index];
         m_Groups[m_Cursor]->Rebase();
     }
-    delete[] (const unsigned char*)(*slot);
+    delete[] *slot;
     *slot = nullptr;
     return 0;
 }
@@ -1478,7 +1429,7 @@ int CTriMeshArch::LockEdgeAngles()
     if (group->EdgeAngles == nullptr)
         return -1;
     const int count = (int)(group->EdgeCount >> 1);
-    m_Locked[MESH_LOCK_EDGE_ANGLES] = (unsigned short*)new unsigned char[(unsigned long)count * 2];
+    m_Locked[MESH_LOCK_EDGE_ANGLES] = new unsigned short[(unsigned long)count];
     for (int index = 0; index < count; ++index)
         m_Locked[MESH_LOCK_EDGE_ANGLES][index] = (unsigned short)index;
     return 0;
@@ -1487,7 +1438,7 @@ int CTriMeshArch::LockEdgeAngles()
 // Retail: 0x06c26200
 int CTriMeshArch::UnlockEdgeAngles()
 {
-    delete[] (const unsigned char*)m_Locked[MESH_LOCK_EDGE_ANGLES];
+    delete[] m_Locked[MESH_LOCK_EDGE_ANGLES];
     m_Locked[MESH_LOCK_EDGE_ANGLES] = nullptr;
     return 0;
 }

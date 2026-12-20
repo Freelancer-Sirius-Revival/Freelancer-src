@@ -5,7 +5,10 @@
 
 #include "TriMeshArch.h"
 
+#include <algorithm>
 #include <cstring>
+#include <memory>
+#include <vector>
 
 // ---------------------------------------------------------------------------------------
 // Vertex compaction (private / shared descriptors)
@@ -30,10 +33,10 @@ namespace
     }
 
     // Each entry starts at -1 until a referenced vertex or stream element marks it for compaction.
-    long* TriMeshNewMap(unsigned long count)
+    std::unique_ptr<long[]> TriMeshNewMap(unsigned long count)
     {
-        long* map = (long*)new unsigned char[count * 4];
-        std::memset(map, 0xFF, count * 4);
+        std::unique_ptr<long[]> map(new long[count]);
+        std::fill(map.get(), map.get() + count, -1L);
         return map;
     }
 
@@ -45,11 +48,11 @@ namespace
     {
         dest->ByteSize = source->ByteSize;
         dest->Stride = source->ByteSize;
-        dest->IndexArray = (unsigned long*)new unsigned char[destVertexCount * 4];
+        unsigned long* destIndices = new unsigned long[destVertexCount];
+        dest->IndexArray = destIndices;
         dest->Count = destElementCount;
         dest->Base = new unsigned char[dest->Stride * destElementCount];
         const unsigned long* sourceIndices = source->IndexArray;
-        unsigned long* destIndices = (unsigned long*)dest->IndexArray;
         for (long vertex = 0; vertex < sourceVertexCount; ++vertex)
         {
             const long newVertex = vertexMap[vertex];
@@ -70,20 +73,21 @@ namespace
     int TriMeshCompactInto(TriMeshGroup** list, int groupCount, const RpVertexSrcDesc* source,
                            RpVertexSrcDesc* dest)
     {
-        long* vertexMap = TriMeshNewMap(source->SrcCount);
-        long* positionMap = nullptr;
+        // A stream the descriptor does not have gets no map.
+        std::unique_ptr<long[]> vertexMap = TriMeshNewMap(source->SrcCount);
+        std::unique_ptr<long[]> positionMap;
         if (((unsigned char)source->SrcFvf & D3DFVF_XYZ) != 0)
             positionMap = TriMeshNewMap(source->Position.Count);
-        long* normalMap = nullptr;
+        std::unique_ptr<long[]> normalMap;
         if (((unsigned char)source->SrcFvf & D3DFVF_NORMAL) != 0)
             normalMap = TriMeshNewMap(source->Normal.Count);
-        long* tex0Map = nullptr;
+        std::unique_ptr<long[]> tex0Map;
         if ((source->SrcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1)
             tex0Map = TriMeshNewMap(source->Tex[0].Count);
-        long* tex1Map = nullptr;
+        std::unique_ptr<long[]> tex1Map;
         if ((source->SrcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2)
             tex1Map = TriMeshNewMap(source->Tex[1].Count);
-        long* colorMap = nullptr;
+        std::unique_ptr<long[]> colorMap;
         if (((unsigned char)source->SrcFvf & D3DFVF_DIFFUSE) != 0)
             colorMap = TriMeshNewMap(source->Diffuse.Count);
 
@@ -141,12 +145,6 @@ namespace
             normalsUsed == source->Normal.Count && tex0Used == source->Tex[0].Count &&
             tex1Used == source->Tex[1].Count && colorsUsed == source->Diffuse.Count)
         {
-            delete[] (const unsigned char*)vertexMap;
-            delete[] (const unsigned char*)positionMap;
-            delete[] (const unsigned char*)normalMap;
-            delete[] (const unsigned char*)tex0Map;
-            delete[] (const unsigned char*)tex1Map;
-            delete[] (const unsigned char*)colorMap;
             for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
                 list[groupIndex]->Rebase();
             return -1;
@@ -154,12 +152,12 @@ namespace
 
         dest->Flags = source->Flags;
         dest->SrcFvf = source->SrcFvf;
-        TriMeshDenseMap(vertexMap, (long)source->SrcCount, -2);
-        TriMeshDenseMap(positionMap, (long)source->Position.Count, -2);
-        TriMeshDenseMap(normalMap, (long)source->Normal.Count, -2);
-        TriMeshDenseMap(tex0Map, (long)(source->Tex[0].Count), -2);
-        TriMeshDenseMap(tex1Map, (long)(source->Tex[1].Count), -2);
-        TriMeshDenseMap(colorMap, (long)source->Diffuse.Count, -2);
+        TriMeshDenseMap(vertexMap.get(), (long)source->SrcCount, -2);
+        TriMeshDenseMap(positionMap.get(), (long)source->Position.Count, -2);
+        TriMeshDenseMap(normalMap.get(), (long)source->Normal.Count, -2);
+        TriMeshDenseMap(tex0Map.get(), (long)(source->Tex[0].Count), -2);
+        TriMeshDenseMap(tex1Map.get(), (long)(source->Tex[1].Count), -2);
+        TriMeshDenseMap(colorMap.get(), (long)source->Diffuse.Count, -2);
         for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
         {
             TriMeshGroup* group = list[groupIndex];
@@ -173,25 +171,19 @@ namespace
         const long sourceCount = (long)source->SrcCount;
         if (positionMap != nullptr)
             TriMeshCompactStream(&source->Position, sourceCount, &dest->Position, verticesUsed, positionsUsed,
-                                 vertexMap, positionMap);
+                                 vertexMap.get(), positionMap.get());
         if (normalMap != nullptr)
             TriMeshCompactStream(&source->Normal, sourceCount, &dest->Normal, verticesUsed, normalsUsed,
-                                 vertexMap, normalMap);
+                                 vertexMap.get(), normalMap.get());
         if (tex0Map != nullptr)
             TriMeshCompactStream(&source->Tex[0], sourceCount, &dest->Tex[0], verticesUsed, tex0Used,
-                                 vertexMap, tex0Map);
+                                 vertexMap.get(), tex0Map.get());
         if (tex1Map != nullptr)
             TriMeshCompactStream(&source->Tex[1], sourceCount, &dest->Tex[1], verticesUsed, tex1Used,
-                                 vertexMap, tex1Map);
+                                 vertexMap.get(), tex1Map.get());
         if (colorMap != nullptr)
             TriMeshCompactStream(&source->Diffuse, sourceCount, &dest->Diffuse, verticesUsed, colorsUsed,
-                                 vertexMap, colorMap);
-        delete[] (const unsigned char*)vertexMap;
-        delete[] (const unsigned char*)positionMap;
-        delete[] (const unsigned char*)normalMap;
-        delete[] (const unsigned char*)tex0Map;
-        delete[] (const unsigned char*)tex1Map;
-        delete[] (const unsigned char*)colorMap;
+                                 vertexMap.get(), colorMap.get());
         return 0;
     }
 } // namespace
@@ -224,7 +216,7 @@ int CTriMeshArch::PrivatizeCursorGroup()
 int CTriMeshArch::ShareGroupVertices(bool all)
 {
     const size_t size = (m_Groups.data() == nullptr) ? 0 : m_Groups.size();
-    TriMeshGroup** shared = new TriMeshGroup*[size];
+    std::vector<TriMeshGroup*> shared(size);
     int sharedCount = 0;
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
@@ -241,13 +233,12 @@ int CTriMeshArch::ShareGroupVertices(bool all)
     {
         RpVertexSrcDesc compacted;
         std::memset(&compacted, 0, sizeof(compacted));
-        if (TriMeshCompactInto(shared, sharedCount, &Vertices, &compacted) == 0)
+        if (TriMeshCompactInto(shared.data(), sharedCount, &Vertices, &compacted) == 0)
         {
             TriMeshDescFree(&Vertices);
             Vertices = compacted;
         }
     }
-    delete[] shared;
     return 0;
 }
 
@@ -331,14 +322,14 @@ int CTriMeshArch::CompactVertices()
     Vertices.Position.Count = sumPositions;
     Vertices.Position.ByteSize = firstDesc->Position.ByteSize;
     Vertices.Position.Stride = firstDesc->Position.Stride;
-    Vertices.Position.IndexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+    Vertices.Position.IndexArray = new unsigned long[sumVertices];
     Vertices.Position.Base = new unsigned char[firstDesc->Position.Stride * sumPositions];
     if (sumNormals != 0)
     {
         Vertices.Normal.Count = sumNormals;
         Vertices.Normal.ByteSize = firstDesc->Normal.ByteSize;
         Vertices.Normal.Stride = firstDesc->Normal.Stride;
-        Vertices.Normal.IndexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        Vertices.Normal.IndexArray = new unsigned long[sumVertices];
         Vertices.Normal.Base = new unsigned char[firstDesc->Normal.Stride * sumNormals];
     }
     if (sumTex0 != 0)
@@ -346,7 +337,7 @@ int CTriMeshArch::CompactVertices()
         Vertices.Tex[0].Count = sumTex0;
         Vertices.Tex[0].ByteSize = firstDesc->Tex[0].ByteSize;
         Vertices.Tex[0].Stride = firstDesc->Tex[0].Stride;
-        Vertices.Tex[0].IndexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        Vertices.Tex[0].IndexArray = new unsigned long[sumVertices];
         Vertices.Tex[0].Base = new unsigned char[firstDesc->Tex[0].Stride * sumTex0];
     }
     if (sumTex1 != 0)
@@ -354,7 +345,7 @@ int CTriMeshArch::CompactVertices()
         Vertices.Tex[1].Count = sumTex1;
         Vertices.Tex[1].ByteSize = firstDesc->Tex[1].ByteSize;
         Vertices.Tex[1].Stride = firstDesc->Tex[1].Stride;
-        Vertices.Tex[1].IndexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        Vertices.Tex[1].IndexArray = new unsigned long[sumVertices];
         Vertices.Tex[1].Base = new unsigned char[firstDesc->Tex[1].Stride * sumTex1];
     }
     if (sumColors != 0)
@@ -362,7 +353,7 @@ int CTriMeshArch::CompactVertices()
         Vertices.Diffuse.Count = sumColors;
         Vertices.Diffuse.ByteSize = firstDesc->Diffuse.ByteSize;
         Vertices.Diffuse.Stride = firstDesc->Diffuse.Stride;
-        Vertices.Diffuse.IndexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        Vertices.Diffuse.IndexArray = new unsigned long[sumVertices];
         Vertices.Diffuse.Base = new unsigned char[firstDesc->Diffuse.Stride * sumColors];
     }
 

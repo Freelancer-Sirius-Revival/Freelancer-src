@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 // ---------------------------------------------------------------------------------------
 // Streams and descriptors
@@ -21,7 +22,7 @@
 void TriMeshStreamFree(RpVertexStream* stream)
 {
     delete[] stream->Base;
-    delete[] (const unsigned char*)stream->IndexArray;
+    delete[] stream->IndexArray;
     stream->Base = nullptr;
     stream->ByteSize = 0;
     stream->Stride = 0;
@@ -47,9 +48,9 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsig
         dest->Base = nullptr;
     if (source->IndexArray != nullptr)
     {
-        void* indices = new unsigned char[indexCount * 4];
-        dest->IndexArray = static_cast<unsigned long*>(indices);
-        std::memcpy(indices, source->IndexArray, indexCount * 4);
+        unsigned long* indices = new unsigned long[indexCount];
+        std::memcpy(indices, source->IndexArray, indexCount * sizeof(unsigned long));
+        dest->IndexArray = indices;
     }
     else
         dest->IndexArray = nullptr;
@@ -167,20 +168,20 @@ void TriMeshGroup::FreeExtraStreams()
 // Retail: 0x06c27910
 void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {
-    delete[] (const unsigned char*)EdgeIndices;
+    delete[] EdgeIndices;
     EdgeIndices = nullptr;
-    delete[] (const unsigned char*)EdgeAngles;
+    delete[] EdgeAngles;
     EdgeAngles = nullptr;
     EdgeCount = 0;
     if (count == 0)
         return;
-    EdgeIndices = (unsigned short*)new unsigned char[count * 2];
-    std::memcpy(EdgeIndices, indices, count * 2);
+    EdgeIndices = new unsigned short[count];
+    std::memcpy(EdgeIndices, indices, count * sizeof(unsigned short));
     if (angles != nullptr)
     {
-        const unsigned long bytes = (count >> 1) * 4;
-        EdgeAngles = (float*)new unsigned char[bytes];
-        std::memcpy(EdgeAngles, angles, bytes);
+        const unsigned long angleCount = count >> 1;
+        EdgeAngles = new float[angleCount];
+        std::memcpy(EdgeAngles, angles, angleCount * sizeof(float));
     }
     EdgeCount = count;
 }
@@ -188,12 +189,12 @@ void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, 
 // Retail: 0x06c278b0
 void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
 {
-    delete[] (const unsigned char*)Indices;
+    delete[] Indices;
     Indices = nullptr;
     if (count != 0)
     {
-        Indices = (unsigned short*)new unsigned char[count * 2];
-        std::memcpy(Indices, source, count * 2);
+        Indices = new unsigned short[count];
+        std::memcpy(Indices, source, count * sizeof(unsigned short));
     }
     MinIndex = 0;
     MaxIndex = 0;
@@ -256,7 +257,7 @@ void TriMeshGroup::ReleaseResources()
     Vertices = nullptr;
     SharedVertices = nullptr;
     FreeExtraStreams();
-    delete[] (const unsigned char*)Indices;
+    delete[] Indices;
     if (Material != nullptr)
     {
         Material->Release();
@@ -370,7 +371,7 @@ void TriMeshGroup::ConvertStripToList()
         return;
     // A strip of fewer than three indices (damaged model) becomes an empty list.
     const unsigned long triangleSlots = (IndexCount > 2) ? IndexCount - 2 : 0;
-    unsigned short* list = (unsigned short*)new unsigned char[triangleSlots * 3 * 2];
+    std::vector<unsigned short> list(triangleSlots * 3);
     const unsigned short* strip = Indices;
     unsigned long written = 0;
     for (unsigned long index = 0; index < triangleSlots; ++index)
@@ -394,9 +395,8 @@ void TriMeshGroup::ConvertStripToList()
         written += 3;
     }
     IndexCount = written;
-    delete[] (const unsigned char*)Indices;
-    Indices = (unsigned short*)new unsigned char[written * 2];
-    std::memcpy(Indices, list, written * 2);
-    delete[] (const unsigned char*)list;
+    delete[] Indices;
+    Indices = new unsigned short[written];
+    std::memcpy(Indices, list.data(), written * sizeof(unsigned short));
     Type = D3DPT_TRIANGLELIST;
 }
