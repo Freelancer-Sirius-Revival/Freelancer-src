@@ -15,6 +15,9 @@
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
+#include "ReputationInternal.h"
+
+using CmnReputation::NO_VIBE_ID;
 
 // Helpers local to this file.
 namespace
@@ -86,7 +89,7 @@ namespace
         }
 
         if (nick.IsEmpty())
-            return -1;
+            return NO_VIBE_ID;
         return AllocObjectVibe(&nick, idsName, &group, infocard, arch);
     }
 } // namespace
@@ -96,7 +99,7 @@ int __cdecl SolarReps::FindSolarRep(IDString const& id)
 {
     if (Reputation::Vibe::Verify((int)id.ID))
         return (int)id.ID;
-    return -1;
+    return NO_VIBE_ID;
 }
 
 // Seed the system's solar reputation records before CSolar reads the objects.

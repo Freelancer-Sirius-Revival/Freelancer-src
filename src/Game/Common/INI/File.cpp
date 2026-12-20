@@ -10,6 +10,13 @@
 #include <cstdio>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The Seek argument that only asks for the cached offset.
+    constexpr int QUERY_OFFSET = -1;
+} // namespace
+
 // Retail: 0x0630b270
 File::File()
 {
@@ -89,13 +96,13 @@ int File::ReadLine(char* line, int maxLen)
         return 0;
 
     int const limit = maxLen - 1;
-    int last = 0; // limit <= 0 reads nothing: last is neither -1 nor '\r'
+    int last = 0; // limit <= 0 reads nothing: last is neither EOF nor '\r'
     if (limit > 0)
     {
         for (;;)
         {
             last = fgetc(m_Handle);
-            if (last == -1 || last == '\r' || last == '\n')
+            if (last == EOF || last == '\r' || last == '\n')
                 break;
             line[count] = (char)last;
             ++count;
@@ -104,7 +111,7 @@ int File::ReadLine(char* line, int maxLen)
         }
     }
 
-    if (last == -1 && count == 0)
+    if (last == EOF && count == 0)
         return 0;
 
     line[count] = '\0';
@@ -138,12 +145,12 @@ int File::Tell() const
     return m_Offset;
 }
 
-// -1 is a pure query. Otherwise m_Offset changes only for a value in [0, m_Length]; then
+// QUERY_OFFSET is a pure query. Otherwise m_Offset changes only for a value in [0, m_Length]; then
 // a successful fseek returns m_Offset, and no handle or a failed fseek returns 0.
 // Retail: 0x0630ce50
 int File::Seek(int newOffset)
 {
-    if (newOffset == -1)
+    if (newOffset == QUERY_OFFSET)
         return m_Offset;
     if (newOffset != m_Offset && newOffset >= 0 && newOffset <= m_Length)
         m_Offset = newOffset;

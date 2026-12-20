@@ -28,6 +28,8 @@ using CmnReputation::EnsureStoryFactionIDs;
 using CmnReputation::Group;
 using CmnReputation::FindGroupConst;
 using CmnReputation::g_StoryFactionIDs;
+using CmnReputation::MAX_FEELING;
+using CmnReputation::MIN_FEELING;
 
 // Helpers local to this file.
 namespace
@@ -349,7 +351,7 @@ int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float
     out = 0.0f;
     if (fromID == toID)
     {
-        out = 1.0f;
+        out = MAX_FEELING;
         return 0;
     }
 
@@ -373,12 +375,12 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
     std::map<unsigned, float>::iterator it = from->Feelings.find(toID);
     if (it != from->Feelings.end())
     {
-        // The sum is clamped unrounded (x87); a NaN becomes 1.0.
+        // The sum is clamped unrounded (x87); a NaN becomes MAX_FEELING.
         double value = (double)delta + (double)it->second;
-        if (!(value < 1.0))
-            value = 1.0;
-        if (-1.0 > value)
-            value = -1.0;
+        if (!(value < MAX_FEELING))
+            value = MAX_FEELING;
+        if (MIN_FEELING > value)
+            value = MIN_FEELING;
         it->second = (float)value;
         return 0;
     }
@@ -386,12 +388,12 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
     if (FindGroupConst(toID) == nullptr)
         return -2;
 
-    // The same clamp (NaN -> 1.0), then a unique insert.
+    // The same clamp (NaN -> MAX_FEELING), then a unique insert.
     float value = delta;
-    if (!(value < 1.0f))
-        value = 1.0f;
-    if (-1.0f > value)
-        value = -1.0f;
+    if (!(value < MAX_FEELING))
+        value = MAX_FEELING;
+    if (MIN_FEELING > value)
+        value = MIN_FEELING;
     from->Feelings.insert(std::pair<unsigned const, float>(toID, value));
     return 0;
 }

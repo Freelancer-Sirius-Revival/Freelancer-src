@@ -56,9 +56,10 @@ namespace
     // The "%d" / "%g" text of a numeric BINI parameter.
     char s_BiniNumScratch[0x100];
 
-    // The BINI GetValueWstring result, written by mbstowcs(..., 0x100). The extra element is
-    // never written and keeps the result terminated when mbstowcs fills all 0x100.
-    wchar_t s_BiniWideScratch[0x101];
+    // The BINI GetValueWstring result, written by mbstowcs(..., BINI_WIDE_CHARS). The extra
+    // element is never written and keeps the result terminated when mbstowcs fills all of them.
+    const unsigned int BINI_WIDE_CHARS = 0x100;
+    wchar_t s_BiniWideScratch[BINI_WIDE_CHARS + 1];
 
     ILoadingScreen* s_LoadingScreen = nullptr;
 
@@ -91,14 +92,18 @@ namespace
     unsigned char const PARSE_CLASS_DIGIT = 0x08;
     unsigned char const PARSE_CLASS_HEX = 0x10;
 
+    // The index mask of the class table and the start of the digit table in PARSE_TABLES.
+    const int PARSE_CLASS_INDEX_MASK = 0x7f;
+    const int PARSE_DIGIT_TABLE_START = 0x80;
+
     bool HasParseClass(char ch, unsigned char bits)
     {
-        return (PARSE_TABLES[ch & 0x7f] & bits) != 0;
+        return (PARSE_TABLES[ch & PARSE_CLASS_INDEX_MASK] & bits) != 0;
     }
 
     int ParseDigitValue(char ch)
     {
-        return PARSE_TABLES[0x80 + (signed char)ch];
+        return PARSE_TABLES[PARSE_DIGIT_TABLE_START + (signed char)ch];
     }
 
     // ParseNumber's base-N accumulation. The digit compare is signed. The sign is applied by
@@ -393,7 +398,7 @@ void INIReader::BiniFile::ReportMissingParam(unsigned int index) const
     _snprintf(buffer, sizeof(buffer), "header [%s] value %s missing parameter %u",
               String(m_Block->NameOffset), String(m_Value->NameOffset), index);
     buffer[sizeof(buffer) - 1] = '\0';
-    MessageBoxA(nullptr, buffer, "ERROR", 0);
+    MessageBoxA(nullptr, buffer, "ERROR", MB_OK);
 }
 
 // Also the BINI body of GetValueString(unsigned). A null m_Value returns "" without a
@@ -1009,7 +1014,7 @@ wchar_t const* INIReader::GetValueWstring()
     // No terminator is added (m_ValueParams always fits).
     if (m_BiniFlag)
     {
-        mbstowcs(s_BiniWideScratch, m_Bini.JoinParams(), 0x100);
+        mbstowcs(s_BiniWideScratch, m_Bini.JoinParams(), BINI_WIDE_CHARS);
         return s_BiniWideScratch;
     }
     mbstowcs(m_ValueWide, m_ValueParams, NAME_CHARS);

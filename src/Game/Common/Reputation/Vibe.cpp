@@ -28,6 +28,20 @@ using CmnReputation::EnsureStoryFactionIDs;
 using CmnReputation::Group;
 using CmnReputation::FindGroupConst;
 using CmnReputation::g_StoryFactionIDs;
+using CmnReputation::MAX_FEELING;
+using CmnReputation::MIN_FEELING;
+using CmnReputation::NO_VIBE_ID;
+
+// Constants local to this file.
+namespace
+{
+    // The capacity the static store reserves when the universe load starts.
+    constexpr std::size_t STATIC_VIBE_RESERVE = 0x1000;
+
+    // The longest display name a vibe keeps, without the terminator.
+    constexpr std::size_t DISPLAY_NAME_MAX_LENGTH =
+        sizeof(Reputation::Vibe::VibeValue::DisplayName) / sizeof(wchar_t) - 1;
+} // namespace
 
 // Types and helpers local to this file.
 namespace
@@ -285,8 +299,8 @@ void Reputation::Vibe::VibeValue::CopyFieldsFrom(VibeValue const& other)
     PilotName = other.PilotName;
     AttitudeTowardsPlayer = other.AttitudeTowardsPlayer;
     Infocard = other.Infocard;
-    wcsncpy(DisplayName, other.DisplayName, 0x17);
-    DisplayName[0x17] = L'\0';
+    wcsncpy(DisplayName, other.DisplayName, DISPLAY_NAME_MAX_LENGTH);
+    DisplayName[DISPLAY_NAME_MAX_LENGTH] = L'\0';
 }
 
 Reputation::Vibe::VibeValue::VibeValue(VibeValue const& other)
@@ -332,8 +346,8 @@ void __cdecl Reputation::Vibe::BeginStaticLoad()
     // Called by the universe load right after its INI opens. The static cache is not touched:
     // the load has just cleared it through FreeStatic.
     s_StaticVibeLoading = true;
-    if (s_StaticVibes.capacity() < 0x1000)
-        s_StaticVibes.reserve(0x1000);
+    if (s_StaticVibes.capacity() < STATIC_VIBE_RESERVE)
+        s_StaticVibes.reserve(STATIC_VIBE_RESERVE);
 }
 
 // Sort the loaded records for binary search and resume dynamic allocation.
@@ -361,7 +375,7 @@ void __cdecl Reputation::Vibe::FreeStatic()
 int __cdecl Reputation::Vibe::Alloc(int const& groupID)
 {
     // A dynamic insert leaves the lookup cache alone.
-    if (groupID == -1)
+    if (groupID == NO_VIBE_ID)
         return -1;
 
     if (s_StaticVibeLoading)
@@ -564,8 +578,8 @@ int __cdecl Reputation::Vibe::SetName(int const& groupID, FmtStr const& name,
     v->PilotName = pilotName;
     if (displayName != nullptr)
     {
-        wcsncpy(v->DisplayName, displayName, 0x17);
-        v->DisplayName[0x17] = L'\0';
+        wcsncpy(v->DisplayName, displayName, DISPLAY_NAME_MAX_LENGTH);
+        v->DisplayName[DISPLAY_NAME_MAX_LENGTH] = L'\0';
     }
     else
     {
@@ -603,10 +617,10 @@ int __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& groupID, unsign
         }
     }
     out = override + out;
-    if (1.0f < out)
-        out = 1.0f;
-    if (-1.0f > out)
-        out = -1.0f;
+    if (MAX_FEELING < out)
+        out = MAX_FEELING;
+    if (MIN_FEELING > out)
+        out = MIN_FEELING;
     return 0;
 }
 
@@ -628,9 +642,9 @@ int __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& groupID, unsign
         float const delta = feeling - (v->ClientID != 0 ? 0.0f : base);
         if (FindGroupConst(otherGroupID) != nullptr)
         {
-            float clamped = (1.0f < delta) ? 1.0f : delta;
-            if (clamped < -1.0f)
-                clamped = -1.0f;
+            float clamped = (MAX_FEELING < delta) ? MAX_FEELING : delta;
+            if (clamped < MIN_FEELING)
+                clamped = MIN_FEELING;
 
             bool stored = false;
             std::size_t index = 0;
@@ -721,7 +735,7 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
                                  FmtStr const& name, FmtStr const& pilotName,
                                  wchar_t const* displayName)
 {
-    if (groupID == -1)
+    if (groupID == NO_VIBE_ID)
         return -1;
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
@@ -750,8 +764,8 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
 
     v->Name = name;
     v->PilotName = pilotName;
-    wcsncpy(v->DisplayName, displayName, 0x17);
-    v->DisplayName[0x17] = L'\0';
+    wcsncpy(v->DisplayName, displayName, DISPLAY_NAME_MAX_LENGTH);
+    v->DisplayName[DISPLAY_NAME_MAX_LENGTH] = L'\0';
     v->UpdatePlayerAffiliation();
     return 0;
 }
@@ -781,7 +795,7 @@ namespace
         {
             if (from.Affiliation == to.Affiliation)
             {
-                base = 1.0f;
+                base = MAX_FEELING;
             }
             else
             {
@@ -821,13 +835,13 @@ namespace
         return sum;
     }
 
-    // AttitudeTowardsCore's clamp to [-1, 1].
+    // AttitudeTowardsCore's clamp to [MIN_FEELING, MAX_FEELING].
     double ClampAttitude(double value)
     {
-        if (value > 1.0)
-            return 1.0;
-        if (value < -1.0)
-            return -1.0;
+        if (value > MAX_FEELING)
+            return MAX_FEELING;
+        if (value < MIN_FEELING)
+            return MIN_FEELING;
         return value;
     }
 
@@ -950,10 +964,10 @@ int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& 
 
     // override + base stays on the x87 stack through the clamp.
     double sum = (double)toAgain->FindGroupFeelingOverride(fromAffiliation) + base;
-    if (1.0 < sum)
-        sum = 1.0;
-    if (-1.0 > sum)
-        sum = -1.0;
+    if (MAX_FEELING < sum)
+        sum = MAX_FEELING;
+    if (MIN_FEELING > sum)
+        sum = MIN_FEELING;
     node->Delta = (float)((double)delta - sum);
     return 0;
 }

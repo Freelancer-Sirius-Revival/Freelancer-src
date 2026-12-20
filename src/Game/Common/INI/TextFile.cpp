@@ -12,6 +12,13 @@
 #include <string.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // XOR with this turns '\r' into '\n' and '\n' into '\r': the partner of a line end.
+    constexpr char LINE_END_PAIR_BITS = '\r' ^ '\n';
+} // namespace
+
 // Retail: 0x06263040
 FileMap::FileMap()
     : m_FileHandle(INVALID_HANDLE_VALUE)
@@ -472,8 +479,8 @@ unsigned int TextFile32::GetLineNum() const
 }
 
 // LineNum is bumped on every call, failures included. A line is at most a
-// 0x3ff-byte window; a longer one is split there. The pair partner (byte ^ 7: "\r\n" or
-// "\n\r") is consumed only when inside the window.
+// 0x3ff-byte window; a longer one is split there. The pair partner (byte ^
+// LINE_END_PAIR_BITS: "\r\n" or "\n\r") is consumed only when inside the window.
 // Retail: 0x0630f2c0
 bool TextFile32::ReadLine(LineParser32& line)
 {
@@ -500,7 +507,7 @@ bool TextFile32::ReadLine(LineParser32& line)
 
                 textLength = index;
                 unsigned int next = index + 1;
-                if (next < window && src[next] == (char)(ch ^ 7))
+                if (next < window && src[next] == (char)(ch ^ LINE_END_PAIR_BITS))
                     next += 1;
                 consumed = next;
                 break;

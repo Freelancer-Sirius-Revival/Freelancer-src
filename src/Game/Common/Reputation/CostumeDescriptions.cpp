@@ -25,6 +25,19 @@
 
 #include "Math/X87Trig.h"
 
+// Constants local to this file.
+namespace
+{
+    // BodypartTypeFromName's answer for a name that is no body part type.
+    constexpr int NO_BODYPART_TYPE = -1;
+
+    // The switch distance of a table without rows or of a NaN input.
+    constexpr double DEFAULT_SWITCH_DISTANCE = 1.0;
+
+    // The rows a [DetailSwitchTable] reserves before it is read.
+    constexpr std::size_t SWITCH_TABLE_RESERVE = 0x10;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -61,8 +74,8 @@ namespace
         return false;
     }
 
-    // Scans the bodypart type names with DACOM stricmp(entry, name). -1 means "no entry
-    // matched".
+    // Scans the bodypart type names with DACOM stricmp(entry, name). NO_BODYPART_TYPE means
+    // "no entry matched".
     int BodypartTypeFromName(char const* name)
     {
         unsigned index = 0;
@@ -71,7 +84,7 @@ namespace
             if (CallDacomStricmp(BODYPART_TYPE_NAMES[index], name) == 0)
                 return (int)index;
         }
-        return -1;
+        return NO_BODYPART_TYPE;
     }
 
     CostumeDescriptions* EnsureCostumeDescriptions()
@@ -262,7 +275,7 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
 
     // A table without rows (a block with no entries in the data) gives the default.
     if (count == 0)
-        return 1.0;
+        return DEFAULT_SWITCH_DISTANCE;
 
     // All compares are ordered: NaN falls through to the default.
     if (x >= rows[0].first)
@@ -285,7 +298,7 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
         return (((double)x - upperKey) * (lowerDistance - upperDistance)) /
                (lowerKey - upperKey) + upperDistance;
     }
-    return 1.0;
+    return DEFAULT_SWITCH_DISTANCE;
 }
 
 // Scale the distance by the ratio of the camera and table half-angle tangents.
@@ -482,7 +495,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
             // Appended to m_DetailSwitchTables; the sticky pointer is the list element's
             // address, not the stack temporary's.
             DetailSwitchTable table;
-            DetailSwitchTableReserve(table, 0x10);
+            DetailSwitchTableReserve(table, SWITCH_TABLE_RESERVE);
             table.ReadFromINI(&reader);
             m_DetailSwitchTables.push_back(table);
             currentSwitch = &m_DetailSwitchTables.back();
@@ -494,7 +507,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
         else
         {
             int typeID = BodypartTypeFromName(reader.GetHeaderPtr());
-            if (typeID >= 0)
+            if (typeID != NO_BODYPART_TYPE)
             {
                 LoadBodypart(typeID, currentSex, currentSwitch, &reader);
             }
@@ -578,7 +591,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             {
                 char const* keyName = reader.GetNamePtr();
                 int typeID = BodypartTypeFromName(keyName);
-                if (typeID < 0)
+                if (typeID == NO_BODYPART_TYPE)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Invalid part type %s for costume %s\n",
