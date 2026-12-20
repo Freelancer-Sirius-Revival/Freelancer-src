@@ -529,6 +529,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `CNNTrade` | A trade target that no longer has a ship causes a null read of its archetype or remaining cargo space. | The target details and cargo display skip the missing ship. |
 | freelancer.exe, `CNNInventory::ResyncWithPlayerLoadout` | Equipment changes can trigger a hardpoint search through a missing ship view. | The inventory skips each search whose view is missing. |
 | freelancer.exe, `CharacterLODSet::BuildDeformable` and `CreateCharacterObject` | A failed body load leaves the character without a usable LOD table or root bone. | The client releases the material references, logs the failed load and skips the character. |
+| freelancer.exe, `CLoginMgr::OnAddHost` | The address of a server can overflow the 128-byte buffer used for IPv4 conversion. A failed hostname lookup can leave the name uninitialised. | The client keeps the full name and treats an oversized address as nonnumeric. A missing name stays empty. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

@@ -574,17 +574,21 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     }
     info.Name = desc->pwszSessionName;
 
-    // The data type goes in and out through the same dword for both lookups. The HRESULTs are
-    // not read.
-    wchar_t hostName[0x400];
+    // The data type goes in and out through the same dword for both lookups.
+    wchar_t hostName[0x400] = {};
     DWORD size = sizeof(hostName);
     DWORD dataType = DPNA_DATATYPE_STRING;
-    response->pAddressSender->GetComponentByName(L"hostname", hostName, &size, &dataType);
+    if (FAILED(response->pAddressSender->GetComponentByName(L"hostname", hostName, &size, &dataType)))
+        hostName[0] = L'\0';
+    hostName[_countof(hostName) - 1] = L'\0';
     info.Address = hostName;
 
     char addressText[0x80];
-    sprintf(addressText, "%S", info.Address.c_str());
-    info.IpAddress = (int)ntohl(inet_addr(addressText));
+    // A long host name is still usable by name. Never parse a shortened address.
+    if (_snprintf_s(addressText, sizeof(addressText), _TRUNCATE, "%S", info.Address.c_str()) < 0)
+        info.IpAddress = (int)INADDR_NONE;
+    else
+        info.IpAddress = (int)ntohl(inet_addr(addressText));
 
     DWORD portValue = 0;
     size = sizeof(portValue);
