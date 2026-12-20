@@ -662,6 +662,8 @@ public:
 
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned int const& id) override;
+    // The CShip, or null for no object or another class.
+    CShip* Cship() const;
 
     bool Update(float dt) override;
 
