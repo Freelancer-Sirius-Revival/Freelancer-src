@@ -2,14 +2,14 @@
 // Server.dll gets from GetClientInterface. Each packet sender fills a packet on channel 1 or 2
 // with its arguments and hands it to PushToClient.
 //
-// The payload layouts are in Payloads.h. The channel-2 senders fill their packets through the
-// Fill overloads of PayloadChannel2.h; the channel-1 senders through the Marshal functions of
-// PayloadChannel1.cpp.
+// The payload layouts are in Payloads.h. The senders fill their packets through the Fill
+// overloads of PayloadChannel1.h (channel 1) and PayloadChannel2.h (channel 2).
 //
 // Retail: rpclocal.dll, the Client object.
 
 #include "Transport.h"
 #include "Payloads.h"
+#include "PayloadChannel1.h"
 #include "PayloadChannel2.h"
 #include "Common/Costume.h"
 #include "RPC/IClient.h"
@@ -17,7 +17,6 @@
 #include "Server/IServerTypes.h"
 #include "Common/Reputation.h"
 
-#include <cstdint>
 #include <cstring>
 
 // The outgoing half of the server -> client direction. Server.dll loads the module named by
@@ -29,11 +28,6 @@
 // Every sender allocates a packet from m_PacketFactory for its channel and opcode, fills the
 // payload, then hands the packet to PushToClient. Opcodes and arities are listed in
 // docs/re/rpclocal.md.
-//
-// The channel-1 Marshal functions of PayloadChannel1.cpp read the sender's arguments as a
-// stack image -- one dword per argument slot, a by-reference or pointer argument as its
-// address. Each channel-1 slot converts its typed arguments into that image (RPCArgAddress /
-// RPCArgPointer).
 
 // ---------------------------------------------------------------------------
 // IClient's special members are declared out of line (rpclocal exports its constructor and
@@ -54,25 +48,6 @@ IClient& IClient::operator=(const IClient& other)
     (void)other;
     return *this;
 }
-
-// Helpers local to this file.
-namespace
-{
-    // ---------------------------------------------------------------------------
-    // The argument-image conversions of the channel-1 senders: a by-reference / pointer
-    // argument is its address. The channel-1 Marshal functions consume exactly that image.
-    // ---------------------------------------------------------------------------
-    template<typename T>
-    unsigned int RPCArgAddress(const T& value)
-    {
-        return (unsigned int)reinterpret_cast<uintptr_t>(&value);
-    }
-
-    unsigned int RPCArgPointer(const void* value)
-    {
-        return (unsigned int)reinterpret_cast<uintptr_t>(value);
-    }
-} // namespace
 
 // Variables local to this file.
 namespace
@@ -98,13 +73,13 @@ public:
     }
 
     // -----------------------------------------------------------------------
-    // Sender helpers.
+    // Sender helper.
     // -----------------------------------------------------------------------
-    // Channel 2: allocates the packet class PacketType registered for id, fills it with the
-    // sender's arguments through the Fill overload of that class (PayloadChannel2.h) and pushes
-    // it. Without a packet factory (Startup could not allocate it; Server.dll goes on after a
-    // failed client start-up) or with a refused allocation nothing is sent; a fill that fails
-    // (a block it cannot allocate when memory is exhausted) releases the packet.
+    // Allocates the packet class PacketType registered for id, fills it with the sender's
+    // arguments through the Fill overload of that class (PayloadChannel1.h, PayloadChannel2.h)
+    // and pushes it. Without a packet factory (Startup could not allocate it; Server.dll goes
+    // on after a failed client start-up) or with a refused allocation nothing is sent; a fill
+    // that fails (a block it cannot allocate when memory is exhausted) releases the packet.
     template<typename PacketType, typename... ArgType>
     void SendToClient(unsigned int clientID, FLPacket id, const ArgType&... args)
     {
@@ -121,120 +96,62 @@ public:
         PushToClient(clientID, packet);
     }
 
-    // Channel 1: the shape every channel-1 sender slot repeats.
-    void SendPacket(unsigned int channel, unsigned int opcode,
-                    const unsigned int* args, unsigned int argCount)
-    {
-        // The slot's own first argument goes to PushToClient.
-        SendPacketEx(channel, opcode, argCount > 0 ? args[0] : 0, args, argCount);
-    }
-
-    // As SendPacket, but with the value handed to PushToClient given separately from
-    // the dwords the payload codec marshals. FLPACKET_COMMON_PLAYER_TRADE needs that split:
-    // its payload starts with a sub-type literal that is not one of the slot's arguments.
-    // Without a packet factory nothing is sent, as in SendToClient.
-    void SendPacketEx(unsigned int channel, unsigned int opcode, unsigned int pushClientID,
-                      const unsigned int* args, unsigned int argCount)
-    {
-        CDAPacket* packet = nullptr;
-        if (m_PacketFactory == nullptr || m_PacketFactory->Allocate(channel, opcode, &packet) != 0)
-        {
-            return;
-        }
-        if (!RPCFindPayloadCodec(channel, opcode)->Marshal(packet, args, argCount))
-        {
-            packet->Release();
-            return;
-        }
-        PushToClient(pushClientID, packet);
-    }
-
-    // FLPACKET_COMMON_PLAYER_TRADE carries eight logical messages discriminated by a bitmask
-    // in the payload's first dword; the sub-dispatcher inside HandlePacket reads exactly that
-    // dword. Each of the eight senders writes its own literal there and then serializes only
-    // the fields its sub-type needs -- MarshalPlayerTrade replays that, so what it gets here is
-    // { subType, arg 2, arg 3 } with the client id kept back for PushToClient.
-    void SendTradePacket(unsigned int subtype, const unsigned int* args, unsigned int argCount)
-    {
-        unsigned int marshalled[4];
-        marshalled[0] = subtype;
-        marshalled[1] = 0;
-        marshalled[2] = 0;
-        marshalled[3] = 0;
-        unsigned int count = (argCount > 0) ? (argCount - 1) : 0;
-        if (count > 3)
-        {
-            count = 3;
-        }
-        for (unsigned int i = 0; i < count; ++i)
-        {
-            marshalled[i + 1] = args[i + 1];
-        }
-        SendPacketEx(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), (argCount > 0) ? args[0] : 0, marshalled, count + 1);
-    }
-
     // Retail: 0x06d8b310
     void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), args, 2);
+        SendToClient<CCommonFireWeaponPacket>(clientID, FLPACKET_COMMON_FIREWEAPON, info);
     }
 
     // Retail: 0x06d8bbb0
     void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), args, 2);
+        SendToClient<CCommonActivateEquipPacket>(clientID, FLPACKET_COMMON_ACTIVATEEQUIP, info);
     }
 
     // Retail: 0x06d8bc10
     void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), args, 2);
+        SendToClient<CCommonActivateCruisePacket>(clientID, FLPACKET_COMMON_ACTIVATECRUISE, info);
     }
 
     // Retail: 0x06d8bc60
     void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), args, 2);
+        SendToClient<CCommonActivateThrustersPacket>(clientID, FLPACKET_COMMON_ACTIVATETHRUSTERS, info);
     }
 
     // Retail: 0x06d8bd50
     void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SETTARGET), args, 2);
+        SendToClient<CCommonSetTargetPacket>(clientID, FLPACKET_COMMON_SETTARGET, info);
     }
 
     // Retail: 0x06d8be10
     void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), args, 2);
+        SendToClient<CCommonTractorObjectsPacket>(clientID, FLPACKET_COMMON_TRACTOROBJECTS, info);
     }
 
     // Retail: 0x06d8bcb0
     void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE), args, 2);
+        SendToClient<CCommonGoTradeLanePacket>(clientID, FLPACKET_COMMON_GOTRADELANE, info);
     }
 
+    // Only the ship id is sent; the two rings are not read, and the receiver gets 0 for both.
     // Retail: 0x06d8bd10
     void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                  unsigned int tradelaneRing1, unsigned int tradelaneRing2) override
     {
-        const unsigned int args[4] = { clientID, shipID, tradelaneRing1, tradelaneRing2 };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE), args, 4);
+        (void)tradelaneRing1;
+        (void)tradelaneRing2;
+        SendToClient<CCommonStopTradeLanePacket>(clientID, FLPACKET_COMMON_STOPTRADELANE, ClientBound{}, shipID);
     }
 
     // Retail: 0x06d8bdb0
     void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), args, 2);
+        SendToClient<CCommonJettisonCargoPacket>(clientID, FLPACKET_COMMON_JETTISONCARGO, info);
     }
 
     // The single outbound enqueue point: pushes the packet onto the connection's client-bound
@@ -646,8 +563,7 @@ public:
     // Retail: 0x06d897c0
     void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) override
     {
-        const unsigned int args[2] = { clientID, RPCArgAddress(info) };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), args, 2);
+        SendToClient<CCommonUpdateObjectPacket>(clientID, FLPACKET_COMMON_UPDATEOBJECT, info);
     }
 
     // Retail: 0x06d89140
@@ -892,65 +808,60 @@ public:
     // Retail: 0x06d8b4f0
     void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP), args, 3);
+        SendToClient<CCommonSetWeaponGroupPacket>(clientID, FLPACKET_COMMON_SET_WEAPON_GROUP, BufferBorrowed{}, data, size);
     }
 
+    // The packet takes the caller's block over and frees it; the same for REQUEST_GROUP_POSITIONS,
+    // SET_MISSION_LOG, SET_INTERFACE_STATE and REQUEST_RANK_LEVEL.
     // Retail: 0x06d8b540
     void SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), args, 3);
+        SendToClient<CCommonSetVisitedStatePacket>(clientID, FLPACKET_COMMON_SET_VISITED_STATE, BufferTakenOver{}, data, size);
     }
 
+    // The packet copies the bytes; the same for REQUEST_PLAYER_STATS.
     // Retail: 0x06d8b590
     void SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH), args, 3);
+        SendToClient<CCommonRequestBestPathPacket>(clientID, FLPACKET_COMMON_REQUEST_BEST_PATH, BufferCopied{}, data, size);
     }
 
     // Retail: 0x06d8b610
     void SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS), args, 3);
+        SendToClient<CCommonRequestPlayerStatsPacket>(clientID, FLPACKET_COMMON_REQUEST_PLAYER_STATS, BufferCopied{}, data, size);
     }
 
     // Retail: 0x06d8b690
     void SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
                                unsigned int buttons) override
     {
-        const unsigned int args[4] = { clientID, RPCArgAddress(title), RPCArgAddress(text), buttons };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), args, 4);
+        SendToClient<CCommonPopUpDialogPacket>(clientID, FLPACKET_COMMON_POP_UP_DIALOG, ClientBound{}, title, text,
+                                               buttons);
     }
 
     // Retail: 0x06d8b7a0
     void SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), args, 3);
+        SendToClient<CCommonRequestGroupPositionsPacket>(clientID, FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b7f0
     void SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), args, 3);
+        SendToClient<CCommonSetMissionLogPacket>(clientID, FLPACKET_COMMON_SET_MISSION_LOG, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b840
     void SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), args, 3);
+        SendToClient<CCommonSetInterfaceStatePacket>(clientID, FLPACKET_COMMON_SET_INTERFACE_STATE, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b890
     void SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) override
     {
-        const unsigned int args[3] = { clientID, RPCArgPointer(data), size };
-        SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), args, 3);
+        SendToClient<CCommonRequestRankLevelPacket>(clientID, FLPACKET_COMMON_REQUEST_RANK_LEVEL, BufferTakenOver{}, data, size);
     }
 
     // clientID by reference.
@@ -963,61 +874,57 @@ public:
     // Retail: 0x06d8b8e0
     void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) override
     {
-        const unsigned int args[2] = { clientID, shipID };
-        SendTradePacket(PLAYER_TRADE_INITIATE_TRADE, args, 2);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeInitiate{}, shipID);
     }
 
     // Retail: 0x06d8b980
     void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) override
     {
-        const unsigned int args[2] = { clientID, (unsigned int)reason };
-        SendTradePacket(PLAYER_TRADE_TERMINATE_TRADE, args, 2);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeTerminate{}, reason);
     }
 
-    // The codec keeps the slot's low byte.
     // Retail: 0x06d8b930
     void SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) override
     {
-        const unsigned int args[3] = { clientID, shipID, accepted ? 1u : 0u };
-        SendTradePacket(PLAYER_TRADE_ACCEPT_TRADE, args, 3);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAccept{}, shipID,
+                                               accepted);
     }
 
     // Retail: 0x06d8b9d0
     void SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID,
                                             unsigned long money) override
     {
-        const unsigned int args[3] = { clientID, shipID, (unsigned int)money };
-        SendTradePacket(PLAYER_TRADE_SET_TRADE_MONEY, args, 3);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeSetMoney{}, shipID,
+                                               (unsigned int)money);
     }
 
     // Retail: 0x06d8ba20
     void SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID,
                                             const EquipDesc& item) override
     {
-        const unsigned int args[3] = { clientID, shipID, RPCArgAddress(item) };
-        SendTradePacket(PLAYER_TRADE_ADD_TRADE_EQUIP, args, 3);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAddEquip{}, shipID,
+                                               item);
     }
 
     // Retail: 0x06d8baa0
     void SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID,
                                             const EquipDesc& item) override
     {
-        const unsigned int args[3] = { clientID, shipID, RPCArgAddress(item) };
-        SendTradePacket(PLAYER_TRADE_DEL_TRADE_EQUIP, args, 3);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeDelEquip{}, shipID,
+                                               item);
     }
 
     // Retail: 0x06d8bb10
     void SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) override
     {
-        const unsigned int args[2] = { clientID, shipID };
-        SendTradePacket(PLAYER_TRADE_REQUEST_TRADE, args, 2);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeRequest{}, shipID);
     }
 
     // Retail: 0x06d8bb60
     void SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) override
     {
-        const unsigned int args[2] = { clientID, shipID };
-        SendTradePacket(PLAYER_TRADE_STOP_TRADE_REQUEST, args, 2);
+        SendToClient<CCommonPlayerTradePacket>(clientID, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeStopRequest{},
+                                               shipID);
     }
 
     // Retail: 0x06d8a430
@@ -1157,13 +1064,12 @@ public:
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
                            const void* data) override
     {
-        const unsigned int args[4] = { targetID.ID, senderID.ID, (unsigned int)size,
-                                       RPCArgPointer(data) };
-        SendPacketEx(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), (unsigned int)targetID.GetPlayerID(), args, 4);
+        SendToClient<CCommonChatMsgPacket>((unsigned int)targetID.GetPlayerID(), FLPACKET_COMMON_CHATMSG, ClientBound{},
+                                           targetID, senderID, (unsigned int)size, data);
     }
 
 private:
-    // The packet-type registry: filled by Startup, tested by every sender (SendPacketEx) and
+    // The packet-type registry: filled by Startup, tested by every sender (SendToClient) and
     // by the pump. It is not released on this side; the one release is
     // IServerImpl::Shutdown's, after which this pointer dangles.
     CPacketFactory* m_PacketFactory;

@@ -7,7 +7,8 @@
 #include "Server/Pub.h"
 #include "Transport.h"
 #include "Payloads.h"
-#include "PacketClasses.h" // the channel-1 classes the IServer-direction marshallers fill
+#include "PacketClasses.h"
+#include "PayloadChannel1.h"
 #include "PayloadChannel3.h"
 #include "RPC/IClient.h"
 #include "RPC/IServerImpl.h"
@@ -48,128 +49,11 @@ namespace
     // (std::deque<CDAPacket*>) and never copies packet bytes.
 
     // ============================================================================
-    // The IServer-direction marshallers.
-    //
-    // Channel 3 is client -> server only; its senders fill their packets through the Fill
-    // overloads of PayloadChannel3.h (SendToServer below).
-    // Channel 1 is bidirectional and its codecs come from the IClient senders; the types whose
-    // IServerImpl senders write a different payload get a marshaller here. The rest share the
-    // codec (e.g. ACTIVATEEQUIP, GOTRADELANE, SETTARGET).
+    // The IServer-direction senders fill their packets through the Fill overloads of
+    // PayloadChannel3.h (channel 3, client -> server only) and PayloadChannel1.h (channel 1,
+    // both directions; where the two directions fill a packet differently, the overload takes
+    // the ServerBound tag).
     // ============================================================================
-
-    // Packet-owned blocks come from RPCCopyBlock (Payloads.h). Where a packet tests the source
-    // or the length first (CHATMSG), the caller makes that test.
-
-    // ---------------------------------------------------------------------------
-    // ch1 0x01 FLPACKET_COMMON_UPDATEOBJECT -- sender IServerImpl::SPObjUpdate.
-    //
-    // The IClient sender reads a struct with two float fields; this one reads SPObjUpdateInfo,
-    // whose fields copy across by name: State (a byte), ObjectID, Position, Orientation, the
-    // double Timestamp narrowed to float (FLD/FSTP), and ThrottleBits as a raw dword.
-    // ---------------------------------------------------------------------------
-    bool MarshalServerBoundObjUpdate(CCommonUpdateObjectPacket& packet,
-                                       const unsigned int* args, unsigned int argCount)
-    {
-        const SPObjUpdateInfo* info = reinterpret_cast<const SPObjUpdateInfo*>(args[1]);
-        PayloadCommonUpdateObject wire;
-        wire.State = info->State;
-        wire.Pad_0x01[0] = 0;
-        wire.Pad_0x01[1] = 0;
-        wire.Pad_0x01[2] = 0;
-        wire.ObjectID = info->ObjectID;
-        wire.Position = info->Position;
-        wire.Orientation = info->Orientation;
-        wire.Timestamp = (float)info->Timestamp;
-        wire.Throttle = 0.0f;
-        RPCPayloadWrite(packet.Wire, wire);
-        // Throttle is a plain dword copy; the wire field is typed float only because the other
-        // direction's receiver reads it with FLD.
-        const unsigned int throttleBits = info->ThrottleBits;
-        std::memcpy(&packet.Wire.Throttle, &throttleBits, sizeof(throttleBits));
-        return true;
-    }
-
-    // ---------------------------------------------------------------------------
-    // ch1 0x05 FLPACKET_COMMON_CHATMSG -- sender IServerImpl::SubmitChat.
-    //
-    // Called on the IChatServer sub-object, so the packet factory and PushToServer are reached
-    // through an adjusted this.
-    //
-    //   argument 2, the length (a byte count)      -> Size
-    //   argument 3, the body, copied into a block  -> Buffer
-    //     (both zero when either pointer or length is zero)
-    //   argument 4, the target id                  -> TargetID
-    // SenderID is zero. Arguments 1 (sender id) and 5 are not serialized; the receiver
-    // rebuilds them from the session id and -1.
-    // args: { sender, length, body, target, system }.
-    // ---------------------------------------------------------------------------
-    bool MarshalServerBoundChatMsg(CCommonChatMsgPacket& packet, const unsigned int* args,
-                                     unsigned int argCount)
-    {
-        PayloadCommonChatMsg wire;
-        wire.TargetID = args[3];
-        wire.SenderID = 0;
-        wire.Size = 0;
-        wire.Buffer = nullptr;
-        if (args[2] != 0 && args[1] != 0)
-        {
-            wire.Size = args[1];
-            wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[2]), args[1]);
-            if (wire.Buffer == nullptr)
-            {
-                return false;
-            }
-        }
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
-
-    // ---------------------------------------------------------------------------
-    // Server-bound packets copy seven of the eight buffers. SET_WEAPON_GROUP borrows the
-    // caller's bytes. REQUEST_BEST_PATH and REQUEST_PLAYER_STATS copy in both directions,
-    // so only the five remaining types need this override.
-    // ---------------------------------------------------------------------------
-    template<typename PacketType>
-    bool MarshalServerBoundBufferCopy(PacketType& packet, const unsigned int* args,
-                                        unsigned int argCount)
-    {
-        PayloadCommonBuffer wire;
-        wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
-        if (wire.Buffer == nullptr)
-        {
-            return false;
-        }
-        wire.Size = args[2];
-        wire.OwnsBuffer = 1;
-        wire.Pad_0x09[0] = 0;
-        wire.Pad_0x09[1] = 0;
-        wire.Pad_0x09[2] = 0;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
-
-    // IServerImpl::StopTradelane writes ship, entrance and exit; IClient's mirror only writes
-    // the ship id.
-    bool MarshalServerBoundStopTradelane(CCommonStopTradeLanePacket& packet,
-                                           const unsigned int* args, unsigned int argCount)
-    {
-        PayloadCommonStopTradelane wire;
-        wire.ShipID = args[1];
-        wire.TradelaneRing1 = args[2];
-        wire.TradelaneRing2 = args[3];
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
-
-    // ---------------------------------------------------------------------------
-    // ch1 0x1b FLPACKET_COMMON_POP_UP_DIALOG -- sender IServerImpl::PopUpDialog.
-    //
-    // Unlike its IClient counterpart, it stores only its second argument, in Buttons; the
-    // FmtStr blocks belong to the other direction, so they stay zero.
-    // ---------------------------------------------------------------------------
-    bool MarshalServerBoundPopUpDialog(CCommonPopUpDialogPacket& packet,
-                                         const unsigned int* args, unsigned int argCount)
-    {
-        packet.Wire.Buttons = args[1];
-        return true;
-    }
 
     // ============================================================================
     // IServerImpl -- the IServer methods, IServerImpl's own PushToServer, plus IChatServer.
@@ -187,7 +71,7 @@ namespace
     // ============================================================================
     // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
-    // arguments through the Fill overload of that class (PayloadChannel3.h) and pushes it.
+    // arguments through the Fill overload of that class and pushes it.
     // A refused allocation drops the call; a fill that fails (a block it cannot allocate when
     // memory is exhausted) releases the packet.
     // -----------------------------------------------------------------------
@@ -208,54 +92,6 @@ namespace
 
         // Always through the virtual call.
         self->PushToServer(packet);
-    }
-
-    // -----------------------------------------------------------------------
-    // Channel 1: allocate, marshal, push. marshalOverride is the IServer-direction marshaller
-    // where one is needed; nullptr takes the codec table's. Every opcode an IServerImpl slot
-    // allocates has a marshal, so a codec lookup never fails. A marshal that fails (a block it
-    // cannot allocate when memory is exhausted) releases the packet.
-    // -----------------------------------------------------------------------
-    void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
-                         const unsigned int* args, unsigned int argCount, RPCMarshalFn marshalOverride)
-    {
-        RPCMarshalFn marshal = marshalOverride;
-        if (marshal == nullptr)
-        {
-            marshal = RPCFindPayloadCodec(channel, opcode)->Marshal;
-        }
-
-        CDAPacket* packet = nullptr;
-        if (self->GetPacketFactory()->Allocate(channel, opcode, &packet) != 0)
-        {
-            return;
-        }
-
-        if (!marshal(packet, args, argCount))
-        {
-            packet->Release();
-            return;
-        }
-
-        // Always through the virtual call.
-        self->PushToServer(packet);
-    }
-
-    // The common case: the codec table knows this type.
-    void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
-                         const unsigned int* args, unsigned int argCount)
-    {
-        RPCSendToServer(self, channel, opcode, args, argCount, nullptr);
-    }
-
-    // Eight trade messages share one opcode. The first slot after the subtype supplies
-    // the ID or, for termination, the reason.
-    // The last slot carries money, acceptance or an EquipDesc pointer when needed.
-    void RPCSendTradeToServer(IServerImpl* self, unsigned int subType, unsigned int shipOrReason,
-                              unsigned int tradeValue)
-    {
-        const unsigned int args[3] = { subType, shipOrReason, tradeValue };
-        RPCSendToServer(self, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), args, 3, nullptr);
     }
 
     // The Server.dll half of IServerImpl::Shutdown: the real IServer::Shutdown, then
@@ -279,57 +115,49 @@ namespace
 // Retail: 0x06d8ddd0
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), args, 2);
+    SendToServer<CCommonFireWeaponPacket>(this, FLPACKET_COMMON_FIREWEAPON, info);
 }
 // Retail: 0x06d8e6c0
 void IServerImpl::ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), args, 2);
+    SendToServer<CCommonActivateEquipPacket>(this, FLPACKET_COMMON_ACTIVATEEQUIP, info);
 }
 // Retail: 0x06d8e7c0
 void IServerImpl::ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), args, 2);
+    SendToServer<CCommonActivateCruisePacket>(this, FLPACKET_COMMON_ACTIVATECRUISE, info);
 }
 // Retail: 0x06d8e810
 void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThrustersInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), args, 2);
+    SendToServer<CCommonActivateThrustersPacket>(this, FLPACKET_COMMON_ACTIVATETHRUSTERS, info);
 }
 // Retail: 0x06d8ea30
 void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SETTARGET), args, 2);
+    SendToServer<CCommonSetTargetPacket>(this, FLPACKET_COMMON_SETTARGET, info);
 }
 // Retail: 0x06d8e860
 void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), args, 2);
+    SendToServer<CCommonTractorObjectsPacket>(this, FLPACKET_COMMON_TRACTOROBJECTS, info);
 }
 // Retail: 0x06d8e710
 void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE), args, 2);
+    SendToServer<CCommonGoTradeLanePacket>(this, FLPACKET_COMMON_GOTRADELANE, info);
 }
 // Retail: 0x06d8e770
 void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int entranceRingID, unsigned int exitRingID)
 {
-    // Serializes the three arguments after the session id.
-    const unsigned int args[4] = { sessionID, shipID, entranceRingID, exitRingID };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE), args, 4, RPCMarshalAs<MarshalServerBoundStopTradelane>);
+    // Sends the three arguments after the session id.
+    SendToServer<CCommonStopTradeLanePacket>(this, FLPACKET_COMMON_STOPTRADELANE, ServerBound{}, shipID,
+                                             entranceRingID, exitRingID);
 }
 // Retail: 0x06d8ea90
 void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info)
 {
-    const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), args, 2);
+    SendToServer<CCommonJettisonCargoPacket>(this, FLPACKET_COMMON_JETTISONCARGO, info);
 }
 
 // === Core lifecycle (NOT serialized -- direct Server.dll calls) ===
@@ -705,10 +533,9 @@ void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int 
 // Retail: 0x06d8dc30
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID)
 {
-    // The argument struct is NOT the one the IClient sender reads, so this type marshals its
-    // own way.
-    const unsigned int args[2] = { sessionID, reinterpret_cast<unsigned int>(&info) };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), args, 2, RPCMarshalAs<MarshalServerBoundObjUpdate>);
+    // The argument struct is NOT the one the IClient sender reads; its Fill overload narrows the
+    // timestamp.
+    SendToServer<CCommonUpdateObjectPacket>(this, FLPACKET_COMMON_UPDATEOBJECT, info);
 }
 // Retail: 0x06d8d6e0
 void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID)
@@ -814,93 +641,64 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID)
 // Retail: 0x06d8dfb0
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size)
 {
-    // The one buffer-family member that stores the caller's pointer on this side too, so the
-    // shared codec is right; the packet is queued with the caller's pointer inside it.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP), args, 3);
+    // The one buffer-family member that stores the caller's pointer on this side too; the
+    // packet is queued with the caller's pointer inside it.
+    SendToServer<CCommonSetWeaponGroupPacket>(this, FLPACKET_COMMON_SET_WEAPON_GROUP, BufferBorrowed{}, data,
+                                              (unsigned int)size);
 }
 
 // === Buffer-parameter methods (channel 1) ===
 //
-// Seven of the eight copy on this side (see MarshalServerBoundBufferCopy). 0x16 and 0x18 copy on
-// the IClient side as well and keep the shared codec; the other five use the copying
-// marshal. The packet class's destructor frees the block when OwnsBuffer is set.
+// Seven of the eight copy the caller's bytes on this side (BufferCopied). 0x16 and 0x18 copy on
+// the IClient side as well; there the other five take the caller's block over. The packet
+// class's destructor frees the block when OwnsBuffer is set.
 // Retail: 0x06d8e000
 void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, int size)
 {
     // Copies the bytes into a new block.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), args, 3,
-                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonSetVisitedStatePacket>>);
+    SendToServer<CCommonSetVisitedStatePacket>(this, FLPACKET_COMMON_SET_VISITED_STATE, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e080
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int size)
 {
     // Copies in both directions.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH), args, 3);
+    SendToServer<CCommonRequestBestPathPacket>(this, FLPACKET_COMMON_REQUEST_BEST_PATH, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e100
 void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data, int size)
 {
     // Copies in both directions.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS), args, 3);
+    SendToServer<CCommonRequestPlayerStatsPacket>(this, FLPACKET_COMMON_REQUEST_PLAYER_STATS, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e180
 void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
 {
     // One dword in Buttons and nothing else.
-    const unsigned int args[2] = { sessionID, (unsigned int)button };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), args, 2, RPCMarshalAs<MarshalServerBoundPopUpDialog>);
+    SendToServer<CCommonPopUpDialogPacket>(this, FLPACKET_COMMON_POP_UP_DIALOG, ServerBound{}, button);
 }
 // Retail: 0x06d8e1c0
 void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size)
 {
     // Copies the bytes into a new block.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), args, 3,
-                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonRequestGroupPositionsPacket>>);
+    SendToServer<CCommonRequestGroupPositionsPacket>(this, FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e240
 void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int size)
 {
     // Copies the bytes into a new block.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), args, 3,
-                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonSetMissionLogPacket>>);
+    SendToServer<CCommonSetMissionLogPacket>(this, FLPACKET_COMMON_SET_MISSION_LOG, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e2c0
 void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data, int size)
 {
     // Copies the bytes into a new block.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), args, 3,
-                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonSetInterfaceStatePacket>>);
+    SendToServer<CCommonSetInterfaceStatePacket>(this, FLPACKET_COMMON_SET_INTERFACE_STATE, BufferCopied{}, data, (unsigned int)size);
 }
 // Retail: 0x06d8e340
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int size)
 {
     // Copies the bytes into a new block.
-    const unsigned int args[3] = {
-        sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), args, 3,
-                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonRequestRankLevelPacket>>);
+    SendToServer<CCommonRequestRankLevelPacket>(this, FLPACKET_COMMON_REQUEST_RANK_LEVEL, BufferCopied{}, data, (unsigned int)size);
 }
 
 // === Trade (all FLPACKET_COMMON_PLAYER_TRADE, told apart by the sub-type bitmask) ===
@@ -909,54 +707,55 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetSessi
 {
     // The target id goes into the target-id field.
     (void)sessionID;
-    RPCSendTradeToServer(this, PLAYER_TRADE_INITIATE_TRADE, targetSessionID, 0);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeInitiate{}, targetSessionID);
 }
 // Retail: 0x06d8e410
 void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
 {
     (void)sessionID;
-    RPCSendTradeToServer(this, PLAYER_TRADE_TERMINATE_TRADE, (unsigned int)reason, 0);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeTerminate{}, reason);
 }
 // Retail: 0x06d8e460
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
 {
-    // The flag BYTE and no target id -- the IClient sender writes one, this one does not.
+    // The flag BYTE and no target id (0) -- the IClient sender writes one, this one does not.
     (void)sessionID;
-    RPCSendTradeToServer(this, PLAYER_TRADE_ACCEPT_TRADE, 0, accepted ? 1u : 0u);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAccept{}, 0u, accepted);
 }
 // Retail: 0x06d8e4b0
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money)
 {
-    // The money and no target id.
+    // The money and no target id (0).
     (void)sessionID;
-    RPCSendTradeToServer(this, PLAYER_TRADE_SET_TRADE_MONEY, 0, (unsigned int)money);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeSetMoney{}, 0u,
+                                           (unsigned int)money);
 }
 // Retail: 0x06d8e500
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
-    // Reads EquipDesc ArchID, Count, Health (FLD/FSTP) and the word ID.
+    // EquipDesc ArchID, Count, Health and the word ID, and no target id (0).
     (void)sessionID;
-    RPCSendTradeToServer(this, PLAYER_TRADE_ADD_TRADE_EQUIP, 0, reinterpret_cast<unsigned int>(&equip));
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeAddEquip{}, 0u, equip);
 }
 // Retail: 0x06d8e570
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
     // The same fields minus the Health float.
     (void)sessionID;
-    RPCSendTradeToServer(this, PLAYER_TRADE_DEL_TRADE_EQUIP, 0, reinterpret_cast<unsigned int>(&equip));
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeDelEquip{}, 0u, equip);
 }
 // Retail: 0x06d8e5d0
 void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessionID)
 {
     // The target id goes into the target-id field.
     (void)sessionID;
-    RPCSendTradeToServer(this, PLAYER_TRADE_REQUEST_TRADE, targetSessionID, 0);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeRequest{}, targetSessionID);
 }
 // The packet carries the session ID in the slot normally used for the trade target.
 // Retail: 0x06d8e620
 void IServerImpl::StopTradeRequest(unsigned int sessionID)
 {
-    RPCSendTradeToServer(this, PLAYER_TRADE_STOP_TRADE_REQUEST, sessionID, 0);
+    SendToServer<CCommonPlayerTradePacket>(this, FLPACKET_COMMON_PLAYER_TRADE, PlayerTradeStopRequest{}, sessionID);
 }
 
 // === Tail ===
@@ -1019,11 +818,11 @@ void IServerImpl::PushToServer(CDAPacket* packet)
 // Retail: 0x06d8ecd0
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID)
 {
-    const unsigned int args[5] = {
-        senderID.ID, (unsigned int)size, reinterpret_cast<unsigned int>(msgData),
-        targetID.ID, (unsigned int)systemID
-    };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), args, 5, RPCMarshalAs<MarshalServerBoundChatMsg>);
+    // The sender id and the system id are not sent.
+    (void)senderID;
+    (void)systemID;
+    SendToServer<CCommonChatMsgPacket>(this, FLPACKET_COMMON_CHATMSG, ServerBound{}, (unsigned int)size, msgData,
+                                       targetID);
 }
 
 // === Internal packet handling ===

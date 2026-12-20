@@ -130,9 +130,8 @@ public:
     PayloadType Wire;
 };
 
-// The buffer family of channel 1. OwnsBuffer says whether the packet owns Buffer: the
-// senders that copy the caller's block set it, the senders that store the caller's pointer
-// leave it zero.
+// The buffer family of channel 1. OwnsBuffer says whether the packet frees Buffer; the
+// senders choose through the ownership tags of PayloadChannel1.h.
 template<FLPacket ID>
 class CLocalBufferPacket : public CDAPacket
 {
@@ -294,6 +293,7 @@ public:
         Wire.EquipArchID = 0xffffffff;
         Wire.EquipCount = 0;
         Wire.EquipStatus = 0.0f;
+        Wire.EquipID = 0;
         Wire.Money = 0;
         Wire.Accepted = 0;
     }

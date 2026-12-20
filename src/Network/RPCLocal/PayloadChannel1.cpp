@@ -1,51 +1,60 @@
-﻿// The 21 channel-1 (common) packet types, marshalled and delivered: each
-// type's Marshal fills the payload from the sender's arguments and its Deliver calls the real
-// client or server method.
-//
-// Channel 1 is the "common" channel: the same 21 types travel in both directions. This file
-// implements the server-to-client direction.
+﻿// The 21 channel-1 (common) packet types, filled and delivered. Channel 1 travels in both
+// directions: the senders of the local client proxy and of IServerImpl fill the payload through
+// the Fill functions below (declared in PayloadChannel1.h), and each type's Deliver calls the
+// real client. The server-bound receiver is DispatchCommonPacketToServer (PayloadChannel3.cpp).
 //
 // Retail: rpclocal.dll, the channel-1 cases of IServerImpl::HandlePacket.
 
+#include "PayloadChannel1.h"
 #include "Payloads.h"
 #include "PacketClasses.h"
 #include "RPC/IClient.h"
 #include "Containers.h"
+#include "Common/EquipDesc.h"
 
+#include <cstring>
 #include <new>
 
 // Because the same types travel in BOTH directions, every layout has two independent
-// readings: rpclocal's IClient method (server -> client, the direction this file
-// implements) and its IServerImpl method (client -> server). Where a documented struct
-// exists the two agree field for field.
+// readings: rpclocal's IClient method (server -> client) and its IServerImpl method
+// (client -> server). Where a documented struct exists the two agree field for field.
 //
 // Every Deliver() below makes the call of its HandlePacket case, with LOCAL_CLIENT_ID in place
 // of the session id.
 
+// ===========================================================================
+// ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
+// ===========================================================================
+// The IClient sender's record (CommonUpdateObjectInfo).
+bool Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
+{
+    PayloadCommonUpdateObject& wire = packet.Wire;
+    wire.State = info.State;
+    wire.ObjectID = info.ObjectID;
+    wire.Position = info.Position;
+    wire.Orientation = info.Orientation;
+    wire.Timestamp = info.Timestamp;
+    wire.Throttle = info.Throttle;
+    return true;
+}
+
+// The IServer sender's record (IServerImpl::SPObjUpdate): the fields copy across by name, the
+// double Timestamp narrowed to float and ThrottleBits copied bit for bit into Throttle.
+bool Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
+{
+    PayloadCommonUpdateObject& wire = packet.Wire;
+    wire.State = info.State;
+    wire.ObjectID = info.ObjectID;
+    wire.Position = info.Position;
+    wire.Orientation = info.Orientation;
+    wire.Timestamp = (float)info.Timestamp;
+    std::memcpy(&wire.Throttle, &info.ThrottleBits, sizeof(wire.Throttle));
+    return true;
+}
+
 // Helpers local to this file.
 namespace
 {
-    // ===========================================================================
-    // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
-    // ===========================================================================
-    bool MarshalUpdateObject(CCommonUpdateObjectPacket& packet,
-                             const unsigned int* args, unsigned int argCount)
-    {
-        const CommonUpdateObjectInfo* info =
-            reinterpret_cast<const CommonUpdateObjectInfo*>(args[1]);
-        PayloadCommonUpdateObject wire;
-        wire.State = info->State;
-        wire.Pad_0x01[0] = 0;
-        wire.Pad_0x01[1] = 0;
-        wire.Pad_0x01[2] = 0;
-        wire.ObjectID = info->ObjectID;
-        wire.Position = info->Position;
-        wire.Orientation = info->Orientation;
-        wire.Timestamp = info->Timestamp;
-        wire.Throttle = info->Throttle;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
-
     bool DeliverUpdateObject(const CCommonUpdateObjectPacket& packet, IClient* client,
                              IChatClient*)
     {
@@ -63,45 +72,38 @@ namespace
         client->SendCommonUpdateObject(LOCAL_CLIENT_ID, info);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
-    // The argument struct is FireWeaponInfo (see IServerTypes.h).
-    // ===========================================================================
-    bool MarshalFireWeapon(CCommonFireWeaponPacket& packet, const unsigned int* args,
-                           unsigned int argCount)
+// ===========================================================================
+// ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
+// The argument struct is FireWeaponInfo (see IServerTypes.h).
+// ===========================================================================
+// The hardpoint ids are copied into a block the packet owns; an empty list leaves the
+// constructor's null triple.
+bool Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info)
+{
+    PayloadCommonFireWeapon& wire = packet.Wire;
+    wire.ObjectID = info.ObjectID;
+    wire.TargetPos = info.TargetPos;
+    const unsigned int count = (unsigned int)info.Hardpoints.size();
+    if (count != 0)
     {
-        const FireWeaponInfo* info = reinterpret_cast<const FireWeaponInfo*>(args[1]);
-        PayloadCommonFireWeapon wire;
-        wire.ObjectID = info->ObjectID;
-        wire.TargetPos = info->TargetPos;
-        wire.Hardpoints.AllocPad = 0;
-        wire.Hardpoints.Pad_0x01[0] = 0;
-        wire.Hardpoints.Pad_0x01[1] = 0;
-        wire.Hardpoints.Pad_0x01[2] = 0;
-        wire.Hardpoints.Begin = nullptr;
-        wire.Hardpoints.End = nullptr;
-        wire.Hardpoints.Cap = nullptr;
-
-        // The element count, then a word-by-word copy into a block the packet keeps.
-        const unsigned int count = (unsigned int)info->Hardpoints.size();
-        if (count != 0)
+        unsigned short* block = static_cast<unsigned short*>(
+            RPCCopyBlock(info.Hardpoints.data(), count * 2));
+        if (block == nullptr)
         {
-            // As in a vector assignment: an empty destination gets an allocation and the
-            // elements copied in.
-            unsigned short* block = static_cast<unsigned short*>(
-                RPCCopyBlock(info->Hardpoints.data(), count * 2));
-            if (block == nullptr)
-            {
-                return false;
-            }
-            wire.Hardpoints.Begin = block;
-            wire.Hardpoints.End = block + count;
-            wire.Hardpoints.Cap = block + count;
+            return false;
         }
-        return RPCPayloadWrite(packet.Wire, wire);
+        wire.Hardpoints.Begin = block;
+        wire.Hardpoints.End = block + count;
+        wire.Hardpoints.Cap = block + count;
     }
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     // A local FireWeaponInfo: the object id and target position copied from the payload, then
     // the hardpoint list assigned as a vector (an empty source leaves the local empty,
     // otherwise one block of count*2 bytes holds a COPY). SendCommonFireWeapon gets
@@ -121,22 +123,24 @@ namespace
         client->SendCommonFireWeapon(LOCAL_CLIENT_ID, info);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x04 FLPACKET_COMMON_SETTARGET
-    // ===========================================================================
-    bool MarshalSetTarget(CCommonSetTargetPacket& packet, const unsigned int* args,
-                          unsigned int argCount)
-    {
-        const SetTargetInfo* info = reinterpret_cast<const SetTargetInfo*>(args[1]);
-        PayloadCommonSetTarget wire;
-        wire.ObjectID = info->ObjectID;
-        wire.TargetObjectID = info->TargetObjectID;
-        wire.SubObjID = info->SubObjID;
-        wire.TargetSubObjID = info->TargetSubObjID;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+// ===========================================================================
+// ch1 op 0x04 FLPACKET_COMMON_SETTARGET
+// ===========================================================================
+bool Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
+{
+    PayloadCommonSetTarget& wire = packet.Wire;
+    wire.ObjectID = info.ObjectID;
+    wire.TargetObjectID = info.TargetObjectID;
+    wire.SubObjID = info.SubObjID;
+    wire.TargetSubObjID = info.TargetSubObjID;
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     bool DeliverSetTarget(const CCommonSetTargetPacket& packet, IClient* client,
                           IChatClient*)
     {
@@ -156,29 +160,45 @@ namespace
     // ch1 op 0x05 FLPACKET_COMMON_CHATMSG
     // The only channel-1 type that goes to the chat client rather than to IClient.
     // ===========================================================================
-    bool MarshalChatMsg(CCommonChatMsgPacket& packet, const unsigned int* args,
-                        unsigned int argCount)
+    // Only a non-null body with a non-zero size is copied; otherwise Size and Buffer keep the
+    // constructor's zeros.
+    bool FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
     {
-        PayloadCommonChatMsg wire;
-        wire.TargetID = args[0];
-        wire.SenderID = args[1];
-        // Only a non-null buffer with a non-zero size is copied; otherwise both stay zero.
-        wire.Size = 0;
-        wire.Buffer = nullptr;
-        const unsigned int size = args[2];
-        void* source = reinterpret_cast<void*>(args[3]);
-        if (source != nullptr && size != 0)
+        if (data != nullptr && size != 0)
         {
             wire.Size = size;
-            wire.Buffer = RPCCopyBlock(source, size);
+            wire.Buffer = RPCCopyBlock(data, size);
             if (wire.Buffer == nullptr)
             {
                 return false;
             }
         }
-        return RPCPayloadWrite(packet.Wire, wire);
+        return true;
     }
+} // namespace
 
+// The proxy's sender (IChatClient::SendCommonChatMsg): both chat ids go into the payload whole.
+bool Fill(CCommonChatMsgPacket& packet, ClientBound, ChatID targetID, ChatID senderID,
+          unsigned int size, const void* data)
+{
+    packet.Wire.TargetID = targetID.ID;
+    packet.Wire.SenderID = senderID.ID;
+    return FillChatBody(packet.Wire, size, data);
+}
+
+// IServerImpl::SubmitChat: the sender id and the system id are not sent, and SenderID is zero;
+// the receiver rebuilds the two from the session id and -1.
+bool Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const void* data,
+          ChatID targetID)
+{
+    packet.Wire.TargetID = targetID.ID;
+    packet.Wire.SenderID = 0;
+    return FillChatBody(packet.Wire, size, data);
+}
+
+// Helpers local to this file.
+namespace
+{
     // The first argument is a 4-byte struct, the word 1 then two zero bytes, i.e. the dword 1.
     bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
                         IChatClient* chatClient)
@@ -189,22 +209,23 @@ namespace
         chatClient->SendCommonChatMsg(ChatID(1), ChatID(wire.SenderID), wire.Size, wire.Buffer);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP
-    // ===========================================================================
-    bool MarshalActivateEquip(CCommonActivateEquipPacket& packet,
-                              const unsigned int* args, unsigned int argCount)
-    {
-        const ActivateEquipInfo* info = reinterpret_cast<const ActivateEquipInfo*>(args[1]);
-        PayloadCommonActivateEquip wire;
-        wire.ObjectID = info->ObjectID;
-        wire.Activate = info->Activate ? 1u : 0u;
-        wire.Pad_0x05 = 0;
-        wire.EquipID = info->EquipID;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+// ===========================================================================
+// ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP
+// ===========================================================================
+bool Fill(CCommonActivateEquipPacket& packet, const ActivateEquipInfo& info)
+{
+    PayloadCommonActivateEquip& wire = packet.Wire;
+    wire.ObjectID = info.ObjectID;
+    wire.Activate = info.Activate ? 1u : 0u;
+    wire.EquipID = info.EquipID;
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     bool DeliverActivateEquip(const CCommonActivateEquipPacket& packet,
                               IClient* client, IChatClient*)
     {
@@ -217,23 +238,23 @@ namespace
         client->SendCommonActivateEquip(LOCAL_CLIENT_ID, info);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE
-    // ===========================================================================
-    bool MarshalActivateCruise(CCommonActivateCruisePacket& packet,
-                               const unsigned int* args, unsigned int argCount)
-    {
-        const ActivateCruiseInfo* info = reinterpret_cast<const ActivateCruiseInfo*>(args[1]);
-        PayloadCommonActivateCruise wire;
-        wire.ObjectID = info->ObjectID;
-        wire.Activate = info->Activate ? 1u : 0u;
-        wire.DisruptCruise = info->DisruptCruise;
-        wire.Pad_0x06[0] = 0;
-        wire.Pad_0x06[1] = 0;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+// ===========================================================================
+// ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE
+// ===========================================================================
+bool Fill(CCommonActivateCruisePacket& packet, const ActivateCruiseInfo& info)
+{
+    PayloadCommonActivateCruise& wire = packet.Wire;
+    wire.ObjectID = info.ObjectID;
+    wire.Activate = info.Activate ? 1u : 0u;
+    wire.DisruptCruise = info.DisruptCruise;
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     bool DeliverActivateCruise(const CCommonActivateCruisePacket& packet,
                                IClient* client, IChatClient*)
     {
@@ -247,25 +268,24 @@ namespace
         client->SendCommonActivateCruise(LOCAL_CLIENT_ID, info);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE
-    // ===========================================================================
-    bool MarshalGoTradelane(CCommonGoTradeLanePacket& packet,
-                            const unsigned int* args, unsigned int argCount)
-    {
-        const GoTradelaneInfo* info = reinterpret_cast<const GoTradelaneInfo*>(args[1]);
-        PayloadCommonGoTradelane wire;
-        wire.ObjectID = info->ObjectID;
-        wire.TradelaneRing1 = info->TradelaneRing1;
-        wire.TradelaneRing2 = info->TradelaneRing2;
-        wire.MidLane = info->MidLane ? 1u : 0u;
-        wire.Pad_0x0d[0] = 0;
-        wire.Pad_0x0d[1] = 0;
-        wire.Pad_0x0d[2] = 0;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+// ===========================================================================
+// ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE
+// ===========================================================================
+bool Fill(CCommonGoTradeLanePacket& packet, const GoTradelaneInfo& info)
+{
+    PayloadCommonGoTradelane& wire = packet.Wire;
+    wire.ObjectID = info.ObjectID;
+    wire.TradelaneRing1 = info.TradelaneRing1;
+    wire.TradelaneRing2 = info.TradelaneRing2;
+    wire.MidLane = info.MidLane ? 1u : 0u;
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     bool DeliverGoTradelane(const CCommonGoTradeLanePacket& packet, IClient* client,
                             IChatClient*)
     {
@@ -281,21 +301,34 @@ namespace
         client->SendCommonGoTradeLane(LOCAL_CLIENT_ID, info);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x10 FLPACKET_COMMON_STOPTRADELANE
-    // Four arguments in, one dword out: see the note on PayloadCommonStopTradelane.
-    // ===========================================================================
-    bool MarshalStopTradelane(CCommonStopTradeLanePacket& packet,
-                              const unsigned int* args, unsigned int argCount)
-    {
-        PayloadCommonStopTradelane wire;
-        wire.ShipID = args[1];
-        wire.TradelaneRing1 = 0;
-        wire.TradelaneRing2 = 0;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+// ===========================================================================
+// ch1 op 0x10 FLPACKET_COMMON_STOPTRADELANE
+// See the note on PayloadCommonStopTradelane.
+// ===========================================================================
+// The IClient sender sends the ship id only: the receiver gets 0 for both rings.
+bool Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID)
+{
+    packet.Wire.ShipID = shipID;
+    packet.Wire.TradelaneRing1 = 0;
+    packet.Wire.TradelaneRing2 = 0;
+    return true;
+}
 
+// IServerImpl::StopTradelane sends ship, entrance and exit.
+bool Fill(CCommonStopTradeLanePacket& packet, ServerBound, unsigned int shipID,
+          unsigned int entranceRingID, unsigned int exitRingID)
+{
+    packet.Wire.ShipID = shipID;
+    packet.Wire.TradelaneRing1 = entranceRingID;
+    packet.Wire.TradelaneRing2 = exitRingID;
+    return true;
+}
+
+// Helpers local to this file.
+namespace
+{
     bool DeliverStopTradelane(const CCommonStopTradeLanePacket& packet,
                               IClient* client, IChatClient*)
     {
@@ -305,37 +338,11 @@ namespace
     }
 
     // ===========================================================================
-    // The buffer family. One marshaller pair, parameterised by whether the buffer is copied
-    // and whether the packet takes ownership (OwnsBuffer, see PayloadCommonBuffer).
+    // The buffer family. The senders fill these packets through the buffer templates of
+    // PayloadChannel1.h; the ownership tag of each sender is noted at the sender.
     // ===========================================================================
-    bool MarshalBufferCommon(PayloadCommonBuffer& payload, const unsigned int* args,
-                             unsigned int argCount, bool copyBuffer, unsigned char ownsBuffer)
-    {
-        PayloadCommonBuffer wire;
-        wire.Buffer = reinterpret_cast<void*>(args[1]);
-        wire.Size = args[2];
-        wire.OwnsBuffer = ownsBuffer;
-        wire.Pad_0x09[0] = 0;
-        wire.Pad_0x09[1] = 0;
-        wire.Pad_0x09[2] = 0;
-        if (copyBuffer)
-        {
-            wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
-            if (wire.Buffer == nullptr)
-            {
-                return false;
-            }
-        }
-        return RPCPayloadWrite(payload, wire);
-    }
 
     // op 0x11 FLPACKET_COMMON_SET_WEAPON_GROUP
-    // The one sender in the family that leaves OwnsBuffer at zero.
-    bool MarshalSetWeaponGroup(CCommonSetWeaponGroupPacket& packet,
-                               const unsigned int* args, unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, false, 0);
-    }
     bool DeliverSetWeaponGroup(const CCommonSetWeaponGroupPacket& packet,
                                IClient* client, IChatClient*)
     {
@@ -345,13 +352,6 @@ namespace
     }
 
     // op 0x13 FLPACKET_COMMON_SET_VISITED_STATE
-    // Stores the caller's pointer and sets the flag: the packet takes the caller's
-    // operator-new block over. Same for 0x17, 0x19, 0x1c and 0x1a.
-    bool MarshalSetVisitedState(CCommonSetVisitedStatePacket& packet,
-                                const unsigned int* args, unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
-    }
     bool DeliverSetVisitedState(const CCommonSetVisitedStatePacket& packet,
                                 IClient* client, IChatClient*)
     {
@@ -361,12 +361,6 @@ namespace
     }
 
     // op 0x16 FLPACKET_COMMON_REQUEST_BEST_PATH
-    // operator new(size) + copy: the packet owns the bytes.
-    bool MarshalRequestBestPath(CCommonRequestBestPathPacket& packet,
-                                const unsigned int* args, unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, true, 1);
-    }
     bool DeliverRequestBestPath(const CCommonRequestBestPathPacket& packet,
                                 IClient* client, IChatClient*)
     {
@@ -376,11 +370,6 @@ namespace
     }
 
     // op 0x17 FLPACKET_COMMON_REQUEST_GROUP_POSITIONS
-    bool MarshalRequestGroupPositions(CCommonRequestGroupPositionsPacket& packet,
-                                      const unsigned int* args, unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
-    }
     bool DeliverRequestGroupPositions(const CCommonRequestGroupPositionsPacket& packet,
                                       IClient* client, IChatClient*)
     {
@@ -390,12 +379,6 @@ namespace
     }
 
     // op 0x18 FLPACKET_COMMON_REQUEST_PLAYER_STATS
-    // Same operator new + copy as 0x16.
-    bool MarshalRequestPlayerStats(CCommonRequestPlayerStatsPacket& packet,
-                                   const unsigned int* args, unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, true, 1);
-    }
     bool DeliverRequestPlayerStats(const CCommonRequestPlayerStatsPacket& packet,
                                    IClient* client, IChatClient*)
     {
@@ -405,11 +388,6 @@ namespace
     }
 
     // op 0x19 FLPACKET_COMMON_SET_MISSION_LOG
-    bool MarshalSetMissionLog(CCommonSetMissionLogPacket& packet, const unsigned int* args,
-                              unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
-    }
     bool DeliverSetMissionLog(const CCommonSetMissionLogPacket& packet,
                               IClient* client, IChatClient*)
     {
@@ -419,11 +397,6 @@ namespace
     }
 
     // op 0x1a FLPACKET_COMMON_REQUEST_RANK_LEVEL
-    bool MarshalRequestRankLevel(CCommonRequestRankLevelPacket& packet,
-                                 const unsigned int* args, unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
-    }
     bool DeliverRequestRankLevel(const CCommonRequestRankLevelPacket& packet,
                                  IClient* client, IChatClient*)
     {
@@ -433,11 +406,6 @@ namespace
     }
 
     // op 0x1c FLPACKET_COMMON_SET_INTERFACE_STATE
-    bool MarshalSetInterfaceState(CCommonSetInterfaceStatePacket& packet,
-                                  const unsigned int* args, unsigned int argCount)
-    {
-        return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
-    }
     bool DeliverSetInterfaceState(const CCommonSetInterfaceStatePacket& packet,
                                   IClient* client, IChatClient*)
     {
@@ -445,79 +413,88 @@ namespace
         client->SendCommonSetInterfaceState(LOCAL_CLIENT_ID, static_cast<unsigned char*>(wire.Buffer), wire.Size);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE -- eight senders, one sub-switch.
-    //
-    // The proxy hands us args[0] = the sub-type mask it is sending under, then the slot's own
-    // arguments -- see CLocalClientProxy::SendTradePacket.
-    // ===========================================================================
-    bool MarshalPlayerTrade(CCommonPlayerTradePacket& packet,
-                            const unsigned int* args, unsigned int argCount)
-    {
-        PayloadCommonPlayerTrade wire;
-        wire.SubType = args[0];
-        wire.Reason = 0;
-        wire.ShipID = 0;
-        wire.Money = 0;
-        wire.Accepted = 0;
-        wire.Pad_0x11[0] = 0;
-        wire.Pad_0x11[1] = 0;
-        wire.Pad_0x11[2] = 0;
-        // The rest is what the packet constructor leaves for the fields a sub-type does not
-        // write: EquipArchID = 0xffffffff, EquipCount and EquipStatus = 0. So every sub-type
-        // but ADD_TRADE_EQUIP and DEL_TRADE_EQUIP ships EquipArchID -1. EquipID starts at zero.
-        wire.EquipArchID = 0xffffffff;
-        wire.EquipCount = 0;
-        wire.EquipStatus = 0.0f;
-        wire.EquipID = 0;
-        wire.Pad_0x22 = 0;
+// ===========================================================================
+// ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE -- eight messages, one sub-switch.
+//
+// Each Fill writes its SubType and the fields its message needs; the others keep the
+// constructor's defaults (EquipArchID 0xffffffff, every other field 0). So every message but
+// ADD_TRADE_EQUIP and DEL_TRADE_EQUIP carries EquipArchID -1. The IServer senders that have
+// no ship id (AcceptTrade, SetTradeMoney, AddTradeEquip, DelTradeEquip) pass 0.
+// ===========================================================================
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID)
+{
+    packet.Wire.SubType = PLAYER_TRADE_INITIATE_TRADE;
+    packet.Wire.ShipID = shipID;
+    return true;
+}
 
-        // args[1] is every sender's 2nd explicit argument, args[2] the 3rd where there is one.
-        // Both senders always hand over a zero-filled array of at least three
-        // (SendTradePacket's marshalled[4], RPCSendTradeToServer's args[3]).
-        const unsigned int shipOrReason = args[1];
-        const unsigned int tradeValue = args[2];
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeTerminate, int reason)
+{
+    packet.Wire.SubType = PLAYER_TRADE_TERMINATE_TRADE;
+    packet.Wire.Reason = (unsigned int)reason;
+    return true;
+}
 
-        switch (wire.SubType)
-        {
-        case PLAYER_TRADE_INITIATE_TRADE:
-        case PLAYER_TRADE_REQUEST_TRADE:
-        case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            wire.ShipID = shipOrReason;
-            break;
-        case PLAYER_TRADE_TERMINATE_TRADE:
-            wire.Reason = shipOrReason;
-            break;
-        case PLAYER_TRADE_SET_TRADE_MONEY:
-            wire.ShipID = shipOrReason;
-            wire.Money = tradeValue;
-            break;
-        case PLAYER_TRADE_ACCEPT_TRADE:
-            wire.ShipID = shipOrReason;
-            wire.Accepted = (unsigned char)(tradeValue & 0xff);
-            break;
-        case PLAYER_TRADE_ADD_TRADE_EQUIP:   // EquipDesc, status included
-        case PLAYER_TRADE_DEL_TRADE_EQUIP: // EquipDesc, status NOT written
-        {
-            // Direct loads off the caller's EquipDesc; DEL_TRADE_EQUIP skips the float.
-            wire.ShipID = shipOrReason;
-            const EquipDesc* desc = reinterpret_cast<const EquipDesc*>(tradeValue);
-            wire.EquipArchID = desc->ArchID;
-            wire.EquipCount = (unsigned int)desc->Count;
-            wire.EquipID = desc->ID;
-            if (wire.SubType == PLAYER_TRADE_ADD_TRADE_EQUIP)
-            {
-                wire.EquipStatus = desc->Health;
-            }
-            break;
-        }
-        default:
-            return false;
-        }
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int shipID,
+          unsigned int money)
+{
+    packet.Wire.SubType = PLAYER_TRADE_SET_TRADE_MONEY;
+    packet.Wire.ShipID = shipID;
+    packet.Wire.Money = money;
+    return true;
+}
 
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeAddEquip, unsigned int shipID,
+          const EquipDesc& item)
+{
+    packet.Wire.SubType = PLAYER_TRADE_ADD_TRADE_EQUIP;
+    packet.Wire.ShipID = shipID;
+    packet.Wire.EquipArchID = item.ArchID;
+    packet.Wire.EquipCount = (unsigned int)item.Count;
+    packet.Wire.EquipID = item.ID;
+    packet.Wire.EquipStatus = item.Health;
+    return true;
+}
+
+// As ADD_TRADE_EQUIP without the health: EquipStatus keeps the constructor's 0.
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int shipID,
+          const EquipDesc& item)
+{
+    packet.Wire.SubType = PLAYER_TRADE_DEL_TRADE_EQUIP;
+    packet.Wire.ShipID = shipID;
+    packet.Wire.EquipArchID = item.ArchID;
+    packet.Wire.EquipCount = (unsigned int)item.Count;
+    packet.Wire.EquipID = item.ID;
+    return true;
+}
+
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeRequest, unsigned int shipID)
+{
+    packet.Wire.SubType = PLAYER_TRADE_REQUEST_TRADE;
+    packet.Wire.ShipID = shipID;
+    return true;
+}
+
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeAccept, unsigned int shipID, bool accepted)
+{
+    packet.Wire.SubType = PLAYER_TRADE_ACCEPT_TRADE;
+    packet.Wire.ShipID = shipID;
+    packet.Wire.Accepted = accepted ? 1u : 0u;
+    return true;
+}
+
+bool Fill(CCommonPlayerTradePacket& packet, PlayerTradeStopRequest, unsigned int shipID)
+{
+    packet.Wire.SubType = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    packet.Wire.ShipID = shipID;
+    return true;
+}
+
+// Helpers local to this file.
+namespace
+{
     // Only adding equipment restores its status. Removal keeps the default health.
     bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* client,
                             IChatClient*)
@@ -571,22 +548,23 @@ namespace
             return false;
         }
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO
-    // ===========================================================================
-    bool MarshalJettisonCargo(CCommonJettisonCargoPacket& packet,
-                              const unsigned int* args, unsigned int argCount)
-    {
-        const JettisonCargoInfo* info = reinterpret_cast<const JettisonCargoInfo*>(args[1]);
-        PayloadCommonJettisonCargo wire;
-        wire.ObjectID = info->ObjectID;
-        wire.ItemID = info->ItemID;
-        wire.Pad_0x06 = 0;
-        wire.Count = info->Count;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+// ===========================================================================
+// ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO
+// ===========================================================================
+bool Fill(CCommonJettisonCargoPacket& packet, const JettisonCargoInfo& info)
+{
+    PayloadCommonJettisonCargo& wire = packet.Wire;
+    wire.ObjectID = info.ObjectID;
+    wire.ItemID = info.ItemID;
+    wire.Count = info.Count;
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     bool DeliverJettisonCargo(const CCommonJettisonCargoPacket& packet,
                               IClient* client, IChatClient*)
     {
@@ -599,23 +577,21 @@ namespace
         client->SendCommonJettisonCargo(LOCAL_CLIENT_ID, info);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS
-    // ===========================================================================
-    bool MarshalActivateThrusters(CCommonActivateThrustersPacket& packet,
-                                  const unsigned int* args, unsigned int argCount)
-    {
-        const ActivateThrustersInfo* info = reinterpret_cast<const ActivateThrustersInfo*>(args[1]);
-        PayloadCommonActivateThrusters wire;
-        wire.ObjectID = info->ObjectID;
-        wire.Activate = info->Activate ? 1u : 0u;
-        wire.Pad_0x05[0] = 0;
-        wire.Pad_0x05[1] = 0;
-        wire.Pad_0x05[2] = 0;
-        return RPCPayloadWrite(packet.Wire, wire);
-    }
+// ===========================================================================
+// ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS
+// ===========================================================================
+bool Fill(CCommonActivateThrustersPacket& packet, const ActivateThrustersInfo& info)
+{
+    packet.Wire.ObjectID = info.ObjectID;
+    packet.Wire.Activate = info.Activate ? 1u : 0u;
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     bool DeliverActivateThrusters(const CCommonActivateThrustersPacket& packet,
                                   IClient* client, IChatClient*)
     {
@@ -629,40 +605,45 @@ namespace
         client->SendCommonActivateThrusters(LOCAL_CLIENT_ID, info);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
-    //
-    // Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
-    // section in Payloads.h). GetFlattenedSize includes nested strings recursively.
-    //
-    // Arguments: args[0] session id (never serialized), args[1]/args[2] FmtStr*, args[3] the
-    // Buttons dword.
-    // ===========================================================================
-    bool MarshalPopUpDialog(CCommonPopUpDialogPacket& packet,
-                            const unsigned int* args, unsigned int argCount)
+// ===========================================================================
+// ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
+//
+// Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
+// section in Payloads.h). GetFlattenedSize includes nested strings recursively.
+// ===========================================================================
+// A block that cannot be allocated (memory exhausted) fails the packet; the packet's destructor
+// frees a title block already made.
+bool Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, const FmtStr& text,
+          unsigned int buttons)
+{
+    PayloadCommonPopUpDialog& wire = packet.Wire;
+    wire.TitleData = RPCFlattenFmtStr(title, wire.TitleSize);
+    if (wire.TitleData == nullptr)
     {
-        const FmtStr* title = reinterpret_cast<const FmtStr*>(args[1]);
-        const FmtStr* text = reinterpret_cast<const FmtStr*>(args[2]);
-        PayloadCommonPopUpDialog wire;
-        wire.TitleSize = 0;
-        wire.TextSize = 0;
-        // A block that cannot be allocated (memory exhausted) fails the packet.
-        wire.TitleData = RPCFlattenFmtStr(*title, wire.TitleSize);
-        if (wire.TitleData == nullptr)
-        {
-            return false;
-        }
-        wire.TextData = RPCFlattenFmtStr(*text, wire.TextSize);
-        if (wire.TextData == nullptr)
-        {
-            ::operator delete(wire.TitleData);
-            return false;
-        }
-        wire.Buttons = args[3];
-        return RPCPayloadWrite(packet.Wire, wire);
+        return false;
     }
+    wire.TextData = RPCFlattenFmtStr(text, wire.TextSize);
+    if (wire.TextData == nullptr)
+    {
+        return false;
+    }
+    wire.Buttons = buttons;
+    return true;
+}
 
+// IServerImpl::PopUpDialog sends the clicked button only; the FmtStr fields keep the
+// constructor's zeros.
+bool Fill(CCommonPopUpDialogPacket& packet, ServerBound, PopUpButton buttons)
+{
+    packet.Wire.Buttons = (unsigned int)buttons;
+    return true;
+}
+
+// Helpers local to this file.
+namespace
+{
     bool DeliverPopUpDialog(const CCommonPopUpDialogPacket& packet, IClient* client,
                             IChatClient*)
     {
@@ -674,44 +655,37 @@ namespace
         client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire.Buttons);
         return true;
     }
+} // namespace
 
-    // ===========================================================================
-    // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
-    // ===========================================================================
-    // The packet owns a copy of the target IDs until delivery completes.
-    bool MarshalTractorObjects(CCommonTractorObjectsPacket& packet,
-                               const unsigned int* args, unsigned int argCount)
+// ===========================================================================
+// ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
+// ===========================================================================
+// The packet owns a copy of the target IDs until delivery completes; an empty list leaves the
+// constructor's null triple.
+bool Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
+{
+    PayloadCommonTractorObjects& wire = packet.Wire;
+    wire.ObjectID = info.ObjectID;
+    wire.TractorEquipID = info.TractorEquipID;
+    const unsigned int count = (unsigned int)info.TargetIDs.size();
+    if (count != 0)
     {
-        const TractorObjectsInfo* info = reinterpret_cast<const TractorObjectsInfo*>(args[1]);
-        PayloadCommonTractorObjects wire;
-        wire.ObjectID = info->ObjectID;
-        wire.TractorEquipID = info->TractorEquipID;
-        wire.Pad_0x06 = 0;
-        wire.TargetIDs.AllocPad = 0;
-        wire.TargetIDs.Pad_0x01[0] = 0;
-        wire.TargetIDs.Pad_0x01[1] = 0;
-        wire.TargetIDs.Pad_0x01[2] = 0;
-        wire.TargetIDs.Begin = nullptr;
-        wire.TargetIDs.End = nullptr;
-        wire.TargetIDs.Cap = nullptr;
-
-        const unsigned int count = (unsigned int)info->TargetIDs.size();
-        if (count != 0)
+        unsigned int* block = static_cast<unsigned int*>(
+            RPCCopyBlock(info.TargetIDs.data(), count * 4));
+        if (block == nullptr)
         {
-            // As in a vector assignment: an allocation and the elements copied in.
-            unsigned int* block = static_cast<unsigned int*>(
-                RPCCopyBlock(info->TargetIDs.data(), count * 4));
-            if (block == nullptr)
-            {
-                return false;
-            }
-            wire.TargetIDs.Begin = block;
-            wire.TargetIDs.End = block + count;
-            wire.TargetIDs.Cap = block + count;
+            return false;
         }
-        return RPCPayloadWrite(packet.Wire, wire);
+        wire.TargetIDs.Begin = block;
+        wire.TargetIDs.End = block + count;
+        wire.TargetIDs.Cap = block + count;
     }
+    return true;
+}
 
+// Helpers local to this file.
+namespace
+{
     // A local TractorObjectsInfo: the object id and the tractor equip id from the payload,
     // then the target list assigned as a vector<uint> (an empty source leaves it empty,
     // otherwise one block of count*4 bytes holds a COPY). SendCommonTractorObjects gets
@@ -737,93 +711,57 @@ namespace
 // ===========================================================================
 // The table. Order follows the opcode.
 // ===========================================================================
-const RPCPayloadCodec COMMON_PACKET_CODECS[] = {
-    { FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT),
-      RPCMarshalAs<MarshalUpdateObject>,          RPCDeliverAs<DeliverUpdateObject> },
-    { FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON),
-      RPCMarshalAs<MarshalFireWeapon>,            RPCDeliverAs<DeliverFireWeapon> },
-    { FLPacketOpcode(FLPACKET_COMMON_SETTARGET),
-      RPCMarshalAs<MarshalSetTarget>,             RPCDeliverAs<DeliverSetTarget> },
-    { FLPacketOpcode(FLPACKET_COMMON_CHATMSG),
-      RPCMarshalAs<MarshalChatMsg>,               RPCDeliverAs<DeliverChatMsg> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP),
-      RPCMarshalAs<MarshalActivateEquip>,         RPCDeliverAs<DeliverActivateEquip> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE),
-      RPCMarshalAs<MarshalActivateCruise>,        RPCDeliverAs<DeliverActivateCruise> },
-    { FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE),
-      RPCMarshalAs<MarshalGoTradelane>,           RPCDeliverAs<DeliverGoTradelane> },
-    { FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE),
-      RPCMarshalAs<MarshalStopTradelane>,         RPCDeliverAs<DeliverStopTradelane> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP),
-      RPCMarshalAs<MarshalSetWeaponGroup>,        RPCDeliverAs<DeliverSetWeaponGroup> },
-    { FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE),
-      RPCMarshalAs<MarshalPlayerTrade>,           RPCDeliverAs<DeliverPlayerTrade> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE),
-      RPCMarshalAs<MarshalSetVisitedState>,       RPCDeliverAs<DeliverSetVisitedState> },
-    { FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO),
-      RPCMarshalAs<MarshalJettisonCargo>,         RPCDeliverAs<DeliverJettisonCargo> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS),
-      RPCMarshalAs<MarshalActivateThrusters>,     RPCDeliverAs<DeliverActivateThrusters> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH),
-      RPCMarshalAs<MarshalRequestBestPath>,       RPCDeliverAs<DeliverRequestBestPath> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS),
-      RPCMarshalAs<MarshalRequestGroupPositions>, RPCDeliverAs<DeliverRequestGroupPositions> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS),
-      RPCMarshalAs<MarshalRequestPlayerStats>,    RPCDeliverAs<DeliverRequestPlayerStats> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG),
-      RPCMarshalAs<MarshalSetMissionLog>,         RPCDeliverAs<DeliverSetMissionLog> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL),
-      RPCMarshalAs<MarshalRequestRankLevel>,      RPCDeliverAs<DeliverRequestRankLevel> },
-    { FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG),
-      RPCMarshalAs<MarshalPopUpDialog>,           RPCDeliverAs<DeliverPopUpDialog> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE),
-      RPCMarshalAs<MarshalSetInterfaceState>,     RPCDeliverAs<DeliverSetInterfaceState> },
-    { FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS),
-      RPCMarshalAs<MarshalTractorObjects>,        RPCDeliverAs<DeliverTractorObjects> },
+const RPCClientBoundCodec COMMON_PACKET_CODECS[] = {
+    { FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT),            RPCDeliverAs<DeliverUpdateObject> },
+    { FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON),              RPCDeliverAs<DeliverFireWeapon> },
+    { FLPacketOpcode(FLPACKET_COMMON_SETTARGET),               RPCDeliverAs<DeliverSetTarget> },
+    { FLPacketOpcode(FLPACKET_COMMON_CHATMSG),                 RPCDeliverAs<DeliverChatMsg> },
+    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP),           RPCDeliverAs<DeliverActivateEquip> },
+    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE),          RPCDeliverAs<DeliverActivateCruise> },
+    { FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE),             RPCDeliverAs<DeliverGoTradelane> },
+    { FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE),           RPCDeliverAs<DeliverStopTradelane> },
+    { FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP),        RPCDeliverAs<DeliverSetWeaponGroup> },
+    { FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE),            RPCDeliverAs<DeliverPlayerTrade> },
+    { FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE),       RPCDeliverAs<DeliverSetVisitedState> },
+    { FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO),           RPCDeliverAs<DeliverJettisonCargo> },
+    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS),       RPCDeliverAs<DeliverActivateThrusters> },
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH),       RPCDeliverAs<DeliverRequestBestPath> },
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), RPCDeliverAs<DeliverRequestGroupPositions> },
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS),    RPCDeliverAs<DeliverRequestPlayerStats> },
+    { FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG),         RPCDeliverAs<DeliverSetMissionLog> },
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL),      RPCDeliverAs<DeliverRequestRankLevel> },
+    { FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG),           RPCDeliverAs<DeliverPopUpDialog> },
+    { FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE),     RPCDeliverAs<DeliverSetInterfaceState> },
+    { FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS),          RPCDeliverAs<DeliverTractorObjects> },
 };
 
 const unsigned int COMMON_PACKET_CODEC_COUNT =
     (unsigned int)(sizeof(COMMON_PACKET_CODECS) / sizeof(COMMON_PACKET_CODECS[0]));
 
-// Looks up a common-channel codec. The server channel's table holds no Marshal (see
-// RPCFindClientBoundDeliver), and channel 3 has its own table.
-extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsigned int channel, unsigned int opcode)
-{
-    if (channel != PACKET_CHANNEL_COMMON)
-    {
-        return nullptr;
-    }
-    for (unsigned int i = 0; i < COMMON_PACKET_CODEC_COUNT; ++i)
-    {
-        if (COMMON_PACKET_CODECS[i].Opcode == (unsigned short)opcode)
-        {
-            return &COMMON_PACKET_CODECS[i];
-        }
-    }
-    return nullptr;
-}
-
 // Looks up the deliver of a client-bound packet on the common and server channels.
 RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode)
 {
+    const RPCClientBoundCodec* codecs = nullptr;
+    unsigned int count = 0;
     if (channel == PACKET_CHANNEL_COMMON)
     {
-        const RPCPayloadCodec* codec = RPCFindPayloadCodec(channel, opcode);
-        return (codec != nullptr) ? codec->Deliver : nullptr;
+        codecs = COMMON_PACKET_CODECS;
+        count = COMMON_PACKET_CODEC_COUNT;
     }
-    if (channel == PACKET_CHANNEL_SERVER)
+    else if (channel == PACKET_CHANNEL_SERVER)
     {
         // SERVER_PACKET_CODECS lives in src/Network/RPCLocal/PayloadChannel2.cpp.
-        for (unsigned int i = 0; i < SERVER_PACKET_CODEC_COUNT; ++i)
-        {
-            if (SERVER_PACKET_CODECS[i].Opcode == (unsigned short)opcode)
-            {
-                return SERVER_PACKET_CODECS[i].Deliver;
-            }
-        }
-        return nullptr;
+        codecs = SERVER_PACKET_CODECS;
+        count = SERVER_PACKET_CODEC_COUNT;
     }
     // Channel 3 (client -> server) delivers to IServer, not IClient: see RPCFindServerBoundCodec
     // in src/Network/RPCLocal/PayloadChannel3.cpp.
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        if (codecs[i].Opcode == (unsigned short)opcode)
+        {
+            return codecs[i].Deliver;
+        }
+    }
     return nullptr;
 }

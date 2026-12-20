@@ -1,5 +1,5 @@
-﻿// Local packet payload layouts, with the codec tables' entry points: Marshal and Deliver on
-// channel 1, Deliver on channel 2, and Deliver on channel 3.
+﻿// Local packet payload layouts, with the codec tables' entry points: the Deliver functions
+// of the three channels.
 //
 // Retail: rpclocal.dll.
 
@@ -20,10 +20,9 @@
 // the receiver (the matching case of RPCHandleIncomingPacket, which rebuilds the argument
 // struct and calls one method of the real IClient or chat client).
 //
-// On channel 1 the Marshal functions read the sender's arguments as a stack image -- one
-// dword per argument, a reference or pointer as its address -- which CLocalClientProxy
-// (LocalClientProxy.cpp) builds from the typed parameters. On channel 2 the sender passes its
-// typed parameters to the packet's Fill function (PayloadChannel2.h).
+// The sender passes its typed parameters to the packet's Fill function: PayloadChannel1.h for
+// channel 1 (both directions), PayloadChannel2.h for channel 2, PayloadChannel3.h for
+// channel 3.
 //
 // CONNECTRESPONSE carries the client id in its payload.
 
@@ -37,33 +36,17 @@ class IChatClient;
 // Codec table entry
 // ===========================================================================
 
-// Packs the sender's raw argument dwords into the payload (channel 1). Returns false when
-// the arguments cannot be marshalled (e.g. an unknown sender variant).
-typedef bool (*RPCMarshalFn)(CDAPacket* packet, const unsigned int* args, unsigned int argCount);
-
 // Rebuilds the argument list out of the payload and makes the one call of its HandlePacket
 // case. Returns false when the packet cannot be delivered.
 typedef bool (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
 
-// A channel-1 codec: its senders go through the argument dwords and Marshal.
-struct RPCPayloadCodec
-{
-    unsigned short Opcode;
-    RPCMarshalFn Marshal;
-    RPCDeliverFn Deliver;
-};
-
-// A channel-2 codec: its senders fill the packet through the Fill functions of
-// PayloadChannel2.h, so the table holds only the deliver.
+// A client-bound codec of channel 1 or 2: its senders fill the packet through the Fill
+// functions of PayloadChannel1.h or PayloadChannel2.h, so the table holds only the deliver.
 struct RPCClientBoundCodec
 {
     unsigned short Opcode;
     RPCDeliverFn Deliver;
 };
-
-// The channel-1 codec of an opcode; nullptr for any other channel and for an opcode with
-// no codec.
-extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsigned int channel, unsigned int opcode);
 
 // The deliver of a channel-1 or channel-2 packet; nullptr for a channel/opcode with no codec.
 RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode);
@@ -90,7 +73,7 @@ inline bool RPCPayloadWrite(T& wire, const T& value)
 // ===========================================================================
 // Codec-table adapters. A codec that serves one packet class takes that class (or the one
 // base its classes share); the table holds it through these, which supply the generic
-// RPCMarshalFn / RPCDeliverFn / RPCServerBoundDeliverFn signature. The packet factory built the
+// RPCDeliverFn / RPCServerBoundDeliverFn signature. The packet factory built the
 // class registered for the entry's (channel, opcode) (RPCPacketFactory<T>,
 // RPC/Packet.h), so the downcast is exact.
 // ===========================================================================
@@ -109,13 +92,6 @@ struct RPCCodecPacket<bool (&)(PacketType&, ArgsType...)>
 {
     typedef PacketType Type;
 };
-
-template<auto marshal>
-bool RPCMarshalAs(CDAPacket* packet, const unsigned int* args, unsigned int argCount)
-{
-    typedef typename RPCCodecPacket<decltype(marshal)>::Type PacketType;
-    return marshal(*static_cast<PacketType*>(packet), args, argCount);
-}
 
 template<auto deliver>
 bool RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatClient)
@@ -361,7 +337,7 @@ struct PayloadServerRemoteObjectCargoUpdate
 };
 
 // The 21 channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp.
-extern const RPCPayloadCodec COMMON_PACKET_CODECS[];
+extern const RPCClientBoundCodec COMMON_PACKET_CODECS[];
 extern const unsigned int COMMON_PACKET_CODEC_COUNT;
 
 // ===========================================================================
