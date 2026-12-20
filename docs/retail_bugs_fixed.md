@@ -186,6 +186,7 @@ Routine null checks, bounds checks and initial values are listed in the [error h
 | <span id="en-215">EN-215</span> | - | Shading.dll, `CImaData::Release` | Frees the animation record alone. | Frees both key buffers with the record. | The last instance or group releases a material animation. | None (memory). |
 | <span id="en-216">EN-216</span> | - | Shading.dll, `CMaterialBatcher::StartupFromOuter` | Replaces the opaque and translucent bins without freeing the old pair. | Destroys the previous bins on replacement. | Starting the batcher twice. | None (memory). |
 | <span id="en-217">EN-217</span> | - | DACOM.dll, `DACOM_GetDllVersion` | Loses the version block when `VerQueryValueA` fails. | Frees the block before returning the same error. | A module has unreadable version information. | None (memory). |
+| <span id="en-218">EN-218</span> | - | SoundStreamer.dll, `CSoundStreamer::OpenOwnDirectSound` | The streamer leaves COM initialised after releasing a device it created. | Balances `CoInitialize` on the opening thread after worker startup failure or normal destruction. | The caller supplies no DirectSound device. | None (COM references). |
 
 ## Before and after screenshots
 

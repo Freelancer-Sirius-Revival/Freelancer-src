@@ -241,6 +241,7 @@ CSoundStreamer::~CSoundStreamer()
 {
     // The CloseHandle is unconditional; s_Streamer is left to ShutdownDevice.
     ShutdownDevice();
+    CloseDeviceCom();
     CloseHandle(m_WakeEvent);
     free(m_PendingBegin);
     m_PendingBegin = nullptr;
@@ -329,7 +330,18 @@ bool CSoundStreamer::OpenOwnDirectSound()
     const HRESULT coopHr = m_DirectSound->SetCooperativeLevel(m_Window, DSSCL_NORMAL);
     if (coopHr != 0)
         FdumpDsound(__LINE__, coopHr);
+    m_DeviceComThread = GetCurrentThreadId();
     return true;
+}
+
+// Balance OpenOwnDirectSound on the opening thread. ShutdownDevice can also run from DllMain.
+void CSoundStreamer::CloseDeviceCom()
+{
+    if (m_DeviceComThread == GetCurrentThreadId())
+    {
+        m_DeviceComThread = 0;
+        CoUninitialize();
+    }
 }
 
 // Retain the supplied device or open one, then wait for the worker to start or exit.
@@ -365,6 +377,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
             m_DirectSound->Release();
             m_DirectSound = nullptr;
         }
+        CloseDeviceCom();
         return 0;
     }
     SetThreadPriority(m_WorkerThread, THREAD_PRIORITY_HIGHEST);
@@ -385,6 +398,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
             m_DirectSound->Release();
             m_DirectSound = nullptr;
         }
+        CloseDeviceCom();
         return 0;
     }
     return 1;

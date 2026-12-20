@@ -235,6 +235,8 @@ private:
     HANDLE m_WakeEvent;
     IDAComponent* m_Controlling;
     CStreamerInner m_Inner;
+    DWORD m_DeviceComThread = 0;
+    void CloseDeviceCom();
 };
 
 static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");
