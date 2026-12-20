@@ -27,6 +27,6 @@ void SaveMotd()
 	// are written starting at the string's own buffer.
 	wchar_t copy[0x1400] = L"";
 	wcscpy(copy, g_Motd.c_str());
-	fwrite(g_Motd.c_str(), 2, wcslen(copy), file);
+	fwrite(g_Motd.c_str(), sizeof(wchar_t), wcslen(copy), file);
 	fclose(file);
 }

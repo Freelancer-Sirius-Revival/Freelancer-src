@@ -20,6 +20,19 @@
 #include <sys/timeb.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
+
+// Constants local to this file.
+namespace
+{
+	// The position of "&Debug" in ServerResources.dll's menu 128; OnCreate removes it.
+	constexpr UINT DEBUG_MENU_POSITION = 5;
+	// The status bar's first pane, which shows the frame's messages.
+	constexpr int MESSAGE_PANE = 0;
+	// The entries of CStatusBarCtrl::GetBorders that SizeTrafficPanes reads.
+	constexpr int BORDER_HORIZONTAL = 0;
+	constexpr int BORDER_BETWEEN_PANES = 2;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -110,7 +123,7 @@ namespace
 	bool s_ClientStatsCleared = false;
 
 	// 1/1024 (bytes to KB) and 0.001 (bits to kbit).
-	const double BYTES_TO_KB = 0.0009765625;
+	const double BYTES_TO_KB = 1.0 / 1024.0;
 	const double BITS_TO_KBIT = 0.001;
 
 	// OnCreate's two timers. 0x111 drives the bandwidth sample in OnTimer; 0x112 is set and
@@ -256,7 +269,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	// With [Developer] server_traffic_panes the five traffic panes as well.
 	s_TrafficPanes = ReadServerTrafficPanesSwitch();
 	const UINT* indicators = s_TrafficPanes ? TRAFFIC_STATUS_INDICATORS : STATUS_INDICATORS;
-	int indicatorCount = s_TrafficPanes ? (int)(sizeof(TRAFFIC_STATUS_INDICATORS) / sizeof(UINT)) : 2;
+	int indicatorCount = s_TrafficPanes ? (int)(sizeof(TRAFFIC_STATUS_INDICATORS) / sizeof(UINT)) : (int)(sizeof(STATUS_INDICATORS) / sizeof(UINT));
 	if (!m_StatusBar.SetIndicators(indicators, indicatorCount))
 	{
 		return -1;
@@ -270,18 +283,18 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	CMenu* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
 	if (menu != NULL)
 	{
-		DeleteMenu(menu->m_hMenu, 5, MF_BYPOSITION);
+		DeleteMenu(menu->m_hMenu, DEBUG_MENU_POSITION, MF_BYPOSITION);
 	}
 	return 0;
 }
 
-// With the traffic panes on: sizes pane 0 and the five traffic panes to the widest text they
+// With the traffic panes on: sizes the message pane and the five traffic panes to the widest text they
 // show and keeps the bar width at which every pane has its full width. The uptime pane keeps
 // the width of its string "Time: 00:00:00", which is wider than any uptime text below 1000 days.
 void CMainFrame::SizeTrafficPanes()
 {
-	// Pane 0 shows the frame's messages; OnUpdateUptime sets its width to the uptime text's.
-	SetPaneWidthToText(0, WIDEST_UPTIME);
+	// OnUpdateUptime sets the message pane's width to the uptime text's.
+	SetPaneWidthToText(MESSAGE_PANE, WIDEST_UPTIME);
 	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_TRAFFIC), TrafficText(WIDEST_SUM, WIDEST_SUM));
 	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_CONNECTS), ConnectsText(WIDEST_CLIENT_COUNT));
 	SetPaneWidthToText(m_StatusBar.CommandToIndex(INDICATOR_THROUGHPUT), ThroughputText(WIDEST_SUM));
@@ -292,14 +305,14 @@ void CMainFrame::SizeTrafficPanes()
 	// the padding, then the control's gap between panes.
 	int borders[3];   // horizontal border, vertical border, gap between panes
 	m_StatusBar.GetStatusBarCtrl().GetBorders(borders);
-	int barWidth = borders[0];
+	int barWidth = borders[BORDER_HORIZONTAL];
 	for (int pane = 0; pane < m_StatusBar.GetCount(); ++pane)
 	{
 		UINT id;
 		UINT style;
 		int width;
 		m_StatusBar.GetPaneInfo(pane, id, style, width);
-		barWidth += width + STATUS_PANE_PADDING + borders[2];
+		barWidth += width + STATUS_PANE_PADDING + borders[BORDER_BETWEEN_PANES];
 	}
 	s_TrafficPanesBarWidth = barWidth;
 }
@@ -390,7 +403,7 @@ void CMainFrame::OnUpdatePacketsIn(CCmdUI* cmdUI)
 }
 
 // The uptime pane: "%D:%H:%M:%S" since the frame was built. The text is measured in the
-// status bar's font, and pane 0 (not the uptime pane) is widened to that width with
+// status bar's font, and the message pane (not the uptime pane) is widened to that width with
 // SBPS_STRETCH added.
 // Retail: 0x004124c0
 void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
@@ -405,9 +418,9 @@ void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
 	UINT id;
 	UINT style;
 	int width;
-	m_StatusBar.GetPaneInfo(0, id, style, width);
+	m_StatusBar.GetPaneInfo(MESSAGE_PANE, id, style, width);
 	style |= SBPS_STRETCH;
-	m_StatusBar.SetPaneInfo(0, id, style, textWidth);
+	m_StatusBar.SetPaneInfo(MESSAGE_PANE, id, style, textWidth);
 	cmdUI->SetText(text);
 	cmdUI->Enable(TRUE);
 }
@@ -478,9 +491,10 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 		}
 
 		unsigned int seconds = (m_SampleTime - m_PrevSampleTime) / 1000;
+		// Less than a second since the last sample gives a throughput of 0.
 		if (seconds == 0)
 		{
-			seconds = 0xffffffff;
+			seconds = UINT_MAX;
 		}
 		m_ThroughputBits = ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
 		memcpy(s_PrevClientStats, s_ClientStats, sizeof(s_ClientStats));

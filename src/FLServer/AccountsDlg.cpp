@@ -18,6 +18,10 @@ namespace
 	// Character rows store their distance below the account row (1, 2, ...); account rows
 	// store the CAccount pointer. They are told apart with an unsigned `<= 0x80`.
 	const DWORD_PTR MAX_CHARACTER_ROW_DATA = 0x80;
+
+	// Banned accounts and the "* Red accounts are banned" label are red, admin accounts green.
+	const COLORREF COLOR_BANNED = RGB(0xff, 0, 0);
+	const COLORREF COLOR_ADMIN = RGB(0, 0x80, 0);
 } // namespace
 
 // Retail: 0x00412aa0
@@ -78,12 +82,12 @@ void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 	bool bold;
 	if (!account->NotBanned)
 	{
-		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0xff, 0, 0));
+		m_AccountList.SetItemColor((DWORD_PTR)account, COLOR_BANNED);
 		bold = true;
 	}
 	else if (account->Admin)
 	{
-		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0, 0x80, 0));
+		m_AccountList.SetItemColor((DWORD_PTR)account, COLOR_ADMIN);
 		bold = true;
 	}
 	else
@@ -135,7 +139,7 @@ void CAccountsDlg::OnSelChangeList()
 {
 	const HWND list = m_AccountList.m_hWnd;
 	int selection = (int)::SendMessageA(list, LB_GETCURSEL, 0, 0);
-	if (selection <= -1)
+	if (selection <= LB_ERR)
 	{
 		m_DeleteCharacterButton.EnableWindow(FALSE);
 		m_EditAccountButton.EnableWindow(FALSE);
@@ -187,7 +191,7 @@ void CAccountsDlg::OnEditAccount()
 {
 	const HWND list = m_AccountList.m_hWnd;
 	const int selection = (int)::SendMessageA(list, LB_GETCURSEL, 0, 0);
-	if (selection <= -1)
+	if (selection <= LB_ERR)
 	{
 		return;
 	}
@@ -224,7 +228,7 @@ void CAccountsDlg::OnDeleteCharacter()
 		return;
 	}
 	const int selection = (int)::SendMessageA(m_AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (selection <= -1)
+	if (selection <= LB_ERR)
 	{
 		return;
 	}
@@ -259,7 +263,7 @@ void CAccountsDlg::OnDeleteAccount()
 		return;
 	}
 	const int selection = (int)::SendMessageA(m_AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (selection <= -1)
+	if (selection <= LB_ERR)
 	{
 		return;
 	}
@@ -278,7 +282,7 @@ HBRUSH CAccountsDlg::OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor)
 	HBRUSH brush = CDialog::OnCtlColor(dc, wnd, ctlColor);
 	if (wnd == &m_BannedLabel)
 	{
-		dc->SetTextColor(RGB(0xff, 0, 0));
+		dc->SetTextColor(COLOR_BANNED);
 	}
 	return brush;
 }

@@ -68,7 +68,7 @@ void CSelectStarSystemDlg::OnCancel()
 void CSelectStarSystemDlg::OnOK()
 {
 	const int selection = (int)::SendMessage(m_SystemList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (selection > -1)
+	if (selection > LB_ERR)
 	{
 		const unsigned int systemID =
 			(unsigned int)::SendMessage(m_SystemList.m_hWnd, LB_GETITEMDATA, selection, 0);

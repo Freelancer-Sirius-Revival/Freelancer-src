@@ -26,10 +26,10 @@ namespace
 	const UINT IDS_NO_SERVER_NAME = 0xf007;    // "You must provide a name for your server."
 
 	// The string of the dialog's legal notice ([FLServer] legal_notice_ids).
-	int s_LegalNoticeIds = 0xf02d;
+	int s_LegalNoticeIds = IDS_LEGAL_NOTICE;
 
 	const DecompExtended::Key SERVER_CONFIG_KEYS[] = {
-		DecompExtended::Int("FLServer", "legal_notice_ids", &s_LegalNoticeIds, 0xf02d,
+		DecompExtended::Int("FLServer", "legal_notice_ids", &s_LegalNoticeIds, IDS_LEGAL_NOTICE,
 		                  DecompExtended::SIDE_SERVER, "string id",
 		                  "Text of ServerResources.dll shown as the legal notice in FLServer's "
 		                  "configuration dialog.")
@@ -46,19 +46,27 @@ namespace
 		CONFIG_VERSION_PVP = 3,         // the one written
 	};
 
+	// The longest texts of the dialog, in characters.
+	const int SERVER_NAME_CHARS = 0x20;
+	const int DESCRIPTION_CHARS = 0x80;
+	const int PASSWORD_CHARS = 0x10;
+
 	struct ServerConfigFile
 	{
 		int Version;                   // 3 when written
-		wchar_t ServerName[0x21];
-		wchar_t Description[0x81];
-		wchar_t Password[0x11];
+		wchar_t ServerName[SERVER_NAME_CHARS + 1];
+		wchar_t Description[DESCRIPTION_CHARS + 1];
+		wchar_t Password[PASSWORD_CHARS + 1];
 		bool AllowNewPlayers;         // 1 byte
 		bool InternetAccessible;      // 1 byte
 		int MaxPlayers;                // 4 bytes
 		bool AllowPvp;                // 1 byte, version 3 only
 	};
 
+	const int MIN_SERVER_PLAYERS = 1;
 	const int MAX_SERVER_PLAYERS = 128;
+	// The digits of MAX_SERVER_PLAYERS.
+	const int MAX_PLAYERS_DIGITS = 3;
 	const char* const CONFIG_FILE_NAME = "FLServer.cfg";
 } // namespace
 
@@ -90,24 +98,24 @@ BOOL CServerConfigDlg::OnInitDialog()
 	m_PasswordEdit = GetDlgItem(CONTROL_PASSWORD);
 	m_LegalNotice = GetDlgItem(CONTROL_LEGAL_NOTICE);
 
-	::SendMessage(m_MaxPlayersEdit->m_hWnd, EM_LIMITTEXT, 3, 0);
-	::SendMessage(m_ServerNameEdit->m_hWnd, EM_EXLIMITTEXT, 0, 0x20);
-	::SendMessage(m_DescriptionEdit->m_hWnd, EM_EXLIMITTEXT, 0, 0x80);
-	::SendMessage(m_PasswordEdit->m_hWnd, EM_EXLIMITTEXT, 0, 0x10);
+	::SendMessage(m_MaxPlayersEdit->m_hWnd, EM_LIMITTEXT, MAX_PLAYERS_DIGITS, 0);
+	::SendMessage(m_ServerNameEdit->m_hWnd, EM_EXLIMITTEXT, 0, SERVER_NAME_CHARS);
+	::SendMessage(m_DescriptionEdit->m_hWnd, EM_EXLIMITTEXT, 0, DESCRIPTION_CHARS);
+	::SendMessage(m_PasswordEdit->m_hWnd, EM_EXLIMITTEXT, 0, PASSWORD_CHARS);
 
 	ServerConfigFile config = {};
 	config.Version = CONFIG_VERSION_PVP;
 	config.AllowPvp = false;
 	config.AllowNewPlayers = true;
 	config.InternetAccessible = true;
-	config.MaxPlayers = 16;
+	config.MaxPlayers = DEFAULT_MAX_PLAYERS;
 
 	char path[0x400] = "";
 	g_Players.MakeLocalUserPath(path, CONFIG_FILE_NAME);
 	FILE* file = fopen(path, "rb");
 	if (file != nullptr)
 	{
-		fread(&config.Version, 4, 1, file);
+		fread(&config.Version, sizeof(config.Version), 1, file);
 		if (config.Version == CONFIG_VERSION_NO_PVP || config.Version == CONFIG_VERSION_PVP)
 		{
 			fread(config.ServerName, sizeof(config.ServerName), 1, file);
@@ -115,7 +123,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 			fread(config.Password, sizeof(config.Password), 1, file);
 			fread(&config.AllowNewPlayers, 1, 1, file);
 			fread(&config.InternetAccessible, 1, 1, file);
-			fread(&config.MaxPlayers, 4, 1, file);
+			fread(&config.MaxPlayers, sizeof(config.MaxPlayers), 1, file);
 			if (config.Version == CONFIG_VERSION_PVP)
 			{
 				fread(&config.AllowPvp, 1, 1, file);
@@ -124,7 +132,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 		fclose(file);
 	}
 
-	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETRANGE, 0, MAKELONG(MAX_SERVER_PLAYERS, 1));
+	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETRANGE, 0, MAKELONG(MAX_SERVER_PLAYERS, MIN_SERVER_PLAYERS));
 	::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETPOS, 0, (WORD)config.MaxPlayers);
 	::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_SETCHECK, (BYTE)config.AllowNewPlayers, 0);
 	::SendMessage(m_InternetCheck->m_hWnd, BM_SETCHECK, (BYTE)config.InternetAccessible, 0);
@@ -156,8 +164,8 @@ void CServerConfigDlg::OnOK()
 	ServerConfigFile config;
 	config.Version = CONFIG_VERSION_PVP;
 
-	char maxPlayersText[4];
-	m_MaxPlayersEdit->GetWindowText(maxPlayersText, 4);
+	char maxPlayersText[MAX_PLAYERS_DIGITS + 1];
+	m_MaxPlayersEdit->GetWindowText(maxPlayersText, sizeof(maxPlayersText));
 	config.MaxPlayers = MsvcrtAtoi(maxPlayersText);
 	GetRichEditText(m_ServerNameEdit->m_hWnd, config.ServerName, sizeof(config.ServerName));
 	GetRichEditText(m_DescriptionEdit->m_hWnd, config.Description, sizeof(config.Description));
@@ -166,16 +174,16 @@ void CServerConfigDlg::OnOK()
 	config.InternetAccessible = ::SendMessage(m_InternetCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
 	config.AllowPvp = ::SendMessage(m_PvpCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
 
-	if (config.MaxPlayers < 1 || config.MaxPlayers > MAX_SERVER_PLAYERS)
+	if (config.MaxPlayers < MIN_SERVER_PLAYERS || config.MaxPlayers > MAX_SERVER_PLAYERS)
 	{
 		AfxMessageBox(IDS_BAD_MAX_PLAYERS, 0, (UINT)-1);
-		::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_MaxPlayersEdit->m_hWnd, 1);
+		::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_MaxPlayersEdit->m_hWnd, TRUE);
 		return;
 	}
 	if (wcslen(config.ServerName) == 0)
 	{
 		AfxMessageBox(IDS_NO_SERVER_NAME, 0, (UINT)-1);
-		::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_ServerNameEdit->m_hWnd, 1);
+		::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_ServerNameEdit->m_hWnd, TRUE);
 		return;
 	}
 
@@ -194,13 +202,13 @@ void CServerConfigDlg::OnOK()
 	FILE* file = fopen(path, "wb");
 	if (file != nullptr)
 	{
-		fwrite(&config.Version, 4, 1, file);
+		fwrite(&config.Version, sizeof(config.Version), 1, file);
 		fwrite(config.ServerName, sizeof(config.ServerName), 1, file);
 		fwrite(config.Description, sizeof(config.Description), 1, file);
 		fwrite(config.Password, sizeof(config.Password), 1, file);
 		fwrite(&config.AllowNewPlayers, 1, 1, file);
 		fwrite(&config.InternetAccessible, 1, 1, file);
-		fwrite(&config.MaxPlayers, 4, 1, file);
+		fwrite(&config.MaxPlayers, sizeof(config.MaxPlayers), 1, file);
 		fwrite(&config.AllowPvp, 1, 1, file);
 		fclose(file);
 	}

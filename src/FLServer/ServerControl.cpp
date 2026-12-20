@@ -25,6 +25,18 @@ namespace
     const wchar_t EMPTY_WIDE[1] = { 0 };
 } // namespace
 
+// Constants local to this file.
+namespace
+{
+    // The largest console line limit SetMaxConsoleLines takes, also the default.
+    constexpr unsigned int MAX_CONSOLE_LINES = 100000;
+    // [ListServer] port before freelancer.ini is read.
+    constexpr int DEFAULT_LIST_SERVER_PORT = 0x9988;
+    // The server update rates SetUpdateRate takes, in hertz.
+    constexpr double MIN_UPDATE_RATE = 1.0;
+    constexpr double MAX_UPDATE_RATE = 60.0;
+} // namespace
+
 // Retail: 0x0040aee0
 bool LoadStringChecked(CString& out, UINT id)
 {
@@ -39,14 +51,14 @@ bool LoadStringChecked(CString& out, UINT id)
 // Retail: 0x00401440
 ServerControl::ServerControl()
 	: ServerPassword()
-	, MaxConsoleLines(100000)
+	, MaxConsoleLines(MAX_CONSOLE_LINES)
 	, ConsoleTrimLines(200)
 	, ListServerHost()
 	, ServerName()
 	, ServerDescription()
 	, LogFile(nullptr)
 	, LogCategories()
-	, LogLevel(4)
+	, LogLevel(LOG_LEVEL_TRACE1)
 	, LogOpen(false)
 	, UnmaskFpuExceptions(false)
 	, AutoAcceptConfig(false)
@@ -67,14 +79,14 @@ ServerControl::ServerControl()
 	memset(Title, 0, sizeof(Title));
 
 	ListServerHost.assign("localhost");
-	ListServerPort = 0x9988;
+	ListServerPort = DEFAULT_LIST_SERVER_PORT;
 	ServerName.assign(EMPTY_WIDE);
 	ServerDescription.assign(EMPTY_WIDE);
 
 	memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
 	memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
 
-	LogCategories.push_back(0x10000);
+	LogCategories.push_back(LOG_CATEGORY_GENERAL);
 
 	memset(&AppGUID, 0, sizeof(AppGUID));
 }
@@ -206,7 +218,7 @@ bool ServerControl::AddLogCategory(int category)
 // Retail: 0x00401f00
 bool ServerControl::SetLogLevel(int level)
 {
-	if (level > 0 && level < 8)
+	if (level > LOG_LEVEL_FATAL && level < LOG_LEVEL_END)
 	{
 		LogLevel = level;
 		return true;
@@ -217,7 +229,7 @@ bool ServerControl::SetLogLevel(int level)
 // Retail: 0x00401f20
 bool ServerControl::SetMaxConsoleLines(unsigned int value)
 {
-	if (value != 0 && value <= 100000)
+	if (value != 0 && value <= MAX_CONSOLE_LINES)
 	{
 		MaxConsoleLines = value;
 		return true;
@@ -240,11 +252,11 @@ bool ServerControl::SetConsoleTrimLines(unsigned int value)
 // Retail: 0x00401f70
 bool ServerControl::SetUpdateRate(float rate)
 {
-	if ((double)rate > 60.0)
+	if ((double)rate > MAX_UPDATE_RATE)
 	{
 		return false;
 	}
-	if ((double)rate < 1.0)
+	if ((double)rate < MIN_UPDATE_RATE)
 	{
 		return false;
 	}
@@ -252,7 +264,7 @@ bool ServerControl::SetUpdateRate(float rate)
 	return true;
 }
 
-// Title cut to 0xff bytes.
+// Title cut to sizeof(Title) - 1 bytes.
 // Retail: 0x00401fc0
 bool ServerControl::SetTitle(const char* prefix)
 {
@@ -267,13 +279,13 @@ bool ServerControl::SetTitle(const char* prefix)
 	char buffer[0x100];
 	const unsigned int high = g_ServerVersion >> 16;
 	sprintf(buffer, (const char*)format, prefix, (high >> 8) & 0xff, high & 0xff, g_ServerVersion & 0xffff);
-	if (strlen(buffer) < 0x100)
+	if (strlen(buffer) < sizeof(buffer))
 	{
 		strcpy(Title, buffer);
 	}
 	else
 	{
-		_mbsnbcpy((unsigned char*)Title, (const unsigned char*)buffer, 0xff);
+		_mbsnbcpy((unsigned char*)Title, (const unsigned char*)buffer, sizeof(Title) - 1);
 	}
 	return true;
 }

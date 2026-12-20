@@ -75,7 +75,7 @@ void CEditAccountDlg::OnDeleteCharacter()
 		return;
 	}
 	const int selection = (int)::SendMessageA(m_CharacterList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (selection <= -1)
+	if (selection <= LB_ERR)
 	{
 		return;
 	}

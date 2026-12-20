@@ -11,6 +11,13 @@
 #include "FLServerCntrItem.h"
 #include "FLServerApp.h"
 
+// Constants local to this file.
+namespace
+{
+	// The load before the first frame is measured: one frame at 30 Hz, in milliseconds.
+	constexpr int INITIAL_LOAD_MILLISECONDS = 33;
+} // namespace
+
 IMPLEMENT_DYNCREATE(CFLServerDoc, CRichEditDoc)
 
 // The base map is COleServerDoc's because CRichEditDoc declares none of its own.
@@ -23,13 +30,13 @@ END_MESSAGE_MAP()
 // Retail: 0x0040d900
 CFLServerDoc::CFLServerDoc()
 {
-	m_Load = 33;
+	m_Load = INITIAL_LOAD_MILLISECONDS;
 	m_Mutex = CreateMutexA(NULL, FALSE, NULL);
 	for (int index = 0; index < LOAD_HISTORY_SIZE; ++index)
 	{
-		m_LoadHistory[index] = 33;
+		m_LoadHistory[index] = INITIAL_LOAD_MILLISECONDS;
 	}
-	m_AverageLoad = 33;
+	m_AverageLoad = INITIAL_LOAD_MILLISECONDS;
 	m_LoadHistoryIndex = 0;
 	m_AverageDirty = true;
 	memset(&m_Stats, 0, sizeof(m_Stats));
@@ -95,7 +102,7 @@ int CFLServerDoc::GetLoad()
 	return result;
 }
 
-// The mean includes the initial 33 ms samples until the history has filled.
+// The mean includes the INITIAL_LOAD_MILLISECONDS samples until the history has filled.
 // Retail: 0x0040dae0
 int CFLServerDoc::GetAverageLoad()
 {

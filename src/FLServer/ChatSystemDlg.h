@@ -30,7 +30,7 @@ public:
 	void SetSystemID(unsigned int value) { m_SystemID = value; }
 
 private:
-	unsigned int m_SystemID;       // 0xffffffff until the creator sets it
+	unsigned int m_SystemID;       // NO_CHAT_SYSTEM (ChatSystemDlg.cpp) until the creator sets it
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

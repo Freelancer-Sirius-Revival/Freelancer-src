@@ -17,6 +17,30 @@
 // The exe's packed version, written by CFLServerApp::InitInstance, read by SetTitle.
 extern unsigned int g_ServerVersion;
 
+// The level of a ServerLogf line: the low LOG_LEVEL_BITS bits of its code, which is an FDUMP
+// severity (DACOM/FdumpSeverity.h), read as a signed number. A line is written when its level is
+// at most LogLevel; levels 0 and 1 also go to the error log file.
+enum ServerLogLevel : int
+{
+	LOG_LEVEL_FATAL = 0,
+	LOG_LEVEL_ERROR = 1,
+	LOG_LEVEL_WARNING = 2,
+	LOG_LEVEL_NOTICE = 3,
+	LOG_LEVEL_TRACE1 = 4,
+	LOG_LEVEL_END = 8,          // one above the highest level LOG_LEVEL_BITS hold
+};
+const int LOG_LEVEL_BITS = 4;
+// The category of a ServerLogf line is its code without the level bits; FDUMP's "General"
+// category (0x100000) gives LOG_CATEGORY_GENERAL, the category ServerControl lists from the
+// start.
+enum ServerLogCategory : int
+{
+	LOG_CATEGORY_GENERAL = 0x10000,
+};
+
+// The player limit before the Server Configuration dialog sets it, and that dialog's default.
+const unsigned int DEFAULT_MAX_PLAYERS = 16;
+
 // CString::LoadString(id); on failure the string becomes
 // "<Invalid resource id>". Returns whether the load succeeded.
 bool LoadStringChecked(CString& out, UINT id);
@@ -67,22 +91,22 @@ public:
 	// Not set by the ctor (static object: zero). Set by the Server Configuration dialog's
 	// "Internet Accessible" box; gates the gun thread and UpdateGunReport.
 	bool ListServerReporting;
-	// 100000; SetMaxConsoleLines accepts 1..100000; ServerLogf trims the console once its line
-	// count exceeds it.
+	// MAX_CONSOLE_LINES; SetMaxConsoleLines accepts 1..MAX_CONSOLE_LINES; ServerLogf trims the
+	// console once its line count exceeds it.
 	unsigned int MaxConsoleLines;
 	// 200; SetConsoleTrimLines accepts 1..MaxConsoleLines-1; the lines TrimLines deletes.
 	unsigned int ConsoleTrimLines;
 	float UpdatePeriod;                // 0.05f; SetUpdateRate stores 1/rate (rate in 1..60)
 	char Title[0x100];                 // "<prefix> <version>" formatted by SetTitle
 	std::string ListServerHost;        // "localhost"; [ListServer] hostname
-	int ListServerPort;                // 0x9988; [ListServer] port
+	int ListServerPort;                // DEFAULT_LIST_SERVER_PORT; [ListServer] port
 	std::wstring ServerName;           // Server Configuration dialog, 0x42-byte buffer
 	std::wstring ServerDescription;    // Server Configuration dialog, 0x102-byte buffer
 	std::ofstream* LogFile;
-	// Starts as { 0x10000 }; the command line adds more; ServerLogf accepts a non-zero-level
-	// line only if code.Value >> 4 is listed.
+	// Starts as { LOG_CATEGORY_GENERAL }; the command line adds more; ServerLogf accepts a
+	// non-zero-level line only if its category is listed.
 	std::vector<int> LogCategories;
-	int LogLevel;                      // 4; SetLogLevel accepts 1..7
+	int LogLevel;                      // LOG_LEVEL_TRACE1; SetLogLevel accepts 1..7
 	GUID AppGUID;                      // [Freelancer] AppGUID
 	// The original has a bool here that the ctor sets to true; nothing reads it.
 	StartupInfo StartupParams;          // handed to IServer::Startup

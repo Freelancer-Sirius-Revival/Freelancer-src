@@ -24,6 +24,17 @@
 // Guards the console view pointer, the FDUMP swap and the log buffer.
 HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
 
+// Constants local to this file.
+namespace
+{
+    // The bytes the formatter writes to s_LogBuffer.
+    constexpr size_t LOG_LINE_CHARS = 0x400;
+    // Moves the level bits of a log code to the top of an int, so the shift back extends the sign.
+    constexpr int LOG_LEVEL_SIGN_SHIFT = 32 - LOG_LEVEL_BITS;
+    // The print margins on every side: half an inch (1440 twips to the inch).
+    constexpr int PRINT_MARGIN_TWIPS = 720;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -31,9 +42,9 @@ namespace
     CFLServerView* s_LogView = NULL;
     // DACOM's FDUMP before the view replaced it.
     void(__cdecl* s_PrevFdump)(int, const char*, ...) = NULL;
-    // The formatted line. The '\n' append can store its terminator one byte past the 0x400
-    // the formatter fills; the extra byte keeps that store inside the array.
-    char s_LogBuffer[0x400 + 1];
+    // The formatted line. The '\n' append can store its terminator one byte past the
+    // LOG_LINE_CHARS the formatter fills; the extra byte keeps that store inside the array.
+    char s_LogBuffer[LOG_LINE_CHARS + 1];
 
     // Each line of the console view and of the log file starts with the local date and time
     // ([FLServer] log_timestamps of decomp_extended.ini).
@@ -51,11 +62,12 @@ namespace
     int s_ErrorLogLine = 1;
 
     // Text colours (COLORREF 0x00bbggrr).
-    const COLORREF COLOR_ERROR = 0x000000ff;     // levels 0 and 1
+    const COLORREF COLOR_ERROR = 0x000000ff;     // LOG_LEVEL_FATAL and LOG_LEVEL_ERROR
     const COLORREF COLOR_DEFAULT = 0x0000ff00;
-    const COLORREF COLOR_WARNING = 0x0000ffff;   // level 2
+    const COLORREF COLOR_WARNING = 0x0000ffff;   // LOG_LEVEL_WARNING
     const COLORREF COLOR_PROMPT = 0x00ffff00;    // lines with '>' at [5]
     const COLORREF COLOR_TEXT = 0x00ffffff;      // OnInitialUpdate
+    const COLORREF COLOR_CONSOLE_BACKGROUND = 0x00000000;
 
     // The CHARFORMAT every call site builds on the stack: zeroed, cbSize = sizeof(CHARFORMATA)
     // (0x3c), dwMask = CFM_COLOR, crTextColor = color.
@@ -113,8 +125,8 @@ void CFLServerView::OnInitialUpdate()
 	CRichEditView::OnInitialUpdate();
 	SetViewTextColor(this, COLOR_TEXT);
 	::SendMessageA(m_hWnd, EM_SETREADONLY, TRUE, 0);
-	::SendMessageA(m_hWnd, EM_SETBKGNDCOLOR, 0, 0);
-	m_rectMargin.SetRect(720, 720, 720, 720);
+	::SendMessageA(m_hWnd, EM_SETBKGNDCOLOR, 0, COLOR_CONSOLE_BACKGROUND);
+	m_rectMargin.SetRect(PRINT_MARGIN_TWIPS, PRINT_MARGIN_TWIPS, PRINT_MARGIN_TWIPS, PRINT_MARGIN_TWIPS);
 	if (g_App != NULL)
 	{
 		CString title;
@@ -192,15 +204,15 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	WaitForSingleObject(g_LogMutex, INFINITE);
 
 	ServerControl& control = g_App->GetServerControl();
-	int level = ((int)(code.Value << 28)) >> 28;
+	int level = ((int)(code.Value << LOG_LEVEL_SIGN_SHIFT)) >> LOG_LEVEL_SIGN_SHIFT;
 	if (level > control.LogLevel)
 	{
 		ReleaseMutex(g_LogMutex);
 		return 0;
 	}
-	if (level != 0)
+	if (level != LOG_LEVEL_FATAL)
 	{
-		int category = (int)code.Value >> 4;
+		int category = (int)code.Value >> LOG_LEVEL_BITS;
 		if (std::find(control.LogCategories.begin(), control.LogCategories.end(), category) == control.LogCategories.end())
 		{
 			ReleaseMutex(g_LogMutex);
@@ -210,13 +222,13 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 
 	va_list args;
 	va_start(args, format);
-	_vsnprintf(s_LogBuffer, 0x400, format, args);
+	_vsnprintf(s_LogBuffer, LOG_LINE_CHARS, format, args);
 	va_end(args);
 	s_LogBuffer[sizeof(s_LogBuffer) - 1] = '\0';
 	TrimLogSourcePath(s_LogBuffer);
 	size_t length = strlen(s_LogBuffer);
 	// An empty line gets the '\n' too.
-	if ((length == 0 || s_LogBuffer[length - 1] != '\n') && length < 0x400)
+	if ((length == 0 || s_LogBuffer[length - 1] != '\n') && length < LOG_LINE_CHARS)
 	{
 		s_LogBuffer[length] = '\n';
 		++length;
@@ -230,11 +242,11 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 		return 0;
 	}
 	SetViewTextColor(s_LogView, COLOR_DEFAULT);
-	if (level == 2)
+	if (level == LOG_LEVEL_WARNING)
 	{
 		SetViewTextColor(s_LogView, COLOR_WARNING);
 	}
-	if (level == 1 || level == 0)
+	if (level == LOG_LEVEL_ERROR || level == LOG_LEVEL_FATAL)
 	{
 		SetViewTextColor(s_LogView, COLOR_ERROR);
 	}
@@ -273,7 +285,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	}
 	ReleaseMutex(g_LogMutex);
 
-	if (level != 0 && level != 1)
+	if (level != LOG_LEVEL_FATAL && level != LOG_LEVEL_ERROR)
 		return 0;
 
 	FILE* file = fopen("c:\\fl-server-errors.log", "a+");

@@ -38,6 +38,7 @@
 #include "Decomp/DecompStrings.h"
 #include "Common/Timing.h"
 #include "Resources/StringIDs.h"
+#include "DACOM/FdumpSeverity.h"
 
 #include <afxpriv.h>
 #include <float.h>
@@ -64,6 +65,34 @@ HANDLE g_ServerThread = NULL;
 DWORD g_ServerThreadID = 0;
 HANDLE g_GunThread = NULL;
 
+// Constants local to this file.
+namespace
+{
+    // The resource ids of ServerResources.dll the AppWizard names: the main frame's menu and
+    // icon, the in-place container menu and the "OLE initialization failed" string.
+    constexpr UINT IDR_MAINFRAME = 128;
+    constexpr UINT IDR_CNTR_INPLACE = 6;
+    constexpr UINT IDP_OLE_INIT_FAILED = 100;
+
+    // The exit code of StartupThreadProc when IServerImpl::Startup succeeded.
+    constexpr UINT STARTUP_SUCCEEDED = 1;
+    constexpr UINT STARTUP_FAILED = 0;
+
+    // The gun thread runs once a second and re-makes a list server connection after 13 hours.
+    constexpr DWORD GUN_THREAD_PERIOD_MILLISECONDS = 1000;
+    constexpr unsigned int GUN_RECONNECT_SECONDS = 13 * 60 * 60;
+    // The gun host's item of the session.
+    constexpr unsigned long GUN_SESSION_ITEM = 0;
+
+    // The control word bits _control87 sets without unmasked exceptions: every bit below the
+    // denormal control.
+    constexpr unsigned int FPU_CONTROL_LOW_BITS = 0xfffff;
+
+    // BeginShutdown waits for the server thread at most this many times this long.
+    constexpr int SHUTDOWN_WAIT_TRIES = 600;
+    constexpr DWORD SHUTDOWN_WAIT_MILLISECONDS = 100;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -72,7 +101,7 @@ namespace
     // Server frames run since startup (incremented by the server thread, no reader).
     unsigned int s_ServerFrameCount = 0;
     // The server thread's frame period in seconds (1/30). Nothing writes it.
-    float s_ServerFramePeriod = 0.0333333351f;
+    float s_ServerFramePeriod = 1.0f / 30.0f;
 } // namespace
 
 // The loading screen InitInstance registers with Common: both functions are empty, so
@@ -220,11 +249,11 @@ namespace
     {
     	wchar_t title[0x100];
     	wchar_t message[0x1000];
-    	if (LoadIDsString(NULL, IDS_FREELANCER_CRITICAL_WARNING, title, 0x100) == 0)
+    	if (LoadIDsString(NULL, IDS_FREELANCER_CRITICAL_WARNING, title, _countof(title)) == 0)
     	{
     		wcscpy(title, L"Freelancer Critical Warning");
     	}
-    	if (LoadIDsString(NULL, code, message, 0x1000) == 0)
+    	if (LoadIDsString(NULL, code, message, _countof(message)) == 0)
     	{
     		wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
     	}
@@ -232,21 +261,21 @@ namespace
     	{
     		wcscat(message, L"\n\n");
     		int length = (int)wcslen(message);
-    		MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, 0x1000 - length);
+    		MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, _countof(message) - length);
     	}
     	if (MessageBoxW(NULL, message, title, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
     	{
-    		exit(1);
+    		exit(EXIT_FAILURE);
     	}
     	return true;
     }
 
-    // Runs IServerImpl::Startup; exit code 1 when it succeeded.
+    // Runs IServerImpl::Startup; exit code STARTUP_SUCCEEDED when it succeeded.
     // Retail: 0x0040be90
     UINT __cdecl StartupThreadProc(LPVOID)
     {
     	HRESULT result = CoInitialize(NULL);
-    	UINT started = g_Server.Startup(g_TheApp.GetServerControl().GetStartupInfo()) ? 1 : 0;
+    	UINT started = g_Server.Startup(g_TheApp.GetServerControl().GetStartupInfo()) ? STARTUP_SUCCEEDED : STARTUP_FAILED;
     	if (result == S_OK || result == S_FALSE)
     	{
     		CoUninitialize();
@@ -300,24 +329,24 @@ namespace
     				{
     				case IGunConnection::STATUS_CONNECTING:
     					LoadStringChecked(text, IDS_LIST_SERVER_CONNECTING);
-    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
     					break;
     				case IGunConnection::STATUS_FAILED:
     					LoadStringChecked(text, IDS_LIST_SERVER_CONNECT_FAILED);
-    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
     					break;
     				case IGunConnection::STATUS_DISCONNECTED:
     					LoadStringChecked(text, IDS_LIST_SERVER_CONNECTION_LOST);
-    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
     					delete wrapper;
     					g_App->SetGunWrapper(NULL);
     					break;
     				case IGunConnection::STATUS_CONNECTED:
     					connectTime = timeGetTime() / 1000;
     					LoadStringChecked(text, IDS_LIST_SERVER_CONNECTED);
-    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
     					LoadStringChecked(text, IDS_LIST_SERVER_SENDING_INFO);
-    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
     					if (g_App != NULL)
     					{
     						g_App->UpdateGunReport();
@@ -325,15 +354,14 @@ namespace
     					break;
     				}
     			}
-    			// A connection is dropped and re-made after 13 hours (46800 s).
-    			if (status == IGunConnection::STATUS_CONNECTED && timeGetTime() / 1000 - connectTime > 46800)
+    			if (status == IGunConnection::STATUS_CONNECTED && timeGetTime() / 1000 - connectTime > GUN_RECONNECT_SECONDS)
     			{
     				delete wrapper;
     				g_App->SetGunWrapper(NULL);
     			}
     		}
     		ReleaseMutex(g_AppMutex);
-    		Sleep(1000);
+    		Sleep(GUN_THREAD_PERIOD_MILLISECONDS);
     	}
     	if (result == S_OK || result == S_FALSE)
     	{
@@ -350,11 +378,11 @@ namespace
     	if (unmaskExceptions)
     	{
     		_clearfp();
-    		_control87(_controlfp(0, 0) & ~(_EM_ZERODIVIDE | _EM_OVERFLOW | _EM_INVALID), 0x8001f);
+    		_control87(_controlfp(0, 0) & ~(_EM_ZERODIVIDE | _EM_OVERFLOW | _EM_INVALID), _MCW_EM);
     	}
     	else
     	{
-    		_control87(0x9001f, 0xfffff);
+    		_control87(_CW_DEFAULT, FPU_CONTROL_LOW_BITS);
     	}
     }
 
@@ -382,10 +410,10 @@ namespace
 
         SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
         int const savedLevel = g_App->GetServerControl().LogLevel;
-        g_App->GetServerControl().SetLogLevel(4);
+        g_App->GetServerControl().SetLogLevel(LOG_LEVEL_TRACE1);
         CString text;
         LoadStringChecked(text, IDS_SERVER_RUNNING);
-        ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
         g_App->GetServerControl().SetLogLevel(savedLevel);
         return static_cast<CFLServerDoc*>(g_App->GetMainDocument());
     }
@@ -507,7 +535,7 @@ BOOL CFLServerApp::InitInstance()
 
 	if (!AfxOleInit())
 	{
-		AfxMessageBox(100, 0, (UINT)-1);
+		AfxMessageBox(IDP_OLE_INIT_FAILED, 0, (UINT)-1);
 		return FALSE;
 	}
 
@@ -526,13 +554,13 @@ BOOL CFLServerApp::InitInstance()
 
 	m_ServerControl.SetTitle("FLServer -");
 	SetRegistryKey("Microsoft");
-	LoadStdProfileSettings(4);
+	LoadStdProfileSettings(_AFX_MRU_COUNT);
 	m_ServerControl.SetServerPort(0);
-	m_ServerControl.SetMaxPlayers(0x10);
+	m_ServerControl.SetMaxPlayers(DEFAULT_MAX_PLAYERS);
 
-	CSingleDocTemplate* docTemplate = new CSingleDocTemplate(0x80,
+	CSingleDocTemplate* docTemplate = new CSingleDocTemplate(IDR_MAINFRAME,
 		RUNTIME_CLASS(CFLServerDoc), RUNTIME_CLASS(CMainFrame), RUNTIME_CLASS(CFLServerView));
-	docTemplate->SetContainerInfo(6);
+	docTemplate->SetContainerInfo(IDR_CNTR_INPLACE);
 	AddDocTemplate(docTemplate);
 
 	CFLServerCommandLineInfo commandLine;
@@ -574,10 +602,10 @@ BOOL CFLServerApp::InitInstance()
 	m_ServerControl.SetClientModulePath("RemoteClient.dll");
 	{
 		int savedLevel = m_ServerControl.LogLevel;
-		m_ServerControl.SetLogLevel(4);
+		m_ServerControl.SetLogLevel(LOG_LEVEL_TRACE1);
 		CString text;
 		LoadStringChecked(text, IDS_LOADING_INITIAL_DATA);
-		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+		ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
 		m_ServerControl.SetLogLevel(savedLevel);
 	}
 	// The notice of [Developer] server_traffic_panes, read by the frame's OnCreate.
@@ -647,10 +675,10 @@ bool CFLServerApp::BeginShutdown()
 		g_ServerRunning = 0;
 		if (g_ServerThread != NULL)
 		{
-			// Up to 600 waits of 100 ms, pumping the UI between them; a failed pump or the
+			// Up to SHUTDOWN_WAIT_TRIES waits, pumping the UI between them; a failed pump or the
 			// last wait kills the server thread.
-			int tries = 600;
-			if (WaitForSingleObject(g_ServerThread, 100) == WAIT_TIMEOUT)
+			int tries = SHUTDOWN_WAIT_TRIES;
+			if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) == WAIT_TIMEOUT)
 			{
 				for (;;)
 				{
@@ -668,7 +696,7 @@ bool CFLServerApp::BeginShutdown()
 						TerminateThread(g_ServerThread, 0);
 						break;
 					}
-					if (WaitForSingleObject(g_ServerThread, 100) != WAIT_TIMEOUT)
+					if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) != WAIT_TIMEOUT)
 					{
 						break;
 					}
@@ -739,7 +767,7 @@ bool CFLServerApp::PollStartupThread()
 		{
 			return false;
 		}
-		started = exitCode == 1;
+		started = exitCode == STARTUP_SUCCEEDED;
 		delete m_StartupThread;
 		m_StartupThread = NULL;
 		DoWaitCursor(-1);
@@ -767,11 +795,11 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 	{
 		g_ServerRunning = 1;
 		int savedLevel = m_ServerControl.LogLevel;
-		m_ServerControl.SetLogLevel(4);
+		m_ServerControl.SetLogLevel(LOG_LEVEL_TRACE1);
 		{
 			CString text;
 			LoadStringChecked(text, IDS_STARTING_LOGIC_THREAD);
-			ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+			ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
 		}
 		m_ServerControl.SetLogLevel(savedLevel);
 		// KERNEL32 CreateThread; the CWinThread member hides the name here.
@@ -891,8 +919,8 @@ bool CFLServerApp::UpdateGunReport()
 		_swprintf(cursor, L":%d:%d:%d:%d:%S:%d", m_ServerControl.GetStartupInfo().MaxPlayers,
 			wcslen(password) > 0 ? 1 : 0, (int)m_ServerControl.GetAllowPvp(),
 			(int)m_ServerControl.GetAllowNewPlayers(), g_Server.GetServerSig(), g_Server.GetServerID());
-		host->SetProperty(0, "GameOpts", text);
-		host->SetProperty(0, "GameDesc", m_ServerControl.ServerDescription.c_str());
+		host->SetProperty(GUN_SESSION_ITEM, "GameOpts", text);
+		host->SetProperty(GUN_SESSION_ITEM, "GameDesc", m_ServerControl.ServerDescription.c_str());
 	}
 	else
 	{

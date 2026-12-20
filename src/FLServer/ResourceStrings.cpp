@@ -10,12 +10,24 @@
 
 std::vector<HMODULE> g_ResourceDlls;
 
+// Constants local to this file.
+namespace
+{
+	// An ids value: the DLL index above IDS_DLL_SHIFT, the string id in the low word.
+	constexpr unsigned int IDS_DLL_SHIFT = 16;
+	constexpr unsigned int IDS_STRING_MASK = 0xffff;
+	// A string table block holds 16 strings: the id's low four bits pick the string, the
+	// rest the block (numbered from 1).
+	constexpr unsigned int STRING_BLOCK_SHIFT = 4;
+	constexpr unsigned int STRING_IN_BLOCK_MASK = 0xf;
+} // namespace
+
 // The returned base is computed before the push_back (size 0 when the vector
 // has no storage yet).
 // Retail: 0x00417480
 unsigned int AddResourceDll(HMODULE module)
 {
-	const unsigned int idsBase = (unsigned int)g_ResourceDlls.size() << 16;
+	const unsigned int idsBase = (unsigned int)g_ResourceDlls.size() << IDS_DLL_SHIFT;
 	g_ResourceDlls.push_back(module);
 	return idsBase;
 }
@@ -28,10 +40,10 @@ int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufCha
 		return 0;
 	}
 
-	const WORD block = (WORD)((id >> 4) + 1);
-	unsigned int skip = id & 0xf;
+	const WORD block = (WORD)((id >> STRING_BLOCK_SHIFT) + 1);
+	unsigned int skip = id & STRING_IN_BLOCK_MASK;
 	const wchar_t* entry = nullptr;
-	HRSRC resource = FindResourceExA(module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA(block), 0);
+	HRSRC resource = FindResourceExA(module, RT_STRING, MAKEINTRESOURCEA(block), MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL));
 	if (resource != nullptr)
 	{
 		HGLOBAL loaded = LoadResource(module, resource);
@@ -75,13 +87,13 @@ int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufCha
 int LoadIDsString(void* param1, unsigned int ids, wchar_t* buf, int bufChars)
 {
 	(void)param1;
-	const unsigned int dllIndex = ids >> 16;
+	const unsigned int dllIndex = ids >> IDS_DLL_SHIFT;
 	HMODULE module;
 	unsigned int id;
 	if (dllIndex < g_ResourceDlls.size())
 	{
 		module = g_ResourceDlls[dllIndex];
-		id = ids & 0xffff;
+		id = ids & IDS_STRING_MASK;
 	}
 	else
 	{

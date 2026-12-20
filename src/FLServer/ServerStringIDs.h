@@ -21,10 +21,12 @@ enum ServerStringID : unsigned int
     IDS_STATS_HEADING_STATISTIC = 0xf013,     // "Statistic"
     IDS_STATS_HEADING_CURRENT_VALUE = 0xf014, // "Current Value"
     IDS_STATS_PLAYER_COUNT = 0xf015,          // "Player Count" (the first of the statistic row labels)
+    IDS_LOADING_MARQUEE = 0xf01e,             // "LOADING........................"
     IDS_SERVER_VERSION_FORMAT = 0xf027,       // "%s Version %d.%d Build %d"
     IDS_BANDWIDTH_FORMAT = 0xf028,            // "%.2f kbi, %.2f kbo"
     IDS_CONNECTS_FORMAT = 0xf029,             // "Connects: %02d"
     IDS_THROUGHPUT_FORMAT = 0xf02a,           // "%03.2f kbp/s"
     IDS_PACKETS_OUT_FORMAT = 0xf02b,          // "PktOut: %05d"
     IDS_PACKETS_IN_FORMAT = 0xf02c,           // "PktIn: %05d"
+    IDS_LEGAL_NOTICE = 0xf02d,                // "You acknowledge and agree that Microsoft has no control ..."
 };

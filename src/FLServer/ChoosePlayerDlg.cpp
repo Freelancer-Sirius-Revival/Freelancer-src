@@ -78,7 +78,7 @@ void CChoosePlayerDlg::OnCancel()
 void CChoosePlayerDlg::OnOK()
 {
 	const int selection = (int)::SendMessage(m_PlayerList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (selection > -1)
+	if (selection > LB_ERR)
 	{
 		CaseInsensitiveWString characterName;
 		m_PlayerList.GetItemText(selection, characterName);

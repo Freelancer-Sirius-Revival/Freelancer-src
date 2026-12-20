@@ -33,12 +33,15 @@ namespace
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
 	const int TITLE_CHARS = 0x400;
+
+	// m_SystemID before the creator sets it.
+	const unsigned int NO_CHAT_SYSTEM = 0xffffffff;
 } // namespace
 
 // Retail: 0x004161d0
 CChatSystemDlg::CChatSystemDlg(CWnd* parent)
 	: CDialog(IDD, parent)
-	, m_SystemID(0xffffffff)
+	, m_SystemID(NO_CHAT_SYSTEM)
 {
 }
 
@@ -46,7 +49,7 @@ CChatSystemDlg::CChatSystemDlg(CWnd* parent)
 // Retail: 0x00416290
 CChatSystemDlg::~CChatSystemDlg()
 {
-	if (m_SystemID != 0xffffffff)
+	if (m_SystemID != NO_CHAT_SYSTEM)
 	{
 		s_ChatSystemDialogs.erase((int)m_SystemID);
 	}

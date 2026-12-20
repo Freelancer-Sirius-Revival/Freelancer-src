@@ -17,6 +17,50 @@
 #include <stdio.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+	// The timer periods: the marquee scrolls ten times a second until startup ends, then the
+	// form refreshes once a second.
+	constexpr UINT MARQUEE_PERIOD_MILLISECONDS = 100;
+	constexpr UINT REFRESH_PERIOD_MILLISECONDS = 1000;
+
+	// The load bar shows the average frame time up to two 30 Hz frames; green up to one frame,
+	// yellow up to LOAD_SLOW_MILLISECONDS, red above.
+	constexpr unsigned int LOAD_GOOD_MILLISECONDS = 33;
+	constexpr unsigned int LOAD_SLOW_MILLISECONDS = 49;
+	constexpr int LOAD_BAR_MAX_MILLISECONDS = 66;
+	constexpr COLORREF LOAD_GOOD_COLOR = RGB(0x3b, 0xbf, 0x1d);   // green
+	constexpr COLORREF LOAD_SLOW_COLOR = RGB(0xf5, 0xea, 0x52);   // yellow
+	constexpr COLORREF LOAD_OVER_COLOR = RGB(0xbf, 0x1d, 0x1d);   // red
+
+	// The rows of the statistics list, in the order of their label strings from
+	// IDS_STATS_PLAYER_COUNT on, and its two columns.
+	enum StatRow
+	{
+		STAT_ROW_PLAYERS = 0,
+		STAT_ROW_LOGINS = 1,
+		STAT_ROW_LOGOUTS = 2,
+		STAT_ROW_FAILED_LOGINS = 3,
+		STAT_ROW_ABORTED_MISSIONS = 4,
+		STAT_ROW_PLAYER_DEATHS = 5,
+		STAT_ROW_COUNT = 6,
+	};
+	constexpr int LABEL_COLUMN = 0;
+	constexpr int VALUE_COLUMN = 1;
+
+	// The form's background: the pattern of ServerResources.dll's bitmap 0x9f, or a solid
+	// dark blue.
+	constexpr UINT BACKGROUND_BITMAP_ID = 0x9f;
+	constexpr COLORREF BACKGROUND_FALLBACK_COLOR = RGB(0x00, 0x0a, 0x64);
+
+	// The title font size in tenths of a point: 48 pt.
+	constexpr int TITLE_FONT_SIZE = 480;
+
+	// The banner's background colour (red).
+	constexpr COLORREF BANNER_BACKGROUND_COLOR = RGB(0xff, 0, 0);
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -105,7 +149,7 @@ void CFLSummaryForm::ScrollMarquee()
 	if (!g_App->IsStartupPending())
 	{
 		::KillTimer(m_hWnd, TIMER_MARQUEE);
-		::SetTimer(m_hWnd, TIMER_REFRESH, 1000, NULL);
+		::SetTimer(m_hWnd, TIMER_REFRESH, REFRESH_PERIOD_MILLISECONDS, NULL);
 		return;
 	}
 	// Rotate left by one character.
@@ -144,17 +188,17 @@ void CFLSummaryForm::Refresh()
 		::SendMessageA(m_LoadBar.m_hWnd, PBM_SETPOS, load, 0);
 		COLORREF color;
 		// Unsigned compares: a negative load takes the red arm.
-		if ((unsigned int)load <= 33)
+		if ((unsigned int)load <= LOAD_GOOD_MILLISECONDS)
 		{
-			color = RGB(0x3b, 0xbf, 0x1d); // green, 0x1dbf3b
+			color = LOAD_GOOD_COLOR;
 		}
-		else if ((unsigned int)load <= 49)
+		else if ((unsigned int)load <= LOAD_SLOW_MILLISECONDS)
 		{
-			color = RGB(0xf5, 0xea, 0x52); // yellow, 0x52eaf5
+			color = LOAD_SLOW_COLOR;
 		}
 		else
 		{
-			color = RGB(0xbf, 0x1d, 0x1d); // red, 0x1d1dbf
+			color = LOAD_OVER_COLOR;
 		}
 		::SendMessageA(m_LoadBar.m_hWnd, PBM_SETBARCOLOR, 0, color);
 		CString format;
@@ -165,14 +209,12 @@ void CFLSummaryForm::Refresh()
 
 	ServerStats stats;
 	document->GetStats(&stats);
-	// Row order of the list (OnInitialUpdate): players, logins, logouts, failed logins,
-	// aborted missions, player deaths.
-	UpdateStatRow(0, stats.PlayerCount, m_ShownStats.PlayerCount);
-	UpdateStatRow(1, stats.LoginSuccessCount, m_ShownStats.LoginSuccessCount);
-	UpdateStatRow(2, stats.LogoutCount, m_ShownStats.LogoutCount);
-	UpdateStatRow(3, stats.LoginFailCount, m_ShownStats.LoginFailCount);
-	UpdateStatRow(4, stats.AbortMissionCount, m_ShownStats.AbortMissionCount);
-	UpdateStatRow(5, stats.PlayerDeathCount, m_ShownStats.PlayerDeathCount);
+	UpdateStatRow(STAT_ROW_PLAYERS, stats.PlayerCount, m_ShownStats.PlayerCount);
+	UpdateStatRow(STAT_ROW_LOGINS, stats.LoginSuccessCount, m_ShownStats.LoginSuccessCount);
+	UpdateStatRow(STAT_ROW_LOGOUTS, stats.LogoutCount, m_ShownStats.LogoutCount);
+	UpdateStatRow(STAT_ROW_FAILED_LOGINS, stats.LoginFailCount, m_ShownStats.LoginFailCount);
+	UpdateStatRow(STAT_ROW_ABORTED_MISSIONS, stats.AbortMissionCount, m_ShownStats.AbortMissionCount);
+	UpdateStatRow(STAT_ROW_PLAYER_DEATHS, stats.PlayerDeathCount, m_ShownStats.PlayerDeathCount);
 	m_ShownStats = stats;
 }
 
@@ -185,14 +227,14 @@ void CFLSummaryForm::UpdateStatRow(int row, unsigned int value, unsigned int sho
 	}
 	char text[0x50];
 	sprintf(text, "%d", value);
-	m_StatsList.SetItem(row, 1, LVIF_TEXT, text, 0, 0, 0, 0);
+	m_StatsList.SetItem(row, VALUE_COLUMN, LVIF_TEXT, text, 0, 0, 0, 0);
 }
 
-// Background: a DIB pattern brush of bitmap 0x9f; a solid brush only when attaching the
+// Background: a DIB pattern brush of BACKGROUND_BITMAP_ID; a solid brush only when attaching the
 // pattern brush fails. Without the bitmap or the pattern brush the brush stays empty.
 void CFLSummaryForm::CreateBackgroundBrush()
 {
-	HRSRC resource = FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(0x9f), RT_BITMAP);
+	HRSRC resource = FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(BACKGROUND_BITMAP_ID), RT_BITMAP);
 	if (resource == NULL)
 	{
 		return;
@@ -214,7 +256,7 @@ void CFLSummaryForm::CreateBackgroundBrush()
 	}
 	if (!m_BackgroundBrush.Attach(brush))
 	{
-		m_BackgroundBrush.Attach(CreateSolidBrush(0x640a00));
+		m_BackgroundBrush.Attach(CreateSolidBrush(BACKGROUND_FALLBACK_COLOR));
 	}
 }
 
@@ -229,14 +271,14 @@ void CFLSummaryForm::OnInitialUpdate()
 
 	{
 		CClientDC dc(this);
-		if (m_TitleFont.CreatePointFont(0x1e0, "Agency FB", &dc))
+		if (m_TitleFont.CreatePointFont(TITLE_FONT_SIZE, "Agency FB", &dc))
 		{
 			::SendMessageA(m_Title.m_hWnd, WM_SETFONT, (WPARAM)(HFONT)m_TitleFont, TRUE);
 		}
 		m_Title.ShowWindow(SW_SHOW);
 	}
 
-	::SendMessageA(m_LoadBar.m_hWnd, PBM_SETRANGE, 0, MAKELPARAM(0, 66));
+	::SendMessageA(m_LoadBar.m_hWnd, PBM_SETRANGE, 0, MAKELPARAM(0, LOAD_BAR_MAX_MILLISECONDS));
 	::SendMessageA(m_LoadBar.m_hWnd, PBM_SETPOS, 0, 0);
 
 	RECT listRect;
@@ -244,22 +286,21 @@ void CFLSummaryForm::OnInitialUpdate()
 	{
 		CString heading;
 		LoadStringChecked(heading, IDS_STATS_HEADING_STATISTIC);
-		m_StatsList.InsertColumn(0, heading, LVCFMT_LEFT, (listRect.right - listRect.left) / 2 - 4, 0);
+		m_StatsList.InsertColumn(LABEL_COLUMN, heading, LVCFMT_LEFT, (listRect.right - listRect.left) / 2 - 4, LABEL_COLUMN);
 	}
 	{
 		CString heading;
 		LoadStringChecked(heading, IDS_STATS_HEADING_CURRENT_VALUE);
-		m_StatsList.InsertColumn(1, heading, LVCFMT_LEFT, (listRect.right - listRect.left) / 2 - 4, 1);
+		m_StatsList.InsertColumn(VALUE_COLUMN, heading, LVCFMT_LEFT, (listRect.right - listRect.left) / 2 - 4, VALUE_COLUMN);
 	}
-	// Rows 0..5: strings 0xf015..0xf01a.
-	for (int row = 0; row < 6; ++row)
+	for (int row = 0; row < STAT_ROW_COUNT; ++row)
 	{
 		CString label;
 		LoadStringChecked(label, IDS_STATS_PLAYER_COUNT + row);
 		m_StatsList.InsertItem(LVIF_TEXT, row, label, 0, 0, 0, 0);
 	}
-	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, 0, MAKELPARAM(LVSCW_AUTOSIZE, 0));
-	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, 1,
+	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, LABEL_COLUMN, MAKELPARAM(LVSCW_AUTOSIZE, 0));
+	::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, VALUE_COLUMN,
 		MAKELPARAM(LVSCW_AUTOSIZE_USEHEADER, 0));
 	m_LoadText.SetWindowText("");
 
@@ -272,13 +313,13 @@ void CFLSummaryForm::OnInitialUpdate()
 	format.dwMask = CFM_COLOR;
 	format.crTextColor = BANNER_TEXT_COLOR;
 	m_Banner.SetDefaultCharFormat(format);
-	::SendMessageA(m_Banner.m_hWnd, EM_SETBKGNDCOLOR, 0, 0xff);
+	::SendMessageA(m_Banner.m_hWnd, EM_SETBKGNDCOLOR, 0, BANNER_BACKGROUND_COLOR);
 
 	wchar_t text[0x100];
-	LoadResourceString(AfxGetResourceHandle(), 0xf01e, text, 0x100);
+	LoadResourceString(AfxGetResourceHandle(), IDS_LOADING_MARQUEE, text, _countof(text));
 	m_Marquee.assign(text, wcslen(text));
 
-	::SetTimer(m_hWnd, TIMER_MARQUEE, 100, NULL);
+	::SetTimer(m_hWnd, TIMER_MARQUEE, MARQUEE_PERIOD_MILLISECONDS, NULL);
 	m_Initialized = true;
 	Refresh();
 }
