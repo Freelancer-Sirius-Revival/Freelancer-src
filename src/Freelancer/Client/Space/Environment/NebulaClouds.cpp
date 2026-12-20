@@ -539,11 +539,11 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             }
         }
 
-        float* const pos = &puff->Position.x;
+        Vector& pos = puff->Position;
         float const stepZ = (float)((double)dt * puff->Velocity[2]);
-        pos[0] = (float)((double)dt * puff->Velocity[0] + pos[0]);
-        pos[1] = (float)((double)dt * puff->Velocity[1] + pos[1]);
-        pos[2] = (float)((double)stepZ + pos[2]);
+        pos.x = (float)((double)dt * puff->Velocity[0] + pos.x);
+        pos.y = (float)((double)dt * puff->Velocity[1] + pos.y);
+        pos.z = (float)((double)stepZ + pos.z);
     }
 
     m_ActiveCount = active;
@@ -1338,15 +1338,15 @@ namespace
 {
     // One lightning bolt segment as a camera-facing quad. The vector steps each store float.
     // Retail: 0x005526f0
-    void LightningDrawSegment(NebulaLightningSegment const* seg, float const* eye)
+    void LightningDrawSegment(NebulaLightningSegment const* seg, Vector const* eye)
     {
         Vector const* const a = &seg->a;
         Vector const* const b = &seg->b;
 
         Vector eyeMinusA;
-        eyeMinusA.x = eye[0] - a->x;
-        eyeMinusA.y = eye[1] - a->y;
-        eyeMinusA.z = eye[2] - a->z;
+        eyeMinusA.x = eye->x - a->x;
+        eyeMinusA.y = eye->y - a->y;
+        eyeMinusA.z = eye->z - a->z;
 
         Vector ba;
         ba.x = b->x - a->x;
@@ -1452,7 +1452,7 @@ void NebulaLightning::Draw(ICamera* camera)
     for (int i = 0; i < LIGHTNING_SEGMENT_COUNT; ++i)
     {
         if (SegmentAge[i] < LIGHTNING_SEGMENT_MAX_AGE)
-            LightningDrawSegment(&Segments[i], (const float*)camera->GetPosition());
+            LightningDrawSegment(&Segments[i], camera->GetPosition());
     }
 
     Win3DEnd();

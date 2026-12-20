@@ -593,10 +593,10 @@ void CShipViewControl::SetPosition(Vector const* newPosition)
 // Project the proposed position into the cached screen rectangle without changing the preview
 // camera.
 // Retail: 0x005846b0
-bool CShipViewControl::IsPositionInViewport(unsigned position)
+bool CShipViewControl::IsPositionInViewport(Vector const* position)
 {
     // True when the view box at position lies strictly inside the Win3D camera's viewport.
-    ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)position), false);
+    ComputeScreenRect(position, false);
     CSpaceCamera const* const winCamera = Win3DGetCamera();
     int const width = winCamera->Viewport[2] - winCamera->Viewport[0] + 1;
     int const height = winCamera->Viewport[3] - winCamera->Viewport[1] + 1;
@@ -638,13 +638,13 @@ void CShipViewControl::Update()
             axis = {0.0f, 0.0f, 0.0f};
             if (m_ShipHolder.EngineInstance == -1 || m_Visuals != nullptr)
             {
-                ComputeScreenRect(&Placement.translation.x, true);
+                ComputeScreenRect(&Placement.translation, true);
                 return;
             }
             const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.EngineInstance);
             if (arch == -1)
             {
-                ComputeScreenRect(&Placement.translation.x, true);
+                ComputeScreenRect(&Placement.translation, true);
                 return;
             }
             float box[6];
@@ -676,7 +676,7 @@ void CShipViewControl::Update()
             }
             else
             {
-                ComputeScreenRect(&Placement.translation.x, true);
+                ComputeScreenRect(&Placement.translation, true);
                 return;
             }
 
@@ -706,7 +706,7 @@ void CShipViewControl::Update()
             m_ShipHolder.Update();
         }
     }
-    ComputeScreenRect(&Placement.translation.x, true);
+    ComputeScreenRect(&Placement.translation, true);
 }
 
 // Retail: 0x00584bd0
@@ -1333,15 +1333,15 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
 // Project the view box to pixels. Any negative coordinate clears the rectangle and skips camera
 // setup.
 // Retail: 0x00586310
-void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
+void CShipViewControl::ComputeScreenRect(Vector const* position, bool setCamera)
 {
     // The corners projected by the Win3D camera and truncated.
     float const baseX = m_AttachPos.x + m_ViewOffset.x;
     float const baseY = m_AttachPos.y + m_ViewOffset.y;
     float const baseZ = m_AttachPos.z + m_ViewOffset.z;
-    float const pointX = baseX + where[0];
-    float const pointY = baseY + where[1];
-    float const pointZ = baseZ + where[2];
+    float const pointX = baseX + position->x;
+    float const pointY = baseY + position->y;
+    float const pointZ = baseZ + position->z;
     ICamera* const winCamera = AsCamera(Win3DGetCamera());
 
     float x = 0.0f;

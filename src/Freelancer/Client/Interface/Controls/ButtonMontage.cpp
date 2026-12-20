@@ -192,7 +192,7 @@ void ClearButtonMontage()
 
 // Queue one icon in the buttons batch. An unknown mirror mode keeps the original frame UVs.
 // Retail: 0x00559900
-bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
+bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
                          ColorRGBA8 const& colour, float size, MontageMirror mode, float angle)
 {
     if (tile == nullptr)

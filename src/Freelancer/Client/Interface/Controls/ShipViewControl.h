@@ -85,7 +85,7 @@ public:
     // --- CWin3D / CWinControl overrides ---
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
-    bool IsPositionInViewport(unsigned position) override;
+    bool IsPositionInViewport(Vector const* position) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
@@ -132,7 +132,7 @@ public:
     // A hardpoint of the ship that can take goodID.
     char const* FindHardpointForGood(unsigned goodID, bool firstMatch) const;
     // The screen rect of the view box around position.
-    void ComputeScreenRect(float const* position, bool setCamera);
+    void ComputeScreenRect(Vector const* position, bool setCamera);
     // Is hpType among m_HPTypes.
     bool HasHPType(int hpType) const;
     // m_HPTypes = the hp types whose legal hardpoints include hpName.

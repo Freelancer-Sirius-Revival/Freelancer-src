@@ -2120,8 +2120,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
     {
         ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, 0xff};
-        NNMontageDrawTileAt(m_WaypointArrowBackground, &arrowPos.x, background, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
-        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos.x, g_NNPaletteViolet, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_WaypointArrowBackground, &arrowPos, background, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos, g_NNPaletteViolet, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
     // The arrow's point through the Win3D camera; when the cursor lies within the pick radius of
@@ -2354,16 +2354,16 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             float const negCornerX = -cornerX;
             Vector const topRight = MakeVector(cornerX + p.x, cornerY + p.y, cornerZ + p.z);
             if (s_ShowTopRightCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight.x, color, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight, color, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
             Vector const bottomLeft = MakeVector(p.x - cornerX, p.y - cornerY, p.z - cornerZ);
             if (s_ShowBottomLeftCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft.x, color, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft, color, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
             Vector const topLeft = MakeVector(p.x + negCornerX, p.y + cornerY, p.z + cornerZ);
             if (s_ShowTopLeftCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft.x, color, size, MONTAGE_MIRROR_NONE, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft, color, size, MONTAGE_MIRROR_NONE, 0.0f);
             Vector const bottomRight = MakeVector(p.x - negCornerX, p.y - cornerY, p.z - cornerZ);
             if (s_ShowBottomRightCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight.x, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
         }
     }
     else if (m_WaypointTarget != nullptr)
@@ -2383,7 +2383,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         int const alpha = (int)((1.0 - fade) * WAYPOINT_TILE_CENTRE_ALPHA + fade * (double)255.0f);
         ColorRGBA8 waypointColor = color;
         waypointColor.a = (unsigned char)alpha;
-        NNMontageDrawTileAt(m_WaypointTarget, &p.x, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_WaypointTarget, &p, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
     // The hat for a watch-listed / best-path non-waypoint: p - hat plain, hat + p mirrored. A
@@ -2391,9 +2391,9 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     if (hat && !waypoint)
     {
         Vector const hatLeft = MakeVector(p.x - hatX, p.y - hatY, p.z - hatZ);
-        NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft.x, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
         Vector const hatRight = MakeVector(hatX + p.x, hatY + p.y, hatZ + p.z);
-        NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight.x, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
+        NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
     }
 
     bool const healthBar = ShowsHealthBar(object->Cobject());

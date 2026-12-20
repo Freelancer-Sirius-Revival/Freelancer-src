@@ -596,10 +596,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_PROP_GET_OFFSET:
     {
-        float* const out = reinterpret_cast<float*>(param2);
-        out[0] = Offset.x;
-        out[1] = Offset.y;
-        out[2] = Offset.z;
+        *reinterpret_cast<Vector*>(param2) = Offset;
         return 0;
     }
     case WIN_PROP_ORIENTATION:

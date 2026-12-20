@@ -106,7 +106,7 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
 // |angle| <= 1e-5 an axis-aligned record clipped to the viewport (ScreenQuadClip1D on both
 // axes), otherwise four rotated vertices, dropped whole when any falls outside the viewport.
 // argb is a D3DCOLOR. The sixth argument is never read.
-void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
+void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long argb, float size,
                            float angle, int param6);
 
 // position through the camera's view transform (TransformXform of the lazily acquired math
@@ -114,7 +114,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
 // extents are size * near * x-/y-scale-over-near * invDepth / 2 (the vertical one made
 // positive), culled again when the horizontal one is below 1; the centre is the viewport's
 // plus the scaled camera-space x / y.
-unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position, float size,
+unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
                                             float* outScreenX, float* outScreenY,
                                             float* outHalfW, float* outHalfH,
                                             float* outInvDepth);

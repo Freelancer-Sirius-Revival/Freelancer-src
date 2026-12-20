@@ -294,7 +294,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     if (!waypoint)
         roll = HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
     float const angle = (float)((double)roll + (double)PI_FLOAT - (double)ARROW_TILE_ANGLE_OFFSET);
-    float const* const point = &arrowPos.x;
+    Vector const* const point = &arrowPos;
 
     // A non-target's arrow at 0.05, unmirrored: the background then the arrow in color -- loot tiles
     // for loot (then the player tiles for a player ship), the player tiles for a player ship,

@@ -170,7 +170,7 @@ namespace
             where.z = button->Placement.translation.z + button->Offset.z;
         }
 
-        if (NNMontageDrawTileAt(tile, &where.x, colour, size, MONTAGE_MIRROR_NONE, 0.0f))
+        if (NNMontageDrawTileAt(tile, &where, colour, size, MONTAGE_MIRROR_NONE, 0.0f))
             return;
         if (!HasInstance(button))
             return;

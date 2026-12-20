@@ -415,7 +415,7 @@ void CWin3D::SetPosition(Vector const* newPosition)
 }
 
 // Retail: 0x0043d8e0
-bool CWin3D::IsPositionInViewport(unsigned /*position*/)
+bool CWin3D::IsPositionInViewport(Vector const* /*position*/)
 {
     return true;
 }

@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+class Vector;
+
 // One montage tile as LoadButtonMontage appends it: its ini key and its square on a
 // ButtonTextures shape.
 struct ButtonMontageTile
@@ -55,7 +57,7 @@ enum MontageMirror
 // keep the frame's rect), selects the "buttons" material key and the batch node for the frame
 // (alpha blend), and enqueues one icon of size at position through the Win3D camera, rotated by
 // angle, in colour; returns true.
-bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
+bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
                          ColorRGBA8 const& colour, float size, MontageMirror mode, float angle);
 
 // LoadButtonMontage unless the montage is loaded.

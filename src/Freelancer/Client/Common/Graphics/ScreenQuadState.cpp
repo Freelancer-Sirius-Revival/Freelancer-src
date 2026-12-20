@@ -748,7 +748,7 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
 
 // Clip axis-aligned icons to the viewport. Rotated icons require all four corners inside.
 // Retail: 0x004034a0
-void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
+void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long argb, float size,
                            float angle, int /*param6*/)
 {
     float screenX = 0.0f;
@@ -1061,7 +1061,7 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
 
 // A subpixel half-width rejects the icon after writing the extents but before its centre.
 // Retail: 0x00403350
-unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position, float size,
+unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
                                             float* outScreenX, float* outScreenY,
                                             float* outHalfW, float* outHalfH,
                                             float* outInvDepth)
@@ -1069,7 +1069,7 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position,
     Transform const* const view = cam->GetViewTransform();
     CI3DMathEngine* const math = AcquireScreenQuadMath();
     Vector camSpace;
-    math->TransformXform(camSpace, *view, *reinterpret_cast<Vector const*>(position));
+    math->TransformXform(camSpace, *view, *position);
 
     // Only in front of the near plane (unordered continues).
     if ((double)camSpace.z - (double)cam->GetZNear() >= 0.0)

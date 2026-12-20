@@ -142,7 +142,7 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // Copy into Placement.translation.
     virtual void SetPosition(Vector const* newPosition);
     // True.
-    virtual bool IsPositionInViewport(unsigned position);
+    virtual bool IsPositionInViewport(Vector const* position);
     // Copy into Placement.rotation.
     virtual void SetOrientation(Matrix const* newOrientation);
     // SetOrientation, then SetPosition, both virtual.
