@@ -328,11 +328,11 @@ public:
     int DACOM_API SetFileTimes(unsigned long, unsigned long, unsigned long, unsigned long) override;
     int DACOM_API CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
                          unsigned long maxSizeLow, unsigned long name) override;
-    int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
-                         unsigned long offLow, unsigned long byteCount) override;
+    void* DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
+                                unsigned long offLow, unsigned long byteCount) override;
 
     // Always 1; does not call UnmapViewOfFile.
-    int DACOM_API UnmapFileView(unsigned long) override
+    int DACOM_API UnmapFileView(const void*) override
     {
         return 1;
     }
@@ -544,14 +544,14 @@ public:
                        unsigned long* bytesRead, unsigned long /*extra*/) override;
     int DACOM_API CreateMapping(unsigned long fileKey, unsigned long, unsigned long protect,
                          unsigned long, unsigned long, unsigned long) override;
-    int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long,
-                         unsigned long offLow, unsigned long byteCount) override;
+    void* DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long,
+                                unsigned long offLow, unsigned long byteCount) override;
 
     // The m_MapTokens entry whose payload address is value.
     std::list<UTFHandle*>::iterator FindMapToken(unsigned long value);
 
     // 1 if there is an m_ArchiveOwner, else ERROR_ACCESS_DENIED / 0.
-    int DACOM_API UnmapFileView(unsigned long) override;
+    int DACOM_API UnmapFileView(const void*) override;
 
     int DACOM_API OpenByDesc(FileSystemDesc* desc) override;
 
@@ -632,7 +632,7 @@ public:
 
     // The stubs below return 0 and leave m_LastError alone.
     int DACOM_API CloseFile(unsigned long) override { return 0; }
-    int DACOM_API UnmapFileView(unsigned long) override { return 0; }
+    int DACOM_API UnmapFileView(const void*) override { return 0; }
     int DACOM_API RemoveNode(unsigned long) override { return 0; }
 
     int DACOM_API OpenNode(const char*) override { return 0; }
@@ -689,10 +689,10 @@ public:
     {
         return 0;
     }
-    int DACOM_API MapFileView(unsigned long, unsigned long, unsigned long, unsigned long,
-                         unsigned long) override
+    void* DACOM_API MapFileView(unsigned long, unsigned long, unsigned long, unsigned long,
+                                unsigned long) override
     {
-        return 0;
+        return nullptr;
     }
     int DACOM_API CopyFileTo(unsigned long, unsigned long, unsigned long) override
     {

@@ -505,12 +505,13 @@ namespace thorn_test
         {
             return Fail("CreateMapping");
         }
-        int __stdcall MapFileView(unsigned long, unsigned long, unsigned long, unsigned long,
-                                  unsigned long) override
+        void* __stdcall MapFileView(unsigned long, unsigned long, unsigned long, unsigned long,
+                                    unsigned long) override
         {
-            return Fail("MapFileView");
+            Fail("MapFileView");
+            return nullptr;
         }
-        int __stdcall UnmapFileView(unsigned long) override { return Fail("UnmapFileView"); }
+        int __stdcall UnmapFileView(const void*) override { return Fail("UnmapFileView"); }
         int __stdcall FindFirst(const char*, WIN32_FIND_DATAA*) override { return Fail("FindFirst"); }
         int __stdcall FindNext(unsigned long, WIN32_FIND_DATAA*) override { return Fail("FindNext"); }
         int __stdcall FindClose(unsigned long) override { return Fail("FindClose"); }

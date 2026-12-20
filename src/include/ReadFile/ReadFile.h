@@ -98,9 +98,10 @@ struct IFileSystem : IComponentFactory
     virtual int DACOM_API CreateMapping(unsigned long handle, unsigned long security, unsigned long protect,
                                  unsigned long maxSizeHigh, unsigned long maxSizeLow,
                                  unsigned long name) = 0;
-    virtual int DACOM_API MapFileView(unsigned long mapping, unsigned long access, unsigned long offHigh,
-                                 unsigned long offLow, unsigned long byteCount) = 0;
-    virtual int DACOM_API UnmapFileView(unsigned long view) = 0;
+    // The address of the mapped bytes, null on failure.
+    virtual void* DACOM_API MapFileView(unsigned long mapping, unsigned long access, unsigned long offHigh,
+                                        unsigned long offLow, unsigned long byteCount) = 0;
+    virtual int DACOM_API UnmapFileView(const void* view) = 0;
     virtual int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) = 0;
     virtual int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) = 0;
     virtual int DACOM_API FindClose(unsigned long handle) = 0;

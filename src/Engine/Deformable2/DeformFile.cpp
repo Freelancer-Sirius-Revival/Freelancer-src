@@ -21,8 +21,7 @@ UtfNodeView::UtfNodeView(IFileSystem* fs, const char* nodeName)
     m_Mapping = (unsigned long)m_Fs->CreateMapping(m_Handle, 0, PAGE_READONLY, 0, 0, 0);
     if (m_Mapping == NO_FILE_HANDLE)
         return;
-    m_View = (const void*)((uintptr_t)((unsigned int)(
-        m_Fs->MapFileView(m_Mapping, FILE_MAP_READ, 0, 0, 0))));
+    m_View = m_Fs->MapFileView(m_Mapping, FILE_MAP_READ, 0, 0, 0);
 }
 
 // Unmaps the view, then closes the mapping and the node.
@@ -34,7 +33,7 @@ UtfNodeView::~UtfNodeView()
         if (m_Mapping != NO_FILE_HANDLE)
         {
             if (m_View != nullptr)
-                m_Fs->UnmapFileView((unsigned long)((uintptr_t)m_View));
+                m_Fs->UnmapFileView(m_View);
             m_Fs->CloseFile(m_Mapping);
         }
         m_Fs->CloseFile(m_Handle);

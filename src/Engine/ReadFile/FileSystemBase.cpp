@@ -426,20 +426,20 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
 }
 
 // A local token borrows the file's existing view at the low offset.
-int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
-                     unsigned long offLow, unsigned long byteCount)
+void* DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
+                                            unsigned long offLow, unsigned long byteCount)
 {
     if (m_NestedChild != nullptr)
     {
-        const int result = m_NestedChild->MapFileView(token, access, offHigh, offLow, byteCount);
-        if (result == 0)
+        void* const result = m_NestedChild->MapFileView(token, access, offHigh, offLow, byteCount);
+        if (result == nullptr)
             CopyNestedLastError();
         return result;
     }
     if (access != FILE_MAP_READ)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0;
+        return nullptr;
     }
     DosMapToken* found = nullptr;
     const unsigned long count = (unsigned long)(m_MapTokens.size());
@@ -453,27 +453,27 @@ int DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long ac
     }
     if (found == nullptr)
     {
-        // An unknown token answers 0 like the other failures (deviations.md, guards).
+        // An unknown token answers null like the other failures (deviations.md, guards).
         m_LastError = ERROR_INVALID_HANDLE;
-        return 0;
+        return nullptr;
     }
     DosOpenFile* open = found->Open;
     if (open == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
-        return 0;
+        return nullptr;
     }
     if (open->View == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0;
+        return nullptr;
     }
     if (byteCount > open->Size - offLow)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0;
+        return nullptr;
     }
-    return (int)(static_cast<char*>(open->View) + offLow);
+    return static_cast<char*>(open->View) + offLow;
 }
 
 int DACOM_API CFileSystemBase::CreateNode(const char*, unsigned long)

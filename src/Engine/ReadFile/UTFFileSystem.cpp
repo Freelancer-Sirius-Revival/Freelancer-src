@@ -571,48 +571,46 @@ int DACOM_API CUTFFileSystem::CreateMapping(unsigned long fileKey, unsigned long
 }
 
 // Return a pointer into the owner's mapping at the node data offset plus offLow.
-int DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long access, unsigned long,
-                     unsigned long offLow, unsigned long byteCount)
+void* DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long access, unsigned long,
+                                           unsigned long offLow, unsigned long byteCount)
 {
     if (access != FILE_MAP_READ)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0;
+        return nullptr;
     }
     std::list<UTFHandle*>::iterator found = FindMapToken(token);
     if (found == m_MapTokens.end())
     {
-        // An unknown token answers 0 like the other failures (deviations.md, guards).
+        // An unknown token answers null like the other failures (deviations.md, guards).
         m_LastError = ERROR_INVALID_HANDLE;
-        return 0;
+        return nullptr;
     }
     UTFWalker* activeW = ActiveWalker();
     if (activeW == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0;
+        return nullptr;
     }
     UTFHandle* utfHandle = *found;
     if (utfHandle == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
-        return 0;
+        return nullptr;
     }
     if (m_ArchiveOwner == nullptr || m_ArchiveOwner->GetMappedView() == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0;
+        return nullptr;
     }
     if (byteCount > utfHandle->Size() - offLow)
     {
         m_LastError = ERROR_ACCESS_DENIED;
-        return 0;
+        return nullptr;
     }
     const unsigned long dataSection = ReadUTFDword(activeW->GetView(), offsetof(UTFHeader, DataOffset));
     const unsigned long fileOff = dataSection + utfHandle->DataOffset();
-    return (int)(
-        (unsigned long)(static_cast<const char*>(m_ArchiveOwner->GetMappedView())) +
-        fileOff + offLow);
+    return static_cast<char*>(m_ArchiveOwner->GetMappedView()) + fileOff + offLow;
 }
 
 std::list<UTFHandle*>::iterator CUTFFileSystem::FindMapToken(unsigned long value)
@@ -627,7 +625,7 @@ std::list<UTFHandle*>::iterator CUTFFileSystem::FindMapToken(unsigned long value
     return m_MapTokens.end();
 }
 
-int DACOM_API CUTFFileSystem::UnmapFileView(unsigned long)
+int DACOM_API CUTFFileSystem::UnmapFileView(const void*)
 {
     if (m_ArchiveOwner != nullptr)
         return 1;

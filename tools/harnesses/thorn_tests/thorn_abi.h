@@ -133,9 +133,9 @@ namespace abi
                                            unsigned long) = 0;
         virtual int __stdcall CreateMapping(unsigned long, unsigned long, unsigned long,
                                             unsigned long, unsigned long, unsigned long) = 0;
-        virtual int __stdcall MapFileView(unsigned long, unsigned long, unsigned long,
-                                          unsigned long, unsigned long) = 0;
-        virtual int __stdcall UnmapFileView(unsigned long) = 0;
+        virtual void* __stdcall MapFileView(unsigned long, unsigned long, unsigned long,
+                                            unsigned long, unsigned long) = 0;
+        virtual int __stdcall UnmapFileView(const void*) = 0;
         virtual int __stdcall FindFirst(const char*, WIN32_FIND_DATAA*) = 0;
         virtual int __stdcall FindNext(unsigned long, WIN32_FIND_DATAA*) = 0;
         virtual int __stdcall FindClose(unsigned long) = 0;

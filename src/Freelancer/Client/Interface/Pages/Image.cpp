@@ -101,7 +101,7 @@ namespace
             // reads it only behind a valid Handle.
             Handle = NO_FILE_HANDLE;
             Size = 0;
-            View = 0;
+            View = nullptr;
         }
 
         // Retail: 0x00565830
@@ -131,8 +131,8 @@ namespace
             Mapping = (unsigned long)Fs->CreateMapping(Handle, 0, 2, 0, 0, 0);
             if (Mapping == NO_FILE_HANDLE)
                 return -6;
-            View = (unsigned long)Fs->MapFileView(Mapping, 4, 0, 0, 0);
-            if (View != 0)
+            View = Fs->MapFileView(Mapping, 4, 0, 0, 0);
+            if (View != nullptr)
                 return 0;
             return -1;
         }
@@ -145,10 +145,10 @@ namespace
             {
                 if (Mapping != NO_FILE_HANDLE)
                 {
-                    if (View != 0)
+                    if (View != nullptr)
                     {
                         Fs->UnmapFileView(View);
-                        View = 0;
+                        View = nullptr;
                     }
                     Fs->CloseFile(Mapping);
                 }
@@ -165,7 +165,7 @@ namespace
         unsigned long Handle;
         unsigned long Size;
         unsigned long Mapping;
-        unsigned long View;
+        const void* View;
         IFileSystem* Fs;
 
     private:
@@ -373,7 +373,7 @@ bool CUIImage::LoadTGA(char const* path)
         if (mapped.Open(path, NO_FILE_HANDLE) >= 0)
         {
             unsigned char const* const header =
-                reinterpret_cast<unsigned char const*>((uintptr_t)mapped.View);
+                static_cast<unsigned char const*>(mapped.View);
 
             unsigned long imageFormat = (unsigned long)PixelFormatFromD3D(0);
             unsigned char const type = (unsigned char)(header[2] & 7);

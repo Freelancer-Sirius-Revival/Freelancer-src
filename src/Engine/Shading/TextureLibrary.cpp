@@ -975,7 +975,7 @@ namespace
             Size = FileSystem->GetSize(File, 0);
             Mapping = FileSystem->CreateMapping(File, 0, PAGE_READONLY, 0, 0, 0);
             if (Mapping != NO_FILE_HANDLE)
-                View = (unsigned char*)FileSystem->MapFileView(Mapping, FILE_MAP_READ, 0, 0, 0);
+                View = static_cast<unsigned char*>(FileSystem->MapFileView(Mapping, FILE_MAP_READ, 0, 0, 0));
         }
 
         // Retail: 0x06ec02b0
@@ -987,7 +987,7 @@ namespace
                 if (Mapping != NO_FILE_HANDLE)
                 {
                     if (View != nullptr)
-                        FileSystem->UnmapFileView((unsigned long)View);
+                        FileSystem->UnmapFileView(View);
                     FileSystem->CloseFile(Mapping);
                 }
                 FileSystem->CloseFile(File);
@@ -1199,7 +1199,7 @@ namespace
                 {
                     if (View != nullptr)
                     {
-                        FileSystem->UnmapFileView((unsigned long)View);
+                        FileSystem->UnmapFileView(View);
                         View = nullptr;
                     }
                     FileSystem->CloseFile(Mapping);
@@ -1238,7 +1238,7 @@ namespace
             Size = FileSystem->GetSize(File, 0);
             Mapping = FileSystem->CreateMapping(File, 0, PAGE_READONLY, 0, 0, 0);
             if (Mapping != NO_FILE_HANDLE)
-                View = (unsigned char*)FileSystem->MapFileView(Mapping, FILE_MAP_READ, 0, 0, 0);
+                View = static_cast<unsigned char*>(FileSystem->MapFileView(Mapping, FILE_MAP_READ, 0, 0, 0));
         }
     };
 

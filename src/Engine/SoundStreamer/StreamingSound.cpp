@@ -201,8 +201,7 @@ unsigned char StreamingSound::MapFileView()
     m_MapHandle = map;
     if (map == NO_FILE_HANDLE)
         return 0;
-    const unsigned long view = (unsigned long)fs->MapFileView(map, FILE_MAP_READ, 0, 0, 0);
-    m_MappedView = reinterpret_cast<unsigned char*>(view);
+    m_MappedView = static_cast<unsigned char*>(fs->MapFileView(map, FILE_MAP_READ, 0, 0, 0));
     m_MappedSize = fs->GetSize(m_FileHandle, 0);
     return m_MappedView != nullptr ? 1 : 0;
 }

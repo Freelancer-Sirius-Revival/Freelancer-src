@@ -208,8 +208,8 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     map.Handle = (unsigned int)fileSystem->CreateMapping(0, 0, PAGE_READONLY, 0, 0, 0);
     if (map.Handle == NO_FILE_HANDLE)
         return 0;
-    map.View = reinterpret_cast<const unsigned char*>((uintptr_t)(unsigned int)(
-        fileSystem->MapFileView((unsigned long)map.Handle, FILE_MAP_READ, 0, 0, 0)));
+    map.View = static_cast<const unsigned char*>(
+        fileSystem->MapFileView((unsigned long)map.Handle, FILE_MAP_READ, 0, 0, 0));
     map.Size = fileSystem->GetSize(0, 0);
     map.Cursor = 0;
     if (map.View == nullptr)
