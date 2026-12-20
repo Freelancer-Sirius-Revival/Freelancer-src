@@ -165,7 +165,8 @@ namespace
         operator delete(Records);
     }
 
-    // The free head, or a new node zeroed by Init; a failed new returns null (nothrow).
+    // The free head, or a new node zeroed by Init. A failed allocation stops the game: every
+    // caller writes into the node.
     // Retail: 0x00402ed0
     ScreenQuadBatchNode* AllocBatchNode(ScreenQuadBatchContainer* pool)
     {
@@ -174,7 +175,10 @@ namespace
         {
             node = static_cast<ScreenQuadBatchNode*>(operator new(sizeof(ScreenQuadBatchNode), std::nothrow));
             if (node == nullptr)
-                return nullptr;
+            {
+                DACOM_FatalError(__FILE__, __LINE__,
+                                 "Out of memory for a batch of screen quads");
+            }
             node->Init();
             return node;
         }
