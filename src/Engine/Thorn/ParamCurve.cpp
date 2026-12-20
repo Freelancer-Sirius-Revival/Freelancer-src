@@ -655,8 +655,8 @@ namespace
                 targetT = one;
             else
             {
-                // A NaN time is accepted; a time at or beyond either end is refused.
-                if (time <= zero || time >= one)
+                // A time at or beyond either end, and a NaN time, are refused.
+                if (!(time > zero && time < one))
                     return 0;
                 targetT = time;
             }
@@ -688,10 +688,10 @@ namespace
         {
             const float zero = 0.0f;
             const float one = 1.0f;
-            // Rejects a time strictly outside [0,1], selects only ordered endpoint equality;
-            // unordered reaches new-key construction.
+            // Rejects a time outside [0,1] and a NaN time; selects only ordered endpoint
+            // equality.
             int timeClass = 3;
-            if (time < zero || time > one)
+            if (!(time >= zero && time <= one))
                 timeClass = -1;
             else if (time == zero)
                 timeClass = 0;
