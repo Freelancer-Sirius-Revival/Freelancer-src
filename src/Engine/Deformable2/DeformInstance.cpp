@@ -99,7 +99,7 @@ CDeformInstance::CDeformInstance()
       m_ListTail(nullptr),
       m_ListCount(0),
       m_ForwardSink(nullptr),
-      m_DefaultScript(nullptr),
+      m_DefaultSinkContext(nullptr),
       m_BaseHeight(0.0f),
       m_RootHeightOffset(0.0f)
 {
@@ -113,10 +113,10 @@ CDeformInstance::CDeformInstance()
 // hardpoints and discard unattached non-root bones. A part that cannot be loaded frees every
 // part and makes the result false.
 // Retail: 0x065f36c0
-bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript)
+bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, void* sinkContext)
 {
     m_ForwardSink = static_cast<IChannelSink*>(forwardSink);
-    m_DefaultScript = defaultScript;
+    m_DefaultSinkContext = sinkContext;
     m_PartCount = parts->Count;
     m_Parts = new DeformPart[(size_t)m_PartCount];
 
@@ -540,21 +540,19 @@ namespace
 
 // Start playback on the root bone. A negative twist takes the heading from the current pose.
 // Retail: 0x065f41d0
-int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* blendDuration,
-                              void* speed, void* weight, void* eventFlags, void* heading,
-                              void* scriptOrNull)
+int CDeformInstance::PlayAnim(void* animScript, const char* animName, float startTime,
+                              void* blendDuration, float speed, void* weight,
+                              unsigned long eventFlags, float heading, void* sinkContext)
 {
     SweepExpiredList();
     int boneHandle = -1;
     if (m_Parts != nullptr)
         boneHandle = (int)(
             (ptrdiff_t)(RootBone().Instance));
-    void* script = scriptOrNull;
-    if (script == nullptr)
-        script = m_DefaultScript;
-    const int handle = (int)(g_Animation->PlayScript(
-        name, boneHandle, (const char*)extra,
-        this, script));
+    if (sinkContext == nullptr)
+        sinkContext = m_DefaultSinkContext;
+    const int handle = (int)(g_Animation->PlayScript(animScript, boneHandle, animName, this,
+                                                     sinkContext));
     if (handle == -1)
         return -1;
 
@@ -562,16 +560,14 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     const Vector* bonePos =
         &bone->LocalTransform.translation;
     Vector vec = {0.0f, 0.0f, 0.0f};
-    const float sampleTime = FloatFromOpaqueDword(startTime);
-    if (sampleTime > 0.0f)
+    if (startTime > 0.0f)
     {
         IRootData* root = nullptr;
         if (g_Animation->QueryInterface(IID_IRootData, (void**)&root) == 0)
         {
             const unsigned char touched = root->Eval(
-                (unsigned long)handle, &vec,
-                (unsigned long)((ptrdiff_t)eventFlags), sampleTime,
-                FloatFromOpaqueDword(speed), blendDuration, weight, 1.0f);
+                (unsigned long)handle, &vec, eventFlags, startTime, speed, blendDuration, weight,
+                1.0f);
             if (touched != 0)
             {
                 vec.z = 0.0f;
@@ -583,7 +579,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     }
     float rootHeight = 0.0f;
     float y = 0.0f;
-    if (g_Animation->GetNamedRootHeight(name, (const char*)extra, &rootHeight) != 0)
+    if (g_Animation->GetNamedRootHeight(animScript, animName, &rootHeight) != 0)
         y = rootHeight + m_BaseHeight;
     else
         y = m_RootHeightOffset + m_BaseHeight;
@@ -593,7 +589,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     pos.z = bonePos->z + vec.z;
 
     Quaternion quat;
-    ComputeStartHeading(&quat, bone->LocalTransform.rotation, FloatFromOpaqueDword(heading));
+    ComputeStartHeading(&quat, bone->LocalTransform.rotation, heading);
 
     Transform xform;
     CI3DMathEngine* math = AcquireMathEngine();
@@ -601,9 +597,8 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
                              quat);
     xform.translation = pos;
     const long applied = (long)(g_Animation->EvalPlayback(
-        (unsigned long)handle,
-        (unsigned long)((ptrdiff_t)eventFlags), sampleTime,
-        FloatFromOpaqueDword(speed), blendDuration, weight, AsOpaqueDword(1.0f), &xform));
+        (unsigned long)handle, eventFlags, startTime, speed, blendDuration, weight,
+        AsOpaqueDword(1.0f), &xform));
     if (applied < 0)
     {
         g_Animation->DestroyScript(handle);
@@ -638,8 +633,8 @@ namespace
 
 // Sample the chain at startTime and offset playback to keep the specified joint in place.
 // Retail: 0x065f4660
-int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, void* blendDuration,
-                                   void* speed, void* weight, void* eventFlags, void* heading,
+int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void* startTime,
+                                   void* blendDuration, void* speed, void* weight, void* eventFlags, void* heading,
                                    InstanceIndex joint)
 {
     const Vector* jointPos = g_Engine->GetInstancePosition(joint);
@@ -649,8 +644,9 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, voi
     startPos[2] = jointPos->z;
 
     const int playHandle =
-        PlayAnim(name, extra, startTime, blendDuration, speed, weight, eventFlags, heading,
-                 nullptr);
+        PlayAnim(animScript, animName, FloatFromOpaqueDword(startTime), blendDuration,
+                 FloatFromOpaqueDword(speed), weight, (unsigned long)(ptrdiff_t)eventFlags,
+                 FloatFromOpaqueDword(heading), nullptr);
     const unsigned long play = (unsigned long)playHandle;
     const float time = FloatFromOpaqueDword(startTime);
 

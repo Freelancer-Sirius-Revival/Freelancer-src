@@ -262,17 +262,18 @@ struct CDeformable : IDeformable, IEngineComponent
     CDeformable();
     ~CDeformable();
 
-    Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
+    Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                 void* param5) override;
     Genresult DACOM_API CreateUnused(void* param1, void* param2, void* param3, void* param4,
                                      void* param5, void* param6, void* param7) override;
-    Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
+    Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                       void* param5) override;
     Genresult DACOM_API Destroy(void* instance) override;
-    Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra, void* startTime,
-                             void* blendDuration, void* speed, void* weight, void* eventFlags,
-                             void* heading, void* script) override;
-    Genresult DACOM_API PlayAlt(void* instance, int* out, void* name, void* extra, void* startTime,
+    Genresult DACOM_API Play(void* instance, int* out, void* animScript, const char* animName,
+                             void* startTime, void* blendDuration, void* speed, void* weight,
+                             void* eventFlags, void* heading, void* sinkContext) override;
+    Genresult DACOM_API PlayAlt(void* instance, int* out, void* animScript, const char* animName,
+                                void* startTime,
                                 void* blendDuration, void* speed, void* weight, void* eventFlags,
                                 void* heading, InstanceIndex joint) override;
     Genresult DACOM_API DestroyAll(void* instance) override;
@@ -648,17 +649,19 @@ public:
     // Draws the instance's skin phase when a deformation rate is configured.
     CDeformInstance();
 
-    bool ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript);
+    bool ConnectParts(DeformPartTable* parts, void* forwardSink, void* sinkContext);
 
     void Teardown();
 
     void DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
                    unsigned long flags);
 
-    int PlayAnim(void* name, void* extra, void* startTime, void* blendDuration, void* speed,
-                 void* weight, void* eventFlags, void* heading, void* scriptOrNull);
+    // blendDuration and weight go to IAnimation2 as raw dwords.
+    int PlayAnim(void* animScript, const char* animName, float startTime, void* blendDuration,
+                 float speed, void* weight, unsigned long eventFlags, float heading,
+                 void* sinkContext);
 
-    int PlayAnimChain(void* name, void* extra, void* startTime, void* blendDuration, void* speed,
+    int PlayAnimChain(void* animScript, const char* animName, void* startTime, void* blendDuration, void* speed,
                       void* weight, void* eventFlags, void* heading, InstanceIndex joint);
 
     bool WalkHardpoints(HardpointUserFn userFn, void* userData);
@@ -713,7 +716,7 @@ private:
     IkListNode* m_ListTail;
     int m_ListCount;
     IChannelSink* m_ForwardSink;  // Create's forwardSink: the sink the notifications go on to
-    void* m_DefaultScript;        // Create's defaultScript: the script of a Play without one
+    void* m_DefaultSinkContext;   // Create's sinkContext: the sink context of a Play without one
     float m_BaseHeight;           // SetHeight; added to the pose Y
     float m_RootHeightOffset;     // SweepExpiredList: root bone Y - m_BaseHeight
     // Seconds to the next skin update. Each instance starts at a random phase.

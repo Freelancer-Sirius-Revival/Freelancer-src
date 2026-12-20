@@ -107,7 +107,7 @@ unsigned long DACOM_API CDeformableObject::Release()
 }
 
 // Retail: 0x065f1e50
-Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
+Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                         void* /*param5*/)
 {
     // An empty parts table is rejected before an instance is built.
@@ -116,7 +116,7 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
 
     // The instance is the channel sink EngBase calls back during playback.
     CDeformInstance* instance = new CDeformInstance;
-    if (instance->ConnectParts(parts, forwardSink, defaultScript))
+    if (instance->ConnectParts(parts, forwardSink, sinkContext))
     {
         *outInstance = instance;
         return GR_OK;
@@ -130,9 +130,9 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
 // Forwards to Create.
 // Retail: 0x065f1860
 Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink,
-                                                   void* defaultScript, void* param5)
+                                                   void* sinkContext, void* param5)
 {
-    return Create(outInstance, parts, forwardSink, defaultScript, param5);
+    return Create(outInstance, parts, forwardSink, sinkContext, param5);
 }
 
 Genresult DACOM_API CDeformable::CreateUnused(void* /*param1*/, void* /*param2*/, void* /*param3*/,
@@ -446,16 +446,18 @@ Genresult DACOM_API CDeformable::Destroy(void* instanceHandle)
 }
 
 // Play on the first part's root, falling back to the instance's default script context.
-Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void* extra,
-                                      void* startTime, void* blendDuration, void* speed,
-                                      void* weight, void* eventFlags, void* heading, void* script)
+Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* animScript,
+                                      const char* animName, void* startTime, void* blendDuration,
+                                      void* speed, void* weight, void* eventFlags, void* heading,
+                                      void* sinkContext)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    const int handle =
-        deformInstance->PlayAnim(name, extra, startTime, blendDuration, speed, weight, eventFlags,
-                                 heading, script);
+    const int handle = deformInstance->PlayAnim(
+        animScript, animName, FloatFromOpaqueDword(startTime), blendDuration,
+        FloatFromOpaqueDword(speed), weight, (unsigned long)(ptrdiff_t)eventFlags,
+        FloatFromOpaqueDword(heading), sinkContext);
     *out = handle;
     if (handle == -1)
         return GR_GENERIC;
@@ -463,7 +465,8 @@ Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void
 }
 
 // Adjust the playback overlay to hold the selected joint in place.
-Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, void* extra,
+Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* animScript,
+                                         const char* animName,
                                          void* startTime, void* blendDuration, void* speed,
                                          void* weight, void* eventFlags, void* heading,
                                          InstanceIndex joint)
@@ -472,7 +475,7 @@ Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, v
     if (deformInstance == nullptr)
         return GR_GENERIC;
     const int handle =
-        deformInstance->PlayAnimChain(name, extra, startTime, blendDuration, speed, weight,
+        deformInstance->PlayAnimChain(animScript, animName, startTime, blendDuration, speed, weight,
                                       eventFlags, heading, joint);
     *out = handle;
     if (handle == -1)

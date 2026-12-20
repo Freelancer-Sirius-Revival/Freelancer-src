@@ -69,24 +69,27 @@ struct DeformPartTable
 // IDeformable, the interface of Deformable2.dll's deformable meshes (docs/re/deformable2.md).
 struct IDeformable : IDAComponent
 {
-    // Load the parts and write the loaded LOD counts and fractions back to the table.
+    // Load the parts and write the loaded LOD counts and fractions back to the table. Playbacks
+    // started without a sink context get sinkContext.
     virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
-                                       void* defaultScript, void* param5) = 0;
+                                       void* sinkContext, void* param5) = 0;
     // Always returns -1.
     virtual Genresult DACOM_API CreateUnused(void* param1, void* param2, void* param3, void* param4,
                                              void* param5, void* param6, void* param7) = 0;
     // Forward to Create with the same arguments.
     virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
-                                            void* forwardSink, void* defaultScript,
+                                            void* forwardSink, void* sinkContext,
                                             void* param5) = 0;
     virtual Genresult DACOM_API Destroy(void* instance) = 0;
-    // Write the animation handle to out. A handle of -1 indicates failure.
-    virtual Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra,
+    // Start animName of animScript on the root bone and write the animation handle to out. A
+    // handle of -1 indicates failure. The floats go through as their bit patterns; a negative
+    // heading keeps the current one; a null sinkContext takes the one given to Create.
+    virtual Genresult DACOM_API Play(void* instance, int* out, void* animScript, const char* animName,
                                      void* startTime, void* blendDuration, void* speed,
                                      void* weight, void* eventFlags, void* heading,
-                                     void* script) = 0;
+                                     void* sinkContext) = 0;
     // Start a chain animation for the specified joint and return its handle through out.
-    virtual Genresult DACOM_API PlayAlt(void* instance, int* out, void* name, void* extra,
+    virtual Genresult DACOM_API PlayAlt(void* instance, int* out, void* animScript, const char* animName,
                                         void* startTime, void* blendDuration, void* speed,
                                         void* weight, void* eventFlags, void* heading,
                                         InstanceIndex joint) = 0;
