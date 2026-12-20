@@ -1196,8 +1196,8 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     }
     Vector const centroid = DivideByScalar(sum, (float)count);
 
-    // The original leaves the best plane uninitialised until a candidate wins; here it starts
-    // at zero, for example when every entry sits on the centroid.
+    // The best plane starts at zero and stays so when no candidate wins, for example when
+    // every entry sits on the centroid.
     int bestScore = BSP_INVALID_SCORE;
     SpatialPlane best;
     memset(&best, 0, sizeof(best));
@@ -1708,7 +1708,7 @@ void __cdecl FreeSpatial(ISpatialPartition* spatial)
 }
 
 // "QuadTree" is compared but has no partition behind it: it returns null like an unknown
-// name, as in the original.
+// name.
 // Retail: 0x0632e9f0
 ISpatialPartition* __cdecl NewSpatial(char const* type)
 {

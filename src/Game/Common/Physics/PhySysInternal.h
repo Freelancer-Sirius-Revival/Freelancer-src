@@ -149,15 +149,10 @@ namespace CmnPhySys
     // The world map: one CPhysicalSystem per system id (PhySys.cpp).
     extern std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 
-    // The system a systemID names, looked up as the original's world-map readers do. Kept on
-    // purpose as in the original: the lookup is not tested for end(), so a miss uses the
+    // The system a systemID names. The lookup is not tested for end(), so a miss uses the
     // tree's head node, whose value storage was never constructed; the content is
     // uninitialised. Reading the node pointer never dereferences the iterator, so no
     // checked-iterator assert fires.
-    // Callers: PhySys::Update, GetCollisions, GetCurrentTime, MovingObjectCount,
-    // GenerateCollisions, FindSphereCollisions, BuildIVPSphere, PhySys_SplitInstance,
-    // PhySys_ReMakeBody and the three CreatePhantom. The callers that do test (Startup,
-    // Shutdown, PhySys_BuildPartIVP_Real, FindRayCollisions) use find().
     inline CPhysicalSystem& PhySys_FindSystem(unsigned systemID)
     {
         return g_PhysicalSystems.find(systemID)._Ptr->_Myval.second;

@@ -593,8 +593,8 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
 // Retail: 0x062899c0
 void __cdecl PhySys::Update(unsigned systemID, float dt)
 {
-    // A missing systemID updates the map head node's unconstructed storage, as in the original
-    // (see PhySys_FindSystem).
+    // A missing systemID updates the map head node's unconstructed storage (see
+    // PhySys_FindSystem).
     PhySys_FindSystem(systemID).Update(dt);
 }
 

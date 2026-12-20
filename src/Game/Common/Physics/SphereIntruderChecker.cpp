@@ -64,7 +64,6 @@ void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center
     m_Intruders.clear();
 
     PhySys::PhantomParms parms;
-    // The original leaves some bytes after the flags uninitialised; nothing reads them.
     memset(&parms, 0, sizeof(parms));
     parms.SystemID = systemID;
     parms.PhysicalUnmoveable = 0;

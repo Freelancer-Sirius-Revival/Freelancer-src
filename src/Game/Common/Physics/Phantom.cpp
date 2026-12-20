@@ -394,15 +394,12 @@ void __cdecl PhySys::SetCollisionStatePhantom(void* handle, bool enable)
 // ============================================================================
 // PhySys_CalcClosestPointOnSynapse
 //
-// File-local in the original (not exported, one caller: GetClosestPhantomIntruderPos); the
-// name comes from its own FDUMP string. Given a world-space query point and one
-// IVP_Synapse_Real, it returns the world-space point on that synapse's feature (vertex, edge,
-// face or ball surface) closest to the query point.
+// Given a world-space query point and one IVP_Synapse_Real, it returns the world-space point
+// on that synapse's feature (vertex, edge, face or ball surface) closest to the query point.
 //
 // The primitives it uses:
 // - The narrow-phase cache slot is resolved and released around every return path
-//   (ResolveNarrowPhaseCacheSlot / ReleaseNarrowPhaseCacheSlot; the original inlines the
-//   resolve).
+//   (ResolveNarrowPhaseCacheSlot / ReleaseNarrowPhaseCacheSlot).
 // - IVP_NarrowPhaseCacheSlot::transform_slot_to_world_space for the mesh points.
 // - The feature pointer masked to its triangle and ledge (GetCompactLedge), which allocates
 //   nothing.
@@ -410,12 +407,10 @@ void __cdecl PhySys::SetCollisionStatePhantom(void* handle, bool enable)
 // - PhySys_Vec3Normize, a local copy for its exact threshold.
 // ============================================================================
 
-// The original's small vector helpers, reproduced locally.
-
 // Helpers local to this file.
 namespace
 {
-    // dst = src. The original has two identical bodies.
+    // dst = src.
     // Retail: 0x0628bdf0
     void PhySys_Vec3Copy(Vector& dst, Vector const& src)
     {

@@ -334,11 +334,8 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
     bodyTemplate.RotSpeedDampInputX = parms.AngularDamping.x;
     bodyTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
     bodyTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
-    // The original also stores an uninitialised stack float into the word after
-    // RotSpeedDampInputZ; here it keeps the constructor's zero.
 
-    // No miss test: a miss builds into the map head node's unconstructed storage (as in the
-    // original, see PhySys_FindSystem).
+    // A miss builds into the map head node's unconstructed storage (see PhySys_FindSystem).
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     if (bodyTemplate.Material == nullptr)
@@ -406,8 +403,6 @@ namespace
             if (parms.Name[0] != 0)
                 bodyTemplate.set_short_name(parms.Name);
 
-            // The original also stores uninitialised stack floats into the words after
-            // InertiaBoxVector and RotSpeedDampInputZ; here they keep the constructor's values.
             bodyTemplate.MassInput = parms.Mass;
             if (parms.HasInertia != 0)
                 PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
@@ -456,7 +451,7 @@ namespace
 
     // The direct children of container's instance (the id is read once), each linked onto
     // newParent unless it is container's own (or nobody's), then PhySys_ReparentSubtree below
-    // it. Caller: PhySys_SplitInstance with newParent == container.
+    // it.
     // Retail: 0x06284bc0
     void PhySys_LinkAllDirectChildren(CObject* newParent, CObject* container)
     {
@@ -609,11 +604,7 @@ void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
     object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
 }
 
-// Deletes a body through its virtual destructor; null is ignored. Callers pass the object's
-// old body pointer after clearing the field. Shared by DeactivatePhysics and UnMakePhysicalR,
-// which releases only the body (no controller or collision state manager). In the original
-// this is a generic "delete through the virtual destructor if not null" body that IVP code
-// calls too.
+// Deletes a body through its virtual destructor; null is ignored.
 // Retail: 0x06345450
 void CmnPhySys::PhySys_DeleteBody(IVP_Real_Object* body)
 {
@@ -632,7 +623,6 @@ namespace
     }
 } // namespace
 
-// No null test on object.
 // Retail: 0x06285350
 void __cdecl PhySys::DeactivatePhysics(CObject* object)
 {
@@ -728,7 +718,7 @@ namespace
         if (parms.HasInertia != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
-        // A miss is not tested (as in the original, see PhySys_FindSystem).
+        // A miss uses unconstructed storage (see PhySys_FindSystem).
         CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
         if (object->SurfaceManager != nullptr)
@@ -821,9 +811,7 @@ namespace
     }
 } // namespace
 
-// The original has an identical copy of this function for a child owned by another object;
-// here the function recurses into itself. object is not tested.
-// Release only the bodies in this subtree. Keep the surface managers for ReMakePhysicalR.
+// Releases only the bodies in this subtree and keeps the surface managers for ReMakePhysicalR.
 // Retail: 0x0628a7d0
 void __cdecl PhySys::UnMakePhysicalR(CObject* object)
 {
@@ -878,9 +866,6 @@ namespace
         newObject->SurfaceManager = new PhySys::CPhySurfaceManager(part->Surface, newObject);
         newObject->CollisionStateMgr = new PhySys::CPhyCollisionStateManager(newObject);
 
-        // The original also stores an uninitialised stack float into the word after
-        // RotSpeedDampInputZ (and, with an inertia, after InertiaBoxVector); here they keep the
-        // constructor's values.
         IVP_RealObjectConstructionTemplate bodyTemplate;
         bodyTemplate.FlagsHi = 0;
         bodyTemplate.MassInput = parms.Mass;
@@ -892,7 +877,7 @@ namespace
         if (parms.HasInertia != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
-        // owner's system; a miss is not tested (as in the original, see PhySys_FindSystem).
+        // owner's system; a miss uses unconstructed storage (see PhySys_FindSystem).
         PhySys_FindSystem(owner->PhysicsSystemID).CreatePolygonBody(newObject, &bodyTemplate);
 
         PhySys_SetInstanceObject(instance, newObject);
@@ -931,8 +916,6 @@ namespace
 } // namespace
 
 // ---- Instance detach helpers ----
-// Callers: CNonPhysAttachment::Disconnect, CPhysAttachment::Disconnect, ArchGroup::Destroy.
-// Neither function has null guards, as in the original.
 
 // Break the joint and release the owning object or destroy just the detached sub-part.
 // Retail: 0x0628a410

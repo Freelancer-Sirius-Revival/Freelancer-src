@@ -34,7 +34,7 @@ namespace PhySys
     float g_BulletLengthFudge = 0.0f;
     CollisionFilterFn g_CollisionFilter = nullptr;
 
-    // The original's defaults, kept until ReadConstants reads the INI values.
+    // The defaults until ReadConstants reads the INI values.
     float g_DefaultLinearDamping = 1.0f;
     Vector g_DefaultAngularDamping = {2.0f, 2.0f, 2.0f};
     float g_GolemChildMass = 100000.0f;

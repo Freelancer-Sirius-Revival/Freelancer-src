@@ -117,7 +117,7 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
 
     if (!SinglePlayer())
     {
-        // A CRemotePhysicsController (dynamic_cast, as in the original) answers with its own
+        // A CRemotePhysicsController (dynamic_cast) answers with its own
         // velocity; any other controller, or none, falls through to the core.
         IVP_Controller* const rc = object->GolemController;
         if (rc != nullptr)
@@ -139,8 +139,7 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
     return result;
 }
 
-// async_add_speed_object_ws; the original leaves the point's fourth float uninitialised.
-// The object is not tested.
+// async_add_speed_object_ws.
 // Retail: 0x06285740
 void __cdecl PhySys::AddToVelocity(CObject* object, Vector const& delta)
 {
@@ -181,7 +180,6 @@ void __cdecl PhySys::AddToAngularVelocityOS(CObject* object, Vector const& delta
 // Impulses
 // ============================================================================
 
-// The original leaves the fourth float of each point uninitialised. The object is not tested.
 // Retail: 0x06285630
 void __cdecl PhySys::AddImpulseAtPoint(CObject* object, Vector const& impulse, Vector const& point)
 {
@@ -357,7 +355,7 @@ namespace
         }
         else
         {
-            // The original writes to address 0 here; IVP_CoreTrap traps in every build.
+            // IVP_CoreTrap traps in every build.
             IVP_CoreTrap();
         }
 
@@ -368,12 +366,11 @@ namespace
     float PhySys_GetChildrenRadius(Vector const& center, CObject const* owner, long instance,
                                    bool includeChildren, uint32_t useHullSlot);
 
-    // Kept as in the original: the radius starts as useHullSlot's bits read as a float and the
-    // hull flag as the low byte of the object pointer. A path that writes neither
-    // (PhySys_GetBodyRadius without a body or for a phantom body, an unknown mode) keeps those
-    // values: the radius 1.4e-45f from GetRadiusR, the flag the pointer's low byte. On the
-    // recursive calls those bits are an object address, so the values differ from the
-    // original's.
+    // The radius starts as useHullSlot's bits read as a float and the hull flag as the low byte
+    // of the object pointer. A path that writes neither (PhySys_GetBodyRadius without a body or
+    // for a phantom body, an unknown mode) keeps those values: the radius 1.4e-45f from
+    // GetRadiusR, the flag the pointer's low byte. On the recursive calls those bits are an
+    // object address.
     // Retail: 0x06284390
     float PhySys_GetRadius(CObject const* object, bool includeChildren, uint32_t useHullSlot, Vector& outCenter)
     {
@@ -720,7 +717,7 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
     const float dirY = (float)(dy * invLength);
     const float dirZ = (float)(invLength * dz);
 
-    // The original leaves both hesse floats uninitialised; here they are 0.
+    // Both hesse floats are 0.
     IVP_Ray_Solver_Template rayTemplate;
     rayTemplate.ray_start_point.set(from.x, from.y, from.z);
     rayTemplate.ray_start_point.hesse = 0.0f;

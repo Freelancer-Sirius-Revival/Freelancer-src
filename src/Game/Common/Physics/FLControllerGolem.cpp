@@ -57,8 +57,8 @@ FLControllerGolemParms::FLControllerGolemParms()
 // - CurrentTargetPosition / CurrentTargetQuat, Motion's: zero vector and identity quaternion
 //   from the Motion constructor. The golem's do_simulation_controller recomputes them every
 //   tick as the target pose extrapolated to now (TargetPosition + dt*TargetSpeed; TargetQuat
-//   or the slerp toward TargetRotQuat) and reads them back for the errors. The original never
-//   initialises the padding float of CurrentTargetPosition; it is zeroed here.
+//   or the slerp toward TargetRotQuat) and reads them back for the errors. The padding float
+//   of CurrentTargetPosition is zeroed.
 // - Motion's limits and factors come from the parms (MaxTranslationForce, MaxTorque broadcast
 //   to all three axes, the four factors) and the body (Environment, Core). Its padding floats
 //   are unwritten.
@@ -114,7 +114,7 @@ IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* inBody, FLController
     TargetRotQuat.z = 0.0f;
     TargetRotQuat.w = 1.0f;
 
-    // The fourth floats of TargetPosition and TargetSpeed stay unwritten, as in the original.
+    // The fourth floats of TargetPosition and TargetSpeed stay unwritten.
     TargetPosition.set(0.0f, 0.0f, 0.0f);
     TargetSpeed.set(0.0f, 0.0f, 0.0f);
 
@@ -276,8 +276,6 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     // The affected-core list is never read.
     (void)affectedCores;
 
-    // None of eventSim, the environment, Body or Core is tested, as in the original.
-
     float const dt = eventSim->delta_time;
     float const iDt = eventSim->i_delta_time;
     IVP_Time const& now = eventSim->environment->current_time;
@@ -401,8 +399,8 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     rotError.k[0] = (float)(rotScale * rotError.k[0]);
     rotError.k[1] = (float)(rotError.k[1] * rotScale);
 
-    // As in the original, rotation is damped with DampFactor, the linear factor; the golem
-    // never reads AngularDampFactor, which only the IVP_Controller_Motion servo uses.
+    // Rotation is damped with DampFactor, the linear factor. The golem never reads
+    // AngularDampFactor, which only the IVP_Controller_Motion servo uses.
     double const negDamp = -(double)DampFactor;
     float rotDelta[3];
     rotDelta[0] = (float)(negDamp * Core->RotSpeed.x + rotError.k[0]);
@@ -465,9 +463,7 @@ int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, BeamReason
 // manager's outer margin, frees the narrow-phase cache slot, recalculates mindists and drains
 // any hull-pool listeners the bump invalidated.
 //
-// Both callers (AnimDB::Update and IVP_Merge_Object_Into_Core) pass null as the first
-// argument; the original also takes a fifth argument the body never reads. ApplyLocalCsys is a
-// virtual that neither leaf (IVP_Polygon, IVP_Ball) overrides.
+// ApplyLocalCsys is a virtual that neither leaf (IVP_Polygon, IVP_Ball) overrides.
 // ============================================================================
 // Retail: 0x06343cc0
 bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, IVP_Real_Object* object,
@@ -576,8 +572,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     return true;  // constant, never inspected
 }
 
-// The per-child-part physics finalize; its only caller is the loop that spawns a child CObject
-// per Archetype::CRootArchetype::GetPhyPart entry. ANIM_TECHNIQUE_GOLEM attaches a golem;
+// Finishes the physics of one child part. ANIM_TECHNIQUE_GOLEM attaches a golem;
 // ANIM_TECHNIQUE_MERGED welds the body into GetRoot(object)'s body.
 // Retail: 0x06288e60
 void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& parms)

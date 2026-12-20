@@ -73,8 +73,7 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
     CurrentTargetPosition.k[1] = m_ProjectedPosition.y;
     CurrentTargetPosition.k[2] = m_ProjectedPosition.z;
 
-    // The original writes the same uninitialised fourth float into TargetSpeed's hesse; here
-    // it is left alone.
+    // TargetSpeed's hesse is left alone.
     TargetSpeed.k[0] = m_Velocity.x;
     TargetSpeed.k[1] = m_Velocity.y;
     TargetSpeed.k[2] = m_Velocity.z;
@@ -124,7 +123,7 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
     parms.AngularDampFactor = 1.0f;
     parms.MaxTorque = 1.0e12f;
 
-    // The original tests the allocation for null: a failed allocation stores null.
+    // A failed allocation stores null.
     IVP_Real_Object* const body = object->BodyPtr;
     CRemotePhysicsController* const controller =
         new (std::nothrow) CRemotePhysicsController(body, parms, pos, orient, vel);
@@ -172,8 +171,7 @@ void __cdecl PhySys::RCEnd(CSimple* object)
 // Variables local to this file.
 namespace
 {
-    // The sync tolerances CheckForSync scales by blendScale. The original reads each once and
-    // never writes them.
+    // The sync tolerances CheckForSync scales by blendScale. Nothing writes them.
     double s_RemoteSyncPositionTolerance = 2.0;
     double s_RemoteSyncOrientTolerance   = 0.5;
 
@@ -216,8 +214,8 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
     fflush(s_RemotePhysTraceFile);
 }
 
-// Member construction plus Reset. As in the original, m_Orientation, m_Unread2D0 and m_Logging
-// are not written: m_Logging keeps whatever the allocation held until SetLogging.
+// Member construction plus Reset. m_Orientation, m_Unread2D0 and m_Logging are not written:
+// m_Logging keeps whatever the allocation held until SetLogging.
 // Retail: 0x06291c70
 CRemotePhysicsSimulation::CRemotePhysicsSimulation()
 {
@@ -341,7 +339,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
     Vector perp;
     Vec3Assign(&perp, w.x - proj.x, w.y - proj.y, w.z - proj.z);
 
-    // As in the original, this normalisation has no epsilon guard, unlike the four above.
+    // This normalisation has no epsilon guard, unlike the four above.
     // x87: the length and reciprocal stay unrounded.
     double const invPerpLen =
         1.0f / sqrt(((double)perp.x * perp.x + (double)perp.y * perp.y) + (double)perp.z * perp.z);
@@ -394,7 +392,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
 //   2. the position error exceeds 2.0 * blendScale;
 //   3. the world-X basis error exceeds 0.5 * blendScale;
 //   4. the world-Y basis error exceeds 0.5 * blendScale.
-// Kept as in the original: reason 1 doubles the backoff and returns without reseeding it;
+// Reason 1 doubles the backoff and returns without reseeding it;
 // reasons 2-4 reseed it to 5.0. Every test is strictly greater (equality and NaN do not
 // resync).
 // Retail: 0x062925c0

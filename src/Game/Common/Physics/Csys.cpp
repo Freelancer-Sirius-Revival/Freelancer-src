@@ -380,8 +380,8 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
     // Starting from identity, the axes are folded in Y, X, Z, each by a MulMatrix with the
     // engine's return code ignored. An axis whose |angle| is not strictly greater than 0.01
     // degrees (unordered included) is skipped.
-    // Y and Z take cos/sin of the float-rounded angle. X is inlined in the original: cos uses
-    // the unrounded x*k, sin the float-rounded copy.
+    // Y and Z take cos/sin of the float-rounded angle. For X, cos uses the unrounded x*k and
+    // sin the float-rounded copy.
     static const double ANGLE_EPSILON = 0.01;      // compared against fabs()
 
     Matrix accum;
@@ -652,12 +652,8 @@ void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
     DALib::g_Engine->SetInstanceMatrix(handle, &xform);
 }
 
-// The original's body does not cache; it acquires and calls CreateInstance
-// every time, and the caching lives in about 25 per-translation-unit statics at the call
-// sites. The decomp's call sites do not cache, so the cache is collapsed into this one static.
-// Retail may hold up to 25 references to the engine, the decomp holds one; no call site ever
-// releases its reference. If CreateInstance ever stops returning a shared instance, move the
-// cache back out to the call sites.
+// Caches the engine in one static, so the process holds one reference to it, which is never
+// released. The cache relies on CreateInstance returning a shared instance.
 // Retail: 0x06391cf0
 CI3DMathEngine* __cdecl Acquire3DMathEngine()
 {
