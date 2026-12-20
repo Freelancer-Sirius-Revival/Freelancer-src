@@ -369,15 +369,14 @@ struct SphereMaterialSlot
     IMaterial* Material;
     unsigned long BaseVertex;   // Tessellate's base vertex argument; IMaterial::Submit Start
     unsigned long VertexCount;  // vertices written by Tessellate; Submit Count
-    // Realloc'd by Tessellate, freed by ReleaseContents; the submit context's Indices.
-    unsigned short* Indices;
+    // Sized by Tessellate, emptied by ReleaseContents; the submit context's Indices.
+    std::vector<unsigned short> Indices;
     unsigned long IndexCount;   // indices written by Tessellate; Submit IndexSpan
 
     SphereMaterialSlot()
         : Material(nullptr)
         , BaseVertex(0)
         , VertexCount(0)
-        , Indices(nullptr)
         , IndexCount(0)
     {
     }
@@ -390,8 +389,7 @@ struct SphereMaterialSlot
             Material->Release();
             Material = nullptr;
         }
-        std::free(Indices);
-        Indices = nullptr;
+        Indices.clear();
     }
 
     // One index store of Tessellate: the value as a word at Indices[IndexCount], then
@@ -496,8 +494,7 @@ struct SphereMaterialSlot
             break;
         }
 
-        Indices = (unsigned short*)(
-            std::realloc(Indices, (size_t)((1u << level) * 0xCu)));
+        Indices.resize((size_t)(1u << level) * 6);
         const int half = (int)((float)level * 0.5f);
         const int n = 1 << half;
         const float step = (float)(1.0 / (double)n);
@@ -760,6 +757,10 @@ private:
     std::list<SphereMaterialSlot*> m_MaterialSlots;
     // The original has a second list here that only the constructor and destructor touch.
     RpVertexSrcDesc m_Desc;        // zeroed by the constructor
+    // The tessellated vertex streams, sized by UpdateLevel; m_Desc points into them.
+    std::vector<Vector> m_Positions;
+    std::vector<Vector> m_Normals;
+    std::vector<float> m_TexCoords; // two per vertex
     unsigned long m_VertexCount;    // vertices the streams are sized for (UpdateLevel)
     bool m_HasAtmosphere;           // more than 6 archetype materials
 
@@ -808,21 +809,12 @@ public:
         }
         m_MaterialSlots.clear();
         m_VertexCount = 0;
-        if (m_Desc.Position.Base != nullptr)
-        {
-            std::free((unsigned char*)m_Desc.Position.Base);
-            m_Desc.Position.Base = nullptr;
-        }
-        if (m_Desc.Normal.Base != nullptr)
-        {
-            std::free((unsigned char*)m_Desc.Normal.Base);
-            m_Desc.Normal.Base = nullptr;
-        }
-        if (m_Desc.Tex[0].Base != nullptr)
-        {
-            std::free((unsigned char*)(m_Desc.Tex[0].Base));
-            m_Desc.Tex[0].Base = nullptr;
-        }
+        m_Positions.clear();
+        m_Normals.clear();
+        m_TexCoords.clear();
+        m_Desc.Position.Base = nullptr;
+        m_Desc.Normal.Base = nullptr;
+        m_Desc.Tex[0].Base = nullptr;
         return 0;
     }
 
@@ -901,12 +893,12 @@ public:
         if ((level % 2) != 0)
             count += n * n;
         m_VertexCount = count;
-        m_Desc.Position.Base = (unsigned char*)(
-            std::realloc((unsigned char*)m_Desc.Position.Base, m_VertexCount * 0xC));
-        m_Desc.Normal.Base = (unsigned char*)(
-            std::realloc((unsigned char*)m_Desc.Normal.Base, m_VertexCount * 0xC));
-        m_Desc.Tex[0].Base = (unsigned char*)(
-            std::realloc((unsigned char*)(m_Desc.Tex[0].Base), m_VertexCount * 0xC));
+        m_Positions.resize(m_VertexCount);
+        m_Normals.resize(m_VertexCount);
+        m_TexCoords.resize(m_VertexCount * 2);
+        m_Desc.Position.Base = reinterpret_cast<const unsigned char*>(m_Positions.data());
+        m_Desc.Normal.Base = reinterpret_cast<const unsigned char*>(m_Normals.data());
+        m_Desc.Tex[0].Base = reinterpret_cast<const unsigned char*>(m_TexCoords.data());
         m_Desc.SrcCount = 0;
         SphereMaterialSlot* geometry = *m_MaterialSlots.begin();
         geometry->Tessellate(m_Radius, 0, level, 0, m_VertexCount, &m_Desc);
@@ -1053,7 +1045,7 @@ public:
                 context.ReplacedMaterial = material;
                 material = override;
             }
-            context.Indices = geometry->Indices;
+            context.Indices = geometry->Indices.data();
             bool draw = true;
             if (face != bestFace)
             {

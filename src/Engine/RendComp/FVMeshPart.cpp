@@ -78,7 +78,7 @@ CFVMeshPart::~CFVMeshPart()
             m_Data = nullptr;
         }
     }
-    delete[] (const unsigned char*)m_Ref;
+    delete[] m_Ref;
     m_Ref = nullptr;
     if (m_Data != nullptr)
     {
@@ -192,13 +192,12 @@ int CFVMeshPart::Claim(IFileSystem* file)
         if (size >= sizeof(VmeshRef))
         {
             const unsigned long recordCount = (size + sizeof(VmeshRef) - 1) / sizeof(VmeshRef);
-            VmeshRef* buffer =
-                reinterpret_cast<VmeshRef*>(new unsigned char[recordCount * sizeof(VmeshRef)]);
+            VmeshRef* buffer = new VmeshRef[recordCount];
             unsigned long readCount = 0;
             if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
                 m_Ref = buffer;
             else
-                delete[] (const unsigned char*)buffer;
+                delete[] buffer;
         }
         file->CloseFile((unsigned long)handle);
     }

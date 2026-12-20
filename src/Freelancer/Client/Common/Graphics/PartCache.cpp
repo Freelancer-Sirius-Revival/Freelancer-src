@@ -156,8 +156,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 
     unsigned short compacted = 0;
     unsigned indexIter = 0;
-    unsigned short const* partIndices =
-        reinterpret_cast<unsigned short const*>(partBytes + sizeof(VwireDataHeader));
+    unsigned short const* partIndices = partHeader->IndexArray();
 
     if (m_IndexCount != 0)
     {

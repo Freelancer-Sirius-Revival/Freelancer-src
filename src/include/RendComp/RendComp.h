@@ -229,6 +229,12 @@ struct VwireDataHeader
     unsigned short RemapCount;  // +0x0A unread in RendComp (the exe part cache reads it)
     unsigned short Count;       // +0x0C index count: CopyIndices and the draw count
     unsigned short NumVertices; // +0x0E IRPDraw numVertices
+
+    // The Count indices that follow the header in the leaf.
+    const unsigned short* IndexArray() const
+    {
+        return reinterpret_cast<const unsigned short*>(this + 1);
+    }
 };
 #pragma pack(pop)
 

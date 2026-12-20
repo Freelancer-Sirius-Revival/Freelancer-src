@@ -20,15 +20,15 @@
 class CFVMeshPlugin : public IRenderComponent
 {
 public:
-    void Init()
+    CFVMeshPlugin()
+        : m_Bound(nullptr)
+        , m_RefCount(1)
     {
-        m_Bound = nullptr;
-        m_RefCount = 1;
     }
 
 private:
     CFVMeshPart* m_Bound;          // set by BindMeshInstance
-    // The original has a dword here that calloc zeroes; nothing reads it.
+    // The original has a dword here that its allocation zeroes; nothing reads it.
     unsigned long m_RefCount;
 
 public:
@@ -53,7 +53,7 @@ public:
         return m_RefCount;
     }
 
-    // Decrement when above 0; at 0 pin the count at 1 and free() the object.
+    // Decrement when above 0; at 0 pin the count at 1 and delete the object.
     // Retail: 0x06c2dcf0
     unsigned long DACOM_API Release() override
     {
@@ -62,7 +62,7 @@ public:
         if (m_RefCount != 0)
             return m_RefCount;
         m_RefCount = 1;
-        std::free(this);
+        delete this;
         return 0;
     }
 
@@ -255,7 +255,7 @@ public:
 };
 
 // Only a 0x10 creation descriptor whose name matches the factory's (else *out = 0, -3);
-// calloc failure -> *out = 0, -4. The descriptor's Parent and Engine must then be set,
+// allocation failure -> *out = 0, -4. The descriptor's Parent and Engine must then be set,
 // otherwise the object is freed, *out = 0, -2.
 // Retail: 0x06c2db50
 Genresult DACOM_API CVMeshPluginFactory::CreateInstance(ComponentDesc* desc, void** out)
@@ -266,20 +266,18 @@ Genresult DACOM_API CVMeshPluginFactory::CreateInstance(ComponentDesc* desc, voi
         return GR_INTERFACE_UNSUPPORTED;
     }
     RenderPluginDesc* extended = static_cast<RenderPluginDesc*>(desc);
-    void* memory = std::calloc(1, sizeof(CFVMeshPlugin));
-    if (memory == nullptr)
+    CFVMeshPlugin* plugin = new (std::nothrow) CFVMeshPlugin();
+    if (plugin == nullptr)
     {
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    CFVMeshPlugin* plugin = new (memory) CFVMeshPlugin();
-    plugin->Init();
     Genresult result = GR_OK;
     if (extended->Parent == nullptr || extended->Engine == nullptr)
         result = GR_INVALID_PARMS;
     if (result != GR_OK)
     {
-        std::free(plugin);
+        delete plugin;
         *out = nullptr;
         return result;
     }

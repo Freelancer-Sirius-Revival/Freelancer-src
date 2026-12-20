@@ -58,7 +58,7 @@ public:
         if (m_RefCount != 0)
             return m_RefCount;
         m_RefCount = 1;
-        delete[] (const unsigned char*)m_Blob;
+        delete[] reinterpret_cast<unsigned char*>(m_Blob);
         delete this;
         return 0;
     }
@@ -90,7 +90,7 @@ public:
         unsigned int startIndex = 0;
         void* const scratchIB = (void*)((intptr_t)-1);
         g_IndexBuffer->CopyIndices(scratchIB, &startIndex,
-                                   (const unsigned short*)((const unsigned char*)m_Blob + sizeof(VwireDataHeader)),
+                                   m_Blob->IndexArray(),
                                    m_Blob->Count);
         g_IndexBuffer->SelectIB(scratchIB, m_Blob->IBBias + listing.BaseVertex, 0, 0);
         IRPDraw* draw = g_Draw;
@@ -287,7 +287,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
 
     FileSystemDesc desc;
     desc.Init("VWireData", "FileSystem");
-    void* blob = nullptr;
+    unsigned char* blob = nullptr;
     int read = 0;
     const int handle = file->OpenByDesc(&desc);
     if (handle != -1)
@@ -310,7 +310,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
     }
 
     CVmeshWireInstance* wire = new CVmeshWireInstance();
-    wire->Init(static_cast<VwireDataHeader*>(blob));
+    wire->Init(reinterpret_cast<VwireDataHeader*>(blob));
     if (result >= 0)
     {
         const int key = (int)((intptr_t)archetype);

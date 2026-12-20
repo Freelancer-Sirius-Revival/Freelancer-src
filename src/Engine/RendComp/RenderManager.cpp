@@ -23,6 +23,7 @@
 #include <map>
 #include <new>
 #include <utility>
+#include <vector>
 
 // The archetype map.
 typedef std::map<int, FLODSet> ArchetypeMap;
@@ -479,30 +480,24 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
 
     FileSystemDesc switchDesc;
     switchDesc.Init("Switch2", "FileSystem");
-    unsigned long switchCount = 0;
-    float* switchData = nullptr;
+    std::vector<float> switchData;
     const int switchHandle = child->OpenByDesc(&switchDesc);
     if (switchHandle != -1)
     {
-        const unsigned long bytes = child->GetSize((unsigned long)switchHandle, 0);
-        switchCount = bytes >> 2;
-        // The buffer holds whole floats; a leaf whose size is no multiple of 4 (damaged
-        // model) has its trailing bytes left unread.
-        switchData = (float*)new unsigned char[switchCount * sizeof(float)];
+        // Whole floats are read; a leaf whose size is no multiple of 4 (damaged model) has its
+        // trailing bytes left unread.
+        switchData.resize(child->GetSize((unsigned long)switchHandle, 0) / sizeof(float));
         unsigned long readOut = 0;
-        if (child->Read((unsigned long)switchHandle, switchData, switchCount * sizeof(float),
-                        &readOut, 0) == 0)
-        {
-            delete[] (const unsigned char*)switchData;
-            switchCount = 0;
-        }
+        if (!switchData.empty() &&
+            child->Read((unsigned long)switchHandle, switchData.data(),
+                        switchData.size() * sizeof(float), &readOut, 0) == 0)
+            switchData.clear();
         child->CloseFile((unsigned long)switchHandle);
     }
-    if (switchCount > 0)
+    if (!switchData.empty())
     {
-        set.Resize((int)(switchCount - 1));
-        std::memcpy(set.LODRanges.data(), switchData, switchCount * sizeof(float));
-        delete[] (const unsigned char*)switchData;
+        set.Resize((int)(switchData.size() - 1));
+        set.LODRanges = switchData;
     }
     else
     {

@@ -99,7 +99,7 @@ VmeshData::~VmeshData()
         Group->Remove(this);
     if (Name != nullptr)
         std::free(Name);
-    delete[] (const unsigned char*)Header;
+    delete[] reinterpret_cast<unsigned char*>(Header);
     delete[] Materials;
     LogStream::LogEvent("Memory_VMeshData", -SizeKib, 0x610);
 }
