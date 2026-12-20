@@ -352,27 +352,11 @@ void CThornEntity::UnpackLightProps(const ThornLightProps* in)
 {
     if (in == nullptr)
         return;
-    if (m_Snap.Type == THORN_ENTITY_SCENE || m_Snap.Type == THORN_ENTITY_SUB_SCENE)
-    {
-        m_SceneAmbient[0] = in->Color[0];
-        m_SceneAmbient[1] = in->Color[1];
-        m_SceneAmbient[2] = in->Color[2];
+    if (m_Snap.Type != THORN_ENTITY_SCENE && m_Snap.Type != THORN_ENTITY_SUB_SCENE)
         return;
-    }
-    m_LightOn = in->On;
-    m_LightInfinite = in->Infinite;
-    m_LightType = in->D3d.Type;
-    m_LightColor[0] = (float)in->Color[0];
-    m_LightColor[1] = (float)in->Color[1];
-    m_LightColor[2] = (float)in->Color[2];
-    Copy3(&m_LightDirection, &in->Direction);
-    m_LightRange = in->D3d.Range;
-    m_LightCutoff = in->D3d.Phi;
-    m_LightTheta = in->D3d.Theta;
-    Copy3(m_LightDiffuse, in->D3d.Diffuse);
-    Copy3(m_LightSpecular, in->D3d.Specular);
-    Copy3(m_LightAmbient, in->D3d.Ambient);
-    Copy3(m_LightAtten, in->D3d.Attenuation);
+    m_SceneAmbient[0] = in->Color[0];
+    m_SceneAmbient[1] = in->Color[1];
+    m_SceneAmbient[2] = in->Color[2];
 }
 
 int LightColorToInteger(const float* value)

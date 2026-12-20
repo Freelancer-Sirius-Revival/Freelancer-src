@@ -1,4 +1,4 @@
-// The Thorn event class, playback: the progress evaluation, TypeName, the Start handlers for
+// The Thorn event class, playback: the progress evaluation, the Start handlers for
 // event types 1 to 19, Stop, and the Tick handlers that play an event back, with the
 // interpolation, axis, light and quaternion helpers they use and the CThornEntity captures they
 // read (light, pose, camera, fog, ambient, psys).
@@ -1001,32 +1001,9 @@ namespace
 void CThornEntity::PackLightProps(ThornLightProps* out) const
 {
     std::memset(out, 0, sizeof(*out));
-    if (m_Snap.Type == THORN_ENTITY_SCENE || m_Snap.Type == THORN_ENTITY_SUB_SCENE)
-    {
-        out->Color[0] = m_SceneAmbient[0];
-        out->Color[1] = m_SceneAmbient[1];
-        out->Color[2] = m_SceneAmbient[2];
-        return;
-    }
-    out->Color[0] = (int)m_LightColor[0];
-    out->Color[1] = (int)m_LightColor[1];
-    out->Color[2] = (int)m_LightColor[2];
-    Copy3(&out->Direction, &m_LightDirection);
-    out->ScriptRange = m_LightRange;
-    out->D3d.Range = m_LightRange;
-    out->ScriptCutoff = m_LightCutoff;
-    out->D3d.Phi = m_LightCutoff;
-    out->On = m_LightOn;
-    out->Infinite = m_LightInfinite;
-    out->D3d.Type = m_LightType;
-    Copy3(out->D3d.Diffuse, m_LightDiffuse);
-    out->D3d.Diffuse[3] = 1.0f;
-    Copy3(out->D3d.Specular, m_LightSpecular);
-    out->D3d.Specular[3] = 1.0f;
-    Copy3(out->D3d.Ambient, m_LightAmbient);
-    out->D3d.Ambient[3] = 1.0f;
-    Copy3(out->D3d.Attenuation, m_LightAtten);
-    out->D3d.Theta = m_LightTheta;
+    out->Color[0] = m_SceneAmbient[0];
+    out->Color[1] = m_SceneAmbient[1];
+    out->Color[2] = m_SceneAmbient[2];
 }
 
 // GETs into the entity's light descriptor, then copies it out.
@@ -1178,79 +1155,6 @@ float CThornEvent::EvaluateControlBackedCurve(float scale, int timeMs)
     return curve->Evaluate(ratio) * scale + m_StartPercent;
 }
 
-#pragma warning(push)
-#pragma warning(disable: 4716) // The result is returned in ST(0).
-// Retail: 0x06f49b90
-float CThornEvent::EvaluateProgress(int timeMs) const
-{
-    // USER_EVENT's progress is +0.
-    if (m_UserDescriptorOwner)
-        return 0.0f;
-    // SET MONITOR's progress is +0, no curve call.
-    if (&m_Desc == &m_MonitorCameraDesc)
-        return 0.0f;
-    // The unbound quotient stays extended.
-    const int duration = m_Desc.DurationMs;
-    const float one = 1.0f;
-    if (duration == 0)
-    {
-        __asm { fld one }
-    }
-    else
-    {
-        const unsigned int elapsedBits = (unsigned int)timeMs -
-                                          (unsigned int)m_Desc.StartMs;
-        const long long extendedElapsed = elapsedBits;
-        IParamCurve* curve = m_ParamCurve;
-        if (curve != nullptr)
-        {
-            const int period = m_PcurvePeriod;
-            if (period > 0)
-            {
-                return curve->WrapEvaluate((int)elapsedBits, period);
-            }
-            else
-            {
-                float ratio;
-                __asm {
-                    fild qword ptr extendedElapsed
-                    fidiv duration
-                    fstp ratio
-                }
-                return curve->Evaluate(ratio);
-            }
-        }
-        else
-        {
-            __asm
-            {
-                fild qword ptr extendedElapsed
-                fidiv duration
-            }
-        }
-    }
-}
-#pragma warning(pop)
-
-// Retail: 0x06f493e0
-float CThornEvent::EvaluateProgressNoPeriodWrap(int timeMs) const
-{
-    // Unlike EvaluateProgress, this copy always rounds the quotient to float, also on the
-    // unbound path.
-    const int duration = m_Desc.DurationMs;
-    if (duration == 0)
-        return 1.0f;
-    const unsigned int elapsedBits = (unsigned int)timeMs -
-                                     (unsigned int)m_Desc.StartMs;
-    // Volatile keeps the 64-bit integer load (see EvaluateControlBackedCurve).
-    const volatile long long extendedElapsed = elapsedBits;
-    IParamCurve* curve = m_ParamCurve;
-    const float ratio = (float)(extendedElapsed / (double)duration);
-    if (curve != nullptr)
-        return curve->Evaluate(ratio);
-    return ratio;
-}
-
 void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result,
                                            bool noPeriodWrap) const
 {
@@ -1291,8 +1195,8 @@ void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* re
         }
         return;
     }
-    // The Evaluate branches take a float argument; NoPeriodWrap also rounds
-    // to float on the unbound path, as EvaluateProgressNoPeriodWrap does.
+    // The Evaluate branches take a float argument; noPeriodWrap also rounds
+    // to float on the unbound path.
     float ratio;
     __asm
     {
@@ -1313,35 +1217,6 @@ void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* re
             mov edx, result
             fstp tbyte ptr [edx]
         }
-    }
-}
-
-const char* CThornEvent::TypeName() const
-{
-    // THORN_TYPE_FLOOR_HEIGHT_ANIM reuses the "SPATIAL PROP ANIM" literal.
-    switch (m_NativeEventType != 0 ? m_NativeEventType : m_Type)
-    {
-    case THORN_TYPE_USER_EVENT:         return "USER_EVENT";
-    case THORN_TYPE_SET_CAMERA:         return "SET MONITOR";
-    case THORN_TYPE_START_SOUND:        return "SOUND";
-    case THORN_TYPE_LIGHT_PROP_ANIM:     return "LIGHT PROP ANIM";
-    case THORN_TYPE_CAMERA_PROP_ANIM:    return "CAMERA PROP ANIM";
-    case THORN_TYPE_PATH_ANIM:          return "PATH MOTION";
-    case THORN_TYPE_SPATIAL_PROP_ANIM:   return "SPATIAL PROP ANIM";
-    case THORN_TYPE_ATTACH_ENTITY:      return "ATTACH";
-    case THORN_TYPE_CONNECT_HARDPOINTS: return "CONNECT";
-    case THORN_TYPE_START_MOTION:       return "MOTION";
-    case THORN_TYPE_START_IK:           return "IK";
-    case THORN_TYPE_START_SUB_SCENE:     return "START SUB-SCENE";
-    case THORN_TYPE_START_PSYS:         return "START PSYS";
-    case THORN_TYPE_PSYS_PROP_ANIM:      return "PSYS PROP ANIM";
-    case THORN_TYPE_AUDIO_PROP_ANIM:     return "AUDIO PROP ANIM";
-    case THORN_TYPE_FOG_PROP_ANIM:       return "FOG PROP ANIM";
-    case THORN_TYPE_REVERB_PROP_ANIM:    return "REVERB PROP ANIM";
-    case THORN_TYPE_FLOOR_HEIGHT_ANIM:   return "SPATIAL PROP ANIM";
-    case THORN_TYPE_SUBTITLE:          return "SUBTITLE";
-    default:
-        return "";
     }
 }
 

@@ -11,6 +11,7 @@
 #include "ThornInternal.h"
 #include "ReadFile/ReadFile.h"
 #include "ThornScene.h"
+#include "ThornSceneInternal.h"
 #include "Decomp/TextOrEmpty.h"
 #include "Decomp/BitCast.h"
 
@@ -34,10 +35,8 @@ extern "C"
 namespace
 {
     lua_State* s_ThornLuaState = nullptr;
-    bool s_LuaOpened = false;
     bool s_LuaConstantsRegistered = false; // Module lifetime.
     lua_Object s_ThornLuaNil = LUA_NOOBJECT; // Parser fallback object.
-    ThornScene* s_LoadScene = nullptr;
     // Handle that AddEntity returns for the entity being parsed; -1 otherwise.
     int s_LoadEntityHandle = -1;
     IScriptEngine* s_LoadScriptEngine = nullptr; // Borrowed module state.
@@ -1196,7 +1195,7 @@ namespace
         int loadedMask;
         LoadLightProps(light, &descriptor->Light, &loadedMask);
         if ((loadedMask & THORN_LIGHT_BIT_TYPE) == 0)
-            ThornConvertCompactLight(&descriptor->Light);
+            ConvertCompactLight(&descriptor->Light);
     }
 
     // Publish the handle before reading userprops so their callbacks can find this entity.
@@ -1917,8 +1916,7 @@ bool ThornLuaOpen()
     lua_mathlibopen();
     lua_iolibopen();
     s_ThornLuaState = lua_setstate(oldState);
-    s_LuaOpened = (s_ThornLuaState != nullptr);
-    return s_LuaOpened;
+    return s_ThornLuaState != nullptr;
 }
 
 // Retail: 0x06f24cb0
@@ -1929,7 +1927,6 @@ void ThornLuaClose()
     lua_close();
     lua_setstate(oldState);
     s_ThornLuaState = nullptr;
-    s_LuaOpened = false;
 }
 
 // Types and helpers local to this file.
@@ -2058,7 +2055,6 @@ namespace
         // Nested Builds replace this module state; no AddRef, Release or restoration.
         // USER_EVENT reads it across AddEvent and the Lua string callbacks.
         s_LoadComContext = comContext;
-        s_LoadScene = &m_Scene;
         s_LoadEntityHandle = -1; // Before lua_beginblock/foreach.
         lua_beginblock();
         if (m_EntityCount != 0)

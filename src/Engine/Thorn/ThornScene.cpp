@@ -77,7 +77,7 @@ namespace
 
 ThornScene::ThornScene()
     : m_EntityCount(0), m_Master(nullptr), m_MasterCount(0),
-      m_MasterCap(0), m_Pending(nullptr), m_PendingCount(0), m_PendingCap(0), m_PendingBegin(0),
+      m_MasterCap(0), m_Pending(nullptr), m_PendingCount(0), m_PendingCap(0),
       m_Active(nullptr), m_ActiveCount(0), m_ActiveCap(0), m_StopTimes(std::in_place), m_FrameEntities(std::in_place),
       m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0), m_PlaybackState(0), m_Loop(0),
       m_LoopCarryMs(0), m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
@@ -131,7 +131,6 @@ ThornScene::~ThornScene()
     m_Pending = nullptr;
     m_PendingCount = 0;
     m_PendingCap = 0;
-    m_PendingBegin = 0;
     delete[] m_Master;
     m_Master = nullptr;
     m_MasterCount = 0;
@@ -146,7 +145,6 @@ void ThornScene::Clear()
     m_FrameEntities->clear();
     // Pending aliases are cleared before the events are deleted.
     m_PendingCount = 0;
-    m_PendingBegin = 0;
     if (m_MasterCount != 0)
     {
         CThornEvent** eventSlot = m_Master;
@@ -414,7 +412,6 @@ Genresult ThornScene::Detach(int index)
     if (entity == nullptr)
         return GR_GENERIC;
     entity->InnerUnbindControls();
-    entity->ResetBindState();
     return GR_OK;
 }
 
@@ -665,7 +662,6 @@ void ThornScene::RebuildPending()
 {
     // Clear PENDING, then copy MASTER into it unsorted.
     m_PendingCount = 0;
-    m_PendingBegin = 0;
     const int sourceCount = m_Master != nullptr ? m_MasterCount : 0;
     const int capacity = m_Pending != nullptr ? m_PendingCap : 0;
     if ((unsigned int)sourceCount > (unsigned int)capacity)
@@ -1021,7 +1017,6 @@ Genresult ThornScene::StopPlayback()
 {
     m_ClockMs = 0;
     m_PendingCount = 0;
-    m_PendingBegin = 0;
     RebuildPending();
     if (m_PlaybackState == THORN_PLAYBACK_LOOP)
         m_LoopCarryMs = 0;

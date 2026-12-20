@@ -8,7 +8,6 @@
 // Retail: Thorn.dll, Src\THORN\ParamCurve.cpp, IParamCurve.
 
 #include "ThornInternal.h"
-#include "SplineMath.h"
 #include "Decomp/BitCast.h"
 
 #include <cmath>
@@ -271,15 +270,6 @@ namespace
             fstp tbyte ptr [eax]
             ret
         }
-    }
-
-    // Shared exact x87 arithmetic including helper float stores.
-    // Retail: 0x06f21000
-    Genresult ThornEvalCatmullRom3D(const float* p0, const float* p1, const float* p2,
-                                    const float* p3, float u, float* out)
-    {
-        ThornSplineMath::CatmullRom3D(p0, p1, p2, p3, u, out);
-        return GR_OK;
     }
 
     struct ParamHermiteDeleter

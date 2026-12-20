@@ -1,6 +1,6 @@
 // Private vector arithmetic of the Thorn splines.
 //
-// Used by SplinePath.cpp, SplineQuaternion.cpp and ParamCurve.cpp: scale, add, subtract and
+// Used by SplinePath.cpp and SplineQuaternion.cpp: scale, add, subtract and
 // negate on 3-vectors (the "Stored" variants store Z, Y, X in that order), the Catmull-Rom
 // position and tangent evaluators and the vector lerp. A value that stays in an x87 register
 // across several operations is kept inside one expression; every assignment to a float rounds.

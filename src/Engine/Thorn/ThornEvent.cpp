@@ -214,8 +214,8 @@ void CThornEvent::ReleaseFloorOwnedState()
 // Bind the shared fields to their storage once. Applying a descriptor can later
 // change its Type without moving those fields.
 CThornEvent::CThornEvent(int descriptorStorageType)
-    : m_ParentCsys(nullptr), m_OwnsParentCsys(0), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0), m_UniqueID((int)s_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
-      m_EndTimeMs(-1), m_Unused20(0), m_FloorEventOwner(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM), m_NativeEventType(descriptorStorageType), m_UserEventDesc{}, m_FogDesc{}, m_PsysPropDesc{}, m_AudioPropDesc{}, m_LightDesc{}, m_ReverbDesc{}, m_CameraDesc{}, m_MonitorCameraDesc{}, m_FloorDesc{}, m_PathDesc{},
+    : m_ParentCsys(nullptr), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0), m_UniqueID((int)s_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
+      m_EndTimeMs(-1), m_FloorEventOwner(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM), m_NativeEventType(descriptorStorageType), m_UserEventDesc{}, m_FogDesc{}, m_PsysPropDesc{}, m_AudioPropDesc{}, m_LightDesc{}, m_ReverbDesc{}, m_CameraDesc{}, m_MonitorCameraDesc{}, m_FloorDesc{}, m_PathDesc{},
       m_ParamCurve(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
           ? m_FogDesc.ParamCurve : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
               ? m_PsysPropDesc.ParamCurve : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
@@ -248,7 +248,7 @@ CThornEvent::CThornEvent(int descriptorStorageType)
                                           ? m_PathDesc.ParamCurvePeriod : m_UserEventDesc.ParamCurvePeriod), m_SpatialMask(0),
       m_AxisRotAngle(0.0f), m_AxisRotAxis(THORN_AXIS_Y), m_AxisRotApplied(0.0f), m_SpatialWrapLast(0.0f),
       m_HasTargetPos(false),
-      m_HasTargetOrient(false), m_Captured(false), m_UserEventString(nullptr), m_CamMask(m_CameraDesc.Mask), m_CamTarget(m_CameraDesc.Target), m_LightMask(m_LightDesc.Mask), m_LightTarget(m_LightDesc.Target),
+      m_HasTargetOrient(false), m_Captured(false), m_CamMask(m_CameraDesc.Mask), m_CamTarget(m_CameraDesc.Target), m_LightMask(m_LightDesc.Mask), m_LightTarget(m_LightDesc.Target),
       m_StartPercent(m_PathDesc.StartPercent), m_StopPercent(m_PathDesc.StopPercent),
       m_PercentDelta(m_PathDesc.PercentDelta), m_PathOffset(m_PathDesc.Offset), m_Animation(nullptr),
       m_LockedBone(nullptr), m_TransTime(0.0f), m_TimeScale(1.0f), m_Weight(1.0f), m_Heading(0.0f),
@@ -503,11 +503,9 @@ CThornEvent::~CThornEvent() noexcept(false)
         m_ParamCurve = nullptr;
         return;
     }
-    if (cleanupType == THORN_TYPE_CONNECT_HARDPOINTS || m_ConnectStorageActive)
-        ReleaseConnectStringStorage();
-    if (m_FloorStorageActive || cleanupType == THORN_TYPE_FLOOR_HEIGHT_ANIM)
-        ReleaseFloorOwnedState();
-    else if (m_SpatialStorageActive)
+    // The other types: LIGHT, CAMERA, PATH, SPATIAL, ATTACH, PSYS, AUDIO, FOG and REVERB
+    // animations and SUBTITLE.
+    if (m_SpatialStorageActive)
         ReleaseSpatialOwnedState();
     else if (&m_Desc == &m_CameraDesc || cleanupType == THORN_TYPE_CAMERA_PROP_ANIM)
         ReleaseCameraOwnedState();
@@ -522,37 +520,6 @@ CThornEvent::~CThornEvent() noexcept(false)
         m_ParamCurve->Release();
         m_ParamCurve = nullptr;
     }
-    delete[] m_UserEventString;
-    m_UserEventString = nullptr;
-    delete[] m_Animation;
-    m_Animation = nullptr;
-    delete[] m_LockedBone;
-    m_LockedBone = nullptr;
-    if (!m_ConnectStorageActive)
-        delete[] m_Hardpoint;
-    m_Hardpoint = nullptr;
-    if (!m_ConnectStorageActive)
-        delete[] m_ParentHardpoint;
-    m_ParentHardpoint = nullptr;
-    if (cleanupType == THORN_TYPE_START_MOTION)
-        ReleaseMotionOwnedState();
-    if (!m_SpatialStorageActive && cleanupType == THORN_TYPE_START_IK)
-        ReleaseIkOwnedState();
-    else
-    {
-        delete[] m_EndEffector;
-        m_EndEffector = nullptr;
-    }
-    if (!m_FloorStorageActive && !m_SpatialStorageActive && !m_AttachStorageActive && cleanupType != THORN_TYPE_START_IK && cleanupType != THORN_TYPE_SPATIAL_PROP_ANIM &&
-        cleanupType != THORN_TYPE_ATTACH_ENTITY)
-    {
-        delete[] m_TargetPart;
-        m_TargetPart = nullptr;
-    }
-    if (m_OwnsParentCsys)
-        delete m_ParentCsys;
-    m_ParentCsys = nullptr;
-    m_OwnsParentCsys = 0;
 }
 
 void CThornEvent::ApplyDesc(const void* descIn)
@@ -1178,7 +1145,6 @@ ThornPathEventDesc* CThornEvent::GetPathEventDesc(CThornEvent* event)
 void CThornEvent::BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis)
 {
     m_ParentCsys = parentCsys;
-    m_OwnsParentCsys = 0;
     m_SceneUpAxis = upAxis;
     m_SceneFrontAxis = frontAxis;
 }
