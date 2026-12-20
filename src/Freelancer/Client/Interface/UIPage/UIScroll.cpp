@@ -34,6 +34,11 @@ namespace
         return MathEngineCached(s_UIScrollMath);
     }
 
+    // The shortest thumb along the track.
+    constexpr float MIN_THUMB_LENGTH = 0.01f;
+    // The arrow size as a part of the shorter side of the control.
+    constexpr double ARROW_SIZE_FRACTION = 0.2;
+
     // The one-time UITextures.ini load latch in the ctor.
     bool s_ScrollShapesLoaded = false;
     TexShape const* s_ScrollArrowShape = nullptr;
@@ -62,8 +67,8 @@ namespace
         float const range = (float)((double)rangeMax - rangeMin);
         double pos = ((double)value - rangeMin) * track / range;
         float thumb = (float)((double)track * page / range);
-        if (thumb < 0.01f)
-            thumb = 0.01f;
+        if (thumb < MIN_THUMB_LENGTH)
+            thumb = MIN_THUMB_LENGTH;
         if (stepMode)
             thumb = 0.0f;
         // pos is kept when thumb + pos <= track (or unordered).
@@ -236,9 +241,10 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
         m_DefaultPage = desc->Page;
     }
 
-    // m_Height when m_Height <= m_Width (or unordered), else m_Width; times 0.2 in double.
+    // m_Height when m_Height <= m_Width (or unordered), else m_Width; times
+    // ARROW_SIZE_FRACTION in double.
     float const shorter = (m_Height > m_Width) ? m_Width : m_Height;
-    m_ArrowSize = (float)((double)shorter * 0.2);
+    m_ArrowSize = (float)((double)shorter * ARROW_SIZE_FRACTION);
     Relayout();
     return result;
 }
@@ -449,9 +455,9 @@ void CUIScroll::SetSize(float width, float height)
     m_Width = width;
     m_Height = height;
     if (height > width)
-        m_ArrowSize = static_cast<float>((double)width * 0.2);
+        m_ArrowSize = static_cast<float>((double)width * ARROW_SIZE_FRACTION);
     else
-        m_ArrowSize = static_cast<float>((double)height * 0.2);
+        m_ArrowSize = static_cast<float>((double)height * ARROW_SIZE_FRACTION);
     Relayout();
 }
 

@@ -45,6 +45,9 @@ namespace
 
     constexpr unsigned NO_HOVER_INDEX = 0xffffffffu;
 
+    // The size LoadEdgeVector keeps for a registry value that is missing or not REG_BINARY.
+    constexpr DWORD NO_SAVED_EDGES = (DWORD)(-1);
+
     // The seven render states both halves of Draw set.
     void UIFastTableSetDrawStates()
     {
@@ -487,22 +490,23 @@ namespace
     {
         DWORD type = 0;
         DWORD size = 0;
-        DWORD expected = (DWORD)(-1);
+        DWORD expected = NO_SAVED_EDGES;
         if (RegQueryValueExA(stack->Top(), name, nullptr, &type, nullptr, &size) == ERROR_SUCCESS &&
             type == REG_BINARY)
             expected = size;
 
-        std::vector<unsigned char> buffer((expected + 3) & ~3u);
+        // The byte count rounded up to whole floats.
+        std::vector<unsigned char> buffer((expected + sizeof(float) - 1) & ~(sizeof(float) - 1));
         size = expected;
-        DWORD actual = (DWORD)(-1);
+        DWORD actual = NO_SAVED_EDGES;
         if (RegQueryValueExA(stack->Top(), name, nullptr, &type, buffer.data(), &size) ==
                 ERROR_SUCCESS &&
             type == REG_BINARY)
             actual = size;
-        // A missing value or one of another type gives -1 both times. -1 counts as "not saved"
-        // and leaves the vector as it is, as for two sizes that differ (the original resizes the
-        // vector to 0x3fffffff floats then).
-        if (actual != expected || expected == (DWORD)(-1))
+        // A missing value or one of another type gives NO_SAVED_EDGES both times. It leaves the
+        // vector as it is, as for two sizes that differ (the original resizes the vector to
+        // 0x3fffffff floats then).
+        if (actual != expected || expected == NO_SAVED_EDGES)
             return;
 
         unsigned const count = expected / sizeof(float);
@@ -1268,10 +1272,12 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
             m_Dragging = 1;
             return true;
         }
-        // The press lands on a cell that is not selected: (row << 16) | column to the parent.
+        // The press lands on a cell that is not selected: (row << PRESS_ROW_SHIFT) | column to
+        // the parent.
         // A table without a parent (a root window) tells nobody, as for the messages above.
         if (m_Parent != nullptr)
-            m_Parent->ProcessMessage(WIN_MSG_PRESS, self, (m_HoverRow << 16) | m_HoverColumn);
+            m_Parent->ProcessMessage(WIN_MSG_PRESS, self,
+                                     (m_HoverRow << PRESS_ROW_SHIFT) | m_HoverColumn);
         return true;
     }
 

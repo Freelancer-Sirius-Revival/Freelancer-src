@@ -192,6 +192,11 @@ enum UITableTipMode
 class CUIFastTable : public CBaseRichTextWin
 {
 public:
+    // The cell of a WIN_MSG_PRESS to the parent: (row << PRESS_ROW_SHIFT) | column.
+    static constexpr unsigned PRESS_ROW_SHIFT = 16;
+    static constexpr unsigned PRESS_COLUMN_MASK = 0xffff;
+    static constexpr unsigned PRESS_ROW_MASK = 0xffff0000;
+
     CUIFastTable();
     ~CUIFastTable() override;
 

@@ -25,12 +25,23 @@
 // Variables and constants local to this file.
 namespace
 {
-    // The idle caption attributes (the hover colour is computed per frame): flags byte 8 and
-    // the colour above it ([Interface] menu_button_text_colour).
-    TextRenderAttributes s_TextMsgButtonIdleAttrs = {0xe0c38708ul};
+    // The caption's font bits of TextRenderAttributes::Packed: font style index 1.
+    constexpr unsigned long CAPTION_FONT_BITS = 1ul << 3;
+
+    // The bytes of TextRenderAttributes::Packed that hold the caption colour.
+    enum CaptionColorByte
+    {
+        CAPTION_COLOR_BYTE_RED = 1,
+        CAPTION_COLOR_BYTE_GREEN = 2,
+        CAPTION_COLOR_BYTE_BLUE = 3,
+    };
+
+    // The idle caption attributes (the hover colour is computed per frame): the caption font
+    // and the colour above it ([Interface] menu_button_text_colour).
+    TextRenderAttributes s_TextMsgButtonIdleAttrs = {0xe0c38700ul | CAPTION_FONT_BITS};
 
     // The caption of a non-interactive button ([Interface] menu_button_disabled_text_colour).
-    TextRenderAttributes s_TextMsgButtonInactiveAttrs = {0x80808008ul};
+    TextRenderAttributes s_TextMsgButtonInactiveAttrs = {0x80808000ul | CAPTION_FONT_BITS};
 
     const DecompExtended::Key TEXT_MSG_BUTTON_KEYS[] = {
         DecompExtended::Colour("Interface", "menu_button_text_colour",
@@ -119,7 +130,7 @@ void CUITextMsgButton::ApplyCaptionLayout()
     CStyleNode style(TEXT_STYLE_BUTTON);
     AppendNode(style);
 
-    CTRANode tra(m_CaptionAttrs, 0xffffff00, 0);
+    CTRANode tra(m_CaptionAttrs, TEXT_ATTR_COLOR_MASK, 0);
     AppendNode(tra);
 
     CRDLRefNode textRef(m_TextBodyList);
@@ -164,9 +175,9 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
     if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {
         if (strcmp(styleName, "<default>") == 0)
-            SetMesh(UI_TEXT_MSG_BUTTON_DEFAULT_STYLE, 0);
+            SetMesh(UI_TEXT_MSG_BUTTON_DEFAULT_STYLE, nullptr);
         else
-            SetMesh(styleName, 0);
+            SetMesh(styleName, nullptr);
     }
 
     ApplyCaptionLayout();
@@ -190,21 +201,25 @@ void CUITextMsgButton::Draw()
     {
         if (hovered)
         {
-            if (attrs[1] != pulse.r || attrs[2] != pulse.g || attrs[3] != pulse.b)
+            if (attrs[CAPTION_COLOR_BYTE_RED] != pulse.r ||
+                attrs[CAPTION_COLOR_BYTE_GREEN] != pulse.g ||
+                attrs[CAPTION_COLOR_BYTE_BLUE] != pulse.b)
             {
-                attrs[1] = pulse.r;
-                attrs[2] = pulse.g;
-                attrs[3] = pulse.b;
+                attrs[CAPTION_COLOR_BYTE_RED] = pulse.r;
+                attrs[CAPTION_COLOR_BYTE_GREEN] = pulse.g;
+                attrs[CAPTION_COLOR_BYTE_BLUE] = pulse.b;
                 relayout = true;
             }
         }
-        else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonIdleAttrs.Packed) & 0xffffff00) != 0)
+        else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonIdleAttrs.Packed) &
+                  TEXT_ATTR_COLOR_MASK) != 0)
         {
             m_CaptionAttrs = s_TextMsgButtonIdleAttrs;
             relayout = true;
         }
     }
-    else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonInactiveAttrs.Packed) & 0xffffff00) != 0)
+    else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonInactiveAttrs.Packed) &
+              TEXT_ATTR_COLOR_MASK) != 0)
     {
         m_CaptionAttrs = s_TextMsgButtonInactiveAttrs;
         relayout = true;

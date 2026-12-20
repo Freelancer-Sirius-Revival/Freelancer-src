@@ -23,6 +23,13 @@
 #include <stdio.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // The longest animation step Update hands the body, in seconds.
+    constexpr float MAX_ANIMATION_STEP_SECONDS = 0.2f;
+} // namespace
+
 // Retail: 0x0059aca0
 CUIWinDeform::CUIWinDeform()
     : Width(0.0f)
@@ -131,7 +138,7 @@ bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
-// Advance the preview animation in steps of at most 0.2 seconds.
+// Advance the preview animation in steps of at most MAX_ANIMATION_STEP_SECONDS.
 // Retail: 0x0059bc30
 void CUIWinDeform::Update()
 {
@@ -148,8 +155,9 @@ void CUIWinDeform::Update()
 
     for (;;)
     {
-        // The step is 0.2f when remaining >= 0.2f or unordered.
-        float const step = (remaining < 0.2f) ? remaining : 0.2f;
+        // The step is MAX_ANIMATION_STEP_SECONDS when remaining is not below it or unordered.
+        float const step =
+            (remaining < MAX_ANIMATION_STEP_SECONDS) ? remaining : MAX_ANIMATION_STEP_SECONDS;
 
         Body.Advance(step);
 

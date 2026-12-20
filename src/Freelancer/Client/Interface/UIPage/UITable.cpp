@@ -105,9 +105,9 @@ CUITable::CUITable()
     m_HoveredRGBA = UI_TABLE_HOVERED_RGBA;
     m_SelectedRGBA = UI_TABLE_SELECTED_RGBA;
     m_RowResizeCursor = static_cast<HCURSOR>(
-        LoadImageA(nullptr, MAKEINTRESOURCEA(32645), IMAGE_CURSOR, 0, 0, LR_SHARED));
+        LoadImageA(nullptr, IDC_SIZENS, IMAGE_CURSOR, 0, 0, LR_SHARED));
     m_ColumnResizeCursor = static_cast<HCURSOR>(
-        LoadImageA(nullptr, MAKEINTRESOURCEA(32644), IMAGE_CURSOR, 0, 0, LR_SHARED));
+        LoadImageA(nullptr, IDC_SIZEWE, IMAGE_CURSOR, 0, 0, LR_SHARED));
     m_DefaultCursor = GetCursor();
 }
 
