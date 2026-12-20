@@ -476,6 +476,7 @@ Guards of this kind, one row per fix:
 | Thorn.dll, the Hermite curves' evaluation | A NaN time reads past the end of the knot array. | The knot pair stops at the last knot. |
 | Thorn.dll, `IParamCurve::AddKey`, `ReplaceKey` | A key with a NaN time is accepted; the evaluation then reads past the knot array, and the curve's values depend on memory contents. | A NaN time is refused like a time outside 0..1. |
 | Thorn.dll, `IMotionPath::GetTransformAt`, `GetOrientationAt` of `CV_CROrientationSplinePath` | On an open path with one point the call succeeds with a rotation or quaternion from stack memory it never wrote. | The call fails and leaves the rotation or quaternion as the caller had it. |
+| Deformable2.dll, `CDeformInstance::ConnectParts`, `LoadPart` | A character part whose file cannot be opened, whose skeleton cannot be loaded or that has no meshes leaves the part without a LOD holder; `Create` then crashes on it, and the part's holder is never released. | `Create` fails for the whole character with an error line that names the file. The bone instances of the parts loaded so far are destroyed (unparented bones, then the root) before their holders are released. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

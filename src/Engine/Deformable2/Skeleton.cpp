@@ -154,6 +154,29 @@ void FLODHolder::DestroyBody()
     }
 }
 
+// Destroys the engine bone instances of a holder whose part is dropped: every bone instance
+// without a parent, then the root instance with the bones below it.
+void FLODHolder::DestroyBoneInstances()
+{
+    if (m_BoneSlots == nullptr)
+        return;
+    for (int bone = 1; bone < m_Skeleton->BoneCount; ++bone)
+    {
+        CBoneRuntime& slot = m_BoneSlots[bone];
+        if (slot.Instance != INVALID_INSTANCE_INDEX &&
+            g_Engine->GetInstanceParent(slot.Instance) == INVALID_INSTANCE_INDEX)
+        {
+            g_Engine->DestroyInstance(slot.Instance);
+            slot.Instance = INVALID_INSTANCE_INDEX;
+        }
+    }
+    if (m_BoneSlots[0].Instance != INVALID_INSTANCE_INDEX)
+    {
+        g_Engine->DestroyInstance(m_BoneSlots[0].Instance);
+        m_BoneSlots[0].Instance = INVALID_INSTANCE_INDEX;
+    }
+}
+
 // Binds a bone slot to its engine bone instance; bit 0 of Flags is set for the root slot only.
 // Retail: 0x065f14a0
 CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)

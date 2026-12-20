@@ -473,6 +473,8 @@ public:
     int Release();
 
     void DestroyBody();
+
+    void DestroyBoneInstances();
 };
 
 // The list holds both animation handles and aim events.
@@ -680,8 +682,9 @@ public:
 
 private:
     // The steps of ConnectParts.
-    void LoadPart(DeformPartDesc* entry, DeformPart& part);
+    bool LoadPart(DeformPartDesc* entry, DeformPart& part);
     void DestroyUnattachedBones();
+    void DestroyLoadedParts();
 
     // List primitives.
     void UnlinkListNode(IkListNode* node);

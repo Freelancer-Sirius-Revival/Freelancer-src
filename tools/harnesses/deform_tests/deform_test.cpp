@@ -474,6 +474,18 @@ namespace
         void SetLogBones(bool value) { m_LogBones = value; }
         abi::InstanceIndex SkeletonRoot() const { return m_Root; }
         const std::vector<abi::InstanceIndex>& Bones() const { return m_Bones; }
+        int AliveCount() const
+        {
+            int count = 0;
+            for (const auto& entry : m_Instances)
+            {
+                if (entry.second.Alive)
+                {
+                    count += 1;
+                }
+            }
+            return count;
+        }
         void ForgetBones()
         {
             m_Bones.clear();
@@ -1666,6 +1678,57 @@ namespace
         s_Log.Line("unexpected %s", CountsText(s_Unexpected, unexpectedBefore).c_str());
     }
 
+    // Characters whose Create must fail: the result, whether an instance came back, and the
+    // engine instances still alive afterwards compared with before (0: nothing leaked).
+    void RunFailureCase(World* world, const char* name, abi::DeformPartDesc* parts, int count)
+    {
+        const std::map<std::string, int> callsBefore = s_Calls;
+        const std::map<std::string, int> unexpectedBefore = s_Unexpected;
+        const int aliveBefore = world->Engine.AliveCount();
+        abi::DeformPartTable table = {};
+        table.Count = count;
+        table.Entries = parts;
+        world->Engine.ForgetBones();
+        void* instance = nullptr;
+        const abi::Genresult created = world->Deformable->Create(&instance, &table, nullptr, nullptr, nullptr);
+        s_Log.Line("%s: create %ld instance %s bones created %d alive after %d", name, created,
+                   instance != nullptr ? "set" : "null", (int)world->Engine.Bones().size(),
+                   world->Engine.AliveCount() - aliveBefore);
+        if (instance != nullptr)
+        {
+            world->Deformable->Destroy(instance);
+        }
+        s_Log.Line("calls %s", CountsText(s_Calls, callsBefore).c_str());
+        s_Log.Line("unexpected %s", CountsText(s_Unexpected, unexpectedBefore).c_str());
+    }
+
+    void RunFailures(World* world, const std::string& dataRoot)
+    {
+        s_Log.Line("group dfm failures");
+        const std::string good = dataRoot + "\\CHARACTERS\\BODIES\\benchmarkmalebody.dfm";
+        const std::string missing = dataRoot + "\\CHARACTERS\\BODIES\\no_such_part.dfm";
+        abi::DeformLODDesc lods[2][8] = {};
+        abi::DeformPartDesc parts[2] = {};
+        for (int index = 0; index < 2; ++index)
+        {
+            parts[index].LODCount = 8;
+            parts[index].LODs = lods[index];
+            parts[index].Flags = 0;
+            parts[index].LODLimit = 8;
+        }
+
+        parts[0].Path = missing.c_str();
+        RunFailureCase(world, "file missing", parts, 1);
+
+        parts[0].Path = good.c_str();
+        parts[0].LODCount = 0;
+        RunFailureCase(world, "no meshes", parts, 1);
+
+        parts[0].LODCount = 8;
+        parts[1].Path = missing.c_str();
+        RunFailureCase(world, "second part missing", parts, 2);
+    }
+
     // Every .dfm below folder, as paths relative to root, sorted without case.
     void FindDfmFiles(const std::string& root, const std::string& relative, std::vector<std::string>* out)
     {
@@ -1723,6 +1786,7 @@ namespace
         {
             RunDfmFile(world, dataRoot, file);
         }
+        RunFailures(world, dataRoot);
         return 0;
     }
 

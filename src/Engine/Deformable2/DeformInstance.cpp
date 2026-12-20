@@ -79,6 +79,15 @@ namespace
     }
 
     const float RAND_TO_UNIT = 3.051851e-05f;
+
+    // The error line of a part that makes Create fail, with the part's file name.
+    void LogPartFailure(const char* path, const char* reason)
+    {
+        char message[0x2000];
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
+              FormatFdumpText(message, "Deformable: create: part %s: %s; the character is not created",
+                                  path, reason));
+    }
 } // namespace
 
 // Stagger the first skin update across characters when a deformation rate is configured.
@@ -101,7 +110,8 @@ CDeformInstance::CDeformInstance()
 }
 
 // Write the loaded LOD counts and fractions back to the caller, then join matching
-// hardpoints and discard unattached non-root bones. The result is always true.
+// hardpoints and discard unattached non-root bones. A part that cannot be loaded frees every
+// part and makes the result false.
 // Retail: 0x065f36c0
 bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript)
 {
@@ -112,7 +122,13 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
 
     DeformPartDesc* descs = parts->Entries;
     for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
-        LoadPart(&descs[partIndex], m_Parts[partIndex]);
+    {
+        if (!LoadPart(&descs[partIndex], m_Parts[partIndex]))
+        {
+            DestroyLoadedParts();
+            return false;
+        }
+    }
 
     HardpointConnectContext context;
     context.Hardpoint = nullptr;
@@ -134,9 +150,10 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
 }
 
 // Loads one part from entry into part: its file, skeleton, LOD holder, LOD fractions and
-// meshes. Writes the loaded LOD count and fractions back to entry. A part that fails keeps no
-// holder.
-void CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
+// meshes. Writes the loaded LOD count and fractions back to entry. A part whose file cannot be
+// opened, whose skeleton cannot be loaded or that has no meshes fails: what was built for it is
+// freed, the part keeps no holder and the result is false.
+bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
 {
     const char* path = entry->Path;
     IComponentFactory* factory = nullptr;
@@ -162,7 +179,8 @@ void CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
             rootFs->Release();
             rootFs = nullptr;
         }
-        return;
+        LogPartFailure(path, "cannot open the file");
+        return false;
     }
 
     // A model path without a backslash (modded data) is the file name as a whole; a file
@@ -180,17 +198,22 @@ void CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     _snprintf(skelName, 0x100, "skel_%s", baseName);
 
     Skeleton* skel = new Skeleton;
+    FLODHolder* holder = nullptr;
+    int loadedCount = 0;
+    const char* failure = nullptr;
     if (!skel->Load(skelName, rootFs))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "couldnt load skeleton");
+        failure = "cannot load the skeleton";
     }
     else
     {
-        FLODHolder* holder = new FLODHolder;
+        holder = new FLODHolder;
         if (!holder->AttachSkeleton(skel))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "couldnt create skeleton");
+            failure = "cannot create the skeleton";
         }
         else
         {
@@ -231,7 +254,6 @@ void CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
             else
             {
                 CDeformMesh* loaded[_countof(fractions)];
-                int loadedCount = 0;
                 WIN32_FIND_DATAA findData;
                 const unsigned long finder =
                     (unsigned long)rootFs->FindFirst("Mesh*", &findData);
@@ -281,12 +303,14 @@ void CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                     rootFs->FindClose(finder);
                 }
                 entry->LODCount = loadedCount;
-                if (!part.BindMeshes(holder, loaded, loadedCount))
+                if (loadedCount > 0 && !part.BindMeshes(holder, loaded, loadedCount))
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                           __FILE__, __LINE__, "warning: couldnt create part.");
                 }
             }
+            if (loadedCount == 0)
+                failure = "no meshes";
         }
     }
     // The skeleton reference taken at construction, then the root file system.
@@ -296,6 +320,38 @@ void CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
         rootFs->Release();
         rootFs = nullptr;
     }
+    if (failure == nullptr)
+        return true;
+
+    // The holder's bone instances go before its own reference, which frees the bone slots
+    // the engine instances point at.
+    if (holder != nullptr)
+    {
+        holder->DestroyBoneInstances();
+        holder->Release();
+    }
+    LogPartFailure(path, failure);
+    return false;
+}
+
+// Frees the parts of a Create that fails. The parts are not connected yet, so the bone instances
+// of each loaded part go first, then the parts, last to first.
+void CDeformInstance::DestroyLoadedParts()
+{
+    for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
+    {
+        if (m_Parts[partIndex].LOD != nullptr)
+            m_Parts[partIndex].LOD->DestroyBoneInstances();
+    }
+    int index = m_PartCount;
+    while (index > 0)
+    {
+        index -= 1;
+        m_Parts[index].Reset();
+    }
+    delete[] m_Parts;
+    m_Parts = nullptr;
+    m_PartCount = 0;
 }
 
 // Destroys the engine instance of every non-root bone that ended up without a parent.

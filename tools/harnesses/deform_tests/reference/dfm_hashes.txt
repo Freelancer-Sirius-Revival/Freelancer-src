@@ -1,4 +1,4 @@
-# reference: bins d2-48920210-f66d97, commit 860d37e1, Deformable2.dll sha256 4892021080fc1cb51325a2f3524c18e8a838f613c7c52d54cf8027a47aac091e
+# reference: bins d2-4085e13a-f66d97, commit f50ea5c9, Deformable2.dll sha256 4085e13a79f55e115dcb052989c420928d2bcfd2ac579f3986b25fa24654882b
 # hash exit group
 b28b20793eed7592 0 prologue
 2891b99846fa8b24 0 dfm start
@@ -206,4 +206,5 @@ c665ccf35292ce0e 0 dfm CHARACTERS\HEADS\sh_male5_head.dfm
 564a03136a6b7dc1 0 dfm CHARACTERS\HEADS\sh_male5t_head.dfm
 d5edc9d057f30e50 0 dfm CHARACTERS\HEADS\sh_male6_head.dfm
 ca155ed44620b099 0 dfm CHARACTERS\HEADS\syd_head.dfm
+6a5876b722abebac 0 dfm failures
 b7b53142320ce620 0 dfm end
