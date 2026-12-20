@@ -98,7 +98,7 @@ struct FLoginHistory
     // Records[id]: inserts a default record when id is absent.
     FLoginRecord& GetRecord(unsigned int id);
     // Records[CurrentID].Time = time.
-    void SetTime(unsigned int time);
+    void SetTime(unsigned int timeValue);
     // Records[CurrentID].Time. The argument is not read: the key is CurrentID whatever id is
     // passed.
     unsigned int GetTime(unsigned int serverID);
