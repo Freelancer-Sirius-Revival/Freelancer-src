@@ -327,8 +327,27 @@ namespace
     // TextRenderAttributes::Packed.
     const int MAX_FONT_INDICES = 32;
     const int SUB_ENTRIES_PER_FONT = 8;
+
+    // ApplyDefaultStandardFonts repeats this many face and size patterns, starting at
+    // FIRST_DEFAULT_FONT_PATTERN.
+    const int DEFAULT_FONT_PATTERNS = 4;
+    const int FIRST_DEFAULT_FONT_PATTERN = 2;
+
+    // The screen heights at which fonts and images keep their size.
+    const double FONT_REFERENCE_HEIGHT = 768.0;
+    const double IMAGE_REFERENCE_HEIGHT = 600.0;
+
+    // The major version of Windows NT 4.0.
+    const DWORD NT4_MAJOR_VERSION = 4;
+
+    // The colour of the drop shadow ExecuteText draws under the text.
+    const COLORREF DROP_SHADOW_COLOR = 0x0A0A0A;
+
+    // GetClipRgn's results without a region: no clipping region, and an error.
+    const int CLIP_RGN_NONE = 0;
+    const int CLIP_RGN_ERROR = -1;
 } // namespace
-CDeviceTRC::WinFont CDeviceTRC::s_Font[256];
+CDeviceTRC::WinFont CDeviceTRC::s_Font[MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT];
 
 // The 32 standard styles. The FontDesc base is what SetStandardFont copies field by field
 // (name, size, bold, italic, underline; its Field_0x0b byte is never written or read); Name
@@ -345,17 +364,17 @@ namespace
     // The face of the styles of patterns 0 and 1 before fonts.ini ([Fonts] default_face).
     char s_DefaultFontFace[0x20] = "Vibrocentric";
 
-    // Gives all 32 styles the built-in plain defaults in a repeating 4-style cycle starting at
-    // pattern 2.
+    // Gives all 32 styles the built-in plain defaults in a repeating cycle of the
+    // DEFAULT_FONT_PATTERNS patterns.
     void ApplyDefaultStandardFonts()
     {
-        const char* const names[4] = {
+        const char* const names[DEFAULT_FONT_PATTERNS] = {
             s_DefaultFontFace, s_DefaultFontFace, "Arial Unicode MS", "Arial Unicode MS"
         };
-        static const unsigned long sizes[4] = { 16, 18, 22, 26 };
+        static const unsigned long sizes[DEFAULT_FONT_PATTERNS] = { 16, 18, 22, 26 };
         for (int i = 0; i < MAX_FONT_INDICES; ++i)
         {
-            const int pattern = (i + 2) % 4;
+            const int pattern = (i + FIRST_DEFAULT_FONT_PATTERN) % DEFAULT_FONT_PATTERNS;
             StandardFontStyle& style = s_StandardFonts[i];
             style.Name = style.NameBuffer;
             SafeStrcpy(style.NameBuffer, sizeof(style.NameBuffer), names[pattern]);
@@ -544,8 +563,8 @@ bool __cdecl InitializeRichText(int screenHeight)
     }
 
     // The exe passes its surface height.
-    s_RichTextFontScale = (float)((double)screenHeight / 768.0);
-    g_RichTextImageScale = (float)((double)screenHeight / 600.0);
+    s_RichTextFontScale = (float)((double)screenHeight / FONT_REFERENCE_HEIGHT);
+    g_RichTextImageScale = (float)((double)screenHeight / IMAGE_REFERENCE_HEIGHT);
 
     // Doubled from the stored (float-rounded) scale.
     CDeviceTRC::s_DropShadowX = (int)((double)s_RichTextFontScale + (double)s_RichTextFontScale);
@@ -560,7 +579,7 @@ bool __cdecl InitializeRichText(int screenHeight)
 #pragma warning(disable : 4996)
     if (GetVersionExA(&version) != 0)
     {
-        s_RichTextOsAboveNt4 = version.dwMajorVersion > 4;
+        s_RichTextOsAboveNt4 = version.dwMajorVersion > NT4_MAJOR_VERSION;
     }
     else
     {
@@ -663,7 +682,7 @@ int CDeviceTRC::GetCellWidth() const
 {
     // The attribute byte is the flat (Style << 3) | Sub index into s_Font; no bounds check.
     // The width is tmMaxCharWidth, not tmAveCharWidth.
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & 0xFF);
+    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
     return s_Font[combined].Metrics.tmMaxCharWidth;
 }
 
@@ -671,7 +690,7 @@ int CDeviceTRC::GetCellWidth() const
 int CDeviceTRC::GetCellHeight() const
 {
     // As GetCellWidth.
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & 0xFF);
+    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
     return s_Font[combined].Metrics.tmHeight;
 }
 
@@ -686,13 +705,13 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
         size.Descent = 0;
         return;
     }
-    if (len == -1)
+    if (len == TEXT_TO_TERMINATOR)
     {
         len = (int)wcslen(text);
     }
 
     HDC const dc = m_MHdc;
-    const WinFont& entry = s_Font[(unsigned char)(m_CurrentAttrs.Packed & 0xFF)];
+    const WinFont& entry = s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)];
     HGDIOBJ const oldFont = SelectObject(dc, entry.FontHandle);
     SIZE textSize;
     if (GetTextExtentPoint32W(m_MHdc, text, len, &textSize))
@@ -714,7 +733,7 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
 void CDeviceTRC::GetFontMetrics(int& ascent, int& descent) const
 {
     // The cached metrics of the current font, as GetCellWidth; m_MHdc is never touched.
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & 0xFF);
+    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
     ascent = s_Font[combined].Metrics.tmAscent;
     descent = s_Font[combined].Metrics.tmDescent;
 }
@@ -733,8 +752,8 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
 
     // The font is selected before the wcslen.
     HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & 0xFF)].FontHandle);
-    if (len == -1)
+    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)].FontHandle);
+    if (len == TEXT_TO_TERMINATOR)
     {
         len = (int)wcslen(text);
     }
@@ -774,8 +793,9 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
     SelectObject(dc, oldFont);
 }
 
-// No test of the DC. The text (with its 0x0A0A0A drop shadow) is drawn only when draw is
-// set; m_PosH advances by the measured width either way.
+// No test of the DC. The text (with its DROP_SHADOW_COLOR drop shadow) is drawn only when draw
+// is set; m_PosH advances by the measured width either way.
+
 // Retail: 0x06328240
 void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
 {
@@ -785,20 +805,20 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
     }
 
     HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & 0xFF)].FontHandle);
-    if (len == -1)
+    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)].FontHandle);
+    if (len == TEXT_TO_TERMINATOR)
     {
         len = (int)wcslen(text);
     }
     if (draw)
     {
-        SetTextAlign(m_MHdc, 0);
+        SetTextAlign(m_MHdc, TA_LEFT | TA_TOP | TA_NOUPDATECP);
         SetBkColor(m_MHdc, 0);
         SetBkMode(m_MHdc, TRANSPARENT);
-        SetTextColor(m_MHdc, 0x0A0A0A);
+        SetTextColor(m_MHdc, DROP_SHADOW_COLOR);
         ExtTextOutW(m_MHdc, m_PosH + m_OriginH + s_DropShadowX, m_PosV + m_OriginV + s_DropShadowY,
                     ETO_CLIPPED, nullptr, text, len, nullptr);
-        SetTextColor(m_MHdc, (m_CurrentAttrs.Packed >> 8) & 0xFFFFFF);
+        SetTextColor(m_MHdc, (m_CurrentAttrs.Packed >> TEXT_ATTR_COLOR_SHIFT) & TEXT_COLOR_RGB_MASK);
         ExtTextOutW(m_MHdc, m_PosH + m_OriginH, m_PosV + m_OriginV, ETO_CLIPPED, nullptr, text, len, nullptr);
     }
 
@@ -951,19 +971,21 @@ void CDeviceTRC::SetClipRect(const RECT& newClip)
 // Retail: 0x063284d0
 void CDeviceTRC::GetClipRect(RECT& outRect)
 {
-    // An error (-1) leaves the cache as it was.
+    // An error leaves the cache as it was.
     if (m_MHdc != nullptr)
     {
+        // Any region: GetClipRgn replaces its shape.
         HRGN const hrgn = CreateRectRgn(0, 0, 10, 10);
         const int result = GetClipRgn(m_MHdc, hrgn);
-        if (result == 0)
+        if (result == CLIP_RGN_NONE)
         {
             m_ClipRect.left = 0;
             m_ClipRect.top = 0;
             m_ClipRect.right = 0;
             m_ClipRect.bottom = 0;
         }
-        else if (result != -1)
+        else if (result != CLIP_RGN_ERROR)
+
         {
             RECT rgnBox;
             GetRgnBox(hrgn, &rgnBox);

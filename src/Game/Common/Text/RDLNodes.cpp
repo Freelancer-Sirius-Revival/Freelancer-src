@@ -393,7 +393,7 @@ namespace
             return false;
         }
 
-        if ((splitFlags & 1) == 0)
+        if ((splitFlags & SPLIT_AT_CHARACTER) == 0)
         {
             int splitPos = fitCount;
             while (splitPos > 0)

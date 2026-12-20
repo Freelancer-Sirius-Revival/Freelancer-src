@@ -180,7 +180,8 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
         unsigned int const length = (unsigned int)strlen(text);
         if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__, 0x600);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__,
+                  STRING_CACHE_POOL_BYTES / 1024);
             ReportStringCacheFull(__LINE__);
             return s_StringCachePool;
         }
@@ -200,7 +201,8 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
     unsigned int const length = (unsigned int)strlen(text);
     if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__, 0x600);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__,
+                  STRING_CACHE_POOL_BYTES / 1024);
         ReportStringCacheFull(__LINE__);
         return s_StringCachePool;
     }

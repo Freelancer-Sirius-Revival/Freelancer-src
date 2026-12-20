@@ -25,6 +25,20 @@
 #include <vector>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The wire form of a node (FmtValFlat): its header (tag and flags), and the size of a node
+    // with a dword value.
+    const unsigned int FMT_VAL_HEADER_BYTES = offsetof(FmtValFlat, Value);
+    const unsigned int FMT_VAL_SIMPLE_BYTES = FMT_VAL_HEADER_BYTES + sizeof(unsigned int);
+
+    // PackMissionLogData's type (MissionLogDataHeader::Type): no record, or one FmtStr.
+    const int MISSION_LOG_DATA_EMPTY = 0;
+    const int MISSION_LOG_DATA_ONE_FMTSTR = 1;
+} // namespace
+
+
 // Advances both the buffer pointer and the byte offset by the size of one entry.
 void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int& offset, int maxSize)
 {
@@ -49,17 +63,18 @@ void __cdecl ExtractMissionLogData(FmtStr* fmt, unsigned char*& buffer, int& rem
     buffer += result;
 }
 
-// Type 1 adds one entry after the header and passes the full buffer size to Flatten.
+// MISSION_LOG_DATA_ONE_FMTSTR adds one entry after the header and passes the full buffer size
+// to Flatten.
 int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned char* buffer, int maxSize)
 {
     MissionLogDataHeader* const header = reinterpret_cast<MissionLogDataHeader*>(buffer);
     header->Type = type;
-    if (type == 0)
+    if (type == MISSION_LOG_DATA_EMPTY)
     {
         header->Count = 0;
         return sizeof(MissionLogDataHeader);
     }
-    if (type == 1)
+    if (type == MISSION_LOG_DATA_ONE_FMTSTR)
     {
         header->Count = 1;
         int result = fmt->Flatten(buffer + sizeof(MissionLogDataHeader), maxSize);
@@ -244,7 +259,7 @@ int FmtStr::Val::InitFromVoid(const void* src)
 
     if (tag == FmtStr::TAG_FMT_STR)
     {
-        // A nested subtree: the bytes Unflatten consumed plus this node's 3-byte header.
+        // A nested subtree: the bytes Unflatten consumed plus this node's header.
         FmtStr* sub = new (std::nothrow) FmtStr();
         Subtree = sub;
         if (sub == nullptr)
@@ -252,10 +267,10 @@ int FmtStr::Val::InitFromVoid(const void* src)
             // With the address space exhausted the node keeps a null subtree, as in
             // AppendFmtStr; a scratch subtree measures the bytes to skip.
             FmtStr scratch;
-            return scratch.Unflatten((void*)&rec->Subtree, 0) + 3;
+            return scratch.Unflatten((void*)&rec->Subtree, 0) + FMT_VAL_HEADER_BYTES;
         }
         int const consumed = sub->Unflatten((void*)&rec->Subtree, 0);
-        return consumed + 3;
+        return consumed + FMT_VAL_HEADER_BYTES;
     }
     if (tag == FmtStr::TAG_NAV_MARKER)
     {
@@ -273,9 +288,8 @@ int FmtStr::Val::InitFromVoid(const void* src)
         Marker = block;
         return sizeof(FmtValFlat);
     }
-    // Simple value: 4 bytes
     Value = rec->Value;
-    return 7;
+    return FMT_VAL_SIMPLE_BYTES;
 }
 
 // Writes one tagged value. Nested children start after both headers.
@@ -300,8 +314,7 @@ unsigned int FmtStr::Val::Flatten(void* dest, unsigned int maxSize) const
         }
         unsigned short childCount = (unsigned short)nodeCount;
         rec->Subtree.NodeCount = childCount;
-        // Recursively flatten each child starting at p + 9
-        unsigned char* cur = p + 9;
+        unsigned char* cur = p + FMT_VAL_HEADER_BYTES + sizeof(FmtStrFlat);
         unsigned int remaining = maxSize - sizeof(FmtStrFlat);
         for (Val* v = sub->m_Head; v != nullptr; v = v->Next)
         {
@@ -322,9 +335,8 @@ unsigned int FmtStr::Val::Flatten(void* dest, unsigned int maxSize) const
         }
         return sizeof(FmtValFlat);
     }
-    // Simple value: 4 bytes
     rec->Value = Value;
-    return 7;
+    return FMT_VAL_SIMPLE_BYTES;
 }
 
 // Includes both the tag header and the full payload of any nested string.
@@ -337,7 +349,7 @@ unsigned int FmtStr::Val::GetFlattenedSize() const
         {
             return sizeof(FmtValFlat);
         }
-        return 7;
+        return FMT_VAL_SIMPLE_BYTES;
     }
     // A nested subtree, not null-tested.
     unsigned int total = sizeof(FmtStrFlat);
@@ -345,7 +357,7 @@ unsigned int FmtStr::Val::GetFlattenedSize() const
     {
         total += v->GetFlattenedSize();
     }
-    return total + 3;
+    return total + FMT_VAL_HEADER_BYTES;
 }
 
 // The tail link every Append* inlines: walk to the last node and store the new one there,
@@ -673,8 +685,9 @@ int FmtStr::Flatten(void* dest, unsigned int maxSize) const
         if (v->TypeTag == FmtStr::TAG_FMT_STR)
         {
             // The nested flatten gets the same (not reduced) budget; its byte count plus the
-            // 3-byte header is this node's size. The subtree is not null-tested.
-            written = v->Subtree->Flatten(&rec->Subtree, remaining) + 3;
+            // node's header is this node's size. The subtree is not null-tested.
+            written = v->Subtree->Flatten(&rec->Subtree, remaining) + FMT_VAL_HEADER_BYTES;
+
         }
         else if (v->TypeTag == FmtStr::TAG_NAV_MARKER)
         {
@@ -684,7 +697,7 @@ int FmtStr::Flatten(void* dest, unsigned int maxSize) const
         else
         {
             rec->Value = v->Value;
-            written = 7;
+            written = FMT_VAL_SIMPLE_BYTES;
         }
         cursor += written;
         remaining -= written;

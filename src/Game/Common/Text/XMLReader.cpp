@@ -44,6 +44,11 @@ namespace
         {L"aqua", 0x00E0C387},   {L"red", 0x001D1DBF},    {L"fuchsia", 0x00C20088},
         {L"yellow", 0x0052EAF5}, {L"white", 0x00FFFFFF},
     };
+    // The colour of a TRA tag whose "color=" is not understood: white.
+    const unsigned int RDLX_DEFAULT_COLOR = 0x00FFFFFF;
+    // The length of a "#RRGGBB" colour.
+    const int RDLX_HEX_COLOR_LENGTH = 7;
+
 
     // ============================================================================
     // RDLX tag-markup parser. The SAX-handler helpers are Common.dll-internal (not exported), so
@@ -284,11 +289,11 @@ namespace
             }
             else if (wcsncmp(name, L"color", nameLen) == 0)
             {
-                unsigned int colorValue = 0xffffff;
+                unsigned int colorValue = RDLX_DEFAULT_COLOR;
                 bool apply = true;
                 if (value[0] == L'#')
                 {
-                    if (valueLen == 7)
+                    if (valueLen == RDLX_HEX_COLOR_LENGTH)
                     {
                         // #RRGGBB. Each channel's two hex digits are swapped (second digit in
                         // the high nibble) before packing as a 0x00BBGGRR COLORREF.
@@ -308,7 +313,7 @@ namespace
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                               __FILE__, __LINE__,
                               "Invalid color name in RDLX file. Assuming white.\n");
-                        colorValue = 0xffffff;
+                        colorValue = RDLX_DEFAULT_COLOR;
                     }
                 }
                 else if (!explicitValue)
@@ -333,7 +338,7 @@ namespace
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                               __FILE__, __LINE__,
                               "Invalid color name in RDLX file. Assuming white.\n");
-                        colorValue = 0xffffff;
+                        colorValue = RDLX_DEFAULT_COLOR;
                     }
                 }
                 else
@@ -343,7 +348,7 @@ namespace
 
                 if (apply)
                 {
-                    attrsIn = (attrsIn & 0xff) | (colorValue << 8);
+                    attrsIn = (attrsIn & TEXT_ATTR_FONT_BYTE) | (colorValue << TEXT_ATTR_COLOR_SHIFT);
                     mask |= TEXT_ATTR_COLOR_MASK;
                 }
             }
@@ -355,10 +360,12 @@ namespace
                     // hence -1) and bits 0-2 keep bold/italic/underline; an index of 0 or above
                     // 32 wraps inside bits 3-7 and never reaches the colour bits.
                     unsigned char const fontByte = (unsigned char)ParseRdlxNumber(value, valueLen);
-                    unsigned char const oldByte0 = (unsigned char)(attrsIn & 0xff);
-                    unsigned char const byte0 =
-                        (unsigned char)((unsigned char)(fontByte * 8 - 1) ^ (~oldByte0 & TEXT_ATTR_STYLE_MASK));
-                    attrsIn = (attrsIn & ~0xffu) | byte0;
+                    unsigned char const oldByte0 = (unsigned char)(attrsIn & TEXT_ATTR_FONT_BYTE);
+                    unsigned char const byte0 = (unsigned char)(
+                        (unsigned char)((fontByte << TEXT_ATTR_FONT_SHIFT) - 1) ^
+                        (~oldByte0 & TEXT_ATTR_STYLE_MASK));
+                    attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
+
                     mask |= TEXT_ATTR_FONT_MASK;
                 }
                 else
@@ -371,9 +378,9 @@ namespace
                 if (explicitValue)
                 {
                     bool set = ParseRdlxBool(value, valueLen);
-                    unsigned int byte0 = attrsIn & 0xff;
+                    unsigned int byte0 = attrsIn & TEXT_ATTR_FONT_BYTE;
                     byte0 = set ? (byte0 | TEXT_ATTR_BOLD) : (byte0 & ~TEXT_ATTR_BOLD);
-                    attrsIn = (attrsIn & ~0xffu) | byte0;
+                    attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
                     mask |= TEXT_ATTR_BOLD;
                 }
                 else
@@ -386,9 +393,9 @@ namespace
                 if (explicitValue)
                 {
                     bool set = ParseRdlxBool(value, valueLen);
-                    unsigned int byte0 = attrsIn & 0xff;
+                    unsigned int byte0 = attrsIn & TEXT_ATTR_FONT_BYTE;
                     byte0 = set ? (byte0 | TEXT_ATTR_ITALIC) : (byte0 & ~TEXT_ATTR_ITALIC);
-                    attrsIn = (attrsIn & ~0xffu) | byte0;
+                    attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
                     mask |= TEXT_ATTR_ITALIC;
                 }
                 else
@@ -401,9 +408,9 @@ namespace
                 if (explicitValue)
                 {
                     bool set = ParseRdlxBool(value, valueLen);
-                    unsigned int byte0 = attrsIn & 0xff;
+                    unsigned int byte0 = attrsIn & TEXT_ATTR_FONT_BYTE;
                     byte0 = set ? (byte0 | TEXT_ATTR_UNDERLINE) : (byte0 & ~TEXT_ATTR_UNDERLINE);
-                    attrsIn = (attrsIn & ~0xffu) | byte0;
+                    attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
                     mask |= TEXT_ATTR_UNDERLINE;
                 }
                 else

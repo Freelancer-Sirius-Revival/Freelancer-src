@@ -22,17 +22,29 @@
 #include <vector>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The font style index of the "." LayoutRichText marks a truncated single line with.
+    const unsigned long ELLIPSIS_FONT_STYLE = 2;
+    // The start of GetDimensions' minimum searches, above every pen position.
+    const float DIMENSIONS_START_MINIMUM = 100000.0f;
+} // namespace
+
 // LayoutRichText. Lays rdl out into outRdl as lines no wider than maxWidth: every committed
 // node is cloned into outRdl behind a CPositionNode that places it. originH / originV are the
 // H/V origin, singleLine is single-line mode (truncate with a "." marker), outHeight receives
 // the laid-out height, wordWrap allows word wrap. The result is true when anything was split,
 // deferred or dropped.
 //
-// The "." is measured in the font of its CTRANode {Attrs 0x10, mask 0xff}; in single-line mode
+// The "." is measured in the font of its CTRANode (ELLIPSIS_FONT_STYLE, mask
+// TEXT_ATTR_FONT_BYTE); in single-line mode
 // a dot narrower than maxWidth reserves its width. CRDLRefNode and CStyleNode push a frame over
 // their list and are not laid out themselves. A node that does not fit tries, in order: a word
-// split (flag 0, only with wordWrap and not singleLine), a deferral to the next line (wordWrap
-// and the line not empty), a hard split (flag 1); a node that cannot be split is committed
+// split (SPLIT_AT_WORD, only with wordWrap and not singleLine), a deferral to the next line
+// (wordWrap and the line not empty), a hard split (SPLIT_AT_CHARACTER); a node that cannot be
+// split is committed
+
 // whole (dropped in single-line mode). TEXT_JUSTIFY_CENTER centres, TEXT_JUSTIFY_RIGHT
 // right-aligns, anything else is left. Each node is cloned into a temporary before the outRdl
 // insert (InsertRdlCloneBefore) and the temporary is deleted after.
@@ -92,9 +104,9 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     const int fullWidth = maxWidth;
 
     CTextNode ellipsis;
-    ellipsis.SetText(L".", -1);
+    ellipsis.SetText(L".", TEXT_TO_TERMINATOR);
     TextRenderAttributes ellipsisAttrs;
-    ellipsisAttrs.Packed = 0x10;
+    ellipsisAttrs.Packed = ELLIPSIS_FONT_STYLE << TEXT_ATTR_FONT_SHIFT;
     CTRANode ellipsisAttrNode;
     ellipsisAttrNode.SetAttributes(ellipsisAttrs, TEXT_ATTR_FONT_MASK | TEXT_ATTR_STYLE_MASK);
     ellipsisAttrNode.SetDefaultMask(0);
@@ -223,7 +235,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 bool done = false;
                 if (!singleLine)
                 {
-                    if (wordWrap && node->SplitAtSize(ctx, remaining, 0, left, right))
+                    if (wordWrap && node->SplitAtSize(ctx, remaining, SPLIT_AT_WORD, left, right))
                     {
                         fragments.push_back(left);
                         fragments.push_back(right);
@@ -244,7 +256,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 }
                 if (!done)
                 {
-                    if (node->SplitAtSize(ctx, remaining, 1, left, right))
+                    if (node->SplitAtSize(ctx, remaining, SPLIT_AT_CHARACTER, left, right))
                     {
                         fragments.push_back(left);
                         fragments.push_back(right);
@@ -532,7 +544,7 @@ namespace
 void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs)
 {
     EraseAllStyleNodes(*this);
-    CTRANode temp(attrs, 0xFFFFFFFF, 0);
+    CTRANode temp(attrs, TEXT_ATTR_STYLE_MASK | TEXT_ATTR_FONT_MASK | TEXT_ATTR_COLOR_MASK, 0);
     CRDLNode* const firstClone = temp.Clone();
     InsertRdlCloneBefore(*this, GetNodeList(), firstClone);
     delete firstClone;
@@ -752,9 +764,10 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     ctx.ResetToDefault();
     ctx.SetPos(0, 0);
 
-    float minV = 100000.0f;
+    float minV = DIMENSIONS_START_MINIMUM;
     float maxAscent = 0.0f;
-    float minH = 100000.0f;
+    float minH = DIMENSIONS_START_MINIMUM;
+
     float maxH = 0.0f;
     float maxV = 0.0f;
 
