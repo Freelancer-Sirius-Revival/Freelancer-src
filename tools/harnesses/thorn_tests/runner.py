@@ -452,6 +452,7 @@ def t2(cases: int | None, only: str | None, exhaustive: bool) -> int:
     .out/t2/t2.log. Returns its exit code (1: a pc24 difference outside the accepted kinds)."""
     exe = build()["thorn_t2"]
     stock = OUT_DIR / "t2" / "stock.txt"
+    stock.parent.mkdir(parents=True, exist_ok=True)
     label = reference_label(NUMERIC_REFERENCE)
     if label is not None and (BINS_DIR / label / "stage.json").is_file():
         print(f"t2: stock inputs from bins {label}: {write_t2_stock(label, stock)} lines")
