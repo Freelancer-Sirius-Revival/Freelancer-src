@@ -254,9 +254,6 @@ private:
 
 // The EyeMaterial classes live in EyeMaterial.h/.cpp.
 
-// EngBase's IEngine, borrowed (Deformable.cpp).
-extern IEngine* g_Engine;
-
 // Shared implementation and its concrete DACOM aggregate wrapper.
 struct CDeformable : IDeformable, IEngineComponent
 {
@@ -663,18 +660,22 @@ public:
 
 // ---- File-scope helpers shared between the Deformable2 source files -----------------------
 
-// Deformable.cpp
-extern IMaterialLibrary* g_MaterialLibrary;
-extern IRenderPipeline* g_Pipeline;
-extern IAnimation2* g_Animation;
-extern IChannel* g_Channel;
-extern IRenderer2* g_Renderer;
-extern IRPVertexBuffer* g_VertexBuffer;
-extern IRPIndexBuffer* g_IndexBuffer;
+// Deformable.cpp. The module's interfaces: the component constructor zeroes them,
+// ApplyCreateInstanceInit sets g_Engine and Initialize the others. A held interface keeps its
+// reference until the component releases its render caches; a borrowed one is released right
+// after its query and stays valid while EngBase lives.
+extern IEngine* g_Engine;                    // borrowed
+extern IMaterialLibrary* g_MaterialLibrary;  // held
+extern IRenderPipeline* g_Pipeline;          // held
+extern IRPVertexBuffer* g_VertexBuffer;      // held
+extern IRPIndexBuffer* g_IndexBuffer;        // held
+extern IAnimation2* g_Animation;             // borrowed
+extern IChannel* g_Channel;                  // borrowed, a facet of the IAnimation2 object
+extern IRenderer2* g_Renderer;               // borrowed
 extern float g_DeformRate; // seconds between skin updates, zero for every update
 
-// Skeleton.cpp
-extern bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*);
+// Skeleton.cpp. The holder whose skeleton instance FLODHolder::AttachSkeleton is creating;
+// CDeformable::CreateInstance binds each bone instance of it. Null at other times.
 extern FLODHolder* g_BoneLinkHolder;
 
 // MeshArchetype.cpp

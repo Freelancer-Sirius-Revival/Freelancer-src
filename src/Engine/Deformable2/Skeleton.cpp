@@ -10,9 +10,7 @@
 #include <cstring>
 #include <new>
 
-// Set by AttachSkeleton while it creates the skeleton instance; CDeformable::CreateInstance
-// calls it for every bone instance the engine creates.
-bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*) = nullptr;
+// The holder whose skeleton instance AttachSkeleton is creating, null at other times.
 FLODHolder* g_BoneLinkHolder = nullptr;
 
 // Sets WorldMatrix from the local transform, the bone-to-root transform and the inverse root.
@@ -140,17 +138,6 @@ int Skeleton::Release()
     return remaining;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // Forwards to FLODHolder::LinkBoneByArchetype on the given holder.
-    // Retail: 0x065f1450
-    bool __cdecl LinkBoneCallback(InstanceIndex boneInst, int archetype, FLODHolder* holder)
-    {
-        return holder->LinkBoneByArchetype(boneInst, archetype);
-    }
-} // namespace
-
 // Retail: 0x065f1470
 void FLODHolder::DestroyBody()
 {
@@ -213,7 +200,7 @@ CBoneRuntime::CBoneRuntime()
     LocalTransform = Transform();
 }
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     // The AttachSkeleton construct loop body for one slot. No test of the slot.
@@ -222,11 +209,15 @@ namespace
         new (slot) CBoneRuntime();
     }
 
-    void RegisterBoneLinkCallback(bool (__cdecl* fn)(InstanceIndex, int, FLODHolder*), FLODHolder* holder)
+    // Makes holder the g_BoneLinkHolder for the lifetime of the object.
+    class BoneLinkScope
     {
-        g_BoneLinkFn = fn;
-        g_BoneLinkHolder = holder;
-    }
+    public:
+        explicit BoneLinkScope(FLODHolder* holder) { g_BoneLinkHolder = holder; }
+        ~BoneLinkScope() { g_BoneLinkHolder = nullptr; }
+        BoneLinkScope(const BoneLinkScope&) = delete;
+        BoneLinkScope& operator=(const BoneLinkScope&) = delete;
+    };
 } // namespace
 
 // Bind bones through the engine callback during root creation, then create any missing
@@ -257,9 +248,12 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
         index += 1;
     }
     m_BoneSlots = slots;
-    RegisterBoneLinkCallback(&LinkBoneCallback, this);
-    InstanceIndex rootInst = g_Engine->CreateInstance(skel->EngineHandle, nullptr);
-    RegisterBoneLinkCallback(nullptr, nullptr);
+    InstanceIndex rootInst;
+    {
+        // CDeformable::CreateInstance binds each bone instance the engine creates on the way.
+        BoneLinkScope link(this);
+        rootInst = g_Engine->CreateInstance(skel->EngineHandle, nullptr);
+    }
     if (rootInst == INVALID_INSTANCE_INDEX)
         return 1;
 

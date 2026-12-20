@@ -37,23 +37,40 @@ namespace
         return (unsigned long)((uintptr_t)pointer);
     }
 
-    // Map a failed file operation to E_FAIL.
-    Genresult MaterialFsResult(bool ok)
+    // The number of dwords a value of this type holds in place: one for the scalar types, three
+    // and four for the vectors, none for strings, components and unknown types.
+    unsigned long PlainValueDwords(int type)
     {
-        return (Genresult)(((unsigned long)(ok ? 1 : 0) - 1) & 0x80004005);
+        switch (type)
+        {
+        case MATERIAL_PARAM_INTEGER:
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_WRAP_MODE:
+        case MATERIAL_PARAM_ADDRESS_MODE:
+        case MATERIAL_PARAM_UNKNOWN_10:
+            return 1;
+        case MATERIAL_PARAM_VECTOR3:
+            return 3;
+        case MATERIAL_PARAM_VECTOR4:
+            return 4;
+        default:
+            return 0;
+        }
     }
 
-    void FillMaterialWriteDesc(FileSystemDesc* desc, const char* key)
+    // Copies a value held in place. False for strings, components and unknown types, which each
+    // caller copies its own way.
+    bool CopyPlainValue(int type, unsigned long* dest, const unsigned long* source)
     {
-        desc->Init(key, FILE_SYSTEM_NAME);
-        desc->Implementation = "UTF";
-        desc->Access = GENERIC_READ | GENERIC_WRITE;
-        desc->Creation = CREATE_ALWAYS;
+        const unsigned long count = PlainValueDwords(type);
+        for (unsigned long index = 0; index < count; ++index)
+            dest[index] = source[index];
+        return count != 0;
     }
 
-    // *out = the dword only when the read answered non-zero with all 4 bytes.
+    // Reads size bytes of node key into out. True when the node exists and all of them arrive.
     // Retail: 0x066003a0
-    Genresult MaterialFsReadDword(IFileSystem* fs, const char* key, unsigned long* out)
+    bool ReadMaterialNode(IFileSystem* fs, const char* key, void* out, unsigned long size)
     {
         FileSystemDesc desc;
         desc.Init(key, FILE_SYSTEM_NAME);
@@ -61,21 +78,25 @@ namespace
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
         {
-            unsigned long data;
             unsigned long got;
-            if (fs->Read((unsigned long)handle, &data, 4, &got, 0) != 0 && got == 4)
-            {
-                *out = data;
-                ok = true;
-            }
+            ok = fs->Read((unsigned long)handle, out, size, &got, 0) != 0 && got == size;
             fs->CloseFile((unsigned long)handle);
         }
-        return MaterialFsResult(ok);
+        return ok;
     }
 
-    // MaterialFsReadDword with the value moved as a float.
-    // Retail: 0x06600460
-    Genresult MaterialFsReadFloat(IFileSystem* fs, const char* key, float* out)
+    // The node's dword, or 0 when the node is missing or shorter.
+    unsigned long ReadMaterialDword(IFileSystem* fs, const char* key)
+    {
+        unsigned long data;
+        if (!ReadMaterialNode(fs, key, &data, sizeof(data)))
+            return 0;
+        return data;
+    }
+
+    // The whole node as a new[] block through outText. False when the node is missing, the block
+    // cannot be allocated or the read is short; a short read still hands the block over.
+    bool ReadMaterialText(IFileSystem* fs, const char* key, char** outText)
     {
         FileSystemDesc desc;
         desc.Init(key, FILE_SYSTEM_NAME);
@@ -83,124 +104,40 @@ namespace
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
         {
-            float data;
-            unsigned long got;
-            if (fs->Read((unsigned long)handle, &data, 4, &got, 0) != 0 && got == 4)
-            {
-                *out = data;
-                ok = true;
-            }
-            fs->CloseFile((unsigned long)handle);
-        }
-        return MaterialFsResult(ok);
-    }
-
-    // With outCount, count = min(file size / 4, count) is stored through it first; then the read
-    // of count floats must deliver all of them.
-    // Retail: 0x06600520
-    Genresult MaterialFsReadFloats(IFileSystem* fs, const char* key, unsigned long count,
-                                   float* out, unsigned long* outCount)
-    {
-        FileSystemDesc desc;
-        desc.Init(key, FILE_SYSTEM_NAME);
-        bool ok = false;
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
-        {
-            if (outCount != nullptr)
-            {
-                const unsigned long available = fs->GetSize((unsigned long)handle, 0) >> 2;
-                if (available < count)
-                    count = available;
-                *outCount = count;
-            }
-            const unsigned long bytes = count * 4;
-            unsigned long got;
-            ok = fs->Read((unsigned long)handle, out, bytes, &got, 0) != 0 && got == bytes;
-            fs->CloseFile((unsigned long)handle);
-        }
-        return MaterialFsResult(ok);
-    }
-
-    // Size zero reads the entire node. The caller receives the allocated block even on a short read.
-    Genresult MaterialFsReadBlock(IFileSystem* fs, const char* key, unsigned long size,
-                                  char** out)
-    {
-        FileSystemDesc desc;
-        desc.Init(key, FILE_SYSTEM_NAME);
-        bool ok = false;
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
-        {
-            if (size == 0)
-                size = fs->GetSize((unsigned long)handle, 0);
+            const unsigned long size = fs->GetSize((unsigned long)handle, 0);
             char* const block = new (std::nothrow) char[size];
             if (block != nullptr)
             {
-                *out = block;
+                *outText = block;
                 unsigned long got;
                 ok = fs->Read((unsigned long)handle, block, size, &got, 0) != 0 && got == size;
             }
             fs->CloseFile((unsigned long)handle);
         }
-        return MaterialFsResult(ok);
+        return ok;
     }
 
-    // True when the write delivers all size bytes.
-    bool MaterialFsWrite(IFileSystem* fs, int handle, const void* src, unsigned long size)
-    {
-        unsigned long done;
-        return fs->Write((unsigned long)handle, src, size, &done, nullptr) != 0 && done == size;
-    }
-
-    // Writes 4 bytes.
+    // Creates or replaces node key with size bytes from source. True when all of them are
+    // written.
     // Retail: 0x066006d0
-    Genresult MaterialFsWriteDword(IFileSystem* fs, const char* key, const void* src)
+    bool WriteMaterialNode(IFileSystem* fs, const char* key, const void* source,
+                           unsigned long size)
     {
         FileSystemDesc desc;
-        FillMaterialWriteDesc(&desc, key);
+        desc.Init(key, FILE_SYSTEM_NAME);
+        desc.Implementation = "UTF";
+        desc.Access = GENERIC_READ | GENERIC_WRITE;
+        desc.Creation = CREATE_ALWAYS;
         bool ok = false;
         const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
         {
-            ok = MaterialFsWrite(fs, handle, src, 4);
+            unsigned long done;
+            ok = fs->Write((unsigned long)handle, source, size, &done, nullptr) != 0 &&
+                 done == size;
             fs->CloseFile((unsigned long)handle);
         }
-        return MaterialFsResult(ok);
-    }
-
-    // Writes count * 4 bytes.
-    // Retail: 0x06600790
-    Genresult MaterialFsWriteFloats(IFileSystem* fs, const char* key, unsigned long count,
-                                    const void* src)
-    {
-        FileSystemDesc desc;
-        FillMaterialWriteDesc(&desc, key);
-        bool ok = false;
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
-        {
-            ok = MaterialFsWrite(fs, handle, src, count * 4);
-            fs->CloseFile((unsigned long)handle);
-        }
-        return MaterialFsResult(ok);
-    }
-
-    // Writes size bytes.
-    // Retail: 0x06600850
-    Genresult MaterialFsWriteBlock(IFileSystem* fs, const char* key, unsigned long size,
-                                   const void* src)
-    {
-        FileSystemDesc desc;
-        FillMaterialWriteDesc(&desc, key);
-        bool ok = false;
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
-        {
-            ok = MaterialFsWrite(fs, handle, src, size);
-            fs->CloseFile((unsigned long)handle);
-        }
-        return MaterialFsResult(ok);
+        return ok;
     }
 
     // The low two bits of Dt_flags select U addressing and the next two select V.
@@ -313,33 +250,12 @@ MaterialParamValue& MaterialParamValue::operator=(const MaterialParamValue& src)
     if (src.Type != Type)
         Clear();
     Type = src.Type;
-    switch (src.Type)
-    {
-    case MATERIAL_PARAM_INTEGER:
-    case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_WRAP_MODE:
-    case MATERIAL_PARAM_ADDRESS_MODE:
-    case MATERIAL_PARAM_UNKNOWN_10:
-        Value[0] = src.Value[0];
-        break;
-    case MATERIAL_PARAM_VECTOR4:
-        Value[3] = src.Value[3];
-        // fall through
-    case MATERIAL_PARAM_VECTOR3:
-        Value[2] = src.Value[2];
-        Value[1] = src.Value[1];
-        Value[0] = src.Value[0];
-        break;
-    case MATERIAL_PARAM_STRING:
-    case MATERIAL_PARAM_TEXTURE_NAME:
+    if (CopyPlainValue(src.Type, Value, src.Value))
+        return *this;
+    if (src.Type == MATERIAL_PARAM_STRING || src.Type == MATERIAL_PARAM_TEXTURE_NAME)
         DupString((const char*)(DwordToPointer(src.Value[0])));
-        break;
-    case MATERIAL_PARAM_COMPONENT:
+    else if (src.Type == MATERIAL_PARAM_COMPONENT)
         SwapCom(static_cast<IDAComponent*>((DwordToPointer(src.Value[0]))));
-        break;
-    default:
-        break;
-    }
     return *this;
 }
 
@@ -350,7 +266,6 @@ void MaterialParamValue::Set(int type, unsigned long value)
     if (type != Type)
         Clear();
     Type = type;
-    const unsigned long* const source = (const unsigned long*)(DwordToPointer(value));
     switch (type)
     {
     case MATERIAL_PARAM_INTEGER:
@@ -360,15 +275,9 @@ void MaterialParamValue::Set(int type, unsigned long value)
         Value[0] = value;
         break;
     case MATERIAL_PARAM_FLOAT:
-        Value[0] = source[0];
-        break;
-    case MATERIAL_PARAM_VECTOR4:
-        Value[3] = source[3];
-        // fall through
     case MATERIAL_PARAM_VECTOR3:
-        Value[2] = source[2];
-        Value[1] = source[1];
-        Value[0] = source[0];
+    case MATERIAL_PARAM_VECTOR4:
+        CopyPlainValue(type, Value, (const unsigned long*)(DwordToPointer(value)));
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
@@ -535,27 +444,23 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) == 0)
         {
             MaterialParamValue cell(entry->Value.Type);
-            Genresult result = GR_OK;
+            // A value whose node is missing or short is not stored.
+            bool store = true;
             switch (cell.Type)
             {
             case MATERIAL_PARAM_INTEGER:
-                result = MaterialFsReadDword(fs, entry->Key, &cell.Value[0]);
-                break;
             case MATERIAL_PARAM_FLOAT:
-                result = MaterialFsReadFloat(fs, entry->Key,
-                                             (float*)(&cell.Value[0]));
-                break;
             case MATERIAL_PARAM_VECTOR3:
             case MATERIAL_PARAM_VECTOR4:
-                result = MaterialFsReadFloats(fs, entry->Key, (unsigned long)cell.Type,
-                                              (float*)(&cell.Value[0]), nullptr);
+                store = ReadMaterialNode(fs, entry->Key, cell.Value,
+                                         PlainValueDwords(cell.Type) * sizeof(unsigned long));
                 break;
             case MATERIAL_PARAM_STRING:
             case MATERIAL_PARAM_TEXTURE_NAME:
             {
                 char* text;
-                result = MaterialFsReadBlock(fs, entry->Key, 0, &text);
-                if (result >= 0)
+                store = ReadMaterialText(fs, entry->Key, &text);
+                if (store)
                 {
                     cell.DupString(text);
                     delete[] text;
@@ -565,16 +470,16 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
             case MATERIAL_PARAM_WRAP_MODE:
             {
                 unsigned long raw;
-                result = MaterialFsReadDword(fs, entry->Key, &raw);
-                if (result >= 0)
+                store = ReadMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+                if (store)
                     cell.Value[0] = (raw >> 4) & 0xF;
                 break;
             }
             case MATERIAL_PARAM_ADDRESS_MODE:
             {
                 unsigned long raw;
-                result = MaterialFsReadDword(fs, entry->Key, &raw);
-                if (result >= 0)
+                store = ReadMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+                if (store)
                     cell.Value[0] = MaterialAddressModeBits(raw,
                                                             MaterialAddressModeWhich(entry->Flags));
                 break;
@@ -582,13 +487,70 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
             default:
                 break;
             }
-            if (result >= 0)
+            if (store)
                 StoreParameterValue(index, entry, &cell);
         }
         index += 1;
     }
     return GR_OK;
 }
+
+// Helpers local to this file.
+namespace
+{
+    // Fills cell, already of the parameter's type, from the parameter's storage at address.
+    void ReadCurrentValue(MaterialParamValue* cell, const unsigned long* address)
+    {
+        if (CopyPlainValue(cell->Type, cell->Value, address))
+            return;
+        if (cell->Type == MATERIAL_PARAM_STRING || cell->Type == MATERIAL_PARAM_TEXTURE_NAME)
+            cell->DupString((const char*)(DwordToPointer(address[0])));
+        else if (cell->Type == MATERIAL_PARAM_COMPONENT)
+            cell->SwapCom(static_cast<IDAComponent*>((DwordToPointer(address[0]))));
+    }
+
+    // Writes cell to the node of entry. A wrap or address mode replaces only its bits of the
+    // stored Dt_flags word, which is read first (0 when missing). True when the write succeeds
+    // or the type writes nothing.
+    bool WriteValue(IFileSystem* fs, const MaterialParamDesc* entry, const MaterialParamValue& cell)
+    {
+        switch (cell.Type)
+        {
+        case MATERIAL_PARAM_INTEGER:
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            return WriteMaterialNode(fs, entry->Key, cell.Value,
+                                     PlainValueDwords(cell.Type) * sizeof(unsigned long));
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
+        {
+            const char* const text = (const char*)(DwordToPointer(cell.Value[0]));
+            return WriteMaterialNode(fs, entry->Key, text, (unsigned long)(std::strlen(text) + 1));
+        }
+        case MATERIAL_PARAM_WRAP_MODE:
+        {
+            unsigned long raw = ReadMaterialDword(fs, entry->Key);
+            raw ^= ((cell.Value[0] << 4) ^ raw) & 0xF0;
+            return WriteMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+        }
+        case MATERIAL_PARAM_ADDRESS_MODE:
+        {
+            // Pair 0 (U) writes bits 0..1 and then bits 2..3 as well; pair 1 writes bits 2..3.
+            unsigned long raw = ReadMaterialDword(fs, entry->Key);
+            const int which = MaterialAddressModeWhich(entry->Flags);
+            const unsigned long mode = cell.Value[0];
+            if (which == 0)
+                raw ^= (raw ^ mode) & 3;
+            if (which == 0 || which == 1)
+                raw ^= ((mode << 2) ^ raw) & 0xC;
+            return WriteMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+        }
+        default:
+            return true;
+        }
+    }
+} // namespace
 
 // Write each property independently, preserving unrelated bits of the shared Dt_flags word.
 // Continue after a failed write and report failure at the end.
@@ -609,89 +571,11 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
             const unsigned long* const address =
                 (const unsigned long*)(GetParameterAddress(index));
             if (address == nullptr)
-            {
                 result = GR_GENERIC;
-            }
             else
             {
-                switch (cell.Type)
-                {
-                case MATERIAL_PARAM_INTEGER:
-                case MATERIAL_PARAM_FLOAT:
-                case MATERIAL_PARAM_WRAP_MODE:
-                case MATERIAL_PARAM_ADDRESS_MODE:
-                case MATERIAL_PARAM_UNKNOWN_10:
-                    cell.Value[0] = address[0];
-                    break;
-                case MATERIAL_PARAM_VECTOR4:
-                    cell.Value[3] = address[3];
-                    // fall through
-                case MATERIAL_PARAM_VECTOR3:
-                    cell.Value[2] = address[2];
-                    cell.Value[1] = address[1];
-                    cell.Value[0] = address[0];
-                    break;
-                case MATERIAL_PARAM_STRING:
-                case MATERIAL_PARAM_TEXTURE_NAME:
-                    cell.DupString((const char*)(DwordToPointer(address[0])));
-                    break;
-                case MATERIAL_PARAM_COMPONENT:
-                    cell.SwapCom(static_cast<IDAComponent*>((DwordToPointer(address[0]))));
-                    break;
-                default:
-                    break;
-                }
-
-                Genresult writeResult = GR_OK;
-                switch (cell.Type)
-                {
-                case MATERIAL_PARAM_INTEGER:
-                case MATERIAL_PARAM_FLOAT:
-                    writeResult = MaterialFsWriteDword(fs, entry->Key, &cell.Value[0]);
-                    break;
-                case MATERIAL_PARAM_VECTOR3:
-                case MATERIAL_PARAM_VECTOR4:
-                    writeResult = MaterialFsWriteFloats(fs, entry->Key,
-                                                        (unsigned long)cell.Type,
-                                                        &cell.Value[0]);
-                    break;
-                case MATERIAL_PARAM_STRING:
-                case MATERIAL_PARAM_TEXTURE_NAME:
-                {
-                    const char* const text = (const char*)(DwordToPointer(cell.Value[0]));
-                    writeResult = MaterialFsWriteBlock(
-                        fs, entry->Key, (unsigned long)(std::strlen(text) + 1), text);
-                    break;
-                }
-                case MATERIAL_PARAM_WRAP_MODE:
-                {
-                    // The stored dword is read back (result ignored) and only its bits 4..7
-                    // replaced.
-                    unsigned long raw = 0;
-                    MaterialFsReadDword(fs, entry->Key, &raw);
-                    raw ^= ((cell.Value[0] << 4) ^ raw) & 0xF0;
-                    writeResult = MaterialFsWriteDword(fs, entry->Key, &raw);
-                    break;
-                }
-                case MATERIAL_PARAM_ADDRESS_MODE:
-                {
-                    // Pair 0 (U) writes bits 0..1 and then bits 2..3 as well; pair 1 writes bits
-                    // 2..3.
-                    unsigned long raw = 0;
-                    MaterialFsReadDword(fs, entry->Key, &raw);
-                    const int which = MaterialAddressModeWhich(entry->Flags);
-                    const unsigned long mode = cell.Value[0];
-                    if (which == 0)
-                        raw ^= (raw ^ mode) & 3;
-                    if (which == 0 || which == 1)
-                        raw ^= ((mode << 2) ^ raw) & 0xC;
-                    writeResult = MaterialFsWriteDword(fs, entry->Key, &raw);
-                    break;
-                }
-                default:
-                    break;
-                }
-                if (writeResult < 0)
+                ReadCurrentValue(&cell, address);
+                if (!WriteValue(fs, entry, cell))
                     result = GR_GENERIC;
             }
         }
@@ -928,33 +812,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, voi
     const unsigned long* const address = (const unsigned long*)(GetParameterAddress(index));
     if (address == nullptr)
         return GR_GENERIC;
-    switch (out->Type)
-    {
-    case MATERIAL_PARAM_INTEGER:
-    case MATERIAL_PARAM_FLOAT:
-    case MATERIAL_PARAM_WRAP_MODE:
-    case MATERIAL_PARAM_ADDRESS_MODE:
-    case MATERIAL_PARAM_UNKNOWN_10:
-        out->Value[0] = address[0];
-        break;
-    case MATERIAL_PARAM_VECTOR4:
-        out->Value[3] = address[3];
-        // fall through
-    case MATERIAL_PARAM_VECTOR3:
-        out->Value[2] = address[2];
-        out->Value[1] = address[1];
-        out->Value[0] = address[0];
-        break;
-    case MATERIAL_PARAM_STRING:
-    case MATERIAL_PARAM_TEXTURE_NAME:
-        out->DupString((const char*)(DwordToPointer(address[0])));
-        break;
-    case MATERIAL_PARAM_COMPONENT:
-        out->SwapCom(static_cast<IDAComponent*>((DwordToPointer(address[0]))));
-        break;
-    default:
-        break;
-    }
+    ReadCurrentValue(out, address);
     return GR_OK;
 }
 
@@ -1103,25 +961,10 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
 {
     const MaterialParamValue* const cell = static_cast<const MaterialParamValue*>(value);
     unsigned long* const address = (unsigned long*)(GetParameterAddress(index));
-    if (address != nullptr)
+    if (address != nullptr && !CopyPlainValue(cell->Type, address, cell->Value))
     {
         switch (cell->Type)
         {
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_FLOAT:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            address[0] = cell->Value[0];
-            break;
-        case MATERIAL_PARAM_VECTOR4:
-            address[3] = cell->Value[3];
-            // fall through
-        case MATERIAL_PARAM_VECTOR3:
-            address[2] = cell->Value[2];
-            address[1] = cell->Value[1];
-            address[0] = cell->Value[0];
-            break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {

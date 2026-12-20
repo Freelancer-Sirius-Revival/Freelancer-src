@@ -54,23 +54,22 @@ namespace
 
 } // namespace
 
-// EngBase's IEngine, acquired by QI.
+// The module's interfaces, declared in Deformable2Internal.h.
 IEngine* g_Engine = nullptr;
+IMaterialLibrary* g_MaterialLibrary = nullptr;
+IRenderPipeline* g_Pipeline = nullptr;
+IRPVertexBuffer* g_VertexBuffer = nullptr;
+IRPIndexBuffer* g_IndexBuffer = nullptr;
+IAnimation2* g_Animation = nullptr;
+IChannel* g_Channel = nullptr;
+IRenderer2* g_Renderer = nullptr;
 
 // Variables local to this file.
 namespace
 {
-    // Module interface cache, written by the CDeformable constructor, ApplyCreateInstanceInit
-    // and Initialize.
+    // The system container, held from ApplyCreateInstanceInit to the component's destruction.
     IDAComponent* s_System = nullptr;
 } // namespace
-IMaterialLibrary* g_MaterialLibrary = nullptr;
-IRenderPipeline* g_Pipeline = nullptr;
-// EngBase's IAnimation2, acquired by QI (IID_IAnimation2).
-IAnimation2* g_Animation = nullptr;
-// EngBase's IChannel, a facet of the IAnimation2 object.
-IChannel* g_Channel = nullptr;
-IRenderer2* g_Renderer = nullptr;
 
 // Helpers local to this file.
 namespace
@@ -373,9 +372,6 @@ namespace
     }
 } // namespace
 
-IRPVertexBuffer* g_VertexBuffer = nullptr;
-IRPIndexBuffer* g_IndexBuffer = nullptr;
-
 // --- IEngineComponent ---
 
 // Retain the render resources and borrow the animation, channel and renderer interfaces.
@@ -416,13 +412,14 @@ int DACOM_API CDeformable::Initialize()
     return GR_OK;
 }
 
-// Calls the registered bone link callback with its holder as the third argument.
+// Binds a bone instance the engine creates while FLODHolder::AttachSkeleton creates a skeleton
+// instance.
 // Retail: 0x065f1dc0
 int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
-    if (g_BoneLinkFn == nullptr)
+    if (g_BoneLinkHolder == nullptr)
         return GR_OK;
-    return g_BoneLinkFn(instance, archetype, g_BoneLinkHolder);
+    return g_BoneLinkHolder->LinkBoneByArchetype(instance, archetype);
 }
 
 // Helpers local to this file.
