@@ -6,7 +6,6 @@
 
 #include "Containers.h"
 #include "Payloads.h"
-#include "ContainersInternal.h"
 
 // EquipDesc::IsInternal and MakeInternal are the hardpoint gate on both sides of the wire.
 #include "Common/CmnMisc.h"
@@ -33,60 +32,10 @@
 // primitives those bodies and the codecs share.
 
 // ===========================================================================
-// Small helpers. Allocations use std::nothrow and every result is tested: a block that cannot
-// be allocated (memory exhausted) leaves its element out or makes the function report the
-// failure, as each function's comment says.
+// Allocations use std::nothrow and every result is tested: a block that cannot be allocated
+// (memory exhausted) leaves its element out or makes the function report the failure, as each
+// function's comment says. The equipment record helpers are in RPC/EquipWireRecord.h.
 // ===========================================================================
-
-// Helpers local to this file.
-namespace
-{
-    // strlen. text must not be null.
-    unsigned int RPCContainerStringLength(const char* text)
-    {
-        unsigned int length = 0;
-        while (text[length] != '\0')
-        {
-            ++length;
-        }
-        return length;
-    }
-
-    // new(sizeWithNul), then a byte loop bounded by the terminator, not by the size it
-    // allocated. Null when the block cannot be allocated (memory exhausted).
-    char* RPCContainerCopyString(const char* text, unsigned int sizeWithNul)
-    {
-        char* block = static_cast<char*>(::operator new(sizeWithNul, std::nothrow));
-        if (block == nullptr)
-        {
-            return nullptr;
-        }
-        char* out = block;
-        char byte;
-        do
-        {
-            byte = *text;
-            ++text;
-            *out = byte;
-            ++out;
-        } while (byte != '\0');
-        return block;
-    }
-
-    void RPCContainerFreeRecord(RPCEquipWireRecord* record)
-    {
-        // One record of RPCEquipWireHandle::Destroy. The HardpointSize field is NOT consulted.
-        if (record == nullptr)
-        {
-            return;
-        }
-        if (record->Hardpoint != nullptr)
-        {
-            ::operator delete(record->Hardpoint);
-        }
-        ::operator delete(record);
-    }
-} // namespace
 
 // Retail: 0x06d913e0
 RPCEquipWireListHeader* RPCEquipWireHandle::GetList() const
@@ -187,7 +136,7 @@ void RPCEquipWireHandle::Destroy()
     for (RPCEquipWireNode* node = m_List->Head->Next; node != m_List->Head;
          node = node->Next)
     {
-        RPCContainerFreeRecord(node->Value);
+        RPCFreeEquipWireRecord(node->Value);
     }
     // Phase 2: the handle is re-read and re-tested, then every node is
     // unlinked and freed with the size decremented, then the dummy.
@@ -224,9 +173,8 @@ __declspec(dllexport) RPCEquipWireHandle::~RPCEquipWireHandle()
 // Deep copy, `this` = the destination handle, argument = the source.
 //
 // Bails out at once when the SOURCE has no list, lazily builds the destination list,
-// then per source node allocates a fresh record (a null one skips the node), copies the
-// scalar fields -- including Mission -- and, when HardpointSize is non-zero, copies
-// the name up to its NUL.
+// then per source node appends a copy of the record, Mission and the hardpoint block
+// included.
 // ===========================================================================
 // Retail: 0x06d913f0
 bool RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source)
@@ -244,33 +192,16 @@ bool RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source)
     for (const RPCEquipWireNode* node = source->m_List->Head->Next; node != source->m_List->Head;
          node = node->Next)
     {
-        const RPCEquipWireRecord* from = node->Value;
-        RPCEquipWireRecord* to =
-            static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
-                                                             std::nothrow));
+        // A record that cannot be copied or linked is left out.
+        RPCEquipWireRecord* to = RPCCopyEquipWireRecord(*node->Value);
         if (to == nullptr)
         {
             complete = false;
             continue;
         }
-        RPCContainerInitRecord(to);
-        to->HardpointSize = from->HardpointSize;
-        to->ArchID = from->ArchID;
-        to->Health = from->Health;
-        to->Count = from->Count;
-        to->ID = from->ID;
-        to->Equipped = from->Equipped;
-        to->Mission = from->Mission;
-        if (to->HardpointSize != 0)
+        if (!RPCEquipHandleLinkBack(m_List, to))
         {
-            to->Hardpoint = RPCContainerCopyString(from->Hardpoint, to->HardpointSize);
-        }
-        // A mounted item whose hardpoint cannot be copied would read as internal: it is left
-        // out, as is a record whose node cannot be allocated.
-        if ((to->HardpointSize != 0 && to->Hardpoint == nullptr) ||
-            !RPCEquipHandleLinkBack(m_List, to))
-        {
-            RPCContainerFreeRecord(to);
+            RPCFreeEquipWireRecord(to);
             complete = false;
         }
     }
@@ -333,36 +264,13 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
         {
             continue;
         }
-        // A record that cannot be allocated (memory exhausted) is left out.
+        // A record that cannot be made or linked (memory exhausted) is left out. A non-internal
+        // hardpoint travels even when it is the empty string, as size 1 and a lone NUL.
         RPCEquipWireRecord* record =
-            static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
-                                                             std::nothrow));
-        if (record == nullptr)
+            RPCMakeEquipWireRecord(*item, HardpointRule::SKIP_INTERNAL, false);
+        if (record != nullptr && !handle->PushBack(record))
         {
-            continue;
-        }
-        RPCContainerInitRecord(record);
-        record->ArchID = item->ArchID;
-        record->Count = item->Count;
-        record->Health = item->Health;
-        record->ID = item->ID;
-        record->Equipped = item->Equipped;
-
-        // EquipDesc::IsInternal() is the ONLY gate: a non-internal hardpoint
-        // travels even when it is the empty string, as size 1 and a lone NUL. The size is
-        // stored before the allocation it sizes.
-        if (!item->IsInternal())
-        {
-            record->HardpointSize =
-                (unsigned short)(RPCContainerStringLength(item->Hardpoint.Value) + 1);
-            record->Hardpoint = RPCContainerCopyString(item->Hardpoint.Value, record->HardpointSize);
-        }
-        // A mounted item without its hardpoint would read as internal; it is left out, as is a
-        // record the list cannot take.
-        if ((record->HardpointSize != 0 && record->Hardpoint == nullptr) ||
-            !handle->PushBack(record))
-        {
-            RPCContainerFreeRecord(record);
+            RPCFreeEquipWireRecord(record);
         }
     }
 }
@@ -420,36 +328,19 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         {
             continue;
         }
-        // A default EquipDesc is constructed at end and the setters run on it in this order;
-        // the reserved block never reallocates.
+        // A default EquipDesc is constructed at end and filled; the reserved block never
+        // reallocates.
         EquipDesc* slot = new (dest->End) EquipDesc();
         ++dest->End;
-        slot->SetArchID(record->ArchID);
-        slot->SetCount(record->Count);
-        slot->SetStatus(record->Health);
-        slot->SetID(record->ID);
-        slot->SetEquipped(record->Equipped);
-        // Interning is not cosmetic: SetHardpoint just stores the pointer, and the RECORD's
-        // copy is freed with the packet.
-        if (record->HardpointSize != 0)
-        {
-            CacheString hardpoint;
-            hardpoint.Value = StringAlloc(record->Hardpoint, false);
-            slot->SetHardpoint(hardpoint);
-        }
-        else
-        {
-            slot->MakeInternal();
-        }
+        RPCApplyEquipWireRecord(*record, *slot, HardpointRule::SKIP_INTERNAL, false);
     }
 }
 
 // ===========================================================================
 // Handle -> equipment list
 //
-// The element is a default EquipDesc filled through the five setters in this order, then
-// SetHardpoint (interned) or MakeInternal. Appending is a raw tail insert, NOT
-// AddEquipmentItem: there is no combinable merging here.
+// The element is a default EquipDesc filled from the record. Appending is a raw tail insert,
+// NOT AddEquipmentItem: there is no combinable merging here.
 // ===========================================================================
 __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPCEquipWireHandle* source)
 {
@@ -464,25 +355,8 @@ __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPC
     for (const RPCEquipWireNode* node = dummy->Next; node != dummy; node = node->Next)
     {
         // The record is used with no test.
-        const RPCEquipWireRecord* record = node->Value;
         EquipDesc desc;
-        desc.SetArchID(record->ArchID);
-        desc.SetCount(record->Count);
-        desc.SetStatus(record->Health);
-        desc.SetID(record->ID);
-        desc.SetEquipped(record->Equipped);
-        // A zero length is the internal case. Interning is not cosmetic: SetHardpoint only
-        // stores the pointer, and the RECORD's copy dies with the packet.
-        if (record->HardpointSize != 0)
-        {
-            CacheString hardpoint;
-            hardpoint.Value = StringAlloc(record->Hardpoint, false);
-            desc.SetHardpoint(hardpoint);
-        }
-        else
-        {
-            desc.MakeInternal();
-        }
+        RPCApplyEquipWireRecord(*node->Value, desc, HardpointRule::SKIP_INTERNAL, false);
         dest.Add(desc);
     }
 }
@@ -490,48 +364,25 @@ __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPC
 // ===========================================================================
 // Equipment list -> handle, the loop inlined in IServerImpl::ReqEquipment
 //
-// ArchID, Count, Health, ID and Equipped copy across by name; internal equipment
-// (IsInternal) sends no hardpoint, else strlen + 1 into HardpointSize and the copy into
-// Hardpoint.
-//
-// The record's Mission stays zero: REQEQUIPMENT/REQCARGO do not carry it; only ch2 0x03
-// CHARACTERINFO does.
+// Internal equipment sends no hardpoint. The record's Mission stays zero: REQEQUIPMENT and
+// REQCARGO do not carry it; only ch2 0x03 CHARACTERINFO does.
 // ===========================================================================
 bool RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& source)
 {
     for (std::list<EquipDesc>::const_iterator it = source.begin();
          it != source.end(); ++it)
     {
-        // A record that cannot be allocated, copied or linked (memory exhausted) fails the
-        // whole list: the server takes REQEQUIPMENT as the ship's complete equipment.
+        // A record that cannot be made or linked (memory exhausted) fails the whole list: the
+        // server takes REQEQUIPMENT as the ship's complete equipment.
         RPCEquipWireRecord* record =
-            static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
-                                                             std::nothrow));
+            RPCMakeEquipWireRecord(*it, HardpointRule::SKIP_INTERNAL, false);
         if (record == nullptr)
         {
             return false;
         }
-        RPCContainerInitRecord(record);
-        record->ArchID = it->ArchID;
-        record->Count = it->Count;
-        record->Health = it->Health;
-        record->ID = it->ID;
-        record->Equipped = it->Equipped;
-
-        // The ONLY gate is IsInternal(), so an empty but non-internal
-        // hardpoint travels as size 1 and a lone terminator. A non-internal hardpoint always
-        // points at an interned string. The size is written
-        // BEFORE the allocation it sizes.
-        if (!it->IsInternal())
+        if (!handle->PushBack(record))
         {
-            record->HardpointSize =
-                (unsigned short)(RPCContainerStringLength(it->Hardpoint.Value) + 1);
-            record->Hardpoint = RPCContainerCopyString(it->Hardpoint.Value, record->HardpointSize);
-        }
-        if ((record->HardpointSize != 0 && record->Hardpoint == nullptr) ||
-            !handle->PushBack(record))
-        {
-            RPCContainerFreeRecord(record);
+            RPCFreeEquipWireRecord(record);
             return false;
         }
     }
@@ -800,45 +651,6 @@ __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGrou
 // Helpers local to this file.
 namespace
 {
-    // Inlined in RPCCreateObjectHeaderWrite: one wire record per EquipDesc, with NO equipped
-    // filter (this is not RPCEquipHandleFromVector's cargo path). Health goes through x87; the
-    // same field map and IsInternal() gate as RPCEquipHandleFromList.
-    void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
-                                           const EquipDescVector& source)
-    {
-        for (const EquipDesc* item = source.begin(); item != source.End; ++item)
-        {
-            // A record that cannot be allocated (memory exhausted) is left out.
-            RPCEquipWireRecord* record =
-                static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
-                                                                 std::nothrow));
-            if (record == nullptr)
-            {
-                continue;
-            }
-            RPCContainerInitRecord(record);
-            record->ArchID = item->ArchID;
-            record->Count = item->Count;
-            record->Health = item->Health;
-            record->ID = item->ID;
-            record->Equipped = item->Equipped;
-            // The size is stored before the allocation it sizes.
-            if (!item->IsInternal())
-            {
-                record->HardpointSize =
-                    (unsigned short)(RPCContainerStringLength(item->Hardpoint.Value) + 1);
-                record->Hardpoint = RPCContainerCopyString(item->Hardpoint.Value, record->HardpointSize);
-            }
-            // A mounted item without its hardpoint would read as internal; it is left out, as
-            // is a record the list cannot take.
-            if ((record->HardpointSize != 0 && record->Hardpoint == nullptr) ||
-                !handle->PushBack(record))
-            {
-                RPCContainerFreeRecord(record);
-            }
-        }
-    }
-
     // Appends as VC6's std::vector<EquipDesc>::insert(end, 1, value) does, growing by
     // doubling. The block comes from ::operator new because
     // ~EquipDescVector releases it with ::operator delete. False when the grown block cannot
@@ -871,8 +683,7 @@ namespace
     }
 
     // Inlined in RPCCreateObjectHeaderRead. Per node a default EquipDesc is APPENDED to the
-    // record's vector and the setters run on it in this order (note SetStatus last), then
-    // SetHardpoint (interned) or MakeInternal. Unlike RPCEquipVectorFromHandle there is no
+    // record's vector and filled from the record. Unlike RPCEquipVectorFromHandle there is no
     // null-record test here.
     void RPCEquipDescVectorAppendFromHandle(EquipDescVector& dest,
                                             const RPCEquipWireHandle* source)
@@ -893,22 +704,7 @@ namespace
             {
                 continue;
             }
-            EquipDesc& slot = *(dest.End - 1);
-            slot.SetArchID(record->ArchID);
-            slot.SetCount(record->Count);
-            slot.SetID(record->ID);
-            slot.SetEquipped(record->Equipped);
-            slot.SetStatus(record->Health);
-            if (record->HardpointSize != 0)
-            {
-                CacheString hardpoint;
-                hardpoint.Value = StringAlloc(record->Hardpoint, false);
-                slot.SetHardpoint(hardpoint);
-            }
-            else
-            {
-                slot.MakeInternal();
-            }
+            RPCApplyEquipWireRecord(*record, *(dest.End - 1), HardpointRule::SKIP_INTERNAL, false);
         }
     }
 } // namespace
@@ -1009,7 +805,7 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
     wire->HitPts = (unsigned int)source.HitPts;
     wire->LoadoutID = source.LoadoutID;
 
-    RPCEquipHandleFromEquipDescVector(&wire->Equipment, source.Equipment);
+    RPCEquipHandleFromVector(&wire->Equipment, &source.Equipment, true);
     // Into the lists the packet constructor built.
     wire->CollisionGroups = source.CollisionGroups;
     wire->Damage = source.Damage;
@@ -1224,33 +1020,17 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     RPCIDBlockToWire(&wire->ComCostume, source->ComCostume);
     RPCIDBlockToWire(&wire->BaseCostume, source->BaseCostume);
 
-    // One wire record per EquipDesc. Unlike RPCCreateObjectHeaderWrite this loop has NO
-    // IsInternal gate -- it always copies the hardpoint.
+    // One wire record per EquipDesc. Unlike RPCCreateObjectHeaderWrite this loop always copies
+    // the hardpoint.
     for (std::list<EquipDesc>::const_iterator it = source->Equipment.begin();
          it != source->Equipment.end(); ++it)
     {
-        // A record that cannot be allocated, copied or linked (memory exhausted) is left out.
-        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (record == nullptr)
+        // A record that cannot be made or linked (memory exhausted) is left out. Mission
+        // travels in the record; every other user of the record leaves it at zero.
+        RPCEquipWireRecord* record = RPCMakeEquipWireRecord(*it, HardpointRule::ALWAYS, true);
+        if (record != nullptr && !wire->Equipment.PushBack(record))
         {
-            continue;
-        }
-        RPCContainerInitRecord(record);
-        record->ArchID = it->ArchID;
-        record->Count = it->Count;
-        record->Health = it->Health;
-        record->ID = it->ID;
-        record->Equipped = it->Equipped;
-        // EquipDesc::Mission travels in the record's Mission byte; the receiver puts it straight
-        // back. Every other user of the record leaves Mission at zero.
-        record->Mission = (unsigned char)(it->Mission ? 1 : 0);
-        const unsigned int length = RPCContainerStringLength(it->Hardpoint.Value);
-        record->Hardpoint = RPCContainerCopyString(it->Hardpoint.Value, length + 1);
-        record->HardpointSize = (unsigned short)(length + 1);
-        if (record->Hardpoint == nullptr || !wire->Equipment.PushBack(record))
-        {
-            RPCContainerFreeRecord(record);
+            RPCFreeEquipWireRecord(record);
         }
     }
 
@@ -1306,20 +1086,9 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
         for (const RPCEquipWireNode* node = header->Head->Next; node != header->Head;
              node = node->Next)
         {
-            const RPCEquipWireRecord* record = node->Value;
+            // Every record carries a hardpoint name, internal equipment the cargo bay's.
             EquipDesc item;
-            item.SetArchID(record->ArchID);
-            item.SetCount(record->Count);
-            item.SetID(record->ID);
-            item.SetEquipped(record->Equipped);
-            item.SetStatus(record->Health);
-            item.Mission = (record->Mission != 0);        // a direct store, no setter
-            // Unlike the other two equipment receivers this one has NO conditional and no
-            // MakeInternal branch -- it interns and stores whatever the record holds.
-            // Interning is required: SetHardpoint only stores the pointer.
-            CacheString hardpoint;
-            hardpoint.Value = StringAlloc(record->Hardpoint, false);
-            item.SetHardpoint(hardpoint);
+            RPCApplyEquipWireRecord(*node->Value, item, HardpointRule::ALWAYS, true);
             dest->Equipment.Add(item);
         }
     }

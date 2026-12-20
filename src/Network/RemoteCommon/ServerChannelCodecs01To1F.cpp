@@ -490,48 +490,11 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     for (std::list<EquipDesc>::const_iterator it = source->Equipment.begin();
          it != source->Equipment.end(); ++it)
     {
-        // With the address space exhausted the record is left out.
-        RPCEquipWireRecord* equipRecord = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (equipRecord == nullptr) continue;
-        equipRecord->ArchID = 0;
-        equipRecord->Count = 0;
-        equipRecord->Health = 0.0f;
-        equipRecord->ID = 0;
-        equipRecord->HardpointSize = 0;
-        equipRecord->Hardpoint = nullptr;
-        equipRecord->Equipped = 0;
-        equipRecord->Mission = 0;
-        equipRecord->ArchID = it->ArchID;
-        equipRecord->Count = it->Count;
-        equipRecord->Health = it->Health;
-        equipRecord->ID = it->ID;
-        equipRecord->Equipped = it->Equipped; // raw byte
-        // EquipDesc::Mission copied as a raw byte.
-        equipRecord->Mission = it->Mission;
-        // Bare new(strlen + 1); the size is stored truncated to a word.
-        const unsigned int length = (unsigned int)std::strlen(it->Hardpoint.Value) + 1;
-        equipRecord->Hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
-        // A mounted item without its hardpoint would read as internal: it is left out.
-        if (equipRecord->Hardpoint == nullptr)
+        // A record that cannot be made or linked (address space exhausted) is left out.
+        RPCEquipWireRecord* equipRecord = RPCMakeEquipWireRecord(*it, HardpointRule::ALWAYS, true);
+        if (equipRecord != nullptr && !Equipment.PushBack(equipRecord))
         {
-            ::operator delete(equipRecord);
-            continue;
-        }
-        const char* text = it->Hardpoint.Value;
-        char* out = equipRecord->Hardpoint;
-        char value;
-        do
-        {
-            value = *text++;
-            *out++ = value;
-        } while (value != '\0');
-        equipRecord->HardpointSize = (unsigned short)length;
-        // A record the list cannot take (address space exhausted) is left out and freed.
-        if (!Equipment.PushBack(equipRecord))
-        {
-            ::operator delete(equipRecord->Hardpoint);
-            ::operator delete(equipRecord);
+            RPCFreeEquipWireRecord(equipRecord);
         }
     }
     // The second copy's postscript: EquipmentCount = low byte of the equipment list size, or 0.
@@ -590,19 +553,8 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
                  Equipment.Records->begin();
              it != Equipment.Records->end(); ++it)
         {
-            const RPCEquipWireRecord* equipRecord = *it;
             dest->Equipment.Add(EquipDesc());
-            EquipDesc& item = dest->Equipment.Back();
-            item.SetArchID(equipRecord->ArchID);
-            item.SetCount(equipRecord->Count);
-            item.SetID(equipRecord->ID);
-            item.SetEquipped(equipRecord->Equipped); // raw byte
-            item.SetStatus(equipRecord->Health);
-            // The wire byte stored raw into EquipDesc::Mission.
-            std::memcpy(&item.Mission, &equipRecord->Mission, sizeof(item.Mission));
-            CacheString hardpoint;
-            hardpoint.Value = StringAlloc(equipRecord->Hardpoint, false);
-            item.SetHardpoint(hardpoint);
+            RPCApplyEquipWireRecord(**it, dest->Equipment.Back(), HardpointRule::ALWAYS, true);
         }
     }
     dest->CollisionGroups = CollisionGroups;
@@ -880,19 +832,10 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         for (unsigned short item = 0; item < (unsigned short)record->EquipmentCount;
              ++item)
         {
-            RPCEquipWireRecord* equipRecord = static_cast<RPCEquipWireRecord*>(
-                ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
+            RPCEquipWireRecord* equipRecord = RPCNewEquipWireRecord();
             // The record can be missing when memory is exhausted. Its bytes would stay unread,
             // so the packet fails, as for a missing hardpoint block.
             if (equipRecord == nullptr) return PACKET_NO_MEMORY;
-            equipRecord->ArchID = 0;
-            equipRecord->Count = 0;
-            equipRecord->Health = 0.0f;
-            equipRecord->ID = 0;
-            equipRecord->Equipped = 0;
-            equipRecord->Mission = 0;
-            equipRecord->HardpointSize = 0;
-            equipRecord->Hardpoint = nullptr;
             // Linked first, so the packet frees it on a failure.
             // A record the list cannot take (address space exhausted) is freed and the packet
             // fails.

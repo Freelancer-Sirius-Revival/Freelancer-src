@@ -22,12 +22,7 @@ RPCServerEquipHandle::~RPCServerEquipHandle()
     for (std::list<RPCEquipWireRecord*>::iterator it = Records->begin();
         it != Records->end(); ++it)
     {
-        RPCEquipWireRecord* record = *it;
-        if (record != nullptr)
-        {
-            if (record->Hardpoint != nullptr) ::operator delete(record->Hardpoint);
-            ::operator delete(record);
-        }
+        RPCFreeEquipWireRecord(*it);
     }
     delete Records;
 }
@@ -47,8 +42,7 @@ bool RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record)
 }
 
 // A record whose allocation or hardpoint copy fails is left out, and the result is then false
-// (address space exhausted). Fields are integer copies (health included); the hardpoint is
-// re-allocated with the record's size and copied up to its terminator, not by size.
+// (address space exhausted).
 // Retail: 0x06bdc850 (RemoteServer), 0x06b3a510 (RemoteClient)
 bool RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source)
 {
@@ -62,41 +56,11 @@ bool RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source)
     for (std::list<RPCEquipWireRecord*>::const_iterator it = source.Records->begin();
         it != source.Records->end(); ++it)
     {
-        const RPCEquipWireRecord* from = *it;
-        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
+        RPCEquipWireRecord* record = RPCCopyEquipWireRecord(**it);
         if (record == nullptr)
         {
             complete = false;
             continue;
-        }
-        record->Hardpoint = nullptr;
-        record->HardpointSize = from->HardpointSize;
-        record->ArchID = from->ArchID;
-        std::memcpy(&record->Health, &from->Health, sizeof(record->Health));
-        record->Count = from->Count;
-        record->ID = from->ID;
-        record->Equipped = from->Equipped;
-        record->Mission = from->Mission;
-        if (record->HardpointSize > 0)
-        {
-            record->Hardpoint = static_cast<char*>(
-                ::operator new(record->HardpointSize, std::nothrow));
-            // A mounted item without its hardpoint would read as internal: it is left out.
-            if (record->Hardpoint == nullptr)
-            {
-                ::operator delete(record);
-                complete = false;
-                continue;
-            }
-            const char* text = from->Hardpoint;
-            char* out = record->Hardpoint;
-            char value;
-            do
-            {
-                value = *text++;
-                *out++ = value;
-            } while (value != '\0');
         }
         Records->push_back(record);
     }
@@ -104,8 +68,6 @@ bool RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source)
 }
 
 // Only the remote cargo update skips equipped items. Mission stays zero in every record.
-// Health moves through x87. The hardpoint size and allocation use the low 16 bits of
-// strlen + 1. The copy runs to the terminator.
 // Retail: 0x06b38210
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     RPCServerEquipHandle* handle, bool includeEquipped)
@@ -114,51 +76,12 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     for (const EquipDesc* desc = source->begin(); desc != end; ++desc)
     {
         if (!includeEquipped && desc->Equipped != 0) continue;
-        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        // With the address space exhausted the record is left out. The record constructor
-        // zeroes every field; the copies below overwrite all but Mission and, for
-        // internal equipment, HardpointSize and Hardpoint.
-        if (record == nullptr) continue;
-        record->ArchID = 0;
-        record->Count = 0;
-        record->Health = 0.0f;
-        record->ID = 0;
-        record->Equipped = 0;
-        record->Mission = 0;
-        record->HardpointSize = 0;
-        record->Hardpoint = nullptr;
-        record->ArchID = desc->ArchID;
-        record->Count = desc->Count;
-        record->Health = desc->Health;
-        record->ID = desc->ID;
-        record->Equipped = desc->Equipped;
-        if (!desc->IsInternal())
+        // A record that cannot be made or linked (address space exhausted) is left out.
+        RPCEquipWireRecord* record =
+            RPCMakeEquipWireRecord(*desc, HardpointRule::SKIP_INTERNAL, false);
+        if (record != nullptr && !handle->PushBack(record))
         {
-            const unsigned int length = (unsigned int)std::strlen(desc->Hardpoint.Value) + 1;
-            record->HardpointSize = (unsigned short)length;
-            record->Hardpoint = static_cast<char*>(
-                ::operator new((unsigned short)length, std::nothrow));
-            // A mounted item without its hardpoint would read as internal: it is left out.
-            if (record->Hardpoint == nullptr)
-            {
-                ::operator delete(record);
-                continue;
-            }
-            const char* text = desc->Hardpoint.Value;
-            char* out = record->Hardpoint;
-            char value;
-            do
-            {
-                value = *text++;
-                *out++ = value;
-            } while (value != '\0');
-        }
-        // A record the list cannot take (address space exhausted) is left out and freed.
-        if (!handle->PushBack(record))
-        {
-            if (record->Hardpoint != nullptr) ::operator delete(record->Hardpoint);
-            ::operator delete(record);
+            RPCFreeEquipWireRecord(record);
         }
     }
 }
@@ -196,21 +119,7 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
         if (record == nullptr) continue;
         EquipDesc* slot = new (dest->End) EquipDesc();
         ++dest->End;
-        slot->SetArchID(record->ArchID);
-        slot->SetCount(record->Count);
-        slot->SetStatus(record->Health);
-        slot->SetID(record->ID);
-        slot->SetEquipped(record->Equipped);
-        if (record->HardpointSize > 0)
-        {
-            CacheString hardpoint;
-            hardpoint.Value = StringAlloc(record->Hardpoint, false);
-            slot->SetHardpoint(hardpoint);
-        }
-        else
-        {
-            slot->MakeInternal();
-        }
+        RPCApplyEquipWireRecord(*record, *slot, HardpointRule::SKIP_INTERNAL, false);
     }
 }
 
@@ -317,19 +226,10 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
     }
     for (unsigned short index = 0; index < count; ++index)
     {
-        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
+        RPCEquipWireRecord* record = RPCNewEquipWireRecord();
         // The record can be missing when memory is exhausted. Its bytes would stay unread, so
         // the packet fails, as for a missing hardpoint block.
         if (record == nullptr) return PACKET_NO_MEMORY;
-        record->ArchID = 0;
-        record->Count = 0;
-        record->Health = 0.0f;
-        record->ID = 0;
-        record->Equipped = 0;
-        record->Mission = 0;
-        record->HardpointSize = 0;
-        record->Hardpoint = nullptr;
         // The record is linked first, so the packet frees it when a field fails. A record the
         // list cannot take (address
         // space exhausted) is freed and the packet fails.

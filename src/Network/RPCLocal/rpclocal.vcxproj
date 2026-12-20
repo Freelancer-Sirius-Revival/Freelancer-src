@@ -61,7 +61,6 @@
     <ClInclude Include="Transport.h" />
     <ClInclude Include="Payloads.h" />
     <ClInclude Include="Containers.h" />
-    <ClInclude Include="ContainersInternal.h" />
     <ClInclude Include="PacketClasses.h" />
   </ItemGroup>
   <ItemGroup>

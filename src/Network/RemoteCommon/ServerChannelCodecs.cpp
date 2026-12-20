@@ -462,19 +462,10 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     unsigned int equipIndex = 0;
     for (; (unsigned short)equipIndex < equipCount; ++equipIndex)
     {
-        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
+        RPCEquipWireRecord* record = RPCNewEquipWireRecord();
         // The record can be missing when memory is exhausted. Its bytes would stay unread, so
         // the packet fails, as for a missing accessory or hardpoint block.
         if (record == nullptr) return PACKET_NO_MEMORY;
-        record->ArchID = 0;
-        record->Count = 0;
-        record->Health = 0.0f;
-        record->ID = 0;
-        record->Equipped = 0;
-        record->Mission = 0;
-        record->HardpointSize = 0;
-        record->Hardpoint = nullptr;
         // The record is linked first, so the packet frees it when a field fails. A record the
         // list cannot take (address space exhausted) is freed and the packet fails.
         if (!fields.Equipment.PushBack(record))
@@ -640,8 +631,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->Orientation.y = 0.0f;
     info->Orientation.x = 0.0f;
     std::memcpy(&info->Orientation, &fields->Orientation, sizeof(info->Orientation));
-    // Per record a default EquipDesc is appended and filled through Common's
-    // setters in this order.
+    // Per record a default EquipDesc is appended and filled from the record.
     const std::list<RPCEquipWireRecord*>* records = fields->Equipment.Records;
     if (records != nullptr)
     {
@@ -653,22 +643,8 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
             // An item the vector has no room for (address space exhausted) is left out.
             if (!RPCServerEquipDescVectorInsertEnd(&info->Equipment, blank))
                 continue;
-            EquipDesc* slot = info->Equipment.End - 1;
-            slot->SetArchID(record->ArchID);
-            slot->SetCount(record->Count);
-            slot->SetID(record->ID);
-            slot->SetEquipped(record->Equipped);                           // raw byte
-            slot->SetStatus(record->Health);
-            if (record->HardpointSize > 0)
-            {
-                CacheString hardpoint;
-                hardpoint.Value = StringAlloc(record->Hardpoint, false);
-                slot->SetHardpoint(hardpoint);
-            }
-            else
-            {
-                slot->MakeInternal();
-            }
+            RPCApplyEquipWireRecord(*record, *(info->Equipment.End - 1),
+                                    HardpointRule::SKIP_INTERNAL, false);
         }
     }
     info->CollisionGroups = fields->CollisionGroups;
