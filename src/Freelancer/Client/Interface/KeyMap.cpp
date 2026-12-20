@@ -42,6 +42,27 @@ namespace
     constexpr unsigned IDS_MOUSE_BUTTON6 = 0x3ac;
     constexpr unsigned IDS_MOUSE_BUTTON7 = 0x3ad;
 
+    // The largest key code a keymap.ini line can give as a decimal number.
+    constexpr int MAX_KEY_CODE = 0xff;
+    // A command has at most this many bindings, the primary and the alternate.
+    constexpr unsigned MAX_BINDINGS_PER_COMMAND = 2;
+    // Key codes below this are keyboard keys. The mouse codes are negative and, read as
+    // unsigned, above it.
+    constexpr unsigned KEYBOARD_CODE_LIMIT = 0x101;
+    // The ANSI code page of the Cyrillic keyboard layouts.
+    constexpr UINT CYRILLIC_CODE_PAGE = 1251;
+    // The high word of a key message's lparam: the scan code in its low byte and the KF_*
+    // flags. A repeated key-down has the previous-state flag and none of the others.
+    constexpr int KEY_DATA_HIGH_WORD_SHIFT = 16;
+    constexpr unsigned KEY_DATA_SCAN_CODE_MASK = 0xff;
+    constexpr unsigned KEY_DATA_STATE_FLAGS = (unsigned)(KF_UP | KF_REPEAT | KF_ALTDOWN | KF_MENUMODE)
+                                              << KEY_DATA_HIGH_WORD_SHIFT;
+    constexpr unsigned KEY_DATA_REPEAT = (unsigned)KF_REPEAT << KEY_DATA_HIGH_WORD_SHIFT;
+    // The bits of GetClientMouseButtons for the first three mouse buttons.
+    constexpr unsigned MOUSE_BUTTON0_HELD = 1;
+    constexpr unsigned MOUSE_BUTTON1_HELD = 2;
+    constexpr unsigned MOUSE_BUTTON2_HELD = 4;
+
     char const* const KEY_CMD_NICKNAMES[KEY_CMD_NICKNAME_COUNT] = {
 #include "KeyMapNicknames.inc"
     };
@@ -116,7 +137,7 @@ namespace
         else
         {
             int parsed = MsvcrtAtoi(token);
-            if (parsed < MOUSE_KEY_BUTTON7 || parsed > 0xff)
+            if (parsed < MOUSE_KEY_BUTTON7 || parsed > MAX_KEY_CODE)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid KeyMap key value (%s)",
                       __FILE__, __LINE__, token);
@@ -130,11 +151,11 @@ namespace
             char const* mod = reader.GetValueString(paramIndex);
             if (mod == nullptr || mod[0] == '\0')
                 break;
-            if (_strnicmp(mod, "shift", 5) == 0)
+            if (_strnicmp(mod, "shift", sizeof("shift") - 1) == 0)
                 outBinding->Modifiers = KEY_MOD_SHIFT;
-            else if (_strnicmp(mod, "control", 7) == 0)
+            else if (_strnicmp(mod, "control", sizeof("control") - 1) == 0)
                 outBinding->Modifiers = KEY_MOD_CONTROL;
-            else if (_strnicmp(mod, "alt", 3) == 0)
+            else if (_strnicmp(mod, "alt", sizeof("alt") - 1) == 0)
                 outBinding->Modifiers = KEY_MOD_ALT;
             else
                 return false;
@@ -505,7 +526,7 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
     // Not found: insert only when newVirtualKey != 0 and fewer than two bindings exist.
     if (newVirtualKey == 0)
         return false;
-    if (cmd->Bindings.size() >= 2)
+    if (cmd->Bindings.size() >= MAX_BINDINGS_PER_COMMAND)
         return false;
 
     KeyBinding added = {};
@@ -562,14 +583,14 @@ namespace
         if (GetLocaleInfoA(MAKELCID(language, SORT_DEFAULT), LOCALE_IDEFAULTANSICODEPAGE,
                            codePageText, (int)sizeof(codePageText)) == 0)
             return charCode;
-        if (atoi(codePageText) != 1251)
+        if (atoi(codePageText) != (int)CYRILLIC_CODE_PAGE)
             return charCode;
 
         if (unmapped)
         {
             constexpr unsigned ROUBLE_SIGN = 0x20bd;
             constexpr unsigned HRYVNIA_SIGN = 0x20b4;
-            UINT const scanCode = (UINT)((keyData >> 16) & 0xff);
+            UINT const scanCode = (UINT)((keyData >> KEY_DATA_HIGH_WORD_SHIFT) & KEY_DATA_SCAN_CODE_MASK);
             UINT const key = MapVirtualKeyA(scanCode, MAPVK_VSC_TO_VK);
             if (key == '8')
                 return ROUBLE_SIGN;
@@ -580,7 +601,7 @@ namespace
 
         char const byte = (char)charCode;
         wchar_t wide = 0;
-        if (MultiByteToWideChar(1251, 0, &byte, 1, &wide, 1) != 1)
+        if (MultiByteToWideChar(CYRILLIC_CODE_PAGE, 0, &byte, 1, &wide, 1) != 1)
             return charCode;
         return (unsigned)wide;
     }
@@ -602,9 +623,15 @@ namespace
 
     DecompExtended::Registration s_HudHideKeysRegistration(HUD_HIDE_KEYS);
 
-    // How far the hide key has hidden the interface (0 shown, 1 HUD hidden, 2 cursor hidden
-    // too) and the option values it restores.
-    int s_HudHideStep = 0;
+    // How far the hide key has hidden the interface, and the option values it restores.
+    enum HudHideStep
+    {
+        HUD_HIDE_NONE = 0,
+        HUD_HIDE_HUD = 1,    // the HUD (on a base the whole interface) hidden
+        HUD_HIDE_CURSOR = 2, // the cursor hidden too
+        HUD_HIDE_STEP_COUNT = 3
+    };
+    int s_HudHideStep = HUD_HIDE_NONE;
     int s_SavedHudOption = 1;
     int s_SavedInterfaceOption = 1;
     int s_SavedDrawMouseOption = 1;
@@ -612,8 +639,8 @@ namespace
     // The next step of the hide key.
     void AdvanceHudHideStep()
     {
-        s_HudHideStep = (s_HudHideStep + 1) % 3;
-        if (s_HudHideStep == 1)
+        s_HudHideStep = (s_HudHideStep + 1) % HUD_HIDE_STEP_COUNT;
+        if (s_HudHideStep == HUD_HIDE_HUD)
         {
             s_SavedHudOption = GetGameOption(GAME_OPT_HUD);
             s_SavedInterfaceOption = GetGameOption(GAME_OPT_INTERFACE_GROUP);
@@ -624,7 +651,7 @@ namespace
                 SetGameOption(GAME_OPT_INTERFACE_GROUP, 0);
             return;
         }
-        if (s_HudHideStep == 2)
+        if (s_HudHideStep == HUD_HIDE_CURSOR)
         {
             SetGameOption(GAME_OPT_DRAW_MOUSE, 0);
             return;
@@ -705,7 +732,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     case WM_SYSKEYDOWN:
         // Repeat = previous state down, transition 0, no context bit.
         record->Key = wparam;
-        record->Repeat = (lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
+        record->Repeat = (lparam & KEY_DATA_STATE_FLAGS) == KEY_DATA_REPEAT ? 1 : 0;
         kind = USER_KEY;
         record->KeyDown = 1;
         break;
@@ -713,7 +740,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     case WM_SYSKEYUP:
         record->Key = wparam;
         record->KeyDown = 0;
-        record->Repeat = (lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
+        record->Repeat = (lparam & KEY_DATA_STATE_FLAGS) == KEY_DATA_REPEAT ? 1 : 0;
         kind = USER_KEY;
         break;
     case WM_CHAR:
@@ -990,11 +1017,11 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
         // tests mask 0 and never matches.
         unsigned mask = 0;
         if (binding.VirtualKey == MOUSE_KEY_BUTTON2)
-            mask = 4;
+            mask = MOUSE_BUTTON2_HELD;
         else if (binding.VirtualKey == MOUSE_KEY_BUTTON1)
-            mask = 2;
+            mask = MOUSE_BUTTON1_HELD;
         else if (binding.VirtualKey == MOUSE_KEY_BUTTON0)
-            mask = 1;
+            mask = MOUSE_BUTTON0_HELD;
         if ((GetClientMouseButtons() & mask) != 0)
             return true;
     }
@@ -1013,10 +1040,10 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     wchar_t keyName[256];
     keyName[0] = L'\0';
 
-    if (vk < 0x101)
+    if (vk < KEYBOARD_CODE_LIMIT)
     {
         UINT const scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
-        LONG lParam = (LONG)(scan << 16);
+        LONG lParam = (LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT);
         bool extended = false;
         if (vk == VK_UP || vk == VK_END || vk == VK_HOME || vk == VK_LEFT || vk == VK_RIGHT ||
             vk == VK_DOWN || vk == VK_INSERT || vk == VK_DELETE || vk == VK_PRIOR || vk == VK_NEXT)
@@ -1024,15 +1051,15 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
 
         if (scan != 0)
         {
-            if (extended || GetKeyNameTextW(lParam, keyName, 256) == 0)
+            if (extended || GetKeyNameTextW(lParam, keyName, (int)_countof(keyName)) == 0)
             {
-                lParam |= KF_EXTENDED << 16;
-                if (GetKeyNameTextW(lParam, keyName, 256) == 0)
+                lParam |= KF_EXTENDED << KEY_DATA_HIGH_WORD_SHIFT;
+                if (GetKeyNameTextW(lParam, keyName, (int)_countof(keyName)) == 0)
                     keyName[0] = L'\0';
             }
         }
         if (keyName[0] == L'\0')
-            GetIDsStringWWithRawFallback(IDS_DASHES, keyName, 256);
+            GetIDsStringWWithRawFallback(IDS_DASHES, keyName, (int)_countof(keyName));
     }
     else
     {
@@ -1070,7 +1097,7 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
             ids = IDS_DASHES;
             break;
         }
-        GetIDsStringWWithRawFallback(ids, keyName, 256);
+        GetIDsStringWWithRawFallback(ids, keyName, (int)_countof(keyName));
     }
 
     if (binding->Modifiers == 0)
@@ -1087,10 +1114,10 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     {
         size_t const len = wcslen(prefix);
         UINT const scan = MapVirtualKeyA(VK_SHIFT, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(scan << 16), prefix + len,
-                            (int)(256 - len))
+        if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
+                            (int)(_countof(prefix) - len))
             == 0)
-            GetIDsStringWWithRawFallback(IDS_SHIFT, prefix + len, (unsigned)(256 - len));
+            GetIDsStringWWithRawFallback(IDS_SHIFT, prefix + len, (unsigned)(_countof(prefix) - len));
         else
             wcscat(prefix, L" + ");
     }
@@ -1098,10 +1125,10 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     {
         size_t const len = wcslen(prefix);
         UINT const scan = MapVirtualKeyA(VK_CONTROL, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(scan << 16), prefix + len,
-                            (int)(256 - len))
+        if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
+                            (int)(_countof(prefix) - len))
             == 0)
-            GetIDsStringWWithRawFallback(IDS_CTRL, prefix + len, (unsigned)(256 - len));
+            GetIDsStringWWithRawFallback(IDS_CTRL, prefix + len, (unsigned)(_countof(prefix) - len));
         else
             wcscat(prefix, L" + ");
     }
@@ -1109,10 +1136,10 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     {
         size_t const len = wcslen(prefix);
         UINT const scan = MapVirtualKeyA(VK_MENU, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(scan << 16), prefix + len,
-                            (int)(256 - len))
+        if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
+                            (int)(_countof(prefix) - len))
             == 0)
-            GetIDsStringWWithRawFallback(IDS_ALT, prefix + len, (unsigned)(256 - len));
+            GetIDsStringWWithRawFallback(IDS_ALT, prefix + len, (unsigned)(_countof(prefix) - len));
         else
             wcscat(prefix, L" + ");
     }

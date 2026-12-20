@@ -15,6 +15,7 @@
 #include "Common/Mouse.h"
 #include "LoadingScreen.h"
 #include "Common/Audio/ClientSoundArch.h"
+#include "Resources/StringIDs.h"
 #include "UISounds.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -267,7 +268,7 @@ namespace
                 return CLIENT_STATE_SPACE;
             }
             unsigned const madLibID = g_BestPaths.begin()->second.Text.GetMadLibID();
-            if (madLibID == 2 || madLibID == 1)
+            if (madLibID == 2 || madLibID == IDS_BLANK)
             {
                 StoryStarReset();
                 return CLIENT_STATE_SPACE;

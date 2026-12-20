@@ -232,7 +232,9 @@ public:
 
     int HitPriority;
 
-    int DrawSubLayer;           // 0..7
+    // Win3DDrawAll draws the sorted roots in DrawSubLayer order, 0 to DRAW_SUB_LAYER_COUNT - 1.
+    static constexpr int DRAW_SUB_LAYER_COUNT = 8;
+    int DrawSubLayer;           // 0..DRAW_SUB_LAYER_COUNT - 1
 };
 
 // ---------------------------------------------------------------------------------------

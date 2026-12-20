@@ -38,6 +38,9 @@ namespace
                                                    (double)FILTER_LABEL_X +
                                                    (double)0.0299999993f);
 
+    // The height of a row's label and edit box; both are centred on the row's y.
+    constexpr float FILTER_ROW_HEIGHT = 0.0299999993f;
+
     // The rows' label and tool tip string ids, one pair per CServerFilter flag.
     constexpr unsigned IDS_FILTER_PING = 0x60078;
     constexpr unsigned IDS_FILTER_KNOWN = 0x60074;
@@ -128,12 +131,12 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     Vector const labelOffset = {
         (float)((double)desc.LabelX +
                            (double)dialogOffset->x),
-        (float)((0.0299999993f * 0.5 + (double)desc.y) +
+        (float)((FILTER_ROW_HEIGHT * 0.5 + (double)desc.y) +
                            (double)dialogOffset->y),
         (float)((double)desc.z + (double)dialogOffset->z)};
     Label->SetAttachOffset(&labelOffset);
 
-    Label->SetNormSize(desc.HasData != 0 ? 0.280000001f : 0.379999995f, 0.0299999993f);
+    Label->SetNormSize(desc.HasData != 0 ? 0.280000001f : 0.379999995f, FILTER_ROW_HEIGHT);
 
     Label->GetToolTipHoverInfo()->IDsAlt = desc.ToolTipIDs;
     Label->SetToolTipEnabled(true);
@@ -152,12 +155,12 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         Vector const dataOffset = {
             (float)((double)desc.DataX +
                                (double)dialogOffset->x),
-            (float)((0.0299999993f * 0.5 + (double)desc.y) +
+            (float)((FILTER_ROW_HEIGHT * 0.5 + (double)desc.y) +
                                (double)dialogOffset->y),
             (float)((double)desc.z +
                                (double)dialogOffset->z)};
         Edit->SetAttachOffset(&dataOffset);
-        Edit->SetNormSize(0.100000001f, 0.0299999993f);
+        Edit->SetNormSize(0.100000001f, FILTER_ROW_HEIGHT);
         Edit->SetFixedStyle(true);
         Edit->SetIMEEnabled(false);
         {

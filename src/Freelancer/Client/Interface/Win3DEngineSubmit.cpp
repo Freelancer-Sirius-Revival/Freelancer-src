@@ -37,6 +37,9 @@ namespace
     constexpr unsigned long COLORIZE_AMBIENT = 0;
     constexpr unsigned long COLORIZE_OPTIONS = 10;
 
+    // A colour byte times BYTE_TO_UNIT gives the 0..1 channel of a material parameter.
+    constexpr double BYTE_TO_UNIT = 0.00392156862745098;
+
     // No exit-time destructor: nothing needs undoing for CSpaceCamera.
     struct Win3DSceneCameraStaticInit
     {
@@ -72,12 +75,12 @@ namespace
         if (depthTested != 0)
         {
             pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
         }
         else
         {
             pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
         }
     }
 
@@ -160,11 +163,10 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
 
     ShadingPropertyValue tint;
     tint.Type = MATERIAL_PARAM_VECTOR4;
-    double const byteToUnit = 0.00392156862745098;
-    tint.Floats[0] = (float)((double)colour.r * byteToUnit);
-    tint.Floats[1] = (float)((double)colour.g * byteToUnit);
-    tint.Floats[2] = (float)((double)colour.b * byteToUnit);
-    tint.Floats[3] = (float)((double)colour.a * byteToUnit);
+    tint.Floats[0] = (float)((double)colour.r * BYTE_TO_UNIT);
+    tint.Floats[1] = (float)((double)colour.g * BYTE_TO_UNIT);
+    tint.Floats[2] = (float)((double)colour.b * BYTE_TO_UNIT);
+    tint.Floats[3] = (float)((double)colour.a * BYTE_TO_UNIT);
     material->SetParameterValue(0, &tint);
 
     Transform const* xform = nullptr;
@@ -233,11 +235,10 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
 
     ShadingPropertyValue ambient;
     ambient.Type = MATERIAL_PARAM_VECTOR4;
-    double const byteToUnit = 0.00392156862745098;
-    ambient.Floats[0] = (float)((double)colour.r * byteToUnit);
-    ambient.Floats[1] = (float)((double)colour.g * byteToUnit);
-    ambient.Floats[2] = (float)((double)colour.b * byteToUnit);
-    ambient.Floats[3] = (float)((double)colour.a * byteToUnit);
+    ambient.Floats[0] = (float)((double)colour.r * BYTE_TO_UNIT);
+    ambient.Floats[1] = (float)((double)colour.g * BYTE_TO_UNIT);
+    ambient.Floats[2] = (float)((double)colour.b * BYTE_TO_UNIT);
+    ambient.Floats[3] = (float)((double)colour.a * BYTE_TO_UNIT);
     material->SetParameterValue(COLORIZE_AMBIENT, &ambient);
     ShadingPropertyValue options = {};
     options.Type = MATERIAL_PARAM_INTEGER;

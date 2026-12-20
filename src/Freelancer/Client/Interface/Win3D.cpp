@@ -10,6 +10,7 @@
 #include "Common/Graphics/EngineLight.h"
 #include "ClientIMEFocus.h"
 #include "EventHandler.h"
+#include "KeyMap.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"
 #include "Common/Mouse.h"
 #include "Interface/Controls/ButtonMontage.h"
@@ -210,6 +211,12 @@ namespace
     }
 
     constexpr unsigned MAX_SORTED_WINDOWS = 1024;
+
+    // The KeyModifier bits of a key record that set each modifier bit of the key event; the
+    // bit beside each KEY_MOD_* bit has no name.
+    constexpr unsigned RECORD_SHIFT_BITS = KEY_MOD_SHIFT | 0x02;
+    constexpr unsigned RECORD_CONTROL_BITS = KEY_MOD_CONTROL | 0x08;
+    constexpr unsigned RECORD_ALT_BITS = KEY_MOD_ALT | 0x20;
 
     // The sorted draw used for roots and children: zero layer draws at once, the rest go into a
     // 1024-entry stack array ordered by the unsigned layer, then by Placement.translation.z
@@ -910,15 +917,15 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
     // The modifier byte starts from zero. Only bits 0..4 are defined.
     unsigned char modifiers = 0;
     unsigned char const keyDown = record->KeyDown;
-    modifiers = (unsigned char)(modifiers | ((keyDown & 1) << 1));
+    modifiers = (unsigned char)(modifiers | ((keyDown & 1) * WIN3D_KEY_PRESSED));
     if (keyDown == 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_RELEASED);
     unsigned const modifierMask = record->Modifiers;
-    if ((modifierMask & 0x03) != 0)
+    if ((modifierMask & RECORD_SHIFT_BITS) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_SHIFT);
-    if ((modifierMask & 0x0c) != 0)
+    if ((modifierMask & RECORD_CONTROL_BITS) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_CONTROL);
-    if ((modifierMask & 0x30) != 0)
+    if ((modifierMask & RECORD_ALT_BITS) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_ALT);
     unsigned const key = record->Key;
 
@@ -1176,8 +1183,8 @@ void Win3DBeginDraw()
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     CEngineLight::ClearRegisteredList();
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    pipe->SetRenderState(D3DRS_AMBIENT, -1);
-    pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
+    pipe->SetRenderState(D3DRS_AMBIENT, (int)D3DCOLOR_ARGB(0xff, 0xff, 0xff, 0xff));
+    pipe->SetRenderState(D3DRS_DITHERENABLE, FALSE);
 }
 
 // Retail: 0x0059e5a0
@@ -1217,7 +1224,7 @@ void Win3DDrawAll()
         InsertSorted(sorted, &count, object);
     }
 
-    for (int subLayer = 0; subLayer < 8; ++subLayer)
+    for (int subLayer = 0; subLayer < CWin3D::DRAW_SUB_LAYER_COUNT; ++subLayer)
     {
         for (unsigned index = 0; index < count; ++index)
         {

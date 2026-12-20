@@ -28,6 +28,17 @@ unsigned char g_LoadingScreenStarted = 0;
 int g_LoadingScreenUpdateCount = 0;
 int g_LoadingScreenSkipCount = 0;
 
+// Constants local to this file.
+namespace
+{
+    // The bar starts this long after a reset.
+    constexpr double BAR_DELAY_SECONDS = 2.0;
+    // A refresh redraws only when more time has passed since the last update.
+    constexpr float MIN_UPDATE_INTERVAL_SECONDS = 0.05f;
+    // Update's time step that restarts the bar's animation.
+    constexpr float RESTART_ANIMATION_STEP = -1.0f;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -70,7 +81,7 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIDsStringWWithRawFallback(IDS_LOADING, Caption, 0x20);
+    GetIDsStringWWithRawFallback(IDS_LOADING, Caption, (int)_countof(Caption));
     if (Text != nullptr)
         Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(Caption), 0);
 
@@ -146,17 +157,17 @@ void CLoadingScreen::Refresh()
     {
         // Only more than two seconds since the reset starts the bar (virtually, through Start).
         long long const sinceReset = now - m_ResetTicks;
-        if (Timing::Seconds(sinceReset) > 2.0)
+        if (Timing::Seconds(sinceReset) > BAR_DELAY_SECONDS)
             Start();
         return;
     }
 
     // The time since the last update is rounded to float for Update but compared unrounded
-    // against 0.05f; a NaN dt counts as skipped.
+    // against MIN_UPDATE_INTERVAL_SECONDS; a NaN dt counts as skipped.
     long long const sinceUpdate = now - m_LastUpdateTicks;
     double const seconds = Timing::Seconds(sinceUpdate);
     float const deltaSeconds = (float)seconds;
-    if ((double)0.05f < fabs(seconds))
+    if ((double)MIN_UPDATE_INTERVAL_SECONDS < fabs(seconds))
     {
         Update(deltaSeconds);
         ++g_LoadingScreenUpdateCount;
@@ -171,7 +182,7 @@ void CLoadingScreen::Refresh()
 void CLoadingScreen::Start()
 {
     g_LoadingScreenStarted = 1;
-    Update(-1.0f);
+    Update(RESTART_ANIMATION_STEP);
 }
 
 // Draw the image and bar directly. A negative time step resets the animation.
@@ -341,5 +352,5 @@ void LoadingScreenStart()
 {
     // Update called directly, not through the virtual Start.
     g_LoadingScreenStarted = 1;
-    s_LoadingScreen.Update(-1.0f);
+    s_LoadingScreen.Update(RESTART_ANIMATION_STEP);
 }

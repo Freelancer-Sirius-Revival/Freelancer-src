@@ -44,6 +44,9 @@ namespace
     constexpr int IMMED_INDEX_CAPACITY = 6144;
     constexpr int LINE_VERTEX_COUNT = 8;
     constexpr int LINE_INDEX_COUNT = 12;
+    // The quarter turn added to a line's direction for its width offset; not the nearest
+    // double of pi/2.
+    constexpr double LINE_QUARTER_TURN = 1.57079632675;
 
     // Default 1; forces point filtering (D3DTSS_MAGFILTER / D3DTSS_MINFILTER) in the overlay
     // prep.
@@ -122,7 +125,7 @@ void ImmedBatcher::Flush()
         Win3DDisable(WIN3D_FOG);
         DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
         Win3DSetOrtho2DForCamera(winCamera);
-        DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+        DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)D3DCOLOR_ARGB(0xff, 0xff, 0xff, 0xff));
         Win3DEnable(WIN3D_BLEND);
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     }
@@ -131,10 +134,10 @@ void ImmedBatcher::Flush()
     memset(&desc, 0, sizeof(desc));
     desc.Flags = RP_VERTEX_SRC_INTERLEAVED;
     desc.Position.Base = reinterpret_cast<unsigned char const*>(m_VertBase);
-    desc.Position.ByteSize = 0xc;
+    desc.Position.ByteSize = 3 * sizeof(float);
     desc.Position.Stride = sizeof(ImmedVertex);
     desc.Diffuse.Base = reinterpret_cast<unsigned char const*>(&m_VertBase->Color);
-    desc.Diffuse.ByteSize = 4;
+    desc.Diffuse.ByteSize = sizeof(ImmedVertex::Color);
     desc.Diffuse.Stride = sizeof(ImmedVertex);
     desc.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     desc.SrcCount = (unsigned int)m_VertCount;
@@ -268,7 +271,7 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     // float before the multiply; the sine * width stays double.
     double const dx = (double)b->x - (double)a->x;
     double const dy = (double)b->y - (double)a->y;
-    double const angle = atan2(dx, dy) + 1.57079632675;
+    double const angle = atan2(dx, dy) + LINE_QUARTER_TURN;
     float const cosAngle = (float)cos(angle);
     double const sinW = sin(angle) * (double)width;
     double const cosW = (double)cosAngle * (double)width;
@@ -341,7 +344,7 @@ void UIOverlayPrepPipeline()
         pipe->GetRenderState(D3DRS_ZFUNC, &savedDepthFunc);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
         pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
-        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
 
         // The font atlas list, found by its key with no material-key call
         // before it.
