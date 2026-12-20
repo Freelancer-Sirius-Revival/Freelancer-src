@@ -381,7 +381,7 @@ void IClientImpl::SendServerSetReputation(unsigned int /*clientID*/, const Serve
     wchar_t printed[0x18];
     if (info.NameB.GetMadLibID() != 0)
     {
-        info.NameB.Sprintf(printed, 0x18);
+        info.NameB.Sprintf(printed, _countof(printed));
         displayName = printed;
     }
     // The rank starts as the bits of the info pointer, and that value stays when GetRank leaves
@@ -513,8 +513,8 @@ void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*clientID*/, 
 {
     NNMainButtonOnModalOpen();
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
-    Vector const where = {0.0f, 0.35f, -1.4f};
-    g_NNTrade->SetPosition(&where);
+    Vector const tradeWindowPosition = {0.0f, 0.35f, -1.4f};
+    g_NNTrade->SetPosition(&tradeWindowPosition);
     g_NNTrade->ShowAndActivate();
     g_NNTrade->SetTarget(shipID);
     ChatGroupTradeRequestRemoved(shipID);
