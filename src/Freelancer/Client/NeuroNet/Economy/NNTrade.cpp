@@ -1015,10 +1015,9 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         RefreshTradeListRange(m_TargetList);
 
         // The other hold as it will be after the trade.
-        CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
-        if (object != nullptr)
+        CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+        if (ship != nullptr)
         {
-            CShip* const ship = HUDShipOfObjRw(object); // not null-tested
             double const targetOffer = m_TargetList->CargoVolume;
             double const playerOffer = m_CenterList->CargoVolume;
             m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
@@ -1051,10 +1050,9 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         EquipDesc* const kept = (after != nullptr) ? before : nullptr;
 
         // The two holds (see AddTargetItem).
-        CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
-        if (object != nullptr)
+        CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+        if (ship != nullptr)
         {
-            CShip* const ship = HUDShipOfObjRw(object);
             double const targetOffer = m_TargetList->CargoVolume;
             double const playerOffer = m_CenterList->CargoVolume;
             m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
@@ -1098,8 +1096,10 @@ void CNNTrade::SetTarget(unsigned objectID)
     if (object == nullptr)
         return;
 
-    CShip* const ship = HUDShipOfObjRw(object); // not null-tested
+    CShip* const ship = HUDShipOfObjRw(object);
     m_TargetShip = ship;
+    if (ship == nullptr)
+        return;
     Archetype::CShipArchetype const* const shipArch = ship->Shiparch();
     m_TargetHoldSize = shipArch->HoldSize;
     m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
@@ -1423,10 +1423,9 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                     m_PlayerList->CargoVolume = m_PlayerList->Items.GetCargoSpaceOccupied();
                     RefreshTradeListRange(m_PlayerList);
 
-                    CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
-                    if (object != nullptr)
+                    CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+                    if (ship != nullptr)
                     {
-                        CShip* const ship = HUDShipOfObjRw(object);
                         double const targetOffer = m_TargetList->CargoVolume;
                         double const playerOffer = m_CenterList->CargoVolume;
                         m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
@@ -1466,10 +1465,9 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                 // As above: the entry left after the remove.
                 unmark = after;
 
-                CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
-                if (object != nullptr)
+                CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+                if (ship != nullptr)
                 {
-                    CShip* const ship = HUDShipOfObjRw(object);
                     double const targetOffer = m_TargetList->CargoVolume;
                     double const playerOffer = m_CenterList->CargoVolume;
                     m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
