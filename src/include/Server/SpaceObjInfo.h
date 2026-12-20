@@ -9,6 +9,7 @@
 #include "Math/Math3D.h"
 #include "Common/MetaList.h"
 #include "Common/Costume.h"
+#include "Common/PubTypes.h"
 #include "Exports.h"
 
 // ===========================================================================
@@ -148,8 +149,8 @@ struct LootInfo
     Vector AngularVelocity;
     unsigned int Units;             // -> FLootRecord::Count
     float HitPtsScale;              // times the loot appearance's hit points -> FLootRecord::HitPts
-    unsigned char CanAITractor;
-    unsigned char Mission;
+    bool CanAITractor;
+    bool Mission;
     unsigned int MarkForPlayer;     // copied when non-zero
 };
 
@@ -157,11 +158,10 @@ struct LootInfo
 // namespace pub.
 
 // EQInfo: equipment activation descriptor passed to ActivateEquipment.
-// pub::SpaceObj::ActivateEquipment and pub::SpaceObj::Dock between them read Type, EquipID
-// (a single byte, the on/off flag Dock derives from DockHostResponse), Count, TargetObjID and
-// CargoOut. CargoOut is an EquipDescVector-sized block.
+// pub::SpaceObj::ActivateEquipment reads Type, On (cloak and docking lights), Count,
+// TargetObjID and CargoOut. CargoOut is an EquipDescVector-sized block.
 // Type values, from ActivateEquipment's switch; the names are the decomp's.
-enum EQInfoType
+enum EQInfoType : unsigned int
 {
     EQINFO_TYPE_CRUISE = 0,          // IObjAffect::ToggleCruise
     EQINFO_TYPE_SCAN_CARGO = 1,      // IObjInspect::ScanCargo
@@ -170,8 +170,8 @@ enum EQInfoType
 };
 struct EQInfo
 {
-    unsigned int Type;              // EQInfoType
-    unsigned short EquipID;         // low byte is the on/off flag Dock writes
+    EQInfoType Type;
+    bool On;                        // cloak and docking lights: switch on, else off
     unsigned int Count;             // EQINFO_TYPE_CRUISE requires this to be exactly 1
     // EQINFO_TYPE_SCAN_CARGO only: the object whose cargo is scanned. 0 skips the
     // case; otherwise the object is looked up (missing -> EQUIPMENT_RTYPE_BAD_TYPE) and
@@ -192,7 +192,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(unsigned int const& objID, E
 struct TerminalInfo
 {
     char Name[0x20];                // terminal name string (max 31 chars + null)
-    unsigned int Type;              // the docking sphere's type (TERM_*)
+    TerminalType Type;              // the docking sphere's type
 };
 
 // Fills the docking sphere's name and type.

@@ -230,7 +230,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
     pub::SpaceObj::EQInfo info;
     std::memset(&info, 0, sizeof(info));
     info.Type = pub::SpaceObj::EQINFO_TYPE_DOCKING_LIGHTS;
-    info.EquipID = on ? 1 : 0;
+    info.On = on;
 
     if (!formation)
     {

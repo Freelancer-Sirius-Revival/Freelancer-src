@@ -104,7 +104,7 @@ namespace
         explicit CargoScanRequest(unsigned int targetID)
         {
             Info.Type = pub::SpaceObj::EQINFO_TYPE_SCAN_CARGO;
-            Info.EquipID = 1;
+            Info.On = true;
             Info.TargetObjID = targetID;
             Result = new (Info.CargoOut) EquipDescVector();
         }

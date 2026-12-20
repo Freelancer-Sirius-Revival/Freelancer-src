@@ -234,7 +234,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                     RefHandle<CObjListDirective> directive;
                     CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
                     static_cast<CObjListLaunch*>(directive.Pointer)->SetLaunch(
-                        dockTargetID, dockIndex, (TerminalType)info.Type);
+                        dockTargetID, dockIndex, info.Type);
                     AddLeadingDirective(&params, directive);
                 }
             }

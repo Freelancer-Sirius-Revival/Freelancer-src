@@ -424,8 +424,8 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
         return;
 
     loot->Info.SystemID = PlayerState->GetSystemRecord()->GetSystemID();
-    loot->Info.CanAITractor = 0;
-    loot->Info.Mission = loot->CannotJettison;
+    loot->Info.CanAITractor = false;
+    loot->Info.Mission = loot->CannotJettison != 0;
 
     int result;
     if (loot->RelPos != 0)

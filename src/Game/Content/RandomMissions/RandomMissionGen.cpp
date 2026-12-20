@@ -2037,7 +2037,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     bool hasLoot = lootFlag;
     if (hasLoot)
     {
-        loot.Info.CanAITractor = 0;
+        loot.Info.CanAITractor = false;
         if (block->DropsCriticalLoot != 0)
         {
             RmCriticalLoot* const critical =

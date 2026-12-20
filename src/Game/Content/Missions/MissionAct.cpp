@@ -1432,7 +1432,7 @@ bool CActCloak::Execute()
         pub::SpaceObj::EQInfo info;
         memset(&info, 0, sizeof(info));
         info.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        info.EquipID = m_Cloak;
+        info.On = m_Cloak != 0;
         pub::SpaceObj::ActivateEquipment(member->second, &info);
         ++member;
     }

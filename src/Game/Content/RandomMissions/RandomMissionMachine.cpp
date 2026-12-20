@@ -843,8 +843,8 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         float const scaled = (float)roll * 3.0517578125e-05f;
         info.HitPtsScale =
             (float)((double)scaled * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
-        info.CanAITractor = 0;
-        info.Mission = 1;
+        info.CanAITractor = false;
+        info.Mission = true;
         pub::SpaceObj::CreateLoot(record->ObjectID, info);
 
         unsigned int const lootID = record->ObjectID;
@@ -1935,7 +1935,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
     pub::SpaceObj::LootInfo* info = &loot->Info;
     info->SystemID = system->GetSystemID();
     if (loot->Kind == RM_LOOT_CRITICAL)
-        info->Mission = 1;
+        info->Mission = true;
     if (loot->CriticalLoot != nullptr)
         info->NameID = (unsigned int)(loot->CriticalLoot->Name + 0x50bb8);
     if (loot->RelPos != 0)

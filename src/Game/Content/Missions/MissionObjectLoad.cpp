@@ -437,8 +437,8 @@ MissionLoot::MissionLoot()
     Nickname.Clear();
     std::memset(&Info, 0, sizeof(Info));
     MatrixSetIdentity(Info.Orientation);
-    Info.CanAITractor = 1;
-    Info.Mission = 0;
+    Info.CanAITractor = true;
+    Info.Mission = false;
     RelPosObj.Clear();
     RelPosOffset = {0.0f, 0.0f, 0.0f};
 }

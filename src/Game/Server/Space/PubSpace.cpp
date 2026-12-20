@@ -802,7 +802,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
         CEquip const* const cloak = ceq->GetEquipManager().FindFirst(EQUIP_TYPE_CLOAK);
         if (cloak == nullptr) return EQUIPMENT_RTYPE_NOT_FOUND;
         unsigned short const subObjID = cloak->GetID();
-        obj->ToggleItem(&subObjID, (unsigned char)eqInfo->EquipID != 0, 0);
+        obj->ToggleItem(&subObjID, eqInfo->On, 0);
         return EQUIPMENT_RTYPE_OK;
     }
     case EQINFO_TYPE_DOCKING_LIGHTS:
@@ -818,7 +818,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
             if (static_cast<CELightEquip*>(light)->LightArch()->DockingLight)
             {
                 unsigned short const subObjID = light->GetID();
-                obj->ToggleItem(&subObjID, (unsigned char)eqInfo->EquipID != 0, 0);
+                obj->ToggleItem(&subObjID, eqInfo->On, 0);
             }
             light = ceq->GetEquipManager().Traverse(walk);
         }
@@ -962,7 +962,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
     if ((unsigned int)index >= arch->DockingSpheres.size()) return -3;
     Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->DockingSpheres[index];
     SafeStrcpy(outInfo.Name, (int)sizeof(outInfo.Name), sphere.HardpointName.c_str());
-    outInfo.Type = sphere.Type;
+    outInfo.Type = (TerminalType)sphere.Type;
     return 0;
 }
 
@@ -1366,7 +1366,7 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
 // skips the request answer. For a CShip, every follower watcher with a behaviour manager
 // gets EVENT_DOCK_REQUEST while the target resolves. A host that is no CSrvEqObj (loot,
 // a munition, an asteroid) has no dock queue: the request is refused with -3.
-// DequeueDockRequest's bool is ignored. EQInfo's fields other than Type and EquipID are
+// DequeueDockRequest's bool is ignored. EQInfo's fields other than Type and On are
 // zero.
 // Retail: 0x06cfa6e0
 SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
@@ -1387,7 +1387,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
         EQInfo dockEquip;
         memset(&dockEquip, 0, sizeof(dockEquip));
         dockEquip.Type = EQINFO_TYPE_DOCKING_LIGHTS;
-        dockEquip.EquipID = (dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY) ? 1 : 0;
+        dockEquip.On = dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY;
         ActivateEquipment(shipID, &dockEquip);                          // result ignored
 
         if (dockHostResponse == DOCK_HOST_RESPONSE_BUSY) return result;
