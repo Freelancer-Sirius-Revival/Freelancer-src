@@ -296,9 +296,11 @@ void __cdecl PhySys::DestroyPhantom(void* handle)
     CPhantom* const oldPhantom = static_cast<CPhantom*>(handle);
 
     // The phantom leaves the listeners of its controller's object set. A phantom created
-    // without a listener is not in the vector, so the search inside RemoveElement gives -1 and
-    // the vector is corrupted.
-    oldPhantom->Body->controller_phantom->set_of_objects->listeners.RemoveElement(oldPhantom);
+    // without a listener is not in the vector and is skipped.
+    auto& listeners =
+        oldPhantom->Body->controller_phantom->set_of_objects->listeners;
+    if (listeners.Contains(oldPhantom))
+        listeners.RemoveElement(oldPhantom);
 
     // The owner's phantom list loses the node directly, not through DetachPhantom (no IVP
     // split). Unlike DetachPhantom this path checks for "not found".
@@ -353,13 +355,14 @@ int __cdecl PhySys::DetachPhantom(void* handle)
     bodyTemplate.FlagsHi = 1;
     bodyTemplate.Material = g_PhySysMaterial;
 
-    // The erase does not test for "not found", so when handle is not in the list the list head
-    // itself is unlinked and freed. Owner is also left set.
+    // A handle that is not in the owner's list (a second detach) leaves the list as it is.
+    // Owner is left set.
     CObject* const owner = detachedPhantom->Owner;
     std::list<void*>::iterator it = owner->Phantoms.begin();
     while (it != owner->Phantoms.end() && *it != handle)
         ++it;
-    owner->Phantoms.erase(it);
+    if (it != owner->Phantoms.end())
+        owner->Phantoms.erase(it);
 
     IVP_Split_Object_From_Core(detachedPhantom->Body, &bodyTemplate);
     return 0;
