@@ -555,11 +555,8 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             if (reader.IsValue("nickname"))
             {
                 char const* value = reader.GetValueString();
-                unsigned index = 0;
-                do
-                {
-                    nicknameText[index] = value[index];
-                } while (value[index++] != '\0');
+                // Only the warning text is shortened. The ID uses the full nickname.
+                strncpy_s(nicknameText, sizeof(nicknameText), value, _TRUNCATE);
                 scratch.ID = NicknameToCreateID(value);
             }
             else if (reader.IsValue("accessory"))

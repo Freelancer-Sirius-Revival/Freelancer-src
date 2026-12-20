@@ -522,6 +522,7 @@ Guards of this kind, one row per fix:
 | XImage.dll, `RegisterBigImage` | A failed allocation passes a null factory to the component manager and calls `Release` on it. | The factory stays unregistered. |
 | SoundManager.dll, `CreateArchetypePcm`, `CreateArchetypeFromSource`, `CreateArchetypeFromWav` | On allocation failure the loader fills or releases a null archetype. | It logs the failure and returns `NO_ARCHETYPE_ID`. |
 | Common.dll, `CRemotePhysicsSimulation` | Before `SetLogging`, `Tracef` and copies of the simulation read an uninitialised flag. | Logging starts off. |
+| Common.dll, `CostumeDescriptions::LoadCostumes` | A nickname of 1024 bytes or more overruns the buffer for warning messages. | Warnings use the first 1023 bytes. The full name determines the costume ID. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
