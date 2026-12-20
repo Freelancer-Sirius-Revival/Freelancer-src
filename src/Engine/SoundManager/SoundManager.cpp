@@ -3557,16 +3557,8 @@ unsigned long DACOM_API CSoundManager::GetArchetypeReady(int id)
     return ready;
 }
 
-// The record GetInstanceStatus fills; ISoundManagerStatus::GetInstanceStatus passes it as void*.
-struct SoundInstanceStatus
-{
-    unsigned long PlayKey;
-    unsigned long StatusFlags;
-    unsigned long DsCapsFlags;
-};
-
 // Retail: 0x06ee3620
-Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, void* out)
+Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, SoundInstanceStatus* out)
 {
     if (index < 0 || (unsigned long)index >= s_InstanceCount)
         return GR_GENERIC;
@@ -3577,10 +3569,9 @@ Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, void* out)
         --remain;
         node = node->Next;
     }
-    SoundInstanceStatus* status = static_cast<SoundInstanceStatus*>(out);
-    status->PlayKey = reinterpret_cast<unsigned long>(node->PlayKey);
-    status->StatusFlags = node->StatusFlags;
-    status->DsCapsFlags = node->DsCapsFlags;
+    out->PlayKey = node->PlayKey;
+    out->StatusFlags = node->StatusFlags;
+    out->DsCapsFlags = node->DsCapsFlags;
     return GR_OK;
 }
 

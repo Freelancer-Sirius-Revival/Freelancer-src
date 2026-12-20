@@ -49,10 +49,20 @@ enum SoundArchetypeFlag
     SOUND_ARCH_LOOP_NOTIFY = 0x40,         // position notification at the loop end
 };
 
+struct ISoundSource;
+
+// One playing instance as ISoundManagerStatus::GetInstanceStatus reports it.
+struct SoundInstanceStatus
+{
+    ISoundSource* PlayKey;      // borrowed: no reference is added
+    unsigned long StatusFlags;
+    unsigned long DsCapsFlags;  // the DirectSound capability flags of the instance's buffer
+};
+
 struct ISoundManagerStatus : IDAComponent
 {
-    // Write the borrowed play key, status flags and DirectSound capability flags as three words.
-    virtual Genresult DACOM_API GetInstanceStatus(int index, void* out) = 0;
+    // The instance at index in the instance list; GR_GENERIC for an index outside it.
+    virtual Genresult DACOM_API GetInstanceStatus(int index, SoundInstanceStatus* out) = 0;
 };
 
 struct ISoundArchetype : IDAComponent
