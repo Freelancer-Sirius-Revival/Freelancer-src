@@ -58,7 +58,7 @@ namespace
         FileSystemDesc desc;
         desc.Init(name, NAME_FILE_SYSTEM);
         const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != (int)NO_FILE_HANDLE)
         {
             const unsigned long size = fs->GetSize((unsigned long)handle, 0);
             *out = (char*)(std::malloc(size));
@@ -123,10 +123,10 @@ void AnimNameEntry::ReadRootHeight(IFileSystem* fileSystem, int findHandle, cons
     desc.Init(fileName, NAME_FILE_SYSTEM);
     desc.FindHandle = (unsigned long)findHandle;
     const int handle = fileSystem->OpenByDesc(&desc);
-    if (handle == -1)
+    if (handle == (int)NO_FILE_HANDLE)
         return;
     unsigned long bytesRead = 0;
-    fileSystem->Read((unsigned long)handle, &RootHeight, 4, &bytesRead, 0);
+    fileSystem->Read((unsigned long)handle, &RootHeight, sizeof(RootHeight), &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)handle);
     HasRootHeight = true;
 }
@@ -173,9 +173,9 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
     WIN32_FIND_DATAA findData;
     const int findHandle = fileSystem->FindFirst(NAME_STAR,
                                       &findData);
-    if (findHandle == -1)
+    if (findHandle == (int)NO_FILE_HANDLE)
         return;
-    float bestDuration = -1.0f;
+    float bestDuration = NO_ANIMATION_TIME;
     do
     {
         if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
@@ -217,7 +217,7 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
     WIN32_FIND_DATAA findData;
     const int findHandle = fileSystem->FindFirst(NAME_STAR,
                                       &findData);
-    if (findHandle != -1)
+    if (findHandle != (int)NO_FILE_HANDLE)
     {
         do
         {
@@ -477,7 +477,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
 {
     this->Root = root;
     LongestTyped = nullptr;
-    float bestDuration = -1.0f;
+    float bestDuration = NO_ANIMATION_TIME;
     if (this->Typed.empty())
         return;
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
@@ -569,7 +569,7 @@ namespace
     unsigned long PlaybackDurationsDiffer(AnimPlayback* playback)
     {
         unsigned long result = 0;
-        float first = -1.0f;
+        float first = NO_ANIMATION_TIME;
         unsigned long index = 0;
         while (index < playback->Typed.size())
         {
@@ -706,7 +706,7 @@ float AnimPlayback::StoredDuration()
     if (LongestTyped == nullptr)
     {
         ReportNoBoundChannel(this);
-        return -1.0f;
+        return NO_ANIMATION_TIME;
     }
     return LongestTyped->Time;
 }

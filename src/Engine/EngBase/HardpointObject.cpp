@@ -19,9 +19,17 @@
 #include <map>
 #include <new>
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
+    enum HardpointConnectResult : unsigned long
+    {
+        HARDPOINT_CONNECT_OK = 0,
+        HARDPOINT_CONNECT_MISSING_A = 1,
+        HARDPOINT_CONNECT_MISSING_B = 2,
+        HARDPOINT_CONNECT_JOINT_FAILED = 3
+    };
+
     long ParseHardpointJointType(const char* name);
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
@@ -73,9 +81,9 @@ namespace
         FileSystemDesc desc;
         desc.Init(name, NAME_FILE_SYSTEM);
         const int fileHandle = fs->OpenByDesc(&desc);
-        if (fileHandle == -1)
+        if (fileHandle == (int)NO_FILE_HANDLE)
             return;
-        unsigned char temp[0xC];
+        unsigned char temp[sizeof(Vector)];
         unsigned long bytesRead = 0;
         if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 &&
             bytesRead == size)
@@ -120,7 +128,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
     WIN32_FIND_DATAA outer;
     const int outerFind = fileSystem->FindFirst(NAME_STAR,
                                      &outer);
-    if (outerFind == -1)
+    if (outerFind == (int)NO_FILE_HANDLE)
         return 0;
 
     do
@@ -139,7 +147,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
         WIN32_FIND_DATAA inner;
         const int innerFind = fileSystem->FindFirst("*.*",
                                          &inner);
-        if (innerFind != -1)
+        if (innerFind != (int)NO_FILE_HANDLE)
         {
             do
             {
@@ -247,8 +255,7 @@ Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc call
     return GR_OK;
 }
 
-// Attach B to A using B's joint type and limits. Return 1 or 2 for a failed lookup
-// on A or B, 3 for a failed joint, and 0 on success.
+// Attach B to A using B's joint type and limits.
 // Retail: 0x06626690
 unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAIndex,
                                                             NameKey const* nameA,
@@ -257,19 +264,19 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
 {
     IEngine* engine = this->m_Engine;
     ArchetypeIndex handleB = INVALID_ARCHETYPE_INDEX;
-    unsigned long status = 1;
+    HardpointConnectResult status = HARDPOINT_CONNECT_MISSING_A;
     HardpointInfo hardpointA;
     HardpointInfo hardpointB;
 
     ArchetypeIndex handleA = engine->GetInstanceArchetype(instAIndex);
     if (handleA != INVALID_ARCHETYPE_INDEX && GetHardpoint(handleA, nameA, &hardpointA) != 0)
     {
-        status = 2;
+        status = HARDPOINT_CONNECT_MISSING_B;
         handleB = engine->GetInstanceArchetype(instBIndex);
         if (handleB != INVALID_ARCHETYPE_INDEX && GetHardpoint(handleB, nameB, &hardpointB) != 0)
         {
             EngineJointBlock block = {};
-            status = 3;
+            status = HARDPOINT_CONNECT_JOINT_FAILED;
             const unsigned long typeB = hardpointB.Type;
             block.Type = typeB;
             const Vector* posA = &hardpointA.Position;
@@ -310,7 +317,7 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
             // IEngine::CreateJoint takes the joint block as its payload words.
             if (engine->CreateJoint(instAIndex, instBIndex,
                                     reinterpret_cast<const unsigned long*>(&block)) != 0)
-                status = 0;
+                status = HARDPOINT_CONNECT_OK;
         }
     }
 
@@ -373,7 +380,7 @@ int DACOM_API CHardpointObject::QueryArchetype(ArchetypeIndex archetype, const c
     (void)archetype;
     (void)iid;
     (void)out;
-    return -1;
+    return GR_GENERIC;
 }
 
 // Retail: 0x06626cf0
@@ -382,7 +389,7 @@ int DACOM_API CHardpointObject::QueryInstance(InstanceIndex instance, const char
     (void)instance;
     (void)iid;
     (void)out;
-    return -1;
+    return GR_GENERIC;
 }
 
 // Empty, like Notify and UpdateInstance; returns GR_GENERIC. Notify shares this address with
@@ -435,7 +442,7 @@ namespace
         desc.Init(name, NAME_FILE_SYSTEM);
         const int fileHandle = fs->OpenByDesc(&desc);
         bool read = false;
-        if (fileHandle != -1)
+        if (fileHandle != (int)NO_FILE_HANDLE)
         {
             float temp[9];
             unsigned long bytesRead = 0;

@@ -237,7 +237,7 @@ struct CMixerOverlay : CMixerNode
 {
 private:
     unsigned long m_Count;    // floats Evaluate copies (1, 2, 3, 4 or 7; 0 = none)
-    float m_Values[7];
+    float m_Values[MIX_KIND_POS_QUAT];
 
 public:
     explicit CMixerOverlay(const ChannelBinding* desc);

@@ -123,12 +123,12 @@ float DACOM_API CAnimationObject::GetNamedDuration(void* scriptHandle, const cha
 {
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script))
-        return -1.0f;
+        return NO_ANIMATION_TIME;
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
-        return -1.0f;
+        return NO_ANIMATION_TIME;
     // An animation without a channel has the duration -1 (docs/deviations.md, guards).
-    float duration = -1.0f;
+    float duration = NO_ANIMATION_TIME;
     if (entry->LongestChannel != nullptr)
         entry->LongestChannel->GetDuration(&duration);
     return duration;
@@ -156,7 +156,7 @@ float DACOM_API CAnimationObject::GetStoredDuration(unsigned long playbackID)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
-        return -1.0f;
+        return NO_ANIMATION_TIME;
     return playback->StoredDuration();
 }
 
@@ -437,7 +437,7 @@ float DACOM_API CAnimationObject::GetScriptDuration(unsigned long playbackID)
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return 0.0f;
-    float duration = -1.0f;
+    float duration = NO_ANIMATION_TIME;
     if (playback->Name->LongestChannel != nullptr)
         playback->Name->LongestChannel->GetDuration(&duration);
     return duration;
@@ -616,7 +616,7 @@ float DACOM_API CAnimationChannelFacet::GetTime(unsigned long key)
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
-        return -1.0f;
+        return NO_ANIMATION_TIME;
     return typed->Time;
 }
 
@@ -752,7 +752,7 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
 
     WIN32_FIND_DATAA findData = {};
     const int findHandle = fileSystem->FindFirst(NAME_STAR, &findData);
-    if (findHandle != -1)
+    if (findHandle != (int)NO_FILE_HANDLE)
     {
         AnimNameProc enumObject = callback;
         do

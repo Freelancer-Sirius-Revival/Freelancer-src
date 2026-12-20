@@ -378,7 +378,7 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
         if (result >= 0)
             return GR_OK;
     }
-    return (Genresult)(-1);
+    return GR_GENERIC;
 }
 
 // The instance's Archetype, AddRef'd.
@@ -417,7 +417,7 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex instanceIndex, co
         if (result >= 0)
             return GR_OK;
     }
-    return (Genresult)(-1);
+    return GR_GENERIC;
 }
 
 // Returns 0.
@@ -461,7 +461,7 @@ Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex instanceIndex
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
     {
-        *outExtent = -1.0f;
+        *outExtent = INVALID_EXTENT;
         outCenter->z = 0.0f;
         outCenter->y = 0.0f;
         outCenter->x = 0.0f;

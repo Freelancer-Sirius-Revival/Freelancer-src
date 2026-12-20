@@ -20,8 +20,11 @@ static_assert(sizeof(Matrix) == 9 * sizeof(float), "matrix transport is nine flo
 // 3.14159 / 255.
 const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 
+constexpr int MIXER_EASE_COUNT = 256;
+constexpr int MIXER_EASE_LAST = MIXER_EASE_COUNT - 1;
+
 // The ease table and its ready byte.
-float s_MixerEaseTable[0x100];
+float s_MixerEaseTable[MIXER_EASE_COUNT];
 unsigned char s_MixerEaseReady = 0;
 
 // Truncation to a 64-bit integer; returns the low 32 bits.
@@ -39,7 +42,7 @@ float MixerEase(long index)
         return s_MixerEaseTable[index];
 
     long step = 0;
-    while (step < 0x100)
+    while (step < MIXER_EASE_COUNT)
     {
         s_MixerEaseTable[step] = (float)((1.0 - std::cos((double)step * MIXER_EASE_STEP)) * 0.5);
         step += 1;
@@ -223,16 +226,16 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
 {
     CMixerNode* right = stack->Pop();
     CMixerNode* left = stack->Pop();
-    float leftValue[7];
-    float rightValue[7];
+    float leftValue[MIX_KIND_POS_QUAT];
+    float rightValue[MIX_KIND_POS_QUAT];
     left->Evaluate(leftValue, stack);
     right->Evaluate(rightValue, stack);
 
     // "Equal", "less" and unordered all keep 0xFF; only Duration > 0 computes an index.
-    long weightIndex = 0xFF;
+    long weightIndex = MIXER_EASE_LAST;
     if (Duration > 0.0f)
     {
-        weightIndex = MixerFtol(std::floor((double)InvDuration * (double)Time * 255.0));
+        weightIndex = MixerFtol(std::floor((double)InvDuration * (double)Time * (double)MIXER_EASE_LAST));
     }
     const float weight = MixerEase(weightIndex);
 
@@ -628,7 +631,7 @@ namespace
             desc->Kind != BIND_KIND_ROOT)
             FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
 
-        float out[7];
+        float out[MIX_KIND_POS_QUAT];
         stack.Evaluate(out);
 
         if (desc->Kind == BIND_KIND_JOINT)
@@ -836,7 +839,7 @@ void CAnimationObject::WalkDescMap(MixerDescMap* inner, float dt)
 void DACOM_API CAnimationObject::MixerWalk(unsigned long keyValue, float dt)
 {
     const long key = (long)keyValue;
-    if (key == -1)
+    if (key == INVALID_INSTANCE_INDEX)
         return;
     MixerDescMap* inner = MixerFindKey(key);
     if (inner == nullptr)

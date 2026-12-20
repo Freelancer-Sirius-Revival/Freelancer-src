@@ -85,26 +85,34 @@ static const unsigned long MIX_KIND_QUAT = 4;
 static const unsigned long MIX_KIND_POS_QUAT = 7;
 static const unsigned long CHANNEL_LOOP_FLAGS_MASK = 0xfe;
 
+// Packed quaternion and rotation axis samples hold signed 16-bit components.
+constexpr unsigned long PACKED_TRIPLE_BYTES = 3 * sizeof(short);
+constexpr unsigned long PACKED_QUAT_BYTES = 4 * sizeof(short);
+
 // The bytes of one frame's values under the Header flags, without the key time.
 inline unsigned long ChannelFrameBytes(unsigned long flags)
 {
     unsigned long bytes = 0;
     if ((flags & CHANNEL_FLAG_SCALAR) != 0)
-        bytes = 4;
+        bytes = sizeof(float);
     if ((flags & CHANNEL_FLAG_POSITION) != 0)
-        bytes += 0xC;
+        bytes += sizeof(Vector);
     if ((flags & CHANNEL_FLAG_QUAT) != 0)
-        bytes += 0x10;
+        bytes += sizeof(Quaternion);
     if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
-        bytes = 4;
+        bytes = sizeof(float);
     if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
-        bytes += 6;
+        bytes += PACKED_TRIPLE_BYTES;
     if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
-        bytes += 6;
+        bytes += PACKED_TRIPLE_BYTES;
     if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
-        bytes += 8;
+        bytes += PACKED_QUAT_BYTES;
     return bytes;
 }
+
+// The full joint state stores translation followed by a quaternion.
+constexpr unsigned long JOINT_QUAT_OFFSET = 3;
+constexpr unsigned long JOINT_STATE_FLOATS = JOINT_QUAT_OFFSET + 4;
 
 // Where a joint type's parameters lie in EngineInstance::JointState, and how many floats a
 // joint channel of that type samples (BindMap, the mixer).
@@ -126,9 +134,9 @@ inline JointStateRange JointStateOf(unsigned long jointType)
     case JOINT_TYPE_TRANS:
         return {0, 3};
     case JOINT_TYPE_SPHERE:
-        return {3, 4};
+        return {JOINT_QUAT_OFFSET, 4};
     case JOINT_TYPE_LOOSE:
-        return {0, 7};
+        return {0, JOINT_STATE_FLOATS};
     default:
         return {0, 0};  // FIX and no joint
     }
@@ -151,16 +159,20 @@ static const unsigned long ANIM_FIRST_PLAYBACK_ID = 0xED;
 
 static const unsigned long INSTANCE_FLAG_OWNED_TRANSFORM = 2;
 
+constexpr int FREE_BLOCK_LIMIT = 64;
+constexpr float INVALID_EXTENT = -1.0f;
+constexpr float NO_ANIMATION_TIME = -1.0f;
+
 static const unsigned long PRIORITY_ENGINE = 0x40000000;
 static const unsigned long PRIORITY_ANIMATION = 0x40000000;
 static const unsigned long PRIORITY_HARDPOINT = 0x80000000;
 static const unsigned long PRIORITY_CHANNEL_ARCHETYPE = 0x80000000;
 
-static const unsigned long AGG_DESC_SIZE_ENGINE = 0x8;
-static const unsigned long AGG_DESC_SIZE_SEARCH_PATH = 0x8;
-static const unsigned long AGG_DESC_SIZE_CHANNEL_ARCHETYPE = 0x8;
-static const unsigned long AGG_DESC_SIZE_ANIMATION = 0x18;
-static const unsigned long AGG_DESC_SIZE_HARDPOINT = 0x18;
+static const unsigned long AGG_DESC_SIZE_ENGINE = sizeof(ComponentDesc);
+static const unsigned long AGG_DESC_SIZE_SEARCH_PATH = sizeof(ComponentDesc);
+static const unsigned long AGG_DESC_SIZE_CHANNEL_ARCHETYPE = sizeof(ComponentDesc);
+static const unsigned long AGG_DESC_SIZE_ANIMATION = sizeof(EngineComponentDesc);
+static const unsigned long AGG_DESC_SIZE_HARDPOINT = sizeof(EngineComponentDesc);
 
 // One factory per component: CDacomComponentFactory's methods plus the component's
 // CreateInstance (defined beside the component it creates).

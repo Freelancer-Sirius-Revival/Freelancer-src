@@ -83,7 +83,7 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
     Archetype->Sample(Time, &keyA, &keyB, &alpha);
-    float pose[7];
+    float pose[MIX_KIND_POS_QUAT];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
                                            (double)alpha);
@@ -148,13 +148,13 @@ bool CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
         unsigned long count = 0;
         if (relative != nullptr)
             count = JointStateOf(relative->Type).Count;
-        if (count * 4 == bytes)
+        if (count * sizeof(float) == bytes)
             return true;
         return false;
     }
     if (BindOut.Kind == BIND_KIND_ROOT)
         return flags == CHANNEL_FLAG_SCALAR_ONLY;
-    return bytes == 0x1C;
+    return bytes == sizeof(PosQuatSample);
 }
 
 // Remember the joint type so revolute channels can interpolate across the angle wrap.
@@ -698,7 +698,7 @@ void CPosQuatTypedChannel::Interpolate(float* out, const float* left, const floa
 // Retail: 0x0661bb10
 void CPosQuatTypedChannel::Apply(const float* left, const float* right, double alpha)
 {
-    float local[7];
+    float local[MIX_KIND_POS_QUAT];
     Interpolate(local, left, right, alpha);
     const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(local);
     const unsigned long kind = this->BindOut.Kind;
@@ -831,7 +831,7 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     }
     else
         Archetype->Sample(Time, &keyA, &keyB, &alpha);
-    float pose[7];
+    float pose[MIX_KIND_POS_QUAT];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
                                            (double)alpha);
@@ -995,7 +995,7 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
     Archetype->Sample(Time, &keyA, &keyB, &alpha);
-    float pose[7];
+    float pose[MIX_KIND_POS_QUAT];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
                                            (double)alpha);

@@ -19,7 +19,7 @@
 #include <map>
 #include <new>
 
-EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0};
+EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, FREE_BLOCK_LIMIT, 0};
 
 // Helpers local to this file.
 namespace
@@ -126,17 +126,19 @@ namespace
         handle->Children.erase(handle->Children.begin() + count, handle->Children.end());
     }
 
-    // The "Object name" / "File name" reads of LinkCmpndPartHandle, capped at 0x3F bytes.
+    constexpr unsigned long PART_NAME_MAX = sizeof(ArchetypeChild::Name) - 1;
+
+    // Leave room for the terminator in both the object name and the file name.
     bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
     {
         FileSystemDesc desc;
         desc.Init(field, NAME_FILE_SYSTEM);
         const int handle = fs->OpenByDesc(&desc);
-        if (handle == -1)
+        if (handle == (int)NO_FILE_HANDLE)
             return false;
         unsigned long size = fs->GetSize((unsigned long)handle, 0);
-        if (!(size < 0x3F))
-            size = 0x3F;
+        if (!(size < PART_NAME_MAX))
+            size = PART_NAME_MAX;
         bool read = false;
         unsigned long bytesRead = 0;
         if (fs->Read((unsigned long)handle, buffer, size, &bytesRead, 0) != 0 &&
@@ -163,7 +165,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     IFileSystem* partFs = nullptr;
     Genresult objectResult = GR_GENERIC;
     Genresult fileResult = GR_GENERIC;
-    char fileName[0x40];
+    char fileName[sizeof(ArchetypeChild::Name)];
     if (cmpndFs->CreateInstance(&partDesc, (void**)&partFs) == 0)
     {
         IFileSystem* fs = partFs;
@@ -395,7 +397,7 @@ namespace
             return;
         WIN32_FIND_DATAA findData;
         const int findHandle = fs->FindFirst(NAME_STAR, &findData);
-        if (findHandle != -1)
+        if (findHandle != (int)NO_FILE_HANDLE)
         {
             do
             {
@@ -405,7 +407,7 @@ namespace
                 desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
                 desc.FindHandle = (unsigned long)findHandle;
                 const int file = fs->OpenByDesc(&desc);
-                if (file == -1)
+                if (file == (int)NO_FILE_HANDLE)
                     continue;
                 const unsigned long fileSize = fs->GetSize((unsigned long)file, 0);
                 const unsigned long type = JointTypeFromName(findData.cFileName);
@@ -450,7 +452,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
 
     WIN32_FIND_DATAA findData;
     const int findHandle = cmpndFs->FindFirst(NAME_PART_STAR, &findData);
-    if (findHandle != -1)
+    if (findHandle != (int)NO_FILE_HANDLE)
     {
         do
         {
@@ -611,7 +613,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
                                                           void*), void* context)
 {
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
-        return (Genresult)(-1);
+        return GR_GENERIC;
     ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
     for (ConstraintRecord& constraint : handle->Constraints)
     {
@@ -629,7 +631,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
                                                           void*), void* context)
 {
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
-        return (Genresult)(-1);
+        return GR_GENERIC;
     ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
     for (ArchetypeChild const& child : handle->Children)
     {

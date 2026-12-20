@@ -21,7 +21,7 @@
 #include <new>
 
 // The instance pool; instance ids are addresses of its blocks.
-EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};
+EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, FREE_BLOCK_LIMIT, 0};
 
 // Helpers local to this file.
 namespace
@@ -55,9 +55,9 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
 {
     *this = EngineInstance();
     Archetype = handle;
-    Extent = -1.0f;
+    Extent = INVALID_EXTENT;
     WorldDirty = true;
-    JointState[3] = 1.0f;
+    JointState[JOINT_QUAT_OFFSET] = 1.0f;
     Relative.Type = JOINT_TYPE_NONE;
     InitInstanceMatrix();
     return this;
@@ -131,9 +131,9 @@ void EngineInstance::InvalidateExtentChain(bool fromThis)
         cursor = cursor->Parent;
     while (cursor != nullptr)
     {
-        if (BitCast<unsigned long>(cursor->Extent) == 0xBF800000)
+        if (BitCast<unsigned long>(cursor->Extent) == BitCast<unsigned long>(INVALID_EXTENT))
             break;
-        cursor->Extent = -1.0f;
+        cursor->Extent = INVALID_EXTENT;
         cursor = cursor->Parent;
     }
 }
@@ -595,7 +595,7 @@ unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceInde
         return 0;
     if (index != 0)
     {
-        CopyJointFloats(out, instance->JointState, 7);
+        CopyJointFloats(out, instance->JointState, JOINT_STATE_FLOATS);
         return 1;
     }
 
@@ -618,7 +618,7 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceInde
     if (index != 0)
     {
         // All 7 floats (the Loose case); only the Index == 0 path sets WorldDirty.
-        instance->StoreJointState(0, values, 7);
+        instance->StoreJointState(0, values, JOINT_STATE_FLOATS);
         return 1;
     }
 
@@ -841,7 +841,7 @@ namespace
     void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         Quaternion quat;
-        std::memcpy(&quat, jointState + 3, sizeof(quat));
+        std::memcpy(&quat, jointState + JOINT_QUAT_OFFSET, sizeof(quat));
         Matrix rot;
         Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;
@@ -854,7 +854,7 @@ namespace
     void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         Quaternion quat;
-        std::memcpy(&quat, jointState + 3, sizeof(quat));
+        std::memcpy(&quat, jointState + JOINT_QUAT_OFFSET, sizeof(quat));
         Matrix rot;
         Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
         Matrix product;

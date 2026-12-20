@@ -17,6 +17,13 @@
 #include <map>
 #include <new>
 
+// Constants local to this file.
+namespace
+{
+    constexpr Genresult CHANNEL_READ_FAILED = (Genresult)0xFFFFFFFA;
+    constexpr int EVENT_KEY_FLOATS = 2;  // time and relocated key
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -58,7 +65,7 @@ CChannelArchetypeObject::~CChannelArchetypeObject()
 // Retail: 0x0661d7a0
 const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) const
 {
-    const unsigned long skip = (double)m_SampleRate < 0.0 ? 4 : 0;
+    const unsigned long skip = (double)m_SampleRate < 0.0 ? sizeof(float) : 0;
     return m_Frames + m_Stride * index + skip;
 }
 
@@ -134,7 +141,7 @@ namespace
         // A negative sample rate stores a key time with each frame.
         unsigned long stride = ChannelFrameBytes(flags);
         if (sampleRate < 0.0f)
-            stride += 4;
+            stride += sizeof(float);
         return stride;
     }
 } // namespace
@@ -150,15 +157,15 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     desc.Init(NAME_HEADER, NAME_FILE_SYSTEM);
     desc.Implementation = NAME_DOS;
     const int headerHandle = fileSystem->OpenByDesc(&desc);
-    if (headerHandle == -1)
-        return (Genresult)0xFFFFFFFA;
+    if (headerHandle == (int)NO_FILE_HANDLE)
+        return CHANNEL_READ_FAILED;
     ChannelHeaderRecord header;
     unsigned long bytesRead = 0;
     const int headerOk = fileSystem->Read((unsigned long)headerHandle, &header, sizeof(header),
                                   &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)headerHandle);
     if (headerOk == 0 || bytesRead != sizeof(header))
-        return (Genresult)0xFFFFFFFA;
+        return CHANNEL_READ_FAILED;
 
     m_FrameCount = header.FrameCount;
     BitCopy(m_SampleRate, header.SampleRate);
@@ -167,8 +174,8 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 
     desc.Path = NAME_FRAMES;
     const int framesHandle = fileSystem->OpenByDesc(&desc);
-    if (framesHandle == -1)
-        return (Genresult)0xFFFFFFFA;
+    if (framesHandle == (int)NO_FILE_HANDLE)
+        return CHANNEL_READ_FAILED;
     const unsigned long fileSize = fileSystem->GetSize((unsigned long)framesHandle, 0);
     // Scalar keys can have extra data after the frames. A truncated block has no last frame.
     const unsigned long long frameBytes = (unsigned long long)m_FrameCount * m_Stride;
@@ -216,7 +223,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     {
         if (!packed)
             std::free(frames);
-        return (Genresult)0xFFFFFFFA;
+        return CHANNEL_READ_FAILED;
     }
 
     std::free(m_Frames);
@@ -243,8 +250,8 @@ namespace
     // One output dword of DecompressFrames.
     void ChannelPutDword(unsigned char*& dst, const void* value)
     {
-        std::memcpy(dst, value, 4);
-        dst += 4;
+        std::memcpy(dst, value, sizeof(float));
+        dst += sizeof(float);
     }
 
     void ChannelPutFloat(unsigned char*& dst, float value)
@@ -328,9 +335,9 @@ namespace
     {
         // X and Y stay on the FPU, Z is rounded to float.
         const double x = ChannelUnpackShort(src);
-        const double y = ChannelUnpackShort(src + 2);
-        const float z = (float)(ChannelUnpackShort(src + 4));
-        src += 6;
+        const double y = ChannelUnpackShort(src + sizeof(short));
+        const float z = (float)(ChannelUnpackShort(src + 2 * sizeof(short)));
+        src += PACKED_TRIPLE_BYTES;
         const double sum = (double)z * (double)z + y * y + x * x;
         const float sumStored = (float)sum;
         double w = 0.0;
@@ -347,10 +354,10 @@ namespace
     {
         // Z is stored as float and the FPU value multiplied by it.
         const double x = ChannelUnpackShort(src);
-        const double y = ChannelUnpackShort(src + 2);
-        const double zFull = ChannelUnpackShort(src + 4);
+        const double y = ChannelUnpackShort(src + sizeof(short));
+        const double zFull = ChannelUnpackShort(src + 2 * sizeof(short));
         const float z = (float)zFull;
-        src += 6;
+        src += PACKED_TRIPLE_BYTES;
         const double sum = zFull * (double)z + y * y + x * x;
         if (sum > 0.0)
         {
@@ -381,11 +388,11 @@ namespace
         // X and Y stay on the FPU, Z is rounded to float, W is stored as float and the FPU
         // value multiplied by it. Only the first output uses the unrounded mid.
         const double x = ChannelUnpackShort(src);
-        const double y = ChannelUnpackShort(src + 2);
-        const float z = (float)(ChannelUnpackShort(src + 4));
-        const double wFull = ChannelUnpackShort(src + 6);
+        const double y = ChannelUnpackShort(src + sizeof(short));
+        const float z = (float)(ChannelUnpackShort(src + 2 * sizeof(short)));
+        const double wFull = ChannelUnpackShort(src + 3 * sizeof(short));
         const float w = (float)wFull;
-        src += 8;
+        src += PACKED_QUAT_BYTES;
         const double sum = wFull * (double)w +
                            (double)z * (double)z + y * y + x * x;
         const double mid = (3.0 - sum) * 0.5;
@@ -435,14 +442,14 @@ unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* sr
         if (stamp)
         {
             ChannelPutDword(dst, src);
-            src += 4;
+            src += sizeof(float);
         }
         if (layout.Position)
         {
             ChannelPutDword(dst, src);
-            ChannelPutDword(dst, src + 4);
-            ChannelPutDword(dst, src + 8);
-            src += 0xC;
+            ChannelPutDword(dst, src + sizeof(float));
+            ChannelPutDword(dst, src + 2 * sizeof(float));
+            src += sizeof(Vector);
         }
         else if (layout.ZeroPos)
         {
@@ -454,10 +461,10 @@ unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* sr
         if (layout.Quat)
         {
             ChannelPutDword(dst, src);
-            ChannelPutDword(dst, src + 4);
-            ChannelPutDword(dst, src + 8);
-            ChannelPutDword(dst, src + 0xC);
-            src += 0x10;
+            ChannelPutDword(dst, src + sizeof(float));
+            ChannelPutDword(dst, src + 2 * sizeof(float));
+            ChannelPutDword(dst, src + 3 * sizeof(float));
+            src += sizeof(Quaternion);
         }
         else if (layout.Ident)
         {
@@ -537,9 +544,9 @@ Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKey
 
         if (*count < capacity)
         {
-            outKeys[*count * 2] = time;
+            outKeys[*count * EVENT_KEY_FLOATS] = time;
             const unsigned long key = RelocatedKey(index);
-            std::memcpy(outKeys + *count * 2 + 1, &key, sizeof(key));
+            std::memcpy(outKeys + *count * EVENT_KEY_FLOATS + 1, &key, sizeof(key));
         }
         else
             result = GR_GENERIC;
@@ -624,10 +631,10 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     {
         if (*count < capacity)
         {
-            outKeys[*count * 2] =
+            outKeys[*count * EVENT_KEY_FLOATS] =
                 (float)(this->FrameTime((unsigned long)start));
             const unsigned long key = RelocatedKey((unsigned long)start);
-            std::memcpy(outKeys + *count * 2 + 1, &key, sizeof(key));
+            std::memcpy(outKeys + *count * EVENT_KEY_FLOATS + 1, &key, sizeof(key));
         }
         start += step;
         *count += 1;

@@ -136,7 +136,7 @@ struct EngineInstance
     Transform LocalTransform;
     // ApplyJointToLocal applies it to LocalTransform.
     EngineJointBlock Relative;  // 0x17 dwords, EngBase/EngBase.h
-    float JointState[7];
+    float JointState[JOINT_STATE_FLOATS];
     bool WorldDirty;
     float Extent;       // Cached subtree radius, -1 when invalidated.
     Vector ExtentVec;   // Sphere center in local coordinates.

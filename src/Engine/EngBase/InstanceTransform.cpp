@@ -19,7 +19,7 @@
 #include <map>
 #include <new>
 
-EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, 0x40, 0};
+EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, FREE_BLOCK_LIMIT, 0};
 
 // Helpers local to this file.
 namespace
