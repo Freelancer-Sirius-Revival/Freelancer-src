@@ -90,15 +90,14 @@ const unsigned long UTF_SMALL_DIRECTORY_SHIFT = 31;
 const unsigned long UTF_SMALL_NAME_MASK = 0x7FFFFFFF;
 const unsigned long UTF_SMALL_NAME_SKIP = 4;
 
-// The UTF archive map: the file, its mapping and view, size and position (default
-// {-1, 0, 0, 0, 0}).
+// The UTF archive map: the file, its mapping, view and size (default {-1, 0, 0, 0}).
 struct UTFArchiveMap
 {
     HANDLE File;           // -1 when none
     HANDLE Mapping;
     void* View;
     unsigned long Size;
-    unsigned long Pos;
+    // The original also keeps a read position here; it is 0 whenever it is read.
 };
 
 unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset);
@@ -214,8 +213,8 @@ public:
     UTFHandle* Open(const char* path, unsigned long baseValue, unsigned long extra);
 
     // A handle's record = 0 and the free count + 1 (no list or
-    // double-release test); always true.
-    bool CloseHandle(UTFHandle* handle);
+    // double-release test).
+    void CloseHandle(UTFHandle* handle);
 
     int FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned long baseValue);
 
@@ -415,10 +414,6 @@ public:
 
     DosOpenFile* FindOpenFile(unsigned long handle);
 
-    void AdoptCurrentFile(HANDLE opened);
-
-    void SyncCurrentFromOpen(const DosOpenFile* open);
-
     int DropMapToken(unsigned long token);
 
     void ReleaseOpenFile(DosOpenFile* open);
@@ -438,7 +433,6 @@ public:
     void SetMappedView(void* value) { m_MappedView = value; }
     unsigned long GetMappedSize() const { return m_MappedSize; }
     void SetMappedSize(unsigned long value) { m_MappedSize = value; }
-    void SetMappedPos(unsigned long value) { m_MappedPos = value; }
     void SetAccessFlags(unsigned long value) { m_AccessFlags = value; }
     void SetFileInstance(unsigned long value) { m_FileInstance = value; }
     // Copies the path into the root path, and the root has no sealed prefix.
@@ -633,7 +627,7 @@ public:
     Genresult InitializeFromDescriptor(FileSystemDesc* desc);
 
     // An owned view (MEM_FILE_OWNS_VIEW) -> VirtualFree(MEM_RELEASE) with MEM_FILE_VIRTUAL_ALLOC,
-    // else free(); the view is cleared in every path.
+    // else free(). Called only by the destructor.
     void ReleaseMemBuffer();
 
     // The stubs below return 0 and leave m_LastError alone.

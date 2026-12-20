@@ -38,9 +38,6 @@ int InvokeDosRootLockedCall(unsigned long firstArgument, unsigned long callback,
 CMemFileSystem::~CMemFileSystem()
 {
     ReleaseMemBuffer();
-    m_MappedView = nullptr;
-    m_MappingHandle = nullptr;
-    m_FileHandle = INVALID_HANDLE_VALUE;
 }
 
 Genresult DACOM_API CMemFileSystem::QueryInterface(const char* iid, void** out)
@@ -106,7 +103,6 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
         m_MemFlags = m_MemFlags | MEM_FILE_FIXED_SIZE;
     }
 
-    m_MappedSize = m_AllocSize;
     if (m_MappedView != nullptr)
     {
         // OPEN_EXISTING or OPEN_ALWAYS: the initial bytes are the file's content.
@@ -117,7 +113,6 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
     }
     if (desc->Path != nullptr)
         CopyPath(m_RootPath, sizeof(m_RootPath), desc->Path);
-    m_MappedPos = 0;
     return GR_OK;
 }
 
@@ -127,14 +122,10 @@ void CMemFileSystem::ReleaseMemBuffer()
     if ((m_MemFlags & MEM_FILE_OWNS_VIEW) != 0)
     {
         if ((m_MemFlags & MEM_FILE_VIRTUAL_ALLOC) != 0)
-        {
             VirtualFree(m_MappedView, 0, MEM_RELEASE);
-            m_MappedView = nullptr;
-            return;
-        }
-        free(m_MappedView);
+        else
+            free(m_MappedView);
     }
-    m_MappedView = nullptr;
 }
 
 // Consume leading dot components against the stored path. A failed parent step
@@ -241,7 +232,6 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
                 }
                 m_MappedView = newView;
                 m_AllocSize = newSize;
-                m_MappedSize = newSize;
                 m_MemFlags = m_MemFlags | MEM_FILE_VIRTUAL_ALLOC;
             }
         }
@@ -279,7 +269,6 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
             m_MappedView = newView;
             m_MemFlags = m_MemFlags | MEM_FILE_VIRTUAL_ALLOC;
             m_AllocSize = newSize;
-            m_MappedSize = newSize;
         }
     }
     m_LogicalSize = m_MappedPos;

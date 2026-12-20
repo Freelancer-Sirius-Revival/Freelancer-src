@@ -90,8 +90,6 @@ namespace
 CSearchPathInstance::~CSearchPathInstance()
 {
     ReleaseChildren();
-    m_ChildCount = 0;
-    m_PathText[0] = '\0';
 }
 
 Genresult DACOM_API CSearchPathInstance::QueryInterface(const char* iid, void** out)
@@ -151,8 +149,6 @@ int DACOM_API CSearchPathInstance::SetPath(const char* pathList)
     if (pathList == nullptr)
         return GR_INVALID_PARMS;
     ReleaseChildren();
-    m_ChildCount = 0;
-    m_PathText[0] = '\0';
     std::strncpy(m_PathText, pathList, MAX_PATH);
     char local[0x108];
     std::memset(local, 0, sizeof(local));
@@ -189,13 +185,9 @@ int CSearchPathInstance::SplitSearchPath(char* str, int depth)
     return count;
 }
 
+// The slot is empty: SplitSearchPath fills the vector with nulls before it opens any slot.
 void CSearchPathInstance::OpenSearchPathSlot(size_t slot, char* segment)
 {
-    if (m_Children[slot] != nullptr)
-    {
-        m_Children[slot]->Release();
-        m_Children[slot] = nullptr;
-    }
     OpenSearchPathEntry(g_Dacom, segment, &m_Children[slot]);
 }
 
@@ -220,10 +212,7 @@ void CSearchPathInstance::ReleaseChildren()
     for (size_t index = m_Children.size(); index > 0; --index)
     {
         if (m_Children[index - 1] != nullptr)
-        {
             m_Children[index - 1]->Release();
-            m_Children[index - 1] = nullptr;
-        }
     }
     m_Children.clear();
 }

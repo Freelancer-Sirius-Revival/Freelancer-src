@@ -16,24 +16,15 @@ namespace
     // The _access mode that tests only whether the path exists.
     constexpr int ACCESS_EXISTS = 0;
 
-    // With a mapping, unmap the view (if any, view and size -> 0) and close the mapping;
-    // without one, only view and size -> 0.
-    void ReleaseArchiveMapping(UTFArchiveMap* map)
+    // With a mapping, unmap the view (if any) and close the mapping.
+    void ReleaseArchiveMapping(const UTFArchiveMap* map)
     {
         if (map->Mapping != nullptr)
         {
             if (map->View != nullptr)
-            {
                 UnmapViewOfFile(map->View);
-                map->View = nullptr;
-                map->Size = 0;
-            }
             CloseHandle(map->Mapping);
-            map->Mapping = nullptr;
-            return;
         }
-        map->View = nullptr;
-        map->Size = 0;
     }
 } // namespace
 
@@ -52,47 +43,20 @@ CUTFFileSystem::CUTFFileSystem()
 CUTFFileSystem::~CUTFFileSystem()
 {
     if (m_OpenNodeHandle != nullptr)
-    {
         ActiveWalker()->CloseHandle(m_OpenNodeHandle);
-        m_OpenNodeHandle = nullptr;
-    }
     if (m_ParentFileSystem != nullptr)
-    {
         m_ParentFileSystem->Release();
-        m_ParentFileSystem = nullptr;
-    }
     if (m_ArchiveOwner != nullptr)
-    {
         m_ArchiveOwner->Release();
-        m_ArchiveOwner = nullptr;
-    }
-    if (m_Walker != nullptr)
-    {
-        delete m_Walker;
-        m_Walker = nullptr;
-    }
+    delete m_Walker;
     if (m_MappingHandle != nullptr)
     {
         if (m_MappedView != nullptr)
-        {
             UnmapViewOfFile(m_MappedView);
-            m_MappedView = nullptr;
-            m_MappedSize = 0;
-        }
         CloseHandle(m_MappingHandle);
-        m_MappingHandle = nullptr;
-    }
-    else
-    {
-        m_MappedView = nullptr;
-        m_MappedSize = 0;
     }
     if (m_FileHandle != INVALID_HANDLE_VALUE)
-    {
         CloseHandle(m_FileHandle);
-        m_FileHandle = INVALID_HANDLE_VALUE;
-    }
-    m_MapTokens.clear();
 }
 
 UTFWalker* CUTFFileSystem::ActiveWalker() const
@@ -205,7 +169,6 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
     map.Mapping = nullptr;
     map.View = nullptr;
     map.Size = 0;
-    map.Pos = 0;
     if (dataBuffer != nullptr)
     {
         result = GR_GENERIC;
@@ -216,7 +179,6 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
         {
             map.Size = size;
             map.View = buffer;
-            map.Pos = 0;
             result = OpenArchive(desc, &map, created);
         }
     }
@@ -226,7 +188,7 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
                                (LPSECURITY_ATTRIBUTES)(desc->Security),
                                desc->Creation, desc->Flags,
                                (HANDLE)(desc->TemplateFile));
-        if (map.File == INVALID_HANDLE_VALUE && map.View == nullptr)
+        if (map.File == INVALID_HANDLE_VALUE)
             result = GR_GENERIC;
         else
         {
@@ -238,7 +200,6 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
                 {
                     map.Size = GetFileSize(map.File, nullptr);
                     map.View = MapViewOfFile(map.Mapping, FILE_MAP_READ, 0, 0, map.Size);
-                    map.Pos = 0;
                 }
             }
             result = OpenArchive(desc, &map, created);
@@ -246,11 +207,7 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc* desc, const char* 
     }
     ReleaseArchiveMapping(&map);
     if (map.File != INVALID_HANDLE_VALUE)
-    {
         CloseHandle(map.File);
-        map.File = INVALID_HANDLE_VALUE;
-    }
-    ReleaseArchiveMapping(&map);
     return result;
 }
 
@@ -261,13 +218,12 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
     unsigned long got = 0;
     if (map->View != nullptr)
     {
-        if (map->Pos < map->Size)
+        if (map->Size != 0)
         {
-            got = map->Size - map->Pos;
+            got = map->Size;
             if (got > UTF_HEADER_SIZE)
                 got = UTF_HEADER_SIZE;
-            std::memcpy(&header, static_cast<const char*>(map->View) + map->Pos, got);
-            map->Pos = map->Pos + got;
+            std::memcpy(&header, map->View, got);
         }
     }
     else
@@ -294,7 +250,6 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
     object->SetMappingHandle(map->Mapping);
     object->SetMappedView(map->View);
     object->SetMappedSize(map->Size);
-    object->SetMappedPos(map->Pos);
     map->Mapping = nullptr;
     map->View = nullptr;
     object->SetOwnPath(desc->Path, nullptr);
@@ -327,19 +282,13 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
     CUTFFileSystem* child = new CUTFFileSystem();
     *created = static_cast<IFileSystem*>(child);
     child->SetOwnPath(desc->Path, found);
-    if (child->m_ParentFileSystem != this)
-    {
-        child->m_ParentFileSystem = this;
-        AddRef();
-    }
+    child->m_ParentFileSystem = this;
+    AddRef();
     CUTFFileSystem* topmost = this;
     while (topmost->m_ParentFileSystem != nullptr)
         topmost = topmost->m_ParentFileSystem;
-    if (child->m_ArchiveOwner != topmost)
-    {
-        child->m_ArchiveOwner = topmost;
-        topmost->AddRef();
-    }
+    child->m_ArchiveOwner = topmost;
+    topmost->AddRef();
     child->SetAccessFlags(m_AccessFlags & desc->Access);
     return GR_OK;
 }
@@ -541,7 +490,8 @@ int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    return activeW->CloseHandle(utfHandle) ? 1 : 0;
+    activeW->CloseHandle(utfHandle);
+    return 1;
 }
 
 // Advance the node cursor before clamping the copy to the archive view.
@@ -562,11 +512,7 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
     }
     CUTFFileSystem* archive = m_ArchiveOwner;
     if (archive == nullptr)
-    {
         archive = this;
-        AddRef();
-        Release();
-    }
     if ((archive->GetFileHandle() == INVALID_HANDLE_VALUE && archive->GetMappedView() == nullptr) ||
         archive->m_Walker == nullptr)
     {
@@ -591,7 +537,6 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
     if (count > archive->GetMappedSize() - fileOff)
         count = archive->GetMappedSize() - fileOff;
     std::memcpy(buffer, static_cast<const char*>(archive->GetMappedView()) + fileOff, count);
-    archive->SetMappedPos(fileOff + count);
     if (count == 0)
     {
         m_LastError = ERROR_READ_FAULT;

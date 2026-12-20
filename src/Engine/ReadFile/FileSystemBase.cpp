@@ -149,10 +149,7 @@ void CFileSystemBase::AttachNestedChild(IFileSystem* child)
     if (m_NestedChild == child)
         return;
     if (m_NestedChild != nullptr)
-    {
         m_NestedChild->Release();
-        m_NestedChild = nullptr;
-    }
     m_NestedChild = child;
     if (m_NestedChild != nullptr)
         m_NestedChild->AddRef();
@@ -677,7 +674,8 @@ int DACOM_API CFileSystemBase::ResolvePath(char* dest, const char* src, unsigned
 }
 
 // A nested instance closes its file through the parent and releases the parent twice.
-// A standalone instance closes all files and mapping tokens itself.
+// A standalone instance closes all files and mapping tokens itself. Called only by the
+// destructor.
 void CFileSystemBase::CloseMappedFile()
 {
     if (m_NestedChild != nullptr)
@@ -685,7 +683,6 @@ void CFileSystemBase::CloseMappedFile()
         m_NestedChild->CloseFile(NestedHandle(0));
         m_NestedChild->Release();
         m_NestedChild->Release();
-        m_NestedChild = nullptr;
     }
     else
     {
@@ -696,11 +693,6 @@ void CFileSystemBase::CloseMappedFile()
         }
         CloseAllOpenFiles();
     }
-    m_FileHandle = INVALID_HANDLE_VALUE;
-    m_MappingHandle = nullptr;
-    m_MappedView = nullptr;
-    m_MappedSize = 0;
-    m_MappedPos = 0;
 }
 
 // Keep the file open for ordinary reads even if the read-only mapping fails.
@@ -731,7 +723,6 @@ HANDLE CFileSystemBase::InsertWin32File(const char* path, const FileSystemDesc* 
     {
         open->Size = GetFileSize(file, nullptr);
         open->View = MapViewOfFile(open->Mapping, FILE_MAP_READ, 0, 0, open->Size);
-        open->Pos = 0;
     }
     return file;
 }
@@ -741,7 +732,8 @@ bool CFileSystemBase::OpenWin32File(const char* path, const FileSystemDesc* desc
     const HANDLE opened = InsertWin32File(path, desc);
     if (opened == INVALID_HANDLE_VALUE)
         return false;
-    AdoptCurrentFile(opened);
+    // The opened file becomes the instance's own file (handle 0).
+    m_FileHandle = opened;
     return true;
 }
 
@@ -756,31 +748,6 @@ DosOpenFile* CFileSystemBase::FindOpenFile(unsigned long handle)
     if (it == m_OpenFiles.end())
         return nullptr;
     return it->second;
-}
-
-void CFileSystemBase::AdoptCurrentFile(HANDLE opened)
-{
-    m_FileHandle = opened;
-    DosOpenFile* open = FindOpenFile((unsigned long)opened);
-    if (open == nullptr)
-    {
-        m_MappingHandle = nullptr;
-        m_MappedView = nullptr;
-        m_MappedSize = 0;
-        m_MappedPos = 0;
-        return;
-    }
-    SyncCurrentFromOpen(open);
-}
-
-void CFileSystemBase::SyncCurrentFromOpen(const DosOpenFile* open)
-{
-    if (open == nullptr || open->File != m_FileHandle)
-        return;
-    m_MappingHandle = open->Mapping;
-    m_MappedView = open->View;
-    m_MappedSize = open->Size;
-    m_MappedPos = open->Pos;
 }
 
 int CFileSystemBase::DropMapToken(unsigned long token)
@@ -803,22 +770,11 @@ void CFileSystemBase::ReleaseOpenFile(DosOpenFile* open)
     if (open == nullptr)
         return;
     if (open->View != nullptr)
-    {
         UnmapViewOfFile(open->View);
-        open->View = nullptr;
-    }
-    open->Size = 0;
-    open->Pos = 0;
     if (open->Mapping != nullptr)
-    {
         CloseHandle(open->Mapping);
-        open->Mapping = nullptr;
-    }
     if (open->File != INVALID_HANDLE_VALUE)
-    {
         CloseHandle(open->File);
-        open->File = INVALID_HANDLE_VALUE;
-    }
     delete open;
 }
 

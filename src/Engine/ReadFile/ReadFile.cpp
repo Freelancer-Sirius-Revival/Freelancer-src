@@ -148,11 +148,6 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
                                    reinterpret_cast<void*>((uintptr_t)REGISTER_PRIORITY));
         searchFactory->Release();
     }
-    else if (reason == DLL_PROCESS_DETACH)
-    {
-        // Only g_Dacom is released. No UnregisterComponent; g_Dacom is not cleared.
-        if (g_Dacom != nullptr)
-            g_Dacom->Release();
-    }
+    // The original releases g_Dacom on DLL_PROCESS_DETACH; the manager's Release does nothing.
     return TRUE;
 }

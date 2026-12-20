@@ -254,14 +254,13 @@ UTFHandle* UTFWalker::Open(const char* path, unsigned long baseValue, unsigned l
 
 // Make the entry reusable without removing it from the list.
 // Retail: 0x06b719b0
-bool UTFWalker::CloseHandle(UTFHandle* handle)
+void UTFWalker::CloseHandle(UTFHandle* handle)
 {
     if (handle != nullptr)
     {
         handle->Node = nullptr;
         ++m_FreeCount;
     }
-    return true;
 }
 
 // Only the last path component is a search mask. Resolve the directory once and keep the
