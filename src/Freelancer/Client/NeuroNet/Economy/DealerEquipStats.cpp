@@ -38,7 +38,7 @@ namespace
     bool s_EquipmentStats = true;
     // It also writes lines for power plants, engines, scanners, tractor beams and armour
     // ([Inventory] extra_equipment_stats).
-    bool s_ExtraEquipmentStats = false;
+    bool s_ExtraEquipmentStats = true;
 
     const DecompExtended::Key EQUIPMENT_STAT_KEYS[] = {
         DecompExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
@@ -46,7 +46,7 @@ namespace
                            "An item's infocard in the inventory and dealer windows lists the "
                            "values of its archetype (damage, range, capacity, ...); false leaves "
                            "them out."),
-        DecompExtended::Bool("Inventory", "extra_equipment_stats", &s_ExtraEquipmentStats, false,
+        DecompExtended::Bool("Inventory", "extra_equipment_stats", &s_ExtraEquipmentStats, true,
                            DecompExtended::SIDE_CLIENT,
                            "Those infocards also list the values of power plants (capacity, "
                            "charge rates), engines (top speed with the player's ship, cruise "

@@ -91,7 +91,7 @@ namespace
     // Whether OpenSpewLog opens a console window that shows the log as well ([Log]
     // spew_to_console).
     bool s_SpewToConsole = false;
-    bool s_SpewTimestamps = false;
+    bool s_SpewTimestamps = true;
     bool s_SpewCollapseRepeats = true;
 
     const DecompExtended::Key SPEW_LOG_KEYS[] = {
@@ -106,7 +106,7 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "Summarise repeated messages or pairs in FLSpew.txt and the optional "
                            "console. Errors and fatal messages always appear in full."),
-        DecompExtended::Bool("Log", "spew_timestamps", &s_SpewTimestamps, false,
+        DecompExtended::Bool("Log", "spew_timestamps", &s_SpewTimestamps, true,
                            DecompExtended::SIDE_CLIENT,
                            "Prefix each client log message in FLSpew.txt and the optional console "
                            "with the local date and time, including milliseconds."),
@@ -121,10 +121,10 @@ namespace
 
     // The servers the multiplayer server list shows at every start, host:port separated by
     // commas ([ServerList] direct_servers).
-    char s_DirectServers[0x200] = "";
+    char s_DirectServers[0x200] = "127.0.0.1:2302";
 
     const DecompExtended::Key DIRECT_SERVER_KEYS[] = {
-        DecompExtended::Text("ServerList", "direct_servers", s_DirectServers, "",
+        DecompExtended::Text("ServerList", "direct_servers", s_DirectServers, "127.0.0.1:2302",
                            DecompExtended::SIDE_CLIENT,
                            "Comma-separated host:port entries to query directly "
                            "whenever the multiplayer server browser starts. The "

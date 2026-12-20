@@ -241,8 +241,8 @@ caption: One faction by weight, one of its NPCs and one placement for each bar v
 In the Manhattan bar, `character_density = 7` minus the bartender leaves six visitors, and the five `A` placements limit them to five. A visitor's role is its `[GF_NPC]` nickname, and its idle script is a random `FIDGET` script. The `affiliation` of a `[GF_NPC]` is replaced by the `faction` of the `[BaseFaction]` that lists it.
 
 :::media media/base-interiors-and-characters/bar_density.png
-caption: The Manhattan bar with stock data, character_density = 7 (left), and with character_density = 2 (right), the same random numbers in both runs. Left: the bartender, five visitors and the character in the doorway. Right: the bartender, one visitor at a table and the same character in the doorway, who does not depend on character_density.
-alt: Two views of the same bar from the room camera. On the left seven characters at the counter, at the tables and on the floor. On the right the bartender, one seated character and one standing in the doorway.
+caption: The Manhattan bar with stock data, character_density = 7 (left), and with character_density = 2 (right), the same random numbers in both runs. Left: the bartender, five visitors and the player's character in the doorway. Right: the bartender, one visitor at a table and the player's character, which stands on the PC placement and is not counted against character_density.
+alt: Two views of the same bar from the room camera. On the left seven characters at the counter, at the tables and on the floor. On the right the bartender, one seated character and the player's character standing in the doorway.
 recipe: tools/harnesses/fl_probe/scenarios/scene_bar_density.ini
 :::
 

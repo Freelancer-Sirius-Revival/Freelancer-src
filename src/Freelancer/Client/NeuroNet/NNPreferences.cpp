@@ -80,7 +80,7 @@ namespace
     // volume; the range of the total sound elements slider.
     bool s_InterfaceVolumeFollowsSfx = true;
     bool s_AmbienceVolumeFollowsMusic = true;
-    int s_SoundElementsMin = 8;
+    int s_SoundElementsMin = 32;
     int s_SoundElementsMax = 120;
 
     // The string ids the credits page shows one after another ([Credits] text_ids), and how many
@@ -106,7 +106,7 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "The music volume slider also sets the ambience volume; off, the "
                            "ambience volume keeps its value from PerfOptions.ini."),
-        DecompExtended::Int("Sound", "sound_elements_min", &s_SoundElementsMin, 8,
+        DecompExtended::Int("Sound", "sound_elements_min", &s_SoundElementsMin, 32,
                           DecompExtended::SIDE_CLIENT, "sounds",
                           "Lowest setting of the total sound elements slider. The mixer plays at "
                           "least 8 and at most 128 sounds.")

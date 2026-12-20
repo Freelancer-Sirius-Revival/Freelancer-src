@@ -156,10 +156,10 @@ namespace
 
     // Whether a strafe key of the side axis and one of the up axis held together strafe
     // diagonally ([Controls] diagonal_strafe).
-    bool s_DiagonalStrafe = false;
+    bool s_DiagonalStrafe = true;
 
     const DecompExtended::Key MANEUVER_KEYS[] = {
-        DecompExtended::Bool("Controls", "diagonal_strafe", &s_DiagonalStrafe, false,
+        DecompExtended::Bool("Controls", "diagonal_strafe", &s_DiagonalStrafe, true,
                              DecompExtended::SIDE_CLIENT,
                              "A left or right strafe key held together with an up or down "
                              "strafe key strafes diagonally, with the force of one strafe; "

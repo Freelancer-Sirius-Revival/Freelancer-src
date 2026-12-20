@@ -34,7 +34,7 @@ namespace
 
     // ExplosionHitHull scales the hull damage by the distance band ([Damage]
     // explosion_hull_falloff); off, every object the blast reaches takes band 3.
-    bool s_ExplosionHullFalloff = true;
+    bool s_ExplosionHullFalloff = false;
 
     // DamagePower drains the target's power ([Damage] energy_damage_drains_power).
     bool s_EnergyDamageDrainsPower = true;
@@ -52,7 +52,7 @@ namespace
                             "divided by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and scaled by the "
                             "difficulty, instead of the hit's own damage. 0: the hit's damage.")
             .AtLeast(0.0),
-        DecompExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, true,
+        DecompExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, false,
                            DecompExtended::SIDE_SERVER,
                            "Explosion damage to the hull falls off with distance in three "
                            "steps. Off: every object the blast reaches takes the full hull "

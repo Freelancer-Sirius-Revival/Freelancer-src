@@ -5,7 +5,7 @@ This page lists the known differences in behaviour between the decomp and Freela
 Entries are ordered from most to least impact:
 
 1. [Player-visible changes](#player-visible-changes) that are active in a fresh installation.
-2. [Optional settings](#optional-settings) and [optional fixes](#optional-fixes), whose default is the original behaviour.
+2. [Optional settings](#optional-settings) and [optional fixes](#optional-fixes).
 3. [Windows compatibility](#windows-compatibility).
 4. [Testing and logging](#testing-and-logging).
 5. [Uninitialised data and error handling](#uninitialised-data-and-error-handling).
@@ -13,7 +13,7 @@ Entries are ordered from most to least impact:
 
 A new entry goes into the first group that fits, before the entries that fewer players notice.
 
-With the default settings the economy, AI, physics, save format and multiplayer protocol are the same as in the original. A decomp client can play on an original server and an original client on a decomp server.
+The economy, AI, save format and multiplayer protocol are the same as in the original. A decomp client can play on an original server and an original client on a decomp server. The default settings are those of [Freelancer: HD Edition](hd_edition.md), except where a value has to be the same on client and server. Three of them change gameplay, and [Gameplay and server](#defaults-that-differ-from-the-original) lists them with the setting for the original behaviour.
 
 Technical references: [packet format quirks](re/packet_format_quirks.md), [why original binary plugins are incompatible](dll_inventory.md#plugins-and-mods-built-for-the-original) and [source changes with identical results](code_style.md#forms-that-give-the-same-result). Comments in `src/` refer to entries here by heading.
 
@@ -24,16 +24,16 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | Entry | Change | Noticed by | Active | Setting for the original behaviour |
 |---|---|---|---|---|
 | [Display modes and gamma correction](#display-modes-and-gamma-correction) | Starts in a borderless window at desktop resolution. The original starts in exclusive full screen. | Players | Default | `[Display] mode = fullscreen` |
-| [Defaults that differ from the original](#defaults-that-differ-from-the-original) | Client defaults for startup, interface, chat, viewing distance, model detail and texture filtering. | Players | Default | One key per row of the tables |
+| [Defaults that differ from the original](#defaults-that-differ-from-the-original) | The defaults of Freelancer: HD Edition for startup, interface, controls, chat, viewing distance, image quality, saves and three gameplay settings. | Players, server operators | Default | One key per row of the tables |
 | [Weapon group controls](#weapon-group-controls) | Toggling a weapon does not change the saved group. A digit beside each weapon identifies its group. | Players | Default | `[WeaponGroups] explicit_assignment = false`, `[StatusPanel] show_weapon_groups = false` |
 | [Widescreen resolutions and Hor+ cameras (WIDESCREEN)](#widescreen-resolutions-and-hor-cameras-widescreen) | Resolutions of any aspect ratio, same vertical view on wide screens, HUD windows at the screen edges. | Players with a display wider than 4:3 | Always | None |
 | [Built-in client and server changes](#built-in-client-and-server-changes) | Twelve interface and renderer changes, for example mouse wheel scrolling in lists and no 20 or 30 fps cap in bases. | Players | Always | None |
 | [Per-object light limit](#per-object-light-limit) | Up to eight lights per object instead of four. | Players | Default | `[Lighting] object_light_count = 4` |
 | [Spotlight falloff in base interiors](#spotlight-falloff-in-base-interiors) | Thorn spotlights with equal inner and outer angles get a falloff. | Players, in bases and cutscenes | Always | None |
 | [Background audio](#background-audio) | Volume of the game while another window has focus. | Players | Off | Default is the original behaviour |
-| [Optional fixes](#optional-fixes) | Five `[Fixes]` switches for bugs whose fix changes gameplay or artwork. | Players, server operators | Off | Default is the original behaviour |
+| [Optional fixes](#optional-fixes) | Five `[Fixes]` switches for bugs whose fix changes gameplay or artwork. | Players, server operators | Four off, `ammo_per_barrel` on | One key per fix |
 | [freelancer.exe, FLServer.exe: DPI-aware manifest](#freelancerexe-flserverexe-dpi-aware-manifest) | No stretched picture and no missing desktop resolution above 100% display scaling. | Players | Always | None |
-| [Frame limiter and 1 ms timer resolution](#frame-limiter-and-1-ms-timer-resolution) | The frame limiter sleeps 1 to 2 ms instead of about 15.6 ms. | Players | Always | None. `[Graphics] frame_cap_sleep = false` turns the sleep off |
+| [Frame limiter and 1 ms timer resolution](#frame-limiter-and-1-ms-timer-resolution) | The frame limiter polls the clock instead of sleeping about 15.6 ms. | Players | Default | `[Graphics] frame_cap_sleep = true` sleeps 1 to 2 ms |
 | [DALib: IPv6 host enumeration answers dropped](#dalib-ipv6-host-enumeration-answers-dropped) | IPv6 answers to a host enumeration are discarded, so the client connects over IPv4. | Multiplayer players | Always | None |
 | [freelancer.exe: large address aware](#freelancerexe-large-address-aware) | The client can use 4 GB of address space instead of 2 GB. | Players with large mods | Always | None |
 | [FLServer: IRichEditOle reference across OnDestroy](#flserver-iricheditole-reference-across-ondestroy) | Closing the server window does not use a freed object. | Server operators | Always | None |
@@ -83,7 +83,7 @@ In both windowed modes RP9 applies the gamma ramp with a pixel shader 2.0 pass b
 
 ### Defaults that differ from the original
 
-The tables list client settings you can change independently of the server. Two more defaults have separate examples for [display mode](#display-modes-and-gamma-correction) and [lights per object](#per-object-light-limit).
+The default settings are those of [Freelancer: HD Edition](hd_edition.md). The first five tables list client settings you can change independently of the server. The last table lists settings that the server reads. Two more defaults have separate examples for [display mode](#display-modes-and-gamma-correction) and [lights per object](#per-object-light-limit).
 
 The last column gives the [decomp_extended.ini](ini/decomp_extended.md) key and value for the original behaviour. A missing or commented-out key uses the decomp default unless a mod supplies a value.
 
@@ -97,7 +97,13 @@ The last column gives the [decomp_extended.ini](ini/decomp_extended.md) key and 
 | Highlighted menu text | Blinks on and off. | Fades in and out smoothly. | `[Interface] smooth_text_blink = false` |
 | Ship previews | The mouse wheel leaves the camera in place. | Each notch moves the camera 3 m closer or farther away. | `[ShipPreview] zoom_speed = 0` |
 | Screenshots | Saves BMP files. | Saves PNG files. | `[Screenshots] format = bmp` |
-| Total sound elements | The slider allows up to 32 simultaneous sounds. | The slider allows up to 120. | `[Sound] sound_elements_max = 32` |
+| Total sound elements | The slider ranges from 8 to 32 simultaneous sounds. | The slider ranges from 32 to 120. | `[Sound] sound_elements_min = 8`, `sound_elements_max = 32` |
+| Main menu scene | One of the intro scenes is picked at startup and kept for the session. | Each return to the main menu picks a scene again. | `[MainMenu] new_intro_each_visit = false` |
+| Sector names | Row number first (Sector 4C). | Column letter first (Sector C4). | `[Interface] sector_letter_first = false` |
+| Zone captions | None. | A caption shows when the ship enters or leaves a named zone such as a nebula or an asteroid field. | `[ArrivalText] show_zone_names = false` |
+| Equipment infocards | No values for power plants, engines, scanners, tractor beams and armour. | List those values. | `[Inventory] extra_equipment_stats = false` |
+| Dealer message for a good that needs a better reputation | Says that the reputation is too low. | Names the required reputation. | `[Dealer] show_reputation_requirement = false` |
+| Cursor in a window | The game's cursor is also drawn while the mouse is outside the window. | Hidden outside the window. | `[Mouse] hide_cursor_outside_window = false` |
 
 **Flight controls and instruments**
 
@@ -112,6 +118,12 @@ The last column gives the [decomp_extended.ini](ini/decomp_extended.md) key and 
 | Contact distance | Replaces the distance with "Far" from 99,999 m. | Shows a number until 999,999 m. | `[ContactList] range_far_limit = 99999` |
 | Speed display | Shows dashes above 999 m/s. | Shows numbers up to 99,999 m/s. | `[Gauges] speed_text_max = 999` |
 | Cruise speed display | Reads 300 m/s even if the ship is travelling faster. | Reports the higher speed up to 99,999 m/s. | `[Gauges] cruise_speed_text_cap = 300` |
+| Roll keys in mouse flight | Have no effect: mouse flight holds the roll at zero. | Roll the ship. | `[Controls] roll_in_mouse_flight = false` |
+| Two strafe keys held together | The last key pressed decides. | Strafe diagonally with the force of one strafe. | `[Controls] diagonal_strafe = false` |
+| Countermeasures | The fire weapons command also drops them. | Only the countermeasure command drops them. | `[Countermeasure] fire_with_weapons = true` |
+| Slow weapons | The weapon list shows the ammunition count only. | Shows the seconds until the weapon can fire again, for delays of at least one second. | `[StatusPanel] show_refire_delay = false` |
+| Mouse wheel in turret view | Sets the throttle. | Moves the camera up to 1,000 m behind the ship. | `[TurretView] wheel_zoom = false` |
+| Switch-to-target key | Shows the target in the expanded panel. | Also flips the target view between the view from behind and the top-down view. | `[TargetPanel] switch_to_target_toggles_top_down = false` |
 
 Both speed settings change the read-out and not the speed of the ship.
 
@@ -123,19 +135,20 @@ Both speed settings change the read-out and not the speed of the ship.
 | Chat input | Accepts 80 characters per message. | Accepts 127 characters. | `[Chat] input_max_chars = 80` |
 | Chat history | Keeps the last 32 messages. | Keeps the last 127 messages. | `[Chat] history_lines = 32` |
 | Ctrl+Up and Ctrl+Down | Change the chat recipient, as Up and Down do. | Recall sent lines matching the text before the cursor. Up and Down still change the recipient. | `[Chat] input_history_keys = false` |
+| Server list | Asks the list server and the local network. | Also asks `127.0.0.1:2302`, a server on the same computer. | `[ServerList] direct_servers =` (empty) |
+| Formation with a group member whose faction is hostile | Refused. | Allowed. | `[Group] formation_with_hostile_members = false` |
 
 **Viewing distance and model detail**
 
 | Feature | Original Freelancer | Decomp default | Setting for original behaviour |
 |---|---|---|---|
-| Ships and small solar objects | The default draw range is 20 km. | The default is 60 km. | `[Space] default_draw_range = 20000` |
-| Object search | The renderer looks for nearby small solars within 10 km of the camera. | Searches within 30 km. | `[Space] object_query_range = 10000` |
-| Ships, equipment and stations | Switch to simpler models at distances specified in the game data. | The client triples those distances before applying the detail option. | `[Graphics] lod_range_scale = 1` |
-| Particles and beams | Disappear beyond the effect's visibility distance. | Remain visible up to three times that distance. | `[Effects] distance_scale = 1` |
-| Asteroid fields | The detail setting controls how far around the camera the game fills the field with asteroids. | Fills three times as far at each setting. | `[Asteroids] distance_scale = 1` |
+| Ships and small solar objects | The default draw range is 20 km. | The default is 40 km. | `[Space] default_draw_range = 20000` |
+| Object search | The renderer looks for nearby small solars within 10 km of the camera. | Searches within 150 km. | `[Space] object_query_range = 10000` |
+| Ships, equipment and stations | Switch to simpler models at distances specified in the game data. | The client multiplies those distances by 15 before applying the detail option. | `[Graphics] lod_range_scale = 1` |
+| Particles and beams | Disappear beyond the effect's visibility distance. | Remain visible up to 15 times that distance. | `[Effects] distance_scale = 1` |
 | Characters in bases and cutscenes | Use simpler models as the camera moves away. | Keep the same detail up to 15 times farther away. | `[Graphics] character_detail_scale = 1` |
 
-The camera's far plane is 1 km beyond the draw range. If a system sets `space_farclip`, that value sets the far plane and the draw range ends 1 km closer. The object search has its own limit and covers small solars only. Ships, projectiles, loot and debris are drawn from their own lists. A small solar 40 km away is within the default 60 km draw range but outside the 30 km search.
+The camera's far plane is 1 km beyond the draw range. If a system sets `space_farclip`, that value sets the far plane and the draw range ends 1 km closer. The object search has its own limit and covers small solars only. Ships, projectiles, loot and debris are drawn from their own lists. With the default values the draw range of 40 km is the nearer limit for a small solar.
 
 **Image quality**
 
@@ -146,12 +159,34 @@ The camera's far plane is 1 km beyond the draw range. If a system sets `space_fa
 | Reduced textures | Uses linear filtering. | Requests anisotropic filtering to preserve detail on angled surfaces. | `[Graphics] texture_min_filter = linear` |
 | Anisotropy | Uses a limit of 1, so there is no extra filtering at shallow angles. | Requests up to 16x anisotropic filtering. | `[Graphics] max_anisotropy = 1` |
 | Mipmaps (smaller copies of a texture) | Picks the nearest size. The change can appear as a line across a surface. | Blends neighbouring sizes on every texture stage. | `[Graphics] texture_mip_filter = point` |
+| Textures with the high detail textures option off | Halved until they fit 128 pixels. | Halved until they fit 8,192 pixels, so stock textures keep their size. | `[Graphics] low_detail_texture_size = 128` |
+| Gamma slider | The lowest setting gives gamma 1. | The lowest setting gives gamma 0.75. | `[Graphics] gamma_min = 1` |
 
 If the graphics card cannot provide four samples, the client logs the fallback and uses the highest lower count available or disables multisampling. It also caps anisotropy at the card's limit and uses linear filtering if anisotropic filtering is unavailable. Materials with their own filters keep them.
 
 ![Newark Station's tower and docking deck seen at a steep angle, and below them the tower's face magnified four times: on the right its panel lines are sharp, on the left blurred](media/deviations/graphics_defaults_pair.png)
 
 Newark Station from 700 m with the original filtering and detail settings (left) and the decomp defaults (right). The enlargements show how anisotropic and trilinear filtering preserve the tower's panel lines at a steep angle. Both captures omit anti-aliasing because reading back the frame requires a back buffer without multisampling.
+
+**Saves and logs**
+
+| Feature | Original Freelancer | Decomp default | Setting for original behaviour |
+|---|---|---|---|
+| Character files | Written encrypted (`FLS1`). | Written as plain text. Both forms load. | `[Saves] encrypt_saves = true` |
+| `Restart.fl` in single player | An existing file is reused. | Written anew from the new-game template at every login. | `[Saves] reuse_restart_file = true` |
+| `FLSpew.txt` | Messages have no time. | Each message starts with the local date and time. | `[Log] spew_timestamps = false` |
+
+**Gameplay and server**
+
+The server reads these settings, in single player the local server.
+
+One default of Freelancer: HD Edition is not taken. The original adds 0.1 to the linear and angular damping of every object that moves or turns slowly, which stops the rotation of planets. HD Edition removes this damping so that planets keep turning. Client and server each simulate the objects, so the value has to be the same on both: with different values a slow object comes to rest on one side and keeps moving on the other. The decomp keeps the original's damping, so that decomp and original clients and servers agree without a setting. `[Physics] slow_motion_extra_damping = false` on the server and every client gives HD Edition's behaviour.
+
+| Feature | Original Freelancer | Decomp default | Setting for original behaviour |
+|---|---|---|---|
+| Explosion damage to the hull | Falls off with distance in three steps. | Every object the blast reaches takes the full hull damage. | `[Damage] explosion_hull_falloff = true` |
+| Ammunition of multi-barrel launchers | One round per shot. | One round per projectile ([GA-132](retail_bugs_fixed.md#ga-132)). | `[Fixes] ammo_per_barrel = false` |
+| Call sign NPCs give the player | The player's faction, formation Alpha and a number from the player's ID. | Freelancer Alpha 1-1. | `[Comm] player_faction =` (empty), `player_number = -1` |
 
 ### Weapon group controls
 
@@ -177,7 +212,7 @@ The decomp adds one small digit to the left of the weapon slot. Yellow marks mem
 
 Set `[WeaponGroups] explicit_assignment = false` for automatic editing and `[StatusPanel] show_weapon_groups = false` to hide the extra digit. These settings are independent. Automatic editing still fixes [CB-072](retail_bugs_fixed.md), where the original can load group 1 on launch but write later edits into the group active on the previous flight. Mounting or removing equipment follows the same inventory rules in either mode.
 
-The original weapon list shows ammunition without a countdown. The decomp keeps that default. Set `[StatusPanel] show_refire_delay = true` to display the remaining seconds for delays of at least one second.
+The original weapon list shows ammunition without a countdown. The decomp also shows the remaining seconds for delays of at least one second. Set `[StatusPanel] show_refire_delay = false` to hide them.
 
 ### Widescreen resolutions and Hor+ cameras (WIDESCREEN)
 
@@ -260,9 +295,9 @@ An explicit `inactive_volume` overrides `[Sound] mute_when_inactive`. Without `i
 
 ## Optional fixes
 
-The five `[Fixes]` keys are off by default, so these bugs behave as in the original. [Retained bugs](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) describes the effect of each fix on gameplay and artwork. The [bug list](retail_bugs_fixed.md#fix-settings) marks the fixes that are always active with a dash.
+Four of the five `[Fixes]` keys are off by default, so these bugs behave as in the original. `ammo_per_barrel` is on by default, as in Freelancer: HD Edition. [Retained bugs](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) describes the effect of each fix on gameplay and artwork. The [bug list](retail_bugs_fixed.md#fix-settings) marks the fixes that are always active with a dash.
 
-| Key | Original Freelancer and decomp default | When enabled |
+| Key | Original Freelancer | When enabled |
 |---|---|---|
 | `nebula_shell_untinted` | If a nebula has no tint for the boundary around a clear area, the boundary is usually invisible. | Draws the boundary without a tint. Faint clouds appear in five stock nebulas in Ku02 and Ku04. |
 | `npc_loot_scan_skips_unwanted` | An NPC stops searching at the first crate it cannot or does not want to collect. | The NPC checks the remaining crates too. |
@@ -284,7 +319,7 @@ Both decomp executables declare system DPI awareness, so Windows gives the game 
 
 At 200 fps the client has 5 ms per frame. If it finishes early, the original frame limiter (`FUN_0042d770`) calls `Sleep(1)` between time checks. With the default Windows timer interval, that call can take about 15.6 ms. Even with vsync off the game can end up at 60 fps or less.
 
-`TickFrameTimer` (`src/Freelancer/Client/Core/FrameTimer.cpp`) calls `timeBeginPeriod(1)` before its first sleep, so each sleep typically takes 1 to 2 ms. The finer timer resolution lasts until the process exits. With `[Graphics] frame_cap_sleep = false` the limiter neither sleeps nor changes the timer resolution.
+By default `TickFrameTimer` (`src/Freelancer/Client/Core/FrameTimer.cpp`) checks the time without sleeping, which keeps one processor core busy. With `[Graphics] frame_cap_sleep = true` it calls `timeBeginPeriod(1)` before its first sleep, so each sleep typically takes 1 to 2 ms. The finer timer resolution lasts until the process exits.
 
 ### DALib: IPv6 host enumeration answers dropped
 

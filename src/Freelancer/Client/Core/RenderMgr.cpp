@@ -53,7 +53,7 @@ int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZ
 namespace
 {
     // The gamma with the gamma option at 0; the option adds 0 to 1 ([Graphics] gamma_min).
-    double s_GammaMin = 1.0;
+    double s_GammaMin = 0.75;
 
     // The window styles [Display] window_frame names.
     const int WINDOW_FRAME_TITLE_BAR = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -67,7 +67,7 @@ namespace
     };
 
     const DecompExtended::Key RENDER_MGR_KEYS[] = {
-        DecompExtended::Double("Graphics", "gamma_min", &s_GammaMin, 1.0, DecompExtended::SIDE_CLIENT,
+        DecompExtended::Double("Graphics", "gamma_min", &s_GammaMin, 0.75, DecompExtended::SIDE_CLIENT,
                              "gamma",
                              "Display gamma with the gamma slider of the options at its lowest "
                              "setting; the slider adds 0 to 1. Takes effect in full screen and "

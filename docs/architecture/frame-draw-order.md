@@ -37,7 +37,7 @@ This guide documents the order in which the client draws a space frame and a bas
 
 The guide is for contributors who change rendering code, and for modders who change draw ranges or the `[MaterialMap]` and `[BatchedMaterials]` sections of `bin/DACOM.INI`. `RP9.dll` executes each draw on a Direct3D 9 device; the [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) documents its render states, streams and draw functions.
 
-Difference from the original: `[Space] default_draw_range` is 60 km (original 20 km) and `[Space] object_query_range` is 30 km (original 10 km). [Deviations](../deviations.md) lists both.
+Difference from the original: `[Space] default_draw_range` is 40 km (original 20 km) and `[Space] object_query_range` is 150 km (original 10 km). [Deviations](../deviations.md) lists both.
 
 The frame captures in this guide are draw-by-draw dissections. The viewer groups consecutive draws into **stages** by caller and render state. **Mask** shows the pixels one draw changes. **Trace draws** lists the earlier draws at a picked point of the finished frame, including draws that later draws cover.
 
@@ -74,7 +74,7 @@ flowchart TD
 
 [[CGameCamera::DrawScene]] passes each candidate object to [[EnqueueObject]], which puts it into one of five lists called **draw buckets** or rejects it. The candidates are:
 
-- small solars within `[Space] object_query_range` (30 km) of the camera, found in the spatial partition of solars;
+- small solars within `[Space] object_query_range` (150 km) of the camera, found in the spatial partition of solars;
 - every large solar and the object of the HUD waypoint;
 - every ship, guided missile, mine, countermeasure, loot item and debris object of the client object lists, each class behind its scene layer and game option.
 
@@ -82,7 +82,7 @@ The object query limits only small solars. Ships are limited by the draw range i
 
 | Condition in [[EnqueueObject]] | Bucket |
 |---|---|
-| Distance at least the draw range (`[Space] default_draw_range`, 60 km): only a solar, only when the camera is not fully inside a nebula, the object is not inside a nebula, and [[CClientGameobj::PickLOD]] with the far plane `[Space] distant_far_plane` (250 km) returns a visible object with LOD group below 2 | 2 |
+| Distance at least the draw range (`[Space] default_draw_range`, 40 km): only a solar, only when the camera is not fully inside a nebula, the object is not inside a nebula, and [[CClientGameobj::PickLOD]] with the far plane `[Space] distant_far_plane` (250 km) returns a visible object with LOD group below 2 | 2 |
 | Distance below the draw range, object inside the fog of the nebula that controls the camera's fog | 1 |
 | Distance below the draw range, otherwise | 0 |
 | Distance below 200 m | 0, or 1 when the camera is inside or partly inside a nebula |

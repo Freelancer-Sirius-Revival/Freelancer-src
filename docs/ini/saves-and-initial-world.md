@@ -183,15 +183,15 @@ house = 0.5, grp_a
 
 ## `Restart.fl` and `AutoSave.fl`
 
-* [`PlayerDB::CreateRestartFile`](../../src/Game/Server/PlayerDB.cpp#L1331) appends the initial-world file (`initial_world`) to the decoded `NewPlayer.fl` template. By default, single player reuses the resulting `Restart.fl` on later logins.
+* [`PlayerDB::CreateRestartFile`](../../src/Game/Server/PlayerDB.cpp#L1331) appends the initial-world file (`initial_world`) to the decoded `NewPlayer.fl` template. By default, single player writes `Restart.fl` anew at every login.
 * Single player saves automatically to `AutoSave.fl`. Multiplayer updates the selected character's own file.
-* Under [`[Saves]`](decomp_extended.md#saves), set `reuse_restart_file = false` to rebuild the starting save at each login. `restart_file_name` changes the reserved name without the `.fl` extension. The old name then counts as an ordinary save.
+* Under [`[Saves]`](decomp_extended.md#saves), set `reuse_restart_file = true` to keep an existing `Restart.fl`, as the original does. `restart_file_name` changes the reserved name without the `.fl` extension. The old name then counts as an ordinary save.
 
 ## Writers
 
 [PlayerData::SerializeToFile](../../src/Game/Server/CharacterFile.cpp) writes the `[Player]` section. In single player, `Server_SaveSinglePlayerState` adds `[Time]` and `[Group]`. Content controllers append their mission sections during `PLAYER_SAVE`. `PlayerData::CreateNewCharacter` and `PlayerDB::CreateRestartFile` use templates.
 
-With `[Saves] encrypt_saves` enabled, the server reads back the text, applies XOR encoding and writes the `FLS1` prefix followed by the encoded bytes. With encryption off, the file stays in plain text.
+By default the file stays in plain text. With `[Saves] encrypt_saves = true`, the server reads back the text, applies XOR encoding and writes the `FLS1` prefix followed by the encoded bytes, as the original does.
 
 Multiplayer saves go to `temp.fl` first. The server replaces the character file only after the final write and close succeed. If the replacement fails, the server logs the error and keeps the previous save. Single player writes directly to the chosen slot.
 

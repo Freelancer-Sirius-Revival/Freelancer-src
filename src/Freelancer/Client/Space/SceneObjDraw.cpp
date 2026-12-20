@@ -82,11 +82,11 @@ namespace
     constexpr unsigned DRAW_BUCKET_COUNT = 5;
     constexpr unsigned OBJ_DB_TYPE_MASK = OBJ_SOLAR_NO_WAYPOINT_MASK;
     // The ObjDB fill query radius.
-    float s_ObjDBFillRange = 30000.0f;
+    float s_ObjDBFillRange = 150000.0f;
     // DistSq threshold for the near/far bucket bit.
     constexpr float NEAR_BUCKET_DIST_SQ = 40000.0f;
     // The draw range SpaceResetFarClip sets.
-    constexpr float DEFAULT_DRAW_RANGE = 60000.0f;
+    constexpr float DEFAULT_DRAW_RANGE = 40000.0f;
     float s_DefaultDrawRange = DEFAULT_DRAW_RANGE;
     // The draw range (SpaceResetFarClip's default); the distance gate in EnqueueObject.
     float s_SpaceDrawRange = DEFAULT_DRAW_RANGE;
@@ -103,7 +103,7 @@ namespace
                             "servers that restrict visibility "
                             "must enforce their own limit.")
             .AtLeast(0.0),
-        DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 30000.0f,
+        DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange, 150000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Search radius around the camera for "
                             "small solars to draw each frame. Ships, "

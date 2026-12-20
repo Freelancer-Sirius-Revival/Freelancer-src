@@ -1,9 +1,9 @@
 # Freelancer: HD Edition compatibility
 
 This page compares the decomp with [Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition)
-for players and modders who use the mod or want its behaviour. It lists the mod's fixes that
-the decomp applies, the `decomp_extended.ini` keys for the mod's options and the parts of the
-mod that the decomp does not contain.
+for players and modders who use the mod. The decomp's default settings are those of the mod.
+The page lists the mod's fixes that the decomp applies, the `decomp_extended.ini` keys for the
+mod's options and the parts of the mod that the decomp does not contain.
 
 HD Edition changes the original game through binary patches (`FLDOCS/BinaryEdits.patch`) and
 plugins including FLSharp, flplusplus and Jason's Freelancer Patch (`jflp.dll`).
@@ -62,57 +62,47 @@ The decomp applies these fixes automatically. The source column credits the HD E
 | The third-person camera follows the ship faster at a higher frame rate. | FLSharp | CB-174 |
 | The player's ship lights fail to illuminate nearby objects. | FLSharp | CB-175 |
 
-## Optional ammunition fix
-
-The original server takes one round per shot regardless of barrel count. The decomp keeps this behaviour by default. To apply FLSharp's fix (GA-132), set [`[Fixes] ammo_per_barrel`](ini/decomp_extended.md#fixes) to `true` on the server. Each projectile then costs one round.
-
 ## Settings keys
 
-The Key and Default columns refer to the decomp's `decomp_extended.ini`. The HD Edition column gives the equivalent value in the mod. "Installer option" means that the value depends on a choice made during installation. A dash means there is no corresponding setting.
+The defaults of the decomp's `decomp_extended.ini` are the values of HD Edition's express installation. [Defaults that differ from HD Edition](#defaults-that-differ-from-hd-edition) lists the exceptions. [Deviations](deviations.md#defaults-that-differ-from-the-original) gives the value of the original for each key.
 
 ### From the byte patches
 
-| Key | Default | Function | HD Edition |
-|---|---|---|---|
-| `[Physics] slow_motion_extra_damping` | true | Slowly moving objects get extra damping and come to rest; false lets planets keep turning. Client and server must have the same value. | false |
-| `[Graphics] low_detail_texture_size` | 128 | Largest texture size, in pixels, while the high detail textures option is off. | 8192 |
-| `[Graphics] gamma_min` | 1 | Display gamma at the lowest setting of the gamma slider. | 0.75 |
-| `[Graphics] texture_mip_filter` | linear | Filter between mipmap levels. | linear |
-| `[Graphics] multisample_count` | 4 | Anti-aliasing samples per pixel. | installer option |
-| `[Graphics] texture_mag_filter`, `texture_min_filter`, `max_anisotropy` | anisotropic, anisotropic, 16 | Texture filters. | installer option |
-| `[Graphics] frame_cap_sleep` | true | The frame-rate cap sleeps 1 ms between its checks of the time. | false |
-| `[Cinematics] escape_skips_all` | true | Escape skips every letterboxed sequence, also those the story marks unskippable. | installer option |
-| `[Chat] input_max_chars` | 127 | Maximum characters per chat message. | 127 |
-| `[Chat] history_lines` | 127 | Lines of the chat history window. | 127 |
-| `[Dealer] rank_requirement` | true | Goods above the player's rank cannot be bought; false allows them. | installer option (false) |
-| `[Interface] smooth_text_blink` | true | Highlighted texts pulse smoothly. | true |
-| `[NavMap] group_position_poll_interval` | 1 s | How often the nav map asks for the group members' positions. | 1 |
-| `[Sound] sound_elements_min`, `sound_elements_max` | 8, 120 | Range of the total sound elements slider. | 32, 120 |
-| `[Sound] interface_volume_follows_sfx`, `ambience_volume_follows_music` | true, true | The effects and music sliders also set the interface and ambience volumes. | installer option (false) |
-| `[Sound] mute_when_inactive` | true | Sound and music fall silent while the window is inactive. | installer option (false) |
-| `[Display] draw_when_inactive` | false | A game in a window keeps drawing while the window is inactive. Single player also keeps simulating. | installer option (true) |
-| `[ContactList] range_far_limit` | 999,999 m | Range from which the contact list shows Far. | 999999 |
-| `[ContactList] rebuild_interval` | 1.5 s | Time between rebuilds of the contact list. | 1.5 |
-| `[StatusPanel] refresh_interval` | 0.1 s | Time between refreshes of the weapon list. | 0.1 |
-| `[Gauges] speed_text_max`, `cruise_speed_text_cap` | 99,999 m/s | Highest speeds the speed read-out shows. | 99999 |
-| `[TargetPanel] name_typewriter` | false | The target panel types the target's name out. | false |
-| `[Countermeasure] fire_with_weapons` | true | The fire weapons command also drops countermeasures. | false |
-| `[MainMenu] show_online_notice` | false | The online-play notice shows before multiplayer. | false |
-| `[Damage] explosion_hull_falloff` | true | Explosion damage to the hull falls off with distance; false gives large ships and bases the full damage. Read by the server. | false |
-| `[Saves] encrypt_saves` | true | Character files are written encrypted. Read by the server. | false |
-| `[Docking] max_request_distance` | 10,000 m | Distance beyond which a dock request fails. | no limit |
-
-The mod's borderless window is the decomp's default display mode, `[Display] mode = borderless`
-([deviations.md](deviations.md), "Display modes and gamma correction").
+| Key | Default | Function |
+|---|---|---|
+| `[Graphics] low_detail_texture_size` | 8192 | Largest texture size, in pixels, while the high detail textures option is off. |
+| `[Graphics] gamma_min` | 0.75 | Display gamma at the lowest setting of the gamma slider. |
+| `[Graphics] texture_mip_filter` | linear | Filter between mipmap levels. |
+| `[Graphics] frame_cap_sleep` | false | true makes the frame-rate cap sleep 1 ms between its checks of the time. |
+| `[Cinematics] escape_skips_all` | true | Escape skips every letterboxed sequence, also those the story marks unskippable. |
+| `[Chat] input_max_chars` | 127 | Maximum characters per chat message. |
+| `[Chat] history_lines` | 127 | Lines of the chat history window. |
+| `[Dealer] rank_requirement` | true | Goods above the player's rank cannot be bought; false allows them (the installer's option to remove level requirements). |
+| `[Interface] smooth_text_blink` | true | Highlighted texts pulse smoothly. |
+| `[NavMap] group_position_poll_interval` | 1 s | How often the nav map asks for the group members' positions. |
+| `[Sound] sound_elements_min`, `sound_elements_max` | 32, 120 | Range of the total sound elements slider. |
+| `[Sound] interface_volume_follows_sfx`, `ambience_volume_follows_music` | true, true | The effects and music sliders also set the interface and ambience volumes; false corresponds to the installer's advanced audio options. |
+| `[Sound] mute_when_inactive` | true | Sound and music fall silent while the window is inactive. |
+| `[Display] draw_when_inactive` | false | true makes a game in a window keep drawing while the window is inactive, and single player keep simulating (the installer's option to keep running in the background). |
+| `[ContactList] range_far_limit` | 999,999 m | Range from which the contact list shows Far. |
+| `[ContactList] rebuild_interval` | 1.5 s | Time between rebuilds of the contact list. |
+| `[StatusPanel] refresh_interval` | 0.1 s | Time between refreshes of the weapon list. |
+| `[Gauges] speed_text_max`, `cruise_speed_text_cap` | 99,999 m/s | Highest speeds the speed read-out shows. |
+| `[TargetPanel] name_typewriter` | false | true makes the target panel type the target's name out. |
+| `[Countermeasure] fire_with_weapons` | false | true makes the fire weapons command also drop countermeasures. |
+| `[MainMenu] show_online_notice` | false | true shows the online-play notice before multiplayer. |
+| `[Startup] play_movies` | false | true plays the intro movies before the main menu. |
+| `[Damage] explosion_hull_falloff` | false | true makes explosion damage to the hull fall off with distance; false gives large ships and bases the full damage. Read by the server. |
+| `[Saves] encrypt_saves` | false | true writes character files encrypted. Read by the server. |
 
 ### From `jflp.dll`
 
-| Key | Default | Function | HD Edition |
-|---|---|---|---|
-| `[Interface] sector_letter_first` | false | Sector names put the letter first (Sector C4). | true |
-| `[Controls] roll_in_mouse_flight` | false | The roll keys work in mouse flight. | true |
-| `[Controls] diagonal_strafe` | false | Two strafe keys held together strafe diagonally. | true |
-| `[Inventory] extra_equipment_stats` | false | Infocards list the values of power plants, engines, scanners, tractor beams and armour. | true |
+| Key | Default | Function |
+|---|---|---|
+| `[Interface] sector_letter_first` | true | Sector names put the letter first (Sector C4). |
+| `[Controls] roll_in_mouse_flight` | true | The roll keys work in mouse flight. |
+| `[Controls] diagonal_strafe` | true | Two strafe keys held together strafe diagonally. |
+| `[Inventory] extra_equipment_stats` | true | Infocards list the values of power plants, engines, scanners, tractor beams and armour. |
 
 ### From flplusplus
 
@@ -120,56 +110,75 @@ The original game can report a missing MP3 codec when it cannot find the Fraunho
 
 The [flplusplus plugin](https://github.com/FLHDE/flplusplus) uses one multiplier for three distances. The decomp
 provides separate controls for model detail, the default system draw range (originally 20 km)
-and the object search radius (originally 10 km). HD Edition uses a multiplier of 15, which
-gives 300 km and 150 km respectively. Use `[Effects] distance_scale` for particle effects.
+and the object search radius (originally 10 km). With HD Edition's multiplier of 15, flplusplus
+sets the search radius to 150 km and the draw range to its upper limit of 40 km.
 
-| Key | Default | Function | HD Edition |
-|---|---|---|---|
-| `[Graphics] lod_range_scale` | 3 | Factor on the level-of-detail distances of ships, solars and equipment. | 15 |
-| `[Space] default_draw_range` | 60,000 m | Draw range of a system without `space_farclip`. | 300000 |
-| `[Space] object_query_range` | 30,000 m | Radius within which small solars are collected for drawing. | 150000 |
-| `[Effects] distance_scale` | 3 | Factor on the distances from which effects are drawn. | 15 |
-| `[Graphics] character_detail_scale` | 15 | Factor on the detail distances of characters in bases and cutscenes. | 15 |
-| `[Asteroids] distance_scale` | 3 | Factor on the fill distance of asteroid fields. | 1 |
-| `[Graphics] max_fps` | 200 | Frame-rate limit. | 200 |
-| `[Paths] user_folder`, `documents_folder`, `folders_beside_game` | Freelancer, My Games, false | Folders of saves and settings; folders beside the game. | Freelancer, -, false |
-| `[Paths] screenshot_folder` | FreelancerShots | Subfolder for screenshots. | FreelancerShots |
-| `[Paths] screenshot_root` | auto | Follow `folders_beside_game` or choose `pictures` or `game` independently of save files. | Pictures |
-| `[Screenshots] format`, `name_with_place` | png, false | File format of screenshots; ship, base and system in the file name. | png, - |
-| `[Saves] reuse_restart_file` | true | Single player loads the existing `Restart.fl`; false writes it anew at every login. Read by the server. | false |
-| `[Log] spew_to_console` | false | The log also goes to a console window. | false |
-| `[Log] warn_missing_start_location` | false | Report when the local server leaves the choice of start room to the base. | false |
-| `[Log] spew_timestamps` | false | Prefix each client log message with local date and time to the millisecond. | second precision |
-| `[ShipPreview] zoom_speed`, `zoom_inverse`, `zoom_min_distance`, `zoom_max_distance` | 3, false, 0, 100 | The mouse wheel zooms the ship previews. | 3, false, 0, 100 |
-| `[Mouse] touchpad_scrolling` | false | Touchpad scrolling acts as the mouse wheel. | false |
-| `[Mouse] confine_cursor` | false | Keep the cursor inside a framed or borderless window even outside mouse flight. | false |
-| `[ServerList] direct_servers` | empty | Servers that the server list asks directly. | 127.0.0.1:2302 |
+| Key | Default | Function |
+|---|---|---|
+| `[Graphics] lod_range_scale` | 15 | Factor on the level-of-detail distances of ships, solars and equipment. |
+| `[Space] default_draw_range` | 40,000 m | Draw range of a system without `space_farclip`. |
+| `[Space] object_query_range` | 150,000 m | Radius within which small solars are collected for drawing. |
+| `[Effects] distance_scale` | 15 | Factor on the distances from which effects are drawn. |
+| `[Graphics] character_detail_scale` | 15 | Factor on the detail distances of characters in bases and cutscenes. |
+| `[Asteroids] distance_scale` | 1 | Factor on the fill distance of asteroid fields. |
+| `[Graphics] max_fps` | 200 | Frame-rate limit. |
+| `[Paths] user_folder`, `documents_folder`, `folders_beside_game` | Freelancer, My Games, false | Folders of saves and settings; folders beside the game. |
+| `[Paths] screenshot_folder`, `screenshot_root` | FreelancerShots, auto | Subfolder for screenshots and where it is created. With `folders_beside_game = false`, auto is the user's Pictures folder. |
+| `[Screenshots] format`, `name_with_place` | png, false | File format of screenshots; ship, base and system in the file name. |
+| `[Saves] reuse_restart_file` | false | true makes single player load the existing `Restart.fl`; false writes it anew at every login. Read by the server. |
+| `[Log] spew_to_console` | false | The log also goes to a console window. |
+| `[Log] warn_missing_start_location` | false | Report when the local server leaves the choice of start room to the base. |
+| `[Log] spew_timestamps` | true | Prefix each client log message with the local date and time. |
+| `[ShipPreview] zoom_speed`, `zoom_inverse`, `zoom_min_distance`, `zoom_max_distance` | 3, false, 0, 100 | The mouse wheel zooms the ship previews. |
+| `[Mouse] touchpad_scrolling` | false | Touchpad scrolling acts as the mouse wheel. |
+| `[Mouse] confine_cursor` | false | Keep the cursor inside a framed or borderless window even outside mouse flight. |
+| `[ServerList] direct_servers` | 127.0.0.1:2302 | Servers that the server list asks directly. |
+
+![Planet Manhattan and Newark Station seen from 13 km, and below two framed places magnified: on the right, with HD Edition's values, ships, trade lane rings and docking rings appear there](media/hd_edition/distance_keys_pair.png)
+
+Both views show Planet Manhattan and Newark Station from 13 km. The left uses Freelancer 1.1
+distances. The right uses the defaults for `lod_range_scale`, `default_draw_range`,
+`object_query_range` and `[Effects] distance_scale`. The enlarged areas show ships and rings
+outside the original 10 km search radius.
 
 ### From FLSharp
 
-| Key | Default | Function | HD Edition |
-|---|---|---|---|
-| `[Dealer] show_reputation_requirement` | false | Dealers show the reputation required to buy an unavailable item. | installer option (true) |
-| `[Group] formation_with_hostile_members` | false | The player can join the formation of a group member who is hostile to him. | true |
-| `[Mouse] hide_cursor_outside_window` | false | In a window the game's cursor is hidden outside it, which stops the cursor flickering at the edge. | true |
-| `[Lighting] object_light_count` | 8 | Maximum simultaneous lights per object. The decomp supports up to 8. | 10 |
+| Key | Default | Function |
+|---|---|---|
+| `[Dealer] show_reputation_requirement` | true | Dealers show the reputation required to buy an unavailable item. |
+| `[Group] formation_with_hostile_members` | true | The player can join the formation of a group member who is hostile to him. |
+| `[Mouse] hide_cursor_outside_window` | true | In a window the game's cursor is hidden outside it, which stops the cursor flickering at the edge. |
+| `[Fixes] ammo_per_barrel` | true | Each projectile of a multi-barrel launcher costs one round (GA-132). Read by the server. |
 
 ### From the other plugins
 
-| Key | Default | Function | Plugin | HD Edition |
-|---|---|---|---|---|
-| `[Comm] player_faction`, `player_formation`, `player_number`, `player_second_number` | empty, 1, -1, 1 | The call sign NPCs give the player. Read by the server. | Call Sign | player, 1, 1, 1 |
-| `[StatusPanel] show_refire_delay` | false | The weapon list shows the seconds until a slow weapon can fire again. | DelayDisplay | true |
-| `[TurretView] wheel_zoom`, `wheel_zoom_inverse`, `wheel_zoom_max_distance` | false, false, 200000 | The mouse wheel moves the turret view's camera. | Turret Zoom | true, true, 1000 |
-| `[MainMenu] intro_bases`, `new_intro_each_visit` | 3, false | Number of intro scenes the main menu picks from; a new pick on each visit. | MultiIntro | 4, true |
-| `[ArrivalText] show_zone_names`, `zone_names_caps` | false, false | Captions when the ship enters or leaves a named zone. | Zone | true, true |
-| `[Hud] hide_key` | 0 (none) | A key that hides the HUD, then the cursor, then shows both. | HUDless | - |
-| `[Controls] radio_key_hails` | true | The RADIO key hails the target. | Hail | true |
-| `[TargetPanel] switch_to_target_toggles_top_down` | false | The switch-to-target key flips the target view to the top-down view and back. | Dynamic Target Screen | true |
-| `[Reputation] story_factions` | the story factions of the stock game | Factions the reputation screen does not list. Read by client and server. | Story Factions | the list of the mod's `storyfactions.ini` |
-| `[Chat] input_history_keys` | true | Ctrl+Up and Ctrl+Down step through the lines sent in the chat input. | Console | - |
+| Key | Default | Function | Plugin |
+|---|---|---|---|
+| `[Comm] player_faction`, `player_formation`, `player_number`, `player_second_number` | player, 1, 1, 1 | The call sign NPCs give the player (Freelancer Alpha 1-1). Read by the server. | Call Sign |
+| `[StatusPanel] show_refire_delay` | true | The weapon list shows the seconds until a slow weapon can fire again. | DelayDisplay |
+| `[TurretView] wheel_zoom`, `wheel_zoom_inverse`, `wheel_zoom_max_distance` | true, true, 1000 | The mouse wheel moves the turret view's camera. | Turret Zoom |
+| `[MainMenu] new_intro_each_visit` | true | A new pick of the intro scene on each visit of the main menu. | MultiIntro |
+| `[ArrivalText] show_zone_names`, `zone_names_caps` | true, true | Captions when the ship enters or leaves a named zone. | Zone |
+| `[Controls] radio_key_hails` | true | The RADIO key hails the target. | Hail |
+| `[TargetPanel] switch_to_target_toggles_top_down` | true | The switch-to-target key flips the target view to the top-down view and back. | Dynamic Target Screen |
+| `[Chat] input_history_keys` | true | Ctrl+Up and Ctrl+Down step through the lines sent in the chat input. | Console |
 
-Set `intro_bases = 4` only if the installed data defines four intro bases, as HD Edition does.
+### Defaults that differ from HD Edition
+
+| Key | Decomp default | HD Edition | Reason |
+|---|---|---|---|
+| `[Physics] slow_motion_extra_damping` | true | false | true gives slowly moving objects extra damping, so they come to rest; false lets planets keep turning. Client and server must have the same value, and an original client or server has the damping. The default keeps the decomp [compatible with both](deviations.md#defaults-that-differ-from-the-original). |
+| `[Lighting] object_light_count` | 8 | 10 | The decomp supports [up to 8 lights](deviations.md#per-object-light-limit). |
+| `[Docking] max_request_distance` | 10,000 m | no limit | The key takes a distance. A large value has the same effect. |
+| `[MainMenu] intro_bases` | 3 | 4 | The stock data defines three intro bases. Set 4 with data that defines four, as HD Edition's does. |
+| `[Reputation] story_factions` | the story factions of the stock game | the list of the mod's `storyfactions.ini` | The list belongs to the installed data. Read by client and server. |
+| `[Graphics] multisample_count`, `texture_mag_filter`, `texture_min_filter`, `max_anisotropy` | 4, anisotropic, anisotropic, 16 | chosen by the installer for the graphics wrapper | The decomp sets them on its own Direct3D 9 device. |
+| `[Display] mode` | borderless | full screen on Windows, borderless on Wine | [Display modes](deviations.md#display-modes-and-gamma-correction). |
+| `[Hud] hide_key` | 0 (none) | the key of the HUDless plugin | The decomp assigns no key. |
+
+In multiplayer, the draw distances, mouse-flight roll, diagonal strafing and turret zoom
+can give players an advantage over players of the original game. Check the server rules.
+Server settings apply on the host, including the local server in single player.
 
 ## Features without a key
 
@@ -213,14 +222,12 @@ These [built-in changes](deviations.md#built-in-client-and-server-changes) need 
   Windows. **DPI-aware** (byte patch): both programs are drawn at the display's real
   resolution on a scaled desktop. Both are described in [deviations.md](deviations.md#windows-compatibility).
 
-## Differences in display and startup settings
+## Differences in display settings
 
 | HD Edition feature | In the decomp |
 |---|---|
 | Widescreen of `jflp.dll` and the HUD positions of HUD Shift | [Hor+ cameras](deviations.md#widescreen-resolutions-and-hor-cameras-widescreen) show more at the sides. The interface stays centred at 4:3 with corner windows at the screen edges. |
 | A resolution list of up to 127 modes (FLSharp) | Options lists up to 32 modes in total. It lists resolutions matching the desktop aspect ratio first, followed by supported 4:3 modes and the current resolution if needed. |
-| Up to 10 lights on an object (FLSharp) | [`[Lighting] object_light_count`](deviations.md#per-object-light-limit) accepts 1 to 8 lights and defaults to 8. |
-| Intro movies skipped (installer option) | `[Startup] play_movies`, false by default. |
 
 ## Features outside the decomp
 
@@ -239,94 +246,3 @@ These [built-in changes](deviations.md#built-in-client-and-server-changes) need 
 | Ranks | Its source is not available; the meaning of the fields of its `ranks.ini` is not documented. |
 | EULA dialog skipped | The decomp shows the EULA dialog of the original. |
 | Graphics API wrappers and ReShade | Separate programs outside the game's code. |
-
-## Example HD Edition configuration
-
-This example applies the HD Edition overrides that work with standard game data.
-It omits `intro_bases = 4` and `story_factions`, which depend on the mod's files,
-and the local server entry in `[ServerList] direct_servers`. The decomp requires a numeric
-`[Docking] max_request_distance` and has no unlimited option.
-
-For a new random scene each time you visit the main menu, also set
-`new_intro_each_visit = true` under `[MainMenu]`.
-
-```ini
-[Graphics]
-lod_range_scale = 15
-low_detail_texture_size = 8192
-gamma_min = 0.75
-frame_cap_sleep = false
-
-[Space]
-default_draw_range = 300000
-object_query_range = 150000
-
-[Effects]
-distance_scale = 15
-
-[Asteroids]
-distance_scale = 1
-
-[StatusPanel]
-show_refire_delay = true
-
-[Physics]
-slow_motion_extra_damping = false
-
-[Sound]
-sound_elements_min = 32
-
-[Countermeasure]
-fire_with_weapons = false
-
-[Interface]
-sector_letter_first = true
-
-[Controls]
-roll_in_mouse_flight = true
-diagonal_strafe = true
-
-[Inventory]
-extra_equipment_stats = true
-
-[Group]
-formation_with_hostile_members = true
-
-[Mouse]
-hide_cursor_outside_window = true
-
-[Comm]
-player_faction = player
-player_number = 1
-
-[TurretView]
-wheel_zoom = true
-wheel_zoom_inverse = true
-wheel_zoom_max_distance = 1000
-
-[ArrivalText]
-show_zone_names = true
-zone_names_caps = true
-
-[TargetPanel]
-switch_to_target_toggles_top_down = true
-
-[Saves]
-reuse_restart_file = false
-encrypt_saves = false
-
-[Damage]
-explosion_hull_falloff = false
-```
-
-![Planet Manhattan and Newark Station seen from 13 km, and below two framed places magnified: on the right, with HD Edition's values, ships, trade lane rings and docking rings appear there](media/hd_edition/distance_keys_pair.png)
-
-Both views show Planet Manhattan and Newark Station from 13 km. The left uses Freelancer 1.1
-distances. The right uses HD Edition values for `lod_range_scale`, `default_draw_range`,
-`object_query_range` and `[Effects] distance_scale`. The enlarged areas show ships and rings
-outside the original 10 km search radius. The decomp defaults to 30 km.
-
-In multiplayer, higher draw distances, mouse-flight roll, diagonal strafing and turret zoom
-can give players an advantage. Check the server rules before changing these settings.
-All clients and the server must agree on `slow_motion_extra_damping`. Server settings apply
-on the host, including the local server in single player.

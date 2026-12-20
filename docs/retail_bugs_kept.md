@@ -10,14 +10,14 @@ fixes. See [packet formats](re/packet_format_quirks.md) for protocol details.
 
 ## Optional gameplay and visual fixes
 
-To enable one of these five [fixes](retail_bugs_fixed.md), set its key to `true` under
-`[Fixes]` in `decomp_extended.ini` and restart the game or server. The first three changes
+To enable one of these [fixes](retail_bugs_fixed.md), set its key to `true` under
+`[Fixes]` in `decomp_extended.ini` and restart the game or server. A fifth key, `ammo_per_barrel`
+(GA-132), is on by default: each projectile of a multi-barrel launcher costs one round. The first three changes
 have not been tested in a running game.
 
 - CO-001, `npc_loot_scan_skips_unwanted`: NPCs with a tractor beam would collect every wanted crate in range, so the player would lose more dropped loot to NPCs.
 - CO-011, `npc_attack_candidate_check`: in multiplayer with several players, NPCs would spread their attacks slightly more evenly between players.
 - CO-015, `turret_aim_wraparound`: NPC turrets with an unlimited yaw joint would fire less while the player crosses behind their mount; the original fires while the barrel is still up to 40 degrees (the muzzle cone) off the target.
-- GA-132, `ammo_per_barrel`: multi-barrel launchers would use their ammunition two or more times as fast, a change of balance.
 - CB-177, `nebula_shell_untinted`: the exclusion zone shells of five stock nebulas in Ku02 and Ku04 are invisible in the original. Drawn untinted, they cover the whole view with whitish, mottled clouds.
 
 ## Gameplay and visual differences

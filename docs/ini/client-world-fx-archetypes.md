@@ -49,7 +49,7 @@ The companion class is chosen by the section kind ([CCliObjFactoryArchetype::Cre
 
 `LODranges` and `MinSpecLOD` are also accepted directly inside a record (section 2) and then apply to the record's default node.
 
-The decomp [multiplies each `LODranges` value](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp#L279) by [`[Graphics] lod_range_scale`](decomp_extended.md#graphics) before applying the detail slider. With the default factor of `3`, the ship below starts with distances of `0, 120, 360, 1200` metres. Its turret uses `0, 180, 600` metres.
+The decomp [multiplies each `LODranges` value](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp#L279) by [`[Graphics] lod_range_scale`](decomp_extended.md#graphics) before applying the detail slider. With the default factor of `15`, the ship below starts with distances of `0, 600, 1800, 6000` metres. Its turret uses `0, 900, 3000` metres.
 
 ```ini
 [Ship]

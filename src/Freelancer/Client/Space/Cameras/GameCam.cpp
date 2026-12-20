@@ -484,18 +484,18 @@ namespace
     // The arrival caption names the zones with an ids_name that the player's ship enters and
     // leaves ([ArrivalText] show_zone_names, zone_names_caps), and the zones the ship was in at
     // the last check and their system.
-    bool s_ShowZoneNames = false;
-    bool s_ZoneNamesCaps = false;
+    bool s_ShowZoneNames = true;
+    bool s_ZoneNamesCaps = true;
     std::set<unsigned> s_NamedZonesInside;
     unsigned s_NamedZonesSystem = 0;
 
     const DecompExtended::Key ZONE_NAME_KEYS[] = {
-        DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, false,
+        DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, true,
                            DecompExtended::SIDE_CLIENT,
                            "Show 'Entering <zone>' or 'Leaving <zone>' "
                            "for named zones such as nebulae and asteroid "
                            "fields. The client checks once per second."),
-        DecompExtended::Bool("ArrivalText", "zone_names_caps", &s_ZoneNamesCaps, false,
+        DecompExtended::Bool("ArrivalText", "zone_names_caps", &s_ZoneNamesCaps, true,
                            DecompExtended::SIDE_CLIENT,
                            "The show_zone_names captions are in capitals, as the system arrival "
                            "caption is."),

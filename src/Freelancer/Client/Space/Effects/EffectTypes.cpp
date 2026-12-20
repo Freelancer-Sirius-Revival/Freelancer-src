@@ -41,7 +41,7 @@ namespace
     };
 
     const DecompExtended::Key EFFECT_TYPE_KEYS[] = {
-        DecompExtended::Float("Effects", "distance_scale", &g_EffectDistanceScale, 3.0f,
+        DecompExtended::Float("Effects", "distance_scale", &g_EffectDistanceScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on both pbubble distances of every effect type "
                               "(effects.ini): above 1 particle and beam effects such as shots, "
@@ -54,7 +54,7 @@ namespace
     DecompExtended::Registration s_EffectTypeKeysRegistration(EFFECT_TYPE_KEYS);
 } // namespace
 
-float g_EffectDistanceScale = 3.0f;
+float g_EffectDistanceScale = 15.0f;
 
 // An initialised table, no run-time seeding; [EffectType] sections overlay it in place. The
 // rows are the original's values.

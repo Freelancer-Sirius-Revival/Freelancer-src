@@ -39,7 +39,7 @@ The values are those of the Navy loadout `li_n_li_elite_loadout01` unless a sent
 
 Differences from the original:
 
-- `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 3) multiplies the level-of-detail distances ([deviations](../deviations.md)).
+- `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 15) multiplies the level-of-detail distances ([deviations](../deviations.md)).
 - `[Log] warn_internal_on_hardpoint` logs loadout lines that put internal equipment on a hardpoint.
 - Incomplete ship data is logged and left out where the original can crash, including [CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006) ([list](#/guide/ship-anatomy?section=missing-ship-parts-and-invalid-equipment)).
 
@@ -115,7 +115,7 @@ flowchart TB
 
 The model has three levels of detail: level 0 has 1,307 triangles, level 1 783 and level 2 264. The bay doors have two levels. The client replaces the model's switch distances (100 m and 1,000 m) with `LODranges = 0, 75, 150, 1300` from the archetype.
 
-[[Archetype::ReadLODValue]] multiplies each `LODranges` value by `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 3; 1 gives the original distances). At the standard field of view the Defender switches meshes at 225 m and 450 m and disappears at 3,900 m; with `lod_range_scale = 1` at 75 m, 150 m and 1,300 m.
+[[Archetype::ReadLODValue]] multiplies each `LODranges` value by `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 15; 1 gives the original distances). At the standard field of view the Defender switches meshes at 1,125 m and 2,250 m and disappears at 19,500 m; with `lod_range_scale = 1` at 75 m, 150 m and 1,300 m.
 
 The renderer compares each range with the distance times the tangent of half the horizontal field of view. `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] multiplies the ranges by 0.700208, the tangent of 35 degrees (half the field of view at 4:3), so at that field of view the ranges are distances in metres. A narrower field of view keeps the detailed meshes and the ship visible farther away.
 

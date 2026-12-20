@@ -25,10 +25,10 @@ namespace
 {
     // CSrvLauncher::UseAmmo takes one round per projectile ([Fixes] ammo_per_barrel); off, one
     // per shot.
-    bool s_FixAmmoPerBarrel = false;
+    bool s_FixAmmoPerBarrel = true;
 
     const DecompExtended::Key AMMO_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "ammo_per_barrel", &s_FixAmmoPerBarrel, false,
+        DecompExtended::Bool("Fixes", "ammo_per_barrel", &s_FixAmmoPerBarrel, true,
                              DecompExtended::SIDE_SERVER,
                              "The original takes one round of ammunition from the player's "
                              "cargo per shot, however many barrels a launcher fires. On, one "

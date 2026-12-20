@@ -79,7 +79,9 @@ namespace
         DecompExtended::Bool("Physics", "slow_motion_extra_damping", &g_IvpSlowMotionExtraDamping,
                            true, DecompExtended::SIDE_MUST_MATCH,
                            "Objects moving slowly get 0.1 extra linear and angular damping, so "
-                           "they come to rest (ships, loot, planets alike)."),
+                           "they come to rest (ships, loot, planets alike). Off, planets keep "
+                           "turning, as in Freelancer: HD Edition. On by default, because an "
+                           "original client or server has it on."),
     };
 
     DecompExtended::Registration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);

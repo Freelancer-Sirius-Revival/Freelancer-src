@@ -65,14 +65,14 @@ namespace
     // The mouse wheel moves the camera's distance behind the ship ([TurretView] wheel_zoom,
     // wheel_zoom_max_distance, wheel_zoom_inverse), and the distance the turret view started
     // with, restored when the view closes.
-    bool s_WheelZoom = false;
-    float s_WheelZoomMaxDistance = 200000.0f;
-    bool s_WheelZoomInverse = false;
+    bool s_WheelZoom = true;
+    float s_WheelZoomMaxDistance = 1000.0f;
+    bool s_WheelZoomInverse = true;
     bool s_TetherZSaved = false;
     float s_TetherZAtActivate = 0.0f;
 
     const DecompExtended::Key TURRET_ZOOM_KEYS[] = {
-        DecompExtended::Bool("TurretView", "wheel_zoom", &s_WheelZoom, false,
+        DecompExtended::Bool("TurretView", "wheel_zoom", &s_WheelZoom, true,
                            DecompExtended::SIDE_CLIENT,
                            "In the turret view the mouse wheel moves the camera nearer to the "
                            "ship (wheel down) or farther away (wheel up) in place of the "
@@ -83,10 +83,10 @@ namespace
                            "surroundings from far away; servers that forbid it need their own "
                            "check."),
         DecompExtended::Float("TurretView", "wheel_zoom_max_distance", &s_WheelZoomMaxDistance,
-                            200000.0f, DecompExtended::SIDE_CLIENT, "m",
+                            1000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Maximum distance behind the ship when wheel_zoom is enabled.")
             .AtLeast(0.0),
-        DecompExtended::Bool("TurretView", "wheel_zoom_inverse", &s_WheelZoomInverse, false,
+        DecompExtended::Bool("TurretView", "wheel_zoom_inverse", &s_WheelZoomInverse, true,
                            DecompExtended::SIDE_CLIENT,
                            "Reverses the wheel_zoom directions: wheel up moves the camera "
                            "nearer."),

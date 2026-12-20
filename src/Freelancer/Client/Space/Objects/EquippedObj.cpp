@@ -46,11 +46,11 @@ namespace
 {
     // FireWeapons without a list of ids (the fire command) also fires the countermeasure
     // droppers ([Countermeasure] fire_with_weapons).
-    bool s_FireCountermeasuresWithWeapons = true;
+    bool s_FireCountermeasuresWithWeapons = false;
 
     const DecompExtended::Key EQUIPPED_OBJ_KEYS[] = {
         DecompExtended::Bool("Countermeasure", "fire_with_weapons", &s_FireCountermeasuresWithWeapons,
-                           true, DecompExtended::SIDE_CLIENT,
+                           false, DecompExtended::SIDE_CLIENT,
                            "The fire weapons command also drops countermeasures from every "
                            "active countermeasure dropper; false leaves them to the "
                            "countermeasure command."),

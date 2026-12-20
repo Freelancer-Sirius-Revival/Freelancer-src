@@ -128,7 +128,7 @@ namespace
     // as universe.ini has ([MainMenu] intro_bases), and whether each visit of the menu picks
     // anew ([MainMenu] new_intro_each_visit).
     int s_IntroBaseCount = 3;
-    bool s_NewIntroEachVisit = false;
+    bool s_NewIntroEachVisit = true;
 
     const DecompExtended::Key MAIN_MENU_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_single_player_buttons",
@@ -150,7 +150,7 @@ namespace
                           "Intro1_Base up to IntroN_Base of universe.ini. 0 counts them from "
                           "Intro1_Base on up to the first that is missing.")
             .Range(0.0, 99.0),
-        DecompExtended::Bool("MainMenu", "new_intro_each_visit", &s_NewIntroEachVisit, false,
+        DecompExtended::Bool("MainMenu", "new_intro_each_visit", &s_NewIntroEachVisit, true,
                            DecompExtended::SIDE_CLIENT,
                            "Each return to the main menu picks a new intro scene at random; "
                            "false keeps the one picked at startup for the whole session."),

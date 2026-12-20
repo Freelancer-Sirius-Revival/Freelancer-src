@@ -59,7 +59,7 @@ int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const*
 // of the LOD pick of distant solars ([Space] distant_far_plane of decomp_extended.ini, 250000).
 extern float g_DistantFarPlane;
 
-// Default draw range / far clip: draw range 60000, far clip 61000 ([Space] default_draw_range
+// Default draw range / far clip: draw range 40000, far clip 41000 ([Space] default_draw_range
 // of decomp_extended.ini and that plus 1000).
 // Caller: the system INI load (before the file opens).
 void SpaceResetFarClip();

@@ -60,7 +60,7 @@ CWinfactory<CNNDealer> g_NNDealerFactory("NN_Dealer");
 bool g_DealerRankRequirement = true;
 bool g_DealerRankRequirementInMultiplayer = false;
 int g_ReputationTooLowIDs = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
-bool g_DealerShowsReputationRequirement = false;
+bool g_DealerShowsReputationRequirement = true;
 unsigned int g_ClassesLeftOnOldShip =
     DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
 
@@ -139,7 +139,7 @@ namespace
                           "whose required reputation the base does not meet.")
             .Range(0.0, 1048575.0),
         DecompExtended::Bool("Dealer", "show_reputation_requirement",
-                           &g_DealerShowsReputationRequirement, false,
+                           &g_DealerShowsReputationRequirement, true,
                            DecompExtended::SIDE_CLIENT,
                            "The equipment and ship dealers' message for a good or ship whose "
                            "required reputation the base does not meet names that reputation "

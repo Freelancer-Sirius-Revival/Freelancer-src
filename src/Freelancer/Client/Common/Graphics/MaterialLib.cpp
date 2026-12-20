@@ -73,10 +73,10 @@ namespace Archetype
 
         // The texture size limit while the high-detail-textures option is below 1.0
         // ([Graphics] low_detail_texture_size of decomp_extended.ini).
-        int s_LowDetailTextureSize = 0x80;
+        int s_LowDetailTextureSize = 8192;
 
         const DecompExtended::Key MATERIAL_KEYS[] = {
-            DecompExtended::Int("Graphics", "low_detail_texture_size", &s_LowDetailTextureSize, 128,
+            DecompExtended::Int("Graphics", "low_detail_texture_size", &s_LowDetailTextureSize, 8192,
                               DecompExtended::SIDE_CLIENT, "pixels",
                               "Maximum texture width and height with high detail textures "
                               "disabled. Halve larger textures repeatedly until they "

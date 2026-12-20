@@ -48,14 +48,14 @@ namespace
 
     // The frame cap's wait sleeps 1 ms per check ([Graphics] frame_cap_sleep of
     // decomp_extended.ini).
-    bool s_FrameCapSleep = true;
+    bool s_FrameCapSleep = false;
     // Set once the wait has raised the system timer resolution to 1 ms, so that Sleep(1) lasts
     // about 1 ms instead of a whole timer tick (15.6 ms by default). The resolution stays
     // raised until the process ends.
     bool s_TimerResolutionRaised = false;
 
     const DecompExtended::Key FRAME_TIMER_KEYS[] = {
-        DecompExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, true,
+        DecompExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, false,
                            DecompExtended::SIDE_CLIENT,
                            "While the frame-rate cap holds the next frame back, the game sleeps "
                            "1 ms between its checks of the time; false checks without sleeping, "

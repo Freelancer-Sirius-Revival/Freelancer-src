@@ -121,7 +121,7 @@ namespace
     bool s_ZeroThrottleOnCruiseExit = false;
 
     // Whether mouse flight keeps the roll of the roll keys ([Controls] roll_in_mouse_flight).
-    bool s_RollInMouseFlight = false;
+    bool s_RollInMouseFlight = true;
 
     const DecompExtended::Key PLAYER_BEHAVIOR_KEYS[] = {
         DecompExtended::Bool("TurretView", "mouse_flies_ship", &g_TurretViewMouseFliesShip, false,
@@ -133,7 +133,7 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "Leaving cruise sets the player's throttle to 0, so the ship slows "
                            "down (by drag) instead of flying on at full throttle."),
-        DecompExtended::Bool("Controls", "roll_in_mouse_flight", &s_RollInMouseFlight, false,
+        DecompExtended::Bool("Controls", "roll_in_mouse_flight", &s_RollInMouseFlight, true,
                            DecompExtended::SIDE_CLIENT,
                            "The roll keys roll the ship also while it is steered by mouse "
                            "flight; otherwise mouse flight holds the roll at zero. In "

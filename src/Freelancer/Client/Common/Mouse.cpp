@@ -106,11 +106,11 @@ namespace
 
     // Whether the game's cursor is hidden outside a windowed game's client area and the Windows
     // cursor shown only there ([Mouse] hide_cursor_outside_window).
-    bool s_HideCursorOutsideWindow = false;
+    bool s_HideCursorOutsideWindow = true;
 
     const DecompExtended::Key MOUSE_WINDOW_KEYS[] = {
         DecompExtended::Bool("Mouse", "hide_cursor_outside_window", &s_HideCursorOutsideWindow,
-                           false, DecompExtended::SIDE_CLIENT,
+                           true, DecompExtended::SIDE_CLIENT,
                            "In a window the game's cursor is not drawn while it is outside the "
                            "window, and the Windows cursor is shown only outside it, which stops "
                            "it flickering at the window's edges."),

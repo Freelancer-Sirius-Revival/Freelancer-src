@@ -277,7 +277,7 @@ key = "R"
 key = USER_MANEUVER_SLIDE_EVADE_UP
 ```
 
-A `[key]` entry in `keylist.ini` makes the command rebindable on the Controls screen. With `[Controls] diagonal_strafe = true` in `decomp_extended.ini`, held horizontal and vertical strafe keys combine.
+A `[key]` entry in `keylist.ini` makes the command rebindable on the Controls screen. With `[Controls] diagonal_strafe = true` in `decomp_extended.ini` (the default), held horizontal and vertical strafe keys combine.
 
 ### Autosave quick start
 

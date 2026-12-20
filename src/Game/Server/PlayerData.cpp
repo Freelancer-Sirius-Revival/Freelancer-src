@@ -48,7 +48,7 @@ namespace
 
     // In single player, LoginAccount loads an existing Restart.fl ([Saves]
     // reuse_restart_file); off, it skips the file and writes it anew.
-    bool s_ReuseRestartFile = true;
+    bool s_ReuseRestartFile = false;
 
     // ShouldQueueVisit counts the visit flags stored for a wreck ([Loot] wreck_loot_once);
     // off, a stored visit counts as VISIT_SHIPS alone.
@@ -67,7 +67,7 @@ namespace
                           "cheat detector. The upper limit of 1073741823 keeps the "
                           "sum of two capped amounts within a signed 32-bit integer.")
             .Range(0.0, 1073741823.0),
-        DecompExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, true,
+        DecompExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, false,
                            DecompExtended::SIDE_SERVER,
                            "Single player loads the existing Restart.fl at login. Off: the old "
                            "Restart.fl is skipped and written anew from the new-game template "

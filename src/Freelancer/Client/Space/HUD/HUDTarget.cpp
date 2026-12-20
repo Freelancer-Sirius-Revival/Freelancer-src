@@ -94,7 +94,7 @@ namespace
 
     // Whether the switch-to-target key flips the target view between the chase view and the
     // top-down view ([TargetPanel] switch_to_target_toggles_top_down).
-    bool s_SwitchToTargetTogglesTopDown = false;
+    bool s_SwitchToTargetTogglesTopDown = true;
 
     const DecompExtended::Key TARGET_PANEL_KEYS[] = {
         DecompExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
@@ -138,7 +138,7 @@ namespace
                            "the key without effect. keylist.ini needs a USER_RADIO entry for the "
                            "key to show in the controls options."),
         DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
-                           &s_SwitchToTargetTogglesTopDown, false, DecompExtended::SIDE_CLIENT,
+                           &s_SwitchToTargetTogglesTopDown, true, DecompExtended::SIDE_CLIENT,
                            "The switch-to-target key and button flip the target view between "
                            "the view from behind and the top-down view while the expanded panel "
                            "shows the target (with always_show_wireframe: whatever it shows). "

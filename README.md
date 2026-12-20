@@ -84,8 +84,8 @@ multiplayer browser.
 
 ## Differences from the original
 
-The decomp keeps the gameplay values, economy, AI, physics, network packets and save files of
-Freelancer 1.1. The differences are of four kinds:
+The decomp keeps the economy, AI, physics, network packets and save files of Freelancer 1.1. Its
+other default settings are those of Freelancer: HD Edition. The differences are of four kinds:
 
 - **Display and interface.** Direct3D 9, a borderless window at desktop resolution,
   widescreen cameras and interface changes. [Deviations](docs/deviations.md) lists each one

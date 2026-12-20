@@ -267,7 +267,7 @@ symbols: [CEEngine::Update, CShip::CollectForceComponents]
 recipe: tools/harnesses/fl_probe/equipment_comparison.py
 :::
 
-The stock infocard `264687` states a theoretical speed of 0. With `[Inventory] extra_equipment_stats = true` in `decomp_extended.ini`, [[src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp]] appends the speed calculated for the player's current hull and the cruise charge time to the card.
+The stock infocard `264687` states a theoretical speed of 0. With `[Inventory] extra_equipment_stats = true` in `decomp_extended.ini` (the default), [[src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp]] appends the speed calculated for the player's current hull and the cruise charge time to the card.
 
 ## Engine sale and ship purchase
 

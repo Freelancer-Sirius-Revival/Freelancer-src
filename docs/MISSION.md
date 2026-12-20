@@ -3,8 +3,9 @@
 Freelancer Decomp reconstructs the client, dedicated server and engine in readable C++.
 Developers can build, inspect and modify the game with current tools.
 
-By default the decomp preserves the gameplay values, economy, AI, physics and packet formats of
-Freelancer 1.1, because clients and servers must agree on them.
+The decomp preserves the economy, AI, physics and packet formats of Freelancer 1.1, because
+clients and servers must agree on them. Its other default settings are those of Freelancer: HD
+Edition, and each has a setting that restores the original behaviour.
 The decomp also preserves the save format, so players can keep their existing saves.
 
 For readability, the implementation can differ in source structure, memory layout and exported

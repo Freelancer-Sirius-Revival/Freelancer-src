@@ -49,10 +49,10 @@ namespace Archetype
 
         // The factor ReadLODValue multiplies each LODranges value with ([Graphics]
         // lod_range_scale of decomp_extended.ini).
-        float s_LODRangeScale = 3.0f;
+        float s_LODRangeScale = 15.0f;
 
         const DecompExtended::Key ARCH_LOD_KEYS[] = {
-            DecompExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 3.0f,
+            DecompExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 15.0f,
                                 DecompExtended::SIDE_CLIENT, "factor",
                                 "Multiply all LODranges distances for "
                                 "ships, solars and equipment when loading "

@@ -34,7 +34,7 @@ namespace
     float s_FormationCruiseLookAhead = 500.0f;
     // Evaluate accepts a player of the player's own group as leader whatever his attitude
     // ([Group] formation_with_hostile_members).
-    bool s_FormationWithHostileGroupMembers = false;
+    bool s_FormationWithHostileGroupMembers = true;
 
     const DecompExtended::Key FORMATION_KEYS[] = {
         DecompExtended::Float("Formation", "join_range", &s_FormationJoinRangeSq, 5000.0f,
@@ -60,7 +60,7 @@ namespace
                             "positions of hostile ships. The other hostility tests keep -0.6.")
             .Range(-1.0, 1.0),
         DecompExtended::Bool("Group", "formation_with_hostile_members",
-                           &s_FormationWithHostileGroupMembers, false, DecompExtended::SIDE_CLIENT,
+                           &s_FormationWithHostileGroupMembers, true, DecompExtended::SIDE_CLIENT,
                            "Allow players to join a group member's formation "
                            "even if faction reputation makes the leader "
                            "hostile. The original game refuses these requests."),

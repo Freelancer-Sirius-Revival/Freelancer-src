@@ -46,9 +46,9 @@ namespace
     char s_ShortFactionFallback[0x40] = "gcs_refer_faction_player";
     // The parts of a player's call sign in NPC voice lines ([Comm] player_faction,
     // player_formation, player_number, player_second_number).
-    char s_PlayerFaction[0x40] = "";
+    char s_PlayerFaction[0x40] = "player";
     int s_PlayerFormation = 1;
-    int s_PlayerNumber = -1;
+    int s_PlayerNumber = 1;
     int s_PlayerSecondNumber = 1;
 
     const DecompExtended::Key GCS_LINE_KEYS[] = {
@@ -69,7 +69,7 @@ namespace
                            "gcs_refer_faction_player", DecompExtended::SIDE_SERVER,
                            "Voice line name for a faction without a msg_id_prefix, before "
                            "short_faction_suffix."),
-        DecompExtended::Text("Comm", "player_faction", s_PlayerFaction, "",
+        DecompExtended::Text("Comm", "player_faction", s_PlayerFaction, "player",
                            DecompExtended::SIDE_SERVER,
                            "Faction NPCs name in the player's call sign (Freelancer Alpha 1-1): "
                            "a faction nickname of faction_prop.ini such as li_n_grp, or player "
@@ -82,7 +82,7 @@ namespace
                           "the gcs_refer_formationdesig_NN voice lines (1 Alpha, 2 Beta, ... 13 "
                           "Omega, 14 Red to 21 Yellow, 22 Matsu to 29 Yanagi).")
             .Range(1.0, 99.0),
-        DecompExtended::Int("Comm", "player_number", &s_PlayerNumber, -1,
+        DecompExtended::Int("Comm", "player_number", &s_PlayerNumber, 1,
                           DecompExtended::SIDE_SERVER, "number",
                           "First number of the player's call sign (Alpha 1-1); -1 takes it from "
                           "the player's id (1 to 20).")

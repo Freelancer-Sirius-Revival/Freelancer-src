@@ -245,8 +245,14 @@ formats and interfaces to binaries the decomp does not build (see
   lower-case hex digits. This line links a function to the original and stays with it through
   every rename and move. A function with no counterpart in the original has no address line,
   and neither has an accessor defined inline in its class.
-- Comments inside a body explain a step, an order or a kept behaviour of the original. They
+- Comments inside a body explain a step, an order or a surprising behaviour. They
   contain no addresses.
+- A comment states what the code does, not that the original does the same. Lists of callers
+  ("Sole caller is ...") and notes such as "as in the original" or "no null test" are left out.
+  Where the behaviour is surprising, the comment states the behaviour itself: "The name and
+  file are fetched a second time." A difference from the original that a player or modder
+  notices belongs in [deviations.md](deviations.md) or the bug lists, and the comment names
+  the entry.
 
 A long explanation goes into the comment above the function or into the module's page under
 [re/](re/).
@@ -622,9 +628,11 @@ players, server operators or modders want to change becomes a key of `decomp_ext
   underscores and says what the value is (`history_lines`); a `[Fixes]` key names what the fix
   corrects (`nebula_shell_untinted`). The unit is the one the file is written in; a distance that the
   code compares squared is a plain distance in the file (`Squared`).
-- The default is the original's value, except for the modern defaults that
-  [deviations.md](deviations.md) lists. A value that both sides of a multiplayer game must agree
-  on is declared `SIDE_MUST_MATCH` and keeps the original's value.
+- The default is the value of Freelancer: HD Edition where the mod has the setting, and the
+  original's value otherwise. [deviations.md](deviations.md) lists every default that differs
+  from the original. A value that both sides of a multiplayer game must agree on is declared
+  `SIDE_MUST_MATCH` and keeps the original's value, also where the mod changes it, so that
+  decomp and original programs work together without a setting.
 - The description is the text of the reference: what the value does and what a player notices,
   in plain sentences.
 - After a key is added or renamed, `python tools/decomp_extended/generate.py` writes

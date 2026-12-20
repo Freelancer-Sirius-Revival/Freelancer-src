@@ -38,7 +38,7 @@ The guide is for modders who edit asteroid field and nebula files and for contri
 
 Differences from the original:
 
-- `[Asteroids] distance_scale` in [decomp_extended.ini](../ini/decomp_extended.md) multiplies `fill_dist` of every field (default 3, original 1), so static cells are drawn and billboards start three times as far from the camera ([deviations](../deviations.md)).
+- `[Asteroids] distance_scale` in [decomp_extended.ini](../ini/decomp_extended.md) multiplies `fill_dist` of every field (default 1). With 3, static cells are drawn and billboards start three times as far from the camera.
 - `[Asteroids] draw_near_field = false` skips the draw of the static cells. The collision objects remain. The Tau-31 comparison uses this setting.
 - [[CliAsteroid::DrawNearField]] culls cells with the horizontal field of view of the current aspect ratio (Hor+). The original uses the 4:3 angle.
 - GA-074: the original server reads `empty_cube_frequency` as an integer. The decomp keeps the fraction, so server and client leave the same cells empty ([fixed bugs](../retail_bugs_fixed.md)).
@@ -144,7 +144,7 @@ size = 55, 75
 - [[CliAsteroid::DrawNearField]] draws cells whose centre lies up to F ahead of the camera and fades them out over the last half cube before F.
 - [[AsteroidBillboardBlock::FadeRock]] hides every billboard nearer than F and fades billboards in between F and F + 1.25 × `cube_size`.
 
-| Depth along the camera direction, Tau-31 at full detail | `distance_scale = 1` (original) | `distance_scale = 3` (decomp default) |
+| Depth along the camera direction, Tau-31 at full detail | `distance_scale = 1` (default) | `distance_scale = 3` |
 |---|---:|---:|
 | Static cells start to fade | 1,100 m | 3,600 m |
 | Static cells end, billboards start to fade in | 1,250 m | 3,750 m |
@@ -153,13 +153,13 @@ size = 55, 75
 A larger `fill_dist` keeps both fade widths and hides more of the sphere. When F reaches the far side of the sphere (5,671 m in Tau-31), no billboard is visible.
 
 :::media media/asteroid-fields-and-nebulae/tau31_distance_scale.png
-caption: Tau-31 from the camera of the frame capture at full detail. Left: distance_scale = 1, the static cells end at 1,250 m and small billboards fill the distance. Right: distance_scale = 3, the default, the static cells reach 3,750 m and their meshes fill most of the view.
+caption: Tau-31 from the camera of the frame capture at full detail. Left: distance_scale = 1, the default, the static cells end at 1,250 m and small billboards fill the distance. Right: distance_scale = 3, the static cells reach 3,750 m and their meshes fill most of the view.
 alt: Two views of the Tau-31 ice field from one camera. The right view shows far more asteroid meshes than the left.
 symbols: [CliAsteroid::ApplyDetail, CliAsteroid::DrawNearField]
 recipe: tools/harnesses/fl_probe/field_comparison.py
 :::
 
-The frame captures and the clips of this guide use `distance_scale = 1`, so the Tau-31 frame has 111 draws, 49 of them static cells. With the default 3, the same frame has 924 draws.
+The Tau-31 frame capture has 111 draws, 49 of them static cells. With `distance_scale = 3`, the same frame has 924 draws.
 
 :::excerpt AsteroidBillboardBlock::FadeRock
 from: if \(depth < m_NearFadeEnd\)

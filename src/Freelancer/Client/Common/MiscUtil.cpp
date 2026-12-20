@@ -69,7 +69,7 @@ namespace
     const unsigned TYPE_NAME_COUNT = 100;
 
     const DecompExtended::Key SECTOR_KEYS[] = {
-        DecompExtended::Bool("Interface", "sector_letter_first", &g_SectorLetterFirst, false,
+        DecompExtended::Bool("Interface", "sector_letter_first", &g_SectorLetterFirst, true,
                              DecompExtended::SIDE_CLIENT,
                              "Sector names put the column letter before the row number "
                              "('Sector C4'); false writes the number first ('Sector 4C')."),
@@ -87,7 +87,7 @@ namespace
     }
 } // namespace
 
-bool g_SectorLetterFirst = false;
+bool g_SectorLetterFirst = true;
 
 // Match the escape letter and its numeric index. The first matching value wins.
 // Retail: 0x0041c940

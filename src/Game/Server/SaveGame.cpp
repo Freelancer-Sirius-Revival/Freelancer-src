@@ -22,10 +22,10 @@ namespace
 
     // RewriteEncoded replaces the plain text save with its FLS1 form ([Saves]
     // encrypt_saves); off, the plain text file stays.
-    bool s_EncryptSaves = true;
+    bool s_EncryptSaves = false;
 
     const DecompExtended::Key SAVE_GAME_KEYS[] = {
-        DecompExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, true,
+        DecompExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, false,
                            DecompExtended::SIDE_SERVER,
                            "Character files (saves, Restart.fl, multiplayer characters) are "
                            "written in the FLS1 cipher. Off: they stay plain text; both forms "

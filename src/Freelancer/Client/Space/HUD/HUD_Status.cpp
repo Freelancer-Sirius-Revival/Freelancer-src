@@ -95,7 +95,7 @@ namespace
     bool s_SpecialModeCaptions = true;
     float s_TractorAllRangeSquared = 1000.0f * 1000.0f;
     bool s_AutoLevelToggle = true;
-    bool s_ShowRefireDelay = false;
+    bool s_ShowRefireDelay = true;
     bool s_ExplicitGroupAssignment = true;
     bool s_ShowWeaponGroups = true;
 
@@ -161,7 +161,7 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "Show one group number per weapon. Yellow marks the active group. "
                            "Otherwise show the most recently used group in grey."),
-        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, false,
+        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, true,
                            DecompExtended::SIDE_CLIENT,
                            "Show a countdown after the ammunition count for delays of "
                            "at least one second. For example, 12--3.5 means 12 rounds "

@@ -64,7 +64,7 @@ The client samples mouse steering in [[CSpaceApp::DrawSpaceFrame]], after the ph
 
 Differences from the original:
 
-- The frame cap wait raises the Windows timer resolution to 1 ms before its first sleep. `[Graphics] frame_cap_sleep = false` polls without sleeping ([frame cap timing](../deviations.md#frame-limiter-and-1-ms-timer-resolution)).
+- The frame cap wait polls the clock without sleeping. With `[Graphics] frame_cap_sleep = true` it sleeps 1 ms per check and raises the Windows timer resolution to 1 ms before its first sleep ([frame cap timing](../deviations.md#frame-limiter-and-1-ms-timer-resolution)).
 - Bases and cutscenes use `[Graphics] max_fps` in place of the 20 or 30 fps cap of the performance slider ([built-in changes](../deviations.md#built-in-client-and-server-changes)).
 - `[Display] draw_when_inactive = true` keeps an inactive windowed game drawing in single player and multiplayer.
 - The server updates each solar near the players once per system step ([GA-071](../retail_bugs_fixed.md#ga-071)).
@@ -132,7 +132,7 @@ The client has two pauses:
 - [[PushClientTimingPause]] makes both frame-time getters return 0.
 - [[SetClientServerTickPause]] sets the server tick pause. In single player, [[ShouldSkipLocalServerTick]] then returns true, and the client skips the global game clock update, the local server and the simulation part of the flight frame. The sound mixer and drawing still run, so the pause menu responds over a stationary scene.
 
-The frame cap wait sleeps 1 ms per check. The decomp raises the Windows timer resolution to 1 ms before the first sleep; in the original, one `Sleep(1)` can last a full timer tick of about 15.6 ms. With `[Graphics] frame_cap_sleep = false` the wait polls the clock and keeps one CPU core busy.
+The frame cap wait of the original sleeps 1 ms per check, and one `Sleep(1)` can last a full timer tick of about 15.6 ms. The decomp's wait polls the clock and keeps one CPU core busy. With `[Graphics] frame_cap_sleep = true` it sleeps 1 ms per check and raises the Windows timer resolution to 1 ms before the first sleep.
 
 ## Server tick
 

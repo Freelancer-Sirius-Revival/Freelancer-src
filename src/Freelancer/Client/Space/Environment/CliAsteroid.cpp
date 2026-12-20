@@ -72,10 +72,10 @@ namespace
 
     // Factor on the fill distance of every asteroid field, on top of the detail setting
     // ([Asteroids] distance_scale).
-    float s_AsteroidDistanceScale = 3.0f;
+    float s_AsteroidDistanceScale = 1.0f;
 
     const DecompExtended::Key ASTEROID_DISTANCE_KEYS[] = {
-        DecompExtended::Float("Asteroids", "distance_scale", &s_AsteroidDistanceScale, 3.0f,
+        DecompExtended::Float("Asteroids", "distance_scale", &s_AsteroidDistanceScale, 1.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on the fill_dist of every asteroid field, on top of the "
                               "asteroid detail option: above 1 the static asteroids and the "
