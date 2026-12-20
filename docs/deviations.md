@@ -528,6 +528,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `CHUD_ContactList` | A player object that is not a ship causes a null read during the scanner or group lookup. A large object that is not a solar causes a null read of its ID. | The list uses the default radar range, shows no group membership and skips non-solars in the large solar list. |
 | freelancer.exe, `CNNTrade` | A trade target that no longer has a ship causes a null read of its archetype or remaining cargo space. | The target details and cargo display skip the missing ship. |
 | freelancer.exe, `CNNInventory::ResyncWithPlayerLoadout` | Equipment changes can trigger a hardpoint search through a missing ship view. | The inventory skips each search whose view is missing. |
+| freelancer.exe, `CharacterLODSet::BuildDeformable` and `CreateCharacterObject` | A failed body load leaves the character without a usable LOD table or root bone. | The client releases the material references, logs the failed load and skips the character. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

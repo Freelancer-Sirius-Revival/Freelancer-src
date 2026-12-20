@@ -692,6 +692,8 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
         characterFrame.Orient = snap->Orient;
         character = CreateCharacterObject(props, nullptr, NO_CHARACTER_PLACEMENT, m_Room, 1,
                                           characterFrame);
+        if (character == nullptr)
+            return nullptr;
         m_Sequence->AddCharacter(character, actor);
     }
     character->TakeOverForScript(m_OwnScript);

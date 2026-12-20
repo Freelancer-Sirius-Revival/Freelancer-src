@@ -204,7 +204,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     }
     RefreshLoadingProgress();
 
-    DALib::g_Deform->Create(&Instance, &table, nullptr, nullptr, nullptr);
+    Genresult const result = DALib::g_Deform->Create(&Instance, &table, nullptr, nullptr, nullptr);
     RefreshLoadingProgress();
 
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
@@ -215,6 +215,13 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         Archetype::ReleaseMaterialEntrySlot(&materials[index]);
     }
     RefreshLoadingProgress();
+
+    // A failed body has no LOD counts or fractions to read.
+    if (result != GR_OK)
+    {
+        Instance = nullptr;
+        return;
+    }
 
     // Per bodypart, the LOD count the part came back with and each
     // LOD's switch distance (DetailSwitchTable::GetSwitchDistance(fraction * 100.0)); the
@@ -462,6 +469,9 @@ void CCharacterObject::Load(CharacterDesc const& desc)
                 m_LOD.SwitchDistances[index][lod] = s_SharedCharacterLOD.SwitchDistances[index][lod];
         }
     }
+
+    if (m_LOD.Instance == nullptr)
+        return;
 
     // With a root bone, the pose and the height (SetFloorHeight with the position's y).
     int bone = -1;
@@ -1201,8 +1211,14 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
     desc.ScriptSpatial = scriptSpatial;
     desc.Pos = frame.Pos;
     desc.Orient = frame.Orient;
-    // A failed allocation gives null.
     CCharacterObject* const character = new (std::nothrow) CCharacterObject(owner, desc);
+    if (character != nullptr && character->GetLOD().Instance == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Could not load body for character %u\n",
+              __FILE__, __LINE__, (unsigned)props.GetKey());
+        delete character;
+        return nullptr;
+    }
     return character;
 }
 
