@@ -987,7 +987,7 @@ namespace
                 const char* key = scene->UserPropKey(index, (int)prop);
                 if (key == nullptr)
                     continue;
-                if (scene->UserProp(reinterpret_cast<void*>((INT_PTR)index), key, &value) != GR_OK)
+                if (scene->UserProp(index, key, &value) != GR_OK)
                     continue;
                 buf->AppendStringValue("\t\t\t%s = ", key);
                 buf->AppendStringValue("\"%s\",\r\n", value);
@@ -1407,8 +1407,7 @@ Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext
     bool wroteEntity = false;
     for (unsigned int ordinal = 0; ordinal < LiveEntityCount(); ++ordinal)
     {
-        const int index = (int)reinterpret_cast<INT_PTR>(
-            EntityHandle((int)ordinal));
+        const int index = EntityHandle((int)ordinal);
         if (index == -1)
             continue;
         if (SaveEntity(&buf, this, index, wroteEntity))

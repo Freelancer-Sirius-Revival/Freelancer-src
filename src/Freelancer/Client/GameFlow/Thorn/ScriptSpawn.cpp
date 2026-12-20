@@ -41,7 +41,7 @@ namespace
 {
     ThornEntitySnap const* EntitySnap(IScriptEngine* engine, int index)
     {
-        return static_cast<ThornEntitySnap const*>(engine->GetEntityDesc(index));
+        return engine->GetEntityDesc(index);
     }
 
     // SetPosition, then SetOrientation, with the snapshot's or a local's values as they are.
@@ -168,6 +168,7 @@ void GFScript::Spawn()
     {
         if (m_Spawned[index] == nullptr)
             continue;
+        // The compound control base: the object has more than one IDAComponent base.
         m_Engine->AttachEntity(index, static_cast<ICompoundControl*>(m_Spawned[index]));
         m_Spawned[index]->SetEntityIndex(index);
     }

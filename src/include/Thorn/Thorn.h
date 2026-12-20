@@ -44,19 +44,22 @@ struct IMotionPath : IDAComponent
 
 // Entity types (ThornEntitySnap::Type), one per entity constructor of the scene loader; see
 // thorn_thn_format.md.
-static const int THORN_ENTITY_COMPOUND = 1;
-static const int THORN_ENTITY_DEFORMABLE = 2;
-static const int THORN_ENTITY_CAMERA = 3;
-static const int THORN_ENTITY_MONITOR = 4;
-static const int THORN_ENTITY_LIGHT = 5;
-static const int THORN_ENTITY_SOUND = 6;
-static const int THORN_ENTITY_MARKER = 7;
-static const int THORN_ENTITY_HARDPOINT = 8;
-static const int THORN_ENTITY_SCENE = 9;
-static const int THORN_ENTITY_SUB_SCENE = 10;
-static const int THORN_ENTITY_MOTION_PATH = 11;
-static const int THORN_ENTITY_DELETED = 12; // script keyword DELETED; never a live entity
-static const int THORN_ENTITY_PSYS = 13;
+enum ThornEntityType
+{
+    THORN_ENTITY_COMPOUND = 1,
+    THORN_ENTITY_DEFORMABLE = 2,
+    THORN_ENTITY_CAMERA = 3,
+    THORN_ENTITY_MONITOR = 4,
+    THORN_ENTITY_LIGHT = 5,
+    THORN_ENTITY_SOUND = 6,
+    THORN_ENTITY_MARKER = 7,
+    THORN_ENTITY_HARDPOINT = 8,
+    THORN_ENTITY_SCENE = 9,
+    THORN_ENTITY_SUB_SCENE = 10,
+    THORN_ENTITY_MOTION_PATH = 11,
+    THORN_ENTITY_DELETED = 12, // script keyword DELETED; never a live entity
+    THORN_ENTITY_PSYS = 13,
+};
 
 // The target_type key passed to ICompoundControl::GetHardpointXform.
 static const int THORN_TARGET_ROOT = 0;
@@ -64,27 +67,30 @@ static const int THORN_TARGET_HARDPOINT = 1;
 static const int THORN_TARGET_PART = 2;
 
 // Event types (ThornEventDesc::Type), the cases of the load parser's event switch.
-static const int THORN_EVENT_TYPE_MIN = 1;
-static const int THORN_EVENT_TYPE_MAX = 19;
-static const int THORN_TYPE_USER_EVENT = 1;
-static const int THORN_TYPE_SET_CAMERA = 2;
-static const int THORN_TYPE_START_SOUND = 3;
-static const int THORN_TYPE_LIGHT_PROP_ANIM = 4;
-static const int THORN_TYPE_CAMERA_PROP_ANIM = 5;
-static const int THORN_TYPE_PATH_ANIM = 6;
-static const int THORN_TYPE_SPATIAL_PROP_ANIM = 7;
-static const int THORN_TYPE_ATTACH_ENTITY = 8;
-static const int THORN_TYPE_CONNECT_HARDPOINTS = 9;
-static const int THORN_TYPE_START_MOTION = 10;
-static const int THORN_TYPE_START_IK = 11;
-static const int THORN_TYPE_START_SUB_SCENE = 12;
-static const int THORN_TYPE_START_PSYS = 13;
-static const int THORN_TYPE_PSYS_PROP_ANIM = 14;
-static const int THORN_TYPE_AUDIO_PROP_ANIM = 15;
-static const int THORN_TYPE_FOG_PROP_ANIM = 16;
-static const int THORN_TYPE_REVERB_PROP_ANIM = 17;
-static const int THORN_TYPE_FLOOR_HEIGHT_ANIM = 18;
-static const int THORN_TYPE_SUBTITLE = 19;
+enum ThornEventType
+{
+    THORN_TYPE_USER_EVENT = 1,
+    THORN_TYPE_SET_CAMERA = 2,
+    THORN_TYPE_START_SOUND = 3,
+    THORN_TYPE_LIGHT_PROP_ANIM = 4,
+    THORN_TYPE_CAMERA_PROP_ANIM = 5,
+    THORN_TYPE_PATH_ANIM = 6,
+    THORN_TYPE_SPATIAL_PROP_ANIM = 7,
+    THORN_TYPE_ATTACH_ENTITY = 8,
+    THORN_TYPE_CONNECT_HARDPOINTS = 9,
+    THORN_TYPE_START_MOTION = 10,
+    THORN_TYPE_START_IK = 11,
+    THORN_TYPE_START_SUB_SCENE = 12,
+    THORN_TYPE_START_PSYS = 13,
+    THORN_TYPE_PSYS_PROP_ANIM = 14,
+    THORN_TYPE_AUDIO_PROP_ANIM = 15,
+    THORN_TYPE_FOG_PROP_ANIM = 16,
+    THORN_TYPE_REVERB_PROP_ANIM = 17,
+    THORN_TYPE_FLOOR_HEIGHT_ANIM = 18,
+    THORN_TYPE_SUBTITLE = 19,
+};
+static const int THORN_EVENT_TYPE_MIN = THORN_TYPE_USER_EVENT;
+static const int THORN_EVENT_TYPE_MAX = THORN_TYPE_SUBTITLE;
 // Script keyword START: a SOUND primary becomes START_SOUND, any other START_MOTION (the load parser).
 static const int THORN_TYPE_SCRIPT_START = 23;
 
@@ -591,6 +597,18 @@ struct IThornSaveParser
                                      IThornComContext* comContext) = 0;
 };
 
+// IScriptEngine::GetPlayState. State 1 is never set.
+enum ThornPlayState
+{
+    THORN_PLAYBACK_EMPTY = 0, // no entity added since the last clear
+    THORN_PLAYBACK_LOADED = 2,
+    THORN_PLAYBACK_RESET = 3, // stopped
+    THORN_PLAYBACK_DONE = 4,  // the clock passed the end of a script that does not loop
+    THORN_PLAYBACK_PAUSED = 5,
+    THORN_PLAYBACK_PLAY = 6,
+    THORN_PLAYBACK_LOOP = 7,
+};
+
 // The THN script engine, implemented by thorn's CScriptEngine (ScriptEngine.cpp). Names come
 // from what the methods do; Slot3, Slot25Start and Slot27..Slot30 are stubs or an
 // alias whose purpose is not known and keep placeholder names.
@@ -600,22 +618,23 @@ struct IScriptEngine : IDAComponent
     virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API Save(IFileSystem* fileSystem) = 0;
     virtual unsigned long DACOM_API GetEntityCount() = 0;
-    virtual void* DACOM_API GetEntityHandle(int order) = 0;                           // in-order walk
-    virtual void* DACOM_API GetEntityDescInOrder(int order) = 0;                      // same walk
-    virtual void* DACOM_API GetEntityDesc(int index) = 0;
+    // The index of the order-th entity in index order; -1 past the end.
+    virtual int DACOM_API GetEntityHandle(int order) = 0;
+    virtual ThornEntitySnap* DACOM_API GetEntityDescInOrder(int order) = 0;           // same walk
+    virtual ThornEntitySnap* DACOM_API GetEntityDesc(int index) = 0;
     virtual Genresult DACOM_API GetEntityPosition(int index, Vector* outVec3) = 0;
     virtual Genresult DACOM_API GetEntityOrientation(int index, Matrix* outMat9) = 0;
-    virtual Genresult DACOM_API AttachEntity(int index, void* engineObj) = 0;
+    virtual Genresult DACOM_API AttachEntity(int index, IDAComponent* engineObj) = 0;
     virtual Genresult DACOM_API DetachEntity(int index) = 0;
     virtual unsigned long DACOM_API GetEventCount() = 0;
-    virtual void* DACOM_API GetEventByIndex(int index) = 0;
-    virtual void* DACOM_API GetEventByID(int id) = 0;
+    virtual ThornEventDesc* DACOM_API GetEventByIndex(int index) = 0;
+    virtual ThornEventDesc* DACOM_API GetEventByID(int id) = 0;
     virtual int DACOM_API GetScriptDuration() = 0;
     virtual Genresult DACOM_API SetScriptDuration(int ms) = 0;
     virtual int DACOM_API GetClockMs() = 0;
     // Stores the loop flag and returns 0. Not DACOM_API: this one is a member call.
     virtual Genresult __thiscall SetLooping(unsigned char value) = 0;
-    virtual Genresult DACOM_API GetPlayState() = 0;
+    virtual ThornPlayState DACOM_API GetPlayState() = 0;
     virtual Genresult DACOM_API StartPlayback(int dtMs) = 0;
     virtual Genresult DACOM_API StopPlayback() = 0;
     // A playing or looping script becomes paused.
@@ -629,14 +648,13 @@ struct IScriptEngine : IDAComponent
     virtual Genresult DACOM_API Slot30(void* param1, void* param2, void* param3) = 0; // returns -1
     virtual unsigned long DACOM_API GetUserPropCount(int index) = 0;
     virtual const char* DACOM_API GetUserPropKey(int index, int n) = 0;               // n-th key
-    virtual Genresult DACOM_API GetUserProp(void* handle, const char* key,
-                                            char** out) = 0;
+    virtual Genresult DACOM_API GetUserProp(int index, const char* key, char** out) = 0;
     virtual Genresult DACOM_API SetUserProp(int index, const char* key,
                                             const char* value) = 0;
-    virtual Genresult DACOM_API AddEntity(void* desc, int* outIndex) = 0;
+    virtual Genresult DACOM_API AddEntity(const ThornEntitySnap* desc, int* outIndex) = 0;
     virtual Genresult DACOM_API RemoveEntity(int index) = 0;
-    virtual Genresult DACOM_API UpdateEntity(int index, void* desc) = 0;
-    virtual Genresult DACOM_API AddEvent(const void* desc, int* outID) = 0;
+    virtual Genresult DACOM_API UpdateEntity(int index, const ThornEntitySnap* desc) = 0;
+    virtual Genresult DACOM_API AddEvent(const ThornEventDesc* desc, int* outID) = 0;
     virtual Genresult DACOM_API RemoveEvent(int id) = 0;
     virtual Genresult DACOM_API SetComContext(IThornComContext* com) = 0;
     virtual Genresult DACOM_API SetLoadParser(IThornLoadParser* parser) = 0;

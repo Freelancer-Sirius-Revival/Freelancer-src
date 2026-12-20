@@ -144,16 +144,14 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
 {
     if (m_Engine == nullptr)
         return false;
-    ThornEventDesc const* const event =
-        static_cast<ThornEventDesc const*>(m_Engine->GetEventByID(eventID));
+    ThornEventDesc const* const event = m_Engine->GetEventByID(eventID);
     if (event->Type != THORN_TYPE_START_SOUND)
         return false;
     out->StartMs = event->StartMs;
     out->EndMs = event->StartMs + event->DurationMs;
     out->Loop = (unsigned char)(((unsigned)event->Flags >> 3) & 1);
     int const entityIndex = event->PrimaryIndex;
-    ThornEntitySnap const* const snap =
-        static_cast<ThornEntitySnap const*>(m_Engine->GetEntityDesc(entityIndex));
+    ThornEntitySnap const* const snap = m_Engine->GetEntityDesc(entityIndex);
     if (snap->Type != THORN_ENTITY_SOUND)
         return false;
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
@@ -178,8 +176,7 @@ void GFScript::CollectSoundEvents()
     int const count = (int)m_Engine->GetEventCount();
     for (int index = 0; index < count; ++index)
     {
-        ThornEventDesc const* const event =
-            static_cast<ThornEventDesc const*>(m_Engine->GetEventByIndex(index));
+        ThornEventDesc const* const event = m_Engine->GetEventByIndex(index);
         GFScriptSoundEvent local;
         memset(&local, 0, sizeof(local));
         if (!CollectSoundEvent(event->UniqueID, &local))
@@ -512,8 +509,7 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbien
     int const count = (int)script->GetEntityCount();
     for (int index = 0; index < count; ++index)
     {
-        ThornEntitySnap const* const entity =
-            static_cast<ThornEntitySnap const*>(script->GetEntityDesc(index));
+        ThornEntitySnap const* const entity = script->GetEntityDesc(index);
         if (entity->Type != THORN_ENTITY_SOUND)
             continue;
         unsigned char* out = nullptr;

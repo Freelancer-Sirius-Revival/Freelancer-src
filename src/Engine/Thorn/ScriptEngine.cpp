@@ -200,9 +200,7 @@ namespace
             int cameraIndex = 0;
             for (unsigned long index = 0; index < m_Scene.EntityCount(); ++index)
             {
-                const int handle = (int)reinterpret_cast<std::intptr_t>(
-                    GetEntityHandle((int)index));
-                const CThornEntity* entity = m_Scene.EntityAt(handle);
+                const CThornEntity* entity = m_Scene.EntityAt(GetEntityHandle((int)index));
                 if (entity->GetType() == THORN_ENTITY_MONITOR)
                 {
                     ++monitorCount;
@@ -224,7 +222,7 @@ namespace
             desc.SecondaryIndex = cameraIndex;
             // This heap event is never freed.
             CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, &desc);
-            const void* temporaryDesc = temporary != nullptr
+            const ThornEventDesc* temporaryDesc = temporary != nullptr
                 ? &temporary->GetMonitorCameraDesc() : nullptr;
             int eventID;
             AddEvent(temporaryDesc, &eventID);
@@ -257,17 +255,17 @@ namespace
 
         unsigned long DACOM_API GetEntityCount() override { return m_Scene.LiveEntityCount(); }
 
-        void* DACOM_API GetEntityHandle(int index) override { return m_Scene.EntityHandle(index); }
+        int DACOM_API GetEntityHandle(int index) override { return m_Scene.EntityHandle(index); }
 
         // Retail: 0x06f388c0
-        void* DACOM_API GetEntityDescInOrder(int index) override
+        ThornEntitySnap* DACOM_API GetEntityDescInOrder(int index) override
         {
             // The same in-order walk as GetEntityHandle, returning the entity's description
             // snapshot; 0 on failure.
             return m_Scene.EntitySnapInorder(index);
         }
 
-        void* DACOM_API GetEntityDesc(int index) override { return m_Scene.EntitySnap(index); }
+        ThornEntitySnap* DACOM_API GetEntityDesc(int index) override { return m_Scene.EntitySnap(index); }
 
         Genresult DACOM_API GetEntityPosition(int index, Vector* outVec3) override
         {
@@ -279,7 +277,7 @@ namespace
             return m_Scene.GetEntityOrient(index, outMat9);
         }
 
-        Genresult DACOM_API AttachEntity(int index, void* engineObj) override
+        Genresult DACOM_API AttachEntity(int index, IDAComponent* engineObj) override
         {
             if ((unsigned int)index >= m_Scene.EntityCount())
                 return GR_GENERIC;
@@ -295,12 +293,12 @@ namespace
 
         unsigned long DACOM_API GetEventCount() override { return m_Scene.EventCount(); }
 
-        void* DACOM_API GetEventByIndex(int index) override
+        ThornEventDesc* DACOM_API GetEventByIndex(int index) override
         {
             return m_Scene.EventDescByIndex(index);
         }
 
-        void* DACOM_API GetEventByID(int id) override { return m_Scene.EventDescByID(id); }
+        ThornEventDesc* DACOM_API GetEventByID(int id) override { return m_Scene.EventDescByID(id); }
 
         int DACOM_API GetScriptDuration() override { return m_Scene.DurationMs(); }
 
@@ -320,9 +318,9 @@ namespace
         }
 
         // Retail: 0x06f39440
-        Genresult DACOM_API GetPlayState() override
+        ThornPlayState DACOM_API GetPlayState() override
         {
-            return (Genresult)m_Scene.PlaybackState();
+            return m_Scene.PlaybackState();
         }
 
         Genresult DACOM_API StartPlayback(int dtMs) override { return m_Scene.StartPlayback(dtMs); }
@@ -383,9 +381,9 @@ namespace
             return m_Scene.UserPropKey(index, n);
         }
 
-        Genresult DACOM_API GetUserProp(void* handle, const char* key, char** out) override
+        Genresult DACOM_API GetUserProp(int index, const char* key, char** out) override
         {
-            return m_Scene.UserProp(handle, key, out);
+            return m_Scene.UserProp(index, key, out);
         }
 
         Genresult DACOM_API SetUserProp(int index, const char* key, const char* value) override
@@ -393,7 +391,7 @@ namespace
             return m_Scene.SetUserProp(index, key, value);
         }
 
-        Genresult DACOM_API AddEntity(void* desc, int* outIndex) override
+        Genresult DACOM_API AddEntity(const ThornEntitySnap* desc, int* outIndex) override
         {
             return m_Scene.AddEntityFromDesc(desc, outIndex);
         }
@@ -403,12 +401,12 @@ namespace
             return m_Scene.RemoveEntityAt(index);
         }
 
-        Genresult DACOM_API UpdateEntity(int index, void* desc) override
+        Genresult DACOM_API UpdateEntity(int index, const ThornEntitySnap* desc) override
         {
             return m_Scene.UpdateEntityFromDesc(index, desc);
         }
 
-        Genresult DACOM_API AddEvent(const void* desc, int* outID) override
+        Genresult DACOM_API AddEvent(const ThornEventDesc* desc, int* outID) override
         {
             return m_Scene.AddEventFromDesc(desc, outID);
         }

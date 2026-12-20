@@ -1378,7 +1378,7 @@ namespace
         g_Log.Line("entities %s count=%lu", when, count);
         for (unsigned long order = 0; order < count; ++order)
         {
-            const int handle = (int)g_Engine->GetEntityHandle((int)order);
+            const int handle = g_Engine->GetEntityHandle((int)order);
             const EntitySnap* snap = g_Engine->GetEntityDesc(handle);
             const EntitySnap* inOrder = g_Engine->GetEntityDescInOrder((int)order);
             g_Log.Line("entity %lu handle=%d same_in_order=%d %s", order, handle,
@@ -1593,7 +1593,7 @@ namespace
         const unsigned long count = g_Engine->GetEntityCount();
         for (unsigned long order = 0; order < count; ++order)
         {
-            const int handle = (int)g_Engine->GetEntityHandle((int)order);
+            const int handle = g_Engine->GetEntityHandle((int)order);
             g_Handles.push_back(handle);
             const EntitySnap* snap = g_Engine->GetEntityDesc(handle);
             if (snap == nullptr || !ProfileAttaches(snap->Type))

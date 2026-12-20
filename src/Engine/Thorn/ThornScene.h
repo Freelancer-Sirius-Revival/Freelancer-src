@@ -21,13 +21,6 @@
 #include <set>
 #include <vector>
 
-static const int THORN_PLAYBACK_LOADED = 2;
-static const int THORN_PLAYBACK_RESET = 3;
-static const int THORN_PLAYBACK_DONE = 4;
-static const int THORN_PLAYBACK_PAUSED = 5;
-static const int THORN_PLAYBACK_PLAY = 6;
-static const int THORN_PLAYBACK_LOOP = 7;
-
 // The entity / event type constants, ThornLightProps, ThornMotionPathDesc and
 // ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h).
 
@@ -188,7 +181,7 @@ public:
     void ReleaseDerivedControls();
     // Queries each control of the constructed type from engineObj. Returns 0 when any query
     // succeeded, else -1.
-    int InnerBindControls(void* engineObj);
+    int InnerBindControls(IDAComponent* engineObj);
     // Unbinds the controls; not the destructor's cleanup.
     void InnerUnbindControls();
     // The scene's forward frame and axis fields that this entity borrows (not owned).
@@ -357,7 +350,7 @@ public:
     void ApplyAudioPropAnimDesc(const void* desc);
     void ApplyPsysPropAnimDesc(const void* desc);
     void ApplyUserEventDesc(const void* desc);
-    virtual void* GetDesc();
+    virtual ThornEventDesc* GetDesc();
     virtual unsigned char Start(ThornScene* scene, int timeMs);
     void DispatchSubtitleControl(ThornScene* scene, bool show);
     virtual unsigned char Stop(ThornScene* scene);
@@ -685,35 +678,35 @@ public:
 
     unsigned long EntityCount() const;
     unsigned long LiveEntityCount() const;
-    void* EntityHandle(int index);
+    int EntityHandle(int index);
     ThornEntitySnap* EntitySnap(int index);
     ThornEntitySnap* EntitySnapInorder(int index);
     unsigned long UserPropCount(int index) const;
     const char* UserPropKey(int index, int n) const;
     Genresult GetEntityPos(int index, Vector* outVec3);
     Genresult GetEntityOrient(int index, Matrix* outMat9);
-    Genresult Attach(int index, void* engineObj);
+    Genresult Attach(int index, IDAComponent* engineObj);
     Genresult Detach(int index);
     void PushBoundGeoFromScene(const Transform& oldInverse, bool orient);
-    Genresult UserProp(void* handle, const char* key, char** out);
+    Genresult UserProp(int index, const char* key, char** out);
     Genresult SetUserProp(int index, const char* key, const char* value);
-    Genresult AddEntityFromDesc(void* desc, int* outIndex);
+    Genresult AddEntityFromDesc(const ThornEntitySnap* desc, int* outIndex);
     Genresult RemoveEntityAt(int index);
-    Genresult UpdateEntityFromDesc(int index, void* desc);
-    Genresult AddEventFromDesc(const void* desc, int* outID);
+    Genresult UpdateEntityFromDesc(int index, const ThornEntitySnap* desc);
+    Genresult AddEventFromDesc(const ThornEventDesc* desc, int* outID);
     Genresult RemoveEventByID(int id);
     Genresult SaveToFileSystem(IFileSystem* fileSystem, IThornComContext* comContext,
                                unsigned int savedDurationMs);
 
     unsigned long EventCount() const { return (unsigned long)m_MasterCount; }
-    void* EventDescByIndex(int index);
-    void* EventDescByID(int id);
+    ThornEventDesc* EventDescByIndex(int index);
+    ThornEventDesc* EventDescByID(int id);
     bool HasEventType(int type) const;
 
     int DurationMs() const { return m_DurationMs; }
     void SetDuration(int ms) { m_DurationMs = ms; }
     int ClockMs() const { return m_ClockMs; }
-    int PlaybackState() const { return m_PlaybackState; }
+    ThornPlayState PlaybackState() const { return m_PlaybackState; }
     // Stores the raw byte, not normalized to 0/1.
     void SetLoop(unsigned char value) { m_Loop = value; }
 
@@ -770,7 +763,7 @@ private:
     int m_DurationMs;
     int m_ClockMs;
     int m_ClockAfterDt;
-    int m_PlaybackState;
+    ThornPlayState m_PlaybackState;
     unsigned char m_Loop;
     int m_LoopCarryMs;
     unsigned int m_SceneUpAxis;

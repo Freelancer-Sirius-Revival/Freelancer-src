@@ -1419,7 +1419,7 @@ void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
 namespace
 {
     // AddEvent copies the descriptor before the temporary and its curve reference go away.
-    void RegisterParsedEvent(CThornEvent* temporary, void* descriptor,
+    void RegisterParsedEvent(CThornEvent* temporary, ThornEventDesc* descriptor,
                              ThornEventDesc& common)
     {
         if (descriptor != nullptr)
@@ -1427,7 +1427,7 @@ namespace
             int resultID;
             s_LoadScriptEngine->AddEvent(descriptor, &resultID);
             // Exact common object, not a spanning array view.
-            static_cast<ThornEventDesc*>(descriptor)->UniqueID = resultID;
+            descriptor->UniqueID = resultID;
         }
         CThornEvent::DestroyNative(temporary);
         if (common.ParamCurve != nullptr)
@@ -1549,7 +1549,7 @@ void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
             }
         }
     }
-    void* descriptor = &temporary->m_CameraDesc;
+    ThornEventDesc* descriptor = &temporary->m_CameraDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
@@ -1766,7 +1766,7 @@ namespace
     void ParseStartPsysEvent(ThornEventDesc& common)
     {
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_PSYS, &common);
-        void* descriptor = temporary->GetDesc();
+        ThornEventDesc* descriptor = temporary->GetDesc();
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
@@ -1820,16 +1820,14 @@ namespace
         if (lua_isnil(primaryName) == 0 &&
             FindLuaEntityHandle(lua_getstring(primaryName), &common.PrimaryIndex))
         {
-            primaryDesc = static_cast<const ThornEntitySnap*>(
-                s_LoadScriptEngine->GetEntityDesc(common.PrimaryIndex));
+            primaryDesc = s_LoadScriptEngine->GetEntityDesc(common.PrimaryIndex);
         }
         const lua_Object secondaryName = GetIndexOrNil(names, 2.0);
         if (lua_isnil(secondaryName) == 0)
         {
             if (FindLuaEntityHandle(lua_getstring(secondaryName), &common.SecondaryIndex))
             {
-                secondaryDesc = static_cast<const ThornEntitySnap*>(
-                    s_LoadScriptEngine->GetEntityDesc(common.SecondaryIndex));
+                secondaryDesc = s_LoadScriptEngine->GetEntityDesc(common.SecondaryIndex);
             }
             else
             {

@@ -54,7 +54,7 @@ namespace
     // Releases and clears slot, then QIs straight into it (a failed QI leaves
     // whatever the callee wrote).
     template <class ControlType>
-    void BindQi(void* engineObj, const char* iid, ControlType*& slot, int& result)
+    void BindQi(IDAComponent* engineObject, const char* iid, ControlType*& slot, int& result)
     {
         if (slot != nullptr)
         {
@@ -62,7 +62,6 @@ namespace
             previous->Release();
             slot = nullptr;
         }
-        IDAComponent* engineObject = static_cast<IDAComponent*>(engineObj);
         const Genresult hr = engineObject->QueryInterface(iid, reinterpret_cast<void**>(&slot));
         if (hr >= 0)
             result = 0;
@@ -697,7 +696,7 @@ void CThornEntity::ReleaseLightControls()
 }
 
 // A single successful query suffices. Later failures leave that success in effect.
-int CThornEntity::InnerBindControls(void* engineObj)
+int CThornEntity::InnerBindControls(IDAComponent* engineObj)
 {
     // Keyed on the constructed type, even if ApplyDesc changed the descriptor Type.
     const int type = m_DescriptorOwnerType;

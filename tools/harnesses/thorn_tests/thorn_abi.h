@@ -518,15 +518,14 @@ namespace abi
         virtual unsigned int __stdcall GetUserEventStringLength(UserEventDesc* desc) = 0;
     };
 
-    // The script engine. Entity handles and records travel as 32-bit words; the slot types of
-    // the published header (void* or int) do not change the calling convention.
+    // The script engine. Entity indices and records travel as 32-bit words.
     struct IScriptEngine : IDAComponent
     {
         virtual Genresult __stdcall Slot3(void* a, void* b) = 0;
         virtual Genresult __stdcall Load(IFileSystem* fileSystem) = 0;
         virtual Genresult __stdcall Save(IFileSystem* fileSystem) = 0;
         virtual unsigned long __stdcall GetEntityCount() = 0;
-        virtual INT_PTR __stdcall GetEntityHandle(int order) = 0;
+        virtual int __stdcall GetEntityHandle(int order) = 0;
         virtual EntitySnap* __stdcall GetEntityDescInOrder(int order) = 0;
         virtual EntitySnap* __stdcall GetEntityDesc(int index) = 0;
         virtual Genresult __stdcall GetEntityPosition(int index, Vector* out) = 0;
@@ -541,7 +540,7 @@ namespace abi
         virtual int __stdcall GetClockMs() = 0;
         // A member call (__thiscall), not __stdcall.
         virtual Genresult __thiscall SetLooping(unsigned char value) = 0;
-        virtual Genresult __stdcall GetPlayState() = 0;
+        virtual int __stdcall GetPlayState() = 0;
         virtual Genresult __stdcall StartPlayback(int arg) = 0;
         virtual Genresult __stdcall StopPlayback() = 0;
         virtual Genresult __stdcall PausePlayback() = 0;
@@ -553,11 +552,11 @@ namespace abi
         virtual Genresult __stdcall Slot30(void* a, void* b, void* c) = 0;
         virtual unsigned long __stdcall GetUserPropCount(int index) = 0;
         virtual const char* __stdcall GetUserPropKey(int index, int n) = 0;
-        virtual Genresult __stdcall GetUserProp(INT_PTR index, const char* key, char** out) = 0;
+        virtual Genresult __stdcall GetUserProp(int index, const char* key, char** out) = 0;
         virtual Genresult __stdcall SetUserProp(int index, const char* key, const char* value) = 0;
-        virtual Genresult __stdcall AddEntity(EntitySnap* desc, int* outIndex) = 0;
+        virtual Genresult __stdcall AddEntity(const EntitySnap* desc, int* outIndex) = 0;
         virtual Genresult __stdcall RemoveEntity(int index) = 0;
-        virtual Genresult __stdcall UpdateEntity(int index, EntitySnap* desc) = 0;
+        virtual Genresult __stdcall UpdateEntity(int index, const EntitySnap* desc) = 0;
         virtual Genresult __stdcall AddEvent(const EventDesc* desc, int* outID) = 0;
         virtual Genresult __stdcall RemoveEvent(int id) = 0;
         virtual Genresult __stdcall SetComContext(IThornComContext* com) = 0;

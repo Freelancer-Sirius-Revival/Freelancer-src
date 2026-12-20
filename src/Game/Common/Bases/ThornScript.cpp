@@ -23,9 +23,9 @@
 // Retail: 0x0627bc60
 char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key)
 {
-    void* entityName = engine->GetEntityHandle(index);
+    const int entityIndex = engine->GetEntityHandle(index);
     char* out = nullptr;
-    Genresult cr = engine->GetUserProp(entityName, key, &out);
+    Genresult cr = engine->GetUserProp(entityIndex, key, &out);
     if (cr != 0)
         return nullptr;
     return out;
@@ -139,10 +139,10 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
             continue;
 
         float const floorHeight = entity->FloorHeight;
-        void* const name = engine->GetEntityHandle(index);
+        int const entityIndex = engine->GetEntityHandle(index);
         char* value = nullptr;
         char const* actor = nullptr;
-        if (engine->GetUserProp(name, "actor", &value) == 0)
+        if (engine->GetUserProp(entityIndex, "actor", &value) == 0)
             actor = value;
 
         bool match = false;

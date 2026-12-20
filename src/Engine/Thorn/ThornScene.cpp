@@ -79,7 +79,7 @@ ThornScene::ThornScene()
     : m_EntityCount(0), m_Master(nullptr), m_MasterCount(0),
       m_MasterCap(0), m_Pending(nullptr), m_PendingCount(0), m_PendingCap(0),
       m_Active(nullptr), m_ActiveCount(0), m_ActiveCap(0), m_StopTimes(std::in_place), m_FrameEntities(std::in_place),
-      m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0), m_PlaybackState(0), m_Loop(0),
+      m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0), m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(0),
       m_LoopCarryMs(0), m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
 {
     TransformSetIdentity(m_SceneForwardCsys);
@@ -166,7 +166,7 @@ void ThornScene::Clear()
     m_EntityCount = 0;
     m_DurationMs = 0;
     // The clocks are not reset.
-    m_PlaybackState = 0;
+    m_PlaybackState = THORN_PLAYBACK_EMPTY;
 }
 
 // The next index includes holes left by removals. LiveEntityCount counts only map entries.
@@ -282,7 +282,7 @@ const CThornEntity* ThornScene::EntityAt(int index) const
     return entry != m_Entities.end() ? entry->second : nullptr;
 }
 
-void* ThornScene::EntityHandle(int index)
+int ThornScene::EntityHandle(int index)
 {
     // Enumerates signed keys in order; index is an unsigned ordinal.
     std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
@@ -294,8 +294,8 @@ void* ThornScene::EntityHandle(int index)
         ++seen;
     }
     if (entry == m_Entities.end())
-        return reinterpret_cast<void*>((INT_PTR)(-1));
-    return reinterpret_cast<void*>((INT_PTR)entry->first);
+        return -1;
+    return entry->first;
 }
 
 ThornEntitySnap* ThornScene::EntitySnap(int index)
@@ -392,7 +392,7 @@ Genresult ThornScene::GetEntityOrient(int index, Matrix* outMat9)
 }
 
 // Retail: 0x06f392a0
-Genresult ThornScene::Attach(int index, void* engineObj)
+Genresult ThornScene::Attach(int index, IDAComponent* engineObj)
 {
     // Lookup, then the entity's InnerBindControls. Does not AddRef engineObj. engineObj must
     // not be null: every type's bind queries it first. Detach unbinds.
@@ -457,9 +457,8 @@ void ThornScene::PushBoundGeoFromScene(const Transform& oldInverse, bool orient)
     }
 }
 
-Genresult ThornScene::UserProp(void* handle, const char* key, char** out)
+Genresult ThornScene::UserProp(int index, const char* key, char** out)
 {
-    const int index = (int)reinterpret_cast<INT_PTR>(handle);
     if (!EntityExists(index))
         return GR_GENERIC;
     // The key is built only after the entity checks. The entity is looked up once, before the
@@ -480,12 +479,11 @@ Genresult ThornScene::SetUserProp(int index, const char* key, const char* value)
 }
 
 // Retail: 0x06f3a3f0
-Genresult ThornScene::AddEntityFromDesc(void* desc, int* outIndex)
+Genresult ThornScene::AddEntityFromDesc(const ThornEntitySnap* snap, int* outIndex)
 {
     // Writes -1, constructs, binds axes, inserts, then writes the index and increments the
     // count.
     *outIndex = -1;
-    const ThornEntitySnap* snap = static_cast<const ThornEntitySnap*>(desc);
     const int type = snap->Type;
     if (type < THORN_ENTITY_COMPOUND || type > THORN_ENTITY_PSYS || type == THORN_ENTITY_DELETED)
         return GR_GENERIC;
@@ -499,7 +497,7 @@ Genresult ThornScene::AddEntityFromDesc(void* desc, int* outIndex)
     m_Entities.insert(std::make_pair(m_EntityCount, entity));
     *outIndex = m_EntityCount;
     m_EntityCount = (int)((unsigned int)m_EntityCount + 1);
-    if (m_PlaybackState == 0)
+    if (m_PlaybackState == THORN_PLAYBACK_EMPTY)
         m_PlaybackState = THORN_PLAYBACK_LOADED;
     return GR_OK;
 }
@@ -541,17 +539,17 @@ Genresult ThornScene::RemoveEntityAt(int index)
 }
 
 // Retail: 0x06f38bd0
-Genresult ThornScene::UpdateEntityFromDesc(int index, void* desc)
+Genresult ThornScene::UpdateEntityFromDesc(int index, const ThornEntitySnap* desc)
 {
     // Lookup, then the entity's ApplyDesc.
     if (!EntityExists(index))
         return GR_GENERIC;
-    EntityAt(index)->ApplyDesc(static_cast<const ThornEntitySnap*>(desc));
+    EntityAt(index)->ApplyDesc(desc);
     return GR_OK;
 }
 
 // Retail: 0x06f39b50
-Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
+Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
 {
     // *outID = -1; the primary must exist; the secondary too, unless it is < 0 and the type
     // allows that.
@@ -630,7 +628,7 @@ Genresult ThornScene::RemoveEventByID(int id)
     return GR_GENERIC;
 }
 
-void* ThornScene::EventDescByIndex(int index)
+ThornEventDesc* ThornScene::EventDescByIndex(int index)
 {
     if (index < 0 || index >= m_MasterCount)
         return nullptr;
@@ -638,7 +636,7 @@ void* ThornScene::EventDescByIndex(int index)
     return event->GetDesc();
 }
 
-void* ThornScene::EventDescByID(int id)
+ThornEventDesc* ThornScene::EventDescByID(int id)
 {
     for (int index = 0; index < m_MasterCount; ++index)
     {

@@ -1194,7 +1194,7 @@ void CThornEvent::PublishFloorTargetPart(const char* name)
 // The caller borrows event storage. Some types return their live descriptor.
 // Others refresh a packed copy on each call.
 // Retail: 0x06f4a470
-void* CThornEvent::GetDesc()
+ThornEventDesc* CThornEvent::GetDesc()
 {
     if (&m_Desc == &m_PathDesc)
         return GetPathEventDesc(this);

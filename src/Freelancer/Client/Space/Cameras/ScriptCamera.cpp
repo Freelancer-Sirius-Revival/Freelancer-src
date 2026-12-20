@@ -36,9 +36,6 @@ namespace
     // The user property that marks the entity the camera should follow.
     const char MAIN_OBJECT_PROPERTY[] = "main_object";
 
-    // The script engine's play state the camera treats as "done".
-    const int SCRIPT_STATE_FINISHED = 4;
-
     // The code a failed QueryInterface returns (not in DACOM.h).
     const Genresult FL_GR_INTERFACE_UNSUPPORTED = (Genresult)0xFFFFFFFD;
 
@@ -343,8 +340,7 @@ bool CScriptCamera::IsFinished()
         return true;
 
     // Lets the camera controller take the view back when a cutscene ends.
-    const Genresult state = m_Script->GetPlayState();
-    return state == SCRIPT_STATE_FINISHED;
+    return m_Script->GetPlayState() == THORN_PLAYBACK_DONE;
 }
 
 // Bind the view and watched object before starting playback and requesting cinematic mode.
@@ -403,8 +399,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     for (int index = 0; index < (int)entityCount; ++index)
     {
         // Thorn drives the view through the monitor entity.
-        const ThornEntitySnap* const entity =
-            static_cast<const ThornEntitySnap*>(m_Script->GetEntityDescInOrder(index));
+        const ThornEntitySnap* const entity = m_Script->GetEntityDescInOrder(index);
 
         if (entity->Type == THORN_ENTITY_MONITOR)
         {
