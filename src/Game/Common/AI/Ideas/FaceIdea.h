@@ -8,7 +8,6 @@
 #include "Idea.h"
 
 #include <cstddef>
-#include <cstring>
 
 // What CFaceIdea faces. The target setters store it in m_TargetKind and Update switches on it.
 enum FaceTargetKind
@@ -79,13 +78,6 @@ public:
     {
         m_Position = point;
         m_TargetKind = FACE_TARGET_POINT;
-    }
-
-    // CLaunchBehavior holds each basis as three matrix rows.
-    void CopyBasisFrom(Vector const rows[3])
-    {
-        m_TargetKind = FACE_TARGET_BASIS;
-        std::memcpy(&m_Basis, rows, sizeof(m_Basis));
     }
 
     void ClearWatcher() { m_Watcher.Set(nullptr); }

@@ -125,11 +125,11 @@ private:
     Vector m_LaunchOffset;             // The TransposeTransform result.
     Vector m_DockPoint2;             // Outer hardpoint.
     // Outer hardpoint's basis; LAUNCH_STATE_FLY_OUT rotates it by pi in the (x, z) plane.
-    Vector m_LaunchBasis[3];
+    Matrix m_LaunchBasis;
     Vector m_DockPoint1;             // Middle hardpoint.
-    Vector m_DockPoint1Basis[3];    // Middle hardpoint's basis.
+    Matrix m_DockPoint1Basis;    // Middle hardpoint's basis.
     Vector m_DockMount;             // Dock hardpoint.
-    Vector m_DockMountBasis[3];    // Dock hardpoint's basis.
+    Matrix m_DockMountBasis;    // Dock hardpoint's basis.
     // 15 at first; LAUNCH_STATE_EXIT_BAY passes it to m_Move.SetThrottleScale().
     float m_LaunchThrottleScale;
     unsigned char m_HalfThrottleOnExit;

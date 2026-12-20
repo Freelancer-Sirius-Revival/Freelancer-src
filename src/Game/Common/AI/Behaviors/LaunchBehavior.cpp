@@ -9,7 +9,6 @@
 #include "LaunchBehavior.h"
 
 #include <cmath>
-#include <cstring>
 
 #include "Common/SystemManager.h"
 #include "Common/IObjInspectImpl.h"
@@ -31,16 +30,16 @@ namespace
     // Rotates the (x, z) pair of each row of a 3x3 basis by angle, in place, using the original
     // x for z'. Products and sums stay unrounded; each result is stored as float.
     // Retail: 0x062ce320
-    void RotateBasisRowsXZ(Vector* rows, double angle)
+    void RotateBasisRowsXZ(Matrix& basis, double angle)
     {
         double const cos = X87Cos(angle);
         double const sin = X87Sin(angle);
         for (int row = 0; row < 3; ++row)
         {
-            double const x = rows[row].x;
-            double const z = rows[row].z;
-            rows[row].x = (float)(x * cos - sin * z);
-            rows[row].z = (float)(cos * z + x * sin);
+            double const x = basis.e[row][0];
+            double const z = basis.e[row][2];
+            basis.e[row][0] = (float)(x * cos - sin * z);
+            basis.e[row][2] = (float)(cos * z + x * sin);
         }
     }
 
@@ -302,7 +301,7 @@ int CLaunchBehavior::Update()
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        m_Face.CopyBasisFrom(m_DockPoint1Basis);
+        m_Face.SetBasis(m_DockPoint1Basis);
         m_Face.Update(m_DeltaTime);
         m_Move.SetPosition(m_DockPoint1);
         m_Move.SetArrivalRange(BAY_EXIT_ARRIVAL_RANGE);
@@ -322,7 +321,7 @@ int CLaunchBehavior::Update()
     }
     case LAUNCH_STATE_FLY_OUT:
     {
-        m_Face.CopyBasisFrom(m_LaunchBasis);
+        m_Face.SetBasis(m_LaunchBasis);
         m_Face.Update(m_DeltaTime);
         m_Move.SetPosition(m_DockPoint2);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
@@ -377,7 +376,7 @@ int CLaunchBehavior::Update()
     case LAUNCH_STATE_TURN_AROUND:
     {
         m_Face.SetFacingTolerance(TURN_AROUND_FACING_TOLERANCE);
-        m_Face.CopyBasisFrom(m_LaunchBasis);
+        m_Face.SetBasis(m_LaunchBasis);
         int tickResult = m_Face.Update(m_DeltaTime);
         if (tickResult != IDEA_RESULT_DONE)
         {
@@ -433,11 +432,11 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
                                     &dock, &middle, &outer, nullptr);
 
     m_DockMount = dock.translation;
-    std::memcpy(m_DockMountBasis, &dock.rotation, sizeof(m_DockMountBasis));
+    m_DockMountBasis = dock.rotation;
     m_DockPoint1 = middle.translation;
-    std::memcpy(m_DockPoint1Basis, &middle.rotation, sizeof(m_DockPoint1Basis));
+    m_DockPoint1Basis = middle.rotation;
     m_DockPoint2 = outer.translation;
-    std::memcpy(m_LaunchBasis, &outer.rotation, sizeof(m_LaunchBasis));
+    m_LaunchBasis = outer.rotation;
 
     Vector hardpointPos;
     Matrix hardpointOrient;
@@ -491,11 +490,11 @@ bool CLaunchBehavior::StartLaunchSequence()
     launchTarget->GetDockHardpoints(m_DockPortIndex, &type,
                                     &dock, &middle, &outer, nullptr);
     m_DockMount = dock.translation;
-    std::memcpy(m_DockMountBasis, &dock.rotation, sizeof(m_DockMountBasis));
+    m_DockMountBasis = dock.rotation;
     m_DockPoint1 = middle.translation;
-    std::memcpy(m_DockPoint1Basis, &middle.rotation, sizeof(m_DockPoint1Basis));
+    m_DockPoint1Basis = middle.rotation;
     m_DockPoint2 = outer.translation;
-    std::memcpy(m_LaunchBasis, &outer.rotation, sizeof(m_LaunchBasis));
+    m_LaunchBasis = outer.rotation;
 
     Vector scratch;
     scratch.x = m_DockPoint1.x - m_DockMount.x;
@@ -512,24 +511,24 @@ bool CLaunchBehavior::StartLaunchSequence()
 
     float const dot1 = ClampedDot3(dir1, dir2);
 
-    Vector basis2Z;
-    basis2Z.x = m_DockPoint1Basis[0].z;
-    basis2Z.y = m_DockPoint1Basis[1].z;
-    basis2Z.z = m_DockPoint1Basis[2].z;
-    float const dot2 = ClampedDot3(basis2Z, dir1);
+    Vector middleZ;
+    middleZ.x = m_DockPoint1Basis.e[0][2];
+    middleZ.y = m_DockPoint1Basis.e[1][2];
+    middleZ.z = m_DockPoint1Basis.e[2][2];
+    float const dot2 = ClampedDot3(middleZ, dir1);
 
     Vector launchZ;
-    launchZ.x = m_LaunchBasis[0].z;
-    launchZ.y = m_LaunchBasis[1].z;
-    launchZ.z = m_LaunchBasis[2].z;
-    Vector basis3Z;
-    basis3Z.x = m_DockMountBasis[0].z;
-    basis3Z.y = m_DockMountBasis[1].z;
-    basis3Z.z = m_DockMountBasis[2].z;
+    launchZ.x = m_LaunchBasis.e[0][2];
+    launchZ.y = m_LaunchBasis.e[1][2];
+    launchZ.z = m_LaunchBasis.e[2][2];
+    Vector mountZ;
+    mountZ.x = m_DockMountBasis.e[0][2];
+    mountZ.y = m_DockMountBasis.e[1][2];
+    mountZ.z = m_DockMountBasis.e[2][2];
     Vector sum;
-    sum.x = basis3Z.x + basis2Z.x;
-    sum.y = basis3Z.y + basis2Z.y;
-    sum.z = basis3Z.z + basis2Z.z;
+    sum.x = mountZ.x + middleZ.x;
+    sum.y = mountZ.y + middleZ.y;
+    sum.z = mountZ.z + middleZ.z;
 
     scratch.x = sum.x + launchZ.x;
     scratch.y = sum.y + launchZ.y;
