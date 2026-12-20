@@ -20,6 +20,7 @@ These pages, the guides and the source code can be read online in the Code Explo
 | Check how a packet is validated | [Network packet reference](network_hardening.md) |
 | Find features from Freelancer: HD Edition | [HD Edition comparison](hd_edition.md) |
 | Enable dormant features | [Developer switches in freelancer.ini](developer_switches.md) |
+| Load the console or FLHook plugin, or build one | [Plugin interface](plugins.md) |
 | Run a list server | [List server setup](listserver.md) |
 | Locate a module in the source tree | [DLL inventory](dll_inventory.md) |
 | Identify a third-party library or its replacement | [Third-party dependencies](third_party.md) |
