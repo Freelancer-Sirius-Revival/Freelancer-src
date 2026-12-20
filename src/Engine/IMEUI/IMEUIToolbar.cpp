@@ -15,6 +15,23 @@ namespace
     unsigned s_ToolbarPhase = 0;
 } // namespace
 
+// Constants local to this file.
+namespace
+{
+    // The fan of the symbol: its centre and fifteen rim vertices.
+    constexpr unsigned SYMBOL_VERTEX_COUNT = 16;
+    // The gap between the symbol and the input box or screen edge, in pixels.
+    constexpr double SYMBOL_MARGIN = 4.0;
+    // The rim colours turn by one vertex every 250 ms, through fourteen phases.
+    constexpr double SYMBOL_PHASE_MILLISECONDS = 250.0;
+    constexpr unsigned SYMBOL_PHASE_COUNT = 14;
+    // White, the colour of the fan's centre.
+    constexpr unsigned COLOR_RGB_WHITE = 0xffffff;
+    // The glyph height as a part of the symbol height, and the further scale of a Korean glyph.
+    constexpr float SYMBOL_GLYPH_HEIGHT_RATIO = 0.625f;
+    constexpr float KOREAN_GLYPH_SCALE = 0.800000011920928955078125f;
+} // namespace
+
 // Alphanumeric mode keeps the fan turning but draws the Latin A.
 void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding,
                         int screenWidth, int screenHeight, const IMEState& state,
@@ -30,7 +47,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
 
     const float diameter = (float)appearance.SymbolHeight;
     const double radius = (double)diameter * 0.5;
-    IMEToolbarVertex vertices[16] = {};
+    IMEToolbarVertex vertices[SYMBOL_VERTEX_COUNT] = {};
     // The screen dimensions are converted as unsigned.
     const double width = (unsigned)screenWidth;
     const double height = (unsigned)screenHeight;
@@ -38,42 +55,42 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     {
     case IME_SYMBOL_BESIDE_INPUT:
         // Right side on greater/equal; less or unordered takes the left.
-        if (width >= (double)diameter + bounding.right + 4.0)
-            vertices[0].x = (float)(((double)bounding.right - radius) + diameter + 4.0);
+        if (width >= (double)diameter + bounding.right + SYMBOL_MARGIN)
+            vertices[0].x = (float)(((double)bounding.right - radius) + diameter + SYMBOL_MARGIN);
         else
-            vertices[0].x = (float)((double)diameter * -0.5 + bounding.left - 4.0);
+            vertices[0].x = (float)((double)diameter * -0.5 + bounding.left - SYMBOL_MARGIN);
         vertices[0].y = (float)((double)bounding.bottom - (appearance.SymbolHeight >> 1));
         break;
     case IME_SYMBOL_TOP_LEFT:
-        vertices[0].x = (float)(radius + 4.0);
-        vertices[0].y = (float)(radius + 4.0);
+        vertices[0].x = (float)(radius + SYMBOL_MARGIN);
+        vertices[0].y = (float)(radius + SYMBOL_MARGIN);
         break;
     case IME_SYMBOL_TOP_RIGHT:
-        vertices[0].x = (float)(width - (radius + 4.0));
-        vertices[0].y = (float)(radius + 4.0);
+        vertices[0].x = (float)(width - (radius + SYMBOL_MARGIN));
+        vertices[0].y = (float)(radius + SYMBOL_MARGIN);
         break;
     case IME_SYMBOL_BOTTOM_RIGHT:
-        vertices[0].x = (float)(width - (radius + 4.0));
-        vertices[0].y = (float)(height - (radius + 4.0));
+        vertices[0].x = (float)(width - (radius + SYMBOL_MARGIN));
+        vertices[0].y = (float)(height - (radius + SYMBOL_MARGIN));
         break;
     case IME_SYMBOL_BOTTOM_LEFT:
-        vertices[0].x = (float)(radius + 4.0);
-        vertices[0].y = (float)(height - (radius + 4.0));
+        vertices[0].x = (float)(radius + SYMBOL_MARGIN);
+        vertices[0].y = (float)(height - (radius + SYMBOL_MARGIN));
         break;
     }
     vertices[0].Rhw = 1.0f;
 
     // <= or unordered skips; greater advances exactly once, without catch-up.
-    if ((double)GetTickCount() - s_ToolbarLastTick > 250.0)
+    if ((double)GetTickCount() - s_ToolbarLastTick > SYMBOL_PHASE_MILLISECONDS)
     {
         ++s_ToolbarPhase;
         s_ToolbarLastTick = (double)GetTickCount();
-        if (s_ToolbarPhase > 13) s_ToolbarPhase = 0;
+        if (s_ToolbarPhase > SYMBOL_PHASE_COUNT - 1) s_ToolbarPhase = 0;
     }
 
-    const float angleStep = 0.4487989246845245361328125f; // 2*pi/14
+    const float angleStep = 0.4487989246845245361328125f; // 2*pi/SYMBOL_PHASE_COUNT
     unsigned step = s_ToolbarPhase;
-    for (unsigned index = 1; index < 16; ++index, ++step)
+    for (unsigned index = 1; index < SYMBOL_VERTEX_COUNT; ++index, ++step)
     {
         const double angle = (double)step * angleStep;
         // Radius and angle stay double; each final coordinate is rounded to float once.
@@ -82,23 +99,23 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
         vertices[index].Rhw = 1.0f;
     }
     const unsigned alpha = (unsigned)appearance.SymbolAlpha << 24;
-    vertices[0].Color = alpha + 0xffffff;
-    const unsigned rainbow[15] = {
+    vertices[0].Color = alpha + COLOR_RGB_WHITE;
+    const unsigned rainbow[SYMBOL_VERTEX_COUNT - 1] = {
         0xff0000, 0xff3000, 0xff6000, 0xff9000, 0xffc000,
         0xffff00, 0xc0ff00, 0x90ff00, 0x60ff00, 0x30c0ff,
         0x00a0ff, 0x3090ff, 0x6060ff, 0x9030ff, 0xc000ff
     };
-    for (unsigned index = 1; index < 16; ++index)
+    for (unsigned index = 1; index < SYMBOL_VERTEX_COUNT; ++index)
     {
         const unsigned color = appearance.SymbolOnColor == 0 ? rainbow[index - 1] : appearance.SymbolOnColor;
         vertices[index].Color = alpha + color;
     }
-    g_DrawFan(vertices, 16);
+    g_DrawFan(vertices, SYMBOL_VERTEX_COUNT);
 
     // SymbolHeight is read again after the callback; the Korean test uses the primary language
-    // id (language & 0x3ff).
-    double fontHeight = (double)appearance.SymbolHeight * 0.625f;
-    if ((language & 0x3ff) == LANG_KOREAN) fontHeight *= 0.800000011920928955078125f;
+    // id.
+    double fontHeight = (double)appearance.SymbolHeight * SYMBOL_GLYPH_HEIGHT_RATIO;
+    if (PRIMARYLANGID(language) == LANG_KOREAN) fontHeight *= KOREAN_GLYPH_SCALE;
     CImeUiFont_Base* font = appearance.SymbolFont;
     if (!font) return;
     fontHeight *= 1.33333337306976318359375f;

@@ -16,6 +16,14 @@ namespace
     char s_DBCSLeadByte = 0;
 } // namespace
 
+// Constants local to this file.
+namespace
+{
+    // The margins in pixels and the capacity in characters of a new box.
+    constexpr DWORD DEFAULT_MARGIN = 1;
+    constexpr DWORD DEFAULT_INPUT_BUFFER_SIZE = 32;
+} // namespace
+
 CInputBox::CInputBox()
     : m_Caret(NULL)
 {
@@ -30,8 +38,8 @@ CInputBox::CInputBox()
     m_Buffer = NULL;
     m_CaretPos = 0;
     m_InsertMode = true;
-    SetMargins(1, 1);
-    SetInputBufferSize(32);
+    SetMargins(DEFAULT_MARGIN, DEFAULT_MARGIN);
+    SetInputBufferSize(DEFAULT_INPUT_BUFFER_SIZE);
 }
 
 // Both copy operations share the buffer pointer even though each destructor deletes it.

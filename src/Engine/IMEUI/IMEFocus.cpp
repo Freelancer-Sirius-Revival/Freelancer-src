@@ -36,8 +36,8 @@ public:
     void Draw(const wchar_t*) override {}
     virtual void SetSymbol(const wchar_t* text)
     {
-        wcsncpy(m_Symbol, text, 5);
-        m_Symbol[4] = 0;
+        wcsncpy(m_Symbol, text, _countof(m_Symbol));
+        m_Symbol[_countof(m_Symbol) - 1] = 0;
     }
     const wchar_t* GetSymbol() const { return m_Symbol; }
     unsigned GetColor() const { return m_Color; }
@@ -52,8 +52,32 @@ namespace
     CSymbolFont s_SymbolFont;
     ImeuiAppearance s_DefaultAppearance;
     bool s_DefaultAppearanceReady = false;
-    wchar_t s_ResourceStrings[4][1024];
+    // LoadAppearanceString's buffers, used in turn.
+    constexpr int RESOURCE_STRING_BUFFERS = 4;
+    wchar_t s_ResourceStrings[RESOURCE_STRING_BUFFERS][1024];
     int s_ResourceStringIndex = -1;
+
+    // The string resources of imeui.rc that hold the default appearance, one per
+    // IMEUIAPPEARANCE field.
+    enum AppearanceStringID : unsigned
+    {
+        APPEARANCE_STRING_SYMBOL_ON_COLOR = 1,
+        APPEARANCE_STRING_SYMBOL_OFF_COLOR = 2,
+        APPEARANCE_STRING_SYMBOL_BACKGROUND_COLOR = 3,
+        APPEARANCE_STRING_SYMBOL_HEIGHT = 4,
+        APPEARANCE_STRING_SYMBOL_POSITION = 5,
+        APPEARANCE_STRING_SYMBOL_ALPHA = 6,
+        APPEARANCE_STRING_CANDIDATE_TEXT_COLOR = 7,
+        APPEARANCE_STRING_CANDIDATE_SELECTED_TEXT_COLOR = 8,
+        APPEARANCE_STRING_CANDIDATE_COLOR = 9,
+        APPEARANCE_STRING_COMPOSITION_INPUT_COLOR = 10,
+        APPEARANCE_STRING_COMPOSITION_TARGET_CONVERTED_COLOR = 11,
+        APPEARANCE_STRING_COMPOSITION_CONVERTED_COLOR = 12,
+        APPEARANCE_STRING_COMPOSITION_TARGET_NOT_CONVERTED_COLOR = 13,
+        APPEARANCE_STRING_COMPOSITION_ERROR_COLOR = 14,
+        APPEARANCE_STRING_COMPOSITION_ALPHA = 15,
+        APPEARANCE_STRING_COMPOSITION_COLOR = 16,
+    };
 } // namespace
 
 // Destroys the box list when the constructor or destructor does not complete.
@@ -121,7 +145,7 @@ namespace
     {
         if (module == nullptr)
             return nullptr;
-        if (++s_ResourceStringIndex == 4)
+        if (++s_ResourceStringIndex == RESOURCE_STRING_BUFFERS)
             s_ResourceStringIndex = 0;
         wchar_t* text = s_ResourceStrings[s_ResourceStringIndex];
         if (LoadStringW(module, id, text, 2048) == 0)
@@ -145,7 +169,7 @@ namespace
     void StaticSendChar(unsigned character)
     {
         if (s_IMEFocusSingleton != nullptr)
-            s_IMEFocusSingleton->OnChar(character & 0xffff);
+            s_IMEFocusSingleton->OnChar(LOWORD(character));
     }
 
     void StaticSendKey(unsigned key)
@@ -155,7 +179,6 @@ namespace
     }
 
     // Suppress and restore the operating-system language bar.
-    const CLSID LANG_BAR_CLASS = {0xebb08c45,0x6c4a,0x4fdc,{0xae,0x53,0x4e,0xb8,0xc4,0xc7,0xdb,0x8e}};
     DWORD s_LangBarStatus = 0;
 
     // Remember the floating state for RestoreLanguageBar. Leave a docked bar visible.
@@ -163,7 +186,7 @@ namespace
     void HideLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
-        HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
+        HRESULT const result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
             __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
         if (FAILED(result) || manager == nullptr)
             return;
@@ -180,7 +203,7 @@ namespace
     void RestoreLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
-        HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
+        HRESULT const result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
             __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
         if (SUCCEEDED(result) && manager != nullptr)
         {
@@ -441,22 +464,22 @@ const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
     if (module == nullptr)
         module = LoadLibraryA("ImeUi.dll");
     s_DefaultAppearance.SymbolFont = &s_SymbolFont;
-    s_DefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, 1));
-    s_DefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, 2));
-    s_DefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(module, 3));
-    s_DefaultAppearance.SymbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 4));
-    s_DefaultAppearance.SymbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 5));
-    s_DefaultAppearance.SymbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 6));
-    s_DefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 7));
-    s_DefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
-    s_DefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
-    s_DefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
-    s_DefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 11));
-    s_DefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
-    s_DefaultAppearance.CompositionTargetNotConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 13));
-    s_DefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
-    s_DefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
-    s_DefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));
+    s_DefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_ON_COLOR));
+    s_DefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_OFF_COLOR));
+    s_DefaultAppearance.SymbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_BACKGROUND_COLOR));
+    s_DefaultAppearance.SymbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_HEIGHT));
+    s_DefaultAppearance.SymbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_POSITION));
+    s_DefaultAppearance.SymbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_ALPHA));
+    s_DefaultAppearance.CandidateTextColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_CANDIDATE_TEXT_COLOR));
+    s_DefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_CANDIDATE_SELECTED_TEXT_COLOR));
+    s_DefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_CANDIDATE_COLOR));
+    s_DefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_COMPOSITION_INPUT_COLOR));
+    s_DefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_COMPOSITION_TARGET_CONVERTED_COLOR));
+    s_DefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_COMPOSITION_CONVERTED_COLOR));
+    s_DefaultAppearance.CompositionTargetNotConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_COMPOSITION_TARGET_NOT_CONVERTED_COLOR));
+    s_DefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_COMPOSITION_ERROR_COLOR));
+    s_DefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_COMPOSITION_ALPHA));
+    s_DefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_COMPOSITION_COLOR));
     return &s_DefaultAppearance;
 }
 
@@ -616,7 +639,7 @@ bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM me
             OnSize(window, (UINT)messageParam, messageData);
             break;
         case WM_ACTIVATE:
-            IMEUI_SetActive(LOWORD(messageParam) == 0);
+            IMEUI_SetActive(LOWORD(messageParam) == WA_INACTIVE);
             break;
         case WM_SETFOCUS:
             OnSetFocus();
