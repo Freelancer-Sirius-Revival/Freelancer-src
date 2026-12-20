@@ -182,6 +182,7 @@ Routine null checks, bounds checks and initial values are listed in the [error h
 | <span id="en-214">EN-214</span> | - | IMEUI.dll, `CInputBox::HandleMultiByteChar` | Allocates a system message for each double-byte character and never frees it. A failed conversion passes an uninitialised character to the filter. | Omits the unused message and skips failed conversions. | Input in a double-byte code page. | Valid characters appear as before. |
 | <span id="cb-207">CB-207</span> | - | freelancer.exe, `CThornComponent::Release` | Frees the object without calling its destructor. | Runs the virtual destructor to release the name and any resources of the derived class. | A script component loses its last reference. | None (memory). |
 | <span id="cb-208">CB-208</span> | - | freelancer.exe, `CFontImp::Init` | A second call loses the previous device context and font. | Releases the handles before creating the new ones. | Initialising one font more than once. | None (GDI handles). |
+| <span id="cb-209">CB-209</span> | - | freelancer.exe, `MouseCursor::LoadCursors` | Allocates each cursor after the twentieth without storing or freeing it. | Stops after 20 and logs a warning on the next named cursor. | More than 20 named cursors in `mouse.ini`. | None (memory). |
 
 ## Before and after screenshots
 

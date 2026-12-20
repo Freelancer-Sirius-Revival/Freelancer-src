@@ -993,7 +993,7 @@ namespace
         RenderStateRestore(&zEnable);
     }
 
-    // Every [Cursor] section with a nickname becomes a cursor record.
+    // The first MAX_CURSORS sections with a nickname supply the cursors.
     // Retail: 0x0041df30
     void MouseCursor::LoadCursors(char const* path, IFileSystem* baseDir)
     {
@@ -1032,17 +1032,19 @@ namespace
             if (!hasNickname)
                 continue;
 
+            if (s_CursorCount == MAX_CURSORS)
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Ignoring cursors after the first %u in %s\n",
+                        __FILE__, __LINE__, MAX_CURSORS, fullPath);
+                break;
+            }
             char const* const nickname = reader.GetValueString(0);
             MouseCursor* const cursor = static_cast<MouseCursor*>(operator new(sizeof(MouseCursor)));
             cursor->Construct();
             cursor->m_Name = nickname;
 
-            // Past 20 cursors the record is still filled but never stored.
-            if (s_CursorCount < MAX_CURSORS)
-            {
-                s_Cursors[s_CursorCount] = cursor;
-                ++s_CursorCount;
-            }
+            s_Cursors[s_CursorCount] = cursor;
+            ++s_CursorCount;
 
             while (reader.ReadValue())
             {
