@@ -253,9 +253,9 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
-    unsigned long frame[TEXTURE_FRAME_WORDS];
-    if (DALib::g_TextureLib->GetTextureFrame(TextureID, 0, frame) == 0)
-        DALib::g_Pipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(frame[TEXTURE_FRAME_HANDLE]));
+    TextureFrame frame;
+    if (DALib::g_TextureLib->GetTextureFrame(TextureID, 0, &frame) == GR_OK)
+        DALib::g_Pipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(frame.Handle));
 
     DALib::g_Pipeline->SetModelview(placement);
 
