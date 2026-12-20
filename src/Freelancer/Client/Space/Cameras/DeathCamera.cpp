@@ -118,20 +118,14 @@ void CDeathCamera::Attach(IObjRW* object)
         return;
     }
 
-    // A live SHIP gets a lower speed cap: the IObjRW's CObject, its class masked with
-    // CObject::CLASS_SHIP, and a non-null CShip::m_AtmosphereSolar (read before the class test).
-    // Otherwise the current cap stays in effect.
-    CShip const* const eqObj =
-        static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->GetCObject());
-    if (eqObj != nullptr)
+    // A ship in an atmosphere gets a lower speed cap.
+    CObject const* const watchedObject = static_cast<IObjInspectImpl*>(watchee)->GetCObject();
+    if (watchedObject != nullptr &&
+        ((unsigned)watchedObject->ObjectClass & EQ_OBJ_SHIP_TYPE_MASK) == EQ_OBJ_SHIP_TYPE_MASK &&
+        static_cast<CShip const*>(watchedObject)->GetAtmosphereSolar() != nullptr)
     {
-        const unsigned typeWord = (unsigned)eqObj->ObjectClass;
-        CSolar const* const atmosphereSolar = eqObj->GetAtmosphereSolar();
-        if ((typeWord & EQ_OBJ_SHIP_TYPE_MASK) == EQ_OBJ_SHIP_TYPE_MASK && atmosphereSolar != nullptr)
-        {
-            MaxDriftSpeed = DEATH_SHIP_MAX_DRIFT_SPEED;
-            DriftDamping = DEATH_DRIFT_DAMPING;
-        }
+        MaxDriftSpeed = DEATH_SHIP_MAX_DRIFT_SPEED;
+        DriftDamping = DEATH_DRIFT_DAMPING;
     }
 
     IObjInspect* const inspect = watchee;
