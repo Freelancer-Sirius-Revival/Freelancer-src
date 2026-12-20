@@ -22,8 +22,10 @@ extern const char GUN_CRYPT_PROVIDER_BASE[];    // "Microsoft Base Cryptographic
 extern const char GUN_CRYPT_PROVIDER_STRONG[];  // "Microsoft Strong Cryptographic Provider"
 extern const char* const GUN_CRYPT_CONTAINER_NAME;
 
-// Flags of the session key: 40-bit key length in the upper word, exportable.
-constexpr DWORD GUN_SESSION_KEY_FLAGS = (40 << 16) | CRYPT_EXPORTABLE;
+// The bits of the session key.
+constexpr DWORD GUN_SESSION_KEY_BITS = 40;
+// Flags of the session key: its length in the upper word, exportable.
+constexpr DWORD GUN_SESSION_KEY_FLAGS = (GUN_SESSION_KEY_BITS << 16) | CRYPT_EXPORTABLE;
 
 // A key container context. The provider is acquired on first use, of type PROV_RSA_FULL; the
 // Base provider when m_BaseProvider is set (the only case in the library), else the Strong

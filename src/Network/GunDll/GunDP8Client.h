@@ -67,8 +67,8 @@ enum GunSendResult : unsigned long
 // The reason CGunNetCallbacks::OnTerminateSession gets.
 enum GunTerminateReason : unsigned long
 {
-    GUN_TERMINATE_HOST = 0,            // the host ended the session
-    GUN_TERMINATE_CONNECTION_LOST = 1,
+    GUN_TERMINATE_NO_CONNECTION = 0,   // DPNERR_NOCONNECTION
+    GUN_TERMINATE_HOST = 1,            // the host ended the session (DPNERR_HOSTTERMINATEDSESSION)
     GUN_TERMINATE_CANCELLED = 2,       // closed by the library
     GUN_TERMINATE_OTHER = 3,
 };

@@ -15,8 +15,6 @@
 // Constants local to this file.
 namespace
 {
-    // The header in front of a buffer's data.
-    constexpr unsigned long GUN_BUFFER_HEADER_SIZE = 0x0c;
     // The smallest buffer.
     constexpr unsigned short GUN_BUFFER_MINIMUM = 0x578;
 } // namespace
@@ -48,15 +46,15 @@ HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long size, unsigned char** newD
     unsigned short wanted = (unsigned short)size;
     if (wanted < GUN_BUFFER_MINIMUM)
         wanted = GUN_BUFFER_MINIMUM;
-    const unsigned long total = (unsigned long)wanted + GUN_BUFFER_HEADER_SIZE;
-    if (total >= 0x10000)
+    const unsigned long total = (unsigned long)wanted + sizeof(GunBufferHeader);
+    if (total >= GUN_BUFFER_BLOCK_LIMIT)
         return E_INVALIDARG;
-    unsigned long* const block = static_cast<unsigned long*>(m_Allocator->Alloc(total));
+    GunBufferHeader* const block = static_cast<GunBufferHeader*>(m_Allocator->Alloc(total));
     if (block != nullptr)
     {
         m_Capacity = wanted;
-        block[0] = m_Owner;
-        m_Data = reinterpret_cast<unsigned char*>(block) + GUN_BUFFER_HEADER_SIZE;
+        block->Owner = m_Owner;
+        m_Data = reinterpret_cast<unsigned char*>(block + 1);
         m_WritePosition = m_Data;
         if (newData != nullptr)
             *newData = m_Data;
@@ -72,14 +70,15 @@ HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long size, unsigned char** newDa
         *newData = nullptr;
     const unsigned short used = GetUsed();
     const unsigned short wanted = (unsigned short)size;
-    const unsigned long total = (unsigned long)wanted + GUN_BUFFER_HEADER_SIZE;
-    if (total >= 0x10000)
+    const unsigned long total = (unsigned long)wanted + sizeof(GunBufferHeader);
+    if (total >= GUN_BUFFER_BLOCK_LIMIT)
         return E_INVALIDARG;
-    unsigned long* const block = static_cast<unsigned long*>(m_Allocator->Realloc(m_Data - GUN_BUFFER_HEADER_SIZE, total));
+    GunBufferHeader* const block =
+        static_cast<GunBufferHeader*>(m_Allocator->Realloc(m_Data - sizeof(GunBufferHeader), total));
     if (block != nullptr)
     {
-        block[0] = m_Owner;
-        m_Data = reinterpret_cast<unsigned char*>(block) + GUN_BUFFER_HEADER_SIZE;
+        block->Owner = m_Owner;
+        m_Data = reinterpret_cast<unsigned char*>(block + 1);
         m_Capacity = wanted;
         m_WritePosition = m_Data + used;
         if (newData != nullptr)
@@ -105,7 +104,7 @@ void CGunEndpointBuffer::ResetBuffer()
 // Retail: 0x10033af0
 void CGunEndpointBuffer::FreeBuffer()
 {
-    m_Allocator->Free(m_Data - GUN_BUFFER_HEADER_SIZE);
+    m_Allocator->Free(m_Data - sizeof(GunBufferHeader));
     ResetBuffer();
 }
 

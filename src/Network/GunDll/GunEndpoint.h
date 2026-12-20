@@ -18,6 +18,17 @@
 class CGunAllocator;
 class CGunDP8Sender;
 
+// The header in front of a buffer's data, in the same allocator block.
+struct GunBufferHeader
+{
+    unsigned long Owner;           // CGunEndpointBuffer::m_Owner
+    unsigned long HeaderWord;      // stored by the send
+    unsigned char CompletionFlag;  // stored by the send; nonzero queues the send's completion
+};
+
+// Header and data of a buffer stay below this many bytes (its sizes are 16-bit).
+constexpr unsigned long GUN_BUFFER_BLOCK_LIMIT = 0x10000;
+
 class CGunEndpoint
 {
 public:

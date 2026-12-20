@@ -36,29 +36,28 @@ namespace
     const GUID GUN_CLSID_TCP_IP_PROVIDER =
         {0xebfe7ba0, 0x628d, 0x11d2, {0xae, 0x0f, 0x00, 0x60, 0x97, 0xb0, 0x14, 0x11}};
 
+    // DPN_MSGID_RETURN_BUFFER's message (dplay8.h).
+    struct DPNMSG_RETURN_BUFFER
+    {
+        DWORD dwSize;
+        HRESULT hResultCode;
+        PVOID pvBuffer;
+        PVOID pvUserContext;
+    };
+
     // DirectPlay 8 flags of GetSendQueueInfo (dplay8.h values).
     constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_NORMAL = 0x0001;
     constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_HIGH = 0x0002;
     constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_LOW = 0x0004;
 
-    // Address component names and the dotted form.
-    const wchar_t GUN_COMPONENT_HOST_NAME[] = L"hostname";
-    const wchar_t GUN_COMPONENT_PORT[] = L"port";
+    // The dotted form of an IPv4 host.
     const wchar_t GUN_DOTTED_FORMAT[] = L"%d.%d.%d.%d";
-
-    // DirectPlay results the transport tells apart.
-    constexpr HRESULT GUN_DPN_HOST_REJECTED = (HRESULT)0x80158260;
-    constexpr HRESULT GUN_DPN_CONNECTION_LOST = (HRESULT)0x80158270;
-    constexpr HRESULT GUN_DPN_HOST_TERMINATED = (HRESULT)0x80158480;
-    constexpr HRESULT GUN_DPN_TIMED_OUT = (HRESULT)0x80158630; // DPNERR_TIMEDOUT
-    constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
+    // The characters of the host name, its NUL included.
+    constexpr int HOST_NAME_CHARS = 64;
 
     // The event-log entry of a failed CoCreateInstance: source "GunService", event id 0xC0000008.
     const char GUN_EVENT_SOURCE[] = "GunService";
     constexpr DWORD GUN_EVENT_CREATE_FAILED = 0xc0000008;
-
-    // The size of a buffer's header in front of its data.
-    constexpr unsigned long GUN_BUFFER_HEADER_SIZE = 0x0c;
 
     // The 16-bit offset of the record loops must move forward.
     bool IsProgress(unsigned long offset, unsigned long next)
@@ -189,9 +188,9 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const 
     send.pBufferData = data;
     if (data != buffer->pBufferData)
         m_Allocator->Free(buffer->pBufferData);
-    unsigned char* const header = data - GUN_BUFFER_HEADER_SIZE;
-    reinterpret_cast<unsigned long*>(header)[1] = headerWord;
-    header[8] = static_cast<CGunEndpoint*>(endpoint)->GetCompletionFlag();
+    GunBufferHeader* const header = reinterpret_cast<GunBufferHeader*>(data) - 1;
+    header->HeaderWord = headerWord;
+    header->CompletionFlag = static_cast<CGunEndpoint*>(endpoint)->GetCompletionFlag();
     DPNHANDLE handle = (DPNHANDLE)reinterpret_cast<uintptr_t>(endpoint);
     HRESULT result = m_DirectPlay->Send(&send, 1, timeout, header, &handle, flags);
     if (result == DPNSUCCESS_PENDING)
@@ -252,7 +251,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
                 {
                     const unsigned char* const record = data + (unsigned short)offset;
                     unsigned long taken;
-                    if (*reinterpret_cast<const unsigned short*>(record) <= 999)
+                    if (*reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD)
                         taken = GunHandleTransportRecord(record, this, &m_RecordContext, receive->dpnidSender);
                     else
                         taken = m_Callbacks->OnReceive(record, this, &m_RecordContext, size - offset, context,
@@ -281,7 +280,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
             DPNMSG_CONNECT_COMPLETE* const complete = reinterpret_cast<DPNMSG_CONNECT_COMPLETE*>(item->Body);
             GunConnectResult outcome = GUN_CONNECT_OK;
             if (complete->hResultCode != S_OK)
-                outcome = complete->hResultCode == GUN_DPN_HOST_REJECTED ? GUN_CONNECT_REJECTED : GUN_CONNECT_FAILED;
+                outcome = complete->hResultCode == DPNERR_HOSTREJECTEDCONNECTION ? GUN_CONNECT_REJECTED : GUN_CONNECT_FAILED;
             GunStripTransportRecords(reinterpret_cast<const unsigned char**>(const_cast<const void**>(&complete->pvApplicationReplyData)),
                                      &complete->dwApplicationReplyDataSize, this, &m_RecordContext, complete->dwSize);
             CGunRecordReader* reader = nullptr;
@@ -317,12 +316,12 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
             GunSendResult outcome;
             if (complete->hResultCode == S_OK)
                 outcome = GUN_SEND_OK;
-            else if (complete->hResultCode == GUN_DPN_TIMED_OUT)
+            else if (complete->hResultCode == DPNERR_TIMEDOUT)
                 outcome = GUN_SEND_TIMED_OUT;
             else
-                outcome = complete->hResultCode == GUN_DPN_USER_CANCEL ? GUN_SEND_CANCELLED : GUN_SEND_FAILED;
-            const unsigned long* const header = static_cast<const unsigned long*>(complete->pvUserContext);
-            m_Callbacks->OnSendComplete(outcome, complete->hAsyncOp, complete->dwSendTime, header[1], context);
+                outcome = complete->hResultCode == DPNERR_USERCANCEL ? GUN_SEND_CANCELLED : GUN_SEND_FAILED;
+            const GunBufferHeader* const header = static_cast<const GunBufferHeader*>(complete->pvUserContext);
+            m_Callbacks->OnSendComplete(outcome, complete->hAsyncOp, complete->dwSendTime, header->HeaderWord, context);
             m_Allocator->Free(complete->pvUserContext);
             break;
         }
@@ -330,12 +329,12 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
         {
             const DPNMSG_TERMINATE_SESSION* const terminate = reinterpret_cast<const DPNMSG_TERMINATE_SESSION*>(item->Body);
             GunTerminateReason reason;
-            if (terminate->hResultCode == GUN_DPN_HOST_TERMINATED)
+            if (terminate->hResultCode == DPNERR_NOCONNECTION)
+                reason = GUN_TERMINATE_NO_CONNECTION;
+            else if (terminate->hResultCode == DPNERR_HOSTTERMINATEDSESSION)
                 reason = GUN_TERMINATE_HOST;
-            else if (terminate->hResultCode == GUN_DPN_CONNECTION_LOST)
-                reason = GUN_TERMINATE_CONNECTION_LOST;
             else
-                reason = terminate->hResultCode != GUN_DPN_USER_CANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
+                reason = terminate->hResultCode != DPNERR_USERCANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
             CGunRecordReader* reader = nullptr;
             if (terminate->dwTerminateDataSize > 0)
                 reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(terminate->pvTerminateData),
@@ -528,7 +527,7 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
     desc.dwFlags = DPNSESSION_CLIENT_SERVER;
     desc.pwszPassword = nullptr;
     DPNHANDLE handle;
-    wchar_t hostText[0x40];
+    wchar_t hostText[HOST_NAME_CHARS];
     HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_ADDRESS,
                                       reinterpret_cast<void**>(&deviceAddress));
     if (result >= 0)
@@ -541,16 +540,16 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
     if (result >= 0)
     {
         if (request->Host != nullptr)
-            MultiByteToWideChar(CP_ACP, 0, request->Host, -1, hostText, 0x40);
+            MultiByteToWideChar(CP_ACP, 0, request->Host, -1, hostText, HOST_NAME_CHARS);
         else
             wsprintfW(hostText, GUN_DOTTED_FORMAT, request->HostPort.Address[0], request->HostPort.Address[1],
                       request->HostPort.Address[2], request->HostPort.Address[3]);
-        result = hostAddress->AddComponent(GUN_COMPONENT_HOST_NAME, hostText,
-                                           (DWORD)wcslen(hostText) * 2 + 2, DPNA_DATATYPE_STRING);
+        result = hostAddress->AddComponent(DPNA_KEY_HOSTNAME, hostText,
+                                           ((DWORD)wcslen(hostText) + 1) * sizeof(wchar_t), DPNA_DATATYPE_STRING);
         if (result >= 0)
         {
             port = request->HostPort.Port;
-            result = hostAddress->AddComponent(GUN_COMPONENT_PORT, &port, sizeof(port), DPNA_DATATYPE_DWORD);
+            result = hostAddress->AddComponent(DPNA_KEY_PORT, &port, sizeof(port), DPNA_DATATYPE_DWORD);
         }
         if (result >= 0)
         {
@@ -570,7 +569,7 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
                 if (local.sin_port != 0)
                 {
                     DWORD localPort = ntohs(local.sin_port);
-                    result = deviceAddress->AddComponent(GUN_COMPONENT_PORT, &localPort, sizeof(localPort),
+                    result = deviceAddress->AddComponent(DPNA_KEY_PORT, &localPort, sizeof(localPort),
                                                          DPNA_DATATYPE_DWORD);
                 }
             }
@@ -715,28 +714,29 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
         break;
     case DPN_MSGID_SEND_COMPLETE:
     {
-        unsigned char* const header = static_cast<unsigned char*>(static_cast<DPNMSG_SEND_COMPLETE*>(message)->pvUserContext);
-        if (header[8] == 0)
+        GunBufferHeader* const header = static_cast<GunBufferHeader*>(static_cast<DPNMSG_SEND_COMPLETE*>(message)->pvUserContext);
+        if (header->CompletionFlag == 0)
         {
             client->m_Allocator->Free(header);
             return result;
         }
-        item.Size = 0x14;
+        item.Size = sizeof(DPNMSG_SEND_COMPLETE);
         break;
     }
     case DPN_MSGID_RETURN_BUFFER:
     {
-        // DPNMSG_RETURN_BUFFER {dwSize, hResultCode, pvBuffer, pvUserContext}.
-        unsigned char* const buffer = static_cast<unsigned char**>(message)[2];
-        client->m_Allocator->Free(buffer - GUN_BUFFER_HEADER_SIZE);
+        GunBufferHeader* const buffer = static_cast<GunBufferHeader*>(static_cast<DPNMSG_RETURN_BUFFER*>(message)->pvBuffer);
+        client->m_Allocator->Free(buffer - 1);
         return result;
     }
     case DPN_MSGID_ENUM_HOSTS_RESPONSE:
     {
         DPNMSG_ENUM_HOSTS_RESPONSE* const response = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(message);
         DPN_APPLICATION_DESC* const desc = const_cast<DPN_APPLICATION_DESC*>(response->pApplicationDescription);
-        const unsigned long nameSize = desc->pwszSessionName != nullptr ? lstrlenW(desc->pwszSessionName) * 2 + 2 : 0;
-        const unsigned long passwordSize = desc->pwszPassword != nullptr ? lstrlenW(desc->pwszPassword) * 2 + 2 : 0;
+        const unsigned long nameSize =
+            desc->pwszSessionName != nullptr ? (lstrlenW(desc->pwszSessionName) + 1) * sizeof(wchar_t) : 0;
+        const unsigned long passwordSize =
+            desc->pwszPassword != nullptr ? (lstrlenW(desc->pwszPassword) + 1) * sizeof(wchar_t) : 0;
         GunMessagePiece pieces[4];
         pieces[0].Field = reinterpret_cast<void**>(const_cast<DPN_APPLICATION_DESC**>(&response->pApplicationDescription));
         pieces[0].Size = sizeof(DPN_APPLICATION_DESC);

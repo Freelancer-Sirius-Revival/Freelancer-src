@@ -109,6 +109,9 @@ struct GunSharedPool
 typedef GunSharedPool<0x0c> GunQueueLinkPool;
 typedef GunSharedPool<0x10> GunHashNodePool;
 
+// The elementsPerBlock both shared pools are acquired with; GunPool raises it to fill whole pages.
+constexpr unsigned long GUN_SHARED_POOL_ELEMENTS_PER_BLOCK = 254;
+
 template <unsigned long elementSize>
 void GunSharedPool<elementSize>::Acquire(unsigned long elementsPerBlock)
 {

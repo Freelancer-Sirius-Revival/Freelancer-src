@@ -407,10 +407,10 @@ void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reas
     HRESULT error = S_OK;
     switch (reason)
     {
-    case GUN_TERMINATE_HOST:
+    case GUN_TERMINATE_NO_CONNECTION:
         error = GUN_E_DROPPED_0E;
         break;
-    case GUN_TERMINATE_CONNECTION_LOST:
+    case GUN_TERMINATE_HOST:
         error = GUN_E_DROPPED_0C;
         break;
     case GUN_TERMINATE_CANCELLED:

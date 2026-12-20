@@ -14,14 +14,18 @@
 // Helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+
     // {A12E0C77-D9BB-46C1-9A94-6D78811632FF}, the queue's interface id.
     const GUID GUN_QUEUE_IID = {0xa12e0c77, 0xd9bb, 0x46c1, {0x9a, 0x94, 0x6d, 0x78, 0x81, 0x16, 0x32, 0xff}};
+    // The empty loop turns of the spin lock after its first failed exchange.
+    constexpr int SPIN_TURNS = 50;
 
-    // The spin lock Post and Pop take: one exchange, then 50 empty loop turns before the next,
-    // then Sleep(0) before every further one.
+    // The spin lock Post and Pop take: one exchange, then SPIN_TURNS empty loop turns before the
+    // next, then Sleep(0) before every further one.
     void AcquireSpinLock(volatile long* lock)
     {
-        int spins = 0x32;
+        int spins = SPIN_TURNS;
         while (InterlockedExchange(lock, 1) == 1)
         {
             if (spins > 0)
@@ -63,7 +67,7 @@ HRESULT __stdcall CGunQueue::Create(CGunQueue** queue, CGunAllocator* allocator)
 CGunQueue::CGunQueue()
 {
     m_SpinLock = 0;
-    GunQueueLinkPool::Acquire(0xfe);
+    GunQueueLinkPool::Acquire(GUN_SHARED_POOL_ELEMENTS_PER_BLOCK);
     m_Allocator = nullptr;
     m_Head.Item = nullptr;
     Field_0x2c = 0;
@@ -124,12 +128,7 @@ HRESULT CGunQueue::Init(CGunAllocator* newAllocator)
         return E_INVALIDARG;
     const HANDLE newEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
     if (newEvent == nullptr)
-    {
-        const DWORD error = GetLastError();
-        if ((long)error > 0)
-            return (HRESULT)((error & 0xffff) | 0x80070000);
-        return (HRESULT)error;
-    }
+        return HRESULT_FROM_WIN32(GetLastError());
     newAllocator->AddRef();
     m_Allocator = newAllocator;
     m_Event = newEvent;

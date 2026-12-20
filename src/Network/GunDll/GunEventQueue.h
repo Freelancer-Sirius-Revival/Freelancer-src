@@ -94,7 +94,7 @@ public:
     // result of Init (the queue is released then).
     static HRESULT __stdcall Create(CGunQueue** queue, CGunAllocator* allocator);
 
-    // Takes the link pool (GunQueueLinkPool::Acquire(0xfe)); reference count 1.
+    // Takes the link pool (GunQueueLinkPool::Acquire); reference count 1.
     CGunQueue();
     // Closes the event and frees every item still queued.
     ~CGunQueue();

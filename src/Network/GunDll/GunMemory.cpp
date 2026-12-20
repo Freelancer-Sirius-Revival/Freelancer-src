@@ -6,17 +6,42 @@
 
 #include <string.h>
 
+// Types and constants local to this file.
+namespace
+{
+    // The header of a heap block in front of its data; GUN_HEAP_TAG_END follows the data.
+    struct GunHeapHeader
+    {
+        unsigned long Tag;      // GUN_HEAP_TAG_MEM, GUN_HEAP_TAG_FREE when freed
+        unsigned long Size;     // bytes of data
+    };
+
+    // The header of operator new in front of its data.
+    struct GunAllocHeader
+    {
+        long Tag;               // GUN_ALLOC_TAG_*
+        GunPool* Pool;          // the pool of a GUN_ALLOC_TAG_POOL element; unused otherwise
+    };
+
+    // The word that links a free pool element or a pool block into its list.
+    constexpr unsigned long POOL_LINK_SIZE = sizeof(void*);
+    // The bytes of a pool block besides its elements: the link word and 12 bytes of slack.
+    constexpr unsigned long POOL_BLOCK_OVERHEAD = 0x10;
+} // namespace
+
 // Retail: 0x1000c1b0
 void* GunHeapAlloc(unsigned long size)
 {
-    unsigned long* const block =
-        static_cast<unsigned long*>(HeapAlloc(GetProcessHeap(), 0, size + 0xc));
-    if (block == nullptr)
+    GunHeapHeader* const header = static_cast<GunHeapHeader*>(
+        HeapAlloc(GetProcessHeap(), 0, sizeof(GunHeapHeader) + size + sizeof(GUN_HEAP_TAG_END)));
+    if (header == nullptr)
         return nullptr;
-    block[1] = size;
-    block[0] = GUN_HEAP_TAG_MEM;
-    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(block) + size + 8) = GUN_HEAP_TAG_END;
-    return block + 2;
+    header->Size = size;
+    header->Tag = GUN_HEAP_TAG_MEM;
+    // The end tag behind the data.
+    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(header) + size + sizeof(GunHeapHeader)) =
+        GUN_HEAP_TAG_END;
+    return header + 1;
 }
 
 // Retail: 0x1000c290
@@ -24,22 +49,22 @@ void GunHeapFree(void* data)
 {
     if (data == nullptr)
         return;
-    unsigned long* const block = static_cast<unsigned long*>(data) - 2;
-    if (block[0] != GUN_HEAP_TAG_MEM)
+    GunHeapHeader* const header = static_cast<GunHeapHeader*>(data) - 1;
+    if (header->Tag != GUN_HEAP_TAG_MEM)
         return;
-    block[0] = GUN_HEAP_TAG_FREE;
-    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(block) + block[1] + 8) = 0;
-    HeapFree(GetProcessHeap(), 0, block);
+    header->Tag = GUN_HEAP_TAG_FREE;
+    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(header) + header->Size + sizeof(GunHeapHeader)) = 0;
+    HeapFree(GetProcessHeap(), 0, header);
 }
 
 // Retail: 0x10001d20
 void* GunAllocBlock(unsigned long size)
 {
-    long* const header = static_cast<long*>(GunHeapAlloc(size + 8));
+    GunAllocHeader* const header = static_cast<GunAllocHeader*>(GunHeapAlloc(sizeof(GunAllocHeader) + size));
     if (header == nullptr)
         return nullptr;
-    header[0] = GUN_ALLOC_TAG_HEAP;
-    return header + 2;
+    header->Tag = GUN_ALLOC_TAG_HEAP;
+    return header + 1;
 }
 
 // Retail: 0x10001d50
@@ -54,14 +79,14 @@ void GunFree(void* data)
 {
     if (data == nullptr)
         return;
-    long* const header = static_cast<long*>(data) - 2;
-    if (header[0] == GUN_ALLOC_TAG_POOL)
+    GunAllocHeader* const header = static_cast<GunAllocHeader*>(data) - 1;
+    if (header->Tag == GUN_ALLOC_TAG_POOL)
     {
-        GunPool::FreeTaggedElement(reinterpret_cast<GunPool*>(header[1]), data);
+        GunPool::FreeTaggedElement(header->Pool, data);
     }
-    else if (header[0] == GUN_ALLOC_TAG_HEAP)
+    else if (header->Tag == GUN_ALLOC_TAG_HEAP)
     {
-        header[0] = GUN_ALLOC_TAG_FREED;
+        header->Tag = GUN_ALLOC_TAG_FREED;
         GunHeapFree(header);
     }
 }
@@ -126,7 +151,7 @@ void __cdecl operator delete[](void* data, const std::nothrow_t&) noexcept
 // Retail: 0x1000c140
 HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
 {
-    GunBlob* const newBlob = static_cast<GunBlob*>(GunAlloc(length + 8));
+    GunBlob* const newBlob = static_cast<GunBlob*>(GunAlloc(sizeof(GunBlob) + length));
     if (newBlob == nullptr)
     {
         GunFree(nullptr);
@@ -145,11 +170,11 @@ HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
 // Retail: 0x1000c2e0
 GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BOOL useGuardsIn)
 {
-    if (elementSize < 4)
-        elementSize = 4;
+    if (elementSize < POOL_LINK_SIZE)
+        elementSize = POOL_LINK_SIZE;
     if (elementsPerBlockIn == 0)
         elementsPerBlockIn = 1;
-    const unsigned long alignedSize = (elementSize + 3) & ~3UL;
+    const unsigned long alignedSize = (elementSize + POOL_LINK_SIZE - 1) & ~(POOL_LINK_SIZE - 1);
     m_Outstanding = 0;
     m_Blocks = nullptr;
     m_Cached = nullptr;
@@ -169,12 +194,12 @@ GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BO
 
     SYSTEM_INFO info;
     GetSystemInfo(&info);
-    const unsigned long needed = m_Stride * elementsPerBlockIn + 0x10;
+    const unsigned long needed = m_Stride * elementsPerBlockIn + POOL_BLOCK_OVERHEAD;
     unsigned long pages = needed / info.dwPageSize;
     for (unsigned long bytes = info.dwPageSize * pages; bytes < needed; bytes += info.dwPageSize)
         ++pages;
-    m_ElementsPerBlock = (info.dwPageSize * pages - 0x10) / m_Stride;
-    m_BlockSize = m_ElementsPerBlock * m_Stride + 0x10;
+    m_ElementsPerBlock = (info.dwPageSize * pages - POOL_BLOCK_OVERHEAD) / m_Stride;
+    m_BlockSize = m_ElementsPerBlock * m_Stride + POOL_BLOCK_OVERHEAD;
 }
 
 // Retail: 0x1000c3a0
@@ -269,9 +294,9 @@ void GunPool::Free(void* elementIn)
 // Retail: 0x1000c530
 void GunPool::FreeTaggedElement(GunPool* pool, void* data)
 {
-    long* const header = static_cast<long*>(data) - 2;
-    header[0] = GUN_ALLOC_TAG_FREED;
-    header[1] = 0;
+    GunAllocHeader* const header = static_cast<GunAllocHeader*>(data) - 1;
+    header->Tag = GUN_ALLOC_TAG_FREED;
+    header->Pool = nullptr;
     pool->Free(header);
 }
 
@@ -286,7 +311,7 @@ BOOL GunPool::AddBlock()
     memset(block, 0xee, m_BlockSize);
     *reinterpret_cast<void**>(block) = m_Blocks;
     m_Blocks = block;
-    unsigned char* element = block + 4;
+    unsigned char* element = block + POOL_LINK_SIZE;
     if (m_UseGuards == FALSE)
     {
         for (unsigned long index = 0; index < m_ElementsPerBlock; ++index)

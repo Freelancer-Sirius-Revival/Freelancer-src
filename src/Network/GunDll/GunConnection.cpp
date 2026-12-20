@@ -53,9 +53,13 @@ HRESULT GunComInit::Start()
     return S_OK;
 }
 
-// Types and helpers local to this file.
+// Types, constants and helpers local to this file.
 namespace
 {
+    // The UTF-8 bytes EncryptString reserves per character, and the bytes it adds to them.
+    constexpr int ENCRYPT_BYTES_PER_CHARACTER = 4;
+    constexpr int ENCRYPT_BUFFER_SLACK = 0xc;
+
     // Empties the event queue in the destructor. The sink of each release event is deleted;
     // every other item is only freed by the queue, as its destructor would free it.
     class CSinkReleaseDrain : public CGunQueueHandler
@@ -435,15 +439,15 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
     return result;
 }
 
-// The buffer is on the stack, 4 bytes per character and 12 more (_alloca, rounded up to 4):
+// The buffer is on the stack, 4 bytes per character and 12 more (_alloca):
 // always enough for the UTF-8 text, which RC4 does not lengthen. An encryption that fails with
 // last error 0 counts as a success and sends the plain text.
 // Retail: 0x10001b10
 HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* text)
 {
     GunBlob* newBlob = nullptr;
-    const int size = (int)wcslen(text) * 4 + 0xc;
-    BYTE* const buffer = static_cast<BYTE*>(_alloca((size + 3) & ~3));
+    const int size = (int)wcslen(text) * ENCRYPT_BYTES_PER_CHARACTER + ENCRYPT_BUFFER_SLACK;
+    BYTE* const buffer = static_cast<BYTE*>(_alloca(size));
     HRESULT result;
     if (buffer == nullptr)
     {

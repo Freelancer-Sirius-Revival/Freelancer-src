@@ -15,6 +15,28 @@
 
 #include <cstddef>
 
+// DirectPlay 8 values the transport uses that SDK/DPlay8Min.h does not define (dplay8.h and
+// dpaddr.h values).
+#ifndef DPNERR_HOSTREJECTEDCONNECTION
+#define DPNERR_HOSTREJECTEDCONNECTION ((HRESULT)0x80158260L)
+#endif
+#ifndef DPNERR_HOSTTERMINATEDSESSION
+#define DPNERR_HOSTTERMINATEDSESSION ((HRESULT)0x80158270L)
+#endif
+#ifndef DPNERR_NOCONNECTION
+#define DPNERR_NOCONNECTION ((HRESULT)0x80158480L)
+#endif
+#ifndef DPNERR_TIMEDOUT
+#define DPNERR_TIMEDOUT ((HRESULT)0x80158630L)
+#endif
+#ifndef DPNERR_USERCANCEL
+#define DPNERR_USERCANCEL ((HRESULT)0x80158650L)
+#endif
+#ifndef DPNA_KEY_HOSTNAME
+#define DPNA_KEY_HOSTNAME L"hostname"
+#define DPNA_KEY_PORT L"port"
+#endif
+
 class CGunAllocator;
 class CGunDP8Client;
 class CGunEventQueue;
@@ -41,6 +63,19 @@ enum GunTransportRecordType : unsigned short
     GUN_RECORD_LATENCY = 0,
     GUN_RECORD_CLOCK = 1,
 };
+
+// The last record type of the transport; the types above are application data.
+constexpr unsigned short GUN_LAST_TRANSPORT_RECORD = 999;
+
+// A latency probe (type GUN_RECORD_LATENCY).
+struct GunLatencyRecord
+{
+    unsigned short Type;       // +0x00 GUN_RECORD_LATENCY
+    unsigned short Field_0x02;
+    unsigned long Probe;       // +0x04 the probe value
+};
+
+static_assert(sizeof(GunLatencyRecord) == 8, "latency record");
 
 // GunClockRecord::Phase: the half of a clock measurement.
 enum GunClockPhase : unsigned char
@@ -140,7 +175,7 @@ struct GunMessagePiece
 void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
                                   CGunAllocator* allocator);
 
-// Posts a TERMINATE_SESSION with result 0x80158650 to queue (kind GUN_TRANSPORT_MESSAGE, the
+// Posts a TERMINATE_SESSION with result DPNERR_USERCANCEL to queue (kind GUN_TRANSPORT_MESSAGE, the
 // message copied by the queue).
 void __stdcall GunPostTerminateSession(CGunEventQueue* queue);
 

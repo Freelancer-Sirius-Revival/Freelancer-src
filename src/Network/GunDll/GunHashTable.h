@@ -103,7 +103,7 @@ GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareI
                                            unsigned short size, unsigned long param5)
 {
     (void)param5;
-    GunHashNodePool::Acquire(0xfe);
+    GunHashNodePool::Acquire(GUN_SHARED_POOL_ELEMENTS_PER_BLOCK);
     m_Touch = touchIn;
     m_Hash = hashIn;
     m_Compare = compareIn;

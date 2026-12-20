@@ -38,12 +38,19 @@ namespace
 
     GunClockInitializer s_GunClockInitializer;
 
-    // The event-log types by HRESULT severity: success, informational, warning, error.
+    // Constants local to this file.
+
+    // The event-log types by the severity in the top two bits of an event id: success,
+    // informational, warning, error.
     const WORD GUN_EVENT_TYPES[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};
+    // The position of the severity bits in an event id.
+    constexpr int EVENT_SEVERITY_SHIFT = 30;
 
-    // DirectPlay's DPNERR_USERCANCEL, the result of a session the library closes itself.
-    constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
+    // Seconds of the transport clock between two drift checks.
+    constexpr double CLOCK_CHECK_INTERVAL = 1.0;
+    // Seconds of drift against timeGetTime() beyond which the clock is corrected.
+    constexpr double CLOCK_MAX_DRIFT = 0.5;
 
     // The 16-bit offset of a record loop must move forward.
     bool IsProgress(unsigned long offset, unsigned long next)
@@ -60,12 +67,12 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CG
     {
     case GUN_RECORD_LATENCY:
         GunOnLatencyRecord(record, client, context, time);
-        return 8;
+        return sizeof(GunLatencyRecord);
     case GUN_RECORD_CLOCK:
     {
         const GunClockRecord* const clock = reinterpret_cast<const GunClockRecord*>(record);
         GunOnClockRecord(clock, client, context, time);
-        return (unsigned short)(clock->Length + clock->Offset) + 8;
+        return (unsigned short)(clock->Length + clock->Offset) + sizeof(GunClockRecord);
     }
     default:
         return 0;
@@ -90,13 +97,13 @@ double GunClockNow()
     double now = (double)(counter.QuadPart - g_GunTransportClock.Base.QuadPart) /
                      (double)g_GunTransportClock.Frequency.QuadPart +
                  g_GunTransportClock.Offset;
-    if (!(now - g_GunTransportClock.Last > 1.0))
+    if (!(now - g_GunTransportClock.Last > CLOCK_CHECK_INTERVAL))
         return now;
 
     const DWORD tick = timeGetTime();
     const double drift = (now - g_GunTransportClock.Last) -
                          (double)(unsigned long long)(tick - g_GunTransportClock.LastTick) * 0.001;
-    if (drift > 0.5 || drift < -0.5)
+    if (drift > CLOCK_MAX_DRIFT || drift < -CLOCK_MAX_DRIFT)
     {
         g_GunTransportClock.Offset = g_GunTransportClock.Offset - drift;
         now = now - drift;
@@ -127,12 +134,12 @@ HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort
     DWORD size = sizeof(hostName);
     DWORD type = DPNA_DATATYPE_STRING;
     DWORD port;
-    DWORD portSize = 4;
-    HRESULT result = address->GetComponentByName(L"hostname", hostName, &size, &type);
+    DWORD portSize = sizeof(port);
+    HRESULT result = address->GetComponentByName(DPNA_KEY_HOSTNAME, hostName, &size, &type);
     if (result < 0)
         return result;
     GunParseIPv4W(hostName, out->Address);
-    result = address->GetComponentByName(L"port", &port, &portSize, &type);
+    result = address->GetComponentByName(DPNA_KEY_PORT, &port, &portSize, &type);
     if (result >= 0)
         out->Port = (unsigned short)port;
     return result;
@@ -144,7 +151,7 @@ HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort
 void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
                                   CGunAllocator* allocator)
 {
-    void** const sources = static_cast<void**>(_alloca((count * 4 + 3) & ~3));
+    void** const sources = static_cast<void**>(_alloca(count * sizeof(void*)));
     unsigned long total = size;
     for (int index = 0; index < count; ++index)
         total += pieces[index].Size;
@@ -178,7 +185,7 @@ void __stdcall GunPostTerminateSession(CGunEventQueue* queue)
 {
     DPNMSG_TERMINATE_SESSION message;
     message.dwSize = sizeof(DPNMSG_TERMINATE_SESSION);
-    message.hResultCode = GUN_DPN_USER_CANCEL;
+    message.hResultCode = DPNERR_USERCANCEL;
     message.pvTerminateData = nullptr;
     message.dwTerminateDataSize = 0;
     const Gun2::GUNQueueMessage item =
@@ -301,7 +308,7 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
         do
         {
             const unsigned char* const record = *data + low;
-            if (*reinterpret_cast<const unsigned short*>(record) > 999)
+            if (*reinterpret_cast<const unsigned short*>(record) > GUN_LAST_TRANSPORT_RECORD)
                 break;
             const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
             // When the 16-bit offset does not move forward (a record of a type from 2 to 999, or
@@ -333,7 +340,7 @@ void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunR
 {
     (void)client;
     const DWORD now = timeGetTime();
-    const unsigned long value = *reinterpret_cast<const unsigned long*>(record + 4) - time + now;
+    const unsigned long value = reinterpret_cast<const GunLatencyRecord*>(record)->Probe - time + now;
     if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
         context->Client->OnLatencyProbe(value);
     // The peer transport (GUN_RECORD_CONTEXT_PEER) is not rebuilt (R1).
@@ -357,7 +364,8 @@ void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* fi
     if (eventLog == nullptr)
         return;
     const char* strings[2] = {first, second};
-    ReportEventA(eventLog, GUN_EVENT_TYPES[eventID >> 30], 0, eventID, nullptr, 2, 0, strings, nullptr);
+    ReportEventA(eventLog, GUN_EVENT_TYPES[eventID >> EVENT_SEVERITY_SHIFT], 0, eventID, nullptr,
+                 (WORD)_countof(strings), 0, strings, nullptr);
     DeregisterEventSource(eventLog);
 }
 
@@ -382,7 +390,7 @@ void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long ti
     {
         const unsigned char* const record = m_Data + low;
         unsigned long taken;
-        if (*reinterpret_cast<const unsigned short*>(record) <= 999)
+        if (*reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD)
             taken = GunHandleTransportRecord(record, m_Client, m_Context, time);
         else
             taken = sink->OnRecord(record, m_Client, m_Context,
