@@ -149,7 +149,6 @@ unsigned long DACOM_API CImaData::AddRef()
     return ++m_RefCount;
 }
 
-// The last release frees the object alone and leaves both key buffers allocated.
 unsigned long DACOM_API CImaData::Release()
 {
     if (m_RefCount != 0)
@@ -157,8 +156,10 @@ unsigned long DACOM_API CImaData::Release()
     const unsigned long next = m_RefCount;
     if (next == 0)
     {
-        m_RefCount = 1;
-        operator delete(this);
+        // ParseMaKeys allocates both buffers with operator new.
+        operator delete(m_Keys.Deltas);
+        operator delete(m_Keys.Keys);
+        delete this;
     }
     return next;
 }
