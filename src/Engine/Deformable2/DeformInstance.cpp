@@ -1227,13 +1227,15 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
         {
             out[2] += (unsigned int)(mesh->GetVertexCapacity());
             out[3] += (unsigned int)(mesh->GetIndexCount());
-            // Every mesh is read as a CMeshArchetype; for a CVmeshWrapper these reads go past its
-            // end.
-            const CMeshArchetype* archetype = static_cast<const CMeshArchetype*>(mesh);
-            out[4] += (unsigned int)archetype->m_VertexCount;
-            out[5] += archetype->m_SkinnedVertexCount;
-            out[7] += archetype->m_SkinnedBoneCount;
-            out[8] += (unsigned int)archetype->m_EyeUVTransformCount;
+            // The original reads these counters past the end of a CVmeshWrapper.
+            const CMeshArchetype* archetype = dynamic_cast<const CMeshArchetype*>(mesh);
+            if (archetype != nullptr)
+            {
+                out[4] += (unsigned int)archetype->m_VertexCount;
+                out[5] += archetype->m_SkinnedVertexCount;
+                out[7] += archetype->m_SkinnedBoneCount;
+                out[8] += (unsigned int)archetype->m_EyeUVTransformCount;
+            }
         }
         index += 1;
     }
