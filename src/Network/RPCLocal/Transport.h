@@ -49,94 +49,6 @@ void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize);
 // frees them first.
 void RPCPacketDestroyEmbeddedList(void* listHeader);
 
-// ===========================================================================
-// RPCMarshalStream -- the cursor the packet codec slots run on.
-//
-// The state is not a separate object: it is CDAPacket's four marshal fields
-// (MarshalCursor = 0, MarshalLimit = capacity, MarshalPtr = buffer, MarshalError = 0),
-// set up by Encode or Decode and addressed off the packet by the codec. Every field of a wire
-// codec follows one idiom:
-//     MarshalCursor += width;
-//     if (MarshalCursor > MarshalLimit) MarshalError = errorCode;  // equal is fine
-//     if (MarshalError) return errorCode;
-//     <write *MarshalPtr / read *MarshalPtr>; MarshalPtr += width;
-// Here only CDAPacket's own Encode and Decode use it; they write the header and nothing
-// else.
-// ===========================================================================
-class RPCMarshalStream
-{
-public:
-    // Mirrors the codec prologue. buffer/capacity are the codec's own two arguments.
-    RPCMarshalStream(CDAPacket& packet, void* buffer, unsigned int capacity);
-
-    // Bytes emitted or consumed so far -- what the codec reports back through its
-    // out-parameter.
-    unsigned int Length() const { return m_Packet.MarshalCursor; }
-
-    // The two header bytes written without a bounds check, cursor set to 2 and the sticky
-    // error cleared. It contains no compare at all: it ignores the limit, writes
-    // unconditionally and returns 0. The call sites, not the callee, store that zero into the
-    // sticky error. Every header write is the first write on its stream, so "set cursor to 2"
-    // equals "advance by 2".
-    //
-    // With a capacity below 2, the two routing bytes are written past the end of the buffer
-    // and success is reported (docs/re/packet_format_quirks.md).
-    void PutHeaderUnchecked(unsigned short value);
-
-private:
-    // No state beyond the packet's own four dwords.
-    CDAPacket& m_Packet;
-};
-
-// The two bytes every encoder puts first:
-//     header = (word)(packetID & 0xfff) | (((packetID >> 16) & 0xff) << 8)
-// A plain OR of two overlapping ranges, not a bitfield pack: bits 8..11 come from both the
-// opcode and the channel byte.
-unsigned short RPCPacketHeaderWord(unsigned int packetID);
-
-// ===========================================================================
-// PacketWireStats -- the per-packet-type byte counters Encode and Decode feed.
-//
-// Field names are the columns of the CSV header DumpPacketStats writes.
-//
-// The records live in g_RPCPacketStats, a std::map<unsigned int, PacketWireStats> reached
-// through RPCFindWireStats (operator[]: an unseen id gets a zeroed record).
-//
-// ExecTimeTotal / ExecTimeAvg are never written by rpclocal.dll (the codec tails touch
-// only the integer counters); they are carried so the CSV keeps its columns, and stay zero.
-struct PacketWireStats
-{
-    unsigned int OutCount;        // bumped by every encoder tail
-    unsigned int InCount;         // bumped by every decoder tail
-    unsigned int OutAvgSize;      // OutTotalBytes / OutCount, integer division
-    unsigned int InAvgSize;       // InTotalBytes / InCount
-    unsigned int OutMaxSize;
-    unsigned int InMaxSize;
-    unsigned int OutTotalBytes;
-    unsigned int InTotalBytes;
-    double ExecTimeTotal;         // never written inside this module
-    double ExecTimeAvg;           // never written inside this module
-};
-
-// The tail every encoder and decoder runs:
-//   * the encoder accounts the cursor as it stands (its length includes the header);
-//   * the decoder adds 2 to the total, to the max before the compare and to the new max,
-//     because its length excludes the header the dispatcher consumed;
-//   * the max compare is strict, so an equal length does not rewrite the max.
-// The average is recomputed after each packet as an unsigned integer division, truncating.
-void RPCRecordEncodedPacket(unsigned int packetID, unsigned int length);
-void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length);
-
-// The record for packetID, inserted zeroed when missing.
-PacketWireStats* RPCFindWireStats(unsigned int packetID);
-extern std::map<unsigned int, PacketWireStats> g_RPCPacketStats;
-
-
-// Builds the CREATESHIP / CREATESOLAR hardpoint-name dictionary. The packet factory's
-// construction calls it last. Defined in WireCreateObject.cpp.
-void RPCBuildHardpointDictionary();
-
-
 // The packet factory singleton. Returns the cached object when there is one (use count not
 // incremented), otherwise builds and publishes a new one (null included). Nothing ever clears
 // the cache, so after IServerImpl::Shutdown releases the
@@ -152,78 +64,28 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory);
 int RPCRegisterClientPackets(CPacketFactory* packetFactory);
 
 // ===========================================================================
-// PacketQueue / RPCConnection -- the connection and its four packet queues.
+// RPCConnection -- the connection and its two packet queues.
 //
-// Four queues in two read/write pairs. Each push tries the write queue first, then the read
-// queue; each pop reads the read queue. The server-bound pair is drained by the client pump,
-// the client-bound pair by IServerImpl::Update. Start allocates the two read queues for
-// MODE_SINGLE_BUFFERED and all four for MODE_DOUBLE_BUFFERED. IServerImpl::Connect passes
-// MODE_SINGLE_BUFFERED, so the write queues stay null and both directions push into the
-// queue they pop from.
-//
-// Each queue is a std::deque<CDAPacket*> with one leading byte (the Start() mode). The
-// pointer is copied into the deque block, so CDAPacket's Field_0x08 is never touched by the
-// queue.
-//
-// Push and pop take no lock.
+// The server-bound queue is drained by the client pump, the client-bound queue by
+// IServerImpl::Update. A queue holds the packet pointers in order; CDAPacket's Field_0x08 is
+// not used as a link. Push and pop take no lock.
 // ===========================================================================
-class PacketQueue
-{
-public:
-    explicit PacketQueue(unsigned char mode);
-
-    void Push(CDAPacket* packet);     // deque::push_back
-    CDAPacket* Pop();                 // front() + pop_front()
-    void DestroyAll();                  // one arm of the RPCConnection destructor
-
-private:
-    unsigned char m_Mode;
-    std::deque<CDAPacket*> m_Packets;
-};
-
 class RPCConnection
 {
 public:
-    // Start() return codes.
-    enum StartResult
-    {
-        START_OK            = 0,
-        START_BAD_MODE       = 1,
-        START_ALLOC_FAILED   = 2,
-        START_ALREADY_ON     = 3
-    };
-    // The two mode bits Start() tests.
-    enum StartMode
-    {
-        MODE_SINGLE_BUFFERED = 1,    // two queues; what IServerImpl::Connect passes
-        MODE_DOUBLE_BUFFERED = 2     // four queues, separate read and write sides
-    };
-    // The push functions return PUSH_NO_QUEUE when the target queue pointer is null.
-    enum PushResult
-    {
-        PUSH_OK             = 0,
-        PUSH_NO_QUEUE        = 4
-    };
+    // Deletes the packets still queued, the client-bound queue first.
+    ~RPCConnection();
 
-    RPCConnection();
-    ~RPCConnection();                  // `delete` adds the free after it
-
-    unsigned int Start(unsigned int mode);
-
-    unsigned int PushServerBound(CDAPacket* packet);
+    void PushServerBound(CDAPacket* packet);
+    // Null when the queue is empty.
     CDAPacket* PopServerBound();
-    unsigned int PushClientBound(CDAPacket* packet);
+    void PushClientBound(CDAPacket* packet);
+    // Null when the queue is empty.
     CDAPacket* PopClientBound();
 
 private:
-    void DestroyQueue(PacketQueue* queue);             // one arm of the destructor
-
-    PacketQueue* m_ServerBoundRead;
-    PacketQueue* m_ServerBoundWrite;     // null in mode 1
-    PacketQueue* m_ClientBoundRead;
-    PacketQueue* m_ClientBoundWrite;     // null in mode 1
-    unsigned int  m_Mode;
-    bool          m_Started;
+    std::deque<CDAPacket*> m_ServerBound;
+    std::deque<CDAPacket*> m_ClientBound;
 };
 
 // ===========================================================================
@@ -250,10 +112,9 @@ extern char g_CallerModulePath[MAX_PATH];
 // (RPCClientPump). Defined in LocalClientProxy.cpp.
 extern bool g_RPCConnected;
 
-// Returns the singleton, creating it on first call. It does not start it --
-// IServerImpl::Connect starts it with Start(MODE_SINGLE_BUFFERED); the client pump only
-// fetches it. A packet pushed before Connect is dropped by PushToServer or the IClient
-// proxy's packet send.
+// Returns the singleton, creating it on first call. IServerImpl::Connect creates it; the
+// client pump only fetches it. A packet pushed before Connect is dropped by PushToServer or
+// the IClient proxy's packet send.
 RPCConnection* RPCCreateConnection();
 
 // ===========================================================================

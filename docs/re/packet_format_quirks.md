@@ -12,7 +12,7 @@ This page lists, for contributors who change a packet class or a codec, the pack
 
 ### 1.1 Routing header without bounds checking
 
-`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The decomp uses `RPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in `CDAPacket::Encode`. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in the original. The `if (result) return 0x16` branches are never taken in the original either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
+`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The decomp's rpclocal.dll encodes no packet (`CDAPacket::Encode` in `Transport.cpp` writes nothing). In the original, with `Capacity < 2`, two bytes are written past the buffer and success is reported. The `if (result) return 0x16` branches are never taken in the original either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
 
 ### 1.2 Queued delivery and shared packet storage
 
@@ -24,7 +24,7 @@ The unit replacing the session id is passed by reference for ch2 `0x30, 0x33, 0x
 
 ### 1.4 Packet statistics
 
-`.data:06dbbf4c`, `FUN_06da16b0`: the decoder adds `Length + 2` to the statistics, but compares the uncorrected length with `Max + 2` (`06da4eff..06da4f0b`, `06d9313b..06d93147`). A new maximum must therefore exceed the old one by more than 4. The average is an unsigned `DIV` (`06da4c80`, `06da4f13`). Decomp: `g_RPCPacketStats` (`Transport.cpp`).
+`.data:06dbbf4c`, `FUN_06da16b0`: the decoder adds `Length + 2` to the statistics, but compares the uncorrected length with `Max + 2` (`06da4eff..06da4f0b`, `06d9313b..06d93147`). A new maximum must therefore exceed the old one by more than 4. The average is an unsigned `DIV` (`06da4c80`, `06da4f13`). Local packets are never encoded or decoded, so these counters stay zero; the decomp's rpclocal.dll has none (see [local RPC packet encoding](../deviations.md#local-rpc-packet-encoding)).
 
 ### 1.5 The packet dump slot
 
@@ -56,7 +56,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 **Original, IServerImpl direction.** Seven types (`0x06d8e000` 0x13, `06d8e080` 0x16, `06d8e100` 0x18, `06d8e1c0` 0x17, `06d8e240` 0x19, `06d8e2c0` 0x1c, `06d8e340` 0x1a) copy via `operator_new` + `REP MOVS` and set the flag; only `SET_WEAPON_GROUP` (`06d8dfb0`) stores the caller's pointer. The packet layouts differ too: `IServerImpl::PopUpDialog` (`06d8e180`) writes one dword at `packet+0x30`; `SPObjUpdate` (`06d8dc30`) reads a 0x30-byte `SSPObjUpdateInfo` with a `double` at `+0x20` (narrowed to float); `SubmitChat` (`06d8ecd0`) writes the target id at `+0x00`, the length at `+0x08`, a copy of the body from `+0x0c`.
 
-**Decomp.** The flag is `OwnsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyIntoPacketBlock` (`PayloadChannel1.cpp`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
+**Decomp.** The flag is `OwnsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyBlock` (`Payloads.h`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
 
 ### 2.4 `0x12 PLAYER_TRADE`
 

@@ -346,8 +346,7 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // Not the original's ABI: the two containers are this toolchain's
 // std::list<CollisionGroupDesc> and Common.dll's DamageList (DamageList.h). Their sizes follow
 // the build, so the wire header does not have the original's size and each payload's tail
-// follows it at sizeof(RPCCreateObjectWire); the original's tail offsets are kept as RELATIVE
-// asserts (WireCreateObject.cpp).
+// follows it at sizeof(RPCCreateObjectWire).
 struct RPCCreateObjectHead
 {
     RPCCreateObjectHead();

@@ -73,7 +73,6 @@
     <ClCompile Include="PayloadChannel2.cpp" />
     <ClCompile Include="PayloadChannel3.cpp" />
     <ClCompile Include="Containers.cpp" />
-    <ClCompile Include="WireCreateObject.cpp" />
     <ClCompile Include="PacketDump.cpp" />
   </ItemGroup>
   <ItemGroup>

@@ -378,7 +378,7 @@ protected:
 public:
     // --- the members of CDAPacket (the use count is CRPCRefObject's) ---
     // Every packet constructor zeroes it, but the connection queues
-    // (std::deque<CDAPacket*>, PacketQueue in src/Network/RPCLocal/Transport.h) do not use it.
+    // (std::deque<CDAPacket*>, RPCConnection in src/Network/RPCLocal/Transport.h) do not use it.
     // Nothing in rpclocal, RemoteClient or RemoteServer reads it; its purpose is not known.
     CDAPacket* Field_0x08;
     unsigned int PacketID;      // channel << 16 | opcode
@@ -440,8 +440,8 @@ const unsigned int PACKET_NO_MEMORY = 5;
 // IServerImpl and to IClient.
 //
 // The table is a std::map keyed on the packet id. The mapped value is a pointer to a record
-// of the factory and the std::string name. No size and no counter: the counters live in
-// g_RPCPacketStats (src/Network/RPCLocal/Transport.h).
+// of the factory and the std::string name. No size and no counter: RemoteCommon keeps the
+// counters in its own map; rpclocal has none, because it never encodes a packet.
 // ===========================================================================
 struct PacketTypeInfo
 {

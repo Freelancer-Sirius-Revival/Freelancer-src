@@ -43,10 +43,7 @@ typedef bool (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClie
 
 struct RPCPayloadCodec
 {
-    unsigned short Channel;
     unsigned short Opcode;
-    const char* Name;              // the FLPACKET_* string
-    unsigned short PayloadSize;    // the payload size; nothing reads it
     RPCMarshalFn Marshal;
     RPCDeliverFn Deliver;
 };
@@ -984,7 +981,6 @@ struct RPCRelation
     unsigned int GroupID;        // Reputation::Relation::GroupID
     unsigned int FeelingBits;        // Reputation::Relation::Feeling, as float bits
 };
-static_assert(sizeof(RPCRelation) == 0x08, "reputation relation element is 8 bytes");
 static_assert(sizeof(RPCRelation) == sizeof(::Reputation::Relation),
               "RPCRelation is the wire view of Reputation::Relation");
 
@@ -1371,7 +1367,7 @@ struct PayloadClientGFGoodBuy
 
 // --- per-opcode shapes ----------------------------------------------------
 
-// ch3 0x01 FLPACKET_CLIENT_LOGIN, packet size 0x424 -> payload 0x404.
+// ch3 0x01 FLPACKET_CLIENT_LOGIN.
 // Sender IServerImpl::Login, receiver the LOGIN case of RPCDispatchToServer.
 //
 // The sender wcscpy's LoginInfo's AccountName and Password into two wchar_t[256] stack
@@ -1382,12 +1378,11 @@ struct PayloadClientGFGoodBuy
 // The marshal zeroes the payload first, so bytes past each string's NUL are zero.
 struct PayloadClientLogin
 {
-    wchar_t AccountName[0x100];   // +0x000  wcscpy'd, receiver re-caps it at 0x28 wchars
-    wchar_t Password[0x100];      // +0x200  wcscpy'd from LoginInfo::Password, re-capped at 0x10
-    unsigned char CreateFlag;     // +0x400  <- LoginInfo::CreateFlag
+    wchar_t AccountName[0x100];   // wcscpy'd, receiver re-caps it at 0x28 wchars
+    wchar_t Password[0x100];      // wcscpy'd from LoginInfo::Password, re-capped at 0x10
+    unsigned char CreateFlag;     // <- LoginInfo::CreateFlag
     unsigned char Pad_0x401[3];
 };
-static_assert(sizeof(PayloadClientLogin) == 0x404, "LOGIN payload 0x404");
 
 // ch3 0x03 FLPACKET_CLIENT_MUNCOLLISION.
 // Sender IServerImpl::SPMunitionCollision. Identity mapping of SPMunitionCollisionInfo; the
@@ -1677,10 +1672,7 @@ bool RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int
 
 struct RPCServerBoundCodec
 {
-    unsigned short Channel;
     unsigned short Opcode;
-    const char* Name;              // the FLPACKET_* string
-    unsigned short PayloadSize;    // the payload size; nothing reads it
     RPCMarshalFn Marshal;         // nullptr for the debug types never sent
     RPCServerBoundDeliverFn Deliver;
 };

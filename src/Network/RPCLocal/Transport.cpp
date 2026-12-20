@@ -59,36 +59,19 @@ CDAPacket::~CDAPacket()
 {
 }
 
-// The 16-bit wire header, opcode's low 12 bits | channel byte << 8.
-unsigned short RPCPacketHeaderWord(unsigned int packetID)
-{
-    const unsigned int opcode = packetID & 0xfff;
-    const unsigned int channelByte = (packetID >> 16) & 0xff;
-    return (unsigned short)(opcode | (channelByte << 8));
-}
-
-// CDAPacket's own Encode: the header and nothing else, and it cannot fail (see
-// PutHeaderUnchecked). Every class keeps it and Decode below: local packets pass between
-// client and server by pointer and are never encoded or decoded.
+// Local packets cross by pointer; nothing encodes them. Every class keeps this body and
+// Decode's.
 // Retail: 0x06da13d0
-unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity,
-                                 unsigned int* outLength)
+unsigned int CDAPacket::Encode(unsigned char**, unsigned int, unsigned int* outLength)
 {
-    RPCMarshalStream stream(*this, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(PacketID));
-    *outLength = stream.Length();                                  // always 2
-    RPCRecordEncodedPacket(PacketID, stream.Length());
+    *outLength = 0;
     return 0;
 }
 
-// CDAPacket's own Decode. Consumes nothing.
 // Retail: 0x06da1470
-unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size,
-                                 unsigned int* outLength)
+unsigned int CDAPacket::Decode(const unsigned char*, unsigned int, unsigned int* outLength)
 {
-    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    *outLength = stream.Length();                                  // always 0
-    RPCRecordDecodedPacket(PacketID, stream.Length());
+    *outLength = 0;
     return 0;
 }
 
@@ -149,44 +132,12 @@ void RPCPacketDestroyEmbeddedList(void* listHeader)
 }
 
 // ===========================================================================
-// RPCMarshalStream -- see the derivation in Transport.h.
-// ===========================================================================
-
-RPCMarshalStream::RPCMarshalStream(CDAPacket& packet, void* buffer,
-                                     unsigned int capacity)
-    : m_Packet(packet)
-{
-    m_Packet.MarshalCursor = 0;
-    m_Packet.MarshalLimit = capacity;
-    m_Packet.SetMarshalBuffer(static_cast<unsigned char*>(buffer));
-    m_Packet.MarshalError = 0;
-}
-
-// See the note on the declaration. No bounds check; covers both the header write inlined
-// in Encode and the out-of-line one.
-// Retail: 0x06da1380
-void RPCMarshalStream::PutHeaderUnchecked(unsigned short value)
-{
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, sizeof(value));
-    m_Packet.MarshalPtr += 2;
-    // Set, not advanced -- the same only because the cursor is 0 at every site.
-    m_Packet.MarshalCursor = 2;
-    // The header writer never touches this field; its always-zero return value is stored
-    // here.
-    m_Packet.MarshalError = 0;
-}
-
-// ===========================================================================
 // CPacketFactory -- the packet-type registry.
 // Registration call: RegisterType(channel << 16 | opcode, name, factory).
 // ===========================================================================
 
-// The CRPCRefObject base and the empty map, then RPCBuildHardpointDictionary builds the
-// hardpoint-name dictionary the CREATESHIP / CREATESOLAR equipment codec reads.
 CPacketFactory::CPacketFactory()
 {
-    RPCBuildHardpointDictionary();
 }
 
 // Frees every record (and its std::string) and nulls the node's value; the std::map member
@@ -264,9 +215,8 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode,
 
 // IServerImpl::DumpPacketStats and the IClient proxy's stats dump both land here. The
 // argument is a file name passed straight to fopen(.., "w"); nothing happens when the open
-// fails. Rows go in ascending id order; RPCFindWireStats supplies the counters (inserting a
-// zeroed record for an id never counted) and a row is skipped only when OutCount and InCount
-// are both zero.
+// fails. Local packets are never encoded or decoded, so no packet type has a count and the
+// file holds only the header line.
 // Retail: 0x06d961b0
 void CPacketFactory::DumpStats(const char* name) const
 {
@@ -279,241 +229,79 @@ void CPacketFactory::DumpStats(const char* name) const
             "Packet Name,In Count,In Max Size,In Avg Size,In Total Bytes,"
             "Exec Time Total,Exec Time Avg,"
             "Out Count,Out Max Size,Out Avg Size,Out Total Bytes\n\n");
-    for (std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.begin();
-         it != m_Types.end(); ++it)
-    {
-        const PacketTypeInfo* info = it->second;
-        const PacketWireStats* stats = RPCFindWireStats(it->first);
-        if (stats->OutCount == 0 && stats->InCount == 0)
-        {
-            continue;
-        }
-        // The format string includes the comma.
-        fprintf(file, "%s,", info->Name.c_str());
-        fprintf(file, "%u,%u,%u,%u,%f,%f,",
-                stats->InCount, stats->InMaxSize, stats->InAvgSize, stats->InTotalBytes,
-                stats->ExecTimeTotal, stats->ExecTimeAvg);
-        fprintf(file, "%u,%u,%u,%u",
-                stats->OutCount, stats->OutMaxSize, stats->OutAvgSize, stats->OutTotalBytes);
-        fprintf(file, "\n");
-    }
     fclose(file);
-}
-
-// ===========================================================================
-// The codec statistics tails -- RPCFindWireStats plus the inline accumulator every Encode
-// and Decode ends with. See the note above PacketWireStats.
-// ===========================================================================
-
-std::map<unsigned int, PacketWireStats> g_RPCPacketStats;
-
-// std::map::operator[] with the id as the key, so an id seen for the first time gets a
-// zeroed record.
-// Retail: 0x06da16b0
-PacketWireStats* RPCFindWireStats(unsigned int packetID)
-{
-    return &g_RPCPacketStats[packetID];
-}
-
-void RPCRecordEncodedPacket(unsigned int packetID, unsigned int length)
-{
-    PacketWireStats* stats = RPCFindWireStats(packetID);
-    ++stats->OutCount;
-    stats->OutTotalBytes += length;
-    if (length > stats->OutMaxSize)
-    {
-        stats->OutMaxSize = length;
-    }
-    stats->OutAvgSize = stats->OutTotalBytes / stats->OutCount;
-}
-
-// The caller reports payload bytes. Statistics include the two header bytes.
-void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length)
-{
-    PacketWireStats* stats = RPCFindWireStats(packetID);
-    // The decoder's own length excludes the two header bytes, so every term gets +2.
-    const unsigned int accounted = length + 2;
-    ++stats->InCount;
-    stats->InTotalBytes += accounted;
-    // Compares the unadjusted length against InMaxSize + 2, then stores length + 2, so a new
-    // maximum has to beat the old one by more than four.
-    if (length > stats->InMaxSize + 2)
-    {
-        stats->InMaxSize = accounted;
-    }
-    stats->InAvgSize = stats->InTotalBytes / stats->InCount;
 }
 
 // The three per-channel registrators live in PacketRegistry.cpp.
 
 // ===========================================================================
-// PacketQueue / RPCConnection -- the connection and its four queues.
-// The queue stores the packet pointer by value in its own std::deque block; CDAPacket's
-// Field_0x08 is not a link.
+// RPCConnection -- the connection and its two queues.
 // ===========================================================================
 
-// --- PacketQueue ---------------------------------------------------------------------
-// The mode byte comes from Start()'s argument; the rest is a std::deque<CDAPacket*>.
-PacketQueue::PacketQueue(unsigned char mode) : m_Mode(mode)
+// Helpers local to this file.
+namespace
 {
-}
-
-void PacketQueue::Push(CDAPacket* packet)
-{
-    m_Packets.push_back(packet);
-}
-
-CDAPacket* PacketQueue::Pop()
-{
-    if (m_Packets.empty())
+    // Null when the queue is empty.
+    CDAPacket* PopPacket(std::deque<CDAPacket*>& queue)
     {
-        return nullptr;
-    }
-    CDAPacket* packet = m_Packets.front();
-    m_Packets.pop_front();
-    return packet;
-}
-
-// One arm of the RPCConnection destructor: pop and delete while the queue is non-empty; a
-// null front stops it. The packet is deleted through its virtual destructor, not released:
-// its use count is ignored.
-void PacketQueue::DestroyAll()
-{
-    while (!m_Packets.empty())
-    {
-        CDAPacket* packet = m_Packets.front();
-        if (packet == nullptr)
+        if (queue.empty())
         {
-            break;
+            return nullptr;
         }
-        m_Packets.pop_front();
-        delete packet;
-    }
-}
-
-// --- RPCConnection ---------------------------------------------------------------
-// Zeroes the four queue pointers, the mode and the started flag, and nothing more.
-RPCConnection::RPCConnection()
-    : m_ServerBoundRead(nullptr)
-    , m_ServerBoundWrite(nullptr)
-    , m_ClientBoundRead(nullptr)
-    , m_ClientBoundWrite(nullptr)
-    , m_Mode(0)
-    , m_Started(false)
-{
-}
-
-// IServerImpl::Connect passes 1; the body tests bit 0 then bit 1.
-// Retail: 0x06d85b60
-unsigned int RPCConnection::Start(unsigned int mode)
-{
-    if (m_Started)
-    {
-        return START_ALREADY_ON;
+        CDAPacket* packet = queue.front();
+        queue.pop_front();
+        return packet;
     }
 
-    const unsigned char modeByte = (unsigned char)mode;
-
-    if ((mode & MODE_SINGLE_BUFFERED) != 0)
+    // Deletes the queued packets in order; a null entry stops it. The packet is deleted
+    // through its virtual destructor, not released: its use count is ignored.
+    void DeletePackets(std::deque<CDAPacket*>& queue)
     {
-        // Two queues, the server-bound and the client-bound read queue.
-        m_ServerBoundRead = new (std::nothrow) PacketQueue(modeByte);
-        m_ClientBoundRead = new (std::nothrow) PacketQueue(modeByte);
-        if (m_ServerBoundRead == nullptr || m_ClientBoundRead == nullptr)
+        while (!queue.empty())
         {
-            return START_ALLOC_FAILED;
+            CDAPacket* packet = queue.front();
+            if (packet == nullptr)
+            {
+                break;
+            }
+            queue.pop_front();
+            delete packet;
         }
     }
-    else if ((mode & MODE_DOUBLE_BUFFERED) != 0)
-    {
-        // Four queues, all checked before succeeding.
-        m_ServerBoundRead  = new (std::nothrow) PacketQueue(modeByte);
-        m_ClientBoundRead  = new (std::nothrow) PacketQueue(modeByte);
-        m_ClientBoundWrite = new (std::nothrow) PacketQueue(modeByte);
-        m_ServerBoundWrite = new (std::nothrow) PacketQueue(modeByte);
-        if (m_ServerBoundRead == nullptr || m_ClientBoundRead == nullptr ||
-            m_ClientBoundWrite == nullptr || m_ServerBoundWrite == nullptr)
-        {
-            return START_ALLOC_FAILED;
-        }
-    }
-    else
-    {
-        return START_BAD_MODE;
-    }
+} // namespace
 
-    m_Started = true;
-    m_Mode = mode;
-    return START_OK;
-}
-
-// One arm of the destructor: if the queue exists, drain it destroying every packet, then
-// the deque destructor and the free of the queue. The member is not cleared -- the whole
-// connection is freed right after.
-void RPCConnection::DestroyQueue(PacketQueue* queue)
-{
-    if (queue == nullptr)
-    {
-        return;
-    }
-    queue->DestroyAll();
-    delete queue;
-}
-
-// Run by IServerImpl::Shutdown before the free: the queues in the order client-bound write,
-// server-bound write, client-bound read, server-bound read. It touches no other field.
+// Run by IServerImpl::Shutdown before the free.
 // Retail: 0x06d857c0
 RPCConnection::~RPCConnection()
 {
-    DestroyQueue(m_ClientBoundWrite);
-    DestroyQueue(m_ServerBoundWrite);
-    DestroyQueue(m_ClientBoundRead);
-    DestroyQueue(m_ServerBoundRead);
+    DeletePackets(m_ClientBound);
+    DeletePackets(m_ServerBound);
 }
 
-// The write queue when there is one, otherwise the read queue; PUSH_NO_QUEUE when neither
-// exists. IServerImpl::PushToServer tail-jumps into it and drops the packet when its
-// connection pointer is null. No packet test, no lock.
 // Retail: 0x06d86150
-unsigned int RPCConnection::PushServerBound(CDAPacket* packet)
+void RPCConnection::PushServerBound(CDAPacket* packet)
 {
-    PacketQueue* queue = (m_ServerBoundWrite != nullptr) ? m_ServerBoundWrite : m_ServerBoundRead;
-    if (queue == nullptr)
-    {
-        return PUSH_NO_QUEUE;
-    }
-    queue->Push(packet);
-    return PUSH_OK;
+    m_ServerBound.push_back(packet);
 }
 
-// Reads the server-bound read queue only; drained by the client pump (RPCClientPump). Null
-// queue or size 0 -> nullptr. No lock.
+// Drained by the client pump (RPCClientPump).
 // Retail: 0x06d86580
 CDAPacket* RPCConnection::PopServerBound()
 {
-    return (m_ServerBoundRead != nullptr) ? m_ServerBoundRead->Pop() : nullptr;
+    return PopPacket(m_ServerBound);
 }
 
-// Called from the IClient proxy's packet send: the client-bound write queue, else the
-// client-bound read queue, else PUSH_NO_QUEUE. No packet test, no lock.
 // Retail: 0x06d85e00
-unsigned int RPCConnection::PushClientBound(CDAPacket* packet)
+void RPCConnection::PushClientBound(CDAPacket* packet)
 {
-    PacketQueue* queue = (m_ClientBoundWrite != nullptr) ? m_ClientBoundWrite : m_ClientBoundRead;
-    if (queue == nullptr)
-    {
-        return PUSH_NO_QUEUE;
-    }
-    queue->Push(packet);
-    return PUSH_OK;
+    m_ClientBound.push_back(packet);
 }
 
-// Reads the client-bound read queue only; drained by IServerImpl::Update. Null queue or
-// size 0 -> nullptr. No lock.
+// Drained by IServerImpl::Update.
 // Retail: 0x06d864a0
 CDAPacket* RPCConnection::PopClientBound()
 {
-    return (m_ClientBoundRead != nullptr) ? m_ClientBoundRead->Pop() : nullptr;
+    return PopPacket(m_ClientBound);
 }
 
 // ===========================================================================

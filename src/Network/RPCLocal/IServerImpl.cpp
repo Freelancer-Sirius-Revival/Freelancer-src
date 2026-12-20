@@ -471,19 +471,15 @@ bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
 // Retail: 0x06d8f390
 void IServerImpl::Connect(const char* serverName, unsigned short* password)
 {
-    // An existing connection is reused, not restarted, and the connected byte left as it
-    // was. Otherwise create (RPCCreateConnection) and Start; only START_OK sets the
-    // connected byte. Always forwarded to the real IServer.
+    // An existing connection is reused and the connected byte left as it was. Otherwise
+    // create one (RPCCreateConnection); a new connection sets the connected byte. Always
+    // forwarded to the real IServer.
     if (s_ServerConnection == nullptr)
     {
         s_ServerConnection = RPCCreateConnection();
         if (s_ServerConnection != nullptr)
         {
-            if (s_ServerConnection->Start(RPCConnection::MODE_SINGLE_BUFFERED) ==
-                RPCConnection::START_OK)
-            {
-                g_RPCConnected = true;
-            }
+            g_RPCConnected = true;
         }
     }
     s_ServerInterface->Connect(serverName, password);

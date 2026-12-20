@@ -548,9 +548,9 @@ Module: gundll.dll (`src/Network/GunDll/GunUnused.cpp`, `GunHost.cpp`, `GunBrows
 
 ### Local RPC packet encoding
 
-All local packet classes of the decomp inherit the header-only `Encode` and `Decode`, which return 0 (`src/Network/RPCLocal/PacketClasses.h`, `Transport.cpp`). The local client and server pass packets by pointer. Only RemoteClient and RemoteServer encode and decode payloads, and they use their own packet factories.
+All local packet classes of the decomp inherit `CDAPacket::Encode` and `CDAPacket::Decode`, which write nothing and report length 0 (`src/Network/RPCLocal/PacketClasses.h`, `Transport.cpp`). The local client and server pass packets by pointer. Only RemoteClient and RemoteServer encode and decode payloads, and they use their own packet factories.
 
-In the original, five of the 162 local packet classes inherit `CDAPacket::Encode` and `CDAPacket::Decode` (`0x06da13d0`, `0x06da1470`), which handle only the two-byte header. The other 157 classes also encode and decode individual fields (for example `LAB_06d91ed0` and `LAB_06d92350`). Create-object packets use a hardpoint dictionary (`FUN_06da2980`, `FUN_06da2a80`). In the decomp, `RPCBuildHardpointDictionary` in `WireCreateObject.cpp` builds that dictionary, which nothing reads.
+In the original, five of the 162 local packet classes inherit `CDAPacket::Encode` and `CDAPacket::Decode` (`0x06da13d0`, `0x06da1470`), which handle only the two-byte header. The other 157 classes also encode and decode individual fields (for example `LAB_06d91ed0` and `LAB_06d92350`). Create-object packets use a hardpoint dictionary (`FUN_06da2980`, `FUN_06da2a80`), which the decomp's rpclocal.dll does not build. The original counts the bytes of each encoded and decoded packet for `DumpPacketStats`. Local packets are never encoded, so the counts stay zero in both versions, and the decomp's `DumpPacketStats` writes only the header line of the file.
 
 ### Lens flare allocation and draw order
 

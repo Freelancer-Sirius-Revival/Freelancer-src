@@ -22,32 +22,9 @@
 // Every Deliver() below makes the call of its HandlePacket case, with the literal 1 in place
 // of the session id.
 
-// ---------------------------------------------------------------------------
-// Shared helpers
-// ---------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // Copies size bytes into a block the packet then owns. A zero size still gives a non-null
-    // zero-byte block. Where a packet tests the source or the size first (CHATMSG), the caller
-    // makes that test. Null when the block cannot be allocated (memory exhausted); the packet
-    // then fails.
-    void* RPCCopyIntoPacketBlock(const void* source, unsigned int size)
-    {
-        unsigned char* block = static_cast<unsigned char*>(::operator new(size, std::nothrow));
-        if (block == nullptr)
-        {
-            return nullptr;
-        }
-        const unsigned char* src = static_cast<const unsigned char*>(source);
-        for (unsigned int i = 0; i < size; ++i)
-        {
-            block[i] = src[i];
-        }
-        return block;
-    }
-
     // ===========================================================================
     // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
     // ===========================================================================
@@ -113,7 +90,7 @@ namespace
             // As in a vector assignment: an empty destination gets an allocation and the
             // elements copied in.
             unsigned short* block = static_cast<unsigned short*>(
-                RPCCopyIntoPacketBlock(info->Hardpoints.data(), count * 2));
+                RPCCopyBlock(info->Hardpoints.data(), count * 2));
             if (block == nullptr)
             {
                 return false;
@@ -193,7 +170,7 @@ namespace
         if (source != nullptr && size != 0)
         {
             wire.Size = size;
-            wire.Buffer = RPCCopyIntoPacketBlock(source, size);
+            wire.Buffer = RPCCopyBlock(source, size);
             if (wire.Buffer == nullptr)
             {
                 return false;
@@ -343,7 +320,7 @@ namespace
         wire.Pad_0x09[2] = 0;
         if (copyBuffer)
         {
-            wire.Buffer = RPCCopyIntoPacketBlock(reinterpret_cast<const void*>(args[1]), args[2]);
+            wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
             if (wire.Buffer == nullptr)
             {
                 return false;
@@ -723,7 +700,7 @@ namespace
         {
             // As in a vector assignment: an allocation and the elements copied in.
             unsigned int* block = static_cast<unsigned int*>(
-                RPCCopyIntoPacketBlock(info->TargetIDs.data(), count * 4));
+                RPCCopyBlock(info->TargetIDs.data(), count * 4));
             if (block == nullptr)
             {
                 return false;
@@ -761,47 +738,47 @@ namespace
 // The table. Order follows the opcode.
 // ===========================================================================
 const RPCPayloadCodec COMMON_PACKET_CODECS[] = {
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), "FLPACKET_COMMON_UPDATEOBJECT",             0x2c,
+    { FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT),
       RPCMarshalAs<MarshalUpdateObject>,          RPCDeliverAs<DeliverUpdateObject> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), "FLPACKET_COMMON_FIREWEAPON",               0x20,
+    { FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON),
       RPCMarshalAs<MarshalFireWeapon>,            RPCDeliverAs<DeliverFireWeapon> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SETTARGET), "FLPACKET_COMMON_SETTARGET",                0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_SETTARGET),
       RPCMarshalAs<MarshalSetTarget>,             RPCDeliverAs<DeliverSetTarget> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), "FLPACKET_COMMON_CHATMSG",                  0x10,
+    { FLPacketOpcode(FLPACKET_COMMON_CHATMSG),
       RPCMarshalAs<MarshalChatMsg>,               RPCDeliverAs<DeliverChatMsg> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), "FLPACKET_COMMON_ACTIVATEEQUIP",            0x08,
+    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP),
       RPCMarshalAs<MarshalActivateEquip>,         RPCDeliverAs<DeliverActivateEquip> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), "FLPACKET_COMMON_ACTIVATECRUISE",           0x08,
+    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE),
       RPCMarshalAs<MarshalActivateCruise>,        RPCDeliverAs<DeliverActivateCruise> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE), "FLPACKET_COMMON_GOTRADELANE",              0x10,
+    { FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE),
       RPCMarshalAs<MarshalGoTradelane>,           RPCDeliverAs<DeliverGoTradelane> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE), "FLPACKET_COMMON_STOPTRADELANE",            0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE),
       RPCMarshalAs<MarshalStopTradelane>,         RPCDeliverAs<DeliverStopTradelane> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP), "FLPACKET_COMMON_SET_WEAPON_GROUP",         0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP),
       RPCMarshalAs<MarshalSetWeaponGroup>,        RPCDeliverAs<DeliverSetWeaponGroup> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), "FLPACKET_COMMON_PLAYER_TRADE",             0x24,
+    { FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE),
       RPCMarshalAs<MarshalPlayerTrade>,           RPCDeliverAs<DeliverPlayerTrade> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), "FLPACKET_COMMON_SET_VISITED_STATE",        0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE),
       RPCMarshalAs<MarshalSetVisitedState>,       RPCDeliverAs<DeliverSetVisitedState> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), "FLPACKET_COMMON_JETTISONCARGO",            0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO),
       RPCMarshalAs<MarshalJettisonCargo>,         RPCDeliverAs<DeliverJettisonCargo> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), "FLPACKET_COMMON_ACTIVATETHRUSTERS",        0x08,
+    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS),
       RPCMarshalAs<MarshalActivateThrusters>,     RPCDeliverAs<DeliverActivateThrusters> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH), "FLPACKET_COMMON_REQUEST_BEST_PATH",        0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH),
       RPCMarshalAs<MarshalRequestBestPath>,       RPCDeliverAs<DeliverRequestBestPath> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), "FLPACKET_COMMON_REQUEST_GROUP_POSITIONS",  0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS),
       RPCMarshalAs<MarshalRequestGroupPositions>, RPCDeliverAs<DeliverRequestGroupPositions> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS), "FLPACKET_COMMON_REQUEST_PLAYER_STATS",     0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS),
       RPCMarshalAs<MarshalRequestPlayerStats>,    RPCDeliverAs<DeliverRequestPlayerStats> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), "FLPACKET_COMMON_SET_MISSION_LOG",          0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG),
       RPCMarshalAs<MarshalSetMissionLog>,         RPCDeliverAs<DeliverSetMissionLog> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), "FLPACKET_COMMON_REQUEST_RANK_LEVEL",       0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL),
       RPCMarshalAs<MarshalRequestRankLevel>,      RPCDeliverAs<DeliverRequestRankLevel> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), "FLPACKET_COMMON_POP_UP_DIALOG",            0x14,
+    { FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG),
       RPCMarshalAs<MarshalPopUpDialog>,           RPCDeliverAs<DeliverPopUpDialog> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), "FLPACKET_COMMON_SET_INTERFACE_STATE",      0x0c,
+    { FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE),
       RPCMarshalAs<MarshalSetInterfaceState>,     RPCDeliverAs<DeliverSetInterfaceState> },
-    { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), "FLPACKET_COMMON_TRACTOROBJECTS",           0x18,
+    { FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS),
       RPCMarshalAs<MarshalTractorObjects>,        RPCDeliverAs<DeliverTractorObjects> },
 };
 
