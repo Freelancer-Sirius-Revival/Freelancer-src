@@ -247,13 +247,8 @@ void SetPlayerThrottle(float throttle)
         manager->UpdateCurrentBehaviorThrottle(s_PlayerThrottle);
 
     // A zero throttle (ordered equal only) cancels cruise.
-    if (s_PlayerThrottle != 0.0f)
-        return;
-
-    // The manager is fetched again rather than reused.
-    IBehaviorManager* const again = PlayerBehaviorManager();
-    if (again != nullptr)
-        again->UpdateCurrentBehaviorCruise(false);
+    if (s_PlayerThrottle == 0.0f && manager != nullptr)
+        manager->UpdateCurrentBehaviorCruise(false);
 }
 
 // Refresh the cached throttle from the ship, returning zero if the ship is gone.
@@ -261,10 +256,10 @@ void SetPlayerThrottle(float throttle)
 float GetLastPlayerThrottle()
 {
     // GetThrottle's result is discarded.
-    if (GetPlayerObjRW() == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
         return 0.0f;
 
-    IObjRW* const player = GetPlayerObjRW();
     player->GetThrottle(s_PlayerThrottle);
     return s_PlayerThrottle;
 }
@@ -464,24 +459,14 @@ bool IsMouseFlightHoldThresholdReached()
     return s_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
-// Variables local to this file.
-namespace
-{
-    // The server's "target_window" / "status_window" interface notification parameters
-    // (IClientImpl::SendServerCfgInterfaceNotification). Only the setters below write them;
-    // nothing reads them.
-    float s_TargetWindowNotification = 0.0f;
-    float s_StatusWindowNotification = 0.0f;
-} // namespace
-
+// The client does not use the server's "target_window" / "status_window" values
+// (IClientImpl::SendServerCfgInterfaceNotification).
 // Retail: 0x004c83a0
-void SetTargetWindowNotification(float value)
+void SetTargetWindowNotification(float /*value*/)
 {
-    s_TargetWindowNotification = value;
 }
 
 // Retail: 0x004c83b0
-void SetStatusWindowNotification(float value)
+void SetStatusWindowNotification(float /*value*/)
 {
-    s_StatusWindowNotification = value;
 }

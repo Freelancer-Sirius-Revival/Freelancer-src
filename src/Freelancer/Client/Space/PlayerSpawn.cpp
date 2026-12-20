@@ -312,7 +312,6 @@ CClientShipGameobj* SpawnPlayerShip()
 
     // The CSimple head holds its defaults; value-initialisation covers the rest.
     CShip::CreateParms parms{};
-    parms.DockingBaseID = 0;
 
     parms.ID = s_PlayerCharacterID;
     parms.ObjDB = GetClientObjDB();

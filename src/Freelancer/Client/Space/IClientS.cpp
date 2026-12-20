@@ -369,11 +369,8 @@ namespace
         // The CEqObj defaults, then the CSolar tail.
         CSolar::CreateParms parms;
         parms.SetDefaults();
-        parms.NicknameSrc.Clear();
         parms.VisitValue = 0;
         parms.ParentNicknameID = 0;                    // IDString::Clear
-        parms.Destructible = 0;
-        parms.Dynamic = 0;
         parms.DestSystem = 0;
         parms.DestGateID = 0;                          // IDString::Clear
         parms.PrevRing = 0;
@@ -544,18 +541,6 @@ namespace
         // The CSimple head holds its defaults. Value-initialisation zeroes the rest of the
         // record.
         CShip::CreateParms parms{};
-        parms.DockingBaseID = 0;
-        parms.VibeID = 0xffffffff;
-        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-        parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-        parms.SpaceCostume.AccessoryCount = 0;
-        parms.VoiceID = 0;
-        parms.Field_0xe8 = 0;
-        parms.GroupNameID = 0;
-        parms.Rank = 0;
-        parms.UsingTradelane = 0;
 
         parms.HitPts = (float)info->HitPts;
         parms.ID = info->ObjID;
@@ -2023,15 +2008,14 @@ void IClientImpl::SendServerFormationUpdate(unsigned int /*clientID*/, unsigned 
     {
         return;
     }
-    IObjRW* const player = playerObj;
     CClientGameobj* leaderGo = ClientObjDB_FindObject(leaderID, ANY_GAMEOBJ_KIND);
     if (leaderGo != nullptr && !IsEquippedGameobj(leaderGo))
     {
         leaderGo = nullptr;
     }
     IObjRW* const leader = leaderGo;
-    player->SetFormationLeader(leader);
-    player->SetFormationOffset(offset);
+    playerObj->SetFormationLeader(leader);
+    playerObj->SetFormationOffset(offset);
 }
 
 // SET_MUSIC: the last two arguments swap order.

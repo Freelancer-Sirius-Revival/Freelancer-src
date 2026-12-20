@@ -292,12 +292,8 @@ namespace
     // The pass's far plane, written only by the scene draw and read back by EnqueueObject and
     // the drain.
     float s_DrawCtxZFar = DEFAULT_DISTANT_FAR_PLANE;
-    // The scene draw's second argument. Nothing reads it.
-    unsigned s_DrawCtxParam2 = 0;
     // SpaceResetFarClip sets the far clip FAR_CLIP_MARGIN beyond the draw range.
     float s_SpaceDrawFar = FAR_CLIP_MARGIN + DEFAULT_DRAW_RANGE;
-    // The scene draw's first argument.
-    unsigned s_SceneLayerFlags = 0;
 
     // Effect type live lists: g_EffectTypeBuckets in EffectTypeBucket.cpp.
 
@@ -1842,7 +1838,7 @@ namespace
 
 // Draw the jump tunnel separately. Ordinary frames sort objects by distance within each pass.
 // Retail: 0x0051c200
-void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
+void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
 {
     CSpaceCamera* cam = this;
     CGameCamera* const gc = static_cast<CGameCamera*>(cam);
@@ -1897,11 +1893,8 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
         }
     }
 
-    // ClearBuckets empties the queue, which then takes both arguments; SelectFieldControllers
-    // picks the field controller.
+    // ClearBuckets empties the queue; SelectFieldControllers picks the field controller.
     ClearBuckets();
-    s_SceneLayerFlags = layerFlags;
-    s_DrawCtxParam2 = param2;
     SelectFieldControllers();
 
     // Outside a field's core, the far helpers enqueue against the
@@ -1913,9 +1906,6 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
         EnqueueTexturePanelPieces();
         cam->SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
     }
-
-    // The result is unread.
-    camera->GetZFar();
 
     // The pass's far plane -- the far clip, or inside a field's core the controller's
     // FogFarClamp (handed the far clip, which it ignores); only a strictly larger value is cut
@@ -2195,9 +2185,8 @@ float GetSpaceFieldRadiusSq()
 // Retail: 0x0051fbc0
 void SpaceDrawQueueRelease()
 {
-    // Heap::Shrink on both heaps; then, per bucket vector, free() every pointer
-    // and erase the whole range. A second pass erases every bucket again -- a no-op after the
-    // first. Neither pass releases the vectors' storage.
+    // Heap::Shrink on both heaps; then, per bucket vector, free() every pointer and erase the
+    // whole range. The vectors' storage is not released.
     s_DrawNodeHeap.Shrink();
     s_DrawNodeHeap12.Shrink();
     for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
@@ -2207,6 +2196,4 @@ void SpaceDrawQueueRelease()
             free(buck.Nodes[i]);
         buck.Nodes.clear();
     }
-    for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
-        s_Buckets[b].Nodes.clear();
 }

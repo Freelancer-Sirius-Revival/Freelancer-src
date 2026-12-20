@@ -60,8 +60,6 @@ CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock)
 
     PhySys::CController::Register(this, ship);
     ship->EnableCollisionsR(false);
-    if (ship->IsControlExcluded(CONTROL_EXCLUSION_ALL))
-        ship->SetControlExclusion(CONTROL_EXCLUSION_NONE);
     ship->SetControlExclusion(CONTROL_EXCLUSION_ALL);
 
     // Launch point 0: the position is dropped, the orientation kept.
@@ -190,13 +188,8 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsig
     if (effect != nullptr)
         endXform = effect->GateHardpointFrame;
 
-    // The start frame is converted a second time into a local nothing reads.
-    ShipMath()->MatrixToQuaternion(m_StartRotation,
-                                   startXform.rotation);
-    ShipMath()->MatrixToQuaternion(m_EndRotation,
-                                   endXform.rotation);
-    Quaternion unused;
-    ShipMath()->MatrixToQuaternion(unused, startXform.rotation);
+    ShipMath()->MatrixToQuaternion(m_StartRotation, startXform.rotation);
+    ShipMath()->MatrixToQuaternion(m_EndRotation, endXform.rotation);
 
     m_StartPosition = startXform.translation;
     m_EndPosition = endXform.translation;

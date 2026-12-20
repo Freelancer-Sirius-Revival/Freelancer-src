@@ -10,12 +10,11 @@
 // Types and helpers local to this file.
 namespace
 {
-    // A vector of object ids behind a leading flag byte. Read by CHUD_ContactList and the HUD
-    // target through the count and id getters; IClientImpl::SendServerMiscObjUpdateFormation
-    // clears and fills it.
+    // A vector of object ids. Read by CHUD_ContactList and the HUD target through the count and
+    // id getters; IClientImpl::SendServerMiscObjUpdateFormation clears and fills it.
     struct FormationMemberList
     {
-        bool Flag = false;
+        // The original's leading flag byte was here; nothing wrote or read it.
         std::vector<unsigned> Items;
     };
     FormationMemberList s_FormationMembers;

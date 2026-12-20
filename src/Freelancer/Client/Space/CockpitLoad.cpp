@@ -30,9 +30,6 @@ namespace
     // The fallback when the ship archetype names no cockpit.
     static const char DEFAULT_COCKPIT_INI_REL[] = "cockpits\\cockpit.ini";
 
-    // Empty (instance -1); nothing in this file binds a mesh to it.
-    static CCockpitMeshHolder s_CockpitMeshHolder;
-
     bool s_CockpitResourceStringLoading = false;
 
 
@@ -45,8 +42,6 @@ namespace
             return nullptr;
 
         CBase* const base = static_cast<IObjInspectImpl*>(objRW);
-        if (base == nullptr)
-            return nullptr;
         CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
         if (eqObj == nullptr || !IsObjectClass(eqObj, CObject::CLASS_SHIP))
             return nullptr;

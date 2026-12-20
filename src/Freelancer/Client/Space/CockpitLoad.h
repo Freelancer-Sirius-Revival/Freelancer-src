@@ -6,15 +6,10 @@
 
 #pragma once
 
-#include "Common/Graphics/MeshHolder.h"
-
 #include <cstddef>
 
 // The cockpit mesh is not loaded here: the first-person camera's ini loader
 // (FirstPersonCamera.cpp) loads it into the camera's own mesh holder.
-
-// The cockpit mesh holder uses the same class as every other cockpit mesh owner.
-using CCockpitMeshHolder = CMeshHolder;
 
 // Part of the in-flight init: resolve the player ship's cockpit ini (or the
 // "cockpits\cockpit.ini" fallback with a warning), run the four cockpit camera loaders over it

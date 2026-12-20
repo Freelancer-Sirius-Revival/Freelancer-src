@@ -119,7 +119,7 @@ bool IsMouseFlightHoldThresholdReached();
 // Zeroes the mouse-flight globals.
 void ResetMouseFlightState();
 
-// Two raw setters fed the CFGINTERFACENOTIFICATION "target_window" / "status_window" values
-// (IClientImpl). Nothing ever reads either global.
+// The CFGINTERFACENOTIFICATION "target_window" / "status_window" values (IClientImpl). The
+// client does not use them; both do nothing.
 void SetTargetWindowNotification(float value);
 void SetStatusWindowNotification(float value);
