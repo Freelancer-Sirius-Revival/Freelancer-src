@@ -231,53 +231,57 @@ namespace AlchemyImpl
         return m_Controller->Release();
     }
 
+    // Retail: 0x062023b0
     Genresult DACOM_API CAlchemy::LoadNodeLibrary(IFileSystem* filesys)
     {
         return m_NodeRegistry.Load(this, filesys);
     }
 
+    // Retail: 0x062023c0
     Genresult DACOM_API CAlchemy::SaveNodeLibrary(IFileSystem* filesys)
     {
         return m_NodeRegistry.Save(filesys);
     }
 
-    // Retail: 0x062274b0
+    // Retail: 0x062023d0
     Genresult DACOM_API CAlchemy::InsertNode(const char* name, IDAComponent* node,
                                                        unsigned long* outHash)
     {
         return m_NodeRegistry.Insert(this, name, node, outHash);
     }
 
+    // Retail: 0x062023e0
     Genresult DACOM_API CAlchemy::RemoveNodeByHash(unsigned long hash)
     {
         return m_NodeRegistry.Remove(hash);
     }
 
-    // Retail: 0x06228b00
+    // Retail: 0x062023f0
     Genresult DACOM_API CAlchemy::EnumerateNodes(NodeLibraryEnumCallback callback, void* context)
     {
         return m_NodeRegistry.Enumerate(callback, context);
     }
 
+    // Retail: 0x06202400
     Genresult DACOM_API CAlchemy::ClearNodeLibrary()
     {
         m_NodeRegistry.Clear();
         return GR_OK;
     }
 
-    // Retail: 0x062277e0
+    // Retail: 0x06202410
     Genresult DACOM_API CAlchemy::MakeUniqueName(const char* name, const char** out)
     {
         return m_NodeRegistry.MakeUniqueName(name, out);
     }
 
-    // Retail: 0x06227710
+    // Retail: 0x06202420
     Genresult DACOM_API CAlchemy::CreateNodeByHash(unsigned long hash, IDAComponent** out)
     {
         return m_NodeRegistry.CreateByHash(hash, out);
     }
 
-    // Retail: 0x06227770
+    // Retail: 0x06202430
     Genresult DACOM_API CAlchemy::FindNodeByHash(unsigned long hash, IDAComponent** out)
     {
         return m_NodeRegistry.FindWithRef(hash, out);

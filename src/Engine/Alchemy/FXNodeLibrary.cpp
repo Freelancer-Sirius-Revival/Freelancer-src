@@ -390,11 +390,13 @@ namespace AlchemyImpl
         return 0;
     }
 
+    // Retail: 0x06228b90
     Genresult DACOM_API CFXNodeLibrary::LoadNodeLibrary(IFileSystem* filesys)
     {
         return m_NodeRegistry.Load(this, filesys);
     }
 
+    // Retail: 0x062281c0
     Genresult DACOM_API CFXNodeLibrary::SaveNodeLibrary(IFileSystem* filesys)
     {
         return m_NodeRegistry.Save(filesys);
@@ -407,6 +409,7 @@ namespace AlchemyImpl
         return m_NodeRegistry.Insert(this, name, node, outHash);
     }
 
+    // Retail: 0x06227680
     Genresult DACOM_API CFXNodeLibrary::RemoveNodeByHash(unsigned long hash)
     {
         return m_NodeRegistry.Remove(hash);
@@ -418,6 +421,7 @@ namespace AlchemyImpl
         return m_NodeRegistry.Enumerate(callback, context);
     }
 
+    // Retail: 0x062273c0
     Genresult DACOM_API CFXNodeLibrary::ClearNodeLibrary()
     {
         m_NodeRegistry.Clear();
