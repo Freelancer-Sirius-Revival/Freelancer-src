@@ -1280,11 +1280,12 @@ unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
     return m_Logins.GetTime(server.ID);
 }
 
-// An unbounded wcscpy into the 24-character buffer.
+// A name longer than the buffer holds is cut.
 // Retail: 0x005ab3e0
 void CLoginMgr::SetSelectCharacterName(wchar_t const* name)
 {
-    wcscpy(m_SelectCharacterName, name);
+    wcsncpy(m_SelectCharacterName, name, _countof(m_SelectCharacterName) - 1);
+    m_SelectCharacterName[_countof(m_SelectCharacterName) - 1] = L'\0';
 }
 
 // The end of the list (or an empty list) returns null, as in FindCharacterByID. The original

@@ -490,6 +490,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `StarSysLoadINI` | When the light heap cannot allocate a `[LightSource]` of a system file, the client calls `Load` on the null light and crashes. | The light is left out with an error in the log. |
 | freelancer.exe, `CTexturePanels::Load` | A planet ring (`ring =` of a solar) whose zone the system does not have crashes the client on the null zone before the "planet ring must have zone" error is reached. | The error is logged and the ring stays invisible: `CTexturePanels::Update` returns while the zone is missing. |
 | freelancer.exe, `CliDynamicAsteroid::ParseINI`, `Update` | An asteroid field's `[DynamicAsteroids]` section whose `asteroid` archetype is missing or has no mesh crashes the client when it loads or draws the field. | The field places no dynamic asteroids. |
+| freelancer.exe, `CLoginMgr::SetSelectCharacterName` | A freelancer.ini `[Login] char` of more than 23 characters is written past the login manager's 24-character buffer. | The name is cut at 23 characters. |
 | freelancer.exe, `CGateTunnel::Update` | A jump tunnel whose object is not a ship calls through a null pointer to move the object along the tunnel. | Only a ship is moved. |
 | Common.dll, `PhySys::DestroyPhantom` | A phantom created without a listener corrupts the listener list of its controller when it is destroyed. | The listener list is left as it is. |
 | Common.dll, `PhySys::DetachPhantom` | A second detach of the same phantom frees the head of its owner's phantom list. | The owner's list is left as it is. |
