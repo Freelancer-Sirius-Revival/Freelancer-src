@@ -56,22 +56,6 @@ HRESULT GunComInit::Start()
 // Types and helpers local to this file.
 namespace
 {
-    // The IGunFriends table has 14 entries, the 14th null, like its abstract base table. The
-    // compiler makes a table of 13 for the 13 methods; the first object copies it
-    // once, with the word in front of it, into a table with a 14th entry of zero.
-    void* const* GunFriendsTable(const IGunFriends* friends)
-    {
-        static void* table[1 + 14];
-        static const bool filled = [friends]() {
-            const void* const* const compiled = *reinterpret_cast<const void* const* const*>(friends);
-            memcpy(table, compiled - 1, (1 + 13) * sizeof(void*));
-            table[1 + 13] = nullptr;
-            return true;
-        }();
-        (void)filled;
-        return table + 1;
-    }
-
     // Empties the event queue in the destructor. The sink of each release event is deleted;
     // every other item is only freed by the queue, as its destructor would free it.
     class CSinkReleaseDrain : public CGunQueueHandler
@@ -127,9 +111,6 @@ CGunConnection::CGunConnection()
     m_ConnectionAttributes = nullptr;
     m_SessionItems = nullptr;
     m_LastSentItems = nullptr;
-    m_HTTPBusy = 0;
-    IGunFriends* const friends = this;
-    *reinterpret_cast<void* const**>(friends) = GunFriendsTable(friends);
 }
 
 // Disconnect is called directly. The context is released before the session key is destroyed:
@@ -157,7 +138,7 @@ CGunConnection::~CGunConnection()
     GunFree(m_KeyName);
     delete m_CryptContext;
     delete m_SessionKey;
-    // The host tables, freed as DestroySession frees them.
+    // The host tables.
     delete m_SessionItems;
     delete m_ConnectionAttributes;
     DeleteCriticalSection(&m_Lock);
@@ -175,20 +156,10 @@ HRESULT __stdcall CGunConnection::QueryInterface(REFIID iid, void** object)
         interfaceObject = static_cast<IGunConnection*>(this);
     else if (iid == IID_IGunConnection)
         interfaceObject = static_cast<IGunConnection*>(this);
-    else if (iid == IID_IGunHttp)
-        interfaceObject = static_cast<IGunHttp*>(this);
-    else if (iid == IID_IGunAccount)
-        interfaceObject = static_cast<IGunAccount*>(this);
-    else if (iid == IID_IGunChat)
-        interfaceObject = static_cast<IGunChat*>(this);
-    else if (iid == IID_IGunFriends)
-        interfaceObject = static_cast<IGunFriends*>(this);
     else if (iid == IID_IGunHost)
         interfaceObject = static_cast<IGunHost*>(this);
     else if (iid == IID_IGunBrowser)
         interfaceObject = static_cast<IGunBrowser*>(this);
-    else if (iid == IID_IGunXml)
-        interfaceObject = static_cast<IGunXml*>(this);
     else
         return E_NOINTERFACE;
     AddRef();

@@ -8,15 +8,9 @@ The library is one in-process COM object that connects over DirectPlay 8 to a li
 
 The decomp builds `gundll.dll` from `src/Network/GunDll/` and does not use or ship the original DLL. The wire format is the original's, so the rebuilt and the original library work with the same list servers. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
 
-The decomp implements all code paths that Freelancer uses, including the class factory and exports, the object with all nine vtables, `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `IGunHost::CreateSession` and `SetProperty` with the HostData difference, `IGunBrowser::RequestPage`, the handshake with its cryptography, the XML reader and writer, the DirectPlay 8 client transport, and the message classes on these paths: Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes and the three local events.
+The decomp implements all code paths that Freelancer uses, including the class factory and exports, the object with the three interfaces Freelancer uses, `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `IGunHost::CreateSession` and `SetProperty` with the HostData difference, `IGunBrowser::RequestPage`, the handshake with its cryptography, the XML reader and writer, the DirectPlay 8 client transport, and the message classes on these paths: Connect, ConInfo, ConnectRes, ConInfoRes, HostData, HostDataRes, Page, PageRes and the three local events.
 
-The following unused methods are stubs ([unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages)):
-
-- All HTTP, account, chat, friends and row helper methods.
-- `IGunHost` methods `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount` and `EnumProperties`.
-- `IGunBrowser` methods `RequestViewList`, `RequestHeaderRow` and `RequestRowPage`.
-
-Each stub preserves its original vtable slot and stack cleanup. It returns the original's error when the original precondition fails (uninitialised `0xC1120008`, disconnected `0xC1120405`, missing session or null argument), otherwise `E_NOTIMPL` (`0x80004001`). The DirectPlay server and peer transports, the host glue and the WinINet code are not built; nothing in the library's client path reaches them.
+The other interfaces and methods of the original are not built ([unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages)): the HTTP, account, chat, friends and row helper interfaces, the `IGunHost` methods other than `CreateSession` and `SetProperty`, and the `IGunBrowser` methods other than `RequestPage`. The DirectPlay server and peer transports, the host glue and the WinINet code are not built either; nothing in the library's client path reaches them.
 
 The original factory (`0x10008f80`) selects one of 174 message classes by XML element name. The decomp implements eight specific classes and uses a generic message for the remaining classes. The generic message has the original class's type code at `+0x08`, the ready flag set, the parsed document, and the header the original's base class reads (none, Cx, or Cx and HR, with the same rules: required, hexadecimal). The object is 0x3c bytes; everything behind the header is zero.
 
@@ -35,10 +29,9 @@ The table maps source files to address ranges in the original DLL.
 |---|---|---|
 | `GunDllMain.cpp`, `gundll.def` | `DllMain`, the exports | `0x10001000..0x1000117f` |
 | `GunClassFactory.*` | class factory and class table | `0x10001180..0x100012bf`, `0x10050040` |
-| `GunConnection.*` | `CGunConnection` (0x9c bytes, nine base vtables in the original's order): creation, `QueryInterface`, reference count, the `IGunConnection` methods, the internal sink of the event queue, sending, the field encryption, the handshake | `0x10001560..0x10001d1f`, `0x10002880..0x10002ba4`, `0x10006e90..0x1000746d`, `0x10008070..0x100080c4` |
-| `GunHost.cpp` | the `IGunHost` methods, the host tables, the HostData difference and its flush | `0x10004790..0x1000601f`, `0x1001b800..0x1001c17f` |
-| `GunBrowser.cpp` | the `IGunBrowser` methods | `0x10006bc0..0x10006e3c` |
-| `GunUnused.cpp` | the HTTP, account, chat, friends and row helper interfaces | `0x10002bb0`, `0x100030f0..0x1000478f`, `0x10006e40..0x10006e7f` |
+| `GunConnection.*` | `CGunConnection` (`IGunConnection`, `IGunHost`, `IGunBrowser` and the internal sink): creation, `QueryInterface`, reference count, the `IGunConnection` methods, the internal sink of the event queue, sending, the field encryption, the handshake | `0x10001560..0x10001d1f`, `0x10002880..0x10002ba4`, `0x10006e90..0x1000746d`, `0x10008070..0x100080c4` |
+| `GunHost.cpp` | `CreateSession`, `SetProperty`, the host tables, the HostData difference and its flush | `0x10004790..0x1000601f`, `0x1001b800..0x1001c17f` |
+| `GunBrowser.cpp` | `RequestPage` | `0x10006ce0` |
 | `Crypto.*` | `CCryptContext`, `CCryptKey` (CryptoAPI wrappers) | `0x10007470..0x1000806f` |
 | `GunMemory.*`, `Text.*` | operator new and delete, heap blocks, pools, blobs; string copies, code page conversion, GUID text, number parsing, the 64-character coding | `0x10001d20..0x1000287f`, `0x1000c140..0x1000c64f`, `0x1001ac80..0x1001af1f` |
 | `GunHashTable.h`, `GunAttributes.*` | hash tables, attribute records and tables, item lists | `0x10004af0..0x10004b3f`, `0x10006020..0x10006bbf`, `0x1001b030..0x1001b7a0` |

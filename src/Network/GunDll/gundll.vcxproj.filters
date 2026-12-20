@@ -140,9 +140,6 @@
     <ClCompile Include="GunBrowser.cpp">
       <Filter>Connection</Filter>
     </ClCompile>
-    <ClCompile Include="GunUnused.cpp">
-      <Filter>Connection</Filter>
-    </ClCompile>
     <ClCompile Include="GunClassFactory.cpp">
       <Filter>Interface</Filter>
     </ClCompile>

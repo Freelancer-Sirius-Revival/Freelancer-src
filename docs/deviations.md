@@ -50,7 +50,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [Sound archetype cleanup at shutdown](#sound-archetype-cleanup-at-shutdown) | Sound archetypes are freed at shutdown. | No one | Always | None |
 | [FLServer dependencies and `DebugLib.dll`](#flserver-dependencies-and-debuglibdll) | `DebugLib.dll` is not built and not loaded. | No one | Always | None |
 | [`gundll.dll` loaded from the program's folder](#gundlldll-loaded-from-the-programs-folder) | The client and the server load `gundll.dll` by name, not by the path `..\exe\gundll.dll`. | No one | Always | None |
-| [Unused list server interfaces and messages](#unused-list-server-interfaces-and-messages) | gundll.dll methods and message classes that Freelancer does not call return `E_NOTIMPL` or use a generic message. | No one | Always | None |
+| [Unused list server interfaces and messages](#unused-list-server-interfaces-and-messages) | gundll.dll interfaces and methods that Freelancer does not call are not built; message classes it does not use are a generic message. | No one | Always | None |
 | [Local RPC packet encoding](#local-rpc-packet-encoding) | Local packet classes have header-only `Encode` and `Decode`. | No one | Always | None |
 | [Lens flare allocation and draw order](#lens-flare-allocation-and-draw-order) | Overlapping lens flare beads can be drawn in another order. | Players, barely visible | Always | None |
 | [Physics precision in Common.dll](#physics-precision-in-commondll) | Trigonometry arguments pass through a `double`. | No one | Always | None |
@@ -556,18 +556,13 @@ Module: `freelancer.exe` (`CLoginMgr::CreateGun`, `src/Freelancer/Client/Network
 
 ### Unused list server interfaces and messages
 
-The decomp's gundll.dll implements the interface methods and message classes that Freelancer uses. The other methods return `E_NOTIMPL`. The other message types use a generic message class.
+The decomp's gundll.dll implements the interface methods and message classes that Freelancer uses. The other interfaces and methods are not built. The other message types use a generic message class.
 
 Freelancer uses only `IGunConnection`, `IGunHost` and `IGunBrowser`. DALib, `FLServer.exe` and `freelancer.exe` call `Initialize`, `Connect`, `Disconnect`, `GetStatus`, `GetLastError`, `DispatchQueue`, `CreateSession`, `SetProperty` and `RequestPage`.
 
 The original also supports HTTP requests (`0x10002bb0`), accounts (`0x100030f0..0x100036df`), chat rooms (`0x100036e0..0x1000416f`), friends (`0x10004170..0x1000478f`) and row helpers (`0x10006e40..0x10006e7f`).
 
-**COM interfaces.** `QueryInterface` still returns all eight interfaces. Each vtable slot preserves the original stack cleanup and `this` adjustment. The following methods check initialisation, connection, session and arguments as applicable, then return `E_NOTIMPL` (`0x80004001`).
-
-- every method of the HTTP, account, chat, friends and row helper interfaces;
-- `IGunHost` `DestroySession`, `AddPlayer`, `RemovePlayer`, `GetPlayerCount`, `EnumPlayers`, `GetProperty`, `DeleteProperty`, `GetPropertyCount`, `EnumProperties`;
-- `IGunBrowser` `RequestViewList`, `RequestHeaderRow`, `RequestRowPage`;
-- inside the transport, the DirectPlay client's host enumeration and connection information and the endpoint's record append, which nothing in the library calls.
+**COM interfaces.** The object has `IGunConnection`, `IGunHost` with `CreateSession` and `SetProperty`, and `IGunBrowser` with `RequestPage`. `QueryInterface` returns `E_NOINTERFACE` for the HTTP, account, chat, friends and row helper interfaces. The slot order of `IGunHost` and `IGunBrowser` differs from the original's, so the original `freelancer.exe`, `FLServer.exe` and DALib cannot use the decomp's gundll.dll. Inside the transport, the DirectPlay client's host enumeration and connection information and the endpoint's record append return `E_NOTIMPL`; nothing in the library calls them.
 
 The DirectPlay server and peer transports, the host glue, the asynchronous connect and the WinINet code are not built.
 
@@ -577,7 +572,7 @@ Other recognised types use a generic 0x3c-byte message. It retains the type code
 
 Neither game reader uses those extra fields. DALib's `CGunWrapper::Read` (`0x065c5b30`) returns 0 for other types. `CLoginMgr::Read` (`0x005ab590`) handles only PageRes (`0x7204`). See the [gundll reference](re/gundll.md).
 
-Module: gundll.dll (`src/Network/GunDll/GunUnused.cpp`, `GunHost.cpp`, `GunBrowser.cpp`, `GunMessages.cpp`, `MessageFactory.cpp`, `GunDP8Client.cpp`).
+Module: gundll.dll (`src/include/GunDll/GunDll.h`, `src/Network/GunDll/GunConnection.cpp`, `GunHost.cpp`, `GunBrowser.cpp`, `GunMessages.cpp`, `MessageFactory.cpp`, `GunDP8Client.cpp`).
 
 ### Local RPC packet encoding
 

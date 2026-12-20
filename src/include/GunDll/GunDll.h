@@ -1,6 +1,6 @@
-// The COM surface of gundll.dll as its callers see it: the class id, the eight interfaces, the
-// reader interface the caller implements, and the queue item and message bodies a reader
-// receives.
+// The COM surface of gundll.dll as its callers see it: the class id, the three interfaces the
+// game uses, the reader interface the caller implements, and the queue item and message bodies a
+// reader receives.
 //
 // Every interface starts with QueryInterface, AddRef and Release of the one object, which all
 // interfaces share.
@@ -20,20 +20,8 @@ inline constexpr GUID CLSID_GunConnection = {0x76633332, 0x52a2, 0x4460, {0xb0, 
 // Interface ids {EEEEEExx-85EA-40F7-8157-CD07A138B49F}; QueryInterface maps each one to the
 // matching interface of the one object.
 inline constexpr GUID IID_IGunConnection = {0xeeeeee21, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-// One HTTP request method; never queried by the game.
-inline constexpr GUID IID_IGunHttp = {0xeeeeee22, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-// Account messages GUN_TYPE_LOGIN..GUN_TYPE_GET_PASSWORD_HINT; never queried by the game.
-inline constexpr GUID IID_IGunAccount = {0xeeeeee23, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-// Friends messages GUN_TYPE_GET_FRIENDS_LIST..GUN_TYPE_ACCEPT_ADD_FRIEND; never queried by the
-// game.
-inline constexpr GUID IID_IGunFriends = {0xeeeeee24, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-// Chat room messages GUN_TYPE_GET_LIST_OF_ROOMS..GUN_TYPE_KICK_OUT_USER; never queried by the
-// game.
-inline constexpr GUID IID_IGunChat = {0xeeeeee25, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
 inline constexpr GUID IID_IGunHost = {0xeeeeee26, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
 inline constexpr GUID IID_IGunBrowser = {0xeeeeee27, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-// Three wrappers over the message layer; never queried by the game.
-inline constexpr GUID IID_IGunXml = {0xeeeeee28, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
 
 namespace Gun2
 {
@@ -120,16 +108,6 @@ namespace Gun2
     };
 }
 
-// Implemented by the caller of IGunHost::EnumPlayers / EnumProperties.
-struct IGunHostEnum
-{
-    // Called for every player item: (player id, its "User" text). A negative result stops the
-    // enumeration.
-    virtual HRESULT __stdcall Player(unsigned long playerID, const wchar_t* userName) = 0;
-    // Called for every property of an item: (name, value).
-    virtual HRESULT __stdcall Property(const char* key, const wchar_t* value) = 0;
-};
-
 // {EEEEEE21}, the object's primary interface.
 struct IGunConnection : public IUnknown
 {
@@ -164,149 +142,24 @@ struct IGunConnection : public IUnknown
     // The object's deleting destructor, called by Release, is not part of the interface.
 };
 
-// {EEEEEE26}. Item 0 is the session and items 1..n are players. Changes share one
-// pending flush until DispatchQueue runs. The decomp implements
-// CreateSession and SetProperty. Other methods check preconditions and return E_NOTIMPL.
+// {EEEEEE26}. The host session the list server lists: item 0 is the session. Changes share one
+// pending flush until DispatchQueue runs.
 struct IGunHost : public IUnknown
 {
     // In this order: GUN_E_NOTINITIALIZED before IGunConnection::Initialize, E_INVALIDARG for a
     // null or empty name, GUN_E_ALREADYINITIALIZED while a session exists.
     virtual long __stdcall CreateSession(const wchar_t* sessionName) = 0;
-    // GUN_E_INVALIDOPERATION without a session.
-    virtual long __stdcall DestroySession() = 0;
-    // GUN_E_PLAYEREXISTS when the id exists; E_INVALIDARG for id 0 or an empty name.
-    virtual long __stdcall AddPlayer(unsigned long playerID, const wchar_t* userName) = 0;
-    // GUN_E_NOPLAYER when the id does not exist.
-    virtual long __stdcall RemovePlayer(unsigned long playerID) = 0;
-    // The number of items minus one.
-    virtual long __stdcall GetPlayerCount(unsigned long* count) = 0;
-    // gunHostEnum->Player for every player item.
-    virtual long __stdcall EnumPlayers(IGunHostEnum* gunHostEnum) = 0;
     // itemID 0 is the session. GUN_E_NOTINITIALIZED before IGunConnection::Initialize and also
     // while no session exists; then E_INVALIDARG for a null or empty key or a null value;
     // GUN_E_READONLYATTRIBUTE for a read-only key of item 0; GUN_E_NOPLAYER for an unknown item.
     virtual long __stdcall SetProperty(unsigned long itemID, const char* key, const wchar_t* value) = 0;
-    // size in characters.
-    virtual long __stdcall GetProperty(unsigned long itemID, const char* key, wchar_t* buffer,
-                                       unsigned long size) = 0;
-    // "GName" and "User" cannot be deleted.
-    virtual long __stdcall DeleteProperty(unsigned long itemID, const char* key) = 0;
-    // Item 0 counts the connection's properties too.
-    virtual long __stdcall GetPropertyCount(unsigned long itemID, unsigned long* count) = 0;
-    // gunHostEnum->Property for every property of the item.
-    virtual long __stdcall EnumProperties(unsigned long itemID, IGunHostEnum* gunHostEnum) = 0;
 };
 
-// {EEEEEE27}. Each method sends one request; GUN_E_NOTCONNECTED when not connected. The answer
-// arrives at the reader with the same cx. Only RequestPage sends a request in the decomp.
+// {EEEEEE27}. The server list request; GUN_E_NOTCONNECTED when not connected. The answer
+// arrives at the reader with the same cx.
 struct IGunBrowser : public IUnknown
 {
-    // ViewList -> ViewListRes.
-    virtual long __stdcall RequestViewList(unsigned long cx) = 0;
-    // HdrRow -> HdrRowRes.
-    virtual long __stdcall RequestHeaderRow(unsigned long viewID, unsigned long cx) = 0;
     // Page -> PageRes. A null str is sent as "".
     virtual long __stdcall RequestPage(unsigned long viewID, unsigned long pageNo, unsigned long num,
                                        const wchar_t* str, unsigned long cx) = 0;
-    // RowPg -> RowPgRes.
-    virtual long __stdcall RequestRowPage(unsigned long viewID, unsigned long rowID, unsigned long num,
-                                          const wchar_t* str, unsigned long cx) = 0;
-};
-
-// The four interfaces the game never queries, and the row helpers. The meaning of most
-// arguments is not known, so they are given as paramN (a number or a pointer). The comments
-// describe the methods of the original gundll.dll.
-// GunUnused.cpp checks their preconditions and returns E_NOTIMPL.
-
-// {EEEEEE22}.
-struct IGunHttp : public IUnknown
-{
-    // One HTTP GET on a thread of its own (WinINet); E_POINTER for a null first argument, E_FAIL
-    // while a request runs.
-    virtual long __stdcall Request(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                   ULONG_PTR param4) = 0;
-};
-
-// {EEEEEE23}. Each method sends one account message; GUN_E_NOTCONNECTED when not connected.
-struct IGunAccount : public IUnknown
-{
-    // Sends GUN_TYPE_LOGIN.
-    virtual long __stdcall Login(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
-    // Sends GUN_TYPE_LOGOUT.
-    virtual long __stdcall Logout(ULONG_PTR param1) = 0;
-    // Sends GUN_TYPE_CREATE_ACCOUNT.
-    virtual long __stdcall CreateAccount(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                         ULONG_PTR param4, ULONG_PTR param5) = 0;
-    // Sends GUN_TYPE_CHANGE_PASSWORD.
-    virtual long __stdcall ChangePassword(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
-    // Sends GUN_TYPE_CHANGE_PASSWORD_FROM_HINT.
-    virtual long __stdcall ChangePasswordFromHint(ULONG_PTR param1, ULONG_PTR param2,
-                                                  ULONG_PTR param3, ULONG_PTR param4) = 0;
-    // Sends GUN_TYPE_GET_ACCOUNT_STATUS.
-    virtual long __stdcall GetAccountStatus(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    // Sends GUN_TYPE_GET_PASSWORD_HINT.
-    virtual long __stdcall GetPasswordHint(ULONG_PTR param1, ULONG_PTR param2) = 0;
-};
-
-// {EEEEEE25}. Each method sends one chat message GUN_TYPE_GET_LIST_OF_ROOMS..
-// GUN_TYPE_KICK_OUT_USER; GUN_E_NOTCONNECTED when not connected.
-struct IGunChat : public IUnknown
-{
-    virtual long __stdcall GetListOfRooms(ULONG_PTR param1) = 0;
-    virtual long __stdcall JoinRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
-    virtual long __stdcall LeaveRoom(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall LeaveAllRooms(ULONG_PTR param1) = 0;
-    virtual long __stdcall GetUsersInRoom(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall SendToRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
-    virtual long __stdcall SendToUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
-    virtual long __stdcall GetSquelchList(ULONG_PTR param1) = 0;
-    virtual long __stdcall SquelchAdd(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall SquelchDelete(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall CreateRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                      ULONG_PTR param4, ULONG_PTR param5, ULONG_PTR param6) = 0;
-    virtual long __stdcall RoomOwner(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall AssignOwnership(ULONG_PTR param1, ULONG_PTR param2,
-                                           ULONG_PTR param3) = 0;
-    // Sends GUN_TYPE_SET_ROOM_TOPIC.
-    virtual long __stdcall SetRoomTopic(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
-    // Sends GUN_TYPE_SET_ROOM_MODE.
-    virtual long __stdcall SetRoomMode(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                       ULONG_PTR param4) = 0;
-    virtual long __stdcall InviteUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                      ULONG_PTR param4) = 0;
-    virtual long __stdcall KickOutUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                       ULONG_PTR param4) = 0;
-};
-
-// {EEEEEE24}. Each method sends one friends message GUN_TYPE_GET_FRIENDS_LIST..
-// GUN_TYPE_ACCEPT_ADD_FRIEND; GUN_E_NOTCONNECTED when not connected.
-struct IGunFriends : public IUnknown
-{
-    virtual long __stdcall GetFriendsList(ULONG_PTR param1) = 0;
-    virtual long __stdcall FriendAdd(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall FriendDelete(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall GetIgnoredList(ULONG_PTR param1) = 0;
-    virtual long __stdcall IgnoredAdd(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    virtual long __stdcall IgnoredDelete(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    // Sends GUN_TYPE_FLAGS.
-    virtual long __stdcall Flags(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                 ULONG_PTR param4) = 0;
-    // Sends GUN_TYPE_WHERE_IS.
-    virtual long __stdcall WhereIs(ULONG_PTR param1, ULONG_PTR param2) = 0;
-    // Sends GUN_TYPE_SET_LOC.
-    virtual long __stdcall SetLoc(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
-    // Sends GUN_TYPE_ACCEPT_ADD_FRIEND.
-    virtual long __stdcall AcceptAddFriend(ULONG_PTR param1, ULONG_PTR param2,
-                                           ULONG_PTR param3) = 0;
-};
-
-// {EEEEEE28}: the row helpers of the message layer.
-struct IGunXml : public IUnknown
-{
-    // A row with copies of count texts.
-    virtual long __stdcall CreateRow(unsigned long count, wchar_t* const* columns, Gun2::GUNServerRow** row) = 0;
-    // Frees a row.
-    virtual long __stdcall FreeRow(Gun2::GUNServerRow* row) = 0;
-    // A copy of a row.
-    virtual long __stdcall CopyRow(const Gun2::GUNServerRow* row, Gun2::GUNServerRow** copy) = 0;
 };

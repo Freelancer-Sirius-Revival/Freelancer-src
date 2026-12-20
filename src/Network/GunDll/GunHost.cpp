@@ -6,7 +6,6 @@
 // the tables and the copy last sent: New (items not sent before, with every property), Mod (per
 // changed item the properties added or changed, with their values, and those removed, with an
 // empty value) and Del (the ids of items gone). Items and properties come in hash-table order.
-// The methods the game never calls check their preconditions, then return E_NOTIMPL.
 //
 // Retail: gundll.dll, CGunConnection host methods and the HostData difference.
 
@@ -297,63 +296,6 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
     return result;
 }
 
-// Never called by the game. Not rebuilt: it would free both tables and post a flush (the next
-// HostData lists the session's items under Del).
-// Retail: 0x10004b40
-long __stdcall CGunConnection::DestroySession()
-{
-    if (m_SessionItems == nullptr)
-        return GUN_E_INVALIDOPERATION;
-    return E_NOTIMPL;
-}
-
-// Never called by the game. Not rebuilt: it would add item playerID with the property User
-// (GUN_E_PLAYEREXISTS when it exists) and post a flush.
-// Retail: 0x10004eb0
-long __stdcall CGunConnection::AddPlayer(unsigned long playerID, const wchar_t* userName)
-{
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (userName == nullptr || playerID == 0 || userName[0] == L'\0')
-        return E_INVALIDARG;
-    return E_NOTIMPL;
-}
-
-// Never called by the game. Not rebuilt: it would remove item playerID and post a flush.
-// Retail: 0x10005160
-long __stdcall CGunConnection::RemovePlayer(unsigned long playerID)
-{
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (playerID == 0)
-        return E_INVALIDARG;
-    if (m_SessionItems->Find(playerID) == nullptr)
-        return GUN_E_NOPLAYER;
-    return E_NOTIMPL;
-}
-
-// Never called by the game. Not rebuilt: it would write the number of items minus one.
-// Retail: 0x100052b0
-long __stdcall CGunConnection::GetPlayerCount(unsigned long* count)
-{
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (count == nullptr)
-        return E_POINTER;
-    return E_NOTIMPL;
-}
-
-// Never called by the game. Not rebuilt: it would call gunHostEnum->Player for every player.
-// Retail: 0x100052f0
-long __stdcall CGunConnection::EnumPlayers(IGunHostEnum* gunHostEnum)
-{
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (gunHostEnum == nullptr)
-        return E_INVALIDARG;
-    return E_NOTIMPL;
-}
-
 // Item 0's keys GameV and Locale belong to the connection's table and are read-only. A value
 // equal to the stored one apart from the case of A-Z changes nothing and posts no flush.
 // Retail: 0x100053a0
@@ -377,72 +319,6 @@ long __stdcall CGunConnection::SetProperty(unsigned long itemID, const char* key
         return result;
     ScheduleHostDataFlush();
     return result;
-}
-
-// Never called by the game. Not rebuilt: it would copy the value (item 0 also looks in the
-// connection's table).
-// Retail: 0x10005500
-long __stdcall CGunConnection::GetProperty(unsigned long itemID, const char* key, wchar_t* buffer, unsigned long size)
-{
-    (void)size;
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (key == nullptr)
-        return E_INVALIDARG;
-    if (buffer == nullptr)
-        return E_POINTER;
-    if (m_SessionItems->Find(itemID) == nullptr)
-        return GUN_E_NOPLAYER;
-    return E_NOTIMPL;
-}
-
-// Never called by the game. Refuses the connection's keys of item 0 (GUN_E_READONLYATTRIBUTE),
-// GName of item 0 and User of a player (GUN_E_CANNOTDELETE). Not rebuilt: it would then remove
-// the property.
-// Retail: 0x10005610
-long __stdcall CGunConnection::DeleteProperty(unsigned long itemID, const char* key)
-{
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (key == nullptr)
-        return E_INVALIDARG;
-    if (itemID == 0 && m_ConnectionAttributes->HasAttribute(key) >= 0)
-        return GUN_E_READONLYATTRIBUTE;
-    if (itemID == 0 && GunStrICmp(key, GUN_PROP_G_NAME) == 0)
-        return GUN_E_CANNOTDELETE;
-    if (itemID != 0 && GunStrICmp(key, GUN_PROP_USER) == 0)
-        return GUN_E_CANNOTDELETE;
-    if (m_SessionItems->Find(itemID) == nullptr)
-        return GUN_E_NOPLAYER;
-    return E_NOTIMPL;
-}
-
-// Never called by the game. Not rebuilt: it would count the item's properties (item 0 also the
-// connection's).
-// Retail: 0x10005750
-long __stdcall CGunConnection::GetPropertyCount(unsigned long itemID, unsigned long* count)
-{
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (count == nullptr)
-        return E_POINTER;
-    if (m_SessionItems->Find(itemID) == nullptr)
-        return GUN_E_NOPLAYER;
-    return E_NOTIMPL;
-}
-
-// Never called by the game. Not rebuilt: it would call gunHostEnum->Property for every property
-// of the item.
-// Retail: 0x10005830
-long __stdcall CGunConnection::EnumProperties(unsigned long itemID, IGunHostEnum* gunHostEnum)
-{
-    if (!m_Initialized || m_SessionItems == nullptr)
-        return GUN_E_NOTINITIALIZED;
-    if (gunHostEnum == nullptr)
-        return E_INVALIDARG;
-    if (m_SessionItems->Find(itemID) == nullptr)
-        return GUN_E_NOPLAYER;
-    return E_NOTIMPL;
 }
 
 // Retail: 0x10005a90

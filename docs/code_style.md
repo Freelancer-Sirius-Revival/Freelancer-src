@@ -173,7 +173,7 @@ Other forms (`Pad42`, `Unknown1c`, `Reserved0xDC`, `Gap0xF0`, single letters suc
   to a library template (`compare` of `CaseInsensitiveCharTraits`) and an override of a virtual
   function of an outside class (`element_added` of `PhySys::CPhantom`);
 - namespaces (`pub`, `Archetype`);
-- COM and DACOM ids in COM's scheme (`IID_IGunAccount`, `CLSID_GunConnection`, `IID_IEngine`);
+- COM and DACOM ids in COM's scheme (`IID_IGunHost`, `CLSID_GunConnection`, `IID_IEngine`);
 - names looked up as text at runtime: a function found with `GetProcAddress`, a name bound to a
   script, an ini key, a registry value;
 - placeholder names for a field, virtual function or parameter of unknown purpose

@@ -1,5 +1,5 @@
 // The connection object of gundll.dll ("GUN 2.0 API Object"): the COM object with its
-// eight interfaces and the internal sink of its event queue, the connection handshake with the
+// three interfaces and the internal sink of its event queue, the connection handshake with the
 // list server, the host session and the server list requests. Everything runs on the thread
 // that calls the methods; the reader's Read is called from DispatchQueue.
 //
@@ -40,13 +40,8 @@ extern const wchar_t GUN_PROTOCOL_VERSION[];
 
 // The internal sink is not handed out.
 class CGunConnection : public IGunConnection,
-                       public IGunHttp,
-                       public IGunAccount,
-                       public IGunChat,
-                       public IGunFriends,       // given a 14th, null entry by GunFriendsTable
                        public IGunHost,
                        public IGunBrowser,
-                       public IGunXml,
                        public CGunQueueHandler   // the internal sink
 {
 public:
@@ -61,7 +56,7 @@ public:
     // the host tables and the lock.
     virtual ~CGunConnection();
 
-    // IUnknown and the eight interface ids; E_INVALIDARG for a null object,
+    // IUnknown and the three interface ids; E_INVALIDARG for a null object,
     // E_NOINTERFACE (object not written) for any other id.
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
     // The count read back after the increment.
@@ -78,83 +73,13 @@ public:
     long __stdcall GetLastError() override;
     long __stdcall DispatchQueue(Gun2::IGUNQueueRead* readerIn) override;
 
-    // IGunHttp (GunUnused.cpp).
-    long __stdcall Request(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                           ULONG_PTR param4) override;
-
-    // IGunAccount (GunUnused.cpp).
-    long __stdcall Login(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall Logout(ULONG_PTR param1) override;
-    long __stdcall CreateAccount(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                 ULONG_PTR param4, ULONG_PTR param5) override;
-    long __stdcall ChangePassword(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall ChangePasswordFromHint(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                                          ULONG_PTR param4) override;
-    long __stdcall GetAccountStatus(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall GetPasswordHint(ULONG_PTR param1, ULONG_PTR param2) override;
-
-    // IGunChat (GunUnused.cpp).
-    long __stdcall GetListOfRooms(ULONG_PTR param1) override;
-    long __stdcall JoinRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall LeaveRoom(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall LeaveAllRooms(ULONG_PTR param1) override;
-    long __stdcall GetUsersInRoom(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall SendToRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall SendToUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall GetSquelchList(ULONG_PTR param1) override;
-    long __stdcall SquelchAdd(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall SquelchDelete(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall CreateRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                              ULONG_PTR param4, ULONG_PTR param5, ULONG_PTR param6) override;
-    long __stdcall RoomOwner(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall AssignOwnership(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall SetRoomTopic(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall SetRoomMode(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                               ULONG_PTR param4) override;
-    long __stdcall InviteUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                              ULONG_PTR param4) override;
-    long __stdcall KickOutUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                               ULONG_PTR param4) override;
-
-    // IGunFriends (GunUnused.cpp).
-    long __stdcall GetFriendsList(ULONG_PTR param1) override;
-    long __stdcall FriendAdd(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall FriendDelete(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall GetIgnoredList(ULONG_PTR param1) override;
-    long __stdcall IgnoredAdd(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall IgnoredDelete(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall Flags(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
-                         ULONG_PTR param4) override;
-    long __stdcall WhereIs(ULONG_PTR param1, ULONG_PTR param2) override;
-    long __stdcall SetLoc(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-    long __stdcall AcceptAddFriend(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
-
     // IGunHost (GunHost.cpp, GunDll.h).
     long __stdcall CreateSession(const wchar_t* sessionName) override;
-    long __stdcall DestroySession() override;
-    long __stdcall AddPlayer(unsigned long playerID, const wchar_t* userName) override;
-    long __stdcall RemovePlayer(unsigned long playerID) override;
-    long __stdcall GetPlayerCount(unsigned long* count) override;
-    long __stdcall EnumPlayers(IGunHostEnum* gunHostEnum) override;
     long __stdcall SetProperty(unsigned long itemID, const char* key, const wchar_t* value) override;
-    long __stdcall GetProperty(unsigned long itemID, const char* key, wchar_t* buffer,
-                               unsigned long size) override;
-    long __stdcall DeleteProperty(unsigned long itemID, const char* key) override;
-    long __stdcall GetPropertyCount(unsigned long itemID, unsigned long* count) override;
-    long __stdcall EnumProperties(unsigned long itemID, IGunHostEnum* gunHostEnum) override;
 
     // IGunBrowser (GunBrowser.cpp, GunDll.h).
-    long __stdcall RequestViewList(unsigned long cx) override;
-    long __stdcall RequestHeaderRow(unsigned long viewID, unsigned long cx) override;
     long __stdcall RequestPage(unsigned long viewID, unsigned long pageNo, unsigned long num, const wchar_t* str,
                                unsigned long cx) override;
-    long __stdcall RequestRowPage(unsigned long viewID, unsigned long rowID, unsigned long num, const wchar_t* str,
-                                  unsigned long cx) override;
-
-    // IGunXml (GunUnused.cpp).
-    long __stdcall CreateRow(unsigned long count, wchar_t* const* columns, Gun2::GUNServerRow** row) override;
-    long __stdcall FreeRow(Gun2::GUNServerRow* row) override;
-    long __stdcall CopyRow(const Gun2::GUNServerRow* row, Gun2::GUNServerRow** copy) override;
 
     // The internal sink: an item of the event queue by its kind: a transport event
     // (OnTransportEvent with the event), a message (OnMessage), the HostData flush
@@ -231,5 +156,5 @@ private:
     GunItemList* m_SessionItems;                  // the host session; null without one
     // The copy of the session last sent; freed by Disconnect.
     GunItemList* m_LastSentItems;
-    unsigned char m_HTTPBusy;                     // an HTTP request runs
+    // The original's HTTP busy flag (IGunHttp) is not kept.
 };

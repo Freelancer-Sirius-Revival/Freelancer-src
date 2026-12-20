@@ -99,7 +99,6 @@
     <ClCompile Include="GunConnection.cpp" />
     <ClCompile Include="Crypto.cpp" />
     <ClCompile Include="GunHost.cpp" />
-    <ClCompile Include="GunUnused.cpp" />
     <ClCompile Include="NetGlue.cpp" />
     <ClCompile Include="GunAllocator.cpp" />
     <ClCompile Include="GunDP8Client.cpp" />
