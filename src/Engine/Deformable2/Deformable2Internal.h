@@ -679,6 +679,10 @@ public:
     bool GetBoundSphere(float* outRadius, Vector* outCenter) const;
 
 private:
+    // The steps of ConnectParts.
+    void LoadPart(DeformPartDesc* entry, DeformPart& part);
+    void DestroyUnattachedBones();
+
     // List primitives.
     void UnlinkListNode(IkListNode* node);
     void LinkListNode(IkListNode* node);

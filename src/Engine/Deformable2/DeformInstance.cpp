@@ -110,171 +110,8 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
     m_Parts = new DeformPart[(size_t)m_PartCount];
 
     DeformPartDesc* descs = parts->Entries;
-    int partIndex = 0;
-    while (partIndex < m_PartCount)
-    {
-        DeformPartDesc* entry = &descs[partIndex];
-        const char* path = entry->Path;
-        IComponentFactory* factory = nullptr;
-        if (path == nullptr)
-        {
-            factory = entry->LODs[0].FileSystem;
-            path = entry->LODs[0].Name;
-        }
-        FileSystemDesc rootDesc;
-        rootDesc.Init(path, FILE_SYSTEM_NAME);
-        IFileSystem* rootFs = nullptr;
-        Genresult created = 0;
-        if (factory != nullptr)
-            created = factory->CreateInstance(&rootDesc,
-                                              (void**)(&rootFs));
-        else
-            created = DACOM_Acquire()->CreateInstance(&rootDesc,
-                                                      (void**)(&rootFs));
-        if (created < 0)
-        {
-            if (rootFs != nullptr)
-            {
-                rootFs->Release();
-                rootFs = nullptr;
-            }
-            partIndex += 1;
-            continue;
-        }
-
-        // A model path without a backslash (modded data) is the file name as a whole; a file
-        // name without an extension stays intact here, but the mesh loop still writes through dot.
-        char baseName[MAX_PATH];
-        const char* const lastSlash = std::strrchr(path, '\\');
-        std::strncpy(baseName, lastSlash != nullptr ? lastSlash + 1 : path, MAX_PATH);
-        char* dot = std::strchr(baseName, '.');
-        if (dot != nullptr)
-        {
-            dot[0] = '\0';
-            dot[1] = '\0';
-        }
-        char skelName[0x100];
-        _snprintf(skelName, 0x100, "skel_%s", baseName);
-
-        Skeleton* skel = new Skeleton;
-        if (!skel->Load(skelName, rootFs))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "couldnt load skeleton");
-        }
-        else
-        {
-            FLODHolder* holder = new FLODHolder;
-            if (!holder->AttachSkeleton(skel))
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                      "couldnt create skeleton");
-            }
-            else
-            {
-                float fractions[8];
-                int lodCap = 0;
-                if (rootFs->OpenNode("MultiLevel") != 0)
-                {
-                    unsigned int wanted = _countof(fractions);
-                    FileSystemDesc fractionDesc;
-                    fractionDesc.Init("Fractions", FILE_SYSTEM_NAME);
-                    const unsigned long handle = (unsigned long)rootFs->OpenByDesc(&fractionDesc);
-                    if (handle != NO_FILE_HANDLE)
-                    {
-                        const unsigned int available =
-                            rootFs->GetSize(handle, 0) >> 2;
-                        if (available < wanted)
-                            wanted = available;
-                        unsigned long got = 0;
-                        rootFs->Read(handle, fractions, wanted * sizeof(float), &got,
-                                     0);
-                        lodCap = (int)wanted;
-                        rootFs->CloseFile(handle);
-                    }
-                }
-                else
-                {
-                    lodCap = 1;
-                    fractions[0] = 1.0f;
-                }
-                if (lodCap > entry->LODCount)
-                    lodCap = entry->LODCount;
-
-                if (lodCap <= 0)
-                {
-                    entry->LODCount = 0;
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "no meshes found");
-                }
-                else
-                {
-                    CDeformMesh* loaded[_countof(fractions)];
-                    int loadedCount = 0;
-                    WIN32_FIND_DATAA findData;
-                    const unsigned long finder =
-                        (unsigned long)rootFs->FindFirst("Mesh*", &findData);
-                    if (finder != NO_FILE_HANDLE)
-                    {
-                        unsigned int lodIndex = 0;
-                        for (;;)
-                        {
-                            bool skip = false;
-                            if (lodIndex == 0)
-                                skip = (entry->Flags & 2) == 2;
-                            else if ((entry->Flags & 1) == 1)
-                                break;
-                            if (!skip)
-                            {
-                                FileSystemDesc meshDesc;
-                                meshDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-                                meshDesc.FindHandle = finder;
-                                IFileSystem* meshFs = nullptr;
-                                bool full = false;
-                                if (rootFs->CreateInstance(&meshDesc,
-                                                           (void**)(&meshFs)) >= 0)
-                                {
-                                    dot[0] = (char)('0' + lodIndex);
-                                    const unsigned char skinned =
-                                        (lodIndex < entry->LODLimit) ? 1 : 0;
-                                    CDeformMesh* mesh = LoadDeformMesh(holder, meshFs, baseName, skinned);
-                                    if (mesh != nullptr)
-                                    {
-                                        loaded[loadedCount] = mesh;
-                                        entry->LODs[loadedCount].Fraction = fractions[lodIndex];
-                                        loadedCount += 1;
-                                        full = loadedCount >= lodCap;
-                                    }
-                                }
-                                if (meshFs != nullptr)
-                                    meshFs->Release();
-                                if (full)
-                                    break;
-                            }
-                            lodIndex += 1;
-                            if (lodIndex == 0)
-                                break;
-                            if (rootFs->FindNext(finder, &findData) == 0)
-                                break;
-                        }
-                        rootFs->FindClose(finder);
-                    }
-                    entry->LODCount = loadedCount;
-                    if (!m_Parts[partIndex].BindMeshes(holder, loaded, loadedCount))
-                    {
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              __FILE__, __LINE__, "warning: couldnt create part.");
-                    }
-                }
-            }
-        }
-        // The skeleton reference taken at construction, then the root file system.
-        skel->Release();
-        if (rootFs != nullptr)
-        {
-            rootFs->Release();
-            rootFs = nullptr;
-        }
-        partIndex += 1;
-    }
+    for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
+        LoadPart(&descs[partIndex], m_Parts[partIndex]);
 
     HardpointConnectContext context;
     context.Hardpoint = nullptr;
@@ -285,8 +122,185 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
     }
     WalkHardpoints(&HardpointConnectCallback, &context);
 
-    partIndex = 0;
-    while (partIndex < m_PartCount)
+    DestroyUnattachedBones();
+
+    if (context.Hardpoint != nullptr)
+    {
+        context.Hardpoint->Release();
+        context.Hardpoint = nullptr;
+    }
+    return true;
+}
+
+// Loads one part from entry into part: its file, skeleton, LOD holder, LOD fractions and
+// meshes. Writes the loaded LOD count and fractions back to entry. A part that fails keeps no
+// holder.
+void CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
+{
+    const char* path = entry->Path;
+    IComponentFactory* factory = nullptr;
+    if (path == nullptr)
+    {
+        factory = entry->LODs[0].FileSystem;
+        path = entry->LODs[0].Name;
+    }
+    FileSystemDesc rootDesc;
+    rootDesc.Init(path, FILE_SYSTEM_NAME);
+    IFileSystem* rootFs = nullptr;
+    Genresult created = 0;
+    if (factory != nullptr)
+        created = factory->CreateInstance(&rootDesc,
+                                          (void**)(&rootFs));
+    else
+        created = DACOM_Acquire()->CreateInstance(&rootDesc,
+                                                  (void**)(&rootFs));
+    if (created < 0)
+    {
+        if (rootFs != nullptr)
+        {
+            rootFs->Release();
+            rootFs = nullptr;
+        }
+        return;
+    }
+
+    // A model path without a backslash (modded data) is the file name as a whole; a file
+    // name without an extension stays intact here, but the mesh loop still writes through dot.
+    char baseName[MAX_PATH];
+    const char* const lastSlash = std::strrchr(path, '\\');
+    std::strncpy(baseName, lastSlash != nullptr ? lastSlash + 1 : path, MAX_PATH);
+    char* dot = std::strchr(baseName, '.');
+    if (dot != nullptr)
+    {
+        dot[0] = '\0';
+        dot[1] = '\0';
+    }
+    char skelName[0x100];
+    _snprintf(skelName, 0x100, "skel_%s", baseName);
+
+    Skeleton* skel = new Skeleton;
+    if (!skel->Load(skelName, rootFs))
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "couldnt load skeleton");
+    }
+    else
+    {
+        FLODHolder* holder = new FLODHolder;
+        if (!holder->AttachSkeleton(skel))
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                  "couldnt create skeleton");
+        }
+        else
+        {
+            float fractions[8];
+            int lodCap = 0;
+            if (rootFs->OpenNode("MultiLevel") != 0)
+            {
+                unsigned int wanted = _countof(fractions);
+                FileSystemDesc fractionDesc;
+                fractionDesc.Init("Fractions", FILE_SYSTEM_NAME);
+                const unsigned long handle = (unsigned long)rootFs->OpenByDesc(&fractionDesc);
+                if (handle != NO_FILE_HANDLE)
+                {
+                    const unsigned int available =
+                        rootFs->GetSize(handle, 0) >> 2;
+                    if (available < wanted)
+                        wanted = available;
+                    unsigned long got = 0;
+                    rootFs->Read(handle, fractions, wanted * sizeof(float), &got,
+                                 0);
+                    lodCap = (int)wanted;
+                    rootFs->CloseFile(handle);
+                }
+            }
+            else
+            {
+                lodCap = 1;
+                fractions[0] = 1.0f;
+            }
+            if (lodCap > entry->LODCount)
+                lodCap = entry->LODCount;
+
+            if (lodCap <= 0)
+            {
+                entry->LODCount = 0;
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "no meshes found");
+            }
+            else
+            {
+                CDeformMesh* loaded[_countof(fractions)];
+                int loadedCount = 0;
+                WIN32_FIND_DATAA findData;
+                const unsigned long finder =
+                    (unsigned long)rootFs->FindFirst("Mesh*", &findData);
+                if (finder != NO_FILE_HANDLE)
+                {
+                    unsigned int lodIndex = 0;
+                    for (;;)
+                    {
+                        bool skip = false;
+                        if (lodIndex == 0)
+                            skip = (entry->Flags & 2) == 2;
+                        else if ((entry->Flags & 1) == 1)
+                            break;
+                        if (!skip)
+                        {
+                            FileSystemDesc meshDesc;
+                            meshDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
+                            meshDesc.FindHandle = finder;
+                            IFileSystem* meshFs = nullptr;
+                            bool full = false;
+                            if (rootFs->CreateInstance(&meshDesc,
+                                                       (void**)(&meshFs)) >= 0)
+                            {
+                                dot[0] = (char)('0' + lodIndex);
+                                const unsigned char skinned =
+                                    (lodIndex < entry->LODLimit) ? 1 : 0;
+                                CDeformMesh* mesh = LoadDeformMesh(holder, meshFs, baseName, skinned);
+                                if (mesh != nullptr)
+                                {
+                                    loaded[loadedCount] = mesh;
+                                    entry->LODs[loadedCount].Fraction = fractions[lodIndex];
+                                    loadedCount += 1;
+                                    full = loadedCount >= lodCap;
+                                }
+                            }
+                            if (meshFs != nullptr)
+                                meshFs->Release();
+                            if (full)
+                                break;
+                        }
+                        lodIndex += 1;
+                        if (lodIndex == 0)
+                            break;
+                        if (rootFs->FindNext(finder, &findData) == 0)
+                            break;
+                    }
+                    rootFs->FindClose(finder);
+                }
+                entry->LODCount = loadedCount;
+                if (!part.BindMeshes(holder, loaded, loadedCount))
+                {
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                          __FILE__, __LINE__, "warning: couldnt create part.");
+                }
+            }
+        }
+    }
+    // The skeleton reference taken at construction, then the root file system.
+    skel->Release();
+    if (rootFs != nullptr)
+    {
+        rootFs->Release();
+        rootFs = nullptr;
+    }
+}
+
+// Destroys the engine instance of every non-root bone that ended up without a parent.
+void CDeformInstance::DestroyUnattachedBones()
+{
+    for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
     {
         FLODHolder* lod = m_Parts[partIndex].LOD;
         int bone = 1;
@@ -300,15 +314,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
             }
             bone += 1;
         }
-        partIndex += 1;
     }
-
-    if (context.Hardpoint != nullptr)
-    {
-        context.Hardpoint->Release();
-        context.Hardpoint = nullptr;
-    }
-    return true;
 }
 
 void CDeformInstance::UnlinkListNode(IkListNode* node)
