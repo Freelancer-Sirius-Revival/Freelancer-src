@@ -195,9 +195,9 @@ public:
     char* Hardpoint;             // owned, operator new(HardpointSize)
 };
 
-// 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT. The constructor zeroes ObjectID, Position, Name and
-// NameSize and sets Mode = 1. The destructor frees a non-null Name. Wire: dword, NameSize,
-// then NameSize bytes when it is non-zero; Position and Mode never cross the wire. The packet
+// 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT. The constructor zeroes ObjectID, Name and NameSize.
+// The destructor frees a non-null Name. Wire: dword, NameSize, then NameSize bytes when it is
+// non-zero; the request's position and camera mode never cross the wire. The packet
 // owns a copy of the name (the original's RemoteServer copies into the null Name and faults).
 class CServerRequestSpaceScriptPacket : public CDAPacket
 {
@@ -218,9 +218,7 @@ public:
     void SetName(const char* source, unsigned int length);
     unsigned int ObjectID;   // object id
     unsigned int NameSize;     // strlen + 1
-    // The argument's PosXBits..PosZBits, float bits; not on the wire.
-    unsigned int Position[3];
-    unsigned char Mode;        // 1 unless the argument's CameraMode is 2; not on the wire
+    // The original has the request's position and camera mode here; neither is on the wire.
     char* Name;                // owned
 };
 

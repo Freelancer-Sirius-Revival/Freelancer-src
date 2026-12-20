@@ -402,10 +402,6 @@ CServerRequestSpaceScriptPacket::CServerRequestSpaceScriptPacket()
     : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT)
 {
     ObjectID = 0;
-    Position[0] = 0;
-    Position[1] = 0;
-    Position[2] = 0;
-    Mode = 1;
     Name = nullptr;
     // NameSize starts at 0, the size of no name; SetName does not write it for an empty name.
     NameSize = 0;
