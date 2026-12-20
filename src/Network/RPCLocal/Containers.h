@@ -1,13 +1,13 @@
 // The containers some packets carry: the equipment record list, the create-object header of
 // CREATESHIP and CREATESOLAR, the character-info records and the FmtStr flatten helpers
-// (implemented in Containers.cpp).
+// (implemented in Containers.cpp). The payload records that hold them are in
+// PayloadChannel2Records.h.
 //
 // Retail: rpclocal.dll.
 
 #pragma once
 
 #include "Transport.h"
-#include "Payloads.h"
 // The CREATESHIP / CREATESOLAR source record, shared with Server.dll and freelancer.exe.
 #include "Server/CreateInfo.h"
 #include "Server/CharacterSet.h"
@@ -47,17 +47,6 @@ private:
     void Add(const EquipDesc& item, HardpointRule rule, bool withMission);
 
     std::list<RPCEquipWireRecord*> m_Records;
-};
-
-// ch2 0x3d FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE. The SETEQUIPMENT, SETCARGO, REQEQUIPMENT
-// and REQCARGO payloads are the list alone.
-struct PayloadServerRemoteObjectCargoUpdate
-{
-    RPCEquipWireList Equipment;     // the cargo without the equipped items
-    // IClient::SendServerRemoteObjectCargoUpdate's flag: Server.dll always passes 1 and
-    // freelancer.exe's handler never reads it; its meaning is not known.
-    unsigned char Flag = 0;
-    unsigned int ObjectID = 0;      // the ship whose cargo is synced
 };
 
 // ===========================================================================
@@ -108,80 +97,6 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire& wire, const CEqObjCreateInf
 // Appends the equipment to dest's vector, which must be empty, and replaces its collision and
 // damage lists.
 void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire& wire);
-
-// ---------------------------------------------------------------------------
-// ch2 0x42 FLPACKET_SERVER_CREATESOLAR
-//
-// Destructible and MarkedBy travel in both modes. Only multiplayer sends the names and
-// reputation. In single player the receiver ignores the unset Affiliation and Attitude.
-//
-//   GetAffiliation(VibeGroupID, Affiliation, false)
-//   AttitudeTowards(VibeGroupID, the record's attitude target, Attitude)
-//   GetName(VibeGroupID, nameA, nameB, &wide)  -- the wide name is DISCARDED here,
-//            unlike CREATESHIP which ships it
-//   then    the NameA pair = Flatten(nameA), the NameB pair = Flatten(nameB)
-//
-// and the receiver runs the exact inverse: Unflatten into nameA and nameB, then
-// EnsureExists, SetName(VibeGroupID, nameA, nameB, 0), SetAffiliation(VibeGroupID,
-// Affiliation, false) and SetAttitudeTowardsPlayer(VibeGroupID, Attitude).
-// ---------------------------------------------------------------------------
-struct PayloadServerCreateSolar
-{
-    RPCCreateObjectWire Header;
-    unsigned char Destructible;
-    unsigned char MarkedBy;
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
-    unsigned int Affiliation;       // Reputation::Vibe::GetAffiliation out
-    float Attitude;                 // Reputation::Vibe::AttitudeTowards out
-};
-
-// ---------------------------------------------------------------------------
-// ch2 0x04 FLPACKET_SERVER_CREATESHIP.
-//
-// Same shape as CREATESOLAR with a longer tail, and one extra branch: GetName's fourth
-// out-parameter is a wide display name, and when it comes back non-empty (wcslen) the sender
-// ships THAT (DisplayNameLength, and DisplayName by operator new + wcscpy) and leaves both
-// flattened FmtStr slots zero. The receiver unflattens both regardless and passes the
-// wide pointer as SetName's fourth argument, so an empty pair plus a name, or a name pair
-// plus a null, are the two legal states.
-//
-// Three fields are NARROWED on the way out and zero-extended back on the way in; the high
-// halves never travel:
-//   GroupNameID    <- WORD  CShipCreateInfo::GroupNameID
-//   ReputationRank <- BYTE  CShipCreateInfo::ReputationRank
-//   GroupID        <- WORD  CShipCreateInfo::GroupID
-// ---------------------------------------------------------------------------
-struct PayloadServerCreateShip
-{
-    RPCCreateObjectWire Header;
-    unsigned char UsingTradelane;
-    Vector Velocity;
-    Vector AngularVelocity;
-    float Throttle;               // [-1,+1]
-    // OwnerPlayer is the wire's own discriminator as well as a value: the encoder sets flag
-    // bit 0x04 from `ownerPlayer != 0` and only then ships its LOW BYTE plus groupID --
-    // and the display name instead of the two FmtStrs.
-    unsigned int OwnerPlayer;
-    unsigned short GroupNameID;      // <- LOW WORD of the record's GroupNameID
-    unsigned char ReputationRank;       // <- LOW BYTE of the record's ReputationRank
-    unsigned short GroupID;      // <- LOW WORD of the record's GroupID
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
-    unsigned int DisplayNameLength; // wcslen, written but never read back
-    wchar_t* DisplayName;           // operator new((len*2)+2) + wcscpy
-    unsigned int Affiliation;
-    float Attitude;
-    unsigned char MarkedBy;
-};
-
-// The caller-side record is CShipCreateInfo (src/include/Server/CreateInfo.h). The three
-// fields the wire narrows are DWORDS in the record -- the receiver writes all four bytes of
-// each.
 
 // ===========================================================================
 // ch2 0x03 FLPACKET_SERVER_CHARACTERINFO
@@ -241,30 +156,18 @@ struct RPCCharacterInfoWireRecord
     RPCCostumeWire BaseCostume;
 };
 
-struct PayloadServerCharacterInfo
-{
-    unsigned int SaveFailureCount;                // <- the sender's argument struct
-    std::list<RPCCharacterInfoWireRecord> Records;
-};
-
 // The two record conversions: the body of the sender's loop and the body of the receiver's.
 void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord& wire,
                                   const CharacterSet::CharacterInfo& source);
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
                                     const RPCCharacterInfoWireRecord& wire);
 
-// CClientDebugCreateShipPacket's constructor, with its identity quaternion, is in
-// PacketClasses.h.
-
-// The PLAYER_TRADE packet's one non-zero default, an equipment archetype id of 0xffffffff,
-// is stored by CCommonPlayerTradePacket's constructor in PacketClasses.h.
-
 // ===========================================================================
 // The flattened FmtStr (ch1 0x1b, ch2 0x29, 0x34, 0x35, 0x45)
 //
 // rpclocal imports COMMON.DLL's FmtStr::Flatten, Unflatten and
 // Val::GetFlattenedSize. The senders that inline the size walk compute exactly what
-// GetFlattenedSize computes (five copies, listed in Payloads.h).
+// GetFlattenedSize computes (five copies, listed in PayloadChannel2Records.h).
 // ===========================================================================
 
 // Base 6 (the mad-lib id dword plus the ushort node count) plus one term per top node.

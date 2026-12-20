@@ -59,7 +59,10 @@
     <ClInclude Include="..\..\include\RPC\IServerImpl.h" />
     <ClInclude Include="..\..\include\RPC\IClient.h" />
     <ClInclude Include="Transport.h" />
-    <ClInclude Include="Payloads.h" />
+    <ClInclude Include="Codec.h" />
+    <ClInclude Include="PayloadChannel1Records.h" />
+    <ClInclude Include="PayloadChannel2Records.h" />
+    <ClInclude Include="PayloadChannel3Records.h" />
     <ClInclude Include="Containers.h" />
     <ClInclude Include="PacketClasses.h" />
     <ClInclude Include="PayloadChannel1.h" />

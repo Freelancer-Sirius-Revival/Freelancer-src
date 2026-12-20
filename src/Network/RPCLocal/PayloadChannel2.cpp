@@ -5,7 +5,7 @@
 // Retail: rpclocal.dll, the channel-2 cases of IServerImpl::HandlePacket.
 
 #include "PayloadChannel2.h"
-#include "Payloads.h"
+#include "Codec.h"
 #include "PacketClasses.h"
 #include "Containers.h"
 #include "RPC/IClient.h"
@@ -26,14 +26,14 @@
 // IServerImpl::HandlePacket) and the registry size. Where the sender permutes the argument
 // struct (LAUNCH, CREATEMINE, SETREMOVEITEM) the receiver's permutation is its strict inverse.
 //
-// Two conventions channel 1 does not use (see the channel-2 section of Payloads.h):
+// Two conventions channel 1 does not use (see PayloadChannel2Records.h):
 //   * the "1" that replaces the session id is passed by reference where the slot takes
 //     uint const&;
 //   * five types deliver out of file-static storage instead of a stack temporary.
 
 // ---------------------------------------------------------------------------
 // Shared helpers. The block writers (RPCCopyBlock) and strlen (RPCStringLength) are in
-// Payloads.h.
+// Codec.h.
 // ---------------------------------------------------------------------------
 
 // Helpers local to this file.
@@ -987,7 +987,7 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear)
 
 // ===========================================================================
 // ch2 0x54 FLPACKET_SERVER_MISCOBJUPDATE -- eight senders, eight slots, a two-byte
-// bitmask (Flags). See the flag/setter table in Payloads.h.
+// bitmask (Flags). See the flag/setter table in PayloadChannel2Records.h.
 // ===========================================================================
 
 // Sets the text flag even for an empty message of the day.
@@ -1148,7 +1148,7 @@ namespace
 
 // ===========================================================================
 // The channel-2 payloads that carry a container, a permutation or a verbatim struct. The
-// per-type layout notes are next to the structs in Payloads.h.
+// per-type layout notes are next to the structs in PayloadChannel2Records.h.
 // ===========================================================================
 
 // ===========================================================================
@@ -1435,8 +1435,8 @@ namespace
     //
     // The COMMON.DLL entry points used for this (Flatten, Unflatten, ~FmtStr,
     // Val::GetFlattenedSize) are declared in FmtStr.h; see the family section in
-    // Payloads.h. RPCFlattenFmtStr / RPCUnflattenFmtStr live in Containers.cpp (ch1
-    // POP_UP_DIALOG uses the same pair).
+    // PayloadChannel2Records.h. RPCFlattenFmtStr / RPCUnflattenFmtStr live in
+    // Containers.cpp (ch1 POP_UP_DIALOG uses the same pair).
     // ===========================================================================
 
 } // namespace
@@ -1713,7 +1713,7 @@ namespace
 
 // ===========================================================================
 // ch2 0x4d FLPACKET_SERVER_LOADHINT
-// The receiver calls the same method. The object is a CCostumeHint (see Payloads.h).
+// The receiver calls the same method. The object is a CCostumeHint (see PayloadChannel2Records.h).
 //
 // The sender calls Serialize and CleanUp through the object's own virtuals, so it takes any
 // CBaseHint (the three virtuals are pure on CBaseHint), and IServer::LoadHint passes a

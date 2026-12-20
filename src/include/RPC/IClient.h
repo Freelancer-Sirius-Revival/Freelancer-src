@@ -48,7 +48,8 @@
 //   * byte blocks: `const unsigned char* data, unsigned int size` when the sender copies
 //     or borrows them; `unsigned char* data` when the packet TAKES the caller's
 //     operator-new block over and frees it in its destructor (channel 1 opcodes
-//     0x13/0x17/0x19/0x1a/0x1c, see PayloadCommonBuffer in src/Network/RPCLocal/Payloads.h).
+//     0x13/0x17/0x19/0x1a/0x1c, see PayloadCommonBuffer in
+//     src/Network/RPCLocal/PayloadChannel1Records.h).
 #pragma once
 
 #include <list>
@@ -506,7 +507,8 @@ virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID,
     virtual void SendServerPlayerListClear(unsigned int clientID) = 0;
 
     // ---- FLPACKET_SERVER_MISCOBJUPDATE (channel 2, opcode 0x54): eight senders, each
-    //      setting its own bits of the flag word that opens the payload (Payloads.h table).
+    //      setting its own bits of the flag word that opens the payload (table in
+    //      PayloadChannel2Records.h).
 
     // flags 0x0009
     // freelancer.exe stores groupID in the CShip.

@@ -10,7 +10,7 @@
 // RPCDispatchToServer.
 
 #include "PayloadChannel1.h"
-#include "Payloads.h"
+#include "Codec.h"
 #include "PacketClasses.h"
 #include "RPC/IClient.h"
 #include "Containers.h"
@@ -698,7 +698,7 @@ namespace
 // ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
 //
 // Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
-// section in Payloads.h). GetFlattenedSize includes nested strings recursively.
+// section in PayloadChannel2Records.h). GetFlattenedSize includes nested strings recursively.
 // ===========================================================================
 void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, const FmtStr& text,
           unsigned int buttons)

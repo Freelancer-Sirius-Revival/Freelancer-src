@@ -56,7 +56,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 **Original, IServerImpl direction.** Seven types (`0x06d8e000` 0x13, `06d8e080` 0x16, `06d8e100` 0x18, `06d8e1c0` 0x17, `06d8e240` 0x19, `06d8e2c0` 0x1c, `06d8e340` 0x1a) copy via `operator_new` + `REP MOVS` and set the flag; only `SET_WEAPON_GROUP` (`06d8dfb0`) stores the caller's pointer. The packet layouts differ too: `IServerImpl::PopUpDialog` (`06d8e180`) writes one dword at `packet+0x30`; `SPObjUpdate` (`06d8dc30`) reads a 0x30-byte `SSPObjUpdateInfo` with a `double` at `+0x20` (narrowed to float); `SubmitChat` (`06d8ecd0`) writes the target id at `+0x00`, the length at `+0x08`, a copy of the body from `+0x0c`.
 
-**Decomp.** The flag is `OwnsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyBlock` (`Payloads.h`) copies; each sender passes an ownership tag to the buffer `Fill` templates (`PayloadChannel1.h`): `0x11` is `BufferBorrowed` in both directions (the dangling-pointer window is reproduced), the other IClient senders `BufferTakenOver` or `BufferCopied`, the other IServerImpl senders `BufferCopied`.
+**Decomp.** The flag is `OwnsBuffer` (`src/Network/RPCLocal/PayloadChannel1Records.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyBlock` (`Codec.h`) copies; each sender passes an ownership tag to the buffer `Fill` templates (`PayloadChannel1.h`): `0x11` is `BufferBorrowed` in both directions (the dangling-pointer window is reproduced), the other IClient senders `BufferTakenOver` or `BufferCopied`, the other IServerImpl senders `BufferCopied`.
 
 ### 2.4 `0x12 PLAYER_TRADE`
 
@@ -92,7 +92,7 @@ Both the encoder and decoder skip `payload+0x04`.
 
 **Original.** The sender `0x06d8aae0` and the receiver `caseD_28` (`0x06d811c8`) convert a 0x48-byte record to the 0x46-byte wire form and back; 16 of the 18 transfers are mutually inverse, two are not: sender `06d8abe3` (`record+0x30` -> `wire+0x38`) and `06d8abea` (`record+0x2c` -> `wire+0x3c`), receiver `06d812c7` (`wire+0x38` -> `record+0x2c`) and `06d812cd` (`wire+0x3c` -> `record+0x30`), so the two fields are swapped over the round trip. The list counter is truncated to a byte (`06d811e9 MOVZX ESI,AL`), the walk uses a byte index over the whole list (`06d81267..06d812ea`). The packet sends two extra vectors only in single player (`06d92b7f`, `06d92ff1`).
 
-**Decomp.** The loot record (`RPCLootWireRecord`, `src/Network/RPCLocal/Payloads.h`) holds the orientation as a `Quaternion`; `DeliverCreateLoot` in `PayloadChannel2.cpp` swaps its X and Y and keeps the byte count.
+**Decomp.** The loot record (`RPCLootWireRecord`, `src/Network/RPCLocal/PayloadChannel2Records.h`) holds the orientation as a `Quaternion`; `DeliverCreateLoot` in `PayloadChannel2.cpp` swaps its X and Y and keeps the byte count.
 
 ### 3.5 `0x29 SETREPUTATION`
 

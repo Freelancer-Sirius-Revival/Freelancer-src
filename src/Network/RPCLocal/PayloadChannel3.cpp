@@ -6,7 +6,7 @@
 // Retail: rpclocal.dll, the channel-3 packet types and Network\FLServerPacketHandler.cpp.
 
 #include "PayloadChannel3.h"
-#include "Payloads.h"
+#include "Codec.h"
 #include "PacketClasses.h"
 #include "Containers.h"
 #include "Server/Pub.h"
@@ -40,7 +40,7 @@
 
 // ---------------------------------------------------------------------------
 // REQADDITEM's and REQMODIFYITEM's hardpoint, SAVEGAME's description and TRADERESPONSE's blob
-// are copied with RPCCopyBlock (Payloads.h) into a block the packet owns; block and length
+// are copied with RPCCopyBlock (Codec.h) into a block the packet owns; block and length
 // are stored in two payload fields.
 // ---------------------------------------------------------------------------
 

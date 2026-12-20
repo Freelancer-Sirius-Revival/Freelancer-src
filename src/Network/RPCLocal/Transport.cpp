@@ -6,7 +6,6 @@
 // Retail: rpclocal.dll.
 
 #include "Transport.h"
-#include "Payloads.h"
 #include "Containers.h"
 #include "Server/IServerTypes.h"
 #include "PacketClasses.h"

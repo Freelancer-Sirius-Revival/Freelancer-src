@@ -4,7 +4,6 @@
 // Retail: rpclocal.dll, the dump slots of the packet classes.
 
 #include "Containers.h"
-#include "Payloads.h"
 #include "PacketClasses.h"
 
 #include <ostream>

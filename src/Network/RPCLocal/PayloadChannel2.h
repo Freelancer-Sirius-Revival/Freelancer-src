@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "Codec.h"
 #include "PacketClasses.h"
 #include "RPC/IClient.h"
 

@@ -7,7 +7,9 @@
 
 #include "Transport.h"
 #include "Containers.h"
-#include "Payloads.h"
+#include "PayloadChannel1Records.h"
+#include "PayloadChannel2Records.h"
+#include "PayloadChannel3Records.h"
 #include "Common/CmnMisc.h"
 #include "Common/PubTypes.h"
 

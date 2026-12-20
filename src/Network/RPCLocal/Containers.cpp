@@ -4,7 +4,6 @@
 // Retail: rpclocal.dll.
 
 #include "Containers.h"
-#include "Payloads.h"
 
 // EquipDesc::IsInternal and MakeInternal are the hardpoint gate on both sides of the wire.
 #include "Common/CmnMisc.h"

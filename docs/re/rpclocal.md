@@ -7,9 +7,10 @@ See [server startup](server.md) for the connection sequence and [multiplayer pac
 **Source files**
 
 - The registry of all packet types: `src/Network/RPCLocal/PacketRegistry.cpp`.
-- Payload layouts: `Payloads.h`, `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
+- Payload layouts: `PayloadChannel1Records.h`, `PayloadChannel2Records.h` and `PayloadChannel3Records.h`; their senders and receivers: `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
+- The codec tables, their lookups and the server-bound dispatcher: `Codec.h`.
 - `src/Network/RemoteCommon/PacketBase.cpp` holds the packet base that rpclocal shares with the remote DLLs; `Transport.cpp` holds rpclocal's `Encode`, `Decode` and packet factory instance. Local packets inherit the [base Encode and Decode methods](../deviations.md#local-rpc-packet-encoding) because local delivery never calls them.
-- `Containers.{h,cpp}` holds the equipment record list, the create-object header of `CREATESHIP` and `CREATESOLAR`, the character-info records and the FmtStr flatten helpers.
+- `Containers.{h,cpp}` holds the equipment record list, the create-object header of `CREATESHIP` and `CREATESOLAR`, the character-info records and the FmtStr flatten helpers; the payloads that hold them are in `PayloadChannel2Records.h`.
 - `LocalSession` (`Transport.h`) holds the state `IServerImpl` and the IClient proxy share: the connection, the packet factory, the connected and pump flags, the real interfaces of Server.dll and the client, and the caller's module path. `IServerImpl::Shutdown` frees the connection and resets the session, so a later `Startup` and `Connect` start a new one.
 
 ## Local RPC responsibilities
@@ -54,7 +55,7 @@ There are 162 `FLPACKET_*` types in total. Three registrars register them: `RPCR
 - **Containers.** Packets hold their lists in standard containers (`std::list`, `std::vector`): equipment, collision groups, loot, relations, mission objectives and character records. The packet owns the records and the strings. A failed allocation throws, and the program ends with the crash report ([deviations](../deviations.md#all-modules-guards-against-faults-the-original-also-has)).
   - rpclocal links `Common.lib` (`src/Network/RPCLocal/rpclocal.vcxproj:55`) and works with the real Common types. The `rpclocal.dll` of the original imports 417 symbols from COMMON.DLL by name (`.rdata:06db3004`, `06db3070..06db308c`, `06db30d8`, `06db30ac`), among them `EquipDesc::is_internal`, `make_internal`, `set_hardpoint`, `set_*` and `StringAlloc`.
   - ch2 `SETEQUIPMENT`, `SETCARGO` and `REMOTEOBJECTCARGOUPDATE` use `EquipDescVector` (`RPCEquipWireList`, `Containers.cpp`). Equipment is interned through the real `EquipDesc` and `StringAlloc`.
-  - ch3 `REQEQUIPMENT` and `REQCARGO` use `EquipDescList`. `REQCOLLISIONGROUPS` uses `std::list<CollisionGroupDesc>`. `DAMAGEOBJECT` holds the Common `DamageList` (`Payloads.h`). `MISCOBJUPDATE` holds `std::wstring` and `std::vector<unsigned int>` (`IClient.h`: `SendServerMiscObjUpdateMotd`, `SendServerMiscObjUpdateFormation`).
+  - ch3 `REQEQUIPMENT` and `REQCARGO` use `EquipDescList`. `REQCOLLISIONGROUPS` uses `std::list<CollisionGroupDesc>`. `DAMAGEOBJECT` holds the Common `DamageList` (`PayloadChannel2Records.h`). `MISCOBJUPDATE` holds `std::wstring` and `std::vector<unsigned int>` (`IClient.h`: `SendServerMiscObjUpdateMotd`, `SendServerMiscObjUpdateFormation`).
   - Equipment travels as a list of the 0x18 equipment record `RPCEquipWireRecord` (`RPCEquipWireList`, `Containers.h`), which is declared once for rpclocal and the remote DLLs, in `src/include/RPC/EquipWireRecord.h`. The collision-group lists hold Common's `CollisionGroupDesc`.
 - **Threading.** The run permissions (`GiveServerRunPermission` and `WaitForClientRunPermission`) are ordinary `Common.dll` imports. The order of the `Update` steps is described in [server.md](server.md).
 
