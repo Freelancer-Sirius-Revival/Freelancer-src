@@ -66,7 +66,7 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 
 // Reports each spawned stack to the controller before handing the batch to observers.
 // Retail: 0x06d08a40
-void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord const* records, int count)
+void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLootRecord const* records, int count)
 {
     ServerLootDesc* const items =
         static_cast<ServerLootDesc*>(operator new((size_t)count * sizeof(ServerLootDesc)));
@@ -76,9 +76,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
     // The CREATELOOT request every player view gets at the end.
     ServerCreateLootRequest request = {};
     request.OwnerID = sourceObjID;
-    request.Kind = (unsigned int)mode;
-    request.MarkedBy = 0;
-    request.Temporary = 0;
+    request.Kind = mode;
     request.Items = items;
     request.Count = (unsigned char)count;
 
@@ -1320,7 +1318,7 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 
     rec.AngularVelocity = RandomInsideSphere(3.0f);
 
-    CreateLoot(0, 3, &rec, 1);
+    CreateLoot(0, LOOT_CREATE_MINED, &rec, 1);
 }
 
 // ===========================================================================

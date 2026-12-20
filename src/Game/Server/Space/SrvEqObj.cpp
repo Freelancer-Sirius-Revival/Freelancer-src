@@ -1118,7 +1118,7 @@ void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
 
     // Loot mode 2.
     if (!loot.empty())
-        GetOwnerSystem()->CreateLoot(GetID(), 2, loot.data(), (int)loot.size());
+        GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(), (int)loot.size());
 }
 
 // Retail: 0x06ce88d0

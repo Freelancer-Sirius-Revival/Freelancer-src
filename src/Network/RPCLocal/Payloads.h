@@ -820,7 +820,7 @@ struct PayloadServerDamageObject
 // The other sixteen moves are strict inverses.
 
 // The caller's record is Server.dll's ServerLootDesc (CreateInfo.h), default-constructed on
-// the receiving side. Its Units moves as a word; its Field_0x44 never travels.
+// the receiving side. Its Units moves as a word.
 
 // The record as it travels.
 struct RPCLootWireRecord

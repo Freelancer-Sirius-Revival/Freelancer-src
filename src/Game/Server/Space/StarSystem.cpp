@@ -481,20 +481,15 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
             CLoot* const loot = ObjectCast<CLoot>(raw, CObject::CLASS_LOOT);
             ServerLootDesc* const desc = &descs[filled];
             std::memset(desc, 0, sizeof(*desc));
-            desc->Field_0x44 = 1;
             ServerLootDescFill(desc, loot);
-            desc->MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
+            desc->MarkedBy = obj->IsMarkedBy(sessionID);
             lootObjs.push_back(obj);
             ++filled;
         }
 
         ServerCreateLootRequest req;
         req.OwnerID = 0;
-        req.Kind = 5;
-        req.MarkedBy = 0;
-        req.Temporary = 0;
-        req.Pad0a[0] = 0;
-        req.Pad0a[1] = 0;
+        req.Kind = LOOT_CREATE_EXISTING;
         req.Items = descs;
         req.Count = (unsigned char)filled;
         req.Pad11[0] = 0;

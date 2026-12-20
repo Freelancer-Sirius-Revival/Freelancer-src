@@ -73,9 +73,6 @@
 // Constants local to this file.
 namespace
 {
-    // ServerCreateLootRequest::Kind of loot a ship jettisoned (CSrvShip::TickJettison).
-    constexpr unsigned LOOT_KIND_JETTISON = 1;
-
     // RemovePlayerEquip's count that removes the whole item (EquipDescList::RemoveEquipmentItem).
     constexpr int REMOVE_WHOLE_ITEM = -1;
 } // namespace
@@ -760,7 +757,7 @@ namespace
 } // namespace
 
 // ch2 CREATELOOT: one Loot gameobj per item;
-// then, for a LOOT_KIND_JETTISON request, the owner's gameobj plays the cargo-jettisoned sound.
+// then, for a LOOT_CREATE_JETTISONED request, the owner's gameobj plays the cargo-jettisoned sound.
 // Retail: 0x0053b910
 void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCreateLootRequest& info)
 {
@@ -817,7 +814,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
             parms.Units = desc->Units;
             parms.ContentsHitPts = desc->ContentsHitPts;
             parms.CanAITractor = true;
-            parms.Temporary = (desc->Temporary != 0);
+            parms.Temporary = desc->Temporary;
             loot->Init(parms);
             Vector noSpin = {0.0f, 0.0f, 0.0f};
             PhySys::RCBegin(loot, desc->Position, desc->Velocity, desc->Orientation, noSpin);
@@ -832,7 +829,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
     }
 
     // Only a ship plays the sound.
-    if (info.Kind != LOOT_KIND_JETTISON)
+    if (info.Kind != LOOT_CREATE_JETTISONED)
         return;
 
     CClientGameobj* const owner = ClientObjDB_FindObject(info.OwnerID, ANY_GAMEOBJ_KIND);

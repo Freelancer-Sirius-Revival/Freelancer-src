@@ -10,6 +10,7 @@
 #include "Common/Constants.h"
 #include "Common/Timing.h"
 #include "Server/StarSystem.h"
+#include "Server/CreateInfo.h"
 #include "Server/Controller.h"
 #include "Server/PlayerDB.h"
 #include "Common/CmnMisc.h"
@@ -239,7 +240,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
 
         std::vector<FLootRecord> loot;
         if (BuildLoot(desc, loot) != 0)
-            GetOwnerSystem()->CreateLoot(GetID(), 2, loot.data(), (int)loot.size());
+            GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(), (int)loot.size());
 
         // The stack itself is destroyed.
         out.AddDamageEntry(equip->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
@@ -639,11 +640,10 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     record.Mission = false;
                     if (BuildEquipLoot(static_cast<CAttachedEquip const*>(equip), record))
                     {
-                        // CARGO_POD_JETTISON drops it in mode 1, anything else
-                        // in mode 2.
                         record.ContentsHitPts = desc.Health * record.ContentsArch->HitPts;
                         record.Count = desc.Count;
-                        int const mode = (out.Cause == DamageCause::CARGO_POD_JETTISON) ? 1 : 2;
+                        LootCreateKind const mode = (out.Cause == DamageCause::CARGO_POD_JETTISON)
+                            ? LOOT_CREATE_JETTISONED : LOOT_CREATE_DROPPED;
                         GetOwnerSystem()->CreateLoot(GetID(), mode, &record, 1);
 
                         // The visit recorded, owner re-read.
@@ -748,17 +748,17 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                             float const hitPts = desc.Health * record.ContentsArch->HitPts;
                             record.ContentsHitPts = hitPts;
                             record.HitPts = hitPts;
-                            int const mode = (out.Cause == DamageCause::CARGO_POD_JETTISON) ? 1 : 2;
+                            LootCreateKind const mode = (out.Cause == DamageCause::CARGO_POD_JETTISON)
+                                ? LOOT_CREATE_JETTISONED : LOOT_CREATE_DROPPED;
                             GetOwnerSystem()->CreateLoot(GetID(), mode, &record, 1);
                         }
                     }
                     else
                     {
-                        // Internal equipment becomes BuildLoot's records
-                        // (mode 2).
+                        // Internal equipment becomes BuildLoot's records.
                         std::vector<FLootRecord> loot;
                         if (BuildLoot(desc, loot) != 0)
-                            GetOwnerSystem()->CreateLoot(GetID(), 2, loot.data(),
+                            GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(),
                                                      (int)loot.size());
                     }
 

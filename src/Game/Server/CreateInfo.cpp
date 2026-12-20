@@ -254,8 +254,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->SubObjID = SUBOBJ_ID_NONE;
 }
 
-// ServerLootDesc's constructor. Position, orientation, velocity and Pad47
-// are left alone.
+// ServerLootDesc's constructor. Position, orientation and velocity are left alone.
 // Retail: 0x06d08e80
 void ServerLootDesc::Init()
 {
@@ -266,7 +265,6 @@ void ServerLootDesc::Init()
     ContainerNickname = 0;
     HitPts = 0.0f;
     NameOverride = 0;
-    Field_0x44 = 1;
-    Temporary = 0;
-    MarkedBy = 0;
+    Temporary = false;
+    MarkedBy = false;
 }

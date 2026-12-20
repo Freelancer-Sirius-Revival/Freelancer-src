@@ -295,7 +295,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     record.Mission = lootInfo.Mission;
     record.MarkForPlayer = lootInfo.MarkForPlayer;
 
-    sys->CreateLoot(lootInfo.OwnerObjID, 4, &record, 1);
+    sys->CreateLoot(lootInfo.OwnerObjID, LOOT_CREATE_SCRIPTED, &record, 1);
     return 0;
 }
 

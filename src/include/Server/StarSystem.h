@@ -76,6 +76,7 @@ struct CShipCreateInfo;
 struct Costume;           // Costume.h, 13 dwords (FLPACKET_SERVER_SENDCOMM)
 struct CSolarCreateInfo;  // CreateInfo.h, CREATESOLAR's record
 struct ServerCreateLootRequest;  // CreateInfo.h, CREATELOOT's record
+enum LootCreateKind : unsigned int;  // CreateInfo.h
 struct ServerCreateProjectileInfo; // CreateInfo.h
 struct ServerCreateGuidedInfo;     // CreateInfo.h
 
@@ -515,7 +516,7 @@ public:
     // GetLootAppearance() (none -> return); then one FLootRecord {id, container, its
     // HitPts, contents, its HitPts, count, pos, identity orientation, velocity
     // RandomInsideSphere(20), angular velocity RandomInsideSphere(3)} through
-    // CreateLoot(0, 3, &rec, 1).
+    // CreateLoot(0, LOOT_CREATE_MINED, &rec, 1).
     void SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
                           unsigned int contentsArchID, int count);
 
@@ -739,15 +740,9 @@ public:
 
     // ------------------------------------------------------------------
     // Create one CSrvLoot per record. The mode goes into ServerCreateLootRequest::Kind.
-    //   SpawnMinedLoot                 (mode 3, source 0)
-    //   pub::SpaceObj::CreateLoot      (mode 4, count 1)
-    //   CSrvShip::TickJettison          (mode 1, count 1)
-    //   the CSrvEqObj cargo dump        (mode 2)
-    //   CSrvEqObj::DropLoot             (mode 2)
-    //   the CSrvEqObj equipment destruction, twice (1 when the cause is CARGO_POD_JETTISON, else 2)
     // records is only read. The name is the decomp's.
     // ------------------------------------------------------------------
-    void CreateLoot(unsigned int sourceObjID, int mode, FLootRecord const* records, int count);
+    void CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLootRecord const* records, int count);
 
     // ------------------------------------------------------------------
     // Four members CSrvEqObj / CSrvGameObject reach through m_OwnerSystem.

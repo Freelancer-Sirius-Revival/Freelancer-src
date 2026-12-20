@@ -165,25 +165,19 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
         desc.ContainerNickname = 0;
         desc.HitPts = 0.0f;
         desc.NameOverride = 0;
-        desc.Field_0x44 = 1;
-        desc.Temporary = 0;
-        desc.MarkedBy = 0;
-        desc.Pad47 = 0;
+        desc.Temporary = false;
+        desc.MarkedBy = false;
         ServerLootDescFill(&desc, loot);
-        desc.MarkedBy = obj->IsMarkedBy(playerID) ? 1 : 0;
+        desc.MarkedBy = obj->IsMarkedBy(playerID);
 
         ServerCreateLootRequest req;
         req.OwnerID = loot->GetOwner();
-        req.Kind = 5;
+        req.Kind = LOOT_CREATE_EXISTING;
         req.Items = &desc;
         req.Count = 1;
-        req.Pad0a[0] = 0;
-        req.Pad0a[1] = 0;
         req.Pad11[0] = 0;
         req.Pad11[1] = 0;
         req.Pad11[2] = 0;
-        req.MarkedBy = obj->IsMarkedBy(playerID) ? 1 : 0;
-        req.Temporary = loot->IsLootTemporary() ? 1 : 0;
 
         g_ClientInterface->SendServerCreateLoot(playerID, req);
     }
@@ -693,12 +687,9 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
             return;
         }
 
-        // The mark for this player goes into the object's item, which the client reads, and
-        // into the request's own byte (the last object's), which nothing reads. The items are
-        // in the order of [first, last).
-        unsigned char const marked = obj->IsMarkedBy(m_PlayerID) ? 1u : 0u;
-        payload->MarkedBy = marked;
-        payload->Items[it - first].MarkedBy = marked;
+        // The mark for this player goes into the object's item. The items are in the order of
+        // [first, last).
+        payload->Items[it - first].MarkedBy = obj->IsMarkedBy(m_PlayerID);
 
         AddTrackedObject(obj);
     }

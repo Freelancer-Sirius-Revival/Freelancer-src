@@ -468,7 +468,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 // An empty list sends nothing, nor does a list whose array cannot be allocated
                 // (memory exhausted). count is the low byte of the list size (the decoder reads
                 // at most 255 records), so every element gets a record, copied at a byte index.
-                // The request's pad bytes and each element's Pad47 start at zero.
+                // The request's pad bytes start at zero.
                 const CServerCreateLootPacket* typed =
                     static_cast<const CServerCreateLootPacket*>(packet);
                 const std::list<RPCServerLootRecord>& loot = typed->Loot;
@@ -476,24 +476,14 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 const unsigned char count = (unsigned char)loot.size();
                 ServerCreateLootRequest request;
                 request.Count = count;
-                request.MarkedBy = 0;
-                request.Temporary = 0;
-                request.Pad0a[0] = 0;
-                request.Pad0a[1] = 0;
                 request.OwnerID = typed->OwnerID;
-                request.Kind = typed->Kind;
+                request.Kind = (LootCreateKind)typed->Kind;
                 request.Pad11[0] = 0;
                 request.Pad11[1] = 0;
                 request.Pad11[2] = 0;
                 ServerLootDesc* items = static_cast<ServerLootDesc*>(
                     ::operator new((unsigned int)count * sizeof(ServerLootDesc), std::nothrow));
                 if (items == nullptr) break;
-                for (unsigned int index = 0; index < count; ++index)
-                {
-                    ServerLootDesc& desc = items[index];
-                    desc.Field_0x44 = 1;
-                    desc.Pad47 = 0;
-                }
                 request.Items = items;
                 unsigned char at = 0;
                 for (std::list<RPCServerLootRecord>::const_iterator it = loot.begin();
@@ -511,8 +501,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                     BitCopy(desc.Position, record.Position);
                     BitCopy(desc.Velocity, record.Velocity);
                     BitCopy(desc.Orientation, record.Orientation);
-                    desc.MarkedBy = record.MarkedBy;
-                    desc.Temporary = record.Temporary;
+                    desc.MarkedBy = record.MarkedBy != 0;
+                    desc.Temporary = record.Temporary != 0;
                 }
                 client->SendServerCreateLoot(LOCAL_CLIENT_ID, request);
                 ::operator delete(items);

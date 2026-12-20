@@ -1477,10 +1477,6 @@ __declspec(dllexport) bool RPCHandleDamageObject(const CDAPacket* packet, IClien
 // ===========================================================================
 // The argument is Server.dll's ServerCreateLootRequest with its array of ServerLootDesc
 // (CreateInfo.h). Floats move as bits in both directions.
-static_assert(sizeof(ServerLootDesc) == 0x48, "CREATELOOT record is 0x48 (the array stride)");
-static_assert(offsetof(ServerLootDesc, Orientation) == 0x28, "CREATELOOT record +0x28");
-static_assert(offsetof(ServerLootDesc, Velocity) == 0x38, "CREATELOOT record +0x38");
-static_assert(offsetof(ServerLootDesc, Field_0x44) == 0x44, "CREATELOOT record +0x44");
 
 // Helpers local to this file.
 namespace
@@ -1494,7 +1490,7 @@ namespace
         PayloadServerCreateLoot* wire = &packet.Wire;
         packet.InitLootList();                                                // the packet constructor's dummy
         wire->OwnerID = source->OwnerID;
-        wire->Kind = (unsigned char)(source->Kind & 0xff);
+        wire->Kind = (unsigned char)source->Kind;
 
         const unsigned int count = source->Count;                             // a byte
         if (count == 0)
@@ -1559,7 +1555,7 @@ namespace
         {
             return true;
         }
-        // Per element: zero, then Field_0x44 = 1, Temporary = MarkedBy = 0.
+        // Per element: zero, then Temporary = MarkedBy = false.
         for (unsigned int i = 0; i < count; ++i)
         {
             unsigned char* raw = reinterpret_cast<unsigned char*>(&items[i]);
@@ -1567,9 +1563,8 @@ namespace
             {
                 raw[b] = 0;
             }
-            items[i].Field_0x44 = 1;
-            items[i].Temporary = 0;
-            items[i].MarkedBy = 0;
+            items[i].Temporary = false;
+            items[i].MarkedBy = false;
         }
         unsigned char index = 0;
         for (const RPCLootWireNode* node = list->Head->Next; node != list->Head;
@@ -1594,17 +1589,13 @@ namespace
             RPCSetFloatBits(out.Orientation.x, in.OrientYBits);   // the transposed pair
             RPCSetFloatBits(out.Orientation.y, in.OrientXBits);
             RPCSetFloatBits(out.Orientation.z, in.OrientZBits);
-            out.MarkedBy = in.MarkedBy;
-            out.Temporary = in.Temporary;
+            out.MarkedBy = in.MarkedBy != 0;
+            out.Temporary = in.Temporary != 0;
         }
 
         ServerCreateLootRequest info;
         info.OwnerID = wire->OwnerID;
-        info.Kind = wire->Kind;                // zero-extended to a dword
-        info.MarkedBy = 0;
-        info.Temporary = 0;
-        info.Pad0a[0] = 0;
-        info.Pad0a[1] = 0;
+        info.Kind = (LootCreateKind)wire->Kind;
         info.Items = items;
         info.Count = (unsigned char)count;
         info.Pad11[0] = 0;

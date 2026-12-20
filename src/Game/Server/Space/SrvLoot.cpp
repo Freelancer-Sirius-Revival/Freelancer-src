@@ -8,6 +8,7 @@
 #include "SrvGameObject.h"
 #include "Common/Constants.h"
 #include "Server/StarSystem.h"
+#include "Server/CreateInfo.h"
 #include "Server/Controller.h"
 #include "Common/CmnMisc.h"
 #include "Common/FLIDMaker.h"
@@ -390,7 +391,7 @@ void CSrvLoot::SplitStack()
     if (!records.empty())
     {
         int const count = (int)records.size();
-        GetOwnerSystem()->CreateLoot(GetID(), 2, &records[0], count);
+        GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, &records[0], count);
     }
 }
 

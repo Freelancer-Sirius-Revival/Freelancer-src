@@ -316,16 +316,10 @@ struct ServerLootDesc
     Vector Position;
     Quaternion Orientation;
     Vector Velocity;
-    // The three tail bytes are written by three different places, which is why
-    // they are three separate members and not one dword:
-    // Always 1 (the CREATELOOT caller, Init and rpclocal's receiver set it); never read,
-    // does not travel.
-    unsigned char Field_0x44;
-    unsigned char Temporary;         // set by the builder: IsLootTemporary()
+    bool Temporary;                   // set by the builder: IsLootTemporary()
     // IsMarkedBy for the receiving player: set by CObserver::CreateLootForPlayer,
     // CObserver::SendObjectCreation and CStarSystem::SyncLootToPlayer.
-    unsigned char MarkedBy;
-    unsigned char Pad47;
+    bool MarkedBy;
 
     // The constructor, as an explicit member rather than a C++ constructor:
     // CStarSystem::CreateLoot runs it over raw storage, and the other places that make one
@@ -333,14 +327,22 @@ struct ServerLootDesc
     void Init();
 };
 
+// How a CREATELOOT's loot came about. The client plays the jettison sound only for
+// LOOT_CREATE_JETTISONED.
+enum LootCreateKind : unsigned int
+{
+    LOOT_CREATE_JETTISONED = 1,  // CSrvShip::TickJettison, cargo destroyed by CARGO_POD_JETTISON
+    LOOT_CREATE_DROPPED = 2,     // dropped or dumped cargo and equipment, a split loot stack
+    LOOT_CREATE_MINED = 3,       // CStarSystem::SpawnMinedLoot
+    LOOT_CREATE_SCRIPTED = 4,    // pub::SpaceObj::CreateLoot
+    LOOT_CREATE_EXISTING = 5,    // loot that exists already, sent to a player who sees it now
+};
+
 // The SendServerCreateLoot argument block, built on the stack by the CREATELOOT branch.
 struct ServerCreateLootRequest
 {
     unsigned int OwnerID;             // the loot's owner id
-    unsigned int Kind;                // creation mode, or 5 when synchronising existing loot
-    unsigned char MarkedBy;
-    unsigned char Temporary;         // whether the loot is temporary
-    unsigned char Pad0a[2];
+    LootCreateKind Kind;
     ServerLootDesc* Items;
     unsigned char Count;              // number of Items, narrowed to one byte
     unsigned char Pad11[3];

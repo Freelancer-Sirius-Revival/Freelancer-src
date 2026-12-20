@@ -8,6 +8,7 @@
 #include "SrvGameObject.h"
 #include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"
+#include "Server/CreateInfo.h"
 #include "Server/Controller.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
@@ -335,7 +336,7 @@ void CSrvShip::TickJettison(float dt)
         (double)0.8f - (double)0.4f);
     record.AngularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
 
-    GetOwnerSystem()->CreateLoot(GetID(), 1, &record, 1);
+    GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_JETTISONED, &record, 1);
 
     desc.SetCount(count - record.Count);
 
