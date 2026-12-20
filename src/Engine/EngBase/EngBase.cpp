@@ -19,14 +19,6 @@
 
 static_assert(sizeof(EngineComponentDesc) == 0x18, "creation descriptor 0x18");
 
-// Always 0; factories destroy the object if nonzero.
-// Retail: 0x0661d700
-int DACOM_API EngBaseAggregationHook(void* desc)
-{
-    (void)desc;
-    return 0;
-}
-
 // Variables local to this file.
 namespace
 {

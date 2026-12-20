@@ -98,7 +98,7 @@ public:
     // Defined in Mixer.cpp.
     CMixerNode* Pop();
     // Defined in Mixer.cpp.
-    void Evaluate(float* out, unsigned long kind);
+    void Evaluate(float* out);
 };
 
 // The value of the inner map: head, tail, count, and the blend duration MixerBlendAttach

@@ -809,26 +809,17 @@ unsigned long DACOM_API CAnimationObject::Release()
     return m_Controller->Release();
 }
 
-// Cache the two engine interfaces separately without retaining their references.
+// The aggregating engine, without a reference.
 CEngineObject* g_AnimEngine = nullptr;
-// Variables local to this file.
-namespace
-{
-    CEngineObject* s_AnimEngine2 = nullptr;
-} // namespace
 
-// Both queries go through the object's own QueryInterface.
+// The query goes through the object's own QueryInterface, to the aggregating engine.
 // Retail: 0x06616d40
 Genresult DACOM_API CAnimationObject::Initialize()
 {
-    Genresult result = QueryInterface(IID_IEngine, (void**)(&g_AnimEngine));
+    const Genresult result = QueryInterface(IID_IEngine, (void**)(&g_AnimEngine));
     if (result != 0)
         return result;
     g_AnimEngine->Release();
-    result = QueryInterface(IID_IEngine2, (void**)(&s_AnimEngine2));
-    if (result != 0)
-        return result;
-    s_AnimEngine2->Release();
     return GR_OK;
 }
 
@@ -923,17 +914,6 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void*
         *agg->InnerOut = innerUnknown;
     else
         object->m_Controller = innerUnknown;
-
-    const int hookResult = EngBaseAggregationHook(desc);
-    if (hookResult != 0)
-    {
-        if (agg->InnerOut != nullptr)
-            *agg->InnerOut = nullptr;
-        object->DestroyLists();
-        std::free(object);
-        *out = nullptr;
-        return (Genresult)hookResult;
-    }
 
     *out = object;
     return GR_OK;

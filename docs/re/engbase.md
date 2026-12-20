@@ -33,7 +33,7 @@ The extended `0x18` descriptor is used for components from `[Engine]`:
 - `+0x10`: the value after `=` (may be NULL).
 - `+0x14`: `ISystemContainer`.
 
-In the Animation and Hardpoint factories, `desc+8 == 0` makes the inner object its own controlling unknown. Otherwise the inner object is written to `*desc+0xC`. The hook after the constructor always returns 0.
+In the Animation and Hardpoint factories, `desc+8 == 0` makes the inner object its own controlling unknown. Otherwise the inner object is written to `*desc+0xC`. The original calls a hook after the constructor that always returns 0; the decomp has no hook.
 
 Inner `QueryInterface` of Animation: `IAnimation2` and `IAnimation` give +0, `IChannel` gives +8, `IRootData` gives +0xC, and `IAggregateComponent` gives +4. Hardpoint: `IHardpoint` gives +0, and `IEngineComponent` and `IAggregateComponent` give +4 (the same facet). Facets at an offset from the start of the object are implemented by `this -= N` thunks.
 
@@ -64,7 +64,7 @@ The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, D
 
 ## Hardpoint
 
-Hardpoint holds a `std::map<int handle, std::list<record>>` with an iterator cache and counters (+0x08 / +0x0C). A record has Crc, a name made with `_strdup` and `_strlwr`, and a `0x48` block (position, orientation, axis, min and max). The point type is read from the `Hardpoints/Fixed|Revolute|Prismatic` directory. Enumeration uses `"*"` outside and `"*.*"` inside, with no `.` and `..` filter. Connecting (`IHardpoint` slot 6) computes the transform through `CI3DMathEngine` (orientation B is transposed) and creates a joint with `IEngine::CreateJoint`. The destructor reports "dangling hardpoints" through `FDUMP`.
+Hardpoint holds a `std::map<int handle, std::list<record>>` with an iterator cache. The original also counts lookups and cache hits (+0x08 / +0x0C); nothing reads the counts, and the decomp has none. A record has Crc, a name made with `_strdup` and `_strlwr`, and a `0x48` block (position, orientation, axis, min and max). The point type is read from the `Hardpoints/Fixed|Revolute|Prismatic` directory. Enumeration uses `"*"` outside and `"*.*"` inside, with no `.` and `..` filter. Connecting (`IHardpoint` slot 6) computes the transform through `CI3DMathEngine` (orientation B is transposed) and creates a joint with `IEngine::CreateJoint`. The destructor reports "dangling hardpoints" through `FDUMP`.
 
 ## ChannelArchetype (format)
 

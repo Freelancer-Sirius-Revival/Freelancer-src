@@ -167,11 +167,10 @@ CMixerNode* MixerStack::Pop()
     return m_Nodes[m_Count];
 }
 
-// Pop, then the node's Evaluate on this stack. Kind is never read.
+// Pop, then the node's Evaluate on this stack.
 // Retail: 0x0661d0f0
-void MixerStack::Evaluate(float* out, unsigned long kind)
+void MixerStack::Evaluate(float* out)
 {
-    (void)kind;
     CMixerNode* node = Pop();
     if (node == nullptr)
         return;
@@ -684,25 +683,12 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
 
     if (stack.GetCount() != 0)
     {
-        unsigned long kind = 0;
-        if (desc->Kind == BIND_KIND_JOINT)
-        {
-            const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(desc->Instance);
-            if (relative != nullptr)
-                kind = MixerJointValueCount(relative->Type);
-        }
-        else if (desc->Kind == BIND_KIND_OBJECT)
-            kind = MIX_KIND_POS_QUAT;
-        else if (desc->Kind == BIND_KIND_ROOT)
-            kind = 0;
-        else
-        {
+        if (desc->Kind != BIND_KIND_JOINT && desc->Kind != BIND_KIND_OBJECT &&
+            desc->Kind != BIND_KIND_ROOT)
             FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
-            kind = (unsigned long)index;            // the loop counter
-        }
 
         float out[7];
-        stack.Evaluate(out, kind);
+        stack.Evaluate(out);
 
         if (desc->Kind == BIND_KIND_JOINT)
             g_AnimEngine->SetJointParams(desc->Instance, 0, out);

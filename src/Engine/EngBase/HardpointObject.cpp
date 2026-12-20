@@ -26,15 +26,12 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
-// The map is set up empty, the counters and Field_0x24 zeroed and the cache byte cleared.
-// Called on calloc'd memory through placement new.
+// The map is set up empty and the cache byte cleared. Called on calloc'd memory through
+// placement new.
 // Retail: 0x06625c70
 void CHardpointObject::Construct()
 {
     new (this) CHardpointObject();
-    m_LookupCount = 0;
-    m_CacheHits = 0;
-    Field_0x24 = 0;
     m_CacheValid = 0;
 }
 
@@ -216,12 +213,8 @@ HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
 HardpointMap::iterator CHardpointObject::Lookup(ArchetypeHandle* handle)
 {
     const long key = HardpointKeyOf(handle);
-    m_LookupCount += 1;
     if (m_CacheValid != 0 && m_CachedNode->first == key)
-    {
-        m_CacheHits += 1;
         return m_CachedNode;
-    }
     HardpointMap::iterator found = m_Archetypes.find(key);
     if (found != m_Archetypes.end())
     {
@@ -557,19 +550,8 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void*
     else
         *agg->InnerOut = innerUnknown;
 
-    const int hookResult = EngBaseAggregationHook(desc);
-    if (hookResult != 0)
-    {
-        if (agg->InnerOut != nullptr)
-            *agg->InnerOut = nullptr;
-        object->Destroy();
-        std::free(object);
-        *out = nullptr;
-        return (Genresult)hookResult;
-    }
-
     *out = object;
-    return (Genresult)hookResult;
+    return GR_OK;
 }
 
 // Constants local to this file.

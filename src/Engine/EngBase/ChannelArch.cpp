@@ -637,16 +637,8 @@ Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc
     new (object) CChannelArchetypeObject();
     object->InnerCtor();
     object->SetRefCount(1);
-    const int hookResult = EngBaseAggregationHook(desc);
-    if (hookResult != 0)
-    {
-        object->Teardown();
-        std::free(object);
-        *out = nullptr;
-        return (Genresult)hookResult;
-    }
     *out = object;
-    return (Genresult)hookResult;
+    return GR_OK;
 }
 
 // Answers IChannelArchetype only.

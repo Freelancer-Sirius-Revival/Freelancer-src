@@ -13,11 +13,7 @@
 struct CHardpointObject : IHardpoint, IEngineComponent
 {
 private:
-    unsigned long m_LookupCount;
-    unsigned long m_CacheHits;
     HardpointMap m_Archetypes;
-    // Zeroed by Construct; nothing else reads or writes it.
-    unsigned long Field_0x24;
     HardpointMap::iterator m_CachedNode;
     unsigned char m_CacheValid;
     IEngine* m_Engine;

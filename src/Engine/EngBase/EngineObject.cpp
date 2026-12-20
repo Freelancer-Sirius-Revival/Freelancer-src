@@ -518,8 +518,6 @@ void CEngineObject::Construct()
 {
     new (this) CEngineObject();
     m_SearchPath = nullptr;
-    m_InstanceLookupCount = 0;
-    m_InstanceCacheHits = 0;
     m_InstanceCacheValid = 0;
     m_ComponentList = CreateListSentinel();
     m_ComponentCount = 0;
@@ -536,7 +534,6 @@ namespace
     EngBaseFreeList s_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0};
 } // namespace
 
-// The engine-component list is erased twice.
 // Retail: 0x0661f750
 void CEngineObject::Destruct()
 {
@@ -569,8 +566,6 @@ void CEngineObject::Destruct()
     EraseChildNodes(m_EngineComponentList->Next, m_EngineComponentList,
                     &m_EngineComponentCount);
     m_Initialized = 0;
-    EraseChildNodes(m_EngineComponentList->Next, m_EngineComponentList,
-                    &m_EngineComponentCount);
     delete m_EngineComponentList;
     m_EngineComponentList = nullptr;
     m_EngineComponentCount = 0;
@@ -931,7 +926,6 @@ namespace
 ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* nameKey)
 {
     ArchetypeName* name = nameKey;
-    DACOM_CRC::GetCRC32(nullptr);
     ArchetypeName local;
     char anonymous[0x100];
     if (name->CRC != 0)
@@ -1949,11 +1943,9 @@ InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex instance
         return m_Instances.begin()->first;
     }
     const long key = EngineInstanceKey(instance);
-    m_InstanceLookupCount += 1;
     EngineInstanceMap::iterator it;
     if (m_InstanceCacheValid != 0 && m_CachedInstance->first == key)
     {
-        m_InstanceCacheHits += 1;
         it = m_CachedInstance;
     }
     else
@@ -2380,14 +2372,6 @@ Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** o
     }
     object->Construct();
     object->SetRefCount(1);
-    const Genresult hook = EngBaseAggregationHook(desc);
-    if (hook != 0)
-    {
-        object->Destruct();
-        std::free(object);
-        *out = nullptr;
-        return hook;
-    }
     *out = object;
     return GR_OK;
 }

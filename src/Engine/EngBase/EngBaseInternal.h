@@ -222,9 +222,6 @@ struct AnimHandleNode
     unsigned long Key;
 };
 
-// EngBase.cpp
-int DACOM_API EngBaseAggregationHook(void* desc);
-
 // TypedChannel.cpp
 bool IsTypedChannelType(unsigned long type);
 CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner);

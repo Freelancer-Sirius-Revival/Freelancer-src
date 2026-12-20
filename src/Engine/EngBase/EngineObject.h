@@ -173,8 +173,6 @@ struct CEngineObject : IEngine
 {
 private:
     IDAComponent* m_SearchPath;
-    unsigned long m_InstanceLookupCount;
-    unsigned long m_InstanceCacheHits;
     EngineInstanceMap m_Instances;
     EngineInstanceMap::iterator m_CachedInstance;
     unsigned char m_InstanceCacheValid;
