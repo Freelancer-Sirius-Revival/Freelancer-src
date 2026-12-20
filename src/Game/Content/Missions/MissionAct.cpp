@@ -26,6 +26,7 @@
 #include "Server/Controller.h"
 #include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
+#include "Resources/StringIDs.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -38,6 +39,10 @@ namespace
 {
     // The mission message Act_Save shows before it saves.
     constexpr unsigned int SAVE_MESSAGE_STRID = 0x762;
+
+    // The longest comm duration Act_SendComm and Act_EtherComm accept, in seconds; a longer
+    // one, 0 or one below -1 becomes -1.
+    constexpr int MAX_COMM_DURATION_SECONDS = 10;
 
     // The Parse shared by Act_GCSClamp, Act_LockManeuvers, Act_NagClamp, Act_RandomPop,
     // Act_RpopAttClamp and Act_RpopTLAttacksEnabled.
@@ -379,7 +384,9 @@ bool CActSetVibeOfferBaseHack::Execute()
         return true;
     if (pub::Player::GetRep(m_Mission->PlayerID, playerRep) != 0)
         return true;
-    pub::Reputation::SetAttitude(baseRep, playerRep, 1.0f);
+    // The highest attitude, the value of REP_FRIEND_MAXIMUM.
+    constexpr float MAX_ATTITUDE = 1.0f;
+    pub::Reputation::SetAttitude(baseRep, playerRep, MAX_ATTITUDE);
     return true;
 }
 
@@ -568,12 +575,13 @@ void CActSetOffer::Parse(INIReader& reader)
     m_OfferID = (unsigned int)reader.GetValueInt(0);
 }
 
-// Add offer text to mission history except for ids 0 and 1, then refresh objectives.
+// Add offer text to mission history except for id 0 and the blank text, then refresh
+// objectives.
 // Retail: 0x06ec9330
 bool CActSetOffer::Execute()
 {
     ResetMadLib(m_Mission->MissionOffer, m_OfferID);
-    if (m_Mission->MissionOffer.GetMadLibID() != 1 && m_Mission->MissionOffer.GetMadLibID() != 0)
+    if (m_Mission->MissionOffer.GetMadLibID() != IDS_BLANK && m_Mission->MissionOffer.GetMadLibID() != 0)
         pub::Player::DisplayMissionMessage(m_Mission->PlayerID, m_Mission->MissionOffer,
                                            MISSION_MSG_HISTORY, true);
     m_Mission->RenumberAllObjectives();
@@ -1051,7 +1059,7 @@ bool CActSetNNState::Execute()
 // Retail: 0x06ecc720
 CActNNIDs::CActNNIDs(CMissionScript* mission)
     : CAct(mission)
-    , m_TextID(1)
+    , m_TextID(IDS_BLANK)
     , m_MessageType(MISSION_MSG_OBJECTIVE_HISTORY)
 {
 }
@@ -1749,8 +1757,8 @@ bool CActPilotParams::Execute()
 // Retail: 0x06ecd560
 CActPopUpDialog::CActPopUpDialog(CMissionScript* mission)
     : CAct(mission)
-    , m_TitleID(1)
-    , m_TextID(1)
+    , m_TitleID(IDS_BLANK)
+    , m_TextID(IDS_BLANK)
     , m_Buttons(0)
 {
 }
@@ -2027,7 +2035,7 @@ bool CActGiveObjList::Execute()
         return true;
     if (ship->SpaceObjID != m_Mission->PlayerState->GetShipID())
         static_cast<CContentNpcShip*>(ship)->SetGuide(nullptr, true, false);
-    ship->SetDirectives(&it->second.Items, 0);
+    ship->SetDirectives(&it->second.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     return true;
 }
 
@@ -2289,7 +2297,7 @@ void CActSendComm::Parse(INIReader& reader)
     {
         int const value = reader.GetValueInt(3);
         m_Duration = value;
-        if (value < -1 || value == 0 || value > 10)
+        if (value < -1 || value == 0 || value > MAX_COMM_DURATION_SECONDS)
             m_Duration = -1;
     }
     if (!reader.IsValueEmpty(4))
@@ -2359,7 +2367,7 @@ bool CActSendComm::Execute()
     if (m_Duration != -1)
         commDuration = (float)m_Duration;
     else if (receiverID == m_Mission->PlayerState->GetShipID() && receiverMasked == 0)
-        commDuration = 1.0f;
+        commDuration = PLAYER_TARGET_COMM_DURATION;
 
     if (m_SpeakerCostume.PartIDs[COSTUME_HEAD] != 0)
         system->SendComm(senderID, receiverID, m_TextID, m_VoiceID, m_CaptionIDs, &m_SpeakerCostume,
@@ -2397,7 +2405,7 @@ void CActEtherComm::Parse(INIReader& reader)
     m_TextID = pub::GetNicknameID(reader.GetValueString(3));
     int const value = reader.GetValueInt(4);
     m_Duration = value;
-    if (value < -1 || value == 0 || value > 10)
+    if (value < -1 || value == 0 || value > MAX_COMM_DURATION_SECONDS)
         m_Duration = -1;
     if (_stricmp(reader.GetValueString(5), "NO_HEAD") != 0)
         m_SpeakerCostume.PartIDs[COSTUME_HEAD] =
@@ -2432,7 +2440,7 @@ bool CActEtherComm::Execute()
     else if (FindContentPlayerState(m_Mission->PlayerID) != nullptr &&
              receiverID == m_Mission->PlayerState->GetShipID() && (receiverID & ID_VALUE_MASK) == 0)
     {
-        commDuration = 1.0f;
+        commDuration = PLAYER_TARGET_COMM_DURATION;
     }
     pub::SpaceObj::SendComm(0, receiverID, m_VoiceID, &m_SpeakerCostume, m_CaptionIDs, &m_TextID, 1, 0,
                             commDuration, true);
@@ -3296,9 +3304,9 @@ namespace
 
     // The placement of Act_SpawnShipRel relative to *relObjID. A failed GetLocation leaves the
     // object's location at zero. A negative or NaN heading means none. POINT places the ship
-    // 2500 from the object towards the offset point, using the fast inverse square root
-    // approximation with one Newton step. DIRECTIONAL adds a world offset and RELATIVE rotates
-    // it first.
+    // SPAWN_REL_POINT_DISTANCE from the object towards the offset point, using the fast inverse
+    // square root approximation with one Newton step. DIRECTIONAL adds a world offset and
+    // RELATIVE rotates it first.
     // Retail: 0x06ecebc0
     void ComputeSpawnPlacement(int const* mode, unsigned int const* relObjID,
                                Transform const* offset, float heading, Matrix* outOrientation,
@@ -3342,6 +3350,8 @@ namespace
         }
         else if (placementMode == SPAWN_REL_POINT)
         {
+            // The distance of a POINT spawn from the object.
+            constexpr double SPAWN_REL_POINT_DISTANCE = 2500.0;
             float const deltaX = objectPosition.x - offset->translation.x;
             float const deltaY = objectPosition.y - offset->translation.y;
             float const deltaZ = objectPosition.z - offset->translation.z;
@@ -3355,7 +3365,7 @@ namespace
             double const normalX = deltaX * inverse;
             double const normalY = deltaY * inverse;
             double const normalZ = deltaZ * inverse;
-            float const scale = (float)std::sqrt(6250000.0 /
+            float const scale = (float)std::sqrt(SPAWN_REL_POINT_DISTANCE * SPAWN_REL_POINT_DISTANCE /
                 (normalZ * normalZ + normalY * normalY + normalX * normalX));
             float const offsetX = (float)(normalX * scale);
             float const offsetY = (float)(normalY * scale);
@@ -3680,7 +3690,9 @@ void CActStartDialog::Parse(INIReader& reader)
     if (reader.IsValueEmpty(1))
         return;
     m_DelaySeconds = reader.GetValueInt(1);
-    if (m_DelaySeconds < -1 || m_DelaySeconds == 0 || m_DelaySeconds > 10)
+    // The longest delay accepted, in seconds.
+    constexpr int MAX_DIALOG_DELAY_SECONDS = 10;
+    if (m_DelaySeconds < -1 || m_DelaySeconds == 0 || m_DelaySeconds > MAX_DIALOG_DELAY_SECONDS)
     {
         m_DelaySeconds = -1;
         return;

@@ -491,7 +491,7 @@ private:
     unsigned char m_DelayRunning;            // set by Matches on NPC_SYSTEM_ENTER / NPC_SHIP_CREATED
     float m_DelayStart;                       // mission time at start
     float m_DelayElapsed;                     // mission time - start (HEARTBEAT)
-    float m_Delay;                            // 10.0 (NPC_SYSTEM_ENTER) or 2.0 (NPC_SHIP_CREATED)
+    float m_Delay;                            // NPC_SYSTEM_ENTER_*_DELAY (MissionCnd.cpp)
     unsigned char m_LoadedSameSystem;        // Load: every saved system id equal
 };
 

@@ -45,10 +45,12 @@ void MissionNNPath::StartTimer()
     unsigned int const id = g_ContentNextUniqueID;
     g_ContentNextUniqueID = id + 1;
     m_TimerID = id;
+    // The interval of the path updates, in seconds.
+    constexpr float NN_PATH_TIMER_SECONDS = 1.0f;
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
     timer.UserData = 0;
-    pub::SetTimer(m_Mission->ControllerID, timer, 1.0f);
+    pub::SetTimer(m_Mission->ControllerID, timer, NN_PATH_TIMER_SECONDS);
 }
 
 // The cases that fall through rebuild, resend and restart the timer.
@@ -208,7 +210,8 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* mission)
 // the destination its position (GetConnectionPosition). The path search uses the target
 // radius plus the configured margin.
 // One leg or none left in the path's system switches to m_TargetIDs and, the first time,
-// NN_PATH_ARRIVED. BuildPathObjectives builds the objectives (types 8, 9, 8).
+// NN_PATH_ARRIVED. BuildPathObjectives builds the objectives (types 8, OBJECTIVE_STATE_NO_NUMBER,
+// 8).
 // Retail: 0x06f1c530
 void MissionNNPath::Rebuild()
 {
@@ -268,8 +271,8 @@ void MissionNNPath::Rebuild()
             m_State = NN_PATH_ARRIVED;
         }
     }
-    owner->BuildPathObjectives(system, &m_Legs, &m_Objectives, m_TravelIDs, ids, ids, target, 8, 9, 8,
-                               nullptr);
+    owner->BuildPathObjectives(system, &m_Legs, &m_Objectives, m_TravelIDs, ids, ids, target, 8,
+                               OBJECTIVE_STATE_NO_NUMBER, 8, nullptr);
 }
 
 // Send the full requested count. Failed descriptions leave active entries with empty text
@@ -328,8 +331,8 @@ void MissionNNPath::Reset()
     m_Label = static_cast<char const*>(nullptr);
     m_TargetRadius = 0.0f;
     m_Label = static_cast<char const*>(nullptr);
-    m_TravelIDs = 1;
-    m_TargetIDs = 1;
+    m_TravelIDs = IDS_BLANK;
+    m_TargetIDs = IDS_BLANK;
     m_Position = {0.0f, 0.0f, 0.0f};
     m_SystemID = 0;
     m_State = NN_PATH_IDLE;

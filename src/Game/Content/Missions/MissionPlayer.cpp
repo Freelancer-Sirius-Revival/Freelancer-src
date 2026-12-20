@@ -7,6 +7,7 @@
 
 #include "Core/ContentPlayerState.h"
 #include "Server/Pub.h"
+#include "Resources/StringIDs.h"
 
 // ---------------------------------------------------------------------------------------
 // CMissionPlayer
@@ -137,7 +138,7 @@ void CMissionPlayer::SendObjectives()
                 m_SentObjectives.PushBack(kept);
             }
         }
-        if (objective->IDs == 1)
+        if (objective->IDs == IDS_BLANK)
             objective->Objective.Type =
                 (objective->Objective.Type & OBJECTIVE_REQUEST_RESET) | OBJECTIVE_STATE_NO_NUMBER;
         objective->Index = (int)index;

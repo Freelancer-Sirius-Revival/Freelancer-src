@@ -29,6 +29,11 @@ namespace
     // 2^-15: scales rand() to [0, 1) in Cnd_Timer::Parse.
     float const RAND_UNIT_SCALE = 1.0f / 32768.0f;
 
+    // Cnd_NPCSystemEnter's wait in seconds after the player's ship arrives through a jump gate or
+    // jump hole, and after the last awaited NPC ship is created.
+    constexpr float NPC_SYSTEM_ENTER_JUMP_DELAY = 10.0f;
+    constexpr float NPC_SYSTEM_ENTER_CREATED_DELAY = 2.0f;
+
     // CreateID(null), the default of the Cnd_DistVecLbl and Cnd_LootAcquired label fields.
     unsigned int const NULL_ID = CreateID(nullptr);
 
@@ -1726,7 +1731,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         if (!result)
             return false;
         // The player's own ship entering through a gate or hole (OBJ_JUMP_GATE or
-        // OBJ_JUMP_HOLE) starts a 10 s delay instead.
+        // OBJ_JUMP_HOLE) starts the NPC_SYSTEM_ENTER_JUMP_DELAY instead.
         if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
             return true;
         CContentPlayerShip* const ship = m_Mission->PlayerState->GetShipObject();
@@ -1743,7 +1748,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         m_DelayRunning = 1;
         m_DelayStart = m_Mission->GetElapsedTime();
         m_DelayElapsed = 0.0f;
-        m_Delay = 10.0f;
+        m_Delay = NPC_SYSTEM_ENTER_JUMP_DELAY;
         return false;
     }
     if (eventID == pub::Controller::Message::NPC_SHIP_CREATED)
@@ -1768,7 +1773,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             m_DelayRunning = 1;
             m_DelayStart = m_Mission->GetElapsedTime();
             m_DelayElapsed = 0.0f;
-            m_Delay = 2.0f;
+            m_Delay = NPC_SYSTEM_ENTER_CREATED_DELAY;
             return false;
         }
         // Once only "Player" is left (case-sensitive): drop it and start.
@@ -1779,7 +1784,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         m_DelayRunning = 1;
         m_DelayStart = m_Mission->GetElapsedTime();
         m_DelayElapsed = 0.0f;
-        m_Delay = 2.0f;
+        m_Delay = NPC_SYSTEM_ENTER_CREATED_DELAY;
         return false;
     }
     if (eventID != pub::Controller::Message::HEARTBEAT || m_DelayRunning == 0)

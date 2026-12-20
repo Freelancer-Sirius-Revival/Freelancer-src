@@ -20,6 +20,10 @@
 class INIReader;
 struct CSystemInfo;
 
+// The duration of a mission comm whose receiver is a player's ship (Act_SendComm,
+// Act_EtherComm and a dialog's first line); other comms take 0.5f.
+constexpr float PLAYER_TARGET_COMM_DURATION = 1.0f;
+
 // One "line = speaker, target, line nickname" value of a [Dialog] section, an element of its
 // speaker's vector (appended by MissionDialog::Load).
 struct MissionDialogLine
@@ -55,8 +59,8 @@ struct MissionDialog
     // False when the player is in another system than the dialog's.
     // Without a system nothing happens (true). Otherwise every speaker (by name: a mission
     // object, or "Player") gets its lines as pending comms, each line's target is resolved,
-    // and the first line is sent from its speaker (duration 1.0f when it goes to a player's
-    // ship, else 0.5f). False when any speaker or target was not found.
+    // and the first line is sent from its speaker (duration PLAYER_TARGET_COMM_DURATION when it
+    // goes to a player's ship, else 0.5f). False when any speaker or target was not found.
     bool Start(unsigned int const* playerID);
 
     unsigned int ControllerID;                    // the mission's controller, for FindObjectIDByName

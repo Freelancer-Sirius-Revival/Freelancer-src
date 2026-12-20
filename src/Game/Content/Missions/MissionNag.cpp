@@ -16,10 +16,23 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "Server/IServerTypes.h"
+#include "Resources/StringIDs.h"
 
 #include <cmath>
 #include <cstdio>
 #include <string.h>
+
+// Constants local to this file.
+namespace
+{
+    // The distance of Act_NagDistLeaving and Act_NagDistTowards without a distance value, and
+    // of a distance value of exactly -1.
+    constexpr float DEFAULT_NAG_DISTANCE = 4000.0f;
+
+    // The nag lines a distance nag plays before the last one fails the mission.
+    constexpr int NAGS_BEFORE_FAIL = 4;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -61,11 +74,11 @@ namespace
         }
     }
 
-    // Only an exact -1 becomes the default 4000.
+    // Only an exact -1 becomes DEFAULT_NAG_DISTANCE.
     float NagDistanceOrDefault(float value)
     {
         if (value == -1.0f)
-            return 4000.0f;
+            return DEFAULT_NAG_DISTANCE;
         return value;
     }
 } // namespace
@@ -109,7 +122,7 @@ void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
     SystemID = mission->PlayerState->GetSystemID();
     SpeakerCostume = npc != nullptr ? &npc->Appearance : nullptr;
     VoiceID = npc != nullptr ? npc->Voice : 0;
-    SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : 1;
+    SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : IDS_BLANK;
 }
 
 // Skip docking players. A missing speaker selects an NN message, a remote one an anonymous comm.
@@ -203,7 +216,7 @@ CMissionNagDist::CMissionNagDist()
     , LeavingArea(0)
     , TimerID(0)
     , Armed(0)
-    , NagsLeft(4)
+    , NagsLeft(NAGS_BEFORE_FAIL)
 {
     MessageIDs.push_back(pub::Controller::Message::HEARTBEAT);
     MessageIDs.push_back(pub::Controller::Message::COMM_COMPLETE);
@@ -245,17 +258,20 @@ void CMissionNagDist::Say(char const* name)
         CountDown();
 }
 
-// Require 900 metres of progress towards the target over the next 20 seconds.
+// Require NAG_PROGRESS_DISTANCE of progress towards the target over the next
+// NAG_TIMER_SECONDS.
 void CMissionNagDist::StartTimer()
 {
-    Threshold = 900.0f;
+    constexpr float NAG_PROGRESS_DISTANCE = 900.0f;
+    constexpr float NAG_TIMER_SECONDS = 20.0f;
+    Threshold = NAG_PROGRESS_DISTANCE;
     unsigned int const id = g_ContentNextUniqueID;
     g_ContentNextUniqueID = id + 1;
     TimerID = id;
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
     timer.UserData = 0;
-    pub::SetTimer(Mission->ControllerID, timer, 20.0f);
+    pub::SetTimer(Mission->ControllerID, timer, NAG_TIMER_SECONDS);
 }
 
 // True on every path but COMM_COMPLETE, which returns CountDown's result.
@@ -308,7 +324,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             return true;
         if (LineID != done->LastTextID)
             return true;
-        if (done->Result != 0)
+        if (done->Result != (unsigned int)CommResult::SUCCESS)
             return true;
         return CountDown();
     }
@@ -337,7 +353,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         {
             TimerID = 0;
             Armed = 0;
-            NagsLeft = 4;
+            NagsLeft = NAGS_BEFORE_FAIL;
             return true;
         }
         state->GetPosition(&LastPosition);
@@ -542,7 +558,7 @@ CActNagDistLeaving::CActNagDistLeaving(CMissionScript* mission)
     , m_NagID(0)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_HasPosition(0)
-    , m_Distance(4000.0f)
+    , m_Distance(DEFAULT_NAG_DISTANCE)
     , m_FailMadLibID(1)
     , m_NagInCombat(0)
     , m_NagOutOfCombat(1)
@@ -627,7 +643,7 @@ bool CActNagDistLeaving::Execute()
 CActNagDistTowards::CActNagDistTowards(CMissionScript* mission)
     : CAct(mission)
     , m_NagID(0)
-    , m_Distance(4000.0f)
+    , m_Distance(DEFAULT_NAG_DISTANCE)
     , m_FailMadLibID(1)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_NagInCombat(0)

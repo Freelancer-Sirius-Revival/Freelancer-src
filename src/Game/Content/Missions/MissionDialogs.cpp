@@ -173,7 +173,8 @@ bool MissionDialog::Start(unsigned int const* playerID)
             result = false;
     }
 
-    // The first line from its speaker; 1.0f when the target is a player's ship, else 0.5f.
+    // The first line from its speaker; PLAYER_TARGET_COMM_DURATION when the target is a player's
+    // ship, else 0.5f.
     if (speaker == nullptr)
         return result;
     float duration = 0.5f;
@@ -183,7 +184,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
     {
         if (targetID == playerIt->second->GetShipID())
         {
-            duration = 1.0f;
+            duration = PLAYER_TARGET_COMM_DURATION;
             break;
         }
     }

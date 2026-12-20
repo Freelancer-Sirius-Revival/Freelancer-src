@@ -45,7 +45,7 @@ public:
     Costume const* SpeakerCostume;    // &[NPC] space_costume of the speaker, or null
     unsigned int VoiceID;             // [NPC] voice, or 0
     unsigned int LineID;              // GetNicknameID of the last line
-    unsigned int SpeakerNameID;       // [NPC] individual_name, or 1
+    unsigned int SpeakerNameID;       // [NPC] individual_name, or IDS_BLANK
 
     unsigned char Done;              // set: DispatchNagMessage removes the object
     std::vector<pub::Controller::Message> MessageIDs; // messages HandleMessage gets

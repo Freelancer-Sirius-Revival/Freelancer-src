@@ -11,6 +11,7 @@
 #include "Common/FixedString.h"
 #include "Math/Math3D.h"
 #include "Server/Pub.h"
+#include "Resources/StringIDs.h"
 
 #include <cstdio>
 #include <list>
@@ -87,8 +88,8 @@ private:
     float m_TargetRadius = 0.0f;                            // pub::SpaceObj::GetRadius of the target
     FixedString<0x30> m_Label = {0, {0}};                       // Act_NNPath s2 (object label)
     std::list<NNPathLeg> m_Legs;
-    int m_TravelIDs = 1;                                    // Act_NNPath i0: ids of the path objectives
-    int m_TargetIDs = 1;                                    // Act_NNPath i1: ids once the target is one leg away
+    int m_TravelIDs = IDS_BLANK;                            // Act_NNPath i0: ids of the path objectives
+    int m_TargetIDs = IDS_BLANK;                            // Act_NNPath i1: ids once the target is one leg away
     unsigned int m_SystemID = 0;                            // Act_NNPath s3/s5 (else the player's system)
     unsigned char m_Active = 0;                            // Act_NNPath / Load 1, Reset 0
     int m_State = 0;                                        // NNPathState
