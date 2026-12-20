@@ -28,18 +28,29 @@
 #include <new>
 #include "AISteerInternal.h"  // the free AI geometry functions
 
-// The squared per-axis change below which SetAxisThrottle and the nudge commit leave the ship
-// alone; the float just above 1e-6.
-constexpr float THRUST_CHANGE_EPSILON = 1.00000011e-06f;
+// Constants local to this file.
+namespace
+{
+    // The squared per-axis change below which SetAxisThrottle and the nudge commit leave the
+    // ship alone; the float just above 1e-6.
+    constexpr float THRUST_CHANGE_EPSILON = 1.00000011e-06f;
+    // The default of the [AI] key max_cruise_throttle.
+    constexpr float DEFAULT_MAX_CRUISE_THROTTLE = 1.2f;
+    // BlendNudgeDirection: a stronger request is added as request * scale * dt * |request|;
+    // the current nudge is kept only above this cosine with the request.
+    constexpr float NUDGE_BLEND_SCALE = 1.5f;
+    constexpr float NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
+} // namespace
 
 // Variables local to this file.
 namespace
 {
     // The highest cruise throttle SetThrottle passes on.
-    float s_MaxCruiseThrottle = 1.2f;
+    float s_MaxCruiseThrottle = DEFAULT_MAX_CRUISE_THROTTLE;
 
     const DecompExtended::Key THRUST_KEYS[] = {
-        DecompExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle, 1.2f,
+        DecompExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle,
+                            DEFAULT_MAX_CRUISE_THROTTLE,
                             DecompExtended::SIDE_BOTH, "fraction of cruise speed",
                             "Caps the cruise throttle requested "
                             "by NPCs and the player's autopilot.")
@@ -329,14 +340,6 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 }
 
 
-// Constants local to this file.
-namespace
-{
-    float const NUDGE_BLEND_SCALE = 1.5f;
-
-    float const NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
-} // namespace
-
 // Blend a stronger request with the current nudge only when their directions nearly agree.
 // Retail: 0x062e8e60
 void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
@@ -353,7 +356,8 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
         Acquire3DMathEngine()->TransformMatrix(nudgeWorld, orientation, nudgeLocal);
     }
 
-    // A current nudge not aligned with the wanted direction (dot < 0.99f) is dropped.
+    // A current nudge not aligned with the wanted direction (dot < NUDGE_ALIGNMENT_THRESHOLD)
+    // is dropped.
     {
         Vector normWorking;
         Vector normNudge;

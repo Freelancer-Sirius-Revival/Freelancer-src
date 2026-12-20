@@ -43,7 +43,7 @@ namespace
     // The half-angle of the cone in which an NPC gun counts as pointing at its target, in
     // degrees as the file gives it and in radians as IsPointingAt takes it (pi/60).
     float s_GunFireConeDegrees = GUN_FIRE_CONE_DEGREES;
-    float s_GunFireConeRadians = 0.05235988f;
+    float s_GunFireConeRadians = (float)(GUN_FIRE_CONE_DEGREES * (PI_DOUBLE / 180.0));
 
     // Derives s_GunFireConeRadians again after decomp_extended.ini has set a key.
     void UpdateGunFireCone()
@@ -66,6 +66,22 @@ namespace
 
     DecompExtended::Registration s_FireControlKeysRegistration(FIRE_CONTROL_KEYS,
                                                               UpdateGunFireCone);
+} // namespace
+
+// Constants local to this file.
+namespace
+{
+    // rand() times this is a fraction in [0, 1) (1/32768).
+    constexpr float RAND_UNIT_SCALE = 3.0517578125e-05f;
+    // The line-of-fire ray runs along the barrel from this distance to the far one.
+    constexpr float LINE_OF_FIRE_RAY_START = 20.0f;
+    constexpr float LINE_OF_FIRE_RAY_END = 2000.0f;
+    // A player target slower than sqrt(10) is aimed at without spread (squared speed).
+    constexpr double SLOW_PLAYER_TARGET_SPEED_SQUARED = 10.0;
+    // A spread angle (radians) at or below this aims at the lead position without spread.
+    constexpr float MIN_AIM_SPREAD_ANGLE = 0.01f;
+    // Mines are dropped only while the own speed is above this.
+    constexpr double MINE_DROP_MIN_SPEED = 20.0;
 } // namespace
 
 // Once triggered, the timer runs to expiry even if the damage level drops below threshold.
@@ -297,17 +313,17 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     unsigned const systemID = system->GetID();
     Vector const targetPos = target->GetPosition();
 
-    // Far = barrel + dir * 2000.0f, near = barrel + dir * 20.0f. x and y add the unrounded
-    // product; z's is rounded first.
+    // Far = barrel + dir * LINE_OF_FIRE_RAY_END, near = barrel + dir * LINE_OF_FIRE_RAY_START.
+    // x and y add the unrounded product; z's is rounded first.
     Vector rayEnd;
-    rayEnd.x = (float)((double)barrelDir.x * 2000.0f + barrelPos.x);
-    rayEnd.y = (float)((double)barrelPos.y + (double)barrelDir.y * 2000.0f);
-    float const farDz = (float)((double)barrelDir.z * 2000.0f);
+    rayEnd.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_END + barrelPos.x);
+    rayEnd.y = (float)((double)barrelPos.y + (double)barrelDir.y * LINE_OF_FIRE_RAY_END);
+    float const farDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_END);
     rayEnd.z = (float)((double)barrelPos.z + farDz);
     Vector rayStart;
-    rayStart.x = (float)((double)barrelDir.x * 20.0f + barrelPos.x);
-    rayStart.y = (float)((double)barrelDir.y * 20.0f + barrelPos.y);
-    float const nearDz = (float)((double)barrelDir.z * 20.0f);
+    rayStart.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_START + barrelPos.x);
+    rayStart.y = (float)((double)barrelDir.y * LINE_OF_FIRE_RAY_START + barrelPos.y);
+    float const nearDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_START);
     rayStart.z = (float)((double)nearDz + barrelPos.z);
 
     int const MAX_RAY_HITS = 8;
@@ -388,7 +404,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
 
     // One rand() * 2^-15, rounded to float.
     int const randBits = std::rand();
-    float const randFrac = (float)((double)randBits * (double)3.0517578125e-05f);
+    float const randFrac = (float)((double)randBits * (double)RAND_UNIT_SCALE);
 
     // A player target slower than sqrt(10) gets leadPos as is.
     // The exponent is gun_fire_accuracy_power for a player target, _npc otherwise.
@@ -398,7 +414,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
         Vector const velocity = target->GetVelocity();
         double const speedSq = ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
                                (double)velocity.z * velocity.z;
-        if (speedSq < 10.0)
+        if (speedSq < SLOW_PLAYER_TARGET_SPEED_SQUARED)
         {
             *outPos = leadPos;
             return;
@@ -417,7 +433,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     Vector const randVec = RandomVector(1.0f);
 
     // Unordered returns leadPos.
-    if (!(spread > 0.01f))
+    if (!(spread > MIN_AIM_SPREAD_ANGLE))
     {
         *outPos = leadPos;
         return;
@@ -679,12 +695,12 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
         return 2;
 
     // aggressive is the drop-mines damage reaction timer's Active byte. The own speed must
-    // exceed 20.0f.
+    // exceed MINE_DROP_MIN_SPEED.
     bool const aggressive = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_DROP_MINES_DAMAGE].Active != 0;
     Vector const velocity = sys->SelfTarget.Iface->GetVelocity();
     double const speed = std::sqrt(((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
                                    (double)velocity.x * velocity.x);
-    if (!(speed > 20.0))
+    if (!(speed > MINE_DROP_MIN_SPEED))
         return result;
 
     // A damage reaction bypasses the trailing-ship check and the normal firing interval.
@@ -829,7 +845,7 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
     // 1.0 is a double.
     float const spreadRange = gun.GunRangeThresholdVariancePercent;
     float const negRange = -spreadRange;
-    double const frac = (double)std::rand() * (double)3.0517578125e-05f;
+    double const frac = (double)std::rand() * (double)RAND_UNIT_SCALE;
     float const spreadValue =
         (float)((((double)spreadRange - (double)negRange) * frac + (double)negRange + 1.0) * (double)gun.GunRangeThreshold);
 

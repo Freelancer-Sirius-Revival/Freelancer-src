@@ -26,6 +26,15 @@
 #include <cstdint>
 #include <new>
 
+// Constants local to this file.
+namespace
+{
+    // rand() times this is a fraction in [0, 1) (1/32768).
+    constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
+    // The period of the gun groups' auto-turret target scan.
+    constexpr float AUTO_TURRET_SCAN_PERIOD = 1.0f;
+} // namespace
+
 
 // ============================================================================
 // SystemManager
@@ -136,9 +145,8 @@ void SystemManagerGunGroupManager::Init(SystemManager* owner)
     (void)ResolveHardpoints();
     for (int index = 0; index < m_GunCount; ++index)        // count re-read each pass
         RandomizeSlotTiming(&m_Guns[index]);
-    float const period = 1.0f;
-    m_ScanPeriod = period;
-    m_ScanTimer = (float)rand() * (1.0f / 32768.0f) * period;
+    m_ScanPeriod = AUTO_TURRET_SCAN_PERIOD;
+    m_ScanTimer = (float)rand() * RAND_UNIT_SCALE * AUTO_TURRET_SCAN_PERIOD;
 }
 
 // Every "if live" below re-reads the watcher.

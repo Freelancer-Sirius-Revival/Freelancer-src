@@ -19,6 +19,62 @@
 
 using namespace CmnAiSteer;
 
+// Constants local to this file.
+namespace
+{
+    // A direction shorter than this is not normalised: it becomes zero.
+    constexpr float MIN_DIRECTION_LENGTH = 0.01f;
+    // BuildOrientationBasis: a forward vector with a squared length below this gives an
+    // unset matrix; an up hint whose cosine with the forward axis reaches the bound is not used.
+    constexpr double MIN_FORWARD_LENGTH_SQUARED = 0.0001;
+    constexpr double UP_HINT_PARALLEL_COSINE = 0.999;
+    // Two unit vectors whose cosine reaches this count as parallel.
+    constexpr float NEARLY_PARALLEL_COSINE = 0.9999f;
+    // BuildPerpendicularFrame: a direction with a squared length below this is rejected.
+    constexpr double MIN_FRAME_DIRECTION_LENGTH_SQUARED = 1e-05;
+    // LimitAxisThrottleForTurn: angular speeds below these count as zero.
+    constexpr float MIN_TURN_ANGULAR_SPEED = 0.01f;
+    constexpr double MIN_TURN_TIME_ANGULAR_SPEED = 0.001;
+    // The pitch and yaw throttle is limited once the remaining angle is below this share of
+    // the angle the ship turns through while it slows, with a floor.
+    constexpr double TURN_REACH_SHARE = 0.98;
+    constexpr float MIN_TURN_REACH = 0.001f;
+    // How far the commanded pitch and yaw throttle may exceed the present one.
+    constexpr float AXIS_THROTTLE_MARGIN = 0.4f;
+    // The roll command is renormalised when its squared length is above this.
+    constexpr double MIN_ROLL_COMMAND_LENGTH_SQUARED = 0.01;
+    // The roll factor of a bank blend rises as (angle / BANK_BLEND_RAMP_ANGLE)^2 / 2 up to
+    // the ramp angle, stays at BANK_BLEND_PLATEAU up to a right angle, and is 1 beyond.
+    constexpr float BANK_BLEND_RAMP_ANGLE = PI_FLOAT / 8.0f;
+    constexpr float BANK_BLEND_RAMP_SCALE = 8.0f / PI_FLOAT;
+    constexpr float BANK_BLEND_PLATEAU = 0.5f;
+    // ComputeBankedSteeringFrame: a world-space bank vector is used only while the frame's
+    // forward axis is less aligned with the ship's than this.
+    constexpr float BANK_WORLD_ALIGNED_COSINE = 0.98f;
+    // The ship does not steer while its forward axis is aligned with the target direction
+    // above this.
+    constexpr float STEER_ALIGNED_COSINE = 0.999f;
+    // The cosine bound passed to BuildPerpendicularFrame (45 degrees).
+    constexpr float PERPENDICULAR_FRAME_MAX_COSINE = 0.707f;
+    // A roll scale at or below this does not bank.
+    constexpr float MIN_ROLL_SCALE = 0.01f;
+    // The bank angle uses at least this share of the throttle.
+    constexpr float MIN_BANK_THROTTLE = 0.4f;
+    // A time long enough for a roll to come to rest: the distance is the whole coast.
+    constexpr float COAST_TIME = 1000.0f;
+    // Added to the coasting roll angle before the blend divides by it (pi/10 as a float).
+    constexpr double ROLL_BLEND_ANGLE_PAD = (double)(PI_FLOAT / 10.0f);
+    // A roll blend below this is zero.
+    constexpr float MIN_ROLL_BLEND = 0.005f;
+    // SteeringFrameFromRelativeDir's cosine bound for BuildPerpendicularFrame.
+    constexpr float RELATIVE_DIR_MAX_COSINE = 0.999f;
+    // TurnHelper::GetAngularThrottle: an axis with a squared length up to this is not
+    // normalised; x and y are scaled to 1 above the floor; |z| above the snap is set to +/-1.
+    constexpr float MIN_TURN_AXIS_LENGTH_SQUARED = 1e-5f;
+    constexpr double MIN_TURN_AXIS_XY = 0.001;
+    constexpr double TURN_AXIS_Z_SNAP = 0.1;
+} // namespace
+
 // ----------------------------------------------------------------------------
 // BuildOrientationBasis -- see AISteerInternal.h for the writeup.
 // ----------------------------------------------------------------------------
@@ -55,7 +111,7 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
     // A very short forward vector takes the early exit before any matrix entries
     // have been assigned. The default Matrix constructor leaves them uninitialized.
     double const zRawSq = ((double)zRaw.y * zRaw.y + (double)zRaw.z * zRaw.z) + (double)zRaw.x * zRaw.x;
-    if (zRawSq < 0.0001)
+    if (zRawSq < MIN_FORWARD_LENGTH_SQUARED)
     {
         out = result;
         return;
@@ -66,14 +122,14 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 
     if (upHint != nullptr)
     {
-        // d stays on the x87 stack, clamped in place; double 0.999. Not-less (and NaN)
-        // goes to the fallback.
+        // d stays on the x87 stack, clamped in place. Not-less (and NaN) goes to the
+        // fallback.
         double d = BankDot(*upHint, z);
         if (d > 1.0f)
             d = 1.0f;
         else if (d < -1.0f)
             d = -1.0f;
-        if (std::fabs(d) < 0.999)
+        if (std::fabs(d) < UP_HINT_PARALLEL_COSINE)
         {
             Vector right;
             VecCross3(&right, upHint, &z);
@@ -97,8 +153,8 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
     float const d0 = ClampedFloatDot(right, z);
     float const d1 = ClampedFloatDot(up, z);
 
-    // The bound is (double)0.9999f; not-less (and NaN) takes the C0 arm.
-    if (std::fabs((double)d1) < (double)0.9999f)
+    // Not-less (and NaN) takes the C0 arm.
+    if (std::fabs((double)d1) < (double)NEARLY_PARALLEL_COSINE)
     {
         // Normalised with the inline idiom, not VecNormalize3.
         Vector zScaled;
@@ -156,16 +212,16 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     double const lenSqDir = ((double)direction.x * direction.x +
                              (double)direction.y * direction.y) +
                             (double)direction.z * direction.z;
-    if (lenSqDir < 1e-05)
+    if (lenSqDir < MIN_FRAME_DIRECTION_LENGTH_SQUARED)
         return false;
 
-    // Normalized by the float-rounded length when the unrounded length is above 0.01f;
-    // not-greater takes the zero arm.
+    // Normalized by the float-rounded length when the unrounded length is above
+    // MIN_DIRECTION_LENGTH; not-greater takes the zero arm.
     Vector negDir{ -direction.x, -direction.y, -direction.z };
     double const negDirLen = std::sqrt(((double)negDir.x * negDir.x +
                                         (double)negDir.y * negDir.y) +
                                        (double)negDir.z * negDir.z);
-    if (negDirLen > (double)(0.01f))
+    if (negDirLen > (double)MIN_DIRECTION_LENGTH)
         negDir /= (float)negDirLen;
     else
         negDir = Vector{ 0.0f, 0.0f, 0.0f };
@@ -187,7 +243,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     if (!((double)dotThreshold > std::fabs(dot)))
         return false;
 
-    // right = cross(reference, negDir), normalized above 0.01f, zeroed otherwise.
+    // right = cross(reference, negDir), normalized above MIN_DIRECTION_LENGTH, zeroed otherwise.
     Vector right;
     right.x = (float)((double)negDir.z * ref.y - (double)negDir.y * ref.z);
     right.y = (float)((double)ref.z * negDir.x - (double)negDir.z * ref.x);
@@ -195,7 +251,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     double const rightLen = std::sqrt(((double)right.z * right.z +
                                        (double)right.y * right.y) +
                                       (double)right.x * right.x);
-    if (rightLen > (double)(0.01f))
+    if (rightLen > (double)MIN_DIRECTION_LENGTH)
         right /= (float)rightLen;
     else
         right = Vector{ 0.0f, 0.0f, 0.0f };
@@ -404,11 +460,11 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     double const angularSpeedXYD = std::sqrt((double)localAngularVelocity.x * localAngularVelocity.x +
                                              (double)localAngularVelocity.y * localAngularVelocity.y);
     float angularSpeedXY = (float)angularSpeedXYD;
-    if (angularSpeedXYD < (double)(0.01f))
+    if (angularSpeedXYD < (double)MIN_TURN_ANGULAR_SPEED)
         angularSpeedXY = 0.0f;
 
     float const angleForCall = (turnAngle < 0.0f) ? 0.0f : turnAngle;
-    float const speedForTime = ((double)angularSpeedXY < 0.001) ? 0.0f : angularSpeedXY;
+    float const speedForTime = ((double)angularSpeedXY < MIN_TURN_TIME_ANGULAR_SPEED) ? 0.0f : angularSpeedXY;
     float const timeToTurn = obj->GetTimeToAccelerateAngularly(0.0f, 0.0f, speedForTime, angleForCall);
 
     // Less-or-equal gives 0; greater and unordered call GetAngularDistanceTravelled.
@@ -419,13 +475,13 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     }
     else
     {
-        float const speedForDistance = ((double)angularSpeedXY < 0.001) ? 0.0f : angularSpeedXY;
+        float const speedForDistance = ((double)angularSpeedXY < MIN_TURN_TIME_ANGULAR_SPEED) ? 0.0f : angularSpeedXY;
         reach = obj->GetAngularDistanceTravelled(0.0f, 0.0f, speedForDistance, timeToTurn);
     }
 
-    double gate = reach * 0.98;
-    if (gate < (double)(0.001f))
-        gate = (double)(0.001f);
+    double gate = reach * TURN_REACH_SHARE;
+    if (gate < (double)MIN_TURN_REACH)
+        gate = (double)MIN_TURN_REACH;
 
     float planeLimit = 1.0f;
     if ((double)angleZ < gate)
@@ -463,9 +519,9 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     double const commandPlaneLen = std::sqrt(((double)commandPlane.z * commandPlane.z +
                                               (double)commandPlane.y * commandPlane.y) +
                                              (double)commandPlane.x * commandPlane.x);
-    if (commandPlaneLen + 0.4f > throttlePlaneLen)
+    if (commandPlaneLen + AXIS_THROTTLE_MARGIN > throttlePlaneLen)
     {
-        double const limit = throttlePlaneLen + 0.4f;
+        double const limit = throttlePlaneLen + AXIS_THROTTLE_MARGIN;
         if ((double)ratio > limit)
             ratio = (float)limit;
     }
@@ -473,27 +529,27 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     if (ratio > planeLimit)
         ratio = planeLimit;
 
-    // p2 is re-normalised (VecNormalize3) when its squared length exceeds 0.01. A NaN
-    // angleY takes 1.0f.
+    // p2 is re-normalised (VecNormalize3) when its squared length exceeds
+    // MIN_ROLL_COMMAND_LENGTH_SQUARED. A NaN angleY takes 1.0f.
     float zFactor = 1.0f;
     if (bankBlend)
     {
         double const p2LenSq = ((double)p2.x * p2.x + (double)p2.y * p2.y) + (double)p2.z * p2.z;
-        if (p2LenSq > 0.01)
+        if (p2LenSq > MIN_ROLL_COMMAND_LENGTH_SQUARED)
         {
             Vector normalized;
             VecNormalize3(&p2, &normalized);
             p2 = normalized;
         }
 
-        if (angleY < 0.39269909f)
+        if (angleY < BANK_BLEND_RAMP_ANGLE)
         {
-            double const t = (double)angleY * 2.5464790f;
-            zFactor = (float)(t * t * 0.5f);
+            double const t = (double)angleY * BANK_BLEND_RAMP_SCALE;
+            zFactor = (float)(t * t * BANK_BLEND_PLATEAU);
         }
         else
         {
-            zFactor = 0.5f;
+            zFactor = BANK_BLEND_PLATEAU;
             if (!((double)angleY < (double)HALF_PI_FLOAT))
                 zFactor = 1.0f;
         }
@@ -528,13 +584,14 @@ namespace
         return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     }
 
-    // The normalize-or-zero idiom of ComputeBankedSteeringFrame: a length greater than 0.01f
-    // divides by the float-rounded length, not-greater (and unordered) zeroes.
+    // The normalize-or-zero idiom of ComputeBankedSteeringFrame: a length greater than
+    // MIN_DIRECTION_LENGTH divides by the float-rounded length, not-greater (and unordered)
+    // zeroes.
     void BankNormalizeOrZero(Vector& v)
     {
         double const length = std::sqrt(((double)v.x * v.x + (double)v.y * v.y) +
                                         (double)v.z * v.z);
-        if (length > (double)(0.01f))
+        if (length > (double)MIN_DIRECTION_LENGTH)
             v /= (float)length;
         else
             v = Vector{ 0.0f, 0.0f, 0.0f };
@@ -561,7 +618,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         double const aligned = ((double)frameForward.x * ifaceForward.x +
                                 (double)frameForward.z * ifaceForward.z) +
                                (double)frameForward.y * ifaceForward.y;
-        if (!(aligned < (double)(0.98f)))
+        if (!(aligned < (double)BANK_WORLD_ALIGNED_COSINE))
             return false;
         Transform const& xform = elem->Iface->GetTransform();
         Vector local;
@@ -582,10 +639,10 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         (double)ifaceForward2.y * targetDir.y));
     Vector const ifaceUp = MatrixColumn1(elem->Iface->GetTransform().rotation);
 
-    // Against 0.999f; greater goes to the tail. An up-dot that is not less than 0
-    // (including unordered) steers; less asks IsPlayer.
+    // Greater goes to the tail. An up-dot that is not less than 0 (including unordered)
+    // steers; less asks IsPlayer.
     bool steer = false;
-    if (!(absTargetAlign > 0.999f))
+    if (!(absTargetAlign > STEER_ALIGNED_COSINE))
     {
         double const upDot = ((double)ifaceUp.x * targetDir.x + (double)ifaceUp.z * targetDir.z) +
                              (double)ifaceUp.y * targetDir.y;
@@ -600,11 +657,11 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         float rollDirSign = bankLocal.y;
         float rollScale = 0.0f;
 
-        // Threshold 0.707f; the negation is exact.
+        // The negation is exact.
         Vector const ifaceForward3 = MatrixColumn2(elem->Iface->GetTransform().rotation);
         Vector const negForward3{ -ifaceForward3.x, -ifaceForward3.y, -ifaceForward3.z };
         Matrix perpFrame;
-        if (BuildPerpendicularFrame(negForward3, &perpFrame, 0.707f, &targetDir))
+        if (BuildPerpendicularFrame(negForward3, &perpFrame, PERPENDICULAR_FRAME_MAX_COSINE, &targetDir))
         {
             Vector const perpRight = MatrixColumn0(perpFrame);
             Transform const& xform = elem->Iface->GetTransform();
@@ -633,18 +690,18 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
                 rollScale = 1.0f;
         }
 
-        // When |rollScale| > 0.01f: |GetThrottle| floored to 0.4f, times GetMaxBankAngle and
-        // |rollScale| on the FPU.
+        // When |rollScale| > MIN_ROLL_SCALE: |GetThrottle| floored to MIN_BANK_THROTTLE, times
+        // GetMaxBankAngle and |rollScale| on the FPU.
         bool rollSignSet = false;
         float bankAngle = 0.0f;
         double const absRollScale = std::fabs((double)rollScale);
-        if (absRollScale > (double)(0.01f))
+        if (absRollScale > (double)MIN_ROLL_SCALE)
         {
             bankAngle = 0.0f;
             elem->Iface->GetThrottle(bankAngle);
             bankAngle = std::fabs(bankAngle);
-            if (bankAngle < 0.4f)
-                bankAngle = 0.4f;
+            if (bankAngle < MIN_BANK_THROTTLE)
+                bankAngle = MIN_BANK_THROTTLE;
             double const maxBank = elem->Iface->GetMaxBankAngle();
             bankAngle = (float)(maxBank * bankAngle * absRollScale);
             if (rollScale < 0.0f)
@@ -653,12 +710,11 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
         float const cosAbsBank = X87CosF(std::fabs((double)bankAngle));
 
-        // Against (double)0.9999f.
         Vector const ifaceForward4 = MatrixColumn2(elem->Iface->GetTransform().rotation);
         double const absForwardDot = std::fabs(
             ((double)ifaceForward4.z * targetDir.z + (double)ifaceForward4.y * targetDir.y) +
             (double)ifaceForward4.x * targetDir.x);
-        if (absForwardDot < (double)(0.9999f) && absRollScale > (double)(0.01f))
+        if (absForwardDot < (double)NEARLY_PARALLEL_COSINE && absRollScale > (double)MIN_ROLL_SCALE)
         {
             // Right = cross(F, T).
             Vector const f5 = MatrixColumn2(elem->Iface->GetTransform().rotation);
@@ -731,7 +787,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             double const absUpDot = std::fabs(
                 ((double)ifaceUp2.z * targetDir.z + (double)ifaceUp2.y * targetDir.y) +
                 (double)ifaceUp2.x * targetDir.x);
-            if (absUpDot < (double)(0.9999f))
+            if (absUpDot < (double)NEARLY_PARALLEL_COSINE)
             {
                 Vector const u3 = MatrixColumn1(elem->Iface->GetTransform().rotation);
                 Vector upCross;
@@ -776,11 +832,11 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
                 }
             }
 
-            // The 3-argument GetAngularDistanceTravelled; 0.3141592741012573 is a double.
+            // The 3-argument GetAngularDistanceTravelled.
             float const angularSpeed = elem->Iface->GetAngularSpeedZ(1.0f);
             double const denom =
-                (double)(elem->Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, 1000.0f)) +
-                0.3141592741012573;
+                (double)(elem->Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, COAST_TIME)) +
+                ROLL_BLEND_ANGLE_PAD;
 
             // Unordered gives 1.0.
             double blend;
@@ -792,7 +848,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             {
                 blend = (double)rotatedAngle / denom;
                 blend = blend * blend;
-                if (blend < (double)(0.005f))
+                if (blend < (double)MIN_ROLL_BLEND)
                     blend = 0.0;
             }
             double const signedValue = blend * rollDirSign;
@@ -805,7 +861,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             bankLocal.z = (float)(-BankDot(ifaceRightF, targetDir));
             Vector const ifaceForwardF = MatrixColumn2(elem->Iface->GetTransform().rotation);
             Vector const negForwardF{ -ifaceForwardF.x, -ifaceForwardF.y, -ifaceForwardF.z };
-            BuildPerpendicularFrame(negForwardF, &newFrame, 0.707f, &targetDir);
+            BuildPerpendicularFrame(negForwardF, &newFrame, PERPENDICULAR_FRAME_MAX_COSINE, &targetDir);
         }
     }
 
@@ -845,7 +901,7 @@ namespace CmnAiSteer
         Vector hint = upHint;
         Matrix frame;
         Matrix basis;
-        if (BuildPerpendicularFrame(relDir, &frame, 0.999f, &hint))
+        if (BuildPerpendicularFrame(relDir, &frame, RELATIVE_DIR_MAX_COSINE, &hint))
         {
             // Column 1 of frame becomes the up hint.
             hint.x = frame.e[0][1];
@@ -892,7 +948,7 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
     double const asinZ = std::asin((double)quat.z);
     axis.z = (float)asinZ;
     double const axisLenSq = (asinZ * axis.z + (double)axis.x * axis.x) + (double)axis.y * axis.y;
-    if (axisLenSq > (double)(9.99999975e-06f))
+    if (axisLenSq > (double)MIN_TURN_AXIS_LENGTH_SQUARED)
     {
         double const inv = 1.0 / std::sqrt(axisLenSq);
         axis.x = (float)(axis.x * inv);
@@ -908,15 +964,15 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
     double const absX = std::fabs((double)localAxis.x);
     double const absY = std::fabs((double)localAxis.y);
     double const maxXY = (absX > absY) ? absX : absY;
-    if (maxXY > 0.001)
+    if (maxXY > MIN_TURN_AXIS_XY)
     {
         double const invMax = 1.0 / maxXY;
         scaled.x = (float)(localAxis.x * invMax);
         scaled.y = (float)(invMax * localAxis.y);
     }
 
-    // |z| above 0.1 snaps z to +/-1.
-    if (std::fabs((double)localAxis.z) > 0.1)
+    // |z| above TURN_AXIS_Z_SNAP snaps z to +/-1.
+    if (std::fabs((double)localAxis.z) > TURN_AXIS_Z_SNAP)
     {
         scaled.z = 1.0f;
         if (!((double)localAxis.z > 0.0))

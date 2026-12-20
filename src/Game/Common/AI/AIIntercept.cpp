@@ -13,6 +13,30 @@
 
 using namespace CmnAiSteer;
 
+// Constants local to this file.
+namespace
+{
+    // A direction shorter than this is not normalised: it becomes zero.
+    constexpr float MIN_DIRECTION_LENGTH = 0.01f;
+    // The corners of a box, in 3-bit order (X high, Z low).
+    constexpr int BOX_CORNER_COUNT = 8;
+    // ComputeShapeBiasedAvoidDirection: an obstacle centre closer than this in local space
+    // answers the local +X axis.
+    constexpr double AVOID_MIN_LOCAL_DISTANCE = 1e-5;
+    // An obstacle is flat (or tall) when its horizontal half-extent is more than this many
+    // times its height (or the reverse).
+    constexpr double OBSTACLE_SHAPE_RATIO = 2.0;
+    // The factor on the local axis a flat or tall obstacle damps before renormalising.
+    constexpr float OBSTACLE_AXIS_DAMPING = 0.3f;
+    // EstimateTurnCircleApproachCost: only a point beyond the minimum distance and inside
+    // max(radius * APPROACH_RANGE_RADII, APPROACH_MIN_RANGE) costs anything, and only for a
+    // turn radius above the minimum.
+    constexpr float APPROACH_MIN_DISTANCE = 0.01f;
+    constexpr float APPROACH_RANGE_RADII = 5.0f;
+    constexpr double APPROACH_MIN_RANGE = 100.0;
+    constexpr float APPROACH_MIN_TURN_RADIUS = 0.01f;
+} // namespace
+
 namespace
 {
     // Shared body of IsWithinInterceptRange / GetInterceptClearance when both objects'
@@ -260,9 +284,9 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
     // From the iface's centre to Point.
     Vector dir{ point.x - centre.x, point.y - centre.y, point.z - centre.z };
 
-    // Unrounded length against 0.01f; not-greater zeroes the direction.
+    // Unrounded length against MIN_DIRECTION_LENGTH; not-greater zeroes the direction.
     double const length = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
-    if (length > 0.01f)
+    if (length > MIN_DIRECTION_LENGTH)
     {
         // Unrounded reciprocal; only the products round.
         double const inv = 1.0 / length;
@@ -337,9 +361,10 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     Vector dir{ elemCentre.x - targetCentre.x,
                 elemCentre.y - targetCentre.y,
                 elemCentre.z - targetCentre.z };
-    // The unrounded length is compared against 0.01f; the divide uses a rounded copy.
+    // The unrounded length is compared against MIN_DIRECTION_LENGTH; the divide uses a rounded
+    // copy.
     double const distance = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
-    if (distance > 0.01f)
+    if (distance > MIN_DIRECTION_LENGTH)
     {
         dir /= (float)distance;
     }
@@ -405,12 +430,12 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
     direction.y = target->CachedPos.y - reference->CachedPos.y;
     direction.z = target->CachedPos.z - reference->CachedPos.z;
 
-    // A real sqrt here, not the fast-length idiom; compared unrounded against 0.01f,
-    // not-greater zeroes. Only the normalised components round.
+    // A real sqrt here, not the fast-length idiom; compared unrounded against
+    // MIN_DIRECTION_LENGTH, not-greater zeroes. Only the normalised components round.
     double const length = std::sqrt(((double)direction.z * direction.z +
                                      (double)direction.y * direction.y) +
                                     (double)direction.x * direction.x);
-    if (length > 0.01f)
+    if (length > MIN_DIRECTION_LENGTH)
     {
         double const invLength = 1.0 / length;
         direction.x = (float)(direction.x * invLength);
@@ -472,7 +497,7 @@ double GetIfaceSpeed(IObjInspect const* iface)
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                                             Vector const& maximum, Vector* outCorners)
 {
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < BOX_CORNER_COUNT; ++index)
     {
         Vector const corner{ ((index & 4) != 0) ? maximum.x : minimum.x,
                              ((index & 2) != 0) ? maximum.y : minimum.y,
@@ -507,15 +532,15 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     Vector localPos;
     Acquire3DMathEngine()->InverseTransform(localPos, elem->Iface->GetTransform(), targetCentre);
 
-    // Fast length of the unrounded squared length against the double 1e-5; only "less"
-    // answers (1, 0, 0).
+    // Fast length of the unrounded squared length against AVOID_MIN_LOCAL_DISTANCE; only
+    // "less" answers (1, 0, 0).
     float const workX = localPos.x;
     float workY = localPos.y;
     float workZ = localPos.z;
     double const localLenSq = ((double)localPos.x * localPos.x +
                                (double)localPos.y * localPos.y) +
                               (double)localPos.z * localPos.z;
-    if (InlineFastLength(localLenSq) < 1e-5)
+    if (InlineFastLength(localLenSq) < AVOID_MIN_LOCAL_DISTANCE)
     {
         out->x = 1.0f;
         out->y = 0.0f;
@@ -523,21 +548,21 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         return out;
     }
 
-    // In double: flat = H / V > 2.0, tall = V / H > 2.0f.
+    // In double: flat = H / V > OBSTACLE_SHAPE_RATIO, tall = V / H > OBSTACLE_SHAPE_RATIO.
     Vector extentsMin;
     Vector extentsMax;
     target->GetArchetypeExtents(extentsMin, extentsMax);
     double const horizontalHalf = (((double)extentsMax.z - extentsMin.z) +
                                    ((double)extentsMax.x - extentsMin.x)) * 0.5;
     double const verticalExtent = (double)extentsMax.y - extentsMin.y;
-    bool const flatObstacle = (horizontalHalf / verticalExtent) > 2.0;
-    bool const tallObstacle = (verticalExtent / horizontalHalf) > 2.0;
+    bool const flatObstacle = (horizontalHalf / verticalExtent) > OBSTACLE_SHAPE_RATIO;
+    bool const tallObstacle = (verticalExtent / horizontalHalf) > OBSTACLE_SHAPE_RATIO;
 
-    // Flat: damp x by 0.3f and renormalise; axial stays unrounded, y and z use float(inv).
+    // Flat: damp x by OBSTACLE_AXIS_DAMPING and renormalise; axial stays unrounded, y and z use float(inv).
     double axial;
     if (flatObstacle)
     {
-        double const scaled = (double)localPos.x * 0.3f;
+        double const scaled = (double)localPos.x * OBSTACLE_AXIS_DAMPING;
         double const inv = 1.0 / std::sqrt(((double)workZ * workZ + (double)workY * workY) +
                                            scaled * scaled);
         float const invF = (float)inv;
@@ -550,10 +575,10 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         axial = workX;
     }
 
-    // Tall: damp y by 0.3f and renormalise; z is not written.
+    // Tall: damp y by OBSTACLE_AXIS_DAMPING and renormalise; z is not written.
     if (tallObstacle)
     {
-        double const scaled = (double)workY * 0.3f;
+        double const scaled = (double)workY * OBSTACLE_AXIS_DAMPING;
         double const inv = 1.0 / std::sqrt(((double)workZ * workZ + scaled * scaled) + axial * axial);
         axial = axial * inv;
         workY = (float)(inv * scaled);
@@ -604,12 +629,12 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     float const lenSqF = (float)lenSq;
     double const dist = InlineFastLength(lenSq);
 
-    // maxRange = max(radius * 5.0f, 100.0) unrounded; dist must lie strictly inside
-    // (0.01f, maxRange), else 1.0f.
-    double maxRange = (double)radius * 5.0f;
-    if (!(maxRange > 100.0))
-        maxRange = 100.0;
-    if (!(dist > (double)0.01f))
+    // maxRange = max(radius * APPROACH_RANGE_RADII, APPROACH_MIN_RANGE) unrounded; dist must
+    // lie strictly inside (APPROACH_MIN_DISTANCE, maxRange), else 1.0f.
+    double maxRange = (double)radius * APPROACH_RANGE_RADII;
+    if (!(maxRange > APPROACH_MIN_RANGE))
+        maxRange = APPROACH_MIN_RANGE;
+    if (!(dist > (double)APPROACH_MIN_DISTANCE))
         return defaultResult;
     if (!(dist < maxRange))
         return defaultResult;
@@ -626,10 +651,10 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     if (linearSpeed == 0.0f)
         linearSpeed = iface->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
-    // The unrounded quotient must exceed 0.01f.
+    // The unrounded quotient must exceed APPROACH_MIN_TURN_RADIUS.
     double const turnRadiusD = (double)linearSpeed / angularSpeed;
     float const turnRadius = (float)turnRadiusD;
-    if (!(turnRadiusD > (double)0.01f))
+    if (!(turnRadiusD > (double)APPROACH_MIN_TURN_RADIUS))
         return defaultResult;
 
     // The two turn-circle centres, +/-TurnRadius along the local x axis.

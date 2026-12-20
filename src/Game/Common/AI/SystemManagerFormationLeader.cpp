@@ -18,6 +18,30 @@
 
 #include <cmath>
 
+// Constants local to this file.
+namespace
+{
+    // The default of the [Formation] key leader_min_speed_fraction.
+    constexpr double DEFAULT_LEADER_MIN_SPEED_FRACTION = 0.5;
+    // ComputeFormationFollowerEnvelope: a follower's lag behind its station (the projection) is
+    // divided by these for the blend, in cruise and out of it.
+    constexpr float CRUISE_PROJECTION_DIVISOR = 1000.0f;
+    constexpr float PROJECTION_DIVISOR = 300.0f;
+    // The start of the running maxima of projection and distance.
+    constexpr float FOLLOWER_EXTENT_START = -10000.0f;
+    // With the largest lag at or below this, every follower is well ahead of its station.
+    constexpr float MIN_FOLLOWER_LAG = -20.0f;
+    // Below this lag the blend is squared, and the formation is tight enough for cruise.
+    constexpr float TIGHT_FOLLOWER_LAG = 20.0f;
+    // A squared blend below this is zero.
+    constexpr float MIN_BLEND = 0.01f;
+    // Beyond the wide angle the turn rate is this part of the slowest follower's.
+    constexpr double WIDE_ANGLE_TURN_SCALE = 0.2;
+    // Above this cosine between the leader's and every follower's heading the formation is
+    // aligned.
+    constexpr double FORMATION_ALIGNED_COSINE = 0.995;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -25,7 +49,7 @@ namespace
     // (ComputeFormationFollowerEnvelope).
     bool s_LeaderWaitsForEscorts = true;
     // The part of the slowest escort's speed and turn rate a waiting leader keeps at least.
-    double s_LeaderMinSpeedFraction = 0.5;
+    double s_LeaderMinSpeedFraction = DEFAULT_LEADER_MIN_SPEED_FRACTION;
 
     const DecompExtended::Key FORMATION_LEADER_KEYS[] = {
         DecompExtended::Bool("Formation", "leader_waits_for_escorts", &s_LeaderWaitsForEscorts,
@@ -35,7 +59,7 @@ namespace
                            "to let the leader cruise at any time and "
                            "fly at the slowest escort's full speed."),
         DecompExtended::Double("Formation", "leader_min_speed_fraction", &s_LeaderMinSpeedFraction,
-                             0.5, DecompExtended::SIDE_BOTH, "fraction",
+                             DEFAULT_LEADER_MIN_SPEED_FRACTION, DecompExtended::SIDE_BOTH, "fraction",
                              "Minimum speed and turn rate while waiting for escorts, as "
                              "a fraction of the slowest escort's speed and turn rate.")
             .Range(0.0, 1.0),
@@ -227,18 +251,8 @@ void FormationLeaderState::Update(float dt)
 //
 // x87 compares are written as plain `<` / `>`: false on NaN.
 //
-// Constants:
-//   300.0f   non-cruise projection divisor
-//   1000.0f  cruise projection divisor
-//   -20.0f   "formation has any cohesion" gate
-//   20.0f    squared-blend / tightness threshold
-//   0.01f    blend floor-to-zero epsilon
-//   0.5      (double) speed/angular floor
-//   0.2      (double) wide-angle scale
-//   0.995    (double) alignment threshold
-// The three doubles are kept as double literals rather than float ones: the float operand
-// is widened and compared or multiplied in double, and 0.2 and 0.995 are not representable
-// in float.
+// WIDE_ANGLE_TURN_SCALE and FORMATION_ALIGNED_COSINE are doubles: the float operand is widened
+// and compared or multiplied in double, and 0.2 and 0.995 are not representable in float.
 // ============================================================================
 
 // Limit the formation leader's speed and turn rate so escorts can keep up.
@@ -273,7 +287,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     CObject const* const obj = sys->OwnerObject()->Cobject();
     CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
-    // The record's own 32-entry scratch array.
+    // The record's own scratch array of AI_FORMATION_FOLLOWER_CAPACITY entries.
     IObjRW** const followers = m_FollowerScratch;
     unsigned const count =
         ship != nullptr ? (unsigned)ship->GetFormationFollowers(followers, AI_FORMATION_FOLLOWER_CAPACITY) : 0;
@@ -291,8 +305,8 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     Vector ownerFacing = { 0.0f, 0.0f, 0.0f };
     GetNegatedIfaceDirection(&ownerFacing, sys->OwnerObject());
 
-    float maxProjection = -10000.0f;
-    float maxDistance = -10000.0f;
+    float maxProjection = FOLLOWER_EXTENT_START;
+    float maxDistance = FOLLOWER_EXTENT_START;
     float minAlignCos = 1.0f;
 
     for (unsigned index = 0; index < count; ++index)
@@ -368,20 +382,20 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     (void)maxDistance;
 
     // Uses the cruise flag sampled at the top, not re-queried.
-    float const projectionDivisor = cruise ? 1000.0f : 300.0f;
+    float const projectionDivisor = cruise ? CRUISE_PROJECTION_DIVISOR : PROJECTION_DIVISOR;
 
-    // <= -20.0f (or unordered): every follower is already well ahead of its station and
-    // there is nothing for the leader to wait for.
-    if (maxProjection > -20.0f)
+    // <= MIN_FOLLOWER_LAG (or unordered): every follower is already well ahead of its station
+    // and there is nothing for the leader to wait for.
+    if (maxProjection > MIN_FOLLOWER_LAG)
     {
         // The blend stays on the x87 stack throughout.
         double blend = (double)maxProjection / projectionDivisor;
-        // Squared only below 20.0f; at or above it the linear ratio is used as-is. A leader
-        // that does not wait squares it always.
-        if (maxProjection < 20.0f || !s_LeaderWaitsForEscorts)
+        // Squared only below TIGHT_FOLLOWER_LAG; at or above it the linear ratio is used as-is.
+        // A leader that does not wait squares it always.
+        if (maxProjection < TIGHT_FOLLOWER_LAG || !s_LeaderWaitsForEscorts)
         {
             blend = blend * blend;
-            if (blend < (double)0.01f)
+            if (blend < (double)MIN_BLEND)
                 blend = 0.0;
         }
 
@@ -428,8 +442,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         }
         else
         {
-            // 0.2 is a double.
-            angularTarget = (float)((double)minFollowerAngularSpeed * 0.2);
+            angularTarget = (float)((double)minFollowerAngularSpeed * WIDE_ANGLE_TURN_SCALE);
         }
 
         // Clamp down to the slowest follower's turn rate.
@@ -452,7 +465,8 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     // While cruising, or for a leader that does not wait, the flag keeps the 1 stored above.
     // Otherwise it means "the formation is tight"; NaN in either test writes 0.
     if (!cruise && s_LeaderWaitsForEscorts)
-        out->CruiseAllowed = (maxProjection < 20.0f && (double)minAlignCos > 0.995) ? 1 : 0;
+        out->CruiseAllowed =
+            (maxProjection < TIGHT_FOLLOWER_LAG && (double)minAlignCos > FORMATION_ALIGNED_COSINE) ? 1 : 0;
 
     return true;
 }
@@ -819,7 +833,8 @@ IObjRW* FormationLeaderState::GetFormationLeader() const
     return WatchedObject(m_FormationLeaderWatcher);
 }
 
-// GetFormationFollowers fills m_FollowerScratch (at most 0x20 entries).
+// GetFormationFollowers fills m_FollowerScratch (at most AI_FORMATION_FOLLOWER_CAPACITY
+// entries).
 //
 // The count guard rejects only an exactly-zero count and the loop compares unsigned, so the
 // count is unsigned.

@@ -13,16 +13,25 @@
 #include <cstring>
 
 #include "Common/DecompExtended.h"
+#include "Math/Math3D.h"
+
+// Constants local to this file.
+namespace
+{
+    // The default of the [Goto] default_tether_near_range key below.
+    constexpr float DEFAULT_GOTO_TETHER_NEAR_RANGE = 200.0f;
+} // namespace
 
 // Variables local to this file.
 namespace
 {
     // The near range a goto directive's tether starts with ([Goto] default_tether_near_range
     // of decomp_extended.ini).
-    float s_GotoTetherNearRange = 200.0f;
+    float s_GotoTetherNearRange = DEFAULT_GOTO_TETHER_NEAR_RANGE;
 
     const DecompExtended::Key GOTO_OP_KEYS[] = {
-        DecompExtended::Float("Goto", "default_tether_near_range", &s_GotoTetherNearRange, 200.0f,
+        DecompExtended::Float("Goto", "default_tether_near_range", &s_GotoTetherNearRange,
+                            DEFAULT_GOTO_TETHER_NEAR_RANGE,
                             DecompExtended::SIDE_SERVER, "m",
                             "Near range of the tether of a goto order that names a tether "
                             "object but no ranges of its own; a guide also keeps its escort "
@@ -376,7 +385,7 @@ CDirectiveGuideOp::CDirectiveGuideOp()
     , GotoParams()
     , FollowParams()
     , StartFollowing(1)    , SampleInterval(10.0f)
-    , CourseAngleThreshold(0.3926991f)
+    , CourseAngleThreshold(PI_FLOAT / 8.0f)
     , Field_0xac(3)
     , ProgressHighThreshold(10.0f)
     , ProgressLowThreshold(-10.0f)

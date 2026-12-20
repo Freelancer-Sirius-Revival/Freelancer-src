@@ -30,6 +30,90 @@
 
 using namespace CmnAiSteer;
 
+// Constants local to this file.
+namespace
+{
+    // The defaults of the [AI] keys below.
+    constexpr float DEFAULT_MAX_CIRCUMVENT_RADIUS = 20000.0f;
+    constexpr float DEFAULT_CIRCUMVENT_MARGIN_SCALE = 0.15f;
+    // rand() times this is a fraction in [0, 1) (1/32768).
+    constexpr float RAND_UNIT_SCALE = 3.0517578125e-05f;
+    // The first guess of the fast inverse square root, from the float's bits.
+    constexpr int FAST_INV_SQRT_MAGIC = 0x5f3759df;
+    // GetContactTimeScale: the scale rises from CONTACT_SCALE_NEAR at a contact time of
+    // CONTACT_TIME_NEAR seconds or less to CONTACT_SCALE_FAR above CONTACT_TIME_FAR seconds.
+    constexpr double CONTACT_TIME_NEAR = 1.0;
+    constexpr double CONTACT_TIME_FAR = 5.0;
+    constexpr float CONTACT_SCALE_NEAR = 0.4f;
+    constexpr float CONTACT_SCALE_FAR = 0.8f;
+    // The spiral probe's ray reaches this far ahead of the nose, and circles it at this rate
+    // (radians per second).
+    constexpr float SPIRAL_PROBE_LENGTH = 900.0f;
+    constexpr float SPIRAL_ANGULAR_SPEED = 6.89f;
+    // The look-ahead is this many nose distances, at most MAX_LOOK_AHEAD.
+    constexpr float LOOK_AHEAD_NOSE_DISTANCES = 50.0f;
+    constexpr float MAX_LOOK_AHEAD = 750.0f;
+    // A ship at or below this speed does not avoid.
+    constexpr float MIN_AVOID_SPEED = 1.0f;
+    // A steering target whose squared length is at most this is not set.
+    constexpr double MIN_TARGET_LENGTH_SQUARED = 1.0;
+    // SteerTowardTarget: above this cosine the target direction is taken as is; the avoid point
+    // lies this far along the heading.
+    constexpr double TARGET_PARALLEL_COSINE = 0.98;
+    constexpr float TARGET_AVOID_POINT_DISTANCE = 1000.0f;
+    // ChooseSlot's start value for the lowest timer.
+    constexpr float LOWEST_SLOT_TIMER_START = 100000000.0f;
+    // CastConeRays casts this many rays per tick; a slot it fills holds for this long.
+    constexpr int CONE_RAY_COUNT = 3;
+    constexpr float CONE_HIT_LIFETIME = 1.0f;
+    // SteerAlongEscape: ContactTimer's value after a contact; above the cosine the heading
+    // stays forward; the turn is (1 - dot) times the gain; the avoid point lies this many
+    // look-aheads along the heading.
+    constexpr float CONTACT_HOLD_TIME = 1.0f;
+    constexpr double ESCAPE_PARALLEL_COSINE = 0.999;
+    constexpr float ESCAPE_TURN_GAIN = 0.2f;
+    constexpr float ESCAPE_AVOID_POINT_LOOK_AHEADS = 10.0f;
+    // ObstacleAvoidanceAverageActiveDirection normalises the escape only above this squared
+    // length.
+    constexpr double MIN_ESCAPE_LENGTH_SQUARED = 1e-05;
+    // RotateTowardBySlerp answers the target direction above this cosine.
+    constexpr double SLERP_PARALLEL_COSINE = 0.999;
+    // NudgeObstaclePathPoint: distances below the minimum are too close; above the aligned
+    // cosine the ship must face away from the point by the facing cosine; the reroute is
+    // skipped beyond this factor of the capsule surface distance; within the keep range the
+    // destination stays; otherwise the ray swings by the angle (radians).
+    constexpr double MIN_NUDGE_DISTANCE = 1.0;
+    constexpr float NUDGE_ALIGNED_COSINE = 0.9f;
+    constexpr float NUDGE_FACING_COSINE = 0.85f;
+    constexpr float NUDGE_CLEARANCE_FACTOR = 1.2f;
+    constexpr float NUDGE_KEEP_DESTINATION_RANGE = 100.0f;
+    constexpr float NUDGE_SWING_ANGLE = 0.3f;
+    // The clearance added to a celestial body's radius or atmosphere range for the path test.
+    constexpr float ATMOSPHERE_CLEARANCE = 200.0f;
+    // FindDeflectionObstacle: moons, planets and suns are searched within this radius; an
+    // obstacle below the minimum radius is not avoided; the margin is at least the celestial
+    // minimum (with look-ahead) or the obstacle minimum.
+    constexpr float CELESTIAL_QUERY_RADIUS = 20000.0f;
+    constexpr float MIN_CIRCUMVENT_RADIUS = 100.0f;
+    constexpr float MIN_CELESTIAL_MARGIN = 750.0f;
+    constexpr float MIN_OBSTACLE_MARGIN = 250.0f;
+    // TryCelestialEscape: a target farther than this is pursued directly.
+    constexpr double CELESTIAL_PURSUE_DISTANCE = 500.0;
+    // CommitDeflection: a heading below this cosine with the ship's forward axis (a turn over
+    // 60 degrees) blocks cruise while the reaction runs.
+    constexpr double DEFLECTION_CRUISE_BLOCK_COSINE = 0.5;
+    // ClassifyObstaclePhase: without a target the look-ahead behaviors steer for a point this
+    // far ahead; below the throttle nothing reacts; a goto target this close to the obstacle
+    // is the obstacle.
+    constexpr float LOOK_AHEAD_TARGET_DISTANCE = 2000.0f;
+    constexpr double MIN_AVOID_THROTTLE = 0.1;
+    constexpr double GOTO_ON_OBSTACLE_DISTANCE = 1.0;
+    // UpdateHeadingBlend: the turn back towards the target takes this long; above the cosine
+    // the target direction is taken as is.
+    constexpr float HEADING_BLEND_TIME = 4.0f;
+    constexpr double BLEND_PARALLEL_COSINE = 0.999;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -43,17 +127,19 @@ namespace
 
     // The largest avoidance radius of an obstacle that is still flown around, and the part of
     // the radius added as margin.
-    float s_MaxCircumventRadius = 20000.0f;
-    float s_CircumventMarginScale = 0.15f;
+    float s_MaxCircumventRadius = DEFAULT_MAX_CIRCUMVENT_RADIUS;
+    float s_CircumventMarginScale = DEFAULT_CIRCUMVENT_MARGIN_SCALE;
 
     const DecompExtended::Key AVOIDANCE_KEYS[] = {
-        DecompExtended::Float("AI", "max_circumvent_radius", &s_MaxCircumventRadius, 20000.0f,
+        DecompExtended::Float("AI", "max_circumvent_radius", &s_MaxCircumventRadius,
+                            DEFAULT_MAX_CIRCUMVENT_RADIUS,
                             DecompExtended::SIDE_BOTH, "m",
                             "Largest radius (physical radius or atmosphere range) of an object "
                             "that NPCs and the player's autopilot fly around; larger planets "
                             "and suns are not avoided. Objects below 100 m are never avoided.")
             .AtLeast(100.0),
-        DecompExtended::Float("AI", "circumvent_margin_scale", &s_CircumventMarginScale, 0.15f,
+        DecompExtended::Float("AI", "circumvent_margin_scale", &s_CircumventMarginScale,
+                            DEFAULT_CIRCUMVENT_MARGIN_SCALE,
                             DecompExtended::SIDE_BOTH, "factor of the obstacle radius",
                             "Clearance around obstacles as a fraction of their radius. The "
                             "minimum is 750 m for planets and suns and 250 m for other objects.")
@@ -127,17 +213,19 @@ float ObstacleAvoidance::GetContactTimeScale() const
     {
         return 1.0f;
     }
-    if (ContactTimeEstimate > 5.0)
+    if (ContactTimeEstimate > CONTACT_TIME_FAR)
     {
-        return 0.8f;
+        return CONTACT_SCALE_FAR;
     }
-    if (ContactTimeEstimate < 1.0)
+    if (ContactTimeEstimate < CONTACT_TIME_NEAR)
     {
-        return 0.4f;
+        return CONTACT_SCALE_NEAR;
     }
     // pow with the double 2.0.
-    double const excess = ((double)ContactTimeEstimate - 1.0) * 0.25;
-    return (float)(std::pow(excess, 2.0) * 0.4f + 0.4f);
+    double const excess = ((double)ContactTimeEstimate - CONTACT_TIME_NEAR) *
+                          (1.0 / (CONTACT_TIME_FAR - CONTACT_TIME_NEAR));
+    return (float)(std::pow(excess, 2.0) * (CONTACT_SCALE_FAR - CONTACT_SCALE_NEAR) +
+                   CONTACT_SCALE_NEAR);
 }
 
 // Retail: 0x062df360
@@ -173,7 +261,7 @@ namespace
         Vector Forward;         // the negated z column of the ship's rotation
         Vector Nose;            // NoseDistance along Forward from the ship's position
         Matrix Rotation;        // a copy of the ship's rotation
-        float LookAhead;        // 50 * NoseDistance, at most 750
+        float LookAhead;        // LOOK_AHEAD_NOSE_DISTANCES * NoseDistance, at most MAX_LOOK_AHEAD
         CI3DMathEngine* Math;   // set by CastSpiralProbe
     };
 
@@ -213,17 +301,18 @@ namespace
         }
     }
 
-    // Casts the forward probe: a ray from the nose to a point 900 ahead in ship space that
-    // circles the nose axis at spiralAngle, with a radius of 900 / LookAhead * Breadth. Fetches
-    // the math engine into the frame. Returns the number of hits (at most 8).
+    // Casts the forward probe: a ray from the nose to a point SPIRAL_PROBE_LENGTH ahead in ship
+    // space that circles the nose axis at spiralAngle, with a radius of
+    // SPIRAL_PROBE_LENGTH / LookAhead * Breadth. Fetches the math engine into the frame. Returns
+    // the number of hits (at most MAX_SPIRAL_HITS).
     int CastSpiralProbe(ObstacleAvoidance const& avoidance, ProbeFrame& frame, float spiralAngle,
                         PhySys::RayHit* hits)
     {
         // The radius stays unrounded.
-        double const spiralRadius = 900.0f / (double)frame.LookAhead * avoidance.Breadth;
+        double const spiralRadius = SPIRAL_PROBE_LENGTH / (double)frame.LookAhead * avoidance.Breadth;
         Vector const probeLocal{ (float)(X87Cos((double)spiralAngle) * spiralRadius),
                                  (float)(X87Sin((double)spiralAngle) * spiralRadius),
-                                 -900.0f };
+                                 -SPIRAL_PROBE_LENGTH };
 
         frame.Math = Acquire3DMathEngine();
         Vector probeOffset;
@@ -330,7 +419,8 @@ namespace
     // No obstacle within the look-ahead. Only with ContactTimer below 0, which AgeTimers never
     // leaves, and a steering target that a ray from the nose hits on the way, Forward is turned
     // toward the target by (1 - dot) * s_AvoidTurnGain, or the target direction is taken when
-    // the two are nearly parallel; AvoidDirection and an AvoidPoint 1000 along it are set and
+    // the two are nearly parallel; AvoidDirection and an AvoidPoint TARGET_AVOID_POINT_DISTANCE
+    // along it are set and
     // Active is left as it is. Otherwise Active is cleared. The branch is kept although it is
     // never taken.
     void SteerTowardTarget(ObstacleAvoidance& avoidance, ProbeFrame const& frame, Vector const& target,
@@ -369,7 +459,7 @@ namespace
 
         // Otherwise (unordered too) Forward is turned about Axis.
         Vector heading;
-        if (std::fabs(dot) > 0.98)
+        if (std::fabs(dot) > TARGET_PARALLEL_COSINE)
         {
             heading = toTarget;
         }
@@ -380,18 +470,19 @@ namespace
         }
 
         avoidance.AvoidDirection = heading;
-        Vector const reach{ heading.x * 1000.0f, heading.y * 1000.0f, heading.z * 1000.0f };
+        Vector const reach{ heading.x * TARGET_AVOID_POINT_DISTANCE, heading.y * TARGET_AVOID_POINT_DISTANCE,
+                            heading.z * TARGET_AVOID_POINT_DISTANCE };
         avoidance.AvoidPoint = Vector{ reach.x + nose.x, reach.y + nose.y, reach.z + nose.z };
     }
 
     // Picks the slot for a cone hit, walking (CursorIndex + K) % 25 for K = 0..24. An expired
     // slot is taken at once and CursorIndex becomes K, the step count, not the slot index.
-    // Otherwise the lowest timer below 1e8 is tracked by K, and Slots[K] is taken, not the slot
-    // it compared; with no timer below 1e8 the index is -1 (unreachable with the timers of 1
-    // written by CastConeRays).
+    // Otherwise the lowest timer below LOWEST_SLOT_TIMER_START is tracked by K, and Slots[K] is
+    // taken, not the slot it compared; with no timer below it the index is -1 (unreachable with
+    // the timers of CONE_HIT_LIFETIME written by CastConeRays).
     ObstacleAvoidance::Slot* ChooseSlot(ObstacleAvoidance& avoidance)
     {
-        float lowest = 100000000.0f;
+        float lowest = LOWEST_SLOT_TIMER_START;
         int lowestStep = -1;
         int cursor = avoidance.CursorIndex;
         for (int step = 0; step < ObstacleAvoidance::SLOT_COUNT; ++step, ++cursor)
@@ -411,19 +502,19 @@ namespace
         return avoidance.Slots + lowestStep;
     }
 
-    // Casts three random rays from the nose into a cone of radius LookAhead * 0.5 at depth
-    // LookAhead ahead. Every ray that hits stores the hit point and normal in the slot ChooseSlot
-    // picks, with a timer of 1.
+    // Casts CONE_RAY_COUNT random rays from the nose into a cone of radius LookAhead * 0.5 at
+    // depth LookAhead ahead. Every ray that hits stores the hit point and normal in the slot
+    // ChooseSlot picks, with a timer of CONE_HIT_LIFETIME.
     void CastConeRays(ObstacleAvoidance& avoidance, ProbeFrame const& frame)
     {
         Vector const& nose = frame.Nose;
         float const coneRadius = (float)(frame.LookAhead * 0.5);
         float const coneDepth = -frame.LookAhead;
-        for (int attempt = 3; attempt != 0; --attempt)
+        for (int attempt = CONE_RAY_COUNT; attempt != 0; --attempt)
         {
             // The radius is rounded to float, the angle stays on the x87 stack.
-            float const radius = (float)((double)(std::rand()) * 3.0517578125e-05f * coneRadius);
-            double const angle = (double)(std::rand()) * 3.0517578125e-05f * (double)TWO_PI_FLOAT;
+            float const radius = (float)((double)(std::rand()) * RAND_UNIT_SCALE * coneRadius);
+            double const angle = (double)(std::rand()) * RAND_UNIT_SCALE * (double)TWO_PI_FLOAT;
             Vector const coneLocal{ (float)(X87Cos(angle) * radius),
                                     (float)(X87Sin(angle) * radius), coneDepth };
 
@@ -452,16 +543,17 @@ namespace
             {
                 chosen->Point = coneHit[0].Point;
                 chosen->Direction = coneHit[0].Normal;
-                chosen->Timer = 1.0f;
+                chosen->Timer = CONE_HIT_LIFETIME;
             }
         }
     }
 
     // Steers along the escape direction of the active slots: sets AvoidDirection, ContactTimer
-    // to 1 and the close rate (contact distance over the float speed, 0 at speeds up to 1).
-    // Then Forward is turned toward the escape by (1 - dot) * 0.2, by 0 while the escape lies
-    // ahead, unless the two are nearly parallel; AvoidDirection and an AvoidPoint
-    // 10 * LookAhead along it are set.
+    // to CONTACT_HOLD_TIME and the close rate (contact distance over the float speed, 0 at
+    // speeds up to MIN_AVOID_SPEED). Then Forward is turned toward the escape by
+    // (1 - dot) * ESCAPE_TURN_GAIN, by 0 while the escape lies ahead, unless the two are nearly
+    // parallel; AvoidDirection and an AvoidPoint ESCAPE_AVOID_POINT_LOOK_AHEADS * LookAhead
+    // along it are set.
     void SteerAlongEscape(ObstacleAvoidance& avoidance, ProbeFrame const& frame, Vector const& escape,
                           float speed)
     {
@@ -469,14 +561,14 @@ namespace
         Vector const& forward = frame.Forward;
 
         avoidance.AvoidDirection = escape;
-        avoidance.ContactTimer = 1.0f;
+        avoidance.ContactTimer = CONTACT_HOLD_TIME;
 
         Vector const toContact{ avoidance.ContactPoint.x - nose.x, avoidance.ContactPoint.y - nose.y,
                                 avoidance.ContactPoint.z - nose.z };
         double const contactLengthSq = (double)toContact.z * toContact.z
                                        + (double)toContact.y * toContact.y
                                        + (double)toContact.x * toContact.x;
-        if (speed > 1.0f)
+        if (speed > MIN_AVOID_SPEED)
         {
             avoidance.ContactTimeEstimate = (float)(InlineFastLength(contactLengthSq) / speed);
         }
@@ -485,21 +577,22 @@ namespace
             avoidance.ContactTimeEstimate = 0.0f;
         }
 
-        // The unrounded |Dot| is tested against 0.999; the float image feeds the turn angle.
+        // The unrounded |Dot| is tested against ESCAPE_PARALLEL_COSINE; the float image feeds
+        // the turn angle.
         Vector const& direction = avoidance.AvoidDirection;
         double const escapeDotExt = (double)forward.z * direction.z
                                     + (double)forward.y * direction.y
                                     + (double)forward.x * direction.x;
         float const escapeDot = (float)escapeDotExt;
         Vector heading;
-        if (std::fabs(escapeDotExt) <= 0.999)
+        if (std::fabs(escapeDotExt) <= ESCAPE_PARALLEL_COSINE)
         {
             Vector const axis{
                 (float)((double)forward.y * direction.z - (double)forward.z * direction.y),
                 (float)((double)forward.z * direction.x - (double)forward.x * direction.z),
                 (float)((double)forward.x * direction.y - (double)forward.y * direction.x) };
 
-            double turnAngle = (1.0 - escapeDot) * 0.2f;
+            double turnAngle = (1.0 - escapeDot) * ESCAPE_TURN_GAIN;
             if (escapeDot > 0.0)
             {
                 turnAngle = 0.0f;
@@ -512,15 +605,15 @@ namespace
             heading = forward;
         }
 
-        // x * LookAhead * 10 is rounded once, z * LookAhead before the * 10, and y stays
-        // unrounded until the sum.
+        // x * LookAhead * ESCAPE_AVOID_POINT_LOOK_AHEADS is rounded once, z * LookAhead before
+        // the second factor, and y stays unrounded until the sum.
         avoidance.AvoidDirection = heading;
-        float const reachX = (float)((double)heading.x * frame.LookAhead * 10.0f);
-        double const reachY = (double)heading.y * frame.LookAhead * 10.0f;
+        float const reachX = (float)((double)heading.x * frame.LookAhead * ESCAPE_AVOID_POINT_LOOK_AHEADS);
+        double const reachY = (double)heading.y * frame.LookAhead * ESCAPE_AVOID_POINT_LOOK_AHEADS;
         float const reachZScaled = (float)((double)heading.z * frame.LookAhead);
         avoidance.AvoidPoint = Vector{ reachX + nose.x,
                                        (float)(reachY + nose.y),
-                                       (float)((double)reachZScaled * 10.0f + nose.z) };
+                                       (float)((double)reachZScaled * ESCAPE_AVOID_POINT_LOOK_AHEADS + nose.z) };
     }
 } // namespace
 
@@ -543,20 +636,20 @@ void ObstacleAvoidance::Update(float dt)
     }
 
     // The fast speed is kept as a float for SteerAlongEscape; the unrounded length is compared
-    // with 1.0f (unordered continues).
+    // with MIN_AVOID_SPEED (unordered continues).
     Vector const velocity = ship->GetVelocity();
     double const speedExt = InlineFastLength((double)velocity.x * velocity.x
                                              + (double)velocity.y * velocity.y
                                              + (double)velocity.z * velocity.z);
     float const speed = (float)speedExt;
-    if (speedExt < 1.0)
+    if (speedExt < MIN_AVOID_SPEED)
     {
         ResetContact();
         return;
     }
 
     float const spiralAngle = (float)(
-        std::fmod((double)(6.89f) * ElapsedTime, (double)TWO_PI_FLOAT));
+        std::fmod((double)SPIRAL_ANGULAR_SPEED * ElapsedTime, (double)TWO_PI_FLOAT));
 
     Transform const& shipXform = ship->GetTransform();
 
@@ -573,7 +666,7 @@ void ObstacleAvoidance::Update(float dt)
     frame.Rotation = shipXform.rotation;
 
     // The unrounded product is compared with 0; only "equal" bails.
-    double const lookAheadExt = 50.0f * (double)NoseDistance;
+    double const lookAheadExt = LOOK_AHEAD_NOSE_DISTANCES * (double)NoseDistance;
     frame.LookAhead = (float)lookAheadExt;
     if (lookAheadExt == 0.0)
     {
@@ -581,9 +674,9 @@ void ObstacleAvoidance::Update(float dt)
         return;
     }
 
-    if (frame.LookAhead > 750.0f)
+    if (frame.LookAhead > MAX_LOOK_AHEAD)
     {
-        frame.LookAhead = 750.0f;
+        frame.LookAhead = MAX_LOOK_AHEAD;
     }
 
     PhySys::RayHit hits[MAX_SPIRAL_HITS];
@@ -599,7 +692,7 @@ void ObstacleAvoidance::Update(float dt)
     // The steering target cached in the PathfindManager.
     Vector const target = Owner->GetPathfind()->CachedTargetPosition;
     bool const haveTarget = ((double)target.z * target.z + (double)target.y * target.y
-                              + (double)target.x * target.x) > 1.0;
+                              + (double)target.x * target.x) > MIN_TARGET_LENGTH_SQUARED;
 
     ProbeResult const probe = ScanProbeHits(*this, frame, hits, hitCount, ownType, target, haveTarget);
     if (probe == PROBE_TARGET_FIRST)
@@ -672,11 +765,11 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
     outDirection.y = (float)(sum.y * invCount);
     outDirection.z = (float)(sum.z * invCount);
 
-    // Against the double 1e-05; a short or unordered result is returned un-normalised.
+    // A short or unordered result is returned un-normalised.
     double const lengthSq = (double)outDirection.x * outDirection.x
                             + (double)outDirection.y * outDirection.y
                             + (double)outDirection.z * outDirection.z;
-    if (!(lengthSq > 1e-05))
+    if (!(lengthSq > MIN_ESCAPE_LENGTH_SQUARED))
     {
         return true;
     }
@@ -704,13 +797,12 @@ namespace
     }
 } // namespace
 
-// See AISteer.h for the algorithm. 0.999 is a double; axis x and y stay unrounded, z is
-// rounded to float.
+// See AISteer.h for the algorithm. Axis x and y stay unrounded, z is rounded to float.
 // Retail: 0x062dc440
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
 {
     double const dot = ((double)from.x * to.x + (double)to.z * from.z) + (double)from.y * to.y;
-    if (dot > 0.999)
+    if (dot > SLERP_PARALLEL_COSINE)
         return to;
 
     double const axisX = (double)from.y * to.z - (double)to.y * from.z;
@@ -743,7 +835,7 @@ namespace
     double FastInvSqrtNewton(float x)
     {
         int bits = BitCast<int>(x);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
         float const y = BitCast<float>(bits);
         return (1.5f - (((double)y * y) * x) * 0.5f) * y;
     }
@@ -781,20 +873,20 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
     // The unrounded length is compared with 1.0f; the division normalises by the float image.
     Vector shipDirection = Sub(shipPosition, midpoint);
     double const shipDistance = std::sqrt(LenSqZyx(shipDirection));
-    if (shipDistance < 1.0)
+    if (shipDistance < MIN_NUDGE_DISTANCE)
         return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
     shipDirection /= (float)shipDistance;
 
     Vector pointDir = Sub(point, midpoint);
     double const distPointToMid = std::sqrt(LenSqZyx(pointDir));
-    if (distPointToMid < 1.0)
+    if (distPointToMid < MIN_NUDGE_DISTANCE)
         return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
     pointDir /= (float)distPointToMid;
 
     // This length is never rounded to float.
     Vector shipToPointDirection = Sub(point, shipPosition);
     double const distanceToPoint = std::sqrt(LenSqZyx(shipToPointDirection));
-    if (distanceToPoint < 1.0)
+    if (distanceToPoint < MIN_NUDGE_DISTANCE)
         return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
     {
         double const inv = 1.0 / distanceToPoint;
@@ -805,7 +897,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
 
     double const alignDot = ((double)pointDir.z * shipDirection.z + (double)pointDir.y * shipDirection.y) +
                             (double)shipDirection.x * pointDir.x;
-    if (alignDot > 0.9f)
+    if (alignDot > NUDGE_ALIGNED_COSINE)
     {
         if (!checkHeading)
             return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
@@ -813,32 +905,35 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
         Vector const shipForward{ -ship.rotation.e[0][2], -ship.rotation.e[1][2], -ship.rotation.e[2][2] };
         double const facingDot = ((double)shipForward.z * shipToPointDirection.z + (double)shipForward.y * shipToPointDirection.y) +
                                  (double)shipForward.x * shipToPointDirection.x;
-        if (!(facingDot < 0.85f))
+        if (!(facingDot < NUDGE_FACING_COSINE))
             return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
     }
 
-    // Skip the reroute when the ship is more than 20% beyond the capsule surface.
+    // Skip the reroute when the ship is beyond NUDGE_CLEARANCE_FACTOR times the capsule
+    // surface distance.
     float const surfaceDistanceSq = (float)LenSqZyx(Sub(hitPoint0, midpoint));
     double const shipDistanceSq = LenSqZyx(Sub(shipPosition, midpoint));
-    double const clearanceDistance = InlineFastLength((double)surfaceDistanceSq) * 1.2f;
+    double const clearanceDistance = InlineFastLength((double)surfaceDistanceSq) * NUDGE_CLEARANCE_FACTOR;
     double const approxShipDistance = InlineFastLength(shipDistanceSq);
     if (clearanceDistance < approxShipDistance)
         return PathfindManager::OBSTACLE_PHASE_NO_REROUTE;
 
-    // Within 100 m keep the destination instead of swinging the ray around the obstacle.
+    // Within NUDGE_KEEP_DESTINATION_RANGE keep the destination instead of swinging the ray
+    // around the obstacle.
     Vector const shipToPoint = Sub(point, shipPosition);
     float const targetDistanceSq = (float)LenSqZyx(shipToPoint);
-    if (!(FastInvSqrtNewton(targetDistanceSq) * targetDistanceSq > 100.0f))
+    if (!(FastInvSqrtNewton(targetDistanceSq) * targetDistanceSq > NUDGE_KEEP_DESTINATION_RANGE))
     {
         *outPoint = point;
-        return 0;
+        return PathfindManager::OBSTACLE_PHASE_COMMITTED;
     }
 
-    // Swing shipDirection 0.3 rad toward pointDir and cast again, straight into *outPoint.
-    Vector const rotatedDir = RotateTowardBySlerp(shipDirection, pointDir, 0.3f);
+    // Swing shipDirection by NUDGE_SWING_ANGLE toward pointDir and cast again, straight into
+    // *outPoint.
+    Vector const rotatedDir = RotateTowardBySlerp(shipDirection, pointDir, NUDGE_SWING_ANGLE);
     if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, candidate.Timer, candidate.Point, candidate.Direction, outPoint))
         return PathfindManager::OBSTACLE_PHASE_PATH_CLEAR;
-    return 0;
+    return PathfindManager::OBSTACLE_PHASE_COMMITTED;
 }
 
 // Reuse a deflection slot for a world-space capsule, storing its radius in Timer.
@@ -972,7 +1067,7 @@ namespace
         return Vector{ (float)(dx * inv), (float)(dy * inv), (float)((double)z * inv) };
     }
 
-    // Test a planet's atmosphere with 200 m clearance. Other objects use the physics ray.
+    // Test a planet's atmosphere with ATMOSPHERE_CLEARANCE. Other objects use the physics ray.
     bool ObstaclePathBlocked(IObjRW* obstacle, bool celestial, Vector const& ship, Vector const& target)
     {
         if (celestial)
@@ -984,7 +1079,7 @@ namespace
             obstacle->GetAtmosphereRange(range);
             if (range > radius)
                 radius = range;
-            float const sphereRadius = (float)((double)radius + 200.0f);
+            float const sphereRadius = (float)((double)radius + ATMOSPHERE_CLEARANCE);
             Vector const direction = ObstacleRayDirection(ship, target);
             return RaySphereIntersect(ship, direction, center, sphereRadius, nullptr);
         }
@@ -1029,7 +1124,7 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
     {
         Geometry::Sphere query;
         query.center = ship;
-        query.radius = 20000.0f;
+        query.radius = CELESTIAL_QUERY_RADIUS;
         bucket->QuerySphere(&query, &nearby);
     }
 
@@ -1052,12 +1147,12 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
 
             ObstacleAvoidance::Slot& slot = DeflectionSlotFor(candidate);
             float& radius = slot.Timer;
-            if (radius < 100.0f || radius > s_MaxCircumventRadius)
+            if (radius < MIN_CIRCUMVENT_RADIUS || radius > s_MaxCircumventRadius)
                 continue;
 
             bool const celestial = (type & CELESTIAL_BODY_MASK) != 0;
             double const scaled = (double)radius * s_CircumventMarginScale;
-            float const minimum = (celestial && lookahead) ? 750.0f : 250.0f;
+            float const minimum = (celestial && lookahead) ? MIN_CELESTIAL_MARGIN : MIN_OBSTACLE_MARGIN;
             float const margin = (double)minimum > scaled ? minimum : (float)scaled;
             radius = (float)(((double)margin + radius) + (double)m_CoastDistanceFrom300 * 0.5);
             if (PointInCapsule(ship, radius, slot.Point, slot.Direction))
@@ -1104,7 +1199,7 @@ bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Sl
     double const tx = (double)targetPos.x - ship.x;
     double const ty = (double)targetPos.y - ship.y;
     double const tz = (double)targetPos.z - ship.z;
-    if (InlineFastLength((tz * tz + ty * ty) + tx * tx) > 500.0)
+    if (InlineFastLength((tz * tz + ty * ty) + tx * tx) > CELESTIAL_PURSUE_DISTANCE)
     {
         destination = targetPos;
         return false;
@@ -1121,7 +1216,8 @@ bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Sl
     return true;
 }
 
-// A turn over 60 degrees blocks cruise engagement while the reaction runs.
+// A turn over 60 degrees (DEFLECTION_CRUISE_BLOCK_COSINE) blocks cruise engagement while the
+// reaction runs.
 void PathfindManager::CommitDeflection(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
                                         Transform const& ship, Vector const& point)
 {
@@ -1143,7 +1239,7 @@ void PathfindManager::CommitDeflection(IObjRW* obstacle, ObstacleAvoidance::Slot
     double const facing = (-(double)(rotation.e[2][2]) * heading.z +
                            -(double)(rotation.e[1][2]) * heading.y) +
                           -(double)(rotation.e[0][2]) * heading.x;
-    if (facing < 0.5)
+    if (facing < DEFLECTION_CRUISE_BLOCK_COSINE)
         m_Reaction.InReaction = true;
 }
 
@@ -1166,11 +1262,12 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     bool const useLookahead = UsesObstacleLookahead(behaviorIndex);
     Transform const* const shipXform = ResolveShipTransform(owner);
 
-    // With no target, only the lookahead behaviors can substitute a point 2000 units ahead.
+    // With no target, only the lookahead behaviors can substitute a point
+    // LOOK_AHEAD_TARGET_DISTANCE ahead.
     double const targetLenSq = ((double)workingTarget.x * workingTarget.x +
                                 (double)workingTarget.y * workingTarget.y) +
                                (double)workingTarget.z * workingTarget.z;
-    if (targetLenSq < 1.0)
+    if (targetLenSq < MIN_TARGET_LENGTH_SQUARED)
     {
         if (!useLookahead)
         {
@@ -1178,7 +1275,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
             return OBSTACLE_PHASE_NO_OBSTACLE;
         }
         m_BlendEnabled = true;
-        Vector const localAhead{ 0.0f, 0.0f, -2000.0f };
+        Vector const localAhead{ 0.0f, 0.0f, -LOOK_AHEAD_TARGET_DISTANCE };
         Vector ahead;
         Acquire3DMathEngine()->TransformXform(ahead, *shipXform, localAhead);
         workingTarget = ahead;
@@ -1190,7 +1287,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
 
     float throttle = 1.0f;
     owner->OwnerObject()->GetThrottle(throttle);
-    if ((double)throttle < 0.1)
+    if ((double)throttle < MIN_AVOID_THROTTLE)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     ObstacleAvoidance::Slot slot;
@@ -1199,7 +1296,8 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     // Goto may intentionally end on the obstacle itself.
-    if (behaviorIndex == BEHAVIOR_GOTO && DistanceToTarget(obstacle->GetPosition(), workingTarget) <= 1.0)
+    if (behaviorIndex == BEHAVIOR_GOTO &&
+        DistanceToTarget(obstacle->GetPosition(), workingTarget) <= GOTO_ON_OBSTACLE_DISTANCE)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     m_CachedObstacleID = obstacle->GetID();
@@ -1218,14 +1316,15 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     Vector point;
     bool const checkHeading = inside && m_Reaction.CloseEncounter;
     int const nudge = NudgeObstaclePathPoint(slot, workingTarget, *shipXform, &point, checkHeading);
-    if (nudge != 0)
+    if (nudge != OBSTACLE_PHASE_COMMITTED)
         return (ObstaclePhase)nudge;
 
     CommitDeflection(obstacle, slot, *shipXform, point);
     return OBSTACLE_PHASE_COMMITTED;
 }
 
-// Hold a new deflection as the starting direction for a four-second turn back towards the target.
+// Hold a new deflection as the starting direction for a HEADING_BLEND_TIME turn back towards
+// the target.
 // Retail: 0x062dc590
 void PathfindManager::UpdateHeadingBlend(float dt)
 {
@@ -1239,7 +1338,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
     if (phase == OBSTACLE_PHASE_COMMITTED)
     {
         m_BlendStart = heading;
-        timer = 4.0f;
+        timer = HEADING_BLEND_TIME;
         return;
     }
 
@@ -1268,7 +1367,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                                (double)dir.y * m_BlendStart.y;
             float const dotF = (float)dot;
             Vector newHeading;
-            if (dot > 0.999)
+            if (dot > BLEND_PARALLEL_COSINE)
             {
                 newHeading = dir;
             }
@@ -1280,7 +1379,8 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 axis.z = (float)((double)dir.y * m_BlendStart.x - (double)dir.x * m_BlendStart.y);
 
                 double const halfAngle = std::acos((double)dotF) *
-                                         (((double)(4.0f) - localTimer) * 0.25f) * 0.5f;
+                                         (((double)HEADING_BLEND_TIME - localTimer) *
+                                          (1.0f / HEADING_BLEND_TIME)) * 0.5f;
                 Quaternion quat;
                 quat.w = X87CosF(halfAngle);
 

@@ -26,6 +26,36 @@
 #include <cstdlib>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // rand() times this is a fraction in [0, 1) (1/32768).
+    constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
+    // The periods of Update's three clocks: the zone probe, the record rebuild and the
+    // ObstacleAvoidance tick (fast while it is active or has a contact).
+    constexpr float ZONE_PROBE_PERIOD = 1.0f;
+    constexpr float AVOID_RECORD_PERIOD = 0.1f;
+    constexpr float AVOIDANCE_TICK_PERIOD_IDLE = 0.5f;
+    constexpr float AVOIDANCE_TICK_PERIOD_ACTIVE = 0.1f;
+    // m_NudgeObstacleTypeMask's default: every object type.
+    constexpr int ALL_OBSTACLE_TYPES = -1;
+    // IObjInspect::GetSpeed's answer for an object that is not a ship.
+    constexpr float NOT_A_SHIP_SPEED = -1.0f;
+    // GetDistanceTravelled coasts for this long (its upper limit), from the engine speed and
+    // from the reference speed.
+    constexpr float COAST_TIME = 1000.0f;
+    constexpr float COAST_REFERENCE_SPEED = 300.0f;
+    // The radius of Update's zone-property probe around the owner.
+    constexpr float ZONE_PROBE_RADIUS = 20.0f;
+    // SelectAvoidancePoint's points lie this far along the exit direction or reaction heading.
+    constexpr float AVOID_POINT_REACH = 100.0f;
+    // In a close encounter, a reaction heading below this cosine with the owner's forward axis
+    // zeroes the scale.
+    constexpr float CLOSE_ENCOUNTER_FACING_COSINE = 0.93f;
+    // A reaction point whose squared distance from the world origin is at most this is no point.
+    constexpr double MIN_POINT_LENGTH_SQUARED = 1.0;
+} // namespace
+
 
 // ============================================================================
 // PathfindManager (PathfindManager.h)
@@ -58,7 +88,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
 
     m_Watcher1C8.Set(nullptr);
     m_ZoneProbeTimer = 0.0f;
-    m_ZoneProbePeriod = 1.0f;
+    m_ZoneProbePeriod = ZONE_PROBE_PERIOD;
     m_AvoidanceTickTimer = 0.0f;
     m_AvoidanceTickPeriod = 1.0f;
     m_AvoidRecordTimer = 0.0f;
@@ -81,7 +111,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
 
     m_Owner = newOwner;
     m_ObstacleAvoidanceEnabled = 1;
-    m_NudgeObstacleTypeMask = -1;
+    m_NudgeObstacleTypeMask = ALL_OBSTACLE_TYPES;
     m_ObstacleNudgeAllowed = 1;
     m_AvoidPointAllowed = 1;
     m_AvoidExcludeID = 0;
@@ -99,14 +129,14 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     CachedTargetPosition.z = 0.0f;
     CachedTargetPosition.y = 0.0f;
     CachedTargetPosition.x = 0.0f;
-    m_ZoneProbePeriod = 1.0f;
+    m_ZoneProbePeriod = ZONE_PROBE_PERIOD;
 
     // Three phase offsets, rand() * (1/32768) * period, rand() called in this order.
-    m_ZoneProbeTimer = (float)std::rand() * (1.0f / 32768.0f) * m_ZoneProbePeriod;
-    m_AvoidanceTickPeriod = 0.5f;
-    m_AvoidanceTickTimer = (float)std::rand() * (1.0f / 32768.0f) * m_AvoidanceTickPeriod;
-    m_AvoidRecordPeriod = 0.1f;
-    m_AvoidRecordTimer = (float)std::rand() * (1.0f / 32768.0f) * m_AvoidRecordPeriod;
+    m_ZoneProbeTimer = (float)std::rand() * RAND_UNIT_SCALE * m_ZoneProbePeriod;
+    m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_IDLE;
+    m_AvoidanceTickTimer = (float)std::rand() * RAND_UNIT_SCALE * m_AvoidanceTickPeriod;
+    m_AvoidRecordPeriod = AVOID_RECORD_PERIOD;
+    m_AvoidRecordTimer = (float)std::rand() * RAND_UNIT_SCALE * m_AvoidRecordPeriod;
 
     m_BlendAvoidNudge = false;
     m_ZoneProperties = 0;
@@ -116,10 +146,10 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendTimer = 0.0f;
     m_BlendEnabled = false;
 
-    // Only an exact -1.0f zeroes both distances; unordered goes on.
+    // Only an exact NOT_A_SHIP_SPEED zeroes both distances; unordered goes on.
     float const speed = m_Owner->OwnerObject()->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
     m_MaxEngineSpeed = speed;
-    if (speed == -1.0f)
+    if (speed == NOT_A_SHIP_SPEED)
     {
         m_MaxSpeedCoastDistance = 0.0f;
         m_CoastDistanceFrom300 = 0.0f;
@@ -127,9 +157,9 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     else
     {
         m_MaxSpeedCoastDistance = m_Owner->OwnerObject()->GetDistanceTravelled(
-            0.0f, speed, 1000.0f, IObject::THRUST_EQUIP_ENGINE);
+            0.0f, speed, COAST_TIME, IObject::THRUST_EQUIP_ENGINE);
         m_CoastDistanceFrom300 = m_Owner->OwnerObject()->GetDistanceTravelled(
-            0.0f, 300.0f, 1000.0f, IObject::THRUST_EQUIP_ENGINE);
+            0.0f, COAST_REFERENCE_SPEED, COAST_TIME, IObject::THRUST_EQUIP_ENGINE);
     }
 
     m_BlendStart = {0.0f, 1.0f, 0.0f};
@@ -229,12 +259,12 @@ void PathfindManager::Update(float dt)
         m_ZoneProbeTimer = (float)std::fmod((double)zoneClockStored,
                                                 (double)m_ZoneProbePeriod);
 
-        // Zone properties of a 20.0f sphere around the owner.
+        // Zone properties of a ZONE_PROBE_RADIUS sphere around the owner.
         Vector const& position = m_Owner->OwnerObject()->GetPosition();
         Universe::ISystem const* const system = m_Owner->GetObjectDB()->GetZoneDB();
         Geometry::Sphere probe;
         probe.center = position;
-        probe.radius = 20.0f;
+        probe.radius = ZONE_PROBE_RADIUS;
         unsigned const zoneProps = system->GetSphereProperties(&probe);
 
         m_ZoneProperties = (int)zoneProps;
@@ -292,7 +322,8 @@ void PathfindManager::Update(float dt)
     UpdateHeadingBlend(dt);
 
     // The avoidance runs on its own clock and is handed its period as its Dt; the period
-    // becomes 0.1f while it is active or has a contact, 0.5f otherwise.
+    // becomes AVOIDANCE_TICK_PERIOD_ACTIVE while it is active or has a contact,
+    // AVOIDANCE_TICK_PERIOD_IDLE otherwise.
     double const avoidClock = (double)dt + m_AvoidanceTickTimer;
     float const avoidClockStored = (float)avoidClock;
     m_AvoidanceTickTimer = avoidClockStored;
@@ -303,11 +334,11 @@ void PathfindManager::Update(float dt)
         m_Avoidance.Update(m_AvoidanceTickPeriod);
         if (m_Avoidance.Active != 0 || m_Avoidance.HasContact != 0)
         {
-            m_AvoidanceTickPeriod = 0.1f;
+            m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_ACTIVE;
         }
         else
         {
-            m_AvoidanceTickPeriod = 0.5f;
+            m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_IDLE;
         }
     }
 
@@ -399,7 +430,8 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         *outKind = AVOID_SOURCE_USER_ZONE;
         m_LastAvoidPointKind = AVOID_SOURCE_USER_ZONE;
         Transform const& xform = ship->GetTransform();
-        Vector const reach{ exitDirection.x * 100.0f, exitDirection.y * 100.0f, exitDirection.z * 100.0f };
+        Vector const reach{ exitDirection.x * AVOID_POINT_REACH, exitDirection.y * AVOID_POINT_REACH,
+                            exitDirection.z * AVOID_POINT_REACH };
         *outPoint = Vector{ reach.x + xform.translation.x, reach.y + xform.translation.y,
                             reach.z + xform.translation.z };
         return AVOID_POINT_FOUND;
@@ -410,36 +442,36 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         // x and y are summed unrounded, z is rounded first.
         IObjRW* const self = m_Owner->OwnerObject();
         Transform const& xform = self->GetTransform();
-        double const reachX = (double)m_Reaction.Heading.x * 100.0f;
-        double const reachY = (double)m_Reaction.Heading.y * 100.0f;
-        float const reachZ = (float)((double)m_Reaction.Heading.z * 100.0f);
+        double const reachX = (double)m_Reaction.Heading.x * AVOID_POINT_REACH;
+        double const reachY = (double)m_Reaction.Heading.y * AVOID_POINT_REACH;
+        float const reachZ = (float)((double)m_Reaction.Heading.z * AVOID_POINT_REACH);
         outPoint->x = (float)(reachX + xform.translation.x);
         outPoint->y = (float)(reachY + xform.translation.y);
         outPoint->z = reachZ + xform.translation.z;
 
         *outScale = (float)EstimateTurnCircleApproachCost(self, *outPoint, 0.0f, 0.0f);
 
-        // In a close encounter, a heading off the owner's forward by more than the 0.93f dot
-        // zeroes the scale.
+        // In a close encounter, a heading off the owner's forward by more than
+        // CLOSE_ENCOUNTER_FACING_COSINE zeroes the scale.
         if (m_Reaction.CloseEncounter)
         {
             float const forwardX = -xform.rotation.e[0][2];
             double const dot = (static_cast<double>(-xform.rotation.e[2][2]) * m_Reaction.Heading.z
                                 + static_cast<double>(-xform.rotation.e[1][2]) * m_Reaction.Heading.y)
                                + (double)forwardX * m_Reaction.Heading.x;
-            if (dot < 0.93f)
+            if (dot < CLOSE_ENCOUNTER_FACING_COSINE)
             {
                 *outScale = 0.0f;
             }
         }
 
-        // A point within 1 of the world origin still answers AVOID_POINT_NONE (unordered too).
+        // A point within 1 of the world origin answers AVOID_POINT_NONE (unordered too).
         *outKind = AVOID_SOURCE_REACTION;
         m_LastAvoidPointKind = AVOID_SOURCE_REACTION;
         double const lengthSq = (double)outPoint->x * outPoint->x
                                 + (double)outPoint->y * outPoint->y
                                 + (double)outPoint->z * outPoint->z;
-        if (!(lengthSq > 1.0))
+        if (!(lengthSq > MIN_POINT_LENGTH_SQUARED))
         {
             return AVOID_POINT_NONE;
         }

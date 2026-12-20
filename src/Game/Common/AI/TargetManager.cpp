@@ -23,6 +23,32 @@
 #include <cstdlib>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The radius of QueryZonePropertyLevels' zone-property probe.
+    constexpr float ZONE_PROBE_RADIUS = 20.0f;
+    // The defaults of the [NPC] keys player_enemy_clamp_min and player_enemy_clamp_max.
+    constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MIN = 2;
+    constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MAX = 2;
+    // After combat drift, a new target waits this many seconds.
+    constexpr double DRIFT_COMMIT_TIME = 10.0;
+    // An attitude at or below HOSTILE_ATTITUDE is hostile, at MAX_HOSTILE_ATTITUDE maximally
+    // so; a reverse attitude at or above FRIENDLY_ATTITUDE is friendly.
+    constexpr float HOSTILE_ATTITUDE = -0.6f;
+    constexpr float MAX_HOSTILE_ATTITUDE = -1.0f;
+    constexpr float FRIENDLY_ATTITUDE = 0.6f;
+    // GetHostilePowerRatio answers 0 unless the total toughness exceeds this.
+    constexpr double MIN_TOTAL_TOUGHNESS = 0.01;
+    // SelectAttackCandidate's index while no player is picked by the clamp.
+    constexpr int NO_CANDIDATE_INDEX = -1;
+    // IsAggressionAboveThreshold's thresholds per JobParams.SceneToughnessThreshold
+    // (TOUGHNESS_EASIEST .. TOUGHNESS_HARDEST), and the threshold for any other value.
+    constexpr float AGGRESSION_THRESHOLDS[pub::AI::Personality::TOUGHNESS_HARDEST + 1] = {
+        0.15f, 0.35f, 0.65f, 0.85f, 1.0f };
+    constexpr float AGGRESSION_THRESHOLD_DEFAULT = 0.5f;
+} // namespace
+
 // ============================================================================
 // UpdateAttackTargetOverride and its helpers
 // ============================================================================
@@ -59,7 +85,7 @@ namespace
     }
 } // namespace
 
-// Zone properties of a 20.0f sphere around probeSrc (the same query PathfindManager::Update
+// Zone properties of a ZONE_PROBE_RADIUS sphere around probeSrc (the same query PathfindManager::Update
 // makes). Universe::ZONE_PROP_DAMAGE fails (returns 0, outLevels untouched); otherwise
 // outLevels = {level from bits 0x1/0x2/0x4, level from 0x8/0x10/0x20,
 // Universe::ZONE_PROP_NEBULA} and 1.
@@ -72,7 +98,7 @@ int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* ou
 
     Geometry::Sphere probe;
     probe.center = pos;
-    probe.radius = 20.0f;
+    probe.radius = ZONE_PROBE_RADIUS;
 
     unsigned const mask = system->GetSphereProperties(&probe);
 
@@ -161,8 +187,8 @@ namespace
     // The default of the [NPC] target_scan_range key below.
     constexpr float TARGET_SCAN_RANGE = 5000.0f;
 
-    int s_TargetManagerEnemyClampMin = 2;
-    int s_TargetManagerEnemyClampMax = 2;
+    int s_TargetManagerEnemyClampMin = DEFAULT_PLAYER_ENEMY_CLAMP_MIN;
+    int s_TargetManagerEnemyClampMax = DEFAULT_PLAYER_ENEMY_CLAMP_MAX;
     // Whether SelectAttackCandidate applies the two clamp bounds to a player candidate.
     bool s_PlayerEnemyClamp = true;
     // Whether a player candidate matches an attack preference tier as FIGHTER | FREIGHTER
@@ -192,13 +218,15 @@ namespace
                             "attack_preference ranges apply only to ships inside it. A pilot's "
                             "range threshold uses two thirds or one third of it.")
             .AtLeast(0.0),
-        DecompExtended::Int("NPC", "player_enemy_clamp_min", &s_TargetManagerEnemyClampMin, 2,
+        DecompExtended::Int("NPC", "player_enemy_clamp_min", &s_TargetManagerEnemyClampMin,
+                          DEFAULT_PLAYER_ENEMY_CLAMP_MIN,
                           DecompExtended::SIDE_SERVER, "ships",
                           "An NPC attacks a player outright when fewer than this many enemies "
                           "target him. Act_PlayerEnemyClamp of a mission replaces the value for "
                           "the rest of the session.")
             .AtLeast(0.0),
-        DecompExtended::Int("NPC", "player_enemy_clamp_max", &s_TargetManagerEnemyClampMax, 2,
+        DecompExtended::Int("NPC", "player_enemy_clamp_max", &s_TargetManagerEnemyClampMax,
+                          DEFAULT_PLAYER_ENEMY_CLAMP_MAX,
                           DecompExtended::SIDE_SERVER, "ships",
                           "An NPC passes over a player that more than this many enemies target "
                           "while it has other candidates. Act_PlayerEnemyClamp of a mission "
@@ -367,17 +395,17 @@ bool CTargetManager::Attach(SystemManager* newOwner)
     return true;
 }
 
-// After combat drift, wait ten seconds before allowing a new target.
+// After combat drift, wait DRIFT_COMMIT_TIME seconds before allowing a new target.
 // Retail: 0x062ed740
 void CTargetManager::UpdateCommitTimer(float dt)
 {
-    // The stored sum is rounded, the compare with 10.0f reads the unrounded one; the commit
-    // lapses only on strictly greater.
+    // The stored sum is rounded, the compare reads the unrounded one; the commit lapses only on
+    // strictly greater.
     if (!m_Committed)
         return;
     double const sum = (double)dt + m_CommitTimer;
     m_CommitTimer = (float)sum;
-    if (!(sum > 10.0))
+    if (!(sum > DRIFT_COMMIT_TIME))
         return;
 
     m_CommitTimer = 0.0f;
@@ -424,16 +452,17 @@ double CTargetManager::GetHostilePowerRatio()
         if ((elem->GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
             continue;
 
-        // Three GetCachedAttitudes calls: reverse attitude, then attitude, <= -0.6f (ordered) add
-        // to the hostile sum; otherwise a reverse attitude >= 0.6f (ordered) adds to our own.
+        // Three GetCachedAttitudes calls: reverse attitude, then attitude, <= HOSTILE_ATTITUDE
+        // (ordered) add to the hostile sum; otherwise a reverse attitude >= FRIENDLY_ATTITUDE
+        // (ordered) adds to our own.
         float attitude = 0.0f;
         float reverse = 0.0f;
         elem->GetCachedAttitudes(&attitude, &reverse);
-        bool hostileFlag = (reverse <= -0.6f);
+        bool hostileFlag = (reverse <= HOSTILE_ATTITUDE);
         if (!hostileFlag)
         {
             elem->GetCachedAttitudes(&attitude, &reverse);
-            hostileFlag = (attitude <= -0.6f);
+            hostileFlag = (attitude <= HOSTILE_ATTITUDE);
         }
 
         if (hostileFlag)
@@ -444,7 +473,7 @@ double CTargetManager::GetHostilePowerRatio()
         }
 
         elem->GetCachedAttitudes(&attitude, &reverse);
-        if (reverse >= 0.6f)
+        if (reverse >= FRIENDLY_ATTITUDE)
         {
             own = (float)((double)(elem->Iface->GetToughness())
                                      + (double)own);
@@ -453,8 +482,8 @@ double CTargetManager::GetHostilePowerRatio()
 
     float const total = own + hostile;
 
-    // 0.01 is a double; unordered returns 0. The quotient is returned unrounded.
-    if ((double)total > 0.01)
+    // Unordered returns 0. The quotient is returned unrounded.
+    if ((double)total > MIN_TOTAL_TOUGHNESS)
         return (double)hostile / total;
     return 0.0;
 }
@@ -618,7 +647,8 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
             if (dist <= (double)pref.Range)
             {
-                // Stored with no bound; candidateCount must not exceed 16. Only one tier's
+                // Stored with no bound; candidateCount must not exceed ATTACK_CANDIDATE_CAPACITY.
+                // Only one tier's
                 // matches survive.
                 candidatesOut[matchCount] = cand;
                 ++matchCount;
@@ -633,7 +663,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
         }
     }
 
-    int bestIndex = -1;
+    int bestIndex = NO_CANDIDATE_INDEX;
     if (matchCount > 0)
     {
         for (int i = 0; i < matchCount; ++i)
@@ -693,9 +723,10 @@ AITarget* CTargetManager::SelectAttackCandidate(
         {
             // rand() runs before the bestIndex test, so a clamp-selected pick still advances
             // the CRT generator.
-            // The draw is in [0, 32767] and at most 16 candidates remain.
-            int const scaledIndex = rand() * matchCount / 32768;
-            if (bestIndex != -1)
+            // The draw is in [0, RAND_MAX] and at most ATTACK_CANDIDATE_CAPACITY candidates
+            // remain.
+            int const scaledIndex = rand() * matchCount / (RAND_MAX + 1);
+            if (bestIndex != NO_CANDIDATE_INDEX)
             {
                 return candidatesOut[bestIndex];
             }
@@ -885,7 +916,7 @@ bool CTargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 // maximally hostile and close tightens the hostility threshold the candidate scan uses.
 float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vector const& selfPos)
 {
-    float hostileThreshold = -0.6f;
+    float hostileThreshold = HOSTILE_ATTITUDE;
     double const proximityLimit = TargetingRangeLimit(m_Owner->PersonalityData.JobParams.RangeThreshold);
 
     for (AITarget* elem = targets->Begin; elem != targets->End; ++elem)
@@ -894,14 +925,14 @@ float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vect
         float reverseAttitude = 0.0f;
         elem->GetCachedAttitudes(&attitude, &reverseAttitude);
 
-        if (!(attitude <= -0.6f))
+        if (!(attitude <= HOSTILE_ATTITUDE))
         {
             continue;
         }
         ++m_NumHostileCandidates;
 
         // Only maximally hostile entries reach the proximity test.
-        if (!(attitude <= -1.0f))
+        if (!(attitude <= MAX_HOSTILE_ATTITUDE))
         {
             continue;
         }
@@ -920,7 +951,7 @@ float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vect
         // Only strictly below passes.
         if (nDist < proximityLimit)
         {
-            hostileThreshold = -1.0f;
+            hostileThreshold = MAX_HOSTILE_ATTITUDE;
         }
     }
     return hostileThreshold;
@@ -930,11 +961,10 @@ float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vect
 // threshold JobParams.SceneToughnessThreshold selects.
 bool CTargetManager::IsAggressionAboveThreshold()
 {
-    static float const AGGRESSION_THRESHOLDS[5] = { 0.15f, 0.35f, 0.65f, 0.85f, 1.0f };
-    float const AGGRESSION_THRESHOLD_DEFAULT = 0.5f;
     int const aggressionTierSel = m_Owner->PersonalityData.JobParams.SceneToughnessThreshold;
     float const aggressionThreshold =
-        (aggressionTierSel >= 0 && aggressionTierSel <= 4)
+        (aggressionTierSel >= pub::AI::Personality::TOUGHNESS_EASIEST &&
+         aggressionTierSel <= pub::AI::Personality::TOUGHNESS_HARDEST)
             ? AGGRESSION_THRESHOLDS[aggressionTierSel]
             : AGGRESSION_THRESHOLD_DEFAULT;
 
@@ -945,7 +975,8 @@ bool CTargetManager::IsAggressionAboveThreshold()
 }
 
 // The candidate scan: forced targets are admitted at once, every entry that passes
-// IsAttackCandidate is added. 16 slots; a candidate beyond them is dropped.
+// IsAttackCandidate is added. ATTACK_CANDIDATE_CAPACITY slots; a candidate beyond them is
+// dropped.
 int CTargetManager::GatherAttackCandidates(AITargetVector const* targets, CandidateScan const& scan,
                                            AITarget** slots)
 {

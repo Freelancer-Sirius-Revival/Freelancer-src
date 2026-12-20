@@ -17,6 +17,31 @@
 
 using namespace CmnAiSteer;
 
+// Constants local to this file.
+namespace
+{
+    // The positions in a local box given as {MinX, MaxX, MinY, MaxY, MinZ, MaxZ}.
+    enum AabbIndex
+    {
+        AABB_MIN_X = 0,
+        AABB_MAX_X = 1,
+        AABB_MIN_Y = 2,
+        AABB_MAX_Y = 3,
+        AABB_MIN_Z = 4,
+        AABB_MAX_Z = 5,
+    };
+    // The first guess of the fast inverse square root, from the float's bits.
+    constexpr unsigned FAST_INV_SQRT_MAGIC = 0x5f3759df;
+    // A ray whose direction projects on the capsule axis by at least this is parallel to it.
+    constexpr double CAPSULE_PARALLEL_COSINE = 0.999999999999;
+    // SweptSphereCollisionTime: the squared relative motion, squared, must reach this.
+    constexpr float SWEEP_MIN_RELATIVE_MOTION = 0.01f;
+    // SweptSphereCollisionTime's *outT when there is no contact.
+    constexpr float NO_COLLISION_TIME = -1.0f;
+    // A bearing direction shorter than this is not normalised: it becomes zero.
+    constexpr float MIN_DIRECTION_LENGTH = 0.01f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -128,10 +153,10 @@ namespace
         box.axisX = MatrixColumn0(xform.rotation);
         box.axisY = MatrixColumn1(xform.rotation);
         box.axisZ = MatrixColumn2(xform.rotation);
-        box.halfExtent.x = (float)(std::fabs((double)aabbMinMax[1] - aabbMinMax[0]) * 0.5);
-        box.halfExtent.y = (float)(std::fabs((double)aabbMinMax[3] - aabbMinMax[2]) * 0.5);
-        box.halfExtent.z = (float)(std::fabs((double)aabbMinMax[5] - aabbMinMax[4]) * 0.5);
-        Vector const localMin{ aabbMinMax[0], aabbMinMax[2], aabbMinMax[4] };
+        box.halfExtent.x = (float)(std::fabs((double)aabbMinMax[AABB_MAX_X] - aabbMinMax[AABB_MIN_X]) * 0.5);
+        box.halfExtent.y = (float)(std::fabs((double)aabbMinMax[AABB_MAX_Y] - aabbMinMax[AABB_MIN_Y]) * 0.5);
+        box.halfExtent.z = (float)(std::fabs((double)aabbMinMax[AABB_MAX_Z] - aabbMinMax[AABB_MIN_Z]) * 0.5);
+        Vector const localMin{ aabbMinMax[AABB_MIN_X], aabbMinMax[AABB_MIN_Y], aabbMinMax[AABB_MIN_Z] };
         Vector const localCenter = Add(localMin, box.halfExtent);
         Acquire3DMathEngine()->TransformXform(box.center, xform, localCenter);
         return box;
@@ -420,7 +445,7 @@ namespace
     {
         double const half = (double)x * 0.5f;
         unsigned bits = BitCast<unsigned>(x);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
         float const y = BitCast<float>(bits);
         return 1.5f * (double)y - (half * y) * ((double)y * y);
     }
@@ -509,8 +534,8 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
 
     double const radiusSqExact = (double)radius * radius;
 
-    // Double 0.999999999999; less and unordered take the general path.
-    if (std::fabs(d3) >= 0.999999999999)
+    // Less and unordered take the general path.
+    if (std::fabs(d3) >= CAPSULE_PARALLEL_COSINE)
     {
         // Ray parallel to the axis. Returns 0 on less and unordered.
         double const disc = (radiusSqExact - (double)o1 * o1) - (double)o2 * o2;
@@ -768,8 +793,8 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
     }
 
     float const disc = (float)((double)b * b - ((c0 - combinedRadiusSq) * a) * 4.0f);
-    // Less and unordered both fail to *outT = -1.
-    if (disc >= 0.0f && (double)a * a >= 0.01f)
+    // Less and unordered both fail to *outT = NO_COLLISION_TIME.
+    if (disc >= 0.0f && (double)a * a >= SWEEP_MIN_RELATIVE_MOTION)
     {
         // root2 is rounded, root1 stays unrounded.
         double const sqrtDisc = std::sqrt((double)disc);
@@ -783,7 +808,7 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
         return !(t < 0.0f);
     }
 
-    *outT = -1.0f;
+    *outT = NO_COLLISION_TIME;
     return false;
 }
 
@@ -836,7 +861,7 @@ double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
     float ny;
     double nz;
     // Not-greater (or unordered) takes the zero path.
-    if (len > (double)0.01f)
+    if (len > (double)MIN_DIRECTION_LENGTH)
     {
         // The inverse stays unrounded; x and y are rounded to float, z stays on the stack.
         double const inv = 1.0 / len;
@@ -882,7 +907,7 @@ double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoin
     double ny;
     double nz;
     // Not-greater (or unordered) takes the zero path.
-    if (len > (double)0.01f)
+    if (len > (double)MIN_DIRECTION_LENGTH)
     {
         // Unlike the sibling above, the inverse is rounded to float here, and the three
         // products stay unrounded on the stack.

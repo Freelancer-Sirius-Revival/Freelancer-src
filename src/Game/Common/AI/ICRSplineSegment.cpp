@@ -16,6 +16,13 @@
 // as float; the chord components, sums of squares and the final sum of CalculateSplineVector
 // are double.
 
+// Constants local to this file.
+namespace
+{
+    // CalculateSplineTangent samples the spline this far before and after t.
+    constexpr double TANGENT_SAMPLE_OFFSET = 0.001;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -52,9 +59,9 @@ Vector ICRSplineSegment::CalculateSplineVector(float t)
 // Retail: 0x06332bb0
 Vector ICRSplineSegment::CalculateSplineTangent(float t)
 {
-    // The 0.001 offset is a double; the shifted t is rounded to float.
-    Vector const a = CalculateSplineVector((float)((double)t - 0.001));
-    Vector const b = CalculateSplineVector((float)((double)t + 0.001));
+    // The shifted t is rounded to float.
+    Vector const a = CalculateSplineVector((float)((double)t - TANGENT_SAMPLE_OFFSET));
+    Vector const b = CalculateSplineVector((float)((double)t + TANGENT_SAMPLE_OFFSET));
 
     // The differences stay in double, except that the z difference is also rounded to float,
     // and that float is the second factor of z*z and the source of result.z.

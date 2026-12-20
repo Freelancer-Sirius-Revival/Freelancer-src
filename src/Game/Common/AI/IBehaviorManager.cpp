@@ -39,6 +39,23 @@ namespace
     float const BEHAVIOR_TICK_PERIOD = 0.2f;
     float const DIRECTIVE_WEIGHT = 0.001f;
     float const MIN_BEHAVIOR_DRAW = 1.0e-5f;
+    // rand() times this is a fraction in [0, 1) (1/32768).
+    constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
+    // The period of the attack-target override timer.
+    constexpr float ATTACK_OVERRIDE_PERIOD = 1.0f;
+    // The state graph the player's ship always uses.
+    constexpr int PLAYER_STATE_GRAPH_ID = 0;
+    // SetTurnSensitivity clamps the sensitivity to at most this.
+    constexpr float MAX_TURN_SENSITIVITY = 0.9f;
+    // ReportTargetInSights: the target is in sights outside this heading-cone cosine and
+    // within this intercept range.
+    constexpr float IN_SIGHTS_HEADING_COSINE = -0.7f;
+    constexpr float IN_SIGHTS_RANGE = 600.0f;
+    // IsWithinDockProbeRange: the leader's dock target within 1000 units (squared).
+    constexpr float DOCK_PROBE_RANGE_SQUARED = 1000.0f * 1000.0f;
+    // The weight of a candidate whose readiness is BEHAVIOR_READINESS_SELECT; a candidate with
+    // this weight is chosen without a random draw.
+    constexpr float SELECTED_BEHAVIOR_WEIGHT = 1.0f;
 
     // Share one target list across all queries in this AI tick, including early exits.
     struct TimerTableKeepCacheScope
@@ -93,7 +110,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_DirectiveStorage.Priority = pub::AI::DIR_PRI_NONE;
     m_DirectiveStorage.BehaviorID = (unsigned int)BEHAVIOR_NONE;
     m_AttackOverrideTimer = 0.0f;
-    m_AttackOverridePeriod = 1.0f;
+    m_AttackOverridePeriod = ATTACK_OVERRIDE_PERIOD;
 
     // The notification queue. The allocator byte, which nothing reads, starts at zero. Then the
     // self-linked sentinel node and a zero count.
@@ -136,11 +153,11 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_CurrentBehaviorIndex = BEHAVIOR_NULL;
 
     // Stagger the three AI timers across ships. The draw order also affects later random choices.
-    m_ReevaluateTimer = (float)std::rand() * (1.0f / 32768.0f) * BEHAVIOR_REEVALUATION_PERIOD;
+    m_ReevaluateTimer = (float)std::rand() * RAND_UNIT_SCALE * BEHAVIOR_REEVALUATION_PERIOD;
     m_ElapsedTime = 0.0f;
-    m_BehaviorDeltaTime = (float)std::rand() * (1.0f / 32768.0f) * BEHAVIOR_TICK_PERIOD;
-    m_AttackOverrideTimer = (float)std::rand() * (1.0f / 32768.0f) * 1.0f;
-    m_AttackOverridePeriod = 1.0f;
+    m_BehaviorDeltaTime = (float)std::rand() * RAND_UNIT_SCALE * BEHAVIOR_TICK_PERIOD;
+    m_AttackOverrideTimer = (float)std::rand() * RAND_UNIT_SCALE * ATTACK_OVERRIDE_PERIOD;
+    m_AttackOverridePeriod = ATTACK_OVERRIDE_PERIOD;
 
     // IsPlayer on the owner. The player's ship starts with the level camera as [Player]
     // level_camera says, every other ship with it on.
@@ -242,9 +259,9 @@ bool IBehaviorManager::EnableAllManeuvers()
 // Retail: 0x062d4a40
 bool IBehaviorManager::EnableManeuver(int maneuver, bool enable)
 {
-    // Only maneuver == -1 is rejected; the bit is `2 << (maneuver & 0x1f)`, i.e. bit
+    // Only BEHAVIOR_NONE is rejected; the bit is `2 << (maneuver & 0x1f)`, i.e. bit
     // (maneuver+1) mod 32, not bit maneuver -- the same scheme ExternalPlayerEvaluate reads.
-    if (maneuver == -1)
+    if (maneuver == BEHAVIOR_NONE)
         return false;
     unsigned bit = 2u << ((unsigned)maneuver & 0x1f);
     if (enable)
@@ -524,7 +541,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     if (self->IsPlayer())
     {
         m_CombatAIFlags &= (unsigned char)~COMBAT_AI_FLAG_TARGETING;
-        effectiveGraphID = 0;
+        effectiveGraphID = PLAYER_STATE_GRAPH_ID;
     }
 
     // A type in OBJ_SOLAR_NO_WAYPOINT_MASK clears COMBAT_AI_FLAG_TARGETING too. The type starts
@@ -556,16 +573,16 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
 // Retail: 0x062d4aa0
 void IBehaviorManager::SetTurnSensitivity(float sensitivity)
 {
-    // Clamp to [0, 0.9] (unordered gives 0), then store 1.0 - clamped: the stored field is an
-    // inverted factor, read by GetTurnSensitivityFactor.
+    // Clamp to [0, MAX_TURN_SENSITIVITY] (unordered gives 0), then store 1.0 - clamped: the
+    // stored field is an inverted factor, read by GetTurnSensitivityFactor.
     m_TurnSensitivity = sensitivity;
     if (!(m_TurnSensitivity > 0.0f))
     {
         m_TurnSensitivity = 0.0f;
     }
-    else if (!(m_TurnSensitivity < 0.9f))
+    else if (!(m_TurnSensitivity < MAX_TURN_SENSITIVITY))
     {
-        m_TurnSensitivity = 0.9f;
+        m_TurnSensitivity = MAX_TURN_SENSITIVITY;
     }
     m_TurnSensitivity = 1.0f - m_TurnSensitivity;
 }
@@ -1129,17 +1146,17 @@ void IBehaviorManager::UpdateTargeting(float dt)
     ReportTargetInSights(target);
 }
 
-// Reports the target to the content callback once it is in sights: aligned outside the -0.7f
-// heading cone and within an intercept range of 600. Any failed test zeroes
-// m_InSightsTargetID.
+// Reports the target to the content callback once it is in sights: aligned outside the
+// IN_SIGHTS_HEADING_COSINE heading cone and within an intercept range of IN_SIGHTS_RANGE. Any
+// failed test zeroes m_InSightsTargetID.
 void IBehaviorManager::ReportTargetInSights(IObjRW* target)
 {
     AITarget* const selfRecord = &m_Sys->SelfTarget;
     bool inSights = false;
     if (m_ContentCbPtr != nullptr
         && !m_Sys->SelfTarget.Iface->IsPlayer()
-        && IsAlignedAndOutsideHeadingCone(selfRecord, target, -0.7f)
-        && IsWithinInterceptRangeOfIface(selfRecord, target, 600.0f))
+        && IsAlignedAndOutsideHeadingCone(selfRecord, target, IN_SIGHTS_HEADING_COSINE)
+        && IsWithinInterceptRangeOfIface(selfRecord, target, IN_SIGHTS_RANGE))
     {
         inSights = true;
     }
@@ -1286,8 +1303,8 @@ IObjRW* IBehaviorManager::FindLeaderDockTarget()
     return partnerMgr->m_BehaviorDispatchTable[BEHAVIOR_DOCK]->GetDockTarget();
 }
 
-// True when the target is within 1000 units of the owner (squared 1.0e6f); strict `<`,
-// unordered fails.
+// True when the target is within DOCK_PROBE_RANGE_SQUARED of the owner; strict `<`, unordered
+// fails.
 bool IBehaviorManager::IsWithinDockProbeRange(IObjRW* target)
 {
     // Both GetPosition calls in this order; the sum stays in double.
@@ -1296,7 +1313,7 @@ bool IBehaviorManager::IsWithinDockProbeRange(IObjRW* target)
     double const dx = (double)tgtPos.x - selfPos.x;
     double const dy = (double)tgtPos.y - selfPos.y;
     double const dz = (double)tgtPos.z - selfPos.z;
-    return ((dz * dz + dy * dy) + dx * dx) < 1000000.0f;
+    return ((dz * dz + dy * dy) + dx * dx) < DOCK_PROBE_RANGE_SQUARED;
 }
 
 // If nothing can run, fail the active order and return to the ship's default behavior.
@@ -1322,7 +1339,8 @@ void IBehaviorManager::ReevaluateBehavior()
     SetCurrentBehavior(preferredBehavior, false, nullptr);
 }
 
-// The last candidate scoring exactly 1 wins without consuming a random draw.
+// The last candidate scoring exactly SELECTED_BEHAVIOR_WEIGHT wins without consuming a random
+// draw.
 // Keep polling later candidates even after finding a match.
 int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
 {
@@ -1342,7 +1360,7 @@ int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
 
         int const verdict = candidate->OnEvaluateReadiness(m_ElapsedTime);
         if (verdict == BEHAVIOR_READINESS_SELECT)
-            weight = 1.0f;
+            weight = SELECTED_BEHAVIOR_WEIGHT;
         else if (verdict >= BEHAVIOR_READINESS_NOT_READY && verdict <= BEHAVIOR_READINESS_DONE)
             continue;
 
@@ -1351,7 +1369,7 @@ int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
 
         m_BehaviorScores[scoreCount].Weight = weight;
         m_BehaviorScores[scoreCount].BehaviorIndex = index;
-        if (weight == 1.0f)
+        if (weight == SELECTED_BEHAVIOR_WEIGHT)
             preferredBehavior = index;
         ++scoreCount;
     }
@@ -1621,7 +1639,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
         if ((int)maneuver->ManeuverID != oldTarget)
             return;
         m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
-        m_DirectiveStorage.BehaviorID = (unsigned)-1;
+        m_DirectiveStorage.BehaviorID = (unsigned)BEHAVIOR_NONE;
         m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_COMPLETED;
         m_PendingCompletedBehavior = oldTarget;
         return;

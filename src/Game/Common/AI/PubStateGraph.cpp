@@ -22,6 +22,14 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
+// Constants local to this file.
+namespace
+{
+    // The id of no state graph: the lookups' answer when nothing matches, and the id of a record
+    // the file has not filled.
+    constexpr int NO_STATE_GRAPH_ID = -1;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -91,7 +99,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
         for (; initIndex < graphCount; ++initIndex)
         {
             memset(s_StateGraphs[initIndex].Weights, 0, sizeof(s_StateGraphs[initIndex].Weights));
-            s_StateGraphs[initIndex].ID = -1;
+            s_StateGraphs[initIndex].ID = NO_STATE_GRAPH_ID;
         }
     }
     else if (graphCount > 0)
@@ -157,16 +165,17 @@ int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
             continue;
         return s_StateGraphs[index].ID;
     }
-    return -1;
+    return NO_STATE_GRAPH_ID;
 }
 
 // Retail: 0x062df4c0
 int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 {
-    // As above with the name of record graphID. An id outside [0, count) answers -1 before the
-    // record is touched (pub::AI::GetStateGraphID gives -1 for a missing state graph).
+    // As above with the name of record graphID. An id outside [0, count) answers
+    // NO_STATE_GRAPH_ID before the record is touched (pub::AI::GetStateGraphID gives -1 for a
+    // missing state graph).
     if (graphID < 0 || graphID >= s_StateGraphCount)
-        return -1;
+        return NO_STATE_GRAPH_ID;
 
     char const* name = s_StateGraphs[graphID].Name;
     int index = 0;
@@ -178,7 +187,7 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
             continue;
         return s_StateGraphs[index].ID;
     }
-    return -1;
+    return NO_STATE_GRAPH_ID;
 }
 
 // Retail: 0x062df540

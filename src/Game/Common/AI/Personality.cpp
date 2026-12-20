@@ -11,6 +11,17 @@
 #include <windows.h>
 #include <cstdio>
 
+// Constants local to this file.
+namespace
+{
+    // The default attack range (JobStruct's first attack preference and
+    // GetRangeThresholdValue's full range).
+    constexpr float DEFAULT_ATTACK_RANGE = 5000.0f;
+    // The JobParams.RangeThreshold values; any other value means the full range.
+    constexpr int RANGE_THRESHOLD_TWO_THIRDS = 1;
+    constexpr int RANGE_THRESHOLD_ONE_THIRD = 2;
+} // namespace
+
 namespace pub { namespace AI {
 
 // ============================================================================
@@ -301,7 +312,7 @@ Personality::FormationUseStruct::FormationUseStruct()
     , BreakApartFormationOnEvadeBreak(0)
     , BreakFormationOnEvadeBreakTime(4.0f)
     , RegroupFormationOnEvadeBreak(0)
-    , FormationExitMode(5)
+    , FormationExitMode(FORMATION_EXIT_NOTHING)
     , FormationExitTopTurnBreakAwayThrottle(1.0f)
     , FormationExitRollOutrunThrottle(0.0f)
     , FormationExitMaxTime(0.0f)
@@ -328,7 +339,7 @@ Personality::JobStruct::JobStruct()
     , LootFleeThreshold(TOUGHNESS_EQUAL)
     , ScanForCargoCount(0)
     , ScanForCargo()
-    , FleeSceneThreatStyle(3)
+    , FleeSceneThreatStyle(TOUGHNESS_HARD)
     , FleeWhenHullDamagedPercent(0.0f)
     , FleeWhenLeaderFleesStyle(1)
     , FleeNoWeaponsStyle(1)
@@ -338,7 +349,7 @@ Personality::JobStruct::JobStruct()
     , ForceAttackFormationSet(0)
 {
     AttackPreferences[0].ShipClass = ATTACK_CLASS_ANYTHING;
-    AttackPreferences[0].Range = 5000.0f;
+    AttackPreferences[0].Range = DEFAULT_ATTACK_RANGE;
     AttackPreferences[0].WeaponFlags =
         ATTACK_WEAPON_GUNS | ATTACK_WEAPON_GUIDED | ATTACK_WEAPON_UNGUIDED | ATTACK_WEAPON_TORPEDO;
     AttackPreferences[1].ShipClass = ATTACK_CLASS_END;
@@ -400,14 +411,14 @@ float Personality::GetToughnessRatio(ToughnessType type)
 // Retail: 0x062a87e0
 float Personality::GetRangeThresholdValue()
 {
-    // 5000.0f times the double 2/3 or 1/3, rounded to float on return. Nothing calls this
-    // function.
-    double const base = 5000.0f;
-    if (JobParams.RangeThreshold == 1)
+    // DEFAULT_ATTACK_RANGE times the double 2/3 or 1/3, rounded to float on return. Nothing
+    // calls this function.
+    double const base = DEFAULT_ATTACK_RANGE;
+    if (JobParams.RangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)
         return (float)(base * 0.66666666666666663);
-    if (JobParams.RangeThreshold == 2)
+    if (JobParams.RangeThreshold == RANGE_THRESHOLD_ONE_THIRD)
         return (float)(base * 0.33333333333333331);
-    return 5000.0f;
+    return DEFAULT_ATTACK_RANGE;
 }
 
 }} // namespace pub::AI

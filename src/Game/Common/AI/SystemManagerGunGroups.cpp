@@ -20,6 +20,34 @@
 #include <cstdlib>
 #include <cstdint>
 
+// Constants local to this file.
+namespace
+{
+    // rand() times this is a fraction in [0, 1) (1/32768).
+    constexpr float RAND_UNIT_SCALE = 3.0517578125e-05f;
+    // The period of the auto-turret target scan.
+    constexpr float AUTO_TURRET_SCAN_PERIOD = 1.0f;
+    // An auto turret's fire interval is AutoTurretIntervalTime scaled by a random factor in
+    // [0.75, 1.25).
+    constexpr double AUTO_TURRET_INTERVAL_MIN_SCALE = 0.75;
+    constexpr double AUTO_TURRET_INTERVAL_SCALE_SPREAD = 0.5;
+    // A torpedo's or mine dropper's fire interval is MissileLaunchIntervalTime scaled by a
+    // random factor in [0.8, 1.2).
+    constexpr float LAUNCH_INTERVAL_MIN_SCALE = 0.8f;
+    constexpr float LAUNCH_INTERVAL_SCALE_SPREAD = 1.2f - 0.8f;
+    // PopulateSlots: a munition kind that maps to no slot kind.
+    constexpr int NO_SLOT_KIND = -1;
+    // Auto turrets look for targets within this multiple of the gun range.
+    constexpr double AUTO_TURRET_RANGE_SCALE = 1.2;
+    // An attitude at or below this is hostile.
+    constexpr float HOSTILE_ATTITUDE = -0.6f;
+    // The angle (radians) a target may lie beyond an auto turret's joint limits.
+    constexpr float AUTO_TURRET_JOINT_MARGIN = 0.3f;
+    // A line-of-fire record is refreshed after this many seconds and dropped after
+    // LINE_OF_FIRE_MAX_AGE.
+    constexpr double LINE_OF_FIRE_REFRESH_AGE = 1.0;
+    constexpr float LINE_OF_FIRE_MAX_AGE = 10.0f;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -59,7 +87,7 @@ void SystemManagerGunGroupManager::Construct()
     m_MineDropperCount = 0;
     m_CmDroppers = CmDropperWatcher();
 
-    m_ScanPeriod = 1.0f;
+    m_ScanPeriod = AUTO_TURRET_SCAN_PERIOD;
 
     InitGunGroupArray(m_Guns);
     InitGunGroupArray(m_MineDroppers);
@@ -116,7 +144,7 @@ namespace
     // rand() * 2^-15 (a float constant), kept unrounded by every user below.
     double RandUnit()
     {
-        return (double)rand() * (double)3.0517578125e-05f;
+        return (double)rand() * (double)RAND_UNIT_SCALE;
     }
 
     // The jitter term RandomizeSlotTiming repeats five times: neg = -half is stored as a
@@ -148,10 +176,10 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
         }
         else
         {
-            // 0.5 and 0.75 are doubles.
             slot->BurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretBurstIntervalTime);
             slot->NoBurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretNoBurstIntervalTime);
-            fireInterval = (float)((RandUnit() * 0.5 + 0.75) * m_AutoTurretIntervalTime);
+            fireInterval = (float)((RandUnit() * AUTO_TURRET_INTERVAL_SCALE_SPREAD + AUTO_TURRET_INTERVAL_MIN_SCALE) *
+                                   m_AutoTurretIntervalTime);
         }
         break;
     case GunGroupSlot::KIND_SEEKER:
@@ -159,10 +187,10 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
         break;
     case GunGroupSlot::KIND_TORPEDO:
     case GunGroupSlot::KIND_MINE_DROPPER:
-        // The two doubles are (double)0.40000004f and (double)0.8f.
         slot->BurstTime = 0.0f;
         slot->NoBurstTime = 0.0f;
-        fireInterval = (float)((RandUnit() * (double)0.40000004f + (double)0.8f) * m_MissileLaunchIntervalTime);
+        fireInterval = (float)((RandUnit() * (double)LAUNCH_INTERVAL_SCALE_SPREAD + (double)LAUNCH_INTERVAL_MIN_SCALE) *
+                               m_MissileLaunchIntervalTime);
         break;
     case GunGroupSlot::KIND_CRUISE_DISRUPTOR:
         slot->FireInterval = m_Owner->PersonalityData.MissileParams.AntiCruiseMissileIntervalTime;
@@ -228,7 +256,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
             int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_MUNITION_KIND, 0.0f);
             if (result == 0)
             {
-                int newKind = -1;
+                int newKind = NO_SLOT_KIND;
                 switch (val.IntValue)
                 {
                 case MUNITION_KIND_PLAIN: newKind = GunGroupSlot::KIND_PLAIN; break;
@@ -237,7 +265,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
                 case MUNITION_KIND_CRUISE_DISRUPTOR: newKind = GunGroupSlot::KIND_CRUISE_DISRUPTOR; break;
                 default: break; // any other kind leaves the field untouched
                 }
-                if (newKind != -1)
+                if (newKind != NO_SLOT_KIND)
                     slot->MunitionKind = newKind;
             }
         }
@@ -369,8 +397,8 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     // fmod of the stored (rounded) sum.
     m_ScanTimer = (float)std::fmod((double)newTimer, (double)m_ScanPeriod);
 
-    // 1.2 is a double; rounded to float once.
-    double const range = (double)m_GunRange * 1.2;
+    // Rounded to float once.
+    double const range = (double)m_GunRange * AUTO_TURRET_RANGE_SCALE;
     float const rangeSq = (float)(range * range);
 
     SystemManager* const sys = m_Owner;
@@ -441,11 +469,11 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                     continue;
             }
 
-            // Only an ordered attitude <= -0.6f counts as hostile.
+            // Only an ordered attitude <= HOSTILE_ATTITUDE counts as hostile.
             float attitude = 0.0f;
             float reverse = 0.0f;
             elem->GetCachedAttitudes(&attitude, &reverse);
-            if (!(attitude <= -0.6f))
+            if (!(attitude <= HOSTILE_ATTITUDE))
                 continue;
 
             // Any hostile counts, in range or not; unordered stays in range.
@@ -454,7 +482,8 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                 continue;
 
             bool canPoint = false;
-            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.HardpointID, elem->Iface->GetPosition(), 0.3f);
+            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.HardpointID, elem->Iface->GetPosition(),
+                                            AUTO_TURRET_JOINT_MARGIN);
 
             // Strictly nearer, ordered.
             if (canPoint && distSq < bestDistSq)
@@ -534,18 +563,18 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
 
         if (slot.NeedsRefresh == 0)
         {
-            // Below 1.0 (or unordered) keeps counting.
+            // Below LINE_OF_FIRE_REFRESH_AGE (or unordered) keeps counting.
             double const refreshAge = (double)dt + (double)slot.RefreshTimer;
             slot.RefreshTimer = (float)refreshAge;
-            if (refreshAge >= 1.0)
+            if (refreshAge >= LINE_OF_FIRE_REFRESH_AGE)
             {
                 slot.RefreshTimer = 0.0f;
                 slot.NeedsRefresh = 1;
             }
         }
 
-        // A record older than 10 s is evicted.
-        if (!(age > 10.0f))
+        // A record older than LINE_OF_FIRE_MAX_AGE is evicted.
+        if (!(age > LINE_OF_FIRE_MAX_AGE))
             continue;
 
         slot.InUse = 0;

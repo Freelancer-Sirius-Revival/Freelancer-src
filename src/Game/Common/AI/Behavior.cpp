@@ -18,6 +18,21 @@
 #include <cstdint>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // A speed below this counts as zero before it is passed on.
+    constexpr double MIN_NONZERO_SPEED = 0.001;
+    // A time step below this counts as zero.
+    constexpr double MIN_DELTA_TIME = 0.001;
+    // Behavior_GetCoastDistance answers 0 below this speed.
+    constexpr float MIN_COAST_SPEED = 0.001f;
+    // A time long enough for the ship to come to rest: the distance is the whole coast.
+    constexpr float COAST_TIME = 1000.0f;
+    // Behavior_GetAccelerationDistance accelerates to this far below the full-throttle speed.
+    constexpr double ACCELERATION_SPEED_MARGIN = 1.0;
+} // namespace
+
 // IObjInspect::GetProjectedThrottle, or 0.0f for a null object. See Behavior.h.
 // Retail: 0x062e5b70
 float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustEquipType type)
@@ -53,7 +68,7 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
     // Written as `< || ==` so NaN goes on to the call.
     if (maxSpeed < 0.0f || maxSpeed == 0.0f)
         return 0.0f;
-    if ((double)dt < 0.001)
+    if ((double)dt < MIN_DELTA_TIME)
         dt = 0.0f;
     return obj->GetAngularDistanceTravelled(from, to, dt, maxSpeed);
 }
@@ -91,7 +106,7 @@ float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float
         return 0.0f;
 
     // Compared in double.
-    if ((double)fromSpeed < 0.001)
+    if ((double)fromSpeed < MIN_NONZERO_SPEED)
         fromSpeed = 0.0f;
 
     return obj->GetTimeToAccelerate(throttle, fromSpeed, toSpeed, type);
@@ -110,7 +125,7 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
         return 0.0f;
 
     // Compared in double.
-    if ((double)fromSpeed < 0.001)
+    if ((double)fromSpeed < MIN_NONZERO_SPEED)
         fromSpeed = 0.0f;
 
     return obj->GetDistanceTravelled(throttle, fromSpeed, time, type);
@@ -126,13 +141,13 @@ float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, 
 
     ThrustEquipType const type = (ThrustEquipType)thrustType;
 
-    double targetSpeedExact = (double)obj->GetSpeed(1.0f, type) - 1.0;
+    double targetSpeedExact = (double)obj->GetSpeed(1.0f, type) - ACCELERATION_SPEED_MARGIN;
     if (targetSpeedExact < 0.0)
         targetSpeedExact = 0.0;
     if (targetSpeedExact < fromSpeed)
         return 0.0f;
 
-    if ((double)fromSpeed < 0.001)
+    if ((double)fromSpeed < MIN_NONZERO_SPEED)
         fromSpeed = 0.0f;
 
     // Behavior_GetTimeToAccelerate's clamps on its arguments.
@@ -142,7 +157,7 @@ float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, 
         initialSpeed = 0.0f;
     if (targetSpeedExact < 0.0)
         targetSpeed = 0.0f;
-    if ((double)initialSpeed < 0.001)
+    if ((double)initialSpeed < MIN_NONZERO_SPEED)
         initialSpeed = 0.0f;
 
     float const accelerationTime = obj->GetTimeToAccelerate(1.0f, initialSpeed, targetSpeed, type);
@@ -155,11 +170,11 @@ float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
 {
     if (obj == nullptr)
         return 0.0f;
-    if (speed < 0.001f)
+    if (speed < MIN_COAST_SPEED)
         return 0.0f;
 
-    // Throttle 0 for 1000 s, engine thrust.
-    return Behavior_GetDistanceTravelled(obj, 0.0f, speed, 1000.0f, THRUST_EQUIP_ENGINE);
+    // Throttle 0, engine thrust.
+    return Behavior_GetDistanceTravelled(obj, 0.0f, speed, COAST_TIME, THRUST_EQUIP_ENGINE);
 }
 
 // See Behavior.h.
