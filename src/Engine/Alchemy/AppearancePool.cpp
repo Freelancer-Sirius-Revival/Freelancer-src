@@ -194,17 +194,6 @@ namespace AlchemyImpl
     }
 
 
-    // *slot = value, and AddRef when value is set. No QI, no Release of the previous
-    // pointer.
-    // Retail: 0x062257b0
-    IDAComponent** AssignComPtr(IDAComponent** slot, IDAComponent* value)
-    {
-        *slot = value;
-        if (value != nullptr)
-            value->AddRef();
-        return slot;
-    }
-
     // Release *slot when it is set, then null it.
     // Retail: 0x062257d0
     void ReleaseComPtr(IDAComponent** slot)
@@ -229,15 +218,14 @@ namespace AlchemyImpl
 
     // The shared body of the beam and basic EmitOne: AllocItem, then the spawn values and
     // 1/duration.
-    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn, float age,
-                          float duration)
+    PooledParticle* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn,
+                                    float age, float duration)
     {
         if (pool == nullptr || spawn == nullptr || duration == 0.0f)
             return nullptr;
-        unsigned char* item = static_cast<unsigned char*>(pool->AllocItem());
-        if (item == nullptr)
+        PooledParticle* const particle = static_cast<PooledParticle*>(pool->AllocItem());
+        if (particle == nullptr)
             return nullptr;
-        PooledParticle* particle = reinterpret_cast<PooledParticle*>(item);
         particle->Appearance = appearance;
         particle->Pos = spawn->Pos;
         particle->Vel = spawn->Vel;
@@ -249,17 +237,14 @@ namespace AlchemyImpl
         // PooledMeshParticle::Mesh itself. Particle records never come through here either:
         // CFXParticleAppearance::SpawnParticle allocates and fills them itself.
         //
-        // Perp and dust (STRIDE_DUST == STRIDE_PERP) keep three floats after PooledParticle
-        // (perp's persisted billboard axis, dust's previous view-space position), not a COM
-        // pointer, so they are zeroed instead: pool storage is raw, and the first frame
-        // reads them.
-        if (pool->Stride == STRIDE_PERP)
-        {
-            Vector* axis = &reinterpret_cast<PooledPerpParticle*>(item)->Axis;
-            *axis = {0.0f, 0.0f, 0.0f};
-        }
-        else if (pool->Stride >= sizeof(PooledBeamParticle))
-            reinterpret_cast<PooledBeamParticle*>(item)->Component = nullptr;
+        // Pool storage is raw, so the member a kind adds after PooledParticle is cleared here:
+        // the first frame reads the perp axis and the dust position.
+        if (pool == &g_PoolPerp)
+            static_cast<PooledPerpParticle*>(particle)->Axis = {0.0f, 0.0f, 0.0f};
+        else if (pool == &g_PoolDust)
+            static_cast<PooledDustParticle*>(particle)->LastViewPos = {0.0f, 0.0f, 0.0f};
+        else if (pool == &g_PoolBeam)
+            static_cast<PooledBeamParticle*>(particle)->Component = nullptr;
         return particle;
     }
 
@@ -382,25 +367,23 @@ namespace AlchemyImpl
     };
 
     // Destroy mesh or child effect state and release owned interfaces before recycling the slot.
-    void ReleaseAppearancePoolItem(AppearancePool* pool, void* item)
+    void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item)
     {
-        unsigned char* const bytes = static_cast<unsigned char*>(item);
         if (pool == &g_PoolMesh)
         {
-            IFxMesh** const meshSlot = &reinterpret_cast<PooledMeshParticle*>(bytes)->Mesh;
+            IFxMesh** const meshSlot = &static_cast<PooledMeshParticle*>(item)->Mesh;
             PoolComponentSlotOwner<IFxMesh> meshOwner = {meshSlot};
             if (*meshSlot != nullptr)
                 (*meshSlot)->Destroy();
             meshOwner.Release();
         }
-        else if (pool->Stride != STRIDE_PERP && pool->Stride >= sizeof(PooledBeamParticle) &&
-                 pool != &g_PoolParticle)
+        else if (pool == &g_PoolBeam)
         {
-            ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->Component);
+            ReleaseComPtr(&static_cast<PooledBeamParticle*>(item)->Component);
         }
         if (pool == &g_PoolParticle)
         {
-            ParticleAppRecord* const record = reinterpret_cast<ParticleAppRecord*>(bytes);
+            ParticleAppRecord* const record = static_cast<ParticleAppRecord*>(item);
             IFxEffect** const life = &record->LifeEffect;
             IFxEffect** const death = &record->DeathEffect;
             PoolComponentSlotOwner<IFxEffect> lifeOwner = {life};

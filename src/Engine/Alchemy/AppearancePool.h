@@ -154,16 +154,26 @@ namespace AlchemyImpl
     AppearancePool* PoolForAppearanceFactory(const char* factory);
 
     // ---- COM-pointer helpers ----------------------------------------------
-    IDAComponent** AssignComPtr(IDAComponent** slot, IDAComponent* value);
+    // *slot = value, and AddRef when value is set. No QI, no Release of the previous
+    // pointer.
+    // Retail: 0x062257b0
+    template <typename InterfaceType>
+    InterfaceType** AssignComPtr(InterfaceType** slot, InterfaceType* value)
+    {
+        *slot = value;
+        if (value != nullptr)
+            value->AddRef();
+        return slot;
+    }
     void ReleaseComPtr(IDAComponent** slot);
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link);
-    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn, float age,
-                          float duration);
+    PooledParticle* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn,
+                                    float age, float duration);
     double AlchemyRand01(); // the x87 product, unrounded
     // Walks owner's own particle list (m_InstanceListHead / m_InstanceListTail).
     void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, const float& dt);
 
-    void ReleaseAppearancePoolItem(AppearancePool* pool, void* item);
+    void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item);
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride);
     void FreeAllAppearancePools();
     unsigned long ParseAlchemyINIValue(char* buffer);

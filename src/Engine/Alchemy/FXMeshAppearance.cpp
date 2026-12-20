@@ -366,7 +366,7 @@ namespace AlchemyImpl
             particle->Duration = duration;
             particle->Age = age;
             PooledMeshParticle* const meshParticle = static_cast<PooledMeshParticle*>(particle);
-            AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->Mesh), mesh);
+            AssignComPtr(&meshParticle->Mesh, mesh);
             particle->InvDuration = 1.0f / particle->Duration;
 
             AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
