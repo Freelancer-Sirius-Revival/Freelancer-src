@@ -142,12 +142,12 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
         if (param2 == reinterpret_cast<uintptr_t>(m_YesBox))
         {
-            Answer(1);
+            Answer(CONFIRM_ANSWER_YES);
             return 0;
         }
         if (param2 == reinterpret_cast<uintptr_t>(m_NoBox))
         {
-            Answer(0);
+            Answer(CONFIRM_ANSWER_NO);
             return 0;
         }
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -178,11 +178,11 @@ bool CNNConfirm::OnEvent(unsigned msgID)
     {
     case USER_CANCEL:
     case USER_NO:
-        Answer(0);
+        Answer(CONFIRM_ANSWER_NO);
         return true;
     case USER_ENTER:
     case USER_YES:
-        Answer(1);
+        Answer(CONFIRM_ANSWER_YES);
         return true;
     default:
         return false;

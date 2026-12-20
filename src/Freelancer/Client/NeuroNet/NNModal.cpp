@@ -50,6 +50,9 @@ namespace
 {
     // The voice line NNMainButtonOnUnclaimedMouse queues.
     unsigned const NN_VOICE_CLICK_ON_CHARACTERS_ID = CreateID("click_on_characters_and_buttons");
+
+    // How long the hint of an unclaimed click in a base stays up.
+    constexpr float UNCLAIMED_MOUSE_HINT_SECONDS = 8.0f;
 } // namespace
 
 // Retail: 0x0045a460
@@ -175,8 +178,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
         record.IDsAlt = 0x3a0;
     }
 
-    // Eight seconds.
-    NNRolloverShowHoverGlobal(&record, 8.0f);
+    NNRolloverShowHoverGlobal(&record, UNCLAIMED_MOUSE_HINT_SECONDS);
     NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, 0);
 }
 

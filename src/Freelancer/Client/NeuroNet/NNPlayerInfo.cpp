@@ -83,6 +83,17 @@ namespace
         return stat == PLAYER_STAT_NEXT_LEVEL;
     }
 
+    // Added to the attitude of the player's own faction when the rows are sorted, so that it
+    // comes last.
+    constexpr double OWN_FACTION_SORT_BONUS = 10.0;
+    // The next-level requirement of a player at the highest level.
+    constexpr int MAX_LEVEL_REQUIREMENT = 0x7fffffff;
+    // The time between two requests for fresh statistics. The timer starts at it, so the first
+    // Draw asks at once.
+    constexpr double STATS_REQUEST_INTERVAL_SECONDS = 1.0;
+    // The depth of the darkening quads over the reputation bars, in front of the bar.
+    constexpr float BAR_SHADE_DEPTH = 0.001f;
+
     wchar_t const INT_FORMAT[] = L"%d";
     wchar_t const TIME_FORMAT[] = L"%.02d:%.02d:%.02d";
 
@@ -374,7 +385,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     m_FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f);
     SetPosition(&Placement.translation);
-    m_StatsRequestTimer = 1.0f;
+    m_StatsRequestTimer = (float)STATS_REQUEST_INTERVAL_SECONDS;
     return CWin3D::Create(newParent, data);
 }
 
@@ -513,14 +524,14 @@ void CNNPlayerInfo::Draw()
             float const x = (float)(
                 (double)halfX +
                 (double)(halfX + halfX) * (double)faction.Attitude);
-            pipe->SetRenderState(D3DRS_ZENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
             pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
             BindBarFrame(bar);
-            Win3DVertex3f(x, halfY, 0.001f);
-            Win3DVertex3f(x, -halfY, 0.001f);
-            Win3DVertex3f(-halfX, -halfY, 0.001f);
-            Win3DVertex3f(-halfX, halfY, 0.001f);
+            Win3DVertex3f(x, halfY, BAR_SHADE_DEPTH);
+            Win3DVertex3f(x, -halfY, BAR_SHADE_DEPTH);
+            Win3DVertex3f(-halfX, -halfY, BAR_SHADE_DEPTH);
+            Win3DVertex3f(-halfX, halfY, BAR_SHADE_DEPTH);
             Win3DEnd();
         }
         else
@@ -532,14 +543,14 @@ void CNNPlayerInfo::Draw()
             float const x = (float)(
                 (double)halfX -
                 (double)(halfX + halfX) * (double)faction.Attitude);
-            pipe->SetRenderState(D3DRS_ZENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
             pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
             BindBarFrame(bar);
-            Win3DVertex3f(-x, halfY, 0.001f);
-            Win3DVertex3f(-x, -halfY, 0.001f);
-            Win3DVertex3f(halfX, -halfY, 0.001f);
-            Win3DVertex3f(halfX, halfY, 0.001f);
+            Win3DVertex3f(-x, halfY, BAR_SHADE_DEPTH);
+            Win3DVertex3f(-x, -halfY, BAR_SHADE_DEPTH);
+            Win3DVertex3f(halfX, -halfY, BAR_SHADE_DEPTH);
+            Win3DVertex3f(halfX, halfY, BAR_SHADE_DEPTH);
             Win3DEnd();
         }
 
@@ -553,10 +564,10 @@ void CNNPlayerInfo::Draw()
     double const timer =
         GetClientFrameTimeCapped() + (double)m_StatsRequestTimer;
     m_StatsRequestTimer = (float)timer;
-    if (!(timer > 1.0))
+    if (!(timer > STATS_REQUEST_INTERVAL_SECONDS))
         return;
 
-    m_StatsRequestTimer = (float)(timer - 1.0);
+    m_StatsRequestTimer = (float)(timer - STATS_REQUEST_INTERVAL_SECONDS);
     unsigned request = 0;
     g_Server->RequestPlayerStats(GetPlayerConnectionID(),
                                  reinterpret_cast<unsigned char*>(&request), (int)sizeof(request));
@@ -580,9 +591,9 @@ void CNNPlayerInfo::SortFactions()
             double firstKey = (double)first->Attitude;
             double secondKey = (double)second->Attitude;
             if (first->GroupID == affiliation)
-                firstKey += (double)10.0f;
+                firstKey += OWN_FACTION_SORT_BONUS;
             if (second->GroupID == affiliation)
-                secondKey += (double)10.0f;
+                secondKey += OWN_FACTION_SORT_BONUS;
             if (!(firstKey > secondKey))
                 continue;
 
@@ -649,7 +660,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
     SetScratchText(m_StatValues[PLAYER_STAT_WORTH]);
 
     int const requirement = stats->MoneyNeededToNextRank;
-    if (requirement == 0x7fffffff)
+    if (requirement == MAX_LEVEL_REQUIREMENT)
         GetIDsStringWWithRawFallback(IDS_MAX_LEVEL, g_NNTextScratchB, g_NNTextScratchCapacity);
     else if (requirement > 0)
         FormatGroupedNumber(g_NNTextScratchB, requirement, -1);

@@ -81,6 +81,21 @@ namespace
 
     // The typing time per character ShowBaseArrival reserves.
     constexpr float ARRIVAL_SECONDS_PER_CHAR = 0.06f;
+    // The same rate as the typewriter's milliseconds per character.
+    constexpr int ARRIVAL_TYPE_MS_PER_CHAR = 60;
+    // The delay before a named, system or text caption shows.
+    constexpr float ARRIVAL_SHOW_DELAY_SECONDS = 2.0f;
+    // NNArrivalTextHurry cuts a pending caption's delay to at most this.
+    constexpr float ARRIVAL_HURRY_DELAY_SECONDS = 1.0f;
+    // The strid_name of the first stock system (New York). The region table counts the stock
+    // systems from it: Liberty, Bretonia, Rheinland and Kusari each end at the index below.
+    constexpr unsigned FIRST_STOCK_SYSTEM_NAME_IDS = 0x30001;
+    constexpr unsigned LIBERTY_LAST_SYSTEM_INDEX = 4;
+    constexpr unsigned BRETONIA_LAST_SYSTEM_INDEX = 10;
+    constexpr unsigned RHEINLAND_LAST_SYSTEM_INDEX = 16;
+    constexpr unsigned KUSARI_LAST_SYSTEM_INDEX = 23;
+    // A territory.ini range item names at most this many systems.
+    constexpr int TERRITORY_RANGE_MAX_SYSTEMS = 1000;
     // Each Show* reads its format (ids 0x55c / 0x55d / 0x55e) with a count of 0x80. The buffer
     // holds the 0x80 wchars the count allows.
     constexpr int ARRIVAL_FORMAT_CHARS = 0x80;
@@ -181,7 +196,8 @@ namespace
     std::wstring WideText(std::string const& text, unsigned codePage)
     {
         wchar_t buffer[0x100] = {};
-        MultiByteToWideChar(codePage, 0, text.c_str(), -1, buffer, 0xff);
+        MultiByteToWideChar(codePage, 0, text.c_str(), -1, buffer,
+                            (int)(sizeof(buffer) / sizeof(buffer[0])) - 1);
         return buffer;
     }
 
@@ -206,7 +222,7 @@ namespace
             return;
         int const start = atoi(first.c_str() + digits);
         int const last = atoi(text.c_str() + dash + 1);
-        for (int number = start; number <= last && number - start < 1000; ++number)
+        for (int number = start; number <= last && number - start < TERRITORY_RANGE_MAX_SYSTEMS; ++number)
         {
             char name[0x40];
             sprintf(name, "%s%0*d", first.substr(0, digits).c_str(), width, number);
@@ -313,7 +329,8 @@ namespace
         if (caption.HouseIDs != 0)
         {
             wchar_t house[0x80];
-            GetIDsStringWWithRawFallback(caption.HouseIDs, house, 0x80);
+            GetIDsStringWWithRawFallback(caption.HouseIDs, house,
+                                         (int)(sizeof(house) / sizeof(house[0])));
             _swprintf(out, caption.Format.c_str(), systemName, house);
         }
         else
@@ -428,7 +445,7 @@ void CNNArrivalText::Update()
 
     // A caption that became visible this frame starts typing (60 ms per character).
     if (s_ArrivalTypewriter && !wasVisible && m_Caption->HasFlag(WIN3D_VISIBLE))
-        m_Caption->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x3c);
+        m_Caption->SetProperty(TEXT_PROP_TYPEWRITER, 1, ARRIVAL_TYPE_MS_PER_CHAR);
 }
 
 // Reserve time for typing and holding the caption before the arrival sequence ends.
@@ -476,19 +493,19 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 
     // The region caption by the strid_name's place in 0x30001..0x30018; none when the caption
     // leaves the region out.
-    unsigned const index = (unsigned)systemIDs - 0x30001;
+    unsigned const index = (unsigned)systemIDs - FIRST_STOCK_SYSTEM_NAME_IDS;
     unsigned regionIDs = 0;
     if (!s_ArrivalShowsRegion)
         regionIDs = 0;
     else if (s_ArrivalRegionSource == REGION_SOURCE_SYSTEM_NAME_PLUS_ONE)
         regionIDs = (unsigned)systemIDs + 1;
-    else if (index <= 4)
+    else if (index <= LIBERTY_LAST_SYSTEM_INDEX)
         regionIDs = IDS_LIBERTY;
-    else if (index <= 10)
+    else if (index <= BRETONIA_LAST_SYSTEM_INDEX)
         regionIDs = IDS_BRETONIA;
-    else if (index <= 16)
+    else if (index <= RHEINLAND_LAST_SYSTEM_INDEX)
         regionIDs = IDS_RHEINLAND;
-    else if (index <= 0x17)
+    else if (index <= KUSARI_LAST_SYSTEM_INDEX)
         regionIDs = IDS_KUSARI;
 
     if (systemIDs == 0)
@@ -500,7 +517,7 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
     {
         m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
         if (resetDelay)
-            Delay = 2.0f;
+            Delay = ARRIVAL_SHOW_DELAY_SECONDS;
         return;
     }
 
@@ -525,11 +542,11 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
         _swprintf(g_NNTextScratchB, format, g_NNTextScratchA);
         CharUpperW(g_NNTextScratchB);
         m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-        Delay = 2.0f;
+        Delay = ARRIVAL_SHOW_DELAY_SECONDS;
     }
 
     if (resetDelay)
-        Delay = 2.0f;
+        Delay = ARRIVAL_SHOW_DELAY_SECONDS;
 }
 
 // Retail: 0x0045b1c0
@@ -550,7 +567,7 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
     _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, secondHalf);
     CharUpperW(g_NNTextScratchB);
     m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-    Delay = 2.0f;
+    Delay = ARRIVAL_SHOW_DELAY_SECONDS;
 }
 
 // Retail: 0x0045b2c0
@@ -607,8 +624,8 @@ void NNArrivalTextHurry()
         return;
     if (self->Delay > 0.0f)
     {
-        if (self->Delay > 1.0f)
-            self->Delay = 1.0f;
+        if (self->Delay > ARRIVAL_HURRY_DELAY_SECONDS)
+            self->Delay = ARRIVAL_HURRY_DELAY_SECONDS;
         return;
     }
     self->DestroySelf();
@@ -630,7 +647,7 @@ void NNArrivalTextShowText(wchar_t const* text)
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
-    self->Delay = 2.0f;
+    self->Delay = ARRIVAL_SHOW_DELAY_SECONDS;
     self->SetWaitForLetterbox(0);
     self->GetCaption()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
 }

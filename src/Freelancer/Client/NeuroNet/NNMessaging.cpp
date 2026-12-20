@@ -83,10 +83,9 @@ namespace
         {
             return;
         }
-        // The play key: the flags take the entry's flag in bit 2. The other bits and fields are
-        // 0.
+        // The play key: the entry's flag is the streamer bit. The other bits and fields are 0.
         SoundPlayKey playKey = {};
-        playKey.Flags = (unsigned)((KeyBit2 << 2) & 4);
+        playKey.Flags = MakeSoundKeyFlags(KeyBit2, 0, 0);
         ISoundSource* handle = nullptr;
         PlayClientSoundArchIfIdle(msg, &playKey, &handle);
         // PlayClientSoundArchIfIdle writes the out pointer only when it starts a source.

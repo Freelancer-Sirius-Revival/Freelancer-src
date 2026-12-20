@@ -34,6 +34,13 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
+    // The param2 of WIN_MSG_CONFIRM_ANSWER.
+    enum ConfirmAnswer : unsigned
+    {
+        CONFIRM_ANSWER_NO = 0,
+        CONFIRM_ANSWER_YES = 1
+    };
+
 private:
     CWinControl* m_Frame;
     CNNTextControl* m_Text;

@@ -53,6 +53,10 @@ namespace
     };
 
     DecompExtended::Registration s_PauseKeysRegistration(PAUSE_KEYS);
+
+    // The button count of the single player menu outside a base (no Save); its rows are spaced
+    // wider.
+    constexpr int SHORT_MENU_BUTTONS = 4;
 } // namespace
 
 CNNPause::CNNPause()
@@ -121,7 +125,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
             m_ButtonAction[1] = PAUSE_ACTION_LOAD;
             m_ButtonAction[2] = PAUSE_ACTION_OPTIONS;
             m_ButtonAction[3] = PAUSE_ACTION_MAIN_MENU;
-            count = 4;
+            count = SHORT_MENU_BUTTONS;
         }
     }
     else
@@ -137,7 +141,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     // Row origin / step: 0.149 / 0.0825, or 0.128375 / 0.09625 for four rows.
     float rowOrigin = 0.149f;
     float rowStep = 0.0825f;
-    if (count == 4)
+    if (count == SHORT_MENU_BUTTONS)
     {
         rowOrigin = 0.12837501f;
         rowStep = 0.096250005f;
@@ -293,7 +297,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         SetPosition(&Placement.translation);
         return 0;
     }
-    if (msg != WIN_MSG_CONFIRM_ANSWER || param2 != 1)
+    if (msg != WIN_MSG_CONFIRM_ANSWER || param2 != CNNConfirm::CONFIRM_ANSWER_YES)
         return 0;
 
     // The confirm dialog said yes: USER_EXIT_GAME; the window goes at the next Update.
@@ -356,7 +360,8 @@ void CNNPause::DoAction(int action)
     }
     case PAUSE_ACTION_MAIN_MENU:
         // "Quit?"; the answer comes back through ProcessMessage (WIN_MSG_CONFIRM_ANSWER).
-        GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text, 0x400);
+        GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
+                                     (int)(sizeof(text) / sizeof(text[0])));
         NNConfirmOpen(this, text, nullptr);
         return;
     case PAUSE_ACTION_SELECT_CHARACTER:
@@ -366,7 +371,8 @@ void CNNPause::DoAction(int action)
         return;
     case PAUSE_ACTION_LEAVE_SERVER:
         MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
-        GetIDsStringWWithRawFallback(IDS_CONFIRM_LEAVE_SERVER, text, 0x400);
+        GetIDsStringWWithRawFallback(IDS_CONFIRM_LEAVE_SERVER, text,
+                                     (int)(sizeof(text) / sizeof(text[0])));
         NNConfirmOpen(this, text, nullptr);
         return;
     default:

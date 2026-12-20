@@ -58,7 +58,19 @@ namespace
     wchar_t const EMPTY_TEXT[] = L"";
 
     // Half the width of the five page buttons' hit boxes (0.13 covers the full button width).
-    constexpr float s_ButtonHalfWidth = 0.13f;
+    constexpr float BUTTON_HALF_WIDTH = 0.13f;
+
+    // The rows the save list shows in save mode (below the description edit) and in the load
+    // modes; the list's height and text scale follow from the count.
+    constexpr int SAVE_MODE_VISIBLE_ROWS = 16;
+    constexpr int LOAD_MODE_VISIBLE_ROWS = 20;
+    constexpr double LIST_ROW_HEIGHT = 0.032538;
+    constexpr double LIST_TEXT_SCALE_PER_ROWS = 0.01773;
+
+    // The longest save description the edit takes.
+    constexpr int SAVE_NAME_MAX_CHARS = 30;
+    // A <prefix>N save name above this number does not count for the next generated number.
+    constexpr long MAX_GENERATED_SAVE_NUMBER = 1000000000;
 } // namespace
 
 // Retail: 0x00485960
@@ -132,7 +144,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     // Save and Load share the first row. The mode determines which one is visible.
     float const buttonX = -0.32999998f;
     float const buttonY = 0.27f;
-    Vector const buttonHalf = {s_ButtonHalfWidth, 0.021f, 0.0f};
+    Vector const buttonHalf = {BUTTON_HALF_WIDTH, 0.021f, 0.0f};
     Vector const savePosition = {buttonX, buttonY, zFar};
     m_Buttons[BUTTON_SAVE] = CreateButtonControl(
         BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_SaveGame", BUTTON_MESH, nullptr, nullptr, nullptr,
@@ -256,9 +268,10 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         m_InfoValues[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
 
     // Height and text scale are computed in double and stored as float.
-    m_VisibleRows = m_Mode == NN_LOAD_SAVE_MODE_SAVE ? 16 : 20;
-    float const listHeight = (float)(0.032538 * (double)m_VisibleRows);
-    float const listTextScale = (float)(0.01773 / (double)m_VisibleRows);
+    m_VisibleRows =
+        m_Mode == NN_LOAD_SAVE_MODE_SAVE ? SAVE_MODE_VISIBLE_ROWS : LOAD_MODE_VISIBLE_ROWS;
+    float const listHeight = (float)(LIST_ROW_HEIGHT * (double)m_VisibleRows);
+    float const listTextScale = (float)(LIST_TEXT_SCALE_PER_ROWS / (double)m_VisibleRows);
     float listY = 0.11f;
     if (m_Mode != NN_LOAD_SAVE_MODE_SAVE)
         listY = 0.21f;
@@ -296,7 +309,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
                                      descripY + 0.015f, zFar};
         m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, 0.52f,
                                        0.03f, const_cast<wchar_t*>(EMPTY_TEXT));
-        m_DescripEdit->SetMaxLength(30);
+        m_DescripEdit->SetMaxLength(SAVE_NAME_MAX_CHARS);
         m_DescripEdit->Activate();
 
         Vector const descripPosition = {descripX, descripY, zFar};
@@ -343,7 +356,8 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     // The buffer is used even after a failed lookup.
     wchar_t prefixText[0x100];
-    if (GetIDsStringWWithRawFallback(IDS_SAVE_LOWERCASE, prefixText, 0x100) == 0)
+    if (GetIDsStringWWithRawFallback(IDS_SAVE_LOWERCASE, prefixText,
+                                     (int)(sizeof(prefixText) / sizeof(prefixText[0]))) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", __FILE__, __LINE__, (int)IDS_SAVE_LOWERCASE);
     }
@@ -525,12 +539,12 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        // The confirm dialog answered (param2 == 1 yes) the question m_ConfirmMode names.
+        // The confirm dialog answered (param2 == CNNConfirm::CONFIRM_ANSWER_YES yes) the question m_ConfirmMode names.
         switch (m_ConfirmMode)
         {
         case LOAD_SAVE_CONFIRM_DELETE:
             // Delete the selected save.
-            if (param2 == 1 && m_NameList.SelectedIndex != -1)
+            if (param2 == CNNConfirm::CONFIRM_ANSWER_YES && m_NameList.SelectedIndex != -1)
             {
                 CharacterID const id = m_Entries[m_NameList.SelectedIndex].Info->ID;
                 m_Entries.clear();
@@ -545,14 +559,14 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             break;
         case LOAD_SAVE_CONFIRM_MAIN_MENU:
             // Back to the main menu at the next Update.
-            if (param2 == 1)
+            if (param2 == CNNConfirm::CONFIRM_ANSWER_YES)
                 m_ExitToMainMenu = 1;
             break;
         case LOAD_SAVE_CONFIRM_SAVE_FAILED:
             break;
         case LOAD_SAVE_CONFIRM_OVERWRITE:
             // Overwrite: the save SaveGame would have made, with m_OverwriteID as the character.
-            if (param2 == 1)
+            if (param2 == CNNConfirm::CONFIRM_ANSWER_YES)
             {
                 CharacterID const id = m_OverwriteID;
                 m_Entries.clear();
@@ -627,9 +641,10 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false);
-            GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400);
+            GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format,
+                                         (int)(sizeof(format) / sizeof(format[0])));
             // The swprintf is bounded by the buffer.
-            swprintf(text, 0x400, format, name);
+            swprintf(text, sizeof(text) / sizeof(text[0]), format, name);
             NNConfirmOpen(this, text, "ConfirmPlayerText");
             return 0;
         }
@@ -638,7 +653,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             // "Quit to the main menu?"; both lists stop taking clicks while it is up.
             if (m_ButtonEnabled[BUTTON_MAIN_MENU] == 0)
                 return 0;
-            GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text, 0x400);
+            GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
+                                         (int)(sizeof(text) / sizeof(text[0])));
             m_ConfirmMode = LOAD_SAVE_CONFIRM_MAIN_MENU;
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false);
@@ -710,7 +726,7 @@ void CNNLoadSave::SaveGame()
     }
 
     if (m_DescripEdit != nullptr)
-        m_DescripEdit->GetText(m_SaveName, 31);
+        m_DescripEdit->GetText(m_SaveName, SAVE_NAME_MAX_CHARS + 1);
     else
         m_SaveName[0] = 0;
 
@@ -732,7 +748,8 @@ void CNNLoadSave::SaveGame()
     {
         // "Overwrite?"
         wchar_t text[0x400];
-        GetIDsStringWWithRawFallback(IDS_CONFIRM_OVERWRITE_SAVE, text, 0x400);
+        GetIDsStringWWithRawFallback(IDS_CONFIRM_OVERWRITE_SAVE, text,
+                                     (int)(sizeof(text) / sizeof(text[0])));
         m_ConfirmMode = LOAD_SAVE_CONFIRM_OVERWRITE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Deactivate(false);
@@ -873,7 +890,7 @@ void CNNLoadSave::RefreshSaveList()
         long const value = wcstol(name + m_SaveNamePrefixLength, &end, 10);
         if (end == nullptr || *end != 0)
             continue;
-        if (value > 1000000000)
+        if (value > MAX_GENERATED_SAVE_NUMBER)
             continue;
         if (value <= largest)
             continue;
@@ -946,9 +963,9 @@ void CNNLoadSave::SelectSave(int index)
         m_InfoValues[INFO_LOCATION]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(EMPTY_TEXT), 0);
 
     wchar_t number[0x400];
-    swprintf(number, 0x400, L"%d", info->Money);
+    swprintf(number, sizeof(number) / sizeof(number[0]), L"%d", info->Money);
     m_InfoValues[INFO_CREDITS]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
-    swprintf(number, 0x400, L"%d", info->Rank);
+    swprintf(number, sizeof(number) / sizeof(number[0]), L"%d", info->Rank);
     m_InfoValues[INFO_RANK]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(number), 0);
 
     // A ship the data does not know (a save of a modded game) shows an empty line.
@@ -969,7 +986,9 @@ void CNNLoadSave::SelectSave(int index)
         wchar_t const* description = nullptr;
         if (info->DescripStrID != 0)
         {
-            if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
+            if (GetIDsStringWWithRawFallback(
+                    info->DescripStrID, g_NNLoadSaveText,
+                    (int)(sizeof(g_NNLoadSaveText) / sizeof(g_NNLoadSaveText[0]))) == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
                       __FILE__, __LINE__, info->DescripStrID);
@@ -1075,7 +1094,9 @@ wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
 {
     if (info->DescripStrID != 0)
     {
-        if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(
+                info->DescripStrID, g_NNLoadSaveText,
+                (int)(sizeof(g_NNLoadSaveText) / sizeof(g_NNLoadSaveText[0]))) == 0)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
                   __FILE__, __LINE__, info->DescripStrID);

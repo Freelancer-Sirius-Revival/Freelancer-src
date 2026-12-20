@@ -53,6 +53,9 @@ namespace
     // The duration of every slide and scale.
     float s_BarAnimationSeconds = 0.3f;
 
+    // The background's collapsed scale in the info-card layout, for every slot.
+    constexpr float INFO_CARD_PANEL_SCALE = 0.05f;
+
     const DecompExtended::Key MAIN_BUTTON_KEYS[] = {
         DecompExtended::Float("Interface", "neuronet_bar_animation_time", &s_BarAnimationSeconds,
                             0.3f, DecompExtended::SIDE_CLIENT, "s",
@@ -507,10 +510,10 @@ void CNNMainButton::OnMoveFinished()
         // The opening button arrived: grow the background from the slot's collapsed scale
         // (0.05 in the info-card layout) to 1.
         NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
-        float scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[slot];
+        float scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[slot];
         MakeScaledBackground(scale);
         CButtonScaler::Start(s_BarAnimationSeconds);
-        scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[slot];
+        scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[slot];
         CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
         return;
     }
@@ -735,7 +738,7 @@ void CNNMainButton::ClosePanel()
     MakeScaledBackground(1.0f);
     NNPanelIndex const closingSlot = NNPanelSlot(m_ClosingPanelID);
     CButtonScaler::Start(s_BarAnimationSeconds);
-    float const scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[closingSlot];
+    float const scale = m_InfoCardLayout != 0 ? INFO_CARD_PANEL_SCALE : m_PanelScale[closingSlot];
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 
     m_OpenButton = nullptr;
@@ -833,7 +836,7 @@ void CNNMainButton::SetGroupButtonMesh(int mode)
         }
         control->SetMeshPath(path);
         control->GetMeshHolder().ReleaseWithAnim();
-        control->GetMeshHolder().LoadFromPath(path, 0, false);
+        control->GetMeshHolder().LoadFromPath(path, nullptr, false);
         const InstanceIndex instance = control->GetMeshHolder().EngineInstance;
         if (instance != INVALID_INSTANCE_INDEX)
         {

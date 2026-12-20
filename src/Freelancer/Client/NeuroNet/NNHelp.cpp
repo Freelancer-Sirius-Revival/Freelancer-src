@@ -77,7 +77,7 @@ namespace
 
     const DecompExtended::Key INFO_CARD_KEYS[] = {
         DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIDs,
-                          0x465, DecompExtended::SIDE_CLIENT, "string id",
+                          IDS_PLAYER_WAYPOINT, DecompExtended::SIDE_CLIENT, "string id",
                           "Label of a player waypoint's information text, followed by the "
                           "waypoint's number.")
             .Range(0.0, 1048575.0),
@@ -502,7 +502,8 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
             {
                 // The base and system names each occupy half of the first scratch buffer.
                 wchar_t format[0x80];
-                GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format, 0x80);
+                GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format,
+                                             (int)(sizeof(format) / sizeof(format[0])));
                 int const half = g_NNTextScratchCapacity / 2;
                 wchar_t* const secondHalf = &g_NNTextScratchA[half];
                 GetIDsStringWWithRawFallback((unsigned)baseName, g_NNTextScratchA,
@@ -699,7 +700,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
     {
         // Never visited -- the type caption as the title (upper case)
         // and ids 0xd6ef as the text.
-        IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, 0x80);
+        IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, (int)(sizeof(name) / sizeof(name[0])));
         wcscat(g_NNTextScratchB, name);
         CharUpperW(g_NNTextScratchB);
         m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -711,7 +712,8 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         int const capacity = g_NNTextScratchCapacity;
 
         // The name as the title (upper case).
-        IDsIntoOrEmpty(HUDWaypointNameIDs(target, GetObjectIDsName(target)), name, 0x80);
+        IDsIntoOrEmpty(HUDWaypointNameIDs(target, GetObjectIDsName(target)), name,
+                       (int)(sizeof(name) / sizeof(name[0])));
         wcscat(g_NNTextScratchB, name);
         CharUpperW(g_NNTextScratchB);
         m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -795,7 +797,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     GetIDsStringWWithRawFallback(IDS_FACTION, g_NNTextScratchA, capacity);
                     wcscat(g_NNTextScratchB, g_NNTextScratchA);
                     wchar_t groupName[0x80];
-                    IDsIntoOrEmpty(group, groupName, 0x80);
+                    IDsIntoOrEmpty(group, groupName, (int)(sizeof(groupName) / sizeof(groupName[0])));
                     wcscat(g_NNTextScratchB, groupName);
                     wcscat(g_NNTextScratchB, LINE_BREAK);
 
