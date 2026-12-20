@@ -375,9 +375,9 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("pos"))
         {
-            m_Pos.x = reader.GetValueFloat(0);
-            m_Pos.y = reader.GetValueFloat(1);
-            m_Pos.z = reader.GetValueFloat(2);
+            m_Transform.translation.x = reader.GetValueFloat(0);
+            m_Transform.translation.y = reader.GetValueFloat(1);
+            m_Transform.translation.z = reader.GetValueFloat(2);
         }
         else if (reader.IsValue("rotate"))
         {
@@ -385,7 +385,7 @@ void CZone::ReadZoneValues(INIReader& reader)
             angles.x = reader.GetValueFloat(0);
             angles.y = reader.GetValueFloat(1);
             angles.z = reader.GetValueFloat(2);
-            m_Orientation = EulerMatrix(angles);
+            m_Transform.rotation = EulerMatrix(angles);
         }
         else if (reader.IsValue("shape"))
         {

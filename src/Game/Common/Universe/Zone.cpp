@@ -464,8 +464,7 @@ CZone::CZone()
 {
     m_NicknameID = 0;
     SystemID = 0;
-    MatrixSetIdentity(m_Orientation);
-    m_Pos = MakeVector(0.0f, 0.0f, 0.0f);
+    TransformSetIdentity(m_Transform);
     m_Shape = Universe::ZONE_SHAPE_INVALID;
     m_PropertyFlags = 0;
     m_Size = MakeVector(0.0f, 0.0f, 0.0f);
@@ -509,9 +508,9 @@ CZone::~CZone()
 double CZone::GetImmersion(Vector const& point) const
 {
     // Outside the bounding sphere the answer is 0.
-    float const dx = point.x - m_Pos.x;
-    float const dy = point.y - m_Pos.y;
-    float const dz = point.z - m_Pos.z;
+    float const dx = point.x - m_Transform.translation.x;
+    float const dy = point.y - m_Transform.translation.y;
+    float const dz = point.z - m_Transform.translation.z;
     double const radius = GetRadius();
     double const distSq = ((double)dx * dx + (double)dz * dz) + (double)dy * dy;
     if (radius * radius < distSq)
@@ -542,24 +541,22 @@ unsigned CZone::GetSystem() const
     return SystemID;
 }
 
-// The orientation and position as one transform.
 // Retail: 0x062d1ae0
 Transform const& CZone::GetTransform() const
 {
-    // m_Pos follows m_Orientation: the two are read as one Transform.
-    return *reinterpret_cast<Transform const*>(&m_Orientation);
+    return m_Transform;
 }
 
 // Retail: 0x063390a0
 Vector const& CZone::GetPos() const
 {
-    return m_Pos;
+    return m_Transform.translation;
 }
 
 // Retail: 0x062d1ae0
 Matrix const& CZone::GetOrientation() const
 {
-    return m_Orientation;
+    return m_Transform.rotation;
 }
 
 // Retail: 0x0626c6b0
@@ -652,9 +649,9 @@ float CZone::GetRadius() const
 bool CZone::InZone(Vector const& point, float margin) const
 {
     // z's difference is multiplied unrounded by its own float rounding.
-    float const dx = point.x - m_Pos.x;
-    float const dy = point.y - m_Pos.y;
-    double const dzExact = (double)point.z - m_Pos.z;
+    float const dx = point.x - m_Transform.translation.x;
+    float const dy = point.y - m_Transform.translation.y;
+    double const dzExact = (double)point.z - m_Transform.translation.z;
     float const dz = (float)dzExact;
     double const distSq = (dzExact * dz + (double)dx * dx) + (double)dy * dy;
     float const distSqF = (float)distSq;
@@ -705,8 +702,8 @@ bool CZone::InZone(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_CYLINDER:
     {
-        Vector const delta = MakeVector(point.x - m_Pos.x, point.y - m_Pos.y, point.z - m_Pos.z);
-        Vector const local = EngineTransposeTransform(m_Orientation, delta);
+        Vector const delta = Vec3Sub(point, m_Transform.translation);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
         if (!((double)m_Size.y * 0.5 >= fabs((double)local.y) - margin))
             return false;
         double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
@@ -719,8 +716,8 @@ bool CZone::InZone(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_RING:
     {
-        Vector const delta = MakeVector(point.x - m_Pos.x, point.y - m_Pos.y, point.z - m_Pos.z);
-        Vector const local = EngineTransposeTransform(m_Orientation, delta);
+        Vector const delta = Vec3Sub(point, m_Transform.translation);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
         float const inner = (float)(sqrt((double)m_Size.y * m_Size.y +
                                                     ((double)m_Size.z * m_Size.z) * 0.25));
         if (!((double)m_Size.z * 0.5 >= fabs((double)local.y) - margin))
@@ -752,9 +749,9 @@ bool CZone::InZone(Vector const& point, float margin) const
 // Retail: 0x06339670
 bool CZone::InZoneXZ(Vector const& point, float margin) const
 {
-    float const dx = point.x - m_Pos.x;
+    float const dx = point.x - m_Transform.translation.x;
     float const dy = 0.0f;
-    float const dz = point.z - m_Pos.z;
+    float const dz = point.z - m_Transform.translation.z;
     double const distSq = (double)dx * dx + (double)dz * dz;
     float const distSqF = (float)distSq;
     if (distSq < NEAR_CENTRE_DIST_SQ)
@@ -806,8 +803,8 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     case Universe::ZONE_SHAPE_CYLINDER:
     {
         // The height test is |0.0| - margin: the height never excludes the point.
-        Vector const delta = MakeVector(point.x - m_Pos.x, point.y - m_Pos.y, point.z - m_Pos.z);
-        Vector const local = EngineTransposeTransform(m_Orientation, delta);
+        Vector const delta = Vec3Sub(point, m_Transform.translation);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
         if (!((double)m_Size.y * 0.5 >= fabs(0.0) - margin))
             return false;
         double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
@@ -820,8 +817,8 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_RING:
     {
-        Vector const delta = MakeVector(point.x - m_Pos.x, point.y - m_Pos.y, point.z - m_Pos.z);
-        Vector const local = EngineTransposeTransform(m_Orientation, delta);
+        Vector const delta = Vec3Sub(point, m_Transform.translation);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
         float const inner = (float)(sqrt((double)m_Size.y * m_Size.y +
                                                     ((double)m_Size.z * m_Size.z) * 0.25));
         if (!((double)m_Size.z * 0.5 >= fabs(0.0) - margin))
@@ -856,7 +853,7 @@ double CZone::GetDistance(Vector const& point) const
     {
     case Universe::ZONE_SHAPE_SPHERE:
     {
-        Vector const delta = Vec3Sub(point, m_Pos);
+        Vector const delta = Vec3Sub(point, m_Transform.translation);
         return sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) +
                     (double)delta.x * delta.x) -
                m_Size.x;
@@ -906,7 +903,7 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
         ZoneEllipsoid ellipsoid;
-        ellipsoid.SetFrame(m_Orientation, m_Pos);
+        ellipsoid.SetFrame(m_Transform.rotation, m_Transform.translation);
         ellipsoid.SetRadii(m_Size);
         Vector delta = Vec3Sub(point, ellipsoid.GetPos());
         double const length = VecLength(delta);
@@ -920,10 +917,10 @@ double CZone::GetDistance(Vector const& point) const
 
     default:
     {
-        // The length of GetSurfacePoint's result relative to m_Pos, negative when InZone says
+        // The length of GetSurfacePoint's result relative to m_Transform.translation, negative when InZone says
         // the point is inside. Measured from the zone centre, not from point.
         Vector const surface = GetSurfacePoint(point);
-        Vector const delta = Vec3Sub(surface, m_Pos);
+        Vector const delta = Vec3Sub(surface, m_Transform.translation);
         float const length = (float)(sqrt(((double)delta.z * delta.z +
                                                       (double)delta.y * delta.y) +
                                                      (double)delta.x * delta.x));
@@ -946,16 +943,16 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
         ZoneEllipsoid ellipsoid;
-        ellipsoid.SetFrame(m_Orientation, m_Pos);
+        ellipsoid.SetFrame(m_Transform.rotation, m_Transform.translation);
         ellipsoid.SetRadii(m_Size);
-        Vector const local = EngineTransposeTransform(m_Orientation, direction);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, direction);
         return ellipsoid.RadiusAlong(local);
     }
 
     case Universe::ZONE_SHAPE_BOX:
     {
         // x and z are stored as floats, y stays on the stack.
-        Vector const local = EngineTransposeTransform(m_Orientation, direction);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, direction);
         double const absX = fabs((double)local.x);
         float const alongX = (absX > MIN_AXIS_COMPONENT) ? (float)(m_Size.x / absX) : NO_LIMIT_RADIUS;
         double const absY = fabs((double)local.y);
@@ -971,7 +968,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     case Universe::ZONE_SHAPE_CYLINDER:
     case Universe::ZONE_SHAPE_RING:
     {
-        Vector const local = EngineTransposeTransform(m_Orientation, direction);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, direction);
         double const halfH = (double)((m_Shape == Universe::ZONE_SHAPE_CYLINDER) ? m_Size.y : m_Size.z) * 0.5;
         double const absY = fabs((double)local.y);
         double const cutoff = halfH / sqrt((double)m_Size.x * m_Size.x + halfH * halfH);
@@ -1008,8 +1005,8 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
     {
         // The nearest point on the ring's middle circle plus the tube direction scaled to the
         // surface.
-        Vector const delta = Vec3Sub(point, m_Pos);
-        Vector const local = EngineTransposeTransform(m_Orientation, delta);
+        Vector const delta = Vec3Sub(point, m_Transform.translation);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
         Vector rim = MakeVector(local.x, 0.0f, local.z);
         float const midRadius = (float)(((double)m_Size.y + m_Size.x) * 0.5);
         double const scale = midRadius / VecLength(rim);
@@ -1027,21 +1024,21 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
         Vector const offset = MakeVector((float)(tube.x * surface), (float)(tube.y * surface),
                                          (float)(tube.z * surface));
         Vector const localSurface = Vec3Add(rim, offset);
-        Vector const world = EngineTransformMatrix(m_Orientation, localSurface);
-        return Vec3Add(m_Pos, world);
+        Vector const world = EngineTransformMatrix(m_Transform.rotation, localSurface);
+        return Vec3Add(m_Transform.translation, world);
     }
 
     // Every other shape: the centre when the point is within MIN_DIRECTION_LENGTH of it.
-    Vector delta = MakeVector(point.x - m_Pos.x, point.y - m_Pos.y, point.z - m_Pos.z);
+    Vector delta = Vec3Sub(point, m_Transform.translation);
     double const length = VecLength(delta);
     if (length < MIN_DIRECTION_LENGTH)
-        return m_Pos;
+        return m_Transform.translation;
     double const inv = 1.0 / length;
     delta = MakeVector((float)(delta.x * inv), (float)(delta.y * inv),
                        (float)(delta.z * inv));
     float const radius = (float)GetRadiusAlong(delta);
     Vector const offset = Vec3Scale(delta, radius);
-    return MakeVector(offset.x + m_Pos.x, offset.y + m_Pos.y, offset.z + m_Pos.z);
+    return Vec3Add(offset, m_Transform.translation);
 }
 
 // The small-radius tail returns a local zeroed at entry, not the float length: 0.0.
@@ -1056,8 +1053,8 @@ double CZone::ClassifyPoint(Vector const& point) const
     if (m_Shape == Universe::ZONE_SHAPE_RING)
     {
         // The offset from the ring's middle circle and the surface scale along it.
-        Vector const delta = Vec3Sub(point, m_Pos);
-        Vector const local = EngineTransposeTransform(m_Orientation, delta);
+        Vector const delta = Vec3Sub(point, m_Transform.translation);
+        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
         double const midRadius = ((double)m_Size.y + m_Size.x) * 0.5;
         double const scale = midRadius / sqrt((double)local.z * local.z +
                                               (double)local.x * local.x);
@@ -1076,7 +1073,7 @@ double CZone::ClassifyPoint(Vector const& point) const
     }
     else
     {
-        Vector delta = Vec3Sub(point, m_Pos);
+        Vector delta = Vec3Sub(point, m_Transform.translation);
         double const length = sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                    (double)delta.x * delta.x);
         lengthF = (float)length;
@@ -1162,7 +1159,7 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
 
     Geometry::Sphere sphere;
     sphere.radius = GetRadius();
-    sphere.center = m_Pos;
+    sphere.center = m_Transform.translation;
     return ClipSegmentSphere(sphere, segment, outHit);
 }
 

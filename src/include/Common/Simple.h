@@ -18,10 +18,10 @@ public:
         IObjDB* ObjDB = nullptr;          // Connect() -> m_ObjectDB
         unsigned OwnerPlayer = 0;         // -> m_OwnerPlayer
         float HitPts = -1.0f;             // -1.0f = archetype max
-        Vector Pos{0.0f, 0.0f, 0.0f};     // -> m_WorldPosition
+        Vector Pos{0.0f, 0.0f, 0.0f};     // -> m_Transform.translation
         Matrix Orient{1.0f, 0.0f, 0.0f,
                        0.0f, 1.0f, 0.0f,
-                       0.0f, 0.0f, 1.0f}; // -> m_Orientation
+                       0.0f, 0.0f, 1.0f}; // -> m_Transform.rotation
         Vector Velocity{0.0f, 0.0f, 0.0f};        // InitPhysics
         Vector AngularVelocity{0.0f, 0.0f, 0.0f}; // InitPhysics
         // The client's CREATESHIP stores its own connection id here when the record is marked

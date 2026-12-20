@@ -273,7 +273,7 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     }
 
     PhySys::AddToVelocity(this, velocity);
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
+    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
 }
 
 // After loading equipment, enable controllers, activate ammo-free guns and fill thrust power.
@@ -935,7 +935,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     Vector center;
     (void)GetPhysicalRadiusR(center);
 
-    Matrix const orient = m_Orientation;
+    Matrix const orient = m_Transform.rotation;
     Acquire3DMathEngine()->TransformMatrix(rotated, orient, outOffset.translation);
 
     outOffset.translation.x = (float)((double)rotated.x + center.x);
@@ -1592,9 +1592,9 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
             targetPos = targetInspect->GetCenterOfMass();
 
         Vector relPos;
-        relPos.x = (float)((double)targetPos.x - m_WorldPosition.x);
-        relPos.y = (float)((double)targetPos.y - m_WorldPosition.y);
-        relPos.z = (float)((double)targetPos.z - m_WorldPosition.z);
+        relPos.x = (float)((double)targetPos.x - m_Transform.translation.x);
+        relPos.y = (float)((double)targetPos.y - m_Transform.translation.y);
+        relPos.z = (float)((double)targetPos.z - m_Transform.translation.z);
         Vector const shipVelocity = GetVelocity();
         Vector relVel;
         relVel.x = (float)((double)targetVelocity.x - shipVelocity.x);
@@ -1623,9 +1623,9 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
         outPos = targetInspect->GetPosition();
 
     // In range only when strictly below (sum order dz, dy, dx).
-    double const dx = (double)outPos.x - m_WorldPosition.x;
-    double const dy = (double)outPos.y - m_WorldPosition.y;
-    double const dz = (double)outPos.z - m_WorldPosition.z;
+    double const dx = (double)outPos.x - m_Transform.translation.x;
+    double const dy = (double)outPos.y - m_Transform.translation.y;
+    double const dz = (double)outPos.z - m_Transform.translation.z;
     double const distSq = dz * dz + dy * dy + dx * dx;
     return distSq < rangeSq;
 }
@@ -1787,7 +1787,7 @@ int CShip::Update(float dt, unsigned flags)
         if (bucket != nullptr)
         {
             Geometry::Sphere query;
-            query.center = m_WorldPosition;
+            query.center = m_Transform.translation;
             query.radius = ATMOSPHERE_QUERY_RADIUS;
             SpatialQueryResult found;
             found.Capacity = sizeof(found.Items) / sizeof(found.Items[0]);
@@ -1803,7 +1803,7 @@ int CShip::Update(float dt, unsigned flags)
                     // has a solar type has no atmosphere.
                     if (solar == nullptr)
                         continue;
-                    if (solar->GetAtmosphereImmersion(m_WorldPosition) > 0.0f)
+                    if (solar->GetAtmosphereImmersion(m_Transform.translation) > 0.0f)
                     {
                         m_AtmosphereSolar = solar;
                         break;
@@ -2178,7 +2178,7 @@ IObjRW* CShip::NextEnemy()
 
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
-        currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_WorldPosition));
+        currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
 
     CEScanner const* const scanner =
         static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
@@ -2190,7 +2190,7 @@ IObjRW* CShip::NextEnemy()
             IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
             if (candidate == nullptr)
                 continue;
-            double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
+            double const dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
             if (dist < minAbove && dist > currentDist)
             {
                 minAbove = (float)dist;
@@ -2210,7 +2210,7 @@ IObjRW* CShip::NextEnemy()
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
         if (candidate == nullptr)
             continue;
-        double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
+        double const dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
         if (dist < nearest)
         {
             nearest = (float)dist;
@@ -2230,7 +2230,7 @@ IObjRW* CShip::PreviousEnemy()
 
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
-        currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_WorldPosition));
+        currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
 
     CEScanner const* const scanner =
         static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
@@ -2242,7 +2242,7 @@ IObjRW* CShip::PreviousEnemy()
             IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
             if (candidate == nullptr)
                 continue;
-            double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
+            double const dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
             if (dist > maxBelow && dist < currentDist)
             {
                 maxBelow = (float)dist;
@@ -2262,7 +2262,7 @@ IObjRW* CShip::PreviousEnemy()
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
         if (candidate == nullptr)
             continue;
-        double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
+        double const dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
         if (dist > farthest)
         {
             farthest = (float)dist;

@@ -287,7 +287,7 @@ Vector CSolar::GetAngularVelocity() const
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
         Vector world;
-        Acquire3DMathEngine()->TransformMatrix(world, m_Orientation, objSpace);
+        Acquire3DMathEngine()->TransformMatrix(world, m_Transform.rotation, objSpace);
         return Vector{world.x, world.y, world.z};
     }
     return Vector{0.0f, 0.0f, 0.0f};

@@ -970,8 +970,8 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
 
     // Fallback: the object's own pose, rows 0 and 2 rotated by FALLBACK_ANGLE (float pi held
     // in a double); each element is rounded once.
-    outPos = this->m_WorldPosition;
-    outOrient = this->m_Orientation;
+    outPos = this->m_Transform.translation;
+    outOrient = this->m_Transform.rotation;
 
     double const FALLBACK_ANGLE = PI_FLOAT;
     double const cosA = X87Cos(FALLBACK_ANGLE);

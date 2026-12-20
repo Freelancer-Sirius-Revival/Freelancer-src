@@ -267,8 +267,8 @@ void CSimple::Init(CreateParms const& parms)
         m_HitPts = HIT_PTS_NEGATIVE_FALLBACK;
     }
 
-    m_WorldPosition = parms.Pos;
-    CopyMatrix9(m_Orientation, parms.Orient);
+    m_Transform.translation = parms.Pos;
+    CopyMatrix9(m_Transform.rotation, parms.Orient);
 
     // The engine instance was made by whoever created this object (see CSimple::Open).
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
@@ -311,12 +311,12 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
         }
         else
         {
-            pos = m_WorldPosition;
+            pos = m_Transform.translation;
         }
     }
     else
     {
-        pos = m_WorldPosition;
+        pos = m_Transform.translation;
     }
 
     Universe::ISystem const* const zoneDB = m_ObjectDB->GetZoneDB();

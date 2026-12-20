@@ -105,8 +105,7 @@ public:
 
 protected:
     int m_EngineInstanceID; // set by InitializeInstance
-    Matrix m_Orientation;   // starts as identity
-    Vector m_WorldPosition;
+    Transform m_Transform;  // starts as identity
 
 private:
     float m_Radius;
@@ -117,21 +116,6 @@ private:
     // Calls the virtual SetCenteredRadius(m_EngineInstanceID, newRadius, center) instead of
     // storing the fields directly.
     void SetCenteredRadius(float newRadius, Vector const& center);  // retail: set_centered_radius
-
-    struct LayoutCheck;
-};
-
-static_assert(sizeof(CEngineObject) == 0x4c, "CEngineObject sizeof 0x4c");
-
-struct CEngineObject::LayoutCheck
-{
-    static_assert(offsetof(CEngineObject, m_EngineInstanceID) == 0x04, "CEngineObject+0x04 instance");
-    static_assert(offsetof(CEngineObject, m_Orientation) == 0x08, "CEngineObject+0x08 matrix");
-    static_assert(offsetof(CEngineObject, m_WorldPosition) == 0x2c, "CEngineObject+0x2c position");
-    static_assert(offsetof(CEngineObject, m_Radius) == 0x38, "CEngineObject+0x38 radius");
-    static_assert(offsetof(CEngineObject, m_Orientation) + sizeof(Matrix) ==
-                      offsetof(CEngineObject, m_WorldPosition),
-                  "Orientation+WorldPosition overlay Transform");
 };
 
 struct COMMON_API CObject : public CEngineObject

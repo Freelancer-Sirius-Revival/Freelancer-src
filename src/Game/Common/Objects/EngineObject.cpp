@@ -28,8 +28,7 @@ namespace
 CEngineObject::CEngineObject()
 {
     m_EngineInstanceID = INVALID_INSTANCE_INDEX;
-    MatrixSetIdentity(m_Orientation);
-    m_WorldPosition = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(m_Transform);
     m_Radius = 0.0f;
     m_RadiusCenter = {0.0f, 0.0f, 0.0f};
     m_InstanceFlags = 0;
@@ -67,7 +66,7 @@ void DACOM_API CEngineObject::SetPosition(long inst, Vector const& pos)
 Vector const& DACOM_API CEngineObject::GetPosition(long inst) const
 {
     (void)inst;
-    return m_WorldPosition;
+    return m_Transform.translation;
 }
 
 void DACOM_API CEngineObject::SetOrientation(long inst, Matrix const& orient)
@@ -79,7 +78,7 @@ void DACOM_API CEngineObject::SetOrientation(long inst, Matrix const& orient)
 Matrix const& DACOM_API CEngineObject::GetOrientation(long inst) const
 {
     (void)inst;
-    return m_Orientation;
+    return m_Transform.rotation;
 }
 
 void DACOM_API CEngineObject::SetTransform(long inst, Transform const& xform)
@@ -165,38 +164,37 @@ void DACOM_API CEngineObject::SetAngularVelocity(long inst, Vector const& angVel
 // Retail: 0x0627cb10
 void CEngineObject::SetPosition(Vector const& pos)
 {
-    m_WorldPosition = pos;
+    m_Transform.translation = pos;
 }
 
 // Retail: 0x0627cb30
 void CEngineObject::SetOrientation(Matrix const& orient)
 {
-    CopyMatrix9(m_Orientation, orient);
+    CopyMatrix9(m_Transform.rotation, orient);
 }
 
 // Retail: 0x0627cb50
 void CEngineObject::SetTransform(Transform const& xform)
 {
-    CopyMatrix9(m_Orientation, xform.rotation);
-    m_WorldPosition = xform.translation;
+    CopyMatrix9(m_Transform.rotation, xform.rotation);
+    m_Transform.translation = xform.translation;
 }
 
-// The returned transform aliases m_Orientation followed by m_WorldPosition.
 Transform const& CEngineObject::GetTransform() const
 {
-    return *reinterpret_cast<Transform const*>(&m_Orientation);
+    return m_Transform;
 }
 
 // Retail: 0x06263b80
 Matrix const& CEngineObject::GetOrientation() const
 {
-    return m_Orientation;
+    return m_Transform.rotation;
 }
 
 // Retail: 0x06356500
 Vector const& CEngineObject::GetPosition() const
 {
-    return m_WorldPosition;
+    return m_Transform.translation;
 }
 
 // Retail: 0x062d1ad0

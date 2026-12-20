@@ -585,7 +585,7 @@ Vector CObject::GetAngularVelocity() const
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
         Vector world;
-        Acquire3DMathEngine()->TransformMatrix(world, m_Orientation, objSpace);
+        Acquire3DMathEngine()->TransformMatrix(world, m_Transform.rotation, objSpace);
         return world;
     }
     return Vector{0.0f, 0.0f, 0.0f};
@@ -788,11 +788,11 @@ unsigned int const CObject::UPDATE_DUMB =
 // Retail: 0x062ada20
 Vector CObject::GetCenterOfMass() const
 {
-    // Without a body, m_WorldPosition as is (no transform, unlike GetPhysicalRadiusR's
+    // Without a body, m_Transform.translation as is (no transform, unlike GetPhysicalRadiusR's
     // fallback).
     if (BodyPtr != nullptr)
         return PhySys::GetCenterOfMass(this);
-    return m_WorldPosition;
+    return m_Transform.translation;
 }
 
 // Does nothing.

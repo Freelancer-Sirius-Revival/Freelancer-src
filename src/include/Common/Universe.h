@@ -338,8 +338,8 @@ namespace Universe
         // Non-virtual reads of the stored fields (the functions above with the same meaning are
         // virtual; these names follow the members).
         unsigned GetNicknameID() const { return m_NicknameID; }
-        Matrix const& GetOrientationMatrix() const { return m_Orientation; }
-        Vector const& GetPosition() const { return m_Pos; }
+        Matrix const& GetOrientationMatrix() const { return m_Transform.rotation; }
+        Vector const& GetPosition() const { return m_Transform.translation; }
         unsigned GetShapeType() const { return m_Shape; }
         unsigned GetPropertyFlags() const { return m_PropertyFlags; }
         Vector const& GetDimensions() const { return m_Size; }
@@ -351,8 +351,7 @@ namespace Universe
     public:
         unsigned SystemID;
     protected:
-        Matrix m_Orientation;                // EulerMatrix("rotate"); identity by default
-        Vector m_Pos;                        // "pos" (with m_Orientation: a Transform)
+        Transform m_Transform;               // "rotate" and "pos", identity by default
         unsigned m_Shape;                    // ZoneShape
         unsigned m_PropertyFlags;
         Vector m_Size;

@@ -95,7 +95,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 
     PhySys::AddToVelocity(this, velocity);
     // World-space angularVelocity rotated into object space.
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
+    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
 }
 
 // Switch to the loot ID when the owner can collide with the crate again.

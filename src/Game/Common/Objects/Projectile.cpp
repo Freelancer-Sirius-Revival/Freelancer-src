@@ -207,12 +207,12 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
 {
     // Forward is the orientation's column 2 negated. Sum order and rounding differ from the
     // static overload: the first square multiplies the unrounded dz by the rounded one.
-    float const forwardX = -m_Orientation.e[0][2];
-    float const forwardY = -m_Orientation.e[1][2];
-    float const forwardZ = -m_Orientation.e[2][2];
-    float const dx = pos.x - m_WorldPosition.x;
-    float const dy = pos.y - m_WorldPosition.y;
-    double const dzWide = (double)pos.z - m_WorldPosition.z;
+    float const forwardX = -m_Transform.rotation.e[0][2];
+    float const forwardY = -m_Transform.rotation.e[1][2];
+    float const forwardZ = -m_Transform.rotation.e[2][2];
+    float const dx = pos.x - m_Transform.translation.x;
+    float const dy = pos.y - m_Transform.translation.y;
+    double const dzWide = (double)pos.z - m_Transform.translation.z;
     float const dz = (float)dzWide;
     double const distSq = (dzWide * dz + (double)dy * dy) + (double)dx * dx;
 
@@ -242,7 +242,7 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
+    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
 }
 
 // Leave the owner collision group when safe time expires.
@@ -349,16 +349,16 @@ void CBeam::Move(float dt)
         return;
     if (m_Moved == 0)
     {
-        m_OriginPos = m_WorldPosition;
-        m_LastPos = m_WorldPosition;
+        m_OriginPos = m_Transform.translation;
+        m_LastPos = m_Transform.translation;
         m_Moved = 1;
     }
-    m_LastPos = m_WorldPosition;
+    m_LastPos = m_Transform.translation;
     // x87: the x and y steps are added unrounded; the z step is rounded to float first.
     float const stepZ = dt * m_Velocity.z;
-    m_WorldPosition.x = (float)((double)dt * m_Velocity.x + m_WorldPosition.x);
-    m_WorldPosition.y = (float)((double)dt * m_Velocity.y + m_WorldPosition.y);
-    m_WorldPosition.z = stepZ + m_WorldPosition.z;
+    m_Transform.translation.x = (float)((double)dt * m_Velocity.x + m_Transform.translation.x);
+    m_Transform.translation.y = (float)((double)dt * m_Velocity.y + m_Transform.translation.y);
+    m_Transform.translation.z = stepZ + m_Transform.translation.z;
 }
 
 // Retail: 0x06286990
@@ -372,7 +372,7 @@ Vector const& CBeam::GetLastPos() const
 {
     if (m_Moved != 0)
         return m_LastPos;
-    return m_WorldPosition;
+    return m_Transform.translation;
 }
 
 // Retail: 0x062869b0
