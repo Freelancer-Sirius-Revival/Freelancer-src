@@ -427,10 +427,15 @@ namespace
             }
             else if (reader.IsHeader("LightSource"))
             {
+                // The original calls Load on the null light when the allocation fails.
                 void* const mem = GameLightHeapAlloc(sizeof(CGameLight));
-                CGameLight* light = nullptr;
-                if (mem != nullptr)
-                    light = GameLightConstruct(static_cast<CGameLight*>(mem));
+                if (mem == nullptr)
+                {
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+                          "no memory for a [LightSource]; the light is left out");
+                    continue;
+                }
+                CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
                 light->Load(&reader);
                 light->Release();
             }
