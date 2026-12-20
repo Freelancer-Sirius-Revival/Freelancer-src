@@ -11,6 +11,7 @@
 Caret::Caret(HWND hWnd)
 {
     Visible = false;
+    Blink = false;
     BlinkTimestamp = 0; // hWnd is not used.
     CaretState = false;
 }
