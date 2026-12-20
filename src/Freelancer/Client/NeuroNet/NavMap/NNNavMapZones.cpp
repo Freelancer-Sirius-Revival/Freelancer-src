@@ -933,6 +933,13 @@ bool CNNNavMap::BuildTerrainPatches()
         if (m_TerrainShapes[shape] == nullptr)
             continue;
 
+        // Zones past the room of the vertex and index buffers or of the patch arrays are not
+        // drawn (the original writes past them).
+        if (m_TerrainVertexCount + TERRAIN_ZONE_VERTICES > TERRAIN_VERTEX_CAPACITY ||
+            m_TerrainIndexCount + TERRAIN_ZONE_INDICES > TERRAIN_INDEX_CAPACITY ||
+            (shape != previousShape && m_TerrainPatchCount == TERRAIN_PATCHES))
+            break;
+
         // Opaque, fading with the zoom during a transition, faint in
         // the zoomed view.
         int alpha = 0xff;
