@@ -43,6 +43,19 @@
 
 CWinfactory<CNNShipTrader> g_NNShipTraderFactory("NN_ShipTrader");
 
+// Constants local to this file.
+namespace
+{
+    // Archetype::CShipArchetype::ShipClass runs 0..SHIP_CLASS_COUNT-1; a class outside is shown
+    // as class 0.
+    constexpr int SHIP_CLASS_COUNT = 4;
+    // The draw layers of the row frames in Draw: other controls, the hovered row's frames, the
+    // selected row's frames.
+    constexpr unsigned UNMARKED_DRAW_LAYER = 0;
+    constexpr unsigned HOVERED_ROW_DRAW_LAYER = 1;
+    constexpr unsigned SELECTED_ROW_DRAW_LAYER = 2;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -50,9 +63,8 @@ namespace
     char const SHIP_TRADER_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
     char const WELCOME_LINE_MESH[] = "Interface\\NeuroNet\\Inventory\\partitionline.3db";
 
-    // The class captions of Archetype::CShipArchetype::ShipClass 0..3; only this window reads
-    // them.
-    int s_ShipTraderClassIDs[4] = {0x39b, 0x39c, 0x39d, 0x39e};
+    // The class captions of Archetype::CShipArchetype::ShipClass; only this window reads them.
+    int s_ShipTraderClassIDs[SHIP_CLASS_COUNT] = {0x39b, 0x39c, 0x39d, 0x39e};
 
     // The 3D view's spin, about the vertical, the side and the long axis ([ShipDealer]
     // preview_spin_yaw / _pitch / _roll).
@@ -140,8 +152,8 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     if (m_RowCount == 0)
         return false;
 
-    m_Hovered = -1;
-    m_Selected = -1;
+    m_Hovered = NO_ROW;
+    m_Selected = NO_ROW;
     m_DragStart = 1;
     SetMesh(SHIP_TRADER_MESH, 0);
     HalfExtents = {0.66f, 0.64f, 0.0f};
@@ -193,7 +205,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         if (ship != nullptr)
         {
             m_RowShipClasses[row] = ship->ShipClass;
-            if (m_RowShipClasses[row] < 0 || m_RowShipClasses[row] >= 4)
+            if (m_RowShipClasses[row] < 0 || m_RowShipClasses[row] >= SHIP_CLASS_COUNT)
                 m_RowShipClasses[row] = 0;
 
             nameIDs = ship->IDsName;
@@ -423,7 +435,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
             // The class (not kept).
             m_CurrentShipClass = ship->ShipClass;
-            if (m_CurrentShipClass < 0 || m_CurrentShipClass >= 4)
+            if (m_CurrentShipClass < 0 || m_CurrentShipClass >= SHIP_CLASS_COUNT)
                 m_CurrentShipClass = 0;
             {
                 Vector const position = {0.135f, -0.198f, 0.0f};
@@ -485,12 +497,12 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         wchar_t baseName[0x40];
         wchar_t format[0x40] = {};
         wchar_t title[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_SHIP_DEALER, dealer, 0x40) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_SHIP_DEALER, dealer, (int)_countof(dealer)) == 0)
             dealer[0] = 0;
-        if (GetIDsStringWWithRawFallback((unsigned)baseNameIDs, baseName, 0x40) == 0)
+        if (GetIDsStringWWithRawFallback((unsigned)baseNameIDs, baseName, (int)_countof(baseName)) == 0)
             baseName[0] = 0;
-        GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, 0x3f);
-        swprintf(title, 0x100, format, baseName, dealer);
+        GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format) - 1);
+        swprintf(title, _countof(title), format, baseName, dealer);
         CharUpperW(title);
         m_WelcomeText->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(title), 0);
     }
@@ -632,22 +644,22 @@ void CNNShipTrader::Update()
 // Retail: 0x004b9260
 void CNNShipTrader::Draw()
 {
-    // Every child's layer: 1 for the hovered row's frames, 2 for the selected
-    // row's (the second test wins), 0 otherwise.
+    // Every child's layer: the hovered or the selected row's frames get their own layer (the
+    // selected one wins).
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->DrawLayer = 0;
+        child->DrawLayer = UNMARKED_DRAW_LAYER;
         if (m_Hovered >= 0)
         {
             CWinControl* const control = child->AsWinControl();
             if (control == m_NameFrames[m_Hovered] || control == m_NameIconFrames[m_Hovered])
-                child->DrawLayer = 1;
+                child->DrawLayer = HOVERED_ROW_DRAW_LAYER;
         }
         if (m_Selected >= 0)
         {
             CWinControl* const control = child->AsWinControl();
             if (control == m_NameFrames[m_Selected] || control == m_NameIconFrames[m_Selected])
-                child->DrawLayer = 2;
+                child->DrawLayer = SELECTED_ROW_DRAW_LAYER;
         }
     }
 
@@ -752,7 +764,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
         // Hover in / out. The row's other frame (or the current ship's other frame) gets the
-        // same message; a row updates m_Hovered (row / -1).
+        // same message; a row updates m_Hovered (row / NO_ROW).
         int const property = msg;
         if (sender == m_CurrentShipButton)
         {
@@ -773,7 +785,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                 frame->SetProperty(property, 0, 0);
             if (sender != m_NameIconFrames[row])
                 m_NameIconFrames[row]->SetProperty(property, 0, 0);
-            m_Hovered = msg == WIN_NOTIFY_HIGHLIGHT ? row : -1;
+            m_Hovered = msg == WIN_NOTIFY_HIGHLIGHT ? row : NO_ROW;
         }
         return 0;
     }
@@ -918,7 +930,7 @@ void CNNShipTrader::SelectRow(int row)
     {
         // IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the required rank level.
         GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity);
-        swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
+        swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
         m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_NNTextScratchB), 0);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();

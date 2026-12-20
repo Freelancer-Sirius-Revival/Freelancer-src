@@ -46,7 +46,7 @@ public:
     // USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // Select a row (0..m_RowCount-1), -2 for the current ship.
+    // Select a row (0..m_RowCount-1), CURRENT_SHIP_ROW for the current ship.
     void SelectRow(int row);
     // Every row's rank / reputation status, the rows sorted by status, the row
     // controls refilled.
@@ -55,6 +55,8 @@ public:
 private:
     static int const MAX_SHIP_ROWS = 3;
     static int const CURRENT_SHIP_ROW = -2;
+    // m_Selected and m_Hovered with no row.
+    static int const NO_ROW = -1;
 
     CWinControl* m_CancelButton;        // "ShipTraderCancelButton"
     CWinControl* m_NameFrames[MAX_SHIP_ROWS];     // "ShipTraderShipNameFrame%d"
@@ -80,8 +82,8 @@ private:
     CGoodInfo const* m_RowPackages[MAX_SHIP_ROWS];  // the package good (null when unknown)
     unsigned m_RowGoodIDs[MAX_SHIP_ROWS];         // the market entry's good id
     int m_RowCount;                     // market ships, at most 3
-    int m_Selected;                     // -1 none, -2 the current ship
-    int m_Hovered;                      // -1 none
+    int m_Selected;                     // NO_ROW, a row or CURRENT_SHIP_ROW
+    int m_Hovered;                      // NO_ROW or a row
     CWinControl* m_CurrentShipButton;   // "ShipTraderCurrentShip" (null without a ship)
     CWinControl* m_CurrentShipFrame;    // "ShipTraderCurrentShipFrame"
     CWinControl* m_CurrentShipMesh;     // "ShipTraderCurrentShipMesh"

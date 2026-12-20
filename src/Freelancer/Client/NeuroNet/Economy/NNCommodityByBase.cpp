@@ -51,6 +51,15 @@ std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 // The window factory that makes "NN_CommodityByBase".
 CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase");
 
+// Constants local to this file.
+namespace
+{
+    // No sort column: m_SortColumn before the first sort, and a click on no column title.
+    constexpr int NO_COMMODITY_COLUMN = 0;
+    // The column titles indexed by column; index NO_COMMODITY_COLUMN stays empty.
+    constexpr int COLUMN_TITLE_COUNT = COMMODITY_COLUMN_BUY_SELL + 1;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -404,7 +413,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 {
     m_ArchID = (unsigned)reinterpret_cast<uintptr_t>(data);
     m_FirstRow = 0;
-    m_SortColumn = 0;
+    m_SortColumn = NO_COMMODITY_COLUMN;
 
     SetMesh(COMMODITY_BY_BASE_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
@@ -623,7 +632,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
     }
 
     // A column title click returns 0.
-    int column = 0;
+    int column = NO_COMMODITY_COLUMN;
     if (control == reinterpret_cast<uintptr_t>(m_PriceTitle))
         column = COMMODITY_COLUMN_PRICE;
     else if (control == reinterpret_cast<uintptr_t>(m_BaseTitle))
@@ -632,7 +641,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
         column = COMMODITY_COLUMN_SYSTEM;
     else if (control == reinterpret_cast<uintptr_t>(m_BuySellTitle))
         column = COMMODITY_COLUMN_BUY_SELL;
-    if (column != 0)
+    if (column != NO_COMMODITY_COLUMN)
     {
         if (m_SortColumn != column)
         {
@@ -678,8 +687,9 @@ void CNNCommodityByBase::Update()
     Win3DCursorRayThroughEngine(&ray, s_CommodityByBaseMath);
 
     // Column titles: the sorted column is amber, one under the mouse pulses.
-    CWinControl* const titles[5] = {nullptr, m_PriceTitle, m_BaseTitle, m_SystemTitle, m_BuySellTitle};
-    for (int column = 1; column < 5; ++column)
+    CWinControl* const titles[COLUMN_TITLE_COUNT] = {nullptr, m_PriceTitle, m_BaseTitle,
+                                                     m_SystemTitle, m_BuySellTitle};
+    for (int column = COMMODITY_COLUMN_PRICE; column < COLUMN_TITLE_COUNT; ++column)
     {
         CWinControl* const title = titles[column];
         if (title == nullptr || !title->HasFlag(WIN3D_VISIBLE))

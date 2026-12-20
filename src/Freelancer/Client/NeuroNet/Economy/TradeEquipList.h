@@ -19,6 +19,14 @@ class CTradeEquipList;
 class CCargoBarControl;
 class CNNButtonControl;
 
+// EquipDesc::ArchID of the credits entry of a trade list.
+constexpr unsigned CREDITS_ARCH_ID = 0;
+
+// The draw layers of a trade list row's widgets: a plain row, a hovered row, a selected row.
+constexpr unsigned TRADE_ROW_DRAW_LAYER = 0;
+constexpr unsigned TRADE_HOVERED_ROW_DRAW_LAYER = 1;
+constexpr unsigned TRADE_SELECTED_ROW_DRAW_LAYER = 2;
+
 // The "%s-%06d" widget-name buffer and the counter that makes each name unique. Shared by
 // CTradeEquipListLine::Init, the CTradeEquipList constructor ("ScrollBar") and CNNTrade::Create.
 extern char g_TradeWidgetName[0x400];
@@ -55,9 +63,10 @@ public:
     void Hide();
     // Show and enable the frame and icon, show the other widgets, hide the card.
     void Show();
-    // Bits 2 and 3 of both frames' button option bits = on.
+    // BUTTON_LIGHT_WHILE_PRESSED and BUTTON_PULSE_WHEN_HOVERED of both frames' button option
+    // bits = on.
     void SetHighlight(unsigned char on);
-    // Show newItem in this row. Archetype ID zero is the credits entry.
+    // Show newItem in this row. CREDITS_ARCH_ID is the credits entry.
     void SetItem(EquipDesc* newItem);
 
     bool IsInUse() const { return InUse != 0; }
@@ -95,7 +104,7 @@ public:
                     unsigned char newHighlight);
     virtual ~CTradeEquipList();
 
-    // The credits entry (the item with archetype 0) takes count; with
+    // The credits entry (the item with CREDITS_ARCH_ID) takes count; with
     // count 0 it is removed, with no entry one is added from CreditsTemplate. Returns count.
     int SetMoney(int count);
     // The list becomes the player's credits (when non-zero) and every item of

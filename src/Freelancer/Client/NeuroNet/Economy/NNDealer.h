@@ -191,10 +191,12 @@ public:
     // table (IServerTypes.h, PlayerStatsHeader) and holds count entries.
     static void ApplyPlayerStatsFeeling(int count, Reputation::Relation const* table);
 
+    // The refreshes of the list after a sell-out that keep the info card.
+    static constexpr int SOLD_OUT_CARD_REFRESHES = 2;
     // A purchase from this dealer's market. After one that empties the good's stock the next two
     // refreshes of the list keep the info card: their selection still points at the sold-out
     // good's row, whose place the next good takes.
-    void NoteBought(bool soldOut) { m_SoldOutCardRefreshes = soldOut ? 2 : 0; }
+    void NoteBought(bool soldOut) { m_SoldOutCardRefreshes = soldOut ? SOLD_OUT_CARD_REFRESHES : 0; }
 
     bool IsPreviewingShip() const { return m_PreviewingShip != 0; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }

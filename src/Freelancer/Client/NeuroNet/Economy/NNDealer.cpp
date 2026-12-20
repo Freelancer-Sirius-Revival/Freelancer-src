@@ -64,6 +64,17 @@ bool g_DealerShowsReputationRequirement = true;
 unsigned int g_ClassesLeftOnOldShip =
     DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
 
+// Constants local to this file.
+namespace
+{
+    // The low byte of ClientMarketGood::CanBuyFlags: CanBuyGood's result.
+    constexpr unsigned int CAN_BUY_BYTE_MASK = 0xffu;
+    // The characters of one name of SortMarketGoodsByName's name buffer, terminator included.
+    constexpr int SORT_NAME_LENGTH = 0x40;
+    // GetBaseFactionFeeling's result when the base's faction or the feeling is not found.
+    constexpr float UNKNOWN_FACTION_FEELING = 1.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -188,7 +199,7 @@ bool DealerRankRequirementApplies()
 
 void SetReputationRequirementText(CWinControl* text, float feelingRequired)
 {
-    swprintf(g_NNTextScratchB, 0x1000,
+    swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY,
              DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
              (int)(feelingRequired * 100.0f));
     text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -246,7 +257,7 @@ CNNDealer::CNNDealer()
         return;
     }
     unsigned char data[4] = {0, 0, 0, 0};
-    g_Server->RequestPlayerStats(GetPlayerConnectionID(), data, 4);
+    g_Server->RequestPlayerStats(GetPlayerConnectionID(), data, (int)sizeof(data));
 }
 
 // Helpers local to this file.
@@ -365,9 +376,9 @@ void CNNDealer::ShowWelcomeText(wchar_t const* title)
     wchar_t welcome[0x100];
     if (TradeMode != TRADE_MODE_SHIP)
     {
-        if (GetIDsStringWWithRawFallback((unsigned)baseIDs, baseName, 0x40) == 0)
+        if (GetIDsStringWWithRawFallback((unsigned)baseIDs, baseName, (int)_countof(baseName)) == 0)
             baseName[0] = 0;
-        GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, 0x3f);
+        GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format));
         _swprintf(welcome, format, baseName, title);
         CharUpperW(welcome);
         welcomeString = welcome;
@@ -537,19 +548,19 @@ void CNNDealer::CreateControls()
     unsigned helpIDs = 0;
     if (TradeMode == TRADE_MODE_COMMODITY)
     {
-        if (GetIDsStringWWithRawFallback(IDS_COMMODITY_TRADER, title, 0x40) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_COMMODITY_TRADER, title, (int)_countof(title)) == 0)
             title[0] = 0;
         helpIDs = 0x478;
     }
     else if (TradeMode == TRADE_MODE_SHIP)
     {
-        if (GetIDsStringWWithRawFallback(IDS_CARGO_TRANSFER, title, 0x40) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_CARGO_TRANSFER, title, (int)_countof(title)) == 0)
             title[0] = 0;
         helpIDs = GetPlayerShipArchetypeID() != 0 ? 0x489 : 0x499;
     }
     else if (TradeMode == TRADE_MODE_EQUIPMENT)
     {
-        if (GetIDsStringWWithRawFallback(IDS_EQUIPMENT_DEALER, title, 0x40) == 0)
+        if (GetIDsStringWWithRawFallback(IDS_EQUIPMENT_DEALER, title, (int)_countof(title)) == 0)
             title[0] = 0;
         helpIDs = 0x47d;
     }
@@ -685,12 +696,12 @@ void CNNDealer::CreateControls()
                                         TEXT_ANCHOR_CENTER);
     }
 
-    // "QuantityEdit", then EDIT_PROP_EDITABLE (1, 8) and EDIT_PROP_DIGITS_ONLY (1, 0).
+    // "QuantityEdit", then EDIT_PROP_EDITABLE and EDIT_PROP_DIGITS_ONLY.
     {
         Vector const editPosition = {0.864f, textY, 0.0f};
         m_QuantityEdit = CreateEditControl("QuantityEdit", "Normal", &editPosition, nullptr, 0.384f,
                                            0.06f, 1.6f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP);
-        m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
+        m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, QUANTITY_EDIT_MAX_LENGTH);
         m_QuantityEdit->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
     }
 
@@ -831,7 +842,7 @@ void CNNDealer::ShowBuyRefusal(int reason, float rankRequired, float feelingRequ
 // they are skipped then.
 void CNNDealer::UpdateShipDealerPrice()
 {
-    if (m_SelectedIndex == -1 && Inventory->GetSelectedIndex() == -1)
+    if (m_SelectedIndex == NO_ROW && Inventory->GetSelectedIndex() == NO_ROW)
         m_WelcomeHelp->ShowAndActivate();
     else
         m_WelcomeHelp->HideAndDeactivate();
@@ -854,7 +865,7 @@ void CNNDealer::UpdateShipDealerPrice()
         m_ContinueText->Hide();
         FormatGroupedNumber(m_TextScratch, cost - (int)GetPlayerCredits(), -1);
         GetIDsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, g_NNTextScratchA, g_NNTextScratchCapacity);
-        swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_TextScratch);
+        swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, m_TextScratch);
         m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     }
     else
@@ -916,8 +927,8 @@ void CNNDealer::Update()
     // window in dealer mode (m_DealerMode) tests its row, otherwise its item. The partner is not
     // null-tested. The ship purchase step (m_PreviewingShip) counts as no selection.
     bool const ownSelection =
-        m_DealerMode != 0 ? m_SelectedIndex != -1 : GetSelectedItem() != nullptr;
-    bool partnerSelection = Inventory->GetDealerMode() != 0 ? Inventory->GetSelectedIndex() != -1
+        m_DealerMode != 0 ? m_SelectedIndex != NO_ROW : GetSelectedItem() != nullptr;
+    bool partnerSelection = Inventory->GetDealerMode() != 0 ? Inventory->GetSelectedIndex() != NO_ROW
                                                          : Inventory->GetSelectedItem() != nullptr;
     bool anySelection = ownSelection || partnerSelection;
     if (m_PreviewingShip != 0)
@@ -989,7 +1000,7 @@ void CNNDealer::Update()
         if (partnerItem != nullptr)
             Quantity = partnerItem->Count;
         m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)Quantity, 0);
-        swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
         m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
     }
 
@@ -1002,11 +1013,11 @@ void CNNDealer::Update()
         if (Quantity == 0)
         {
             Quantity = 1;
-            swprintf(m_TextScratch, 0xff, L"%d", 1);
+            swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", 1);
             m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         }
 
-        if (m_SelectedIndex != -1)
+        if (m_SelectedIndex != NO_ROW)
         {
             // How many can be bought / taken.
             maxCount = m_TransferItemMaxCount;
@@ -1089,7 +1100,7 @@ void CNNDealer::Update()
                 {
                     Quantity = maxCount;
                     m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)maxCount, 0);
-                    swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+                    swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
                     m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
                 }
             }
@@ -1100,11 +1111,11 @@ void CNNDealer::Update()
 
             // The maximum, the edit box's limit, the prompt, and an engine
             // cannot be traded in at the ship dealer.
-            swprintf(m_TextScratch, 0xff, L"%d", maxCount);
+            swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", maxCount);
             m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             if (maxCount > 1)
             {
-                m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
+                m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, QUANTITY_EDIT_MAX_LENGTH);
                 m_QuantityPrompt->Show();
             }
             else
@@ -1136,10 +1147,10 @@ void CNNDealer::Update()
                 shipDealer ? s_UntransferableClasses : s_UnsellableClasses;
             if (shown != nullptr && DealerRefusesClass(refusedClasses, (int)shown->GetClassType()))
                 ShowErrorText(shipDealer ? IDS_ERR_ENGINES_NOT_TRANSFERABLE : 0x52c, 0);
-            swprintf(m_TextScratch, 0xff, L"%d", m_TransferItemMaxCount);
+            swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_TransferItemMaxCount);
             m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             if (m_TransferItemMaxCount > 1)
-                m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
+                m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, QUANTITY_EDIT_MAX_LENGTH);
             else
                 m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 0, 0);
         }
@@ -1170,7 +1181,7 @@ void CNNDealer::Update()
     if (Inventory->GetDeselectBoughtGoodIfEmpty() == 0)
         return;
     Inventory->SetDeselectBoughtGoodIfEmpty(0);
-    if (m_SelectedIndex == -1 || TradeMode == TRADE_MODE_SHIP)
+    if (m_SelectedIndex == NO_ROW || TradeMode == TRADE_MODE_SHIP)
         return;
     unsigned const selectedGood = GetSelectedMarketGood();
     if (maxCount != 0 || selectedGood != Inventory->GetPendingBuyGoodID())
@@ -1263,7 +1274,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         Quantity = (int)param3;
         if (Quantity < 0)
             Quantity = 0;
-        swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
         m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         return 0;
     }
@@ -1285,7 +1296,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             Quantity = m_TransferItemMaxCount;
         else
             Quantity = value;
-        swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
         if (_wcsicmp(text, m_TextScratch) != 0)
             m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)Quantity, 0);
@@ -1324,7 +1335,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         {
             if (TradeMode == TRADE_MODE_SHIP)
             {
-                if (m_SelectedIndex != -1)
+                if (m_SelectedIndex != NO_ROW)
                 {
                     // The partner is not null-tested.
                     Inventory->TakeDealerSelection();
@@ -1348,7 +1359,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                     }
                 }
             }
-            else if (m_SelectedIndex != -1)
+            else if (m_SelectedIndex != NO_ROW)
             {
                 Inventory->BuyFromDealer(Quantity);
                 Inventory->ClearPendingMountHardpoint();
@@ -1361,7 +1372,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             // The quantity goes back to 1.
             Quantity = 1;
             m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
-            swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+            swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
             m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             return 1;
         }
@@ -1400,7 +1411,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         }
         if (control == m_Ship.InfoText) // "ShipView_Info"
         {
-            SelectDealerRow(-1, 1);
+            SelectDealerRow(NO_ROW, 1);
             m_ShowShipInfoCard = 1;
         }
         return 0;
@@ -1442,7 +1453,7 @@ void CNNDealer::ShowErrorText(unsigned ids, int formatValue)
 
     // The ids' string (into g_NNTextScratchA) is the format of swprintf into g_NNTextScratchB.
     GetIDsStringWWithRawFallback(ids, g_NNTextScratchA, g_NNTextScratchCapacity);
-    swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, formatValue);
+    swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, formatValue);
     m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 }
 
@@ -1456,7 +1467,7 @@ void CNNDealer::SelectDealerRow(int row, int /*param2*/)
     // Quantity 1 on the slider and the edit box.
     Quantity = 1;
     m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
-    swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+    swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
     m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
 
     // The row's item on the ship model.
@@ -1607,7 +1618,7 @@ void CNNDealer::RefreshMarketList()
         // FillItemRow(&counter, arch, filter, stock, package price, 0, 0,
         // 0, 0, the CanBuyGood byte, 0, 0).
         int const price = GetMarketPackagePrice(entry->Info.GoodID);
-        unsigned char const canBuy = (unsigned char)(entry->CanBuyFlags & 0xff);
+        unsigned char const canBuy = (unsigned char)(entry->CanBuyFlags & CAN_BUY_BYTE_MASK);
         bool const rowSelected =
             FillItemRow(&counter, archID, filter, stock, price, 0, 0, 0, 0, canBuy, 0, 0);
 
@@ -1645,9 +1656,9 @@ void CNNDealer::RefreshMarketList()
 
     // Unsigned compare.
     if (counter == 0)
-        m_SelectedIndex = -1;
+        m_SelectedIndex = NO_ROW;
     if ((unsigned)m_SelectedIndex >= (unsigned)counter)
-        m_SelectedIndex = -1;
+        m_SelectedIndex = NO_ROW;
 
     // The equipment dealer points the partner's ship view at the good.
     if (TradeMode == TRADE_MODE_EQUIPMENT)
@@ -1717,12 +1728,12 @@ namespace
     void NNDealerSetCanBuyByte(ClientMarketGood const* entry, bool canBuy)
     {
         ClientMarketGood* const writable = const_cast<ClientMarketGood*>(entry);
-        writable->CanBuyFlags = (writable->CanBuyFlags & ~0xffu) | (canBuy ? 1u : 0u);
+        writable->CanBuyFlags = (writable->CanBuyFlags & ~CAN_BUY_BYTE_MASK) | (canBuy ? 1u : 0u);
     }
 
     unsigned char NNDealerCanBuyByte(ClientMarketGood const* entry)
     {
-        return (unsigned char)(entry->CanBuyFlags & 0xff);
+        return (unsigned char)(entry->CanBuyFlags & CAN_BUY_BYTE_MASK);
     }
 } // namespace
 
@@ -1738,10 +1749,10 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
 {
     int const count = (int)goods->size();
     std::vector<NNDealerNameSortRecord> records((size_t)count);
-    std::vector<wchar_t> names((size_t)count * 0x40);
+    std::vector<wchar_t> names((size_t)count * SORT_NAME_LENGTH);
 
     // Per node, in list order: the record {entry, index}, the entry's CanBuyGood byte, and the
-    // name (IDsName, 0x40 wchars) of GetEquipment(Good2Arch(good)), or an empty string without
+    // name (IDsName, SORT_NAME_LENGTH wchars) of GetEquipment(Good2Arch(good)), or an empty string without
     // one.
     int index = 0;
     for (std::list<ClientMarketGood const*>::iterator it = goods->begin(); it != goods->end();
@@ -1753,11 +1764,11 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
         NNDealerSetCanBuyByte(entry, CanBuyGood(entry->Info.GoodID));
         Archetype::CEquipmentArchetype const* const equip =
             Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
-        wchar_t* const name = &names[(size_t)index * 0x40];
+        wchar_t* const name = &names[(size_t)index * SORT_NAME_LENGTH];
         if (equip == nullptr)
             name[0] = L'\0';
         else
-            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, 0x40);
+            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, name, SORT_NAME_LENGTH);
     }
 
     // Bubble passes until one makes no swap. A pair swaps when the first cannot be bought and
@@ -1776,8 +1787,8 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
             if (canBuyA == 0 && canBuyB != 0)
                 swap = true;
             else if (canBuyA == canBuyB &&
-                     _wcsicmp(&names[(size_t)a.NameIndex * 0x40],
-                              &names[(size_t)b.NameIndex * 0x40]) > 0)
+                     _wcsicmp(&names[(size_t)a.NameIndex * SORT_NAME_LENGTH],
+                              &names[(size_t)b.NameIndex * SORT_NAME_LENGTH]) > 0)
                 swap = true;
             if (!swap)
                 continue;
@@ -2146,7 +2157,7 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
 unsigned CNNDealer::GetSelectedMarketGood()
 {
     // A selection, and a commodity or equipment dealer.
-    if (m_SelectedIndex == -1)
+    if (m_SelectedIndex == NO_ROW)
         return 0;
     if (TradeMode != TRADE_MODE_COMMODITY && TradeMode != TRADE_MODE_EQUIPMENT)
         return 0;
@@ -2191,7 +2202,7 @@ float CNNDealer::GetBaseFactionFeeling()
     Universe::ISystem const* const system =
         Universe::GetSystem(GetPlayerStarSystemID());
     if (system == nullptr)
-        return 1.0f;
+        return UNKNOWN_FACTION_FEELING;
 
     // The system object the player's base docks with.
     unsigned const baseID = GetPlayerBaseID();
@@ -2205,17 +2216,17 @@ float CNNDealer::GetBaseFactionFeeling()
             continue;
 
         // The feeling of the player's group towards the object's
-        // reputation group; a non-zero result means none, 1.0.
+        // reputation group; a non-zero result means none, UNKNOWN_FACTION_FEELING.
         int const playerGroup = GetPlayerRepVibe();
         FixedString<16> groupName;
         groupName = object.Reputation.Data;
         unsigned const group = Reputation::GetID(groupName);
         float feeling = 0.0f;
         if (Reputation::Vibe::GetGroupFeelingsTowards(playerGroup, group, feeling) != 0)
-            return 1.0f;
+            return UNKNOWN_FACTION_FEELING;
         return feeling;
     }
-    return 1.0f;
+    return UNKNOWN_FACTION_FEELING;
 }
 
 // Retail: 0x00483f30

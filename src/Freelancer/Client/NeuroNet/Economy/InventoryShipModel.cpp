@@ -103,7 +103,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
 
     int const health = (int)((double)GetPlayerHealthScale() *
                                         100.0);
-    DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
+    DamageBar->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)health);
     DamageBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_HEALTH_BAR, 0);
 }
 
@@ -430,7 +430,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         {
             record.HasName = 1;
             GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
-                                         0x40);
+                                         (int)_countof(record.Name));
         }
     }
 
@@ -537,7 +537,7 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
             // times the count and the health.
             int const unit = (int)((double)ClientMarketGetPrice(market, good->ID) *
                                        (double)Resale::g_UsedEquipmentFraction +
-                                   0.4999989867210388);
+                                   USED_PRICE_ROUNDING);
             total += (int)((double)item.Count *
                                       (double)item.Health * (double)unit);
         }

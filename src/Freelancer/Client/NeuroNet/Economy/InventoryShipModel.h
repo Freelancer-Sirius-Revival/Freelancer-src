@@ -64,6 +64,13 @@ private:
     InventoryShipModel& operator=(InventoryShipModel const&) = delete;
 };
 
+// Added to the used-equipment price of a good before it is cut to whole credits: the price
+// rounds to the nearest credit, a half credit down.
+constexpr double USED_PRICE_ROUNDING = 0.4999989867210388;
+
+// An item's or the ship's health in percent at full health: the capacity of the health bars.
+constexpr int FULL_HEALTH_PERCENT = 100;
+
 // CreateID("insufficient_cargo_space"). Defined in NNInventory.cpp.
 extern unsigned g_NNInsufficientCargoSpaceID;
 

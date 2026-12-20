@@ -22,11 +22,20 @@
 #include <cstdio>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The characters this builder writes into the line and unit-suffix scratch, terminator
+    // included.
+    constexpr int DEALER_STAT_TEXT_LENGTH = 0xff;
+    // The length of a value buffer, terminator included.
+    constexpr int VALUE_BUFFER_LENGTH = 256;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
     // The line and unit-suffix scratch are the shared NeuroNet text buffers (TextScratch.h).
-    // This builder writes at most 0xff chars into them.
     wchar_t* const DEALER_STAT_LINE = g_NNTextScratchB;
     wchar_t* const DEALER_STAT_UNIT = g_NNTextScratchA;
 
@@ -80,7 +89,7 @@ namespace
     {
         if (!emitLabels)
             return;
-        GetIDsStringWWithRawFallback(ids, DEALER_STAT_LINE, 0xff);
+        GetIDsStringWWithRawFallback(ids, DEALER_STAT_LINE, DEALER_STAT_TEXT_LENGTH);
     }
 
     void EmitNewlineOnly(wchar_t* dest)
@@ -90,31 +99,31 @@ namespace
 
     void EmitIntNewline(wchar_t* dest, int value)
     {
-        _snwprintf(dest, 255, L"%d\n", value);
-        dest[255] = L'\0';
+        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%d\n", value);
+        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
     }
 
     void EmitFloat2Newline(wchar_t* dest, float value)
     {
-        _snwprintf(dest, 255, L"%0.2f\n", (double)value);
-        dest[255] = L'\0';
+        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%0.2f\n", (double)value);
+        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
     }
 
     void EmitIntNoNewline(wchar_t* dest, int value)
     {
-        _snwprintf(dest, 255, L"%d", value);
-        dest[255] = L'\0';
+        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%d", value);
+        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
     }
 
     void EmitPercentNewline(wchar_t* dest, int value)
     {
-        _snwprintf(dest, 255, L"%d%%\n", value);
-        dest[255] = L'\0';
+        _snwprintf(dest, VALUE_BUFFER_LENGTH - 1, L"%d%%\n", value);
+        dest[VALUE_BUFFER_LENGTH - 1] = L'\0';
     }
 
     void AppendUnitSuffix(wchar_t* dest, unsigned unitIDs)
     {
-        GetIDsStringWWithRawFallback(unitIDs, DEALER_STAT_UNIT, 0xff);
+        GetIDsStringWWithRawFallback(unitIDs, DEALER_STAT_UNIT, DEALER_STAT_TEXT_LENGTH);
         wcscat(dest, DEALER_STAT_UNIT);
         wcscat(dest, L"\n");
     }
@@ -165,7 +174,7 @@ namespace
 
         EmitLabel(classIDs, emitLabels);
 
-        wchar_t valueBuf[256];
+        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
         if (!emitValues)
             EmitNewlineOnly(valueBuf);
         else
@@ -179,7 +188,7 @@ namespace
                      bool emitValues)
     {
         EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[256];
+        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
         if (!emitValues)
             EmitNewlineOnly(valueBuf);
         else
@@ -192,7 +201,7 @@ namespace
                              unsigned unitIDs, bool emitLabels, bool emitValues)
     {
         EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[256];
+        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
         if (!emitValues)
         {
             EmitNewlineOnly(valueBuf);
@@ -210,7 +219,7 @@ namespace
                        bool emitValues)
     {
         EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[256];
+        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
         if (!emitValues)
             EmitNewlineOnly(valueBuf);
         else
@@ -223,7 +232,7 @@ namespace
                          bool emitValues)
     {
         EmitLabel(labelIDs, emitLabels);
-        wchar_t valueBuf[256];
+        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
         if (!emitValues)
             EmitNewlineOnly(valueBuf);
         else
@@ -272,7 +281,7 @@ namespace
         EmitIntStat(outRdl, IDS_THRUSTER_DRAIN, thruster->PowerUsage, emitLabels, emitValues);
 
         EmitLabel(IDS_THRUSTER_TOP_SPEED, emitLabels);
-        wchar_t valueBuf[256];
+        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
         if (!emitValues)
         {
             EmitNewlineOnly(valueBuf);
@@ -458,35 +467,35 @@ namespace
         }
         else if (emitLabels)
         {
-            wcsncpy(DEALER_STAT_LINE, line.LabelText, 0xfe);
-            DEALER_STAT_LINE[0xfe] = L'\0';
+            wcsncpy(DEALER_STAT_LINE, line.LabelText, DEALER_STAT_TEXT_LENGTH - 1);
+            DEALER_STAT_LINE[DEALER_STAT_TEXT_LENGTH - 1] = L'\0';
         }
 
-        wchar_t valueBuf[256];
+        wchar_t valueBuf[VALUE_BUFFER_LENGTH];
         if (!emitValues)
         {
             EmitNewlineOnly(valueBuf);
         }
         else if (hidden)
         {
-            _snwprintf(valueBuf, 255, L"%ls\n",
+            _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%ls\n",
                        DecompStrings::Get(DecompStrings::STAT_NOT_AVAILABLE));
-            valueBuf[255] = L'\0';
+            valueBuf[VALUE_BUFFER_LENGTH - 1] = L'\0';
         }
         else
         {
             wchar_t unit[0x40];
             unit[0] = L'\0';
             if (line.UnitIDs != 0)
-                GetIDsStringWWithRawFallback(line.UnitIDs, unit, 0x40);
+                GetIDsStringWWithRawFallback(line.UnitIDs, unit, (int)_countof(unit));
             else if (line.UnitText != nullptr)
-                wcsncpy(unit, line.UnitText, 0x3f);
-            unit[0x3f] = L'\0';
+                wcsncpy(unit, line.UnitText, _countof(unit) - 1);
+            unit[_countof(unit) - 1] = L'\0';
             if (line.Decimals == 0)
-                _snwprintf(valueBuf, 255, L"%d%ls\n", FtolTrunc(line.Value), unit);
+                _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%d%ls\n", FtolTrunc(line.Value), unit);
             else
-                _snwprintf(valueBuf, 255, L"%0.2f%ls\n", (double)line.Value, unit);
-            valueBuf[255] = L'\0';
+                _snwprintf(valueBuf, VALUE_BUFFER_LENGTH - 1, L"%0.2f%ls\n", (double)line.Value, unit);
+            valueBuf[VALUE_BUFFER_LENGTH - 1] = L'\0';
         }
         wcscat(DEALER_STAT_LINE, valueBuf);
         FlushLine(outRdl);
@@ -496,7 +505,7 @@ namespace
     bool HidesExtraStats(Archetype::CEquipmentArchetype const* equip)
     {
         wchar_t name[0x100];
-        if (GetIDsStringW((unsigned)equip->IDsName, name, 0x100) == 0)
+        if (GetIDsStringW((unsigned)equip->IDsName, name, (int)_countof(name)) == 0)
             return false;
         return wcschr(name, L'\u00a0') != nullptr;
     }

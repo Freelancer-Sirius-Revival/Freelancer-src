@@ -56,6 +56,28 @@ CNNTrade* g_NNTrade = nullptr;
 
 CWinfactory<CNNTrade> g_NNTradeFactory("NN_Trade");
 
+// Constants local to this file.
+namespace
+{
+    // m_TargetObjectID before SetTarget: no object has this id.
+    constexpr unsigned NO_TARGET_OBJECT_ID = 0xffffffff;
+    // A ship archetype's nanobot_limit / shield_battery_limit with no limit.
+    constexpr int NO_LIMIT = -1;
+    // The seconds between two changes of the quantity caret.
+    constexpr double CARET_BLINK_SECONDS = 0.5;
+    // Cargo volumes up to this count as an empty hold on the cargo bars.
+    constexpr double EMPTY_HOLD_VOLUME = 1e-5;
+    // The rows of each of the three lists.
+    constexpr int TRADE_LIST_ROWS = 5;
+    // The window's draw layer, above the other windows.
+    constexpr unsigned TRADE_WINDOW_DRAW_LAYER = 1;
+    // SetQuantity's buffer: the plain digits in the first half, the grouped text in the second.
+    constexpr int QUANTITY_DIGITS_LENGTH = 32;
+    constexpr int DIGITS_PER_GROUP = 3;
+    // The other hold's free space while the other ship's hold size is unknown.
+    constexpr double UNKNOWN_HOLD_FREE_SPACE = 1000.0;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -90,7 +112,7 @@ namespace
     wchar_t const QUANTITY_FORMAT[] = L"%d";
     wchar_t const TARGET_NAME_PLACEHOLDER[] = L"Target Name";
 
-    // What an unlimited (-1) nanobot / battery limit becomes.
+    // What an unlimited (NO_LIMIT) nanobot / battery limit becomes.
     int const UNLIMITED_CONSUMABLES = 50000000;
 
     uintptr_t PointerArg(void const* pointer)
@@ -136,7 +158,7 @@ namespace
         // The sum is compared before it is rounded to the float.
         double const timer = GetClientFrameTimeCapped() + (double)s_NNTradeCaretTimer;
         s_NNTradeCaretTimer = (float)timer;
-        if (timer > 0.5)
+        if (timer > CARET_BLINK_SECONDS)
         {
             s_NNTradeCaretShown = (s_NNTradeCaretShown == 0) ? 1 : 0;
             s_NNTradeCaretTimer = 0.0f;
@@ -165,15 +187,15 @@ namespace
     void DrawCargoFill(CWinControl* bar, float x)
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
-        pipe->SetRenderState(D3DRS_ZENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
         Transform transform =
             *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().EngineInstance);
         Win3DBindModelview(nullptr, &transform);
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DEnable(WIN3D_BLEND);
-        Win3DSetBlendFunc(2, 4);
+        Win3DSetBlendFunc(WIN3D_BLEND_ONE, 4);
         Win3DColor4Ub(0, 0, 0, 0x0a);
         Win3DBegin(WIN3D_QUADS);
         float const halfX = bar->HalfExtents.x;
@@ -270,7 +292,7 @@ CNNTrade::CNNTrade()
     , m_AcceptTradeText(nullptr)
     , m_SelectedLine(nullptr)
     , m_SelectedItem(nullptr)
-    , m_TargetObjectID(0xffffffff)
+    , m_TargetObjectID(NO_TARGET_OBJECT_ID)
     , m_TargetOwnerPlayer(0)
     , m_HUDTargetWasExpanded(0)
     , m_HUDStatusWasExpanded(0)
@@ -361,9 +383,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         Archetype::CShipArchetype const* const shipArch = ship->Shiparch();
         m_PlayerNanobotLimit = shipArch->NanobotLimit;
         m_PlayerBatteryLimit = shipArch->ShieldBatteryLimit;
-        if (m_PlayerBatteryLimit == -1)
+        if (m_PlayerBatteryLimit == NO_LIMIT)
             m_PlayerBatteryLimit = UNLIMITED_CONSUMABLES;
-        if (m_PlayerNanobotLimit == -1)
+        if (m_PlayerNanobotLimit == NO_LIMIT)
             m_PlayerNanobotLimit = UNLIMITED_CONSUMABLES;
     }
     m_PlayerShip = ship;
@@ -626,20 +648,22 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     // The three lists; the player's is filled at once.
     m_TargetList = new CTradeEquipList(this, "hp_target_inventory_list", "hp_target_scroll_bar",
                                      "hp_target_scroll_up", "hp_target_scroll_down",
-                                     "hp_target_thumb_top", "hp_target_thumb_bottom", 5, 1, 0);
+                                     "hp_target_thumb_top", "hp_target_thumb_bottom",
+                                     TRADE_LIST_ROWS, 1, 0);
     m_PlayerList = new CTradeEquipList(this, "hp_player_inventory_list", "hp_player_scroll_bar",
                                      "hp_player_scroll_up", "hp_player_scroll_down",
                                      "hp_player_scroll_thumb_top", "hp_player_scroll_thumb_bottom",
-                                     5, 1, 1);
+                                     TRADE_LIST_ROWS, 1, 1);
     m_PlayerList->Rebuild();
     m_CenterList = new CTradeEquipList(this, "hp_center_inventory_list", "hp_center_scroll_bar",
                                      "hp_center_scroll_up", "hp_center_scroll_down",
-                                     "hp_center_thumb_top", "hp_center_thumb_down", 5, 0, 1);
+                                     "hp_center_thumb_top", "hp_center_thumb_down",
+                                     TRADE_LIST_ROWS, 0, 1);
 
     // Closed, then browsing; drawn above the other windows.
     SetMode(TRADE_PANEL_LISTS_ONLY);
     SetMode(TRADE_PANEL_OFFERS);
-    DrawLayer = 1;
+    DrawLayer = TRADE_WINDOW_DRAW_LAYER;
 
     // The status and target panels are collapsed while trading; what they were is kept for the
     // close (WIN_MSG_HIDE).
@@ -679,7 +703,7 @@ void CNNTrade::Draw()
     {
         double const hold = GetPlayerShipHoldSize();
         double ratio;
-        if (m_PlayerCargoUsed > 1e-5)
+        if (m_PlayerCargoUsed > EMPTY_HOLD_VOLUME)
         {
             ratio = m_PlayerCargoUsed / hold;
             if (ratio > 1.0)
@@ -699,7 +723,7 @@ void CNNTrade::Draw()
         return;
 
     double ratio;
-    if (m_TargetCargoUsed > 1e-5)
+    if (m_TargetCargoUsed > EMPTY_HOLD_VOLUME)
     {
         ratio = m_TargetCargoUsed / m_TargetHoldSize;
         if (ratio > 1.0)
@@ -773,12 +797,12 @@ void CNNTrade::SetQuantity(int newQuantity)
             newQuantity = m_QuantityBar->MinRange;
     }
 
-    // "%d" into the first 32 characters of the buffer, then copied backwards into the second
-    // half with a ',' after every third digit from the right.
-    wchar_t buffer[64];
-    swprintf(buffer, 32, QUANTITY_FORMAT, newQuantity);
+    // "%d" into the first half of the buffer, then copied backwards into the second half with a
+    // ',' after every DIGITS_PER_GROUP digits from the right.
+    wchar_t buffer[2 * QUANTITY_DIGITS_LENGTH];
+    swprintf(buffer, QUANTITY_DIGITS_LENGTH, QUANTITY_FORMAT, newQuantity);
     int remaining = (int)wcslen(buffer);
-    wchar_t* out = &buffer[32 + remaining + remaining / 3];
+    wchar_t* out = &buffer[QUANTITY_DIGITS_LENGTH + remaining + remaining / DIGITS_PER_GROUP];
     *out = L'\0';
     wchar_t const* in = &buffer[remaining - 1];
     int group = 0;
@@ -790,7 +814,7 @@ void CNNTrade::SetQuantity(int newQuantity)
         ++group;
         --in;
         *out = digit;
-        if (group != 3)
+        if (group != DIGITS_PER_GROUP)
             continue;
 
         if (remaining == 0)
@@ -880,7 +904,8 @@ void CNNTrade::SetMode(int newMode)
     m_QuantityText->Show();
     m_QuantityBar->Show();
 
-    // The other hold's free space is 1000 when the other ship's hold size is unknown.
+    // The other hold's free space is UNKNOWN_HOLD_FREE_SPACE when the other ship's hold size is
+    // unknown.
     EquipDesc unit = *m_SelectedItem;
     unit.SetCount(1);
     bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList;
@@ -889,7 +914,7 @@ void CNNTrade::SetMode(int newMode)
     if (m_TargetHoldSize != 0.0)
         free = m_TargetHoldSize - m_TargetCargoUsed;
     else
-        free = 1000.0;
+        free = UNKNOWN_HOLD_FREE_SPACE;
 
     // The other ship limits additions. Adjusting an existing offer cannot increase it. Both
     // ships are looked up again, and the most is 0 when one of them is missing: the player's
@@ -1098,11 +1123,11 @@ void CNNTrade::SetTarget(unsigned objectID)
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(ship->GetPilotName()), 0);
     m_TargetOwnerPlayer = ship->GetOwnerPlayer();
     m_TargetNanobotLimit = shipArch->NanobotLimit;
-    if (m_TargetNanobotLimit == -1)
+    if (m_TargetNanobotLimit == NO_LIMIT)
         m_TargetNanobotLimit = UNLIMITED_CONSUMABLES;
     m_TargetNanobots = shipArch->NanobotLimit - ship->GetRepairKitCapacityRemaining();
     m_TargetBatteryLimit = shipArch->ShieldBatteryLimit;
-    if (m_TargetBatteryLimit == -1)
+    if (m_TargetBatteryLimit == NO_LIMIT)
         m_TargetBatteryLimit = UNLIMITED_CONSUMABLES;
     m_TargetBatteries = shipArch->ShieldBatteryLimit - ship->GetShieldBatteryCapacityRemaining();
 }
@@ -1243,9 +1268,9 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
         // Mouse over / out: a row's frames follow the hovered button's BUTTON_LIT_WHILE_PRESSED
-        // bit, get BUTTON_HOVERED set or cleared and the row is lifted: layer 2 when selected
-        // (BUTTON_SELECTED), else 1 while hovered. Only ButtonControls send these; the rows'
-        // buttons carry the row as owner data.
+        // bit, get BUTTON_HOVERED set or cleared and the row is lifted: to the selected row's layer
+        // when selected (BUTTON_SELECTED), else the hovered row's while hovered. Only
+        // ButtonControls send these; the rows' buttons carry the row as owner data.
         CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
         if (line == nullptr)
             return 0;
@@ -1264,16 +1289,16 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         {
             line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() | BUTTON_HOVERED));
             line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() | BUTTON_HOVERED));
-            layer = 1;
+            layer = TRADE_HOVERED_ROW_DRAW_LAYER;
         }
         else
         {
             line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() & ~BUTTON_HOVERED));
             line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() & ~BUTTON_HOVERED));
-            layer = 0;
+            layer = TRADE_ROW_DRAW_LAYER;
         }
         if ((line->IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
-            layer = 2;
+            layer = TRADE_SELECTED_ROW_DRAW_LAYER;
         line->IconFrame->DrawLayer = layer;
         line->IconMesh->DrawLayer = layer;
         line->InfoFrame->DrawLayer = layer;
@@ -1357,7 +1382,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         EquipDesc* const item = m_SelectedItem;
         unsigned const session = GetPlayerConnectionID();
 
-        if (item->ArchID == 0)
+        if (item->ArchID == CREDITS_ARCH_ID)
         {
             // Credits.
             if (m_SelectedLine->Owner == m_CenterList)

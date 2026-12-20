@@ -16,6 +16,7 @@
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/WinFactory.h"
+#include "InventoryShipModel.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -23,6 +24,15 @@
 
 char g_TradeWidgetName[0x400];
 int g_TradeWidgetNameCounter = 0;
+
+// Constants local to this file.
+namespace
+{
+    // The "?" button's hit priority: above every other widget of the window.
+    constexpr int INFO_CARD_HIT_PRIORITY = 1000;
+    // A list of this many rows gets the transfer list's scroll bar mesh.
+    constexpr int TRANSFER_LIST_ROWS = 4;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -184,7 +194,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
             nullptr, &at, nullptr, &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
         InfoCard->SetOwnerData(this);
         InfoCard->HalfExtentsFromMesh();
-        InfoCard->HitPriority = 1000;
+        InfoCard->HitPriority = INFO_CARD_HIT_PRIORITY;
         InfoCard->Hide();
     }
     else
@@ -254,8 +264,8 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     HealthBar->HalfExtents = {0.0264f, 0.0032f, 0.0f};
     HealthBar->SetHorizontal(1);
     HealthBar->Offset = {base.x - 0.176f, base.y - 0.0272f, base.z};
-    HealthBar->SetCapacity(100.0f);
-    HealthBar->SetUsed(100.0f);
+    HealthBar->SetCapacity((float)FULL_HEALTH_PERCENT);
+    HealthBar->SetUsed((float)FULL_HEALTH_PERCENT);
     HealthBar->SetColor(0x00, 0xc8, 0x00, 0xff);
     HealthBar->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
 }
@@ -292,6 +302,7 @@ void CTradeEquipListLine::Show()
 // Retail: 0x004bee70
 void CTradeEquipListLine::SetHighlight(unsigned char on)
 {
+    // on shifted into BUTTON_LIGHT_WHILE_PRESSED (bit 2) and BUTTON_PULSE_WHEN_HOVERED (bit 3).
     unsigned char const lightWhilePressed = (unsigned char)(on << 2);
     unsigned char const pulseWhenHovered = (unsigned char)(on << 3);
     IconFrame->SetButtonOptionBits(
@@ -310,7 +321,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 {
     Show();
 
-    if (newItem->ArchID == 0)
+    if (newItem->ArchID == CREDITS_ARCH_ID)
     {
         // Credits.
         IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(CREDITS_ICON_MESH), 0);
@@ -337,25 +348,25 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     }
 
     wchar_t countText[58];
-    swprintf(countText, 58, COUNT_FORMAT, newItem->Count);
+    swprintf(countText, _countof(countText), COUNT_FORMAT, newItem->Count);
     ItemCount->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(countText), 0);
 
-    // The entry's Cached is the trade selection: its bit 0 becomes bit 6 of both frames'
-    // button bits; any non-zero value lifts the row to draw layer 2, else a hovered item
-    // frame (BUTTON_HOVERED) lifts it to 1. The name text keeps its layer.
+    // The entry's Cached is the trade selection: its bit 0 becomes BUTTON_SELECTED of both
+    // frames' button bits; any non-zero value lifts the row to the selected row's layer, else a
+    // hovered item frame (BUTTON_HOVERED) to the hovered row's. The name text keeps its layer.
     Item = newItem;
     unsigned char const selection = newItem->Cached;
-    unsigned char const selectedBit = (unsigned char)(selection << 6);
+    unsigned char const selectedBit = (unsigned char)(selection * BUTTON_SELECTED);
     IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
     InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
 
     unsigned layer;
     if (selection != 0)
-        layer = 2;
+        layer = TRADE_SELECTED_ROW_DRAW_LAYER;
     else if ((IconFrame->GetButtonBits() & BUTTON_HOVERED) != 0)
-        layer = 1;
+        layer = TRADE_HOVERED_ROW_DRAW_LAYER;
     else
-        layer = 0;
+        layer = TRADE_ROW_DRAW_LAYER;
     IconFrame->DrawLayer = layer;
     IconMesh->DrawLayer = layer;
     InfoFrame->DrawLayer = layer;
@@ -417,8 +428,8 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
         }
     }
 
-    // Four rows is the transfer list's bar, anything else the inventory's.
-    char const* const backMesh = (VisibleRows == 4) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
+    // TRANSFER_LIST_ROWS rows is the transfer list's bar, anything else the inventory's.
+    char const* const backMesh = (VisibleRows == TRANSFER_LIST_ROWS) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
     Vector thumbMouse = {0.01f, 0.018f, 0.0f};
     Vector thumbOffset1 = {0.0f, 0.0f, 0.0f};
     Vector thumbOffset0 = {0.0f, 0.0f, 0.0f};
@@ -454,7 +465,7 @@ CTradeEquipList::~CTradeEquipList()
 // Retail: 0x004bf620
 int CTradeEquipList::SetMoney(int count)
 {
-    EquipDesc* credits = Items.TraverseEquipmentType(0, nullptr);
+    EquipDesc* credits = Items.TraverseEquipmentType(CREDITS_ARCH_ID, nullptr);
     if (credits != nullptr)
     {
         if (count == 0)
@@ -479,7 +490,7 @@ int CTradeEquipList::SetMoney(int count)
     else if (count != 0)
     {
         Items.Add(CreditsTemplate);
-        credits = Items.TraverseEquipmentType(0, nullptr);
+        credits = Items.TraverseEquipmentType(CREDITS_ARCH_ID, nullptr);
         if (credits != nullptr)
             credits->SetCount(count);
     }
@@ -541,7 +552,7 @@ void CTradeEquipList::Refresh()
             line->IconFrame->Show();
             line->IconMesh->Show();
             line->HealthBar->Show();
-            if (line->Item != nullptr && line->Item->ArchID == 0)
+            if (line->Item != nullptr && line->Item->ArchID == CREDITS_ARCH_ID)
             {
                 line->IconFrame->Disable();
                 line->IconMesh->Disable();

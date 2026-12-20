@@ -25,6 +25,7 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
+#include "InventoryShipModel.h"
 
 #include "Common/Archetype.h"
 #include "Common/EqObjArchetype.h"
@@ -41,6 +42,17 @@
 #include <windows.h>
 
 CWinfactory<CNNRepair> g_NNRepairFactory("NN_Repair");
+
+// Constants local to this file.
+namespace
+{
+    // m_EquipRevision, m_CollisionRevision and m_HealthScale before the first Update: they differ
+    // from every revision and health, so the first Update builds the list.
+    constexpr unsigned UNKNOWN_REVISION = 0xffffffff;
+    constexpr float UNKNOWN_HEALTH_SCALE = -1.0f;
+    // The bits of the health 1.0f: an undamaged collision group.
+    constexpr uint32_t FULL_HEALTH_BITS = 0x3f800000;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -114,10 +126,10 @@ CNNRepair::CNNRepair()
     : m_ScrollOffset(0)
     , m_OkButton(nullptr)
     , m_CancelButton(nullptr)
-    , m_Hovered(-1)
-    , m_EquipRevision(0xffffffff)
-    , m_CollisionRevision(0xffffffff)
-    , m_HealthScale(-1.0f)
+    , m_Hovered(NO_ROW)
+    , m_EquipRevision(UNKNOWN_REVISION)
+    , m_CollisionRevision(UNKNOWN_REVISION)
+    , m_HealthScale(UNKNOWN_HEALTH_SCALE)
 {
     // The control arrays are not written.
 }
@@ -141,7 +153,7 @@ int CNNRepair::SelectedTotal() const
 void CNNRepair::ShowTotalCost()
 {
     wchar_t buffer[0x100];
-    swprintf(buffer, 0x100, COUNT_FORMAT, SelectedTotal());
+    swprintf(buffer, _countof(buffer), COUNT_FORMAT, SelectedTotal());
     m_TotalCost->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 }
 
@@ -328,7 +340,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (msg == WIN_NOTIFY_HIGHLIGHT)
             m_Hovered = row;
         else if (m_Hovered == row)
-            m_Hovered = -1;
+            m_Hovered = NO_ROW;
         // The row's other controls get the same message.
         if (param2 != PointerArg(m_CheckBoxFrames[row]))
             m_CheckBoxFrames[row]->SetProperty(msg, 0, 0);
@@ -492,7 +504,7 @@ void CNNRepair::PopulateList()
     {
         CollisionGroupDesc const& desc = *it;
         // The bits of the health are compared with those of 1.0f, not the value.
-        if (BitCast<uint32_t>(desc.Health) == 0x3f800000)
+        if (BitCast<uint32_t>(desc.Health) == FULL_HEALTH_BITS)
             continue;
         int nameIDs = IDS_SHIP_COMPONENT;
         int cost = 0;
@@ -532,10 +544,10 @@ void CNNRepair::PopulateList()
     {
         EquipDesc const& desc = *it;
 
-        // Items of hp class 1 are never repaired.
+        // Items without a hp type (HP_TYPE_COMMODITY) are never repaired.
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == 1)
+        if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == HP_TYPE_COMMODITY)
             continue;
 
         // A fraction of the market price, scaled by the damage and the count. Both prices are
@@ -617,7 +629,7 @@ void CNNRepair::RefreshRows()
         m_ItemDamages[row]->Show();
 
         m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)item.NameIDs, 0);
-        swprintf(buffer, 0x100, COUNT_FORMAT, item.Cost);
+        swprintf(buffer, _countof(buffer), COUNT_FORMAT, item.Cost);
         m_ItemPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
         m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, item.Selected, 0);
 
@@ -627,7 +639,7 @@ void CNNRepair::RefreshRows()
             m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(item.IconMesh), PointerArg(item.IconMaterial));
 
         int const percent = item.HealthPercent;
-        m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)percent);
+        m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)percent);
         m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, PackRGBA(CCargoBarControl::HealthColour(percent)), 0);
 
         ++row;
@@ -764,11 +776,11 @@ bool CNNRepair::PlayerNeedsRepair()
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
         // The bits of the health are compared with those of 1.0f, not the value.
-        if (BitCast<uint32_t>(it->Health) != 0x3f800000)
+        if (BitCast<uint32_t>(it->Health) != FULL_HEALTH_BITS)
             return true;
     }
 
-    // In a copy of the equipment, a damaged item of any hp class but 1.
+    // In a copy of the equipment, a damaged item with a hp type (not HP_TYPE_COMMODITY).
     EquipDescList const equipment(GetPlayerEquipDescList());
     for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
          ++it)
@@ -777,7 +789,7 @@ bool CNNRepair::PlayerNeedsRepair()
             continue;
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        if (ShipViewEquipmentHPClass(it->ArchID, &weapon, &shield) != 1)
+        if (ShipViewEquipmentHPClass(it->ArchID, &weapon, &shield) != HP_TYPE_COMMODITY)
             return true;
     }
     return false;

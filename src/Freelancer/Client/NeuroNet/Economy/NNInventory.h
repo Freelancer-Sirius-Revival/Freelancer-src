@@ -59,6 +59,11 @@ enum NNInventoryProperty
 class CNNInventory : public CWinControl
 {
 public:
+    // No row: m_SelectedIndex and m_HoverIndex with nothing selected or hovered.
+    static constexpr int NO_ROW = -1;
+    // The most digits the jettison and dealer quantity edits take.
+    static constexpr int QUANTITY_EDIT_MAX_LENGTH = 8;
+
     CNNInventory();
     ~CNNInventory() override;
 
@@ -120,7 +125,7 @@ public:
     // first, then the unmounted items of the mode; a dealer in TRADE_MODE_SHIP counts every
     // mode.
     EquipDesc* GetSelectedItem();
-    // Select a row of the page (-1: rewind the list to its top and select nothing), point the
+    // Select a row of the page (NO_ROW: rewind the list to its top and select nothing), point the
     // ship view at the row's item and reset the partner window's selection.
     void SelectRow(int row);
     // Select the item on the named hardpoint. A miss restores the original filter and its
@@ -210,7 +215,7 @@ protected:
     CRichTextWin* m_InfoCardFacts;       // "InfoCard_Facts"
     CRichTextWin* m_InfoCardStats;       // "InfoCard_Stats"
     CRichTextWin* m_InfoCardValues;      // "InfoCard_Values"
-    int m_SelectedIndex;                // -1 = none
+    int m_SelectedIndex;                // NO_ROW = none
     EquipDescList m_SavedLoadout;       // SetProperty INV_PROP_OPEN assigns the player's list
     CWinControl* m_PlayerCash;           // "PlayerCash"
     unsigned char m_TradePending;
@@ -222,7 +227,7 @@ protected:
     unsigned char m_DeselectBoughtGoodIfEmpty;
     int m_FirstRow;                     // list index shown in row 0
     int m_LastRowCount;
-    int m_HoverIndex;                   // -1 = none
+    int m_HoverIndex;                   // NO_ROW = none
     CWinControl* m_InventoryScroll;      // "Inventory_Scroll"
     CWinControl* m_FilterWeapons;        // "Filter_Weapons"
     CWinControl* m_FilterCargoBay;       // "Filter_CargoBay"

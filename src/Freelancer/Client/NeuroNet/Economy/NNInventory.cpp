@@ -72,6 +72,31 @@
 
 CWinfactory<CNNInventory> g_NNInventoryFactory("NN_Inventory");
 
+// Constants local to this file.
+namespace
+{
+    // m_LastRowCount before the first refresh: it differs from every count, so the first
+    // refresh rebuilds the page.
+    constexpr int UNKNOWN_ROW_COUNT = -1;
+    // m_LastEquipRevision and m_LastCollisionRevision before the first refresh: they differ
+    // from every revision, so the first refresh resyncs with the player's loadout.
+    constexpr int UNKNOWN_REVISION = -1;
+    // The sort price TransferEquipmentFromDealer gives an item without a market price, so that
+    // it moves first.
+    constexpr float UNPRICED_TRANSFER_PRICE = 100000000.0f;
+    // The seconds the jettison button stays disabled after a jettison.
+    constexpr float JETTISON_COOLDOWN_SECONDS = 1.0f;
+    // The draw layers of the hovered and the selected row's controls in Draw.
+    constexpr unsigned HOVERED_ROW_DRAW_LAYER = 1;
+    constexpr unsigned SELECTED_ROW_DRAW_LAYER = 2;
+    // The smallest share of the cargo bar the hovered item's volume shows.
+    constexpr float MIN_HOVERED_CARGO_FILL = 0.025f;
+    // The classes of one special hardpoint run (hp_gun_special_1..10 and the like).
+    constexpr int SPECIAL_CLASSES_PER_RUN = 10;
+    // ItemListState::EmptySlotClass when the selected row is not an empty hardpoint.
+    constexpr int NO_EMPTY_SLOT_CLASS = -1;
+} // namespace
+
 // Strings of resources.dll local to this file.
 namespace
 {
@@ -252,9 +277,9 @@ CNNInventory::CNNInventory()
 void CNNInventory::ResetFields()
 {
     m_FirstRow = 0;
-    m_LastRowCount = -1;
-    m_SelectedIndex = -1;
-    m_HoverIndex = -1;
+    m_LastRowCount = UNKNOWN_ROW_COUNT;
+    m_SelectedIndex = NO_ROW;
+    m_HoverIndex = NO_ROW;
     m_SelectedItem = nullptr;
     m_InventoryScroll = nullptr;
     m_PlayerCash = nullptr;
@@ -289,8 +314,8 @@ void CNNInventory::ResetFields()
         m_EquipToggle[row] = nullptr;
     }
 
-    m_LastEquipRevision = -1;
-    m_LastCollisionRevision = -1;
+    m_LastEquipRevision = UNKNOWN_REVISION;
+    m_LastCollisionRevision = UNKNOWN_REVISION;
     m_NoTransaction = 0;
     m_ShowShipInfoCard = 0;
     m_SelectedSellable = 0;
@@ -494,7 +519,7 @@ bool CNNInventory::IsScanner()
 void CNNInventory::ClearSelection()
 {
     // The selection reset that follows most list changes.
-    m_SelectedIndex = -1;
+    m_SelectedIndex = NO_ROW;
     m_SelectedItem = nullptr;
     m_Ship.ShowItem(nullptr, false, NN_FILTER_NONE);
     ShowQuantityControls(false);
@@ -536,7 +561,7 @@ void CNNInventory::SetMode(int newMode, bool propagate)
         g_NNInventoryLastMode = newMode;
 
     m_FirstRow = 0;
-    m_SelectedIndex = -1;
+    m_SelectedIndex = NO_ROW;
     UpdateFilterButtons();
     ShowQuantityControls(false);
     if (m_InventoryScroll != nullptr)
@@ -608,7 +633,7 @@ void CNNInventory::TransferEquipmentFromDealer()
 
     // The classes of [ShipDealer] classes_left_on_old_ship (engines, scanners, tractors and
     // power plants) are skipped (GetEquipment is not null-tested). A price of exactly 0.0
-    // becomes 1e8; any other, unordered included, is kept.
+    // becomes UNPRICED_TRANSFER_PRICE; any other, unordered included, is kept.
     std::list<EquipDesc>::const_iterator sourceIt = source.begin();
     for (int index = 0; index < count; ++index, ++sourceIt)
     {
@@ -616,7 +641,7 @@ void CNNInventory::TransferEquipmentFromDealer()
         record.ID = sourceIt->ID;
         if (market == nullptr)
         {
-            record.Price = 100000000.0f;
+            record.Price = UNPRICED_TRANSFER_PRICE;
             continue;
         }
         unsigned const goodID = Arch2Good(sourceIt->ArchID);
@@ -629,7 +654,7 @@ void CNNInventory::TransferEquipmentFromDealer()
             continue;
         }
         float const price = ClientMarketGetPrice(market, goodID);
-        record.Price = (double)price == 0.0 ? 100000000.0f : price;
+        record.Price = (double)price == 0.0 ? UNPRICED_TRANSFER_PRICE : price;
     }
 
     // Bubble sort, most expensive first; >= and unordered do not swap.
@@ -934,7 +959,7 @@ void CNNInventory::SellSelected(int count)
             double const unit =
                 (double)ClientMarketGetPrice(market, entry->Info.GoodID) *
                     (double)Resale::g_UsedEquipmentFraction +
-                0.4999989867210388;
+                USED_PRICE_ROUNDING;
             cash = (int)((double)item->Health *
                                     (double)count * unit);
         }
@@ -1205,7 +1230,7 @@ void CNNInventory::CreateJettisonControls(float const base[3])
             "JettisonQuantityEdit", "Normal", &editPosition,
             nullptr, 0.384f, 0.06f, 1.6f, NO_TEXT,
             FONT_ALIGN_START, NO_TOOL_TIP);
-        m_QuantityControl[JETTISON_EDIT]->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
+        m_QuantityControl[JETTISON_EDIT]->SetProperty(EDIT_PROP_EDITABLE, 1, QUANTITY_EDIT_MAX_LENGTH);
         m_QuantityControl[JETTISON_EDIT]->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
     }
     Vector const jettisonButtonHalfExtents = {0.104f, 0.026f, 0.0f};
@@ -1465,7 +1490,7 @@ namespace
         Win3DBindModelview(nullptr, &frame);
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DEnable(WIN3D_BLEND);
-        Win3DSetBlendFunc(2, 4);
+        Win3DSetBlendFunc(WIN3D_BLEND_ONE, 4);
         Win3DColor4Ub(0, 0, 0, 0x0a);
         Win3DBegin(WIN3D_QUADS);
         Win3DVertex3f(x, halfY, 0.001f);
@@ -1485,22 +1510,22 @@ void CNNInventory::Draw()
     if (m_NeedBind != 0)
         return;
 
-    int hoverRow = -1;
+    int hoverRow = NO_ROW;
     if (m_HoverIndex >= 0)
     {
         hoverRow = m_HoverIndex - m_FirstRow;
         if (hoverRow < 0 || hoverRow >= NN_INVENTORY_ROWS)
-            hoverRow = -1;
+            hoverRow = NO_ROW;
     }
-    int selectedRow = -1;
+    int selectedRow = NO_ROW;
     if (m_SelectedIndex >= 0)
     {
         selectedRow = m_SelectedIndex - m_FirstRow;
         if (selectedRow < 0 || selectedRow >= NN_INVENTORY_ROWS)
-            selectedRow = -1;
+            selectedRow = NO_ROW;
     }
 
-    // Draw layer: 1 for the hovered row's controls, 2 for the selected row's.
+    // The draw layer of the hovered and the selected row's controls.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         child->DrawLayer = 0;
@@ -1511,7 +1536,7 @@ void CNNInventory::Draw()
                 || asControl == m_ItemDamage[hoverRow] || asControl == m_EquipToggle[hoverRow]
                 || asControl == m_ItemMesh[hoverRow])
             {
-                child->DrawLayer = 1;
+                child->DrawLayer = HOVERED_ROW_DRAW_LAYER;
             }
         }
         if (selectedRow < 0)
@@ -1522,7 +1547,7 @@ void CNNInventory::Draw()
             || asControl == m_ItemDamage[selectedRow] || asControl == m_EquipToggle[selectedRow]
             || asControl == m_ItemMesh[selectedRow])
         {
-            child->DrawLayer = 2;
+            child->DrawLayer = SELECTED_ROW_DRAW_LAYER;
         }
     }
 
@@ -1541,7 +1566,7 @@ void CNNInventory::Draw()
         Archetype::CEquipmentArchetype* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
         if (offer != nullptr)
         {
-            if (m_SelectedIndex != -1)
+            if (m_SelectedIndex != NO_ROW)
             {
                 // The extended-precision product truncated; formed in double here.
                 m_HoveredCargoVolume = (int)((double)Dealer->Quantity *
@@ -1595,8 +1620,8 @@ void CNNInventory::Draw()
     bool drawFirst = true;
     if (m_HoveredCargoVolume > 0)
     {
-        if (fill < 0.025f) // unordered keeps fill
-            fill = 0.025f;
+        if (fill < MIN_HOVERED_CARGO_FILL) // unordered keeps fill
+            fill = MIN_HOVERED_CARGO_FILL;
         split = (float)((double)right -
                                    (double)width * (double)fill);
     }
@@ -1614,21 +1639,21 @@ void CNNInventory::Draw()
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (drawFirst)
     {
-        pipe->SetRenderState(D3DRS_ZENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
         NNInventoryDrawBarQuad(bar, split, halfX, halfY);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
         bar = m_SelectedCargoBar;
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0, nullptr,
                                nullptr);
     }
 
     // The second quad uses the selected bar's frame when the first was drawn, else the full one's.
-    pipe->SetRenderState(D3DRS_ZENABLE, 1);
+    pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
     NNInventoryDrawBarQuad(bar, right, halfX, halfY);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_EmptyCargoBar->GetMeshHolder().EngineInstance, 1.0f, 0,
@@ -1758,7 +1783,7 @@ void CNNInventory::Open(void* resultArg, NNInventoryResultFn resultFn)
 void CNNInventory::JettisonChosenQuantity()
 {
     ShowQuantityControls(false);
-    if (m_SelectedIndex == -1)
+    if (m_SelectedIndex == NO_ROW)
         return;
 
     EquipDesc* const item = GetSelectedItem();
@@ -1770,7 +1795,7 @@ void CNNInventory::JettisonChosenQuantity()
         return;
     static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
                                                     (int)GetPlayerConnectionID());
-    m_JettisonCooldown = 1.0f;
+    m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
     NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
 }
 
@@ -1791,18 +1816,19 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             float capacity = 0.0f;
             float used = 0.0f;
             m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
-            GetIDsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, m_ToolTipFormat, 0xff);
+            GetIDsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, m_ToolTipFormat,
+                                         (int)_countof(m_ToolTipFormat));
             if (s_CargoSpaceDecimals)
             {
                 IntegerConversionsToDecimal(m_ToolTipFormat);
-                swprintf(m_TextScratch, 0xff, m_ToolTipFormat, (double)capacity - used,
+                swprintf(m_TextScratch, _countof(m_TextScratch), m_ToolTipFormat, (double)capacity - used,
                          (double)capacity);
             }
             else
             {
                 int const free = (int)((double)capacity - used);
                 int const total = (int)capacity;
-                swprintf(m_TextScratch, 0xff, m_ToolTipFormat, free, total);
+                swprintf(m_TextScratch, _countof(m_TextScratch), m_ToolTipFormat, free, total);
             }
 
             ToolTipHoverInfo info;
@@ -1867,7 +1893,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // The mouse enters (0x2c) or leaves (0x2d) a control of a row; the row's button and view
+        // The mouse enters (WIN_NOTIFY_HIGHLIGHT) or leaves (WIN_NOTIFY_UNHIGHLIGHT) a control of a row; the row's button and view
         // (other than the sender) get the same message.
         CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
         int row = 0;
@@ -1883,7 +1909,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (msg == WIN_NOTIFY_UNHIGHLIGHT)
         {
             if (m_HoverIndex == m_FirstRow + row)
-                m_HoverIndex = -1;
+                m_HoverIndex = NO_ROW;
         }
         else
         {
@@ -1944,7 +1970,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             m_JettisonQuantity = m_JettisonMaxQuantity;
         else
             m_JettisonQuantity = value;
-        swprintf(m_TextScratch, 0xff, L"%d", m_JettisonQuantity);
+        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
         if (_wcsicmp(text, m_TextScratch) != 0)
             m_QuantityControl[JETTISON_EDIT]->SetProperty(
                 TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
@@ -1968,7 +1994,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         m_JettisonQuantity = (int)param3;
         if (m_JettisonQuantity < 0)
             m_JettisonQuantity = 0;
-        swprintf(m_TextScratch, 0xff, L"%d", m_JettisonQuantity);
+        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
         m_QuantityControl[JETTISON_EDIT]->SetProperty(
             TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         break;
@@ -1986,7 +2012,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         }
         if (control == m_TradeRouteButton)
         {
-            if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == -1)
+            if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == NO_ROW)
                 return 1;
 
             EquipDesc* const item = GetSelectedItem();
@@ -2047,7 +2073,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             JettisonSelected();
         else if (control == m_Ship.InfoText)
         {
-            SelectRow(-1);
+            SelectRow(NO_ROW);
             m_ShowShipInfoCard = 1;
         }
         break;
@@ -2076,7 +2102,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 void CNNInventory::SelectRow(int row)
 {
     ShowQuantityControls(false);
-    if (row == -1)
+    if (row == NO_ROW)
     {
         m_FirstRow = 0;
         if (m_InventoryScroll != nullptr)
@@ -2097,7 +2123,7 @@ void CNNInventory::SelectRow(int row)
             partner->GetQuantitySlider()->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)count);
         partner->Quantity = count;
         partner->GetQuantitySlider()->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)count, 0);
-        swprintf(partner->m_TextScratch, 0xff, L"%d", partner->Quantity);
+        swprintf(partner->m_TextScratch, _countof(partner->m_TextScratch), L"%d", partner->Quantity);
         partner->GetQuantityEdit()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(partner->m_TextScratch), 0);
     }
 
@@ -2146,7 +2172,7 @@ void CNNInventory::SelectHardpoint(char const* name)
         SetMode(NN_FILTER_CARGO_BAY, true);
 
     // Slide the page down one row at a time until the last row has no item.
-    SelectRow(-1);
+    SelectRow(NO_ROW);
     m_FirstRow = 0;
     EquipDesc* found = nullptr;
     do
@@ -2176,7 +2202,7 @@ void CNNInventory::JettisonSelected()
 {
     // The selected row has no item when it is an empty hardpoint row; nothing is jettisoned
     // then.
-    if (m_SelectedIndex == -1)
+    if (m_SelectedIndex == NO_ROW)
         return;
     EquipDesc* item = GetSelectedItem();
     if (item == nullptr || item->Equipped)
@@ -2190,7 +2216,7 @@ void CNNInventory::JettisonSelected()
             SCROLL_PROP_SET_RANGE, 1, (uintptr_t)m_JettisonMaxQuantity);
         m_QuantityControl[JETTISON_SLIDER]->SetProperty(
             SCROLL_PROP_SET_VALUE, (uintptr_t)m_JettisonQuantity, 0);
-        swprintf(m_TextScratch, 0xff, L"%d", m_JettisonQuantity);
+        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
         m_QuantityControl[JETTISON_EDIT]->SetProperty(
             TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         return;
@@ -2198,7 +2224,7 @@ void CNNInventory::JettisonSelected()
 
     // A single item goes at once (the conditions are tested again).
     ShowQuantityControls(false);
-    if (m_SelectedIndex == -1)
+    if (m_SelectedIndex == NO_ROW)
         return;
     item = GetSelectedItem();
     if (item == nullptr || item->Equipped)
@@ -2208,7 +2234,7 @@ void CNNInventory::JettisonSelected()
         return;
     static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
                                               (int)GetPlayerConnectionID());
-    m_JettisonCooldown = 1.0f;
+    m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
     NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
 }
 
@@ -2310,7 +2336,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         item->SetEquipped(false);
         m_Ship.ShowItem(item, NNInventoryShowFlag(Dealer), NNItemFilterMode(item->ArchID));
 
-        // No dealer: a dealer window itself refreshes in trade mode 2, the player's own window
+        // No dealer: a dealer window itself refreshes in TRADE_MODE_SHIP, the player's own window
         // syncs the server.
         if (Dealer == nullptr)
         {
@@ -2418,8 +2444,8 @@ namespace
         if (hpType == HP_TYPE_TORPEDO_SPECIAL2 || hpType == HP_TYPE_TORPEDO_SPECIAL1)
             return 0;
         if (hpType <= HP_TYPE_TURRET_SPECIAL10)
-            return (hpType - HP_TYPE_GUN_SPECIAL1) % 10 + 1;
-        return (hpType - HP_TYPE_FIGHTER_SHIELD_SPECIAL1) % 10 + 1;
+            return (hpType - HP_TYPE_GUN_SPECIAL1) % SPECIAL_CLASSES_PER_RUN + 1;
+        return (hpType - HP_TYPE_FIGHTER_SHIELD_SPECIAL1) % SPECIAL_CLASSES_PER_RUN + 1;
     }
 } // namespace
 
@@ -2658,7 +2684,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                 shown = 0;
             if (shown > 0 || alwaysShowCount != 0)
             {
-                swprintf(m_TextScratch, 0xff, L"%d", shown);
+                swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", shown);
                 quantityText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
                 quantityText->SetProperty(WIN_PROP_LIT, selected, 0);
                 quantityText->Show();
@@ -2698,12 +2724,12 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
 
         if (m_ItemDamage[row] != nullptr)
         {
-            m_ItemDamage[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
+            m_ItemDamage[row]->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)health);
             unsigned long const colour = PackRGBA(CCargoBarControl::HealthColour(health));
             m_ItemDamage[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
             if (transfer != 0)
             {
-                m_TransferItemDamage->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
+                m_TransferItemDamage->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)health);
                 m_TransferItemDamage->SetProperty(BAR_PROP_COLOUR, colour, 0);
             }
         }
@@ -3068,11 +3094,11 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         CGoodInfo const* const good = GoodList::FindByArchetype(archID);
         if (good != nullptr)
         {
-            // ShipViewEquipmentHPClass == 1 (no hp type) asks for the trade text; the two
+            // ShipViewEquipmentHPClass == HP_TYPE_COMMODITY (no hp type) asks for the trade text; the two
             // out-values are not used.
             Archetype::CEquipmentArchetype const* outWeapon = nullptr;
             Archetype::CEquipmentArchetype const* outShield = nullptr;
-            tradeText = ShipViewEquipmentHPClass(archID, &outWeapon, &outShield) == 1;
+            tradeText = ShipViewEquipmentHPClass(archID, &outWeapon, &outShield) == HP_TYPE_COMMODITY;
             idsName = good->IDsName;
             idsFirst = good->IDsInfo;
         }
@@ -3295,7 +3321,7 @@ void CNNInventory::UpdateRowVisibility(int count)
         mission = true;
 
     // IsScanner is true for CNNScanner.
-    if (m_Mode == NN_FILTER_COMMODITY && m_SelectedIndex != -1 && !mission && !IsScanner() &&
+    if (m_Mode == NN_FILTER_COMMODITY && m_SelectedIndex != NO_ROW && !mission && !IsScanner() &&
         (m_QuantityControl[JETTISON_TITLE] == nullptr || !m_QuantityControl[JETTISON_TITLE]->HasFlag(WIN3D_VISIBLE)))
     {
         m_TradeRouteButton->ShowAndActivate();
@@ -3327,11 +3353,11 @@ namespace
         if (shipTrade)
         {
             int const unit = (int)((double)marketPrice * (double)Resale::g_UsedEquipmentFraction +
-                                   0.4999989867210388);
+                                   USED_PRICE_ROUNDING);
             return (int)((double)health * (double)unit);
         }
         double const unit =
-            (double)marketPrice * (double)Resale::g_UsedEquipmentFraction + 0.4999989867210388;
+            (double)marketPrice * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
         return (int)((double)health * unit);
     }
 } // namespace
@@ -3420,8 +3446,8 @@ struct CNNInventory::ItemListState
     bool AllFilters = false;
     bool ShipTrade = false;
     int Count = 0;
-    int FocusIndex = -1;
-    int EmptySlotClass = -1;
+    int FocusIndex = NO_ROW;
+    int EmptySlotClass = NO_EMPTY_SLOT_CLASS;
     EquipDesc const* Selected = nullptr;
     CGoodInfo const* SelectedGood = nullptr;
     EquipDesc const* Hovered = nullptr;
@@ -3595,7 +3621,8 @@ void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
         if ((m_Mode == NN_FILTER_AMMO || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
             rows.Hovered = item;
 
-        bool const selected = FillItemRow(&rows.Count, ammoID, NN_FILTER_AMMO, 0, 0, 100, 0, 0, 0, 0, 0, 1);
+        bool const selected = FillItemRow(&rows.Count, ammoID, NN_FILTER_AMMO, 0, 0, FULL_HEALTH_PERCENT, 0, 0,
+                                           0, 0, 0, 1);
 
         rows.ListedAmmo.push_back(ammoID);
 
@@ -3644,7 +3671,7 @@ void CNNInventory::UpdateSelectionControls(ItemListState const& rows)
         }
         // Disabled while the jettison cooldown runs.
         bool disabled = true;
-        if (m_SelectedIndex != -1 && equipped == 0 && !(m_JettisonCooldown > 0.0f) && mission == 0 &&
+        if (m_SelectedIndex != NO_ROW && equipped == 0 && !(m_JettisonCooldown > 0.0f) && mission == 0 &&
             lootable != 0 && rows.Selected != &m_EmptyAmmoStandIn)
             disabled = false;
         m_JettisonButton->SetProperty(WIN_PROP_DISABLE, disabled ? 1 : 0, 0);
@@ -3654,7 +3681,7 @@ void CNNInventory::UpdateSelectionControls(ItemListState const& rows)
     {
         int const shipHealth = (int)((double)GetPlayerHealthScale() *
                                                 100.0);
-        m_Ship.DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)shipHealth);
+        m_Ship.DamageBar->SetProperty(BAR_PROP_FILL, FULL_HEALTH_PERCENT, (uintptr_t)shipHealth);
     }
 }
 
@@ -3665,7 +3692,7 @@ void CNNInventory::AdjustItemScroll(int rowCount, int focusIndex)
         m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(rowCount - 1));
 
     // Scroll the focused item into view after a transfer.
-    if (focusIndex != -1)
+    if (focusIndex != NO_ROW)
     {
         if ((unsigned)focusIndex > (unsigned)(m_FirstRow + (NN_INVENTORY_ROWS - 1)))
             m_FirstRow = focusIndex - (NN_INVENTORY_ROWS - 1);
@@ -3693,7 +3720,7 @@ void CNNInventory::AdjustItemScroll(int rowCount, int focusIndex)
 void CNNInventory::UpdateSelectionInfo(ItemListState const& rows, bool rebuilt)
 {
     // Selecting an item on either side replaces the ship info card on both windows.
-    if (m_SelectedIndex != -1 || (Dealer != nullptr && Dealer->m_SelectedIndex != -1))
+    if (m_SelectedIndex != NO_ROW || (Dealer != nullptr && Dealer->m_SelectedIndex != NO_ROW))
     {
         m_ShowShipInfoCard = 0;
         if (Dealer != nullptr)
@@ -3701,7 +3728,7 @@ void CNNInventory::UpdateSelectionInfo(ItemListState const& rows, bool rebuilt)
         if (m_DealerMode != 0)
             static_cast<CNNDealer*>(this)->Inventory->m_ShowShipInfoCard = 0;
     }
-    if (m_DealerMode == 0 && Dealer == nullptr && m_SelectedIndex == -1)
+    if (m_DealerMode == 0 && Dealer == nullptr && m_SelectedIndex == NO_ROW)
         m_ShowShipInfoCard = 1;
 
     if (rebuilt)
@@ -3711,16 +3738,16 @@ void CNNInventory::UpdateSelectionInfo(ItemListState const& rows, bool rebuilt)
     {
         ShowInfoCard(m_Ship.ShipArchID, 0);
     }
-    else if (!rows.AllFilters && m_SelectedIndex != -1)
+    else if (!rows.AllFilters && m_SelectedIndex != NO_ROW)
     {
-        if (rows.EmptySlotClass != -1)
+        if (rows.EmptySlotClass != NO_EMPTY_SLOT_CLASS)
             ShowInfoCard(0, NN_HP_CLASS_INFO_IDS[rows.EmptySlotClass]);
         else if (rows.Selected != nullptr)
             ShowInfoCard(rows.Selected->ArchID, 0);
         else
             ShowInfoCard(0, 0);
     }
-    else if (m_SelectedIndex == -1 && Dealer != nullptr && Dealer->m_SelectedIndex == -1)
+    else if (m_SelectedIndex == NO_ROW && Dealer != nullptr && Dealer->m_SelectedIndex == NO_ROW)
     {
         if (Dealer->TradeMode == TRADE_MODE_SHIP)
             ShowInfoCard(0, IDS_SHIP_DEALER_TRANSFER_HELP);
@@ -3797,7 +3824,7 @@ bool CNNInventory::HasEquippedOfClass(unsigned archID) const
 // Retail: 0x0047e790
 EquipDesc* CNNInventory::GetSelectedItem()
 {
-    if (m_SelectedIndex == -1)
+    if (m_SelectedIndex == NO_ROW)
     {
         m_SelectedItem = nullptr;
         return nullptr;
@@ -3838,7 +3865,8 @@ EquipDesc* CNNInventory::GetSelectedItem()
         }
     }
 
-    // Then the loadout's items of the mode; a mounted item counts only outside modes 0 and 2,
+    // Then the loadout's items of the mode; a mounted item counts only outside NN_FILTER_WEAPONS
+    // and NN_FILTER_EQUIPMENT,
     // whose mounted rows came from the hardpoint list above.
     for (std::list<EquipDesc>::iterator it = m_Ship.Loadout.begin();
          it != m_Ship.Loadout.end(); ++it)

@@ -15,13 +15,20 @@
 
 #include <stdlib.h>
 
+// Constants local to this file.
+namespace
+{
+    // The default of [Market] default_stock.
+    constexpr int MARKET_DEFAULT_STOCK = 0x7f000000;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
     // The highest price ClientMarketGetPrice gives ([Market] max_good_price).
     float s_MaxGoodPrice = 9999999.0f;
     // The client stock of a good the base's market limits ([Market] default_stock).
-    int s_DefaultStock = 0x7f000000;
+    int s_DefaultStock = MARKET_DEFAULT_STOCK;
     // Such a good's client stock is the market file's maximum stock ([Market]
     // stock_from_market_file).
     bool s_StockFromMarketFile = false;
@@ -35,7 +42,7 @@ namespace
                             "computes purchase prices with the default value; client and server "
                             "are expected to use the same value.")
             .AtLeast(0.0),
-        DecompExtended::Int("Market", "default_stock", &s_DefaultStock, 2130706432,
+        DecompExtended::Int("Market", "default_stock", &s_DefaultStock, MARKET_DEFAULT_STOCK,
                           DecompExtended::SIDE_CLIENT, "units",
                           "Stock the client gives a good whose market entry has a minimum stock "
                           "other than 0 and a maximum stock above 0; buying lowers it until the "
@@ -97,7 +104,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
 
         // The sum is kept in double until the final store.
         int const roll = rand();
-        entry.PriceScale = (float)((double)roll * (1.0 / 32768.0) *
+        entry.PriceScale = (float)((double)roll * (1.0 / (RAND_MAX + 1.0)) *
                                                   (double)range +
                                               (double)low);
 

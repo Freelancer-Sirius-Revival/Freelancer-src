@@ -42,6 +42,9 @@ int const REPAIR_ROWS = 9;
 class CNNRepair : public CWinControl, public CEventHandler
 {
 public:
+    // m_Hovered with no row under the mouse.
+    static constexpr int NO_ROW = -1;
+
     CNNRepair();
     ~CNNRepair() override;
 
@@ -85,7 +88,7 @@ private:
     CWinControl* m_RepairText;              // "RepairText"
     CWinControl* m_PlayerCash;              // "RepairPlayerCash"
     CWinControl* m_NotEnoughCash;           // "RepairNotEnoughCash"
-    int m_Hovered;                         // row under the mouse, -1 none
+    int m_Hovered;                         // row under the mouse, NO_ROW none
     unsigned m_EquipRevision;              // GetPlayerEquipRevision() when the list was built
     unsigned m_CollisionRevision;          // GetPlayerCollisionRevision() when the list was built
     float m_HealthScale;                   // GetPlayerHealthScale() when the list was built
