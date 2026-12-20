@@ -29,7 +29,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [Widescreen resolutions and Hor+ cameras (WIDESCREEN)](#widescreen-resolutions-and-hor-cameras-widescreen) | Resolutions of any aspect ratio, same vertical view on wide screens, HUD windows at the screen edges. | Players with a display wider than 4:3 | Always | None |
 | [Built-in client and server changes](#built-in-client-and-server-changes) | Twelve interface and renderer changes, for example mouse wheel scrolling in lists and no 20 or 30 fps cap in bases. | Players | Always | None |
 | [Per-object light limit](#per-object-light-limit) | Up to ten lights per object instead of four, as many as the graphics device offers. | Players | Default | `[Lighting] object_light_count = 4` |
-| [Spotlight falloff in base interiors](#spotlight-falloff-in-base-interiors) | Thorn spotlights with equal inner and outer angles get a falloff. | Players, in bases and cutscenes | Always | None |
+| [Spotlight falloff in base interiors](#spotlight-falloff-in-base-interiors) | The inner angle of every Thorn spotlight is divided by 1.75, so spotlights with equal angles get a falloff. | Players, in bases and cutscenes | Always | None |
 | [Background audio](#background-audio) | Volume of the game while another window has focus. | Players | Off | Default is the original behaviour |
 | [Optional fixes](#optional-fixes) | Five `[Fixes]` switches for bugs whose fix changes gameplay or artwork. | Players, server operators | Four off, `ammo_per_barrel` on | One key per fix |
 | [freelancer.exe, FLServer.exe: DPI-aware manifest](#freelancerexe-flserverexe-dpi-aware-manifest) | No stretched picture and no missing desktop resolution above 100% display scaling. | Players | Always | None |
@@ -281,7 +281,7 @@ Guide: [Effect light lifetime (CB-055) and light selection per object](architect
 
 **Original.** Some Thorn spotlights use the same angle for the fully lit inner cone and the outer edge. On modern Windows this can leave the underside of a ship brightly lit and cast sharp black bands across faces. Both are visible when Trent first meets Orillion on the Osiris.
 
-**Decomp.** For these spotlights the client divides the inner angle by 1.75, following [BC46's lighting fix for Freelancer: HD Edition](https://github.com/FLHDE/fl-lighting-bug-fix). Light fades towards the original outer edge. Spotlights with separate inner and outer angles keep their scripted values.
+**Decomp.** The client divides the inner angle of every spotlight by 1.75, following [BC46's lighting fix for Freelancer: HD Edition](https://github.com/FLHDE/fl-lighting-bug-fix). Light fades towards the original outer edge. Spotlights with separate inner and outer angles get the narrower inner cone too, as in the mod. In the Manhattan bar and on the landing pads of Manhattan and New London this changes no visible pixel.
 
 Guide: [Thorn cutscenes in space, Act_CallThorn and script camera events](architecture/thorn-scenes.md#spotlight-cones-of-light-entities).
 

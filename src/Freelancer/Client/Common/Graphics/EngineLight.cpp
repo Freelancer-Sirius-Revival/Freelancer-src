@@ -235,9 +235,13 @@ void CEngineLight::SetLight(D3DLight8 const* source)
 
     // Some Thorn spotlights have no falloff interval. On modern Direct3D the
     // full-strength beam washes out the hangar and leaves sharp bands on faces.
-    // Use the FLHDE lighting fix's ratio only for these hard-edged cones.
-    if (source->Type == LIGHT_SPOT && source->Theta == source->Phi && source->Phi > 0.0f)
-        m_D3d.Theta = source->Phi / 1.75f;
+    // The inner angle of every spotlight is divided by the ratio of the lighting fix of
+    // Freelancer: HD Edition, so light fades towards the outer edge.
+    constexpr float SPOT_INNER_ANGLE_DIVISOR = 1.75f;
+    if (source->Type == LIGHT_SPOT && source->Theta <= source->Phi)
+    {
+        m_D3d.Theta = source->Theta / SPOT_INNER_ANGLE_DIVISOR;
+    }
 
     m_Color.b = m_D3d.Diffuse[2];
     m_Color.r = m_D3d.Diffuse[0];

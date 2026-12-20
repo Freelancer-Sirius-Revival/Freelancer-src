@@ -519,7 +519,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-By default, the client writes `FLSpew.txt` in the user's local data folder (kind -1, severity 7). Two `[Log]` keys in `decomp_extended.ini` apply to this file and the optional console. With `spew_collapse_repeats = true` (default), consecutive repeats of a message or pair of messages are written as one repeat-count line, except for errors and fatal messages. `spew_timestamps = true` prefixes each message with the local date and time to the millisecond. Channels configured under `[Error]` keep their original output ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L747)).
+By default, the client writes `FLSpew.txt` in the user's local data folder (kind -1, severity 7). Two `[Log]` keys in `decomp_extended.ini` apply to this file and the optional console. With `spew_collapse_repeats = true` (default), consecutive repeats of a message or pair of messages are written as one repeat-count line, except for errors and fatal messages. `spew_timestamps = true` (default) prefixes each message with the local date and time to the millisecond. Channels configured under `[Error]` keep their original output ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L747)).
 
 ---
 

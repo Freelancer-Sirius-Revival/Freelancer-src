@@ -365,7 +365,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rtc_juni.ini
 | [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160), [CB-161](../retail_bugs_fixed.md#cb-161) | [[CNavBar::Update]], [[CNavBar::ActivateButton]], [[CNavBar::CharacterClicked]] | The location frame flickers, a second dealer click leaves the dealer closed, and a dealer click during a room change can crash. | Fixed. |
 | [Crash offset 12e10](../crash_offsets.md) | [[CContentBase::Load]] | A `[BaseFaction] npc` without `[GF_NPC]` crashes the bar population. | The NPC is left out with an error line. |
 | [Crash offset 63a98](../crash_offsets.md) | [[LoadGenericScripts]] | A script line without known `set_segment`, `set_gender` or `set_posture` is stored outside the table. | The line is left out with an error line. |
-| [Spotlight falloff](../deviations.md#spotlight-falloff-in-base-interiors) | [[CEngineLight::SetLight]] | Thorn spotlights with equal inner and outer angles have a hard edge. | The inner angle is divided by 1.75 for these spotlights. |
+| [Spotlight falloff](../deviations.md#spotlight-falloff-in-base-interiors) | [[CEngineLight::SetLight]] | Thorn spotlights with equal inner and outer angles have a hard edge. | The inner angle of every spotlight is divided by 1.75. |
 | `[Bar]` keys | [[src/Game/Content/Bases/BaseNpcRecords.cpp]], [[src/Game/Content/Bases/GenericScripts.cpp]] | Fixed values | Set in `decomp_extended.ini`. The defaults are the original values. |
 
 `[Bar] npc_records_per_base` (default `true`) keeps a bar character's talk count and mission state per base. With `false`, the first record of the character at any base is used at every base.
