@@ -443,9 +443,6 @@ namespace AlchemyImpl
         // CFXBasicAppearance increments g_DrawCounters[DRAW_COUNTER_BASIC], then picks one of two fills by
         // APP_FLAG_QUAD_TEXTURE.
         virtual Genresult DACOM_API FillBatchedGeometry() = 0;
-        // On an appearance all eight bodies return GR_NOT_IMPLEMENTED. Its purpose is not
-        // known.
-        virtual Genresult DACOM_API Pad42() = 0;
         virtual Genresult DACOM_API AssociateField(IDAComponent* field) = 0;
         // Erase one entry of the associated-field vector.
         virtual Genresult DACOM_API RemoveField(IDAComponent* field) = 0;
@@ -719,8 +716,6 @@ namespace AlchemyImpl
                                                    unsigned long* lowMode) = 0;
         virtual void DACOM_API Evaluate(float timeA, float timeB,
                                         Transform* out) = 0;
-        // A shared one-argument "return 0" filler.
-        virtual Genresult DACOM_API Slot12(unsigned long param1) = 0;
     };
 
     struct IFxEffect;

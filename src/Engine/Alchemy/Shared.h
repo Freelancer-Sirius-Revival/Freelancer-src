@@ -24,7 +24,7 @@ namespace AlchemyImpl
     // CAlchemy::FindNode: no node has the searched instance-name hash.
     constexpr Genresult GR_NODE_NOT_FOUND = (Genresult)0xFFFFFFF8;
     // A slot the object does not implement (GetBoundingSphere on a node without a sphere,
-    // Pad42, GetKeyFactoryName on a flat ramp); nothing is written.
+    // GetKeyFactoryName on a flat ramp); nothing is written.
     constexpr Genresult GR_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
     extern const char FX_NODE_FACTORY[];

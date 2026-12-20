@@ -49,8 +49,7 @@ public:
     bool Visible;
     DWORD BlinkTimestamp;
     bool CaretState;
-    int NX;
-    int NY;
+    // The original also kept the caret position (two ints) that SetPos stored and nothing read.
     bool Blink;
 };
 
@@ -273,13 +272,11 @@ private:
     // The constructor's unwind guard tears down the half-built box list.
     friend struct IMEListConstructionGuard;
 
-    // Allocator byte of the box list (VC6 std::list); the constructor stores a stack byte, the
-    // copy constructor copies it.
-    BYTE m_ListAllocator;
+    // The original has the allocator byte of its std::list here, written and never read.
     IMEBoxNode* m_ListHead;
     int m_NumBoxes;
     IMEInputBox* m_ActiveInputBox;
-    bool Field_0x14;
+    // The original has a byte here that is cleared and copied but never read.
     bool m_RevertLevel3Drawing;
     bool m_UIInitOk;
     bool m_IMEAvailable;

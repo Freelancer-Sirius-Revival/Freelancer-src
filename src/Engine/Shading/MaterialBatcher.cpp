@@ -900,12 +900,6 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
     return GR_OK;
 }
 
-// Retail: 0x06ec9560
-Genresult DACOM_API CMaterialBatcher::NoOp(void* /*param1*/)
-{
-    return GR_OK;
-}
-
 // Publish the replacement before taking its reference, then release the old listener.
 // Retail: 0x06ec99f0
 Genresult DACOM_API CMaterialBatcher::SetEvents(IMaterialBatcherEvents* events)

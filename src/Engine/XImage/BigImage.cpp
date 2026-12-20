@@ -228,15 +228,6 @@ namespace
             return 0;
         }
 
-        // Does nothing; returns GR_OK. Its purpose is not known.
-        // Retail: 0x06f82640
-        Genresult DACOM_API NoOp(void* param1, void* param2) override
-        {
-            (void)param1;
-            (void)param2;
-            return GR_OK;
-        }
-
         // A null or empty source selects the whole image. Visit tiles by column and return
         // the column count, or zero if the resulting source has no area.
         // Retail: 0x06f82060
@@ -463,13 +454,6 @@ namespace
                 return GR_GENERIC;
             }
             return GR_OK;
-        }
-
-        // Returns GR_NOT_IMPLEMENTED. Its purpose is not known.
-        Genresult DACOM_API ReturnMinusSeven(void* param1) override
-        {
-            (void)param1;
-            return GR_NOT_IMPLEMENTED;
         }
 
         // The creation work after the constructor. Returns GR_GENERIC unless the tiles were

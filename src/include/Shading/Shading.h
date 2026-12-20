@@ -30,10 +30,7 @@ struct ShadingPropertyValue
     void SetType(unsigned long newType)
     {
         if (newType == Type)
-        {
-            Type = newType;
             return;
-        }
         if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
         {
             if (Payload0 != 0)
@@ -506,8 +503,6 @@ struct IMaterialBatcher2 : IDAComponent
                                        unsigned long flags) = 0;
     // Clear both bin queues and synchronize the frame value.
     virtual Genresult DACOM_API ClearBins() = 0;
-    // Returns success; ignores the argument.
-    virtual Genresult DACOM_API NoOp(void* param1) = 0;
     // Store and AddRef the events sink, Release the previous one.
     virtual Genresult DACOM_API SetEvents(IMaterialBatcherEvents* events) = 0;
     // Return the events sink with a reference.

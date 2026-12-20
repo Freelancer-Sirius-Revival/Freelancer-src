@@ -13,8 +13,6 @@ Caret::Caret(HWND hWnd)
     Visible = false;
     BlinkTimestamp = 0; // hWnd is not used.
     CaretState = false;
-    NX = 0;
-    NY = 0;
 }
 
 Caret::~Caret()
@@ -30,8 +28,6 @@ void Caret::Show(bool value)
 
 bool Caret::SetPos(int x, int y)
 {
-    NX = x;
-    NY = y;
     IMEUI_SetCaretPosition(x, y);
     return true;
 }

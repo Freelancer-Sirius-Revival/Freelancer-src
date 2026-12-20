@@ -237,8 +237,6 @@ namespace
 // Retail: 0x067112c0
 IMEFocus::IMEFocus(HWND window)
 {
-    m_ListAllocator = (BYTE)reinterpret_cast<UINT_PTR>(window);
-
     IMEBoxNode* dummy = new IMEBoxNode();
     dummy->Next = dummy;
     dummy->Prev = dummy;
@@ -247,7 +245,6 @@ IMEFocus::IMEFocus(HWND window)
     m_NumBoxes = 0;
     IMEListConstructionGuard constructionGuard(this);
     m_ActiveInputBox = NULL;
-    Field_0x14 = false;
     m_RevertLevel3Drawing = false;
     m_IMEAvailable = false;
 
@@ -275,7 +272,6 @@ IMEFocus::IMEFocus(HWND window)
 // Copy the list nodes. Both lists refer to the same input boxes.
 IMEFocus::IMEFocus(const IMEFocus& other)
 {
-    m_ListAllocator = other.m_ListAllocator;
     IMEBoxNode* dummy = new IMEBoxNode();
     dummy->Next = dummy;
     dummy->Prev = dummy;
@@ -290,7 +286,6 @@ IMEFocus::IMEFocus(const IMEFocus& other)
         ++m_NumBoxes;
     }
     m_ActiveInputBox = other.m_ActiveInputBox;
-    Field_0x14 = other.Field_0x14;
     m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
     m_UIInitOk = other.m_UIInitOk;
     m_IMEAvailable = other.m_IMEAvailable;
@@ -349,7 +344,6 @@ IMEFocus& IMEFocus::operator=(const IMEFocus& other)
         }
     }
     m_ActiveInputBox = other.m_ActiveInputBox;
-    Field_0x14 = other.Field_0x14;
     m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
     m_UIInitOk = other.m_UIInitOk;
     m_IMEAvailable = other.m_IMEAvailable;

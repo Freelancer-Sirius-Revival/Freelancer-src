@@ -114,7 +114,6 @@ namespace AlchemyImpl
 
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
-        Genresult DACOM_API Slot38() override { return GR_OK; }
         Genresult DACOM_API GetUseDynamicVB() override
         {
             return (Genresult)g_UseDynamicVB;

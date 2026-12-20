@@ -576,9 +576,6 @@ namespace AlchemyImpl
 
         void DACOM_API Evaluate(float timeA, float timeB, Transform* out) override;
 
-        // Returns GR_OK, no side effect.
-        Genresult DACOM_API Slot12(unsigned long /*param1*/) override { return GR_OK; }
-
     private:
         // The width and mask of one packed mode.
         static const unsigned long MODE_BITS = 4;

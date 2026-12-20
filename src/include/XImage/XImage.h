@@ -50,9 +50,6 @@ static_assert(sizeof(BigImageDesc) == 0x2C, "BigImage descriptor extent");
 
 struct IBigImage2 : IDAComponent
 {
-    // Never called in the tree.
-    virtual Genresult DACOM_API NoOp(void* param1, void* param2) = 0;
-
     // A null or empty source selects the whole image. Draw visits tiles by column.
     virtual Genresult DACOM_API Draw(const RECT* src, const RECT* dest) = 0;
     virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
@@ -67,8 +64,6 @@ struct IBigImage2 : IDAComponent
     virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                               unsigned long width, unsigned long height,
                                               unsigned long pitch) = 0; // -2 on bad parameters
-    // Never called in the tree.
-    virtual Genresult DACOM_API ReturnMinusSeven(void* param1) = 0;
 };
 
 typedef IBigImage2 CIBigImage;

@@ -276,7 +276,6 @@ namespace AlchemyImpl
             return GR_OK;
         }
         Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
-        Genresult DACOM_API Pad42() override { return GR_NOT_IMPLEMENTED; }
         // Removes field from the field array (see the definition).
         Genresult DACOM_API RemoveField(IDAComponent* field) override;
         // Begins every associated field.

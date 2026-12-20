@@ -122,7 +122,6 @@ struct IAlchemy : IFxNodeLibrary
     virtual Genresult DACOM_API SetDrawFlags(unsigned char* pair) = 0;
     virtual Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) = 0;
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
-    virtual Genresult DACOM_API Slot38() = 0;
     virtual Genresult DACOM_API GetUseDynamicVB() = 0;
     virtual Genresult DACOM_API GetCopyToDynamicVB() = 0;
 };
