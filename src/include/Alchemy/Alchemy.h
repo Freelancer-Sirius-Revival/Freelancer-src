@@ -162,8 +162,6 @@ struct IFxMesh : IDAComponent
     virtual Genresult DACOM_API Render(void* camera) = 0;
     // Drops the material and the instance.
     virtual Genresult DACOM_API Destroy() = 0;
-    // Returns -1.
-    virtual Genresult DACOM_API Slot8(void* param1) = 0;
 };
 
 // The factory alchemy.dll keeps through IFxRuntime::BindMeshFactory; the mesh appearance

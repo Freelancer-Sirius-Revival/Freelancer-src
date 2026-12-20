@@ -103,7 +103,6 @@ namespace
         Genresult DACOM_API Update(void* deltaBits) override;
         Genresult DACOM_API Render(void* camera) override;
         Genresult DACOM_API Destroy() override;
-        Genresult DACOM_API Slot8(void* param1) override;
     };
 
     struct CFLFXMeshComponent : CFLFXMesh
@@ -208,12 +207,6 @@ namespace
             EngineInstance = INVALID_INSTANCE_INDEX;
         }
         return GR_OK;
-    }
-
-    // Retail: 0x004f6ab0
-    Genresult DACOM_API CFLFXMesh::Slot8(void* /*param1*/)
-    {
-        return GR_GENERIC;
     }
 
     struct CFLFXMeshFactory : IFxMeshFactory  // retail: FLFxMeshFactory
