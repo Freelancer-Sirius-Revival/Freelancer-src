@@ -59,7 +59,7 @@ public:
 	bool CloseLog();
 	bool WriteLog(const char* data, int count);
 	bool AddLogCategory(int category);
-	bool SetLogLevel(int level);
+	bool SetLogLevel(ServerLogLevel level);
 	bool SetMaxConsoleLines(unsigned int value);
 	bool SetConsoleTrimLines(unsigned int value);
 	bool SetUpdateRate(float rate);
@@ -106,7 +106,7 @@ public:
 	// Starts as { LOG_CATEGORY_GENERAL }; the command line adds more; ServerLogf accepts a
 	// non-zero-level line only if its category is listed.
 	std::vector<int> LogCategories;
-	int LogLevel;                      // LOG_LEVEL_TRACE1; SetLogLevel accepts 1..7
+	ServerLogLevel LogLevel;           // LOG_LEVEL_TRACE1; SetLogLevel accepts 1..7
 	GUID AppGUID;                      // [Freelancer] AppGUID
 	// The original has a bool here that the ctor sets to true; nothing reads it.
 	StartupInfo StartupParams;          // handed to IServer::Startup

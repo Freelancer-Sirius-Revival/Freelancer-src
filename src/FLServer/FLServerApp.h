@@ -113,7 +113,6 @@ extern CFLServerApp* g_App;
 
 extern HANDLE g_AppMutex;
 extern HANDLE g_ServerMutex;
-extern int g_ServerRunning;
 extern HANDLE g_ServerThread;
 extern DWORD g_ServerThreadID;
 extern HANDLE g_GunThread;

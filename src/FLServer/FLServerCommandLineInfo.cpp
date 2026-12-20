@@ -94,7 +94,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 's':
 	{
 		const int value = MsvcrtAtoi(param + 1);
-		if (!control.SetLogLevel(value))
+		if (!control.SetLogLevel((ServerLogLevel)value))
 		{
 			LogCommandLineError(IDS_BAD_LOG_LEVEL, value);
 		}

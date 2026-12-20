@@ -200,7 +200,8 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	WaitForSingleObject(g_LogMutex, INFINITE);
 
 	ServerControl& control = g_App->GetServerControl();
-	int level = ((int)(code.Value << LOG_LEVEL_SIGN_SHIFT)) >> LOG_LEVEL_SIGN_SHIFT;
+	const ServerLogLevel level =
+		(ServerLogLevel)(((int)(code.Value << LOG_LEVEL_SIGN_SHIFT)) >> LOG_LEVEL_SIGN_SHIFT);
 	if (level > control.LogLevel)
 	{
 		ReleaseMutex(g_LogMutex);

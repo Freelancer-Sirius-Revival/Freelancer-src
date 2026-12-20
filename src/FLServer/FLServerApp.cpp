@@ -41,6 +41,7 @@
 #include "DACOM/FdumpSeverity.h"
 
 #include <afxpriv.h>
+#include <atomic>
 #include <float.h>
 #include <stdio.h>
 #include <wchar.h>
@@ -60,7 +61,6 @@ HANDLE g_CoopMutex = CreateMutexA(NULL, FALSE, "FreelancerCoopMutex");
 // Held by the server thread around IServerImpl::Update; LockServer / UnlockServer below.
 HANDLE g_ServerMutex = CreateMutexA(NULL, FALSE, NULL);
 
-int g_ServerRunning = 0;         // server and gun thread loop while set
 HANDLE g_ServerThread = NULL;
 DWORD g_ServerThreadID = 0;
 HANDLE g_GunThread = NULL;
@@ -99,6 +99,9 @@ namespace
 // Variables local to this file.
 namespace
 {
+    // The UI thread clears this flag to stop the server and gun threads.
+    std::atomic<bool> s_ServerRunning{false};
+
     // The CGunWrapper status the gun thread last logged.
     IGunConnection::ConnectStatus s_LastGunStatus = IGunConnection::STATUS_NONE;
 } // namespace
@@ -303,7 +306,7 @@ namespace
     	HRESULT result = CoInitialize(NULL);
     	unsigned int connectTime = 0;
     	wchar_t versionText[0x400];
-    	while (g_ServerRunning != 0)
+        while (s_ServerRunning)
     	{
     		WaitForSingleObject(g_AppMutex, INFINITE);
     		CGunWrapper* wrapper = g_App->GetGunWrapper();
@@ -408,7 +411,7 @@ namespace
             return NULL;
 
         SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
-        int const savedLevel = g_App->GetServerControl().LogLevel;
+        ServerLogLevel const savedLevel = g_App->GetServerControl().LogLevel;
         g_App->GetServerControl().SetLogLevel(LOG_LEVEL_TRACE1);
         CString text;
         LoadStringChecked(text, IDS_SERVER_RUNNING);
@@ -425,7 +428,7 @@ namespace
         CFLServerDoc* const document = InitializeServerThread();
         long long lastTicks = Timing::ReadTicks();
         srand(timeGetTime());
-        while (g_ServerRunning != 0)
+        while (s_ServerRunning)
         {
             long long const ticks = Timing::ReadTicks();
             double const elapsed = Timing::Seconds(ticks - lastTicks);
@@ -487,10 +490,10 @@ BOOL CFLServerApp::InitInstance()
 	}
 	const char* warrantyPath = GetFileAttributesA("..\\Warranty.rtf") != INVALID_FILE_ATTRIBUTES
 		? "..\\Warranty.rtf" : NULL;
-	int accepted = ebuEula("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
-		"..\\EULA.rtf", warrantyPath, 1);
+	const bool accepted = ebuEula("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
+		"..\\EULA.rtf", warrantyPath, 1) != 0;
 	FreeLibrary(eulaModule);
-	if (accepted == 0)
+	if (!accepted)
 	{
 		return FALSE;
 	}
@@ -599,7 +602,7 @@ BOOL CFLServerApp::InitInstance()
 	m_ServerControl.SetINIPath(modulePath);
 	m_ServerControl.SetClientModulePath("RemoteClient.dll");
 	{
-		int savedLevel = m_ServerControl.LogLevel;
+		ServerLogLevel const savedLevel = m_ServerControl.LogLevel;
 		m_ServerControl.SetLogLevel(LOG_LEVEL_TRACE1);
 		CString text;
 		LoadStringChecked(text, IDS_LOADING_INITIAL_DATA);
@@ -668,9 +671,9 @@ bool CFLServerApp::BeginShutdown()
 		return true;
 	}
 	m_ShuttingDown = true;
-	if (g_ServerRunning != 0)
+	if (s_ServerRunning)
 	{
-		g_ServerRunning = 0;
+		s_ServerRunning = false;
 		if (g_ServerThread != NULL)
 		{
 			// Up to SHUTDOWN_WAIT_TRIES waits, pumping the UI between them; a failed pump or the
@@ -791,8 +794,8 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 {
 	if (started)
 	{
-		g_ServerRunning = 1;
-		int savedLevel = m_ServerControl.LogLevel;
+		s_ServerRunning = true;
+		ServerLogLevel const savedLevel = m_ServerControl.LogLevel;
 		m_ServerControl.SetLogLevel(LOG_LEVEL_TRACE1);
 		{
 			CString text;
@@ -804,7 +807,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 		g_ServerThread = ::CreateThread(NULL, 0, ServerThreadProc, NULL, 0, &g_ServerThreadID);
 		if (g_ServerThread == NULL)
 		{
-			g_ServerRunning = 0;
+			s_ServerRunning = false;
 			return false;
 		}
 		g_GunThread = m_ServerControl.ListServerReporting

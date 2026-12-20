@@ -21,7 +21,7 @@ public:
 
 	explicit CShutdownDlg(CWnd* parent = nullptr);
 
-	void SetWaitThread(int thread) { m_WaitThread = thread; }
+	void SetWaitThread(WaitThread thread) { m_WaitThread = thread; }
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);
@@ -32,5 +32,5 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	int m_WaitThread;
+	WaitThread m_WaitThread;
 };

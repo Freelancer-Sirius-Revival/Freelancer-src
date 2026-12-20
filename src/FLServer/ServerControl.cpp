@@ -216,7 +216,7 @@ bool ServerControl::AddLogCategory(int category)
 }
 
 // Retail: 0x00401f00
-bool ServerControl::SetLogLevel(int level)
+bool ServerControl::SetLogLevel(ServerLogLevel level)
 {
 	if (level > LOG_LEVEL_FATAL && level < LOG_LEVEL_END)
 	{
