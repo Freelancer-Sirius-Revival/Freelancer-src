@@ -12,6 +12,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdlib>
 #include <list>
 #include <vector>
 
@@ -37,6 +38,26 @@ struct CCounterMeasure;  // Projectile.h
 // CServerFuse is held by value in CSrvEqObj's fuse list, so its full definition is needed
 // here.
 #include "../ServerFuse.h"
+
+// A blast needs both a radius and at least one effect above this threshold.
+constexpr double EXPLOSION_THRESHOLD = 0.0001;
+
+// Damage falls by one third at each third of the blast radius.
+constexpr float EXPLOSION_INNER_RADIUS_SQUARED_SCALE = 1.0f / 9.0f;
+constexpr float EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE = 4.0f / 9.0f;
+constexpr float EXPLOSION_DAMAGE_PER_BAND = 1.0f / 3.0f;
+constexpr int EXPLOSION_FULL_DAMAGE_BAND = 3;
+
+
+// Scale rand() to [0, 1) in the precision used by the calculation.
+constexpr float RAND_SCALE_FLOAT = 1.0f / (RAND_MAX + 1.0f);
+constexpr double RAND_SCALE_DOUBLE = 1.0 / (RAND_MAX + 1.0);
+
+// Spin and launch speed of loot dropped from ships and equipment.
+constexpr double LOOT_SPIN_RANGE = (double)0.8f;
+constexpr double LOOT_SPIN_OFFSET = (double)0.4f;
+constexpr double LOOT_JITTER_MIN = 0.75;
+constexpr double LOOT_JITTER_RANGE = 0.5;
 
 // The EquipTraverser type masks Server.dll walks with: CAttachedEquip's family (the guns,
 // dropper, shield, shield generator, thruster, cargo pod and cloak), the same without the
@@ -83,7 +104,7 @@ public:
     // on arch and calls Advise(true). The order differs per subclass (CSrvShip advises
     // before Open, CSrvSolar opens first, CSrvLoot opens first and creates the instance
     // last) and so does the result (CSrvShip and CSrvSolar: m_Object != nullptr; CSrvLoot
-    // and CSrvCounterMeasure: GetIndex() != -1).
+    // and CSrvCounterMeasure: GetIndex() != INVALID_INSTANCE_INDEX).
     virtual bool Create(Archetype::CRootArchetype* arch) = 0;
 
     // CObject::Find(id, class) instead of Alloc, then the same Advise(true).

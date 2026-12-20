@@ -49,6 +49,7 @@ namespace
 typedef std::map<unsigned int, SrvAsteroidSystem> SrvAsteroidSystemMap;
 
 SrvAsteroidSystemMap s_SrvAsteroidSystems;
+constexpr int DEFAULT_CUBE_SIZE = 250;
 
 } // namespace
 
@@ -96,7 +97,7 @@ struct SrvAsteroidCube
         : Cube(nullptr)
         , SystemID(0)
         , CubeID(0)
-        , CubeSize(0xfa)
+        , CubeSize(DEFAULT_CUBE_SIZE)
     {
     }
 
@@ -121,7 +122,7 @@ struct SrvAsteroidField
 
     SrvAsteroidField()
         : Field(nullptr)
-        , CubeSize(0xfa)
+        , CubeSize(DEFAULT_CUBE_SIZE)
         , SystemID(0)
     {
     }
@@ -694,9 +695,10 @@ bool CSrvMedMine::Update(float dt)
         blast.Position = GetPosition();
         blast.ExplosionArch = m_Explosion;
         blast.SkipCollisionGroup = nullptr;
-        if (m_Explosion != nullptr && m_Explosion->Radius > 0.0001 &&
-            (m_Explosion->Impulse > 0.0001 || m_Explosion->HullDamage > 0.0001 ||
-             m_Explosion->EnergyDamage > 0.0001))
+        if (m_Explosion != nullptr && m_Explosion->Radius > EXPLOSION_THRESHOLD &&
+            (m_Explosion->Impulse > EXPLOSION_THRESHOLD ||
+             m_Explosion->HullDamage > EXPLOSION_THRESHOLD ||
+             m_Explosion->EnergyDamage > EXPLOSION_THRESHOLD))
             GetOwnerSystem()->Explode(blast);
 
         MineExplosion rec;

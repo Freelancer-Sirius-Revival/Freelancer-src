@@ -28,6 +28,8 @@
 // Constants and settings local to this file.
 namespace
 {
+    constexpr float DRAIN_SHIELD_COMPLETELY = -1.0f;
+
     // ExplosionHitHull scales the hull damage by the distance band ([Damage]
     // explosion_hull_falloff); off, every object the blast reaches takes band 3.
     bool s_ExplosionHullFalloff = false;
@@ -73,7 +75,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     // always hold a CEqObj.
     CEqObj* const owner = Ceqobj();
 
-    EquipTraverser walk(-1, true);
+    EquipTraverser walk((int)ALL_EQUIP_TYPES, true);
     for (;;)
     {
         CEquip* const equip = owner->GetEquipManager().Traverse(walk);
@@ -263,7 +265,7 @@ bool CSrvEqObj::DrainShields(DamageList& out)
         CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);   // re-narrowed each pass
         if (equip == nullptr)
             break;
-        DamageShield(static_cast<CEShield*>(equip), -1.0f, out);
+        DamageShield(static_cast<CEShield*>(equip), DRAIN_SHIELD_COMPLETELY, out);
     }
     return true;
 }
@@ -384,7 +386,7 @@ namespace
         if (!(distance > 0.0))
             distance = 0.0;
         if (distance < inner)
-            return 3;
+            return EXPLOSION_FULL_DAMAGE_BAND;
         if (distance < middle)
             return 2;
         if (distance < radiusSq)
@@ -400,8 +402,8 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     CEqObj* const ce = Ceqobj();
 
     float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * (4.0f / 9.0f);
-    float const inner = radiusSq * (1.0f / 9.0f);
+    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
+    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
     float radius = 0.0f;
     Vector center;
@@ -416,12 +418,12 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     // Without s_ExplosionHullFalloff the full band at any distance.
     int const band = s_ExplosionHullFalloff
                          ? EqObj_ExplosionBand(distance, radiusSq, middle, inner)
-                         : 3;
+                         : EXPLOSION_FULL_DAMAGE_BAND;
     if (band == 0)
         return;
 
     // Times the archetype's ExplosionResistance.
-    float const amount = (float)((double)band * (1.0f / 3.0f) *
+    float const amount = (float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
                                             blast.ExplosionArch->HullDamage);
     DamageHull(ce->GetArchetype()->ExplosionResistance * amount, out);
 }
@@ -433,8 +435,8 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
     CEqObj* const ce = Ceqobj();
 
     float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * (4.0f / 9.0f);
-    float const inner = radiusSq * (1.0f / 9.0f);
+    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
+    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
     // The attached equipment except shields (const traversal; the manager is
     // fixed before the loop).
@@ -457,7 +459,7 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
         int const band = EqObj_ExplosionBand(distance, radiusSq, middle, inner);
         if (band == 0)
             continue;
-        float const amount = (float)((double)band * (1.0f / 3.0f) *
+        float const amount = (float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
                                             blast.ExplosionArch->HullDamage);
         DamageEquip(const_cast<CEquip*>(equip),
                      attached->AttachedEquipArch()->ExplosionResistance * amount, out);
@@ -482,7 +484,7 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
         int const band = EqObj_ExplosionBand(distance, radiusSq, middle, inner);
         if (band == 0)
             continue;
-        float const amount = (float)((double)band * (1.0f / 3.0f) *
+        float const amount = (float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
                                             blast.ExplosionArch->HullDamage);
         DamageGroup(const_cast<ArchGroup*>(group), group->ExplosionResistance() * amount, out);
     }
@@ -501,8 +503,8 @@ void CSrvEqObj::ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList&
         return;
 
     float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * (4.0f / 9.0f);
-    float const inner = radiusSq * (1.0f / 9.0f);
+    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
+    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
     Vector center;
     float const radius = ce->GetPhysicalRadiusR(center);
@@ -517,7 +519,7 @@ void CSrvEqObj::ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList&
         return;
 
     float const resistance = ce->GetArchetype()->ExplosionResistance;
-    DamagePower((float)((double)band * (1.0f / 3.0f) *
+    DamagePower((float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
                                     blast.ExplosionArch->EnergyDamage * resistance), out);
 }
 
@@ -529,8 +531,8 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
     CEqObj* const ce = Ceqobj();
 
     float const radiusSq = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = radiusSq * (4.0f / 9.0f);
-    float const inner = radiusSq * (1.0f / 9.0f);
+    float const middle = radiusSq * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
+    float const inner = radiusSq * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     EquipManager const& equipment = ce->GetEquipManager();
@@ -559,7 +561,7 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
         float const amount = (float)(
             ((double)blast.ExplosionArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor +
              blast.ExplosionArch->EnergyDamage) *
-            ((double)band * (1.0f / 3.0f)));
+            ((double)band * EXPLOSION_DAMAGE_PER_BAND));
         DamageShield(static_cast<CEShield*>(const_cast<CEquip*>(equip)),
                       attached->AttachedEquipArch()->ExplosionResistance * amount, out);
     }
@@ -1087,7 +1089,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
 void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
 {
     unsigned int const linkedType = group->LinkedEquipmentType();
-    if (linkedType == 0)
+    if (linkedType == EQUIP_TYPE_NONE)
         return;
 
     if (linkedType == EQUIP_TYPE_SHIELD)
@@ -1288,7 +1290,7 @@ void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadH
             // Skips "less" and unordered alike.
             if (!(it->HitPointThreshold >= after))
                 continue;
-            LightFuse(inflictorID, it->Fuse, subObjID, it->StartOffset, -1.0f);
+            LightFuse(inflictorID, it->Fuse, subObjID, it->StartOffset, FUSE_KEEP_LIFETIME);
         }
         else
         {

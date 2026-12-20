@@ -41,6 +41,16 @@
 #include "../ServerInternal.h"
 #include "Common/DecompExtended.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr float CARGO_DECAY_INTERVAL_SECONDS = 1.0f;
+    constexpr int LOOT_DROP_LIMIT = 6;
+    constexpr float LOOT_KICK_SCALE = 15.0f;
+    constexpr double EQUIP_SPIN_MIN = 2.0;
+    constexpr double EQUIP_SPIN_RANGE = 3.0;
+} // namespace
+
 // The dock queue, the server-equip list and the fuse list start empty; the cargo decay
 // timer and the death-fuse latch start at zero.
 // Retail: 0x06ce6620
@@ -193,7 +203,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 
         CSrvLauncher* const launcher = static_cast<CSrvLauncher*>(listener);
         bool firedFlag;
-        if (sourceClient != -1 && sourceClient != 0)
+        if (sourceClient != NO_SOURCE_CLIENT && sourceClient != 0)
         {
             // A client's shot.
             firedFlag = launcher->FireUnchecked(*targetPos);
@@ -283,7 +293,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
 
     // An AI request (-1) is treated as the server's own (0).
     int result = 0;
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     // Single player lets a client's request straight through to the broadcast;
@@ -330,7 +340,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     if (!SinglePlayer() || sourceClient == 0)
@@ -382,7 +392,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     bool changed = false;
@@ -432,7 +442,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     bool changed = false;
@@ -868,7 +878,7 @@ void CSrvEqObj::CheckFuses()
     {
         if (ce->GetHitPts() > it->HitPointThreshold)
             continue;
-        LightFuse(0, it->Fuse, SUBOBJ_ID_ROOT, it->StartOffset, -1.0f);
+        LightFuse(0, it->Fuse, SUBOBJ_ID_ROOT, it->StartOffset, FUSE_KEEP_LIFETIME);
     }
 
     // Every arch group's own FuseIgnitions, same test on the group's hit
@@ -883,7 +893,7 @@ void CSrvEqObj::CheckFuses()
         {
             if (group->GetHitPoints() > it->HitPointThreshold)
                 continue;
-            LightFuse(0, it->Fuse, group->GetID(), it->StartOffset, -1.0f);
+            LightFuse(0, it->Fuse, group->GetID(), it->StartOffset, FUSE_KEEP_LIFETIME);
         }
     }
 }
@@ -939,7 +949,7 @@ bool CSrvEqObj::Update(float dt)
         (*it)->Update(dt);
 
     m_CargoDecayTimer = dt + m_CargoDecayTimer;
-    if (m_CargoDecayTimer > 1.0f)
+    if (m_CargoDecayTimer > CARGO_DECAY_INTERVAL_SECONDS)
     {
         DecayCargo(m_CargoDecayTimer);
         m_CargoDecayTimer = 0.0f;
@@ -1055,11 +1065,11 @@ void CSrvEqObj::Explode()
 
     // Every test is against the double 0.0001: the radius must
     // exceed it, and so must one of impulse / hull damage / energy damage.
-    if (!((double)blast->Radius > 0.0001))
+    if (!((double)blast->Radius > EXPLOSION_THRESHOLD))
         return;
-    if (!((double)blast->Impulse > 0.0001) &&
-        !((double)blast->HullDamage > 0.0001) &&
-        !((double)blast->EnergyDamage > 0.0001))
+    if (!((double)blast->Impulse > EXPLOSION_THRESHOLD) &&
+        !((double)blast->HullDamage > EXPLOSION_THRESHOLD) &&
+        !((double)blast->EnergyDamage > EXPLOSION_THRESHOLD))
         return;
 
     ExplosionDamageEvent event;
@@ -1111,7 +1121,7 @@ void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
     int total = 0;
     for (std::vector<EquipDesc>::const_iterator it = descs.begin(); it != descs.end(); ++it)
     {
-        if (total >= 6)
+        if (total >= LOOT_DROP_LIMIT)
             break;
         total += BuildLoot(*it, loot);
     }
@@ -1244,7 +1254,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     do
     {
         // At most six records unless it is a mission item.
-        if (!desc.Mission && built > 5)
+        if (!desc.Mission && built > LOOT_DROP_LIMIT - 1)
             return built;
 
         // min(remaining, per container) is compared unsigned.
@@ -1258,12 +1268,13 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         // A random push: Scale = rand() / 32768 (kept as a double), a random
         // unit vector times 2 * Scale (each component rounded to float), times
         // 15, added.
-        double const scale = (double)rand() * 3.0517578125e-05;
+        double const scale = (double)rand() * RAND_SCALE_DOUBLE;
         Vector const direction = RandomOnUnitSphere();
         Vector const push = { (float)((scale + scale) * direction.x),
                               (float)((scale + scale) * direction.y),
                               (float)((scale + scale) * direction.z) };
-        Vector const kick = { push.x * 15.0f, push.y * 15.0f, push.z * 15.0f };
+        Vector const kick = { push.x * LOOT_KICK_SCALE, push.y * LOOT_KICK_SCALE,
+                              push.z * LOOT_KICK_SCALE };
         record.Velocity.x = kick.x + record.Velocity.x;
         record.Velocity.y = record.Velocity.y + kick.y;
         record.Velocity.z = record.Velocity.z + kick.z;
@@ -1271,13 +1282,13 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         // A random spin about the orientation's first and third columns:
         // A, B = rand() / 32768 * 0.8 - 0.4 (in double, each rounded to float);
         // AngularVelocity = col0 * A + col2 * B.
-        float const spinA = (float)((double)rand() * 3.0517578125e-05 *
-                                               0.800000011920929 - 0.4000000059604645);
+        float const spinA =
+            (float)((double)rand() * RAND_SCALE_DOUBLE * LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
         float const col0X = record.Orientation.e[0][0] * spinA;
         float const col0Y = record.Orientation.e[1][0] * spinA;
         float const col0Z = record.Orientation.e[2][0] * spinA;
-        float const spinB = (float)((double)rand() * 3.0517578125e-05 *
-                                               0.800000011920929 - 0.4000000059604645);
+        float const spinB =
+            (float)((double)rand() * RAND_SCALE_DOUBLE * LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
         // The x and y products stay on the x87 stack before the add; only z's
         // product is stored as float first.
         float const col2Z = record.Orientation.e[2][2] * spinB;
@@ -1345,7 +1356,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     impulse.z = (float)(impulse.z * impulseScale);
 
     // A jitter factor in [0.75, 1.25), in double.
-    double const jitter = (double)rand() * 3.0517578125e-05 * 0.5 + 0.75;
+    double const jitter = (double)rand() * RAND_SCALE_DOUBLE * LOOT_JITTER_RANGE + LOOT_JITTER_MIN;
     impulse.x = (float)(jitter * impulse.x);
     impulse.y = (float)(jitter * impulse.y);
     impulse.z = (float)(jitter * impulse.z);
@@ -1356,14 +1367,14 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     out.Velocity.z = impulse.z + out.Velocity.z;
 
     // rand() order: the FIRST value goes to y, the second to x, the third to z.
-    float const spinY = (float)rand() * 3.0517578125e-05f;
-    float const spinX = (float)rand() * 3.0517578125e-05f;
-    float const spinZ = (float)rand() * 3.0517578125e-05f;
+    float const spinY = (float)rand() * RAND_SCALE_FLOAT;
+    float const spinX = (float)rand() * RAND_SCALE_FLOAT;
+    float const spinZ = (float)rand() * RAND_SCALE_FLOAT;
     out.AngularVelocity = {spinX, spinY, spinZ};
 
     // Normalised and scaled to rand() / 32768 * 3 + 2 (in double); one rounding
     // of the factor.
-    double const spin = (double)rand() * 3.0517578125e-05 * 3.0 + 2.0;
+    double const spin = (double)rand() * RAND_SCALE_DOUBLE * EQUIP_SPIN_RANGE + EQUIP_SPIN_MIN;
     double const length = sqrt((double)spinX * spinX +
                                (double)spinY * spinY +
                                (double)spinZ * spinZ);
@@ -1393,8 +1404,8 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
             continue;
         foundFlag = true;
         ignited = it->IgniteAt(sourceID, subObjID, atT);
-        if (lifetime != -1.0f)
-            lifetime = -1.0f;
+        if (lifetime != FUSE_KEEP_LIFETIME)
+            lifetime = FUSE_KEEP_LIFETIME;
     }
 
     if (!foundFlag)
@@ -1444,7 +1455,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
                     lit.OverrideLifetime(ev.Lifetime);
                 }
             }
-            else if (lifetime != -1.0f)
+            else if (lifetime != FUSE_KEEP_LIFETIME)
             {
                 lit.OverrideLifetime(lifetime);
             }
@@ -1497,7 +1508,7 @@ bool CSrvEqObj::UnlightFuse(IDString const& fuseID, unsigned short subObjID, flo
         info.SubObjID = subObjID;
         info.Pad_0x0e = 0;
         info.AtT = atT;
-        info.Lifetime = -1.0f;
+        info.Lifetime = FUSE_KEEP_LIFETIME;
         info.Lit = 0;
         info.Pad_0x19[0] = 0;
         info.Pad_0x19[1] = 0;

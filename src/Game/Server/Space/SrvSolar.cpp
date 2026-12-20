@@ -24,6 +24,8 @@
 // The keys of decomp_extended.ini this file reads.
 namespace
 {
+    constexpr float FALLBACK_ARRIVAL_COORDINATE = 35000.0f;
+
     // ChooseSystemArrivalLocation places a ship arriving through a jump gate or hole this
     // far behind it ([JumpGate] arrival_distance_behind) ...
     float s_ArrivalDistanceBehind = 350.0f;
@@ -232,7 +234,7 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
     {
         Transform const xform = GetTransform();
         int const random = rand();
-        double const angle = (double)((float)random * 3.0517578125e-05f)
+        double const angle = (double)((float)random * RAND_SCALE_FLOAT)
                            * (double)TWO_PI_FLOAT;
         Vector local = {(float)(cos(angle) * s_ArrivalRingRadius),
                         (float)(sin(angle) * s_ArrivalRingRadius), -s_ArrivalDistanceBehind};
@@ -263,7 +265,7 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
           __FILE__, __LINE__,
           "Invalid type in ChooseSystemArrivalLocation()");
-    outPos = {35000.0f, 0.0f, 35000.0f};
+    outPos = {FALLBACK_ARRIVAL_COORDINATE, 0.0f, FALLBACK_ARRIVAL_COORDINATE};
     MatrixSetIdentity(outOrient);
 }
 

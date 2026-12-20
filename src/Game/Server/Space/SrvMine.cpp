@@ -23,6 +23,8 @@
 // Constants local to this file.
 namespace
 {
+    constexpr float UNLIMITED_ACCELERATION = -1.0f;
+
     // The object types a mine reacts to: ships, and every solar but moons, planets, suns
     // and waypoints.
     const unsigned int MINE_INTRUDER_TYPES =
@@ -84,7 +86,7 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 
     Advise(true);
 
-    return GetIndex() != -1;
+    return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x06d02cb0
@@ -237,12 +239,11 @@ bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
         return true;
 
     Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->ExplosionArch);
-    double const epsilon = 0.0001;
     if (explosion != nullptr &&
-        (double)explosion->Radius > epsilon &&
-        ((double)explosion->Impulse > epsilon ||
-         (double)explosion->HullDamage > epsilon ||
-         (double)explosion->EnergyDamage > epsilon))
+        (double)explosion->Radius > EXPLOSION_THRESHOLD &&
+        ((double)explosion->Impulse > EXPLOSION_THRESHOLD ||
+         (double)explosion->HullDamage > EXPLOSION_THRESHOLD ||
+         (double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
     {
         // The inflictor is the mine's owner; the CMine narrowing is not null-tested.
         ExplosionDamageEvent blast;
@@ -354,7 +355,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 
     // Also capped at Acceleration * dt, unless Acceleration is exactly -1.0f.
     float const dt = eventSim->delta_time;
-    if (!(arch->Acceleration == -1.0f))
+    if (!(arch->Acceleration == UNLIMITED_ACCELERATION))
     {
         double const cap = (double)arch->Acceleration * (double)dt;
         if ((double)delta > cap)

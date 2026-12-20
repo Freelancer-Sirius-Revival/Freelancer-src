@@ -25,6 +25,13 @@
 #include "../ServerInternal.h"
 #include "Common/DecompExtended.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr float ZONE_DAMAGE_DELAY_SECONDS = 1.0f;
+    constexpr float ZONE_DAMAGE_MIN_RATIO = 0.01f;
+} // namespace
+
 // The keys of decomp_extended.ini this file reads.
 namespace
 {
@@ -142,11 +149,11 @@ void CSrvShip::TickZoneDamage(float dt)
 
     if (m_AccumulatedDamage == 0.0f)
         return;
-    if (m_AccumulatedDamageTime <= 1.0f)
+    if (m_AccumulatedDamageTime <= ZONE_DAMAGE_DELAY_SECONDS)
         return;
 
     float const ratio = m_AccumulatedDamage / static_cast<CEqObj*>(raw)->GetTotalMaxHitPts();
-    if (ratio <= 0.01f)
+    if (ratio <= ZONE_DAMAGE_MIN_RATIO)
         return;
 
     DamageList damage;
@@ -336,14 +343,14 @@ void CSrvShip::TickJettison(float dt)
     // orientation's column 0, the second its column 2.
     Matrix const& m = record.Orientation;
     float const a = (float)(
-        (double)((float)rand() * 3.0517578125e-05f) *
-        (double)0.8f - (double)0.4f);
+        (double)((float)rand() * RAND_SCALE_FLOAT) *
+        LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
     float const ax = m.e[0][0] * a;
     float const ay = m.e[1][0] * a;
     float const az = m.e[2][0] * a;
     float const b = (float)(
-        (double)((float)rand() * 3.0517578125e-05f) *
-        (double)0.8f - (double)0.4f);
+        (double)((float)rand() * RAND_SCALE_FLOAT) *
+        LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
     record.AngularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
 
     GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_JETTISONED, &record, 1);
@@ -396,7 +403,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
 
     // 0.75 to 1.25 times g_JettisonedCargoVelocity, in double.
     double const speed =
-        ((double)((float)rand() * 3.0517578125e-05f) * 0.5 + 0.75) *
+        ((double)((float)rand() * RAND_SCALE_FLOAT) * LOOT_JITTER_RANGE + LOOT_JITTER_MIN) *
         (double)g_JettisonedCargoVelocity;
     // The scale speed / |outVel| is stored as a float.
     double const length = sqrt(
@@ -678,7 +685,7 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClie
         return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
         return OBJ_RESULT_REFUSED;
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     if (!(SinglePlayer() && sourceClient != 0))
@@ -709,7 +716,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
         return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
         return OBJ_RESULT_REFUSED;
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     if (!(SinglePlayer() && sourceClient != 0))
@@ -747,7 +754,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
     if (IsDestroyed())
         return OBJ_RESULT_REFUSED;
     int const result = 0;
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     if (!(SinglePlayer() && sourceClient != 0))

@@ -23,6 +23,13 @@
 #include <cmath>
 #include <cstdio>
 
+// Constants local to this file.
+namespace
+{
+    constexpr float MIN_TURN_DISTANCE_SQUARED = 0.0001f;
+    constexpr double NAVIGATION_GAIN = 3.0;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -92,7 +99,7 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 
     Advise(true);
 
-    return GetIndex() != -1;
+    return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x06cf3ed0
@@ -284,7 +291,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             ((double)relPos.z * (double)relPos.z +
              (double)relPos.y * (double)relPos.y) +
             (double)relPos.x * (double)relPos.x;
-        if (distSq >= (double)0.0001f)
+        if (distSq >= (double)MIN_TURN_DISTANCE_SQUARED)
         {
             // Line-of-sight rate; the reciprocal is rounded to float first.
             float const invDistSq = (float)(1.0 / distSq);
@@ -293,11 +300,10 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             omega.y = (float)((double)invDistSq * (double)cross.y);
             omega.z = (float)((double)invDistSq * (double)cross.z);
 
-            // Navigation gain 3.
             Vector desired;
-            desired.x = (float)(3.0 * (double)omega.x);
-            desired.y = (float)(3.0 * (double)omega.y);
-            desired.z = (float)(3.0 * (double)omega.z);
+            desired.x = (float)(NAVIGATION_GAIN * (double)omega.x);
+            desired.y = (float)(NAVIGATION_GAIN * (double)omega.y);
+            desired.z = (float)(NAVIGATION_GAIN * (double)omega.z);
 
             // Summed y, z, then x here (unlike the normalise below).
             float const magnitude = (float)std::sqrt(
@@ -413,12 +419,11 @@ bool CSrvGuided::Destroy(DestroyType kind, unsigned int objID)
     Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->ExplosionArch);
     if (explosion == nullptr)
         return true;
-    double const epsilon = 0.0001;
-    if (!((double)explosion->Radius > epsilon))
+    if (!((double)explosion->Radius > EXPLOSION_THRESHOLD))
         return true;
-    if (!((double)explosion->Impulse > epsilon) &&
-        !((double)explosion->HullDamage > epsilon) &&
-        !((double)explosion->EnergyDamage > epsilon))
+    if (!((double)explosion->Impulse > EXPLOSION_THRESHOLD) &&
+        !((double)explosion->HullDamage > EXPLOSION_THRESHOLD) &&
+        !((double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
         return true;
 
     // The narrowing for the owner is not null-tested. A cruise disruptor blasts with
@@ -541,7 +546,7 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 // Retail: 0x06cf4c10
 int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    if (sourceClient == -1)
+    if (sourceClient == NO_SOURCE_CLIENT)
         sourceClient = 0;
 
     // A non-seeking munition refuses (narrowing not null-tested).
@@ -607,7 +612,7 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 
     Advise(true);
 
-    return GetIndex() != -1;
+    return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Always false.

@@ -26,6 +26,10 @@
 
 class CSrvEqObj;
 
+// Before reading a lifetime from the fuse file, and when lighting without an override.
+constexpr float FUSE_NO_LIFETIME = -1.0f;
+constexpr float FUSE_KEEP_LIFETIME = -1.0f;
+
 // ---------------------------------------------------------------------------
 // CServerFuse: a fuse prototype read from the fuse ini files, or a burning copy of one on
 // its owning object.
@@ -34,7 +38,7 @@ class CServerFuse : public CFuse  // retail: ServerFuse
 {
 public:
     // No owner and no [destroy_root] section yet.
-    CServerFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = -1.0f);
+    CServerFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
     // The CFuse copy constructor (which clones every action), then the owner and
     // m_HasDestroyRoot copied. CSrvEqObj::LightFuse uses it.
     CServerFuse(CServerFuse const& other);

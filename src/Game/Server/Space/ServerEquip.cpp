@@ -20,6 +20,13 @@
 #include "Common/Loot.h"
 #include "Common/DecompExtended.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr float REPAIR_INTERVAL_SECONDS = 2.0f;
+    constexpr double BARREL_AIM_DISTANCE = 1.0e10;
+} // namespace
+
 // Keys local to this file.
 namespace
 {
@@ -168,7 +175,7 @@ bool CSrvRepairDroid::Update(float dt)
 
     // Only past 2.0f; the timer keeps counting otherwise.
     m_RepairTimer = dt + m_RepairTimer;
-    if (!(m_RepairTimer > 2.0f))
+    if (!(m_RepairTimer > REPAIR_INTERVAL_SECONDS))
         return true;
 
     // A failed lookup, or a target already at 1.0f or above (unordered too), drops
@@ -290,7 +297,7 @@ bool CSrvLauncher::FireForward(int sourceClient)
     Vector const position = launcher->GetAvgBarrelPosWS();
     Vector direction = launcher->GetAvgBarrelDirWS();
 
-    double const scale = 10000000000.0 /
+    double const scale = BARREL_AIM_DISTANCE /
         sqrt(((double)direction.y * direction.y + (double)direction.z * direction.z) +
              (double)direction.x * direction.x);
     direction.x = (float)(direction.x * scale);
@@ -425,7 +432,7 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
         if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
             return;
         unsigned short const equipID = m_Equip->GetID();
-        GetOwner()->FireWeapons(&equipID, 1, nullptr, -1);
+        GetOwner()->FireWeapons(&equipID, 1, nullptr, NO_SOURCE_CLIENT);
         return;
     }
     if (code == EQUIP_DESTROYING)
@@ -526,7 +533,7 @@ bool CSrvGun::FireForward(int sourceClient)
     Vector const position = launcher->GetAvgBarrelPosWS();
     Vector direction = launcher->GetAvgBarrelDirWS();
 
-    double const scale = 10000000000.0 /
+    double const scale = BARREL_AIM_DISTANCE /
         sqrt(((double)direction.z * direction.z + (double)direction.y * direction.y) +
              (double)direction.x * direction.x);
     direction.x = (float)(direction.x * scale);

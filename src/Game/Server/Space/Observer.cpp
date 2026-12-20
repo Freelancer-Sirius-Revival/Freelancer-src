@@ -35,6 +35,9 @@
 namespace
 {
     // ===========================================================================
+    // The relative health ceiling for a full damage list, including undamaged parts.
+    constexpr float FULL_DAMAGE_LIST_CEILING = 2.0f;
+
     // The bandwidth governor. Every phase of the observer update re-asks
     // IClient::GetLinkSaturation and stops once the answer is >= 0.9 (six sites, compared
     // in double precision). rpclocal's IClient answers a constant 0.0, so against the
@@ -328,7 +331,7 @@ void CObserver::RetryPendingDamage(unsigned int playerID)
         damage.SetInflictorID(0);
         damage.SetInflictorOwnerPlayer(0);
 
-        obj->GetDamageList(damage, 2.0f);
+        obj->GetDamageList(damage, FULL_DAMAGE_LIST_CEILING);
         if (!damage.Entries.empty())
             g_ClientInterface->SendServerDamageObject(playerID, obj->GetID(), damage);
 
@@ -902,25 +905,30 @@ namespace
 {
     // ShouldBeVisible's squared view radii, the [Visibility] keys of decomp_extended.ini: for an
     // object no player owns, for another player's object and for a group mate's object.
-    float s_ViewRadiusSqUnowned = 6500.0f * 6500.0f;
-    float s_ViewRadiusSqStranger = 5000.0f * 5000.0f;
-    float s_ViewRadiusSqGroupMate = 10000.0f * 10000.0f;
+    constexpr float DEFAULT_NPC_VIEW_DISTANCE = 6500.0f;
+    constexpr float DEFAULT_PLAYER_VIEW_DISTANCE = 5000.0f;
+    constexpr float DEFAULT_GROUP_VIEW_DISTANCE = 10000.0f;
+
+    float s_ViewRadiusSqUnowned = DEFAULT_NPC_VIEW_DISTANCE * DEFAULT_NPC_VIEW_DISTANCE;
+    float s_ViewRadiusSqStranger = DEFAULT_PLAYER_VIEW_DISTANCE * DEFAULT_PLAYER_VIEW_DISTANCE;
+    float s_ViewRadiusSqGroupMate = DEFAULT_GROUP_VIEW_DISTANCE * DEFAULT_GROUP_VIEW_DISTANCE;
 
     const DecompExtended::Key VISIBILITY_KEYS[] = {
-        DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned, 6500.0f,
+        DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned,
+                            DEFAULT_NPC_VIEW_DISTANCE,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance within which a multiplayer client sees an object no player "
                             "owns (NPC ships, solars, loot).")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Visibility", "player_view_distance", &s_ViewRadiusSqStranger,
-                            5000.0f, DecompExtended::SIDE_SERVER, "m",
+                            DEFAULT_PLAYER_VIEW_DISTANCE, DecompExtended::SIDE_SERVER, "m",
                             "Distance within which a multiplayer client sees the objects of "
                             "another player.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Visibility", "group_view_distance", &s_ViewRadiusSqGroupMate,
-                            10000.0f, DecompExtended::SIDE_SERVER, "m",
+                            DEFAULT_GROUP_VIEW_DISTANCE, DecompExtended::SIDE_SERVER, "m",
                             "Distance within which a multiplayer client sees the objects of a "
                             "group mate; beyond it player_view_distance applies.")
             .AtLeast(0.0)
@@ -956,7 +964,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
     float const dz = objPos.z - m_Position.z;
     float const distSq = dx * dx + dy * dy + dz * dz;
 
-    // An object nobody owns gets the tightest radius. Each compare is "visible when
+    // An object nobody owns gets the NPC radius. Each compare is "visible when
     // distSq <= radius"; a NaN is not visible.
     if (ownerPlayer == 0)
         return distSq <= s_ViewRadiusSqUnowned;

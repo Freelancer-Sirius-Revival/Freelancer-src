@@ -266,8 +266,8 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     // Inner bands are the squares of 2/3 and 1/3 of the radius.
     float const radius = blast.ExplosionArch->Radius;
     float const radius2 = radius * radius;
-    float const band2 = radius2 * (4.0f / 9.0f);
-    float const band3 = radius2 * (1.0f / 9.0f);
+    float const band2 = radius2 * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
+    float const band3 = radius2 * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
     Vector center;
     float const objRadius = m_Object->GetPhysicalRadiusR(center);
@@ -283,7 +283,7 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     // Each band is a strict "<" (>= and unordered skip).
     int factor;
     if (dist2 < band3)
-        factor = 3;
+        factor = EXPLOSION_FULL_DAMAGE_BAND;
     else if (dist2 < band2)
         factor = 2;
     else if (dist2 < radius2)
@@ -294,7 +294,7 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     // One rounding to float at the end.
     float const resistance = m_Object->GetArchetype()->ExplosionResistance;
     float const amount = (float)(
-        (((double)factor * (1.0f / 3.0f)) * blast.ExplosionArch->HullDamage) * resistance);
+        (((double)factor * EXPLOSION_DAMAGE_PER_BAND) * blast.ExplosionArch->HullDamage) * resistance);
     DamageHull(amount, damage);
 }
 

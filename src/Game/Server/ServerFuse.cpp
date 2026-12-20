@@ -43,7 +43,7 @@ void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
 // low), evaluated in double and rounded to float once.
 float RandomBetween(int roll, float low, float high)
 {
-    double const scaled = (double)roll * (1.0 / 32768.0);
+    double const scaled = (double)roll * RAND_SCALE_DOUBLE;
     return (float)(scaled * ((double)high - (double)low) +
                               (double)low);
 }
@@ -227,7 +227,7 @@ void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
 void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-        GetOwner()->LightFuse(sourceID, m_FuseID, subObjID, m_FuseT, -1.0f);
+        GetOwner()->LightFuse(sourceID, m_FuseID, subObjID, m_FuseT, FUSE_KEEP_LIFETIME);
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
@@ -402,7 +402,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
             int const living = groups.NumLiving();
             if (living > 0)
             {
-                int const target = (rand() * living) / 0x8000;
+                int const target = (rand() * living) / (RAND_MAX + 1);
                 int counter = 0;
                 ArchGrpTraverser walk;
                 ArchGroup* group = groups.Traverse(walk);
@@ -588,7 +588,7 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
 
             if (count != 0)
             {
-                int const target = (rand() * count) / 0x8000;
+                int const target = (rand() * count) / (RAND_MAX + 1);
                 count = 0;
                 walk.Restart();
                 // Second pass: EVERY equip bumps the counter, destroyed ones included, before
@@ -777,7 +777,7 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
         CStarSystem* system = nullptr;
         if (Server_FindObject(ownerID, found, system) && system != nullptr)
         {
-            long hpHandle = -1;
+            long hpHandle = INVALID_INSTANCE_INDEX;
             HardpointInfo hpInfo;
             if (FindHardpointPS(GetOwner()->GetIndex(), m_Hardpoint.Value, hpHandle, hpInfo))
             {
@@ -1114,7 +1114,7 @@ void ServerFuseDB::LoadFile(char const* path)
     {
         if (reader.IsHeader("fuse"))
         {
-            CServerFuse* newFuse = new CServerFuse(IDString{CreateID("")}, -1.0f);
+            CServerFuse* newFuse = new CServerFuse();
             // The first fuse of a nickname stays; a second one is freed.
             if (!newFuse->Read(reader))
             {

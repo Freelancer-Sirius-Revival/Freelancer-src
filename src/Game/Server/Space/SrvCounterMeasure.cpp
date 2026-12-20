@@ -61,7 +61,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 
     Advise(true);
 
-    return GetIndex() != -1;
+    return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Always false.
@@ -118,7 +118,7 @@ void CSrvCounterMeasure::DivertMissiles()
             continue;
 
         // 0..99, with MSVC's signed-division rounding.
-        int const roll = (std::rand() * 100) / 0x8000;
+        int const roll = (std::rand() * 100) / (RAND_MAX + 1);
 
         // A roll above DiversionPctg keeps the target (the archetype is fetched again).
         Archetype::CCounterMeasureArchetype const* const rollArch =
@@ -148,12 +148,11 @@ bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
 
     Archetype::Explosion* const explosion =
         Archetype::GetExplosion(m_Object->GetArchetype()->ExplosionArch);
-    double const epsilon = 0.0001;
     if (explosion != nullptr &&
-        (double)explosion->Radius > epsilon &&
-        ((double)explosion->Impulse > epsilon ||
-         (double)explosion->HullDamage > epsilon ||
-         (double)explosion->EnergyDamage > epsilon))
+        (double)explosion->Radius > EXPLOSION_THRESHOLD &&
+        ((double)explosion->Impulse > EXPLOSION_THRESHOLD ||
+         (double)explosion->HullDamage > EXPLOSION_THRESHOLD ||
+         (double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
     {
         // The owner is read off the raw object with no narrowing.
         ExplosionDamageEvent blast;

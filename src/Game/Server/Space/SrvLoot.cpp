@@ -21,6 +21,16 @@
 #include <list>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    constexpr double PLAYER_SCAN_INTERVAL_SECONDS = 3.0;
+    constexpr int MAX_SPLIT_CRATES = 5;
+    constexpr double SPLIT_KICK_SCALE = 10.0;
+    constexpr double SPLIT_SPIN_RANGE = 0.8;
+    constexpr double SPLIT_SPIN_OFFSET = 0.4;
+} // namespace
+
 // Server_ControllerDispatch is pub::Controller::_SendMessage's dispatch core; a target of 0
 // broadcasts.
 
@@ -47,7 +57,7 @@ bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
-    return GetIndex() != -1;
+    return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 CSrvLoot::~CSrvLoot()
@@ -96,7 +106,7 @@ bool CSrvLoot::Update(float dt)
         m_CheckTimer = (float)newCheckTimer;
         m_UnseenLife = m_UnseenLife - dt;
         // Scan only once more than 3 seconds have passed.
-        if (newCheckTimer > 3.0)
+        if (newCheckTimer > PLAYER_SCAN_INTERVAL_SECONDS)
         {
             // radiusSq is rounded to float; the cursor walks the system's ships.
             float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
@@ -269,12 +279,11 @@ void CSrvLoot::ExplodeOnDestroy()
         return;
 
     // Needs a radius and at least one of impulse, hull or energy damage above 0.0001.
-    double const epsilon = 0.0001;
-    if (!((double)explosion->Radius > epsilon))
+    if (!((double)explosion->Radius > EXPLOSION_THRESHOLD))
         return;
-    if (!((double)explosion->Impulse > epsilon) &&
-        !((double)explosion->HullDamage > epsilon) &&
-        !((double)explosion->EnergyDamage > epsilon))
+    if (!((double)explosion->Impulse > EXPLOSION_THRESHOLD) &&
+        !((double)explosion->HullDamage > EXPLOSION_THRESHOLD) &&
+        !((double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
     {
         return;
     }
@@ -311,7 +320,7 @@ void CSrvLoot::SplitStack()
 
     // At most five records, even if units remain.
     int index = 0;
-    while (remaining != 0 && index <= 4)
+    while (remaining != 0 && index <= MAX_SPLIT_CRATES - 1)
     {
         ++index;
 
@@ -340,7 +349,7 @@ void CSrvLoot::SplitStack()
         // Random push: rand() * 2^-15 kept as a double and doubled, times
         // RandomOnUnitSphere (stored as floats), times 10.
         int const speedRoll = rand();
-        double const speed = (double)speedRoll * (1.0 / 32768.0);
+        double const speed = (double)speedRoll * RAND_SCALE_DOUBLE;
         Vector const direction = RandomOnUnitSphere();
         double const speed2 = speed + speed;
         Vector push;
@@ -348,9 +357,9 @@ void CSrvLoot::SplitStack()
         push.y = (float)(speed2 * (double)direction.y);
         push.z = (float)(speed2 * (double)direction.z);
         Vector kick;
-        kick.x = (float)((double)push.x * 10.0);
-        kick.y = (float)((double)push.y * 10.0);
-        kick.z = (float)((double)push.z * 10.0);
+        kick.x = (float)((double)push.x * SPLIT_KICK_SCALE);
+        kick.y = (float)((double)push.y * SPLIT_KICK_SCALE);
+        kick.z = (float)((double)push.z * SPLIT_KICK_SCALE);
         record.Velocity.x = (float)((double)kick.x +
                                                (double)record.Velocity.x);
         record.Velocity.y = (float)((double)kick.y +
@@ -363,7 +372,7 @@ void CSrvLoot::SplitStack()
         Matrix const& rot = record.Orientation;
         int const spinRollA = rand();
         float const spinA = (float)(
-            (double)spinRollA * (1.0 / 32768.0) * 0.8 - 0.4);
+            (double)spinRollA * RAND_SCALE_DOUBLE * SPLIT_SPIN_RANGE - SPLIT_SPIN_OFFSET);
         Vector spinX = {(float)((double)rot.e[0][0] * (double)spinA),
                         (float)((double)rot.e[1][0] * (double)spinA),
                         (float)((double)rot.e[2][0] * (double)spinA)};
@@ -371,7 +380,7 @@ void CSrvLoot::SplitStack()
         // The same about the third column.
         int const spinRollB = rand();
         float const spinB = (float)(
-            (double)spinRollB * (1.0 / 32768.0) * 0.8 - 0.4);
+            (double)spinRollB * RAND_SCALE_DOUBLE * SPLIT_SPIN_RANGE - SPLIT_SPIN_OFFSET);
         Vector spinZ = {(float)((double)rot.e[0][2] * (double)spinB),
                         (float)((double)rot.e[1][2] * (double)spinB),
                         (float)((double)rot.e[2][2] * (double)spinB)};
