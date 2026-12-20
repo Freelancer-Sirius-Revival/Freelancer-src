@@ -28,6 +28,9 @@ class CClientGameobj;
 class INIReader;
 struct EffectArch; // VisEffectArch.h
 
+// The lifetime argument of CClientEquippedObj::LightFuse that keeps the fuse's own lifetime.
+constexpr float FUSE_KEEP_LIFETIME = -1.0f;
+
 // ---------------------------------------------------------------------------
 // CClientFuse: a fuse prototype or a burning copy of one, with the host game object it burns
 // on.

@@ -33,7 +33,7 @@ static_assert(sizeof(EffectVertex) == 0x18, "Effect vertex stride 0x18");
 struct EffectVertexBatch
 {
 private:
-    unsigned m_Type;                // StaticInit writes 1
+    unsigned m_Type;                // D3DPRIMITIVETYPE; StaticInit writes D3DPT_POINTLIST
     EffectVertex* m_Vertices;
     int m_VertCount;
     unsigned m_Fvf;                 // XYZ|DIFFUSE|TEX1
@@ -81,7 +81,7 @@ public:
     // for red, green and blue (no clamp), alpha 0xff. Defined in BeamEffect.cpp.
     void SetColorScaled(float scale, float r, float g, float b);
 
-    // The set-up of the chat background's stack batch: the triangle-list type 1, empty buffers,
+    // The set-up of the chat background's stack batch: type D3DPT_TRIANGLELIST, empty buffers,
     // DALib::g_Pipeline AddRef'd, growth 0x80, UV 0 and the chat background colour. Defined in
     // ChatTextInputDisplay.cpp.
     void InitChatBackground();

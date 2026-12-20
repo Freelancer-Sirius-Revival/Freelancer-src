@@ -37,7 +37,7 @@ struct EquipVisualSet
     // m_Instances[index], no range check.
     long GetInstance(int index) const;
     // A new CHardpointSummary analysed on rootInstance, and both
-    // per-hardpoint arrays sized to its count (-1 / 0).
+    // per-hardpoint arrays sized to its count (INVALID_INSTANCE_INDEX / 0).
     void Populate(long rootInstance);
     // The equipment archetype of archID; null, logged once per id, when there is none.
     // hardpoint names the item's hardpoint in the log line.
@@ -67,7 +67,8 @@ struct EquipVisualSet
 private:
     CHardpointSummary* m_Summary;
     int m_Count;                 // hardpoint count
-    long* m_Instances;           // engine instance of the item on each hardpoint, -1 when empty
+    // The engine instance of the item on each hardpoint, INVALID_INSTANCE_INDEX when empty.
+    long* m_Instances;
     unsigned* m_ArchIDs;         // archetype id of that item, 0 when empty
     // The material-library entries loaded for the attached meshes.
     std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries;

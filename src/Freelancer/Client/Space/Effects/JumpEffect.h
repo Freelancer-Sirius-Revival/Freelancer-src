@@ -23,9 +23,12 @@ struct CGameLight;            // GameLight.h
 struct CGateTunnel;           // GateTunnel.h
 class CClientShipGameobj;     // Objects/ClientShipGameobj.h
 
-// One glow ring of a [JumpGateEffect] section (five of them). The constructor clears both
-// strings. Keys: glow_ring_effect (Effect, CreateID), glow_ring_hp (HP, StringAlloc),
-// glow_create_time (CreateTime).
+// The glow rings of a [JumpGateEffect] section and of a jump gate.
+constexpr int JUMP_GATE_RING_COUNT = 5;
+
+// One glow ring of a [JumpGateEffect] section (JUMP_GATE_RING_COUNT of them). The constructor
+// clears both strings. Keys: glow_ring_effect (Effect, CreateID), glow_ring_hp (HP,
+// StringAlloc), glow_create_time (CreateTime).
 struct JumpGateGlowRing
 {
     IDString Effect;
@@ -44,7 +47,7 @@ struct JumpGateGlowRing
 struct JumpEffectDesc
 {
     IDString Nickname;               // nickname
-    JumpGateGlowRing Rings[5];
+    JumpGateGlowRing Rings[JUMP_GATE_RING_COUNT];
     int RingCount;                    // min of the three per-ring key counts
     float JumpOutTime;                // jump_out_time
     float JumpOutTunnelTime;          // jump_out_tunnel_time
@@ -96,7 +99,7 @@ struct JumpFXCompanion : EffectCompanion
     JumpFXCompanion& operator=(JumpFXCompanion const&) = delete;
 };
 
-// One glow ring of a JumpGateEffect (five per gate); its destructor is the companion's.
+// One glow ring of a JumpGateEffect; its destructor is the companion's.
 struct JumpGateRingFX
 {
     unsigned char Created;  // set before the single attempt to start the ring's effect
@@ -131,7 +134,7 @@ struct JumpGateEffect
     Vector JumpOutPosition;            // the archetype's jumpOutHP (parent space)
     unsigned char Firing;               // Fire sets it
     JumpFXCompanion FX;
-    JumpGateRingFX Rings[5];
+    JumpGateRingFX Rings[JUMP_GATE_RING_COUNT];
 
     // Freeze the ring creation clock when the solar fires.
     void Fire();

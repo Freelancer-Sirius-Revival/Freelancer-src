@@ -84,7 +84,7 @@ struct FlashLightSet
     // Place every light on its hardpoint's current world
     // frame and advance it by delta.
     void Update(CHardpointSummary const* hardpoints, float delta);
-    // The first 0x20 lights into DrawFlashlightFlares.
+    // The first lights, as many as the draw batch holds, into DrawFlashlightFlares.
     void Draw(ICamera* camera);
 
 private:

@@ -8,6 +8,7 @@
 #include "EffectBase.h"
 
 #include "BeamEffect.h"
+#include "ParticleEffect.h"
 #include "Space/Objects/GameObj.h"
 #include "Common/Heap.h"
 #include "EffectTypes.h"
@@ -30,16 +31,26 @@
 #include <cstdlib>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The block size of the effect pool: a particle effect (a beam and a tractor beam have the
+    // same size). Every other size goes to malloc.
+    constexpr unsigned EFFECT_POOL_BLOCK_SIZE = sizeof(CParticleEffect);
+    // Heap's maxFreeCount: a negative count keeps every freed block for reuse.
+    constexpr int HEAP_NO_FREE_LIMIT = -1;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
-    // The Common.dll Heap pool for 0x84-byte effects, without a free-count limit. EffectAlloc
-    // and EffectFree allocate and free through it, EffectSystemShutdown shrinks it.
-    Heap s_EffectHeap(0x84, -1);
+    // The Common.dll Heap pool for particle-sized effects, without a free-count limit.
+    // EffectAlloc and EffectFree allocate and free through it, EffectSystemShutdown shrinks it.
+    Heap s_EffectHeap(EFFECT_POOL_BLOCK_SIZE, HEAP_NO_FREE_LIMIT);
 
     // A second Heap of the same kind. Nothing in the exe allocates from it; kept because
     // EffectSystemShutdown shrinks it.
-    Heap s_EffectHeapSecond(0x84, -1);
+    Heap s_EffectHeapSecond(EFFECT_POOL_BLOCK_SIZE, HEAP_NO_FREE_LIMIT);
 } // namespace
 
 // Retail: 0x004f7140
@@ -65,8 +76,8 @@ void EffectSystemShutdown()
 // Retail: 0x004f79a0
 void* EffectAlloc(unsigned size)
 {
-    // Size 0x84 from the pool, anything else malloc.
-    if (size != 0x84)
+    // A block of the pool's size from the pool, anything else malloc.
+    if (size != EFFECT_POOL_BLOCK_SIZE)
         return malloc(size);
     return s_EffectHeap.Malloc();
 }
@@ -74,7 +85,7 @@ void* EffectAlloc(unsigned size)
 // Retail: 0x004f79c0
 void EffectFree(void* ptr, unsigned size)
 {
-    if (size != 0x84)
+    if (size != EFFECT_POOL_BLOCK_SIZE)
     {
         free(ptr);
         return;
@@ -95,7 +106,7 @@ CEffectBase::CEffectBase(unsigned typeID)
     Priority = 1.0f;
     // Identity rotation.
     MatrixSetIdentity(LocalXform.rotation);
-    EngineIndex = -1;
+    EngineIndex = INVALID_INSTANCE_INDEX;
     RefCount = 1;
     EffectTypeID = typeID;
     TypeLink.Prev = nullptr;
@@ -205,7 +216,7 @@ void CEffectBase::BakeInstance()
     // velocity call just touched); only then is the instance transform multiplied in.
     Transform product;
     Transform const* source = &LocalXform;
-    if (WatchedObject() != nullptr && EngineIndex != -1)
+    if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
@@ -216,7 +227,7 @@ void CEffectBase::BakeInstance()
     // Two copies through a temporary: source -> temp -> LocalXform.
     Transform const temp = *source;
     LocalXform = temp;
-    EngineIndex = -1;
+    EngineIndex = INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x004f7d80
@@ -242,7 +253,7 @@ void CEffectBase::ApplyFrozenVelocity(float dt)
 // Retail: 0x004f7db0
 void CEffectBase::FreezeToWorld()
 {
-    if (EngineIndex == -1)
+    if (EngineIndex == INVALID_INSTANCE_INDEX)
         return;
 
     if (WatchedObject() == nullptr)
@@ -263,7 +274,7 @@ void CEffectBase::Kill()
 {
     LinkToTypeList();
 
-    if (EngineIndex != -1)
+    if (EngineIndex != INVALID_INSTANCE_INDEX)
     {
         if (WatchedObject() == nullptr)
         {
@@ -281,7 +292,7 @@ void CEffectBase::Kill()
 // Retail: 0x004f7ef0
 void CEffectBase::GetWorldTransform(Transform* out) const
 {
-    if (WatchedObject() != nullptr && EngineIndex != -1)
+    if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);

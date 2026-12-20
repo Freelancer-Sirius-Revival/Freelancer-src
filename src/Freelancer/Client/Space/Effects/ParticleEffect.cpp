@@ -67,6 +67,14 @@ namespace
     };
 
     DecompExtended::Registration s_ParticleEffectKeysRegistration(PARTICLE_EFFECT_KEYS);
+
+    // The smallest sphere radius of a cruise exhaust.
+    constexpr float CRUISE_MIN_RADIUS = 10.0f;
+    // The level of detail a hidden cruise exhaust loses per second.
+    constexpr double CRUISE_LOD_FADE_RATE = 0.5;
+    // The allocation of a cruise exhaust: room for the class, and not the pool block size, so
+    // that it goes to malloc as its sized delete goes to free.
+    constexpr unsigned CRUISE_EFFECT_ALLOC_SIZE = 0x90;
 } // namespace
 
 // Retail: 0x005033e0
@@ -116,7 +124,7 @@ CParticleEffect::CParticleEffect(unsigned typeID) : CEffectBase(typeID)
     m_FXEffect = nullptr;
     m_FXNode = nullptr;
     m_ParticleFlags = 0;
-    m_RunTime = -1.0f;
+    m_RunTime = EFFECT_RUN_TIME_UNLIMITED;
     m_LOD = 1.0f;
 }
 
@@ -162,7 +170,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
     if ((m_ParticleFlags & PARTICLE_FLAG_STARTED) == 0)
         return 0;
 
-    ComponentDesc desc = {8, "FxNode"};
+    ComponentDesc desc = {sizeof(ComponentDesc), "FxNode"};
     Genresult const nodeHr = DALib::g_Dacom->CreateInstance(
         &desc, reinterpret_cast<void**>(&m_FXNode));
     if (nodeHr != GR_OK)
@@ -186,7 +194,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
         m_FXNode, reinterpret_cast<void*>(key), &m_FXEffect);
     if (hr != GR_OK)
     {
-        if (hr == (Genresult)(-8))
+        if (hr == GR_NOT_FOUND)
         {
             // No flag change.
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
@@ -550,11 +558,11 @@ void CParticleEffect::SetLOD(float lod)
 // Retail: 0x004f91c0
 float CParticleEffectCruise::GetWorldPos(Vector* out)
 {
-    // The unrounded product strictly below 10.0 becomes 10.0f.
+    // The unrounded product strictly below CRUISE_MIN_RADIUS becomes CRUISE_MIN_RADIUS.
     double const product = (double)m_CruiseScale * m_Radius;
     float radius = (float)product;
-    if (product < 10.0)
-        radius = 10.0f;
+    if (product < CRUISE_MIN_RADIUS)
+        radius = CRUISE_MIN_RADIUS;
 
     Transform world;
     GetWorldTransform(&world);
@@ -591,7 +599,7 @@ unsigned char CParticleEffectCruise::UpdateVisibility(float dt, CSpaceCamera* ca
     if (!((m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0 && savedLOD > 0.0f))
         return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 
-    double faded = (double)savedLOD - (double)dt * 0.5;
+    double faded = (double)savedLOD - (double)dt * CRUISE_LOD_FADE_RATE;
     if (faded < 0.0)
         faded = 0.0;
     m_LOD = (float)faded;
@@ -618,11 +626,12 @@ CParticleEffect* ParticleEffectCreate()
 
 CParticleEffect* ParticleEffectCreateCruise()
 {
-    // The 0x90 bytes go to malloc; the sized delete passes sizeof (not the particle's size), so
-    // it goes to free.
-    static_assert(sizeof(CParticleEffectCruise) <= 0x90 && sizeof(CParticleEffectCruise) != 0x84,
+    // The CRUISE_EFFECT_ALLOC_SIZE bytes go to malloc; the sized delete passes sizeof (not the
+    // particle's size), so it goes to free.
+    static_assert(sizeof(CParticleEffectCruise) <= CRUISE_EFFECT_ALLOC_SIZE &&
+                      sizeof(CParticleEffectCruise) != sizeof(CParticleEffect),
                   "the cruise effect fits the retail allocation and is freed with free()");
-    void* const mem = EffectAlloc(0x90);
+    void* const mem = EffectAlloc(CRUISE_EFFECT_ALLOC_SIZE);
     if (mem == nullptr)
         return nullptr;
     CParticleEffectCruise* effect = static_cast<CParticleEffectCruise*>(mem);
@@ -662,6 +671,8 @@ namespace
     constexpr float CAMERA_PARTICLES_FAR_DISTANCE = 3000.0f;
     // The colour both fades are given.
     float const CAMERA_PARTICLES_WHITE[3] = {1.0f, 1.0f, 1.0f};
+    // The sphere radius GetWorldPos gives, about the origin.
+    constexpr float CAMERA_PARTICLES_RADIUS = 100.0f;
 
 
 } // namespace
@@ -710,7 +721,7 @@ unsigned char CCameraParticles::Start(EffectArch* arch)
 float CCameraParticles::GetWorldPos(Vector* out)
 {
     *out = {0.0f, 0.0f, 0.0f};
-    return 100.0f;
+    return CAMERA_PARTICLES_RADIUS;
 }
 
 // Fade back from white when the screen is opaque or the timer expires.
@@ -977,7 +988,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
 
     if (light != nullptr)
     {
-        if ((int)light->GetEngineIndex() == -1)
+        if ((int)light->GetEngineIndex() == INVALID_INSTANCE_INDEX)
         {
             light->SetTransform(&localXform->rotation, &localXform->translation);
         }

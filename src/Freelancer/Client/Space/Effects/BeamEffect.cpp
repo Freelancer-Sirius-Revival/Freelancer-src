@@ -43,7 +43,15 @@ namespace
     constexpr float UV_U_ALT0 = 0.55f;
     constexpr float UV_U_ALT1 = 0.45f;
     constexpr double BYTE_SCALE = 255.0;
-    constexpr float LIFETIME_INTENSITY_CAP = 0.3f;
+    // The fade a killed beam runs before it is gone; the intensity falls with it.
+    constexpr float BEAM_FADE_SECONDS = 0.3f;
+    // m_Age before the first tick.
+    constexpr float BEAM_AGE_NOT_STARTED = -1.0f;
+    // m_FadeTimeLeft of a beam that is not fading.
+    constexpr float BEAM_NO_FADE = -1.0f;
+    // The constructor values of m_CullRadius and m_ExtendTime.
+    constexpr float BEAM_CULL_RADIUS = 50.0f;
+    constexpr float BEAM_EXTEND_TIME = 0.1f;
     constexpr float PROGRESS_LENGTH_PAD = 7.5f;
     constexpr float PROGRESS_FALLBACK = 50.0f;
 
@@ -84,10 +92,10 @@ CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
 {
     m_Arch = nullptr;
     m_BeamFlags = 0;
-    m_CullRadius = 50.0f;
-    m_Age = -1.0f;
-    m_FadeTimeLeft = -1.0f;
-    m_ExtendTime = 0.1f;
+    m_CullRadius = BEAM_CULL_RADIUS;
+    m_Age = BEAM_AGE_NOT_STARTED;
+    m_FadeTimeLeft = BEAM_NO_FADE;
+    m_ExtendTime = BEAM_EXTEND_TIME;
     ++g_BeamEffectLiveCount;
 }
 
@@ -164,7 +172,7 @@ void CBeamEffect::Kill()
     }
 
     LinkToTypeList();
-    if (EngineIndex != -1)
+    if (EngineIndex != INVALID_INSTANCE_INDEX)
     {
         if (WatchedObject() == nullptr)
         {
@@ -181,8 +189,8 @@ void CBeamEffect::Kill()
 
     // Below 0.0 or above the cap becomes the cap; exactly 0.0 and NaN are left
     // alone.
-    if (m_FadeTimeLeft < 0.0f || m_FadeTimeLeft > LIFETIME_INTENSITY_CAP)
-        m_FadeTimeLeft = LIFETIME_INTENSITY_CAP;
+    if (m_FadeTimeLeft < 0.0f || m_FadeTimeLeft > BEAM_FADE_SECONDS)
+        m_FadeTimeLeft = BEAM_FADE_SECONDS;
 }
 
 // Only the side-plane tests replace the visibility bit. Earlier exits preserve it.
@@ -284,9 +292,9 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
     Transform stackXform;
     Transform* useXform = &LocalXform;
 
-    // With a watched object and an engine instance (EngineIndex != -1): instance transform x
-    // local; otherwise LocalXform.
-    if (WatchedObject() != nullptr && EngineIndex != -1)
+    // With a watched object and an engine instance (EngineIndex != INVALID_INSTANCE_INDEX):
+    // instance transform x local; otherwise LocalXform.
+    if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
             EngineIndex);
@@ -299,12 +307,12 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
     if (m_Age < m_ExtendTime)
         t = m_Age / m_ExtendTime;
 
-    // With m_FadeTimeLeft above 0, intensity = m_FadeTimeLeft / 0.3f; the unrounded quotient at
-    // or below 0 returns 0.
+    // With m_FadeTimeLeft above 0, intensity = m_FadeTimeLeft / BEAM_FADE_SECONDS; the
+    // unrounded quotient at or below 0 returns 0.
     float intensity = 1.0f;
     if (m_FadeTimeLeft > 0.0f)
     {
-        double const quotient = (double)m_FadeTimeLeft / 0.3f;
+        double const quotient = (double)m_FadeTimeLeft / BEAM_FADE_SECONDS;
         intensity = (float)quotient;
         if (quotient <= 0.0)
             return 0;
@@ -403,7 +411,7 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
     // UV endpoints from UVModeV / UVModeU.
     float uvV0;
     float uvV1;
-    if (arch->UVModeV == 1)
+    if (arch->UVModeV == BeamEffectArch::HEAD_TEXTURE_BALL)
     {
         uvV0 = 0.0f;
         uvV1 = HALF;
@@ -417,7 +425,7 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
 
     float uvU0;
     float uvU1;
-    if (arch->UVModeU == 1)
+    if (arch->UVModeU == BeamEffectArch::TRAIL_TEXTURE_THIN)
     {
         uvU0 = 0.0f;
         uvU1 = UV_U_ALT1; // 0.45
@@ -631,11 +639,11 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     VecAdd(&sum, &tmp, &midLocal);
     EffectMath()->TransformXform(xfNearNegYMid, *worldXform, sum);
 
-    // head_texture == 1 -> V {0, 0.5}, else {0.5, 1}, and the midpoint (in double);
-    // trail_texture == 1 -> {0, 0.45}, else {0.55, 1}.
+    // head_texture ball -> V {0, 0.5}, else {0.5, 1}, and the midpoint (in double);
+    // trail_texture thin -> {0, 0.45}, else {0.55, 1}.
     float uvV0;
     float uvV1;
-    if (arch->UVModeV == 1)
+    if (arch->UVModeV == BeamEffectArch::HEAD_TEXTURE_BALL)
     {
         uvV0 = 0.0f;
         uvV1 = HALF;
@@ -649,7 +657,7 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
 
     float uvU0;
     float uvU1;
-    if (arch->UVModeU == 1)
+    if (arch->UVModeU == BeamEffectArch::TRAIL_TEXTURE_THIN)
     {
         uvU0 = 0.0f;
         uvU1 = UV_U_ALT1;

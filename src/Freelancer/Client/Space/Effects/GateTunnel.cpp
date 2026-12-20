@@ -31,10 +31,10 @@
 // Helpers local to this file.
 namespace
 {
-    // 1/32767 as a float: rand() onto [0, 1].
-    float const RAND_UNIT = 1.0f / 32767.0f;
-    // 1/32768 as a float: the light jitter's rand() onto [0, 1).
-    float const RAND_HALF_UNIT = 1.0f / 32768.0f;
+    // 1/RAND_MAX as a float: rand() onto [0, 1].
+    float const RAND_UNIT = 1.0f / RAND_MAX;
+    // 1/(RAND_MAX + 1) as a float: the light jitter's rand() onto [0, 1).
+    float const RAND_HALF_UNIT = 1.0f / (RAND_MAX + 1);
     // 1/255 as a float, the loader's byte-to-colour scale.
     float const INV255 = 1.0f / 255.0f;
     // The path step BuildFrame looks ahead by (a double).
@@ -45,6 +45,24 @@ namespace
     int const SCROLL_HEAD = 3;
     int const SCROLL_TAIL = 3;
     int const SCROLL_PAD = 1;
+    // The control points one scroll moves; Scroll refuses a smaller shift or curve.
+    int const SCROLL_SHIFT = SCROLL_HEAD + SCROLL_PAD + SCROLL_TAIL + 1;
+    // The control points at the start of a fresh path that are zeroed: the tunnel starts
+    // centred and unrotated.
+    int const PATH_ZEROED_HEAD = 3;
+    // How far ahead (towards -z) the path starts.
+    double const PATH_Z_START = 5.0;
+    // The range of the brightness curve.
+    float const BRIGHTNESS_MIN = 0.5f;
+    float const BRIGHTNESS_MAX = 1.0f;
+    // The tunnel light: its range, and the y of its direction before the [-1, 1) x and z
+    // jitter and the normalise.
+    float const LIGHT_RANGE = 500000.0f;
+    float const LIGHT_DIR_Y = -5.0f;
+    // The window of the path Draw emits around the ship: from this far behind to this far ahead
+    // (negative).
+    float const LAYER_WINDOW_BEHIND = 0.1f;
+    float const LAYER_WINDOW_AHEAD = -0.01f;
     // The light direction's jitter weight (6.0).
     float const LIGHT_DIR_WEIGHT = 6.0f;
     // Whether Update moves the ship along the path.
@@ -205,7 +223,7 @@ void GateTunnelCurve::Randomize(int count, float newMinimum, float newMaximum, i
 double GateTunnelCurve::Scroll(int shift)
 {
     int const count = (int)m_Samples.size();
-    if (shift < 8 || count < 8)
+    if (shift < SCROLL_SHIFT || count < SCROLL_SHIFT)
         return 0.0;
 
     float* const values = m_Samples.data();
@@ -316,25 +334,25 @@ void CGateTunnel::EnterJumpOutState()
     m_SpeedClock = 0.0f;
     RebuildPath(0);
     m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
-    m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, 3, 0);
+    m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
     RebuildColorOffsets(0);
-    m_Brightness.Randomize(m_NumSplineControlPoints, 0.5f, 1.0f, 0, 0);
+    m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
 
     // A GameLight; the pointer is used below without a test.
     void* const memory = GameLightHeapAlloc(sizeof(CGameLight));
     m_Light = memory != nullptr ? GameLightConstruct(static_cast<CGameLight*>(memory)) : nullptr;
 
-    // Directional, at the origin, white, range 500000.
+    // Directional, at the origin, white, range LIGHT_RANGE.
     m_Light->SetType(LIGHT_DIRECTIONAL, false);
     Vector const origin = {0.0f, 0.0f, 0.0f};
     m_Light->SetPosition(&origin);
     unsigned char const white[3] = {0xff, 0xff, 0xff};
     m_Light->SetColorBytes(white);
-    m_Light->SetRangeRaw(500000.0f);
+    m_Light->SetRangeRaw(LIGHT_RANGE);
 
     // The first rand() is kept as a double for z; the second becomes x.
     double const randZ = (double)rand() * RAND_HALF_UNIT;
-    m_LightDirection.y = -5.0f;
+    m_LightDirection.y = LIGHT_DIR_Y;
     m_LightDirection.x = (float)((double)rand() * RAND_HALF_UNIT * 2.0 - 1.0);
     m_LightDirection.z = (float)(randZ * 2.0 - 1.0);
     NormalizeInPlace(&m_LightDirection,
@@ -410,19 +428,20 @@ void CGateTunnel::RebuildPath(int shift)
 
     int const count = m_NumSplineControlPoints;
 
-    // X drawn from [-m_XRange/2, m_XRange/2], the first three values zeroed (unconditionally).
+    // X drawn from [-m_XRange/2, m_XRange/2], the first PATH_ZEROED_HEAD values zeroed
+    // (unconditionally).
     std::vector<float> xStore;
     xStore.resize((size_t)count, 0.0f);
     float* const xValues = xStore.data();
     m_PathX.SetRange((float)((double)m_XRange * -0.5), (float)((double)m_XRange * 0.5));
     for (int index = 0; index < count; ++index)
         xValues[index] = RandomInRange(m_PathX.GetMinimum(), m_PathX.GetMaximum());
-    for (int index = 0; index < 3; ++index)
+    for (int index = 0; index < PATH_ZEROED_HEAD; ++index)
         xValues[index] = 0.0f;
     m_PathX.SetFromSamples(count, xValues, 1);
 
     m_PathY.Randomize(m_NumSplineControlPoints, (float)((double)m_YRange * -0.5),
-                    (float)((double)m_YRange * 0.5), 3, 0);
+                    (float)((double)m_YRange * 0.5), PATH_ZEROED_HEAD, 0);
 
     // Z falls away linearly.
     int const zCount = m_NumSplineControlPoints;
@@ -432,7 +451,7 @@ void CGateTunnel::RebuildPath(int shift)
     for (int index = 0; index < m_NumSplineControlPoints; ++index)
     {
         zValues[index] = (float)(
-            -((double)index * m_ZRange / m_NumSplineControlPoints) - 5.0);
+            -((double)index * m_ZRange / m_NumSplineControlPoints) - PATH_Z_START);
     }
     m_PathZ.SetFromSamples(m_NumSplineControlPoints, zValues, 1);
 }
@@ -444,7 +463,7 @@ void CGateTunnel::RebuildColorOffsets(int shift)
     if (shift > 0)
     {
         // GateTunnelCurve::Scroll three times with the constant shift, not the argument.
-        int const scrollShift = SCROLL_HEAD + SCROLL_PAD + SCROLL_TAIL + 1;
+        int const scrollShift = SCROLL_SHIFT;
         m_ColorOffsetR.Scroll(scrollShift);
         m_ColorOffsetG.Scroll(scrollShift);
         m_ColorOffsetB.Scroll(scrollShift);
@@ -486,12 +505,12 @@ void CGateTunnel::Update(float dt)
         int const limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
         if (m_SegmentIndex >= limit)
         {
-            int const scrollShift = SCROLL_TAIL + SCROLL_PAD + SCROLL_HEAD + 1;
+            int const scrollShift = SCROLL_SHIFT;
             RebuildPath(scrollShift);
             if (scrollShift > 0)
                 m_Rotation.Scroll(scrollShift);
             else
-                m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, 3, 0);
+                m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
             if (scrollShift > 0)
                 m_Radius.Scroll(scrollShift);
             else
@@ -500,7 +519,7 @@ void CGateTunnel::Update(float dt)
             if (scrollShift > 0)
                 m_Brightness.Scroll(scrollShift);
             else
-                m_Brightness.Randomize(m_NumSplineControlPoints, 0.5f, 1.0f, 0, 0);
+                m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
 
             double const segments = (double)(m_NumSplineControlPoints - 1);
             m_SegmentIndex = 3;
@@ -673,12 +692,12 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
-    // Each layer from 0.1 behind to 0.01 ahead of the ship, with the
+    // Each layer over the window around the ship, with the
     // step count negated around the call (the strips run backwards along the path).
     for (int index = 0; index < m_LayerCount; ++index)
     {
         m_NumTSteps = -m_NumTSteps;
-        EmitLayer(0.1f, -0.01f, &m_Layers[index], index);
+        EmitLayer(LAYER_WINDOW_BEHIND, LAYER_WINDOW_AHEAD, &m_Layers[index], index);
         m_NumTSteps = -m_NumTSteps;
     }
 
@@ -1088,9 +1107,9 @@ void CGateTunnel::LoadINI(char const* path)
                 tunnel->m_Radius.Randomize(tunnel->m_NumSplineControlPoints, tunnel->m_MinRadius,
                                          tunnel->m_MaxRadius, 0, 0);
                 tunnel->m_Rotation.Randomize(tunnel->m_NumSplineControlPoints, tunnel->m_MinRotation,
-                                           tunnel->m_MaxRotation, 3, 0);
+                                           tunnel->m_MaxRotation, PATH_ZEROED_HEAD, 0);
                 tunnel->RebuildColorOffsets(0);
-                tunnel->m_Brightness.Randomize(tunnel->m_NumSplineControlPoints, 0.5f, 1.0f, 0, 0);
+                tunnel->m_Brightness.Randomize(tunnel->m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
             }
 
             g_GateTunnels.push_back(tunnel);

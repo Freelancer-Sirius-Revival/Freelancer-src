@@ -72,6 +72,9 @@ namespace
     };
 
     DecompExtended::Registration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);
+
+    // How far ahead of the barrels FireBarrelAim puts the aim point.
+    constexpr double BARREL_AIM_DISTANCE = 1.0e10;
 } // namespace
 
 // Retail: 0x0052dde0
@@ -182,7 +185,7 @@ unsigned char CCliGunFX::TryFire(Vector const* target)
     {
         // The munition's Seeker: unguided -> launch.
         CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
-        if (gun->MunitionArch()->Seeker == 0)
+        if (gun->MunitionArch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
             FireProjectiles(target);
     }
     return fired;
@@ -224,7 +227,7 @@ void CCliGunFX::FireDirect(Vector const* target)
     CEGun* const gun = static_cast<CEGun*>(m_Equip);
     if (owner != 0)
         gun->SetTargetPoint(*target);
-    if (gun->MunitionArch()->Seeker == 0)
+    if (gun->MunitionArch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         FireProjectiles(target);
 }
 
@@ -234,11 +237,11 @@ unsigned char CCliLauncherFX::FireBarrelAim()
     CELauncher* const launch = LaunchEquip();
     Vector const pos = launch->GetAvgBarrelPosWS();
     Vector dir = launch->GetAvgBarrelDirWS();
-    // 1e10 over the length in double, no zero test.
+    // BARREL_AIM_DISTANCE over the length in double, no zero test.
     double const length = std::sqrt(((double)dir.y * dir.y +
                                      (double)dir.z * dir.z) +
                                     (double)dir.x * dir.x);
-    double const scale = 1.0e10 / length;
+    double const scale = BARREL_AIM_DISTANCE / length;
     dir.x = (float)(dir.x * scale);
     dir.y = (float)(dir.y * scale);
     dir.z = (float)(dir.z * scale);
@@ -381,7 +384,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         return;
 
     // The use-animation, when there is one.
-    if (m_AnimJointIndex.Value != -1)
+    if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
         DALib::g_Anim->EvalPlayback(
             (unsigned long)m_AnimJointIndex.Value, 0, 0.0f, 1.0f, nullptr,
@@ -421,7 +424,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     // No first barrel (a launcher model without the HpFire01 hardpoint, which CELauncher::Connect
     // logs) or no engine part -> done.
     CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(0);
-    if (barrel == nullptr || barrel->EngineIndex == -1)
+    if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
         return;
 
     // Start logs and refuses a null arch. The effect pool falls back to malloc when its free list
@@ -448,12 +451,12 @@ FLauncherAnimHandle::~FLauncherAnimHandle()
 {
     // Reached from the constructor and destructor unwinding, and repeated at the end of
     // ~CCliLauncherFX.
-    if (Value == -1)
+    if (Value == LAUNCHER_ANIM_HANDLE_NONE)
         return;
 
     DALib::g_Anim->StopPlayback((unsigned long)Value);
     DALib::g_Anim->DestroyScript(Value);
-    Value = -1;
+    Value = LAUNCHER_ANIM_HANDLE_NONE;
 }
 
 FLauncherEffectCompanion::~FLauncherEffectCompanion()
@@ -472,7 +475,7 @@ CCliLauncherFX::CCliLauncherFX()
     , m_MuzzleEffect(nullptr)
     , m_DefaultEffectArch(nullptr)
 {
-    m_AnimJointIndex.Value = -1;
+    m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
     m_Companion.EffectArchetype = nullptr;
     m_Companion.Sound = nullptr;
     m_Companion.Effect = nullptr;
@@ -548,7 +551,7 @@ CCliLauncherFX::~CCliLauncherFX()
     {
         CEffectBase* const effect = m_MuzzleEffect;
         Transform const identity = IdentityTransform();
-        effect->Attach(nullptr, -1, &identity);
+        effect->Attach(nullptr, INVALID_INSTANCE_INDEX, &identity);
         effect->Kill();
         effect->Release();
         m_MuzzleEffect = nullptr;
@@ -563,31 +566,31 @@ CCliLauncherFX::~CCliLauncherFX()
         ReleaseClientSoundArch(m_OneShotSoundArch);
     if (m_DryFireSoundArch != nullptr)
         ReleaseClientSoundArch(m_DryFireSoundArch);
-    // AnimDB::Rem is called even with a -1 handle.
+    // AnimDB::Rem is called even with no handle.
     AnimDB::Rem(m_AnimJointIndex.Value);
-    if (m_AnimJointIndex.Value != -1)
+    if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
         DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
         DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
-        m_AnimJointIndex.Value = -1;
+        m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
     }
     // The multi_sparks02 arch.
     if (m_DefaultEffectArch != nullptr)
         m_DefaultEffectArch->Release();
     // The companion released by hand; the member destructors then run (the companion's
-    // second pass finds it empty, the animation handle's finds -1).
+    // second pass finds it empty, the animation handle's finds LAUNCHER_ANIM_HANDLE_NONE).
     m_Companion.Clear();
 }
 
 void CCliLauncherFX::DropOnDestroying()
 {
-    // AnimDB::Rem is called even with a -1 handle.
+    // AnimDB::Rem is called even with no handle.
     AnimDB::Rem(m_AnimJointIndex.Value);
-    if (m_AnimJointIndex.Value != -1)
+    if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
         DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
         DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
-        m_AnimJointIndex.Value = -1;
+        m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
     }
     m_Host->RemoveEffect(&m_Companion);
     ReleaseBarrelFlashes(false);
@@ -619,7 +622,7 @@ void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype* compani
         }
 
         CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(index);
-        if (barrel == nullptr || barrel->EngineIndex == -1)
+        if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
             continue;
 
         EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
@@ -646,7 +649,7 @@ void CCliLauncherFX::ReleaseBarrelFlashes(bool detach)
         if (detach)
         {
             Transform const identity = IdentityTransform();
-            flash->Attach(nullptr, -1, &identity);
+            flash->Attach(nullptr, INVALID_INSTANCE_INDEX, &identity);
         }
         flash->Kill();
         flash->Release();
@@ -764,7 +767,7 @@ void CCliGunFX::Notify(Event code, void* param)
             unsigned msgID = 0;
             if (gun->GunArch()->AutoTurret)
                 msgID = TURRET_DESTROYED_ID;
-            else if (gun->MunitionArch()->Seeker != 0)
+            else if (gun->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
                 msgID = LAUNCHER_DESTROYED_ID;
             else
                 msgID = GUN_DESTROYED_ID;
@@ -777,7 +780,7 @@ void CCliGunFX::Notify(Event code, void* param)
         {
             voice->Stop();
             Transform const identity = IdentityTransform();
-            voice->SetPose(-1, &identity);
+            voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
         }
         // With a voice, the gun companion's turret sound archetype is unloaded.
         if (TurretVoice != nullptr)
@@ -818,7 +821,7 @@ bool CCliGunFX::Update(float dt)
             {
                 voice->Stop();
                 Transform const identity = IdentityTransform();
-                voice->SetPose(-1, &identity);
+                voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
             }
         }
     }
@@ -833,7 +836,7 @@ namespace
 } // namespace
 
 // The constructor's work after the object's allocation; the default constructor has already
-// cleared the members and set the animation handle to -1.
+// cleared the members and set the animation handle to LAUNCHER_ANIM_HANDLE_NONE.
 // Retail: 0x0052c830
 void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
 {

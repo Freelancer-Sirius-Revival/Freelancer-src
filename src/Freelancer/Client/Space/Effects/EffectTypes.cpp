@@ -52,65 +52,74 @@ namespace
     };
 
     DecompExtended::Registration s_EffectTypeKeysRegistration(EFFECT_TYPE_KEYS);
+
+    // The radius a negative [EffectType] radius is replaced with.
+    constexpr float NEGATIVE_RADIUS_REPLACEMENT = 1.0f;
+    // Below this distance RowBlend gives full detail without asking the camera.
+    constexpr double LOD_MIN_DISTANCE = 1e-05;
+    // An [EffectLOD] size no section has set.
+    constexpr float LOD_SIZE_UNSET = -1.0f;
 } // namespace
 
 float g_EffectDistanceScale = 15.0f;
 
 // An initialised table, no run-time seeding; [EffectType] sections overlay it in place.
 EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
-        {"EFT_NONE", 0.f, 0.f, 0, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_EXPLOSION_SMALL", 1.f, 0.5f, 3, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_EXPLOSION_MEDIUM", 1.f, 0.5f, 4, 50.f, 1, 1, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_EXPLOSION_LARGE", 1.f, 0.5f, 5, 100.f, 1, 1, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_EXPLOSION_DEBRIS", 0.f, 0.f, 3, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_EXPLOSION_SHIP", 1.f, 0.5f, 4, 50.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_EXPLOSION_MISSILE", 0.f, 0.f, 6, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_EXPLOSION_MINE", 0.f, 0.f, 6, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_MUZZLE_FLASH", 0.f, 0.f, 6, 5.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_MUZZLE_LARGE_FLASH", 1.f, 0.5f, 6, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_MISSILE_DRIVE", 0.5f, 0.5f, 2, 100.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_WEAPON_PROJ", 1.f, 0.5f, 2, 15.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_WEAPON_LARGE_PROJ", 1.f, 0.5f, 5, 50.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_WEAPON_IMPACT", 0.5f, 0.5f, 6, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_WEAPON_LARGE_IMPACT", 1.f, 0.5f, 4, 20.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_WEAPON_COUNTER_MEASURE", 1.f, 0.5f, 6, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_WEAPON_MINE", 1.f, 0.5f, 4, 20.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_DAMAGE_HULL", 0.5f, 0.5f, 6, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_DAMAGE_LARGE_SHIELD", 1.f, 0.5f, 5, 100.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_DAMAGE_SHIELD", 0.5f, 0.5f, 3, 5.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_DAMAGE_CRUISE", 0.5f, 0.5f, 6, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_DAMAGE_SMOKE", 0.5f, 0.5f, 4, 20.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_DAMAGE_LARGE_SMOKE", 0.5f, 0.5f, 5, 20.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_DEBRIS_TRAIL", 0.5f, 0.5f, 3, 5.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_ENGINE_CONTRAIL", 0.f, 0.f, 3, 5.f, 1, 1, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_ENGINE_TRAIL", 1.f, 0.5f, 1, 100.f, 1, 1, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_ENGINE_LARGE_TRAIL", 1.f, 0.5f, 1, 100.f, 1, 1, -1.f, 5.f, 500.f, 2000.f},
-        {"EFT_ENGINE_FIRE", 0.5f, 0.5f, 6, 7.5f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_ENGINE_LARGE_FIRE", 0.5f, 0.5f, 6, 25.f, 1, 0, -1.f, 5.f, 250.f, 1000.f},
-        {"EFT_ENGINE_THRUSTER", 0.f, 0.f, 6, 7.5f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_EQUIP_CLOAK", 1.f, 0.5f, 3, 5.f, 0, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_EQUIP_LARGE_CLOAK", 1.f, 0.5f, 4, 100.f, 0, 0, -1.f, 5.f, 500.f, 1500.f},
-        {"EFT_EQUIP_ATTACHED", 1.f, 0.5f, 5, 100.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_EQUIP_ATTACHED_LARGE", 1.f, 0.5f, 5, 500.f, 1, 0, -1.f, 5.f, 1000.f, 5000.f},
-        {"EFT_EQUIP_ATTACHED_INSANELY_LARGE", 1.f, 0.5f, 5, 500.f, 1, 0, -1.f, 5.f, 1000.f, 5000.f},
-        {"EFT_MISC_DUST", 0.5f, 0.5f, 0, 500.f, 1, 1, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_MOTION_DUST", 1.f, 1.f, 0, 500.f, 1, 1, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_JUMP_EFFECTS", 1.f, 0.5f, 0, 0.f, 1, 1, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_JUMP_GATE_EFFECTS", 1.f, 0.5f, 0, 0.f, 1, 1, -1.f, 5.f, 1000.f, 2500.f},
-        {"EFT_LANE_ACTIVE", 0.5f, 0.5f, 0, 50.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_LANE_TUBE", 1.f, 0.5f, 0, 50.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_LANE_SHIP", 0.5f, 0.5f, 4, 50.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_LANE_SHIP_TRAVEL", 0.5f, 0.5f, 4, 50.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_CUSTOM_EFFECTS", 0.f, 0.f, 5, -1.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
-        {"EFT_CODE_PROJ_EFFECT", 1.f, 0.5f, 2, 15.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_TRACTORBEAM", 1.f, 1.f, 0, -1.f, 1, 1, -1.f, 5.f, 100.f, 500.f},
-        {"EFT_FLASHLIGHT", 1.f, 1.f, 0, -1.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
+        {"EFT_NONE", 0.f, 0.f, EFT_LOD_NONE, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_EXPLOSION_SMALL", 1.f, 0.5f, EFT_LOD_SMALL, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_EXPLOSION_MEDIUM", 1.f, 0.5f, EFT_LOD_MEDIUM, 50.f, 1, 1, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_EXPLOSION_LARGE", 1.f, 0.5f, EFT_LOD_LARGE, 100.f, 1, 1, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_EXPLOSION_DEBRIS", 0.f, 0.f, EFT_LOD_SMALL, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_EXPLOSION_SHIP", 1.f, 0.5f, EFT_LOD_MEDIUM, 50.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_EXPLOSION_MISSILE", 0.f, 0.f, EFT_LOD_SMALL_DISTANT, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_EXPLOSION_MINE", 0.f, 0.f, EFT_LOD_SMALL_DISTANT, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_MUZZLE_FLASH", 0.f, 0.f, EFT_LOD_SMALL_DISTANT, 5.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_MUZZLE_LARGE_FLASH", 1.f, 0.5f, EFT_LOD_SMALL_DISTANT, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_MISSILE_DRIVE", 0.5f, 0.5f, EFT_LOD_WEAPON, 100.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_WEAPON_PROJ", 1.f, 0.5f, EFT_LOD_WEAPON, 15.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_WEAPON_LARGE_PROJ", 1.f, 0.5f, EFT_LOD_LARGE, 50.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_WEAPON_IMPACT", 0.5f, 0.5f, EFT_LOD_SMALL_DISTANT, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_WEAPON_LARGE_IMPACT", 1.f, 0.5f, EFT_LOD_MEDIUM, 20.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_WEAPON_COUNTER_MEASURE", 1.f, 0.5f, EFT_LOD_SMALL_DISTANT, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_WEAPON_MINE", 1.f, 0.5f, EFT_LOD_MEDIUM, 20.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_DAMAGE_HULL", 0.5f, 0.5f, EFT_LOD_SMALL_DISTANT, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_DAMAGE_LARGE_SHIELD", 1.f, 0.5f, EFT_LOD_LARGE, 100.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_DAMAGE_SHIELD", 0.5f, 0.5f, EFT_LOD_SMALL, 5.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_DAMAGE_CRUISE", 0.5f, 0.5f, EFT_LOD_SMALL_DISTANT, 7.5f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_DAMAGE_SMOKE", 0.5f, 0.5f, EFT_LOD_MEDIUM, 20.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_DAMAGE_LARGE_SMOKE", 0.5f, 0.5f, EFT_LOD_LARGE, 20.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_DEBRIS_TRAIL", 0.5f, 0.5f, EFT_LOD_SMALL, 5.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_ENGINE_CONTRAIL", 0.f, 0.f, EFT_LOD_SMALL, 5.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_ENGINE_TRAIL", 1.f, 0.5f, EFT_LOD_TRAIL, 100.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_ENGINE_LARGE_TRAIL", 1.f, 0.5f, EFT_LOD_TRAIL, 100.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 500.f, 2000.f},
+        {"EFT_ENGINE_FIRE", 0.5f, 0.5f, EFT_LOD_SMALL_DISTANT, 7.5f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_ENGINE_LARGE_FIRE", 0.5f, 0.5f, EFT_LOD_SMALL_DISTANT, 25.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 250.f, 1000.f},
+        {"EFT_ENGINE_THRUSTER", 0.f, 0.f, EFT_LOD_SMALL_DISTANT, 7.5f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_EQUIP_CLOAK", 1.f, 0.5f, EFT_LOD_SMALL, 5.f, 0, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_EQUIP_LARGE_CLOAK", 1.f, 0.5f, EFT_LOD_MEDIUM, 100.f, 0, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 500.f, 1500.f},
+        {"EFT_EQUIP_ATTACHED", 1.f, 0.5f, EFT_LOD_LARGE, 100.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_EQUIP_ATTACHED_LARGE", 1.f, 0.5f, EFT_LOD_LARGE, 500.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 1000.f, 5000.f},
+        {"EFT_EQUIP_ATTACHED_INSANELY_LARGE", 1.f, 0.5f, EFT_LOD_LARGE, 500.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 1000.f, 5000.f},
+        {"EFT_MISC_DUST", 0.5f, 0.5f, EFT_LOD_NONE, 500.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_MOTION_DUST", 1.f, 1.f, EFT_LOD_NONE, 500.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_JUMP_EFFECTS", 1.f, 0.5f, EFT_LOD_NONE, 0.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_JUMP_GATE_EFFECTS", 1.f, 0.5f, EFT_LOD_NONE, 0.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 1000.f, 2500.f},
+        {"EFT_LANE_ACTIVE", 0.5f, 0.5f, EFT_LOD_NONE, 50.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_LANE_TUBE", 1.f, 0.5f, EFT_LOD_NONE, 50.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_LANE_SHIP", 0.5f, 0.5f, EFT_LOD_MEDIUM, 50.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_LANE_SHIP_TRAVEL", 0.5f, 0.5f, EFT_LOD_MEDIUM, 50.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_CUSTOM_EFFECTS", 0.f, 0.f, EFT_LOD_LARGE, -1.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
+        {"EFT_CODE_PROJ_EFFECT", 1.f, 0.5f, EFT_LOD_WEAPON, 15.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_TRACTORBEAM", 1.f, 1.f, EFT_LOD_NONE, -1.f, 1, 1, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
+        {"EFT_FLASHLIGHT", 1.f, 1.f, EFT_LOD_NONE, -1.f, 1, 0, EFFECT_RUN_TIME_UNLIMITED, 5.f, 100.f, 500.f},
     };
 
-// Every row starts at -1.0f.
+// Every size of every row starts unset.
 EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
-    {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f},
-    {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f},
+    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
+    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
+    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
+    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
 };
 
 // Retail: 0x004fd500
@@ -176,8 +185,8 @@ bool LoadEffectTypeSection(INIReader* reader)
             else if (reader->IsValue("lod_type"))
             {
                 // GetValueString() is re-read every pass.
-                int lod = 1;
-                for (lod = 1; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
+                int lod = EFT_LOD_TRAIL;
+                for (lod = EFT_LOD_TRAIL; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
                 {
                     if (_stricmp(reader->GetValueString(), EFFECT_LOD_TYPE_NAMES[lod]) == 0)
                     {
@@ -195,7 +204,7 @@ bool LoadEffectTypeSection(INIReader* reader)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: effect type (%s) has negative radius",
                           __FILE__, __LINE__, current->Nickname);
-                    radius = 1.0f;
+                    radius = NEGATIVE_RADIUS_REPLACEMENT;
                 }
                 current->Radius = radius;
             }
@@ -248,8 +257,8 @@ bool LoadEffectLODSection(INIReader* reader)
         return false;
 
     char const* typeName = reader->GetValueString();
-    unsigned lod = 1;
-    for (lod = 1; lod < (unsigned)EFFECT_LOD_TYPE_COUNT; ++lod)
+    unsigned lod = EFT_LOD_TRAIL;
+    for (lod = EFT_LOD_TRAIL; lod < (unsigned)EFFECT_LOD_TYPE_COUNT; ++lod)
     {
         if (_stricmp(typeName, EFFECT_LOD_INI_NAMES[lod]) == 0)
             break;
@@ -283,8 +292,8 @@ bool LoadEffectLODSection(INIReader* reader)
 // Retail: 0x0042da00
 bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const
 {
-    // Only a distance strictly below the double 1e-5 gives 1.0 straight away.
-    if ((double)distance < 1e-05)
+    // Only a distance strictly below LOD_MIN_DISTANCE gives 1.0 straight away.
+    if ((double)distance < LOD_MIN_DISTANCE)
     {
         *outBlend = 1.0f;
         return true;
@@ -322,7 +331,7 @@ bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outB
 {
     // lod_type must be 1..6 (signed).
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
-    if (info != nullptr && info->LODType > 0 && info->LODType < EFFECT_LOD_TYPE_COUNT)
+    if (info != nullptr && info->LODType > EFT_LOD_NONE && info->LODType < EFFECT_LOD_TYPE_COUNT)
         return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,
                                                         outBlend);
     *outBlend = 1.0f;

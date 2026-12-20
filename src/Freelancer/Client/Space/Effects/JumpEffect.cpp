@@ -39,11 +39,16 @@ namespace
     // JumpEffectDescsClear.
     std::list<JumpEffectDesc> s_JumpEffectDescs;
 
-    // The camera shake amplitude of a jump.
-    float s_JumpShakeAmplitude = 0.015f;
+    // The camera shake amplitude of a jump, and its default.
+    constexpr float DEFAULT_JUMP_SHAKE_AMPLITUDE = 0.015f;
+    float s_JumpShakeAmplitude = DEFAULT_JUMP_SHAKE_AMPLITUDE;
+
+    // The ship effect timings both constructors start from (a gate descriptor replaces them).
+    constexpr float DEFAULT_TUNNEL_TIME = 5.0f;
+    constexpr float DEFAULT_KILL_TIME_BEFORE_DONE = 0.5f;
 
     const DecompExtended::Key JUMP_EFFECT_KEYS[] = {
-        DecompExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, 0.015f,
+        DecompExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, DEFAULT_JUMP_SHAKE_AMPLITUDE,
                             DecompExtended::SIDE_CLIENT, "radians",
                             "Camera shake amplitude in a jump: it grows to this while the ship "
                             "jumps out, holds it in the tunnel and falls to 0 while the ship "
@@ -229,7 +234,7 @@ void JumpEffectINILoad()
         if (reader.IsHeader("JumpGateEffect"))
         {
             record.Nickname.Clear();
-            for (int ring = 0; ring < 5; ++ring)
+            for (int ring = 0; ring < JUMP_GATE_RING_COUNT; ++ring)
             {
                 record.Rings[ring].Effect.Clear();
                 record.Rings[ring].HP.Clear();
@@ -245,8 +250,8 @@ void JumpEffectINILoad()
                 }
                 else if (reader.IsValue("glow_ring_effect"))
                 {
-                    // Every non-empty value i of the five sets the count to i + 1.
-                    for (int index = 0; index < 5; ++index)
+                    // Every non-empty value i of the ring values sets the count to i + 1.
+                    for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
                     {
                         if (!reader.IsValueEmpty((unsigned)index))
                         {
@@ -258,7 +263,7 @@ void JumpEffectINILoad()
                 }
                 else if (reader.IsValue("glow_ring_hp"))
                 {
-                    for (int index = 0; index < 5; ++index)
+                    for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
                     {
                         if (!reader.IsValueEmpty((unsigned)index))
                         {
@@ -270,7 +275,7 @@ void JumpEffectINILoad()
                 }
                 else if (reader.IsValue("glow_create_time"))
                 {
-                    for (int index = 0; index < 5; ++index)
+                    for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
                     {
                         if (!reader.IsValueEmpty((unsigned)index))
                         {
@@ -406,9 +411,9 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship)
               "no JumpShipEffect descriptor found");
     }
 
-    JumpOutTunnelTime = 5.0f;
-    JumpInTunnelTime = 5.0f;
-    KillTimeBeforeDone = 0.5f;
+    JumpOutTunnelTime = DEFAULT_TUNNEL_TIME;
+    JumpInTunnelTime = DEFAULT_TUNNEL_TIME;
+    KillTimeBeforeDone = DEFAULT_KILL_TIME_BEFORE_DONE;
     JumpInTime = 0.5f;
     Tunnel = nullptr;
     TunnelEffectKilled = 0;
@@ -445,10 +450,10 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* ga
     Clock = 0.0f;
     SkipFirstJumpInTick = 0;
     JumpOutTime = 0.0f;
-    JumpOutTunnelTime = 5.0f;
-    JumpInTunnelTime = 5.0f;
+    JumpOutTunnelTime = DEFAULT_TUNNEL_TIME;
+    JumpInTunnelTime = DEFAULT_TUNNEL_TIME;
     JumpInTime = 0.0f;
-    KillTimeBeforeDone = 0.5f;
+    KillTimeBeforeDone = DEFAULT_KILL_TIME_BEFORE_DONE;
     Ambient = nullptr;
     Color = nullptr;
 

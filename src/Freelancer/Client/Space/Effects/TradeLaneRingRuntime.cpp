@@ -43,6 +43,12 @@ namespace
     // during acceleration or when [TradeLane] travel_speed differs.
     constexpr double TRADE_LANE_EFFECT_SPEED = 2500.0;
     constexpr float TRADE_LANE_IDLE_ETA = 100.0f;
+    // Only a ship faster than this has an arrival time other than TRADE_LANE_IDLE_ETA.
+    constexpr double TRADE_LANE_MIN_ETA_SPEED = 1.0;
+    // UpdateShips starts the nearest approach beyond every ship it compares.
+    constexpr float TRADE_LANE_NO_APPROACH_DIST = 1.0e7f;
+    // A shipless ring node lives on while its glow is above this.
+    constexpr double TRADE_LANE_GLOW_ALIVE = 0.001;
 
     // Effects already played for this ship. Entering and leaving also suppress a splash.
     enum TradeLaneOneShotFlag
@@ -461,7 +467,7 @@ void TradeLaneRingRuntime::PlayTravelEffect(CClientGameobj* ship)
         Vector const& pos = ship->GetPosition();
         xform.translation = pos;
         CLI_EFFECT_FACTORY_TUNNEL.CreateEffectFromID(&companion->PlayerTravel,
-                                                     ship, -1, &xform, &shipGameobj->TradeLaneTunnelCompanion);
+                                                     ship, INVALID_INSTANCE_INDEX, &xform, &shipGameobj->TradeLaneTunnelCompanion);
         return;
     }
     Transform xform;
@@ -654,7 +660,7 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
 CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 {
     CClientGameobj* nearestApproach = nullptr;
-    float nearestDist = 1.0e7f;
+    float nearestDist = TRADE_LANE_NO_APPROACH_DIST;
     TlShipListNode* const head = ShipListSentinel;
     TlShipListNode* node = head->Next;
     while (node != head)
@@ -693,7 +699,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
             speed = TlVecLength(&v);
         }
         float secondsToRing = TRADE_LANE_IDLE_ETA;
-        if (speed > 1.0)
+        if (speed > TRADE_LANE_MIN_ETA_SPEED)
             secondsToRing = (float)(dist / speed);
 
         // Distance over speed includes sideways motion. A nearby player can meet the
@@ -793,7 +799,7 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     }
 
     float const glow = UpdateGlow(dt, &probe.translation, probeShip);
-    if (ShipListCount == 0 && !((double)glow > 0.001))
+    if (ShipListCount == 0 && !((double)glow > TRADE_LANE_GLOW_ALIVE))
         return false;
     NotifyGlowScale(glow);
     return true;
@@ -1359,7 +1365,7 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
 // Retail: 0x0053d940
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
+    CClientGameobj* const go = ClientObjDB_FindObject(objectID, (int)ClientGameobjKind::NONE); // any kind
     if (go == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,

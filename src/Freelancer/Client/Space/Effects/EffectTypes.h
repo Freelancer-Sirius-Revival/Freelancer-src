@@ -62,7 +62,21 @@ enum EffectType
 };
 
 constexpr int EFFECT_TYPE_COUNT = EFT_NUMTYPES; // EFT_NONE..EFT_FLASHLIGHT; EFT_NUMTYPES = unknown
-constexpr int EFFECT_LOD_TYPE_COUNT = 7; // 0=none .. 6=small_distant (names LoadEffectLODSection matches)
+
+// EffectTypeInfo::LODType, the [EffectType] lod_type names; each but EFT_LOD_NONE selects the
+// g_EffectLODTable row of the [EffectLOD] section of the same order.
+enum EffectLODType
+{
+    EFT_LOD_NONE = 0,
+    EFT_LOD_TRAIL,
+    EFT_LOD_WEAPON,
+    EFT_LOD_SMALL,
+    EFT_LOD_MEDIUM,
+    EFT_LOD_LARGE,
+    EFT_LOD_SMALL_DISTANT
+};
+
+constexpr int EFFECT_LOD_TYPE_COUNT = EFT_LOD_SMALL_DISTANT + 1; // the names LoadEffectLODSection matches
 // The LOD table holds 8 rows, all starting at (-1, -1, -1); only rows 1..6 are ever filled by
 // LoadEffectLODSection.
 constexpr int EFFECT_LOD_TABLE_ROWS = 8;
@@ -81,6 +95,10 @@ struct EffectTypeInfo
     float PbubbleNear;
     float PbubbleFar;
 };
+
+// The EffectTypeInfo::RunTime of a type without a run time: its effects run until killed and its
+// archetypes loop (any negative value does).
+constexpr float EFFECT_RUN_TIME_UNLIMITED = -1.0f;
 
 struct ICamera;
 

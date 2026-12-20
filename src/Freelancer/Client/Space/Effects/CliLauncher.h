@@ -43,12 +43,16 @@ namespace Archetype
 // constructed in that order after the CClientEquip base and destroyed in reverse after the
 // class body.
 
-// The use-animation playback handle, -1 for none.
+// FLauncherAnimHandle::Value with no playback.
+constexpr int LAUNCHER_ANIM_HANDLE_NONE = -1;
+
+// The use-animation playback handle, LAUNCHER_ANIM_HANDLE_NONE for none.
 struct FLauncherAnimHandle
 {
     int Value; // IAnimation PlayScript handle
-    // A handle other than -1 is stopped (StopPlayback) and destroyed (DestroyScript), then set
-    // to -1. No AnimDB::Rem, unlike the class body's release.
+    // A handle other than LAUNCHER_ANIM_HANDLE_NONE is stopped (StopPlayback) and destroyed
+    // (DestroyScript), then set to LAUNCHER_ANIM_HANDLE_NONE. No AnimDB::Rem, unlike the class
+    // body's release.
     ~FLauncherAnimHandle();
 };
 
@@ -66,7 +70,7 @@ struct CCliLauncherFX : CClientEquip
 
 private:
     // Fields as Fill sets them and the destructor releases them.
-    FLauncherAnimHandle m_AnimJointIndex;        // use_animation PlayScript handle, -1 none
+    FLauncherAnimHandle m_AnimJointIndex;        // use_animation PlayScript handle
     Archetype::ISound* m_DryFireSoundArch;       // launcher companion's dry-fire sound, acquired
     Archetype::ISound* m_OneShotSoundArch;       // munition companion's one-shot sound, acquired
     ISoundSource* m_FireVoice;                   // made on first shot by PlayFireSound
@@ -86,8 +90,8 @@ public:
     ~CCliLauncherFX() override;
 
     // The constructor's work after the allocation (the default constructor has cleared the
-    // members and set the animation handle to -1): the CClientEquip fill, the use animation,
-    // the sounds, the effect and explosion archs.
+    // members and set the animation handle to LAUNCHER_ANIM_HANDLE_NONE): the CClientEquip fill,
+    // the use animation, the sounds, the effect and explosion archs.
     void Fill(CEquip* equip, CClientGameobj* host);
 
     // EQUIP_DESTROYING: the use animation dropped, the companion out of the host's effect

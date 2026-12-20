@@ -59,10 +59,10 @@ void EquipVisualSet::Clear()
 
     for (int index = 0; index < m_Count; ++index)
     {
-        if (m_Instances[index] != -1)
+        if (m_Instances[index] != INVALID_INSTANCE_INDEX)
         {
             DALib::g_Engine->DestroyInstance(m_Instances[index]);
-            m_Instances[index] = -1;
+            m_Instances[index] = INVALID_INSTANCE_INDEX;
         }
         m_ArchIDs[index] = 0;
     }
@@ -95,7 +95,7 @@ void EquipVisualSet::Populate(long rootInstance)
     m_ArchIDs = static_cast<unsigned*>(operator new((size_t)m_Count * sizeof(unsigned)));
     for (int index = 0; index < m_Count; ++index)
     {
-        m_Instances[index] = -1;
+        m_Instances[index] = INVALID_INSTANCE_INDEX;
         m_ArchIDs[index] = 0;
     }
 }
@@ -120,7 +120,7 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
 // Retail: 0x00457fe0
 bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
 {
-    if (m_Instances[hpIndex] != -1)
+    if (m_Instances[hpIndex] != INVALID_INSTANCE_INDEX)
         return false;
 
     // An archetype the client does not have mounts nothing, as a good without a visual.
@@ -176,10 +176,10 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
 // Retail: 0x00458160
 void EquipVisualSet::Detach(int hpIndex)
 {
-    if (m_Instances[hpIndex] != -1)
+    if (m_Instances[hpIndex] != INVALID_INSTANCE_INDEX)
     {
         DALib::g_Engine->DestroyInstance(m_Instances[hpIndex]);
-        m_Instances[hpIndex] = -1;
+        m_Instances[hpIndex] = INVALID_INSTANCE_INDEX;
     }
     m_ArchIDs[hpIndex] = 0;
 }

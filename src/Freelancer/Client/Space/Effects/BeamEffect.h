@@ -26,6 +26,20 @@ struct BeamEffectArch
         SEGMENT_BOLT = 1,      // [BeamBolt]: several segments
     };
 
+    // UVModeV, the head_texture value: "ball", else the star.
+    enum HeadTexture : int
+    {
+        HEAD_TEXTURE_STAR = 0,
+        HEAD_TEXTURE_BALL = 1,
+    };
+
+    // UVModeU, the trail_texture value: "thin", else the wide trail.
+    enum TrailTexture : int
+    {
+        TRAIL_TEXTURE_WIDE = 0,
+        TRAIL_TEXTURE_THIN = 1,
+    };
+
     char* Nickname;            // StringAlloc'd
     SegmentModeType SegmentMode;
     int UVModeV;               // head_texture: ball=1 → head V∈{0,.5}, else {.5,1}

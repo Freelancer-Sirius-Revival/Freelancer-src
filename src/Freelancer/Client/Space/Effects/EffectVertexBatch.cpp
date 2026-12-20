@@ -148,7 +148,7 @@ void EffectVertexBatch::StaticInit()
     g_EffectVertexBatch.m_CloseLoop = 0;
     g_EffectVertexBatch.m_StripMode = 0;
     g_EffectVertexBatch.m_StripCounter = 0;
-    g_EffectVertexBatch.m_Type = 1;
+    g_EffectVertexBatch.m_Type = D3DPT_POINTLIST;
     g_EffectVertexBatch.m_Fvf = EFFECT_FVF;
     g_EffectVertexBatch.m_Growth = DEFAULT_GROWTH;
     g_EffectVertexBatch.m_ColorA = 0xff;
@@ -395,7 +395,7 @@ void EffectVertexBatch::Flush(ICamera* cam)
     if (batch->m_Pipeline != nullptr)
     {
         batch->m_Pipeline->DrawIndexedPrimitiveUp(
-            4, batch->m_Fvf, batch->m_Vertices, (unsigned)batch->m_VertCount,
+            D3DPT_TRIANGLELIST, batch->m_Fvf, batch->m_Vertices, (unsigned)batch->m_VertCount,
             batch->m_Indices, (unsigned)batch->m_IndexCount, 0);
         if (batch->m_Pipeline != nullptr)
         {

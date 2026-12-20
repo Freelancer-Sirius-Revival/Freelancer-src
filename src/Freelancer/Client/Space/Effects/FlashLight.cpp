@@ -37,10 +37,14 @@ void* g_FlashlightShineTexture = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // Set by FlashLightSet::Draw when a set holds more than 0x20 lights.
+    // The most lights FlashLightSet::Draw hands to DrawFlashlightFlares.
+    constexpr int FLASHLIGHT_DRAW_MAX = 32;
+
+    // Set by FlashLightSet::Draw when a set holds more than FLASHLIGHT_DRAW_MAX lights.
     bool s_FlashlightBatchOverflow = false;
 
-    float const RAND_SCALE = 3.0517578125e-05f;
+    // 1/(RAND_MAX + 1), the rand() scale.
+    float const RAND_SCALE = 1.0f / (RAND_MAX + 1);
     double const JITTER_SPAN = 0.20000004768371582;
     double const JITTER_BASE = 0.8999999761581421;
 
@@ -360,13 +364,14 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
 // Retail: 0x00558580
 void FlashLightSet::Draw(ICamera* camera)
 {
-    // At most 0x20 lights in a local array; one more raises s_FlashlightBatchOverflow.
-    FlashLight* batch[0x20];
+    // At most FLASHLIGHT_DRAW_MAX lights in a local array; one more raises
+    // s_FlashlightBatchOverflow.
+    FlashLight* batch[FLASHLIGHT_DRAW_MAX];
     int count = 0;
     std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
     for (; it != m_Entries.end(); ++it)
     {
-        if (count >= 0x20)
+        if (count >= FLASHLIGHT_DRAW_MAX)
         {
             s_FlashlightBatchOverflow = true;
             break;

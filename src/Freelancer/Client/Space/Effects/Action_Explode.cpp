@@ -31,8 +31,8 @@
 // Helpers local to this file.
 namespace
 {
-    // 1/32768, the rand() scale.
-    constexpr float RAND_SCALE = 3.0517578125e-05f;
+    // 1/(RAND_MAX + 1), the rand() scale.
+    constexpr float RAND_SCALE = 1.0f / (RAND_MAX + 1);
     // The piece mass per unit of radius.
     constexpr float PIECE_MASS_PER_RADIUS = 200.0f;
     // The share of the radius the shatter piece's sphere gets.
@@ -41,6 +41,11 @@ namespace
     constexpr double PIECE_MIN_DISTANCE = 0.0001;
     // The scatter radius as a share of debris_impulse.
     constexpr double PIECE_SCATTER_SHARE = 0.25;
+    // The radius of the random spin added to a shatter piece and to an innards debris.
+    constexpr float PIECE_SPIN = 2.0f;
+    constexpr float INNARDS_SPIN = 5.0f;
+    // m_Elapsed before the first update and m_PrevElapsed before the second.
+    constexpr float EXPLODE_NOT_UPDATED = -1.0f;
 
     // The player's IObjRW is the player's Gameobj (IObjRW is its first base).
     CClientGameobj* PlayerGameobj()
@@ -55,8 +60,8 @@ namespace
 
 CAction_Explode::CAction_Explode(Archetype::Explosion* arch, CClientGameobj* gameobj,
                                Vector const& pos)
-    : m_Arch(arch), m_Gameobj(gameobj), m_Pos(pos), m_Lifetime(0.0f), m_Elapsed(-1.0f),
-      m_PrevElapsed(-1.0f)
+    : m_Arch(arch), m_Gameobj(gameobj), m_Pos(pos), m_Lifetime(0.0f), m_Elapsed(EXPLODE_NOT_UPDATED),
+      m_PrevElapsed(EXPLODE_NOT_UPDATED)
 {
     float const lifetimeMin = m_Arch->Lifetime;
     float const lifetimeMax = m_Arch->LifetimeMax;
@@ -144,8 +149,8 @@ bool CAction_Explode::LifetimeEndedThisTick() const
     // before it. Comparisons are ordered (NaN fails).
     if (!(m_Lifetime <= 0.0f))
         return false;
-    // The first tick (m_PrevElapsed is still -1.0f).
-    if (m_PrevElapsed == -1.0f)
+    // The first tick (m_PrevElapsed is still EXPLODE_NOT_UPDATED).
+    if (m_PrevElapsed == EXPLODE_NOT_UPDATED)
         return true;
     return m_Elapsed - m_PrevElapsed + m_Lifetime > 0.0f;
 }
@@ -168,9 +173,9 @@ bool CAction_Explode::Update(float dt)
     if (m_Gameobj->IsDead())
         return false;
 
-    // m_Elapsed = dt the first time (while it is still -1.0f).
+    // m_Elapsed = dt the first time (while it is still EXPLODE_NOT_UPDATED).
     m_PrevElapsed = m_Elapsed;
-    if (m_Elapsed == -1.0f)
+    if (m_Elapsed == EXPLODE_NOT_UPDATED)
         m_Elapsed = dt;
     else
         m_Elapsed = dt + m_Elapsed;
@@ -347,7 +352,7 @@ void CAction_Explode::Shatter()
         PhySys::AddToVelocity(piece, gameobjVelocity);
         if (piece->BodyPtr != nullptr)
             PhySys::LinearImpulse(piece, direction, 1.0f);
-        PhySys::AddToAngularVelocityOS(piece, RandomInsideSphere(2.0f));
+        PhySys::AddToAngularVelocityOS(piece, RandomInsideSphere(PIECE_SPIN));
     }
 }
 
@@ -401,13 +406,13 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
         return;
     }
 
-    // An object of its own. While there is room: a body in mode 2 is
+    // An object of its own. While there is room: a merged body is
     // detached from the compound (the default damping, mass = radius * 200, no inertia) and
     // its collisions turned on, any other is deactivated; then it is collected. Without room it
     // is released.
     if (pieces.size() < (unsigned)maxPieces)
     {
-        if (owner->PhysicsControlMode == 2)
+        if (owner->PhysicsControlMode == PhySys::ANIM_TECHNIQUE_MERGED)
         {
             PhySys::DetachParms parms;
             Vector center;
@@ -458,7 +463,7 @@ void CAction_Explode::SpawnInnardsDebris()
     do
     {
         // Drawn uniformly, rounded towards zero.
-        int const pick = (rand() * objectCount) / 32768;
+        int const pick = (rand() * objectCount) / (RAND_MAX + 1);
         Vector const offset = RandomInsideSphere(spawnRadius);
         Vector spawnPos;
         spawnPos.x = offset.x + m_Pos.x;
@@ -495,7 +500,7 @@ void CAction_Explode::SpawnInnardsDebris()
             velocity.y = velocity.y + gameobjVelocity.y;
             velocity.z = velocity.z + gameobjVelocity.z;
             PhySys::AddToVelocity(debrisObject, velocity);
-            PhySys::AddToAngularVelocityOS(debrisObject, RandomInsideSphere(5.0f));
+            PhySys::AddToAngularVelocityOS(debrisObject, RandomInsideSphere(INNARDS_SPIN));
         }
         ++spawned;
     } while ((float)spawned < m_Arch->InnardsDebrisNum);

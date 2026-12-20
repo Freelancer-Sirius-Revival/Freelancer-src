@@ -496,7 +496,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        long engineIndex = -1;
+        long engineIndex = INVALID_INSTANCE_INDEX;
         Transform local;
         TransformSetIdentity(local);
         bool found = false;
@@ -510,8 +510,9 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
         }
         else
         {
-            // A random start, rand() * count / 32768 (signed division rounding toward zero).
-            int const start = (std::rand() * count) / 32768;
+            // A random start, rand() * count / (RAND_MAX + 1) (signed division rounding toward
+            // zero).
+            int const start = (std::rand() * count) / (RAND_MAX + 1);
             int index = start;
             for (;;)
             {
@@ -568,7 +569,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
             }
         }
 
-        if (m_Attached && engineIndex != -1)
+        if (m_Attached && engineIndex != INVALID_INSTANCE_INDEX)
         {
             // Attached: a non-empty m_Effect is looked up again (not m_EffectArch) and started
             // on the host's effect list with m_Companion; the result is unused.

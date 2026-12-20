@@ -10,6 +10,7 @@
 // among Gameobj.cpp's; the file of EffectCompanion::Clear is not known).
 
 #include "EffectBase.h"
+#include "EffectTypes.h"
 #include "Space/Objects/GameObj.h"
 #include "CliLauncher.h"
 #include "Common/Graphics/GameLight.h"
@@ -128,11 +129,11 @@ void GameobjEffectListStorage::Clear(int effectType)
     EffectListNode* const head = m_Head;
     int& countRef = m_Count;
 
-    // Pass 1. With a filter (effectType != 0), a node whose EffectArchetype is null or whose
+    // Pass 1. With a filter (effectType != EFT_NONE), a node whose EffectArchetype is null or whose
     // arch has another EffectType is skipped. Every other node is stopped and released.
     for (EffectListNode* node = head->Next; node != head; node = node->Next)
     {
-        if (effectType != 0)
+        if (effectType != EFT_NONE)
         {
             if (node->Companion.EffectArchetype == nullptr ||
                 node->Companion.EffectArchetype->EffectType != effectType)
@@ -176,8 +177,8 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         ISoundSource* const sound = companion->Sound;
 
         // The node's engine instance: the particle's EngineIndex, else the sound's attach
-        // handle. A node with neither, or with instance -1, stays. A node that holds only a
-        // light stays where it is, as one with nothing (the original reads the particle's
+        // handle. A node with neither, or with INVALID_INSTANCE_INDEX, stays. A node that holds
+        // only a light stays where it is, as one with nothing (the original reads the particle's
         // EngineIndex through null there and faults).
         long instIndex = 0;
         if (particle != nullptr)
@@ -186,7 +187,7 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
             instIndex = sound->GetAttachHandle();
         else
             continue;
-        if (instIndex == -1)
+        if (instIndex == INVALID_INSTANCE_INDEX)
             continue;
 
         if (!IsDescendant(partIndex, instIndex))
@@ -327,8 +328,8 @@ void EffectCompanion::StopAndClear()
 // Retail: 0x005393e0
 GameobjEffectList::~GameobjEffectList()
 {
-    // Clear(0), then the storage destructor (the base), which also runs when Clear throws.
-    Clear(0);
+    // Clear(EFT_NONE), then the storage destructor (the base), which also runs when Clear throws.
+    Clear(EFT_NONE);
 }
 
 // Retail: 0x0053aa40
@@ -370,7 +371,7 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
         ISoundSource* const sound = companion->Sound;
         Transform ident;
         TransformSetIdentity(ident);
-        sound->SetPose(-1, &ident);
+        sound->SetPose(INVALID_INSTANCE_INDEX, &ident);
         companion->Sound->Stop();
     }
     // AnimDetach, then the light's own disable, the same on a CGameLight and a CCliEquipLight

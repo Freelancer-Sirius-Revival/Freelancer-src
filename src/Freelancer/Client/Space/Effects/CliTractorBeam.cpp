@@ -43,9 +43,15 @@ namespace
     constexpr float END_JITTER = 0.5f;
     constexpr double SPARK_SPREAD_SCALE = 2.5132741928100586;
     constexpr float SPARK_PULL_BACK = 0.3f;
+    // The sparks drawn where an arm meets the loot, and their width.
+    constexpr int SPARKS_PER_ARM = 5;
+    constexpr float SPARK_WIDTH = 1.0f;
+    // The drawn-arm count past which the draw stops; it is tested before each arm, so one more
+    // arm than this is drawn at most.
+    constexpr int ARM_DRAW_LIMIT = 10;
 
-    // 1/32767 as a float.
-    constexpr float RAND_UNIT = 1.0f / 32767.0f;
+    // 1/RAND_MAX as a float.
+    constexpr float RAND_UNIT = 1.0f / RAND_MAX;
 
     // The beam draw's 3DMathEngine, acquired on first use.
     CI3DMathEngine* s_TractorBeamMath = nullptr;
@@ -108,12 +114,12 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DApplyCamera(AsCamera(cam));
 
-    // The drawn-arm count is tested before every arm (> 10), so at most eleven are drawn.
+    // The drawn-arm count is tested against ARM_DRAW_LIMIT before every arm.
     std::vector<TractorArm> const& arms = tractor->GetTractorArms();
     int drawn = 0;
     for (size_t armIndex = 0; armIndex < arms.size(); ++armIndex)
     {
-        if (drawn > 10)
+        if (drawn > ARM_DRAW_LIMIT)
             break;
         TractorArm const& arm = arms[armIndex];
 
@@ -215,7 +221,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
             double const sinSpread = sin((double)spread);
             float const cosSpread = (float)cos((double)spread);
 
-            for (int spark = 0; spark < 5; ++spark)
+            for (int spark = 0; spark < SPARKS_PER_ARM; ++spark)
             {
                 // A direction on the cone about the look axis.
                 double const theta = RandomScaled(TWO_PI_FLOAT);
@@ -233,7 +239,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                 line.End.z = local.z + centre[2];
                 line.Control = {centre[0], centre[1], centre[2]};
                 line.Start = endPoint;
-                line.Width = 1.0f;
+                line.Width = SPARK_WIDTH;
                 line.Curved = 1;
                 Win3DDrawFuzzyLine(&line);
             }

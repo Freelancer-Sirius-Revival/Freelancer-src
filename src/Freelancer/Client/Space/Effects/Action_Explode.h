@@ -60,11 +60,11 @@ private:
     Vector m_Pos;
     // A random value between m_Arch->Lifetime and m_Arch->LifetimeMax.
     float m_Lifetime;
-    float m_Elapsed;                // -1.0f until the first update
-    float m_PrevElapsed;            // -1.0f until the second update
+    float m_Elapsed;                // EXPLODE_NOT_UPDATED until the first update
+    float m_PrevElapsed;            // EXPLODE_NOT_UPDATED until the second update
 };
 
-// A debris_type drawn by weight (rand()/32768 against the running sum of the counts), looked
-// up in the [Debris] table; the default record (GetDefaultDebrisArch) when the draw falls past
-// the end or the name is not in the table (FDUMP warning).
+// A debris_type drawn by weight (rand()/(RAND_MAX + 1) against the running sum of the
+// counts), looked up in the [Debris] table; the default record (GetDefaultDebrisArch) when the
+// draw falls past the end or the name is not in the table (FDUMP warning).
 DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types);

@@ -182,8 +182,8 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickna
     CClientFuse& live = sentinel->Prev->Live;
     live.BindHost(this);
     live.RandomizeActions();
-    // Unless exactly -1.0f.
-    if (overrideLifetime != -1.0f)
+    // Unless exactly FUSE_KEEP_LIFETIME.
+    if (overrideLifetime != FUSE_KEEP_LIFETIME)
         live.OverrideLifetime(overrideLifetime);
     live.IgniteAt(sourceID, subObjID, atT);
     return true;
@@ -925,12 +925,12 @@ namespace
     }
 
     // The play key both shield sounds are played with: the flag byte with its low three bits
-    // cleared and bit 1 set (positional; the upper bits are zero), the position, everything else
-    // zero. pos is the position of the shield's world frame, copied as it is.
+    // cleared and the spatial bit set (positional; the upper bits are zero), the position,
+    // everything else zero. pos is the position of the shield's world frame, copied as it is.
     void CliShieldPlayAt(Archetype::ISound* sound, Vector const& pos)
     {
         SoundPlayKey key = {};
-        key.Flags = 2;
+        key.Flags = MakeSoundKeyFlags(0, 1, 0);
         key.Position = pos;
         PlayClientSoundArch(sound, &key, nullptr, 0);
     }
@@ -1625,14 +1625,14 @@ namespace
             {
                 m_TlrRight.ChildIndex = childID;
                 m_TlrRight.Owner = this;
-                if (m_TlrLeft.ChildIndex != -1)
+                if (m_TlrLeft.ChildIndex != INVALID_INSTANCE_INDEX)
                     return;
             }
             else if (std::strcmp(text, "TLR_Left") == 0)
             {
                 m_TlrLeft.ChildIndex = childID;
                 m_TlrLeft.Owner = this;
-                if (m_TlrRight.ChildIndex != -1)
+                if (m_TlrRight.ChildIndex != INVALID_INSTANCE_INDEX)
                     return;
             }
             child = DALib::g_Engine->GetRelatedInstance(root, RELATED_DESCENDANTS, child);
@@ -1937,7 +1937,7 @@ namespace
             // are zero).
             Vector const source = static_cast<CETractor*>(m_Equip)->GetSourcePos();
             SoundPlayKey key = {};
-            key.Flags = 2;
+            key.Flags = MakeSoundKeyFlags(0, 1, 0);
             key.Position = source;
             PlayClientSoundArch(m_CompleteSound, &key, nullptr, 0);
             m_Host->RemoveEffect(&m_BeamCompanion);
@@ -2259,8 +2259,8 @@ namespace
         wrapper->m_SpinSpeed = 0.0f;
         wrapper->m_SpinAngle = 0.0f;
         wrapper->m_DisruptionCount = 0;
-        wrapper->m_TlrLeft.ChildIndex = -1;
-        wrapper->m_TlrRight.ChildIndex = -1;
+        wrapper->m_TlrLeft.ChildIndex = INVALID_INSTANCE_INDEX;
+        wrapper->m_TlrRight.ChildIndex = INVALID_INSTANCE_INDEX;
         wrapper->m_SpinSpeed = static_cast<Archetype::CCliTradeLaneArchetype const*>(equip->EquipArch()->Companion)->SpinMax;
         wrapper->FindTlrHardpoints();
         wrapper->AttachLaneEffects();
@@ -2316,9 +2316,9 @@ namespace
         }
 
         // Each bound joint channel is registered for this frame.
-        if (m_TlrLeft.ChildIndex != -1)
+        if (m_TlrLeft.ChildIndex != INVALID_INSTANCE_INDEX)
             AnimDB::Add(&m_TlrLeft);
-        if (m_TlrRight.ChildIndex != -1)
+        if (m_TlrRight.ChildIndex != INVALID_INSTANCE_INDEX)
             AnimDB::Add(&m_TlrRight);
         return true;
     }
@@ -2950,7 +2950,7 @@ namespace
                 if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
                 {
                     static_cast<CClientEquippedObj*>(host)->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT,
-                                                                   node.StartOffset, -1.0f);
+                                                                   node.StartOffset, FUSE_KEEP_LIFETIME);
                 }
                 // Find in the client fuse database.
                 CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
@@ -2975,7 +2975,7 @@ namespace
                     if (group->GetHitPoints() <= node.HitPointThreshold)
                     {
                         static_cast<CClientEquippedObj*>(host)->LightFuse(
-                            0, &node.Fuse, group->GetID(), node.StartOffset, -1.0f);
+                            0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
                     }
                     // Find in the client fuse database.
                     CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
