@@ -809,8 +809,11 @@ namespace
             {
                 EvalPosition(t, &position.x);
                 std::memcpy(outXform + 9, &position, sizeof(position));
+                // A path whose orientation cannot be evaluated (an open one-point path) keeps the
+                // caller's rotation.
                 Quaternion orientation;
-                EvalOrientation(t, &orientation.w);
+                if (!EvalOrientation(t, &orientation.w))
+                    return GR_GENERIC;
                 CI3DMathEngine* math = AcquireSplineMathEngine();
                 Quaternion quaternionInput = orientation;
                 Matrix matrixResult;
@@ -839,9 +842,9 @@ namespace
                 return GR_GENERIC;
             if (m_Orientation)
             {
-                // Writes straight into the caller's output and discards the result.
-                EvalOrientation(t, out);
-                return GR_OK;
+                // Writes straight into the caller's output; an open one-point path writes
+                // nothing and fails.
+                return EvalOrientation(t, out) ? GR_OK : GR_GENERIC;
             }
 
             Vector tangent;

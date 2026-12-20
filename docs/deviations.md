@@ -475,6 +475,7 @@ Guards of this kind, one row per fix:
 | Thorn.dll, `IParamCurve::WrapEvaluate`, `WrapEvaluateToExtended` | A period of 0, or the time `INT_MIN` with period -1, ends with an integer division fault. | Period 0 evaluates the curve at time 0, and period -1 at time -0. |
 | Thorn.dll, the Hermite curves' evaluation | A NaN time reads past the end of the knot array. | The knot pair stops at the last knot. |
 | Thorn.dll, `IParamCurve::AddKey`, `ReplaceKey` | A key with a NaN time is accepted; the evaluation then reads past the knot array, and the curve's values depend on memory contents. | A NaN time is refused like a time outside 0..1. |
+| Thorn.dll, `IMotionPath::GetTransformAt`, `GetOrientationAt` of `CV_CROrientationSplinePath` | On an open path with one point the call succeeds with a rotation or quaternion from stack memory it never wrote. | The call fails and leaves the rotation or quaternion as the caller had it. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
