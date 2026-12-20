@@ -993,9 +993,11 @@ namespace
                 volatile double pointZ = (double)point.z;
                 volatile double pointY = (double)point.y;
                 volatile double pointX = (double)point.x;
-                const int vecWrote =
-                    sprintf(buffer + offset, PERSIST_VEC3_FMT, pointX, pointY, pointZ);
-
+                // The text stops at the end of the buffer; a cut point fails the save below.
+                const int vecWrote = std::snprintf(buffer + offset, size - offset, PERSIST_VEC3_FMT,
+                                                   (double)pointX, (double)pointY, (double)pointZ);
+                if (vecWrote < 0 || (unsigned long)vecWrote >= size - offset)
+                    break;
                 offset += (unsigned long)vecWrote;
 
                 if (m_Orientation)
@@ -1006,9 +1008,11 @@ namespace
                     volatile double quatY = (double)quat.y;
                     volatile double quatX = (double)quat.x;
                     volatile double quatW = (double)quat.w;
-                    const int quatWrote =
-                        sprintf(buffer + offset, PERSIST_QUAT_FMT, quatW, quatX, quatY, quatZ);
-
+                    const int quatWrote = std::snprintf(buffer + offset, size - offset, PERSIST_QUAT_FMT,
+                                                        (double)quatW, (double)quatX, (double)quatY,
+                                                        (double)quatZ);
+                    if (quatWrote < 0 || (unsigned long)quatWrote >= size - offset)
+                        break;
                     offset += (unsigned long)quatWrote;
                 }
 
