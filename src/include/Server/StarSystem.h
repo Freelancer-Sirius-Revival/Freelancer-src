@@ -43,7 +43,8 @@ struct SPBadLandsObjCollisionInfo;
 
 // SrvGameObject.h -- CStarSystem's asteroid factories hand these back, and
 // the explosion takes its record by reference. Pointer/reference only here.
-namespace SrvAsteroid {
+namespace SrvAsteroid
+{
 class CSrvMedAsteroid;
 class CSrvMedMine;
 }
@@ -55,7 +56,8 @@ struct ServerBulletRecord;  // SrvGameObject.h, CSrvGun::LaunchBullets' record
 // The record CSrvGameObject::OnCollision builds and CStarSystem::CollisionDamage reads:
 // the collision source (this object), the sub-object it was hit on, the partner and the
 // partner's sub-object, and Collision::CalcCollisionDamage's result.
-struct CollisionDamageInfo {
+struct CollisionDamageInfo
+{
     unsigned int SourceID;            // +0x00  GetID()
     unsigned int SourceSubObjID;      // +0x04  the event's sub-object word, widened
     unsigned int TargetID;            // +0x08  the partner's GetID()
@@ -87,7 +89,8 @@ struct ServerCreateGuidedInfo;     // CreateInfo.h
 // CStarSystem in SysDB::g_SysMap has m_UseHeap = 0 on all ten lists: nodes are deleted,
 // never pooled. There is no destructor beyond CMetaList's own.
 // ---------------------------------------------------------------------------
-struct CObjectList : public CMetaList<CSrvGameObject> {  // retail: ObjectList
+struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
+{
     CObjectList() : CMetaList<CSrvGameObject>(true) {}
     CObjectList(CObjectList const& other) : CMetaList<CSrvGameObject>(false) { (void)other; }
 
@@ -130,7 +133,8 @@ typedef MetaNode<CSrvGameObject> SystemListNode;
 // ---------------------------------------------------------------------------
 
 // One tracked object, an element of CObserver::m_Tracked.
-struct SystemTrackedObject {
+struct SystemTrackedObject
+{
     // The object being tracked.
     CSrvGameObject* Object;
     // The original has a dword here, the alignment gap before the 8-aligned
@@ -146,7 +150,8 @@ struct SystemTrackedObject {
 
 // CObserver: the per-player view, an element of CStarSystem's player list. Polymorphic,
 // with the virtual destructor as its only virtual member.
-class CObserver {  // retail: Observer
+class CObserver // retail: Observer
+{
 public:
     // Builds the empty tracked-object list and the pending-damage set, zeroes the rest;
     // the only value that comes in is the session id.
@@ -367,7 +372,8 @@ public:
 // moor_small/moor_medium/moor_large docking spheres, types 3/4/5 -- see
 // pub::SpaceObj::InstantDock's docking-sphere test). Names are the decomp's.
 // ---------------------------------------------------------------------------
-struct SystemDockEntry {
+struct SystemDockEntry
+{
     BaseWatcher Object;
     BaseWatcher Target;
     unsigned int BaseID;
@@ -390,7 +396,8 @@ struct SystemDockEntry {
 
 // CStarSystem: the runtime state of one star system, the mapped value of SysDB::g_SysMap.
 // An IObjDB with exactly IObjDB's four virtual methods and no virtual destructor.
-class CStarSystem : public IObjDB {  // retail: StarSystem
+class CStarSystem : public IObjDB // retail: StarSystem
+{
 public:
     CStarSystem();
     // Builds the map's value_type pair; the map's node constructor inlines the same body.
@@ -994,7 +1001,8 @@ public:
 // SysDB::g_SysMap, the exported system table. VC6 spelled the default allocator with the
 // mapped type (allocator<StarSystem>); this is an ordinary std::map with its default
 // allocator, so its decorated name differs from the original's on purpose.
-namespace SysDB {
+namespace SysDB
+{
     typedef std::map<unsigned int, CStarSystem> SysMapType;
     extern SERVER_API SysMapType g_SysMap;  // retail: SysMap
 }

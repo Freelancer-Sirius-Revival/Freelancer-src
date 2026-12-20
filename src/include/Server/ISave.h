@@ -12,7 +12,8 @@
 //
 // A struct, because Common.dll's export Reputation::Save takes `struct ISave *`.
 // This is the only declaration; Common.dll's Reputation::Save includes this header.
-struct ISave {
+struct ISave
+{
 public:
     virtual FILE* GetFile() const = 0;
     virtual void WriteSection(char const* name) = 0;

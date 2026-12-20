@@ -23,7 +23,8 @@
 #include <map>
 #include <vector>
 
-namespace AnimDB {
+namespace AnimDB
+{
 
 // ============================================================================
 // AnimSub -- the value type of both collections. Root is the root object of the resolved

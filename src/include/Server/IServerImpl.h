@@ -30,7 +30,8 @@
 // IServerImpl -- the server's IServer and IChatServer implementation. Bodies:
 // src/Game/Server/IServerImpl.cpp, IServerS.cpp and FLChatServer.cpp (SubmitChat).
 // ===========================================================================
-struct SERVER_ISERVERIMPL_API IServerImpl : public IServer, public IChatServer {
+struct SERVER_ISERVERIMPL_API IServerImpl : public IServer, public IChatServer
+{
 public:
     // --- IServer, slot order (IServer.h) ---
     void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;

@@ -61,7 +61,8 @@ enum PubResult
 // 0x4cf), 2 and 3 clear the pending objectives first (3 with the
 // success heading), 7 / 8 / 9 are the OBJECTIVE / HISTORY / OBJECTIVE_HISTORY keywords of the
 // mission scripts, 0xa prunes the history.
-enum MissionMessageType {
+enum MissionMessageType
+{
     MISSION_MSG_FAILURE = 0,         // the only server type that opens the mission log
     MISSION_MSG_SUCCESS = 1,
     MISSION_MSG_RANDOM_FAILURE = 2,  // a random mission's failure reason (CDestroyMission)
@@ -116,7 +117,8 @@ enum PopUpButton
 // CheckDockPermission and ChooseDockTerminal. Server's pub::SpaceObj::Dock switches the
 // docking lights on for 3 and 4 and stops after the lights for 3; CSrvShip::RequestReturned
 // keeps a dock request (type 0) answered 3 pending (m_DockInUse).
-enum DockHostResponse {  // retail: DOCK_HOST_RESPONSE
+enum DockHostResponse // retail: DOCK_HOST_RESPONSE
+{
     DOCK_HOST_RESPONSE_DENIED_HOSTILE = 0,      // the target's attitude to the ship is hostile
     DOCK_HOST_RESPONSE_ACCESS_DENIED = 1,       // gate locked for the ship / docking not allowed
     DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL = 2, // no terminal fits the ship's class
@@ -131,7 +133,8 @@ enum DockHostResponse {  // retail: DOCK_HOST_RESPONSE
 
 // ZoneShape — used in Zone::GetShape, which answers IZone::Shape: the values are
 // Universe::IZone's ZoneShape (the zone "shape" keyword table, 0 = invalid).
-enum ZoneShape {
+enum ZoneShape
+{
     ZONE_SHAPE_SPHERE = 1,
     ZONE_SHAPE_ELLIPSOID = 2,
     ZONE_SHAPE_BOX = 3,
@@ -142,7 +145,8 @@ enum ZoneShape {
 
 // Why a base's mission vendor has no offers: Content's BuildMissionVendorOffers reports it with
 // GF::ReportWhyMissionVendorEmpty, and the client's NN_MissionVendor picks its text by it.
-enum MVEmptyReason {
+enum MVEmptyReason
+{
     MV_EMPTY_REASON_NONE = 0,             // "No missions available at this time."
     MV_EMPTY_REASON_REPUTATION = 1,       // no faction of the base offers work: "... friendlier with the factions"
     MV_EMPTY_REASON_LEVEL = 2,            // no difficulty for the player: "... a more advanced pilot"
@@ -160,8 +164,10 @@ class WeightedVector;
 // local. Not the same type as IObjInspect::CCargoEnumerator (IObjInspect.h), whose order is
 // (id, archID, count).
 // ---------------------------------------------------------------------------
-namespace pub {
-struct CCargoEnumerator {  // retail: CargoEnumerator
+namespace pub
+{
+struct CCargoEnumerator // retail: CargoEnumerator
+{
     virtual void NotifyCargo(unsigned int const& goodID, int count, unsigned short id) = 0;
 };
 } // namespace pub
@@ -170,10 +176,13 @@ struct Costume; // Costume.h
 struct CharacterDescription; // BaseProperties.h
 
 // pub::Reputation::CEnumerator
-namespace pub {
-namespace Reputation {
+namespace pub
+{
+namespace Reputation
+{
 // One virtual, called with the group id by value.
-struct CEnumerator {  // retail: Enumerator
+struct CEnumerator // retail: Enumerator
+{
     virtual char Execute(unsigned int groupID) = 0;
 };
 
@@ -224,7 +233,8 @@ SERVER_API int __cdecl GetReputation(unsigned int const& groupA, unsigned int co
 SERVER_API int __cdecl GetAttitude(int const& vibeA, int const& vibeB, float& outAttitude);
 } // namespace Reputation
 
-namespace GF {
+namespace GF
+{
 // MakeLocationID(base, room).
 SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, char const* name);
 
@@ -278,19 +288,23 @@ SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accep
 } // namespace pub
 
 // pub::System enumerators and ConnectionType enum
-enum ConnectionType {
+enum ConnectionType
+{
     CONN_TYPE_ALL = 0,
     CONN_TYPE_JUMP_GATE = 1,
     CONN_TYPE_JUMP_HOLE = 2,
     CONN_TYPE_TRADELANE = 3,
 };
 
-namespace pub {
-namespace System {
+namespace pub
+{
+namespace System
+{
 // Not an interface: pub::System::EnumerateConnections writes straight into the caller's
 // arrays at index Count and stops when they are full. Each array holds one field of a
 // SystemConnection.
-struct ConnectionEnumerator {
+struct ConnectionEnumerator
+{
     static unsigned int const CAPACITY = 10;
     unsigned int GotoSystemID[CAPACITY];
     IDString Object[CAPACITY];
@@ -307,7 +321,8 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
 
 // The record pub::System::EnumerateObjects builds from each Universe::SystemObject before
 // handing it to the sink. The type name is the decomp's.
-struct SysObj {
+struct SysObj
+{
     char Nickname[0x20];        // the SystemObject's nickname, cut to 0x20 bytes
     Vector Pos;
     unsigned int ArchetypeID;
@@ -320,13 +335,15 @@ struct SysObj {
 };
 
 // One virtual; the enumeration stops when it returns false.
-struct CSysObjEnumerator {  // retail: SysObjEnumerator
+struct CSysObjEnumerator // retail: SysObjEnumerator
+{
     virtual bool OnObject(SysObj const* object) = 0;
 };
 
 // One virtual, called with the reader already positioned (SetState) on the zone's [Zone]
 // section. The return value is not read.
-struct CZoneEnumerator {  // retail: ZoneEnumerator
+struct CZoneEnumerator // retail: ZoneEnumerator
+{
     virtual void OnZone(unsigned int const* zoneID, INIReader* reader) = 0;
 };
 
@@ -357,7 +374,8 @@ SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* c
                                    unsigned int typeMask, unsigned int& outCount);
 } // namespace System
 
-namespace Zone {
+namespace Zone
+{
 SERVER_API float __cdecl GetRadius(unsigned int zoneID);
 // Signed, negative inside.
 SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point);
@@ -387,17 +405,20 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
 // ============================================================================
 // SrvAsteroid
 // ============================================================================
-namespace CmnAsteroid {
+namespace CmnAsteroid
+{
     class AsteroidSystem;
     class AsteroidField;
 }
 
-namespace SrvAsteroid {
+namespace SrvAsteroid
+{
     // One server-side record ("field entry") per CmnAsteroid::AsteroidField. Defined in
     // src/Game/Server/Space/SrvAsteroid.cpp.
     struct SrvAsteroidField;
 
-    class SERVER_API SrvAsteroidSystem {
+    class SERVER_API SrvAsteroidSystem
+    {
     public:
         SrvAsteroidSystem();
         SrvAsteroidSystem(const SrvAsteroidSystem& other);
@@ -466,7 +487,8 @@ struct SetMissionMessageInfo;
 
 // A player group: its id, its member set and its invite set. IsFull is
 // m_Members.size() >= 8. Only GetMember is const.
-class SERVER_API CPlayerGroup {
+class SERVER_API CPlayerGroup
+{
 public:
     CPlayerGroup();
     CPlayerGroup(const CPlayerGroup& other);
@@ -518,7 +540,8 @@ protected:
 // ============================================================================
 // pub namespaces
 // ============================================================================
-namespace pub {
+namespace pub
+{
 
 SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodity);
 SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize);
@@ -578,7 +601,8 @@ SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale);
 SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex);
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DLL_LoadLibrary
 
-namespace Market {
+namespace Market
+{
     SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv);
     SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice);
     SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice);
@@ -592,8 +616,10 @@ namespace Market {
     SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount);
 }
 
-namespace Audio {
-    struct Tryptich {
+namespace Audio
+{
+    struct Tryptich
+    {
         unsigned int SpaceMusic;
         unsigned int DangerMusic;
         unsigned int BattleMusic;
@@ -614,7 +640,8 @@ namespace Audio {
     SERVER_API int __cdecl PlaySoundEffect(unsigned int playerID, unsigned int soundID);
 }
 
-namespace Phantom {
+namespace Phantom
+{
     SERVER_API int __cdecl Create(unsigned int systemID, const Vector& minPos, const Vector& maxPos, const Matrix& orient, unsigned int flags, void*& outHandle);
     SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector& center, unsigned int flags, void*& outHandle);
     SERVER_API int __cdecl Destroy(void* handle);
@@ -623,7 +650,8 @@ namespace Phantom {
     SERVER_API int __cdecl Detach(void* handle);
 }
 
-namespace AI {
+namespace AI
+{
     SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op);
     SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op);
     // retail: set_directive_priority
@@ -650,8 +678,10 @@ namespace AI {
     SERVER_API void __cdecl RefreshStateGraph(unsigned int flid);  // retail: refresh_state_graph
 }
 
-namespace Player {
-    struct MissionObjective {
+namespace Player
+{
+    struct MissionObjective
+    {
         unsigned int Type;
         FmtStr Description;
     };
@@ -717,8 +747,10 @@ namespace Player {
 // each module expands OWNERLIST_CARGODESC_EXPORTS once (GoodList.cpp, Space/PubSpace.cpp,
 // ClientObjDB.cpp).
 // ============================================================================
-namespace pub {
-namespace SpaceObj {
+namespace pub
+{
+namespace SpaceObj
+{
     // Full definition in SpaceObjInfo.h; COwnerList frees Data with operator delete.
     struct CargoDesc;
 

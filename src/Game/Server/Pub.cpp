@@ -51,11 +51,13 @@ namespace
     std::set<unsigned int> s_ReportedFullConnectionSystems;
 } // namespace
 
-namespace pub {
+namespace pub
+{
 
 // The first argument is never read.
 // Retail: 0x06cffd10
-SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex) {
+SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex)
+{
     g_ReportedFreeTerminal = terminalIndex;
     return 0;
 }
@@ -63,27 +65,33 @@ SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int termina
 // ===========================================================================
 // pub::Zone exports
 // ===========================================================================
-namespace Zone {
+namespace Zone
+{
 
 // Retail: 0x06cfb920
-SERVER_API bool __cdecl VerifyID(unsigned int zoneID) {  // retail: VerifyId
+SERVER_API bool __cdecl VerifyID(unsigned int zoneID) // retail: VerifyId
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     return zone != nullptr;
 }
 
 // Retail: 0x06cfb940
-SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) {  // retail: GetId
+SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) // retail: GetId
+{
     Universe::IZone const* zone = Universe::GetZone(systemID, name);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         return zone->GetNicknameID();
     }
     return 0;
 }
 
 // Retail: 0x06cfb970
-SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID) {
+SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         return zone->SystemID;
     }
     return 0;
@@ -91,10 +99,12 @@ SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID) {
 
 // The out-parameter is a reference to a const pointer, set to the zone's population weights.
 // Retail: 0x06cfb990
-SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<unsigned int>*& outPopulation) {
+SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<unsigned int>*& outPopulation)
+{
 
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         outPopulation = &zone->GetPopulationWeights();
         return 0;
     }
@@ -104,7 +114,8 @@ SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<u
 
 // No id-mask guard.
 // Retail: 0x06cfb9d0
-SERVER_API Vector __cdecl GetPos(unsigned int zoneID) {
+SERVER_API Vector __cdecl GetPos(unsigned int zoneID)
+{
     Vector result = {};
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (!zone) return result;
@@ -113,9 +124,11 @@ SERVER_API Vector __cdecl GetPos(unsigned int zoneID) {
 }
 
 // Retail: 0x06cfba20
-SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMatrix) {
+SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMatrix)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         outMatrix = zone->GetOrientation();
         return 0;
     }
@@ -124,7 +137,8 @@ SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMat
 
 // Returns the zone's cached per-shape radius.
 // Retail: 0x06cfba60
-SERVER_API float __cdecl GetRadius(unsigned int zoneID) {
+SERVER_API float __cdecl GetRadius(unsigned int zoneID)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
         return zone->GetRadius();
@@ -132,9 +146,11 @@ SERVER_API float __cdecl GetRadius(unsigned int zoneID) {
 }
 
 // Retail: 0x06cfba80
-SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize) {
+SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         outSize = zone->GetDimensions();
         return 0;
     }
@@ -142,9 +158,11 @@ SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize) {
 }
 
 // Retail: 0x06cfbad0
-SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape) {
+SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         outShape = (ZoneShape)zone->GetShapeType();
         return 0;
     }
@@ -154,18 +172,22 @@ SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape) {
 
 // No zone -> 1.0 (outside).
 // Retail: 0x06cfbb10
-SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point) {
+SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         return zone->ClassifyPoint(point);
     }
     return 1.0f;
 }
 
 // Retail: 0x06cfbb40
-SERVER_API bool __cdecl InZone(unsigned int zoneID, const Vector& point, float margin) {
+SERVER_API bool __cdecl InZone(unsigned int zoneID, const Vector& point, float margin)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         return zone->InZone(point, margin);
     }
     return false;
@@ -173,27 +195,33 @@ SERVER_API bool __cdecl InZone(unsigned int zoneID, const Vector& point, float m
 
 // Signed (negative inside), not clamped.
 // Retail: 0x06cfbb70
-SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point) {
+SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         return zone->GetDistance(point);
     }
     return 0.0f;
 }
 
 // Retail: 0x06cfbba0
-SERVER_API bool __cdecl Intersect(unsigned int zoneID, const Vector& start, const Vector& end, Vector& hitPoint) {
+SERVER_API bool __cdecl Intersect(unsigned int zoneID, const Vector& start, const Vector& end, Vector& hitPoint)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         return zone->Intersect(start, end, hitPoint) ? true : false;
     }
     return false;
 }
 
 // Retail: 0x06cfbbe0
-SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps) {
+SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         outProps = (unsigned long)zone->GetPropertyFlags();
         return 0;
     }
@@ -204,7 +232,8 @@ SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProp
 // Retail: 0x06cfbc10
 SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroidLoot,
                                         IDString& outDynamicLoot, int& outDifficulty,
-                                        int& outCountMin, int& outCountMax) {
+                                        int& outCountMin, int& outCountMax)
+{
     outAsteroidLoot.Clear();
     outDynamicLoot.Clear();
     outCountMax = 0;
@@ -227,9 +256,11 @@ SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroi
 }
 
 // Retail: 0x06cfbca0
-SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID) {
+SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID)
+{
     Universe::IZone const* zone = Universe::GetZone(zoneID);
-    if (zone != nullptr) {
+    if (zone != nullptr)
+    {
         outNameID = (unsigned int)zone->GetIDsName();
         return 0;
     }
@@ -241,15 +272,18 @@ SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID) {
 // ===========================================================================
 // pub::System exports
 // ===========================================================================
-namespace System {
+namespace System
+{
 
 // No id mask test (that lives inside AddPlayer); a miss returns -1, not PUB_RESULT_NOT_FOUND.
 // CStarSystem::AddPlayer(0) loads the system and then falls out because the session id is
 // zero.
 // Retail: 0x06cface0
-SERVER_API int __cdecl LoadSystem(const unsigned int& systemID) {
+SERVER_API int __cdecl LoadSystem(const unsigned int& systemID)
+{
     CStarSystem* sys = SysDB_LookupSystem(systemID);
-    if (!sys) {
+    if (!sys)
+    {
         return -1;
     }
     sys->AddPlayer(0);
@@ -258,7 +292,8 @@ SERVER_API int __cdecl LoadSystem(const unsigned int& systemID) {
 
 // Looks the solar up with CStarSystem::FindSolar; outID is written only on success.
 // Retail: 0x06cfb260
-SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsigned int& outID) {
+SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsigned int& outID)
+{
     if (name == nullptr || name[0] == '\0') return PUB_RESULT_INVALID_ARGUMENT;
     if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CStarSystem* sys = SysDB_LookupSystem(systemID);
@@ -271,7 +306,8 @@ SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsi
 }
 
 // Retail: 0x06cfb8e0
-SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID) {
+SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID)
+{
     outNameID = 0;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
@@ -281,7 +317,8 @@ SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID) {
 
 // ISystem::GetNestedProperties with a zero-radius sphere at the position.
 // Retail: 0x06cfb880
-SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const Vector& position, unsigned long& outProps) {
+SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const Vector& position, unsigned long& outProps)
+{
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
     Geometry::Sphere query;
@@ -296,24 +333,33 @@ SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const V
 // Appended at [Count]; a record that finds the arrays full is left out, and the system is
 // logged the first time.
 // Retail: 0x06cfb170
-SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, ConnectionEnumerator& enumerator, ConnectionType connectionType) {
+SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, ConnectionEnumerator& enumerator, ConnectionType connectionType)
+{
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
 
     int const count = sys->GetConnectionCount();
-    for (int index = 0; index < count; ++index) {
+    for (int index = 0; index < count; ++index)
+    {
         Universe::SystemConnection record;
         record.Object.Clear();
         sys->GetConnection((unsigned int)index, &record);
-        if (connectionType == CONN_TYPE_JUMP_GATE) {
+        if (connectionType == CONN_TYPE_JUMP_GATE)
+        {
             if (record.GateType != Universe::SOLAR_GATE_JUMP_GATE) continue;
-        } else if (connectionType == CONN_TYPE_JUMP_HOLE) {
+        }
+        else if (connectionType == CONN_TYPE_JUMP_HOLE)
+        {
             if (record.GateType != Universe::SOLAR_GATE_JUMP_HOLE) continue;
-        } else if (connectionType != CONN_TYPE_ALL) {
+        }
+        else if (connectionType != CONN_TYPE_ALL)
+        {
             continue;
         }
-        if (enumerator.Count >= ConnectionEnumerator::CAPACITY) {
-            if (s_ReportedFullConnectionSystems.insert(systemID).second) {
+        if (enumerator.Count >= ConnectionEnumerator::CAPACITY)
+        {
+            if (s_ReportedFullConnectionSystems.insert(systemID).second)
+            {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: System %s has more than %u jump gates and jump "
                       "holes; the ones past the %uth are left out of its connection list\n",
@@ -336,7 +382,8 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
 // not read. Each record becomes a SysObj (two strncpy of 0x20, no terminator forced);
 // OnObject returning false stops the walk.
 // Retail: 0x06cfb2e0
-SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator) {
+SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator)
+{
     int result = PUB_RESULT_NOT_FOUND;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     INIReader reader;
@@ -344,7 +391,8 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
 
     result = 0;
     int const count = sys->GetObjectCount();
-    for (int index = 0; index < count; ++index) {
+    for (int index = 0; index < count; ++index)
+    {
         Universe::SystemObject record;
         record.Nickname.Clear();
         record.Reputation.Clear();
@@ -370,7 +418,8 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
 // Opens the system file and, for every zone-list entry, restores the reader state and
 // calls OnZone with the zone id and the reader.
 // Retail: 0x06cfad60
-SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumerator& enumerator) {
+SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumerator& enumerator)
+{
     int result = PUB_RESULT_NOT_FOUND;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     INIReader reader;
@@ -383,7 +432,8 @@ SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumera
     std::list<Universe::SystemZone> const* zones = sys->GetZones();
     std::list<Universe::SystemZone>::const_iterator it = zones->begin();
     std::list<Universe::SystemZone>::const_iterator end = zones->end();
-    for (; it != end; ++it) {
+    for (; it != end; ++it)
+    {
         reader.SetState(it->ReaderState);
         unsigned int zoneID = it->Zone->GetID();
         enumerator.OnZone(&zoneID, &reader);
@@ -397,7 +447,8 @@ SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumera
 // Retail: 0x06cfad10
 SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* const buffer,
                                     unsigned int maxResults, const Vector& position, float radius,
-                                    unsigned int typeMask, unsigned int& outCount) {
+                                    unsigned int typeMask, unsigned int& outCount)
+{
     outCount = 0;
     CStarSystem* const system = SysDB_LookupSystem(systemID);
     if (system == nullptr) return PUB_RESULT_NOT_FOUND;
@@ -410,7 +461,8 @@ SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* c
 // Retail: 0x06cfb640
 SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, float radius,
                                        unsigned int* const outZones, unsigned int maxZones,
-                                       unsigned int& outCount) {
+                                       unsigned int& outCount)
+{
     outCount = 0;
     if (radius < 0.0f) return PUB_RESULT_INVALID_ARGUMENT;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
@@ -425,7 +477,8 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, fl
     hits.Count = 0;
     SpatialFill(tree, &query, &hits);
 
-    for (unsigned int index = 0; index < hits.Count; ++index) {
+    for (unsigned int index = 0; index < hits.Count; ++index)
+    {
         if (outCount >= maxZones) break;
         Universe::IZone const* zone = static_cast<Universe::IZone const*>(hits.Items[index]);
         if (SphereCull(query, zone)) continue;
@@ -441,7 +494,8 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, fl
 SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform,
                                           float angleX, float angleY, float distance,
                                           unsigned int* const outZones, unsigned int maxZones,
-                                          unsigned int& outCount) {
+                                          unsigned int& outCount)
+{
     outCount = 0;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
@@ -457,7 +511,8 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
     hits.Count = 0;
     SpatialFillFrustum(tree, &query, &hits);
 
-    for (unsigned int index = 0; index < hits.Count; ++index) {
+    for (unsigned int index = 0; index < hits.Count; ++index)
+    {
         if (outCount >= maxZones) break;
         Universe::IZone const* zone = static_cast<Universe::IZone const*>(hits.Items[index]);
         if (FrustumCull(query, zone)) continue;
@@ -472,7 +527,8 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
 // ===========================================================================
 // pub::Market exports
 // ===========================================================================
-namespace Market {
+namespace Market
+{
 
 // Base-specific exports use BaseDB::FindBase (a miss FDUMPs "Base %u is invalid") and a lookup in
 // the base's market map. Every failure returns PUB_RESULT_INVALID_ARGUMENT, never -1. Only
@@ -481,7 +537,8 @@ namespace Market {
 
 // MinInventory on a hit, 0 on a miss.
 // Retail: 0x06d185c0
-SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv) {
+SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv)
+{
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0 || (goodID & FLIDMaker::ID_VALUE_MASK) == 0)
         return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
@@ -495,14 +552,16 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
 // Returns the stored price; Common computes and truncates it once at load time
 // (MarketGoodInfo, BaseData.h), nothing is recomputed here.
 // Retail: 0x06d18610
-SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice) {
+SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice)
+{
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0 || (goodID & FLIDMaker::ID_VALUE_MASK) == 0)
         return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
-    if (it != base->Market.end()) {
+    if (it != base->Market.end())
+    {
         outPrice = it->second.Price;
         return 0;
     }
@@ -512,7 +571,8 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
 }
 
 // Retail: 0x06d18660
-SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice) {
+SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice)
+{
     if ((goodID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CGoodInfo const* good = GoodList::FindByID(goodID);
     if (!good) return PUB_RESULT_INVALID_ARGUMENT;
@@ -522,7 +582,8 @@ SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice) {
 
 // Unlike its neighbours it does not screen the good id first.
 // Retail: 0x06d18690
-SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist) {
+SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist)
+{
     CGoodInfo const* good = GoodList::FindByID(goodID);
     if (!good) return PUB_RESULT_INVALID_ARGUMENT;
     outDist = (unsigned int)good->JumpDist;
@@ -531,7 +592,8 @@ SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDis
 
 // A good absent from the base's market returns success with outDemand set to false.
 // Retail: 0x06d186c0
-SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand) {
+SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand)
+{
     outDemand = false;
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0 || (goodID & FLIDMaker::ID_VALUE_MASK) == 0)
         return PUB_RESULT_INVALID_ARGUMENT;
@@ -539,7 +601,8 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
-    if (it != base->Market.end()) {
+    if (it != base->Market.end())
+    {
         outDemand = (it->second.Type == TRANSACTION_BUY_AND_SELL ||
                      it->second.Type == TRANSACTION_DEMAND_ONLY);
     }
@@ -548,23 +611,27 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
 
 // The two commodity filters. GoodList::FindByID gets the id out of the mapped value, not
 // the map key, and the good must be in the commodity category.
-static bool MarketGoodIsCommodity(MarketGoodInfo const& entry) {
+static bool MarketGoodIsCommodity(MarketGoodInfo const& entry)
+{
     CGoodInfo const* info = GoodList::FindByID(entry.GoodID);
     return info != nullptr && info->Category == (unsigned int)GOOD_CATEGORY_COMMODITY;
 }
 
-static bool MarketGoodForSale(MarketGoodInfo const& entry) {
+static bool MarketGoodForSale(MarketGoodInfo const& entry)
+{
     return MarketGoodIsCommodity(entry) &&
            (entry.Type == TRANSACTION_BUY_AND_SELL || entry.Type == TRANSACTION_SALE_ONLY);
 }
 
-static bool MarketGoodInDemand(MarketGoodInfo const& entry) {
+static bool MarketGoodInDemand(MarketGoodInfo const& entry)
+{
     return MarketGoodIsCommodity(entry) &&
            (entry.Type == TRANSACTION_BUY_AND_SELL || entry.Type == TRANSACTION_DEMAND_ONLY);
 }
 
 // Retail: 0x06d18710
-SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount) {
+SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount)
+{
     *outCount = 0;   // before the id test, with no pointer test
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
@@ -572,7 +639,8 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
     BaseData* base = entry->Data;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it) {
+         it != base->Market.end(); ++it)
+    {
         if (MarketGoodForSale(it->second))
             count++;
     }
@@ -583,7 +651,8 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
 // The cap is read from *inOutCount once; an over-cap good is skipped but the walk
 // continues. No pointer tests.
 // Retail: 0x06d18750
-SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods, int* inOutCount) {
+SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods, int* inOutCount)
+{
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
@@ -591,7 +660,8 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
     int const maxCount = *inOutCount;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it) {
+         it != base->Market.end(); ++it)
+    {
         if (!MarketGoodForSale(it->second))
             continue;
         if (count >= maxCount)
@@ -603,7 +673,8 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
 }
 
 // Retail: 0x06d18790
-SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount) {
+SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount)
+{
     *outCount = 0;   // before the id test, with no pointer test
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
@@ -611,7 +682,8 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
     BaseData* base = entry->Data;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it) {
+         it != base->Market.end(); ++it)
+    {
         if (MarketGoodInDemand(it->second))
             count++;
     }
@@ -621,7 +693,8 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
 
 // Reads the capacity from inOutCount and replaces it with the number of IDs written.
 // Retail: 0x06d187d0
-SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount) {
+SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount)
+{
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
@@ -629,7 +702,8 @@ SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int*
     int const maxCount = *inOutCount;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it) {
+         it != base->Market.end(); ++it)
+    {
         if (!MarketGoodInDemand(it->second))
             continue;
         if (count >= maxCount)

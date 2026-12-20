@@ -34,12 +34,14 @@ namespace
     DecompExtended::Registration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);
 } // namespace
 
-void Server_FLS1Transform(char* data, int length) {
+void Server_FLS1Transform(char* data, int length)
+{
     // The length test is signed, so a negative or zero length does nothing.
     if (length <= 0)
         return;
 
-    for (int i = 0; i < length; ++i) {
+    for (int i = 0; i < length; ++i)
+    {
         unsigned char const keyByte = (unsigned char)FLS1_KEY_STRING[i & 3];
         // 8-bit add that wraps; the forced top bit keeps the mask non-zero.
         unsigned char const mask = (unsigned char)(
@@ -54,12 +56,15 @@ void Server_FLS1Transform(char* data, int length) {
 
 // Retail: 0x06d4eac0
 CSaveGame::CSaveGame()
-    : File(nullptr), Contents() {
+    : File(nullptr), Contents()
+{
 }
 
 // Retail: 0x06d4eae0
-void CSaveGame::CloseFile() {
-    if (File != nullptr) {
+void CSaveGame::CloseFile()
+{
+    if (File != nullptr)
+    {
         fclose(File);
         File = nullptr;
     }
@@ -67,7 +72,8 @@ void CSaveGame::CloseFile() {
 
 // Keeps the byte count actually read, which can shrink in text mode as CRLF becomes LF.
 // Retail: 0x06d48960
-void CSaveGame::ReadTail(long offset) {
+void CSaveGame::ReadTail(long offset)
+{
     fseek(File, 0, SEEK_END);
     long const size = ftell(File) - offset;
     fseek(File, offset, SEEK_SET);
@@ -78,7 +84,8 @@ void CSaveGame::ReadTail(long offset) {
 
 // The same in-place transform decodes a loaded save and encodes a new one.
 // Retail: 0x06d48b60
-void CSaveGame::Encode() {
+void CSaveGame::Encode()
+{
     // When the buffer is empty, the signed length test stops before any access.
     int const length = (int)Contents.size();
     Server_FLS1Transform(&Contents[0], length);
@@ -89,17 +96,20 @@ void CSaveGame::Encode() {
 // ---------------------------------------------------------------------------
 
 CSaveGameWriter::CSaveGameWriter()
-    : CSaveGame(), ISave(), m_Path() {
+    : CSaveGame(), ISave(), m_Path()
+{
     // The path is set in Open().
 }
 
 // Retail: 0x06d4c310
-CSaveGameWriter::~CSaveGameWriter() {
+CSaveGameWriter::~CSaveGameWriter()
+{
     // If the FILE* is still set, the same encode-and-rewrite as Close().
     Close();
 }
 
-bool CSaveGameWriter::Open(char const* inPath) {
+bool CSaveGameWriter::Open(char const* inPath)
+{
     m_Path = inPath;
     // "w+t": the "+" lets Close() read the file back through this handle; the "t"
     // means the CRLFs the text write produces collapse on read-back, so the encoded
@@ -111,7 +121,8 @@ bool CSaveGameWriter::Open(char const* inPath) {
 
 // Only publish a character save after the last buffered write succeeds.
 // Retail: 0x06d4eb00
-bool CSaveGameWriter::Close() {
+bool CSaveGameWriter::Close()
+{
     if (File == nullptr)
         return true;
 
@@ -125,7 +136,8 @@ bool CSaveGameWriter::Close() {
 
 // Text mode translates CRLF to LF. Encode only the bytes read, not the on-disk size.
 // Retail: 0x06d53b90
-bool CSaveGameWriter::ReadBackAndEncode() {
+bool CSaveGameWriter::ReadBackAndEncode()
+{
     if (fflush(File) != 0 || fseek(File, 0, SEEK_END) != 0)
         return false;
     long const size = ftell(File);
@@ -141,7 +153,8 @@ bool CSaveGameWriter::ReadBackAndEncode() {
     return true;
 }
 
-bool CSaveGameWriter::RewriteEncoded() {
+bool CSaveGameWriter::RewriteEncoded()
+{
     FILE* const output = fopen(m_Path.c_str(), "wb");
     if (output == nullptr)
         return false;
@@ -153,41 +166,48 @@ bool CSaveGameWriter::RewriteEncoded() {
 }
 
 // Retail: 0x06ce10f0
-FILE* CSaveGameWriter::GetFile() const {
+FILE* CSaveGameWriter::GetFile() const
+{
     return File;
 }
 
 // None of the six writers tests the FILE*. They must only be called after a successful Open.
 // Retail: 0x06d4c260
-void CSaveGameWriter::WriteSection(char const* name) {
+void CSaveGameWriter::WriteSection(char const* name)
+{
     fprintf(File, "\n[%s]\n", name);
 }
 
 // Retail: 0x06d4c2e0
-void CSaveGameWriter::WriteFloat(char const* key, float value) {
+void CSaveGameWriter::WriteFloat(char const* key, float value)
+{
     // Widened to double for %g.
     fprintf(File, "%s = %g\n", key, (double)value);
 }
 
 // Retail: 0x06d4c2c0
-void CSaveGameWriter::WriteUInt(char const* key, unsigned int value) {
+void CSaveGameWriter::WriteUInt(char const* key, unsigned int value)
+{
     fprintf(File, "%s = %u\n", key, value);
 }
 
 // Retail: 0x06d4c2a0
-void CSaveGameWriter::WriteInt(char const* key, int value) {
+void CSaveGameWriter::WriteInt(char const* key, int value)
+{
     fprintf(File, "%s = %d\n", key, value);
 }
 
 // The method Server_WriteCostume calls.
 // Retail: 0x06d4c280
-void CSaveGameWriter::WriteString(char const* key, char const* value) {
+void CSaveGameWriter::WriteString(char const* key, char const* value)
+{
     fprintf(File, "%s = %s\n", key, value);
 }
 
 // A null line still writes a newline. Otherwise the supplied text is the format string.
 // Retail: 0x06d4c230
-void CSaveGameWriter::WriteLine(char const* text) {
+void CSaveGameWriter::WriteLine(char const* text)
+{
     // Passes the caller's string as the format string (no "%s"), skipped when null,
     // then a newline.
     if (text != nullptr)

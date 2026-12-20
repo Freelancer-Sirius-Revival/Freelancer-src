@@ -78,12 +78,14 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     CEqObj* const owner = Ceqobj();
 
     EquipTraverser walk(-1, true);
-    for (;;) {
+    for (;;)
+    {
         CEquip* const equip = owner->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
 
-        if (equip->IsDestroyed()) {
+        if (equip->IsDestroyed())
+        {
             out.AddDamageEntry(equip->GetID(), 0.0f,
                                  DamageEntry::SubObjFate::DISAPPEAR);
             continue;
@@ -99,7 +101,8 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
 
     // Same pass over the arch groups.
     ArchGrpTraverser groups;
-    for (;;) {
+    for (;;)
+    {
         ArchGroup* const group = owner->GetArchGroups().Traverse(groups);
         if (group == nullptr)
             break;

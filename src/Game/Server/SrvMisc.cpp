@@ -18,12 +18,15 @@
 #include <new>
 #include <vector>
 
-namespace pub {
-namespace SpaceObj {
+namespace pub
+{
+namespace SpaceObj
+{
 
 // Appends a default EquipDesc; the caller then sets the new last element.
 // AddEquipmentItem(.., false) never folds.
-static void SpaceObj_AppendDefaultEquip(EquipDescVector& out) {
+static void SpaceObj_AppendDefaultEquip(EquipDescVector& out)
+{
     EquipDesc const blank;
     out.AddEquipmentItem(blank, false);
 }
@@ -36,7 +39,8 @@ static void SpaceObj_AppendDefaultEquip(EquipDescVector& out) {
 void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                            SubObjectID::EquipIDMaker* idMaker,
                                            COwnerList<CargoDesc> const* cargo,
-                                           EquipDescVector* out) {
+                                           EquipDescVector* out)
+{
     // Reserve size + cargo node count.
     unsigned int requiredCapacity = (out->begin() == nullptr) ? 0
         : (unsigned int)(out->End - out->begin());
@@ -44,7 +48,8 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         ++requiredCapacity;
     unsigned int const capacity = (out->begin() == nullptr) ? 0
         : (unsigned int)(out->Cap - out->begin());
-    if (capacity < requiredCapacity) {                                          // unsigned compare
+    if (capacity < requiredCapacity) // unsigned compare
+    {
         int const allocCount = (int)requiredCapacity >= 0 ? (int)requiredCapacity : 0;
         EquipDesc* const newBuf = static_cast<EquipDesc*>(
             ::operator new((size_t)allocCount * sizeof(EquipDesc)));
@@ -61,17 +66,20 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
     }
 
     std::vector<CacheString> const* const podHardpoints = arch->GetLegalHps(HP_TYPE_CARGO_POD);
-    if (podHardpoints != nullptr && !podHardpoints->empty()) {
+    if (podHardpoints != nullptr && !podHardpoints->empty())
+    {
         int const hardpointCount = (int)podHardpoints->size();
         int cargoIndex = 0;
         for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr;
-             node = node->Next) {
+             node = node->Next)
+        {
             CargoDesc const* const desc = node->Data;
             CGoodInfo const* const good = GoodList::FindByID(desc->GoodID);
             unsigned int const archID = good->ArchID;
             Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(archID);
             Archetype::CCargoPodArchetype* const pod = equipment->GetPodAppearance();
-            if (pod == nullptr) {
+            if (pod == nullptr)
+            {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Equipment(%s) has no pod_appearance.  Transport loadout aborted.",
                       __FILE__, __LINE__,
@@ -84,7 +92,8 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 (double)desc->Count / (double)hardpointCount);
             int remainingUnits = (int)desc->Count;
             for (std::vector<CacheString>::const_iterator hardpoint = podHardpoints->begin();
-                 hardpoint != podHardpoints->end(); ++hardpoint) {
+                 hardpoint != podHardpoints->end(); ++hardpoint)
+            {
                 SpaceObj_AppendDefaultEquip(*out);
                 EquipDesc* last = out->End - 1;
                 last->SetID(idMaker->CreateEquipID());
@@ -112,7 +121,8 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
     }
 
     // No cargo-pod hardpoint: every node.
-    for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next) {
+    for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
+    {
         CargoDesc const* const desc = node->Data;
         SpaceObj_AppendDefaultEquip(*out);
         EquipDesc* const last = out->End - 1;

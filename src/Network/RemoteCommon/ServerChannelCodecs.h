@@ -47,10 +47,12 @@ struct CEqObjCreateInfo;
 
 // The costume part of the create-object block. The constructor zeroes the six fields; the
 // destructor frees a non-null id array.
-struct RPCServerCreateObjectCostume {
+struct RPCServerCreateObjectCostume
+{
     RPCServerCreateObjectCostume()
         : Head(0), Body(0), LeftHand(0), RightHand(0), Count(0), IDs(nullptr) {}
-    ~RPCServerCreateObjectCostume() {
+    ~RPCServerCreateObjectCostume()
+    {
         if (IDs != nullptr) ::operator delete(IDs);
     }
     RPCServerCreateObjectCostume(const RPCServerCreateObjectCostume&) = delete;
@@ -65,7 +67,8 @@ struct RPCServerCreateObjectCostume {
 };
 
 // The create-object block of CREATESHIP and CREATESOLAR. The containers are this toolchain's.
-struct RPCServerCreateObjectFields {
+struct RPCServerCreateObjectFields
+{
     RPCServerCreateObjectFields();
     RPCServerCreateObjectFields(const RPCServerCreateObjectFields&) = delete;
     RPCServerCreateObjectFields& operator=(const RPCServerCreateObjectFields&) = delete;
@@ -113,32 +116,39 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
 
 // Member order of the block, right after CDAPacket.
 template<bool dataFirst>
-struct RPCServerBlobFields {
+struct RPCServerBlobFields
+{
     unsigned int Size;
     unsigned char* Data;
 };
 template<>
-struct RPCServerBlobFields<true> {
+struct RPCServerBlobFields<true>
+{
     unsigned char* Data;
     unsigned int Size;
 };
 
 template<unsigned int packetTypeID, bool dataFirst = false>
-class CServerBlobPacket : public CDAPacket, public RPCServerBlobFields<dataFirst> {
+class CServerBlobPacket : public CDAPacket, public RPCServerBlobFields<dataFirst>
+{
 public:
-    CServerBlobPacket() : CDAPacket(packetTypeID) {
+    CServerBlobPacket() : CDAPacket(packetTypeID)
+    {
         this->Size = 0;
         this->Data = nullptr;
     }
-    ~CServerBlobPacket() override {
+    ~CServerBlobPacket() override
+    {
         if (this->Data != nullptr) ::operator delete(this->Data);
     }
     // The senders' helper: data = operator new(inSize), copy, then size = inSize. A previous
     // block is not released. False when the block cannot be allocated (memory exhausted); the
     // packet then keeps no data and the senders release it unsent.
-    bool SetData(const void* inData, unsigned int inSize) {
+    bool SetData(const void* inData, unsigned int inSize)
+    {
         this->Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
-        if (this->Data == nullptr) {
+        if (this->Data == nullptr)
+        {
             this->Size = 0;
             return false;
         }
@@ -148,7 +158,8 @@ public:
     }
     // A size of 0 still runs every check.
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&this->Size, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -159,7 +170,8 @@ public:
     // (PACKET_DECODE_OVERRUN), allocates (PACKET_NO_MEMORY on failure), then reads and copies
     // the body. A block already held is overwritten, not freed.
     unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), inSize);
         if (!stream.Get(&this->Size, 4)) return MarshalError;
         if (!RPCWireFits(*this, this->Size)) MarshalError = PACKET_DECODE_OVERRUN;
@@ -169,7 +181,8 @@ public:
         if (!stream.Get(this->Data, this->Size)) return MarshalError;
         return stream.Finish(outLength, false);
     }
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerBlobPacket>(outPacket);
     }
 };

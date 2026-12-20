@@ -105,7 +105,8 @@ namespace
         // The sub-target is read even when the target is null.
         IObjRW* const target = ship->GetTarget();
         unsigned short const subTarget = ship->GetSubTarget();
-        if (target != nullptr) {
+        if (target != nullptr)
+        {
             SetTargetInfo msg;
             msg.ObjectID = ship->GetID();
             msg.SubObjID = SUBOBJ_ID_NONE;
@@ -119,7 +120,8 @@ namespace
         // The ship's EquipManager, guns only. The loop ends on the first null CEGun::Cast
         // (end of traversal or a non-gun), it does not skip and keep walking.
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        for (;;) {
+        for (;;)
+        {
             CEGun* const gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
             if (gun == nullptr)
                 break;
@@ -230,7 +232,8 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
 
         // One SETTARGET for the missile's own target and sub-target.
         IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
-        if (target != nullptr) {
+        if (target != nullptr)
+        {
             SetTargetInfo msg;
             msg.ObjectID = guided->GetID();
             msg.SubObjID = SUBOBJ_ID_NONE;
@@ -300,7 +303,8 @@ void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* r
 
     CObject* const raw = obj->Cobj();
     CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-    if (ship != nullptr) {
+    if (ship != nullptr)
+    {
         msg.Throttle = ship->GetThrottle();
         msg.State = (unsigned char)obj->GetBehaviorID();
     }
@@ -446,7 +450,8 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
     if (m_ShipGone != 0)
         return;
 
-    if (obj->IsDestroyed()) {
+    if (obj->IsDestroyed())
+    {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Ship(%d) 'dead' before creation packet sent.",
               __FILE__, __LINE__, obj->GetID());
         return;
@@ -516,18 +521,21 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 
     std::list<SystemTrackedObject*>::iterator const node = FindByID(wire.ObjectID);
 
-    if (node == m_Tracked.end()) {
+    if (node == m_Tracked.end())
+    {
         // Not tracked. The client is still told when the object belonged to this very
         // player...
         unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
-        if (ownerPlayer == m_PlayerID) {
+        if (ownerPlayer == m_PlayerID)
+        {
             g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
             return false;
         }
 
         // ...or when it is a solar other than a waypoint (SOLAR_TYPE_BITS): those exist on
         // the client whether or not this player ever tracked them.
-        if ((obj->GetTypeBits() & SOLAR_TYPE_BITS) != 0) {
+        if ((obj->GetTypeBits() & SOLAR_TYPE_BITS) != 0)
+        {
             g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
         }
         return false;
@@ -535,7 +543,8 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 
     // Tracked: notify only when the client was ever told the object exists.
     SystemTrackedObject* const record = *node;
-    if (record->CreatedOnClient) {
+    if (record->CreatedOnClient)
+    {
         g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
     }
 
@@ -559,7 +568,8 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
     // Solar only.
     CObject* const raw = obj->Cobj();
     CSimple* solar = nullptr;
-    if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SOLAR)) {
+    if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SOLAR))
+    {
         solar = obj->Csimple();
     }
 
@@ -570,19 +580,23 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
     if (!send && solar != nullptr && (solar->GetType() & OBJ_TRADELANE_RING) != 0)
         send = true;
 
-    if (!send) {
+    if (!send)
+    {
         // In single player there is nothing to defer TO.
         if (SinglePlayer())
             return;
         // A non-solar is dropped outright.
         if (solar == nullptr)
             return;
-        if (deferredRecord->Count != 0) {
+        if (deferredRecord->Count != 0)
+        {
             // The caller's second record is already populated, so send that one instead of
             // remembering the id.
             record = deferredRecord;
             send = true;
-        } else {
+        }
+        else
+        {
             m_PendingDamageIDs.insert(objID);
             return;
         }
@@ -600,7 +614,8 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
                          Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
                          int textCount, unsigned int permutationIDs, float duration)
 {
-    if (!SinglePlayer()) {
+    if (!SinglePlayer())
+    {
         CSrvGameObject* senderObj = nullptr;
         CStarSystem* senderSystem = nullptr;
         if (!Server_FindObject(senderID, senderObj, senderSystem))
@@ -608,7 +623,8 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
         if (!IsObjectVisible(senderObj))
             return;
     }
-    if (!SinglePlayer()) {
+    if (!SinglePlayer())
+    {
         CSrvGameObject* receiverObj = nullptr;
         CStarSystem* receiverSystem = nullptr;
         if (!Server_FindObject(receiverID, receiverObj, receiverSystem))
@@ -632,7 +648,8 @@ void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload
     if (m_ShipGone != 0)
         return;
 
-    if (obj->IsDestroyed()) {
+    if (obj->IsDestroyed())
+    {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: CounterMeasure(%d) 'dead' before creation packet sent.",
               __FILE__, __LINE__, obj->GetID());
         return;
@@ -663,12 +680,14 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
         return;
 
     // An empty range skips straight to the send; it does not return.
-    for (CSrvGameObject* const* it = first; it != last; ++it) {
+    for (CSrvGameObject* const* it = first; it != last; ++it)
+    {
         CSrvGameObject* const obj = *it;
 
         // The whole call is ABANDONED on the first dead entry (not a `continue`), and at
         // ERROR level, unlike the other three.
-        if (obj->IsDestroyed()) {
+        if (obj->IsDestroyed())
+        {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Loot(%d) 'dead' before creation packet sent.",
                   __FILE__, __LINE__, obj->GetID());
             return;
@@ -724,7 +743,8 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
     if (m_ShipGone != 0)
         return;
 
-    if (obj->IsDestroyed()) {
+    if (obj->IsDestroyed())
+    {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Mine(%d) 'dead' before creation packet sent.",
               __FILE__, __LINE__, obj->GetID());
         return;
@@ -747,7 +767,8 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
 void CObserver::SendMineExplosion(MineExplosion* rec)
 {
     unsigned int const mineID = rec->MineID;
-    if (!SinglePlayer()) {
+    if (!SinglePlayer())
+    {
         CSrvGameObject* const obj = Server_LookupGameObject(mineID);
         if (!IsObjectVisible(obj))
             return;
@@ -763,7 +784,8 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
     // The first hit ends the walk.
     bool wasCreatedOnClient = false;
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
-         node != m_Tracked.end(); ++node) {
+         node != m_Tracked.end(); ++node)
+    {
         SystemTrackedObject* const record = *node;
         if (record->Object->GetID() != *objID)
             continue;
@@ -797,7 +819,8 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* do
     // As above: one hit at most.
     bool wasCreatedOnClient = false;
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
-         node != m_Tracked.end(); ++node) {
+         node != m_Tracked.end(); ++node)
+    {
         SystemTrackedObject* const record = *node;
         if (record->Object->GetID() != *objID)
             continue;
@@ -947,7 +970,8 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
     // Group mates see each other further. Both slots are indexed raw (no IsValid). A group
     // mate beyond the group radius falls through to the stranger test.
     CPlayerGroup const* const myGroup = g_Players[m_PlayerID].Group;
-    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group) {
+    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group)
+    {
         if (distSq <= s_ViewRadiusSqGroupMate)
             return true;
     }
@@ -967,7 +991,8 @@ bool CObserver::IsObjectIDVisible(unsigned int objID)
 std::list<SystemTrackedObject*>::iterator CObserver::FindByID(unsigned int objID)
 {
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
-         node != m_Tracked.end(); ++node) {
+         node != m_Tracked.end(); ++node)
+    {
         if ((*node)->Object->GetID() == objID)
             return node;
     }
@@ -978,7 +1003,8 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByID(unsigned int objID
 std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObject* obj)
 {
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
-         node != m_Tracked.end(); ++node) {
+         node != m_Tracked.end(); ++node)
+    {
         if ((*node)->Object == obj)
             return node;
     }
@@ -1009,7 +1035,8 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
 // Retail: 0x06cf7440
 void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
 {
-    for (SystemTrackedObject* const record : m_Tracked) {
+    for (SystemTrackedObject* const record : m_Tracked)
+    {
         CSrvGameObject* const obj = record->Object;
         if (obj == nullptr)
             continue;

@@ -179,7 +179,8 @@ bool CDirectiveRamOp::Validate()
 CDirectiveTractorBeamOp::CDirectiveTractorBeamOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_TRACTOR_BEAM_OP)
     , TargetID(0)
-    , Field10(1){
+    , Field10(1)
+{
 }
 
 CDirectiveTractorBeamOp::CDirectiveTractorBeamOp(CDirectiveTractorBeamOp const&) = default;
@@ -400,7 +401,8 @@ bool CDirectiveGuideOp::Validate()
 CSetFlagParams::CSetFlagParams()
     : CBaseOp(OP_TYPE_SET_FLAG_PARAMS)
     , FlagID(2)
-    , Enabled(0){
+    , Enabled(0)
+{
 }
 
 // Retail: 0x062a89e0

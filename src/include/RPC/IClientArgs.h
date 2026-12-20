@@ -22,7 +22,8 @@
 // read by nothing. CharacterSelect never writes Attitude, so it ships whatever its stack held
 // there.
 // ---------------------------------------------------------------------------
-struct ServerSetReputationInfo {
+struct ServerSetReputationInfo
+{
     int VibeHandle;
     float Attitude;                         // Reputation::Vibe::AttitudeTowards out-param
     unsigned int Affiliation;                // Reputation::Vibe::Get out-param 2
@@ -43,7 +44,8 @@ struct ServerSetReputationInfo {
 // +0x08 = the server clock. +0x04 is never written. rpclocal's sender reads dwords 0, 2 and 3
 // (PayloadChannel2.cpp, MarshalCharSelectVerified).
 // ---------------------------------------------------------------------------
-struct ServerCharSelectVerifiedInfo {
+struct ServerCharSelectVerifiedInfo
+{
     int VibeHandle;                         // +0x00
     unsigned int Unused_0x04;               // +0x04  not written by the sender's caller
     double ServerTime;                      // +0x08
@@ -58,7 +60,8 @@ static_assert(sizeof(ServerCharSelectVerifiedInfo) == 0x10,
 // and its receiver rebuilds them. Server.dll's CStarSystem::AddPlayer builds one per set entry
 // of CObject::GetActivateState in its multiplayer solar walk: {object id, 1, entry index}.
 // ---------------------------------------------------------------------------
-struct PayloadServerActivateObject {
+struct PayloadServerActivateObject
+{
     unsigned int ObjectID;
     unsigned char Activate;
     unsigned char Pad_0x05[3];
@@ -73,7 +76,8 @@ struct PayloadServerActivateObject {
 // Its only builder is Server.dll's CStarSystem::ArriveShip: the ship's id, the jump object's
 // GetTypeBits() (0 when there is none), *Pos, and MatrixToQuaternion(*Orient).
 // ---------------------------------------------------------------------------
-struct PayloadServerSystemSwitchIn {
+struct PayloadServerSystemSwitchIn
+{
     unsigned int ShipID;     // object id
     unsigned int JumpObjTypeBits;     // jump object type bits
     Vector Position;
@@ -85,7 +89,8 @@ struct PayloadServerSystemSwitchIn {
 // The sender and the receiver copy it straight. Server.dll's only builder is
 // CStarSystem::TractorLoot; UnitsTaken is the low word of the count.
 // ---------------------------------------------------------------------------
-struct PayloadServerItemTractored {
+struct PayloadServerItemTractored
+{
     unsigned int LootID;     // +0x00  loot object id
     unsigned int ShipID;     // +0x04  tractoring ship id
     unsigned short TractorEquipID;   // +0x08  tractor equipment id
@@ -98,7 +103,8 @@ static_assert(sizeof(PayloadServerItemTractored) == 0x0c, "ITEMTRACTORED payload
 // the receiver copy it straight. Server.dll's only builder is CStarSystem::UseItem; Count is the
 // low word.
 // ---------------------------------------------------------------------------
-struct PayloadServerUseItem {
+struct PayloadServerUseItem
+{
     unsigned int ObjectID;     // +0x00  object id
     unsigned short EquipID;   // +0x04  equipment id
     unsigned short Count;   // +0x06  count
@@ -113,7 +119,8 @@ static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 // without one), the request's orientation as is, and the launch position minus the rotated
 // HpMount offset.
 // ---------------------------------------------------------------------------
-struct ServerLaunchInfo {
+struct ServerLaunchInfo
+{
     unsigned int ShipID;        // ship id
     unsigned int LaunchObjID;   // launch object id
     unsigned int LaunchPosIndex; // LaunchPos index (-1: none)
@@ -128,7 +135,8 @@ struct ServerLaunchInfo {
 // SPObjUpdateInfo: Timestamp is its double timestamp narrowed to float, Throttle a raw bit
 // copy of its throttle (the wire and the client read it as a float), State its state byte.
 // ---------------------------------------------------------------------------
-struct CommonUpdateObjectInfo {
+struct CommonUpdateObjectInfo
+{
     unsigned int ObjectID;
     Quaternion Orientation;
     Vector Position;
@@ -165,7 +173,8 @@ struct CommonUpdateObjectInfo {
 // ---------------------------------------------------------------------------
 
 // The values of PayloadServerSetDirective::DirectiveKind.
-enum ServerDirectiveKind {
+enum ServerDirectiveKind
+{
     DIRECTIVE_KIND_CANCEL = 0,
     DIRECTIVE_KIND_DELAY = 1,
     DIRECTIVE_KIND_DOCK = 2,
@@ -174,7 +183,8 @@ enum ServerDirectiveKind {
     DIRECTIVE_KIND_IDLE = 5,
 };
 
-struct PayloadServerSetDirective {
+struct PayloadServerSetDirective
+{
     unsigned int DirectiveKind;        // +0x00  ServerDirectiveKind (see above); never seeded
     // +0x04  0 from the ctor seed (SubmitDirective never sets it); the client receiver never
     // reads it
@@ -224,7 +234,8 @@ static_assert(sizeof(PayloadServerSetDirective) == 0x94, "SETDIRECTIVE payload 0
 // assigned from the caller's text, Type = the MissionMessageType. rpclocal's sender flattens
 // Text and ships Type; rpclocal keeps its own spelling through the typedef below.
 // ---------------------------------------------------------------------------
-struct SetMissionMessageInfo {  // retail: CSetMissionMessage
+struct SetMissionMessageInfo // retail: CSetMissionMessage
+{
     FmtStr Text;
     unsigned int Type;              // MissionMessageType
 };
@@ -238,7 +249,8 @@ typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 // its Type and the third argument as a byte. rpclocal's sender ships MissionID,
 // ObjectiveIndex and the flattened Text; it never reads ObjectiveType.
 // ---------------------------------------------------------------------------
-struct ServerReplaceMissionObjectiveInfo {
+struct ServerReplaceMissionObjectiveInfo
+{
     unsigned int MissionID;        // mission id
     FmtStr Text;                    // MissionObjective::Description
     unsigned int ObjectiveType;     // MissionObjective::Type (Server writes it, rpclocal never reads it)
@@ -254,7 +266,8 @@ struct ServerReplaceMissionObjectiveInfo {
 // to a byte, the fourth argument. rpclocal's sender reads the dword, the byte and the low
 // word of State.
 // ---------------------------------------------------------------------------
-struct ServerMissionObjectiveStateInfo {
+struct ServerMissionObjectiveStateInfo
+{
     unsigned int MissionID;    // mission id
     unsigned char ObjectiveIndex;   // objective index (third argument, as a byte)
     unsigned char Pad_0x05[3];
@@ -270,7 +283,8 @@ struct ServerMissionObjectiveStateInfo {
 // visibility test and hands the record to IClient::SendServerBurnFuse; rpclocal's sender
 // (MarshalBurnFuse) copies every field up to Lit.
 // ---------------------------------------------------------------------------
-struct ServerBurnFuseInfo {
+struct ServerBurnFuseInfo
+{
     unsigned int SourceID;
     unsigned int ObjectID;
     unsigned int FuseID;        // IDString value
@@ -289,12 +303,14 @@ struct ServerBurnFuseInfo {
 // empty, CPlayerGroup::DelMember.
 // ---------------------------------------------------------------------------
 // The element array is a plain array plus the struct's Count.
-struct ServerMissionObjectiveEntry {
+struct ServerMissionObjectiveEntry
+{
     FmtStr Text;
     unsigned int State;             // a BYTE on the wire, widened to a dword here
 };
 
-struct ServerSetMissionObjectivesInfo {
+struct ServerSetMissionObjectivesInfo
+{
     unsigned int MissionID;                // +0x00
     ServerMissionObjectiveEntry* Entries;  // +0x04
     unsigned int Count;                     // +0x08
@@ -308,7 +324,8 @@ static_assert(sizeof(ServerSetMissionObjectivesInfo) == 0x40,
 
 // CPlayerGroup::SetMissionObjectives's argument (Pub.h): the same record under the name the
 // Server.dll export is mangled with.
-struct MissionObjectives : ServerSetMissionObjectivesInfo {
+struct MissionObjectives : ServerSetMissionObjectivesInfo
+{
 };
 
 // ---------------------------------------------------------------------------
@@ -329,7 +346,8 @@ enum RequestSpaceScriptCameraMode : unsigned int
 // 0x104: Server.dll's SafeStrcpy bound and the rpclocal receiver's string local.
 const unsigned int REQUEST_SPACE_SCRIPT_NAME_SIZE = 0x104;
 
-struct ServerRequestSpaceScriptInfo {
+struct ServerRequestSpaceScriptInfo
+{
     unsigned int ObjectID;                       // object id
     char Name[REQUEST_SPACE_SCRIPT_NAME_SIZE];         // script name
     unsigned int PosXBits;                       // position x (float bits)
@@ -346,7 +364,8 @@ struct ServerRequestSpaceScriptInfo {
 // count (a byte); its sender reads the same three fields. freelancer.exe copies the name into
 // a TString<16> and passes the relations to Reputation::Set.
 // ---------------------------------------------------------------------------
-struct ServerSetGroupFeelingsInfo {
+struct ServerSetGroupFeelingsInfo
+{
     char Name[0x10];
     ::Reputation::Relation* Relations;
     unsigned char RelationCount;
@@ -362,7 +381,8 @@ struct ServerSetGroupFeelingsInfo {
 // freelancer.exe reads them as the ship and the gate. The payload is this struct as it
 // stands.
 // ---------------------------------------------------------------------------
-struct ServerSystemSwitchOutInfo {
+struct ServerSystemSwitchOutInfo
+{
     unsigned int ShipID;        // +0x00
     unsigned int GateID;        // +0x04  the jump object the ship leaves through
 };
@@ -376,7 +396,8 @@ static_assert(sizeof(ServerSystemSwitchOutInfo) == 0x08, "SYSTEM_SWITCH_OUT argu
 // object (whose docking base it reads) and passes +0x08 on as the base id. The payload is
 // this struct as it stands.
 // ---------------------------------------------------------------------------
-struct ServerLandInfo {
+struct ServerLandInfo
+{
     unsigned int ShipID;        // +0x00
     unsigned int DockID;        // +0x04  the object docked with
     unsigned int BaseID;        // +0x08
@@ -396,7 +417,8 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 // and pass its address, and freelancer.exe reads the whole dword. The wire shape is
 // PayloadServerDestroyObject (Payloads.h).
 // ---------------------------------------------------------------------------
-struct ServerDestroyObjectInfo {
+struct ServerDestroyObjectInfo
+{
     unsigned int ObjectID;      // +0x00
     // +0x04 a DestroyType (SpaceObjInfo.h): 0 = vanish / out-of-range, 1 = destroyed
     // (explosion / death camera), 2 = tractored in.
@@ -409,7 +431,8 @@ static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct
 // The packet widens EquipID to a dword. The local receiver restores the word and zeroes
 // its padding.
 // ---------------------------------------------------------------------------
-struct ServerRepairObjectInfo {
+struct ServerRepairObjectInfo
+{
     unsigned int ObjectID;
     unsigned short EquipID;
     unsigned short Pad_0x06;    // zeroed by the local receiver
@@ -423,7 +446,8 @@ struct ServerRepairObjectInfo {
 // writes an int into Param; freelancer.exe reads Param as float bits. Which type is meant is
 // not known.
 // ---------------------------------------------------------------------------
-struct PayloadServerCfgInterfaceNotification {
+struct PayloadServerCfgInterfaceNotification
+{
     unsigned int NotifType;
     unsigned int Param;
     unsigned char Enable;
@@ -437,7 +461,8 @@ struct PayloadServerCfgInterfaceNotification {
 // transform.Translation, Orient = CI3DMathEngine::MatrixToQuaternion(transform.Rotation) in
 // (W,X,Y,Z) order, then fov and aspect; the field names below are that builder's.
 // ---------------------------------------------------------------------------
-struct PayloadServerSetCamera {
+struct PayloadServerSetCamera
+{
     Vector Position;
     Quaternion Orient;
     float Fov;
@@ -448,7 +473,8 @@ struct PayloadServerSetCamera {
 // IClient::SendServerAdjustAttitude, FLPACKET_SERVER_ADJUSTATTITUDE (channel 2, opcode 0x2a).
 // The second field is a float on both sides. The argument IS the wire payload.
 // ---------------------------------------------------------------------------
-struct PayloadServerAdjustAttitude {
+struct PayloadServerAdjustAttitude
+{
     unsigned int VibeHandle;    // +0x00
     float Attitude;           // +0x04
 };
@@ -478,7 +504,8 @@ enum LoadHintKind : unsigned int
 // IClient::SendServerExplodeAsteroidMine (FLPACKET_SERVER_EXPLODEASTEROIDMINE, whose payload
 // is these four dwords). Built by CSrvMedMine::Update: the mine's own id, then Direction
 // scaled by m_ExplosionOffset.
-struct MineExplosion {
+struct MineExplosion
+{
     unsigned int MineID;              // CObserver::SendMineExplosion resolves it
     Vector Offset;
 };

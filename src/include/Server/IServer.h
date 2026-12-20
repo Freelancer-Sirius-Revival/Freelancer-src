@@ -19,7 +19,8 @@
 //
 // The session ID is implicit in single player. Its position in the interface varies by
 // method. For example, GoTradelane takes it first and PlayerLaunch takes it last.
-struct IServer {
+struct IServer
+{
     virtual void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) = 0;
 
     virtual void ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) = 0;
@@ -238,7 +239,8 @@ struct IServer {
 };
 
 // The chat interface; IServerImpl derives from both IServer and IChatServer.
-class IChatServer {
+class IChatServer
+{
 public:
     // size is the byte size of data, a BinaryRDL buffer (SubmitChat hands both to
     // CBinaryRDLReader::ExtractTextFromBuffer). systemID is -1 when the caller has none

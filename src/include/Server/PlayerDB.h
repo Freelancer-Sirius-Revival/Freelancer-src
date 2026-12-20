@@ -55,7 +55,8 @@ typedef std::basic_string<char, CaseInsensitiveCharTraits> CaseInsensitiveString
 // admin flags. Server.dll exports exactly these CAccount members: the four special
 // members, the vtable, AppendCharacterNames, DeleteCharacterFromID, ForceLogout and
 // InitFromFolder. The data is public and PlayerDB.cpp reads it directly.
-class SERVER_API CAccount {
+class SERVER_API CAccount
+{
 public:
     CAccount();
     CAccount(const CAccount& other);
@@ -101,7 +102,8 @@ public:
 // ============================================================================
 // PlayerData is defined in PlayerData.h.
 
-class SERVER_API PlayerDB {
+class SERVER_API PlayerDB
+{
 public:
     PlayerDB();
     PlayerDB(const PlayerDB& other);

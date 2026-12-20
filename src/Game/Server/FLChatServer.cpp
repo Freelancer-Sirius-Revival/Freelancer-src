@@ -99,12 +99,14 @@ extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
 // The control block to every active slot, through the IChatClient. The ushort param is read
 // once, before the loop.
 // Retail: 0x06d19110
-void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param) {
+void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param)
+{
     PlayerData* slot = g_Players.TraverseActive(nullptr);
     if (slot == nullptr)
         return;
     unsigned int const word = param & 0xffff;
-    do {
+    do
+    {
         unsigned int const target = MakeChatID(slot->ClientID);
         GroupMsgPayload payload;
         payload.MsgType = msgType;
@@ -143,7 +145,8 @@ namespace
 // on the group-control channel: IChatClient::SendCommonChatMsg(recipient,
 // GROUP_CHAT_SOURCE_ID, 8, &{Type, ClientID}).
 // ---------------------------------------------------------------------------
-struct ChatGroupControl {
+struct ChatGroupControl
+{
     unsigned int Type;
     unsigned int ClientID;    // a ushort, zero-extended
 };
@@ -179,24 +182,29 @@ namespace
 
         // A groupless inviter founds one, joining it first.
         CPlayerGroup* group = inviterSlot.Group;
-        if (group == nullptr) {
+        if (group == nullptr)
+        {
             group = new CPlayerGroup();
             group->AddMember(inviter);
         }
 
-        if (inviterSlot.ClientID == inviteeSlot.ClientID) {
+        if (inviterSlot.ClientID == inviteeSlot.ClientID)
+        {
             ChatGroup_Send(inviter, BaseGroupMessage::CANNOT_INVITE_SELF, inviterSlot.ClientID);  // inviting yourself
             return;
         }
-        if (s_BlockInvitesOnMission && inviteeSlot.GroupMissionID != 0) {
+        if (s_BlockInvitesOnMission && inviteeSlot.GroupMissionID != 0)
+        {
             ChatGroup_Send(inviterSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, inviteeSlot.ClientID);
             return;
         }
-        if (group->GetMemberCount() >= (unsigned int)s_MaxGroupMembers) {
+        if (group->GetMemberCount() >= (unsigned int)s_MaxGroupMembers)
+        {
             ChatGroup_Send(inviter, BaseGroupMessage::GROUP_FULL, inviterSlot.ClientID);  // group full
             return;
         }
-        if (group->IsMember(inviteeSlot.ClientID)) {
+        if (group->IsMember(inviteeSlot.ClientID))
+        {
             ChatGroup_Send(inviter, BaseGroupMessage::ALREADY_IN_YOUR_GROUP, inviteeSlot.ClientID);  // already a member
             return;
         }
@@ -224,23 +232,28 @@ namespace
         CPlayerGroup* const oldGroup = joinerSlot.Group;
         CPlayerGroup* const group = inviterSlot.Group;
 
-        if (joinerSlot.ClientID == inviterSlot.ClientID) {
+        if (joinerSlot.ClientID == inviterSlot.ClientID)
+        {
             ChatGroup_Send(joiner, BaseGroupMessage::CANNOT_JOIN_OWN_GROUP, joinerSlot.ClientID);
             return;
         }
-        if (group == nullptr || !group->IsInvited(joinerSlot.ClientID)) {
+        if (group == nullptr || !group->IsInvited(joinerSlot.ClientID))
+        {
             ChatGroup_Send(joiner, BaseGroupMessage::NOT_INVITED, joinerSlot.ClientID);
             return;
         }
-        if (group->IsMember(joinerSlot.ClientID)) {
+        if (group->IsMember(joinerSlot.ClientID))
+        {
             ChatGroup_Send(joiner, BaseGroupMessage::ALREADY_MEMBER, inviterSlot.ClientID);
             return;
         }
-        if (s_BlockInvitesOnMission && joinerSlot.GroupMissionID != 0) {
+        if (s_BlockInvitesOnMission && joinerSlot.GroupMissionID != 0)
+        {
             ChatGroup_Send(joinerSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, joinerSlot.ClientID);
             return;
         }
-        if (group->GetMemberCount() >= (unsigned int)s_MaxGroupMembers) {
+        if (group->GetMemberCount() >= (unsigned int)s_MaxGroupMembers)
+        {
             ChatGroup_Send(joiner, BaseGroupMessage::GROUP_NOW_FULL, inviterSlot.ClientID);
             return;
         }
@@ -258,7 +271,8 @@ namespace
     {
         PlayerData& slot = g_Players[player];                        // unchecked
         CPlayerGroup* const group = slot.Group;
-        if (group != nullptr) {
+        if (group != nullptr)
+        {
             group->DelMember(slot.ClientID);
             return;
         }
@@ -271,7 +285,8 @@ namespace
 // ---------------------------------------------------------------------------
 
 // SubmitChat's on-stack context, handed to every command callback.
-struct ChatCommandContext {
+struct ChatCommandContext
+{
     ChatID Sender;
     ChatID Target;
     const char* Data;       // the encoded message (RenderDisplayList bytes)
@@ -284,7 +299,8 @@ typedef bool (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::
 
 // Server.dll's own RDL append: one clone of node at the tail. Common.dll keeps its own copy.
 // Retail: 0x06d1b1b0
-void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
+void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node)
+{
     CRDLNode* copy = node.Clone();
     RdlListNode* sentinel = rdl.GetNodeList();
     RdlListNode* tail = sentinel->Prev;
@@ -321,7 +337,8 @@ namespace
         classObject.push_back(L'-');
         classObject.push_back((wchar_t)0x0d);
         classObject.push_back((wchar_t)0x20);
-        for (unsigned int code = 0x100; code <= 0xffff; ++code) {
+        for (unsigned int code = 0x100; code <= 0xffff; ++code)
+        {
             const wchar_t ch = (wchar_t)code;
             WORD type = 0;
             if (GetStringTypeW(CT_CTYPE1, &ch, 1, &type) != 0 && (type & C1_SPACE) != 0)
@@ -332,7 +349,8 @@ namespace
     }
 } // namespace
 
-struct ChatCommand {
+struct ChatCommand
+{
     std::wregex* Pattern;
     ChatCommandFn Callback;
 
@@ -401,7 +419,8 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
         Server_RdlAppend(rdl, node);
     }
     unsigned int size = 0;
-    if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size)) {
+    if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+    {
         g_ChatClientInterface->SendCommonChatMsg(ChatID(target), ChatID(CHAT_ID_CONSOLE), size,
                                                   s_ChatCommandBuffer);
     }
@@ -427,11 +446,14 @@ namespace
             Server_RdlAppend(rdl, node);
         }
         unsigned int size = 0;
-        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size)) {
+        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+        {
             ctx->Data = s_ChatCommandBuffer;
             ctx->Size = size;
             ctx->PassThrough = true;
-        } else {
+        }
+        else
+        {
             ChatNotice(__LINE__, "Failed to re-encode chat message.\n");
         }
     }
@@ -446,17 +468,23 @@ namespace
             CStyleNode node(0x3ea8);
             Server_RdlAppend(rdl, node);
         }
-        if (args->size() == 2) {
+        if (args->size() == 2)
+        {
             CTextNode node((*args)[1], -1);                         // basic_string overload
             Server_RdlAppend(rdl, node);
-        } else {
+        }
+        else
+        {
             CTextNode node(L"invalid argument count", -1);
             Server_RdlAppend(rdl, node);
         }
         unsigned int size = 0;
-        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size)) {
+        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+        {
             g_ChatClientInterface->SendCommonChatMsg(ctx->Sender, ctx->Sender, size, s_ChatCommandBuffer);
-        } else {
+        }
+        else
+        {
             ChatNotice(__LINE__, "Failed to encode echo message.\n");
         }
         return true;
@@ -640,7 +668,8 @@ namespace
     {
         const unsigned char* cursor = static_cast<const unsigned char*>(data);
         unsigned long left = size;
-        while (left != 0) {
+        while (left != 0)
+        {
             if (left < 8)
                 return false;
             int type;
@@ -649,7 +678,8 @@ namespace
             memcpy(&length, cursor + 4, sizeof(length));
             if (length > left - 8)
                 return false;
-            if (length != 0) {
+            if (length != 0)
+            {
                 if (type == RDL_RECORD_TEXT &&
                     wmemchr(reinterpret_cast<const wchar_t*>(cursor + 8), L'\0', length / 2) == nullptr)
                     return false;
@@ -671,7 +701,8 @@ namespace
     // 8. Byte 2 of the target clear: a private message.
     void SendPrivateChat(ChatID sender, ChatID target, unsigned int senderWord, unsigned int encodedSize)
     {
-        if (g_PrivateChatHook != nullptr) {
+        if (g_PrivateChatHook != nullptr)
+        {
             if (sender.ID == CHAT_ID_CONSOLE)
                 g_PrivateChatHook(s_ChatText, (int)(target.ID & 0xffff));
             else if (target.ID == CHAT_ID_CONSOLE)
@@ -688,14 +719,16 @@ namespace
     void SendUniverseChat(ChatID target, PlayerData* senderSlot, unsigned int senderWord, unsigned int encodedSize)
     {
         if (senderSlot != nullptr &&
-            !senderSlot->Account->Admin) {
+            !senderSlot->Account->Admin)
+        {
             ChatNotice(__LINE__, "Universe chat attempted from an account without the proper rights.\n");
             return;
         }
         if (g_UniverseChatHook != nullptr)
             g_UniverseChatHook(s_ChatText, (int)senderWord);
         for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
-             slot = g_Players.TraverseActive(slot)) {
+             slot = g_Players.TraverseActive(slot))
+        {
             g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->ClientID)), target,
                                                       encodedSize, s_ChatSendBuffer);
         }
@@ -704,7 +737,8 @@ namespace
     // 10. System: the sender's system and/or systemID.
     void SendSystemChat(ChatID target, PlayerData* senderSlot, int systemID, unsigned int encodedSize)
     {
-        if (senderSlot == nullptr && systemID == -1) {
+        if (senderSlot == nullptr && systemID == -1)
+        {
             ChatNotice(__LINE__, "System chat attempted without a player or console system.\n");
             return;
         }
@@ -713,9 +747,11 @@ namespace
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(s_ChatText, senderSlot != nullptr
                                              ? (int)senderSlot->SystemID : systemID);
-        for (; slot != nullptr; slot = g_Players.TraverseActive(slot)) {
+        for (; slot != nullptr; slot = g_Players.TraverseActive(slot))
+        {
             if ((senderSlot != nullptr && slot->SystemID == senderSlot->SystemID) ||
-                (int)slot->SystemID == systemID) {
+                (int)slot->SystemID == systemID)
+            {
                 g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->ClientID)), target,
                                                           encodedSize, s_ChatSendBuffer);
             }
@@ -727,18 +763,21 @@ namespace
     void SendLocalChat(ChatID sender, ChatID target, PlayerData* senderSlot, unsigned int senderWord,
                        unsigned int encodedSize)
     {
-        if (senderSlot == nullptr) {
+        if (senderSlot == nullptr)
+        {
             ChatNotice(__LINE__, "Local chat attempted from console.\n");
             return;
         }
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(s_ChatText, (int)senderSlot->SystemID);
         SysDB::SysMapType::iterator found = SysDB::g_SysMap.find(senderSlot->SystemID);
-        if (found != SysDB::g_SysMap.end()) {
+        if (found != SysDB::g_SysMap.end())
+        {
             std::set<unsigned int> owners;
             found->second.CollectCreatedOwners(senderWord, &owners);
             std::set<unsigned int>::const_iterator it = owners.begin();
-            for (; it != owners.end(); ++it) {
+            for (; it != owners.end(); ++it)
+            {
                 g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(*it)), target,
                                                           encodedSize, s_ChatSendBuffer);
             }
@@ -749,9 +788,12 @@ namespace
     // 12. Group.
     void SendGroupChat(PlayerData* senderSlot, unsigned int encodedSize)
     {
-        if (senderSlot != nullptr && senderSlot->Group != nullptr) {
+        if (senderSlot != nullptr && senderSlot->Group != nullptr)
+        {
             senderSlot->Group->DeliverChat(encodedSize, s_ChatSendBuffer);
-        } else {
+        }
+        else
+        {
             ChatNotice(__LINE__, "Console group chat attempted. Feature is not implemented.\n");
         }
     }
@@ -762,7 +804,8 @@ namespace
 void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
 {
     // 1. The command table, built once.
-    if (!s_ChatCommandsBuilt) {
+    if (!s_ChatCommandsBuilt)
+    {
         // The patterns in GRETA notation:
         // u"^echo\s+(.*)", u"^(invite|i)\s+(.*)", u"^(join|j)\s+(.*)", u"^(leave|lv)",
         // u"^(universe|u)\s+(.*)", u"^(system|s)\s+(.*)", u"^(local|l)\s+(.*)",
@@ -784,11 +827,13 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
 
     // 2. Group control: {verb, player id}.
-    if (target.ID == GROUP_CHAT_SOURCE_ID) {
+    if (target.ID == GROUP_CHAT_SOURCE_ID)
+    {
         if (size != 8)
             return;
         const unsigned int* const control = static_cast<const unsigned int*>(data);
-        switch (control[0]) {
+        switch (control[0])
+        {
         case BaseGroupMessage::INVITE:
             ChatGroup_Invite(sender.GetPlayerID(), control[1], nullptr);
             return;
@@ -815,7 +860,8 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
                                          static_cast<const char*>(data), size);
 
     // 4. The command pass, walking the table BACKWARDS, matching the text after the '/'.
-    if (decodedSize != 0 && s_ChatText[0] == L'/') {
+    if (decodedSize != 0 && s_ChatText[0] == L'/')
+    {
         ChatCommandContext ctx;
         ctx.Sender = sender;
         ctx.Target = target;
@@ -823,7 +869,8 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         ctx.Size = size;
         ctx.PassThrough = false;
         std::list<ChatCommand>::reverse_iterator it = s_ChatCommands.rbegin();
-        for (; it != s_ChatCommands.rend(); ++it) {
+        for (; it != s_ChatCommands.rend(); ++it)
+        {
             if (!it->Match(&ctx, s_ChatText + 1))
                 continue;
             if (!ctx.PassThrough)
@@ -840,19 +887,25 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     RenderDisplayList rdl;
     const unsigned int senderWord = sender.GetPlayerID();
     PlayerData* const senderSlot = g_Players.IsValid(senderWord) ? &g_Players[senderWord] : nullptr;
-    if (senderSlot != nullptr) {
+    if (senderSlot != nullptr)
+    {
         {
             CStyleNode node(0xd5ec);
             Server_RdlAppend(rdl, node);
         }
-        if (senderSlot->HasSelectedCharacter()) {
+        if (senderSlot->HasSelectedCharacter())
+        {
             CTextNode node(senderSlot->GetCharacterName(), -1);
             Server_RdlAppend(rdl, node);
-        } else {
+        }
+        else
+        {
             CTextNode node(L"<unnamed>", -1);
             Server_RdlAppend(rdl, node);
         }
-    } else {
+    }
+    else
+    {
         {
             CStyleNode node(0x6c0e);
             Server_RdlAppend(rdl, node);
@@ -867,17 +920,21 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         Server_RdlAppend(rdl, node);
     }
     unsigned int encodedSize = 0;
-    if (!s_ChatWriter.WriteBuffer(rdl, s_ChatSendBuffer, 0x400, encodedSize)) {
+    if (!s_ChatWriter.WriteBuffer(rdl, s_ChatSendBuffer, 0x400, encodedSize))
+    {
         ChatNotice(__LINE__, "Failed to encode chat sender name.\n");
         return;
     }
 
     // 6. Append the caller's payload after the header when it fits (32-bit sum), else a
     // red notice appended to the header list and the whole thing re-encoded.
-    if (encodedSize + size <= 0x400) {
+    if (encodedSize + size <= 0x400)
+    {
         memcpy(s_ChatSendBuffer + encodedSize, data, size);
         encodedSize = encodedSize + size;
-    } else {
+    }
+    else
+    {
         TextRenderAttributes attrs;
         attrs.Packed = 0x1d1dbf11;
         {
@@ -888,7 +945,8 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
             CTextNode node(L"<message too big>", -1);
             Server_RdlAppend(rdl, node);
         }
-        if (!s_ChatWriter.WriteBuffer(rdl, s_ChatSendBuffer, 0x400, encodedSize)) {
+        if (!s_ChatWriter.WriteBuffer(rdl, s_ChatSendBuffer, 0x400, encodedSize))
+        {
             ChatNotice(__LINE__, "Failed to encode \"too big chat\" error message.\n");
             return;
         }
@@ -899,23 +957,28 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
                                          s_ChatSendBuffer, encodedSize);
 
     // 8-12. The routes: by byte 2 of the target, then by the channel ids.
-    if (((target.ID >> 16) & 0xff) == 0) {
+    if (((target.ID >> 16) & 0xff) == 0)
+    {
         SendPrivateChat(sender, target, senderWord, encodedSize);
         return;
     }
-    if (target.ID == CHAT_ID_UNIVERSE) {
+    if (target.ID == CHAT_ID_UNIVERSE)
+    {
         SendUniverseChat(target, senderSlot, senderWord, encodedSize);
         return;
     }
-    if (target.ID == CHAT_ID_SYSTEM) {
+    if (target.ID == CHAT_ID_SYSTEM)
+    {
         SendSystemChat(target, senderSlot, systemID, encodedSize);
         return;
     }
-    if (target.ID == CHAT_ID_LOCAL) {
+    if (target.ID == CHAT_ID_LOCAL)
+    {
         SendLocalChat(sender, target, senderSlot, senderWord, encodedSize);
         return;
     }
-    if (target.ID == CHAT_ID_GROUP) {
+    if (target.ID == CHAT_ID_GROUP)
+    {
         SendGroupChat(senderSlot, encodedSize);
         return;
     }
@@ -924,9 +987,10 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
 }
 
     // IChatServer::SubmitChat; the body touches no member of IServerImpl.
-void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) {
-        Server_SubmitChat(sender, size, data, target, systemID);
-    }
+void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
+{
+    Server_SubmitChat(sender, size, data, target, systemID);
+}
 
 // Chat hooks. The text is the decoded chat message (s_ChatText); in the original the text
 // parameter is an unsigned short*, VC6's wchar_t.

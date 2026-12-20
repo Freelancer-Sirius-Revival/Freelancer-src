@@ -42,12 +42,14 @@
 #include <list>
 #include <cwchar>
 
-namespace pub {
+namespace pub
+{
 
 // ===========================================================================
 // pub::AI exports
 // ===========================================================================
-namespace AI {
+namespace AI
+{
 
 // OpRtype values. The functions below return the literal values:
 //   0  SubmitState: personality applied / zone cleared
@@ -61,7 +63,8 @@ namespace AI {
 // CBaseOp::Priority, BehaviorID (-1 until a branch sets it). Common's own builders use the
 // same three words (e.g. LaunchAction.cpp).
 static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int priority,
-                                               unsigned int behaviorID) {
+                                               unsigned int behaviorID)
+{
     IDirectiveInfo dir;
     dir.Kind = kind;
     dir.Priority = (pub::AI::DirectivePriority)priority;
@@ -73,29 +76,35 @@ static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned 
 // PathfindManager; CSetFlagParams sets one of two flags. Zone and flag ops, and unknown ops,
 // return 4.
 // Retail: 0x06d5c8d0
-SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
+SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
+{
     if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) return (OpRtype)4;
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return (OpRtype)4;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
 
-    if (op->OperationType == OP_TYPE_SET_PERSONALITY_PARAMS) {
+    if (op->OperationType == OP_TYPE_SET_PERSONALITY_PARAMS)
+    {
         CSetPersonalityParams* params = static_cast<CSetPersonalityParams*>(op);
         behavior->SetStateGraph(params->StateGraphID, false);
         // -1 means "leave the callback as it is".
-        if (params->DirectiveCallbackObject != reinterpret_cast<CDirectiveCallback*>(-1)) {
+        if (params->DirectiveCallbackObject != reinterpret_cast<CDirectiveCallback*>(-1))
+        {
             behavior->SetDirectiveCallback(params->DirectiveCallbackObject);
         }
-        if (params->ContentCallbackObject != reinterpret_cast<CContentCallback*>(-1)) {
+        if (params->ContentCallbackObject != reinterpret_cast<CContentCallback*>(-1))
+        {
             behavior->SetContentCallback(params->ContentCallbackObject);
         }
-        if (params->SetPersonality != 0) {
+        if (params->SetPersonality != 0)
+        {
             behavior->SetPersonality(params->Value);
         }
         return OP_R_TYPE_SUCCESS;
     }
 
-    if (op->OperationType == OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS) {
+    if (op->OperationType == OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS)
+    {
         CSetZoneBehaviorParams* params = static_cast<CSetZoneBehaviorParams*>(op);
         PathfindManager* pathfind = behavior->GetPathfind();
 
@@ -111,20 +120,28 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
         zone.Box.dim[2] = 0.0f;
         zone.TargetKey = 0;
 
-        if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_NORMAL) {
+        if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_NORMAL)
+        {
             zone.Invert = 0;
-        } else if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_INVERTED) {
+        }
+        else if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_INVERTED)
+        {
             zone.Invert = 1;
-        } else if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE) {
+        }
+        else if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE)
+        {
             pathfind->ClearUserZone();
             return OP_R_TYPE_SUCCESS;
         }
 
-        if (params->Mode == CSetZoneBehaviorParams::ZONE_SPHERE) {
+        if (params->Mode == CSetZoneBehaviorParams::ZONE_SPHERE)
+        {
             zone.Mode = CSetZoneBehaviorParams::ZONE_SPHERE;
             zone.TargetPoint = params->TargetPoint;
             zone.Radius = params->Radius;
-        } else if (params->Mode == CSetZoneBehaviorParams::ZONE_BOX) {
+        }
+        else if (params->Mode == CSetZoneBehaviorParams::ZONE_BOX)
+        {
             // Center = (max + min) * 0.5f, each component stored to float before use;
             // extents = |min - center|.
             zone.Mode = CSetZoneBehaviorParams::ZONE_BOX;
@@ -135,7 +152,9 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
             zone.Box.dim[0] = std::fabs(params->BoxMin.x - centerX);
             zone.Box.dim[1] = std::fabs(params->BoxMin.y - centerY);
             zone.Box.dim[2] = std::fabs(params->BoxMin.z - centerZ);
-        } else if (params->Mode == CSetZoneBehaviorParams::ZONE_OBJECT) {
+        }
+        else if (params->Mode == CSetZoneBehaviorParams::ZONE_OBJECT)
+        {
             zone.Mode = CSetZoneBehaviorParams::ZONE_OBJECT;
             zone.Radius = params->Radius;
             zone.TargetKey = params->TargetID;
@@ -148,10 +167,13 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
     if (op->OperationType != OP_TYPE_SET_FLAG_PARAMS)
         return (OpRtype)4;
     CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
-    if (params->FlagID == 0) {
+    if (params->FlagID == 0)
+    {
         // PathfindManager's obstacle avoidance flag.
         behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled);
-    } else if (params->FlagID == 1) {
+    }
+    else if (params->FlagID == 1)
+    {
         // The gun groups' "fire control active" flag that AIFireControl.cpp tests.
         behavior->GetSys()->GunGroups.SetEnabled(params->Enabled);
     }
@@ -161,7 +183,8 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
 
 // OpType -> behavior id pairs of SubmitDirective's AI branch, in test order. A match builds a
 // DIRECTIVE_INFO_BEHAVIOR info with the id before SetCurrentDirective.
-struct SubmitDirectiveBehavior {
+struct SubmitDirectiveBehavior
+{
     int OpType;
     unsigned int BehaviorID;
 };
@@ -185,7 +208,8 @@ static const SubmitDirectiveBehavior SUBMIT_DIRECTIVE_BEHAVIORS[] = {
 // PlayerDB::IsValidShipOwner (a live slot whose ship is this object), the directive goes
 // to that player's client (player branch); otherwise to the AI.
 // Retail: 0x06d5cbb0
-SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
+SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
+{
     if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) return (OpRtype)4;
     if (!op->Validate()) return OP_R_TYPE_INVALID;
 
@@ -199,7 +223,8 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
 
     unsigned int ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
-    if (g_Players.IsValidShipOwner(ownerPlayer, flid)) {
+    if (g_Players.IsValidShipOwner(ownerPlayer, flid))
+    {
         // Player branch. Each of the six supported kinds default-constructs the record
         // (DockPortIndex = -1, GotoMode = GOTO_KIND_NONE, the rest 0), fills its fields,
         // stores the kind and sends SendServerSetDirective; every send returns 1. Any other
@@ -209,13 +234,18 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
         info.DockPortIndex = -1;
         info.GotoMode = GOTO_KIND_NONE;
 
-        if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP) {
+        if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP)
+        {
             info.DirectiveKind = DIRECTIVE_KIND_CANCEL;
-        } else if (op->OperationType == OP_TYPE_DIRECTIVE_DELAY_OP) {
+        }
+        else if (op->OperationType == OP_TYPE_DIRECTIVE_DELAY_OP)
+        {
             CDirectiveDelayOp* delay = static_cast<CDirectiveDelayOp*>(op);
             info.DelaySeconds = delay->DelaySeconds;
             info.DirectiveKind = DIRECTIVE_KIND_DELAY;
-        } else if (op->OperationType == OP_TYPE_DIRECTIVE_DOCK_OP) {
+        }
+        else if (op->OperationType == OP_TYPE_DIRECTIVE_DOCK_OP)
+        {
             CDirectiveDockOp* dock = static_cast<CDirectiveDockOp*>(op);
             info.DockObjectID = dock->DockObjectID;
             info.DockSecondaryObjectID = dock->NextRingID;
@@ -225,16 +255,22 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
             info.ProxNearDist = dock->TetherNearRange;
             info.ProxFarDist = dock->TetherFarRange;
             info.DirectiveKind = DIRECTIVE_KIND_DOCK;
-        } else if (op->OperationType == OP_TYPE_DIRECTIVE_FOLLOW_OP) {
+        }
+        else if (op->OperationType == OP_TYPE_DIRECTIVE_FOLLOW_OP)
+        {
             CDirectiveFollowOp* follow = static_cast<CDirectiveFollowOp*>(op);
             info.FollowTargetID = follow->TargetID;
             info.FollowDistance = follow->FollowDistance;
             info.FollowOffset = {follow->FollowOffsetX, follow->FollowOffsetY, follow->FollowOffsetZ};
             info.FollowEngageRange = follow->EngageRange;
             info.DirectiveKind = DIRECTIVE_KIND_FOLLOW;
-        } else if (op->OperationType == OP_TYPE_DIRECTIVE_IDLE_OP) {
+        }
+        else if (op->OperationType == OP_TYPE_DIRECTIVE_IDLE_OP)
+        {
             info.DirectiveKind = DIRECTIVE_KIND_IDLE;
-        } else if (op->OperationType == OP_TYPE_DIRECTIVE_GOTO_OP) {
+        }
+        else if (op->OperationType == OP_TYPE_DIRECTIVE_GOTO_OP)
+        {
             // The only kind that fills the goto fields (the others leave them zero).
             CDirectiveGotoOp* directiveGotoOp = static_cast<CDirectiveGotoOp*>(op);
             info.GotoMode = directiveGotoOp->GotoKind;
@@ -255,7 +291,9 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
             info.ProxFarDist = directiveGotoOp->TetherFarRange;
             info.GotoDisableAvoidance = directiveGotoOp->DisableAvoidance;
             info.DirectiveKind = DIRECTIVE_KIND_GOTO;
-        } else {
+        }
+        else
+        {
             // Trail, Strafe, Face, Ram, TractorBeam, Evade, DrasticEvade, Launch,
             // InstantTradelane, Formation, Guide, WaitForShip, WaitForPlayerManeuver and the
             // Set*Params ops.
@@ -269,7 +307,8 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
     // AI branch.
     IBehaviorManager* behavior = GetBehaviorManager(obj);
 
-    if (op->OperationType == OP_TYPE_DIRECTIVE_WAIT_FOR_PLAYER_MANEUVER_OP) {
+    if (op->OperationType == OP_TYPE_DIRECTIVE_WAIT_FOR_PLAYER_MANEUVER_OP)
+    {
         // A maneuver directive with the named behaviour; an unknown name returns 5.
         CDirectiveWaitForPlayerManeuverOp* wait = static_cast<CDirectiveWaitForPlayerManeuverOp*>(op);
         int const behaviorID = BehaviorTypes::GetBehaviorID(wait->BehaviorName);
@@ -279,7 +318,8 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
         return OP_R_TYPE_ACCEPTED;
     }
 
-    if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP) {
+    if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP)
+    {
         // The callee's result is ignored.
         behavior->SetCurrentDirective(Server_MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, op->Priority, 0xffffffff), op);
         return OP_R_TYPE_ACCEPTED;
@@ -291,10 +331,12 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
 
     unsigned int result = OP_R_TYPE_INVALID;
     size_t const pairCount = sizeof(SUBMIT_DIRECTIVE_BEHAVIORS) / sizeof(SUBMIT_DIRECTIVE_BEHAVIORS[0]);
-    for (size_t index = 0; index < pairCount; ++index) {
+    for (size_t index = 0; index < pairCount; ++index)
+    {
         if (op->OperationType != SUBMIT_DIRECTIVE_BEHAVIORS[index].OpType) continue;
         if (behavior->SetCurrentDirective(
-                Server_MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->Priority, SUBMIT_DIRECTIVE_BEHAVIORS[index].BehaviorID), op)) {
+                Server_MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->Priority, SUBMIT_DIRECTIVE_BEHAVIORS[index].BehaviorID), op))
+        {
             result = OP_R_TYPE_ACCEPTED;
         }
     }
@@ -303,7 +345,8 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
 
 // No flid mask test.
 // Retail: 0x06d5db70
-SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePriority priority) {
+SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePriority priority)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return OP_R_TYPE_INVALID;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -313,7 +356,8 @@ SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePrio
 
 // Returns the current behaviour index, or -1 if the object or manager is missing.
 // Retail: 0x06d5dbb0
-SERVER_API int __cdecl GetBehaviorID(unsigned int flid) {
+SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return -1;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -322,7 +366,8 @@ SERVER_API int __cdecl GetBehaviorID(unsigned int flid) {
 }
 
 // Retail: 0x06d5dbe0
-SERVER_API int __cdecl GetStateGraphID(unsigned int flid) {
+SERVER_API int __cdecl GetStateGraphID(unsigned int flid)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return -1;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -334,7 +379,8 @@ SERVER_API int __cdecl GetStateGraphID(unsigned int flid) {
 
 // No flid mask test.
 // Retail: 0x06d5dc20
-SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPersonality) {
+SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPersonality)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -345,7 +391,8 @@ SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPerson
 
 // The callee's bool is dropped: true whenever the behavior exists.
 // Retail: 0x06d5dc60
-SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool enable) {
+SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool enable)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -356,7 +403,8 @@ SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool e
 
 // The callee's result is returned.
 // Retail: 0x06d5dca0
-SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid) {
+SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -366,7 +414,8 @@ SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid) {
 
 // As EnableManeuver: the callee's bool is dropped.
 // Retail: 0x06d5dcd0
-SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock) {
+SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -379,11 +428,13 @@ SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock) {
 // IClient::SendServerScanNotify and SCAN_RESP_NEUTRAL; otherwise the AI answers. No null
 // test on Csimple().
 // Retail: 0x06d5dd10
-SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID) {
+SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(targetFlid);
     if (obj == nullptr) return SCAN_RESP_NONE;
     unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
-    if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid)) {
+    if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid))
+    {
         g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);
         return SCAN_RESP_NEUTRAL;
     }
@@ -395,7 +446,8 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
 // No message and no flid mask. The target manager is SystemManager::Targeting
 // (SystemManager.h); its SubmitForcedTarget appends to an 8-entry id array.
 // Retail: 0x06d5ddc0
-SERVER_API int __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targetID) {
+SERVER_API int __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targetID)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(shipID);
     if (obj == nullptr) return 0;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -406,7 +458,8 @@ SERVER_API int __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targ
 
 // Returns zero when the ship or its AI targeting manager is unavailable.
 // Retail: 0x06d5de00
-SERVER_API int __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targetID) {
+SERVER_API int __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targetID)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(shipID);
     if (obj == nullptr) return 0;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -417,7 +470,8 @@ SERVER_API int __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targ
 
 // Resolves playerID as an object ID before updating the AI targeting manager.
 // Retail: 0x06d5de40
-SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, int maxRep) {
+SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, int maxRep)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(playerID);
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -428,7 +482,8 @@ SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, i
 }
 
 // Sends the formation list only to the client that owns a player ship.
-static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int> const& ids) {
+static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int> const& ids)
+{
     CObject const* const cobj = obj->Cobject();
     if (cobj == nullptr)
         return;
@@ -451,7 +506,8 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
 // adds it unless it is the ship (compared by pointer).
 // followers[i] is read for i < count with no bound against the 16-entry array.
 // Retail: 0x06d5d7a0
-SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset) {
+SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset)
+{
     CSrvGameObject* ship = Server_LookupLiveObject(shipFlid);
     if (ship == nullptr) return FORMATION_RTYPE_NOT_FOUND;
 
@@ -462,14 +518,16 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
     if (!SinglePlayer() && newLeader == oldLeader)
         return FORMATION_RTYPE_OK;
 
-    if (!SinglePlayer() && oldLeader != nullptr) {
+    if (!SinglePlayer() && oldLeader != nullptr)
+    {
         std::vector<unsigned int> ids;
         int const count = oldLeader->GetFormationFollowerCount();
         IObjRW* followers[FOLLOWER_CAPACITY];
         oldLeader->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
         if (count != 0)
             ids.push_back(oldLeader->GetID());
-        for (int i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i)
+        {
             if (followers[i]->GetID() != ship->GetID())
                 ids.push_back(followers[i]->GetID());
         }
@@ -502,7 +560,8 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
 
 // Forwards to IBehaviorManager::RefreshStateGraph.
 // Retail: 0x06d5db40
-SERVER_API void __cdecl RefreshStateGraph(unsigned int flid) {
+SERVER_API void __cdecl RefreshStateGraph(unsigned int flid)
+{
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return;
     IBehaviorManager* behavior = GetBehaviorManager(obj);

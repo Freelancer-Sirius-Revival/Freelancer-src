@@ -31,8 +31,10 @@ namespace
         unsigned int channel = packet->GetChannel();
         unsigned int opcode = packet->GetOpcode();
 
-        if (channel == PACKET_CHANNEL_COMMON) {
-            switch (opcode) {
+        if (channel == PACKET_CHANNEL_COMMON)
+        {
+            switch (opcode)
+            {
             case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
             {
                 const CUpdateObjectPacket* wire = static_cast<const CUpdateObjectPacket*>(packet);
@@ -235,8 +237,11 @@ namespace
             default:
                 break;
             }
-        } else if (channel == PACKET_CHANNEL_CLIENT) {
-            switch (opcode) {
+        }
+        else if (channel == PACKET_CHANNEL_CLIENT)
+        {
+            switch (opcode)
+            {
             case FLPacketOpcode(FLPACKET_CLIENT_LOGIN):
                 {
                     const CClientLoginPacket* wire = static_cast<const CClientLoginPacket*>(packet);

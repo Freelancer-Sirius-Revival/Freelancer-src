@@ -48,8 +48,10 @@ namespace
 // One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
 // RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9ace0
-int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
-    if (packetFactory == nullptr) {
+int RPCRegisterCommonPackets(CPacketFactory* packetFactory)
+{
+    if (packetFactory == nullptr)
+    {
         return REGISTER_NULL_FACTORY;
     }
     packetFactory->RegisterType(FLPACKET_COMMON_FIREWEAPON, "FLPACKET_COMMON_FIREWEAPON",
@@ -100,8 +102,10 @@ int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
 // One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
 // RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9bc80
-int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
-    if (packetFactory == nullptr) {
+int RPCRegisterServerPackets(CPacketFactory* packetFactory)
+{
+    if (packetFactory == nullptr)
+    {
         return REGISTER_NULL_FACTORY;
     }
     packetFactory->RegisterType(FLPACKET_SERVER_CONNECTRESPONSE, "FLPACKET_SERVER_CONNECTRESPONSE",
@@ -272,8 +276,10 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
 // One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
 // RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9f100
-int RPCRegisterClientPackets(CPacketFactory* packetFactory) {
-    if (packetFactory == nullptr) {
+int RPCRegisterClientPackets(CPacketFactory* packetFactory)
+{
+    if (packetFactory == nullptr)
+    {
         return REGISTER_NULL_FACTORY;
     }
     packetFactory->RegisterType(FLPACKET_CLIENT_REQCHANGECASH, "FLPACKET_CLIENT_REQCHANGECASH",

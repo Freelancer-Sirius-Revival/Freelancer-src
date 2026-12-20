@@ -10,7 +10,8 @@
 #include <new>
 
 
-static void RPCContainerInitRecord(RPCEquipWireRecord* record) {
+static void RPCContainerInitRecord(RPCEquipWireRecord* record)
+{
     // All fields are zeroed first, in this order, before the record is filled.
     record->ArchID = 0;
     record->Count = 0;

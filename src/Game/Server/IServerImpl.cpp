@@ -73,7 +73,8 @@ double g_ServerTimeBase = 0.0;
 // only called by PlayerData::SerializeToFile, in single player. The clock sum is narrowed
 // to float.
 // Retail: 0x06d447c0
-void Server_SaveSinglePlayerState(ISave* writer) {
+void Server_SaveSinglePlayerState(ISave* writer)
+{
     writer->WriteSection("Time");
     writer->WriteFloat("seconds", (float)(g_ElapsedTimeAccum + g_ServerTimeBase));
     ::Reputation::Save(writer);
@@ -84,11 +85,13 @@ void Server_SaveSinglePlayerState(ISave* writer) {
 // (PlayerData::LoadSelectedCharacter) in single player, on the reader it opened over the
 // selected character file. The ReadValue result is ignored.
 // Retail: 0x06d44810
-void Server_LoadSinglePlayerState(INIReader& reader) {
+void Server_LoadSinglePlayerState(INIReader& reader)
+{
     INIReader::State saved;
     reader.GetState(saved);
     double time = 0.0;
-    while (reader.ReadHeader()) {
+    while (reader.ReadHeader())
+    {
         if (!reader.IsHeader("Time"))
             continue;
         reader.ReadValue();
@@ -123,7 +126,8 @@ namespace
 
 // Starts the client session even if data configuration fails and Startup returns false.
 // Retail: 0x06d44b70
-bool IServerImpl::Startup(const StartupInfo& info) {
+bool IServerImpl::Startup(const StartupInfo& info)
+{
     g_ServerTimeBase = 0.0;             // the base only; g_ElapsedTimeAccum is not reset
     s_TimingDelta.Start();
     srand(timeGetTime());
@@ -142,7 +146,8 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     // convention); a failure skips the whole init block and is what Startup returns.
     // DataConfig::Startup and Server_ReadWorldINI take the INI path.
     const bool configOk = (DataConfig::Startup(info.INIPath, nullptr, nullptr) == 0);
-    if (configOk) {
+    if (configOk)
+    {
         Server_ReadWorldINI(info.INIPath);
         Server_LoadInitialDlls(info.INIPath);
         RefreshLoadingProgress();
@@ -162,14 +167,16 @@ bool IServerImpl::Startup(const StartupInfo& info) {
 }
 
 // Logs players out while the controllers and client interface are still available.
-void IServerImpl::Shutdown() {
+void IServerImpl::Shutdown()
+{
     g_Players.LogoutAll();
     Server_CleanupPhysics();
     CObject::ShrinkHeaps();
     Server_ShutdownBases();
     Server_ControllerCleanup();
     DataConfig::Shutdown();
-    if (g_ClientInterface) {
+    if (g_ClientInterface)
+    {
         // Tears the real client interface down.
         g_ClientInterface->Shutdown();
         Server_FreeClientDll();
@@ -179,13 +186,15 @@ void IServerImpl::Shutdown() {
 }
 
 // RemoteClient dispatches incoming requests here. Single player drains its queues in rpclocal.
-int IServerImpl::Update() {
+int IServerImpl::Update()
+{
     g_ClientInterface->Update();
     return 1;
 }
 
 // The server clock advances by measured time. Simulation and timers use the supplied step.
-void IServerImpl::ElapseTime(float dt) {
+void IServerImpl::ElapseTime(float dt)
+{
     double realDt = s_TimingDelta.ReadDt();
     if (realDt < 0.0)
         realDt = 0.0;
@@ -208,15 +217,18 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password) {}
 // IServerImpl::DisConnect -- only the masked ids are tested; the second call of each pair
 // re-reads the id. `type` is ignored.
 // Retail: 0x06d44fd0
-void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
+void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
+{
     (void)type;
     if (!g_Players.IsValid(sessionID)) return;
     // Calls through the global object rather than `this`.
-    if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) {
+    if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0)
+    {
         g_Server.LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
         g_Server.LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
     }
-    if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0) {
+    if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0)
+    {
         g_Server.BaseInfoRequest(g_Players[sessionID].CurrentBase, sessionID, false);
         g_Server.BaseExit(g_Players[sessionID].CurrentBase, sessionID);
     }
@@ -226,16 +238,19 @@ void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
 // IServerImpl::OnConnect -- sends the message of the day to the new session, with no null
 // test on the interface. PlayerDB::SetMOTD sends the same to every connected session.
 // Retail: 0x06d45090
-void IServerImpl::OnConnect(unsigned int sessionID) {
+void IServerImpl::OnConnect(unsigned int sessionID)
+{
     g_ClientInterface->SendServerMiscObjUpdateMotd(sessionID, g_Players.GetMOTD());
 }
 
 // On success, notifies controllers before sending the login response and counting it.
-void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
+void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
+{
     // Outside single player, a slot that already has a client (ClientID set) is a
     // duplicate login and is dropped.
     bool isSP = SinglePlayer();
-    if (!isSP) {
+    if (!isSP)
+    {
         PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
         if (player && player->ClientID != 0) return;
     }
@@ -244,14 +259,18 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
     // FLPACKET_SERVER_LOGINRESPONSE; the status byte travels by reference.
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
-    if (result == LOGIN_ACCEPTED) {
+    if (result == LOGIN_ACCEPTED)
+    {
         g_ServerStats.LoginSuccessCount++;
-    } else {
+    }
+    else
+    {
         g_ServerStats.LoginFailCount++;
     }
 }
 
-void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
+void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty)
+{
     if (!g_Players.IsValid(sessionID)) return;
 
     CharacterSet set;
@@ -266,7 +285,8 @@ void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
 }
 
 // Broadcasts the loaded reputation before system entry and selection confirmation.
-void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessionID) {
+void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessionID)
+{
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
 
@@ -294,15 +314,19 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
                             info.RelationCount, info.Relations, info.NameA,
                             info.NameB, vibeName);
-    if (vibeName == nullptr) {
+    if (vibeName == nullptr)
+    {
         info.DisplayName[0] = L'\0';
-    } else {
+    }
+    else
+    {
         wcscpy(info.DisplayName, vibeName);                          // unbounded
     }
 
     // To every active slot.
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
-         active = g_Players.TraverseActive(active)) {
+         active = g_Players.TraverseActive(active))
+    {
         g_ClientInterface->SendServerSetReputation(active->ClientID, info);
     }
 
@@ -336,19 +360,24 @@ void IServerImpl::NewCharacterInfoReq(unsigned int /*session_id*/) {}
 
 // Sends the refreshed character list on success and an empty list on failure.
 // Retail: 0x06d45670
-void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) {
+void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID)
+{
     // A session nobody logged into is refused, as in the sibling methods. The original
     // reaches the account through a null or stale pointer here.
     if (!g_Players.IsValid(sessionID)) return;
-    if (g_Players.CreateNewCharacter(info, sessionID)) {
+    if (g_Players.CreateNewCharacter(info, sessionID))
+    {
         CharacterInfoReq(sessionID, false);
-    } else {
+    }
+    else
+    {
         CharacterInfoReq(sessionID, true);
     }
 }
 
 // Refreshes the list even when deletion fails.
-void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessionID) {
+void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessionID)
+{
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
 
@@ -359,7 +388,8 @@ void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessi
 }
 
 // Retail: 0x06d45380
-void IServerImpl::CharacterSkipAutosave(unsigned int sessionID) {
+void IServerImpl::CharacterSkipAutosave(unsigned int sessionID)
+{
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     player->SkipNextAutosave();
@@ -370,14 +400,16 @@ void IServerImpl::CharacterSkipAutosave(unsigned int sessionID) {
 // on a slot indexed raw: no PlayerDB::IsValid, no client-id test.
 
 // Retail: 0x06d17300
-void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID) {
+void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
+{
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     g_Players[sessionID].SetShipArch(archID);
 }
 // ReqHullStatus -- the one member of the family that validates the session first. The
 // x87 clamp keeps NaN (only a true `< 0` is zeroed).
 // Retail: 0x06d17340
-void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
+void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
+{
     if (!g_Players.IsValid(sessionID)) return;
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0) return;
@@ -386,12 +418,14 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
     g_Players[sessionID].SetRelativeHealth(hullStatus, true);
 }
 // Retail: 0x06d173e0
-void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID) {
+void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID)
+{
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     g_Players[sessionID].SetCollisionGroups(groups);
 }
 // Retail: 0x06d17420
-void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID) {
+void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID)
+{
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     g_Players[sessionID].LoadEquipment(equipment);
 }
@@ -400,7 +434,8 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
 // EquipDescList change and no broadcast. Cargo state arrives through ReqAddItem /
 // ReqRemoveItem / ReqEquipment.
 // Retail: 0x06d28880
-void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
+void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
+{
     (void)cargo;
     (void)sessionID;
 }
@@ -409,7 +444,8 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
 // just bought is charged once it is added (AntiCheat::OnAddItem).
 // Retail: 0x06d17460
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
-                    unsigned char mounted, unsigned int sessionID) {
+                    unsigned char mounted, unsigned int sessionID)
+{
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
@@ -420,14 +456,16 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
 // ReqRemoveItem -- PlayerData::RemoveEquipment without the notification: the client asked
 // for the removal and already knows. A sale's cash is settled before the item goes.
 // Retail: 0x06d174e0
-void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID) {
+void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
+{
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     AntiCheat::OnRemoveItem(equipID, count, sessionID);
     g_Players[sessionID].RemoveEquipment(equipID, count, /*notify*/false);
 }
 // Retail: 0x06d17530
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
-                       unsigned char mounted, unsigned int sessionID) {
+                       unsigned char mounted, unsigned int sessionID)
+{
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
@@ -437,7 +475,8 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
 // In multiplayer only a ship purchase sets the cash, up to the cap AntiCheat::AcceptSetCash
 // computes; any other request is ignored.
 // Retail: 0x06d175a0
-void IServerImpl::ReqSetCash(int cash, unsigned int sessionID) {
+void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
+{
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     if (!AntiCheat::AcceptSetCash(cash, sessionID)) return;
     g_Players[sessionID].SetCash(cash);
@@ -447,7 +486,8 @@ void IServerImpl::ReqSetCash(int cash, unsigned int sessionID) {
 // server's amount, and a sale's payment waits for the sold item's removal
 // (AntiCheat::CashChange).
 // Retail: 0x06d175e0
-void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
+void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
+{
     // AdjustCash without adding to TotalEarned.
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     if (!AntiCheat::CashChange(delta, sessionID)) return;
@@ -459,7 +499,8 @@ void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
 // RequestCreateShip send. Outside single player: ResetTotalEarned, then SnapshotEquipment, and
 // the visit's ship purchases start empty (AntiCheat::OnBaseEnter).
 // Retail: 0x06d17630
-void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
+void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
+{
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
     // The request is ignored until a character is selected. The original enters the base
@@ -471,7 +512,8 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base == nullptr) return;
 
-    if (exitedBase != 0 && baseID != 0 && exitedBase != baseID) {
+    if (exitedBase != 0 && baseID != 0 && exitedBase != baseID)
+    {
         unsigned int const oldSystem = slot.SystemID;
         unsigned int const newSystem = base->SystemID;
         pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
@@ -494,7 +536,8 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     pub::Controller::BaseMessage baseEvent = { baseID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::BASE_ENTER, &baseEvent);
 
-    if (!SinglePlayer()) {
+    if (!SinglePlayer())
+    {
         g_Players[sessionID].ResetTotalEarned();
         g_Players[sessionID].SnapshotEquipment();
         AntiCheat::OnBaseEnter(sessionID);
@@ -503,18 +546,22 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
 
 // IServerImpl::BaseExit -- the base id is compared raw against EnteredBaseID.
 // Retail: 0x06d177b0
-void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
+void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID)
+{
     if (!g_Players.IsValid(sessionID)) return;
-    if ((g_Players[sessionID].EnteredBaseID & FLIDMaker::ID_VALUE_MASK) == 0) {
+    if ((g_Players[sessionID].EnteredBaseID & FLIDMaker::ID_VALUE_MASK) == 0)
+    {
         g_Players[sessionID].SendClientNullPacket();
         return;
     }
-    if (baseID != g_Players[sessionID].EnteredBaseID) {
+    if (baseID != g_Players[sessionID].EnteredBaseID)
+    {
         g_Players[sessionID].SendClientNullPacket();
         return;
     }
     AntiCheat::OnBaseExit(sessionID);
-    if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) {
+    if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0)
+    {
         LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
         LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
     }
@@ -531,7 +578,8 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
 
 // IServerImpl::LocationEnter -- a FindLocation miss FDUMPs inside BaseDB.
 // Retail: 0x06d17970
-void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID) {
+void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
+{
     if (!g_Players.IsValid(sessionID)) return;
     if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) return;
     if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0) return;
@@ -545,11 +593,13 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
 // IServerImpl::LocationExit -- the id is compared raw. BaseDB::ExitLocation tears down
 // the player's room character. LocationInfoRequest(..., false) ends the subscription.
 // Retail: 0x06d17a10
-void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) {
+void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
+{
     if (!g_Players.IsValid(sessionID)) return;
     if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0 ||
         (g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) == 0 ||
-        g_Players[sessionID].CurrentLocation != locationID) {
+        g_Players[sessionID].CurrentLocation != locationID)
+    {
         g_Players[sessionID].SendClientNullPacket();
         return;
     }
@@ -562,7 +612,8 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) 
 // IServerImpl::BaseInfoRequest -- full == true subscribes the session, false unsubscribes
 // it.
 // Retail: 0x06d17ad0
-void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full) {
+void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full)
+{
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
     // A subscribe is honoured only for the base the player is in (raw compare, no
@@ -575,7 +626,8 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
 }
 // IServerImpl::LocationInfoRequest -- a room miss FDUMPs and returns.
 // Retail: 0x06d17b40
-void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full) {
+void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full)
+{
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
     // Unmasked compare.
@@ -586,7 +638,8 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
 }
 // IServerImpl::GFObjSelect -- slot indexed raw, no session validation at all.
 // Retail: 0x06d45710
-void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
+void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
+{
     unsigned int const currentBase = g_Players[sessionID].CurrentBase;
     if ((currentBase & FLIDMaker::ID_VALUE_MASK) == 0) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
@@ -596,7 +649,8 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
 // GFGoodVaporized -- no session test; the struct's three fields plus the session id go
 // out as GF_GOOD_VAPORIZED. What the fields mean is not known.
 // Retail: 0x06d17c30
-void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID) {
+void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID)
+{
     pub::Controller::GoodVaporizedMessage msgData = { info.Field_0x00, info.Field_0x04,
                                                        info.Field_0x08, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_VAPORIZED, &msgData);
@@ -604,7 +658,8 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
 // Accepted is a single byte; the padding after it stays unwritten.
 // Retail: 0x06d45770
 void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
-                                 unsigned char accepted, unsigned int sessionID) {
+                                 unsigned char accepted, unsigned int sessionID)
+{
     pub::Controller::MissionResponseMessage message;
     message.Kind = offerKind;
     message.OfferID = offerID;
@@ -615,13 +670,15 @@ void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
 // TradeResponse -- no session or size test. TRADE_RESPONSE carries a TradeResponseInfo's
 // members followed by the session id; the padding after Flag08 is never written.
 // Retail: 0x06d45840
-void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID) {
+void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID)
+{
     MarshalBuffer buffer;
     buffer.UseReadBuffer(data, size);
     TradeResponseInfo info;
     info.Unmarshal(&buffer);
 
-    struct TradeResponseMessage {
+    struct TradeResponseMessage
+    {
         // Field00 and Field04 are copied from TradeResponseInfo; no client builds the info
         // and no controller reads TRADE_RESPONSE.
         int Field00;
@@ -643,7 +700,8 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
 // GFGoodBuy -- no session test. The purchase is noted for the cash request that follows.
 // Retail: 0x06d17bb0
-void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) {
+void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
+{
     AntiCheat::OnGoodBuy(info, sessionID);
     pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.Null04, info.GoodID,
                                                  info.Count, sessionID };
@@ -651,7 +709,8 @@ void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) {
 }
 // GFGoodSell -- no session test. The sale is noted for the item's removal that follows.
 // Retail: 0x06d17bf0
-void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) {
+void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
+{
     AntiCheat::OnGoodSell(info, sessionID);
     pub::Controller::GoodSellMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_SELL, &msgData);
@@ -659,7 +718,8 @@ void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
 
 // Retail: 0x06d459d0
 void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description,
-                  unsigned int sessionID) {
+                  unsigned int sessionID)
+{
     // Single player only, a live session, and not in a ship (no in-base exception), then
     // PlayerData::SaveGame with a zero descrip_strid.
     if (!SinglePlayer()) return;
@@ -671,7 +731,8 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
 // MissionSaveB -- single player only, a live session, then PlayerData::MissionSave; the
 // mission id is the save's descrip_strid.
 // Retail: 0x06d45a30
-void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID) {
+void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
+{
     if (!SinglePlayer()) return;
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
@@ -680,16 +741,19 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID) 
 
 // InterfaceItemUsed -- no session test.
 // Retail: 0x06d457b0
-void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID) {
+void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID)
+{
     pub::Controller::InterfaceItemUsedMessage msgData = { sessionID, itemID };
     Server_ControllerDispatch(0, pub::Controller::Message::INTERFACE_ITEM_USED, &msgData);
 }
-void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID) {
+void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID)
+{
     pub::Controller::AbortMissionMessage msgData = { sessionID, missionID };
     Server_ControllerDispatch(0, pub::Controller::Message::ABORT_MISSION, &msgData);
     g_ServerStats.AbortMissionCount++;
 }
-void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
+void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID)
+{
     pub::Controller::RTCDoneMessage msgData = { sessionID, rtcID };
     Server_ControllerDispatch(0, pub::Controller::Message::RTC_DONE, &msgData);
 }
@@ -697,7 +761,8 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
 // ReqDifficultyScale -- single player only; clamps to [0.0, 2.0] and stores it in
 // DifficultyScale.
 // Retail: 0x06d45a90
-void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
+void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
+{
     if (!SinglePlayer()) return;
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
@@ -722,11 +787,13 @@ void IServerImpl::PushToServer(CDAPacket* /*packet*/) {}
 
 // Recounts active slots for this snapshot and clears the reserved fields.
 // Retail: 0x06d45af0
-void IServerImpl::GetServerStats(ServerStats& outStats) {
+void IServerImpl::GetServerStats(ServerStats& outStats)
+{
     outStats = g_ServerStats;
     unsigned int playerCount = 0;
     PlayerData* slot = g_Players.TraverseActive(nullptr);
-    while (slot != nullptr) {
+    while (slot != nullptr)
+    {
         ++playerCount;
         slot = g_Players.TraverseActive(slot);
     }
@@ -741,13 +808,16 @@ namespace
 {
     // Reads [Freelancer] initial_world from freelancer.ini.
     // Retail: 0x06d448d0
-    void Server_ReadWorldINI(const char* configPath) {
+    void Server_ReadWorldINI(const char* configPath)
+    {
         INIReader reader;
         if (!reader.Open(configPath, false)) return;
-        while (reader.ReadHeader()) {
+        while (reader.ReadHeader())
+        {
             if (!reader.IsHeader("Freelancer"))
                 continue;
-            while (reader.ReadValue()) {
+            while (reader.ReadValue())
+            {
                 if (!reader.IsValue("initial_world"))
                     continue;
                 // The copy truncates at the buffer size. Reading stops once the value is
@@ -762,7 +832,8 @@ namespace
     // Server_LoadWorldState -- the MP twin of Server_LoadSinglePlayerState over the
     // initial_world file; the open result is not tested.
     // Retail: 0x06d44ca0
-    void Server_LoadWorldState() {
+    void Server_LoadWorldState()
+    {
         char dataPath[MAX_PATH];
         DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
         char worldPath[MAX_PATH];
@@ -774,7 +845,8 @@ namespace
         INIReader::State saved;
         reader.GetState(saved);
         double time = 0.0;
-        while (reader.ReadHeader()) {
+        while (reader.ReadHeader())
+        {
             if (!reader.IsHeader("Time"))
                 continue;
             reader.ReadValue();
@@ -795,7 +867,8 @@ unsigned char g_AllowPvp = 1;
 
 // Server_FormatTString256 -- the vsprintf into the local buffer is unbounded.
 // Retail: 0x06d5f040
-void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...) {
+void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...)
+{
     char local[0x100];
     va_list args;
     va_start(args, fmt);
@@ -822,7 +895,8 @@ extern "C" {
     SERVER_API IServer* __cdecl GetServerInterface() { return &g_Server; }
     // Server + 4, the IChatServer subobject (second base).
     // Retail: 0x06d44770
-    SERVER_API void* __cdecl GetChatServerInterface() {
+    SERVER_API void* __cdecl GetChatServerInterface()
+    {
         return static_cast<IChatServer*>(&g_Server);
     }
 }
@@ -833,7 +907,8 @@ namespace
     HMODULE s_Instance = nullptr;
 } // namespace
 
-BOOL WINAPI DllMain(HMODULE module, DWORD fdwReason, LPVOID reserved) {
+BOOL WINAPI DllMain(HMODULE module, DWORD fdwReason, LPVOID reserved)
+{
     if (fdwReason == DLL_PROCESS_ATTACH) { s_Instance = module; DisableThreadLibraryCalls(module); }
     return TRUE;
 }

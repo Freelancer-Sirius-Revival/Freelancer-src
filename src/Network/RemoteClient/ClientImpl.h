@@ -9,7 +9,8 @@
 
 #include "RPC/IClient.h"
 
-class CClientImpl : public IClient, public IChatClient {
+class CClientImpl : public IClient, public IChatClient
+{
 public:
     CClientImpl();
     ~CClientImpl();

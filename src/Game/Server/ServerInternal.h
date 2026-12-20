@@ -24,7 +24,8 @@ extern const unsigned int GROUP_CHAT_SOURCE_ID;
 
 // The 8-byte block CPlayerGroup's group-control senders send through
 // IChatClient::SendCommonChatMsg: the message type and its ushort argument zero-extended.
-struct GroupMsgPayload {
+struct GroupMsgPayload
+{
     unsigned int MsgType;
     unsigned int Param;
 };
@@ -47,8 +48,10 @@ unsigned short AccountNameFileXorKey();
 std::wstring Server_LogName(wchar_t const* name);
 
 // SrvMisc.cpp
-namespace pub {
-namespace SpaceObj {
+namespace pub
+{
+namespace SpaceObj
+{
 void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                     SubObjectID::EquipIDMaker* idMaker,
                                     COwnerList<CargoDesc> const* cargo,

@@ -137,14 +137,16 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
 {
     bool result = false;
     s_StartupClient = LoadClientModule(info.ModulePath);
-    if (s_StartupClient != nullptr) {
+    if (s_StartupClient != nullptr)
+    {
         result = s_StartupClient->Startup(info.MaxPlayers, info.Port);
         m_Connection = new (std::nothrow) CRemoteServerConnection;
         // The connection can be missing when memory is exhausted. Update and every send call
         // through it, so Startup fails, as for a missing packet factory.
         if (m_Connection == nullptr)
             result = false;
-        if (result) {
+        if (result)
+        {
             // Each registration returns 0 on success, and the first failure skips the rest.
             // result is already true here and nothing clears it, so a failed registration does
             // not make Startup fail. A null factory (its first allocation
@@ -155,7 +157,8 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
             if (m_PacketFactory != nullptr &&
                 RegisterClientPackets(m_PacketFactory) == 0 &&
                 RegisterCommonPackets(m_PacketFactory) == 0 &&
-                RegisterServerPackets(m_PacketFactory) == 0) {
+                RegisterServerPackets(m_PacketFactory) == 0)
+            {
                 result = true;
             }
         }
@@ -167,14 +170,17 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
 // Retail: 0x06bd9a70
 void CRemoteServerImpl::Shutdown()
 {
-    if (s_StartupClient != nullptr) {
+    if (s_StartupClient != nullptr)
+    {
         s_StartupClient->Shutdown();
     }
-    if (m_Connection != nullptr) {
+    if (m_Connection != nullptr)
+    {
         delete m_Connection;
         m_Connection = nullptr;
     }
-    if (m_PacketFactory != nullptr) {
+    if (m_PacketFactory != nullptr)
+    {
         m_PacketFactory->Release();
     }
     UnloadClientModule();
@@ -197,7 +203,8 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     unsigned char buffer[ENCODE_BUFFER_SIZE];
     unsigned char* bufferStart = buffer;
     unsigned int length;
-    if (packet->Encode(&bufferStart, sizeof(buffer), &length) == 0) {
+    if (packet->Encode(&bufferStart, sizeof(buffer), &length) == 0)
+    {
         m_Connection->Send(buffer, length);
         packet->Release();
         return;
@@ -227,7 +234,8 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
     const unsigned char* cursor = data;
     unsigned int remaining = size;
 
-    while (remaining >= 2) {
+    while (remaining >= 2)
+    {
         unsigned short packetID = *(const unsigned short*)cursor;
         unsigned int channel = packetID >> 8;
         unsigned int opcode = packetID & 0xff;
@@ -243,7 +251,8 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
         if (!m_PacketFactory || m_PacketFactory->Allocate(channel, opcode, &packet) != 0)
             continue;
         unsigned int bytesRead = 0;
-        if (packet->Decode(cursor, remaining, &bytesRead) != 0 || bytesRead > remaining) {
+        if (packet->Decode(cursor, remaining, &bytesRead) != 0 || bytesRead > remaining)
+        {
             packet->Release();
             return;
         }
@@ -257,7 +266,8 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
 // Retail: 0x06bd98a0
 void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
 {
-    if (data != nullptr) {
+    if (data != nullptr)
+    {
         g_Server.DecodeReceivedPackets(data, size);
     }
 }
@@ -291,7 +301,8 @@ bool CRemoteServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
 // Retail: 0x06bd9b40
 void CRemoteServerImpl::SetActiveConnection(FLConnection connection)
 {
-    if ((int)connection < (int)FLConnection::REMOTE) {
+    if ((int)connection < (int)FLConnection::REMOTE)
+    {
         m_ActiveConnection = connection;
     }
 }
@@ -319,13 +330,15 @@ void CRemoteServerImpl::Connect(const char* serverName, unsigned short* password
     char* separator = (copy != nullptr) ? std::strrchr(copy, ':') : nullptr;
     // A name whose part before the last ':' is shorter than the prefix (passed by a host program
     // other than freelancer.exe) queues no attempt, as a name without ':' does.
-    if (separator != nullptr && separator - copy >= URL_PREFIX_LENGTH) {
+    if (separator != nullptr && separator - copy >= URL_PREFIX_LENGTH)
+    {
         char* ports = separator + 1;
         *separator = '\0';
         host += URL_PREFIX_LENGTH;
         char* comma = std::strrchr(ports, ',');
         wchar_t address[1024];
-        while (comma != nullptr) {
+        while (comma != nullptr)
+        {
             *comma = '\0';
             unsigned short port = (unsigned short)MsvcrtAtoi(comma + 1);
             _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, (unsigned int)port);

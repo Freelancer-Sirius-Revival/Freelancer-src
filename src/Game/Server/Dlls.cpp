@@ -48,7 +48,8 @@ namespace
 
 // The module handle is stored even when LoadLibraryA fails. Startup ignores the return value.
 // Retail: 0x06d43340
-IClient* Server_LoadClientDll(const char* modulePath) {
+IClient* Server_LoadClientDll(const char* modulePath)
+{
     s_ClientDll = LoadLibraryA(modulePath);
     if (!s_ClientDll)
         return s_LoadedClientInterface;
@@ -68,7 +69,8 @@ IClient* Server_LoadClientDll(const char* modulePath) {
 // Only the LOADED pair is cleared; Shutdown zeroes the live IClient, and the
 // live IChatClient is never zeroed.
 // Retail: 0x06d43390
-void Server_FreeClientDll() {
+void Server_FreeClientDll()
+{
     if (!s_ClientDll)
         return;
     FreeLibrary(s_ClientDll);
@@ -78,12 +80,14 @@ void Server_FreeClientDll() {
 }
 
 // Retail: 0x06d433c0
-IChatClient* Server_GetLoadedChatClientInterface() {
+IChatClient* Server_GetLoadedChatClientInterface()
+{
     return s_LoadedChatClientInterface;
 }
 
 // Retail: 0x06d433d0
-IClient* Server_GetLoadedClientInterface() {
+IClient* Server_GetLoadedClientInterface()
+{
     return s_LoadedClientInterface;
 }
 
@@ -97,7 +101,8 @@ char g_DllPath[MAX_PATH] = {0};
 // Controller / timer / physics infrastructure.
 
 // One loaded controller instance, linked into the active or the deferred-create list.
-struct ControllerNode {
+struct ControllerNode
+{
     ControllerNode* Prev;
     ControllerNode* Next;
     IDLL* InterfacePtr;           // CreateInstance result (Content.dll's IDLL)
@@ -118,14 +123,17 @@ namespace
     // Searches the ACTIVE list, then the DEFERRED-create list, so a controller created
     // during a broadcast is already addressable. Returns the node.
     // Retail: 0x06d43600
-    ControllerNode* Server_ControllerFind(unsigned int flid) {
+    ControllerNode* Server_ControllerFind(unsigned int flid)
+    {
         ControllerNode* node = s_ControllerListSentinel.Next;
-        while (node != &s_ControllerListSentinel) {
+        while (node != &s_ControllerListSentinel)
+        {
             if (node->Flid == flid) return node;
             node = node->Next;
         }
         node = s_DeferredListSentinel.Next;
-        while (node != &s_DeferredListSentinel) {
+        while (node != &s_DeferredListSentinel)
+        {
             if (node->Flid == flid) return node;
             node = node->Next;
         }
@@ -136,7 +144,8 @@ namespace
 
     unsigned int s_ControllerCount = 0;
 
-    void ListRemove(ControllerNode* node) {
+    void ListRemove(ControllerNode* node)
+    {
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
         node->Prev = node;
@@ -145,14 +154,17 @@ namespace
 
     // After the outermost heartbeat or broadcast, inserts deferred controllers by unsigned
     // priority. Direct creation compares priorities as signed integers.
-    void Server_ControllerDrainDeferred() {
+    void Server_ControllerDrainDeferred()
+    {
         ControllerNode* cur = s_DeferredListSentinel.Next;
-        while (cur != &s_DeferredListSentinel) {
+        while (cur != &s_DeferredListSentinel)
+        {
             ControllerNode* next = cur->Next;
             ListRemove(cur);
             s_DeferredCount--;
             ControllerNode* insertCur = s_ControllerListSentinel.Next;
-            while (insertCur != &s_ControllerListSentinel) {
+            while (insertCur != &s_ControllerListSentinel)
+            {
                 if (cur->Priority <= insertCur->Priority) break;
                 insertCur = insertCur->Next;
             }
@@ -233,7 +245,8 @@ void Server_UpdateControllers(float dt)
 
 // Whether this flid is a live or pending controller.
 // Retail: 0x06d43820
-extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid) {
+extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid)
+{
     return Server_ControllerFind(flid) != nullptr;
 }
 
@@ -246,7 +259,8 @@ typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 namespace
 {
     // Linked list helpers
-    void ListInsertBefore(ControllerNode* sentinel, ControllerNode* node) {
+    void ListInsertBefore(ControllerNode* sentinel, ControllerNode* node)
+    {
         node->Next = sentinel;
         node->Prev = sentinel->Prev;
         sentinel->Prev->Next = node;
@@ -261,12 +275,14 @@ namespace
 // unloaded and unlinked, returning 0.
 // Retail: 0x06d43ce0
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
-                                             void* parms, unsigned int priority) {
+                                             void* parms, unsigned int priority)
+{
     unsigned int flid = FLIDMaker::GetInstance()->AllocateObjectID();
     if (flid == 0) return 0;
 
     HMODULE mod = pub::DLLLoadLibrary(dllPath);
-    if (mod == nullptr) {
+    if (mod == nullptr)
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed create DLL instance '%s' (make sure file exists)\n",
               __FILE__, __LINE__, dllPath);
         return 0;
@@ -281,12 +297,16 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     node->Priority = priority;
 
     const bool deferred = (s_ReentrancyGuard != 0);
-    if (deferred) {
+    if (deferred)
+    {
         ListInsertBefore(&s_DeferredListSentinel, node);
         s_DeferredCount++;
-    } else {
+    }
+    else
+    {
         ControllerNode* cur = s_ControllerListSentinel.Next;
-        while (cur != &s_ControllerListSentinel) {
+        while (cur != &s_ControllerListSentinel)
+        {
             if ((int)cur->Priority >= (int)priority) break;
             cur = cur->Next;
         }
@@ -318,7 +338,8 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
 // table. No match leaves the priority holding whatever it held before: the previous row's
 // priority, or 0 (HIGHEST) for the first row.
 // Retail: 0x06d43840
-void Server_LoadInitialDlls(const char* iniPath) {
+void Server_LoadInitialDlls(const char* iniPath)
+{
     struct PriorityRow { const char* Name; unsigned int Value; };
     static const PriorityRow priorityTable[5] = {
         { "HIGHEST", 0 }, { "ABOVE_NORMAL", 1 }, { "NORMAL", 2 },
@@ -326,8 +347,10 @@ void Server_LoadInitialDlls(const char* iniPath) {
     };
     // Copies min(strlen, size-1) chars, terminates, returns the length. src must not be
     // null.
-    struct Bounded {
-        static unsigned int Copy(char* dst, unsigned int size, const char* src) {
+    struct Bounded
+    {
+        static unsigned int Copy(char* dst, unsigned int size, const char* src)
+        {
             unsigned int len = (unsigned int)strlen(src);
             if (!(len < size)) len = size - 1;
             memcpy(dst, src, len);
@@ -340,21 +363,30 @@ void Server_LoadInitialDlls(const char* iniPath) {
     unsigned int priority = 0;
     if (!reader.Open(iniPath, false) || !reader.ReadHeader())
         return;
-    do {
+    do
+    {
         RefreshLoadingProgress();
         if (((reader.IsHeader("Initial SP DLLs") && SinglePlayer()) ||
              (reader.IsHeader("Initial MP DLLs") && !SinglePlayer())) &&
-            reader.ReadValue()) {
-            do {
-                if (reader.IsValue("path")) {
+            reader.ReadValue())
+        {
+            do
+            {
+                if (reader.IsValue("path"))
+                {
                     const char* pathValue = reader.GetValueString();
-                    if (pathValue == nullptr) {
+                    if (pathValue == nullptr)
+                    {
                         g_DllPathLength = 0;
                         g_DllPath[0] = '\0';
-                    } else {
+                    }
+                    else
+                    {
                         g_DllPathLength = Bounded::Copy(g_DllPath, sizeof(g_DllPath), pathValue);
                     }
-                } else if (reader.IsValue("DLL")) {
+                }
+                else if (reader.IsValue("DLL"))
+                {
                     char dllName[MAX_PATH];
                     char interfaceName[0x104];
                     char priorityName[0x20];
@@ -367,8 +399,10 @@ void Server_LoadInitialDlls(const char* iniPath) {
                     value = reader.GetValueString(2);
                     priorityName[0] = '\0';
                     if (value != nullptr) Bounded::Copy(priorityName, sizeof(priorityName), value);
-                    for (unsigned int row = 0; row < 5; ++row) {
-                        if (_stricmp(priorityTable[row].Name, priorityName) == 0) {
+                    for (unsigned int row = 0; row < 5; ++row)
+                    {
+                        if (_stricmp(priorityTable[row].Name, priorityName) == 0)
+                        {
                             priority = priorityTable[row].Value;
                             break;
                         }
@@ -387,12 +421,15 @@ void Server_LoadInitialDlls(const char* iniPath) {
 // goes through DestroyInstance, never the destructor.
 // Retail: 0x06d44080
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
-                                                 const void* msgData) {
+                                                 const void* msgData)
+{
     RefreshLoadingProgress();
-    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) {
+    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0)
+    {
         s_ReentrancyGuard++;
         ControllerNode* cur = s_ControllerListSentinel.Next;
-        while (cur != &s_ControllerListSentinel) {
+        while (cur != &s_ControllerListSentinel)
+        {
             cur->InterfacePtr->HandleMessage(msgID, msgData);
             cur = cur->Next;
         }
@@ -412,14 +449,18 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
 // the top of the next heartbeat walk (Server_UpdateControllers), so a broadcast in progress never
 // sees a freed node. The deferred-create list is not searched.
 // Retail: 0x06d43f70
-void Server_ControllerDestroy(unsigned int flid) {
+void Server_ControllerDestroy(unsigned int flid)
+{
     for (std::list<ControllerNode*>::iterator it = s_DestroyPending.begin();
-         it != s_DestroyPending.end(); ++it) {
+         it != s_DestroyPending.end(); ++it)
+    {
         if ((*it)->Flid == flid) return;
     }
     ControllerNode* cur = s_ControllerListSentinel.Next;
-    while (cur != &s_ControllerListSentinel) {
-        if (cur->Flid == flid) {
+    while (cur != &s_ControllerListSentinel)
+    {
+        if (cur->Flid == flid)
+        {
             s_DestroyPending.push_back(cur);
             unsigned int destroyedFlid = cur->Flid;
             Server_ControllerDispatch(0, pub::Controller::Message::CONTROLLER_DESTROYED, &destroyedFlid);
@@ -432,14 +473,17 @@ void Server_ControllerDestroy(unsigned int flid) {
 // controller from the LAST node back, then one heartbeat walk with 0.0 tears down
 // everything Destroy just queued. The deferred-create list is left alone.
 // Retail: 0x06d43c00
-void Server_ControllerCleanup() {
+void Server_ControllerCleanup()
+{
     // Stable ascending sort by flid, by insertion into a fresh chain.
-    if (s_ControllerListSentinel.Next != &s_ControllerListSentinel) {
+    if (s_ControllerListSentinel.Next != &s_ControllerListSentinel)
+    {
         ControllerNode* pending = s_ControllerListSentinel.Next;
         s_ControllerListSentinel.Prev->Next = nullptr;
         s_ControllerListSentinel.Next = &s_ControllerListSentinel;
         s_ControllerListSentinel.Prev = &s_ControllerListSentinel;
-        while (pending != nullptr) {
+        while (pending != nullptr)
+        {
             ControllerNode* nextPending = pending->Next;
             ControllerNode* before = s_ControllerListSentinel.Prev;
             while (before != &s_ControllerListSentinel && pending->Flid < before->Flid)
@@ -450,8 +494,10 @@ void Server_ControllerCleanup() {
     }
 
     ControllerNode* cur = &s_ControllerListSentinel;
-    if (cur != cur->Next) {
-        do {
+    if (cur != cur->Next)
+    {
+        do
+        {
             Server_ControllerDestroy(cur->Prev->Flid);
             cur = cur->Prev;
         } while (cur != s_ControllerListSentinel.Next);
@@ -459,21 +505,27 @@ void Server_ControllerCleanup() {
     Server_UpdateControllers(0.0f);
 }
 
-namespace pub {
+namespace pub
+{
 
 // A relative path is resolved against the [Initial * DLLs] `path` (g_DllPath).
 // Retail: 0x06d43c40
-SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath) {
+SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
+{
     char fullPath[MAX_PATH];
-    if (dllPath[0] == '\\' || dllPath[1] == ':') {
+    if (dllPath[0] == '\\' || dllPath[1] == ':')
+    {
         strcpy(fullPath, dllPath);
-    } else {
+    }
+    else
+    {
         char joined[MAX_PATH];
         _makepath(joined, nullptr, g_DllPath, dllPath, nullptr);
         _fullpath(fullPath, joined, MAX_PATH);
     }
     HMODULE module = LoadLibraryA(fullPath);
-    if (module == nullptr) {
+    if (module == nullptr)
+    {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to load mission DLL '%s'\n",
               __FILE__, __LINE__, fullPath);
     }
@@ -484,14 +536,17 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath) {
 // pub::Controller exports
 // ===========================================================================
 
-namespace Controller {
+namespace Controller
+{
 
 SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName,
-                            const CCreateParms* createParms, Priority priority) {
+                            const CCreateParms* createParms, Priority priority)
+{
     return Server_ControllerCreate(dllPath, instanceName, (void*)createParms, (unsigned int)priority);
 }
 
-SERVER_API void __cdecl Destroy(unsigned int flid) {
+SERVER_API void __cdecl Destroy(unsigned int flid)
+{
     Server_ControllerDestroy(flid);
 }
 
@@ -503,7 +558,8 @@ SERVER_API void __cdecl Destroy(unsigned int flid) {
 // rand() / 32768 * interval, so freshly configured controllers do not all fire on the
 // same frame; PUB_RESULT_NOT_FOUND when not found.
 // Retail: 0x06d44030
-extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval) {
+extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval)
+{
     ControllerNode* node = Server_ControllerFind(flid);
     if (node == nullptr) return PUB_RESULT_NOT_FOUND;
     node->HeartbeatPeriod = interval;
@@ -511,17 +567,21 @@ extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float in
     return 0;
 }
 
-namespace pub {
-namespace Controller {
+namespace pub
+{
+namespace Controller
+{
 
 // Sets the controller node's interval and a random phase rand() * 2^-15 * interval;
 // PUB_RESULT_NOT_FOUND when the node is not found. No controller message is sent.
-SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval) {
+SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval)
+{
     return Server_ControllerSetHeartbeat(flid, interval);
 }
 
 // Flid 0 is the broadcast arm, the one every bare "send message N" in Server.dll uses.
-SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData) {
+SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData)
+{
     return Server_ControllerDispatch(flid, msgID, msgData);
 }
 

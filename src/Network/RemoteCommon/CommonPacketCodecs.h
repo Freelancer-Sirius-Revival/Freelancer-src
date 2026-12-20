@@ -15,7 +15,8 @@
 
 // Eight packet types carry a length followed by raw bytes. Only packets with OwnsData set
 // release the buffer on destruction.
-class CCommonBufferPacketBase : public CDAPacket {
+class CCommonBufferPacketBase : public CDAPacket
+{
 public:
     CCommonBufferPacketBase(unsigned int id, bool inNullTerminate);
     ~CCommonBufferPacketBase() override;
@@ -39,10 +40,12 @@ private:
 };
 
 template<unsigned int id, bool terminatePayloadData = false>
-class CCommonBufferPacket : public CCommonBufferPacketBase {
+class CCommonBufferPacket : public CCommonBufferPacketBase
+{
 public:
     CCommonBufferPacket() : CCommonBufferPacketBase(id, terminatePayloadData) {}
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CCommonBufferPacket>(outPacket);
     }
 };
@@ -56,14 +59,16 @@ using CSetMissionLogPacket = CCommonBufferPacket<FLPACKET_COMMON_SET_MISSION_LOG
 using CSetInterfaceStatePacket = CCommonBufferPacket<FLPACKET_COMMON_SET_INTERFACE_STATE>;
 using CRequestRankLevelPacket = CCommonBufferPacket<FLPACKET_COMMON_REQUEST_RANK_LEVEL>;
 
-class CUpdateObjectPacket : public CDAPacket {
+class CUpdateObjectPacket : public CDAPacket
+{
 public:
     CUpdateObjectPacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CUpdateObjectPacket>(outPacket);
     }
     // SPObjUpdateInfo::State on the way to the server; freelancer.exe stores it as the ship's
@@ -78,14 +83,16 @@ public:
     float Throttle;
 };
 
-class CPlayerTradePacket : public CDAPacket {
+class CPlayerTradePacket : public CDAPacket
+{
 public:
     CPlayerTradePacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CPlayerTradePacket>(outPacket);
     }
     // Fields coexist; a variant would discard untouched decode state.
@@ -100,7 +107,8 @@ public:
     unsigned short EquipID;
 };
 
-class CChatMsgPacket : public CDAPacket {
+class CChatMsgPacket : public CDAPacket
+{
 public:
     CChatMsgPacket();
     ~CChatMsgPacket() override;
@@ -108,7 +116,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CChatMsgPacket>(outPacket);
     }
     unsigned int TargetID; // the receiving player's chat id on the way to a client
@@ -120,7 +129,8 @@ public:
     unsigned char* Data;
 };
 
-class CPopUpDialogPacket : public CDAPacket {
+class CPopUpDialogPacket : public CDAPacket
+{
 public:
     CPopUpDialogPacket();
     ~CPopUpDialogPacket() override;
@@ -128,7 +138,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CPopUpDialogPacket>(outPacket);
     }
     unsigned int TitleSize;
@@ -140,7 +151,8 @@ public:
     unsigned int Buttons;
 };
 
-class CFireWeaponPacket : public CDAPacket {
+class CFireWeaponPacket : public CDAPacket
+{
 public:
     CFireWeaponPacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -148,13 +160,15 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const FireWeaponInfo& info) {
+    void SetInfo(const FireWeaponInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_TargetPos = info.TargetPos;
         m_Hardpoints = info.Hardpoints;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(FireWeaponInfo& info) const {
+    void GetInfo(FireWeaponInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.TargetPos = m_TargetPos;
         info.Hardpoints = m_Hardpoints;
@@ -166,7 +180,8 @@ private:
     std::vector<unsigned short> m_Hardpoints;
 };
 
-class CTractorObjectsPacket : public CDAPacket {
+class CTractorObjectsPacket : public CDAPacket
+{
 public:
     CTractorObjectsPacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -174,13 +189,15 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const TractorObjectsInfo& info) {
+    void SetInfo(const TractorObjectsInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_TractorEquipID = info.TractorEquipID;
         m_TargetIDs = info.TargetIDs;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(TractorObjectsInfo& info) const {
+    void GetInfo(TractorObjectsInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.TractorEquipID = m_TractorEquipID;
         info.TargetIDs = m_TargetIDs;
@@ -192,7 +209,8 @@ private:
     std::vector<unsigned int> m_TargetIDs;
 };
 
-class CGoTradeLanePacket : public CDAPacket {
+class CGoTradeLanePacket : public CDAPacket
+{
 public:
     CGoTradeLanePacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -200,14 +218,16 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const GoTradelaneInfo& info) {
+    void SetInfo(const GoTradelaneInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_TradelaneRing1 = info.TradelaneRing1;
         m_TradelaneRing2 = info.TradelaneRing2;
         m_MidLane = info.MidLane;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(GoTradelaneInfo& info) const {
+    void GetInfo(GoTradelaneInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.TradelaneRing1 = m_TradelaneRing1;
         info.TradelaneRing2 = m_TradelaneRing2;
@@ -221,7 +241,8 @@ private:
     unsigned char m_MidLane; // instant entry skips the approach
 };
 
-class CJettisonCargoPacket : public CDAPacket {
+class CJettisonCargoPacket : public CDAPacket
+{
 public:
     CJettisonCargoPacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -229,13 +250,15 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const JettisonCargoInfo& info) {
+    void SetInfo(const JettisonCargoInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_ItemID = info.ItemID;
         m_Count = info.Count;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(JettisonCargoInfo& info) const {
+    void GetInfo(JettisonCargoInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.ItemID = m_ItemID;
         info.Count = m_Count;
@@ -247,11 +270,13 @@ private:
     unsigned int m_Count;
 };
 
-class CActivateEquipPacket : public CDAPacket {
+class CActivateEquipPacket : public CDAPacket
+{
 public:
     CActivateEquipPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATEEQUIP), m_EquipID(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
@@ -261,7 +286,8 @@ public:
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
         if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
         if (!stream.Get(&m_EquipID, 2)) return MarshalError;
@@ -269,13 +295,15 @@ public:
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const ActivateEquipInfo& info) {
+    void SetInfo(const ActivateEquipInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_EquipID = info.EquipID;
         m_Active = info.Activate;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(ActivateEquipInfo& info) const {
+    void GetInfo(ActivateEquipInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.EquipID = m_EquipID;
         info.Activate = (m_Active != 0);
@@ -287,11 +315,13 @@ private:
     unsigned short m_EquipID;
 };
 
-class CActivateCruisePacket : public CDAPacket {
+class CActivateCruisePacket : public CDAPacket
+{
 public:
     CActivateCruisePacket() : CDAPacket(FLPACKET_COMMON_ACTIVATECRUISE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
@@ -301,7 +331,8 @@ public:
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
         if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
         if (!stream.Get(&m_Active, 1)) return MarshalError;
@@ -309,13 +340,15 @@ public:
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const ActivateCruiseInfo& info) {
+    void SetInfo(const ActivateCruiseInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_Active = info.Activate;
         m_DisruptCruise = info.DisruptCruise;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(ActivateCruiseInfo& info) const {
+    void GetInfo(ActivateCruiseInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.Activate = (m_Active != 0);
         info.DisruptCruise = (m_DisruptCruise != 0);
@@ -329,11 +362,13 @@ private:
     unsigned char m_DisruptCruise;
 };
 
-class CActivateThrustersPacket : public CDAPacket {
+class CActivateThrustersPacket : public CDAPacket
+{
 public:
     CActivateThrustersPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATETHRUSTERS) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
@@ -342,19 +377,22 @@ public:
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
         if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
         if (!stream.Get(&m_Active, 1)) return MarshalError;
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const ActivateThrustersInfo& info) {
+    void SetInfo(const ActivateThrustersInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_Active = info.Activate;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(ActivateThrustersInfo& info) const {
+    void GetInfo(ActivateThrustersInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.Activate = (m_Active != 0);
     }
@@ -364,11 +402,13 @@ private:
     unsigned char m_Active;
 };
 
-class CSetTargetPacket : public CDAPacket {
+class CSetTargetPacket : public CDAPacket
+{
 public:
     CSetTargetPacket() : CDAPacket(FLPACKET_COMMON_SETTARGET), m_SubObjID(0), m_TargetSubObjID(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         // Every failure returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
@@ -379,7 +419,8 @@ public:
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
         if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
         if (!stream.Get(&m_TargetID, 4)) return MarshalError;
@@ -388,14 +429,16 @@ public:
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const SetTargetInfo& info) {
+    void SetInfo(const SetTargetInfo& info)
+    {
         m_ObjectID = info.ObjectID;
         m_TargetID = info.TargetObjectID;
         m_SubObjID = info.SubObjID;
         m_TargetSubObjID = info.TargetSubObjID;
     }
     // The receiver's call argument from the fields.
-    void GetInfo(SetTargetInfo& info) const {
+    void GetInfo(SetTargetInfo& info) const
+    {
         info.ObjectID = m_ObjectID;
         info.SubObjID = m_SubObjID;
         info.TargetObjectID = m_TargetID;
@@ -409,11 +452,13 @@ private:
     unsigned short m_TargetSubObjID;
 };
 
-class CStopTradeLanePacket : public CDAPacket {
+class CStopTradeLanePacket : public CDAPacket
+{
 public:
     CStopTradeLanePacket() : CDAPacket(FLPACKET_COMMON_STOPTRADELANE), ShipID(0), TradeLaneRing1(0), TradeLaneRing2(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
@@ -423,7 +468,8 @@ public:
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override {
+        unsigned int* outLength) override
+    {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
         if (!stream.Get(&ShipID, 4)) return MarshalError;
         if (!stream.Get(&TradeLaneRing1, 4)) return MarshalError;

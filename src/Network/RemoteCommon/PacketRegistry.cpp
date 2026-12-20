@@ -12,7 +12,8 @@
 #include "ServerChannelCodecs40To5B.h"
 
 // All 21 COMMON packet types use concrete classes shared by both DLLs.
-int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
+int RPCRegisterCommonPackets(CPacketFactory* packetFactory)
+{
     if (packetFactory == nullptr) return 4;
     packetFactory->RegisterType(FLPACKET_COMMON_FIREWEAPON, "FLPACKET_COMMON_FIREWEAPON",
         &RPCPacketFactory<CFireWeaponPacket>);
@@ -61,8 +62,10 @@ int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
 
 // The same table in both DLLs; every RegisterType result is ignored.
 // Retail: 0x06be4130
-int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
-    if (packetFactory == nullptr) {
+int RPCRegisterServerPackets(CPacketFactory* packetFactory)
+{
+    if (packetFactory == nullptr)
+    {
         return 4;
     }
     packetFactory->RegisterType(FLPACKET_SERVER_CONNECTRESPONSE, "FLPACKET_SERVER_CONNECTRESPONSE", &CConnectResponsePacket::Factory);
@@ -207,7 +210,8 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
 }
 
 // The client table includes the debug types even in release builds.
-int RPCRegisterClientPackets(CPacketFactory* packetFactory) {
+int RPCRegisterClientPackets(CPacketFactory* packetFactory)
+{
     if (packetFactory == nullptr) return 4;
     packetFactory->RegisterType(FLPACKET_CLIENT_REQCHANGECASH, "FLPACKET_CLIENT_REQCHANGECASH",
         &CRequestChangeCashPacket::Factory);

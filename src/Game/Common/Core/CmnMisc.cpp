@@ -921,7 +921,8 @@ bool __cdecl IsMPServer()
 void __cdecl SetIsMPServer(bool isMPServer)
 {
     s_IsMPServer = isMPServer;
-    if (isMPServer) {
+    if (isMPServer)
+    {
         g_SinglePlayer = false;
     }
 }

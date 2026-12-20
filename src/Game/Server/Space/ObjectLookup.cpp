@@ -29,7 +29,8 @@
 
 // Called only from IServerImpl::Startup. maxPlayers is not read.
 // Retail: 0x06cfffd0
-void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp) {
+void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp)
+{
     (void)maxPlayers;
     g_AllowPvp = (unsigned char)allowPvp;
     SysDB_Initialize();
@@ -41,7 +42,8 @@ CStarSystem* g_LookupCacheSystem = nullptr;
 // Called only by IServerImpl::Shutdown. Only the system half of the
 // lookup cache is cleared; the watcher half is left as it is.
 // Retail: 0x06cffff0
-void Server_CleanupPhysics() {
+void Server_CleanupPhysics()
+{
     ServerFuseDB::Clear();
     SysDB_Shutdown();
     g_LookupCacheSystem = nullptr;
@@ -60,21 +62,27 @@ void Server_CleanupPhysics() {
 // visits are flushed and SYSTEM_EXIT names the id itself; the steps on the system object are
 // skipped and the miss is logged.
 // Retail: 0x06d00010
-void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
+void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
+{
     unsigned int const systemID = slot.SystemID;
-    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) {
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0)
+    {
         return;
     }
 
     // A key above the id is a miss too.
     SysDB::SysMapType::iterator it = SysDB::g_SysMap.lower_bound(systemID);
-    if (it == SysDB::g_SysMap.end() || systemID < it->first) {
+    if (it == SysDB::g_SysMap.end() || systemID < it->first)
+    {
         it = SysDB::g_SysMap.end();
     }
     CStarSystem* const system = (it != SysDB::g_SysMap.end()) ? &it->second : nullptr;
-    if (system != nullptr) {
+    if (system != nullptr)
+    {
         system->RemovePlayer(sessionID);
-    } else {
+    }
+    else
+    {
         // The player's system id names no system of universe.ini (see above).
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Player %u leaves system %s, which does not exist; check the "
@@ -84,7 +92,8 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
 
     slot.FlushPendingVisits();
 
-    if (slot.SystemID != 0) {
+    if (slot.SystemID != 0)
+    {
         slot.SystemID = 0;
         pub::Controller::SystemExitMessage payload;
         payload.SystemID = (system != nullptr) ? system->GetSystemInfo()->NicknameID : systemID;
@@ -119,7 +128,8 @@ void ShipQueueDockExited(CSrvShip* exitedShip)
 void ShipForgetDockExited(CSrvShip* exitedShip)
 {
     std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin();
-    while (it != g_DockExitedShips.end()) {
+    while (it != g_DockExitedShips.end())
+    {
         if (*it == exitedShip)
             it = g_DockExitedShips.erase(it);
         else
@@ -129,12 +139,14 @@ void ShipForgetDockExited(CSrvShip* exitedShip)
 
 // Deliver trigger-volume events and dock departures after all occupied systems have advanced.
 // Retail: 0x06d001d0
-void Server_UpdateSpace(float dt) {
+void Server_UpdateSpace(float dt)
+{
     Server_StepSystems(dt);
 
     Server_PumpPhantomEvents();
 
-    for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it) {
+    for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it)
+    {
         CSrvShip* const exited = *it;
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
@@ -147,7 +159,8 @@ void Server_UpdateSpace(float dt) {
 
 // Look up a system in g_SysMap by id.
 // Retail: 0x06d00280
-CStarSystem* SysDB_LookupSystem(unsigned int systemID) {
+CStarSystem* SysDB_LookupSystem(unsigned int systemID)
+{
     if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return nullptr;
     SysDB::SysMapType::iterator it = SysDB::g_SysMap.find(systemID);
     if (it != SysDB::g_SysMap.end()) return &it->second;
@@ -325,7 +338,8 @@ bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem
 // Returns the wrapper even for objects in transit between systems. A destroyed object
 // can still be found until it leaves the lists. Call Server_LookupLiveObject to exclude
 // destroyed objects.
-CSrvGameObject* Server_LookupGameObject(unsigned int objID) {
+CSrvGameObject* Server_LookupGameObject(unsigned int objID)
+{
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     Server_FindObject(objID, obj, sys);
@@ -336,7 +350,8 @@ CSrvGameObject* Server_LookupGameObject(unsigned int objID) {
 // (CSrvGameObject::IsDestroyed). Not related to the local player. The CObject's class is
 // not tested here. Declared in SrvGameObject.h.
 // Retail: 0x06d00670
-CSrvGameObject* Server_LookupLiveObject(unsigned int flid) {
+CSrvGameObject* Server_LookupLiveObject(unsigned int flid)
+{
     CSrvGameObject* obj = Server_LookupGameObject(flid);
     if (obj == nullptr) return nullptr;
     if (obj->IsDestroyed()) return nullptr;

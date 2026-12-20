@@ -29,7 +29,8 @@ class CAccount;            // PlayerDB.h (PlayerData::Account)
 
 // Why PlayerData::CheckForCheats reports a player. The values index the reason texts of
 // PlayerData::ReportCheat.
-enum CheatReason {
+enum CheatReason
+{
     CHEAT_REASON_NONE = 0,
     CHEAT_REASON_SHIP_RELATED = 1,              // the equipment is worth more than TotalEarned
     CHEAT_REASON_NOT_SOLD_ON_BASE = 2,          // ship or equipment the base does not sell
@@ -45,9 +46,11 @@ enum CheatReason {
 // The one player table is the slot array of PlayerDB (src/Game/Server/PlayerDB.cpp);
 // `PlayerSlot` below is a compatibility alias.
 // ---------------------------------------------------------------------------
-struct PlayerData {
+struct PlayerData
+{
     // A wreck may drop several items before the server records the visit.
-    struct PendingSolarVisit {
+    struct PendingSolarVisit
+    {
         unsigned int SolarID;
         unsigned char VisitFlags;
     };
@@ -62,7 +65,8 @@ struct PlayerData {
     // The value is the whole save record, filled by LoadSaveRecord and copied onto the live
     // slot by SelectCharacter.
     // ------------------------------------------------------------------
-    struct SavedCharacter {
+    struct SavedCharacter
+    {
         char FileName[0x200];                        // ctor ""; LoadSavedCharacter copies the file name here
         std::wstring Name;                           // `name`, HexToWide'd
         std::wstring Description;                    // `description`, HexToWide'd
@@ -109,7 +113,8 @@ struct PlayerData {
               BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(0),
               LastBaseID(0), LocationID(0), SystemID(0), StartingRing(0), Rank(0),
               Relations(), RepGroup(NO_AFFILIATION), EquipIDGenerator(), WeaponGroups(),
-              MissionLog(), InterfaceValue(0), Visits() {
+              MissionLog(), InterfaceValue(0), Visits()
+        {
             FileName[0] = '\0';
             Position = {0.0f, 0.0f, 0.0f};
             for (int row = 0; row < 3; ++row)
@@ -591,7 +596,8 @@ public:
 typedef PlayerData PlayerSlot;
 
 // The layout is not the original's, so only the cash width is pinned.
-struct PlayerData::LayoutCheck {
+struct PlayerData::LayoutCheck
+{
     static_assert(sizeof(static_cast<PlayerData*>(nullptr)->Cash) == 4, "PlayerData::cash must stay a 4-byte int");
 };
 

@@ -78,14 +78,16 @@ class CRPCEquipListPacket;
 
 // One node of a VC6 list whose value is a CollisionGroupDesc. The value is copied as a
 // whole 8-byte record, so its pad and the health's bit pattern travel unchanged.
-struct RPCCollisionGroupNode {
+struct RPCCollisionGroupNode
+{
     RPCCollisionGroupNode* Next;
     RPCCollisionGroupNode* Prev;
     CollisionGroupDesc Value;
 };
 
 // The list header. For the two COLLISIONGROUPS types this struct IS the payload.
-struct RPCCollisionGroupList {
+struct RPCCollisionGroupList
+{
     unsigned char Allocator;        // VC6 allocator<T>: one byte, never read back
     RPCCollisionGroupNode* Head;   // dummy node; next == prev == itself when empty
     unsigned int Size;
@@ -108,14 +110,16 @@ struct RPCCollisionGroupList {
 // ===========================================================================
 
 // One node of the equipment list. The value is a POINTER.
-struct RPCEquipWireNode {
+struct RPCEquipWireNode
+{
     RPCEquipWireNode* Next;
     RPCEquipWireNode* Prev;
     RPCEquipWireRecord* Value;
 };
 
 // The header of the equipment list. Same shape as the collision-group one.
-struct RPCEquipWireListHeader {
+struct RPCEquipWireListHeader
+{
     unsigned char Allocator;
     RPCEquipWireNode* Head;
     unsigned int Size;
@@ -134,7 +138,8 @@ struct RPCEquipWireListHeader {
 // Destroy calls in destructor bodies leave it null, so the member destructor is a no-op after
 // them. The handles the payload slot points at are raw operator new(4) blocks, torn down by
 // hand (Destroy + operator delete).
-struct RPCEquipWireHandle {
+struct RPCEquipWireHandle
+{
 private:
     RPCEquipWireListHeader* m_List;  // null until the first push_back
 
@@ -231,19 +236,23 @@ __declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(cons
 // Walks a VC6-layout node chain front to back, for RPCCollisionGroupList::AssignRange
 // when the SOURCE is itself a VC6-layout list (the create-object record copy in
 // Containers.cpp).
-struct RPCCollisionGroupNodeIterator {
+struct RPCCollisionGroupNodeIterator
+{
     const RPCCollisionGroupNode* Node;
 
     explicit RPCCollisionGroupNodeIterator(const RPCCollisionGroupNode* inNode)
         : Node(inNode) {}
-    const CollisionGroupDesc& operator*() const {
+    const CollisionGroupDesc& operator*() const
+    {
         return Node->Value;
     }
-    RPCCollisionGroupNodeIterator& operator++() {
+    RPCCollisionGroupNodeIterator& operator++()
+    {
         Node = Node->Next;
         return *this;
     }
-    bool operator!=(const RPCCollisionGroupNodeIterator& other) const {
+    bool operator!=(const RPCCollisionGroupNodeIterator& other) const
+    {
         return Node != other.Node;
     }
 };
@@ -339,7 +348,8 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // the build, so the wire header does not have the original's size and each payload's tail
 // follows it at sizeof(RPCCreateObjectWire); the original's tail offsets are kept as RELATIVE
 // asserts (WireCreateObject.cpp).
-struct RPCCreateObjectHead {
+struct RPCCreateObjectHead
+{
     RPCCreateObjectHead();
     ~RPCCreateObjectHead();
     // The id block and the handle are owned; a packet is never copied.
@@ -373,7 +383,8 @@ struct RPCCreateObjectHead {
     RPCEquipWireHandle Equipment;
 };
 
-struct RPCCreateObjectWire : RPCCreateObjectHead {
+struct RPCCreateObjectWire : RPCCreateObjectHead
+{
     std::list<CollisionGroupDesc> CollisionGroups;
     // ONE Common.dll DamageList (CEqObjCreateInfo::Damage on the source side), constructed
     // through the Common.dll import.
@@ -388,13 +399,15 @@ struct RPCCreateObjectWire : RPCCreateObjectHead {
 // destination's dummy node must exist already (RPCCollisionGroupList::Init, the stand-in for
 // the packet constructor).
 template<typename IteratorType>
-bool RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
+bool RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last)
+{
     RPCCollisionGroupNode* dummy = Head;
 
     // Phase 1: overwrite the values of the nodes already there, stopping at whichever of
     // the two lists runs out first.
     RPCCollisionGroupNode* node = dummy->Next;
-    while (node != dummy && first != last) {
+    while (node != dummy && first != last)
+    {
         const CollisionGroupDesc& value = *first;
         std::memcpy(&node->Value, &value, sizeof(value));
         node = node->Next;
@@ -402,7 +415,8 @@ bool RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
     }
 
     // Phase 2: erase the surplus, decrementing size per node.
-    while (node != dummy) {
+    while (node != dummy)
+    {
         RPCCollisionGroupNode* next = node->Next;
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
@@ -413,16 +427,19 @@ bool RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
 
     // Phase 3: append the rest. A node that cannot be allocated (memory exhausted) ends the
     // assignment with false.
-    while (first != last) {
+    while (first != last)
+    {
         RPCCollisionGroupNode* newNode =
             static_cast<RPCCollisionGroupNode*>(::operator new(sizeof(RPCCollisionGroupNode),
                                                                 std::nothrow));
-        if (newNode == nullptr) {
+        if (newNode == nullptr)
+        {
             return false;
         }
         RPCCollisionGroupNode* tail = dummy->Prev;
         newNode->Next = dummy;
-        if (tail == nullptr) {
+        if (tail == nullptr)
+        {
             tail = newNode;
         }
         newNode->Prev = tail;
@@ -466,7 +483,8 @@ __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGrou
 // EnsureExists, SetName(VibeGroupID, nameA, nameB, 0), SetAffiliation(VibeGroupID,
 // Affiliation, false) and SetAttitudeTowardsPlayer(VibeGroupID, Attitude).
 // ---------------------------------------------------------------------------
-struct PayloadServerCreateSolar {
+struct PayloadServerCreateSolar
+{
     RPCCreateObjectWire Header;    // the tail follows at sizeof
     unsigned char Destructible;
     unsigned char MarkedBy;
@@ -497,7 +515,8 @@ struct PayloadServerCreateSolar {
 //   pkt+0xc2 <- BYTE  src+0xb4
 //   pkt+0xc4 <- WORD  src+0xd8
 // ---------------------------------------------------------------------------
-struct PayloadServerCreateShip {
+struct PayloadServerCreateShip
+{
     RPCCreateObjectWire Header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
     unsigned char UsingTradelane;       // +0x7c <- src+0xdc
     unsigned int VelXBits;        // +0x80 <- src+0xb8
@@ -561,7 +580,8 @@ struct PayloadServerCreateShip {
 // ===========================================================================
 
 // The costume block as it travels: one allocation, the five fields and the array.
-struct RPCCostumeWire {
+struct RPCCostumeWire
+{
     unsigned int Head;
     unsigned int Body;
     unsigned int LeftHand;
@@ -575,7 +595,8 @@ struct RPCCostumeWire {
 
 // The wire record. Field order below permutes the caller's; the receiver re-inverts every
 // pair.
-struct RPCCharacterInfoWireRecord {
+struct RPCCharacterInfoWireRecord
+{
     CharacterID CharID;              // copied with CharacterID::operator=
     // The receiver re-normalises it to 0/1.
     unsigned char IsRestart;
@@ -625,12 +646,14 @@ struct RPCCharacterInfoWireRecord {
 // circular: the sender walks it as "p = p ? p->Next : Head" and stops on null.
 
 // The wire list header. Same VC6 shape as everywhere else, with a pointer value.
-struct RPCCharacterInfoWireNode {
+struct RPCCharacterInfoWireNode
+{
     RPCCharacterInfoWireNode* Next;
     RPCCharacterInfoWireNode* Prev;
     RPCCharacterInfoWireRecord* Value;
 };
-struct RPCCharacterInfoWireList {
+struct RPCCharacterInfoWireList
+{
     unsigned char Allocator;
     RPCCharacterInfoWireNode* Head;
     unsigned int Size;
@@ -651,7 +674,8 @@ struct RPCCharacterInfoWireList {
     void Copy(const RPCCharacterInfoWireList* source);
 };
 
-struct PayloadServerCharacterInfo {
+struct PayloadServerCharacterInfo
+{
     unsigned int SaveFailureCount;                // <- the sender's argument struct
     RPCCharacterInfoWireList Records;
 };

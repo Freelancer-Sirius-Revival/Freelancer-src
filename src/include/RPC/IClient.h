@@ -141,7 +141,8 @@ struct ServerRepairObjectInfo;
 // ============================================================================
 // IClient - 126 methods
 // ============================================================================
-class RPC_ICLIENT_API IClient {
+class RPC_ICLIENT_API IClient
+{
 public:
     // Exported. User-declared (so no move members are generated and exported) and
     // defined once per module that links IClient (see RPC_ICLIENT_API); all trivial.
@@ -559,7 +560,8 @@ virtual void SendServerPlaySoundEffect(unsigned int clientID, unsigned int sound
 // IChatClient - 1 method. rpclocal keeps it as a second base of the same object:
 // GetChatClientInterface() returns the IChatClient part of Client.
 // ============================================================================
-class IChatClient {
+class IChatClient
+{
 public:
     // FLPACKET_COMMON_CHATMSG (channel 1, opcode 0x05)
     // targetID and senderID go into the packet whole; PushToClient gets targetID's low word,

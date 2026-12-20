@@ -13,7 +13,8 @@ class RPCWireStream;
 
 // The equipment handle: it owns a std::list of record pointers that is created on the first
 // push_back. The destructor frees each record's hardpoint, then the record, then the list.
-class RPCServerEquipHandle {
+class RPCServerEquipHandle
+{
 public:
     RPCServerEquipHandle() : Records(nullptr) {}
     ~RPCServerEquipHandle();
@@ -30,7 +31,8 @@ public:
 
 // Common base of the equipment-list packets. Equipment points to the handle, null until
 // something is assigned.
-class CServerEquipListPacketBase : public CDAPacket {
+class CServerEquipListPacketBase : public CDAPacket
+{
 public:
     explicit CServerEquipListPacketBase(unsigned int packetTypeID)
         : CDAPacket(packetTypeID), Equipment(nullptr) {}

@@ -22,7 +22,8 @@
 //   loot drops;
 //   DESTROY_TRACTORED: a loot crate tractored in (the client explodes it with the
 //   tractored_explosion).
-enum DestroyType {
+enum DestroyType
+{
     DESTROY_VANISH = 0,
     DESTROY_FUSE = 1,
     DESTROY_TRACTORED = 2,
@@ -30,7 +31,8 @@ enum DestroyType {
 
 // EquipmentRtype: the return type of ActivateEquipment, also a global enum. (EQInfo, by
 // contrast, is pub::SpaceObj's.)
-enum EquipmentRtype {  // retail: EQUIPMENT_RTYPE
+enum EquipmentRtype // retail: EQUIPMENT_RTYPE
+{
     EQUIPMENT_RTYPE_OK = 0,
     EQUIPMENT_RTYPE_INVALID = -1,
     EQUIPMENT_RTYPE_NOT_FOUND = -2,
@@ -38,13 +40,16 @@ enum EquipmentRtype {  // retail: EQUIPMENT_RTYPE
     EQUIPMENT_RTYPE_BAD_TYPE = -5,
 };
 
-namespace pub {
-namespace SpaceObj {
+namespace pub
+{
+namespace SpaceObj
+{
 
 // CargoDesc: one element of ShipInfo's cargo list (forward-declared in Pub.h for the
 // COwnerList<CargoDesc> exports). Only the two dwords the cargo loader reads are declared;
 // nothing in the decomp allocates one.
-struct CargoDesc {
+struct CargoDesc
+{
     unsigned int GoodID;   // GoodList::FindByID, Good2Arch
     // Loaded as unsigned, so the division reads it unsigned; SetCount takes it raw.
     unsigned int Count;
@@ -53,7 +58,8 @@ struct CargoDesc {
 // ShipInfo: pub::SpaceObj::Create's argument. Create copies the members into its
 // CShipCreateRequest (CreateInfo.h), which is copied again and fills
 // CShip::CreateParms. Members Create never reads are placeholders.
-struct ShipInfo {
+struct ShipInfo
+{
     // Server_ControllerExists (Dlls.cpp) reads it as the controller's id; the same value
     // is stored in the new controller-map entry.
     unsigned int ControllerID;
@@ -93,7 +99,8 @@ struct ShipInfo {
 
 // SolarInfo: pub::SpaceObj::CreateSolar's argument, copied into its CSolarCreateInfo
 // request (CreateInfo.h) and from there into CSolar::CreateParms.
-struct SolarInfo {
+struct SolarInfo
+{
     // Not read by CreateSolar. Both Content writers store the creating mission's
     // controller id (MissionObjectSpawn.cpp solar spawn, RandomMissionMachine.cpp), as
     // ShipInfo::ControllerID holds the controller id pub::SpaceObj::Create checks.
@@ -129,7 +136,8 @@ struct SolarInfo {
 // LootInfo: passed to pub::SpaceObj::CreateLoot, which copies it member by member into
 // one FLootRecord (GameObjectEvents.h) and hands that to CStarSystem::CreateLoot in mode 4.
 // The names follow the FLootRecord member each lands in.
-struct LootInfo {
+struct LootInfo
+{
     unsigned int SystemID;          // system lookup (missing -> PUB_RESULT_INVALID_ARGUMENT)
     unsigned int EquipArchID;       // Archetype::GetEquipment -> FLootRecord::ContentsArch
     unsigned int NameID;
@@ -153,13 +161,15 @@ struct LootInfo {
 // (a single byte, the on/off flag Dock derives from DockHostResponse), +0x08, +0x0c and
 // +0x10. +0x10 is an EquipDescVector-sized block (see CargoOut).
 // Type values, from ActivateEquipment's switch; the names are the decomp's.
-enum EQInfoType {
+enum EQInfoType
+{
     EQINFO_TYPE_CRUISE = 0,          // IObjAffect::ToggleCruise
     EQINFO_TYPE_SCAN_CARGO = 1,      // IObjInspect::ScanCargo
     EQINFO_TYPE_CLOAK = 2,           // ToggleItem on FindFirst(EQUIP_TYPE_CLOAK)
     EQINFO_TYPE_DOCKING_LIGHTS = 3,  // ToggleItem on every light whose archetype is a docking light
 };
-struct EQInfo {
+struct EQInfo
+{
     unsigned int Type;              // +0x00: EQInfoType
     unsigned short EquipID;         // +0x04: low byte is the on/off flag Dock writes
     unsigned int Count;             // +0x08: EQINFO_TYPE_CRUISE requires this to be exactly 1
@@ -179,7 +189,8 @@ static_assert(sizeof(EQInfo) == 0x20, "EQInfo: +0x10 carries a 0x10-byte EquipDe
 SERVER_API EquipmentRtype __cdecl ActivateEquipment(unsigned int const& objID, EQInfo* info);
 
 // GetTerminalInfo's output.
-struct TerminalInfo {
+struct TerminalInfo
+{
     char Name[0x20];                // terminal name string (max 31 chars + null)
     unsigned int Type;              // the docking sphere's type (TERM_*)
 };
@@ -190,7 +201,8 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objID, int index, Ter
 // PosSelectionType — position selection algorithm for GetEmptyPos: the offset is placed on a
 // circle of the radius in the plane (0 XY: (cos, sin, 0), 1 YZ: (0, cos, sin), 2 XZ:
 // (cos, 0, sin)) or inside the box of that edge (3), then transformed by the base transform.
-enum PosSelectionType {
+enum PosSelectionType
+{
     POS_SEL_XY_PLANE = 0,
     POS_SEL_YZ_PLANE = 1,
     POS_SEL_XZ_PLANE = 2,

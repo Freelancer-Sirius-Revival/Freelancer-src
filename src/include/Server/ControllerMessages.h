@@ -31,8 +31,10 @@
 class CContentShipBase;
 class INIReader;
 
-namespace pub {
-namespace Controller {
+namespace pub
+{
+namespace Controller
+{
 
 // BASE_ENTER (0x01) and BASE_EXIT (0x02): IServerImpl::BaseEnter / BaseExit, a player landing
 // on or leaving a base.

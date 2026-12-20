@@ -27,7 +27,8 @@ IClient::IClient() {}
 IClient::IClient(const IClient& other) {}
 IClient& IClient::operator=(const IClient& other) { return *this; }
 
-void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) {
+void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info)
+{
     CFireWeaponPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_FIREWEAPON, &packet) != 0)
         return;
@@ -36,7 +37,8 @@ void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponIn
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) {
+void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info)
+{
     CActivateEquipPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATEEQUIP, &packet) != 0)
         return;
@@ -45,7 +47,8 @@ void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateE
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) {
+void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info)
+{
     CActivateCruisePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATECRUISE, &packet) != 0)
         return;
@@ -54,7 +57,8 @@ void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const Activate
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) {
+void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info)
+{
     CActivateThrustersPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATETHRUSTERS, &packet) != 0)
         return;
@@ -63,7 +67,8 @@ void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const Activ
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) {
+void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info)
+{
     CSetTargetPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SETTARGET, &packet) != 0)
         return;
@@ -72,7 +77,8 @@ void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) {
+void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info)
+{
     CTractorObjectsPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_TRACTOROBJECTS, &packet) != 0)
         return;
@@ -81,7 +87,8 @@ void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorO
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) {
+void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info)
+{
     CGoTradeLanePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_GOTRADELANE, &packet) != 0)
         return;
@@ -92,7 +99,8 @@ void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelane
 
 // Only the ship ID is sent with a value. Both ring IDs keep their initial zero.
 void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
-                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) {
+                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2)
+{
     CStopTradeLanePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_STOPTRADELANE, &packet) == 0)
     {
@@ -101,7 +109,8 @@ void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int sh
     }
 }
 
-void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) {
+void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info)
+{
     CJettisonCargoPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_JETTISONCARGO, &packet) != 0)
         return;
@@ -110,10 +119,12 @@ void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const JettisonC
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::OnConnect(unsigned int clientID) {
+void CClientImpl::OnConnect(unsigned int clientID)
+{
 }
 
-void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) {
+void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info)
+{
     CUpdateObjectPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_UPDATEOBJECT, &packet) != 0)
         return;
@@ -127,7 +138,8 @@ void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpda
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size)
+{
     CSetWeaponGroupPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SET_WEAPON_GROUP, &packet) != 0)
         return;
@@ -139,7 +151,8 @@ void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned
 }
 
 // The packet takes ownership of the supplied block once allocation succeeds.
-void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size)
+{
     CSetVisitedStatePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SET_VISITED_STATE, &packet) == 0)
     {
@@ -148,7 +161,8 @@ void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char
     }
 }
 
-void CClientImpl::SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size)
+{
     CRequestBestPathPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_REQUEST_BEST_PATH, &packet) == 0)
     {
@@ -157,7 +171,8 @@ void CClientImpl::SendCommonRequestBestPath(unsigned int clientID, const unsigne
     }
 }
 
-void CClientImpl::SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size)
+{
     CRequestPlayerStatsPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_REQUEST_PLAYER_STATS, &packet) == 0)
     {
@@ -167,7 +182,8 @@ void CClientImpl::SendCommonRequestPlayerStats(unsigned int clientID, const unsi
 }
 
 void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
-                                        unsigned int buttons) {
+                                        unsigned int buttons)
+{
     CPopUpDialogPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_POP_UP_DIALOG, &packet) != 0)
         return;
@@ -175,14 +191,16 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
     // A dialog whose title or text block cannot be allocated (memory exhausted) is not sent.
     packet->TitleSize = RPCGetFlattenedFmtStrSize(title);
     packet->TitleData = static_cast<unsigned char*>(::operator new(packet->TitleSize, std::nothrow));
-    if (packet->TitleData == nullptr) {
+    if (packet->TitleData == nullptr)
+    {
         packet->Release();
         return;
     }
     title.Flatten(packet->TitleData, packet->TitleSize);
     packet->TextSize = RPCGetFlattenedFmtStrSize(text);
     packet->TextData = static_cast<unsigned char*>(::operator new(packet->TextSize, std::nothrow));
-    if (packet->TextData == nullptr) {
+    if (packet->TextData == nullptr)
+    {
         packet->Release();
         return;
     }
@@ -192,7 +210,8 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
 }
 
 // The group, mission log, interface and rank replies all transfer their buffers to the packet.
-void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size)
+{
     CRequestGroupPositionsPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, &packet) == 0)
     {
@@ -201,7 +220,8 @@ void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigne
     }
 }
 
-void CClientImpl::SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size)
+{
     CSetMissionLogPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SET_MISSION_LOG, &packet) == 0)
     {
@@ -210,7 +230,8 @@ void CClientImpl::SendCommonSetMissionLog(unsigned int clientID, unsigned char* 
     }
 }
 
-void CClientImpl::SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size)
+{
     CSetInterfaceStatePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SET_INTERFACE_STATE, &packet) == 0)
     {
@@ -219,7 +240,8 @@ void CClientImpl::SendCommonSetInterfaceState(unsigned int clientID, unsigned ch
     }
 }
 
-void CClientImpl::SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) {
+void CClientImpl::SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size)
+{
     CRequestRankLevelPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_REQUEST_RANK_LEVEL, &packet) == 0)
     {
@@ -228,7 +250,8 @@ void CClientImpl::SendCommonRequestRankLevel(unsigned int clientID, unsigned cha
     }
 }
 
-void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) {
+void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -238,7 +261,8 @@ void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) {
+void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -248,7 +272,8 @@ void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) {
+void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -259,7 +284,8 @@ void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsign
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money) {
+void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -270,7 +296,8 @@ void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) {
+void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -284,7 +311,8 @@ void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) {
+void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -297,7 +325,8 @@ void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) {
+void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -307,7 +336,8 @@ void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsig
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) {
+void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID)
+{
     CPlayerTradePacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_PLAYER_TRADE, &packet) != 0)
         return;
@@ -317,7 +347,8 @@ void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, u
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::DumpPacketStats(const char* name) {
+void CClientImpl::DumpPacketStats(const char* name)
+{
     // The factory is null when its first allocation failed.
     CPacketFactory* const factory = RPCGetRemotePacketFactory();
     if (factory == nullptr)
@@ -326,7 +357,8 @@ void CClientImpl::DumpPacketStats(const char* name) {
 }
 
 // The low word selects the client. The packet carries both full chat IDs and a copy of the text.
-void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) {
+void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data)
+{
     CChatMsgPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_CHATMSG, &packet) != 0)
         return;

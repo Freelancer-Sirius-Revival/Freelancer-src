@@ -13,8 +13,10 @@
 // Server_BroadcastGroupControl PLAYER_DIED. The client's handler (NNGroupControl.cpp) treats
 // INVITE / LEAVE / JOIN arriving at a client as an error and prints a chat line for each of the
 // rest.
-namespace BaseGroupMessage {
-    enum Type {
+namespace BaseGroupMessage
+{
+    enum Type
+    {
         INVITE = 0,                     // client -> server: invite the player in the second dword
                                         // (HUD_Target's invite command)
         LEAVE = 1,                      // client -> server: leave the group (own connection id)

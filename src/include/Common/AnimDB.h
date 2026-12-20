@@ -11,7 +11,8 @@
 #include "Exports.h"
 
 
-namespace AnimDB {
+namespace AnimDB
+{
 
 // An animation channel with no data of its own. AnimDB::Update calls Tick() on every
 // registered channel; Add(CVChannel*) reads GetID(). No virtual destructor: nothing deletes a

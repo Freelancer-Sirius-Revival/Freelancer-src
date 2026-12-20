@@ -33,7 +33,8 @@
 // src/Game/Common/Physics/RemotePhysics.cpp and the other modules bind to Common.lib's import
 // thunks. Do not give those seven bodies to Server.dll or the exe: duplicate bodies drift.
 // ============================================================================
-class SHARED_INLINE_API CRemotePhysicsSimulation {
+class SHARED_INLINE_API CRemotePhysicsSimulation
+{
 public:
     CRemotePhysicsSimulation();                                                  // Common only
 

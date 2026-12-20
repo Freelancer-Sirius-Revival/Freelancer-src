@@ -132,7 +132,8 @@ ISpatialPartition* __thiscall CStarSystem::GetBucket(unsigned typeMask)
 void CStarSystem::Init(unsigned int systemID)
 {
     m_SystemInfo = const_cast<Universe::ISystem*>(Universe::GetSystem(systemID));
-    if (!SinglePlayer()) {
+    if (!SinglePlayer())
+    {
         PhySys::g_CollisionFilter = &StarSystem_MPCollisionFilter;
     }
 }
@@ -152,10 +153,13 @@ void CStarSystem::Load()
 
     // Single player wraps the solars the client already built and mirrors its asteroid
     // fields.
-    if (SinglePlayer()) {
+    if (SinglePlayer())
+    {
         LoadSolars();
         SrvAsteroid::SrvAsteroid_MapSystem(systemID);
-    } else {
+    }
+    else
+    {
         char systemINIPath[MAX_PATH];
         Universe::GetFilename(systemINIPath, m_SystemInfo->File.Value);
 
@@ -165,8 +169,10 @@ void CStarSystem::Load()
 
         // Every [Object] section goes to LoadObject, its result dropped.
         INIReader reader;
-        if (reader.Open(systemINIPath, false)) {
-            while (reader.ReadHeader()) {
+        if (reader.Open(systemINIPath, false))
+        {
+            while (reader.ReadHeader())
+            {
                 if (reader.IsHeader("Object"))
                     LoadObject(reader);
             }
@@ -177,12 +183,14 @@ void CStarSystem::Load()
     // filters) but filled for EVERY node of the list (which does not).
     int const solarCount = (int)m_Solars.CountType(0xffffffff);
     m_Spatial = NewSpatial("BSP");
-    if (m_Spatial != nullptr) {
+    if (m_Spatial != nullptr)
+    {
         SpatialEntry* const entries = static_cast<SpatialEntry*>(
             ::operator new((size_t)solarCount * sizeof(SpatialEntry)));
         SpatialEntry* out = entries;
         SystemListNode* node = nullptr;
-        for (;;) {
+        for (;;)
+        {
             node = (node == nullptr) ? m_Solars.m_Head : node->Next;
             if (node == nullptr)
                 break;
@@ -317,22 +325,27 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 
     // The walk is skipped when CountType finds nothing.
     SystemListNode* const solarHead = m_Solars.m_Head;
-    if (m_Solars.CountType(0xffffffff) != 0) {
+    if (m_Solars.CountType(0xffffffff) != 0)
+    {
         for (SystemListNode* solarNode = solarHead; solarNode != nullptr;
-             solarNode = solarNode->Next) {
+             solarNode = solarNode->Next)
+        {
             // node->Data dereferenced unguarded.
             CSrvGameObject* const obj = solarNode->Data;
 
             CObject* raw = const_cast<CObject*>(obj->Cobject());
             CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
-            if (solar != nullptr && solar->IsDynamic()) {
+            if (solar != nullptr && solar->IsDynamic())
+            {
                 // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
                 CSolarCreateInfo info;
                 CSolarCreateInfoFill(&info, solar);
                 info.MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
                 g_ClientInterface->SendServerCreateSolar(sessionID, info);
-            } else {
+            }
+            else
+            {
                 // Everything else, a static solar included: its damage list, sent
                 // only when non-empty.
                 DamageList damage;
@@ -342,7 +355,8 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 damage.SetInflictorID(0);
                 damage.SetInflictorOwnerPlayer(0);
                 obj->GetDamageList(damage, 1.0f);
-                if (!damage.Entries.empty()) {
+                if (!damage.Entries.empty())
+                {
                     g_ClientInterface->SendServerDamageObject(sessionID, obj->GetID(), damage);
                 }
             }
@@ -369,7 +383,8 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             EquipTraverser walk(EQUIP_TYPE_GUN);
             for (CEquip* equip = solar->GetEquipManager().Traverse(walk);
                  equip != nullptr;
-                 equip = solar->GetEquipManager().Traverse(walk)) {
+                 equip = solar->GetEquipManager().Traverse(walk))
+            {
                 if (!equip->IsFunctioning())
                     continue;
                 CSimple* target = nullptr;
@@ -392,7 +407,8 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             if (!solar->GetActivateState(states))
                 continue;
             for (unsigned int index = 0;
-                 index < (unsigned int)states.size(); ++index) {
+                 index < (unsigned int)states.size(); ++index)
+            {
                 if (!states[index])
                     continue;
                 PayloadServerActivateObject activate;
@@ -412,20 +428,25 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single)
 {
     SystemListNode* shipNode = m_Ships.m_Head;
-    while (shipNode != nullptr) {
+    while (shipNode != nullptr)
+    {
         SystemListNode* const next = shipNode->Next;
         CSrvGameObject* const obj = shipNode->Data;
-        if (single) {
+        if (single)
+        {
             CObject* const raw = obj->Cobj();
             CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-            if (ship != nullptr) {
+            if (ship != nullptr)
+            {
                 CShipCreateInfo info;
                 CShipCreateInfoFill(&info, ship);
                 info.MarkedBy =
                     obj->IsMarkedBy(sessionID) ? 1u : 0u;
                 view->CreateShipForPlayer(&info, obj);
             }
-        } else if (!obj->IsDestroyed()) {
+        }
+        else if (!obj->IsDestroyed())
+        {
             view->AddTrackedObject(obj);
         }
         shipNode = next;
@@ -440,7 +461,8 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
     if (lootCount == 0)
         return;
 
-    if (single) {
+    if (single)
+    {
         // Single player: one CREATELOOT for all of it. OwnerID stays 0 here (the
         // observer's per-object path is the one that copies the loot's owner).
         std::vector<CSrvGameObject*> lootObjs;
@@ -451,7 +473,8 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
             return;
         unsigned int filled = 0;
         for (SystemListNode* lootNode = lootHead; lootNode != nullptr;
-             lootNode = lootNode->Next) {
+             lootNode = lootNode->Next)
+        {
             if (filled >= lootCount)
                 break;
             CSrvGameObject* const obj = lootNode->Data;
@@ -479,16 +502,21 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
         req.Pad11[1] = 0;
         req.Pad11[2] = 0;
 
-        if (filled > 0) {
+        if (filled > 0)
+        {
             view->CreateLootForPlayer(&req, &lootObjs[0], &lootObjs[0] + lootObjs.size());
         }
         ::operator delete(descs);
-    } else {
+    }
+    else
+    {
         SystemListNode* lootNode = lootHead;
-        while (lootNode != nullptr) {
+        while (lootNode != nullptr)
+        {
             SystemListNode* const next = lootNode->Next;
             CSrvGameObject* const obj = lootNode->Data;
-            if (!obj->IsDestroyed()) {
+            if (!obj->IsDestroyed())
+            {
                 view->AddTrackedObject(obj);
             }
             lootNode = next;
@@ -502,7 +530,8 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
 void CStarSystem::RemovePlayer(unsigned int sessionID)
 {
     // (a) Remove this session's view (one match only).
-    for (std::list<CObserver>::iterator view = m_Players.begin(); view != m_Players.end(); ++view) {
+    for (std::list<CObserver>::iterator view = m_Players.begin(); view != m_Players.end(); ++view)
+    {
         if (view->GetPlayerID() != sessionID)
             continue;
         m_Players.erase(view);
@@ -512,7 +541,8 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     // (b) Destroy every live ship this session owns. The next node is read after the
     //     destroy. Every object on this list is a CSimple.
     SystemListNode* node = nullptr;
-    for (;;) {
+    for (;;)
+    {
         node = (node == nullptr) ? m_Ships.m_Head : node->Next;
         if (node == nullptr)
             break;
@@ -598,8 +628,10 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
 unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
 {
     unsigned int count = 0;
-    for (CObserver const& view : m_Players) {
-        if (view.GetPlayerID() != excludeID) {
+    for (CObserver const& view : m_Players)
+    {
+        if (view.GetPlayerID() != excludeID)
+        {
             count++;
         }
     }
@@ -950,7 +982,8 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
 {
     CSrvGameObject* found = nullptr;
     SystemListNode* node = nullptr;
-    for (;;) {
+    for (;;)
+    {
         node = (node == nullptr) ? m_Solars.m_Head : node->Next;
         if (node == nullptr || found != nullptr)
             break;
@@ -1033,7 +1066,8 @@ namespace
     void StarSystem_DeleteBlock(CObjectList& list)
     {
         SystemListNode* node = nullptr;
-        for (;;) {
+        for (;;)
+        {
             node = (node == nullptr) ? list.m_Head : node->Next;
             if (node == nullptr)
                 break;
@@ -1042,7 +1076,8 @@ namespace
         }
 
         node = list.m_Head;
-        while (node != nullptr) {
+        while (node != nullptr)
+        {
             SystemListNode* const current = node;
             node = node->Next;
             list.FreeNode(current);
@@ -1069,7 +1104,8 @@ void CStarSystem::Unload()
     // m_Deferred: a forward traverse deleting every non-null Data, then Free.
     {
         SystemListNode* node = nullptr;
-        while (m_Deferred.Traverse(node, true)) {
+        while (m_Deferred.Traverse(node, true))
+        {
             if (node->Data != nullptr)
                 StarSystem_DeleteObject(node->Data);
         }
@@ -1078,7 +1114,8 @@ void CStarSystem::Unload()
 
     // The solars, then the partition.
     StarSystem_DeleteBlock(m_Solars);
-    if (m_Spatial != nullptr) {
+    if (m_Spatial != nullptr)
+    {
         FreeSpatial(m_Spatial);
         m_Spatial = nullptr;
     }
@@ -1098,10 +1135,12 @@ void CStarSystem::Unload()
 // m_UseHeap = 0 (StarSystem.h). There is no "already initialised" latch, so it must run only
 // once.
 // Retail: 0x06d0fb40
-void SysDB_Initialize() {
+void SysDB_Initialize()
+{
 
     Universe::ISystem* sys = Universe::GetFirstSystem();
-    while (sys != nullptr) {
+    while (sys != nullptr)
+    {
         unsigned int const sysID = sys->NicknameID;
         CStarSystem temp;
         std::pair<SysDB::SysMapType::iterator, bool> const inserted =
@@ -1125,9 +1164,11 @@ CStarSystem::~CStarSystem()
 // then the inlined map erase(begin, end), i.e. ~CStarSystem per node. g_SysMap's own
 // destructor at exit is a different function.
 // Retail: 0x06d10200
-void SysDB_Shutdown() {
+void SysDB_Shutdown()
+{
     for (SysDB::SysMapType::iterator it = SysDB::g_SysMap.begin();
-         it != SysDB::g_SysMap.end(); ++it) {
+         it != SysDB::g_SysMap.end(); ++it)
+    {
         if (it->second.Loaded != 0)
             it->second.Shutdown();
     }
@@ -1189,6 +1230,7 @@ CStarSystem::CStarSystem(CStarSystem const& other)
 // ===========================================================================
 
 // SysDB::g_SysMap, the system table.
-namespace SysDB {
+namespace SysDB
+{
     SysMapType g_SysMap;
 }

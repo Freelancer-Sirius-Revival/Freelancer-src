@@ -33,14 +33,16 @@ using CServerCancelMusicPacket = CEmptyPacket<FLPACKET_SERVER_CANCEL_MUSIC>;
 
 // 0x41 FLPACKET_SERVER_BURNFUSE. The argument is ServerBurnFuseInfo (IClientArgs.h). Wire:
 // three dwords, word, two floats (moved as floats on encode, raw on decode), byte.
-class CServerBurnFusePacket : public CDAPacket {
+class CServerBurnFusePacket : public CDAPacket
+{
 public:
     CServerBurnFusePacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerBurnFusePacket>(outPacket);
     }
     unsigned int SourceID;
@@ -54,14 +56,16 @@ public:
 
 // 0x44 FLPACKET_SERVER_REQUEST_RETURNED: the constructor writes no payload field. Wire:
 // dword and three bytes (7 bytes).
-class CServerRequestReturnedPacket : public CDAPacket {
+class CServerRequestReturnedPacket : public CDAPacket
+{
 public:
     CServerRequestReturnedPacket() : CDAPacket(FLPACKET_SERVER_REQUEST_RETURNED) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerRequestReturnedPacket>(outPacket);
     }
     unsigned int ObjectID;        // SendServerRequestReturned shipID (Server: the requesting object's id)
@@ -73,7 +77,8 @@ public:
 // 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE. The constructor zeroes the block; the destructor
 // releases it with operator delete. Wire: Type, then the flattened
 // SetMissionMessageInfo::Text as a length-prefixed block.
-class CServerSetMissionMessagePacket : public CDAPacket {
+class CServerSetMissionMessagePacket : public CDAPacket
+{
 public:
     CServerSetMissionMessagePacket() : CDAPacket(FLPACKET_SERVER_SET_MISSION_MESSAGE), TextSize(0), TextData(nullptr) {}
     ~CServerSetMissionMessagePacket() override;
@@ -83,7 +88,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerSetMissionMessagePacket>(outPacket);
     }
     unsigned int TextSize;
@@ -92,14 +98,16 @@ public:
 };
 
 // 0x46 FLPACKET_SERVER_MARKOBJ: the constructor writes no payload field. Wire: dword, byte.
-class CServerMarkObjPacket : public CDAPacket {
+class CServerMarkObjPacket : public CDAPacket
+{
 public:
     CServerMarkObjPacket() : CDAPacket(FLPACKET_SERVER_MARKOBJ) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerMarkObjPacket>(outPacket);
     }
     unsigned int ObjectID;        // pub::Player::MarkObj obj_id
@@ -109,14 +117,16 @@ public:
 // 0x47 FLPACKET_SERVER_CFGINTERFACENOTIFICATION: the constructor writes no payload field.
 // Wire: NotifType, the byte Enable, then Param. The sender copies the byte raw; only the
 // receiver normalizes it.
-class CServerCfgInterfaceNotificationPacket : public CDAPacket {
+class CServerCfgInterfaceNotificationPacket : public CDAPacket
+{
 public:
     CServerCfgInterfaceNotificationPacket() : CDAPacket(FLPACKET_SERVER_CFGINTERFACENOTIFICATION) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerCfgInterfaceNotificationPacket>(outPacket);
     }
     unsigned int NotifType;
@@ -126,7 +136,8 @@ public:
 
 // 0x4a FLPACKET_SERVER_SETGUIDEDTARGET: the constructor zeroes all three fields. Wire:
 // dword, dword, word.
-class CServerSetGuidedTargetPacket : public CDAPacket {
+class CServerSetGuidedTargetPacket : public CDAPacket
+{
 public:
     CServerSetGuidedTargetPacket()
         : CDAPacket(FLPACKET_SERVER_SETGUIDEDTARGET), GuidedID(0), TargetID(0), TargetSubObjID(0) {}
@@ -134,7 +145,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerSetGuidedTargetPacket>(outPacket);
     }
     unsigned int GuidedID;
@@ -146,14 +158,16 @@ public:
 // quaternion (w = 1.0f) and leaves the two trailing floats. Wire: Position (one 12-byte
 // reservation), Orientation (one 16-byte reservation), both raw; then the two floats
 // (moved as floats on encode, raw on decode).
-class CServerSetCameraPacket : public CDAPacket {
+class CServerSetCameraPacket : public CDAPacket
+{
 public:
     CServerSetCameraPacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerSetCameraPacket>(outPacket);
     }
     Vector Position;
@@ -164,14 +178,16 @@ public:
 
 // 0x51 FLPACKET_SERVER_USE_ITEM: the constructor zeroes all three fields. The argument is
 // PayloadServerUseItem (IClientArgs.h). Wire: dword, word, word.
-class CServerUseItemPacket : public CDAPacket {
+class CServerUseItemPacket : public CDAPacket
+{
 public:
     CServerUseItemPacket() : CDAPacket(FLPACKET_SERVER_USE_ITEM), ObjectID(0), EquipID(0), Count(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerUseItemPacket>(outPacket);
     }
     unsigned int ObjectID;
@@ -181,14 +197,16 @@ public:
 
 // 0x53 FLPACKET_SERVER_FORMATION_UPDATE: the constructor zeroes all four dwords. Wire:
 // dword, then Offset as one raw 12-byte reservation.
-class CServerFormationUpdatePacket : public CDAPacket {
+class CServerFormationUpdatePacket : public CDAPacket
+{
 public:
     CServerFormationUpdatePacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerFormationUpdatePacket>(outPacket);
     }
     unsigned int LeaderID;        // SendServerFormationUpdate leaderID
@@ -198,14 +216,16 @@ public:
 // 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE. Carries one EquipDesc: the constructor sets
 // ObjectID, ArchID and EquipID to 0, Count = 1, Status = 1.0f, Mission = 0. Wire: dword,
 // dword, word, word, float (moved as a float on encode, raw on decode), byte.
-class CServerObjectCargoUpdatePacket : public CDAPacket {
+class CServerObjectCargoUpdatePacket : public CDAPacket
+{
 public:
     CServerObjectCargoUpdatePacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerObjectCargoUpdatePacket>(outPacket);
     }
     unsigned int ObjectID;        // SendServerObjectCargoUpdate objectID
@@ -219,14 +239,16 @@ public:
 // 0x57 FLPACKET_SERVER_SET_MUSIC: the constructor writes no payload field. Wire: four
 // dwords, byte, float (moved as a float on encode, raw on decode). The six values are
 // SendServerSetMusic's arguments after clientID (Server: the Tryptich fields).
-class CServerSetMusicPacket : public CDAPacket {
+class CServerSetMusicPacket : public CDAPacket
+{
 public:
     CServerSetMusicPacket() : CDAPacket(FLPACKET_SERVER_SET_MUSIC) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerSetMusicPacket>(outPacket);
     }
     // The fields of pub::Audio::Tryptich; NoLoop is its PlayOnce, Fade its fade time.
@@ -241,7 +263,8 @@ public:
 // 0x4d FLPACKET_SERVER_LOADHINT. Carries one serialized CBaseHint: the constructor zeroes
 // all three fields, the destructor frees a non-null block and clears the pointer. Wire:
 // Size, Kind, then Size bytes.
-class CServerLoadHintPacket : public CDAPacket {
+class CServerLoadHintPacket : public CDAPacket
+{
 public:
     CServerLoadHintPacket() : CDAPacket(FLPACKET_SERVER_LOADHINT), Data(nullptr), Size(0), Kind(0) {}
     ~CServerLoadHintPacket() override;
@@ -252,7 +275,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerLoadHintPacket>(outPacket);
     }
     unsigned char* Data;          // owned, operator new / operator delete
@@ -265,7 +289,8 @@ public:
 // GotoMode = 3, every other field 0) and leaves DirectiveKind and the padding bytes. Wire:
 // the whole record as one reservation, written and read field by field, so the padding
 // bytes are never touched on either side.
-class CServerSetDirectivePacket : public CDAPacket {
+class CServerSetDirectivePacket : public CDAPacket
+{
 public:
     CServerSetDirectivePacket();
     void SetDirective(const PayloadServerSetDirective& source);
@@ -273,7 +298,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerSetDirectivePacket>(outPacket);
     }
     PayloadServerSetDirective Directive;
@@ -285,7 +311,8 @@ public:
 // by the setter, malloc by the decoder, free by the setter and the destructor). Wire: Kind,
 // PlayerID, the byte AlreadyPresent, a byte count of wide characters (terminator included,
 // 0 for no name), then those characters.
-class CServerPlayerListPacket : public CDAPacket {
+class CServerPlayerListPacket : public CDAPacket
+{
 public:
     CServerPlayerListPacket()
         : CDAPacket(FLPACKET_SERVER_PLAYERLIST), Kind(PLAYER_LIST_KIND_NONE), Name(nullptr), PlayerID(0), AlreadyPresent(0) {}
@@ -297,7 +324,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerPlayerListPacket>(outPacket);
     }
     // PLAYER_LIST_KIND_* (IClientArgs.h): 0 clear (SendServerPlayerListClear), 1 entry
@@ -315,7 +343,8 @@ public:
 // this toolchain's layout). Wire (RPCWireEncodeCollisionGroups /
 // RPCWireDecodeCollisionGroups): the low word of the size, then per node the u16 ID and
 // the float Health (moved as a float on encode, raw on decode).
-class CServerSetCollisionGroupsPacket : public CDAPacket {
+class CServerSetCollisionGroupsPacket : public CDAPacket
+{
 public:
     CServerSetCollisionGroupsPacket() : CDAPacket(FLPACKET_SERVER_SETCOLLISIONGROUPS) {}
     void SetGroups(const std::list<CollisionGroupDesc>& source);
@@ -323,7 +352,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerSetCollisionGroupsPacket>(outPacket);
     }
     std::list<CollisionGroupDesc> Groups;
@@ -340,7 +370,8 @@ constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 // the accessory count as a byte and that many accessory ids; then CaptionIDs, the signed
 // byte count TextCount and that many dwords of TextIDs, the low word of PermutationIDs,
 // and Duration quantized to one byte (x0.1f x255, truncated; expanded x2/51).
-class CServerSendCommPacket : public CDAPacket {
+class CServerSendCommPacket : public CDAPacket
+{
 public:
     CServerSendCommPacket();
     ~CServerSendCommPacket() override;
@@ -350,7 +381,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerSendCommPacket>(outPacket);
     }
     unsigned int SenderID;
@@ -373,7 +405,8 @@ public:
 // 0x08 ObjectID, 0x04 PlayerID, 0x01 GroupID, 0x02 MissionID and MissionSetBy, 0x10 Text
 // (low word of its length, then that many wide characters), 0x20 Affiliation, 0x40 the
 // word Rank, 0x80 SystemID, 0x100 the byte IDCount then every element of IDs.
-class CServerMiscObjUpdatePacket : public CDAPacket {
+class CServerMiscObjUpdatePacket : public CDAPacket
+{
 public:
     CServerMiscObjUpdatePacket();
     void SetObjectID(unsigned int value);
@@ -389,7 +422,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerMiscObjUpdatePacket>(outPacket);
     }
     unsigned short Flags;         // 0x100 is bit 0 of the high byte
@@ -416,7 +450,8 @@ public:
 // members. Wire: the block, the two bytes, and outside single player Affiliation, Attitude
 // as one 127-scaled byte, and the two flattened FmtStr names as length-prefixed blocks.
 // Both ends test SinglePlayer() of their own process.
-class CServerCreateSolarPacket : public CDAPacket {
+class CServerCreateSolarPacket : public CDAPacket
+{
 public:
     CServerCreateSolarPacket();
     ~CServerCreateSolarPacket() override;
@@ -426,7 +461,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket) {
+    static int Factory(CDAPacket** outPacket)
+    {
         return RPCPacketFactory<CServerCreateSolarPacket>(outPacket);
     }
     RPCServerCreateObjectFields Object;

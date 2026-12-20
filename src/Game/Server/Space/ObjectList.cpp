@@ -11,7 +11,8 @@
 unsigned int CObjectList::CountType(unsigned int mask) const
 {
     unsigned int count = 0;
-    for (MetaNode<CSrvGameObject>* node = m_Head; node != nullptr; node = node->Next) {
+    for (MetaNode<CSrvGameObject>* node = m_Head; node != nullptr; node = node->Next)
+    {
         if ((mask & node->Data->GetTypeBits()) != 0)
             ++count;
     }
@@ -75,7 +76,8 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
 MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
 {
     MetaNode<CSrvGameObject>* node = nullptr;
-    for (;;) {
+    for (;;)
+    {
         node = (node == nullptr) ? m_Head : node->Next;
         if (node == nullptr)
             break;

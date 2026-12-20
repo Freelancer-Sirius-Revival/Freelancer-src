@@ -44,7 +44,8 @@ class CPacketFactory;
 // IServerImpl -- rpclocal's IServer and IChatServer: each call is serialized into a packet
 // through the packet factory, and HandlePacket dispatches the client-bound packets.
 // ===========================================================================
-struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
+struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
+{
     // The copy members are user-declared so the compiler does not also generate and export
     // move members.
     IServerImpl();

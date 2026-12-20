@@ -429,9 +429,12 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
 {
     bool noSender = false;
     Vector senderPos = {};
-    if ((senderID & FLIDMaker::ID_VALUE_MASK) == 0) {
+    if ((senderID & FLIDMaker::ID_VALUE_MASK) == 0)
+    {
         noSender = true;
-    } else {
+    }
+    else
+    {
         CSrvGameObject* const sender = FindObject(senderID);
         if (sender == nullptr)
             return;
@@ -445,14 +448,16 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
             continue;
         unsigned int const shipID = g_Players[playerID].ShipObjectID;
 
-        if (noSender) {
+        if (noSender)
+        {
             if (SinglePlayer() || receiverID == shipID || broadcast)
                 view.SendComm(senderID, receiverID, voiceID, cost,
                                      captionIDs, textIDs, textCount, permutationIDs, duration);
             continue;
         }
 
-        if (receiverID == shipID) {
+        if (receiverID == shipID)
+        {
             view.SendComm(senderID, receiverID, voiceID, cost,
                                  captionIDs, textIDs, textCount, permutationIDs, duration);
             if (!broadcast)
@@ -863,14 +868,17 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     if (haveDesc)
     {
         // Every player that can see the object.
-        for (CObserver& view : m_Players) {
+        for (CObserver& view : m_Players)
+        {
             if (!view.IsObjectVisible(obj))
                 continue;
             // The first argument goes by ADDRESS.
             g_ClientInterface->SendServerObjectCargoUpdate(view.GetPlayerID(),
                                                             obj->GetID(), wire);
         }
-    } else {
+    }
+    else
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
               "StarSys::add_cargo().  Failed to get client cargo description.");
@@ -914,7 +922,8 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
     if (sessionID != 0 && g_Players.IsValidShipOwner(sessionID, objID))
         g_Players[sessionID].RemoveEquipment(equipID, count, /*bNotify*/false);
 
-    for (CObserver& view : m_Players) {
+    for (CObserver& view : m_Players)
+    {
         if (!view.IsObjectVisible(obj))
             continue;
         // The player id goes by ADDRESS.
@@ -1061,8 +1070,10 @@ void CStarSystem::NotifyJettison(CSrvGameObject* obj, unsigned short equipID, in
 // Retail: 0x06d0f190
 void CStarSystem::CollectCreatedOwners(unsigned int playerID, std::set<unsigned int>* owners)
 {
-    for (CObserver& view : m_Players) {
-        if (view.GetPlayerID() == playerID) {
+    for (CObserver& view : m_Players)
+    {
+        if (view.GetPlayerID() == playerID)
+        {
             view.CollectCreatedOwners(owners);
             return;
         }

@@ -89,10 +89,12 @@ namespace
 
 // Codes start at 1.
 // Retail: 0x06da2820
-void RPCBuildHardpointDictionary() {
+void RPCBuildHardpointDictionary()
+{
     s_RPCHardpointCount = 0;
     int code = 1;
-    for (const char* const* entry = &RPC_HARDPOINT_NAMES[1]; *entry != nullptr; ++entry) {
+    for (const char* const* entry = &RPC_HARDPOINT_NAMES[1]; *entry != nullptr; ++entry)
+    {
         s_RPCHardpointMap[std::string(*entry)] = code;
         ++code;
         ++s_RPCHardpointCount;

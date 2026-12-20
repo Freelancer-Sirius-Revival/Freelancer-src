@@ -21,7 +21,8 @@
 // It has no user destructor: destroying it frees the string and leaves the file open.
 // The closing destructor belongs to CSaveFileBuffer below.
 // ---------------------------------------------------------------------------
-struct CSaveGame {  // retail: SaveGame
+struct CSaveGame // retail: SaveGame
+{
     // An empty buffer and no file.
     CSaveGame();
 
@@ -42,7 +43,8 @@ struct CSaveGame {  // retail: SaveGame
 // ---------------------------------------------------------------------------
 // CSaveGameWriter: the concrete writer, an ISave over a CSaveGame.
 // ---------------------------------------------------------------------------
-struct CSaveGameWriter : public CSaveGame, public ISave {  // retail: SaveGame_Writer
+struct CSaveGameWriter : public CSaveGame, public ISave // retail: SaveGame_Writer
+{
 public:
     CSaveGameWriter();
 
@@ -86,9 +88,11 @@ extern char const SERVER_FLS1_MAGIC[5];   // "FLS1"
 // The stand-alone reading pair that the character-file readers keep on their stack.
 //
 // Unlike a plain CSaveGame, its destructor closes the file.
-struct CSaveFileBuffer : public CSaveGame {
+struct CSaveFileBuffer : public CSaveGame
+{
     // Closes the file, then the base frees the string.
-    ~CSaveFileBuffer() {
+    ~CSaveFileBuffer()
+    {
         CloseFile();
     }
 };

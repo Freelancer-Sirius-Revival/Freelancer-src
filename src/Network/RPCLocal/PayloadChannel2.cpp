@@ -42,7 +42,8 @@ namespace
     // a float field: BitCast<unsigned int>. Writing one goes
     // through this memcpy: the assignment `out = BitCast<float>(bits)` goes through the x87
     // stack in some deliver functions, which would quiet a signalling NaN.
-    void RPCSetFloatBits(float& out, unsigned int bits) {
+    void RPCSetFloatBits(float& out, unsigned int bits)
+    {
         std::memcpy(&out, &bits, sizeof(bits));
     }
 
@@ -57,7 +58,8 @@ namespace
 
     // Field_0x00 = the 2nd argument, by value.
     template<typename PacketType>
-    bool MarshalServerDword(PacketType& packet, const unsigned int* args, unsigned int argCount) {
+    bool MarshalServerDword(PacketType& packet, const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerDword* wire = &packet.Wire;
         wire->Field_0x00 = args[1];
         return true;
@@ -66,7 +68,8 @@ namespace
     // Field_0x00 = the dword the 2nd argument points to. Used where the method takes a const
     // reference.
     bool MarshalServerDwordByRef(CServerSetStoryCuePacket& packet,
-                                     const unsigned int* args, unsigned int argCount) {
+                                     const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerDword* wire = &packet.Wire;
         wire->Field_0x00 = *reinterpret_cast<const unsigned int*>(args[1]);
         return true;
@@ -74,7 +77,8 @@ namespace
 
     // Field_0x00 = the low byte of the 2nd argument; the three bytes after it are not touched.
     bool MarshalServerByte(CServerGFMissionVendorWhyEmptyPacket& packet,
-                               const unsigned int* args, unsigned int argCount) {
+                               const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerByte* wire = &packet.Wire;
         wire->Field_0x00 = (unsigned char)(args[1] & 0xff);
         return true;
@@ -83,7 +87,8 @@ namespace
     // Field_0x00 = the byte the 2nd argument points to; the three bytes after it are not
     // touched.
     bool MarshalServerByteByRef(CServerLoginResponsePacket& packet,
-                                    const unsigned int* args, unsigned int argCount) {
+                                    const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerByte* wire = &packet.Wire;
         wire->Field_0x00 = *reinterpret_cast<const unsigned char*>(args[1]);
         return true;
@@ -91,7 +96,8 @@ namespace
 
     // Field_0x00 = 2nd argument, Field_0x04 = 3rd argument.
     template<typename PacketType>
-    bool MarshalServerDwordPair(PacketType& packet, const unsigned int* args, unsigned int argCount) {
+    bool MarshalServerDwordPair(PacketType& packet, const unsigned int* args, unsigned int argCount)
+    {
         // Some senders store the two in the other order; same bytes.
         PayloadServerDwordPair* wire = &packet.Wire;
         wire->Field_0x00 = args[1];
@@ -103,10 +109,12 @@ namespace
     // argument.
     // Retail: 0x06d97b00
     template<typename PacketType>
-    bool MarshalServerBlob(PacketType& packet, const unsigned int* args, unsigned int argCount) {
+    bool MarshalServerBlob(PacketType& packet, const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerBlob* wire = &packet.Wire;
         wire->Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
-        if (wire->Buffer == nullptr) {
+        if (wire->Buffer == nullptr)
+        {
             return false;
         }
         wire->Size = args[2];
@@ -116,10 +124,12 @@ namespace
     // The same, fields the other way round.
     // Retail: 0x06d90a00
     bool MarshalServerBlobReversed(CServerGFUpdateAmbientScriptPacket& packet,
-                                       const unsigned int* args, unsigned int argCount) {
+                                       const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerBlobReversed* wire = &packet.Wire;
         wire->Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
-        if (wire->Buffer == nullptr) {
+        if (wire->Buffer == nullptr)
+        {
             return false;
         }
         wire->Size = args[2];
@@ -127,7 +137,8 @@ namespace
     }
 
     // Empty payload (REVERT_CAMERA, CANCEL_MUSIC): the bare CDAPacket base.
-    bool MarshalServerEmpty(CDAPacket*, const unsigned int*, unsigned int) {
+    bool MarshalServerEmpty(CDAPacket*, const unsigned int*, unsigned int)
+    {
         return true;
     }
 
@@ -176,7 +187,8 @@ namespace
     unsigned char s_LoginResponseStatic = 0;
 
     bool DeliverLoginResponse(const CServerLoginResponsePacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         const PayloadServerByte& wire = packet.Wire;
         s_LoginResponseStatic = wire.Field_0x00;
         client->SendServerLoginResponse(1, s_LoginResponseStatic);
@@ -190,7 +202,8 @@ namespace
     ServerDestroyObjectInfo s_DestroyObjectStatic = { 0, 0 };
 
     bool MarshalDestroyObject(CServerDestroyObjectPacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+    {
         const ServerDestroyObjectInfo* info =
             reinterpret_cast<const ServerDestroyObjectInfo*>(args[1]);
         PayloadServerDestroyObject* wire = &packet.Wire;
@@ -200,7 +213,8 @@ namespace
     }
 
     bool DeliverDestroyObject(const CServerDestroyObjectPacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         const PayloadServerDestroyObject& wire = packet.Wire;
         s_DestroyObjectStatic.ObjectID = wire.ObjectID;
         // The byte zero-extended into the dword.
@@ -213,7 +227,8 @@ namespace
     // ch2 0x07 FLPACKET_SERVER_LAUNCH
     // ===========================================================================
     bool MarshalLaunch(CServerLaunchPacket& packet, const unsigned int* args,
-                       unsigned int argCount) {
+                       unsigned int argCount)
+    {
         const ServerLaunchInfo* info = reinterpret_cast<const ServerLaunchInfo*>(args[1]);
         PayloadServerLaunch wire;
         wire.ShipID = info->ShipID;
@@ -225,7 +240,8 @@ namespace
     }
 
     bool DeliverLaunch(const CServerLaunchPacket& packet, IClient* client,
-                       IChatClient*) {
+                       IChatClient*)
+    {
         const PayloadServerLaunch& wire = packet.Wire;
         ServerLaunchInfo info;
         info.ShipID = wire.ShipID;
@@ -244,7 +260,8 @@ namespace
     PayloadServerActivateObject s_ActivateObjectStatic = { 0, 0, { 0, 0, 0 }, 0 };
 
     bool MarshalActivateObject(CServerActivateObjectPacket& packet,
-                               const unsigned int* args, unsigned int argCount) {
+                               const unsigned int* args, unsigned int argCount)
+    {
         const PayloadServerActivateObject* info =
             reinterpret_cast<const PayloadServerActivateObject*>(args[1]);
         PayloadServerActivateObject* wire = &packet.Wire;
@@ -255,7 +272,8 @@ namespace
     }
 
     bool DeliverActivateObject(const CServerActivateObjectPacket& packet,
-                               IClient* client, IChatClient*) {
+                               IClient* client, IChatClient*)
+    {
         const PayloadServerActivateObject& wire = packet.Wire;
         s_ActivateObjectStatic.ObjectID = wire.ObjectID;
         s_ActivateObjectStatic.Activate = wire.Activate;
@@ -272,7 +290,8 @@ namespace
     // ===========================================================================
     // The payload is ServerLandInfo as it stands (the generic three-dword shape on the wire).
     bool MarshalThreeDwordsByRef(CServerLandPacket& packet, const unsigned int* args,
-                                 unsigned int argCount) {
+                                 unsigned int argCount)
+    {
         const ServerLandInfo* info = reinterpret_cast<const ServerLandInfo*>(args[1]);
         ServerLandInfo* wire = &packet.Wire;
         wire->ShipID = info->ShipID;
@@ -281,7 +300,8 @@ namespace
         return true;
     }
 
-    bool DeliverLand(const CServerLandPacket& packet, IClient* client, IChatClient*) {
+    bool DeliverLand(const CServerLandPacket& packet, IClient* client, IChatClient*)
+    {
         const ServerLandInfo& wire = packet.Wire;
         ServerLandInfo info;
         info.ShipID = wire.ShipID;
@@ -299,7 +319,8 @@ namespace
     ServerSystemSwitchOutInfo s_SystemSwitchOutStatic = { 0, 0 };
 
     bool MarshalDwordPairByRef(CServerSystemSwitchOutPacket& packet,
-                               const unsigned int* args, unsigned int argCount) {
+                               const unsigned int* args, unsigned int argCount)
+    {
         const ServerSystemSwitchOutInfo* info =
             reinterpret_cast<const ServerSystemSwitchOutInfo*>(args[1]);
         ServerSystemSwitchOutInfo* wire = &packet.Wire;
@@ -309,7 +330,8 @@ namespace
     }
 
     bool DeliverSystemSwitchOut(const CServerSystemSwitchOutPacket& packet,
-                                IClient* client, IChatClient*) {
+                                IClient* client, IChatClient*)
+    {
         const ServerSystemSwitchOutInfo& wire = packet.Wire;
         s_SystemSwitchOutStatic.ShipID = wire.ShipID;
         s_SystemSwitchOutStatic.GateID = wire.GateID;
@@ -321,7 +343,8 @@ namespace
     // ch2 0x27 FLPACKET_SERVER_REQUESTCREATESHIPRESP
     // ===========================================================================
     bool MarshalRequestCreateShipResp(CServerRequestCreateShipRespPacket& packet,
-                                      const unsigned int* args, unsigned int argCount) {
+                                      const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerRequestCreateShipResp* wire = &packet.Wire;
         wire->ShipID = args[2];
         wire->Success = (unsigned char)(args[1] & 0xff);
@@ -329,7 +352,8 @@ namespace
     }
 
     bool DeliverRequestCreateShipResp(const CServerRequestCreateShipRespPacket& packet,
-                                      IClient* client, IChatClient*) {
+                                      IClient* client, IChatClient*)
+    {
         const PayloadServerRequestCreateShipResp& wire = packet.Wire;
         // The receiver pushes the byte zero-extended; the sender only ever stored a bool's 0/1.
         client->SendServerRequestCreateShipResp(1, wire.Success != 0, wire.ShipID);
@@ -343,7 +367,8 @@ namespace
     // The argument is Server.dll's ServerCreateProjectileInfo (the same record CREATECOUNTER
     // sends); all eighteen fields are copied as plain integers.
     bool MarshalCreateMine(CServerCreateMinePacket& packet, const unsigned int* args,
-                           unsigned int argCount) {
+                           unsigned int argCount)
+    {
         const ServerCreateProjectileInfo* info =
             reinterpret_cast<const ServerCreateProjectileInfo*>(args[1]);
         PayloadServerCreateMine wire;
@@ -370,7 +395,8 @@ namespace
     }
 
     bool DeliverCreateMine(const CServerCreateMinePacket& packet, IClient* client,
-                           IChatClient*) {
+                           IChatClient*)
+    {
         const PayloadServerCreateMine& wire = packet.Wire;
         ServerCreateProjectileInfo info;
         info.ObjID = wire.ObjID;
@@ -401,7 +427,8 @@ namespace
     // ===========================================================================
     // Only nonempty, non-internal hardpoint names get a packet-owned copy.
     bool MarshalSetAddItem(CServerSetAddItemPacket& packet, const unsigned int* args,
-                           unsigned int argCount) {
+                           unsigned int argCount)
+    {
         const EquipDesc* desc = reinterpret_cast<const EquipDesc*>(args[2]);
         PayloadServerSetAddItem wire;
         wire.ArchID = desc->ArchID;
@@ -419,12 +446,15 @@ namespace
         // The hardpoint travels only when EquipDesc::IsInternal() is false. Not the same as an
         // empty-string test: an internal item carries a non-empty interned cargo-bay name that
         // is still omitted.
-        if (!desc->IsInternal()) {
+        if (!desc->IsInternal())
+        {
             // Nothing is copied when the length is zero.
             const unsigned int length = RPCStringLength(desc->Hardpoint.Value);
-            if (length != 0) {
+            if (length != 0)
+            {
                 wire.Hardpoint = static_cast<char*>(RPCCopyBlock(desc->Hardpoint.Value, length + 1));
-                if (wire.Hardpoint == nullptr) {
+                if (wire.Hardpoint == nullptr)
+                {
                     return false;
                 }
                 wire.HardpointSize = length + 1;
@@ -436,7 +466,8 @@ namespace
 
     // Interns the hardpoint name before the packet releases its copy.
     bool DeliverSetAddItem(const CServerSetAddItemPacket& packet, IClient* client,
-                           IChatClient*) {
+                           IChatClient*)
+    {
         const PayloadServerSetAddItem& wire = packet.Wire;
         // A Common.dll EquipDesc is filled through the exported setters, in this order.
         EquipDesc desc;
@@ -447,13 +478,16 @@ namespace
         desc.SetEquipped(wire.Equipped);
         // No setter for Mission; it is stored straight into the struct.
         desc.Mission = (wire.Mission != 0);
-        if (wire.HardpointSize != 0) {
+        if (wire.HardpointSize != 0)
+        {
             // StringAlloc interns the name in Common.dll's string cache so the EquipDesc keeps a
             // permanent pointer; the CacheString temporary is one pointer wide.
             CacheString interned;
             interned.Value = StringAlloc(wire.Hardpoint, false);
             desc.SetHardpoint(interned);
-        } else {
+        }
+        else
+        {
             desc.MakeInternal();
         }
         client->SendServerSetAddItem(1, (int)wire.AddResult, desc);
@@ -464,7 +498,8 @@ namespace
     // ch2 0x2f FLPACKET_SERVER_SETREMOVEITEM
     // ===========================================================================
     bool MarshalSetRemoveItem(CServerSetRemoveItemPacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerSetRemoveItem* wire = &packet.Wire;
         wire->RemoveResult = args[1];
         wire->ItemID = args[2] & 0xffff;
@@ -473,7 +508,8 @@ namespace
     }
 
     bool DeliverSetRemoveItem(const CServerSetRemoveItemPacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         const PayloadServerSetRemoveItem& wire = packet.Wire;
         client->SendServerSetRemoveItem(1, (int)wire.RemoveResult,
                                         (unsigned short)(wire.ItemID & 0xffff),
@@ -487,7 +523,8 @@ namespace
     // The argument is Server.dll's MineExplosion (built by CSrvMedMine::Update); floats as
     // bits.
     bool MarshalFourDwordsByRef(CServerExplodeAsteroidMinePacket& packet,
-                                const unsigned int* args, unsigned int argCount) {
+                                const unsigned int* args, unsigned int argCount)
+    {
         const MineExplosion* info = reinterpret_cast<const MineExplosion*>(args[1]);
         PayloadServerExplodeAsteroidMine* wire = &packet.Wire;
         wire->MineID = info->MineID;
@@ -498,7 +535,8 @@ namespace
     }
 
     bool DeliverExplodeAsteroidMine(const CServerExplodeAsteroidMinePacket& packet,
-                                    IClient* client, IChatClient*) {
+                                    IClient* client, IChatClient*)
+    {
         const PayloadServerExplodeAsteroidMine& wire = packet.Wire;
         MineExplosion info;
         info.MineID = wire.MineID;
@@ -514,7 +552,8 @@ namespace
     // The "1" travels by reference here.
     // ===========================================================================
     bool MarshalSetMissionObjectiveState(CServerSetMissionObjectiveStatePacket& packet,
-                                         const unsigned int* args, unsigned int argCount) {
+                                         const unsigned int* args, unsigned int argCount)
+    {
         // The byte index widens to a dword.
         const ServerMissionObjectiveStateInfo* info =
             reinterpret_cast<const ServerMissionObjectiveStateInfo*>(args[1]);
@@ -527,7 +566,8 @@ namespace
     }
 
     bool DeliverSetMissionObjectiveState(const CServerSetMissionObjectiveStatePacket& packet,
-                                         IClient* client, IChatClient*) {
+                                         IClient* client, IChatClient*)
+    {
         const PayloadServerSetMissionObjectiveState& wire = packet.Wire;
         ServerMissionObjectiveStateInfo info;
         info.MissionID = wire.MissionID;
@@ -545,7 +585,8 @@ namespace
     // ch2 0x38 FLPACKET_SERVER_ITEMTRACTORED
     // ===========================================================================
     bool MarshalItemTractored(CServerItemTractoredPacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+    {
         const PayloadServerItemTractored* info =
             reinterpret_cast<const PayloadServerItemTractored*>(args[1]);
         PayloadServerItemTractored* wire = &packet.Wire;
@@ -557,7 +598,8 @@ namespace
     }
 
     bool DeliverItemTractored(const CServerItemTractoredPacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         const PayloadServerItemTractored& wire = packet.Wire;
         PayloadServerItemTractored info = wire;
         client->SendServerItemTractored(1, info);
@@ -569,7 +611,8 @@ namespace
     // The literal 1 is passed by value here, unlike most of its neighbouring methods.
     // ===========================================================================
     bool MarshalRepairObject(CServerRepairObjectPacket& packet,
-                             const unsigned int* args, unsigned int argCount) {
+                             const unsigned int* args, unsigned int argCount)
+    {
         const ServerRepairObjectInfo* info =
             reinterpret_cast<const ServerRepairObjectInfo*>(args[1]);
         PayloadServerRepairObject* wire = &packet.Wire;
@@ -580,7 +623,8 @@ namespace
     }
 
     bool DeliverRepairObject(const CServerRepairObjectPacket& packet, IClient* client,
-                             IChatClient*) {
+                             IChatClient*)
+    {
         const PayloadServerRepairObject& wire = packet.Wire;
         ServerRepairObjectInfo info;
         info.ObjectID = wire.ObjectID;
@@ -595,7 +639,8 @@ namespace
     // ch2 0x41 FLPACKET_SERVER_BURNFUSE
     // ===========================================================================
     bool MarshalBurnFuse(CServerBurnFusePacket& packet, const unsigned int* args,
-                         unsigned int argCount) {
+                         unsigned int argCount)
+    {
         // Built by CSrvEqObj::LightFuse / UnlightFuse. Floats travel as bits; pad bytes are not
         // touched.
         const ServerBurnFuseInfo* info = reinterpret_cast<const ServerBurnFuseInfo*>(args[1]);
@@ -611,7 +656,8 @@ namespace
     }
 
     bool DeliverBurnFuse(const CServerBurnFusePacket& packet, IClient* client,
-                         IChatClient*) {
+                         IChatClient*)
+    {
         const PayloadServerBurnFuse& wire = packet.Wire;
         // Pads are copied as the wire carried them.
         ServerBurnFuseInfo info;
@@ -636,7 +682,8 @@ namespace
     // Both the session id and the payload dword travel by reference.
     // ===========================================================================
     bool DeliverSetStoryCue(const CServerSetStoryCuePacket& packet, IClient* client,
-                            IChatClient*) {
+                            IChatClient*)
+    {
         const PayloadServerDword& wire = packet.Wire;
         PayloadServerDword info = wire;
         unsigned int clientID = 1;
@@ -648,7 +695,8 @@ namespace
     // ch2 0x44 FLPACKET_SERVER_REQUEST_RETURNED
     // ===========================================================================
     bool MarshalRequestReturned(CServerRequestReturnedPacket& packet,
-                                const unsigned int* args, unsigned int argCount) {
+                                const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerRequestReturned wire;
         wire.ShipID = args[1];
         wire.RequestType = (unsigned char)(args[2] & 0xff);
@@ -660,7 +708,8 @@ namespace
 
     // The request type is unsigned. Both reply bytes keep their sign.
     bool DeliverRequestReturned(const CServerRequestReturnedPacket& packet,
-                                IClient* client, IChatClient*) {
+                                IClient* client, IChatClient*)
+    {
         const PayloadServerRequestReturned& wire = packet.Wire;
         unsigned int clientID = 1;
         client->SendServerRequestReturned(clientID,
@@ -675,7 +724,8 @@ namespace
     // ch2 0x46 FLPACKET_SERVER_MARKOBJ
     // ===========================================================================
     bool MarshalMarkObj(CServerMarkObjPacket& packet, const unsigned int* args,
-                        unsigned int argCount) {
+                        unsigned int argCount)
+    {
         PayloadServerMarkObj* wire = &packet.Wire;
         wire->ObjectID = args[1];
         wire->MarkType = (unsigned char)(args[2] & 0xff);
@@ -683,7 +733,8 @@ namespace
     }
 
     bool DeliverMarkObj(const CServerMarkObjPacket& packet, IClient* client,
-                        IChatClient*) {
+                        IChatClient*)
+    {
         const PayloadServerMarkObj& wire = packet.Wire;
         unsigned int clientID = 1;
         client->SendServerMarkObj(clientID, wire.ObjectID, (int)wire.MarkType);
@@ -694,7 +745,8 @@ namespace
     // ch2 0x47 FLPACKET_SERVER_CFGINTERFACENOTIFICATION
     // ===========================================================================
     bool MarshalCfgInterfaceNotification(CServerCfgInterfaceNotificationPacket& packet,
-                                         const unsigned int* args, unsigned int argCount) {
+                                         const unsigned int* args, unsigned int argCount)
+    {
         const PayloadServerCfgInterfaceNotification* info =
             reinterpret_cast<const PayloadServerCfgInterfaceNotification*>(args[1]);
         PayloadServerCfgInterfaceNotification* wire =
@@ -706,7 +758,8 @@ namespace
     }
 
     bool DeliverCfgInterfaceNotification(const CServerCfgInterfaceNotificationPacket& packet,
-                                         IClient* client, IChatClient*) {
+                                         IClient* client, IChatClient*)
+    {
         const PayloadServerCfgInterfaceNotification& wire = packet.Wire;
         PayloadServerCfgInterfaceNotification info;
         info.NotifType = wire.NotifType;
@@ -726,7 +779,8 @@ namespace
     // straight back out.
     // ===========================================================================
     bool MarshalSetHullStatus(CServerSetHullStatusPacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+    {
         // The bits are copied, so a signalling NaN is not quieted.
         std::memcpy(&packet.Wire.HullStatus, &args[1], sizeof(unsigned int));
         return true;
@@ -736,7 +790,8 @@ namespace
     // ch2 0x4a FLPACKET_SERVER_SETGUIDEDTARGET
     // ===========================================================================
     bool MarshalSetGuidedTarget(CServerSetGuidedTargetPacket& packet,
-                                const unsigned int* args, unsigned int argCount) {
+                                const unsigned int* args, unsigned int argCount)
+    {
         PayloadServerSetGuidedTarget* wire = &packet.Wire;
         wire->GuidedID = args[1];
         wire->TargetID = args[2];
@@ -745,7 +800,8 @@ namespace
     }
 
     bool DeliverSetGuidedTarget(const CServerSetGuidedTargetPacket& packet,
-                                IClient* client, IChatClient*) {
+                                IClient* client, IChatClient*)
+    {
         const PayloadServerSetGuidedTarget& wire = packet.Wire;
         client->SendServerSetGuidedTarget(1, wire.GuidedID, wire.TargetID, wire.TargetSubObjID);
         return true;
@@ -755,7 +811,8 @@ namespace
     // ch2 0x4b FLPACKET_SERVER_SET_CAMERA
     // ===========================================================================
     bool MarshalSetCamera(CServerSetCameraPacket& packet, const unsigned int* args,
-                          unsigned int argCount) {
+                          unsigned int argCount)
+    {
         const PayloadServerSetCamera* info =
             reinterpret_cast<const PayloadServerSetCamera*>(args[1]);
         PayloadServerSetCamera wire = *info;
@@ -763,7 +820,8 @@ namespace
     }
 
     bool DeliverSetCamera(const CServerSetCameraPacket& packet, IClient* client,
-                          IChatClient*) {
+                          IChatClient*)
+    {
         const PayloadServerSetCamera& wire = packet.Wire;
         PayloadServerSetCamera info = wire;
         unsigned int clientID = 1;
@@ -776,14 +834,16 @@ namespace
     // Empty payloads. 0x4c takes the "1" by reference, 0x58 takes it by value.
     // ===========================================================================
     bool DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
-                             IChatClient*) {
+                             IChatClient*)
+    {
         unsigned int clientID = 1;
         client->SendServerRevertCamera(clientID);
         return true;
     }
 
     bool DeliverCancelMusic(const CServerCancelMusicPacket&, IClient* client,
-                            IChatClient*) {
+                            IChatClient*)
+    {
         client->SendServerCancelMusic(1);
         return true;
     }
@@ -792,7 +852,8 @@ namespace
     // ch2 0x51 FLPACKET_SERVER_USE_ITEM
     // ===========================================================================
     bool MarshalUseItem(CServerUseItemPacket& packet, const unsigned int* args,
-                        unsigned int argCount) {
+                        unsigned int argCount)
+    {
         const PayloadServerUseItem* info = reinterpret_cast<const PayloadServerUseItem*>(args[1]);
         PayloadServerUseItem* wire = &packet.Wire;
         wire->ObjectID = info->ObjectID;
@@ -802,7 +863,8 @@ namespace
     }
 
     bool DeliverUseItem(const CServerUseItemPacket& packet, IClient* client,
-                        IChatClient*) {
+                        IChatClient*)
+    {
         const PayloadServerUseItem& wire = packet.Wire;
         PayloadServerUseItem info = wire;
         client->SendServerUseItem(1, info);
@@ -872,10 +934,12 @@ RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateAmbientScript, CServerGFUpdateAmbientScri
                      SendServerGFUpdateAmbientScript)
 
 // Types and helpers local to this file.
-namespace {
+namespace
+{
 // ch2 0x49 FLPACKET_SERVER_SETHULLSTATUS; the bits are moved, not the value.
 bool DeliverSetHullStatus(const CServerSetHullStatusPacket& packet,
-                          IClient* client, IChatClient*) {
+                          IClient* client, IChatClient*)
+{
     float hullStatus = 0.0f;
     std::memcpy(&hullStatus, &packet.Wire.HullStatus, sizeof(unsigned int));
     client->SendServerSetHullStatus(1, hullStatus);
@@ -884,7 +948,8 @@ bool DeliverSetHullStatus(const CServerSetHullStatusPacket& packet,
 
 // ch2 0x5a FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY: the payload byte, zero-extended.
 bool DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& packet,
-                                    IClient* client, IChatClient*) {
+                                    IClient* client, IChatClient*)
+{
     const PayloadServerByte& wire = packet.Wire;
     client->SendServerGFMissionVendorWhyEmpty(1, (unsigned int)wire.Field_0x00);
     return true;
@@ -909,7 +974,8 @@ bool DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& 
 // --- the shared equipment marshaller ---
 // The stack handle has a destructor, run on the way out and on a throw.
 bool MarshalEquipVectorCommon(CRPCEquipListPacket& packet, unsigned int vectorArg,
-                              bool includeEquipped) {
+                              bool includeEquipped)
+{
     const EquipDescVector* source = reinterpret_cast<const EquipDescVector*>(vectorArg);
     RPCEquipWireHandle handle;
     RPCEquipHandleFromVector(&handle, source, includeEquipped);
@@ -924,7 +990,8 @@ bool MarshalEquipVectorCommon(CRPCEquipListPacket& packet, unsigned int vectorAr
 // first, handle second. The rebuilt EquipDescs hold interned StringAlloc hardpoints, so
 // nothing in the vector points into the handle.
 
-struct EquipVectorScope {
+struct EquipVectorScope
+{
     EquipDescVector Vector;         // the constructor zeroes the four dwords
     RPCEquipWireHandle Handle;
     // False when the handle's copy is incomplete or the vector's block could not be allocated
@@ -932,7 +999,8 @@ struct EquipVectorScope {
     // list.
     bool Complete;
 
-    explicit EquipVectorScope(const CRPCEquipListPacket& packet) {
+    explicit EquipVectorScope(const CRPCEquipListPacket& packet)
+    {
         const bool copied = packet.ExtractEquipHandle(&Handle);
         RPCEquipVectorFromHandle(&Vector, &Handle);
         const RPCEquipWireListHeader* const list = Handle.GetList();
@@ -947,14 +1015,17 @@ private:
 
 // ch2 0x24 SETEQUIPMENT. args: [0] the by-value session id, which is dropped, [1] the vector.
 bool MarshalSetEquipment(CServerSetEquipmentPacket& packet,
-                         const unsigned int* args, unsigned int argCount) {
+                         const unsigned int* args, unsigned int argCount)
+{
     return MarshalEquipVectorCommon(packet, args[1], true);
 }
 
 bool DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* client,
-                         IChatClient*) {
+                         IChatClient*)
+{
     EquipVectorScope scope(packet);
-    if (!scope.Complete) {
+    if (!scope.Complete)
+    {
         return true;
     }
     client->SendServerSetEquipment(1, scope.Vector);
@@ -963,14 +1034,17 @@ bool DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* clien
 
 // ch2 0x25 SETCARGO -- same sender and receiver as SETEQUIPMENT, one IClient slot apart.
 bool MarshalSetCargo(CServerSetCargoPacket& packet, const unsigned int* args,
-                     unsigned int argCount) {
+                     unsigned int argCount)
+{
     return MarshalEquipVectorCommon(packet, args[1], true);
 }
 
 bool DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
-                     IChatClient*) {
+                     IChatClient*)
+{
     EquipVectorScope scope(packet);
-    if (!scope.Complete) {
+    if (!scope.Complete)
+    {
         return true;
     }
     client->SendServerSetCargo(1, scope.Vector);
@@ -983,7 +1057,8 @@ bool DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
 //   args[2] the std::vector<EquipDesc>, filtered to the unequipped items;
 //   args[3] -> Flag as a single byte.
 bool MarshalRemoteObjectCargoUpdate(CServerRemoteObjectCargoUpdatePacket& packet,
-                                    const unsigned int* args, unsigned int argCount) {
+                                    const unsigned int* args, unsigned int argCount)
+{
     packet.Flag = (unsigned char)(args[3] & 0xff);
     packet.ObjectID = args[1];
     // Only remote cargo updates filter out equipped items.
@@ -991,9 +1066,11 @@ bool MarshalRemoteObjectCargoUpdate(CServerRemoteObjectCargoUpdatePacket& packet
 }
 
 bool DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& packet,
-                                    IClient* client, IChatClient*) {
+                                    IClient* client, IChatClient*)
+{
     EquipVectorScope scope(packet);
-    if (!scope.Complete) {
+    if (!scope.Complete)
+    {
         return true;
     }
     unsigned int clientID = 1;
@@ -1008,7 +1085,8 @@ bool DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& 
 // (PayloadChannel3.cpp), the caller's iterators fill the packet list and the packet list is
 // rebuilt into a real std::list for the IClient call.
 bool MarshalSetCollisionGroups(CServerSetCollisionGroupsPacket& packet,
-                               const unsigned int* args, unsigned int argCount) {
+                               const unsigned int* args, unsigned int argCount)
+{
     const std::list<CollisionGroupDesc>& source =
         *reinterpret_cast<const std::list<CollisionGroupDesc>*>(args[1]);
     // Walks the caller's nodes into the list the packet constructor built; a node that cannot
@@ -1017,7 +1095,8 @@ bool MarshalSetCollisionGroups(CServerSetCollisionGroupsPacket& packet,
 }
 
 bool DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
-                               IClient* client, IChatClient*) {
+                               IClient* client, IChatClient*)
+{
     // Rebuilt into a real std::list first, as DeliverReqCollisionGroups does.
     std::list<CollisionGroupDesc> groups;
     RPCCollisionGroupListFromWire(groups, &packet.Wire);
@@ -1030,14 +1109,16 @@ bool DeliverSetCollisionGroups(const CServerSetCollisionGroupsPacket& packet,
 // an IClient method, and the payload is a literal.
 // ===========================================================================
 bool MarshalConnectResponse(CServerConnectResponsePacket& packet,
-                            const unsigned int*, unsigned int) {
+                            const unsigned int*, unsigned int)
+{
     PayloadServerConnectResponse wire;
     wire.ClientID = 1;
     return RPCPayloadWrite(packet.Wire, wire);
 }
 
 bool DeliverConnectResponse(const CServerConnectResponsePacket& packet,
-                            IClient* client, IChatClient*) {
+                            IClient* client, IChatClient*)
+{
     const PayloadServerConnectResponse& wire = packet.Wire;
     // The one channel-2 case with no leading 1 -- the payload dword goes alone.
     client->OnConnect(wire.ClientID);
@@ -1048,7 +1129,8 @@ bool DeliverConnectResponse(const CServerConnectResponsePacket& packet,
 // ch2 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED.
 // ===========================================================================
 bool MarshalCharSelectVerified(CServerCharSelectVerifiedPacket& packet,
-                               const unsigned int* args, unsigned int argCount) {
+                               const unsigned int* args, unsigned int argCount)
+{
     // The unused dword after VibeHandle is left alone.
     const ServerCharSelectVerifiedInfo* source =
         reinterpret_cast<const ServerCharSelectVerifiedInfo*>(args[1]);
@@ -1062,7 +1144,8 @@ bool MarshalCharSelectVerified(CServerCharSelectVerifiedPacket& packet,
 
 // Reassembles the two halves of the server clock without converting the double.
 bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
-                               IClient* client, IChatClient*) {
+                               IClient* client, IChatClient*)
+{
     const PayloadServerCharSelectVerified& wire = packet.Wire;
     // The unused dword is zeroed (see PayloadServerCharSelectVerified).
     ServerCharSelectVerifiedInfo info;
@@ -1082,14 +1165,16 @@ bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
 PayloadServerSystemSwitchIn s_SystemSwitchInStatic;
 
 bool MarshalSystemSwitchIn(CServerSystemSwitchInPacket& packet,
-                           const unsigned int* args, unsigned int argCount) {
+                           const unsigned int* args, unsigned int argCount)
+{
     const PayloadServerSystemSwitchIn* source =
         reinterpret_cast<const PayloadServerSystemSwitchIn*>(args[1]);
     return RPCPayloadWrite(packet.Wire, *source);
 }
 
 bool DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
-                           IClient* client, IChatClient*) {
+                           IClient* client, IChatClient*)
+{
     RPCPayloadWrite(s_SystemSwitchInStatic, packet.Wire);
     client->SendServerSystemSwitchIn(1, s_SystemSwitchInStatic);
     return true;
@@ -1099,7 +1184,8 @@ bool DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
 // ch2 0x2a FLPACKET_SERVER_ADJUSTATTITUDE.
 // ===========================================================================
 bool MarshalAdjustAttitude(CServerAdjustAttitudePacket& packet,
-                           const unsigned int* args, unsigned int argCount) {
+                           const unsigned int* args, unsigned int argCount)
+{
     const PayloadServerAdjustAttitude* source =
         reinterpret_cast<const PayloadServerAdjustAttitude*>(args[1]);
     PayloadServerAdjustAttitude* wire = &packet.Wire;
@@ -1109,7 +1195,8 @@ bool MarshalAdjustAttitude(CServerAdjustAttitudePacket& packet,
 }
 
 bool DeliverAdjustAttitude(const CServerAdjustAttitudePacket& packet,
-                           IClient* client, IChatClient*) {
+                           IClient* client, IChatClient*)
+{
     // A byte copy: the float is not moved through the FPU.
     PayloadServerAdjustAttitude local;
     RPCPayloadWrite(local, packet.Wire);
@@ -1121,7 +1208,8 @@ bool DeliverAdjustAttitude(const CServerAdjustAttitudePacket& packet,
 // ch2 0x53 FLPACKET_SERVER_FORMATION_UPDATE.
 // ===========================================================================
 bool MarshalFormationUpdate(CServerFormationUpdatePacket& packet,
-                            const unsigned int* args, unsigned int argCount) {
+                            const unsigned int* args, unsigned int argCount)
+{
     // The vector is copied with integer moves -- a bit copy.
     PayloadServerFormationUpdate* wire = &packet.Wire;
     wire->LeaderID = args[1];
@@ -1130,7 +1218,8 @@ bool MarshalFormationUpdate(CServerFormationUpdatePacket& packet,
 }
 
 bool DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
-                            IClient* client, IChatClient*) {
+                            IClient* client, IChatClient*)
+{
     const PayloadServerFormationUpdate& wire = packet.Wire;
     Vector local = wire.Offset;
     client->SendServerFormationUpdate(1, wire.LeaderID, local);
@@ -1141,7 +1230,8 @@ bool DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
 // ch2 0x57 FLPACKET_SERVER_SET_MUSIC.
 // ===========================================================================
 bool MarshalSetMusic(CServerSetMusicPacket& packet, const unsigned int* args,
-                     unsigned int argCount) {
+                     unsigned int argCount)
+{
     // Fade arrives as its argument's bits and travels as such, so a signalling NaN is not
     // quieted.
     PayloadServerSetMusic* wire = &packet.Wire;
@@ -1155,7 +1245,8 @@ bool MarshalSetMusic(CServerSetMusicPacket& packet, const unsigned int* args,
 }
 
 bool DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
-                     IChatClient*) {
+                     IChatClient*)
+{
     const PayloadServerSetMusic& wire = packet.Wire;
     // The byte is pushed zero-extended; the sender only ever stores 0/1 there.
     client->SendServerSetMusic(1, wire.SpaceMusic, wire.DangerMusic, wire.BattleMusic, wire.OverrideMusic,
@@ -1174,8 +1265,10 @@ bool DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
 // The setter's copy half: null test, then _wcsdup, null when the copy cannot be allocated
 // (memory exhausted; MarshalPlayerList tests it). The packet's destructor frees with the
 // matching allocator.
-wchar_t* RPCDupWide(const wchar_t* text) {
-    if (text == nullptr) {
+wchar_t* RPCDupWide(const wchar_t* text)
+{
+    if (text == nullptr)
+    {
         return nullptr;
     }
     return _wcsdup(text);
@@ -1184,7 +1277,8 @@ wchar_t* RPCDupWide(const wchar_t* text) {
 // args[0] is the kind literal the sender slot writes; args[1..] are that slot's own
 // arguments minus the session id, which is never serialized.
 bool MarshalPlayerList(CServerPlayerListPacket& packet, const unsigned int* args,
-                       unsigned int argCount) {
+                       unsigned int argCount)
+{
     PayloadServerPlayerList wire;
     wire.Kind = args[0];
     wire.Name = nullptr;
@@ -1194,16 +1288,20 @@ bool MarshalPlayerList(CServerPlayerListPacket& packet, const unsigned int* args
     wire.Pad_0x0d[1] = 0;
     wire.Pad_0x0d[2] = 0;
 
-    if (wire.Kind == PLAYER_LIST_KIND_ENTRY) {
+    if (wire.Kind == PLAYER_LIST_KIND_ENTRY)
+    {
         wire.Name = RPCDupWide(reinterpret_cast<const wchar_t*>(args[1]));
         // A name that cannot be copied (memory exhausted) fails the packet: the receiver hands
         // the name to the game, which reads it.
-        if (wire.Name == nullptr && args[1] != 0) {
+        if (wire.Name == nullptr && args[1] != 0)
+        {
             return false;
         }
         wire.PlayerID = args[2];
         wire.AlreadyPresent = (unsigned char)(args[3] & 0xff);
-    } else if (wire.Kind == PLAYER_LIST_KIND_DROP) {
+    }
+    else if (wire.Kind == PLAYER_LIST_KIND_DROP)
+    {
         // PLAYER_LIST_KIND_DROP never carries a name (the string is zero); its one argument is
         // the value.
         wire.PlayerID = args[1];
@@ -1213,17 +1311,21 @@ bool MarshalPlayerList(CServerPlayerListPacket& packet, const unsigned int* args
 }
 
 bool DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
-                       IChatClient*) {
+                       IChatClient*)
+{
     const PayloadServerPlayerList& wire = packet.Wire;
-    if (wire.Kind == PLAYER_LIST_KIND_CLEAR) {
+    if (wire.Kind == PLAYER_LIST_KIND_CLEAR)
+    {
         client->SendServerPlayerListClear(1);
         return true;
     }
-    if (wire.Kind == PLAYER_LIST_KIND_ENTRY) {
+    if (wire.Kind == PLAYER_LIST_KIND_ENTRY)
+    {
         client->SendServerPlayerListAdd(1, wire.Name, wire.PlayerID, wire.AlreadyPresent != 0);
         return true;
     }
-    if (wire.Kind == PLAYER_LIST_KIND_DROP) {
+    if (wire.Kind == PLAYER_LIST_KIND_DROP)
+    {
         client->SendServerPlayerListRemove(1, wire.PlayerID);
         return true;
     }
@@ -1239,7 +1341,8 @@ bool DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
 
 // Sets the text flag even for an empty message of the day.
 // Retail: 0x06d98b20
-void PayloadServerMiscObjUpdate::SetText(const std::wstring& source) {
+void PayloadServerMiscObjUpdate::SetText(const std::wstring& source)
+{
     Flags = (unsigned short)(Flags | MISC_OBJ_UPDATE_FLAG_TEXT);
     Text.assign(source, 0, std::wstring::npos);
 }
@@ -1247,7 +1350,8 @@ void PayloadServerMiscObjUpdate::SetText(const std::wstring& source) {
 // Called once per element; an empty vector leaves the flag clear and the
 // receiver never calls SendServerMiscObjUpdateFormation.
 // Retail: 0x06d98cf0
-void PayloadServerMiscObjUpdate::AddID(unsigned int value) {
+void PayloadServerMiscObjUpdate::AddID(unsigned int value)
+{
     Flags = (unsigned short)(Flags | MISC_OBJ_UPDATE_FLAG_IDS);
     IDs.push_back(value);
     // Every push_back stores the low byte of the new size in IDCount, the wire count.
@@ -1259,11 +1363,13 @@ namespace
 {
     // args[0] is the sender variant; args[1..] are that slot's arguments minus the session id.
     bool MarshalMiscObjUpdate(CServerMiscObjUpdatePacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+    {
         // No re-initialisation: the factory already ran the constructor.
         PayloadServerMiscObjUpdate* wire = &packet.Wire;
 
-        switch (args[0]) {
+        switch (args[0])
+        {
         case MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP:
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_OBJECT_ID);
             wire->ObjectID = args[1];
@@ -1277,7 +1383,8 @@ namespace
             wire->MissionSetBy = args[2];
             return true;
 
-        case MISC_OBJ_UPDATE_VARIANT_MOTD: {
+        case MISC_OBJ_UPDATE_VARIANT_MOTD:
+        {
             // The wide string's address (from Server's PlayerDB::SetMOTD).
             const std::wstring* source = reinterpret_cast<const std::wstring*>(args[1]);
             wire->SetText(*source);
@@ -1312,12 +1419,14 @@ namespace
             wire->SystemID = args[2];
             return true;
 
-        case MISC_OBJ_UPDATE_VARIANT_FORMATION: { // AddID per element
+        case MISC_OBJ_UPDATE_VARIANT_FORMATION: // AddID per element
+        {
             // The vector's address.
             const std::vector<unsigned int>* source =
                 reinterpret_cast<const std::vector<unsigned int>*>(args[1]);
             for (std::vector<unsigned int>::const_iterator it = source->begin();
-                 it != source->end(); ++it) {
+                 it != source->end(); ++it)
+            {
                 wire->AddID(*it);
             }
             return true;
@@ -1330,41 +1439,52 @@ namespace
 
     // The receiver's seven tests, in this order; more than one can fire from one packet.
     bool DeliverMiscObjUpdate(const CServerMiscObjUpdatePacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         const PayloadServerMiscObjUpdate* wire = &packet.Wire;
         bool delivered = false;
 
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0) {
+        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
+        {
             client->SendServerMiscObjUpdateAffiliation(1, wire->ObjectID, wire->Affiliation);
             delivered = true;
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0) {
-            if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0) {
+        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
+        {
+            if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
+            {
                 client->SendServerMiscObjUpdatePlayerGroup(1, wire->PlayerID, wire->GroupID);
-            } else {
+            }
+            else
+            {
                 client->SendServerMiscObjUpdateObjectGroup(1, wire->ObjectID, wire->GroupID);
             }
             delivered = true;
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0) {
+        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
+        {
             client->SendServerMiscObjUpdateMission(1, wire->MissionID, wire->MissionSetBy);
             delivered = true;
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0) {
+        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
+        {
             // The string inside the packet is passed by address, not copied out.
             client->SendServerMiscObjUpdateMotd(1, wire->Text);
             delivered = true;
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0) {
+        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
+        {
             // Zero-extended.
             client->SendServerMiscObjUpdateRank(1, wire->PlayerID, (int)wire->Rank);
             delivered = true;
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0) {
+        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+        {
             client->SendServerMiscObjUpdateSystem(1, wire->PlayerID, wire->SystemID);
             delivered = true;
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0) {
+        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
+        {
             // Passed by address.
             client->SendServerMiscObjUpdateFormation(1, wire->IDs);
             delivered = true;
@@ -1385,7 +1505,8 @@ namespace
     // inlines the same logic.
     // ===========================================================================
     bool MarshalDamageObject(CDAPDamageSpaceObj& packet,
-                             const unsigned int* args, unsigned int argCount) {
+                             const unsigned int* args, unsigned int argCount)
+    {
         // The third argument is Common's DamageList, as both Server.dll senders push it.
         const DamageList* source = reinterpret_cast<const DamageList*>(args[2]);
         PayloadServerDamageObject* wire = &packet.Wire;
@@ -1396,7 +1517,8 @@ namespace
     }
 
     bool DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
-                             IChatClient*) {
+                             IChatClient*)
+    {
         const PayloadServerDamageObject* wire = &packet.Wire;
         // The destination DamageList lives on the stack and is torn down after the call.
         DamageList local;
@@ -1409,8 +1531,10 @@ namespace
 // The body of IServerImpl::HandleDamageObject, the exported member IServerImpl.cpp forwards
 // to. Same as the HandlePacket case except the client method's first argument is the third
 // parameter instead of the literal 1, and a null packet returns false.
-__declspec(dllexport) bool RPCHandleDamageObject(const CDAPacket* packet, IClient* client, unsigned int clientID) {
-    if (packet == nullptr) {
+__declspec(dllexport) bool RPCHandleDamageObject(const CDAPacket* packet, IClient* client, unsigned int clientID)
+{
+    if (packet == nullptr)
+    {
         return false;
     }
     const PayloadServerDamageObject* wire =
@@ -1437,7 +1561,8 @@ namespace
 {
     // Copies each loot item into a list node.
     bool MarshalCreateLoot(CServerCreateLootPacket& packet, const unsigned int* args,
-                           unsigned int argCount) {
+                           unsigned int argCount)
+    {
         const ServerCreateLootRequest* source =
             reinterpret_cast<const ServerCreateLootRequest*>(args[1]);
         PayloadServerCreateLoot* wire = &packet.Wire;
@@ -1446,10 +1571,12 @@ namespace
         wire->Kind = (unsigned char)(source->Kind & 0xff);
 
         const unsigned int count = source->Count;                             // a byte
-        if (count == 0) {
+        if (count == 0)
+        {
             return true;
         }
-        for (unsigned int i = 0; i < count; ++i) {
+        for (unsigned int i = 0; i < count; ++i)
+        {
             const ServerLootDesc& in = source->Items[i];
             // Every field is overwritten on each iteration.
             RPCLootWireRecord out;
@@ -1474,7 +1601,8 @@ namespace
             out.MarkedBy = in.MarkedBy;
             out.Temporary = in.Temporary;
             // An item that cannot be linked (memory exhausted) fails the packet.
-            if (!packet.PushBackLoot(out)) {
+            if (!packet.PushBackLoot(out))
+            {
                 return false;
             }
         }
@@ -1483,11 +1611,13 @@ namespace
 
     // The client receives a temporary array with the X and Y orientation components exchanged.
     bool DeliverCreateLoot(const CServerCreateLootPacket& packet, IClient* client,
-                           IChatClient*) {
+                           IChatClient*)
+    {
         const PayloadServerCreateLoot* wire = &packet.Wire;
         // The list header's address.
         const RPCLootWireList* list = &packet.Wire.Items;
-        if (list->Size == 0) {
+        if (list->Size == 0)
+        {
             // An empty list drops the packet; the slot is never called.
             return true;
         }
@@ -1499,13 +1629,16 @@ namespace
             ::operator new(sizeof(ServerLootDesc) * count, std::nothrow));
         // The array is null when memory is exhausted; the packet is then dropped, as an empty
         // list is.
-        if (items == nullptr) {
+        if (items == nullptr)
+        {
             return true;
         }
         // Per element: zero, then Field_0x44 = 1, Temporary = MarkedBy = 0.
-        for (unsigned int i = 0; i < count; ++i) {
+        for (unsigned int i = 0; i < count; ++i)
+        {
             unsigned char* raw = reinterpret_cast<unsigned char*>(&items[i]);
-            for (unsigned int b = 0; b < (unsigned int)sizeof(ServerLootDesc); ++b) {
+            for (unsigned int b = 0; b < (unsigned int)sizeof(ServerLootDesc); ++b)
+            {
                 raw[b] = 0;
             }
             items[i].Field_0x44 = 1;
@@ -1514,7 +1647,8 @@ namespace
         }
         unsigned char index = 0;
         for (const RPCLootWireNode* node = list->Head->Next; node != list->Head;
-             node = node->Next, ++index) {
+             node = node->Next, ++index)
+        {
             const RPCLootWireRecord& in = node->Value;
             ServerLootDesc& out = items[index];
             out.LootID = in.LootID;
@@ -1561,7 +1695,8 @@ namespace
     // reference.
     // ===========================================================================
     bool MarshalCreateCounter(CServerCreateCounterPacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+    {
         // Server.dll's ServerCreateProjectileInfo, the record CREATEMINE sends too.
         const ServerCreateProjectileInfo* source =
             reinterpret_cast<const ServerCreateProjectileInfo*>(args[1]);
@@ -1589,7 +1724,8 @@ namespace
     }
 
     bool DeliverCreateCounter(const CServerCreateCounterPacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         const PayloadServerCreateCounter& wire = packet.Wire;
         ServerCreateProjectileInfo info;
         info.ObjID = wire.ObjID;
@@ -1622,7 +1758,8 @@ namespace
     // reference.
     // ===========================================================================
     bool MarshalCreateGuided(CServerCreateGuidedPacket& packet,
-                             const unsigned int* args, unsigned int argCount) {
+                             const unsigned int* args, unsigned int argCount)
+    {
         const ServerCreateGuidedInfo* source =
             reinterpret_cast<const ServerCreateGuidedInfo*>(args[1]);
         PayloadServerCreateGuided wire;
@@ -1647,7 +1784,8 @@ namespace
     }
 
     bool DeliverCreateGuided(const CServerCreateGuidedPacket& packet, IClient* client,
-                             IChatClient*) {
+                             IChatClient*)
+    {
         const PayloadServerCreateGuided& wire = packet.Wire;
         ServerCreateGuidedInfo info;
         info.ObjID = wire.ObjID;
@@ -1676,7 +1814,8 @@ namespace
     // The literal 1 is by value here.
     // ===========================================================================
     bool MarshalRequestSpaceScript(CServerRequestSpaceScriptPacket& packet,
-                                   const unsigned int* args, unsigned int argCount) {
+                                   const unsigned int* args, unsigned int argCount)
+    {
         const ServerRequestSpaceScriptInfo* source =
             reinterpret_cast<const ServerRequestSpaceScriptInfo*>(args[1]);
         PayloadServerRequestSpaceScript wire;
@@ -1686,11 +1825,16 @@ namespace
         wire.PosZBits = source->PosZBits;
         // Only REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM and REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY
         // are mapped; any other value keeps the constructor's seed of 1, so it ships 1.
-        if (source->CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM) {
+        if (source->CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
+        {
             wire.CameraModeWire = 1;
-        } else if (source->CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY) {
+        }
+        else if (source->CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
+        {
             wire.CameraModeWire = 0;
-        } else {
+        }
+        else
+        {
             wire.CameraModeWire = 1;
         }
         wire.Pad_0x15[0] = 0;
@@ -1700,13 +1844,17 @@ namespace
         // Name gets the pointer, NameSize the count. A zero-length name ships nothing (the name is an inline array, so the null half of the guard never
         // fires).
         const unsigned int length = RPCStringLength(source->Name);
-        if (length == 0) {
+        if (length == 0)
+        {
             wire.NameSize = 0;
             wire.Name = nullptr;
-        } else {
+        }
+        else
+        {
             wire.Name = static_cast<char*>(RPCCopyBlock(source->Name, length + 1));
             // A name that cannot be copied (memory exhausted) fails the packet.
-            if (wire.Name == nullptr) {
+            if (wire.Name == nullptr)
+            {
                 return false;
             }
             wire.NameSize = length + 1;
@@ -1716,7 +1864,8 @@ namespace
 
     // A zero camera byte selects identity orientation. All other values keep the transform.
     bool DeliverRequestSpaceScript(const CServerRequestSpaceScriptPacket& packet,
-                                   IClient* client, IChatClient*) {
+                                   IClient* client, IChatClient*)
+    {
         const PayloadServerRequestSpaceScript& wire = packet.Wire;
         ServerRequestSpaceScriptInfo info;
         info.ObjectID = wire.ObjectID;
@@ -1726,13 +1875,16 @@ namespace
         info.CameraMode = (wire.CameraModeWire == 0) ? REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY : REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
         // Copied up to and including the NUL with no bound, skipped on null. The rest of the
         // field is zero.
-        for (unsigned int i = 0; i < REQUEST_SPACE_SCRIPT_NAME_SIZE; ++i) {
+        for (unsigned int i = 0; i < REQUEST_SPACE_SCRIPT_NAME_SIZE; ++i)
+        {
             info.Name[i] = '\0';
         }
-        if (wire.Name != nullptr) {
+        if (wire.Name != nullptr)
+        {
             char* dest = info.Name;
             unsigned int i = 0;
-            do {
+            do
+            {
                 dest[i] = wire.Name[i];
             } while (wire.Name[i++] != '\0');
         }
@@ -1746,7 +1898,8 @@ namespace
     // same fields one at a time. The literal 1 is by reference.
     // ===========================================================================
     bool MarshalSetDirective(CServerSetDirectivePacket& packet,
-                             const unsigned int* args, unsigned int argCount) {
+                             const unsigned int* args, unsigned int argCount)
+    {
         const PayloadServerSetDirective* source =
             reinterpret_cast<const PayloadServerSetDirective*>(args[1]);
         PayloadServerSetDirective wire = *source;
@@ -1760,7 +1913,8 @@ namespace
     }
 
     bool DeliverSetDirective(const CServerSetDirectivePacket& packet, IClient* client,
-                             IChatClient*) {
+                             IChatClient*)
+    {
         const PayloadServerSetDirective& wire = packet.Wire;
         PayloadServerSetDirective info = wire;
         unsigned int clientID = 1;
@@ -1786,7 +1940,8 @@ namespace
     // The sender omits Rank even when Reputation::Vibe::Get fills it.
     // ===========================================================================
     bool MarshalSetReputation(CServerSetReputationPacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+    {
         const ServerSetReputationInfo* source =
             reinterpret_cast<const ServerSetReputationInfo*>(args[1]);
         // Stores go field by field into the freshly built packet; everything else
@@ -1801,7 +1956,8 @@ namespace
         wire->NameBBuffer = RPCFlattenFmtStr(source->NameB, wire->NameBSize);
         // A block, name or relation that cannot be allocated (memory exhausted) fails the
         // packet, which frees what it already holds.
-        if (wire->NameABuffer == nullptr || wire->NameBBuffer == nullptr) {
+        if (wire->NameABuffer == nullptr || wire->NameBBuffer == nullptr)
+        {
             return false;
         }
 
@@ -1809,16 +1965,20 @@ namespace
         // new((len+1)*4) -- four bytes per wchar_t -- but only (len+1)*2 bytes are copied.
         const wchar_t* nameSource = source->DisplayName;
         unsigned int nameChars = 0;
-        while (nameSource[nameChars] != L'\0') {
+        while (nameSource[nameChars] != L'\0')
+        {
             ++nameChars;
         }
-        if (nameChars != 0) {
+        if (nameChars != 0)
+        {
             const unsigned int total = nameChars + 1;
             wchar_t* nameBlock = static_cast<wchar_t*>(::operator new(total * 4, std::nothrow));
-            if (nameBlock == nullptr) {
+            if (nameBlock == nullptr)
+            {
                 return false;
             }
-            for (unsigned int i = 0; i < total; ++i) {
+            for (unsigned int i = 0; i < total; ++i)
+            {
                 nameBlock[i] = nameSource[i];
             }
             wire->DisplayName = nameBlock;
@@ -1828,10 +1988,12 @@ namespace
         // One push_back per element (see the relation-list note in Containers.h).
         RPCRelationList* list = &wire->Relations;
         const unsigned int count = source->RelationCount;
-        for (unsigned int i = 0; i < count; ++i) {
+        for (unsigned int i = 0; i < count; ++i)
+        {
             // Reputation::Relation -> its wire view RPCRelation (same two dwords).
             if (!RPCRelationListPushBack(list,
-                    reinterpret_cast<const RPCRelation&>(source->Relations[i]))) {
+                    reinterpret_cast<const RPCRelation&>(source->Relations[i])))
+            {
                 return false;
             }
         }
@@ -1841,7 +2003,8 @@ namespace
 
     // Builds the client relation array from the non-null entries and passes its count as a byte.
     bool DeliverSetReputation(const CServerSetReputationPacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         const PayloadServerSetReputation& wire = packet.Wire;
 
         ServerSetReputationInfo info;
@@ -1854,7 +2017,8 @@ namespace
         info.Pad_0x15[0] = 0;
         info.Pad_0x15[1] = 0;
         info.Pad_0x15[2] = 0;
-        for (unsigned int i = 0; i < 24; ++i) {
+        for (unsigned int i = 0; i < 24; ++i)
+        {
             info.DisplayName[i] = L'\0';
         }
 
@@ -1862,7 +2026,8 @@ namespace
         RPCUnflattenFmtStr(info.NameB, wire.NameBBuffer, wire.NameBSize);
 
         // Unbounded wcscpy.
-        if (wire.DisplayName != nullptr) {
+        if (wire.DisplayName != nullptr)
+        {
             wcscpy(info.DisplayName, wire.DisplayName);
         }
 
@@ -1870,26 +2035,32 @@ namespace
         // The packet's list is read in place; size counts only its non-null values.
         unsigned int size = 0;
         for (const RPCRelationNode* node = list->Head->Next; node != list->Head;
-             node = node->Next) {
-            if (node->Value != nullptr) {
+             node = node->Next)
+        {
+            if (node->Value != nullptr)
+            {
                 ++size;
             }
         }
         // The size is tested as a dword but ships as a byte count.
         info.RelationCount = (unsigned char)(size & 0xff);
         RPCRelation* items = nullptr;
-        if (size != 0) {
+        if (size != 0)
+        {
             // The walk covers the whole list with a 16-bit index, no bound against size.
             items = static_cast<RPCRelation*>(
                 ::operator new(sizeof(RPCRelation) * size, std::nothrow));
             // Without the array (memory exhausted) the packet is dropped.
-            if (items == nullptr) {
+            if (items == nullptr)
+            {
                 return true;
             }
             const RPCRelationNode* dummy = list->Head;
             unsigned short at = 0;
-            for (const RPCRelationNode* node = dummy->Next; node != dummy; node = node->Next) {
-                if (node->Value != nullptr) {
+            for (const RPCRelationNode* node = dummy->Next; node != dummy; node = node->Next)
+            {
+                if (node->Value != nullptr)
+                {
                     items[at] = *node->Value;
                     ++at;
                 }
@@ -1902,7 +2073,8 @@ namespace
 
         // Freed only when the byte count is non-zero, so a list of exactly 256*k
         // relations leaks the array. Count and pointer are read back from the local.
-        if (info.RelationCount > 0) {
+        if (info.RelationCount > 0)
+        {
             ::operator delete(info.Relations);
         }
         return true;
@@ -1915,7 +2087,8 @@ namespace
     // std::list<Relation*> as 0x29.
     // ===========================================================================
     bool MarshalSetGroupFeelings(CServerSetGroupFeelingsPacket& packet,
-                                 const unsigned int* args, unsigned int argCount) {
+                                 const unsigned int* args, unsigned int argCount)
+    {
         const ServerSetGroupFeelingsInfo* source =
             reinterpret_cast<const ServerSetGroupFeelingsInfo*>(args[1]);
         // The constructor zeroed the name pair and built the relation list's
@@ -1925,17 +2098,20 @@ namespace
         // Unbounded strlen+1 is both block size and count; no zero-length test, so an empty
         // name still ships one byte.
         unsigned int length = 0;
-        while (source->Name[length] != '\0') {
+        while (source->Name[length] != '\0')
+        {
             ++length;
         }
         const unsigned int total = length + 1;
         char* block = static_cast<char*>(::operator new(total, std::nothrow));
         // A name or relation that cannot be allocated (memory exhausted) fails the packet,
         // which frees what it already holds.
-        if (block == nullptr) {
+        if (block == nullptr)
+        {
             return false;
         }
-        for (unsigned int i = 0; i < total; ++i) {
+        for (unsigned int i = 0; i < total; ++i)
+        {
             block[i] = source->Name[i];
         }
         wire->Name = block;
@@ -1944,9 +2120,11 @@ namespace
         // As in SETREPUTATION, one push_back per element (Containers.h, relation list).
         RPCRelationList* list = &wire->Relations;
         const unsigned int count = source->RelationCount;
-        for (unsigned int i = 0; i < count; ++i) {
+        for (unsigned int i = 0; i < count; ++i)
+        {
             if (!RPCRelationListPushBack(list,
-                    reinterpret_cast<const RPCRelation&>(source->Relations[i]))) {
+                    reinterpret_cast<const RPCRelation&>(source->Relations[i])))
+            {
                 return false;
             }
         }
@@ -1955,11 +2133,13 @@ namespace
 
     // Skips null relations. The array stays allocated after the client call.
     bool DeliverSetGroupFeelings(const CServerSetGroupFeelingsPacket& packet,
-                                 IClient* client, IChatClient*) {
+                                 IClient* client, IChatClient*)
+    {
         const PayloadServerSetGroupFeelings& wire = packet.Wire;
 
         ServerSetGroupFeelingsInfo info;
-        for (unsigned int i = 0; i < 0x10; ++i) {
+        for (unsigned int i = 0; i < 0x10; ++i)
+        {
             info.Name[i] = '\0';
         }
         info.Relations = nullptr;
@@ -1975,25 +2155,31 @@ namespace
         // Null values are not counted.
         unsigned int size = 0;
         for (const RPCRelationNode* node = list->Head->Next; node != list->Head;
-             node = node->Next) {
-            if (node->Value != nullptr) {
+             node = node->Next)
+        {
+            if (node->Value != nullptr)
+            {
                 ++size;
             }
         }
         info.RelationCount = (unsigned char)(size & 0xff);
         RPCRelation* items = nullptr;
-        if (size != 0) {                                         // tested as a dword
+        if (size != 0) // tested as a dword
+        {
             // Whole list, 16-bit index, null values skipped, no bound against size.
             items = static_cast<RPCRelation*>(
                 ::operator new(sizeof(RPCRelation) * size, std::nothrow));
             // Without the array (memory exhausted) the packet is dropped.
-            if (items == nullptr) {
+            if (items == nullptr)
+            {
                 return true;
             }
             const RPCRelationNode* dummy = list->Head;
             unsigned short at = 0;
-            for (const RPCRelationNode* node = dummy->Next; node != dummy; node = node->Next) {
-                if (node->Value != nullptr) {
+            for (const RPCRelationNode* node = dummy->Next; node != dummy; node = node->Next)
+            {
+                if (node->Value != nullptr)
+                {
                     items[at] = *node->Value;
                     ++at;
                 }
@@ -2013,7 +2199,8 @@ namespace
     // literal 1 travels by reference.
     // ===========================================================================
     bool MarshalReplaceMissionObjective(CServerReplaceMissionObjectivePacket& packet,
-                                        const unsigned int* args, unsigned int argCount) {
+                                        const unsigned int* args, unsigned int argCount)
+    {
         const ServerReplaceMissionObjectiveInfo* source =
             reinterpret_cast<const ServerReplaceMissionObjectiveInfo*>(args[1]);
         PayloadServerReplaceMissionObjective* wire =
@@ -2022,7 +2209,8 @@ namespace
         wire->ObjectiveIndex = source->ObjectiveIndex;
         wire->TextBuffer = RPCFlattenFmtStr(source->Text, wire->TextSize);
         // A text block that cannot be allocated (memory exhausted) fails the packet.
-        if (wire->TextBuffer == nullptr) {
+        if (wire->TextBuffer == nullptr)
+        {
             return false;
         }
         return true;
@@ -2030,7 +2218,8 @@ namespace
 
     // The packet carries the objective index and text. The client receives zero for the type.
     bool DeliverReplaceMissionObjective(const CServerReplaceMissionObjectivePacket& packet,
-                                        IClient* client, IChatClient*) {
+                                        IClient* client, IChatClient*)
+    {
         const PayloadServerReplaceMissionObjective& wire = packet.Wire;
 
         ServerReplaceMissionObjectiveInfo info;
@@ -2053,13 +2242,15 @@ namespace
     // reference.
     // ===========================================================================
     bool MarshalSetMissionMessage(CServerSetMissionMessagePacket& packet,
-                                  const unsigned int* args, unsigned int argCount) {
+                                  const unsigned int* args, unsigned int argCount)
+    {
         const ServerSetMissionMessageInfo* source =
             reinterpret_cast<const ServerSetMissionMessageInfo*>(args[1]);
         PayloadServerSetMissionMessage* wire = &packet.Wire;
         wire->TextBuffer = RPCFlattenFmtStr(source->Text, wire->TextSize);
         // A text block that cannot be allocated (memory exhausted) fails the packet.
-        if (wire->TextBuffer == nullptr) {
+        if (wire->TextBuffer == nullptr)
+        {
             return false;
         }
         wire->Type = source->Type;
@@ -2067,7 +2258,8 @@ namespace
     }
 
     bool DeliverSetMissionMessage(const CServerSetMissionMessagePacket& packet,
-                                  IClient* client, IChatClient*) {
+                                  IClient* client, IChatClient*)
+    {
         const PayloadServerSetMissionMessage& wire = packet.Wire;
 
         ServerSetMissionMessageInfo info;
@@ -2090,7 +2282,8 @@ namespace
     // end). The literal 1 is by reference.
     // ===========================================================================
     bool MarshalSetMissionObjectives(CServerSetMissionObjectivesPacket& packet,
-                                     const unsigned int* args, unsigned int argCount) {
+                                     const unsigned int* args, unsigned int argCount)
+    {
         const ServerSetMissionObjectivesInfo* source =
             reinterpret_cast<const ServerSetMissionObjectivesInfo*>(args[1]);
         // The constructor zeroed the two text pairs and built the record list's dummy, so no
@@ -2103,16 +2296,19 @@ namespace
         wire->TextBBuffer = RPCFlattenFmtStr(source->Description, wire->TextBSize);
         // A text block, record or node that cannot be allocated (memory exhausted) fails the
         // packet, which frees what it already holds.
-        if (wire->TextABuffer == nullptr || wire->TextBBuffer == nullptr) {
+        if (wire->TextABuffer == nullptr || wire->TextBBuffer == nullptr)
+        {
             return false;
         }
         // The dword Count is the only bound.
         const unsigned int count = source->Count;
-        for (unsigned int i = 0; i < count; ++i) {
+        for (unsigned int i = 0; i < count; ++i)
+        {
             RPCMissionObjectiveRecord* record =
                 static_cast<RPCMissionObjectiveRecord*>(
                     ::operator new(sizeof(RPCMissionObjectiveRecord), std::nothrow));
-            if (record == nullptr) {
+            if (record == nullptr)
+            {
                 return false;
             }
             record->TextSize = 0;
@@ -2120,7 +2316,8 @@ namespace
             record->State = (unsigned char)(source->Entries[i].State & 0xff);
             record->TextBuffer = RPCFlattenFmtStr(source->Entries[i].Text, record->TextSize);
             // The list size and Count go up together.
-            if (record->TextBuffer == nullptr || !wire->Objectives.PushBack(record)) {
+            if (record->TextBuffer == nullptr || !wire->Objectives.PushBack(record))
+            {
                 ::operator delete(record->TextBuffer);
                 ::operator delete(record);
                 return false;
@@ -2132,7 +2329,8 @@ namespace
 
     // Rebuilds a temporary array for the client. Each lookup starts at the head of the list.
     bool DeliverSetMissionObjectives(const CServerSetMissionObjectivesPacket& packet,
-                                     IClient* client, IChatClient*) {
+                                     IClient* client, IChatClient*)
+    {
         const PayloadServerSetMissionObjectives* wire =
             &packet.Wire;
 
@@ -2150,13 +2348,16 @@ namespace
 
         ServerMissionObjectiveEntry* entries = nullptr;
         const unsigned int count = wire->Count;
-        if (count != 0) {
+        if (count != 0)
+        {
             entries = new (std::nothrow) ServerMissionObjectiveEntry[count];
             // Without the array (memory exhausted) the packet is dropped.
-            if (entries == nullptr) {
+            if (entries == nullptr)
+            {
                 return true;
             }
-            for (unsigned int i = 0; i < count; ++i) {
+            for (unsigned int i = 0; i < count; ++i)
+            {
                 // The sender bumps count and list size together, so the walk never passes the
                 // end.
                 const RPCMissionObjectiveRecord* record =
@@ -2171,7 +2372,8 @@ namespace
         client->SendServerSetMissionObjectives(clientID, info);
 
         // Count and pointer are re-read from the local the slot was handed.
-        if (info.Count != 0 && info.Entries != nullptr) {
+        if (info.Count != 0 && info.Entries != nullptr)
+        {
             delete[] info.Entries;
         }
         return true;
@@ -2196,10 +2398,12 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 };
 
 // Types and helpers local to this file.
-namespace {
+namespace
+{
 // Copies the serialized hint into packet storage before calling the hint's cleanup.
 bool MarshalLoadHint(CServerLoadHintPacket& packet, const unsigned int* args,
-                     unsigned int argCount) {
+                     unsigned int argCount)
+{
     CBaseHint* source = reinterpret_cast<CBaseHint*>(args[1]);
     PayloadServerLoadHint* wire = &packet.Wire;
 
@@ -2210,12 +2414,14 @@ bool MarshalLoadHint(CServerLoadHintPacket& packet, const unsigned int* args,
     // serialized bytes are cleaned up.
     {
         void* block = ::operator new(size, std::nothrow);
-        if (block == nullptr) {
+        if (block == nullptr)
+        {
             source->CleanUp(serialized);
             return false;
         }
         unsigned char* dest = static_cast<unsigned char*>(block);
-        for (unsigned int i = 0; i < size; ++i) {
+        for (unsigned int i = 0; i < size; ++i)
+        {
             dest[i] = serialized[i];
         }
         wire->Buffer = block;
@@ -2229,14 +2435,17 @@ bool MarshalLoadHint(CServerLoadHintPacket& packet, const unsigned int* args,
 
 // Only a costume hint is reconstructed. Other kinds reach the client as a null pointer.
 bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
-                     IChatClient*) {
+                     IChatClient*)
+{
     const PayloadServerLoadHint& wire = packet.Wire;
 
     CCostumeHint* hint = nullptr;
-    if (wire.Kind == LOAD_HINT_KIND_COSTUME) {
+    if (wire.Kind == LOAD_HINT_KIND_COSTUME)
+    {
         hint = new (std::nothrow) CRPCLocalCostumeHint;
         // Without the hint (memory exhausted) the packet is dropped.
-        if (hint == nullptr) {
+        if (hint == nullptr)
+        {
             return true;
         }
         hint->UnSerialize(static_cast<unsigned char*>(wire.Buffer), wire.Size);
@@ -2257,7 +2466,8 @@ bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
 // entry points.
 // ===========================================================================
 bool MarshalObjectCargoUpdate(CServerObjectCargoUpdatePacket& packet,
-                              const unsigned int* args, unsigned int argCount) {
+                              const unsigned int* args, unsigned int argCount)
+{
     const EquipDesc* source = reinterpret_cast<const EquipDesc*>(args[2]);
     PayloadServerObjectCargoUpdate* wire = &packet.Wire;
     wire->ObjectID = args[1];
@@ -2272,7 +2482,8 @@ bool MarshalObjectCargoUpdate(CServerObjectCargoUpdatePacket& packet,
 
 // Cargo updates omit the hardpoint and always describe an unequipped internal item.
 bool DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+{
     const PayloadServerObjectCargoUpdate& wire = packet.Wire;
 
     EquipDesc desc;
@@ -2296,7 +2507,8 @@ bool DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
 // PayloadServerSendComm.
 // ===========================================================================
 bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
-                     unsigned int argCount) {
+                     unsigned int argCount)
+{
     PayloadServerSendComm* wire = &packet.Wire;
     wire->SenderID = args[1];
     wire->ReceiverID = args[2];
@@ -2315,13 +2527,15 @@ bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
     else if (accessoryCount > COSTUME_ACCESSORY_CAPACITY)
         accessoryCount = COSTUME_ACCESSORY_CAPACITY;
     wire->CommCostume.Count = (int)accessoryCount;
-    for (unsigned int i = 0; i < accessoryCount; ++i) {
+    for (unsigned int i = 0; i < accessoryCount; ++i)
+    {
         wire->CommCostume.IDs[i] = args[8 + i];
     }
 
     wire->CaptionIDs = args[17];
     // The old TextIDs pointer is tested and freed.
-    if (wire->TextIDs != nullptr) {
+    if (wire->TextIDs != nullptr)
+    {
         ::operator delete(wire->TextIDs);
     }
     // operator new(args[19] << 2) whatever its sign, then args[19] dwords copied out of
@@ -2330,13 +2544,15 @@ bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
     wire->TextIDs = static_cast<unsigned int*>(
         ::operator new((unsigned int)bufferCount << 2, std::nothrow));
     // The block is null when memory is exhausted; a comm with texts is then not sent.
-    if (wire->TextIDs == nullptr && bufferCount > 0) {
+    if (wire->TextIDs == nullptr && bufferCount > 0)
+    {
         return false;
     }
     // Truncated to a byte here and sign-extended back by the receiver; both reproduced.
     wire->TextCount = (unsigned char)((unsigned int)bufferCount & 0xff);
     const unsigned int* source = reinterpret_cast<const unsigned int*>(args[18]);
-    for (int i = 0; i < bufferCount; ++i) {
+    for (int i = 0; i < bufferCount; ++i)
+    {
         wire->TextIDs[i] = source[i];
     }
 
@@ -2348,7 +2564,8 @@ bool MarshalSendComm(CServerSendCommPacket& packet, const unsigned int* args,
 
 // The client receives a signed text count and a fixed false value for receiverIsOwnShip.
 bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
-                     IChatClient*) {
+                     IChatClient*)
+{
     const PayloadServerSendComm& wire = packet.Wire;
     // Signed, so 0x80..0xff arrive negative.
     const int bufferCount = (int)(signed char)wire.TextCount;
@@ -2359,7 +2576,8 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
     commCostume.PartIDs[COSTUME_BODY] = wire.CommCostume.Body;
     commCostume.PartIDs[COSTUME_LEFT_HAND] = wire.CommCostume.LeftHand;
     commCostume.PartIDs[COSTUME_RIGHT_HAND] = wire.CommCostume.RightHand;
-    for (unsigned int i = 0; i < COSTUME_ACCESSORY_CAPACITY; ++i) {
+    for (unsigned int i = 0; i < COSTUME_ACCESSORY_CAPACITY; ++i)
+    {
         commCostume.AccessoryIDs[i] = wire.CommCostume.IDs[i];
     }
     commCostume.AccessoryCount = (unsigned int)wire.CommCostume.Count;
@@ -2393,7 +2611,8 @@ bool DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
 // vector leaves out an item it cannot grow for (memory exhausted); the receivers then drop the
 // packet, as a ship or solar created without the item would differ from the server's.
 bool RPCCreateObjectEquipmentComplete(const CEqObjCreateInfo& dest,
-                                      const RPCCreateObjectWire& wire) {
+                                      const RPCCreateObjectWire& wire)
+{
     const RPCEquipWireListHeader* const list = wire.Equipment.GetList();
     const unsigned int expected = (list != nullptr) ? list->Size : 0;
     return (unsigned int)(dest.Equipment.End - dest.Equipment.begin()) == expected;
@@ -2401,7 +2620,8 @@ bool RPCCreateObjectEquipmentComplete(const CEqObjCreateInfo& dest,
 
 // Always sends Destructible and MarkedBy. Only multiplayer adds names and reputation.
 bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
-                        const unsigned int* args, unsigned int argCount) {
+                        const unsigned int* args, unsigned int argCount)
+{
     const CSolarCreateInfo* source = reinterpret_cast<const CSolarCreateInfo*>(args[1]);
     PayloadServerCreateSolar* wire =
         &packet.Wire;
@@ -2411,7 +2631,8 @@ bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
     // The name block keeps the constructor's zeroes; Affiliation and Attitude are not
     // seeded, so in single player they ship uninitialised (the receiver reads them only when
     // !SinglePlayer()).
-    if (SinglePlayer()) {
+    if (SinglePlayer())
+    {
         return true;
     }
     Reputation::Vibe::GetAffiliation(wire->Header.VibeGroupID,
@@ -2432,19 +2653,22 @@ bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
 
 // Reuses the solar record across calls and clears it after delivery.
 bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
-                        IChatClient*) {
+                        IChatClient*)
+{
     const PayloadServerCreateSolar* wire =
         &packet.Wire;
     // The one-time init is CSolarCreateInfo's constructor.
     static CSolarCreateInfo s_CreateSolar;
     RPCCreateObjectHeaderRead(s_CreateSolar, &wire->Header);
-    if (!RPCCreateObjectEquipmentComplete(s_CreateSolar, wire->Header)) {
+    if (!RPCCreateObjectEquipmentComplete(s_CreateSolar, wire->Header))
+    {
         s_CreateSolar.Clear();
         return true;
     }
     s_CreateSolar.Destructible = wire->Destructible;
     s_CreateSolar.MarkedBy = wire->MarkedBy;
-    if (!SinglePlayer()) {
+    if (!SinglePlayer())
+    {
         FmtStr nameA;
         FmtStr nameB;
         RPCUnflattenFmtStr(nameA, wire->NameABuffer, wire->NameASize);
@@ -2464,7 +2688,8 @@ bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
 
 // In multiplayer a nonempty display name takes the place of both formatted names.
 bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned int* args,
-                       unsigned int argCount) {
+                       unsigned int argCount)
+{
     const CShipCreateInfo* source = reinterpret_cast<const CShipCreateInfo*>(args[1]);
     PayloadServerCreateShip* wire =
         &packet.Wire;
@@ -2484,7 +2709,8 @@ bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned int* args
     wire->GroupID = (unsigned short)(source->GroupID & 0xffff);
     wire->MarkedBy = source->MarkedBy;
     // The name block, display name, Affiliation and Attitude keep the constructor's zeroes.
-    if (SinglePlayer()) {
+    if (SinglePlayer())
+    {
         return true;
     }
     FmtStr nameA;
@@ -2494,26 +2720,34 @@ bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned int* args
     // A non-empty display name is shipped instead of the two flattened FmtStrs, which then
     // stay null/zero.
     unsigned int displayLength = 0;
-    if (displayName != nullptr) {
-        while (displayName[displayLength] != L'\0') {
+    if (displayName != nullptr)
+    {
+        while (displayName[displayLength] != L'\0')
+        {
             ++displayLength;
         }
     }
     // A block that cannot be allocated (memory exhausted) fails the packet.
-    if (displayLength == 0) {
+    if (displayLength == 0)
+    {
         wire->NameABuffer = RPCFlattenFmtStr(nameA, wire->NameASize);
         wire->NameBBuffer = RPCFlattenFmtStr(nameB, wire->NameBSize);
-        if (wire->NameABuffer == nullptr || wire->NameBBuffer == nullptr) {
+        if (wire->NameABuffer == nullptr || wire->NameBBuffer == nullptr)
+        {
             return false;
         }
-    } else {
+    }
+    else
+    {
         // DisplayNameLength = wcslen, DisplayName = operator new((len*2)+2) + wcscpy.
         wchar_t* copy = static_cast<wchar_t*>(
             ::operator new((displayLength * 2) + 2u, std::nothrow));
-        if (copy == nullptr) {
+        if (copy == nullptr)
+        {
             return false;
         }
-        for (unsigned int i = 0; i <= displayLength; ++i) {
+        for (unsigned int i = 0; i <= displayLength; ++i)
+        {
             copy[i] = displayName[i];
         }
         wire->DisplayNameLength = displayLength;
@@ -2529,13 +2763,15 @@ bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned int* args
 
 // Applies multiplayer reputation before the client sees the ship, then clears the shared record.
 bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
-                       IChatClient*) {
+                       IChatClient*)
+{
     const PayloadServerCreateShip* wire =
         &packet.Wire;
     // The one-time init is CShipCreateInfo's constructor.
     static CShipCreateInfo s_CreateShip;
     RPCCreateObjectHeaderRead(s_CreateShip, &wire->Header);
-    if (!RPCCreateObjectEquipmentComplete(s_CreateShip, wire->Header)) {
+    if (!RPCCreateObjectEquipmentComplete(s_CreateShip, wire->Header))
+    {
         s_CreateShip.Clear();
         return true;
     }
@@ -2554,7 +2790,8 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
     s_CreateShip.Velocity.y = wire->VelY;
     s_CreateShip.Velocity.z = wire->VelZ;
     s_CreateShip.MarkedBy = wire->MarkedBy;
-    if (!SinglePlayer()) {
+    if (!SinglePlayer())
+    {
         FmtStr nameA;
         FmtStr nameB;
         RPCUnflattenFmtStr(nameA, wire->NameABuffer, wire->NameASize);
@@ -2579,7 +2816,8 @@ bool DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
 // The receiver is IServerImpl::HandleCharacterInfo, reached from the HandlePacket case.
 // ===========================================================================
 bool MarshalCharacterInfo(CDAPCharacterInfo& packet,
-                          const unsigned int* args, unsigned int argCount) {
+                          const unsigned int* args, unsigned int argCount)
+{
     // The caller's CharacterSet (Server.dll's IServerImpl::CharacterInfoReq local).
     const CharacterSet* source = reinterpret_cast<const CharacterSet*>(args[1]);
     // The packet ctor already built the list's dummy.
@@ -2589,25 +2827,31 @@ bool MarshalCharacterInfo(CDAPCharacterInfo& packet,
     // record before it on the wire. A null entry before any record is skipped.
     const CharacterSet::CharacterInfo* previous = nullptr;
     for (const MetaNode<CharacterSet::CharacterInfo>* node = source->Characters.GetHead();
-         node != nullptr; node = node->Next) {
+         node != nullptr; node = node->Next)
+    {
         const CharacterSet::CharacterInfo* record = node->Data;
-        if (record == nullptr) {
+        if (record == nullptr)
+        {
             record = previous;
-            if (record == nullptr) {
+            if (record == nullptr)
+            {
                 continue;
             }
         }
         // A record that cannot be allocated, built or linked (memory exhausted) fails the
         // packet, which frees the records it already holds.
         RPCCharacterInfoWireRecord* copy = new (std::nothrow) RPCCharacterInfoWireRecord();
-        if (copy == nullptr) {
+        if (copy == nullptr)
+        {
             return false;
         }
-        if (!RPCCharacterInfoRecordToWire(copy, record)) {
+        if (!RPCCharacterInfoRecordToWire(copy, record))
+        {
             delete copy;
             return false;
         }
-        if (!wire->Records.PushBack(copy)) {
+        if (!wire->Records.PushBack(copy))
+        {
             RPCCharacterInfoWireRecordFree(copy);
             return false;
         }
@@ -2622,10 +2866,12 @@ bool MarshalCharacterInfo(CDAPCharacterInfo& packet,
 // itself; torn down after the client call node by node, then the dummy. Nodes only: each
 // record was freed inside the loop right after its conversion. A throw tears the list down
 // too.
-struct CharacterInfoLocalList {
+struct CharacterInfoLocalList
+{
     RPCCharacterInfoWireList List;
 
-    CharacterInfoLocalList() {
+    CharacterInfoLocalList()
+    {
         List.Allocator = 0;
         RPCCharacterInfoWireNode* dummy = static_cast<RPCCharacterInfoWireNode*>(
             ::operator new(sizeof(RPCCharacterInfoWireNode)));
@@ -2637,9 +2883,11 @@ struct CharacterInfoLocalList {
     }
 
     // The conversion loop frees the copied records. Only the nodes and sentinel remain.
-    ~CharacterInfoLocalList() {
+    ~CharacterInfoLocalList()
+    {
         RPCCharacterInfoWireNode* node = List.Head->Next;
-        while (node != List.Head) {
+        while (node != List.Head)
+        {
             RPCCharacterInfoWireNode* erased = node;
             node = node->Next;
             erased->Prev->Next = erased->Next;
@@ -2662,7 +2910,8 @@ private:
 // The body of IServerImpl::HandleCharacterInfo; IServerImpl.cpp's exported member forwards
 // here. clientID is SendServerCharacterInfo's first argument (the HandlePacket case passes
 // 1). The packet must not be null, unlike in HandleDamageObject.
-__declspec(dllexport) bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned int clientID) {
+__declspec(dllexport) bool RPCHandleCharacterInfo(const CDAPacket* packet, IClient* client, unsigned int clientID)
+{
     const PayloadServerCharacterInfo* wire =
         &static_cast<const CDAPCharacterInfo*>(packet)->Wire;
     // The local CharacterSet: a MetaList (m_UseHeap = false) that behaves as a
@@ -2676,20 +2925,23 @@ __declspec(dllexport) bool RPCHandleCharacterInfo(const CDAPacket* packet, IClie
     local.List.Copy(&wire->Records);
 
     for (const RPCCharacterInfoWireNode* node = local.List.Head->Next;
-         node != local.List.Head; node = node->Next) {
+         node != local.List.Head; node = node->Next)
+    {
         // The copy never appends a null value.
         const RPCCharacterInfoWireRecord* source = node->Value;
         // The game reads every entry of the set; a character that cannot be allocated (memory
         // exhausted) is left out.
         CharacterSet::CharacterInfo* record =
             new (std::nothrow) CharacterSet::CharacterInfo();
-        if (record != nullptr) {
+        if (record != nullptr)
+        {
             RPCCharacterInfoRecordFromWire(record, source);
             // MetaList::Append.
             set.Characters.Append(record);
         }
         // The copied wire record is torn down on the spot; the node keeps the pointer.
-        if (node->Value != nullptr) {
+        if (node->Value != nullptr)
+        {
             RPCCharacterInfoWireRecordFree(node->Value);
         }
     }
@@ -2703,7 +2955,8 @@ namespace
 {
     // The HandlePacket case: HandleCharacterInfo(packet, the real client, 1).
     bool DeliverCharacterInfo(const CDAPCharacterInfo& packet,
-                              IClient* client, IChatClient*) {
+                              IClient* client, IChatClient*)
+    {
         return RPCHandleCharacterInfo(&packet, client, 1);
     }
 } // namespace

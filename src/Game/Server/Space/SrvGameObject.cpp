@@ -703,12 +703,14 @@ void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
 
     // Compares against the literals 1 and 0; any other markType does nothing. Do not turn
     // this into a bool.
-    if (markType == 1) {
+    if (markType == 1)
+    {
         if (it == m_MarkedByPlayers.end())
             m_MarkedByPlayers.push_back(playerID);
         return;
     }
-    if (markType == 0) {
+    if (markType == 0)
+    {
         if (it != m_MarkedByPlayers.end())
             m_MarkedByPlayers.erase(it);
     }
@@ -718,7 +720,8 @@ void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
 bool CSrvGameObject::IsMarkedBy(unsigned int playerID) const
 {
     for (std::list<unsigned int>::const_iterator it = m_MarkedByPlayers.begin();
-         it != m_MarkedByPlayers.end(); ++it) {
+         it != m_MarkedByPlayers.end(); ++it)
+    {
         if (*it == playerID)
             return true;
     }

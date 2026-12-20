@@ -10,7 +10,8 @@
 #include <cfloat>
 #include <cmath>
 
-CUpdateObjectPacket::CUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT) {
+CUpdateObjectPacket::CUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT)
+{
     Position = {0.0f, 0.0f, 0.0f};
     Orientation.w = 1.0f;
     Orientation.x = 0.0f;
@@ -25,7 +26,8 @@ CPlayerTradePacket::CPlayerTradePacket()
 // The action and direction determine whether the target contributes to the reported length.
 // Retail: 0x06bfff80
 unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     const unsigned char actionByte = (unsigned char)Action;
@@ -34,13 +36,15 @@ unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
     bool countTarget = isMPServer;
     bool needTarget = true;
     // The selector is the full dword, though only its low byte is sent.
-    switch (Action) {
+    switch (Action)
+    {
     case PLAYER_TRADE_INITIATE_TRADE:
     case PLAYER_TRADE_REQUEST_TRADE:
     case PLAYER_TRADE_STOP_TRADE_REQUEST:
         countTarget = true;
         break;
-    case PLAYER_TRADE_TERMINATE_TRADE: {
+    case PLAYER_TRADE_TERMINATE_TRADE:
+    {
         const unsigned char reasonByte = (unsigned char)Reason;
         if (!stream.Put(&reasonByte, 1)) return PACKET_ENCODE_OVERFLOW;
         needTarget = false;
@@ -67,7 +71,8 @@ unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
         needTarget = false;
         break;
     }
-    if (needTarget) {
+    if (needTarget)
+    {
         // The target DWORD is counted only in this direction, but the sticky MarshalError is
         // tested on every path before it is written.
         if (countTarget) stream.Reserve(4, PACKET_ENCODE_OVERFLOW);
@@ -79,7 +84,8 @@ unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
 
 // An acceptance updates the flag but leaves the target field unchanged.
 unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     unsigned char actionByte;
     if (!stream.Get(&actionByte, 1)) return MarshalError;
@@ -87,13 +93,15 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
     const bool countDirectedTarget = !IsMPServer();
     bool countTarget = countDirectedTarget;
     bool needTarget = true;
-    switch (Action) {
+    switch (Action)
+    {
     case PLAYER_TRADE_INITIATE_TRADE:
     case PLAYER_TRADE_REQUEST_TRADE:
     case PLAYER_TRADE_STOP_TRADE_REQUEST:
         countTarget = true;
         break;
-    case PLAYER_TRADE_TERMINATE_TRADE: {
+    case PLAYER_TRADE_TERMINATE_TRADE:
+    {
         signed char reasonByte;
         if (!stream.Get(&reasonByte, 1)) return MarshalError;
         Reason = reasonByte;
@@ -114,7 +122,8 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
         if (!stream.Get(&EquipCount, 4)) return MarshalError;
         if (!stream.Get(&EquipID, 2)) return MarshalError;
         break;
-    case PLAYER_TRADE_ACCEPT_TRADE: {
+    case PLAYER_TRADE_ACCEPT_TRADE:
+    {
         unsigned char acceptedFlag;
         if (!stream.Get(&acceptedFlag, 1)) return MarshalError;
         Accepted = (unsigned char)(acceptedFlag != 0);
@@ -133,7 +142,8 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
         needTarget = false;
         break;
     }
-    if (needTarget) {
+    if (needTarget)
+    {
         if (countTarget && !stream.Reserve(4, PACKET_DECODE_OVERRUN)) return MarshalError;
         // Uncounted (PLAYER_TRADE_SET_TRADE_MONEY, PLAYER_TRADE_ADD_TRADE_EQUIP and
         // PLAYER_TRADE_DEL_TRADE_EQUIP on the server), the dword after the counted end is read
@@ -149,13 +159,15 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
 CChatMsgPacket::CChatMsgPacket()
     : CDAPacket(FLPACKET_COMMON_CHATMSG), TargetID(0), SenderID(0), DataSize(0), Data(nullptr) {}
 
-CChatMsgPacket::~CChatMsgPacket() {
+CChatMsgPacket::~CChatMsgPacket()
+{
     if (Data != nullptr) ::operator delete(Data);
 }
 
 // Retail: 0x06bfebd0
 unsigned int CChatMsgPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&DataSize, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -166,11 +178,13 @@ unsigned int CChatMsgPacket::Encode(unsigned char** bufferHolder,
 }
 
 unsigned int CChatMsgPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&DataSize, 4)) return MarshalError;
     // The room is tested without moving the cursor before the allocation.
-    if (!RPCWireFits(*this, DataSize)) {
+    if (!RPCWireFits(*this, DataSize))
+    {
         MarshalError = PACKET_DECODE_OVERRUN;
         return MarshalError;
     }
@@ -187,14 +201,16 @@ unsigned int CChatMsgPacket::Decode(const unsigned char* buffer,
 CPopUpDialogPacket::CPopUpDialogPacket()
     : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG), TitleSize(0), TitleData(nullptr), TextSize(0), TextData(nullptr), Buttons(0) {}
 
-CPopUpDialogPacket::~CPopUpDialogPacket() {
+CPopUpDialogPacket::~CPopUpDialogPacket()
+{
     if (TextData != nullptr) ::operator delete(TextData);
     if (TitleData != nullptr) ::operator delete(TitleData);
 }
 
 // Retail: 0x06bfdde0
 unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&TitleSize, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -210,28 +226,34 @@ CCommonBufferPacketBase::CCommonBufferPacketBase(unsigned int id,
     bool inNullTerminate)
     : CDAPacket(id), Data(nullptr), OwnsData(false), m_NullTerminate(inNullTerminate) {}
 
-CCommonBufferPacketBase::~CCommonBufferPacketBase() {
-    if (OwnsData && Data != nullptr) {
+CCommonBufferPacketBase::~CCommonBufferPacketBase()
+{
+    if (OwnsData && Data != nullptr)
+    {
         ::operator delete(Data);
         Data = nullptr;
     }
 }
 
-void CCommonBufferPacketBase::BorrowData(unsigned char* inData, unsigned int size) {
+void CCommonBufferPacketBase::BorrowData(unsigned char* inData, unsigned int size)
+{
     Data = inData;
     DataSize = size;
 }
 
-void CCommonBufferPacketBase::AdoptData(unsigned char* inData, unsigned int size) {
+void CCommonBufferPacketBase::AdoptData(unsigned char* inData, unsigned int size)
+{
     Data = inData;
     DataSize = size;
     OwnsData = true;
 }
 
-void CCommonBufferPacketBase::CopyData(const void* inData, unsigned int size) {
+void CCommonBufferPacketBase::CopyData(const void* inData, unsigned int size)
+{
     Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
     // With the address space exhausted the packet keeps no data.
-    if (Data == nullptr) {
+    if (Data == nullptr)
+    {
         DataSize = 0;
         return;
     }
@@ -241,13 +263,16 @@ void CCommonBufferPacketBase::CopyData(const void* inData, unsigned int size) {
 }
 
 // Always copy the bytes. Allocate only when the caller has supplied no destination.
-void CCommonBufferPacketBase::CopyDataIfNull(const void* inData, unsigned int size) {
-    if (Data == nullptr) {
+void CCommonBufferPacketBase::CopyDataIfNull(const void* inData, unsigned int size)
+{
+    if (Data == nullptr)
+    {
         Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
         OwnsData = true;
     }
     // With the address space exhausted the packet keeps no data.
-    if (Data == nullptr) {
+    if (Data == nullptr)
+    {
         DataSize = 0;
         return;
     }
@@ -257,7 +282,8 @@ void CCommonBufferPacketBase::CopyDataIfNull(const void* inData, unsigned int si
 
 // Retail: 0x06bfd2d0
 unsigned int CCommonBufferPacketBase::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     // The same body for the eight COMMON buffer packets: the size is reread after the prefix
     // store and reserved unconditionally; failure returns PACKET_ENCODE_OVERFLOW without
     // rewriting the sticky MarshalError.
@@ -269,15 +295,18 @@ unsigned int CCommonBufferPacketBase::Encode(unsigned char** bufferHolder,
 }
 
 unsigned int CCommonBufferPacketBase::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&DataSize, 4)) return MarshalError;
     // The room is tested without moving the cursor before the allocation.
-    if (!RPCWireFits(*this, DataSize)) {
+    if (!RPCWireFits(*this, DataSize))
+    {
         MarshalError = PACKET_DECODE_OVERRUN;
         return MarshalError;
     }
-    if (Data == nullptr) {
+    if (Data == nullptr)
+    {
         // Only SET_WEAPON_GROUP reserves a terminator. The allocation follows the
         // payload bounds check above; an existing pointer is never resized.
         const unsigned int allocationSize = DataSize + (m_NullTerminate ? 1u : 0u);
@@ -292,7 +321,8 @@ unsigned int CCommonBufferPacketBase::Decode(const unsigned char* buffer,
 }
 
 // Helpers local to this file.
-namespace {
+namespace
+{
 const double FIRE_SMALL_LIMIT = 64.0;
 const double FIRE_MEDIUM_LIMIT = 8192.0;
 const float FIRE_SMALL_PRE_SCALE = 0.015625f;
@@ -308,20 +338,23 @@ const double UPDATE_INVERSE_SCALE = 1.0 / 127.0;
 // width; it never rereads MarshalPtr. The product is a double local: float * 127.0 has at most
 // 31 significant bits, so the double holds the x87 value exactly.
 unsigned char RPCUpdateQuantize(const float& value, unsigned int* pointerToCommit,
-    unsigned int committedPointer) {
+    unsigned int committedPointer)
+{
     const double scaled = value * FIRE_SMALL_SCALE;
     if (pointerToCommit != nullptr) *pointerToCommit = committedPointer;
     return (unsigned char)(__int64)scaled;
 }
 
-void RPCUpdateExpand(signed char encoded, float& value) {
+void RPCUpdateExpand(signed char encoded, float& value)
+{
     const int quantized = encoded;
     value = (float)(quantized * UPDATE_INVERSE_SCALE);
 }
 
 // The test sends equal, greater and unordered (NaN) on to the next tier; only strictly-less
 // selects a tier. Z has only the small comparison.
-unsigned char RPCFirePickTier(const float& value, bool hasMediumTier) {
+unsigned char RPCFirePickTier(const float& value, bool hasMediumTier)
+{
     const float magnitude = std::fabs(value);
     if (magnitude < FIRE_SMALL_LIMIT) return 1;
     if (hasMediumTier && magnitude < FIRE_MEDIUM_LIMIT) return 2;
@@ -330,19 +363,23 @@ unsigned char RPCFirePickTier(const float& value, bool hasMediumTier) {
 
 // A float multiply followed by a double multiply, then _ftol's truncating signed integer
 // conversion. Tier selection bounds the finite result to +/-32767.
-unsigned int RPCFireQuantize(const float& value, bool medium) {
+unsigned int RPCFireQuantize(const float& value, bool medium)
+{
     const float preScale = medium ? FIRE_MEDIUM_PRE_SCALE : FIRE_SMALL_PRE_SCALE;
     const double scale = medium ? FIRE_MEDIUM_SCALE : FIRE_SMALL_SCALE;
     return (unsigned int)(__int64)((double)value * preScale * scale);
 }
 
 bool RPCFirePutComponent(RPCWireStream& stream, const float& value,
-    unsigned char flags, unsigned char smallBit, unsigned char mediumBit) {
-    if ((flags & smallBit) != 0) {
+    unsigned char flags, unsigned char smallBit, unsigned char mediumBit)
+{
+    if ((flags & smallBit) != 0)
+    {
         const unsigned char quantized = (unsigned char)RPCFireQuantize(value, false);
         return stream.Put(&quantized, 1);
     }
-    if ((flags & mediumBit) != 0) {
+    if ((flags & mediumBit) != 0)
+    {
         const unsigned short quantized = (unsigned short)RPCFireQuantize(value, true);
         return stream.Put(&quantized, 2);
     }
@@ -352,26 +389,32 @@ bool RPCFirePutComponent(RPCWireStream& stream, const float& value,
 // For each packed width the caller specifies whether to advance the pointer before storing the float.
 bool RPCFireGetComponent(RPCWireStream& stream, float& value,
     unsigned char flags, unsigned char smallBit, unsigned char mediumBit,
-    bool smallCommitBefore, bool mediumCommitBefore) {
+    bool smallCommitBefore, bool mediumCommitBefore)
+{
     int quantized;
     unsigned int width;
     bool commitBefore;
     const double* scale;
-    if ((flags & smallBit) != 0) {
+    if ((flags & smallBit) != 0)
+    {
         signed char encoded;
         if (!stream.GetBeforePointerCommit(&encoded, 1)) return false;
         quantized = encoded;
         width = 1;
         commitBefore = smallCommitBefore;
         scale = &FIRE_SMALL_INVERSE;
-    } else if ((flags & mediumBit) != 0) {
+    }
+    else if ((flags & mediumBit) != 0)
+    {
         short encoded;
         if (!stream.GetBeforePointerCommit(&encoded, 2)) return false;
         quantized = encoded;
         width = 2;
         commitBefore = mediumCommitBefore;
         scale = &FIRE_MEDIUM_INVERSE;
-    } else {
+    }
+    else
+    {
         // Uncompressed decoding copies integer bits, unlike float encoding.
         return stream.Get(&value, 4);
     }
@@ -385,7 +428,8 @@ bool RPCFireGetComponent(RPCWireStream& stream, float& value,
 // Position keeps its float bits. Orientation and throttle each use one signed byte per component.
 // Retail: 0x06bfc0f0
 unsigned int CUpdateObjectPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&State, 1)) return PACKET_ENCODE_OVERFLOW;
@@ -419,7 +463,8 @@ unsigned int CUpdateObjectPacket::Encode(unsigned char** bufferHolder,
 }
 
 unsigned int CUpdateObjectPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&State, 1)) return MarshalError;
     if (!stream.Get(&ObjectID, 4)) return MarshalError;
@@ -446,7 +491,8 @@ unsigned int CUpdateObjectPacket::Decode(const unsigned char* buffer,
 
 // Read the title and text by their separate lengths, even though the encoder uses the title length twice.
 unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     // Both helper results are ignored, including PACKET_NO_MEMORY.
     // A sticky marshal error still advances each later checked field's cursor.
@@ -456,22 +502,27 @@ unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), m_ObjectID(0) {
+CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), m_ObjectID(0)
+{
     m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
 }
 
 // Single player sends the target as three floats. Multiplayer chooses a width per component.
 // Retail: 0x06bfc670
 unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (SinglePlayer()) {
+    if (SinglePlayer())
+    {
         if (!RPCWirePutVector(stream, m_TargetPos)) return PACKET_ENCODE_OVERFLOW;
         const unsigned char count = (unsigned char)m_Hardpoints.size();
         if (!stream.Put(&count, 1)) return PACKET_ENCODE_OVERFLOW;
-    } else {
+    }
+    else
+    {
         unsigned char flags = RPCFirePickTier(m_TargetPos.x, true);
         flags |= (unsigned char)(RPCFirePickTier(m_TargetPos.y, true) << 2);
         flags |= (unsigned char)(RPCFirePickTier(m_TargetPos.z, false) << 4);
@@ -484,21 +535,26 @@ unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,
         // The full-size one-element flag and this low-byte test differ at 257.
         if (count != 1 && !stream.Put(&count, 1)) return PACKET_ENCODE_OVERFLOW;
     }
-    for (std::vector<unsigned short>::const_iterator it = m_Hardpoints.begin(); it != m_Hardpoints.end(); ++it) {
+    for (std::vector<unsigned short>::const_iterator it = m_Hardpoints.begin(); it != m_Hardpoints.end(); ++it)
+    {
         if (!stream.Put(&*it, 2)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
 
 unsigned int CFireWeaponPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
     unsigned char count;
-    if (SinglePlayer()) {
+    if (SinglePlayer())
+    {
         if (!stream.Get(&m_TargetPos, 12)) return MarshalError;
         if (!stream.Get(&count, 1)) return MarshalError;
-    } else {
+    }
+    else
+    {
         unsigned char flags;
         if (!stream.Get(&flags, 1)) return MarshalError;
         // The read pointer moves on different sides of the store in these branches; the order
@@ -509,7 +565,8 @@ unsigned int CFireWeaponPacket::Decode(const unsigned char* buffer,
         if ((flags & FIRE_WEAPON_ONE_HARDPOINT) != 0) count = 1;
         else if (!stream.Get(&count, 1)) return MarshalError;
     }
-    for (unsigned int index = 0; index < count; ++index) {
+    for (unsigned int index = 0; index < count; ++index)
+    {
         unsigned short hardpoint;
         if (!stream.Get(&hardpoint, 2)) return MarshalError;
         m_Hardpoints.push_back(hardpoint);
@@ -522,7 +579,8 @@ CTractorObjectsPacket::CTractorObjectsPacket()
 
 // Retail: 0x06c00aa0
 unsigned int CTractorObjectsPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -530,20 +588,23 @@ unsigned int CTractorObjectsPacket::Encode(unsigned char** bufferHolder,
     const unsigned short count = (unsigned short)m_TargetIDs.size();
     if (!stream.Put(&count, 2)) return PACKET_ENCODE_OVERFLOW;
     // The count is truncated to a WORD but every element goes out.
-    for (std::vector<unsigned int>::const_iterator it = m_TargetIDs.begin(); it != m_TargetIDs.end(); ++it) {
+    for (std::vector<unsigned int>::const_iterator it = m_TargetIDs.begin(); it != m_TargetIDs.end(); ++it)
+    {
         if (!stream.Put(&*it, 4)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
 
 unsigned int CTractorObjectsPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
     if (!stream.Get(&m_TractorEquipID, 2)) return MarshalError;
     unsigned short count;
     if (!stream.Get(&count, 2)) return MarshalError;
-    for (unsigned int index = 0; index < count; ++index) {
+    for (unsigned int index = 0; index < count; ++index)
+    {
         unsigned int targetID;
         if (!stream.Get(&targetID, 4)) return MarshalError;
         m_TargetIDs.push_back(targetID); // Decode appends to existing contents.
@@ -555,7 +616,8 @@ CGoTradeLanePacket::CGoTradeLanePacket() : CDAPacket(FLPACKET_COMMON_GOTRADELANE
 
 // Retail: 0x06bff470
 unsigned int CGoTradeLanePacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -566,7 +628,8 @@ unsigned int CGoTradeLanePacket::Encode(unsigned char** bufferHolder,
 }
 
 unsigned int CGoTradeLanePacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
     if (!stream.Get(&m_TradelaneRing1, 4)) return MarshalError;
@@ -580,7 +643,8 @@ CJettisonCargoPacket::CJettisonCargoPacket()
 
 // Retail: 0x06c00820
 unsigned int CJettisonCargoPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength) {
+    unsigned int capacity, unsigned int* outLength)
+{
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -590,7 +654,8 @@ unsigned int CJettisonCargoPacket::Encode(unsigned char** bufferHolder,
 }
 
 unsigned int CJettisonCargoPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength) {
+    unsigned int size, unsigned int* outLength)
+{
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&m_ObjectID, 4)) return MarshalError;
     if (!stream.Get(&m_ItemID, 2)) return MarshalError;

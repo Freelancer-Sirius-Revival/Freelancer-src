@@ -123,7 +123,8 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     {
         DamageList discarded;
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        for (;;) {
+        for (;;)
+        {
             CEquip* const equip = ship->GetEquipManager().Traverse(walk);
             if (equip == nullptr)
                 break;
@@ -174,7 +175,8 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     {
         DamageList discarded;
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        for (;;) {
+        for (;;)
+        {
             CEquip* const equip = solar->GetEquipManager().Traverse(walk);
             if (equip == nullptr)
                 break;

@@ -8,7 +8,8 @@
 // One equipment wire record; every producer allocates it with operator new. The member order is
 // the record's, not the wire's. The fields are applied back through EquipDesc's SetArchID,
 // SetCount, SetStatus, SetID, SetEquipped and SetHardpoint or MakeInternal.
-struct RPCEquipWireRecord {
+struct RPCEquipWireRecord
+{
     unsigned int ArchID;          // EquipDesc::ArchID
     int Count;                    // EquipDesc::Count
     float Health;                 // EquipDesc::Health (SetStatus / GetStatus)

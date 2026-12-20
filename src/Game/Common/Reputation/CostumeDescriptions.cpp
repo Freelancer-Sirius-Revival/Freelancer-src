@@ -837,11 +837,13 @@ bool __cdecl CostumeGenderAdjust(int* gender, int adjustment)
 {
     if (adjustment == 0)
         return true;
-    if (*gender == 0) {
+    if (*gender == 0)
+    {
         *gender = adjustment;
         return true;
     }
-    if (*gender != adjustment) {
+    if (*gender != adjustment)
+    {
         return false;
     }
     return true;

@@ -52,23 +52,27 @@ namespace
     // leaves the character out), and the copy is then freed on the spot while its node keeps the
     // dangling pointer.
     bool RPCServerHandleCharacterInfo(const CDAPacket* packet, IClient* client,
-        unsigned int clientID) {
+        unsigned int clientID)
+    {
         const CDAPCharacterInfo* typed =
             static_cast<const CDAPCharacterInfo*>(packet);
         CharacterSet set;
         std::list<RPCServerCharacterRecord*> local;
         typed->CopyRecordsTo(local);
         for (std::list<RPCServerCharacterRecord*>::iterator it = local.begin(); it != local.end();
-             ++it) {
+             ++it)
+        {
             const RPCServerCharacterRecord* source = *it;
             CharacterSet::CharacterInfo* info = new (std::nothrow) CharacterSet::CharacterInfo();
             // The game reads every entry of the set; one that cannot be allocated (memory
             // exhausted) is left out.
-            if (info != nullptr) {
+            if (info != nullptr)
+            {
                 source->FillInfo(info);
                 set.Characters.Append(info);
             }
-            if (*it != nullptr) {
+            if (*it != nullptr)
+            {
                 delete *it;
             }
         }
@@ -79,7 +83,8 @@ namespace
 } // namespace
 
 // Retail: 0x06bd4750
-bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID) {
+bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
+{
     return RPCServerHandleCharacterInfo(reinterpret_cast<const CDAPacket*>(packet), client, clientID);
 }
 // ----- end FLPACKET_SERVER_CHARACTERINFO receiver -----
@@ -87,8 +92,10 @@ bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client
 // Nothing in RemoteServer calls it; the FLPACKET_SERVER_DAMAGEOBJECT case repeats its body.
 // `this` is unused.
 // Retail: 0x06bd5030
-bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID) {
-    if (packet == nullptr) {
+bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
+{
+    if (packet == nullptr)
+    {
         return false;
     }
     const CDAPDamageSpaceObj* typed =
@@ -100,22 +107,26 @@ bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client
 }
 
 // Helpers local to this file.
-namespace {
+namespace
+{
 // ----- Relation array for FLPACKET_SERVER_SETREPUTATION and FLPACKET_SERVER_SETGROUPFEELINGS -----
 // One Relation per list entry; every non-null relation is copied at a 16-bit index and then
 // freed. The list keeps its (now dangling) values; only its nodes are freed later. When the
 // array cannot be allocated (memory exhausted) the relations are freed and the result is null.
 ::Reputation::Relation* RPCServerRelationArrayFromList(
-    std::list< ::Reputation::Relation*>& local) {
+    std::list< ::Reputation::Relation*>& local)
+{
     ::Reputation::Relation* array = static_cast< ::Reputation::Relation*>(::operator new(
         (unsigned int)local.size() * sizeof(::Reputation::Relation), std::nothrow));
-    if (array == nullptr) {
+    if (array == nullptr)
+    {
         for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
             ::operator delete(*it);
         return nullptr;
     }
     unsigned short at = 0;
-    for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
+    for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
+    {
         ::Reputation::Relation* relation = *it;
         if (relation == nullptr) continue;
         array[at].GroupID = relation->GroupID;
@@ -184,7 +195,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 gCreateShipInfo.Velocity.y = typed->Velocity.y;
                 gCreateShipInfo.Velocity.z = typed->Velocity.z;
                 gCreateShipInfo.MarkedBy = typed->MarkedBy;
-                if (!SinglePlayer()) {
+                if (!SinglePlayer())
+                {
                     // The vibe is the packet's Object.VibeGroupID.
                     FmtStr nameA;
                     FmtStr nameB;
@@ -463,7 +475,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 ServerLootDesc* items = static_cast<ServerLootDesc*>(
                     ::operator new((unsigned int)count * sizeof(ServerLootDesc), std::nothrow));
                 if (items == nullptr) break;
-                for (unsigned int index = 0; index < count; ++index) {
+                for (unsigned int index = 0; index < count; ++index)
+                {
                     ServerLootDesc& desc = items[index];
                     desc.LootID = 0;
                     desc.ContentsNickname = 0;
@@ -480,7 +493,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 request.Items = items;
                 unsigned char at = 0;
                 for (std::list<RPCServerLootRecord>::const_iterator it = loot.begin();
-                    it != loot.end(); ++it, ++at) {
+                    it != loot.end(); ++it, ++at)
+                {
                     const RPCServerLootRecord& record = *it;
                     ServerLootDesc& desc = items[at];
                     desc.LootID = record.LootID;
@@ -514,7 +528,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Pad_0x15[0] = 0;
                 info.Pad_0x15[1] = 0;
                 info.Pad_0x15[2] = 0;
-                for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index) {
+                for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index)
+                {
                     info.DisplayName[index] = L'\0';
                 }
                 std::list< ::Reputation::Relation*> local;
@@ -523,23 +538,30 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 std::memcpy(&info.Attitude, &typed->Attitude, sizeof(info.Attitude));
                 info.NameA.Unflatten(typed->NameA.Data, typed->NameA.Size);
                 info.NameB.Unflatten(typed->NameB.Data, typed->NameB.Size);
-                if (typed->DisplayName != nullptr) {
+                if (typed->DisplayName != nullptr)
+                {
                     std::wcscpy(info.DisplayName, typed->DisplayName);
-                } else {
+                }
+                else
+                {
                     info.DisplayName[0] = L'\0';
                 }
                 RPCServerRelationListAppendCopy(local, typed->Relations);
                 info.RelationCount = (unsigned char)local.size();
-                if (local.size() > 0) {
+                if (local.size() > 0)
+                {
                     info.Relations = RPCServerRelationArrayFromList(local);
                     // Without the array (memory exhausted) the packet is dropped.
                     if (info.Relations == nullptr)
                         break;
-                } else {
+                }
+                else
+                {
                     info.Relations = nullptr;
                 }
                 client->SendServerSetReputation(1, info);
-                if (info.RelationCount > 0) {
+                if (info.RelationCount > 0)
+                {
                     ::operator delete(info.Relations);
                 }
                 break;
@@ -574,7 +596,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Pad_0x15[0] = 0;
                 info.Pad_0x15[1] = 0;
                 info.Pad_0x15[2] = 0;
-                if (local.size() > 0) {
+                if (local.size() > 0)
+                {
                     info.Relations = RPCServerRelationArrayFromList(local);
                     // Without the array (memory exhausted) the packet is dropped.
                     if (info.Relations == nullptr)
@@ -635,11 +658,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 desc.SetStatus(typed->Health);
                 desc.SetEquipped(typed->Equipped);
                 std::memcpy(&desc.Mission, &typed->Mission, sizeof(desc.Mission));
-                if (typed->HardpointSize != 0) {
+                if (typed->HardpointSize != 0)
+                {
                     CacheString interned;
                     interned.Value = StringAlloc(typed->Hardpoint, false);
                     desc.SetHardpoint(interned);
-                } else {
+                }
+                else
+                {
                     desc.MakeInternal();
                 }
                 client->SendServerSetAddItem(1, (int)typed->AddResult, desc);
@@ -688,9 +714,11 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.PosZBits = typed->Position[2];
                 info.CameraMode = (typed->Mode == 0) ? REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY : REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
                 info.Name[0] = '\0';
-                if (typed->Name != nullptr) {
+                if (typed->Name != nullptr)
+                {
                     unsigned int i = 0;
-                    do {
+                    do
+                    {
                         info.Name[i] = typed->Name[i];
                     } while (typed->Name[i++] != '\0');
                 }
@@ -750,7 +778,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     break;
                 bool textsFit = true;
                 for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it =
-                         typed->Objectives.begin(); it != typed->Objectives.end(); ++it) {
+                         typed->Objectives.begin(); it != typed->Objectives.end(); ++it)
+                {
                     if (*it != nullptr && !RPCFlatFmtStrFits((*it)->Data, (*it)->Size))
                         textsFit = false;
                 }
@@ -766,10 +795,12 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Pad_0x3d[1] = 0;
                 info.Pad_0x3d[2] = 0;
                 info.Count = typed->Count;
-                if (info.Count != 0) {
+                if (info.Count != 0)
+                {
                     info.Entries = new (std::nothrow) ServerMissionObjectiveEntry[info.Count];
                     if (info.Entries == nullptr) break;
-                    for (unsigned int index = 0; index < info.Count; ++index) {
+                    for (unsigned int index = 0; index < info.Count; ++index)
+                    {
                         const RPCServerMissionObjectiveRecord* record = typed->ObjectiveAt(index);
                         info.Entries[index].State = record->State;
                         info.Entries[index].Text.Unflatten(record->Data, record->Size);
@@ -777,7 +808,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 }
                 unsigned int localClientID = 1;
                 client->SendServerSetMissionObjectives(localClientID, info);
-                if (info.Count != 0 && info.Entries != nullptr) {
+                if (info.Count != 0 && info.Entries != nullptr)
+                {
                     delete[] info.Entries;
                 }
                 break;
@@ -900,7 +932,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 RPCServerCreateObjectRead(&typed->Object, &createSolarInfo);
                 createSolarInfo.Destructible = typed->Destructible;
                 createSolarInfo.MarkedBy = typed->MarkedBy;
-                if (!SinglePlayer()) {
+                if (!SinglePlayer())
+                {
                     FmtStr nameA;
                     FmtStr nameB;
                     nameA.Unflatten(typed->NameA, typed->NameASize);
@@ -1027,7 +1060,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 if (hint == nullptr)
                     break;
                 hint->UnSerialize(typed->Data, typed->Size);
-                if (hint->GetCost().AccessoryCount > COSTUME_ACCESSORY_CAPACITY) {
+                if (hint->GetCost().AccessoryCount > COSTUME_ACCESSORY_CAPACITY)
+                {
                     delete hint;
                     break;
                 }
@@ -1075,20 +1109,24 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // Any other Kind does nothing.
                 const CServerPlayerListPacket* typed =
                     static_cast<CServerPlayerListPacket*>(packet);
-                if (typed->Kind == PLAYER_LIST_KIND_CLEAR) {
+                if (typed->Kind == PLAYER_LIST_KIND_CLEAR)
+                {
                     client->SendServerPlayerListClear(1);
                     break;
                 }
-                if (typed->Kind == PLAYER_LIST_KIND_ENTRY) {
+                if (typed->Kind == PLAYER_LIST_KIND_ENTRY)
+                {
                     // An entry whose wire carried no name (count 0, Name null) is skipped (the
                     // original passes it on, and the game runs wcslen on null).
-                    if (typed->Name != nullptr) {
+                    if (typed->Name != nullptr)
+                    {
                         client->SendServerPlayerListAdd(1, typed->Name, typed->PlayerID,
                             typed->AlreadyPresent != 0);
                     }
                     break;
                 }
-                if (typed->Kind == PLAYER_LIST_KIND_DROP) {
+                if (typed->Kind == PLAYER_LIST_KIND_DROP)
+                {
                     client->SendServerPlayerListRemove(1, typed->PlayerID);
                     break;
                 }
@@ -1112,30 +1150,40 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // MISC_OBJ_UPDATE_FLAG_GROUP_ID / MISC_OBJ_UPDATE_FLAG_PLAYER_ID pair, which tests
                 // one snapshot. The text and the vector go by address into the packet.
                 CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0) {
+                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
+                {
                     client->SendServerMiscObjUpdateAffiliation(1, typed->ObjectID, typed->Affiliation);
                 }
                 const unsigned short snapshot = typed->Flags;
-                if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0) {
-                    if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0) {
+                if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
+                {
+                    if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
+                    {
                         client->SendServerMiscObjUpdatePlayerGroup(1, typed->PlayerID, typed->GroupID);
-                    } else {
+                    }
+                    else
+                    {
                         client->SendServerMiscObjUpdateObjectGroup(1, typed->ObjectID, typed->GroupID);
                     }
                 }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0) {
+                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
+                {
                     client->SendServerMiscObjUpdateMission(1, typed->MissionID, typed->MissionSetBy);
                 }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0) {
+                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
+                {
                     client->SendServerMiscObjUpdateMotd(1, typed->Text);
                 }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0) {
+                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
+                {
                     client->SendServerMiscObjUpdateRank(1, typed->PlayerID, (int)typed->Rank);
                 }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0) {
+                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+                {
                     client->SendServerMiscObjUpdateSystem(1, typed->PlayerID, typed->SystemID);
                 }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0) {
+                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
+                {
                     client->SendServerMiscObjUpdateFormation(1, typed->IDs);
                 }
                 break;
@@ -1431,7 +1479,8 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
 
 // Release the packet after dispatch, including packets with an unhandled opcode.
 // Retail: 0x06bd1260
-void IServerImpl::HandlePacket(CDAPacket* packet) {
+void IServerImpl::HandlePacket(CDAPacket* packet)
+{
     RPCHandleIncomingPacket(1, packet);
     packet->Release();
 }

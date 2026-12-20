@@ -45,7 +45,8 @@ CAccount::CAccount()
     , Locked(false)
     , NotBanned(true)
     , Admin(false)
-    , ClientID(0) {
+    , ClientID(0)
+{
 }
 
 // Member-wise copy in declaration order.
@@ -57,17 +58,20 @@ CAccount::CAccount(const CAccount& other)
     , Locked(other.Locked)
     , NotBanned(other.NotBanned)
     , Admin(other.Admin)
-    , ClientID(other.ClientID) {
+    , ClientID(other.ClientID)
+{
 }
 
 // Retail: 0x06d56860
-CAccount::~CAccount() {
+CAccount::~CAccount()
+{
 }
 
 // No whole-object `this != &other` test: each member's own
 // assignment handles aliasing, then the scalars are copied unconditionally.
 // Retail: 0x06ce1740
-CAccount& CAccount::operator=(const CAccount& other) {
+CAccount& CAccount::operator=(const CAccount& other)
+{
     Name = other.Name;
     DirectoryPath = other.DirectoryPath;
     Characters = other.Characters;
@@ -82,11 +86,13 @@ CAccount& CAccount::operator=(const CAccount& other) {
 // "admin" marker files; an absent marker leaves the constructor's value. The folder is not
 // stored: DirectoryPath is written only at login (PlayerData::LoginAccount).
 // Retail: 0x06d56940
-void CAccount::InitFromFolder(const char* folderPath) {
+void CAccount::InitFromFolder(const char* folderPath)
+{
     char path[MAX_PATH];
     _makepath(path, nullptr, folderPath, "name", nullptr);
     FILE* file = fopen(path, "rb");
-    if (file != nullptr) {
+    if (file != nullptr)
+    {
         unsigned short raw[0x400];
         wchar_t decoded[0x400 + 1];
         size_t const count = fread(raw, 2, 0x400, file);
@@ -101,14 +107,16 @@ void CAccount::InitFromFolder(const char* folderPath) {
 
     _makepath(path, nullptr, folderPath, "banned", nullptr);
     file = fopen(path, "rb");
-    if (file != nullptr) {
+    if (file != nullptr)
+    {
         NotBanned = false;
         fclose(file);
     }
 
     _makepath(path, nullptr, folderPath, "admin", nullptr);
     file = fopen(path, "rb");
-    if (file != nullptr) {
+    if (file != nullptr)
+    {
         Admin = true;
         fclose(file);
     }
@@ -116,8 +124,10 @@ void CAccount::InitFromFolder(const char* folderPath) {
 
 // Disconnects the logged-in client. The stored id is not cleared.
 // Retail: 0x06d56dd0
-void CAccount::ForceLogout() {
-    if (ClientID == 0) {
+void CAccount::ForceLogout()
+{
+    if (ClientID == 0)
+    {
         return;
     }
     extern IClient* g_ClientInterface;
@@ -126,16 +136,19 @@ void CAccount::ForceLogout() {
 
 // Does nothing.
 // Retail: 0x06ce1050
-void CAccount::AppendCharacterNames(std::list<CaseInsensitiveWString>& names) {
+void CAccount::AppendCharacterNames(std::list<CaseInsensitiveWString>& names)
+{
     (void)names;
 }
 
 // The first list entry whose "<hash>.fl" matches charID (case-insensitive compare) has its
 // save file unlinked and is erased.
 // Retail: 0x06d56bd0
-void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
+void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID)
+{
     std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
-    for (; it != Characters.end(); ++it) {
+    for (; it != Characters.end(); ++it)
+    {
         char hash[MAX_PATH];
         char fileName[MAX_PATH];
         Server_AccountDirName(hash, it->c_str());

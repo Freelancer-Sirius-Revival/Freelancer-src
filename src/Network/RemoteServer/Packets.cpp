@@ -4,14 +4,17 @@
 
 #include "../RemoteCommon/PacketRegistry.h"
 
-int RegisterCommonPackets(CPacketFactory* packetFactory) {
+int RegisterCommonPackets(CPacketFactory* packetFactory)
+{
     return RPCRegisterCommonPackets(packetFactory);
 }
 
-int RegisterClientPackets(CPacketFactory* packetFactory) {
+int RegisterClientPackets(CPacketFactory* packetFactory)
+{
     return RPCRegisterClientPackets(packetFactory);
 }
 
-int RegisterServerPackets(CPacketFactory* packetFactory) {
+int RegisterServerPackets(CPacketFactory* packetFactory)
+{
     return RPCRegisterServerPackets(packetFactory);
 }

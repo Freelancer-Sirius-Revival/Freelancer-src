@@ -13,8 +13,10 @@
 #include "Exports.h"
 #include "ControllerMessages.h"
 
-namespace pub {
-namespace Controller {
+namespace pub
+{
+namespace Controller
+{
 
 // Values and names from Server.dll's priority table (five rows {char[16] name, int value}),
 // read for the [Initial * DLLs] `DLL` rows; Controller::Create keeps the list ordered by it,

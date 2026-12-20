@@ -86,12 +86,14 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
 
     // An unsigned test: nothing to spawn skips straight to the player walk (which still
     // runs).
-    if ((unsigned int)count != 0) {
+    if ((unsigned int)count != 0)
+    {
         spawned.reserve((size_t)(count >= 0 ? count : 0));
 
         FLootRecord const* record = records;
         ServerLootDesc* item = items;
-        for (unsigned int left = (unsigned int)count; left != 0; --left) {
+        for (unsigned int left = (unsigned int)count; left != 0; --left)
+        {
             ::CSrvLoot* const obj = new ::CSrvLoot();
 
             // The result is not tested.
@@ -143,7 +145,8 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
         }
     }
 
-    for (CObserver& view : m_Players) {
+    for (CObserver& view : m_Players)
+    {
         CSrvGameObject* const* const first = spawned.empty() ? nullptr : &spawned[0];
         CSrvGameObject* const* const last = first + spawned.size();
         view.CreateLootForPlayer(&request, first, last);
@@ -797,7 +800,8 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 
     // Unconditionally, every player in this system is told.
     {
-        for (CObserver& view : m_Players) {
+        for (CObserver& view : m_Players)
+        {
             view.OnObjectDestroyed(obj, kind);
         }
     }
@@ -820,7 +824,8 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         roots.reserve(count < 0 ? 0 : (size_t)count);
 
     // Parts of the skipped collision group are left out; the rest go in by root.
-    for (int index = 0; index < count; ++index) {
+    for (int index = 0; index < count; ++index)
+    {
         char const* const group = PhySys::GetCollisionGroup(parts[index]);
         if (blast.SkipCollisionGroup != nullptr && group != nullptr &&
             _stricmp(blast.SkipCollisionGroup, group) == 0)
@@ -831,11 +836,13 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
     Archetype::Explosion const* const explosion = blast.ExplosionArch;
 
     // The damage pass, when there is hull or energy damage.
-    if (explosion->HullDamage > 0.0f || explosion->EnergyDamage > 0.0f) {
+    if (explosion->HullDamage > 0.0f || explosion->EnergyDamage > 0.0f)
+    {
         // The ids already damaged.
         std::vector<unsigned int> damaged;
 
-        for (std::vector<CObject*>::iterator it = roots.begin(); it != roots.end(); ++it) {
+        for (std::vector<CObject*>::iterator it = roots.begin(); it != roots.end(); ++it)
+        {
             CObject* const root = *it;
             if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
                 continue;
@@ -875,7 +882,8 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         return;
     std::vector<unsigned int> pushed;
 
-    for (std::vector<CObject*>::iterator it = roots.begin(); it != roots.end(); ++it) {
+    for (std::vector<CObject*>::iterator it = roots.begin(); it != roots.end(); ++it)
+    {
         CObject* const root = *it;
         if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
             continue;
@@ -895,12 +903,15 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 
         // Order: y*y + z*z, then + x*x. A zero length gets a random direction.
         float const lengthSq = (dir.y * dir.y + dir.z * dir.z) + dir.x * dir.x;
-        if (!(lengthSq == 0.0f)) {
+        if (!(lengthSq == 0.0f))
+        {
             float const inverse = 1.0f / sqrtf(lengthSq);
             dir.x = dir.x * inverse;
             dir.y = dir.y * inverse;
             dir.z = dir.z * inverse;
-        } else {
+        }
+        else
+        {
             dir = RandomOnUnitSphere();
         }
 
@@ -941,15 +952,19 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
         g_Players[ownerPlayer].ShipObjectID == objID &&
         eqObj != nullptr;
 
-    if (mirror) {
+    if (mirror)
+    {
         PlayerSlot& slot = g_Players[ownerPlayer];
         for (std::list<DamageEntry>::const_iterator it = damage->Entries.begin();
-             it != damage->Entries.end(); ++it) {
+             it != damage->Entries.end(); ++it)
+        {
             DamageEntry const& entry = *it;
 
-            if (SubObjectID::IsEquipID(entry.SubObjID)) {
+            if (SubObjectID::IsEquipID(entry.SubObjID))
+            {
                 // DamageEntry::Fate: still there, or gone.
-                if (entry.Fate == DamageEntry::SubObjFate::NONE) {
+                if (entry.Fate == DamageEntry::SubObjFate::NONE)
+                {
                     // The live equip describes itself into the player's own list.
                     EquipDesc desc;
                     CEquip* const equip =
@@ -962,11 +977,15 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                     // mount state.
                     slot.ModifyEquipment(desc.GetID(), desc.GetHardpoint(), desc.GetCount(),
                                           desc.GetStatus(), desc.IsEquipped());
-                } else {
+                }
+                else
+                {
                     slot.RemoveEquipment(entry.SubObjID, -1,
                                           /*bNotify*/false);
                 }
-            } else if (SubObjectID::IsArchGroupID(entry.SubObjID)) {
+            }
+            else if (SubObjectID::IsArchGroupID(entry.SubObjID))
+            {
                 // A collision group stores the group's current relative health
                 // (ArchGroup::GetRelativeHealth, rounded to float), not the entry's
                 // hit points.
@@ -976,7 +995,9 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                     continue;
                 slot.SetCollisionGroupHealth(entry.SubObjID,
                                                 (float)group->GetRelativeHealth());
-            } else if (entry.SubObjID == SUBOBJ_ID_ROOT) {
+            }
+            else if (entry.SubObjID == SUBOBJ_ID_ROOT)
+            {
                 // The hull lands in RelativeHealth.
                 slot.SetRelativeHealth(eqObj->GetRelativeHealth(),
                                          /*bNotify*/false);
@@ -996,9 +1017,11 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     // sub-object was actually destroyed or separated.
     bool const isSolar =
         raw != nullptr && IsObjectClass(raw, CObject::CLASS_SOLAR);
-    if (isSolar) {
+    if (isSolar)
+    {
         for (std::list<DamageEntry>::const_iterator it = damage->Entries.begin();
-             it != damage->Entries.end(); ++it) {
+             it != damage->Entries.end(); ++it)
+        {
             if (it->Fate != DamageEntry::SubObjFate::NONE)
                 reduced.Entries.push_back(*it);
         }
@@ -1006,7 +1029,8 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     }
 
     // Every player's view gets the damage.
-    for (CObserver& view : m_Players) {
+    for (CObserver& view : m_Players)
+    {
         view.DamageObject(objID, damage, &reduced);
     }
 }
@@ -1320,14 +1344,17 @@ namespace
 
         SystemListNode* node = static_cast<SystemListNode*>(*cursorNode);
         CSrvGameObject* data = nullptr;
-        for (;;) {
+        for (;;)
+        {
             node = (node == nullptr) ? list->m_Head : node->Next;
-            if (node == nullptr) {
+            if (node == nullptr)
+            {
                 data = nullptr;
                 break;
             }
             data = node->Data;
-            if (filter) {
+            if (filter)
+            {
                 unsigned int bits = 0;
                 if (data->GetType(bits) != 0)
                     continue;
@@ -1355,45 +1382,52 @@ IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
     CSrvGameObject* found = nullptr;
 
     unsigned int mask = cursor->Mask;
-    if ((mask & OBJ_SHIP_MASK) != 0) {
+    if ((mask & OBJ_SHIP_MASK) != 0)
+    {
         found = StarSystem_ObjDBStep(mask, &m_Ships, &cursor->Node, &cursor->List,
                                      (mask & OBJ_SHIP_MASK) != OBJ_SHIP_MASK);
         if (found != nullptr)
             return found;
     }
     mask = cursor->Mask;
-    if ((mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0) {
+    if ((mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+    {
         found = StarSystem_ObjDBStep(mask, &m_Solars, &cursor->Node, &cursor->List,
                                      (mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != OBJ_SOLAR_NO_WAYPOINT_MASK);
         if (found != nullptr)
             return found;
     }
     mask = cursor->Mask;
-    if ((mask & OBJ_LOOT) != 0) {
+    if ((mask & OBJ_LOOT) != 0)
+    {
         found = StarSystem_ObjDBStep(mask, &m_Loot, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
     mask = cursor->Mask;
-    if ((mask & OBJ_GUIDED) != 0) {
+    if ((mask & OBJ_GUIDED) != 0)
+    {
         found = StarSystem_ObjDBStep(mask, &m_GuidedMunitions, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
     mask = cursor->Mask;
-    if ((mask & OBJ_BULLET) != 0) {
+    if ((mask & OBJ_BULLET) != 0)
+    {
         found = StarSystem_ObjDBStep(mask, &m_Beams, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
     mask = cursor->Mask;
-    if ((mask & OBJ_MINE) != 0) {
+    if ((mask & OBJ_MINE) != 0)
+    {
         found = StarSystem_ObjDBStep(mask, &m_Mines, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;
     }
     mask = cursor->Mask;
-    if ((mask & OBJ_COUNTERMEASURE) != 0) {
+    if ((mask & OBJ_COUNTERMEASURE) != 0)
+    {
         found = StarSystem_ObjDBStep(mask, &m_CounterMeasures, &cursor->Node, &cursor->List, false);
         if (found != nullptr)
             return found;

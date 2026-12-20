@@ -247,9 +247,12 @@ bool IBehaviorManager::EnableManeuver(int maneuver, bool enable)
     if (maneuver == -1)
         return false;
     unsigned bit = 2u << ((unsigned)maneuver & 0x1f);
-    if (enable) {
+    if (enable)
+    {
         m_ManeuverMask &= ~bit;
-    } else {
+    }
+    else
+    {
         m_ManeuverMask |= bit;
     }
     return true;
@@ -556,9 +559,12 @@ void IBehaviorManager::SetTurnSensitivity(float sensitivity)
     // Clamp to [0, 0.9] (unordered gives 0), then store 1.0 - clamped: the stored field is an
     // inverted factor, read by GetTurnSensitivityFactor.
     m_TurnSensitivity = sensitivity;
-    if (!(m_TurnSensitivity > 0.0f)) {
+    if (!(m_TurnSensitivity > 0.0f))
+    {
         m_TurnSensitivity = 0.0f;
-    } else if (!(m_TurnSensitivity < 0.9f)) {
+    }
+    else if (!(m_TurnSensitivity < 0.9f))
+    {
         m_TurnSensitivity = 0.9f;
     }
     m_TurnSensitivity = 1.0f - m_TurnSensitivity;

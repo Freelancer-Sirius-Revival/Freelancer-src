@@ -174,11 +174,13 @@ void CEquip::ConnectClientEquip(INotify* notifyParam)
 void CEquip::NotifyDisconnecting(INotify* notifyParam)
 {
     // Clears the first matching sink only.
-    if (m_ServerNotify == notifyParam) {
+    if (m_ServerNotify == notifyParam)
+    {
         m_ServerNotify = nullptr;
         return;
     }
-    if (m_ClientNotify == notifyParam) {
+    if (m_ClientNotify == notifyParam)
+    {
         m_ClientNotify = nullptr;
     }
 }
@@ -210,7 +212,8 @@ bool CEquip::IsFunctioning() const
     // Calls IsDisabled, not IsControllerEnabled: their base bodies are the same, but
     // CEThruster overrides only IsControllerEnabled, so the wrong one makes every registered
     // thruster "not functioning".
-    if (IsActive()) {
+    if (IsActive())
+    {
         if (!IsDisabled() && !IsDestroyed())
             return true;
     }
@@ -221,13 +224,18 @@ bool CEquip::IsFunctioning() const
 bool CEquip::Activate(bool on)
 {
     // Notifies only on a real transition, before flipping m_Active.
-    if (on) {
-        if (m_Active == 0) {
+    if (on)
+    {
+        if (m_Active == 0)
+        {
             Notify(INotify::EQUIP_ACTIVATING, nullptr);
         }
         m_Active = 1;
-    } else {
-        if (m_Active != 0) {
+    }
+    else
+    {
+        if (m_Active != 0)
+        {
             Notify(INotify::EQUIP_DEACTIVATING, nullptr);
         }
         m_Active = 0;

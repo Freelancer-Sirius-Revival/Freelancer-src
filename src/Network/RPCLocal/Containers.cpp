@@ -42,9 +42,11 @@
 namespace
 {
     // strlen. text must not be null.
-    unsigned int RPCContainerStringLength(const char* text) {
+    unsigned int RPCContainerStringLength(const char* text)
+    {
         unsigned int length = 0;
-        while (text[length] != '\0') {
+        while (text[length] != '\0')
+        {
             ++length;
         }
         return length;
@@ -52,14 +54,17 @@ namespace
 
     // new(sizeWithNul), then a byte loop bounded by the terminator, not by the size it
     // allocated. Null when the block cannot be allocated (memory exhausted).
-    char* RPCContainerCopyString(const char* text, unsigned int sizeWithNul) {
+    char* RPCContainerCopyString(const char* text, unsigned int sizeWithNul)
+    {
         char* block = static_cast<char*>(::operator new(sizeWithNul, std::nothrow));
-        if (block == nullptr) {
+        if (block == nullptr)
+        {
             return nullptr;
         }
         char* out = block;
         char byte;
-        do {
+        do
+        {
             byte = *text;
             ++text;
             *out = byte;
@@ -68,12 +73,15 @@ namespace
         return block;
     }
 
-    void RPCContainerFreeRecord(RPCEquipWireRecord* record) {
+    void RPCContainerFreeRecord(RPCEquipWireRecord* record)
+    {
         // One record of RPCEquipWireHandle::Destroy. The HardpointSize field is NOT consulted.
-        if (record == nullptr) {
+        if (record == nullptr)
+        {
             return;
         }
-        if (record->Hardpoint != nullptr) {
+        if (record->Hardpoint != nullptr)
+        {
             ::operator delete(record->Hardpoint);
         }
         ::operator delete(record);
@@ -81,7 +89,8 @@ namespace
 } // namespace
 
 // Retail: 0x06d913e0
-RPCEquipWireListHeader* RPCEquipWireHandle::GetList() const {
+RPCEquipWireListHeader* RPCEquipWireHandle::GetList() const
+{
     return m_List;
 }
 
@@ -93,17 +102,20 @@ RPCEquipWireListHeader* RPCEquipWireHandle::GetList() const {
 // the handle all the same before the caller bails out
 // on it; when the dummy cannot be allocated (memory exhausted) the header is freed and the
 // handle stays without a list.
-RPCEquipWireListHeader* RPCEquipWireHandle::BuildList() {
+RPCEquipWireListHeader* RPCEquipWireHandle::BuildList()
+{
     RPCEquipWireListHeader* header =
         static_cast<RPCEquipWireListHeader*>(::operator new(sizeof(RPCEquipWireListHeader),
                                                              std::nothrow));
-    if (header != nullptr) {
+    if (header != nullptr)
+    {
         // Allocator is the list's (empty) allocator object, one byte that holds no value.
         header->Allocator = 0;
         RPCEquipWireNode* dummy =
             static_cast<RPCEquipWireNode*>(::operator new(sizeof(RPCEquipWireNode),
                                                            std::nothrow));
-        if (dummy == nullptr) {
+        if (dummy == nullptr)
+        {
             ::operator delete(header);
             m_List = nullptr;
             return nullptr;
@@ -123,18 +135,21 @@ namespace
 {
     // The common half of push_back, which the deep copy also inlines. False when the node
     // cannot be allocated (memory exhausted); the record is then not linked.
-    bool RPCEquipHandleLinkBack(RPCEquipWireListHeader* header, RPCEquipWireRecord* record) {
+    bool RPCEquipHandleLinkBack(RPCEquipWireListHeader* header, RPCEquipWireRecord* record)
+    {
         RPCEquipWireNode* dummy = header->Head;
         RPCEquipWireNode* tail = dummy->Prev;
         RPCEquipWireNode* node =
             static_cast<RPCEquipWireNode*>(::operator new(sizeof(RPCEquipWireNode), std::nothrow));
-        if (node == nullptr) {
+        if (node == nullptr)
+        {
             return false;
         }
         node->Next = dummy;
         // When the dummy's prev is still null the new node becomes its own predecessor. The
         // dummy is always self-linked, so this never fires.
-        if (tail == nullptr) {
+        if (tail == nullptr)
+        {
             tail = node;
         }
         node->Prev = tail;
@@ -148,8 +163,10 @@ namespace
 
 // Takes ownership of the record only when it can link the new node.
 // Retail: 0x06d91580
-bool RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record) {
-    if (m_List == nullptr && BuildList() == nullptr) {
+bool RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record)
+{
+    if (m_List == nullptr && BuildList() == nullptr)
+    {
         return false;
     }
     return RPCEquipHandleLinkBack(m_List, record);
@@ -159,25 +176,30 @@ bool RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record) {
 // The handle's destructor
 // ===========================================================================
 // Retail: 0x06d91340
-void RPCEquipWireHandle::Destroy() {
-    if (m_List == nullptr) {
+void RPCEquipWireHandle::Destroy()
+{
+    if (m_List == nullptr)
+    {
         return;
     }
     // Phase 1: free the records, leaving the chain intact. The loop bound re-reads
     // the handle's dummy every round.
     for (RPCEquipWireNode* node = m_List->Head->Next; node != m_List->Head;
-         node = node->Next) {
+         node = node->Next)
+    {
         RPCContainerFreeRecord(node->Value);
     }
     // Phase 2: the handle is re-read and re-tested, then every node is
     // unlinked and freed with the size decremented, then the dummy.
     RPCEquipWireListHeader* header = m_List;
-    if (header == nullptr) {
+    if (header == nullptr)
+    {
         return;
     }
     RPCEquipWireNode* dummy = header->Head;
     RPCEquipWireNode* node = dummy->Next;
-    while (node != dummy) {
+    while (node != dummy)
+    {
         RPCEquipWireNode* next = node->Next;
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
@@ -193,7 +215,8 @@ void RPCEquipWireHandle::Destroy() {
 }
 
 // Destroy runs on every handle object on both the normal and the unwind path.
-__declspec(dllexport) RPCEquipWireHandle::~RPCEquipWireHandle() {
+__declspec(dllexport) RPCEquipWireHandle::~RPCEquipWireHandle()
+{
     Destroy();
 }
 
@@ -206,22 +229,27 @@ __declspec(dllexport) RPCEquipWireHandle::~RPCEquipWireHandle() {
 // the name up to its NUL.
 // ===========================================================================
 // Retail: 0x06d913f0
-bool RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source) {
-    if (source->m_List == nullptr) {
+bool RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source)
+{
+    if (source->m_List == nullptr)
+    {
         return true;
     }
-    if (m_List == nullptr && BuildList() == nullptr) {
+    if (m_List == nullptr && BuildList() == nullptr)
+    {
         return false;
     }
     bool complete = true;
     // The loop bound re-reads the source's dummy every round.
     for (const RPCEquipWireNode* node = source->m_List->Head->Next; node != source->m_List->Head;
-         node = node->Next) {
+         node = node->Next)
+    {
         const RPCEquipWireRecord* from = node->Value;
         RPCEquipWireRecord* to =
             static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
                                                              std::nothrow));
-        if (to == nullptr) {
+        if (to == nullptr)
+        {
             complete = false;
             continue;
         }
@@ -233,13 +261,15 @@ bool RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source) {
         to->ID = from->ID;
         to->Equipped = from->Equipped;
         to->Mission = from->Mission;
-        if (to->HardpointSize != 0) {
+        if (to->HardpointSize != 0)
+        {
             to->Hardpoint = RPCContainerCopyString(from->Hardpoint, to->HardpointSize);
         }
         // A mounted item whose hardpoint cannot be copied would read as internal: it is left
         // out, as is a record whose node cannot be allocated.
         if ((to->HardpointSize != 0 && to->Hardpoint == nullptr) ||
-            !RPCEquipHandleLinkBack(m_List, to)) {
+            !RPCEquipHandleLinkBack(m_List, to))
+        {
             RPCContainerFreeRecord(to);
             complete = false;
         }
@@ -252,18 +282,22 @@ bool RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source) {
 // to RPCEquipWireHandle::Copy as the destination. The receiver reads the same dword back and
 // passes it as the SOURCE (ExtractEquipHandle).
 // Retail: 0x06d8fa90
-bool CRPCEquipListPacket::AssignEquipHandle(const RPCEquipWireHandle* source) {
-    if (EquipHandle == nullptr) {
+bool CRPCEquipListPacket::AssignEquipHandle(const RPCEquipWireHandle* source)
+{
+    if (EquipHandle == nullptr)
+    {
         RPCEquipWireHandle* handle =
             static_cast<RPCEquipWireHandle*>(::operator new(sizeof(RPCEquipWireHandle),
                                                              std::nothrow));
-        if (handle != nullptr) {
+        if (handle != nullptr)
+        {
             handle->ClearList();
         }
         EquipHandle = handle;
     }
     // False when the handle cannot be allocated or the copy is incomplete (memory exhausted).
-    if (EquipHandle == nullptr) {
+    if (EquipHandle == nullptr)
+    {
         return false;
     }
     return EquipHandle->Copy(source);
@@ -273,8 +307,10 @@ bool CRPCEquipListPacket::AssignEquipHandle(const RPCEquipWireHandle* source) {
 // Appends a deep copy to dest. A missing handle leaves dest unchanged.
 // ===========================================================================
 // Retail: 0x06d95d20
-bool CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const {
-    if (EquipHandle == nullptr) {
+bool CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const
+{
+    if (EquipHandle == nullptr)
+    {
         return true;
     }
     return dest->Copy(EquipHandle);
@@ -286,19 +322,23 @@ bool CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const {
 // Retail: 0x06d8c750
 void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
-                              bool includeEquipped) {
+                              bool includeEquipped)
+{
     const EquipDesc* item = source->begin();
     const EquipDesc* end = source->End;
 
-    for (; item != end; ++item) {
-        if (!includeEquipped && item->Equipped) {
+    for (; item != end; ++item)
+    {
+        if (!includeEquipped && item->Equipped)
+        {
             continue;
         }
         // A record that cannot be allocated (memory exhausted) is left out.
         RPCEquipWireRecord* record =
             static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
                                                              std::nothrow));
-        if (record == nullptr) {
+        if (record == nullptr)
+        {
             continue;
         }
         RPCContainerInitRecord(record);
@@ -311,7 +351,8 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
         // EquipDesc::IsInternal() is the ONLY gate: a non-internal hardpoint
         // travels even when it is the empty string, as size 1 and a lone NUL. The size is
         // stored before the allocation it sizes.
-        if (!item->IsInternal()) {
+        if (!item->IsInternal())
+        {
             record->HardpointSize =
                 (unsigned short)(RPCContainerStringLength(item->Hardpoint.Value) + 1);
             record->Hardpoint = RPCContainerCopyString(item->Hardpoint.Value, record->HardpointSize);
@@ -319,7 +360,8 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
         // A mounted item without its hardpoint would read as internal; it is left out, as is a
         // record the list cannot take.
         if ((record->HardpointSize != 0 && record->Hardpoint == nullptr) ||
-            !handle->PushBack(record)) {
+            !handle->PushBack(record))
+        {
             RPCContainerFreeRecord(record);
         }
     }
@@ -328,10 +370,12 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
 // ===========================================================================
 // Handle -> std::vector<EquipDesc>
 // ===========================================================================
-void RPCEquipDescVectorRelease(EquipDescVector* vector) {
+void RPCEquipDescVectorRelease(EquipDescVector* vector)
+{
     // _Destroy(first, last) then operator delete(first). EquipDesc owns no heap (its hardpoint
     // is an interned StringAlloc string).
-    for (EquipDesc* it = vector->begin(); it != vector->End; ++it) {
+    for (EquipDesc* it = vector->begin(); it != vector->End; ++it)
+    {
         it->~EquipDesc();
     }
     ::operator delete(vector->begin());
@@ -343,20 +387,24 @@ void RPCEquipDescVectorRelease(EquipDescVector* vector) {
 // Builds an equipment vector in one allocation. RPCEquipDescVectorRelease frees it.
 // Retail: 0x06d84d60
 __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
-                              const RPCEquipWireHandle* source) {
+                              const RPCEquipWireHandle* source)
+{
     const RPCEquipWireListHeader* header = source->GetList();
-    if (header == nullptr) {
+    if (header == nullptr)
+    {
         return;
     }
 
     // The vector must be empty: its block is replaced by one of size elements. When the block
     // cannot be allocated (memory exhausted) the vector stays empty, with a null Begin.
     const unsigned int wanted = header->Size;
-    if (wanted != 0) {
+    if (wanted != 0)
+    {
         RPCEquipDescVectorRelease(dest);
         EquipDesc* block = static_cast<EquipDesc*>(
             ::operator new(sizeof(EquipDesc) * wanted, std::nothrow));
-        if (block == nullptr) {
+        if (block == nullptr)
+        {
             return;
         }
         dest->Begin = block;
@@ -365,9 +413,11 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
     }
 
     const RPCEquipWireNode* dummy = header->Head;
-    for (const RPCEquipWireNode* node = dummy->Next; node != dummy; node = node->Next) {
+    for (const RPCEquipWireNode* node = dummy->Next; node != dummy; node = node->Next)
+    {
         const RPCEquipWireRecord* record = node->Value;
-        if (record == nullptr) {
+        if (record == nullptr)
+        {
             continue;
         }
         // A default EquipDesc is constructed at end and the setters run on it in this order;
@@ -381,11 +431,14 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         slot->SetEquipped(record->Equipped);
         // Interning is not cosmetic: SetHardpoint just stores the pointer, and the RECORD's
         // copy is freed with the packet.
-        if (record->HardpointSize != 0) {
+        if (record->HardpointSize != 0)
+        {
             CacheString hardpoint;
             hardpoint.Value = StringAlloc(record->Hardpoint, false);
             slot->SetHardpoint(hardpoint);
-        } else {
+        }
+        else
+        {
             slot->MakeInternal();
         }
     }
@@ -398,15 +451,18 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
 // SetHardpoint (interned) or MakeInternal. Appending is a raw tail insert, NOT
 // AddEquipmentItem: there is no combinable merging here.
 // ===========================================================================
-__declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPCEquipWireHandle* source) {
+__declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPCEquipWireHandle* source)
+{
     const RPCEquipWireListHeader* header = source->GetList();
-    if (header == nullptr) {
+    if (header == nullptr)
+    {
         // A null list means an empty EquipDescList, not a failure.
         return;
     }
 
     const RPCEquipWireNode* dummy = header->Head;
-    for (const RPCEquipWireNode* node = dummy->Next; node != dummy; node = node->Next) {
+    for (const RPCEquipWireNode* node = dummy->Next; node != dummy; node = node->Next)
+    {
         // The record is used with no test.
         const RPCEquipWireRecord* record = node->Value;
         EquipDesc desc;
@@ -417,11 +473,14 @@ __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPC
         desc.SetEquipped(record->Equipped);
         // A zero length is the internal case. Interning is not cosmetic: SetHardpoint only
         // stores the pointer, and the RECORD's copy dies with the packet.
-        if (record->HardpointSize != 0) {
+        if (record->HardpointSize != 0)
+        {
             CacheString hardpoint;
             hardpoint.Value = StringAlloc(record->Hardpoint, false);
             desc.SetHardpoint(hardpoint);
-        } else {
+        }
+        else
+        {
             desc.MakeInternal();
         }
         dest.Add(desc);
@@ -438,15 +497,18 @@ __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPC
 // The record's Mission stays zero: REQEQUIPMENT/REQCARGO do not carry it; only ch2 0x03
 // CHARACTERINFO does.
 // ===========================================================================
-bool RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& source) {
+bool RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& source)
+{
     for (std::list<EquipDesc>::const_iterator it = source.begin();
-         it != source.end(); ++it) {
+         it != source.end(); ++it)
+    {
         // A record that cannot be allocated, copied or linked (memory exhausted) fails the
         // whole list: the server takes REQEQUIPMENT as the ship's complete equipment.
         RPCEquipWireRecord* record =
             static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
                                                              std::nothrow));
-        if (record == nullptr) {
+        if (record == nullptr)
+        {
             return false;
         }
         RPCContainerInitRecord(record);
@@ -460,13 +522,15 @@ bool RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& sou
         // hardpoint travels as size 1 and a lone terminator. A non-internal hardpoint always
         // points at an interned string. The size is written
         // BEFORE the allocation it sizes.
-        if (!it->IsInternal()) {
+        if (!it->IsInternal())
+        {
             record->HardpointSize =
                 (unsigned short)(RPCContainerStringLength(it->Hardpoint.Value) + 1);
             record->Hardpoint = RPCContainerCopyString(it->Hardpoint.Value, record->HardpointSize);
         }
         if ((record->HardpointSize != 0 && record->Hardpoint == nullptr) ||
-            !handle->PushBack(record)) {
+            !handle->PushBack(record))
+        {
             RPCContainerFreeRecord(record);
             return false;
         }
@@ -480,21 +544,25 @@ bool RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& sou
 
 // The payload's own list header.
 // Retail: 0x06d8f7d0
-__declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(const CDAPacket* packet) {
+__declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(const CDAPacket* packet)
+{
     return &static_cast<const CRPCCollisionGroupPacket*>(packet)->Wire;
 }
 
 // Stand-in for the create-object record constructors' std::list ctor, which builds the dummy
 // node (the packet classes build theirs in their constructors in PacketClasses.h). False
 // when the dummy cannot be allocated (memory exhausted); Head then stays null.
-bool RPCCollisionGroupList::Init() {
-    if (Head != nullptr) {
+bool RPCCollisionGroupList::Init()
+{
+    if (Head != nullptr)
+    {
         return true;   // already constructed
     }
     RPCCollisionGroupNode* dummy =
         static_cast<RPCCollisionGroupNode*>(::operator new(sizeof(RPCCollisionGroupNode),
                                                             std::nothrow));
-    if (dummy == nullptr) {
+    if (dummy == nullptr)
+    {
         return false;
     }
     dummy->Next = dummy;
@@ -512,7 +580,8 @@ bool RPCCollisionGroupList::Init() {
 // The payload list = source. There is no self-assignment test: source must not be the payload
 // list.
 // Retail: 0x06d8f710
-bool CRPCCollisionGroupPacket::AssignGroups(const std::list<CollisionGroupDesc>& source) {
+bool CRPCCollisionGroupPacket::AssignGroups(const std::list<CollisionGroupDesc>& source)
+{
     return Wire.AssignRange(source.begin(), source.end());
 }
 
@@ -522,27 +591,32 @@ bool CRPCCollisionGroupPacket::AssignGroups(const std::list<CollisionGroupDesc>&
 
 // The CREATELOOT list header in the payload.
 // Retail: 0x06d931b0
-__declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* packet) {
+__declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* packet)
+{
     return &static_cast<const CServerCreateLootPacket*>(packet)->Wire.Items;
 }
 
 // Stand-in for the CREATELOOT packet constructor's list constructor. When the dummy cannot be
 // allocated (memory exhausted) Head stays null.
-void CServerCreateLootPacket::InitLootList() {
+void CServerCreateLootPacket::InitLootList()
+{
     RPCLootWireList* list = &Wire.Items;
-    if (list->Head != nullptr) {
+    if (list->Head != nullptr)
+    {
         return;   // already constructed
     }
     RPCLootWireNode* dummy =
         static_cast<RPCLootWireNode*>(::operator new(sizeof(RPCLootWireNode),
                                                       std::nothrow));
-    if (dummy == nullptr) {
+    if (dummy == nullptr)
+    {
         return;
     }
     dummy->Next = dummy;
     dummy->Prev = dummy;
     unsigned char* value = reinterpret_cast<unsigned char*>(&dummy->Value);
-    for (unsigned int i = 0; i < (unsigned int)sizeof(RPCLootWireRecord); ++i) {
+    for (unsigned int i = 0; i < (unsigned int)sizeof(RPCLootWireRecord); ++i)
+    {
         value[i] = 0;   // the dummy's value is never read
     }
     list->Allocator = 0;
@@ -553,22 +627,26 @@ void CServerCreateLootPacket::InitLootList() {
 // push_back: a node allocation, the value copied field by field. False when the list has no
 // dummy or the node cannot be allocated (memory exhausted).
 // Retail: 0x06d93160
-bool CServerCreateLootPacket::PushBackLoot(const RPCLootWireRecord& record) {
+bool CServerCreateLootPacket::PushBackLoot(const RPCLootWireRecord& record)
+{
     InitLootList();
     RPCLootWireList* list = &Wire.Items;
     RPCLootWireNode* dummy = list->Head;
-    if (dummy == nullptr) {
+    if (dummy == nullptr)
+    {
         return false;
     }
     RPCLootWireNode* tail = dummy->Prev;
     RPCLootWireNode* newNode =
         static_cast<RPCLootWireNode*>(::operator new(sizeof(RPCLootWireNode),
                                                       std::nothrow));
-    if (newNode == nullptr) {
+    if (newNode == nullptr)
+    {
         return false;
     }
     newNode->Next = dummy;
-    if (tail == nullptr) {
+    if (tail == nullptr)
+    {
         // Never fires on a self-linked dummy.
         tail = newNode;
     }
@@ -584,17 +662,20 @@ bool CServerCreateLootPacket::PushBackLoot(const RPCLootWireRecord& record) {
 // The reputation relation list (ch2 0x29, 0x2b)
 // ===========================================================================
 
-bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value) {
+bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value)
+{
     // The value lives in its own new(8) block. A block or node that cannot be allocated
     // (memory exhausted) gives false and links nothing.
     RPCRelation* block =
         static_cast<RPCRelation*>(::operator new(sizeof(RPCRelation), std::nothrow));
-    if (block == nullptr) {
+    if (block == nullptr)
+    {
         return false;
     }
     block->GroupID = value.GroupID;
     block->FeelingBits = value.FeelingBits;
-    if (!list->Link(block)) {
+    if (!list->Link(block))
+    {
         ::operator delete(block);
         return false;
     }
@@ -603,7 +684,8 @@ bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value) {
 
 // Takes ownership of the relation only on success.
 // Retail: 0x06d8cad0
-bool RPCRelationList::Link(RPCRelation* block) {
+bool RPCRelationList::Link(RPCRelation* block)
+{
     // Every list this reaches was built by its packet's constructor, so the dummy exists. False
     // when the node cannot be allocated (memory exhausted).
     RPCRelationNode* dummy = Head;
@@ -611,11 +693,13 @@ bool RPCRelationList::Link(RPCRelation* block) {
     RPCRelationNode* newNode =
         static_cast<RPCRelationNode*>(::operator new(sizeof(RPCRelationNode),
                                                       std::nothrow));
-    if (newNode == nullptr) {
+    if (newNode == nullptr)
+    {
         return false;
     }
     newNode->Next = dummy;
-    if (tail == nullptr) {
+    if (tail == nullptr)
+    {
         tail = newNode;
     }
     newNode->Prev = tail;
@@ -632,9 +716,11 @@ bool RPCRelationList::Link(RPCRelation* block) {
 
 // Updates the list size. The sender maintains the separate objective count in the payload.
 // Retail: 0x06d8fc10
-bool RPCMissionObjectiveList::PushBack(RPCMissionObjectiveRecord* record) {
+bool RPCMissionObjectiveList::PushBack(RPCMissionObjectiveRecord* record)
+{
     // A null record is silently dropped and neither counter moves.
-    if (record == nullptr) {
+    if (record == nullptr)
+    {
         return true;
     }
     // The packet constructor built the dummy.
@@ -645,11 +731,13 @@ bool RPCMissionObjectiveList::PushBack(RPCMissionObjectiveRecord* record) {
     RPCMissionObjectiveNode* newNode =
         static_cast<RPCMissionObjectiveNode*>(
             ::operator new(sizeof(RPCMissionObjectiveNode), std::nothrow));
-    if (newNode == nullptr) {
+    if (newNode == nullptr)
+    {
         return false;
     }
     newNode->Next = dummy;
-    if (tail == nullptr) {
+    if (tail == nullptr)
+    {
         tail = newNode;
     }
     newNode->Prev = tail;
@@ -663,12 +751,15 @@ bool RPCMissionObjectiveList::PushBack(RPCMissionObjectiveRecord* record) {
 // Walks from the first objective on every lookup and returns null past the last one.
 // Retail: 0x06d8fc60
 __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt(
-    const RPCMissionObjectiveList* list, unsigned int index) {
+    const RPCMissionObjectiveList* list, unsigned int index)
+{
     const RPCMissionObjectiveNode* dummy = list->Head;
     const RPCMissionObjectiveNode* node = dummy->Next;
     unsigned int at = 0;
-    while (node != dummy) {
-        if (at == index) {
+    while (node != dummy)
+    {
+        if (at == index)
+        {
             return node->Value;
         }
         node = node->Next;
@@ -687,17 +778,20 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // std::list assignment, each value a byte copy of the whole record. The receiver's static
 // has been cleared since the previous packet, so in practice only the append runs.
 __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGroupDesc>& dest,
-                                   const RPCCollisionGroupList* source) {
+                                   const RPCCollisionGroupList* source)
+{
     const RPCCollisionGroupNode* dummy = source->Head;
     const RPCCollisionGroupNode* node = dummy->Next;
     std::list<CollisionGroupDesc>::iterator it = dest.begin();
-    while (it != dest.end() && node != dummy) {
+    while (it != dest.end() && node != dummy)
+    {
         std::memcpy(&*it, &node->Value, sizeof(node->Value));
         ++it;
         node = node->Next;
     }
     dest.erase(it, dest.end());
-    while (node != dummy) {
+    while (node != dummy)
+    {
         dest.push_back(node->Value);
         node = node->Next;
     }
@@ -710,13 +804,16 @@ namespace
     // filter (this is not RPCEquipHandleFromVector's cargo path). Health goes through x87; the
     // same field map and IsInternal() gate as RPCEquipHandleFromList.
     void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
-                                           const EquipDescVector& source) {
-        for (const EquipDesc* item = source.begin(); item != source.End; ++item) {
+                                           const EquipDescVector& source)
+    {
+        for (const EquipDesc* item = source.begin(); item != source.End; ++item)
+        {
             // A record that cannot be allocated (memory exhausted) is left out.
             RPCEquipWireRecord* record =
                 static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
                                                                  std::nothrow));
-            if (record == nullptr) {
+            if (record == nullptr)
+            {
                 continue;
             }
             RPCContainerInitRecord(record);
@@ -726,7 +823,8 @@ namespace
             record->ID = item->ID;
             record->Equipped = item->Equipped;
             // The size is stored before the allocation it sizes.
-            if (!item->IsInternal()) {
+            if (!item->IsInternal())
+            {
                 record->HardpointSize =
                     (unsigned short)(RPCContainerStringLength(item->Hardpoint.Value) + 1);
                 record->Hardpoint = RPCContainerCopyString(item->Hardpoint.Value, record->HardpointSize);
@@ -734,7 +832,8 @@ namespace
             // A mounted item without its hardpoint would read as internal; it is left out, as
             // is a record the list cannot take.
             if ((record->HardpointSize != 0 && record->Hardpoint == nullptr) ||
-                !handle->PushBack(record)) {
+                !handle->PushBack(record))
+            {
                 RPCContainerFreeRecord(record);
             }
         }
@@ -744,17 +843,21 @@ namespace
     // doubling. The block comes from ::operator new because
     // ~EquipDescVector releases it with ::operator delete. False when the grown block cannot
     // be allocated (memory exhausted); the vector is then unchanged.
-    bool RPCEquipDescVectorPushBack(EquipDescVector& vector, const EquipDesc& item) {
-        if (vector.End == vector.Cap) {
+    bool RPCEquipDescVectorPushBack(EquipDescVector& vector, const EquipDesc& item)
+    {
+        if (vector.End == vector.Cap)
+        {
             const unsigned int count = (unsigned int)(vector.End - vector.begin());
             const unsigned int newCap = (count == 0) ? 1u : count * 2;
             // VC6 allocator<EquipDesc>::allocate.
             EquipDesc* block = static_cast<EquipDesc*>(
                 ::operator new(sizeof(EquipDesc) * newCap, std::nothrow));
-            if (block == nullptr) {
+            if (block == nullptr)
+            {
                 return false;
             }
-            for (unsigned int index = 0; index < count; ++index) {
+            for (unsigned int index = 0; index < count; ++index)
+            {
                 new (&block[index]) EquipDesc(vector.begin()[index]);
             }
             ::operator delete(vector.begin());
@@ -772,18 +875,22 @@ namespace
     // SetHardpoint (interned) or MakeInternal. Unlike RPCEquipVectorFromHandle there is no
     // null-record test here.
     void RPCEquipDescVectorAppendFromHandle(EquipDescVector& dest,
-                                            const RPCEquipWireHandle* source) {
+                                            const RPCEquipWireHandle* source)
+    {
         const RPCEquipWireListHeader* header = source->GetList();
-        if (header == nullptr) {
+        if (header == nullptr)
+        {
             return;
         }
         const RPCEquipWireNode* dummy = header->Head;
-        for (const RPCEquipWireNode* node = dummy->Next; node != dummy; node = node->Next) {
+        for (const RPCEquipWireNode* node = dummy->Next; node != dummy; node = node->Next)
+        {
             const RPCEquipWireRecord* record = node->Value;
             EquipDesc blank;
             // An item the vector has no room for (memory exhausted) is left out; the two
             // receivers then drop the packet (RPCCreateObjectEquipmentComplete).
-            if (!RPCEquipDescVectorPushBack(dest, blank)) {
+            if (!RPCEquipDescVectorPushBack(dest, blank))
+            {
                 continue;
             }
             EquipDesc& slot = *(dest.End - 1);
@@ -792,11 +899,14 @@ namespace
             slot.SetID(record->ID);
             slot.SetEquipped(record->Equipped);
             slot.SetStatus(record->Health);
-            if (record->HardpointSize != 0) {
+            if (record->HardpointSize != 0)
+            {
                 CacheString hardpoint;
                 hardpoint.Value = StringAlloc(record->Hardpoint, false);
                 slot.SetHardpoint(hardpoint);
-            } else {
+            }
+            else
+            {
                 slot.MakeInternal();
             }
         }
@@ -815,7 +925,8 @@ namespace
 // back, the voice id and position, the identity quaternion, the hit points, the loadout and
 // the handle. Nothing is tested. The two Common.dll containers that follow are the derived
 // RPCCreateObjectWire's members.
-RPCCreateObjectHead::RPCCreateObjectHead() {
+RPCCreateObjectHead::RPCCreateObjectHead()
+{
     ObjID = 0;
     ArchetypeNickname = 0;
     DockingBaseID = 0;
@@ -842,10 +953,12 @@ RPCCreateObjectHead::RPCCreateObjectHead() {
 // The tail of the base part of both packet destructors: the handle through
 // RPCEquipWireHandle::Destroy, then the id block freed (no nulling). The two containers above
 // it in memory were destroyed first by the derived RPCCreateObjectWire's member destructors.
-RPCCreateObjectHead::~RPCCreateObjectHead() {
+RPCCreateObjectHead::~RPCCreateObjectHead()
+{
     // The handle goes first; its own member destructor then finds it null.
     Equipment.Destroy();
-    if (IDs != nullptr) {
+    if (IDs != nullptr)
+    {
         ::operator delete(IDs);
     }
 }
@@ -853,7 +966,8 @@ RPCCreateObjectHead::~RPCCreateObjectHead() {
 // Copies the shared ship and solar fields, including a packet-owned copy of the accessories.
 // Retail: 0x06d8c830
 void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
-                                const CEqObjCreateInfo& source) {
+                                const CEqObjCreateInfo& source)
+{
     wire->ObjID = source.ObjID;
     wire->ArchetypeNickname = source.ArchetypeNickname;
     wire->DockingBaseID = source.DockingBaseID;
@@ -879,7 +993,8 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
     wire->IDCount = count;
     wire->IDs = block;
     const unsigned int* accessory = &source.CostumeAccessory[0];
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i)
+    {
         block[i] = accessory[i];
     }
 
@@ -903,7 +1018,8 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
 // Appends equipment to the cleared receiver record and replaces its collision and damage lists.
 // Retail: 0x06d84ed0
 __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
-                               const RPCCreateObjectWire* wire) {
+                               const RPCCreateObjectWire* wire)
+{
     dest.ObjID = wire->ObjID;
     dest.ArchetypeNickname = wire->ArchetypeNickname;
     dest.DockingBaseID = wire->DockingBaseID;
@@ -918,9 +1034,11 @@ __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
     // together by RPCCreateObjectHeaderWrite (at most eight).
     const int count = wire->IDCount;
     dest.CostumeAccessoryCount = count;
-    if (count > 0) {
+    if (count > 0)
+    {
         unsigned int* accessory = &dest.CostumeAccessory[0];
-        for (unsigned int i = 0; i < (unsigned int)wire->IDCount; ++i) {
+        for (unsigned int i = 0; i < (unsigned int)wire->IDCount; ++i)
+        {
             accessory[i] = wire->IDs[i];
         }
     }
@@ -954,7 +1072,8 @@ namespace
 {
     // Inlined twice in the sender, once per costume; RPCIDBlockFromWire goes back the other
     // way. The inline block is a Costume (CharacterSet.h).
-    void RPCIDBlockToWire(RPCCostumeWire** out, const Costume& source) {
+    void RPCIDBlockToWire(RPCCostumeWire** out, const Costume& source)
+    {
         // new(0x18); with the address space exhausted *out is not written and the record
         // carries no block for this costume.
         RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
@@ -984,18 +1103,21 @@ namespace
             return;
         block->IDs = static_cast<unsigned int*>(
             ::operator new((unsigned int)block->Count << 2, std::nothrow));
-        if (block->IDs == nullptr) {
+        if (block->IDs == nullptr)
+        {
             block->Count = 0;
             return;
         }
         const unsigned int* sourceIDs = &source.AccessoryIDs[0];
-        for (unsigned int i = 0; i < (unsigned int)block->Count; ++i) {
+        for (unsigned int i = 0; i < (unsigned int)block->Count; ++i)
+        {
             block->IDs[i] = sourceIDs[i];
         }
     }
 
     // Clears all accessory slots even when the packet omits this costume.
-    void RPCIDBlockFromWire(Costume& dest, const RPCCostumeWire* block) {
+    void RPCIDBlockFromWire(Costume& dest, const RPCCostumeWire* block)
+    {
         // The record constructor's block init: the four part ids, the count and the eight
         // accessory ids, all zero.
         dest.PartIDs[COSTUME_HEAD] = 0;
@@ -1003,10 +1125,12 @@ namespace
         dest.PartIDs[COSTUME_LEFT_HAND] = 0;
         dest.PartIDs[COSTUME_RIGHT_HAND] = 0;
         dest.AccessoryCount = 0;
-        for (unsigned int i = 0; i < COSTUME_ACCESSORY_CAPACITY; ++i) {
+        for (unsigned int i = 0; i < COSTUME_ACCESSORY_CAPACITY; ++i)
+        {
             dest.AccessoryIDs[i] = 0;
         }
-        if (block == nullptr) {
+        if (block == nullptr)
+        {
             // A null block pointer skips the whole group.
             return;
         }
@@ -1017,7 +1141,8 @@ namespace
         dest.AccessoryCount = (unsigned int)block->Count;
         // Unsigned count, no bound against the eight slots -- the sender's loop mirrored.
         unsigned int* destIDs = &dest.AccessoryIDs[0];
-        for (unsigned int i = 0; i < (unsigned int)block->Count; ++i) {
+        for (unsigned int i = 0; i < (unsigned int)block->Count; ++i)
+        {
             destIDs[i] = block->IDs[i];
         }
     }
@@ -1025,8 +1150,10 @@ namespace
 
 // The wire id block's destructor.
 // Retail: 0x06d95b60
-void RPCCostumeWire::Destroy() {
-    if (IDs != nullptr) {
+void RPCCostumeWire::Destroy()
+{
+    if (IDs != nullptr)
+    {
         ::operator delete(IDs);
     }
 }
@@ -1036,8 +1163,10 @@ namespace
 {
     // The scalar deleting destructor: RPCCostumeWire::Destroy, then the block.
     // Retail: 0x06d84c10
-    void RPCIDBlockWireFree(RPCCostumeWire* block) {
-        if (block == nullptr) {
+    void RPCIDBlockWireFree(RPCCostumeWire* block)
+    {
+        if (block == nullptr)
+        {
             return;
         }
         block->Destroy();
@@ -1047,7 +1176,8 @@ namespace
 
 // The character list carries the mission flag and a hardpoint string even for internal items.
 bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
-                                  const CharacterSet::CharacterInfo* source) {
+                                  const CharacterSet::CharacterInfo* source)
+{
     // Every owning field is put in a releasable state before a single value is copied; the
     // packet destructor can run after a half-built record.
     wire->ComCostume = nullptr;
@@ -1058,7 +1188,8 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     wire->CollisionGroups.Size = 0;
     // The record constructor builds the CollisionGroups list (the dummy node). Without it
     // (memory exhausted) the record owns nothing yet and the conversion fails.
-    if (!wire->CollisionGroups.Init()) {
+    if (!wire->CollisionGroups.Init())
+    {
         return false;
     }
 
@@ -1096,11 +1227,13 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     // One wire record per EquipDesc. Unlike RPCCreateObjectHeaderWrite this loop has NO
     // IsInternal gate -- it always copies the hardpoint.
     for (std::list<EquipDesc>::const_iterator it = source->Equipment.begin();
-         it != source->Equipment.end(); ++it) {
+         it != source->Equipment.end(); ++it)
+    {
         // A record that cannot be allocated, copied or linked (memory exhausted) is left out.
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (record == nullptr) {
+        if (record == nullptr)
+        {
             continue;
         }
         RPCContainerInitRecord(record);
@@ -1115,7 +1248,8 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
         const unsigned int length = RPCContainerStringLength(it->Hardpoint.Value);
         record->Hardpoint = RPCContainerCopyString(it->Hardpoint.Value, length + 1);
         record->HardpointSize = (unsigned short)(length + 1);
-        if (record->Hardpoint == nullptr || !wire->Equipment.PushBack(record)) {
+        if (record->Hardpoint == nullptr || !wire->Equipment.PushBack(record))
+        {
             RPCContainerFreeRecord(record);
         }
     }
@@ -1137,7 +1271,8 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
 
 // Interns the hardpoint names so the character can outlive the packet.
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
-                                    const RPCCharacterInfoWireRecord* wire) {
+                                    const RPCCharacterInfoWireRecord* wire)
+{
     dest->ID = wire->CharID;
     // The receiver re-normalises both flags to 0/1 instead of copying the byte back verbatim.
     dest->IsRestart = (unsigned char)(wire->IsRestart != 0 ? 1 : 0);
@@ -1166,9 +1301,11 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
     // each node's record are used as they are.
     dest->Equipment.Clear();
     const RPCEquipWireListHeader* header = wire->Equipment.GetList();
-    if (header != nullptr) {
+    if (header != nullptr)
+    {
         for (const RPCEquipWireNode* node = header->Head->Next; node != header->Head;
-             node = node->Next) {
+             node = node->Next)
+        {
             const RPCEquipWireRecord* record = node->Value;
             EquipDesc item;
             item.SetArchID(record->ArchID);
@@ -1191,23 +1328,27 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
     // list, which reduces to one append per node.
     dest->CollisionGroups.clear();
     for (const RPCCollisionGroupNode* node = wire->CollisionGroups.Head->Next;
-         node != wire->CollisionGroups.Head; node = node->Next) {
+         node != wire->CollisionGroups.Head; node = node->Next)
+    {
         dest->CollisionGroups.push_back(node->Value);
     }
 }
 
 // A node allocation, spliced before the dummy, which the packet constructor built. False when
 // the node cannot be allocated (memory exhausted); the record then stays the caller's.
-bool RPCCharacterInfoWireList::PushBack(RPCCharacterInfoWireRecord* record) {
+bool RPCCharacterInfoWireList::PushBack(RPCCharacterInfoWireRecord* record)
+{
     RPCCharacterInfoWireNode* dummy = Head;
     RPCCharacterInfoWireNode* tail = dummy->Prev;
     RPCCharacterInfoWireNode* node = static_cast<RPCCharacterInfoWireNode*>(
         ::operator new(sizeof(RPCCharacterInfoWireNode), std::nothrow));
-    if (node == nullptr) {
+    if (node == nullptr)
+    {
         return false;
     }
     node->Next = dummy;
-    if (tail == nullptr) {
+    if (tail == nullptr)
+    {
         tail = node;
     }
     node->Prev = tail;
@@ -1222,17 +1363,22 @@ bool RPCCharacterInfoWireList::PushBack(RPCCharacterInfoWireRecord* record) {
 // non-null, the record's owned members, then the record; the nodes
 // are left alone. Pass 2: every node unlinked and freed, then the sentinel.
 // Retail: 0x06d93350
-void RPCCharacterInfoWireList::Release() {
+void RPCCharacterInfoWireList::Release()
+{
     RPCCharacterInfoWireNode* node = Head->Next;
-    while (node != Head) {
+    while (node != Head)
+    {
         RPCCharacterInfoWireRecord* record = node->Value;
-        if (record != nullptr) {
+        if (record != nullptr)
+        {
             // RPCCostumeWire::Destroy (the id array) and the block, ComCostume then BaseCostume.
-            if (record->ComCostume != nullptr) {
+            if (record->ComCostume != nullptr)
+            {
                 record->ComCostume->Destroy();
                 ::operator delete(record->ComCostume);
             }
-            if (record->BaseCostume != nullptr) {
+            if (record->BaseCostume != nullptr)
+            {
                 record->BaseCostume->Destroy();
                 ::operator delete(record->BaseCostume);
             }
@@ -1240,7 +1386,8 @@ void RPCCharacterInfoWireList::Release() {
             // test: the record's constructor always built the sentinel.
             RPCCollisionGroupList& groups = record->CollisionGroups;
             RPCCollisionGroupNode* group = groups.Head->Next;
-            while (group != groups.Head) {
+            while (group != groups.Head)
+            {
                 RPCCollisionGroupNode* erased = group;
                 group = group->Next;
                 erased->Prev->Next = erased->Next;
@@ -1260,7 +1407,8 @@ void RPCCharacterInfoWireList::Release() {
     }
     RPCCharacterInfoWireNode* sentinel = Head;
     RPCCharacterInfoWireNode* erase = sentinel->Next;
-    while (erase != sentinel) {
+    while (erase != sentinel)
+    {
         RPCCharacterInfoWireNode* erased = erase;
         erase = erase->Next;
         erased->Prev->Next = erased->Next;
@@ -1280,8 +1428,10 @@ namespace
     // non-zero count a new(count * 4) and a copy whose bound re-reads the destination's count.
     // With the address space exhausted *out is not written, or the block carries no
     // accessories.
-    void RPCIDBlockWireCopy(RPCCostumeWire** out, const RPCCostumeWire* source) {
-        if (source == nullptr) {
+    void RPCIDBlockWireCopy(RPCCostumeWire** out, const RPCCostumeWire* source)
+    {
+        if (source == nullptr)
+        {
             return;
         }
         RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
@@ -1304,11 +1454,13 @@ namespace
             return;
         block->IDs = static_cast<unsigned int*>(
             ::operator new((unsigned int)block->Count << 2, std::nothrow));
-        if (block->IDs == nullptr) {
+        if (block->IDs == nullptr)
+        {
             block->Count = 0;
             return;
         }
-        for (unsigned int i = 0; i < (unsigned int)block->Count; ++i) {
+        for (unsigned int i = 0; i < (unsigned int)block->Count; ++i)
+        {
             block->IDs[i] = source->IDs[i];
         }
     }
@@ -1316,18 +1468,22 @@ namespace
 
 // Inlined in IServerImpl::HandleCharacterInfo. Same members, same order as the packet
 // destructor's pass 1, but with the id blocks going through RPCIDBlockWireFree (destroy + free).
-void RPCCharacterInfoWireRecordFree(RPCCharacterInfoWireRecord* record) {
-    if (record->ComCostume != nullptr) {
+void RPCCharacterInfoWireRecordFree(RPCCharacterInfoWireRecord* record)
+{
+    if (record->ComCostume != nullptr)
+    {
         RPCIDBlockWireFree(record->ComCostume);
     }
-    if (record->BaseCostume != nullptr) {
+    if (record->BaseCostume != nullptr)
+    {
         RPCIDBlockWireFree(record->BaseCostume);
     }
     // The std::list<CollisionGroupDesc> destructor on CollisionGroups (the dummy was built by
     // the record constructor, so never null).
     RPCCollisionGroupList& groups = record->CollisionGroups;
     RPCCollisionGroupNode* group = groups.Head->Next;
-    while (group != groups.Head) {
+    while (group != groups.Head)
+    {
         RPCCollisionGroupNode* erased = group;
         group = group->Next;
         erased->Prev->Next = erased->Next;
@@ -1346,22 +1502,27 @@ void RPCCharacterInfoWireRecordFree(RPCCharacterInfoWireRecord* record) {
 
 // Deep copy of source onto the tail of this list.
 // Retail: 0x06d94460
-void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source) {
+void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source)
+{
     // The loop bound re-reads the source dummy every round.
     for (const RPCCharacterInfoWireNode* node = source->Head->Next; node != source->Head;
-         node = node->Next) {
+         node = node->Next)
+    {
         const RPCCharacterInfoWireRecord* from = node->Value;
-        if (from == nullptr) {
+        if (from == nullptr)
+        {
             continue;
         }
         // Every field the constructor does not set is overwritten below. A record that cannot
         // be allocated, or whose
         // collision list or node cannot be (memory exhausted), is left out.
         RPCCharacterInfoWireRecord* to = new (std::nothrow) RPCCharacterInfoWireRecord();
-        if (to == nullptr) {
+        if (to == nullptr)
+        {
             continue;
         }
-        if (!to->CollisionGroups.Init()) {
+        if (!to->CollisionGroups.Init())
+        {
             delete to;
             continue;
         }
@@ -1403,7 +1564,8 @@ void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source) {
             RPCCollisionGroupNodeIterator(from->CollisionGroups.Head->Next),
             RPCCollisionGroupNodeIterator(from->CollisionGroups.Head));
 
-        if (!PushBack(to)) {
+        if (!PushBack(to))
+        {
             RPCCharacterInfoWireRecordFree(to);
         }
     }
@@ -1414,9 +1576,11 @@ void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source) {
 // ===========================================================================
 
 // Counts the four-byte string ID and two-byte node count before the variable-length nodes.
-unsigned int RPCFlattenedFmtStrSize(const FmtStr& source) {
+unsigned int RPCFlattenedFmtStrSize(const FmtStr& source)
+{
     unsigned int total = 6;
-    for (const FmtStr::Val* node = source.GetHead(); node != nullptr; node = node->Next) {
+    for (const FmtStr::Val* node = source.GetHead(); node != nullptr; node = node->Next)
+    {
         total += node->GetFlattenedSize();
     }
     return total;
@@ -1424,11 +1588,13 @@ unsigned int RPCFlattenedFmtStrSize(const FmtStr& source) {
 
 // The size is stored and new(size) handed straight to FmtStr::Flatten. When the block cannot
 // be allocated (memory exhausted) the result is null and the size 0.
-void* RPCFlattenFmtStr(const FmtStr& source, unsigned int& outSize) {
+void* RPCFlattenFmtStr(const FmtStr& source, unsigned int& outSize)
+{
     const unsigned int size = RPCFlattenedFmtStrSize(source);
     outSize = size;
     void* block = ::operator new(size, std::nothrow);
-    if (block == nullptr) {
+    if (block == nullptr)
+    {
         outSize = 0;
         return nullptr;
     }
@@ -1436,7 +1602,8 @@ void* RPCFlattenFmtStr(const FmtStr& source, unsigned int& outSize) {
     return block;
 }
 
-__declspec(dllexport) void RPCUnflattenFmtStr(FmtStr& dest, void* buffer, unsigned int size) {
+__declspec(dllexport) void RPCUnflattenFmtStr(FmtStr& dest, void* buffer, unsigned int size)
+{
     dest.Unflatten(buffer, size);
 }
 

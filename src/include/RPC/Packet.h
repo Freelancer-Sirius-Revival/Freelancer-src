@@ -309,7 +309,8 @@ enum SetReputationMask : unsigned int
 // Its only virtual is the destructor, which does nothing. Every constructor that reaches this
 // base sets the use count to 1.
 // ===========================================================================
-class CRPCRefObject {
+class CRPCRefObject
+{
 public:
     CRPCRefObject() : UsageCount(1) {}
     virtual ~CRPCRefObject();
@@ -334,7 +335,8 @@ public:
 // src/include/Server/IServerTypes.h declares the class without its body for the users of the
 // IServer / IClient interfaces, which only pass CDAPacket pointers.
 // ===========================================================================
-class CDAPacket : public CRPCRefObject {
+class CDAPacket : public CRPCRefObject
+{
 public:
     explicit CDAPacket(unsigned int inPacketID);
 
@@ -410,7 +412,8 @@ const int PACKET_FACTORY_NO_MEMORY = 5;
 // The factory every packet class registers, one instantiation per class: rpclocal's
 // registrators (src/Network/RPCLocal/PacketRegistry.cpp) and RemoteCommon's take its address.
 template<typename T>
-inline int RPCPacketFactory(CDAPacket** outPacket) {
+inline int RPCPacketFactory(CDAPacket** outPacket)
+{
     *outPacket = nullptr;
     T* packet = new (std::nothrow) T;
     if (packet == nullptr) return PACKET_FACTORY_NO_MEMORY;
@@ -442,14 +445,16 @@ const unsigned int PACKET_NO_MEMORY = 5;
 // of the factory and the std::string name. No size and no counter: the counters live in
 // g_RPCPacketStats (src/Network/RPCLocal/Transport.h).
 // ===========================================================================
-struct PacketTypeInfo {
+struct PacketTypeInfo
+{
     PacketFactoryFn Factory;
     std::string Name;
 };
 
 // A CRPCRefObject with use count 1 and the map; it is deleted only through
 // CRPCRefObject::Release from IServerImpl::Shutdown.
-class CPacketFactory : public CRPCRefObject {
+class CPacketFactory : public CRPCRefObject
+{
 public:
     CPacketFactory();
     ~CPacketFactory() override;
@@ -465,7 +470,8 @@ public:
     // FLPacketOpcode(id). *out receives the packet as PacketType* (null when Allocate
     // fails); returns Allocate's result.
     template<class PacketType>
-    int AllocateAs(FLPacket id, PacketType** out) {
+    int AllocateAs(FLPacket id, PacketType** out)
+    {
         CDAPacket* packet = nullptr;
         const int result = Allocate((unsigned int)id >> 16, FLPacketOpcode(id), &packet);
         *out = static_cast<PacketType*>(packet);

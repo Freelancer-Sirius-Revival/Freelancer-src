@@ -1056,7 +1056,8 @@ public:
 // DamageSubObj, MunitionHit and ExplosionHit do nothing in both; CSrvMedMine alone
 // overrides Update; CSrvMedAsteroid alone overrides ApplyDamageList, with an empty body.
 // ---------------------------------------------------------------------------
-namespace SrvAsteroid {
+namespace SrvAsteroid
+{
 
 class CSrvMedAsteroid : public CSrvGameObject  // retail: MedAsteroid
 {

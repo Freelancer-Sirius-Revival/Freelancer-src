@@ -63,7 +63,8 @@ void RPCPacketDestroyEmbeddedList(void* listHeader);
 // Here only CDAPacket's own Encode and Decode use it; they write the header and nothing
 // else.
 // ===========================================================================
-class RPCMarshalStream {
+class RPCMarshalStream
+{
 public:
     // Mirrors the codec prologue. inBuffer/inCapacity are the codec's own two arguments.
     RPCMarshalStream(CDAPacket& inPacket, void* inBuffer, unsigned int inCapacity);
@@ -103,7 +104,8 @@ unsigned short RPCPacketHeaderWord(unsigned int packetID);
 //
 // ExecTimeTotal / ExecTimeAvg are never written by rpclocal.dll (the codec tails touch
 // only the integer counters); they are carried so the CSV keeps its columns, and stay zero.
-struct PacketWireStats {
+struct PacketWireStats
+{
     unsigned int OutCount;        // bumped by every encoder tail
     unsigned int InCount;         // bumped by every decoder tail
     unsigned int OutAvgSize;      // OutTotalBytes / OutCount, integer division
@@ -165,7 +167,8 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory);
 //
 // Push and pop take no lock.
 // ===========================================================================
-class PacketQueue {
+class PacketQueue
+{
 public:
     explicit PacketQueue(unsigned char inMode);
 
@@ -178,22 +181,26 @@ private:
     std::deque<CDAPacket*> m_Packets;
 };
 
-class RPCConnection {
+class RPCConnection
+{
 public:
     // Start() return codes.
-    enum StartResult {
+    enum StartResult
+    {
         START_OK            = 0,
         START_BAD_MODE       = 1,
         START_ALLOC_FAILED   = 2,
         START_ALREADY_ON     = 3
     };
     // The two mode bits Start() tests.
-    enum StartMode {
+    enum StartMode
+    {
         MODE_SINGLE_BUFFERED = 1,    // two queues; what IServerImpl::Connect passes
         MODE_DOUBLE_BUFFERED = 2     // four queues, separate read and write sides
     };
     // The push functions return PUSH_NO_QUEUE when the target queue pointer is null.
-    enum PushResult {
+    enum PushResult
+    {
         PUSH_OK             = 0,
         PUSH_NO_QUEUE        = 4
     };
