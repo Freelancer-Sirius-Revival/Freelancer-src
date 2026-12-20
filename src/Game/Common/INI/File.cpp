@@ -8,7 +8,6 @@
 #include "Common/File.h"
 
 #include <cstdio>
-#include <cstring>
 
 // Constants local to this file.
 namespace
@@ -205,10 +204,5 @@ char const* File::GetName() const
     return m_Name;
 }
 
-// A raw copy of the whole object; the copy shares the source's FILE*.
 // Retail: 0x06262e10
-File& File::operator=(File const& other)
-{
-    memmove(static_cast<void*>(this), &other, sizeof(File)); // memmove: self-assignment
-    return *this;
-}
+File& File::operator=(File const& other) = default;

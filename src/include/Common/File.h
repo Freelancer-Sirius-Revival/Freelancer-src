@@ -21,7 +21,7 @@ public:
 
     File(File const&) = delete;
 
-    // A raw copy of the whole object; the copy shares the source's FILE*.
+    // The copy shares the source's FILE*.
     File& operator=(File const&);
 
     // A null or empty path skips the body; otherwise the path is copied into
