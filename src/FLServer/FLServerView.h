@@ -41,7 +41,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
 };
 
-// Exported @57 through FLServer.def; also DACOM's FDUMP while the view lives
+// Exported through FLServer.def; also DACOM's FDUMP while the view lives
 // and RemoteClient's log function (SetServerLogFunction). Must stay
 // ?ServerLogf@@YAHUErrorCode@@PBDZZ.
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...);

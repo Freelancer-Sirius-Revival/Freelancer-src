@@ -112,7 +112,7 @@ Rules for network packets:
 
 FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the decomp) with one document-oriented window. The window shows a console (`CFLServerView`) or a summary form (`CFLSummaryForm`), switched by `SwitchView`. `InitInstance` loads `ServerResources.dll`, the original's DLL from the game installation ([resources.md](resources.md)), as the resource handle for all menus and dialogs.
 
-- **Exports.** The original exports 71 names. Seventy are its own copies of members of classes from shared headers (`CAccount`, `PlayerDB`, `IServerImpl`, `CDPServer`, `CGunWrapper`, `CDeadReckonedVector`, ...). They are byte-for-byte identical to the copies in the DLLs that own the classes. The 71st is `ServerLogf`. The decomp provides the same exports through `src/FLServer/FLServer.def`: 70 forwarders to the exports of the owner DLLs (ordinals as in the original) and one of its own.
+- **Exports.** The original exports 71 names. Seventy are its own copies of members of classes from shared headers (`CAccount`, `PlayerDB`, `IServerImpl`, `CDPServer`, `CGunWrapper`, `CDeadReckonedVector`, ...). They are byte-for-byte identical to the copies in the DLLs that own the classes. The 71st is `ServerLogf`. The decomp's FLServer.exe exports only `ServerLogf` (`src/FLServer/FLServer.def`).
 - **Threads.**
   - The startup thread runs `IServerImpl::Startup`. `PollStartupThread` collects the result.
   - The server thread loads `motd.dat` and runs the `Update` / `ElapseTime` loop under `g_ServerMutex`, with the run-permission handshake. It writes the frame time and `ServerStats` into the document.
