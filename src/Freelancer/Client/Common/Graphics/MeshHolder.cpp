@@ -274,14 +274,14 @@ void CMeshHolder::Update()
 
 // Alpha occupies the fifth user float. Leave the fourth untouched.
 // Retail: 0x004a1af0
-void CClientMeshHolder::SetColor(unsigned char const* rgba)
+void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
 {
     // The float 1/255, widened to double. m_UserFloats[3] is not written.
     double const INV255 = (double)0.003921568859368563f;
-    m_UserFloats[0] = (float)((double)rgba[0] * INV255);
-    m_UserFloats[1] = (float)((double)rgba[1] * INV255);
-    m_UserFloats[2] = (float)((double)rgba[2] * INV255);
-    m_UserFloats[4] = (float)((double)rgba[3] * INV255);
+    m_UserFloats[0] = (float)((double)colour.r * INV255);
+    m_UserFloats[1] = (float)((double)colour.g * INV255);
+    m_UserFloats[2] = (float)((double)colour.b * INV255);
+    m_UserFloats[4] = (float)((double)colour.a * INV255);
 }
 
 // Reuse an existing archetype if possible. Only a fresh load can enter the model cache here.

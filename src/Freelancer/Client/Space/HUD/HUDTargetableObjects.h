@@ -178,8 +178,8 @@ private:
     // One contact's bracket as 2-wide lines around record's screen square: corner cuts for a
     // hostile, corner angles otherwise, the side bars between the cuts for a watch-listed
     // hostile, and side marks for a player ship (blue when watch-listed) or a watch-listed
-    // object. color points at RGBA bytes. Nothing for a zero bracket radius.
-    static void DrawContactBracket(HUDContactRecord const* record, unsigned long const* color,
+    // object, in colour. Nothing for a zero bracket radius.
+    static void DrawContactBracket(HUDContactRecord const* record, ColorRGBA8 const& colour,
                                    bool hostile, bool watchListed);
     // The waypoint and best-path markers with their labels, every scanned
     // contact's reticle / off-screen arrow and player-ship name label, then the ship's target
@@ -188,8 +188,8 @@ private:
     // DrawTargetReticle's name label of a player ship.
     void DrawPlayerNameLabel(CShip const* ship, Vector const& point);
     // A diamond of 2-wide lines through the four edge midpoints of record's screen square, in
-    // the colour of the RGBA bytes at color; the third argument is not read.
-    static void DrawWaypointMarker(HUDContactRecord const* record, unsigned long const* color,
+    // colour; the third argument is not read.
+    static void DrawWaypointMarker(HUDContactRecord const* record, ColorRGBA8 const& colour,
                                    int bestPath);
     // The edge arrow of an off-screen waypoint record, and the pick of that record when the
     // cursor is over the arrow (g_HUDHoverRecord / g_HUDPickOverrideID).
@@ -336,11 +336,11 @@ extern CHUDTargetableObjects* g_HUDTargetableObjects;
 // controls.
 void HUDTargetableObjectsHideAlertsInLetterbox();
 
-// The colour of an off-screen / on-screen target marker into *outARGB, returned: the idle cyan
+// The colour of an off-screen / on-screen target marker into *outColour, returned: the idle cyan
 // when object's GetType fails; a waypoint violet, loot white, a guided munition or mine red;
 // otherwise, with the player in ObjDB bucket 1, its reputation colour (HUDReputationColor),
 // else the idle cyan.
-unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object);
+ColorRGBA8* HUDTargetMarkerColor(ColorRGBA8* outColour, IObjRW* object);
 
 // objectID is the object the HUD waypoint points at: with player waypoints, the first one's
 // position is the live waypoint (CHUD_Waypoint::IsWaypointAt) or its non-zero object id is

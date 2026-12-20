@@ -128,8 +128,8 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned cha
 // Retail: 0x00434310
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
-                                     unsigned char const colorRGBA[4],
-                                     unsigned char depthTested, float scale)
+                                     ColorRGBA8 const& colour, unsigned char depthTested,
+                                     float scale)
 {
     if (GetGameOption(GAME_OPT_SHIP_WIRES) == 0)
         return;
@@ -158,14 +158,14 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
         ifl->Release();
     }
 
-    ShadingPropertyValue colour;
-    colour.Type = MATERIAL_PARAM_VECTOR4;
+    ShadingPropertyValue tint;
+    tint.Type = MATERIAL_PARAM_VECTOR4;
     double const byteToUnit = 0.00392156862745098;
-    BitCopy(colour.Payload0, (float)((double)colorRGBA[0] * byteToUnit));
-    BitCopy(colour.Payload1, (float)((double)colorRGBA[1] * byteToUnit));
-    BitCopy(colour.Payload2, (float)((double)colorRGBA[2] * byteToUnit));
-    BitCopy(colour.Payload3, (float)((double)colorRGBA[3] * byteToUnit));
-    material->SetParameterValue(0, &colour);
+    BitCopy(tint.Payload0, (float)((double)colour.r * byteToUnit));
+    BitCopy(tint.Payload1, (float)((double)colour.g * byteToUnit));
+    BitCopy(tint.Payload2, (float)((double)colour.b * byteToUnit));
+    BitCopy(tint.Payload3, (float)((double)colour.a * byteToUnit));
+    material->SetParameterValue(0, &tint);
 
     Transform const* xform = nullptr;
     unsigned long slotFlags = flags;
@@ -186,7 +186,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
 // Retail: 0x00434630
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
                                             unsigned char drawChildren,
-                                            unsigned char const colorRGBA[4],
+                                            ColorRGBA8 const& colour,
                                             unsigned char depthTested, float scale,
                                             unsigned long flags)
 {
@@ -195,7 +195,7 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
     if (drawChildren == 0)
         orFlags |= DRAW_NO_CHILDREN;
     // The material selector is the constant 1.
-    SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, WIRE_MATERIAL, orFlags, colorRGBA,
+    SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, WIRE_MATERIAL, orFlags, colour,
                                     depthTested, scale);
 }
 
@@ -203,7 +203,7 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
 // own texture instead of binding the replaced material.
 // Retail: 0x00433f40
 int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char drawChildren,
-                                      unsigned char const colorRGBA[4],
+                                      ColorRGBA8 const& colour,
                                       unsigned char depthTested, float scale,
                                       unsigned char useColorizeTexture, unsigned long flags)
 {
@@ -231,14 +231,14 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
         ifl->Release();
     }
 
-    ShadingPropertyValue colour;
-    colour.Type = MATERIAL_PARAM_VECTOR4;
+    ShadingPropertyValue ambient;
+    ambient.Type = MATERIAL_PARAM_VECTOR4;
     double const byteToUnit = 0.00392156862745098;
-    BitCopy(colour.Payload0, (float)((double)colorRGBA[0] * byteToUnit));
-    BitCopy(colour.Payload1, (float)((double)colorRGBA[1] * byteToUnit));
-    BitCopy(colour.Payload2, (float)((double)colorRGBA[2] * byteToUnit));
-    BitCopy(colour.Payload3, (float)((double)colorRGBA[3] * byteToUnit));
-    material->SetParameterValue(COLORIZE_AMBIENT, &colour);
+    BitCopy(ambient.Payload0, (float)((double)colour.r * byteToUnit));
+    BitCopy(ambient.Payload1, (float)((double)colour.g * byteToUnit));
+    BitCopy(ambient.Payload2, (float)((double)colour.b * byteToUnit));
+    BitCopy(ambient.Payload3, (float)((double)colour.a * byteToUnit));
+    material->SetParameterValue(COLORIZE_AMBIENT, &ambient);
     ShadingPropertyValue options = {};
     options.Type = MATERIAL_PARAM_INTEGER;
     options.Payload0 = (useColorizeTexture != 0) ? 1u : 0u;
@@ -267,16 +267,16 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
 // Write depth with the black pass before drawing the depth-tested wire outline.
 // Retail: 0x00434670
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
-                                       unsigned char drawChildren, unsigned char const colorRGBA[4],
+                                       unsigned char drawChildren, ColorRGBA8 const& colour,
                                        float scale, unsigned long flags)
 {
-    unsigned char const black[4] = {0, 0, 0, 0};
+    ColorRGBA8 const black = {0, 0, 0, 0};
     SubmitWin3DMaterialEngineInstance(camera, engineInstance, drawChildren, black, 0, scale, 0,
                                       flags);
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL;
     if (drawChildren == 0)
         orFlags |= DRAW_NO_CHILDREN;
-    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colorRGBA, 1, scale);
+    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colour, 1, scale);
 }
 
 // A hit on any of the three centre planes counts. The rectangle edges are excluded.

@@ -9,6 +9,7 @@
 #pragma once
 
 #include "EngBase/IEngineInstance.h"
+#include "Common/ColorRGBA8.h"
 #include "Common/Equip.h"
 #include "Interface/Controls/ButtonMover.h"
 #include "Interface/EventHandler.h"
@@ -118,12 +119,12 @@ bool HUDIsMousePickBlocked();
 // GROUP_TYPE_ bit n (n = 1..19) -> 0x708 + n); 0 for any other value.
 unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType);
 
-// The damage colour of a part into *outARGB, damage = 1 - relative health: < 0.25 the HUD
-// chrome (g_HUDChromeColorRGBA); < 0.5 bytes {ff, 80, 40, ff}; <= 0.75 bytes {ff, 40, 40, ff};
+// The damage colour of a part into *outColour, damage = 1 - relative health: < 0.25 the HUD
+// chrome (g_HUDChromeColorRGBA); < 0.5 {ff, 80, 40, ff}; <= 0.75 {ff, 40, 40, ff};
 // above that a red that follows the UI pulse: t = NNUIPulsePhaseNorm(), flipped to 1 - t while
-// NNUIPulseDirection() is set, bytes {R, G, G, ff} with R = ftol(255 * t) and
-// G = ftol(R * t). Returns outARGB.
-unsigned long* HUDDamageColorARGB(unsigned long* outARGB, float damage);
+// NNUIPulseDirection() is set, {R, G, G, ff} with R = ftol(255 * t) and
+// G = ftol(R * t). Returns outColour.
+ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage);
 
 // The screen rectangle of two points through the Win3D camera's Project: a gives left / top,
 // b right / bottom, each truncated with ftol. A failed projection gives its corner 0, 0 (see
@@ -136,12 +137,12 @@ Vector* HUDTransformPoint(Transform const* xform, Vector* out, Vector const* in)
 // Return null if the handle is empty or refers to something other than a ship.
 CShip* HUDShipOfObjRw(IObjRW* objRw);
 
-// The reputation colour of other as the player sees it, into *outARGB: white
+// The reputation colour of other as the player sees it, into *outColour: white
 // (g_NNPaletteWhite) without both objects; purple (g_NNPalettePurple) while other's ship has a
 // pending trade request (SHIP_FLAG_TRADE_REQUEST); pink (g_NNPalettePink) for a player ship in
 // the player's group (CShip::GroupID); else by other's attitude towards player: <= -0.6 red,
 // >= 0.6 green, otherwise -- or when the query fails -- white.
-void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other);
+void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other);
 
 // The band of a reputation attitude: 0 at or below -0.6, 1 at or below -0.2, 4 at or above
 // 0.6, 3 above 0.2, otherwise 2.
@@ -285,7 +286,7 @@ protected:
     void ColourViewParts();
 
     // For a CEqObj view: every collision group root re-activated (no recursion)
-    // in the chrome colour, or the damage colour (HUDDamageColorARGB) while damaged, dimmed to
+    // in the chrome colour, or the damage colour (HUDDamageColor) while damaged, dimmed to
     // 70 % per byte, pulsed when it is the sub-target and the mouse may pick.
     void ColourGroupParts();
 

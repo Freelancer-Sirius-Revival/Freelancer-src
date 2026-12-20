@@ -181,8 +181,8 @@ void CUITextMsgButton::Draw()
     // non-interactive. Only the three colour bytes of m_CaptionAttrs are compared; a change
     // rebuilds the content.
     bool const hovered = Win3DGetHover() == this;
-    unsigned long pulseARGB = 0;
-    NNUIPulseBlendFromARGB(&pulseARGB, g_NNPaletteAmber);
+    ColorRGBA8 pulse = {0, 0, 0, 0};
+    NNUIPulseBlendFrom(&pulse, g_NNPaletteAmber);
     unsigned char* const attrs = reinterpret_cast<unsigned char*>(&m_CaptionAttrs.Packed);
 
     bool relayout = false;
@@ -190,14 +190,11 @@ void CUITextMsgButton::Draw()
     {
         if (hovered)
         {
-            unsigned char const r = (unsigned char)(pulseARGB & 0xff);
-            unsigned char const g = (unsigned char)((pulseARGB >> 8) & 0xff);
-            unsigned char const b = (unsigned char)((pulseARGB >> 16) & 0xff);
-            if (attrs[1] != r || attrs[2] != g || attrs[3] != b)
+            if (attrs[1] != pulse.r || attrs[2] != pulse.g || attrs[3] != pulse.b)
             {
-                attrs[1] = r;
-                attrs[2] = g;
-                attrs[3] = b;
+                attrs[1] = pulse.r;
+                attrs[2] = pulse.g;
+                attrs[3] = pulse.b;
                 relayout = true;
             }
         }

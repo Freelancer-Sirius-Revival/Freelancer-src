@@ -1149,7 +1149,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
     // The legend labels, hidden, in the idle palette colour (one stack
     // copy of g_NNPaletteCyan handed to all five).
-    unsigned long legendColor = g_NNPaletteCyan;
+    ColorRGBA8 legendColor = g_NNPaletteCyan;
     static float const LEGEND_Y[5] = {0.194f, 0.09f, 0.14f, -0.047f, -0.198f};
     static char const* const LEGEND_NAMES[5] = {"NavMapHostileLabel", "NavMapFriendlyLabel",
                                                 "NavMapNeutralLabel", "NavMapPlayerShipLabel",

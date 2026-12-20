@@ -102,7 +102,7 @@ enum WinButtonProperty
 // CCargoBarControl's own ids.
 enum WinCargoBarProperty
 {
-    BAR_PROP_COLOUR = 0x3f,            // param2 = the colour dword itself
+    BAR_PROP_COLOUR = 0x3f,            // param2 = the colour itself, PackRGBA's value
     BAR_PROP_FILL = 0x40,              // param2 = capacity, param3 = used
     BAR_PROP_SEGMENTS = 0x41,          // param2 = tail segment, param3 = head segment
 };
@@ -479,19 +479,19 @@ public:
                                      char const* hardpoint, float width, float height,
                                      float fontScale, unsigned ids, int justification,
                                      int textToolTipIDs, unsigned char topLeftAnchor);
-    // "CargoBarControl" + CCargoBarControl::Init (CargoBarControl.cpp). color / highlightColor
-    // are RGBA byte quads in a dword.
+    // "CargoBarControl" + CCargoBarControl::Init (CargoBarControl.cpp).
     CCargoBarControl* CreateCargoBarControl(char const* name, char const* meshPath,
                                            Vector const* newOffset, char const* hardpoint,
                                            Vector const* newHalfExtents, unsigned char horizontal,
-                                           int toolTip2IDs, unsigned color, unsigned highlightColor);
-    // "ShipViewControl" + CShipViewControl::Init (ShipViewControl.cpp). rectColor / wireColor
-    // point at RGBA byte quads.
+                                           int toolTip2IDs, ColorRGBA8 const& color,
+                                           ColorRGBA8 const& highlightColor);
+    // "ShipViewControl" + CShipViewControl::Init (ShipViewControl.cpp).
     CShipViewControl* CreateShipViewControl(char const* name, Vector const* rotSpeed,
                                            Vector const* newOffset, Vector const* ypr,
                                            Vector const* newViewSize, char const* hardpoint,
-                                           bool showRect, bool showWire, unsigned const* rectColor,
-                                           unsigned const* wireColor);
+                                           bool showRect, bool showWire,
+                                           ColorRGBA8 const& rectColor,
+                                           ColorRGBA8 const& wireColor);
     // "EditControl" + CNNTextControl::Init with the helper's arguments 2..10 and a trailing 0
     // for Init's last (topLeftAnchor) argument.
     CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,

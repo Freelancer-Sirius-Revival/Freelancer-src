@@ -302,11 +302,10 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         }
         // The HUD chrome colour with a third of its alpha, as both of STATIC_PROP_COLOURS's
         // arguments.
-        unsigned char colour[4];
-        memcpy(colour, g_HUDChromeColorRGBA, sizeof(colour));
-        colour[3] = (unsigned char)(colour[3] / 3);
-        m_UnfriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(colour),
-                                         reinterpret_cast<uintptr_t>(colour));
+        ColorRGBA8 colour = g_HUDChromeColorRGBA;
+        colour.a = (unsigned char)(colour.a / 3);
+        m_UnfriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
+                                         reinterpret_cast<uintptr_t>(&colour));
 
         sprintf(controlName, "PlayerInfofriendlyBar%d", row);
         {
@@ -315,8 +314,8 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                 STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
                 FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
         }
-        m_FriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(colour),
-                                       reinterpret_cast<uintptr_t>(colour));
+        m_FriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&colour),
+                                       reinterpret_cast<uintptr_t>(&colour));
     }
 
     {
@@ -471,12 +470,12 @@ void CNNPlayerInfo::Draw()
         m_FactionNames[row]->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(faction.GroupID), 0);
 
         // The colour by attitude, pulsed for the player's own group.
-        unsigned long colour = 0;
-        NNReputationColorARGB(&colour, faction.Attitude);
+        ColorRGBA8 colour = {0, 0, 0, 0};
+        NNReputationColor(&colour, faction.Attitude);
         if (affiliation == faction.GroupID)
         {
-            unsigned long pulsed = 0;
-            NNUIPulseBlendFromARGB(&pulsed, colour);
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulsed, colour);
             colour = pulsed;
         }
         m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);

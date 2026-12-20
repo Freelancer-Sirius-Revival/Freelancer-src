@@ -7,6 +7,7 @@
 
 // The constructor zeroes the colours; the rest is left for Create's InitTextDefaults.
 
+#include "Common/ColorRGBA8.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/Win3D.h"
 
@@ -41,12 +42,12 @@ protected:
     float m_Width;                    // the text box, in world units at this depth
     float m_Height;
     float m_Bounds[4];                // {0, 0, width, -height}, rebuilt by Draw
-    unsigned long m_ColorIdle;
-    unsigned long m_ColorPulse;       // pulse base, g_NNPaletteAmber
+    ColorRGBA8 m_ColorIdle;
+    ColorRGBA8 m_ColorPulse;          // pulse base, g_NNPaletteAmber
     // The original has a colour here that the constructor zeroes and the tool tip's ApplyHover()
     // sets; nothing reads it.
-    unsigned long m_BackgroundColor;  // the box the rollover / tool tip Draw fills
-    unsigned long m_ColorInactive;
+    ColorRGBA8 m_BackgroundColor;     // the box the rollover / tool tip Draw fills
+    ColorRGBA8 m_ColorInactive;
 
     // The original has a byte here that InitTextDefaults() and the rollover's Create() zero and
     // the tool tip's ApplyHover() sets to 1; nothing reads it.

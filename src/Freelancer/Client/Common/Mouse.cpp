@@ -234,7 +234,7 @@ namespace
         FixedString<24> m_ShapeName;  // "shape"
         float m_HotspotX;         // "hotspot" [0]
         float m_HotspotY;         // "hotspot" [1]
-        unsigned char m_Color[4]; // "color" R, G, B, A (each 0..0xff; A 0 reads as 0xff)
+        ColorRGBA8 m_Color;       // "color" (each 0..0xff; A 0 reads as 0xff)
         CursorBlend m_Blend;      // "blend" -- the DrawCursor blend-mode switch
         float m_Scale;            // "scale"
         float m_Angle;            // "angle", or m_Spin * time
@@ -264,8 +264,7 @@ namespace
             strncat(m_Name.Data, suffix, sizeof(m_Name.Data) - 1 - m_Name.Length);
             m_Name.Length = (unsigned)strlen(m_Name.Data);
         }
-        // The colour as R, G, B, A bytes in memory order (the NeuroNet palette's layout).
-        void SetColour(unsigned long rgba) { memcpy(m_Color, &rgba, sizeof(m_Color)); }
+        void SetColour(ColorRGBA8 const& colour) { m_Color = colour; }
     };
 
     // m_Fps starts at zero. It is read only after "anim" has stored it (Animate tests
@@ -282,10 +281,7 @@ namespace
         m_Shape = nullptr;
         m_HotspotX = 0.0f;
         m_HotspotY = 0.0f;
-        m_Color[3] = 0xff;
-        m_Color[2] = 0xff;
-        m_Color[1] = 0xff;
-        m_Color[0] = 0xff;
+        m_Color = {0xff, 0xff, 0xff, 0xff};
         m_Blend = CURSOR_BLEND_ONE_ONE;
         m_Scale = 1.0f;
         m_Spin = 0.0f;
@@ -1080,10 +1076,10 @@ namespace
                     int alpha = (int)reader.GetValueFloat(3);
                     if (alpha == 0)
                         alpha = 0xff;
-                    cursor->m_Color[0] = (unsigned char)ClampColorByte(red);
-                    cursor->m_Color[1] = (unsigned char)ClampColorByte(green);
-                    cursor->m_Color[2] = (unsigned char)ClampColorByte(blue);
-                    cursor->m_Color[3] = (unsigned char)ClampColorByte(alpha);
+                    cursor->m_Color.r = (unsigned char)ClampColorByte(red);
+                    cursor->m_Color.g = (unsigned char)ClampColorByte(green);
+                    cursor->m_Color.b = (unsigned char)ClampColorByte(blue);
+                    cursor->m_Color.a = (unsigned char)ClampColorByte(alpha);
                 }
                 else if (reader.IsValue("anim"))
                 {
@@ -1493,7 +1489,7 @@ void MouseCursorToSystemCursor()
 }
 
 // Preserve the animation frame when substituting a tinted targeting cursor.
-void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba)
+void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& colour)
 {
     if (!s_CursorsReady || s_CurrentCursor == nullptr)
         return;
@@ -1505,7 +1501,7 @@ void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba
     if (!s_TargetCursorVariantValid[variant][form])
         return;
     MouseCursor* const cursor = &s_TargetCursorVariants[variant][form];
-    cursor->SetColour(rgba);
+    cursor->SetColour(colour);
     cursor->SetFrame(s_CurrentCursor->GetFrame());
     s_CurrentCursor = cursor;
 }

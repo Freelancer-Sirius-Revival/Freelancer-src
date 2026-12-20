@@ -31,7 +31,7 @@ void BindMapModelview(CNNNavMap const* map, float depth);
 // SRCALPHA / INVSRCALPHA.
 void BeginMapLines(CNNNavMap const* map, float depth);
 
-// A band of two triangle pairs either side of from -> to, centerRGBA on the line, edgeRGBA at
-// the edges (into the caller's triangle list).
-void NavMapDrawBand(float const* from, float const* to, unsigned char const* centerRGBA,
-                    unsigned char const* edgeRGBA, float width);
+// A band of two triangle pairs either side of from -> to, centerColour on the line, edgeColour
+// at the edges (into the caller's triangle list).
+void NavMapDrawBand(float const* from, float const* to, ColorRGBA8 const& centerColour,
+                    ColorRGBA8 const& edgeColour, float width);

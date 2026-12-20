@@ -190,7 +190,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     {
         CNNTextControl* const text = m_ButtonTexts[index];
         text->SetBlinkColourOn(g_HUDChromeColorRGBA);
-        text->SetBlinkColourOff(&g_NNPaletteAmber);
+        text->SetBlinkColourOff(g_NNPaletteAmber);
     }
 
     Vector const infoFramePosition = {buttonX, -0.2f, zFar};
@@ -687,7 +687,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
         caption->SetProperty(WIN_PROP_BLINK, 0, 0);
-        caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(g_HUDChromeColorRGBA), 0);
+        caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_HUDChromeColorRGBA), 0);
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:

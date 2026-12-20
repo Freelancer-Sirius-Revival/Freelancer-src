@@ -39,9 +39,9 @@ namespace
     }
 
     // The default frame, selected-row and hovered-row colours, read only by the constructor.
-    unsigned long const UI_FAST_TABLE_FRAME_RGBA = 0xff00ff00;
-    unsigned long const UI_FAST_TABLE_SELECTED_RGBA = 0xa00000a0;
-    unsigned long const UI_FAST_TABLE_HOVERED_RGBA = 0x80808080;
+    ColorRGBA8 const UI_FAST_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
+    ColorRGBA8 const UI_FAST_TABLE_SELECTED_RGBA = {0xa0, 0x00, 0x00, 0xa0};
+    ColorRGBA8 const UI_FAST_TABLE_HOVERED_RGBA = {0x80, 0x80, 0x80, 0x80};
 
     constexpr unsigned NO_HOVER_INDEX = 0xffffffffu;
 
@@ -598,9 +598,9 @@ bool CUIFastTable::GetSelectedRow(unsigned* outRow)
 }
 
 // Retail: 0x0058d560
-void CUIFastTable::SetFrameColor(unsigned long const* rgba)
+void CUIFastTable::SetFrameColor(ColorRGBA8 const& colour)
 {
-    m_FrameRGBA = *rgba;
+    m_FrameRGBA = colour;
 }
 
 // Retail: 0x0058d570
@@ -1080,12 +1080,12 @@ void CUIFastTable::Update()
     MouseSetCursor("Arrow", false);
 }
 
-void CUIFastTable::DrawRowQuad(unsigned long const* rgba, unsigned row) const
+void CUIFastTable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
 {
     // A table without columns (a page file table line with 0 columns) has no row to draw.
     if (m_ColEdges.empty())
         return;
-    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rgba));
+    Win3DColor4Ubv(colour);
     Win3DBegin(WIN3D_QUADS);
     Win3DVertex3f(m_ColEdges[0], m_RowEdges[row], 0.0f);
     Win3DVertex3f(m_Width, m_RowEdges[row], 0.0f);
@@ -1111,16 +1111,16 @@ void CUIFastTable::Draw()
     if (m_RowHighlights != 0)
     {
         if (m_Selected != 0)
-            DrawRowQuad(&m_SelectedRGBA, m_SelectedRow);
+            DrawRowQuad(m_SelectedRGBA, m_SelectedRow);
         if (m_Hovered != 0)
-            DrawRowQuad(&m_HoveredRGBA, m_HoveredRow);
+            DrawRowQuad(m_HoveredRGBA, m_HoveredRow);
     }
 
     CBaseRichTextWin::Draw();
 
     Win3DBindModelview(nullptr, &Placement);
     UIFastTableSetDrawStates();
-    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_FrameRGBA));
+    Win3DColor4Ubv(m_FrameRGBA);
     if (m_DrawBorder != 0)
     {
         Win3DBegin(WIN3D_LINES);
@@ -1190,9 +1190,9 @@ void CUIFastTable::Draw()
         while (!m_RowEdges.empty() && last + 1 < m_RowEdges.size() && m_Rows[last + 1].GroupID == group)
             ++last;
     }
-    unsigned long color = 0;
-    NNUIPulseBlendFromARGB(&color, g_NNPaletteAmber);
-    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&color));
+    ColorRGBA8 color = {0, 0, 0, 0};
+    NNUIPulseBlendFrom(&color, g_NNPaletteAmber);
+    Win3DColor4Ubv(color);
     Win3DBegin(WIN3D_LINE_LOOP);
     Win3DVertex3f(m_ColEdges[0], m_RowEdges[first], 0.0f);
     Win3DVertex3f(m_Width, m_RowEdges[first], 0.0f);

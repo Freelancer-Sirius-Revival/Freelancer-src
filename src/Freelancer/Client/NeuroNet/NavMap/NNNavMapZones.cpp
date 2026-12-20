@@ -537,14 +537,12 @@ bool CNNNavMap::BuildZoneShading()
 
         // The colour by feeling (amber in the mineable mode), at half alpha outside
         // the political and patrol modes.
-        unsigned long colourDword = 0;
-        NNReputationColorARGB(&colourDword, feel);
+        ColorRGBA8 colour = {0, 0, 0, 0};
+        NNReputationColor(&colour, feel);
         if (mode == NAV_MAP_FILTER_MINEABLE)
-            colourDword = g_NNPaletteAmber;
-        unsigned char rgba[4];
-        memcpy(rgba, &colourDword, sizeof(rgba));
+            colour = g_NNPaletteAmber;
         if (mode != NAV_MAP_FILTER_PATROL && mode != NAV_MAP_FILTER_POLITICAL)
-            rgba[3] = (unsigned char)((int)((double)rgba[3] * (double)NAV_MAP_HALF));
+            colour.a = (unsigned char)((int)((double)colour.a * (double)NAV_MAP_HALF));
 
         // The zone's size and transform in map units, its shape.
         Vector size = ZoneMapSize(zone, m_SystemScale);
@@ -655,10 +653,10 @@ bool CNNNavMap::BuildZoneShading()
             ProjectToFrame(this, frame, points[index]);
 
         // The ARGB dword; the 6000-vertex buffer ends the build.
-        unsigned long const argb = ((unsigned long)rgba[3] << 24) |
-                                   ((unsigned long)rgba[0] << 16) |
-                                   ((unsigned long)rgba[1] << 8) |
-                                   (unsigned long)rgba[2];
+        unsigned long const argb = ((unsigned long)colour.a << 24) |
+                                   ((unsigned long)colour.r << 16) |
+                                   ((unsigned long)colour.g << 8) |
+                                   (unsigned long)colour.b;
         if (m_ShadeVertexCount + pointCount >= 6000)
             return true;
         for (int index = 0; index < pointCount; ++index)
@@ -1334,8 +1332,8 @@ void CNNNavMap::DrawZoneOutlines()
             // to transparent at the edges).
             for (int index = 0; index < pointCount; ++index)
                 ProjectToFrame(this, frame, points[index]);
-            unsigned char const centre[4] = {0xff, 0x00, 0x00, 0xff};
-            unsigned char const edge[4] = {0x1f, 0x00, 0x00, 0x00};
+            ColorRGBA8 const centre = {0xff, 0x00, 0x00, 0xff};
+            ColorRGBA8 const edge = {0x1f, 0x00, 0x00, 0x00};
             for (int index = 0; index < pointCount - 1; ++index)
             {
                 Vector from = points[index];

@@ -235,7 +235,7 @@ void CLoadingScreen::Update(float deltaSeconds)
         if (bar->Text != nullptr)
         {
             // WIN_PROP_COLOUR takes a copy of the idle colour.
-            unsigned long color = NNUIPulseIdleARGB();
+            ColorRGBA8 color = NNUIPulseIdleColor();
             bar->Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
             bar->Text->Draw();
         }

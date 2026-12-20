@@ -687,7 +687,7 @@ void CHUD_Status::RefreshWeaponRows()
     }
     for (int slot = 0;;)
     {
-        unsigned long color = g_NNPaletteCyan;
+        ColorRGBA8 color = g_NNPaletteCyan;
         if (m_Weapons[row].Active != 0)
         {
             color = g_NNPaletteGreen;
@@ -697,8 +697,8 @@ void CHUD_Status::RefreshWeaponRows()
         {
             if (!HUDIsMousePickBlocked())
             {
-                unsigned long pulsed = 0;
-                NNUIPulseBlendFromARGB(&pulsed, color);
+                ColorRGBA8 pulsed = {0, 0, 0, 0};
+                NNUIPulseBlendFrom(&pulsed, color);
                 color = pulsed;
             }
         }

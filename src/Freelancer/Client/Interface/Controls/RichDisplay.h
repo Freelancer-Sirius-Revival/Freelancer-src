@@ -11,6 +11,7 @@
 
 #include "Interface/EventHandler.h"
 #include "ToolTipHoverInfo.h"
+#include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
 
 #include "Common/RenderDisplayList.h"
@@ -70,7 +71,7 @@ public:
     virtual ToolTipHoverInfo* GetToolTipHoverInfo();
 
     void SetDrawFrame(bool draw);
-    void SetFrameColor(unsigned long const* rgba);
+    void SetFrameColor(ColorRGBA8 const& colour);
     void SetNeverHit(bool never);
     void SetToolTipEnabled(bool enabled);
     void SetScrollOrigin(int scrollX, int scrollY);
@@ -117,7 +118,7 @@ protected:
     unsigned char m_LayoutDirty;
     unsigned char m_SurfaceDirty;
     unsigned char m_DrawFrame;
-    unsigned char m_FrameColor[4];
+    ColorRGBA8 m_FrameColor;
     unsigned char m_AutoScrollbar;
     int m_AlignMode;
     ToolTipHoverInfo m_HoverInfo;
@@ -270,7 +271,7 @@ protected:
     unsigned char m_CaretVisible;
     float m_CaretTimer;
     float m_CaretPeriod;
-    unsigned char m_CaretColor[4];        // RGBA for Win3DColor4Ubv
+    ColorRGBA8 m_CaretColor;
     float m_CaretHeightScale;
     unsigned char m_Editable;
     std::vector<RichEditCell> m_Cells;

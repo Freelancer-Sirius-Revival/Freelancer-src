@@ -338,8 +338,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDsCut(m_MotdHeader, IDS_SERVER_NEWS);
     LoadIDsCut(m_DetailsRestricted, IDS_OTHER_INFORMATION);
 
-    unsigned long const* const chromeColor =
-        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA);
+    ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
     m_CharacterTable->SetFrameColor(chromeColor);
     m_CharacterTable->SetGrabDistance(0.00400000019f);
     m_CharacterTable->SetResizable(false, true);

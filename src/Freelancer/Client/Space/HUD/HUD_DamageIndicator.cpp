@@ -137,65 +137,55 @@ namespace
         return true;
     }
 
-    // The tint and draw tail shared by all four arrows: the byte quad into the holder, then the
+    // The tint and draw tail shared by all four arrows: the colour into the holder, then the
     // instance drawn with the Win3D camera.
-    void DrawPart(HUDDamageIndicatorPart& part, unsigned char const* colour)
+    void DrawPart(HUDDamageIndicatorPart& part, ColorRGBA8 const& colour)
     {
         part.Holder.SetColor(colour);
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.Holder.EngineInstance, 1.0f, 0, nullptr,
                                nullptr);
     }
 
-    // The colour the first two arrows build: from g_NNPaletteRed's bytes 0, 2, 1 and the alpha.
-    // Bytes 1 and 2 are rounded to float before the x255; byte 0's /255*255 round trip stays in
-    // double (it lands one below for 24 byte values).
-    void VerticalArrowColour(float alpha, unsigned char* outColour)
+    // The colour the first two arrows build: g_NNPaletteRed's red, blue, green (green and blue
+    // swapped) and the alpha. Green and blue are rounded to float before the x255; red's
+    // /255*255 round trip stays in double (it lands one below for 24 byte values).
+    void VerticalArrowColour(float alpha, ColorRGBA8* outColour)
     {
-        unsigned long const palette = g_NNPaletteRed;
-        int const byte0 = (int)(palette & 0xff);
-        int const byte1 = (int)((palette >> 8) & 0xff);
-        int const byte2 = (int)((palette >> 16) & 0xff);
-        float const byte1F = (float)((double)byte1 * INV255);
-        float const byte2F = (float)((double)byte2 * INV255);
-        outColour[0] = 0;
-        outColour[1] = 0;
-        outColour[2] = 0;
-        outColour[3] = 0;
-        outColour[0] = (unsigned char)(
-            ClampByte((int)((double)byte0 * INV255 * BYTE_SCALE)));
-        outColour[1] = (unsigned char)(
-            ClampByte((int)((double)byte2F * BYTE_SCALE)));
-        outColour[2] = (unsigned char)(
-            ClampByte((int)((double)byte1F * BYTE_SCALE)));
-        outColour[3] = (unsigned char)(
+        ColorRGBA8 const& palette = g_NNPaletteRed;
+        float const greenF = (float)((double)palette.g * INV255);
+        float const blueF = (float)((double)palette.b * INV255);
+        outColour->r = (unsigned char)(
+            ClampByte((int)((double)palette.r * INV255 * BYTE_SCALE)));
+        outColour->g = (unsigned char)(
+            ClampByte((int)((double)blueF * BYTE_SCALE)));
+        outColour->b = (unsigned char)(
+            ClampByte((int)((double)greenF * BYTE_SCALE)));
+        outColour->a = (unsigned char)(
             ClampByte((int)((double)alpha * BYTE_SCALE)));
     }
 
     // Each float x255, truncated, clamped to 0..255, into bytes 0..3.
     // Retail: 0x004d6a40
-    void ColourFromFloats(unsigned char* outColour, float r, float g, float b, float a)
+    void ColourFromFloats(ColorRGBA8* outColour, float r, float g, float b, float a)
     {
-        outColour[0] = (unsigned char)(
+        outColour->r = (unsigned char)(
             ClampByte((int)((double)r * BYTE_SCALE)));
-        outColour[1] = (unsigned char)(
+        outColour->g = (unsigned char)(
             ClampByte((int)((double)g * BYTE_SCALE)));
-        outColour[2] = (unsigned char)(
+        outColour->b = (unsigned char)(
             ClampByte((int)((double)b * BYTE_SCALE)));
-        outColour[3] = (unsigned char)(
+        outColour->a = (unsigned char)(
             ClampByte((int)((double)a * BYTE_SCALE)));
     }
 
-    // The colour the last two arrows build through ColourFromFloats(): the same bytes 0, 2, 1,
-    // each rounded to a float first.
-    void HorizontalArrowColour(float alpha, unsigned char* outColour)
+    // The colour the last two arrows build through ColourFromFloats(): the same red, blue,
+    // green, each rounded to a float first.
+    void HorizontalArrowColour(float alpha, ColorRGBA8* outColour)
     {
-        unsigned long const palette = g_NNPaletteRed;
-        int const byte0 = (int)(palette & 0xff);
-        int const byte1 = (int)((palette >> 8) & 0xff);
-        int const byte2 = (int)((palette >> 16) & 0xff);
-        ColourFromFloats(outColour, (float)((double)byte0 * INV255),
-                         (float)((double)byte2 * INV255),
-                         (float)((double)byte1 * INV255), alpha);
+        ColorRGBA8 const& palette = g_NNPaletteRed;
+        ColourFromFloats(outColour, (float)((double)palette.r * INV255),
+                         (float)((double)palette.b * INV255),
+                         (float)((double)palette.g * INV255), alpha);
     }
 } // namespace
 
@@ -348,29 +338,27 @@ void CHUD_DamageIndicator::Draw()
         return;
     }
 
-    unsigned char colour[4];
+    ColorRGBA8 colour;
     float alpha = 0.0f;
     if (FlashAlpha(m_PartDeg0.Flash, &alpha))
     {
-        VerticalArrowColour(alpha, colour);
+        VerticalArrowColour(alpha, &colour);
         DrawPart(m_PartDeg0, colour);
     }
     if (FlashAlpha(m_PartDeg180.Flash, &alpha))
     {
-        VerticalArrowColour(alpha, colour);
+        VerticalArrowColour(alpha, &colour);
         DrawPart(m_PartDeg180, colour);
     }
     if (FlashAlpha(m_PartDegMinus90.Flash, &alpha))
     {
-        HorizontalArrowColour(alpha, colour);
+        HorizontalArrowColour(alpha, &colour);
         DrawPart(m_PartDegMinus90, colour);
     }
     if (!FlashAlpha(m_PartDeg90.Flash, &alpha))
         return;
 
-    // The quad is zeroed before HorizontalArrowColour() fills it.
-    memset(colour, 0, sizeof(colour));
-    HorizontalArrowColour(alpha, colour);
+    HorizontalArrowColour(alpha, &colour);
     DrawPart(m_PartDeg90, colour);
 }
 

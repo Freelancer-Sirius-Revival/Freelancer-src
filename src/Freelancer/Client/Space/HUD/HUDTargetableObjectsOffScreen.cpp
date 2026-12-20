@@ -100,12 +100,11 @@ namespace
 
     // A palette colour at three quarters (each byte * 3 / 4 as a signed division) as the
     // current colour.
-    void SetDimmedPaletteColor(unsigned long argb)
+    void SetDimmedPaletteColor(ColorRGBA8 const& colour)
     {
-        unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(&argb);
-        Win3DColor3Ub((unsigned char)(((int)bytes[0] * 3) / 4),
-                      (unsigned char)(((int)bytes[1] * 3) / 4),
-                      (unsigned char)(((int)bytes[2] * 3) / 4));
+        Win3DColor3Ub((unsigned char)(((int)colour.r * 3) / 4),
+                      (unsigned char)(((int)colour.g * 3) / 4),
+                      (unsigned char)(((int)colour.b * 3) / 4));
     }
 
     Vector EdgeArrowPoint(Vector const& local)
@@ -219,8 +218,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     if (fade > 1.0)
         fade = 1.0;
     int const alpha = (int)(fade * (double)255.0f);
-    unsigned char const backgroundRGBA[4] = {0x0c, 0x3e, 0x7a,
-                                             (unsigned char)alpha};
+    ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, (unsigned char)alpha};
 
     // GetPlayerObjRW's result is not used.
     Win3DEnable(WIN3D_BLEND);
@@ -230,20 +228,19 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
 
     // Violet for a waypoint, else the marker colour; an object the comm watches is amber over
     // either; the alpha byte replaced.
-    unsigned long color;
+    ColorRGBA8 color;
     if (waypoint)
     {
         color = g_NNPaletteViolet;
     }
     else
     {
-        unsigned long marker = 0;
+        ColorRGBA8 marker = {0, 0, 0, 0};
         color = *HUDTargetMarkerColor(&marker, object);
     }
     if (watched)
         color = g_NNPaletteAmber;
-    reinterpret_cast<unsigned char*>(&color)[3] = (unsigned char)alpha;
-    unsigned char const* const colorRGBA = reinterpret_cast<unsigned char const*>(&color);
+    color.a = (unsigned char)alpha;
 
     // The contact's centre in the listener camera's frame through g_HUDObjectsMath's
     // InverseTransform.
@@ -287,8 +284,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         {
             if (m_LootArrowTile != nullptr && m_LootArrowBackground != nullptr)
             {
-                NNMontageDrawTileAt(m_LootArrowBackground, point, backgroundRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
-                NNMontageDrawTileAt(m_LootArrowTile, point, colorRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_LootArrowBackground, point, background, 0.05f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_LootArrowTile, point, color, 0.05f, MONTAGE_MIRROR_NONE, angle);
             }
             playerTiles = playerShip;
         }
@@ -302,13 +299,13 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         }
         else if (m_NSTargetArrow != nullptr && m_NSArrowBackground != nullptr)
         {
-            NNMontageDrawTileAt(m_NSArrowBackground, point, backgroundRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
-            NNMontageDrawTileAt(m_NSTargetArrow, point, colorRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_NSArrowBackground, point, background, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_NSTargetArrow, point, color, 0.05f, MONTAGE_MIRROR_NONE, angle);
         }
         if (playerTiles && m_PlayerArrow != nullptr && m_PlayerArrowBackground != nullptr)
         {
-            NNMontageDrawTileAt(m_PlayerArrowBackground, point, backgroundRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
-            NNMontageDrawTileAt(m_PlayerArrow, point, colorRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_PlayerArrowBackground, point, background, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_PlayerArrow, point, color, 0.05f, MONTAGE_MIRROR_NONE, angle);
         }
     }
 
@@ -319,8 +316,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
         {
             float const size = isTarget ? 0.1f : 0.05f;
-            NNMontageDrawTileAt(m_WaypointArrowBackground, point, backgroundRGBA, size, MONTAGE_MIRROR_NONE, 0.0f);
-            NNMontageDrawTileAt(m_WaypointArrow, point, colorRGBA, size, MONTAGE_MIRROR_NONE, 0.0f);
+            NNMontageDrawTileAt(m_WaypointArrowBackground, point, background, size, MONTAGE_MIRROR_NONE, 0.0f);
+            NNMontageDrawTileAt(m_WaypointArrow, point, color, size, MONTAGE_MIRROR_NONE, 0.0f);
             if (IsCursorOverEdgeArrow(arrowPos, 0.02733f))
             {
                 g_HUDHoverRecord = record;
@@ -340,24 +337,23 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         {
             if (hat)
             {
-                unsigned long hatColor = color;
-                reinterpret_cast<unsigned char*>(&hatColor)[3] = (unsigned char)alpha;
-                NNMontageDrawTileAt(m_CurrentTargetArrowHat, point,
-                                    reinterpret_cast<unsigned char const*>(&hatColor), 0.1f, MONTAGE_MIRROR_NONE,
+                ColorRGBA8 hatColor = color;
+                hatColor.a = (unsigned char)alpha;
+                NNMontageDrawTileAt(m_CurrentTargetArrowHat, point, hatColor, 0.1f, MONTAGE_MIRROR_NONE,
                                     angle);
             }
             ButtonMontageTile const* second;
             if (playerShip)
             {
-                NNMontageDrawTileAt(m_PlayerArrow, point, backgroundRGBA, 0.1f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_PlayerArrow, point, background, 0.1f, MONTAGE_MIRROR_NONE, angle);
                 second = m_PlayerArrow;
             }
             else
             {
-                NNMontageDrawTileAt(m_CurrentTargetArrow, point, backgroundRGBA, 0.1f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_CurrentTargetArrow, point, background, 0.1f, MONTAGE_MIRROR_NONE, angle);
                 second = m_CurrentTargetArrowOutline;
             }
-            NNMontageDrawTileAt(second, point, colorRGBA, 0.1f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(second, point, color, 0.1f, MONTAGE_MIRROR_NONE, angle);
         }
 
         DrawOffScreenTargetBars(object, arrowXform);
@@ -366,10 +362,9 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     else if (hat && m_NSTargetHat != nullptr)
     {
         // A watch-listed / best-path non-target's hat at 0.05.
-        unsigned long hatColor = color;
-        reinterpret_cast<unsigned char*>(&hatColor)[3] = (unsigned char)alpha;
-        NNMontageDrawTileAt(m_NSTargetHat, point, reinterpret_cast<unsigned char const*>(&hatColor),
-                            0.05f, MONTAGE_MIRROR_NONE, angle);
+        ColorRGBA8 hatColor = color;
+        hatColor.a = (unsigned char)alpha;
+        NNMontageDrawTileAt(m_NSTargetHat, point, hatColor, 0.05f, MONTAGE_MIRROR_NONE, angle);
     }
 
     // The cursor over the arrow makes the object the forced pick and clears the hover record.
@@ -444,16 +439,12 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
     // The fills -- health in red, shield in blue -- each only above 0 (ordered).
     if (healthBar && health > 0.0f)
     {
-        unsigned char const* const red =
-            reinterpret_cast<unsigned char const*>(&g_NNPaletteRed);
-        Win3DColor3Ub(red[0], red[1], red[2]);
+        Win3DColor3Ub(g_NNPaletteRed.r, g_NNPaletteRed.g, g_NNPaletteRed.b);
         EmitBarQuad(m_HealthBarRect, health, true);
     }
     if (shieldActive && shieldFraction > 0.0f)
     {
-        unsigned char const* const blue =
-            reinterpret_cast<unsigned char const*>(&g_NNPaletteBlue);
-        Win3DColor3Ub(blue[0], blue[1], blue[2]);
+        Win3DColor3Ub(g_NNPaletteBlue.r, g_NNPaletteBlue.g, g_NNPaletteBlue.b);
         EmitBarQuad(m_ShieldBarRect, shieldFraction, true);
     }
     Win3DEnd();

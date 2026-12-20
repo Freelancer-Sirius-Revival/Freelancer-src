@@ -30,9 +30,9 @@ namespace
 
     // The default frame, selected-row and hovered-row colours, read only by the constructor and
     // never written. R, G, B, A byte order.
-    unsigned char const UI_TABLE_FRAME_RGBA[4] = {0x00, 0xff, 0x00, 0xff};
-    unsigned char const UI_TABLE_SELECTED_RGBA[4] = {0xa0, 0x00, 0x00, 0xa0};
-    unsigned char const UI_TABLE_HOVERED_RGBA[4] = {0x80, 0x80, 0x80, 0x80};
+    ColorRGBA8 const UI_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
+    ColorRGBA8 const UI_TABLE_SELECTED_RGBA = {0xa0, 0x00, 0x00, 0xa0};
+    ColorRGBA8 const UI_TABLE_HOVERED_RGBA = {0x80, 0x80, 0x80, 0x80};
 
     // The seven render states both halves of Draw set.
     void UITableSetDrawStates()
@@ -48,9 +48,9 @@ namespace
 } // namespace
 
 // Draw's highlight quad for the given row.
-void CUITable::DrawRowQuad(unsigned char const* rgba, unsigned row) const
+void CUITable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
 {
-    Win3DColor4Ubv(rgba);
+    Win3DColor4Ubv(colour);
     Win3DBegin(WIN3D_QUADS);
     Win3DVertex3f(m_ColumnEdges[0], m_RowEdges[row], 0.0f);
     Win3DVertex3f(m_Width, m_RowEdges[row], 0.0f);
@@ -101,12 +101,9 @@ CUITable::CUITable()
     , m_DragOffset(0.0f)
 {
     TransformSetIdentity(m_InverseTransform);
-    for (int i = 0; i < 4; ++i)
-    {
-        m_FrameRGBA[i] = UI_TABLE_FRAME_RGBA[i];
-        m_HoveredRGBA[i] = UI_TABLE_HOVERED_RGBA[i];
-        m_SelectedRGBA[i] = UI_TABLE_SELECTED_RGBA[i];
-    }
+    m_FrameRGBA = UI_TABLE_FRAME_RGBA;
+    m_HoveredRGBA = UI_TABLE_HOVERED_RGBA;
+    m_SelectedRGBA = UI_TABLE_SELECTED_RGBA;
     m_RowResizeCursor = static_cast<HCURSOR>(
         LoadImageA(nullptr, MAKEINTRESOURCEA(32645), IMAGE_CURSOR, 0, 0, LR_SHARED));
     m_ColumnResizeCursor = static_cast<HCURSOR>(

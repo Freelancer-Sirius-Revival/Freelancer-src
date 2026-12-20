@@ -16,8 +16,8 @@
 #include <stdint.h>
 #include <string.h>
 
-unsigned char g_ListBoxShadeRGBA[4] = {0x37u, 0x49u, 0x5au, 0xffu};
-unsigned char g_ListBoxLightRGBA[4] = {0x9bu, 0xcdu, 0xffu, 0xffu};
+ColorRGBA8 g_ListBoxShadeRGBA = {0x37, 0x49, 0x5a, 0xff};
+ColorRGBA8 g_ListBoxLightRGBA = {0x9b, 0xcd, 0xff, 0xff};
 
 // Retail: 0x005a2100
 CUIListBoxBase::CUIListBoxBase()
@@ -158,22 +158,20 @@ void CUIListBoxBase::Draw()
     for (; index < end; ++index)
     {
         // Selected, pulsing highlight, else the HUD chrome colour.
-        unsigned long color = 0;
+        ColorRGBA8 color = {0, 0, 0, 0};
         if (SelectedIndex == index)
         {
             color = g_NNPaletteAmber;
         }
         else if (HighlightIndex == index)
         {
-            unsigned long pulsed = 0;
-            NNUIPulseBlendARGB(&pulsed);
-            color = pulsed;
+            NNUIPulseBlend(&color);
         }
         else
         {
-            memcpy(&color, g_HUDChromeColorRGBA, sizeof(color));
+            color = g_HUDChromeColorRGBA;
         }
-        FontAtlasSetDrawColor((unsigned)color);
+        FontAtlasSetDrawColor((unsigned)PackRGBA(color));
 
         CFontStringChild* const row = Items[index];
         if (row != nullptr)
@@ -215,12 +213,12 @@ void CUIListBoxBase::Draw()
         // Top and left edges in the dark shade, right and bottom in the light one; alpha is
         // forced to 0xff (glColor3ubv).
         Win3DBegin(WIN3D_LINES);
-        Win3DColor3Ub(g_ListBoxShadeRGBA[0], g_ListBoxShadeRGBA[1], g_ListBoxShadeRGBA[2]);
+        Win3DColor3Ub(g_ListBoxShadeRGBA.r, g_ListBoxShadeRGBA.g, g_ListBoxShadeRGBA.b);
         Win3DVertex3f(left, top, 0.0f);
         Win3DVertex3f(right, top, 0.0f);
         Win3DVertex3f(left, top, 0.0f);
         Win3DVertex3f(left, bottom, 0.0f);
-        Win3DColor3Ub(g_ListBoxLightRGBA[0], g_ListBoxLightRGBA[1], g_ListBoxLightRGBA[2]);
+        Win3DColor3Ub(g_ListBoxLightRGBA.r, g_ListBoxLightRGBA.g, g_ListBoxLightRGBA.b);
         Win3DVertex3f(right, top, 0.0f);
         Win3DVertex3f(right, bottom, 0.0f);
         Win3DVertex3f(left, bottom, 0.0f);
@@ -232,7 +230,7 @@ void CUIListBoxBase::Draw()
     {
         // VisibleRows + 1 rules, one line height apart from the top.
         int const lineHeight = Font->GetLineHeight();
-        Win3DColor3Ub(g_ListBoxLightRGBA[0], g_ListBoxLightRGBA[1], g_ListBoxLightRGBA[2]);
+        Win3DColor3Ub(g_ListBoxLightRGBA.r, g_ListBoxLightRGBA.g, g_ListBoxLightRGBA.b);
         Win3DBegin(WIN3D_LINES);
         if (VisibleRows >= 0)
         {

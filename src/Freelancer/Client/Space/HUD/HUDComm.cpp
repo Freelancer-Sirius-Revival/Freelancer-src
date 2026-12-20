@@ -704,11 +704,7 @@ bool CommWindow::ReadINI(INIReader& reader)
     if (reader.IsValue("corner"))
     {
         Corner.LoadFromPath(reader.GetValueString(), 0, false);
-        // The palette colour g_NNPaletteCyan.
-        unsigned long const palette = g_NNPaletteCyan;
-        unsigned char colour[4];
-        memcpy(colour, &palette, sizeof(colour));
-        Corner.SetColor(colour);
+        Corner.SetColor(g_NNPaletteCyan);
         return true;
     }
     if (reader.IsValue("btn_pos"))
@@ -1117,7 +1113,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, 1.0f, 0, 1, 0, 1);
     FontString* const font = m_CommText->GetFontString();
     font->EnableMultiLine();
-    m_CommText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(g_HUDChromeColorRGBA), 1);
+    m_CommText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_HUDChromeColorRGBA), 1);
 
     // Pilot name, group name or object name, then m_NameIDs.
     wchar_t idsText[0x100];

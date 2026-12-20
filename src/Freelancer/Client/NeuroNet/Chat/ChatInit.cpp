@@ -144,9 +144,9 @@ namespace
 
     // ChatRegisterTextStyles' colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
     // attributes; the flags byte stays.
-    void ChatStyleTakeColor(TextRenderAttributes& attrs, unsigned long rgba)
+    void ChatStyleTakeColor(TextRenderAttributes& attrs, ColorRGBA8 const& colour)
     {
-        attrs.Packed = (attrs.Packed & 0xff) | ((rgba & 0x00ffffff) << 8);
+        attrs.Packed = (attrs.Packed & 0xff) | ((PackRGBA(colour) & 0x00ffffff) << 8);
     }
 } // namespace
 
@@ -179,9 +179,7 @@ void ChatRegisterTextStyles()
 
     // Four styles take the HUD chrome colour, and one more reuses the body record with the
     // pulse amber.
-    unsigned long const chrome = (unsigned long)g_HUDChromeColorRGBA[0] |
-                                 ((unsigned long)g_HUDChromeColorRGBA[1] << 8) |
-                                 ((unsigned long)g_HUDChromeColorRGBA[2] << 16);
+    ColorRGBA8 const chrome = g_HUDChromeColorRGBA;
     ChatStyleTakeColor(s_ChatStyleAttrsBody, chrome);
     StyleCollection::SetStyle(TEXT_STYLE_BODY, s_ChatStyleAttrsBody);
     StyleCollection::SetStyle(TEXT_STYLE_PAGE_BODY, s_ChatStyleAttrsBody);

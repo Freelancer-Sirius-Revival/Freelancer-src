@@ -2011,17 +2011,18 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
 
     // Waypoints violet, the rest by reputation; a white NPC ship with no faction marks
     // the list dirty and is not shown.
-    unsigned long colour = g_NNPaletteCyan;
+    ColorRGBA8 colour = g_NNPaletteCyan;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
         colour = g_NNPaletteViolet;
     }
     else
     {
-        unsigned long repColour = 0;
+        ColorRGBA8 repColour = {0, 0, 0, 0};
         HUDReputationColor(&repColour, player, entry.Object());
         colour = repColour;
-        if ((colour & 0xffffff) == (g_NNPaletteWhite & 0xffffff))
+        if (colour.r == g_NNPaletteWhite.r && colour.g == g_NNPaletteWhite.g &&
+            colour.b == g_NNPaletteWhite.b)
         {
             CShip const* const ship = AsShip(obj->Cobject());
             if (ship != nullptr && !ship->IsPlayer())
@@ -2049,8 +2050,8 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
              m_NameTexts[row]->HitTest(&ray)) &&
             !HUDIsMousePickBlocked())
         {
-            unsigned long pulsed = 0;
-            NNUIPulseBlendFromARGB(&pulsed, colour);
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulsed, colour);
             colour = pulsed;
         }
     }
@@ -2132,14 +2133,14 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     }
 
     // The colour (no faction test in this pass).
-    unsigned long colour = g_NNPaletteCyan;
+    ColorRGBA8 colour = g_NNPaletteCyan;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
         colour = g_NNPaletteViolet;
     }
     else
     {
-        unsigned long repColour = 0;
+        ColorRGBA8 repColour = {0, 0, 0, 0};
         HUDReputationColor(&repColour, player, entry.Object());
         colour = repColour;
     }
@@ -2155,8 +2156,8 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
              m_NameTexts[row]->HitTest(&ray)) &&
             !HUDIsMousePickBlocked())
         {
-            unsigned long pulsed = 0;
-            NNUIPulseBlendFromARGB(&pulsed, colour);
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulsed, colour);
             colour = pulsed;
         }
     }

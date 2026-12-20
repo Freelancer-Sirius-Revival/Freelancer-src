@@ -101,7 +101,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
     m_AccountID->SetMaxLength(40);
     m_AccountID->SetDrawFrame(true);
-    m_AccountID->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+    m_AccountID->SetFrameColor(g_HUDChromeColorRGBA);
     m_AccountID->SetAlignMode(RICH_ALIGN_MIDDLE);
     m_AccountID->AddFilterChars(ACCOUNT_ID_CHARS, 0x12);
     m_AccountID->SetReplacementChar(L'-');

@@ -243,7 +243,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     }
 
     m_CharacterName->SetDrawFrame(true);
-    m_CharacterName->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+    m_CharacterName->SetFrameColor(g_HUDChromeColorRGBA);
     m_CharacterName->SetAlignMode(RICH_ALIGN_MIDDLE);
     m_CharacterName->SetLayoutFlag(false);
 

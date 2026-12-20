@@ -513,23 +513,23 @@ unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 
 // Convert the fraction of health lost to a part colour. Damage over 75% follows the UI pulse.
 // Retail: 0x0045a1a0
-unsigned long* HUDDamageColorARGB(unsigned long* outARGB, float damage)
+ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage)
 {
     // A NaN damage skips the first two bands and takes the third.
     if (damage < 0.25f)
     {
-        memcpy(outARGB, g_HUDChromeColorRGBA, sizeof(g_HUDChromeColorRGBA));
-        return outARGB;
+        *outColour = g_HUDChromeColorRGBA;
+        return outColour;
     }
     if (damage < 0.5f)
     {
-        *outARGB = 0xff4080ff; // bytes ff, 80, 40, ff
-        return outARGB;
+        *outColour = {0xff, 0x80, 0x40, 0xff};
+        return outColour;
     }
     if (!(damage > 0.75f))
     {
-        *outARGB = 0xff4040ff; // bytes ff, 40, 40, ff
-        return outARGB;
+        *outColour = {0xff, 0x40, 0x40, 0xff};
+        return outColour;
     }
 
     // The pulse phase is rounded to float, then flipped by the direction byte; R = ftol(255 * t)
@@ -540,9 +540,8 @@ unsigned long* HUDDamageColorARGB(unsigned long* outARGB, float damage)
     unsigned char const red = (unsigned char)(int)(255.0 * level);
     unsigned char const green =
         (unsigned char)(int)((double)red * level);
-    *outARGB = 0xff000000 | ((unsigned long)green << 16) |
-               ((unsigned long)green << 8) | (unsigned long)red;
-    return outARGB;
+    *outColour = {red, green, green, 0xff};
+    return outColour;
 }
 
 // Retail: 0x004c71b0
@@ -1267,11 +1266,11 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
 
 // A pending trade takes precedence over group membership, then attitude decides the colour.
 // Retail: 0x0045a4e0
-void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
+void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
 {
     if (other == nullptr || player == nullptr)
     {
-        *outARGB = g_NNPaletteWhite;
+        *outColour = g_NNPaletteWhite;
         return;
     }
 
@@ -1282,7 +1281,7 @@ void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
         // request (set by RequestTrade in IClientImpl.cpp).
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
         {
-            *outARGB = g_NNPalettePurple;
+            *outColour = g_NNPalettePurple;
             return;
         }
         // A player ship with a non-zero group id that the player's ship shares.
@@ -1305,7 +1304,7 @@ void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
                     }
                     if (HUDShipGroupID(playerShip) == HUDShipGroupID(object))
                     {
-                        *outARGB = g_NNPalettePink;
+                        *outColour = g_NNPalettePink;
                         return;
                     }
                 }
@@ -1317,26 +1316,26 @@ void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
     float attitude = 0.0f;
     if (other->GetAttitudeTowards(attitude, player) != 0)
     {
-        *outARGB = g_NNPaletteWhite;
+        *outColour = g_NNPaletteWhite;
         return;
     }
     if (attitude <= -0.6f)
     {
-        *outARGB = g_NNPaletteRed;
+        *outColour = g_NNPaletteRed;
         return;
     }
     // NaN ends white.
     if (attitude <= -0.2f)
     {
-        *outARGB = g_NNPaletteWhite;
+        *outColour = g_NNPaletteWhite;
         return;
     }
     if (!(attitude >= 0.6f))
     {
-        *outARGB = g_NNPaletteWhite;
+        *outColour = g_NNPaletteWhite;
         return;
     }
-    *outARGB = g_NNPaletteGreen;
+    *outColour = g_NNPaletteGreen;
 }
 
 // Retail: 0x0045a6e0
@@ -1437,11 +1436,11 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     m_ViewRadius = (float)((double)span * 0.5);
 
     // The chrome colour dimmed to 70 % per byte and clamped, packed as byte3 << 24 | byte0 << 16 | byte1 << 8 | byte2.
-    unsigned char const* const chrome = g_HUDChromeColorRGBA;
-    unsigned const byte0 = (unsigned)ClampByte(DimChromeByte(chrome[0]));
-    unsigned const byte1 = (unsigned)ClampByte(DimChromeByte(chrome[1]));
-    unsigned const byte2 = (unsigned)ClampByte(DimChromeByte(chrome[2]));
-    unsigned const byte3 = (unsigned)ClampByte(DimChromeByte(chrome[3]));
+    ColorRGBA8 const& chrome = g_HUDChromeColorRGBA;
+    unsigned const byte0 = (unsigned)ClampByte(DimChromeByte(chrome.r));
+    unsigned const byte1 = (unsigned)ClampByte(DimChromeByte(chrome.g));
+    unsigned const byte2 = (unsigned)ClampByte(DimChromeByte(chrome.b));
+    unsigned const byte3 = (unsigned)ClampByte(DimChromeByte(chrome.a));
     unsigned const tag = (byte3 << 24) | (byte0 << 16) | (byte1 << 8) | byte2;
 
     // Build the wireframe at a fixed detail level regardless of the target distance.
@@ -1528,21 +1527,12 @@ namespace
     // The view camera's half fov x.
     float const VIEW_HALF_FOV_X = 35.0f;
 
-    // The part tag both colouring passes build from a colour's four memory bytes.
-    unsigned PackPartTag(unsigned long colour)
+    // The part tag both colouring passes build from a colour: alpha, red, green, blue from the
+    // high byte down.
+    unsigned PackPartTag(ColorRGBA8 const& colour)
     {
-        unsigned const byte0 = (unsigned)(colour & 0xff);
-        unsigned const byte1 = (unsigned)((colour >> 8) & 0xff);
-        unsigned const byte2 = (unsigned)((colour >> 16) & 0xff);
-        unsigned const byte3 = (unsigned)((colour >> 24) & 0xff);
-        return (byte3 << 24) | (byte0 << 16) | (byte1 << 8) | byte2;
-    }
-
-    unsigned long ChromeColourARGB()
-    {
-        unsigned long colour = 0;
-        memcpy(&colour, g_HUDChromeColorRGBA, sizeof(g_HUDChromeColorRGBA));
-        return colour;
+        return ((unsigned)colour.a << 24) | ((unsigned)colour.r << 16) |
+               ((unsigned)colour.g << 8) | (unsigned)colour.b;
     }
 } // namespace
 
@@ -1700,29 +1690,24 @@ void CHUDTargetBase::ColourGroupParts()
     while (group != nullptr)
     {
         // The chrome colour, or the damage colour while damaged.
-        unsigned long colour = ChromeColourARGB();
+        ColorRGBA8 colour = g_HUDChromeColorRGBA;
         float const damage = 1.0f - group->GetRelativeHealth();
         if (damage > 0.0f)
         {
-            unsigned long damaged = 0;
-            colour = *HUDDamageColorARGB(&damaged, damage);
+            ColorRGBA8 damaged = {0, 0, 0, 0};
+            colour = *HUDDamageColor(&damaged, damage);
         }
 
-        unsigned long const dim0 = (unsigned long)(
-            ClampByte(DimChromeByte((unsigned char)colour)));
-        unsigned long const dim1 = (unsigned long)(
-            ClampByte(DimChromeByte((unsigned char)(colour >> 8))));
-        unsigned long const dim2 = (unsigned long)(
-            ClampByte(DimChromeByte((unsigned char)(colour >> 16))));
-        unsigned long const dim3 = (unsigned long)(
-            ClampByte(DimChromeByte((unsigned char)(colour >> 24))));
-        colour = dim0 | (dim1 << 8) | (dim2 << 16) | (dim3 << 24);
+        colour.r = (unsigned char)ClampByte(DimChromeByte(colour.r));
+        colour.g = (unsigned char)ClampByte(DimChromeByte(colour.g));
+        colour.b = (unsigned char)ClampByte(DimChromeByte(colour.b));
+        colour.a = (unsigned char)ClampByte(DimChromeByte(colour.a));
 
         // The sub-target pulses unless the mouse may not pick.
         if (m_SubTargetID == group->GetID() && !HUDIsMousePickBlocked())
         {
-            unsigned long pulsed = 0;
-            NNUIPulseBlendFromARGB(&pulsed, colour);
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulsed, colour);
             colour = pulsed;
         }
 
@@ -1755,7 +1740,7 @@ void CHUDTargetBase::ColourEquipParts()
     CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
     while (equip != nullptr)
     {
-        unsigned long colour = g_NNPaletteBlue;
+        ColorRGBA8 colour = g_NNPaletteBlue;
         float const damage = 1.0f - equip->GetRelativeHealth();
         // A part at zero health with a fixed amber or chrome colour skips the gun colours.
         bool fixedColour = false;
@@ -1768,14 +1753,14 @@ void CHUDTargetBase::ColourEquipParts()
             }
             else if (s_ZeroHealthPartColour == ZERO_HEALTH_PART_CHROME)
             {
-                colour = ChromeColourARGB();
+                colour = g_HUDChromeColorRGBA;
                 fixedColour = true;
             }
         }
         else if (damage > 0.0f)
         {
-            unsigned long damaged = 0;
-            colour = *HUDDamageColorARGB(&damaged, damage);
+            ColorRGBA8 damaged = {0, 0, 0, 0};
+            colour = *HUDDamageColor(&damaged, damage);
         }
 
         // A launcher that is a gun without auto_turret: amber while active, else the
@@ -1788,15 +1773,15 @@ void CHUDTargetBase::ColourEquipParts()
                 Archetype::CGunArchetype const* const arch = gun->GunArch();
                 if (arch != nullptr && !arch->AutoTurret)
                 {
-                    colour = equip->IsActive() ? g_NNPaletteAmber : ChromeColourARGB();
+                    colour = equip->IsActive() ? g_NNPaletteAmber : g_HUDChromeColorRGBA;
                 }
             }
         }
 
         if (m_SubTargetID == equip->GetID() && !HUDIsMousePickBlocked())
         {
-            unsigned long pulsed = 0;
-            NNUIPulseBlendFromARGB(&pulsed, colour);
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulsed, colour);
             colour = pulsed;
         }
 

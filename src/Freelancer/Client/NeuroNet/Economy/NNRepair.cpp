@@ -628,7 +628,7 @@ void CNNRepair::RefreshRows()
 
         int const percent = item.HealthPercent;
         m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)percent);
-        m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, CCargoBarControl::HealthColour(percent), 0);
+        m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, PackRGBA(CCargoBarControl::HealthColour(percent)), 0);
 
         ++row;
         if (row >= REPAIR_ROWS)

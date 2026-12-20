@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "Common/ColorRGBA8.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/WinControl.h"
 
@@ -91,12 +92,12 @@ public:
 
     FontString* GetFontString() const { return m_FontString; }
     void SetFontString(FontString* value) { m_FontString = value; }
-    void SetTextColour(unsigned long value) { m_TextColour = value; }
+    void SetTextColour(ColorRGBA8 const& colour) { m_TextColour = colour; }
     bool IsTypewriter() const { return m_Typewriter != 0; }
     void SetHoverPulse(unsigned char value) { m_HoverPulse = value; }
-    // Copy the four RGBA bytes at rgba into the blink colour of the on / off phase.
-    void SetBlinkColourOn(void const* rgba) { memcpy(m_BlinkColourOn, rgba, sizeof(m_BlinkColourOn)); }
-    void SetBlinkColourOff(void const* rgba) { memcpy(m_BlinkColourOff, rgba, sizeof(m_BlinkColourOff)); }
+    // The blink colour of the on / off phase.
+    void SetBlinkColourOn(ColorRGBA8 const& colour) { m_BlinkColourOn = colour; }
+    void SetBlinkColourOff(ColorRGBA8 const& colour) { m_BlinkColourOff = colour; }
 
     // The most lines the FontString's word wrap produces for a multi-line text (0x7fff from its
     // constructor; the wrap caps it at 0x400).
@@ -116,7 +117,7 @@ private:
     // b; nothing reads it.
     int m_LineCount;                  // ctor 0; Draw stores the line count; TEXT_PROP_GET_LINE_COUNT
     int m_TextToolTipIDs;             // Init's 9th argument, INI "tooltip"; HitTest feeds it
-    unsigned long m_TextColour;       // ctor the palette cyan with the top byte forced 0xff
+    ColorRGBA8 m_TextColour;          // ctor the palette cyan with the top byte forced 0xff
     // TEXT_PROP_TRIM a (the float's bits): left trim of the text box; Draw passes it to the
     // glyph paint.
     float m_TrimLeft;
@@ -128,7 +129,7 @@ private:
     // TEXT_PROP_CLICKABLE (param2 != 0); hit test, WIN_NOTIFY_CLICK / WIN_NOTIFY_DOUBLE_CLICK
     unsigned char m_Clickable;
     unsigned char m_ColourOverride;  // WIN_PROP_COLOUR (param3 == 1); WIN_PROP_BLINK sets it
-    unsigned char m_OverrideColour[4]; // WIN_PROP_COLOUR: the four bytes a points at
+    ColorRGBA8 m_OverrideColour;     // WIN_PROP_COLOUR: the colour param2 points at
     unsigned char m_Typewriter;      // TEXT_PROP_TYPEWRITER (param2 == 1)
     // ctor 1; TEXT_PROP_TYPEWRITER resets it to 1; Update adds one per m_TypeInterval
     int m_TypedCount;
@@ -142,9 +143,9 @@ private:
     float m_BlinkElapsed;             // ctor 0
     unsigned char m_HoverPulse;      // ctor 1; a hovered clickable text pulses
     // ctor 0; copied to m_OverrideColour while m_BlinkPhase != 0
-    unsigned char m_BlinkColourOn[4];
+    ColorRGBA8 m_BlinkColourOn;
     // ctor 0; copied to m_OverrideColour while m_BlinkPhase == 0
-    unsigned char m_BlinkColourOff[4];
+    ColorRGBA8 m_BlinkColourOff;
     unsigned char m_Typing;          // a typewriter run, counted in the file's typing count
     float m_CachedX;                  // Draw's cached screen x
     float m_CachedY;                  // Draw's cached screen y

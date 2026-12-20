@@ -7,6 +7,7 @@
 #pragma once
 
 #include "EngBase/IEngineInstance.h"
+#include "Common/ColorRGBA8.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Cameras/SpaceCamera.h"
 
@@ -18,19 +19,19 @@ extern CSpaceCamera g_Win3DSceneCamera;
 struct CI3DMathEngine;
 extern CI3DMathEngine* g_Win3DObjectMath;
 
-// Tinted submit (RGBA bytes). materialSelector goes to IFLAppearance::GetOverrideMaterial;
+// Tinted submit. materialSelector goes to IFLAppearance::GetOverrideMaterial;
 // depthTested picks the depth function and z-write states, restored afterwards. Nothing unless
 // GAME_OPT_SHIP_WIRES is on.
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
-                                     unsigned char const colorRGBA[4],
-                                     unsigned char depthTested, float scale);
+                                     ColorRGBA8 const& colour, unsigned char depthTested,
+                                     float scale);
 
 // Tinted submit with flags | DRAW_NO_VERTEX_COPY | 0x200, plus DRAW_NO_CHILDREN when drawChildren
 // is 0.
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
                                             unsigned char drawChildren,
-                                            unsigned char const colorRGBA[4],
+                                            ColorRGBA8 const& colour,
                                             unsigned char depthTested, float scale,
                                             unsigned long flags);
 
@@ -38,15 +39,15 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
 // A zero drawChildren suppresses child instances. Returns 1 for an invalid instance,
 // otherwise the renderer's result, which the solar object uses for its LOD.
 int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char drawChildren,
-                                      unsigned char const colorRGBA[4],
+                                      ColorRGBA8 const& colour,
                                       unsigned char depthTested, float scale,
                                       unsigned char useColorizeTexture, unsigned long flags);
 
 // The outlined wire: the material submit in black with depthTested 0 and parameter 0xa off,
-// then the tinted submit with colorRGBA and flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL
+// then the tinted submit with colour and flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL
 // (| DRAW_NO_CHILDREN when drawChildren is 0).
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
-                                       unsigned char drawChildren, unsigned char const colorRGBA[4],
+                                       unsigned char drawChildren, ColorRGBA8 const& colour,
                                        float scale, unsigned long flags);
 
 // Three slab tests, strict < half.

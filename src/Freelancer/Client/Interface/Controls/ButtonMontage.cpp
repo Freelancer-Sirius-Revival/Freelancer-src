@@ -177,7 +177,7 @@ void ClearButtonMontage()
 // Queue one icon in the buttons batch. An unknown mirror mode keeps the original frame UVs.
 // Retail: 0x00559900
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
-                         unsigned char const* rgba, float size, MontageMirror mode, float angle)
+                         ColorRGBA8 const& colour, float size, MontageMirror mode, float angle)
 {
     if (tile == nullptr)
         return false;
@@ -230,13 +230,13 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
     if (useTileRect)
         memcpy(&frame[TEXTURE_FRAME_U0], rect, sizeof(rect));
 
-    // The RGBA bytes go in as a D3DCOLOR A:R:G:B.
+    // The colour goes in as a D3DCOLOR A:R:G:B.
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);
     ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
-    unsigned long const argb = ((unsigned long)rgba[3] << 24) |
-                               ((unsigned long)rgba[0] << 16) |
-                               ((unsigned long)rgba[1] << 8) |
-                               (unsigned long)rgba[2];
+    unsigned long const argb = ((unsigned long)colour.a << 24) |
+                               ((unsigned long)colour.r << 16) |
+                               ((unsigned long)colour.g << 8) |
+                               (unsigned long)colour.b;
     ScreenQuadEnqueueIcon(AsCamera(Win3DGetCamera()), position, argb, size, angle, 0);
     return true;
 }

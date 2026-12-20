@@ -212,8 +212,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         m_RequestDisplay->SetAttachOffset(&attachOffset);
         m_RequestDisplay->SetNormSize(0.46f, 0.15f);
         m_RequestDisplay->SetAutoScrollbar(true);
-        m_RequestDisplay->SetFrameColor(
-            reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+        m_RequestDisplay->SetFrameColor(g_HUDChromeColorRGBA);
         m_RequestDisplay->SetAlignMode(RICH_ALIGN_MIDDLE);
         m_RequestDisplay->GetToolTipHoverInfo()->IDsAlt = 0x1b83;
         m_RequestDisplay->SetToolTipEnabled(true);

@@ -5,20 +5,19 @@
 #include "UIPulse.h"
 #include "Common/DecompExtended.h"
 
-unsigned char g_HUDChromeColorRGBA[4] = {0x87u, 0xC3u, 0xE0u, 0xC0u};
+ColorRGBA8 g_HUDChromeColorRGBA = {0x87, 0xC3, 0xE0, 0xC0};
 
-// Bytes R,G,B,A in memory, so the little-endian value is 0xAABBGGRR.
-unsigned long g_NNPaletteCyan = 0xFFE0C387;
-unsigned long g_NNPaletteGreen = 0xFF1DBF3B;
-unsigned long g_NNPaletteRed = 0xFF1D1DBF;
-unsigned long g_NNPaletteAmber = 0xFF52EAF5;
-unsigned long g_NNPalettePurple = 0xFFC20088;
-unsigned long g_NNPaletteBlue = 0xFFE04848;
-unsigned long g_NNPaletteGrey = 0xFF808080;
-unsigned long g_NNPalettePaleGreen = 0xFFC5FBA8;
-unsigned long g_NNPalettePink = 0xFFFD7EFF;
-unsigned long g_NNPaletteWhite = 0xFFFFFFFF;
-unsigned long g_NNPaletteViolet = 0xFFFF5ACE;
+ColorRGBA8 g_NNPaletteCyan = {0x87, 0xC3, 0xE0, 0xFF};
+ColorRGBA8 g_NNPaletteGreen = {0x3B, 0xBF, 0x1D, 0xFF};
+ColorRGBA8 g_NNPaletteRed = {0xBF, 0x1D, 0x1D, 0xFF};
+ColorRGBA8 g_NNPaletteAmber = {0xF5, 0xEA, 0x52, 0xFF};
+ColorRGBA8 g_NNPalettePurple = {0x88, 0x00, 0xC2, 0xFF};
+ColorRGBA8 g_NNPaletteBlue = {0x48, 0x48, 0xE0, 0xFF};
+ColorRGBA8 g_NNPaletteGrey = {0x80, 0x80, 0x80, 0xFF};
+ColorRGBA8 g_NNPalettePaleGreen = {0xA8, 0xFB, 0xC5, 0xFF};
+ColorRGBA8 g_NNPalettePink = {0xFF, 0x7E, 0xFD, 0xFF};
+ColorRGBA8 g_NNPaletteWhite = {0xFF, 0xFF, 0xFF, 0xFF};
+ColorRGBA8 g_NNPaletteViolet = {0xCE, 0x5A, 0xFF, 0xFF};
 
 // Helpers local to this file.
 namespace
@@ -52,9 +51,9 @@ namespace
     // Each completed period reverses the direction.
     float s_PulsePhase = 0.0f;
     unsigned char s_PulseDir = 0;
-    // Zero until the first NNUIPulseBlendARGB() call stores 0xFFB9B9B9.
+    // Zero until the first NNUIPulseBlend() call stores B9,B9,B9,FF.
     bool s_PulseMidInited = false;
-    unsigned long s_PulseMidARGB = 0;
+    ColorRGBA8 s_PulseMid = {0, 0, 0, 0};
 
     // At t = 0 the second colour wins. Truncate the signed delta before adding it.
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
@@ -65,21 +64,17 @@ namespace
         return (unsigned char)(to + delta);
     }
 
-    unsigned long BlendARGB(unsigned long from, unsigned long to, float t)
+    ColorRGBA8 BlendColor(ColorRGBA8 from, ColorRGBA8 to, float t)
     {
-        unsigned char const fr = (unsigned char)from;
-        unsigned char const fg = (unsigned char)(from >> 8);
-        unsigned char const fb = (unsigned char)(from >> 16);
-        unsigned char const fa = (unsigned char)(from >> 24);
-        unsigned char const tr = (unsigned char)to;
-        unsigned char const tg = (unsigned char)(to >> 8);
-        unsigned char const tb = (unsigned char)(to >> 16);
-        unsigned char const ta = (unsigned char)(to >> 24);
-        unsigned long const r = BlendByte(fr, tr, t);
-        unsigned long const g = BlendByte(fg, tg, t);
-        unsigned long const b = BlendByte(fb, tb, t);
-        unsigned long const a = BlendByte(fa, ta, t);
-        return r | (g << 8) | (b << 16) | (a << 24);
+        return {BlendByte(from.r, to.r, t), BlendByte(from.g, to.g, t), BlendByte(from.b, to.b, t),
+                BlendByte(from.a, to.a, t)};
+    }
+
+    // The grey's level of one channel: the channel moved half way towards the amber's.
+    int MidpointByte(unsigned char baseByte, unsigned char hotByte)
+    {
+        int const half = (int)((double)((int)hotByte - (int)baseByte) * -0.5);
+        return (unsigned char)((int)baseByte - half);
     }
 } // namespace
 
@@ -110,7 +105,7 @@ void NNUIPulseAdvance(double deltaSeconds)
     s_PulseDir = dir;
 }
 
-unsigned long NNUIPulseIdleARGB()
+ColorRGBA8 NNUIPulseIdleColor()
 {
     return g_NNPaletteCyan;
 }
@@ -129,32 +124,32 @@ unsigned char NNUIPulseDirection()
 
 // Blend between the idle and highlight colours through a fixed opaque grey midpoint.
 // Retail: 0x00561da0
-void NNUIPulseBlendARGB(unsigned long* outARGB)
+void NNUIPulseBlend(ColorRGBA8* outColour)
 {
     if (!s_PulseMidInited)
     {
         // The local static's atexit registration is not ported.
         s_PulseMidInited = true;
-        s_PulseMidARGB = 0xFFB9B9B9;
+        s_PulseMid = {0xB9, 0xB9, 0xB9, 0xFF};
     }
 
     float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
-    unsigned long from = 0;
-    unsigned long to = 0;
+    ColorRGBA8 from = {0, 0, 0, 0};
+    ColorRGBA8 to = {0, 0, 0, 0};
     float t = 0.0f;
 
     if (s_PulseDir == 0)
     {
         if (norm < 0.5f)
         {
-            from = s_PulseMidARGB;
+            from = s_PulseMid;
             to = g_NNPaletteCyan;
             t = norm + norm;
         }
         else
         {
             from = g_NNPaletteAmber;
-            to = s_PulseMidARGB;
+            to = s_PulseMid;
             t = (norm - 0.5f) + (norm - 0.5f);
         }
     }
@@ -162,58 +157,52 @@ void NNUIPulseBlendARGB(unsigned long* outARGB)
     {
         if (norm < 0.5f)
         {
-            from = s_PulseMidARGB;
+            from = s_PulseMid;
             to = g_NNPaletteAmber;
             t = norm + norm;
         }
         else
         {
             from = g_NNPaletteCyan;
-            to = s_PulseMidARGB;
+            to = s_PulseMid;
             t = (norm - 0.5f) + (norm - 0.5f);
         }
     }
 
-    *outARGB = BlendARGB(from, to, t);
+    *outColour = BlendColor(from, to, t);
 }
 
 // Derive the grey midpoint from the caller colour and the highlight colour, forcing its alpha to
 // 255.
 // Retail: 0x00561f20
-void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
+void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
 {
     float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
     unsigned char const dir = s_PulseDir;
 
-    // Per channel, byte arithmetic with a double -0.5; dimARGB is the grey of their mean at
-    // full alpha.
-    int midSum = 0;
-    for (int channel = 0; channel < 3; ++channel)
-    {
-        int const shift = channel * 8;
-        int const baseByte = (int)((baseARGB >> shift) & 0xff);
-        int const hotByte = (int)((g_NNPaletteAmber >> shift) & 0xff);
-        int const half = (int)((double)(hotByte - baseByte) * -0.5);
-        midSum += (unsigned char)(baseByte - half);
-    }
-    unsigned long const grey = (unsigned long)(midSum / 3) & 0xff;
-    unsigned long const dimARGB = grey | (grey << 8) | (grey << 16) | 0xff000000;
+    // Per channel, byte arithmetic with a double -0.5; dim is the grey of their mean at full
+    // alpha.
+    int const midSum = MidpointByte(baseColour.r, g_NNPaletteAmber.r) +
+                       MidpointByte(baseColour.g, g_NNPaletteAmber.g) +
+                       MidpointByte(baseColour.b, g_NNPaletteAmber.b);
+    unsigned char const grey = (unsigned char)(midSum / 3);
+    ColorRGBA8 const dim = {grey, grey, grey, 0xFF};
 
-    unsigned long from = 0;
-    unsigned long to = 0;
+    ColorRGBA8 from = {0, 0, 0, 0};
+    ColorRGBA8 to = {0, 0, 0, 0};
     float t = 0.0f;
     if (dir == 0)
     {
         if (norm < 0.5f)
         {
-            from = dimARGB;
-            to = baseARGB;
+            from = dim;
+            to = baseColour;
             t = norm + norm;
         }
         else
         {
             from = g_NNPaletteAmber;
-            to = dimARGB;
+            to = dim;
             t = (norm - 0.5f) + (norm - 0.5f);
         }
     }
@@ -221,46 +210,46 @@ void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
     {
         if (norm < 0.5f)
         {
-            from = dimARGB;
+            from = dim;
             to = g_NNPaletteAmber;
             t = norm + norm;
         }
         else
         {
-            from = baseARGB;
-            to = dimARGB;
+            from = baseColour;
+            to = dim;
             t = (norm - 0.5f) + (norm - 0.5f);
         }
     }
 
-    *outARGB = BlendARGB(from, to, t);
+    *outColour = BlendColor(from, to, t);
 }
 
 // Use red and green at the hostile and friendly thresholds. Both neutral ranges use white.
 // Retail: 0x0045a650
-void NNReputationColorARGB(unsigned long* outARGB, float attitude)
+void NNReputationColor(ColorRGBA8* outColour, float attitude)
 {
     // An unordered (NaN) attitude ends up white.
     if (attitude <= -0.6f)
     {
-        *outARGB = g_NNPaletteRed;
+        *outColour = g_NNPaletteRed;
         return;
     }
     if (attitude <= -0.2f)
     {
-        *outARGB = g_NNPaletteWhite;
+        *outColour = g_NNPaletteWhite;
         return;
     }
     if (attitude >= 0.6f)
     {
-        *outARGB = g_NNPaletteGreen;
+        *outColour = g_NNPaletteGreen;
         return;
     }
     // Both ways white.
     if (attitude >= 0.2f)
     {
-        *outARGB = g_NNPaletteWhite;
+        *outColour = g_NNPaletteWhite;
         return;
     }
-    *outARGB = g_NNPaletteWhite;
+    *outColour = g_NNPaletteWhite;
 }

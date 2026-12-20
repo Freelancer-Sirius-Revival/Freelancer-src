@@ -298,11 +298,11 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         Vector const viewOffset = {0.005f, 0.078f, -1.288f};
         Vector const ypr = {0.0f, 0.0f, 0.0f};
         Vector const viewSize = {0.18f, -0.162f, 0.0f};
-        unsigned const rectColor = 0xffffdc0c; // light blue
-        unsigned const wireColor = 0xffffffff;
+        ColorRGBA8 const rectColor = {0x0c, 0xdc, 0xff, 0xff}; // light blue
+        ColorRGBA8 const wireColor = {0xff, 0xff, 0xff, 0xff};
         m_ShipView = CreateShipViewControl(
             "ShipTrader3DShip", &rotSpeed, &viewOffset, &ypr, &viewSize, nullptr, false, false,
-            &rectColor, &wireColor);
+            rectColor, wireColor);
     }
 
     {

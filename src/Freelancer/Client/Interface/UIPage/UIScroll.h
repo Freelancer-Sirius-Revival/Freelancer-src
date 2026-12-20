@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
 
 #include "X86Math/X86Math.h"
@@ -70,8 +71,8 @@ public:
     void ScrollByWheel(int lines);
     // m_Width / m_Height, arrow size = the smaller * 0.2, relayout.
     void SetSize(float width, float height);
-    void SetArrowColors(unsigned long const* idle, unsigned long const* hot);
-    void SetBarColors(unsigned long const* idle, unsigned long const* hot);
+    void SetArrowColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot);
+    void SetBarColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot);
     // Move by the change of m_ScrollOffset.
     void SetScrollOffset(Vector const* offset);
 
@@ -113,7 +114,7 @@ protected:
 
     bool m_Active;                     // ctor 1; gates the draw hover tint and the drag
     bool m_CustomColorFlag;                // ctor 0; draw uses m_CustomColor for every part
-    unsigned char m_CustomColor[4];     // ctor g_NNPaletteGrey (80 80 80 ff)
+    ColorRGBA8 m_CustomColor;           // ctor g_NNPaletteGrey (80 80 80 ff)
     float m_Width;                      // the payload's Right
     float m_Height;                     // the payload's Bottom
     ScrollHitRect m_TopArrow;          // up (left) arrow
@@ -137,10 +138,10 @@ protected:
     bool m_Dragging;
     float m_DragOffset;
     Transform m_InverseLayout;          // ctor identity; SetPosition: the inverse of Placement
-    unsigned long m_ArrowIdleColor;
-    unsigned long m_ArrowHotColor;
-    unsigned long m_BarIdleColor;
-    unsigned long m_BarHotColor;
+    ColorRGBA8 m_ArrowIdleColor;
+    ColorRGBA8 m_ArrowHotColor;
+    ColorRGBA8 m_BarIdleColor;
+    ColorRGBA8 m_BarHotColor;
     Vector m_ScrollOffset;
     float m_DefaultPage;                // ctor m_Page (0), the payload's Page, SetPage
     bool m_Horizontal;                 // the payload's Horizontal

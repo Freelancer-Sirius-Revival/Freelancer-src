@@ -87,12 +87,12 @@ namespace
     }
 
     // The holder tint Draw writes before submitting the instance.
-    void SetHolderTint(CClientMeshHolder* holder, unsigned char const* rgba)
+    void SetHolderTint(CClientMeshHolder* holder, ColorRGBA8 const& colour)
     {
-        holder->SetUserFloat(0, (float)((double)rgba[0] * INV255));
-        holder->SetUserFloat(1, (float)((double)rgba[1] * INV255));
-        holder->SetUserFloat(2, (float)((double)rgba[2] * INV255));
-        holder->SetUserFloat(4, (float)((double)rgba[3] * INV255));
+        holder->SetUserFloat(0, (float)((double)colour.r * INV255));
+        holder->SetUserFloat(1, (float)((double)colour.g * INV255));
+        holder->SetUserFloat(2, (float)((double)colour.b * INV255));
+        holder->SetUserFloat(4, (float)((double)colour.a * INV255));
     }
 
     // STATIC_PROP_SET_ROLL / STATIC_PROP_SET_PITCH / STATIC_PROP_SET_YAW: the instance turned
@@ -135,8 +135,8 @@ CNNStaticControl::CNNStaticControl()
 {
     m_Camera.Construct();
     m_StartYpr = {0.0f, 0.0f, 0.0f};
-    memset(m_MeshColour, 0, sizeof(m_MeshColour));
-    memset(m_WireColour, 0, sizeof(m_WireColour));
+    m_MeshColour = {0, 0, 0, 0};
+    m_WireColour = {0, 0, 0, 0};
 }
 
 // Retail: 0x00587f60
@@ -398,27 +398,22 @@ void CNNStaticControl::Draw()
 
     // The mesh and wire colours: the pair from STATIC_PROP_COLOURS, else the idle cyan for both; an
     // inactive control's wire goes grey, "no_coloring" whitens the mesh.
-    unsigned char mesh[4];
-    unsigned char wire[4];
+    ColorRGBA8 mesh;
+    ColorRGBA8 wire;
     if (m_UseColours != 0)
     {
-        memcpy(mesh, m_MeshColour, sizeof(mesh));
-        memcpy(wire, m_WireColour, sizeof(wire));
+        mesh = m_MeshColour;
+        wire = m_WireColour;
     }
     else
     {
-        memcpy(mesh, &g_NNPaletteCyan, sizeof(mesh));
-        memcpy(wire, &g_NNPaletteCyan, sizeof(wire));
+        mesh = g_NNPaletteCyan;
+        wire = g_NNPaletteCyan;
     }
     if (!HasFlag(WIN3D_ACTIVE))
-        memcpy(wire, &g_NNPaletteGrey, sizeof(wire));
+        wire = g_NNPaletteGrey;
     if (m_NoColoring != 0)
-    {
-        mesh[0] = 0xff;
-        mesh[1] = 0xff;
-        mesh[2] = 0xff;
-        mesh[3] = 0xff;
-    }
+        mesh = {0xff, 0xff, 0xff, 0xff};
 
     // The draw scale: "force_radius" over the instance's radius; 0 keeps 1.0.
     float radius = 0.0f;
@@ -651,8 +646,8 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
     }
     case STATIC_PROP_COLOURS:
         m_UseColours = 1;
-        memcpy(m_MeshColour, reinterpret_cast<void const*>(param2), sizeof(m_MeshColour));
-        memcpy(m_WireColour, reinterpret_cast<void const*>(param3), sizeof(m_WireColour));
+        m_MeshColour = *reinterpret_cast<ColorRGBA8 const*>(param2);
+        m_WireColour = *reinterpret_cast<ColorRGBA8 const*>(param3);
         return 0;
     case WIN_PROP_RENDER_FLAGS:
         // Two flags per word: param2 = (no_mesh_render, no_wire_render), param3 = (no_z_enable,

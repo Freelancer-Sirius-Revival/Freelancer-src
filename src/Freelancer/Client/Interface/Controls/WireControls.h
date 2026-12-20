@@ -13,6 +13,7 @@
 // m_CommandID is the KeyMap command a click posts; with none the parent hears WIN_NOTIFY_CLICK.
 
 #include "RichDisplay.h"
+#include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
@@ -87,8 +88,7 @@ public:
     void ClearWireState(unsigned char flags) { m_WireState = (unsigned char)(m_WireState & ~flags); }
     // Sets the given WireFlushFlags bits.
     void SetFlushFlags(unsigned char flags) { m_FlushFlags = (unsigned char)(m_FlushFlags | flags); }
-    // Copies the four RGBA bytes at rgba into the colour.
-    void SetColour(void const* rgba) { memcpy(m_Colour, rgba, sizeof(m_Colour)); }
+    void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
     void SetUseColour(unsigned char value) { m_UseColour = value; }
     void SetSoundSlot(int value) { m_SoundSlot = value; }
     void SetEdgeMask(unsigned value) { m_EdgeMask = value; }
@@ -106,7 +106,7 @@ protected:
     float m_BlinkTimer;
     int m_ToolTipAux;                // not written by any CWireStaticControl code
     std::string m_SoundName;
-    unsigned char m_Colour[4];
+    ColorRGBA8 m_Colour;
     unsigned char m_UseColour;
     int m_SoundSlot;
     unsigned m_EdgeMask;

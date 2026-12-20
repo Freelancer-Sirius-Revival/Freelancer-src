@@ -1388,7 +1388,7 @@ namespace
 // Cut the corners on hostile brackets and add side marks for players and watched objects.
 // Retail: 0x004eada0
 void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
-                                              unsigned long const* color, bool hostile,
+                                              ColorRGBA8 const& colour, bool hostile,
                                               bool watchListed)
 {
     // Nothing for a radius that equals 0.0 (NaN goes on).
@@ -1410,12 +1410,11 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
                            ((double)100.0f - (double)s_BracketRadiusMin);
     float scale = (float)((double)0.2f - falloff);
 
-    // The RGBA bytes as A:R:G:B and the same with alpha 0.
-    unsigned char const* const rgba = reinterpret_cast<unsigned char const*>(color);
-    unsigned long edgeColor = ((unsigned long)rgba[0] << 16) |
-                              ((unsigned long)rgba[1] << 8) |
-                              (unsigned long)rgba[2];
-    unsigned long lineColor = ((unsigned long)rgba[3] << 24) | edgeColor;
+    // The colour as A:R:G:B and the same with alpha 0.
+    unsigned long edgeColor = ((unsigned long)colour.r << 16) |
+                              ((unsigned long)colour.g << 8) |
+                              (unsigned long)colour.b;
+    unsigned long lineColor = ((unsigned long)colour.a << 24) | edgeColor;
 
     if (hostile)
     {
@@ -1467,7 +1466,7 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
         // Watch-listed, they are blue.
         if (watchListed)
         {
-            lineColor = ((unsigned long)rgba[3] << 24) | 0xff;
+            lineColor = ((unsigned long)colour.a << 24) | 0xff;
             edgeColor = 0xff;
         }
 
@@ -1577,11 +1576,11 @@ void CHUDTargetableObjects::DrawContactMarkers()
 
         // The idle cyan; with the player in ObjDB bucket 1 its reputation colour
         // (HUDReputationColor) and whether the contact is hostile.
-        unsigned long color = g_NNPaletteCyan;
+        ColorRGBA8 color = g_NNPaletteCyan;
         bool hostile = false;
         if (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
         {
-            unsigned long reputation = 0;
+            ColorRGBA8 reputation = {0, 0, 0, 0};
             HUDReputationColor(&reputation, player, contact);
             color = reputation;
             if (GetAttitudeClass(player, contact) == ATTITUDE_HOSTILE)
@@ -1592,16 +1591,15 @@ void CHUDTargetableObjects::DrawContactMarkers()
         unsigned const typeFlags = record.TypeFlags;
         unsigned const lootFlag = typeFlags & OBJ_LOOT;
         if (lootFlag != 0)
-            color = 0xffffffff;
+            color = {0xff, 0xff, 0xff, 0xff};
 
-        unsigned char* const colorBytes = reinterpret_cast<unsigned char*>(&color);
         if (record.Hot != 0)
         {
             // The contact under the mouse pulses, unless picking is blocked.
             if (!HUDIsMousePickBlocked())
             {
-                unsigned long pulsed = 0;
-                NNUIPulseBlendFromARGB(&pulsed, color);
+                ColorRGBA8 pulsed = {0, 0, 0, 0};
+                NNUIPulseBlendFrom(&pulsed, color);
                 color = pulsed;
             }
         }
@@ -1622,13 +1620,13 @@ void CHUDTargetableObjects::DrawContactMarkers()
                 fade = 0.0;
             else if (fade > 1.0)
                 fade = 1.0;
-            colorBytes[3] = (unsigned char)(
-                (int)((double)(int)colorBytes[3] * fade));
+            color.a = (unsigned char)(
+                (int)((double)(int)color.a * fade));
         }
 
         // The bracket for ships and loot, the best-path object and watch-listed objects.
         if ((typeFlags & (OBJ_SHIP_MASK | OBJ_LOOT)) != 0 || record.IsBestPath != 0 || record.WatchListed != 0)
-            DrawContactBracket(&record, &color, hostile, record.WatchListed != 0);
+            DrawContactBracket(&record, color, hostile, record.WatchListed != 0);
 
         // An on-screen contact the ship may lead: a ship only when hostile; a guided munition
         // only when its own target is the player; a mine always; and only when
@@ -1722,7 +1720,7 @@ namespace
 
 // Retail: 0x004ebde0
 void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
-                                              unsigned long const* color, int /*bestPath*/)
+                                              ColorRGBA8 const& colour, int /*bestPath*/)
 {
     // The midpoints of the four edges.
     float const radius = record->ScreenRadius;
@@ -1733,12 +1731,11 @@ void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
     Vector const bottom = MakeVector(screen.x, negRadius + screen.y, screen.z);
     Vector const left = MakeVector(negRadius + screen.x, screen.y, screen.z);
 
-    // RGBA -> A:R:G:B and R:G:B.
-    unsigned char const* const rgba = reinterpret_cast<unsigned char const*>(color);
-    unsigned long const edgeColor = ((unsigned long)rgba[0] << 16) |
-                                    ((unsigned long)rgba[1] << 8) |
-                                    (unsigned long)rgba[2];
-    unsigned long const lineColor = ((unsigned long)rgba[3] << 24) | edgeColor;
+    // The colour as A:R:G:B and R:G:B.
+    unsigned long const edgeColor = ((unsigned long)colour.r << 16) |
+                                    ((unsigned long)colour.g << 8) |
+                                    (unsigned long)colour.b;
+    unsigned long const lineColor = ((unsigned long)colour.a << 24) | edgeColor;
     DrawBracketLine(top, right, lineColor, edgeColor);
     DrawBracketLine(right, bottom, lineColor, edgeColor);
     DrawBracketLine(bottom, left, lineColor, edgeColor);
@@ -1856,7 +1853,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     {
         if (m_WaypointRecord.OnScreen != 0)
         {
-            DrawWaypointMarker(&m_WaypointRecord, &g_NNPaletteViolet, 0);
+            DrawWaypointMarker(&m_WaypointRecord, g_NNPaletteViolet, 0);
             double const labelY = (double)m_WaypointRecord.Screen.y -
                                   (double)m_WaypointRecord.ScreenRadius * 1.1;
             Vector const point =
@@ -1874,7 +1871,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     {
         if (m_BestPathRecord.OnScreen != 0)
         {
-            DrawWaypointMarker(&m_BestPathRecord, &g_NNPaletteViolet, 1);
+            DrawWaypointMarker(&m_BestPathRecord, g_NNPaletteViolet, 1);
             double const labelY = (double)m_BestPathRecord.Screen.y -
                                   (double)m_BestPathRecord.ScreenRadius * 1.1;
             Vector const point =
@@ -2060,11 +2057,9 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     // With both waypoint tiles, the background and the arrow.
     if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
     {
-        unsigned char const backgroundRGBA[4] = {0x0c, 0x3e, 0x7a, 0xff};
-        unsigned long const arrowRGBA = g_NNPaletteViolet;
-        NNMontageDrawTileAt(m_WaypointArrowBackground, &arrowPos.x, backgroundRGBA, 0.06f, MONTAGE_MIRROR_NONE, 0.0f);
-        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos.x,
-                            reinterpret_cast<unsigned char const*>(&arrowRGBA), 0.06f, MONTAGE_MIRROR_NONE, 0.0f);
+        ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, 0xff};
+        NNMontageDrawTileAt(m_WaypointArrowBackground, &arrowPos.x, background, 0.06f, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos.x, g_NNPaletteViolet, 0.06f, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
     // The arrow's point through the Win3D camera; when the cursor lies within the pick radius of
@@ -2122,18 +2117,17 @@ namespace
 
     // The current colour from a palette colour's R, G, B bytes (whole, or each * 3 / 4 as a
     // signed division) and alpha 0xff.
-    void SetReticleBarColor(unsigned long argb, bool dimmed)
+    void SetReticleBarColor(ColorRGBA8 const& colour, bool dimmed)
     {
-        unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(&argb);
         if (dimmed)
         {
-            Win3DColor4Ub((unsigned char)(((int)bytes[0] * 3) / 4),
-                          (unsigned char)(((int)bytes[1] * 3) / 4),
-                          (unsigned char)(((int)bytes[2] * 3) / 4), 0xff);
+            Win3DColor4Ub((unsigned char)(((int)colour.r * 3) / 4),
+                          (unsigned char)(((int)colour.g * 3) / 4),
+                          (unsigned char)(((int)colour.b * 3) / 4), 0xff);
         }
         else
         {
-            Win3DColor4Ub(bytes[0], bytes[1], bytes[2], 0xff);
+            Win3DColor4Ub(colour.r, colour.g, colour.b, 0xff);
         }
     }
 
@@ -2280,19 +2274,18 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     // Violet for a waypoint or the best-path object, else the marker colour; an object the comm
     // watches is amber over either.
     bool const waypoint = (typeBits & OBJ_WAYPOINT) != 0;
-    unsigned long color;
+    ColorRGBA8 color;
     if (waypoint || record->IsBestPath != 0)
     {
         color = g_NNPaletteViolet;
     }
     else
     {
-        unsigned long marker = 0;
+        ColorRGBA8 marker = {0, 0, 0, 0};
         color = *HUDTargetMarkerColor(&marker, object);
     }
     if (watched)
         color = g_NNPaletteAmber;
-    unsigned char const* const colorRGBA = reinterpret_cast<unsigned char const*>(&color);
 
     if (!waypoint)
     {
@@ -2304,16 +2297,16 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             float const negCornerX = -cornerX;
             Vector const topRight = MakeVector(cornerX + p.x, cornerY + p.y, cornerZ + p.z);
             if (s_ShowTopRightCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight.x, colorRGBA, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight.x, color, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
             Vector const bottomLeft = MakeVector(p.x - cornerX, p.y - cornerY, p.z - cornerZ);
             if (s_ShowBottomLeftCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft.x, colorRGBA, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft.x, color, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
             Vector const topLeft = MakeVector(p.x + negCornerX, p.y + cornerY, p.z + cornerZ);
             if (s_ShowTopLeftCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft.x, colorRGBA, size, MONTAGE_MIRROR_NONE, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft.x, color, size, MONTAGE_MIRROR_NONE, 0.0f);
             Vector const bottomRight = MakeVector(p.x - negCornerX, p.y - cornerY, p.z - cornerZ);
             if (s_ShowBottomRightCorner)
-                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight.x, colorRGBA, size, MONTAGE_MIRROR_BOTH, 0.0f);
+                NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight.x, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
         }
     }
     else if (m_WaypointTarget != nullptr)
@@ -2331,10 +2324,9 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         else if (fade < 0.0)
             fade = 0.0;
         int const alpha = (int)((1.0 - fade) * 150.0 + fade * (double)255.0f);
-        unsigned long waypointColor = color;
-        reinterpret_cast<unsigned char*>(&waypointColor)[3] = (unsigned char)alpha;
-        NNMontageDrawTileAt(m_WaypointTarget, &p.x,
-                            reinterpret_cast<unsigned char const*>(&waypointColor), size, MONTAGE_MIRROR_NONE, 0.0f);
+        ColorRGBA8 waypointColor = color;
+        waypointColor.a = (unsigned char)alpha;
+        NNMontageDrawTileAt(m_WaypointTarget, &p.x, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
     // The hat for a watch-listed / best-path non-waypoint: p - hat plain, hat + p mirrored. A
@@ -2342,9 +2334,9 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     if (hat && !waypoint)
     {
         Vector const hatLeft = MakeVector(p.x - hatX, p.y - hatY, p.z - hatZ);
-        NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft.x, colorRGBA, 0.04f, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft.x, color, 0.04f, MONTAGE_MIRROR_NONE, 0.0f);
         Vector const hatRight = MakeVector(hatX + p.x, hatY + p.y, hatZ + p.z);
-        NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight.x, colorRGBA, 0.04f, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
+        NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight.x, color, 0.04f, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
     }
 
     bool const healthBar = ShowsHealthBar(object->Cobject());
@@ -2684,9 +2676,9 @@ void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
 }
 
 // Retail: 0x004eeea0
-unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
+ColorRGBA8* HUDTargetMarkerColor(ColorRGBA8* outColour, IObjRW* object)
 {
-    unsigned long color = g_NNPaletteCyan;
+    ColorRGBA8 color = g_NNPaletteCyan;
     unsigned type = 0;
     if (object->GetType(type) == 0)   // a failure keeps the cyan
     {
@@ -2696,7 +2688,7 @@ unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
         }
         else if ((type & OBJ_LOOT) != 0)
         {
-            color = 0xffffffff;
+            color = {0xff, 0xff, 0xff, 0xff};
         }
         else if ((type & (OBJ_GUIDED | OBJ_MINE)) != 0)
         {
@@ -2708,14 +2700,14 @@ unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
             IObjRW* const player = GetPlayerObjRW();
             if (player != nullptr && static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
             {
-                unsigned long reputation = 0;
+                ColorRGBA8 reputation = {0, 0, 0, 0};
                 HUDReputationColor(&reputation, player, object);
                 color = reputation;
             }
         }
     }
-    *outARGB = color;
-    return outARGB;
+    *outColour = color;
+    return outColour;
 }
 
 // A position match with the live waypoint suffices even when the object IDs differ.

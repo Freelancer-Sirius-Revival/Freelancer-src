@@ -8,6 +8,7 @@
 // Built by the "StaticControl" WinFactory and directly by CWinControl::CreateStaticControl.
 
 #include "Space/Cameras/SpaceCamera.h"
+#include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
@@ -42,17 +43,11 @@ public:
     // The mesh / wire colour bytes, RGBA in order.
     void SetMeshColour(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
-        m_MeshColour[0] = r;
-        m_MeshColour[1] = g;
-        m_MeshColour[2] = b;
-        m_MeshColour[3] = a;
+        m_MeshColour = {r, g, b, a};
     }
     void SetWireColour(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
-        m_WireColour[0] = r;
-        m_WireColour[1] = g;
-        m_WireColour[2] = b;
-        m_WireColour[3] = a;
+        m_WireColour = {r, g, b, a};
     }
 
 private:
@@ -75,8 +70,8 @@ private:
     unsigned char m_RenderToWindow;
     unsigned char m_ZClear;
     CSpaceCamera m_Camera;         // the render-to-window camera
-    unsigned char m_MeshColour[4];
-    unsigned char m_WireColour[4];
+    ColorRGBA8 m_MeshColour;
+    ColorRGBA8 m_WireColour;
     float m_ForceRadius;           // the draw scale is m_ForceRadius / the instance's radius
     float m_RotationSpeed;         // radians per second added to the yaw while rotation is on
 

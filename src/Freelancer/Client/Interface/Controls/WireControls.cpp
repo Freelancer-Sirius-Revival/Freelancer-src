@@ -127,10 +127,7 @@ CWireStaticControl::CWireStaticControl()
 {
     SetIdentity9(&m_WireOrientation);
     m_WireCenter = {0.0f, 0.0f, 0.0f};
-    m_Colour[0] = 0;
-    m_Colour[1] = 0;
-    m_Colour[2] = 0;
-    m_Colour[3] = 0;
+    m_Colour = {0, 0, 0, 0};
     m_SoundSlot = 0;
     m_UseColour = 0;
     // Only bit 0 of m_FlushFlags is cleared; the other bits keep whatever the allocation held.
@@ -259,58 +256,45 @@ void CWireStaticControl::Draw()
     DrawChildren();
 
     unsigned char const savedLit = (unsigned char)((m_WireState & WIRE_LIT) != 0);
-    unsigned char rgba[4];
+    ColorRGBA8 colour;
     if (!HasFlag(WIN3D_ACTIVE))
     {
         m_WireState = (unsigned char)(m_WireState & ~(WIRE_PRESSED | WIRE_LIT));
-        rgba[0] = 0x80;
-        rgba[1] = 0x80;
-        rgba[2] = 0x80;
-        rgba[3] = 0xff;
+        colour = {0x80, 0x80, 0x80, 0xff};
     }
     else if (savedLit != 0 || ((m_WireState & WIRE_LIT_WHILE_PRESSED) != 0 && (m_WireState & WIRE_PRESSED) != 0))
     {
-        rgba[0] = 0xff;
-        rgba[1] = 0xff;
-        rgba[2] = 0x00;
-        rgba[3] = 0xff;
+        colour = {0xff, 0xff, 0x00, 0xff};
     }
     else if ((m_WireState & WIRE_FOCUSED) != 0 || ((m_WireState & WIRE_HOVERED) != 0 && (m_WireState & WIRE_PULSE_WHILE_HOVERED) != 0))
     {
-        // NNUIPulseBlendARGB twice: the first result is the colour, the second lands in a scratch
-        // dword nobody reads.
-        unsigned long pulse = 0;
-        NNUIPulseBlendARGB(&pulse);
-        unsigned long scratch = 0;
-        NNUIPulseBlendARGB(&scratch);
-        memcpy(rgba, &pulse, sizeof(rgba));
+        // NNUIPulseBlend twice: the first result is the colour, the second lands in a scratch
+        // colour nobody reads.
+        NNUIPulseBlend(&colour);
+        ColorRGBA8 scratch = {0, 0, 0, 0};
+        NNUIPulseBlend(&scratch);
     }
     else
     {
-        memcpy(rgba, &g_NNPaletteCyan, sizeof(rgba));
+        colour = g_NNPaletteCyan;
     }
     if ((m_WireState & WIRE_ALWAYS_WHITE) != 0)
-    {
-        rgba[0] = 0xff;
-        rgba[1] = 0xff;
-        rgba[2] = 0xff;
-        rgba[3] = 0xff;
-    }
+        colour = {0xff, 0xff, 0xff, 0xff};
     if (m_UseColour != 0)
-        memcpy(rgba, m_Colour, sizeof(rgba));
+        colour = m_Colour;
 
     float const center[3] = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
                              Placement.translation.z + Offset.z};
     m_WireCenter = {center[0], center[1], center[2]};
     Vector cornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
-    unsigned long const argb = ((unsigned long)rgba[3] << 24) |
-                               ((unsigned long)rgba[0] << 16) |
-                               ((unsigned long)rgba[1] << 8) |
-                               (unsigned long)rgba[2];
-    unsigned long const rgb = ((unsigned long)rgba[0] << 16) |
-                              ((unsigned long)rgba[1] << 8) |
-                              (unsigned long)rgba[2];
+    unsigned long const argb = ((unsigned long)colour.a << 24) |
+                               ((unsigned long)colour.r << 16) |
+                               ((unsigned long)colour.g << 8) |
+                               (unsigned long)colour.b;
+    unsigned long const rgb = ((unsigned long)colour.r << 16) |
+                              ((unsigned long)colour.g << 8) |
+                              (unsigned long)colour.b;
 
     // Bit 2, the bottom edge, (-hx, -hy) -> (hx, -hy).
     if ((m_EdgeMask & WIRE_EDGE_BOTTOM) != 0)
@@ -390,7 +374,7 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t pa
         m_WireState = (unsigned char)(m_WireState & ~WIRE_FOCUSED);
         return 0;
     case WIN_PROP_COLOUR:
-        memcpy(m_Colour, reinterpret_cast<void const*>(param2), sizeof(m_Colour));
+        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(param2);
         m_UseColour = (param3 == 1) ? 1 : 0;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:

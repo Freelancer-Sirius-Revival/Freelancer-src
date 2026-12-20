@@ -175,9 +175,9 @@ namespace
     }
 
     // One tinted part draw, inlined in every Draw block.
-    void DrawPartMesh(CClientMeshHolder* holder, unsigned long const* rgba)
+    void DrawPartMesh(CClientMeshHolder* holder, ColorRGBA8 const& colour)
     {
-        holder->SetColor(reinterpret_cast<unsigned char const*>(rgba));
+        holder->SetColor(colour);
         holder->SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
         Win3DDisable(WIN3D_DEPTH_TEST);
     }
@@ -937,10 +937,8 @@ void CScrollControl::Draw()
         return;
 
     // The idle colour and the hot (amber) colour.
-    unsigned long const idle = g_NNPaletteCyan;
-    unsigned char const hotBytes[4] = {0xf5, 0xea, 0x52, 0xff};
-    unsigned long hot = 0;
-    memcpy(&hot, hotBytes, sizeof(hot));
+    ColorRGBA8 const idle = g_NNPaletteCyan;
+    ColorRGBA8 const hot = {0xf5, 0xea, 0x52, 0xff};
     CSpaceCamera* const camera = Win3DGetCamera();
 
     // The back plate: the untinted pass unless back_no_mesh_render, then depth test off and
@@ -948,19 +946,16 @@ void CScrollControl::Draw()
     if (m_Back.Holder.HasInstance())
     {
         if (m_Back.NoMeshRender == 0)
-            DrawPartMesh(&m_Back.Holder, &idle);
+            DrawPartMesh(&m_Back.Holder, idle);
         Win3DDisable(WIN3D_DEPTH_TEST);
-        unsigned long tint = idle;
-        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.EngineInstance, 1,
-                                               reinterpret_cast<unsigned char const*>(&tint), 1,
+        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.EngineInstance, 1, idle, 1,
                                                1.0f, 0);
     }
 
     // Next: hot while pressed or hovered; no tinted pass.
     if (m_Next.Holder.HasInstance())
     {
-        unsigned long const* const color =
-            (m_NextPressed != 0 || m_NextHover != 0) ? &hot : &idle;
+        ColorRGBA8 const& color = (m_NextPressed != 0 || m_NextHover != 0) ? hot : idle;
         if (m_Next.NoMeshRender == 0)
             DrawPartMesh(&m_Next.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
@@ -968,8 +963,7 @@ void CScrollControl::Draw()
 
     if (m_Prev.Holder.HasInstance())
     {
-        unsigned long const* const color =
-            (m_PrevPressed != 0 || m_PrevHover != 0) ? &hot : &idle;
+        ColorRGBA8 const& color = (m_PrevPressed != 0 || m_PrevHover != 0) ? hot : idle;
         if (m_Prev.NoMeshRender == 0)
             DrawPartMesh(&m_Prev.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
@@ -982,10 +976,9 @@ void CScrollControl::Draw()
     if (!m_ThumbHolder.HasInstance())
         return;
     if (m_ThumbNoMeshRender == 0)
-        DrawPartMesh(&m_ThumbHolder, &idle);
-    unsigned long tint = (m_Dragging != 0 || m_ThumbHover != 0) ? hot : idle;
-    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, 1,
-                                           reinterpret_cast<unsigned char const*>(&tint), 1, 1.0f,
+        DrawPartMesh(&m_ThumbHolder, idle);
+    ColorRGBA8 const& tint = (m_Dragging != 0 || m_ThumbHover != 0) ? hot : idle;
+    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, 1, tint, 1, 1.0f,
                                            0);
     Win3DDisable(WIN3D_DEPTH_TEST);
 }

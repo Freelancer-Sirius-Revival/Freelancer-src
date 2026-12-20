@@ -8,6 +8,7 @@
 // m_DrawFlags: bit 0 draws the tinted pass, bit 1 skips the plain pass (and the lighting of the
 // tinted one). m_TintRGBA is the tint of that pass.
 
+#include "Common/ColorRGBA8.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Interface/Win3D.h"
 
@@ -31,7 +32,7 @@ public:
 protected:
     CClientMeshHolder m_MeshHolder;
     unsigned char m_DrawFlags;
-    unsigned char m_TintRGBA[4];
+    ColorRGBA8 m_TintRGBA;
 
 private:
     CWinObject(CWinObject const&) = delete;

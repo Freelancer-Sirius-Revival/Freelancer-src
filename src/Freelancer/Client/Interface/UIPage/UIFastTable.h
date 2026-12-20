@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "Common/ColorRGBA8.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
 
@@ -234,7 +235,7 @@ public:
     void ClearSelection();
     bool SelectRow(unsigned row);
     bool GetSelectedRow(unsigned* outRow);
-    void SetFrameColor(unsigned long const* rgba);
+    void SetFrameColor(ColorRGBA8 const& colour);
     // Only while the current distance is not negative.
     void SetGrabDistance(float distance);
     // m_RowsResizable = rows, m_ColumnsResizable = columns.
@@ -269,9 +270,9 @@ private:
     unsigned m_HoverRow;
     unsigned char m_Hovered;
     unsigned m_HoveredRow;
-    unsigned long m_FrameRGBA;
-    unsigned long m_SelectedRGBA;
-    unsigned long m_HoveredRGBA;
+    ColorRGBA8 m_FrameRGBA;
+    ColorRGBA8 m_SelectedRGBA;
+    ColorRGBA8 m_HoveredRGBA;
     float m_GrabDistance;
     unsigned char m_ColumnsResizable;
     unsigned char m_RowsResizable;
@@ -301,7 +302,7 @@ protected:
     // m_InverseTransform.
     Vector RayToLocal(Vector const* ray) const;
     // Draw's row highlight quad.
-    void DrawRowQuad(unsigned long const* rgba, unsigned row) const;
+    void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
 
 private:
     CUIFastTable(CUIFastTable const&) = delete;

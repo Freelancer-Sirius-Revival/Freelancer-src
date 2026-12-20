@@ -17,10 +17,10 @@
 
 CTextWin::CTextWin()
 {
-    m_ColorIdle = 0;
-    m_ColorPulse = 0;
-    m_BackgroundColor = 0;
-    m_ColorInactive = 0;
+    m_ColorIdle = {0, 0, 0, 0};
+    m_ColorPulse = {0, 0, 0, 0};
+    m_BackgroundColor = {0, 0, 0, 0};
+    m_ColorInactive = {0, 0, 0, 0};
 }
 
 // Retail: 0x005a1af0
@@ -95,12 +95,12 @@ void CTextWin::Draw()
     // Under the mouse the pulse built around m_ColorPulse; otherwise the idle colour, or the
     // inactive colour when m_Enabled is clear. The pulse is computed either way.
     bool const hover = Win3DGetHover() == this;
-    unsigned long pulsed = 0;
-    NNUIPulseBlendFromARGB(&pulsed, m_ColorPulse);
-    unsigned long const* color = &m_ColorInactive;
+    ColorRGBA8 pulsed = {0, 0, 0, 0};
+    NNUIPulseBlendFrom(&pulsed, m_ColorPulse);
+    ColorRGBA8 color = m_ColorInactive;
     if (m_Enabled != 0)
-        color = hover ? &pulsed : &m_ColorIdle;
-    FontAtlasSetDrawColor((unsigned)(*color));
+        color = hover ? pulsed : m_ColorIdle;
+    FontAtlasSetDrawColor((unsigned)PackRGBA(color));
 
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;

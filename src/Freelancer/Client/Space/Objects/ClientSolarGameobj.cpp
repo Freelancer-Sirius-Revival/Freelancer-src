@@ -231,7 +231,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     }
 
     // Beyond 2500, scale by the full distance times 0.0005, capped at 99.
-    unsigned long color = g_NNPaletteViolet;
+    ColorRGBA8 color = g_NNPaletteViolet;
     float size = 1.0f;
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
@@ -252,13 +252,11 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     }
 
     // SubmitWin3DMaterialEngineInstance's answer is the new LOD {answer, 0xffff}.
-    unsigned char colorBytes[4];
-    std::memcpy(colorBytes, &color, sizeof(colorBytes));
-    colorBytes[3] = (unsigned char)(
-        (long)((double)colorBytes[3] * fade));
+    color.a = (unsigned char)(
+        (long)((double)color.a * fade));
     long const inst = GetIndex();
     int const answer = SubmitWin3DMaterialEngineInstance(
-        camera, (intptr_t)inst, 1, colorBytes, 0, size, 0,
+        camera, (intptr_t)inst, 1, color, 0, size, 0,
         0);
     lod = 0xffff0000 | (unsigned short)answer;
 
@@ -271,11 +269,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     }
 
     // The outline pass.
-    unsigned char outline[4];
-    outline[0] = 0xff;
-    outline[1] = 0x80;
-    outline[2] = 0xff;
-    outline[3] = (unsigned char)(long)((double)fade * 255.0f);
+    ColorRGBA8 const outline = {0xff, 0x80, 0xff, (unsigned char)(long)((double)fade * 255.0f)};
     long const outlineInst = GetIndex();
     SubmitWin3DTintedEngineInstanceWrapped(
         camera, (intptr_t)outlineInst, 1, outline, 0, size,

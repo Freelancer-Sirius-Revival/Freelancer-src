@@ -668,14 +668,14 @@ void CNNDealer::CreateControls()
     }
 
     // "ErrorHelp", multi-line, then WIN_PROP_COLOUR with opaque white.
-    unsigned char white[4] = {0xff, 0xff, 0xff, 0xff};
+    ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
     {
         Vector const errorPosition = {0.645f, -0.072f, 0.0f};
         m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.352f,
                                         0.06f, 1.4f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                         TEXT_ANCHOR_CENTER);
         NNDealerMakeMultiLine(m_ErrorHelp);
-        m_ErrorHelp->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
+        m_ErrorHelp->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&white), 1);
     }
 
     {
@@ -744,7 +744,7 @@ void CNNDealer::CreateControls()
                                              nullptr, 0.36f, 0.06f, 1.6f, NO_TEXT, FONT_ALIGN_START,
                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         NNDealerMakeMultiLine(m_ShipBuyProblem);
-        m_ShipBuyProblem->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
+        m_ShipBuyProblem->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&white), 1);
     }
 }
 

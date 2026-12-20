@@ -157,7 +157,7 @@ CUIScroll::CUIScroll()
     , m_DefaultPage(0.0f)
     , m_Horizontal(false)
 {
-    memcpy(m_CustomColor, &g_NNPaletteGrey, sizeof(m_CustomColor));
+    m_CustomColor = g_NNPaletteGrey;
     ScrollHitRect* const rects[5] = { &m_TopArrow, &m_BottomArrow, &m_TrackBefore, &m_TrackAfter,
                                        &m_Thumb };
     for (int index = 0; index < 5; ++index)
@@ -181,7 +181,7 @@ CUIScroll::CUIScroll()
         s_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
     }
 
-    unsigned long const idleColor = g_NNPaletteCyan;
+    ColorRGBA8 const idleColor = g_NNPaletteCyan;
     m_ArrowIdleColor = idleColor;
     m_ArrowHotColor = idleColor;
     m_BarIdleColor = idleColor;
@@ -456,17 +456,17 @@ void CUIScroll::SetSize(float width, float height)
 }
 
 // Retail: 0x00595f30
-void CUIScroll::SetArrowColors(unsigned long const* idle, unsigned long const* hot)
+void CUIScroll::SetArrowColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot)
 {
-    m_ArrowIdleColor = *idle;
-    m_ArrowHotColor = *hot;
+    m_ArrowIdleColor = idle;
+    m_ArrowHotColor = hot;
 }
 
 // Retail: 0x00595f50
-void CUIScroll::SetBarColors(unsigned long const* idle, unsigned long const* hot)
+void CUIScroll::SetBarColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot)
 {
-    m_BarIdleColor = *idle;
-    m_BarHotColor = *hot;
+    m_BarIdleColor = idle;
+    m_BarHotColor = hot;
 }
 
 // Move by the change in offset without recomputing the inverse used by hit tests.
@@ -582,13 +582,13 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
     {
         if (rect->Hot)
         {
-            unsigned long pulse = m_BarHotColor;
-            NNUIPulseBlendFromARGB(&pulse, pulse);
-            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&pulse));
+            ColorRGBA8 pulse = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulse, m_BarHotColor);
+            Win3DColor4Ubv(pulse);
         }
         else
         {
-            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowHotColor));
+            Win3DColor4Ubv(m_ArrowHotColor);
         }
         Win3DBegin(WIN3D_TRIANGLES);
         float const midX = (float)(((double)rect->x1 + rect->x0) * 0.5);
@@ -612,8 +612,7 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
         }
         Win3DEnd();
     }
-    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->Hot ? &m_BarIdleColor
-                                                                     : &m_ArrowIdleColor));
+    Win3DColor4Ubv(rect->Hot ? m_BarIdleColor : m_ArrowIdleColor);
 }
 
 // Retail: 0x005962c0
@@ -624,13 +623,13 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool l
     {
         if (rect->Hot)
         {
-            unsigned long pulse = m_BarHotColor;
-            NNUIPulseBlendFromARGB(&pulse, pulse);
-            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&pulse));
+            ColorRGBA8 pulse = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulse, m_BarHotColor);
+            Win3DColor4Ubv(pulse);
         }
         else
         {
-            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowHotColor));
+            Win3DColor4Ubv(m_ArrowHotColor);
         }
         Win3DBegin(WIN3D_TRIANGLES);
         float const midY = (float)(((double)rect->y0 + rect->y1) * 0.5);
@@ -654,8 +653,7 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool l
         }
         Win3DEnd();
     }
-    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->Hot ? &m_BarIdleColor
-                                                                     : &m_ArrowIdleColor));
+    Win3DColor4Ubv(rect->Hot ? m_BarIdleColor : m_ArrowIdleColor);
 }
 
 // Drawing advances held arrows once per frame after the delay. Hiding scrollbars stops repeats.
@@ -669,12 +667,10 @@ void CUIScroll::Draw()
     // The four colours are rewritten every frame: the custom colour, or g_NNPaletteCyan.
     if (m_CustomColorFlag)
     {
-        unsigned long custom = 0;
-        memcpy(&custom, m_CustomColor, sizeof(custom));
-        m_ArrowIdleColor = custom;
-        m_ArrowHotColor = custom;
-        m_BarIdleColor = custom;
-        m_BarHotColor = custom;
+        m_ArrowIdleColor = m_CustomColor;
+        m_ArrowHotColor = m_CustomColor;
+        m_BarIdleColor = m_CustomColor;
+        m_BarHotColor = m_CustomColor;
     }
     else
     {
@@ -697,7 +693,7 @@ void CUIScroll::Draw()
         DrawArrowVertical(&m_BottomArrow, true, false);
         DrawArrowVertical(&m_TopArrow, true, true);
         // The track frame, drawn before the thumb in the vertical layout.
-        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowIdleColor));
+        Win3DColor4Ubv(m_ArrowIdleColor);
         Win3DBegin(WIN3D_LINE_LOOP);
         Win3DVertex3f(trackAfter->x0, trackBefore->y0, 0.0f);
         Win3DVertex3f(trackAfter->x1, trackBefore->y0, 0.0f);
@@ -709,13 +705,13 @@ void CUIScroll::Draw()
     // The thumb: m_BarHotColor pulsed while hot and active, else m_ArrowHotColor.
     if (m_Thumb.Hot && m_Active)
     {
-        unsigned long pulse = m_BarHotColor;
-        NNUIPulseBlendFromARGB(&pulse, pulse);
-        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&pulse));
+        ColorRGBA8 pulse = {0, 0, 0, 0};
+        NNUIPulseBlendFrom(&pulse, m_BarHotColor);
+        Win3DColor4Ubv(pulse);
     }
     else
     {
-        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowHotColor));
+        Win3DColor4Ubv(m_ArrowHotColor);
     }
     ScrollHitRect const thumb = m_Thumb;
     if (m_Horizontal)
@@ -735,7 +731,7 @@ void CUIScroll::Draw()
                          {tail, thumb.y1, 0.0f, 0.0f});
 
         // The track frame, drawn after the thumb in the horizontal layout.
-        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowIdleColor));
+        Win3DColor4Ubv(m_ArrowIdleColor);
         Win3DBegin(WIN3D_LINE_LOOP);
         Win3DVertex3f(trackBefore->x0, trackAfter->y0, 0.0f);
         Win3DVertex3f(trackAfter->x1, trackAfter->y0, 0.0f);

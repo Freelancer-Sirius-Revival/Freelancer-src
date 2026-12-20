@@ -522,8 +522,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
             tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
     }
 
-    unsigned long const* const chromeColor =
-        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA);
+    ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
     m_ServerTable->SetFrameColor(chromeColor);
     m_ServerTable->SetGrabDistance(0.00400000019f);
     m_ServerTable->SetResizable(false, true);

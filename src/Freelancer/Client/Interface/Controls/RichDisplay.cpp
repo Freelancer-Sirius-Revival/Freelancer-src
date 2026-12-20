@@ -115,10 +115,7 @@ CBaseRichTextWin::CBaseRichTextWin()
 
     m_DrawFrame = 0;
     m_SkipUpload = 0;
-    m_FrameColor[0] = 0x00;
-    m_FrameColor[1] = 0xff;
-    m_FrameColor[2] = 0x00;
-    m_FrameColor[3] = 0xff;
+    m_FrameColor = {0x00, 0xff, 0x00, 0xff};
     m_ScrollY = 0;
     m_ScrollX = 0;
     m_Trc.SetOriginV(0);
@@ -501,9 +498,9 @@ void CBaseRichTextWin::SetDrawFrame(bool draw)
 }
 
 // Retail: 0x00579870
-void CBaseRichTextWin::SetFrameColor(unsigned long const* rgba)
+void CBaseRichTextWin::SetFrameColor(ColorRGBA8 const& colour)
 {
-    memcpy(m_FrameColor, rgba, sizeof(m_FrameColor));
+    m_FrameColor = colour;
 }
 
 // Retail: 0x00579880
@@ -1122,10 +1119,7 @@ CRichTextEditWin::CRichTextEditWin()
     , m_IMEEnabled(1)
     , m_IMEBox(nullptr)
 {
-    m_CaretColor[0] = 0xff;
-    m_CaretColor[1] = 0xff;
-    m_CaretColor[2] = 0xff;
-    m_CaretColor[3] = 0xff;
+    m_CaretColor = {0xff, 0xff, 0xff, 0xff};
 
     // An IME box only while an IMEFocus singleton exists.
     if (IMEFocus::GetSingleton() != nullptr)

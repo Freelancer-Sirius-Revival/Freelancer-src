@@ -10,6 +10,7 @@
 // CWinControl::CreateShipViewControl. SetPosition is CWin3D's, not CWinControl's.
 // CUIShipViewControl derives from this class (UIShipViewControl.h).
 
+#include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
 
 #include "Space/Cameras/SpaceCamera.h"
@@ -76,11 +77,10 @@ public:
     CShipViewControl();
     ~CShipViewControl() override;
 
-    // The argument list of CWinControl::CreateShipViewControl after the name. rectColor /
-    // wireColor point at RGBA byte quads.
+    // The argument list of CWinControl::CreateShipViewControl after the name.
     void Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
               Vector const* newViewSize, char const* hardpoint, bool showRect, bool showWire,
-              unsigned const* rectColor, unsigned const* wireColor);
+              ColorRGBA8 const& rectColor, ColorRGBA8 const& wireColor);
 
     // --- CWin3D / CWinControl overrides ---
     bool HitTest(Vector const* ray) override;
@@ -182,8 +182,8 @@ private:
     Vector m_Center;                           // bounds centre
     float m_FovY;
     long m_Instance;                             // the framed engine instance (-1)
-    unsigned char m_WireColor[4];
-    unsigned char m_RectColor[4];
+    ColorRGBA8 m_WireColor;
+    ColorRGBA8 m_RectColor;
     // The original has four colour bytes here that the constructor sets to
     // {0xc3, 0xb8, 0x20, 0xff}; nothing reads them.
     EquipDescList m_Equipment;

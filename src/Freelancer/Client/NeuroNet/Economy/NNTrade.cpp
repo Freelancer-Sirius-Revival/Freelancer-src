@@ -98,13 +98,12 @@ namespace
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // Four bytes in argument order; the trade window passes the result to SetTextColour.
+    // The trade window passes the result to SetTextColour.
     // Retail: 0x004a1ad0
-    unsigned long TradeColour(unsigned char b0, unsigned char b1, unsigned char b2,
-                              unsigned char b3)
+    ColorRGBA8 TradeColour(unsigned char red, unsigned char green, unsigned char blue,
+                           unsigned char alpha)
     {
-        return (unsigned long)b0 | ((unsigned long)b1 << 8) |
-               ((unsigned long)b2 << 16) | ((unsigned long)b3 << 24);
+        return {red, green, blue, alpha};
     }
 
     // The colours Create gives both full cargo bars.
@@ -550,14 +549,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerCardClose->HalfExtentsFromMesh();
     m_PlayerCardClose->Hide();
 
-    unsigned const noColour = 0;
+    ColorRGBA8 const noColour = {0, 0, 0, 0};
     Vector const modelViewSize = {0.13f, -0.047f, 0.0f};
     Vector const modelYpr = {0.0f, 270.0f, 0.0f};
     Vector const modelRotSpeed = {0.0f, 0.0f, 30.0f};
     FormatTradeWidgetName("PICModel");
     m_PlayerCardModel = CreateShipViewControl(
         g_TradeWidgetName, &modelRotSpeed, &zero, &modelYpr, &modelViewSize, "hp_player_infocard_model",
-        false, false, &noColour, &noColour);
+        false, false, noColour, noColour);
     m_PlayerCardModel->Hide();
     m_PlayerCardModel->ClearViewFlags(0x80);
 
@@ -598,7 +597,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("TICModel");
     m_TargetCardModel = CreateShipViewControl(
         g_TradeWidgetName, &modelRotSpeed, &targetModelAt, &modelYpr, &modelViewSize,
-        "hp_target_infocard_model", false, false, &noColour, &noColour);
+        "hp_target_infocard_model", false, false, noColour, noColour);
     m_TargetCardModel->Hide();
     m_TargetCardModel->ClearViewFlags(0x80);
 

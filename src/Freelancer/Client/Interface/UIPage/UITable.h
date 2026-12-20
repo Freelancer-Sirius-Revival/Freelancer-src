@@ -7,6 +7,7 @@
 #pragma once
 
 #include "UIFastTable.h"
+#include "Common/ColorRGBA8.h"
 #include "Interface/Win3D.h"
 
 #include <windows.h>
@@ -81,9 +82,9 @@ private:
     unsigned m_SelectedRow;
     unsigned char m_Hovered;
     unsigned m_HoveredRow;
-    unsigned char m_FrameRGBA[4];
-    unsigned char m_SelectedRGBA[4];
-    unsigned char m_HoveredRGBA[4];
+    ColorRGBA8 m_FrameRGBA;
+    ColorRGBA8 m_SelectedRGBA;
+    ColorRGBA8 m_HoveredRGBA;
     float m_GrabDistance;
     unsigned char m_ColumnsResizable;      // ctor 1, nothing clears it
     unsigned char m_RowsResizable;         // ctor 1, nothing clears it
@@ -101,7 +102,7 @@ private:
     // The mouse ray scaled onto the table's z plane, then taken into table space.
     Vector RayToLocal(Vector const* ray) const;
     // Draw's highlight quad for the given row.
-    void DrawRowQuad(unsigned char const* rgba, unsigned row) const;
+    void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
 
     CUITable(CUITable const&) = delete;
     CUITable& operator=(CUITable const&) = delete;

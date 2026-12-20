@@ -11,6 +11,7 @@
 // "color" and "color_highlight" are RGBA bytes; the constructor sets the highlight to
 // 0xff,0xff,0,0xff.
 
+#include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
@@ -22,19 +23,19 @@ public:
     CCargoBarControl();
 
     // Inventory and repair both show remaining health as a percentage.
-    static unsigned HealthColour(int percent)
+    static ColorRGBA8 HealthColour(int percent)
     {
         if (percent >= 70)
-            return 0xff30c24b; // green
+            return {0x4b, 0xc2, 0x30, 0xff}; // green
         if (percent >= 30)
-            return 0xff26eaf5; // yellow
-        return 0xff2626ff; // red
+            return {0xf5, 0xea, 0x26, 0xff}; // yellow
+        return {0xff, 0x26, 0x26, 0xff}; // red
     }
 
     // The argument list of CWinControl::CreateCargoBarControl after the name.
     void Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, unsigned char newHorizontal, int newToolTip2IDs,
-              unsigned newColor, unsigned newHighlightColor);
+              ColorRGBA8 const& newColor, ColorRGBA8 const& newHighlightColor);
 
     // --- Win3D / WinControl overrides ---
     bool HitTest(Vector const* ray) override;
@@ -57,10 +58,7 @@ public:
     // The bar colour bytes, RGBA in order.
     void SetColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
-        m_Color[0] = r;
-        m_Color[1] = g;
-        m_Color[2] = b;
-        m_Color[3] = a;
+        m_Color = {r, g, b, a};
     }
 
 private:
@@ -69,8 +67,8 @@ private:
     float m_Used;
     float m_TailSegment;
     float m_HeadSegment;
-    unsigned char m_Color[4];
-    unsigned char m_HighlightColor[4];
+    ColorRGBA8 m_Color;
+    ColorRGBA8 m_HighlightColor;
     unsigned char m_Horizontal;
     unsigned char m_Hovered;
     unsigned char m_ToolTip;

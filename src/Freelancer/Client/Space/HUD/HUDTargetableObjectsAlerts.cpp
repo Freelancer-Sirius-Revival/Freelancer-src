@@ -55,7 +55,7 @@ namespace
     float s_LeadMarkLineWidth = 2.0f;
     // The colour of a lead mark's cross, bytes R, G, B, A as the NeuroNet palette ([LeadMarks]
     // colour); the cross fades to alpha 0 at its ends.
-    unsigned long s_LeadMarkColour = 0xFF1D1DBF;
+    ColorRGBA8 s_LeadMarkColour = {0xBF, 0x1D, 0x1D, 0xFF};
 
     const DecompExtended::Key LEAD_MARK_KEYS[] = {
         DecompExtended::Float("LeadMarks", "line_width", &s_LeadMarkLineWidth, 2.0f,
@@ -156,11 +156,10 @@ void CHUDTargetableObjects::DrawLeadMarkers()
     player->GetTarget(playerTarget);
 
     // [LeadMarks] colour as A:R:G:B, once with its alpha and once with alpha 0 for the edges.
-    unsigned char const* const rgba = reinterpret_cast<unsigned char const*>(&s_LeadMarkColour);
-    unsigned long const edgeColor = ((unsigned long)rgba[0] << 16) |
-                                    ((unsigned long)rgba[1] << 8) |
-                                    (unsigned long)rgba[2];
-    unsigned long const color = ((unsigned long)rgba[3] << 24) | edgeColor;
+    unsigned long const edgeColor = ((unsigned long)s_LeadMarkColour.r << 16) |
+                                    ((unsigned long)s_LeadMarkColour.g << 8) |
+                                    (unsigned long)s_LeadMarkColour.b;
+    unsigned long const color = ((unsigned long)s_LeadMarkColour.a << 24) | edgeColor;
 
     // A cross on every marker whose object is still there: 6 pixels of the 640-wide unit on the
     // player's target, 2 on a fighter, freighter, gunboat, cruiser, transport, mining ship,

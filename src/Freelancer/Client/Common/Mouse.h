@@ -30,6 +30,7 @@
 //   0x20 the device needs Poll
 //   0x40 buffered mode (GetDeviceData into the buffer array)
 
+#include "Common/ColorRGBA8.h"
 #include "Interface/EventHandler.h"
 
 #include <stddef.h>
@@ -110,8 +111,8 @@ enum TargetCursorVariant : int
 
 // When the cursor in use is one of the attitude cursors (friendly, neutral, hostile) or the fire
 // cursors (fire_friendly, fire_neutral, fire), it is replaced for this frame by a copy of
-// "neutral" or "fire_neutral" drawn in rgba (R, G, B, A bytes, the NeuroNet palette's layout).
-void MouseUseTargetCursorVariant(TargetCursorVariant variant, unsigned long rgba);
+// "neutral" or "fire_neutral" drawn in colour.
+void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& colour);
 
 // The software-cursor draw latch.
 unsigned char GetClientMouseCursorDrawFlag();

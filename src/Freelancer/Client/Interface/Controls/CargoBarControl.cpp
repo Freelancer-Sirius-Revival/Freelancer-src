@@ -100,14 +100,7 @@ namespace
 // Retail: 0x0055e930
 CCargoBarControl::CCargoBarControl()
 {
-    m_Color[3] = 0;
-    m_Color[2] = 0;
-    m_Color[1] = 0;
-    m_Color[0] = 0;
-    m_HighlightColor[3] = 0;
-    m_HighlightColor[2] = 0;
-    m_HighlightColor[1] = 0;
-    m_HighlightColor[0] = 0;
+    m_Color = {0, 0, 0, 0};
     m_Capacity = 0.0f;
     m_Used = 0.0f;
     m_TailSegment = 0.0f;
@@ -119,11 +112,8 @@ CCargoBarControl::CCargoBarControl()
     m_ToolTip2IDs = 0;
     m_Border = 1;
     m_Show = 1;
-    // The segment colour then becomes 0xff,0xff,0,0xff.
-    m_HighlightColor[2] = 0;
-    m_HighlightColor[0] = 0xff;
-    m_HighlightColor[1] = 0xff;
-    m_HighlightColor[3] = 0xff;
+    // The segment colour is yellow.
+    m_HighlightColor = {0xff, 0xff, 0, 0xff};
 }
 
 // Retail: 0x0055e9e0
@@ -230,12 +220,10 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
             double const blue = ini->GetValueFloat(2);
             double const green = ini->GetValueFloat(1);
             double const red = ini->GetValueFloat(0);
-            unsigned char rgba[4];
-            rgba[0] = (unsigned char)(int)red;
-            rgba[1] = (unsigned char)(int)green;
-            rgba[2] = (unsigned char)(int)blue;
-            rgba[3] = (unsigned char)(int)ini->GetValueFloat(3);
-            memcpy(m_Color, rgba, sizeof(m_Color));
+            m_Color.r = (unsigned char)(int)red;
+            m_Color.g = (unsigned char)(int)green;
+            m_Color.b = (unsigned char)(int)blue;
+            m_Color.a = (unsigned char)(int)ini->GetValueFloat(3);
             continue;
         }
         if (!ini->IsValue("color_highlight"))
@@ -244,22 +232,20 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         double const blue = ini->GetValueFloat(2);
         double const green = ini->GetValueFloat(1);
         double const red = ini->GetValueFloat(0);
-        unsigned char rgba[4];
-        rgba[0] = (unsigned char)(int)red;
-        rgba[1] = (unsigned char)(int)green;
-        rgba[2] = (unsigned char)(int)blue;
-        rgba[3] = (unsigned char)(int)ini->GetValueFloat(3);
-        memcpy(m_HighlightColor, rgba, sizeof(m_HighlightColor));
+        m_HighlightColor.r = (unsigned char)(int)red;
+        m_HighlightColor.g = (unsigned char)(int)green;
+        m_HighlightColor.b = (unsigned char)(int)blue;
+        m_HighlightColor.a = (unsigned char)(int)ini->GetValueFloat(3);
     }
     return result;
 }
 
-// Set up a bar created directly by its parent. Both packed colours hold RGBA bytes in memory
-// order.
+// Set up a bar created directly by its parent.
 // Retail: 0x0055ee80
 void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
                            Vector const* newHalfExtents, unsigned char newHorizontal,
-                           int newToolTip2IDs, unsigned newColor, unsigned newHighlightColor)
+                           int newToolTip2IDs, ColorRGBA8 const& newColor,
+                           ColorRGBA8 const& newHighlightColor)
 {
     SetMesh(meshPath, 0);
     Offset = *newOffset;
@@ -280,8 +266,8 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
     m_Horizontal = newHorizontal;
     m_ToolTip2IDs = newToolTip2IDs;
     m_ToolTip = (newToolTip2IDs != 0) ? 1 : 0;
-    memcpy(m_Color, &newColor, sizeof(m_Color));
-    memcpy(m_HighlightColor, &newHighlightColor, sizeof(m_HighlightColor));
+    m_Color = newColor;
+    m_HighlightColor = newHighlightColor;
 }
 
 // Fill from the left or bottom. Both highlighted segments count towards the used capacity.
@@ -302,10 +288,8 @@ void CCargoBarControl::Draw()
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_DEPTH_TEST);
 
-    unsigned char chrome[4];
-    memcpy(chrome, g_HUDChromeColorRGBA, sizeof(chrome));
-    unsigned char segment[4];
-    memcpy(segment, m_HighlightColor, sizeof(segment));
+    ColorRGBA8 const chrome = g_HUDChromeColorRGBA;
+    ColorRGBA8 const segment = m_HighlightColor;
 
     // Nothing but the border when m_Capacity == 0.
     if (m_Capacity != 0.0f)
@@ -322,7 +306,7 @@ void CCargoBarControl::Draw()
                 if (m_HeadSegment != 0.0f)
                 {
                     headLength = m_HeadSegment / m_Capacity * width;
-                    Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                    Win3DColor4Ub(segment.r, segment.g, segment.b, 0xff);
                     DrawBarQuad(-HalfExtents.x, -HalfExtents.y, headLength, height);
                 }
 
@@ -334,13 +318,13 @@ void CCargoBarControl::Draw()
                 if (m_TailSegment != 0.0f)
                 {
                     tailLength = (float)(inverse * m_TailSegment * width);
-                    Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                    Win3DColor4Ub(segment.r, segment.g, segment.b, 0xff);
                     float const tailStart = usedLength - HalfExtents.x - tailLength;
                     DrawBarQuad(tailStart, -HalfExtents.y, tailLength, height);
                 }
 
                 float const fillLength = usedLength - headLength - tailLength;
-                Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
+                Win3DColor4Ub(m_Color.r, m_Color.g, m_Color.b, m_Color.a);
                 DrawBarQuad(headLength - HalfExtents.x, -HalfExtents.y, fillLength, height);
             }
         }
@@ -351,7 +335,7 @@ void CCargoBarControl::Draw()
             if (m_HeadSegment != 0.0f)
             {
                 headLength = m_HeadSegment / m_Capacity * height;
-                Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                Win3DColor4Ub(segment.r, segment.g, segment.b, 0xff);
                 DrawBarQuad(-HalfExtents.x, -HalfExtents.y, width, headLength);
             }
 
@@ -361,20 +345,20 @@ void CCargoBarControl::Draw()
             if (m_TailSegment != 0.0f)
             {
                 tailLength = (float)(inverse * m_TailSegment * height);
-                Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                Win3DColor4Ub(segment.r, segment.g, segment.b, 0xff);
                 float const tailStart = usedLength - HalfExtents.y - tailLength;
                 DrawBarQuad(-HalfExtents.x, tailStart, width, tailLength);
             }
 
             float const fillLength = usedLength - headLength - tailLength;
-            Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
+            Win3DColor4Ub(m_Color.r, m_Color.g, m_Color.b, m_Color.a);
             DrawBarQuad(-HalfExtents.x, headLength - HalfExtents.y, width, fillLength);
         }
     }
 
     if (m_Border != 0)
     {
-        Win3DColor4Ub(chrome[0], chrome[1], chrome[2], chrome[3]);
+        Win3DColor4Ub(chrome.r, chrome.g, chrome.b, chrome.a);
         Win3DBegin(WIN3D_LINE_LOOP);
         Win3DVertex3f(-HalfExtents.x, -HalfExtents.y, 0.0f);
         Win3DVertex3f(HalfExtents.x, -HalfExtents.y, 0.0f);
@@ -530,7 +514,7 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         m_Highlighted = 0;
         break;
     case BAR_PROP_COLOUR:
-        memcpy(m_Color, &param2, sizeof(m_Color));
+        m_Color = UnpackRGBA((unsigned long)param2);
         break;
     case BAR_PROP_FILL:
         // The arguments convert as unsigned.
@@ -552,7 +536,8 @@ CCargoBarControl* CWinControl::CreateCargoBarControl(char const* name, char cons
                                                    Vector const* newOffset, char const* hardpoint,
                                                    Vector const* newHalfExtents,
                                                    unsigned char horizontal, int toolTip2IDs,
-                                                   unsigned color, unsigned highlightColor)
+                                                   ColorRGBA8 const& color,
+                                                   ColorRGBA8 const& highlightColor)
 {
     CWin3D* const created = WinFactoryCreate(name, "CargoBarControl", this, nullptr);
     if (created != nullptr)

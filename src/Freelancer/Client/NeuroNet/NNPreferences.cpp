@@ -2528,7 +2528,7 @@ void CNNPreferences::Revert(bool apply)
 // The colour / state block RefreshRows writes per row, greyed or live.
 void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
 {
-    unsigned long const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
+    ColorRGBA8 const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
     m_OptText[index]->SetTextColour(colour);
     m_SmallButtonText[index]->SetTextColour(colour);
     CWireButtonControl* const smallObject = m_SmallButton[index];
@@ -2944,7 +2944,7 @@ void CNNPreferences::CreateOptionRows()
             "Interface\\NeuroNet\\Inventory\\repairblackbox.3db", "ui_shipview_select", nullptr,
             &togglePosition, nullptr, &toggleExtents, IDS_TIP_ENABLED, IDS_TIP_DISABLED);
         m_OptToggle[index]->SetProperty(BUTTON_PROP_GLOW, 1, 0);
-        m_OptToggle[index]->SetColour(&g_NNPaletteGrey);
+        m_OptToggle[index]->SetColour(g_NNPaletteGrey);
 
         sprintf(name, "opt_toggleText %d", index);
         float const toggleTextY = (float)((double)rowTextY - (double)0.003f);
@@ -2989,7 +2989,7 @@ void CNNPreferences::CreateOptionRows()
         m_SmallButton[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                        &smallButtonRow, &smallButtonExtents,
                                                        NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        m_SmallButton[index]->SetColour(&g_NNPaletteGrey);
+        m_SmallButton[index]->SetColour(g_NNPaletteGrey);
         m_SmallButton[index]->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
 
         sprintf(name, "opt_smallBtnText %d", index);
@@ -3016,8 +3016,8 @@ void CNNPreferences::CreateOptionButtons()
     m_DefaultsButton = CreateWireButtonControl(
         WIRE_FLAGS_NONE, "opt_set_defaults_btn", "ui_select_item", &defaultsPosition,
         &wireExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-    m_CancelButton->SetColour(&g_NNPaletteGrey);
-    m_DefaultsButton->SetColour(&g_NNPaletteGrey);
+    m_CancelButton->SetColour(g_NNPaletteGrey);
+    m_DefaultsButton->SetColour(g_NNPaletteGrey);
 
     Vector const cancelTextPosition = {0.301f, -0.297f, 0.0f};
     m_CancelText = CreateTextControl("opt_cancel_txt", "ItemName", &cancelTextPosition, nullptr,

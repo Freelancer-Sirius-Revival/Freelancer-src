@@ -38,10 +38,10 @@ namespace
     int s_TipCursorX = 0;
     int s_TipCursorY = 0;
 
-    // The background colour ApplyHover gives the tool tip: bytes R, G, B, A in memory.
-    unsigned long s_TooltipBackgroundColour = 0xFF706143;
-    // The text colour ApplyHover gives the tool tip: bytes R, G, B, A in memory.
-    unsigned long s_TooltipTextColour = 0xFFFFF7B9;
+    // The background colour ApplyHover gives the tool tip.
+    ColorRGBA8 s_TooltipBackgroundColour = {0x43, 0x61, 0x70, 0xff};
+    // The text colour ApplyHover gives the tool tip.
+    ColorRGBA8 s_TooltipTextColour = {0xb9, 0xf7, 0xff, 0xff};
 
     const DecompExtended::Key TOOLTIP_KEYS[] = {
         DecompExtended::Colour("Tooltip", "background_colour", &s_TooltipBackgroundColour,
@@ -277,12 +277,7 @@ void CNNToolTipControl::Draw()
         Win3DPushProjection();
         Win3DSetOrtho2D();
 
-        unsigned char fillRGBA[4] = {
-            (unsigned char)(m_BackgroundColor & 0xff),
-            (unsigned char)((m_BackgroundColor >> 8) & 0xff),
-            (unsigned char)((m_BackgroundColor >> 16) & 0xff),
-            (unsigned char)((m_BackgroundColor >> 24) & 0xff)};
-        Win3DColor4Ubv(fillRGBA);
+        Win3DColor4Ubv(m_BackgroundColor);
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DBegin(WIN3D_QUADS);
         Win3DVertex3f(x0, y0, 0.0f);
@@ -303,7 +298,7 @@ void CNNToolTipControl::Draw()
         Win3DPopProjection();
     }
 
-    FontAtlasSetDrawColor(m_ColorIdle);
+    FontAtlasSetDrawColor((unsigned)PackRGBA(m_ColorIdle));
 
     FontStringDrawOrigin origin;
     origin.x = screen.x + 1.0f;

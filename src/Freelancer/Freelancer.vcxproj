@@ -133,6 +133,7 @@
     <ClInclude Include="Client\Interface\UIPage\UIWinDeform.h" />
     <ClInclude Include="Client\Interface\UIPage\UIShipViewControl.h" />
     <ClInclude Include="Client\Common\ColorRGB.h" />
+    <ClInclude Include="Client\Common\ColorRGBA8.h" />
     <ClInclude Include="Client\Interface\UIPage\UIWinObject.h" />
     <ClInclude Include="Client\Interface\UIPage\UITable.h" />
     <ClInclude Include="Client\Interface\UIPage\UIFastTable.h" />

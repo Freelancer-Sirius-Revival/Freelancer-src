@@ -111,8 +111,8 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
     DrawSubLayer = 7;
     m_TextScale = 0.0011f;
     m_DrawBackground = 1;
-    m_BackgroundColor = 0xff434343;
-    m_ColorIdle = 0xffe0c387;
+    m_BackgroundColor = {0x43, 0x43, 0x43, 0xff};
+    m_ColorIdle = {0x87, 0xc3, 0xe0, 0xff};
 
     // In the intro menu m_AnchorXIntro, else m_AnchorXSpace.
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
@@ -415,7 +415,7 @@ void CNNRolloverControl::Draw()
         float const padH = m_Height + 2.0f;
         Win3DPushProjection();
         Win3DSetOrtho2D();
-        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_BackgroundColor));
+        Win3DColor4Ubv(m_BackgroundColor);
         Win3DDisable(WIN3D_TEXTURE2D);
         float const x1 = x0 + padW;
         float const y1 = y0 + padH;
@@ -435,7 +435,7 @@ void CNNRolloverControl::Draw()
         Win3DPopProjection();
     }
 
-    FontAtlasSetDrawColor((unsigned)m_ColorIdle);
+    FontAtlasSetDrawColor((unsigned)PackRGBA(m_ColorIdle));
 
     FontStringDrawOrigin origin;
     origin.x = screenX + 1.0f;

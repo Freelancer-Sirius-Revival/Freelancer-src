@@ -10,6 +10,7 @@
 
 // Built by the "ButtonControl" WinFactory and directly by CWinControl::CreateButtonControl.
 
+#include "Common/ColorRGBA8.h"
 #include "Interface/WinControl.h"
 
 #include <windows.h>
@@ -81,8 +82,7 @@ public:
     void SetButtonOptionBits(unsigned char value) { m_ButtonOptionBits = value; }
     void SetGlow(unsigned char value) { m_Glow = value; }
     void SetUseColour(unsigned char value) { m_UseColour = value; }
-    // Copies the four RGBA bytes at rgba into the colour.
-    void SetColour(void const* rgba) { memcpy(m_Colour, rgba, sizeof(m_Colour)); }
+    void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
 
 protected:
     int m_ToolTip2IDs;               // "tooltip2"; only CNNToggleButtonControl's Update reads it
@@ -104,7 +104,7 @@ protected:
     int m_CommandID;                 // KeyMap command posted by Activate ("event" or Init)
     std::string m_Mesh2;             // "mesh2"
     std::string m_SoundName;         // "button_sound"
-    unsigned char m_Colour[4];       // RGBA (WIN_PROP_COLOUR)
+    ColorRGBA8 m_Colour;             // WIN_PROP_COLOUR
     int m_UISoundSlot;               // UI sound slot of m_SoundName; ctor 0
 
 private:

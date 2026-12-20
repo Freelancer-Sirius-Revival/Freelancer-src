@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/ColorRGBA8.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/Win3D.h"
 
@@ -65,5 +66,5 @@ private:
 };
 
 // The frame's dark and light RGB bytes.
-extern unsigned char g_ListBoxShadeRGBA[4];
-extern unsigned char g_ListBoxLightRGBA[4];
+extern ColorRGBA8 g_ListBoxShadeRGBA;
+extern ColorRGBA8 g_ListBoxLightRGBA;

@@ -1416,10 +1416,10 @@ void CNNInventory::CreateControls()
         Vector const rotSpeed = {0.0f, 0.0f, 0.0f};
         Vector const ypr = {0.0f, 0.0f, 0.0f};
         Vector const viewSize = {0.13f, -0.147f, 0.0f};
-        unsigned const wireColor = 0xffffffff;
+        ColorRGBA8 const wireColor = {0xff, 0xff, 0xff, 0xff};
         CWinControl* const view = CreateShipViewControl(
             "ShipView_Control", &rotSpeed, &viewPosition, &ypr, &viewSize, nullptr, false, false,
-            reinterpret_cast<unsigned const*>(g_HUDChromeColorRGBA), &wireColor);
+            g_HUDChromeColorRGBA, wireColor);
         view->HideAndDeactivate();
     }
 
@@ -2699,7 +2699,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
         if (m_ItemDamage[row] != nullptr)
         {
             m_ItemDamage[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
-            unsigned const colour = CCargoBarControl::HealthColour(health);
+            unsigned long const colour = PackRGBA(CCargoBarControl::HealthColour(health));
             m_ItemDamage[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
             if (transfer != 0)
             {

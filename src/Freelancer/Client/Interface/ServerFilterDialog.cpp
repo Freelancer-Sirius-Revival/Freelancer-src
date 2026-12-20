@@ -174,8 +174,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         }
         Edit->SetMaxLength(4);
         Edit->SetDrawFrame(true);
-        Edit->SetFrameColor(
-            reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+        Edit->SetFrameColor(g_HUDChromeColorRGBA);
         Edit->SetAlignMode(RICH_ALIGN_MIDDLE);
     }
 

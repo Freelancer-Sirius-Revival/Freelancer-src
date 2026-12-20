@@ -92,13 +92,12 @@ namespace
 
     // The universe / system / waypoint markers' tint (RefreshWaypointItems):
     // the palette colour's four bytes scaled by 1/255 into the holder's user floats.
-    void NavMapTintFromPalette(NavMapItem* item, unsigned long rgba)
+    void NavMapTintFromPalette(NavMapItem* item, ColorRGBA8 colour)
     {
-        unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(&rgba);
-        item->Mesh.SetUserFloat(0, NavMapByteToUnit(bytes[0]));
-        item->Mesh.SetUserFloat(1, NavMapByteToUnit(bytes[1]));
-        item->Mesh.SetUserFloat(2, NavMapByteToUnit(bytes[2]));
-        item->Mesh.SetUserFloat(4, NavMapByteToUnit(bytes[3]));
+        item->Mesh.SetUserFloat(0, NavMapByteToUnit(colour.r));
+        item->Mesh.SetUserFloat(1, NavMapByteToUnit(colour.g));
+        item->Mesh.SetUserFloat(2, NavMapByteToUnit(colour.b));
+        item->Mesh.SetUserFloat(4, NavMapByteToUnit(colour.a));
     }
 
     // PlaceItems: a NAV_MAP_ITEM_PLAYER item's mesh swapped for Name (the holder released, then
@@ -481,8 +480,8 @@ void CNNNavMap::AnimateItems()
         case NAV_MAP_STAR_TINT_GREY:
         {
             // {tint, tint, tint, alpha} through SetColor.
-            unsigned char const rgba[4] = {tintByte, tintByte, tintByte, alphaByte};
-            item->Mesh.SetColor(rgba);
+            ColorRGBA8 const grey = {tintByte, tintByte, tintByte, alphaByte};
+            item->Mesh.SetColor(grey);
             break;
         }
         default:
@@ -1228,7 +1227,7 @@ namespace
     // g_NNPaletteCyan's own alpha byte (the colour copied unchanged at the end of a switch).
     unsigned char NavMapPaletteAlpha()
     {
-        return reinterpret_cast<unsigned char const*>(&g_NNPaletteCyan)[3];
+        return g_NNPaletteCyan.a;
     }
 
     // The fade's alpha: (1 - Ease) * the palette's alpha byte, truncated.
@@ -1241,18 +1240,18 @@ namespace
 } // namespace
 
 // Update's text colour writes: g_NNPaletteCyan with
-// alpha as its top byte, WIN_PROP_COLOUR with flag, on the system name and the four faction
+// the given alpha, WIN_PROP_COLOUR with flag, on the system name and the four faction
 // labels, then -- from a second copy of the same colour -- on the sixteen grid labels.
 void CNNNavMap::TintTexts(unsigned char alpha, uintptr_t flag)
 {
-    unsigned long colour = g_NNPaletteCyan;
-    reinterpret_cast<unsigned char*>(&colour)[3] = alpha;
+    ColorRGBA8 colour = g_NNPaletteCyan;
+    colour.a = alpha;
     m_SystemNameText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), flag);
     for (int index = 0; index < 4; ++index)
         m_FactionLabels[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour),
                                                flag);
-    unsigned long gridColour = g_NNPaletteCyan;
-    reinterpret_cast<unsigned char*>(&gridColour)[3] = alpha;
+    ColorRGBA8 gridColour = g_NNPaletteCyan;
+    gridColour.a = alpha;
     for (int index = 0; index < 8; ++index)
         m_GridLetters[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
                                              flag);

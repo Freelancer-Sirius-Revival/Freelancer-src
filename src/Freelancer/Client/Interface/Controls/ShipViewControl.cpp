@@ -302,14 +302,8 @@ CShipViewControl::CShipViewControl()
     m_Ambient[2] = 0;
     m_Ambient[1] = 0;
     m_Ambient[0] = 0;
-    m_WireColor[3] = 0;
-    m_WireColor[2] = 0;
-    m_WireColor[1] = 0;
-    m_WireColor[0] = 0;
-    m_RectColor[3] = 0;
-    m_RectColor[2] = 0;
-    m_RectColor[1] = 0;
-    m_RectColor[0] = 0;
+    m_WireColor = {0, 0, 0, 0};
+    m_RectColor = {0, 0, 0, 0};
     m_Visuals = nullptr;
     m_FramingRadius = 0.0f;
     m_FramedReach = 0.0f;
@@ -322,8 +316,8 @@ CShipViewControl::CShipViewControl()
     m_AttachPos = {0.0f, 0.0f, 0.0f};
     SetIdentity9(&m_ObjectOrientation);
 
-    memcpy(m_WireColor, g_HUDChromeColorRGBA, sizeof(m_WireColor));
-    memcpy(m_RectColor, g_HUDChromeColorRGBA, sizeof(m_RectColor));
+    m_WireColor = g_HUDChromeColorRGBA;
+    m_RectColor = g_HUDChromeColorRGBA;
     m_RotSpeed = {0.0f, 0.0f, 0.0f};
     m_RotAccum.x = 0.0f;
     m_RotAccum.y = 0.0f;
@@ -476,10 +470,7 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
             double const green = ini->GetValueFloat(1);
             double const red = ini->GetValueFloat(0);
             unsigned char const alpha = ColorByte(ini->GetValueFloat(3));
-            m_RectColor[0] = ColorByte(red);
-            m_RectColor[1] = ColorByte(green);
-            m_RectColor[2] = ColorByte(blue);
-            m_RectColor[3] = alpha;
+            m_RectColor = {ColorByte(red), ColorByte(green), ColorByte(blue), alpha};
         }
         if (!ini->IsValue("wire_color"))
             continue;
@@ -488,20 +479,17 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
         double const green = ini->GetValueFloat(1);
         double const red = ini->GetValueFloat(0);
         unsigned char const alpha = ColorByte(ini->GetValueFloat(3));
-        m_WireColor[0] = ColorByte(red);
-        m_WireColor[1] = ColorByte(green);
-        m_WireColor[2] = ColorByte(blue);
-        m_WireColor[3] = alpha;
+        m_WireColor = {ColorByte(red), ColorByte(green), ColorByte(blue), alpha};
     } while (ini->ReadValue());
     return true;
 }
 
-// Use packed RGBA colours from the caller and resolve the view position on the parent hardpoint.
+// Use the caller's colours and resolve the view position on the parent hardpoint.
 // Retail: 0x005842a0
 void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
                            Vector const* newViewSize, char const* hardpoint, bool showRect,
-                           bool showWire, unsigned const* newRectColor,
-                           unsigned const* newWireColor)
+                           bool showWire, ColorRGBA8 const& newRectColor,
+                           ColorRGBA8 const& newWireColor)
 {
     m_RotSpeed = *newRotSpeed;
     m_ViewOffset = *newOffset;
@@ -527,8 +515,8 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     unsigned char bits = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | (showRect ? SHIP_VIEW_SHOW_RECT : 0));
     bits = (unsigned char)((bits & ~SHIP_VIEW_SHOW_WIREFRAME) | (showWire ? SHIP_VIEW_SHOW_WIREFRAME : 0));
     m_ViewFlags = bits;
-    memcpy(m_RectColor, newRectColor, sizeof(m_RectColor));
-    memcpy(m_WireColor, newWireColor, sizeof(m_WireColor));
+    m_RectColor = newRectColor;
+    m_WireColor = newWireColor;
 }
 
 // Draw with the preview lights and viewport. Restore the interface camera and white ambient
@@ -1491,10 +1479,7 @@ void CShipViewControl::SetRectColor(float const* rgba)
     unsigned char const blue = ColorByte(rgba[2]);
     unsigned char const green = ColorByte(rgba[1]);
     unsigned char const red = ColorByte(rgba[0]);
-    m_RectColor[0] = red;
-    m_RectColor[3] = alpha;
-    m_RectColor[1] = green;
-    m_RectColor[2] = blue;
+    m_RectColor = {red, green, blue, alpha};
 }
 
 // Retail: 0x00586af0
@@ -1504,10 +1489,7 @@ void CShipViewControl::SetWireColor(float const* rgba)
     unsigned char const blue = ColorByte(rgba[2]);
     unsigned char const green = ColorByte(rgba[1]);
     unsigned char const red = ColorByte(rgba[0]);
-    m_WireColor[0] = red;
-    m_WireColor[3] = alpha;
-    m_WireColor[1] = green;
-    m_WireColor[2] = blue;
+    m_WireColor = {red, green, blue, alpha};
 }
 
 // Choose captions by the highest legal type in the table, then order the list by caption row and
@@ -1623,8 +1605,8 @@ CShipViewControl* CWinControl::CreateShipViewControl(char const* name, Vector co
                                                    Vector const* newOffset, Vector const* ypr,
                                                    Vector const* newViewSize, char const* hardpoint,
                                                    bool showRect, bool showWire,
-                                                   unsigned const* rectColor,
-                                                   unsigned const* wireColor)
+                                                   ColorRGBA8 const& rectColor,
+                                                   ColorRGBA8 const& wireColor)
 {
     CWin3D* const created = WinFactoryCreate(name, "ShipViewControl", this, nullptr);
     if (created != nullptr)

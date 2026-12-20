@@ -35,13 +35,13 @@ CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputD
 // Helpers local to this file.
 namespace
 {
-    // The target frame colours (RGBA bytes in memory order, read as one dword by SetFrameColor).
-    unsigned char const COLOR_UNIVERSE[4] = {0xff, 0xff, 0xff, 0xff};
-    unsigned char const COLOR_SYSTEM[4] = {0x87, 0xc3, 0xe0, 0xff};
-    unsigned char const COLOR_LOCAL[4] = {0x3b, 0xbf, 0x1d, 0xff};
-    unsigned char const COLOR_PLAYER[4] = {0x3b, 0xbf, 0x1d, 0xff};
-    unsigned char const COLOR_GROUP[4] = {0xff, 0x7e, 0xfd, 0xff};
-    unsigned char const COLOR_CONSOLE[4] = {0x3b, 0xbf, 0x1d, 0xff};
+    // The target frame colours.
+    ColorRGBA8 const COLOR_UNIVERSE = {0xff, 0xff, 0xff, 0xff};
+    ColorRGBA8 const COLOR_SYSTEM = {0x87, 0xc3, 0xe0, 0xff};
+    ColorRGBA8 const COLOR_LOCAL = {0x3b, 0xbf, 0x1d, 0xff};
+    ColorRGBA8 const COLOR_PLAYER = {0x3b, 0xbf, 0x1d, 0xff};
+    ColorRGBA8 const COLOR_GROUP = {0xff, 0x7e, 0xfd, 0xff};
+    ColorRGBA8 const COLOR_CONSOLE = {0x3b, 0xbf, 0x1d, 0xff};
 
     wchar_t const TARGET_SPACE[] = L" ";
     wchar_t const TARGET_UNKNOWN[] = L" ????";
@@ -355,36 +355,36 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     wchar_t const* text = TARGET_SPACE;
     unsigned short style = 0;
     RenderDisplayList const* name = nullptr;
-    unsigned char const* color = nullptr;
+    ColorRGBA8 const* color = nullptr;
     if (id.ID == CHAT_ID_SYSTEM.ID)
     {
         style = TEXT_STYLE_CHAT_SYSTEM;
         name = &m_PrefixSystem;
-        color = COLOR_SYSTEM;
+        color = &COLOR_SYSTEM;
     }
     else if (id.ID == CHAT_ID_LOCAL.ID)
     {
         style = TEXT_STYLE_CHAT_LOCAL;
         name = &m_PrefixLocal;
-        color = COLOR_LOCAL;
+        color = &COLOR_LOCAL;
     }
     else if (id.ID == CHAT_ID_GROUP.ID)
     {
         style = TEXT_STYLE_CHAT_GROUP;
         name = &m_PrefixGroup;
-        color = COLOR_GROUP;
+        color = &COLOR_GROUP;
     }
     else if (id.ID == CHAT_ID_UNIVERSE.ID)
     {
         style = TEXT_STYLE_CHAT_UNIVERSE;
         name = &m_PrefixUniverse;
-        color = COLOR_UNIVERSE;
+        color = &COLOR_UNIVERSE;
     }
     else if (id.ID == CHAT_ID_NONE.ID)
     {
         style = TEXT_STYLE_CHAT_CONSOLE;
         name = &m_PrefixConsole;
-        color = COLOR_CONSOLE;
+        color = &COLOR_CONSOLE;
     }
     else
     {
@@ -393,12 +393,10 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
             name = m_Table->FindName(id);
         else
             text = TARGET_UNKNOWN;
-        color = COLOR_PLAYER;
+        color = &COLOR_PLAYER;
     }
 
-    unsigned long colorWord = 0;
-    memcpy(&colorWord, color, sizeof(colorWord));
-    SetFrameColor(&colorWord);
+    SetFrameColor(*color);
     m_Target = id;
 
     RdlClear(m_Prefix);

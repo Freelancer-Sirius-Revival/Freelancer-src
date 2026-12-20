@@ -291,7 +291,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_HistoryDisplay->SetAutoScrollbar(true);
         m_HistoryDisplay->SetSnapshotGeneration(0);
         m_HistoryDisplay->SetSnapshot(g_ChatAllMessages);
-        m_HistoryDisplay->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+        m_HistoryDisplay->SetFrameColor(g_HUDChromeColorRGBA);
         m_HistoryDisplay->SetDrawFrame(false);
         m_HistoryDisplay->SetKeepScrolledToEnd(true);
         m_HistoryDisplay->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CHAT_LOG;
@@ -320,7 +320,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     {
         Vector const attachOffset = {s_ChatBroadcastX, 0.215f, 0.0f};
         m_BroadcastList->SetAttachOffset(&attachOffset);
-        m_BroadcastList->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+        m_BroadcastList->SetFrameColor(g_HUDChromeColorRGBA);
         m_BroadcastList->SetResizable(false, false);
         m_BroadcastList->SetLayoutFlag(true);
         m_BroadcastList->SetBorders(false, false, false, true);
@@ -345,7 +345,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     {
         Vector const attachOffset = {s_ChatPrivateX, s_ChatPrivateY, 0.0f};
         m_PrivateList->SetAttachOffset(&attachOffset);
-        m_PrivateList->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+        m_PrivateList->SetFrameColor(g_HUDChromeColorRGBA);
         m_PrivateList->SetResizable(false, false);
         m_PrivateList->SetLayoutFlag(true);
         m_PrivateList->SetDrawColumnLines(false);

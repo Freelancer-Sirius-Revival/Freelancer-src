@@ -933,11 +933,9 @@ void CMissionObjectiveWindow::Update()
         m_Elapsed = m_Elapsed - m_HoldTime;
     }
 
-    // The alpha of g_NNPaletteCyan (its top byte) scaled by the phase.
-    unsigned long colour = g_NNPaletteCyan;
-    unsigned char bytes[4];
-    memcpy(bytes, &colour, sizeof(bytes));
-    unsigned char const baseAlpha = bytes[3];
+    // The alpha of g_NNPaletteCyan scaled by the phase.
+    ColorRGBA8 colour = g_NNPaletteCyan;
+    unsigned char const baseAlpha = colour.a;
     unsigned char newAlpha;
     if (m_FadingIn != 0)
     {
@@ -970,8 +968,7 @@ void CMissionObjectiveWindow::Update()
                                                                      (double)m_Elapsed));
     }
 
-    bytes[3] = newAlpha;
-    memcpy(&colour, bytes, sizeof(colour));
+    colour.a = newAlpha;
     m_Alpha = newAlpha;
     m_Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
 }

@@ -21,10 +21,7 @@ CWinObject::CWinObject()
     m_MeshHolder.SetUserFloat(1, 1.0f);
     m_MeshHolder.SetUserFloat(0, 1.0f);
     m_MeshHolder.SetAnimOrArchIndex(-1);
-    m_TintRGBA[3] = 0;
-    m_TintRGBA[2] = 0;
-    m_TintRGBA[1] = 0;
-    m_TintRGBA[0] = 0;
+    m_TintRGBA = {0, 0, 0, 0};
     m_DrawFlags = (unsigned char)(m_DrawFlags & 0xf8);
 }
 

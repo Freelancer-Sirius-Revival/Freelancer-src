@@ -684,15 +684,15 @@ void CNNCommodityByBase::Update()
         CWinControl* const title = titles[column];
         if (title == nullptr || !title->HasFlag(WIN3D_VISIBLE))
             continue;
-        unsigned long color = g_NNPaletteCyan;
+        ColorRGBA8 color = g_NNPaletteCyan;
         if (m_SortColumn == column)
         {
             color = g_NNPaletteAmber;
         }
         else if (title->HitTest(&ray))
         {
-            unsigned long pulse = 0;
-            NNUIPulseBlendARGB(&pulse);
+            ColorRGBA8 pulse = {0, 0, 0, 0};
+            NNUIPulseBlend(&pulse);
             color = pulse;
         }
         title->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
@@ -705,12 +705,12 @@ void CNNCommodityByBase::Update()
         CommodityByBaseRowControls const& controls = m_Rows[line];
         if (controls.Base == nullptr || !controls.Base->HasFlag(WIN3D_VISIBLE))
             continue;
-        unsigned long color = g_NNPaletteCyan;
+        ColorRGBA8 color = g_NNPaletteCyan;
         if (controls.Base->HitTest(&ray) || controls.BuySell->HitTest(&ray) ||
             controls.Price->HitTest(&ray) || controls.System->HitTest(&ray))
         {
-            unsigned long pulse = 0;
-            NNUIPulseBlendARGB(&pulse);
+            ColorRGBA8 pulse = {0, 0, 0, 0};
+            NNUIPulseBlend(&pulse);
             color = pulse;
         }
         controls.Base->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);

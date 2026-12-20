@@ -227,13 +227,13 @@ void CWinControl::DrawStaticMesh()
 
     Win3DDisable(WIN3D_DEPTH_TEST);
     m_MeshHolder.SetUserFloat(0,
-        (float)((double)g_HUDChromeColorRGBA[0] * INV255));
+        (float)((double)g_HUDChromeColorRGBA.r * INV255));
     m_MeshHolder.SetUserFloat(1,
-        (float)((double)g_HUDChromeColorRGBA[1] * INV255));
+        (float)((double)g_HUDChromeColorRGBA.g * INV255));
     m_MeshHolder.SetUserFloat(2,
-        (float)((double)g_HUDChromeColorRGBA[2] * INV255));
+        (float)((double)g_HUDChromeColorRGBA.b * INV255));
     m_MeshHolder.SetUserFloat(4,
-        (float)((double)g_HUDChromeColorRGBA[3] * INV255));
+        (float)((double)g_HUDChromeColorRGBA.a * INV255));
     m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     Win3DDisable(WIN3D_DEPTH_TEST);
 }

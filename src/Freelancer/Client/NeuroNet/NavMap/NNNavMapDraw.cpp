@@ -77,8 +77,8 @@ namespace
     float const NAV_MAP_FLAT_DEPTH = -0.7099999785423279f;
     // The colour of a plain jump link band at its centre line and at its edges, bytes R, G, B, A
     // ([NavMap] jump_link_colour, jump_link_edge_colour).
-    unsigned char s_JumpLinkColour[4] = {0x00, 0x40, 0x80, 0xff};
-    unsigned char s_JumpLinkEdgeColour[4] = {0x00, 0x10, 0x20, 0x00};
+    ColorRGBA8 s_JumpLinkColour = {0x00, 0x40, 0x80, 0xff};
+    ColorRGBA8 s_JumpLinkEdgeColour = {0x00, 0x10, 0x20, 0x00};
 
     const DecompExtended::Key NAV_MAP_DRAW_KEYS[] = {
         DecompExtended::Colour("NavMap", "jump_link_colour", &s_JumpLinkColour,
@@ -123,9 +123,9 @@ namespace
 
     // Win3DColor4Ub with the four bytes of an RGBA quad (every colour call of the band drawers
     // loads them from memory as R, G, B, A).
-    void BandColor(unsigned char const* rgba)
+    void BandColor(ColorRGBA8 const& colour)
     {
-        Win3DColor4Ub(rgba[0], rgba[1], rgba[2], rgba[3]);
+        Win3DColor4Ub(colour.r, colour.g, colour.b, colour.a);
     }
 
     // The corners NavMapDrawBand / NavMapDrawTexturedBand compute from the segment From -> To
@@ -170,39 +170,39 @@ namespace
     // 1 at To.
     // Retail: 0x00498730
     void NavMapDrawTexturedBand(float const* from, float const* to,
-                                unsigned char const* centerRGBA, unsigned char const* edgeRGBA,
+                                ColorRGBA8 const& centerColour, ColorRGBA8 const& edgeColour,
                                 float width)
     {
         NavMapBand const band = MakeBand(from, to, width);
-        BandColor(centerRGBA);
+        BandColor(centerColour);
         Win3DTexCoord2f(NAV_MAP_HALF, 0.0f);
         Win3DVertex3f(from[0], from[1], from[2]);
-        BandColor(edgeRGBA);
+        BandColor(edgeColour);
         Win3DTexCoord2f(1.0f, 0.0f);
         Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
-        BandColor(centerRGBA);
+        BandColor(centerColour);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
-        BandColor(edgeRGBA);
+        BandColor(edgeColour);
         Win3DTexCoord2f(1.0f, 1.0f);
         Win3DVertex3f(band.ToPlus[0], band.ToPlus[1], to[2]);
         Win3DTexCoord2f(1.0f, 0.0f);
         Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
 
-        BandColor(centerRGBA);
+        BandColor(centerColour);
         Win3DTexCoord2f(NAV_MAP_HALF, 0.0f);
         Win3DVertex3f(from[0], from[1], from[2]);
-        BandColor(edgeRGBA);
+        BandColor(edgeColour);
         Win3DTexCoord2f(1.0f, 0.0f);
         Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
-        BandColor(centerRGBA);
+        BandColor(centerColour);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
         Win3DTexCoord2f(NAV_MAP_HALF, 1.0f);
         Win3DVertex3f(to[0], to[1], to[2]);
-        BandColor(edgeRGBA);
+        BandColor(edgeColour);
         Win3DTexCoord2f(1.0f, 1.0f);
         Win3DVertex3f(band.ToMinus[0], band.ToMinus[1], to[2]);
         Win3DTexCoord2f(1.0f, 0.0f);
@@ -248,29 +248,29 @@ void BeginMapLines(CNNNavMap const* map, float depth)
 
 // Append a strip on each side of the segment, fading from the centre colour to the edges.
 // Retail: 0x00498470
-void NavMapDrawBand(float const* from, float const* to, unsigned char const* centerRGBA,
-                    unsigned char const* edgeRGBA, float width)
+void NavMapDrawBand(float const* from, float const* to, ColorRGBA8 const& centerColour,
+                    ColorRGBA8 const& edgeColour, float width)
 {
     NavMapBand const band = MakeBand(from, to, width);
-    BandColor(centerRGBA);
+    BandColor(centerColour);
     Win3DVertex3f(from[0], from[1], from[2]);
-    BandColor(edgeRGBA);
+    BandColor(edgeColour);
     Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
-    BandColor(centerRGBA);
+    BandColor(centerColour);
     Win3DVertex3f(to[0], to[1], to[2]);
     Win3DVertex3f(to[0], to[1], to[2]);
-    BandColor(edgeRGBA);
+    BandColor(edgeColour);
     Win3DVertex3f(band.ToPlus[0], band.ToPlus[1], to[2]);
     Win3DVertex3f(band.FromPlus[0], band.FromPlus[1], from[2]);
 
-    BandColor(centerRGBA);
+    BandColor(centerColour);
     Win3DVertex3f(from[0], from[1], from[2]);
-    BandColor(edgeRGBA);
+    BandColor(edgeColour);
     Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
-    BandColor(centerRGBA);
+    BandColor(centerColour);
     Win3DVertex3f(to[0], to[1], to[2]);
     Win3DVertex3f(to[0], to[1], to[2]);
-    BandColor(edgeRGBA);
+    BandColor(edgeColour);
     Win3DVertex3f(band.ToMinus[0], band.ToMinus[1], to[2]);
     Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
 }
@@ -628,11 +628,11 @@ void CNNNavMap::Draw()
             CWinControl* const systemText = m_BaseSystemTexts[index];
             if (systemText == nullptr || !systemText->HasFlag(WIN3D_VISIBLE))
                 continue;
-            unsigned long colour = g_NNPaletteCyan;
+            ColorRGBA8 colour = g_NNPaletteCyan;
             if (baseText->HitTest(&ray) || systemText->HitTest(&ray))
             {
-                unsigned long pulsed = 0;
-                NNUIPulseBlendARGB(&pulsed);
+                ColorRGBA8 pulsed = {0, 0, 0, 0};
+                NNUIPulseBlend(&pulsed);
                 colour = pulsed;
             }
             baseText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
@@ -650,15 +650,15 @@ void CNNNavMap::Draw()
         // 1: bases), the other pulsed under the ray.
         if (m_BaseTitleText != nullptr && m_BaseTitleText->HasFlag(WIN3D_VISIBLE))
         {
-            unsigned long colour = g_NNPaletteCyan;
+            ColorRGBA8 colour = g_NNPaletteCyan;
             if (m_BaseListByBase != 0)
             {
                 colour = g_NNPaletteAmber;
             }
             else if (m_BaseTitleText->HitTest(&ray))
             {
-                unsigned long pulsed = 0;
-                NNUIPulseBlendARGB(&pulsed);
+                ColorRGBA8 pulsed = {0, 0, 0, 0};
+                NNUIPulseBlend(&pulsed);
                 colour = pulsed;
             }
             m_BaseTitleText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
@@ -666,15 +666,15 @@ void CNNNavMap::Draw()
         }
         if (m_SystemTitleText != nullptr && m_SystemTitleText->HasFlag(WIN3D_VISIBLE))
         {
-            unsigned long colour = g_NNPaletteCyan;
+            ColorRGBA8 colour = g_NNPaletteCyan;
             if (m_BaseListByBase == 0)
             {
                 colour = g_NNPaletteAmber;
             }
             else if (m_SystemTitleText->HitTest(&ray))
             {
-                unsigned long pulsed = 0;
-                NNUIPulseBlendARGB(&pulsed);
+                ColorRGBA8 pulsed = {0, 0, 0, 0};
+                NNUIPulseBlend(&pulsed);
                 colour = pulsed;
             }
             m_SystemTitleText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
@@ -727,11 +727,9 @@ void CNNNavMap::DrawJumpLinks()
         {
             // A route link in the palette colour g_NNPaletteViolet, its
             // alpha byte cleared for the edges.
-            unsigned char edge[4];
-            memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
-            edge[3] = 0;
-            NavMapDrawBand(&from.x, &to.x, reinterpret_cast<unsigned char const*>(&g_NNPaletteViolet),
-                           edge, NAV_MAP_LINK_WIDTH);
+            ColorRGBA8 edge = g_NNPaletteViolet;
+            edge.a = 0;
+            NavMapDrawBand(&from.x, &to.x, g_NNPaletteViolet, edge, NAV_MAP_LINK_WIDTH);
         }
     }
 
@@ -752,7 +750,7 @@ void CNNNavMap::DrawRouteLines()
     Win3DColor3Ub(0xff, 0xff, 0xff);
     Win3DBegin(WIN3D_TRIANGLES);
 
-    unsigned char edge[4];
+    ColorRGBA8 edge;
 
     // The player's waypoints, from the player's marker to the first
     // (index -1, only when the first is shown and the map shows the player's system), then
@@ -783,11 +781,9 @@ void CNNNavMap::DrawRouteLines()
         }
         Vector fromPos = *from->Mesh.GetPosition();
         Vector toPos = *to->Mesh.GetPosition();
-        memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
-        edge[3] = 0;
-        NavMapDrawTexturedBand(&fromPos.x, &toPos.x,
-                               reinterpret_cast<unsigned char const*>(&g_NNPaletteViolet),
-                               edge, NAV_MAP_ROUTE_WIDTH);
+        edge = g_NNPaletteViolet;
+        edge.a = 0;
+        NavMapDrawTexturedBand(&fromPos.x, &toPos.x, g_NNPaletteViolet, edge, NAV_MAP_ROUTE_WIDTH);
     }
 
     // The best path the same way over m_BestPathItems, the first leg
@@ -815,11 +811,9 @@ void CNNNavMap::DrawRouteLines()
         }
         Vector fromPos = *from->Mesh.GetPosition();
         Vector toPos = *to->Mesh.GetPosition();
-        memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
-        edge[3] = 0;
-        NavMapDrawTexturedBand(&fromPos.x, &toPos.x,
-                               reinterpret_cast<unsigned char const*>(&g_NNPaletteViolet),
-                               edge, NAV_MAP_LINK_WIDTH);
+        edge = g_NNPaletteViolet;
+        edge.a = 0;
+        NavMapDrawTexturedBand(&fromPos.x, &toPos.x, g_NNPaletteViolet, edge, NAV_MAP_LINK_WIDTH);
     }
 
     Win3DEnd();
@@ -861,16 +855,13 @@ void CNNNavMap::DrawLabels()
 
     // The idle colour; while a transition runs into this view (or into
     // the universe view) its alpha byte fades out with the ease.
-    unsigned char colour[4];
-    memcpy(colour, &g_NNPaletteCyan, sizeof(colour));
+    ColorRGBA8 colour = g_NNPaletteCyan;
     if (m_Transition != 0 && (m_TransitionView == NAV_MAP_VIEW_UNIVERSE || m_ViewMode == m_TransitionView))
     {
         double const fade = (NAV_MAP_ONE - (double)m_TransitionEase) * NAV_MAP_BYTE_MAX;
-        colour[3] = (unsigned char)(int)fade; // truncated, low byte
+        colour.a = (unsigned char)(int)fade; // truncated, low byte
     }
-    unsigned packed = 0;
-    memcpy(&packed, colour, sizeof(packed));
-    FontAtlasSetDrawColor(packed);
+    FontAtlasSetDrawColor((unsigned)PackRGBA(colour));
 
     // The zoomed view (or a transition into it) starts every label
     // uncrowded.
@@ -1217,11 +1208,11 @@ void CNNNavMap::DrawGroupMarkers()
     if (m_GroupMarkerMesh.EngineInstance == INVALID_INSTANCE_INDEX)
     {
         m_GroupMarkerMesh.LoadFromPath(NAV_MAP_GROUP_MARKER_MESH, 0, false);
-        unsigned char const* const tint = reinterpret_cast<unsigned char const*>(&g_NNPaletteGreen);
-        m_GroupMarkerMesh.SetUserFloat(0, (float)((double)tint[0] * (double)NAV_MAP_INV255));
-        m_GroupMarkerMesh.SetUserFloat(1, (float)((double)tint[1] * (double)NAV_MAP_INV255));
-        m_GroupMarkerMesh.SetUserFloat(2, (float)((double)tint[2] * (double)NAV_MAP_INV255));
-        m_GroupMarkerMesh.SetUserFloat(4, (float)((double)tint[3] * (double)NAV_MAP_INV255));
+        ColorRGBA8 const tint = g_NNPaletteGreen;
+        m_GroupMarkerMesh.SetUserFloat(0, (float)((double)tint.r * (double)NAV_MAP_INV255));
+        m_GroupMarkerMesh.SetUserFloat(1, (float)((double)tint.g * (double)NAV_MAP_INV255));
+        m_GroupMarkerMesh.SetUserFloat(2, (float)((double)tint.b * (double)NAV_MAP_INV255));
+        m_GroupMarkerMesh.SetUserFloat(4, (float)((double)tint.a * (double)NAV_MAP_INV255));
     }
 
     // The map's origin -- every Zoom - 1 term with the rounded value,

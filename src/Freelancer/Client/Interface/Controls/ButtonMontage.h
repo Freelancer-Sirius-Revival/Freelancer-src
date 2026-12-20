@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "Common/ColorRGBA8.h"
 #include "Common/Graphics/ShapeDB.h"
 
 #include <string>
@@ -53,9 +54,9 @@ enum MontageMirror
 // replaces its UV rect by the tile's square inset by icon_texture_inset and mirrored per mode (other values
 // keep the frame's rect), selects the "buttons" material key and the batch node for the frame
 // (alpha blend), and enqueues one icon of size at position through the Win3D camera, rotated by
-// angle, in the colour of the RGBA bytes; returns true.
+// angle, in colour; returns true.
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
-                         unsigned char const* rgba, float size, MontageMirror mode, float angle);
+                         ColorRGBA8 const& colour, float size, MontageMirror mode, float angle);
 
 // LoadButtonMontage unless the montage is loaded.
 void ButtonMontageEnsure();

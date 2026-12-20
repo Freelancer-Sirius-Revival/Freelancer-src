@@ -45,7 +45,7 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
     m_LocalHeight = textPayload->Bottom;
     m_Height = textPayload->Bottom;
     SetText(textPayload->CaptionUTF16);
-    m_BackgroundColor = 0xff000000;
+    m_BackgroundColor = {0, 0, 0, 0xff};
     return true;
 }
 

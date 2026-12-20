@@ -394,12 +394,12 @@ void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned c
 }
 
 // Retail: 0x00421ba0
-void Win3DColor4Ubv(const unsigned char* rgba)
+void Win3DColor4Ubv(ColorRGBA8 const& colour)
 {
-    s_CurrentColour = ((unsigned long)rgba[3] << 24) |
-                      ((unsigned long)rgba[0] << 16) |
-                      ((unsigned long)rgba[1] << 8) |
-                      (unsigned long)rgba[2];
+    s_CurrentColour = ((unsigned long)colour.a << 24) |
+                      ((unsigned long)colour.r << 16) |
+                      ((unsigned long)colour.g << 8) |
+                      (unsigned long)colour.b;
 }
 
 // Retail: 0x00421ca0

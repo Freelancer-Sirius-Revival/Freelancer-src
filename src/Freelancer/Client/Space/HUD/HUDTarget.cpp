@@ -239,6 +239,21 @@ namespace
 
     // The factory that builds the panel for the "Target" section.
     CHudfactory<CHUDTarget> s_HUDTargetFactory("Target");
+
+    // One colour byte at 80 %, clamped to 0..0xff.
+    unsigned char DimChromeByte80(unsigned char byte)
+    {
+        int clamped = (int)((double)byte * (double)0.8f);
+        if (clamped < 0)
+        {
+            clamped = 0;
+        }
+        else if (clamped > 0xff)
+        {
+            clamped = 0xff;
+        }
+        return (unsigned char)clamped;
+    }
 } // namespace
 
 // =============================================================================================
@@ -782,23 +797,9 @@ void CHUDTarget::DrawViewObject()
             Win3DDisable(WIN3D_DEPTH_TEST);
             m_ViewCamera.SetFovY(45.0f);
             Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
-            unsigned char const* const chrome = g_HUDChromeColorRGBA;
-            unsigned char colour[4];
-            for (int byte = 0; byte < 4; ++byte)
-            {
-                int const scaled = (int)((double)chrome[byte] *
-                                                    (double)0.8f);
-                int clamped = scaled;
-                if (clamped < 0)
-                {
-                    clamped = 0;
-                }
-                else if (clamped > 0xff)
-                {
-                    clamped = 0xff;
-                }
-                colour[byte] = (unsigned char)clamped;
-            }
+            ColorRGBA8 const& chrome = g_HUDChromeColorRGBA;
+            ColorRGBA8 const colour = {DimChromeByte80(chrome.r), DimChromeByte80(chrome.g),
+                                       DimChromeByte80(chrome.b), DimChromeByte80(chrome.a)};
             Win3DColor4Ubv(colour);
             Vector center;
             float const radius = simple->GetPhysicalRadiusR(center);
@@ -1036,7 +1037,7 @@ void CHUDTarget::OnViewObjectChanged()
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
-            unsigned long colour = 0;
+            ColorRGBA8 colour = {0, 0, 0, 0};
             HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
             m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
@@ -1901,7 +1902,7 @@ void CHUDTarget::UpdateButtons(bool full)
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
-            unsigned long colour = 0;
+            ColorRGBA8 colour = {0, 0, 0, 0};
             HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
             m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
@@ -2332,7 +2333,7 @@ void CHUDTarget::DrawScanSweep()
     Win3DSetOrtho2DForCamera(&m_ViewCamera);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-    unsigned char const red[4] = {0xff, 0, 0, 0x80};
+    ColorRGBA8 const red = {0xff, 0, 0, 0x80};
     Win3DColor4Ubv(red);
     Win3DBegin(WIN3D_LINES);
 
@@ -2351,7 +2352,7 @@ void CHUDTarget::DrawScanSweep()
     for (int index = m_SweepTrailCount - 1; index >= 0; --index)
     {
         alpha = alpha - stepF;
-        unsigned char const fade[4] = {0xff, 0, 0, (unsigned char)(int)alpha};
+        ColorRGBA8 const fade = {0xff, 0, 0, (unsigned char)(int)alpha};
         Win3DColor4Ubv(fade);
         if (index >= SWEEP_TRAIL_CAPACITY)
             continue;

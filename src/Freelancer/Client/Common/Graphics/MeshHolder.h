@@ -12,6 +12,7 @@
 #include "EngBase/IEngineInstance.h"
 #include <cstddef>
 #include "Common/CliArch.h"
+#include "Common/ColorRGBA8.h"
 
 // An engine instance (-1 for none) and two material-cache slots. The destructor does NOT
 // release the instance, so owners release explicitly (the star sphere, the ship). The
@@ -115,9 +116,9 @@ public:
     // Close the animation script, then release a bound mesh holder.
     void ReleaseWithAnim();
 
-    // The RGBA byte quad at rgba scaled by 1/255 into m_UserFloats[0..2] and [4];
+    // Red, green and blue of colour scaled by 1/255 into m_UserFloats[0..2], alpha into [4];
     // m_UserFloats[3] is left alone.
-    void SetColor(unsigned char const* rgba);
+    void SetColor(ColorRGBA8 const& colour);
 
     // Bind relPath's archetype to the holder. FindArchetype hit: BindInstance +
     // CompoundInstanceAnalyze, then the handle is released. Miss: relPath is opened as a

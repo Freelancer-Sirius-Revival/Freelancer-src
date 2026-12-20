@@ -85,23 +85,18 @@ namespace
 // Retail: 0x00589ba0
 CNNTextControl::CNNTextControl()
 {
-    m_OverrideColour[0] = 0;
-    m_OverrideColour[1] = 0;
-    m_OverrideColour[2] = 0;
-    m_OverrideColour[3] = 0;
+    m_OverrideColour = {0, 0, 0, 0};
     m_PendingText = nullptr;
     m_PendingCapacity = 0;
-    for (int index = 0; index < 4; ++index)
-    {
-        m_BlinkColourOn[index] = 0;
-        m_BlinkColourOff[index] = 0;
-    }
+    m_BlinkColourOn = {0, 0, 0, 0};
+    m_BlinkColourOff = {0, 0, 0, 0};
     m_Width = 0.0f;
     m_Height = 0.0f;
     m_Highlighted = 0;
     m_Justification = FONT_ALIGN_START;
     // The palette cyan at full alpha.
-    m_TextColour = (g_NNPaletteCyan & 0x00ffffffUL) | 0xff000000UL;
+    m_TextColour = g_NNPaletteCyan;
+    m_TextColour.a = 0xff;
     m_LineCount = 0;
     TrimFromBits(&m_TrimLeft, 0);
     TrimFromBits(&m_TrimRight, 0);
@@ -508,11 +503,7 @@ void CNNTextControl::Update()
     if (s_SmoothTextBlink)
     {
         // The off colour through the global UI pulse, every frame.
-        unsigned long offColour = 0;
-        memcpy(&offColour, m_BlinkColourOff, sizeof(offColour));
-        unsigned long pulsed = 0;
-        NNUIPulseBlendFromARGB(&pulsed, offColour);
-        memcpy(m_OverrideColour, &pulsed, sizeof(m_OverrideColour));
+        NNUIPulseBlendFrom(&m_OverrideColour, m_BlinkColourOff);
         return;
     }
     double sum = GetClientFrameTimeCapped() + (double)m_BlinkElapsed;
@@ -530,9 +521,9 @@ void CNNTextControl::Update()
         m_BlinkPhase = phase;
     }
     if (m_BlinkPhase != 0)
-        memcpy(m_OverrideColour, m_BlinkColourOn, sizeof(m_OverrideColour));
+        m_OverrideColour = m_BlinkColourOn;
     else
-        memcpy(m_OverrideColour, m_BlinkColourOff, sizeof(m_OverrideColour));
+        m_OverrideColour = m_BlinkColourOff;
 }
 
 // Retail: 0x0058a5f0
@@ -712,13 +703,11 @@ void CNNTextControl::Draw()
     // The colour.
     if (m_ColourOverride != 0)
     {
-        unsigned long packedOverride;
-        memcpy(&packedOverride, m_OverrideColour, sizeof(packedOverride));
-        FontAtlasSetDrawColor((unsigned)packedOverride);
+        FontAtlasSetDrawColor((unsigned)PackRGBA(m_OverrideColour));
     }
     else if (m_Highlighted != 0)
     {
-        FontAtlasSetDrawColor((unsigned)g_NNPaletteAmber);
+        FontAtlasSetDrawColor((unsigned)PackRGBA(g_NNPaletteAmber));
     }
     else if (!HasFlag(WIN3D_ACTIVE))
     {
@@ -726,7 +715,7 @@ void CNNTextControl::Draw()
     }
     else
     {
-        FontAtlasSetDrawColor((unsigned)m_TextColour);
+        FontAtlasSetDrawColor((unsigned)PackRGBA(m_TextColour));
         if (m_Clickable != 0)
         {
             Vector ray;
@@ -734,9 +723,9 @@ void CNNTextControl::Draw()
             // A hit with m_HoverPulse set draws in the pulse colour.
             if (HitTest(&ray) && m_HoverPulse != 0)
             {
-                unsigned long pulse = 0;
-                NNUIPulseBlendARGB(&pulse);
-                FontAtlasSetDrawColor((unsigned)pulse);
+                ColorRGBA8 pulse = {0, 0, 0, 0};
+                NNUIPulseBlend(&pulse);
+                FontAtlasSetDrawColor((unsigned)PackRGBA(pulse));
             }
         }
     }
@@ -853,7 +842,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     case WIN_PROP_COLOUR:
         // The override flag is param3 == 1; the colour is the four bytes param2 points at.
         m_ColourOverride = (unsigned char)(param3 == 1 ? 1 : 0);
-        memcpy(m_OverrideColour, reinterpret_cast<void const*>(param2), sizeof(m_OverrideColour));
+        m_OverrideColour = *reinterpret_cast<ColorRGBA8 const*>(param2);
         return 0;
     case TEXT_PROP_TYPEWRITER:
     {

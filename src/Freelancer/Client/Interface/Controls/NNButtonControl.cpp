@@ -46,8 +46,8 @@ namespace
     // The body colour of a selected (or lit while pressed) button, without and with
     // BUTTON_ACTION: bytes R, G, B, A ([Interface] button_selected_colour,
     // action_button_selected_colour).
-    unsigned long s_ButtonSelectedColour = 0xFF00FFFF;
-    unsigned long s_ActionButtonSelectedColour = 0xFF00FFFF;
+    ColorRGBA8 s_ButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};
+    ColorRGBA8 s_ActionButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};
 
     const DecompExtended::Key BUTTON_KEYS[] = {
         DecompExtended::Colour("Interface", "button_selected_colour", &s_ButtonSelectedColour,
@@ -117,21 +117,21 @@ namespace
 
     // The holder tint the body draw and Draw write before submitting the instance: bytes 0..2
     // into user floats 0..2, byte 3 into user float 4, each times 1/255.
-    void SetHolderTint(CClientMeshHolder* holder, unsigned char const* rgba)
+    void SetHolderTint(CClientMeshHolder* holder, ColorRGBA8 const& colour)
     {
-        holder->SetUserFloat(0, (float)((double)rgba[0] * INV255));
-        holder->SetUserFloat(1, (float)((double)rgba[1] * INV255));
-        holder->SetUserFloat(2, (float)((double)rgba[2] * INV255));
-        holder->SetUserFloat(4, (float)((double)rgba[3] * INV255));
+        holder->SetUserFloat(0, (float)((double)colour.r * INV255));
+        holder->SetUserFloat(1, (float)((double)colour.g * INV255));
+        holder->SetUserFloat(2, (float)((double)colour.b * INV255));
+        holder->SetUserFloat(4, (float)((double)colour.a * INV255));
     }
 
     // The button body: the ButtonMontage icon at the instance's position (or
     // Placement.translation + Offset) through NNMontageDrawTileAt, sized by the tile's scale
     // (the instance's extent when the scale is 0; 0.022 without a tile), times sqrt(2); when no
-    // icon was drawn and an instance is bound, the instance tinted by rgba. The original also
+    // icon was drawn and an instance is bound, the instance tinted by colour. The original also
     // takes m_MontageMode as a third argument and never reads it.
     // Retail: 0x00559aa0
-    void ButtonDrawBody(CNNButtonControl* button, unsigned char const* rgba)
+    void ButtonDrawBody(CNNButtonControl* button, ColorRGBA8 const& colour)
     {
         float size = DEFAULT_ICON_SIZE;
         ButtonMontageTile* const tile = button->MontageTile;
@@ -160,21 +160,12 @@ namespace
             where.z = button->Placement.translation.z + button->Offset.z;
         }
 
-        if (NNMontageDrawTileAt(tile, &where.x, rgba, size, MONTAGE_MIRROR_NONE, 0.0f))
+        if (NNMontageDrawTileAt(tile, &where.x, colour, size, MONTAGE_MIRROR_NONE, 0.0f))
             return;
         if (!HasInstance(button))
             return;
-        SetHolderTint(&button->GetMeshHolder(), rgba);
+        SetHolderTint(&button->GetMeshHolder(), colour);
         button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
-    }
-
-    void SetRGBA(unsigned char* out, unsigned char r, unsigned char g, unsigned char b,
-                 unsigned char a)
-    {
-        out[0] = r;
-        out[1] = g;
-        out[2] = b;
-        out[3] = a;
     }
 } // namespace
 
@@ -237,10 +228,7 @@ CNNButtonControl::CNNButtonControl()
     // Two empty strings, m_Colour = 0, then the masks on m_ButtonBits and m_ButtonOptionBits;
     // the bits the masks keep are 0. MontageTile and m_GlowARGB start at null / 0 (Init /
     // Create and Draw write them).
-    m_Colour[0] = 0;
-    m_Colour[1] = 0;
-    m_Colour[2] = 0;
-    m_Colour[3] = 0;
+    m_Colour = {0, 0, 0, 0};
     m_ButtonBits = (unsigned char)(m_ButtonBits & BUTTON_DOUBLE_CLICK);
     m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~(BUTTON_NO_MESH_RENDER | BUTTON_DRAW_WHILE_INACTIVE)) |
         BUTTON_ENABLED | BUTTON_LIGHT_WHILE_PRESSED | BUTTON_PULSE_WHEN_HOVERED);
@@ -562,48 +550,43 @@ void CNNButtonControl::Draw()
     }
 
     // The colours. Glow starts black.
-    unsigned char glow[4] = {0, 0, 0, 0};
-    unsigned char body[4] = {0, 0, 0, 0};
+    ColorRGBA8 glow = {0, 0, 0, 0};
+    ColorRGBA8 body = {0, 0, 0, 0};
     if (!HasFlag(WIN3D_ACTIVE))
     {
         // Inactive: grey, and the selected / lit bits are dropped.
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_SELECTED | BUTTON_LIT_WHILE_PRESSED));
-        SetRGBA(glow, 0x80, 0x80, 0x80, 0xff);
-        SetRGBA(body, 0x80, 0x80, 0x80, 0xff);
+        glow = {0x80, 0x80, 0x80, 0xff};
+        body = {0x80, 0x80, 0x80, 0xff};
     }
     else if ((m_ButtonBits & BUTTON_SELECTED) != 0 || ((m_ButtonOptionBits & BUTTON_LIGHT_WHILE_PRESSED) != 0 && (m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0))
     {
         // Selected, or lit while pressed: a yellow glow and the body in the selected colour of
         // its kind.
-        SetRGBA(glow, 0xff, 0xff, 0x00, 0xff);
-        unsigned long const selected = (m_ButtonBits & BUTTON_ACTION) != 0
-                                           ? s_ActionButtonSelectedColour
-                                           : s_ButtonSelectedColour;
-        memcpy(body, &selected, sizeof(body));
+        glow = {0xff, 0xff, 0x00, 0xff};
+        body = (m_ButtonBits & BUTTON_ACTION) != 0 ? s_ActionButtonSelectedColour
+                                                   : s_ButtonSelectedColour;
     }
     else if ((m_ButtonBits & BUTTON_FOCUSED) != 0 ||
              ((m_ButtonBits & BUTTON_HOVERED) != 0 &&
               (m_ButtonOptionBits & BUTTON_PULSE_WHEN_HOVERED) != 0))
     {
         // Focused, or hovered with the hover pulse on: two pulse samples.
-        unsigned long pulse = 0;
-        NNUIPulseBlendARGB(&pulse);
-        memcpy(body, &pulse, sizeof(body));
-        NNUIPulseBlendARGB(&pulse);
-        memcpy(glow, &pulse, sizeof(glow));
+        NNUIPulseBlend(&body);
+        NNUIPulseBlend(&glow);
     }
     else
     {
         // Idle: the palette cyan.
-        memcpy(glow, &g_NNPaletteCyan, sizeof(glow));
-        memcpy(body, &g_NNPaletteCyan, sizeof(body));
+        glow = g_NNPaletteCyan;
+        body = g_NNPaletteCyan;
     }
     if ((m_ButtonBits & BUTTON_NO_COLOR_CHANGE) != 0)
-        SetRGBA(body, 0xff, 0xff, 0xff, 0xff); // no_color_change
+        body = {0xff, 0xff, 0xff, 0xff}; // no_color_change
     if (m_UseColour != 0)
     {
-        memcpy(body, m_Colour, sizeof(body));
-        memcpy(glow, m_Colour, sizeof(glow));
+        body = m_Colour;
+        glow = m_Colour;
     }
 
     // The body, unless no_mesh_render.
@@ -626,10 +609,10 @@ void CNNButtonControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
     if (((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) != 0 || m_Glow != 0) && HasInstance(this))
     {
-        m_GlowARGB = ((unsigned long)glow[3] << 24) |
-                   ((unsigned long)glow[0] << 16) |
-                   ((unsigned long)glow[1] << 8) |
-                   (unsigned long)glow[2];
+        m_GlowARGB = ((unsigned long)glow.a << 24) |
+                   ((unsigned long)glow.r << 16) |
+                   ((unsigned long)glow.g << 8) |
+                   (unsigned long)glow.b;
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance,
                                               1, glow, 1, 1.0f, 0);
     }
@@ -803,7 +786,7 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
                                              (param2 != 0 ? BUTTON_NO_MESH_RENDER : 0));
         return 0;
     case WIN_PROP_COLOUR:
-        memcpy(m_Colour, reinterpret_cast<void const*>(param2), sizeof(m_Colour));
+        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(param2);
         m_UseColour = (param3 == 1) ? 1 : 0;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
@@ -1215,11 +1198,8 @@ void CNNToggleButtonControl::Draw()
         turned.e[2][2] = c;
         DALib::g_Engine->SetInstanceOrientation(instance, &turned);
         DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
-        unsigned char glow[4];
-        glow[0] = (unsigned char)(m_GlowARGB >> 16);
-        glow[1] = (unsigned char)(m_GlowARGB >> 8);
-        glow[2] = (unsigned char)m_GlowARGB;
-        glow[3] = (unsigned char)(m_GlowARGB >> 24);
+        ColorRGBA8 const glow = {(unsigned char)(m_GlowARGB >> 16), (unsigned char)(m_GlowARGB >> 8),
+                                 (unsigned char)m_GlowARGB, (unsigned char)(m_GlowARGB >> 24)};
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), instance, 1, glow, 1, 1.0f,
                                                0);
         DALib::g_Engine->SetInstanceOrientation(instance, &saved);

@@ -9,6 +9,7 @@
 
 #include "Math/Math3D.h"
 #include "Common/ColorRGB.h"
+#include "Common/ColorRGBA8.h"
 
 // This is the layer the client draws all its flat geometry through: the fade quad, and anything
 // else that would have been a glBegin/glVertex/glEnd block. Vertices are accumulated into two
@@ -63,8 +64,8 @@ void Win3DColor3Ubv(const unsigned char* rgb);
 // clamp -- the bytes are already in 0..255.
 void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
 
-// The pointer form of Win3DColor4Ub: Rgba[0]=R, Rgba[1]=G, Rgba[2]=B, Rgba[3]=A.
-void Win3DColor4Ubv(const unsigned char* rgba);
+// Win3DColor4Ub with the four bytes of a colour.
+void Win3DColor4Ubv(ColorRGBA8 const& colour);
 
 // Sets the current texture coordinate that subsequent Win3DVertex3f calls stamp
 // onto the vertex, the same way Win3DColor4f/3ub set the current colour.

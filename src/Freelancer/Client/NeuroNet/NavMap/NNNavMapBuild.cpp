@@ -178,7 +178,7 @@ void CNNNavMap::AddPlayerMarker()
         sprintf(path, "Interface\\NeuroNet\\NavMap\\NewNavMap\\waypoint%d.3db", index);
         CClientMeshHolder* const holder = &m_DigitMeshes[index];
         holder->LoadFromPath(path, 0, true);
-        holder->SetColor(reinterpret_cast<unsigned char const*>(&g_NNPaletteAmber));
+        holder->SetColor(g_NNPaletteAmber);
         NavMapScaleMeshRotation(holder, NAV_MAP_WAYPOINT_SCALE);
     }
 }
