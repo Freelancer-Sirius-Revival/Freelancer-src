@@ -847,13 +847,14 @@ namespace
         }
     };
 
-    // Registers the factory under "BigImage" and drops the creation reference. A failed
-    // allocation passes a null factory on.
+    // Registers the factory under "BigImage" and drops the creation reference.
     // Retail: 0x06f82320
     void RegisterBigImage()
     {
         ICOManager* manager = DACOM_Acquire();
         CBigImageFactory* factory = new (std::nothrow) CBigImageFactory();
+        if (factory == nullptr)
+            return;
         manager->RegisterComponent(factory, Render::Factory::BIG_IMAGE, REGISTER_PRIORITY);
         factory->Release();
     }

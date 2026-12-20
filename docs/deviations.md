@@ -519,6 +519,7 @@ Guards of this kind, one row per fix:
 | rpclocal.dll, the packet senders and receivers | When memory runs out, a list element or a copied block is left out, or the whole packet is dropped, and the client or Server.dll goes on with a shorter list or without the call. | A failed allocation throws, and the program ends with the crash report. |
 | IMEUI.dll, `LoadAppearanceString` | `LoadStringW` gets a capacity of 2048 for a buffer of 1024 wide characters. A long appearance string overruns it. | The call gets the capacity in wide characters. |
 | IMEUI.dll, `Caret::UpdateCaret` | A visible caret updated before `SetBlink` reads an uninitialised flag. | Blinking starts off. |
+| XImage.dll, `RegisterBigImage` | A failed allocation passes a null factory to the component manager and calls `Release` on it. | The factory stays unregistered. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
