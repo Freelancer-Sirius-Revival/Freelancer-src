@@ -43,7 +43,6 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    void SetSelf(CSoundStreamer* value) { m_Self = value; }
     void Init(CSoundStreamer* self)
     {
         m_RefCount = 1;
@@ -71,9 +70,7 @@ enum StreamState
     STREAM_READY = 1,    // buffer created (LoadWav), not started
     STREAM_PRIMING = 2,  // play requested: pre-filling until the threshold is buffered
     STREAM_PLAYING = 3,  // DirectSound buffer playing
-    STREAM_UNUSED5 = 5,  // never set; QueryStatus maps it to STREAM_STATUS_UNUSED3
     STREAM_DRAINING = 6, // decoder exhausted: playing out the silence-padded tail
-    STREAM_UNUSED7 = 7,  // never set; QueryStatus maps it to STREAM_STATUS_PLAYING
     STREAM_ENDED = 8,    // drained, or the buffer went missing
     STREAM_STOPPED = 9,  // StreamingSound::Stop
 };
@@ -97,9 +94,8 @@ struct StreamingSound
 
 private:
     char* m_Path;
-    unsigned long m_PathLen;
-    unsigned long m_PathCap;
-    unsigned long m_PathPad;
+    // The original has the path's length, its capacity and one more dword here; nothing reads
+    // them.
     IDAComponent* m_FileSystem;
     unsigned long m_FileHandle;
     unsigned long m_MapHandle;
@@ -109,10 +105,10 @@ private:
     HACMSTREAM m_AcmStream;
     ACMSTREAMHEADER m_AcmHeader;
     unsigned long m_State;
-    unsigned char m_BufferReady;
+    // The original has a byte here that LoadWav sets and tests; LoadWav runs once per stream.
     unsigned char m_Loop;
     unsigned char m_WantPlay;
-    unsigned char m_OwnedMap;         // not used: the file system's view is used
+    // The original has a byte here for a mapping of its own; nothing uses it.
     long m_Volume;
     long m_Pan;
     unsigned long m_FactSamples;
@@ -136,7 +132,6 @@ private:
     // The format the DirectSound buffer plays: the file's PCM format, or the one the ACM
     // decoder suggests
     WAVEFORMATEX m_PcmFormat;
-    unsigned short m_FmtPad;
     unsigned long m_AlignedSize;
     unsigned long m_BytesPerSec;
     unsigned long m_DrainStartCursor;  // play cursor at EOF
@@ -224,16 +219,15 @@ public:
 private:
     IDirectSound* m_DirectSound;
     HWND m_Window;
-    unsigned long m_Extra;
-    // The original has a dword here that Initialize zeroes; nothing reads it.
+    // The original has StreamerInitDesc::Extra here and a dword that Initialize zeroes; nothing
+    // reads them.
     float m_Gain;
-    unsigned char m_CoInitialized;
+    // The original has a byte here for its own CoInitialize, which it never sets.
     CRITICAL_SECTION m_Lock;
-    unsigned long m_ActiveCookie;   // vector allocator slot
+    // The original has a vector allocator dword before each of the two lists.
     StreamingSound** m_ActiveBegin;
     StreamingSound** m_ActiveEnd;
     StreamingSound** m_ActiveCap;
-    unsigned long m_PendingCookie;
     StreamingSound** m_PendingBegin;
     StreamingSound** m_PendingEnd;
     StreamingSound** m_PendingCap;

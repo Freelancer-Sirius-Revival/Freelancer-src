@@ -227,15 +227,13 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, v
 }
 
 CSoundStreamer::CSoundStreamer()
-    : m_DirectSound(nullptr), m_Window(nullptr), m_Extra(0), m_Gain(1.0f), m_CoInitialized(0),
-      m_ActiveCookie(0), m_ActiveBegin(nullptr), m_ActiveEnd(nullptr), m_ActiveCap(nullptr), m_PendingCookie(0),
+    : m_DirectSound(nullptr), m_Window(nullptr), m_Gain(1.0f),
+      m_ActiveBegin(nullptr), m_ActiveEnd(nullptr), m_ActiveCap(nullptr),
       m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr), m_Reserved58(0), m_Reserved5C(0),
       m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr), m_Controlling(nullptr)
 {
     InitializeCriticalSection(&m_Lock);
     m_WakeEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-    m_Inner.SetSelf(this);
-    m_Controlling = &m_Inner;
 }
 
 // Retail: 0x06ef2b50
@@ -294,8 +292,6 @@ Genresult DACOM_API CSoundStreamer::Initialize()
 {
     m_DirectSound = nullptr;
     m_Window = nullptr;
-    m_Extra = 0;
-    m_Gain = 0.0f;
     m_WorkerThread = nullptr;
     m_ThreadFlags = 0;
     // On every Initialize. A previously opened driver is neither checked nor closed.
@@ -324,7 +320,6 @@ bool CSoundStreamer::OpenOwnDirectSound()
         m_DirectSound->Release();
         m_DirectSound = nullptr;
         CoUninitialize();
-        m_CoInitialized = 0;
         FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - Failed to initialize Direct Sound.");
         return false;
     }
@@ -344,7 +339,6 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
     }
 
     m_Window = desc->Window;
-    m_Extra = desc->Extra;
 
     if (desc->DirectSound != nullptr)
     {
@@ -452,9 +446,6 @@ void CSoundStreamer::ShutdownDevice()
         m_DirectSound->Release();
         m_DirectSound = nullptr;
     }
-    if (m_CoInitialized != 0)
-        CoUninitialize();
-    m_CoInitialized = 0;
 }
 
 // Keep only streams that need priming, playback or draining on the worker's active list.
@@ -498,9 +489,9 @@ void CSoundStreamer::MovePendingActive()
 unsigned long CSoundStreamer::PumpStreams()
 {
     m_ThreadFlags |= STREAMER_THREAD_STARTED;
-    while ((char)m_ThreadFlags >= 0)
+    while ((m_ThreadFlags & STREAMER_THREAD_STOP) == 0)
     {
-        if (m_ActiveBegin != nullptr && m_ActiveBegin != m_ActiveEnd)
+        if (m_ActiveBegin != m_ActiveEnd)
         {
             // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
             // threshold, bestBuffered) are rounded to float, and each multiply / divide rounds
@@ -544,9 +535,7 @@ unsigned long CSoundStreamer::PumpStreams()
             }
             if (emptiest != nullptr)
             {
-                unsigned long count = 0;
-                if (m_ActiveBegin != nullptr)
-                    count = (unsigned long)(m_ActiveEnd - m_ActiveBegin);
+                const unsigned long count = (unsigned long)(m_ActiveEnd - m_ActiveBegin);
                 unsigned long want = 0;
                 const unsigned long block = emptiest->GetPcmBlock();
                 if (block != 0)
@@ -754,10 +743,7 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
         return STREAM_STATUS_NOT_PLAYING;
     case STREAM_PLAYING:
     case STREAM_DRAINING:
-    case STREAM_UNUSED7:
         return STREAM_STATUS_PLAYING;
-    case STREAM_UNUSED5:
-        return STREAM_STATUS_UNUSED3;
     case STREAM_ENDED:
         return STREAM_STATUS_FINISHED;
     default:

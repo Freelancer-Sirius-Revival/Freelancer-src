@@ -184,9 +184,8 @@ void CSystemContainer::DestroyFromInner()
 // CreateInstance constructs it on calloc'd memory: m_Inner's count 1 and outer this,
 // m_Controlling = &m_Inner; m_Head, m_Tail, m_Aggregated and m_Loaded are calloc zeros.
 CSystemContainer::CSystemContainer()
-    : m_Head(nullptr), m_Tail(nullptr), m_Inner(this), m_Controlling(nullptr), m_Aggregated(0), m_Loaded(0)
+    : m_Head(nullptr), m_Tail(nullptr), m_Inner(this), m_Controlling(&m_Inner), m_Aggregated(0), m_Loaded(0)
 {
-    m_Controlling = &m_Inner;
 }
 
 // AddRef the controlling unknown, then UnloadSystemComponents.
@@ -293,10 +292,6 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 
                 AggregatedComponentDesc desc;
                 desc.Size = sizeof(AggregatedComponentDesc);
-                desc.InterfaceName = nullptr;
-                desc.Outer = nullptr;
-                desc.InnerOut = nullptr;
-                desc.Value = nullptr;
 
                 char* extra = strchr(name, '=');
                 if (extra != nullptr)
@@ -540,7 +535,6 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
     g_Module = instance;
     DisableThreadLibraryCalls(instance);
     g_Dacom = DACOM_Acquire();
-    // A second DACOM_Acquire call feeds the registration, not g_Dacom.
-    RegisterSystemContainer(DACOM_Acquire());
+    RegisterSystemContainer(g_Dacom);
     return TRUE;
 }

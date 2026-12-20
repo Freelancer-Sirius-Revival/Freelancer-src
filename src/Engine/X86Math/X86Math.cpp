@@ -139,7 +139,6 @@ namespace
             faddp st(1), st(0)
             fld dword ptr [ecx + 01ch]
             fmul dword ptr [eax]Vector.y
-            xor eax, eax
             faddp st(1), st(0)
             fstp dword ptr [edx]Vector.z
         }
@@ -183,7 +182,6 @@ namespace
             faddp st(1), st(0)
             fld dword ptr [ecx + 014h]
             fmul dword ptr [eax]Vector.y
-            xor eax, eax
             faddp st(1), st(0)
             fstp dword ptr [edx]Vector.z
         }
@@ -898,7 +896,6 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             fmul dword ptr [eax + 018h]
             faddp st(1), st(0)
             fadd dword ptr [eax]Transform.translation.z
-            xor eax, eax
             fstp dword ptr [edx]Transform.translation.z
         }
         return GR_OK;
@@ -1088,7 +1085,6 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         MulVecByTranspose(invTranslation, xform.rotation, negTranslation);
 
         Transform inverse;
-        std::memset(&inverse, 0, sizeof(inverse));
         TransposeMatrix(inverse.rotation, xform.rotation);
         inverse.translation = invTranslation;
         return TransformListXform(dst, inverse, source, count);
@@ -1480,10 +1476,7 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
     // table is not built.
     void* memory = ::operator new(sizeof(CMathEngine), std::nothrow);
     if (memory == nullptr)
-    {
-        g_Engine = nullptr;
         return TRUE;
-    }
     g_Engine = new (memory) CMathEngine();
     BuildInvSqrtTable();
     // A null DACOM_Acquire skips registration silently.

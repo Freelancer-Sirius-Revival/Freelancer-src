@@ -52,7 +52,8 @@ public:
 private:
     lua_State* m_LuaState;
     SectionHandle* m_SectionList;
-    int m_ExtraLuaRef;
+    // The original has a Lua reference here that the constructor sets to -1 and nothing else
+    // sets.
     IDAComponent* m_Controlling;
     CDacomInnerUnknown<CFLuaObject> m_Inner;
 
@@ -162,7 +163,7 @@ namespace
         {
             if ((tag & LUA_TAG_KIND_MASK) == LUA_TAG_KIND_INT64)
                 number = (double)argument->Payload.LongLong;
-            else if ((char)(tag >> 8) < 0)
+            else if ((tag & LUA_TAG_SIGNED) != 0)
                 number = (double)argument->Payload.IntValue;
             else
                 number = (double)argument->Payload.UInt;
@@ -243,11 +244,9 @@ void CFLuaObject::DestroyFromInner()
 CFLuaObject::CFLuaObject()
     : m_LuaState(nullptr)
     , m_SectionList(nullptr)
-    , m_ExtraLuaRef(NO_LUA_REF)
-    , m_Controlling(nullptr)
+    , m_Controlling(&m_Inner)
     , m_Inner(this)
 {
-    m_Controlling = &m_Inner;
     OpenLuaVm();
 }
 
@@ -282,7 +281,6 @@ void CFLuaObject::CloseLuaVm()
         SectionHandle* next = node->Next;
         if (node->LuaRef != NO_LUA_REF)
             lua_unref(node->LuaRef);
-        node->LuaRef = NO_LUA_REF;
         delete node;
         node = next;
     }
@@ -290,20 +288,21 @@ void CFLuaObject::CloseLuaVm()
     lua_close();
     if (previous != ours)
         lua_setstate(previous);
-    if (m_ExtraLuaRef != NO_LUA_REF)
-        lua_unref(m_ExtraLuaRef);
-    m_ExtraLuaRef = NO_LUA_REF;
 }
 
 // In an aggregate the outer object controls public references. InnerOut must be valid then.
 // Retail: 0x06801950
 void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
 {
-    m_Controlling = desc->Outer;
     if (desc->Outer == nullptr)
+    {
         m_Controlling = &m_Inner;
+    }
     else
+    {
+        m_Controlling = desc->Outer;
         *desc->InnerOut = &m_Inner;
+    }
 }
 
 // QueryInterface, AddRef and Release forward to m_Controlling.
@@ -402,10 +401,7 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
         if (lua_istable(global) != 0)
         {
             IProfileParser* parser = this;
-            void* parserOrZero = parser;
-            if ((uintptr_t)parser == 4)
-                parserOrZero = nullptr;
-            if (enumCb(parserOrZero, name, context) == 0)
+            if (enumCb(parser, name, context) == 0)
             {
                 // A callback result of 0 returns without restoring the previous Lua state (as a
                 // failed InvokeGlobal lookup does).
@@ -481,7 +477,6 @@ int DACOM_API CFLuaObject::CloseSection(void* handle)
             lua_State* previous = lua_setstate(m_LuaState);
             if (node->LuaRef != NO_LUA_REF)
                 lua_unref(node->LuaRef);
-            node->LuaRef = NO_LUA_REF;
             delete node;
             lua_setstate(previous);
             return 1;
@@ -508,7 +503,6 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
         lua_Object func = lua_getglobal(const_cast<char*>("__get_profile_line"));
         if (func != LUA_NOOBJECT)
             lua_pushnumber((double)((unsigned int)index));
-        copied = 0;
     }
     else
     {

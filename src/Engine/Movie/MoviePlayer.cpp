@@ -32,17 +32,14 @@ namespace
     {
         char buffer[0x400];
         if (code >= 0)
-            return code < 0;
+            return false;
 
-        wsprintfA(buffer, "Error code = %08X, file=%s, line=%d", code, file, line);
-        char* end = buffer;
-        while (*end != 0)
-        {
-            end++;
-        }
-        *reinterpret_cast<unsigned short*>(end) = 0x000A;
+        char* const end = buffer + wsprintfA(buffer, "Error code = %08X, file=%s, line=%d", code,
+                                             file, line);
+        end[0] = '\n';
+        end[1] = '\0';
         OutputDebugStringA(buffer);
-        return code < 0;
+        return true;
     }
 } // namespace
 
