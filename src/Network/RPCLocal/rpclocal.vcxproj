@@ -66,6 +66,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="IServerImpl.cpp" />
+    <ClCompile Include="..\RemoteCommon\PacketBase.cpp" />
     <ClCompile Include="Transport.cpp" />
     <ClCompile Include="PacketRegistry.cpp" />
     <ClCompile Include="LocalClientProxy.cpp" />

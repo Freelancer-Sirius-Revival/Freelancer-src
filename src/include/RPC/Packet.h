@@ -1,12 +1,11 @@
 // The RPC packet base and the packet-type registry, shared by rpclocal.dll, RemoteClient.dll and
 // RemoteServer.dll.
 //
-// Each of them has its own copy: remoteserver's IServerImpl::FireWeapon
-// allocates through its own packet factory, whose body is the same as rpclocal's
-// CPacketFactory::Allocate (null out -> 4, (channel << 16 | opcode) map lookup, miss -> 0x19,
-// else the factory's answer). Nothing here is exported: each module links its own member
-// bodies (src/Network/RPCLocal/Transport.cpp; src/Network/RemoteCommon/PacketFactory.cpp in each remote
-// DLL).
+// Each of them links its own copy, and nothing here is exported. The member bodies that are the
+// same in all three are in src/Network/RemoteCommon/PacketBase.cpp, which each DLL compiles;
+// the factory constructor, Encode, Decode and DumpStats are per DLL
+// (src/Network/RPCLocal/Transport.cpp; src/Network/RemoteCommon/PacketFactory.cpp in each
+// remote DLL).
 //
 // Retail: rpclocal.dll, RemoteClient.dll and RemoteServer.dll.
 

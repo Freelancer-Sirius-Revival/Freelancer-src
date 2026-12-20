@@ -8,7 +8,7 @@ See [server startup](server.md) for the connection sequence and [multiplayer pac
 
 - The registry of all packet types: `src/Network/RPCLocal/PacketRegistry.cpp`.
 - Payload layouts: `Payloads.h`, `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
-- `Transport.cpp` implements the base `CDAPacket` methods. Local packets inherit the [base Encode and Decode methods](../deviations.md#local-rpc-packet-encoding) because local delivery never calls them.
+- `src/Network/RemoteCommon/PacketBase.cpp` holds the packet base that rpclocal shares with the remote DLLs; `Transport.cpp` holds rpclocal's `Encode`, `Decode` and packet factory instance. Local packets inherit the [base Encode and Decode methods](../deviations.md#local-rpc-packet-encoding) because local delivery never calls them.
 - `Containers.{h,cpp}` manages packet-owned lists and strings.
 
 ## Local RPC responsibilities

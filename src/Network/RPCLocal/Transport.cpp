@@ -1,5 +1,7 @@
-// The transport of rpclocal: the refcounted packet base, the packet-type registry and the
-// CDAConnection queues. The classes are declared in Transport.h.
+// The transport of rpclocal: its part of the packet base (Encode, Decode, the packet factory
+// instance and its statistics file), the embedded list helpers and the connection queues. The
+// classes are declared in Transport.h; the shared part of the packet base is
+// src/Network/RemoteCommon/PacketBase.cpp.
 //
 // Retail: rpclocal.dll.
 
@@ -15,49 +17,9 @@
 #include <cstdio>
 
 // ===========================================================================
-// CRPCRefObject -- the refcounted root.
+// CDAPacket -- rpclocal's part of the packet base (the shared part is
+// src/Network/RemoteCommon/PacketBase.cpp).
 // ===========================================================================
-
-// Only restores the vtable.
-// Retail: 0x06d8f4c0
-CRPCRefObject::~CRPCRefObject()
-{
-}
-
-// Only the decrement that reaches zero destroys; a count already at zero is
-// returned untouched.
-// Retail: 0x06d8f4a0
-unsigned int CRPCRefObject::Release()
-{
-    if (UsageCount == 0)
-    {
-        return UsageCount;
-    }
-    --UsageCount;
-    if (UsageCount != 0)
-    {
-        return UsageCount;
-    }
-    delete this;
-    return 0;
-}
-
-// ===========================================================================
-// CDAPacket -- the packet base class.
-// ===========================================================================
-
-// The five CDAPacket stores every packet constructor makes: the use count 1
-// (CRPCRefObject's), Field_0x08, MarshalCursor and MarshalError zero, PacketID the packet id.
-// MarshalLimit and the marshal buffer are left alone.
-CDAPacket::CDAPacket(unsigned int packetID)
-    : Field_0x08(nullptr), PacketID(packetID), MarshalCursor(0), MarshalError(0)
-{
-}
-
-// Retail: 0x06da1370
-CDAPacket::~CDAPacket()
-{
-}
 
 // Local packets cross by pointer; nothing encodes them. Every class keeps this body and
 // Decode's.
@@ -73,11 +35,6 @@ unsigned int CDAPacket::Decode(const unsigned char*, unsigned int, unsigned int*
 {
     *outLength = 0;
     return 0;
-}
-
-// The empty body 150 classes keep. Twelve override it.
-void CDAPacket::Dump(std::ostream&) const
-{
 }
 
 // The two links every node starts with.
@@ -140,19 +97,6 @@ CPacketFactory::CPacketFactory()
 {
 }
 
-// Frees every record (and its std::string) and nulls the node's value; the std::map member
-// and the base destructor do the rest. Reached through CRPCRefObject::Release.
-// Retail: 0x06d95f30
-CPacketFactory::~CPacketFactory()
-{
-    for (std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.begin();
-         it != m_Types.end(); ++it)
-    {
-        delete it->second;
-        it->second = nullptr;
-    }
-}
-
 // Variables local to this file.
 namespace
 {
@@ -172,45 +116,6 @@ CPacketFactory* RPCGetPacketFactory()
     }
     s_RPCPacketFactory = new (std::nothrow) CPacketFactory();
     return s_RPCPacketFactory;
-}
-
-// The same code as RemoteClient's and RemoteServer's: a find of the id
-// (PACKET_REGISTER_DUPLICATE when it is in the map), a new record with the factory field
-// zeroed, the factory and the name assigned, then the record
-// stored through the map's operator[]. Nothing is range-checked.
-// Retail: 0x06d960a0
-int CPacketFactory::RegisterType(unsigned int packetID, const char* name,
-                                    PacketFactoryFn factory)
-{
-    if (m_Types.find(packetID) != m_Types.end())
-    {
-        return PACKET_REGISTER_DUPLICATE;
-    }
-    PacketTypeInfo* info = new PacketTypeInfo();
-    info->Factory = factory;
-    info->Name = name;
-    m_Types[packetID] = info;
-    return 0;
-}
-
-// A null outPacket returns PACKET_ALLOCATE_NULL_OUT; the id is (channel word << 16) | opcode
-// word; an unknown id returns PACKET_ALLOCATE_UNKNOWN_TYPE; otherwise the factory's own answer
-// is returned. *outPacket is not pre-cleared here: every factory does that.
-// Retail: 0x06d96300
-int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode,
-                                CDAPacket** outPacket)
-{
-    if (outPacket == nullptr)
-    {
-        return PACKET_ALLOCATE_NULL_OUT;
-    }
-    const unsigned int packetID = ((channel & 0xffff) << 16) | (opcode & 0xffff);
-    std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.find(packetID);
-    if (it == m_Types.end())
-    {
-        return PACKET_ALLOCATE_UNKNOWN_TYPE;
-    }
-    return it->second->Factory(outPacket);
 }
 
 // IServerImpl::DumpPacketStats and the IClient proxy's stats dump both land here. The
