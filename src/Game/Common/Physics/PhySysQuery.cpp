@@ -14,6 +14,17 @@
 
 using namespace CmnPhySys;
 
+// Constants local to this file.
+namespace
+{
+    // PhySys_GetRadius: the low byte of the hull slot holds the use-hull flag.
+    constexpr uint32_t HULL_FLAG_MASK = 0xffu;
+    // PhySys_GetRadius: the use-hull flag value (the body radius with its phantoms or hull).
+    constexpr uint32_t USE_HULL = 1u;
+    // GenerateCollisions: a beam step this long or shorter traces nothing.
+    constexpr double MIN_BEAM_TRACE_LENGTH = 0.0001;
+} // namespace
+
 // An object whose body could not be built (BuildIVPReal logs the part and the file, a .sph
 // solar with no radius builds none) has no BodyPtr. The functions below test it: a query then
 // gives zero, a change does nothing.
@@ -382,12 +393,12 @@ namespace
             if (!object->Phantoms.empty())
             {
                 PhySys_GetBodyRadius(object, &radius);
-                objectSlot = (objectSlot & ~0xffu) | 1u;
+                objectSlot = (objectSlot & ~HULL_FLAG_MASK) | USE_HULL;
             }
             else
             {
                 radius = object->BodyPtr->get_upper_limit_radius();
-                objectSlot &= ~0xffu;
+                objectSlot &= ~HULL_FLAG_MASK;
             }
             break;
         case PhySys::ANIM_TECHNIQUE_GOLEM:
@@ -395,18 +406,18 @@ namespace
                 radius = object->BodyPtr->get_upper_limit_radius();
             else
                 radius = 0.0f;
-            objectSlot &= ~0xffu;
+            objectSlot &= ~HULL_FLAG_MASK;
             break;
         case PhySys::ANIM_TECHNIQUE_MERGED:
             if ((uint8_t)useHullSlot != 0)
             {
                 PhySys_GetBodyRadius(object, &radius);
-                objectSlot = (objectSlot & ~0xffu) | 1u;
+                objectSlot = (objectSlot & ~HULL_FLAG_MASK) | USE_HULL;
             }
             else
             {
                 radius = 0.0f;
-                objectSlot &= ~0xffu;
+                objectSlot &= ~HULL_FLAG_MASK;
             }
             break;
         default:
@@ -438,7 +449,7 @@ namespace
                                    bool includeChildren, uint32_t useHullSlot)
     {
         float maximum = 0.0f;
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
              child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
         {
             CObject const* const childObject = PhySys_InstanceObject(child);
@@ -470,7 +481,7 @@ namespace
 // Retail: 0x06284370
 float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter)
 {
-    return PhySys_GetRadius(object, includeChildren, 1, outCenter);
+    return PhySys_GetRadius(object, includeChildren, USE_HULL, outCenter);
 }
 
 // ============================================================================
@@ -557,7 +568,7 @@ namespace
     void PhySys_BeamR_Children(CObject* object, long instance, Transform const* newXform,
                                Transform const* invXform, bool optimize)
     {
-        for (long childInstance = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); childInstance != -1;
+        for (long childInstance = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childInstance != INVALID_INSTANCE_INDEX;
              childInstance = PhySys_RelatedInstance(instance, RELATED_CHILDREN,childInstance))
         {
             CObject* const childObject = PhySys_InstanceObject(childInstance);
@@ -741,11 +752,11 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     delta.z = (float)deltaZExact;
 
     // The length is compared unrounded; the stored float is what is used afterwards. Returns
-    // unless strictly greater than 0.0001 (NaN returns).
+    // unless strictly greater than MIN_BEAM_TRACE_LENGTH (NaN returns).
     double const lengthX87 = sqrt((deltaZExact * delta.z + (double)delta.x * delta.x) +
                                   (double)delta.y * delta.y);
     float const length = (float)lengthX87;
-    if (!(lengthX87 > 0.0001))
+    if (!(lengthX87 > MIN_BEAM_TRACE_LENGTH))
         return;
 
     // The system id is the beam's object database zone.

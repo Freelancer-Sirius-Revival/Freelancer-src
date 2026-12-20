@@ -54,6 +54,19 @@ namespace PhySys
     };
 }
 
+// Constants local to this file.
+namespace
+{
+    // The licence key create_environment checks with the "digitalanvil" licensee name.
+    constexpr uint32_t IVP_LICENSE_KEY = 0x11c2de34;
+    // Update: the longest simulation step in seconds.
+    constexpr double MAX_SIM_STEP = 0.0999;
+    // Update, multiplayer: the accumulated seconds above which the system steps.
+    constexpr double MIN_ACCUMULATED_STEP = 0.0051;
+    // Update, multiplayer: the shortest remainder step in seconds.
+    constexpr float MIN_REMAINDER_STEP = 1.0e-5f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -232,7 +245,7 @@ namespace
 
         // Writing the sphere back invalidates the cached bounds up to the root.
         // The position copy is reused for the sphere centre.
-        if (object->GetIndex() != -1)
+        if (object->GetIndex() != INVALID_INSTANCE_INDEX)
         {
             float extent;
             DALib::g_Engine->GetInstanceExtent(object->GetIndex(), INSTANCE_EXTENT_SELF, &extent, &position);
@@ -260,7 +273,7 @@ void CPhysicalSystem::AddRef()
     parms.PerformanceCounter = new PhySys::CPhyPerfCounter();
 
     Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
-        &parms, "digitalanvil", 0x11c2de34);
+        &parms, "digitalanvil", IVP_LICENSE_KEY);
 
     // IVP's MAX_SPAWNED_MINDIST_COUNT is written between the division and the call.
     float const psiTime = 1.0f / PhySys::g_PhysicalSimRate;
@@ -324,26 +337,26 @@ void CPhysicalSystem::Update(float dt)
         // the rest is clamped when strictly greater.
         if (std::isnan(dt))
             dt = 0.0f;
-        if ((double)dt > 0.0999)
-            dt = (float)(0.0999);
+        if ((double)dt > MAX_SIM_STEP)
+            dt = (float)MAX_SIM_STEP;
         SimulateStep(dt);
     }
     else
     {
-        // Multiplayer: accumulate, and step only once above 0.0051.
+        // Multiplayer: accumulate, and step only once above MIN_ACCUMULATED_STEP.
         s_PhySysSimAccumulator += (double)dt;
-        if (s_PhySysSimAccumulator > 0.0051)
+        if (s_PhySysSimAccumulator > MIN_ACCUMULATED_STEP)
         {
-            // Whole 0.0999 steps, each followed by a sync of the moving objects.
-            while (s_PhySysSimAccumulator > 0.0999)
+            // Whole MAX_SIM_STEP steps, each followed by a sync of the moving objects.
+            while (s_PhySysSimAccumulator > MAX_SIM_STEP)
             {
-                SimulateStep((float)(0.0999));
-                s_PhySysSimAccumulator -= 0.0999;
+                SimulateStep((float)MAX_SIM_STEP);
+                s_PhySysSimAccumulator -= MAX_SIM_STEP;
                 for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
                     PhySys_SyncObjectFromBody(*it);
             }
-            // The remainder, when above 1e-5f.
-            if (s_PhySysSimAccumulator > (double)(1.0e-5f))
+            // The remainder, when above MIN_REMAINDER_STEP.
+            if (s_PhySysSimAccumulator > (double)MIN_REMAINDER_STEP)
             {
                 SimulateStep((float)s_PhySysSimAccumulator);
             }

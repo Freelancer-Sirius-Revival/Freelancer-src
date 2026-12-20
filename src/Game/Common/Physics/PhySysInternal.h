@@ -143,6 +143,10 @@ struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
 namespace CmnPhySys
 {
 
+    // The distance argument of IVP_Merge_Object_Into_Core that makes it measure the distance
+    // between the two cores itself (any negative value does).
+    constexpr float MERGE_MEASURE_DISTANCE = -1.0f;
+
     // The game's single IVP material (PhySys.cpp).
     extern IVP_Material* g_PhySysMaterial;
     // The world map: one CPhysicalSystem per system id (PhySys.cpp).

@@ -12,6 +12,18 @@
 
 using namespace CmnPhySys;
 
+// Constants local to this file.
+namespace
+{
+    // beam_to_target: the amount the hull's outer value grows after a teleport.
+    constexpr float HULL_MARGIN_STEP = 0.01f;
+    // beam_to_target: the countdown that bounds the hull listener loop.
+    constexpr int HULL_LISTENER_LOOP_LIMIT = 100;
+    // beam_to_target: the seconds to the hull's next reset (the integrator's hull reset
+    // interval).
+    constexpr float HULL_RESET_INTERVAL = 10.0f;
+} // namespace
+
 // ============================================================================
 // CFLControllerGolem -- the golem force controller
 // ============================================================================
@@ -523,7 +535,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     // ---- Widen the hull margin ----
     IVP_Hull_Manager& hull = object->hull_manager;
     // x87: one extended sum, rounded at the stores.
-    float const newOuter = (float)((double)hull.OuterValueAtNextPsi + 0.01f);
+    float const newOuter = (float)((double)hull.OuterValueAtNextPsi + HULL_MARGIN_STEP);
     hull.OuterGradient = 0.0f;
     hull.OuterValueAtNextPsi = newOuter;
     hull.InnerGradient = 0.0f;
@@ -535,8 +547,9 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     object->recalc_invalid_mindists();
 
     // ---- Drain hull-pool listeners ----
-    // The guard is tested before it is decremented, so the body runs at most 102 times.
-    int guard = 100;
+    // The guard is tested before it is decremented, so the body runs at most
+    // HULL_LISTENER_LOOP_LIMIT + 2 times.
+    int guard = HULL_LISTENER_LOOP_LIMIT;
     // The difference goes to the listener as a float but is compared unrounded (a tiny
     // negative value would round to -0.0f). The loop continues while it is negative or NaN.
     double excessExact = (double)hull.Pool.PoolMinKey - hull.OuterValueAtNextPsi;
@@ -562,7 +575,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     {
         hull.DrainAndShift();
         // x87: the unrounded sum, truncated toward zero.
-        hull.TimeOfNextReset = (uint32_t)(int32_t)((double)hull.LastEditTimeHi + 10.0f);
+        hull.TimeOfNextReset = (uint32_t)(int32_t)((double)hull.LastEditTimeHi + HULL_RESET_INTERVAL);
     }
 
     return true;  // constant, never inspected
@@ -624,6 +637,6 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
     object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
 
     CObject* const root = GetRoot(object);
-    IVP_Merge_Object_Into_Core(root->BodyPtr, object->BodyPtr, -1.0f);
+    IVP_Merge_Object_Into_Core(root->BodyPtr, object->BodyPtr, MERGE_MEASURE_DISTANCE);
 }
 

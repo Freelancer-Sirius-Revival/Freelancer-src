@@ -14,6 +14,18 @@
 
 using namespace CmnPhySys;
 
+// Constants local to this file.
+namespace
+{
+    // DetachPhantom: the body template's FlagsHi that starts the split-off phantom static
+    // (IVP_MT_STATIC).
+    constexpr uint32_t START_STATIC = 1;
+    // PhySys_Vec3Normize: a squared length below this is left as it is.
+    constexpr float MIN_NORMIZE_LENGTH_SQ = 1e-10f;
+    // A face whose barycentric denominator lies strictly within this of zero is degenerate.
+    constexpr float DEGENERATE_FACE_DENOM = 1e-5f;
+} // namespace
+
 // ============================================================================
 // Phantoms -- PhySys::CPhantom
 // ============================================================================
@@ -352,7 +364,7 @@ int __cdecl PhySys::DetachPhantom(void* handle)
 
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(detachedPhantom->Owner->BodyPtr->name);
-    bodyTemplate.FlagsHi = 1;
+    bodyTemplate.FlagsHi = START_STATIC;
     bodyTemplate.Material = g_PhySysMaterial;
 
     // A handle that is not in the owner's list (a second detach) leaves the list as it is.
@@ -474,15 +486,15 @@ namespace
         dst.z = (float)rz;
     }
 
-    // Normalizes v in place unless |v|^2 is below 1e-10f and returns whether it normalized. It
-    // takes the normalizing path on qlen >= 1e-10f, while ivp_math.h's normize() uses >, so
+    // Normalizes v in place unless |v|^2 is below MIN_NORMIZE_LENGTH_SQ and returns whether it
+    // normalized. It takes the normalizing path on qlen >= MIN_NORMIZE_LENGTH_SQ, while ivp_math.h's normize() uses >, so
     // this stays a local copy. x87: the reciprocal
     // stays double.
     // Retail: 0x06347ef0
     bool PhySys_Vec3Normize(Vector& v)
     {
         double const quadLen = ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
-        if (!(quadLen >= 1e-10f))   // NaN bails too.
+        if (!(quadLen >= MIN_NORMIZE_LENGTH_SQ))   // NaN bails too.
             return false;
         double const inv = 1.0 / sqrt(quadLen);
         v.x = (float)(inv * v.x);
@@ -645,10 +657,11 @@ namespace
             Vector tangent;
             PhySys_Vec3Cross(tangent, normal, edge1);
 
-            // Bails only when -1e-5 < denom < +1e-5 with both compares ordered (NaN proceeds).
+            // Bails only when -DEGENERATE_FACE_DENOM < denom < DEGENERATE_FACE_DENOM with both
+            // compares ordered (NaN proceeds).
             // On the bail path out is left untouched. x87: denom stays double.
             double const denom = PhySys_Vec3Dot(edge0, tangent);
-            if (denom > -1e-5f && denom < 1e-5f)
+            if (denom > -DEGENERATE_FACE_DENOM && denom < DEGENERATE_FACE_DENOM)
                 break;
 
             float const invDenom = (float)(1.0 / denom);

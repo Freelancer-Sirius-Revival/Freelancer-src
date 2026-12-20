@@ -97,7 +97,7 @@ namespace CmnPhySys
     // Retail: 0x062883c0
     void PhySys_UpdateJointedChildren(long instance, CObject* object)
     {
-        if (instance == -1)
+        if (instance == INVALID_INSTANCE_INDEX)
             return;
 
         IEngine* const engine = DALib::g_Engine;
@@ -105,7 +105,7 @@ namespace CmnPhySys
         Transform const* const parentTransform =
             engine->GetInstanceTransform(instance);
 
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
              child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
         {
             if (PhySys_InstanceObject(child) != object)

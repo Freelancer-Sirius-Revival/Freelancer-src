@@ -165,6 +165,19 @@ void __cdecl PhySys::RCEnd(CSimple* object)
 // does not.
 // ============================================================================
 
+// Constants local to this file.
+namespace
+{
+    // The sync backoff window in seconds after a reset or a forced resync.
+    constexpr double INITIAL_SYNC_BACKOFF = 5.0;
+    // CheckForSync: the sample distance above which the tolerance scale grows from 1.0.
+    constexpr double BLEND_SCALE_START_DISTANCE = 500.0;
+    // CheckForSync: the tolerance scale per unit of sample distance above that.
+    constexpr double BLEND_SCALE_PER_DISTANCE = 0.002;
+    // CheckForSync: the largest tolerance scale.
+    constexpr double MAX_BLEND_SCALE = 10.0;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -243,7 +256,7 @@ void CRemotePhysicsSimulation::Reset()
     // m_Unread2D0 is left alone.
     m_ConvergeWindow = 0.0;
     m_SimulationTime = 0.0;
-    m_SyncBackoff = 5.0;
+    m_SyncBackoff = INITIAL_SYNC_BACKOFF;
 }
 
 // The only thing that feeds the three dead-reckoners a network sample: the position verbatim, and the orientation as the first
@@ -389,7 +402,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
 //   3. the world-X basis error exceeds 0.5 * blendScale;
 //   4. the world-Y basis error exceeds 0.5 * blendScale.
 // Reason 1 doubles the backoff and returns without reseeding it;
-// reasons 2-4 reseed it to 5.0. Every test is strictly greater (equality and NaN do not
+// reasons 2-4 reseed it to INITIAL_SYNC_BACKOFF. Every test is strictly greater (equality and NaN do not
 // resync).
 // Retail: 0x062925c0
 bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
@@ -403,8 +416,8 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
     }
 
     // The tolerance scale: the further apart the two sampled positions already are, the
-    // looser every threshold. 1.0 up to 500, then |observerPosition - position| * 0.002,
-    // clamped at 10.0.
+    // looser every threshold. 1.0 up to BLEND_SCALE_START_DISTANCE, then
+    // |observerPosition - position| * BLEND_SCALE_PER_DISTANCE, clamped at MAX_BLEND_SCALE.
     double blendScale = 1.0;
     {
         // These are double, the closest available to x87 extended precision.
@@ -413,11 +426,11 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
         double const dz = (double)observerPosition.z - position.z;
         // Summation order: (Dz^2 + Dx^2) + Dy^2.
         double const sampleDist = sqrt((dz * dz + dx * dx) + dy * dy);
-        if (sampleDist > 500.0)
+        if (sampleDist > BLEND_SCALE_START_DISTANCE)
         {
-            blendScale = sampleDist * 0.002;
-            if (blendScale > 10.0)
-                blendScale = 10.0;
+            blendScale = sampleDist * BLEND_SCALE_PER_DISTANCE;
+            if (blendScale > MAX_BLEND_SCALE)
+                blendScale = MAX_BLEND_SCALE;
         }
     }
 
@@ -470,7 +483,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
 
     if (forceSync)
     {
-        m_SyncBackoff = 5.0;
+        m_SyncBackoff = INITIAL_SYNC_BACKOFF;
     }
     return forceSync;
 }

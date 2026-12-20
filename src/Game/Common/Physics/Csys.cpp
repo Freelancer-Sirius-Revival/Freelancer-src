@@ -18,6 +18,19 @@
 #include <math.h>
 #include <stdlib.h>  // abs(int) -- GetDirectionMatrix truncates the dot product through it
 
+// Constants local to this file.
+namespace
+{
+    // LookMatrix: a direction at most this long gives the default look.
+    constexpr double MIN_LOOK_LENGTH = 1e-4;
+    // LookMatrixYup: the same test on the squared length.
+    constexpr double MIN_LOOK_LENGTH_SQ = 1e-4;
+    // A look component below this magnitude counts as zero when the side axis is chosen.
+    constexpr double NEAR_ZERO_COMPONENT = 1e-4;
+    // GetDirectionMatrix: a dot product above this makes column 1 too parallel to the direction.
+    constexpr double PARALLEL_DOT_LIMIT = 0.98;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -216,7 +229,7 @@ Matrix __cdecl LookMatrix(Vector const& direction)
     float lookX;
     float lookY;
     float lookZ;
-    if (length > 1e-4)
+    if (length > MIN_LOOK_LENGTH)
     {
         const double inv = -1.0 / length;
         lookX = (float)(inv * direction.x);
@@ -232,7 +245,7 @@ Matrix __cdecl LookMatrix(Vector const& direction)
 
     double sideX;
     double sideY;
-    if (!(fabs((double)lookX) < 1e-4) || !(fabs((double)lookY) < 1e-4))
+    if (!(fabs((double)lookX) < NEAR_ZERO_COMPONENT) || !(fabs((double)lookY) < NEAR_ZERO_COMPONENT))
     {
         sideX = -(double)lookX;
         sideY = lookY;
@@ -280,7 +293,7 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
     float lookX;
     float lookY;
     float lookZ;
-    if (lenSq > 1e-4)
+    if (lenSq > MIN_LOOK_LENGTH_SQ)
     {
         const double inv = -1.0 / sqrt(lenSq);
         lookX = (float)(inv * x);
@@ -301,7 +314,7 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
     const double lz = lookZ;
     double refX;
     double refZ;
-    if (!(fabs(lx) < 1e-4) || !(fabs(lz) < 1e-4))
+    if (!(fabs(lx) < NEAR_ZERO_COMPONENT) || !(fabs(lz) < NEAR_ZERO_COMPONENT))
     {
         refX = -lx;
         refZ = lz;
@@ -457,14 +470,14 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
     dir.z = (float)(invLen * dz);
 
     // How parallel column 1 already is to dir. The dot product is truncated to an integer and
-    // the integer abs is taken before the 0.98 compare, so only |dot| >= 1 picks column 0.
+    // the integer abs is taken before the PARALLEL_DOT_LIMIT compare, so only |dot| >= 1 picks column 0.
     const double dot = ((double)base.e[1][1] * dir.y + (double)base.e[2][1] * dir.z) +
                        (double)base.e[0][1] * dir.x;
     const int truncated = abs((int)(long long)dot);
 
     Vector col0;
     Vector col1;
-    if ((double)truncated <= 0.98)
+    if ((double)truncated <= PARALLEL_DOT_LIMIT)
     {
         // Reference axis: column 1 of the incoming rotation.
         Vector ref;

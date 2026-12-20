@@ -31,6 +31,10 @@ namespace
 {
     // The only .sur version LoadSurfaces accepts.
     const float SUR_VERSION = 2.0f;
+    // The length of a .sur tag ("vers", "surf", "exts", "!fxd", "hpid").
+    constexpr unsigned long SUR_TAG_LENGTH = 4;
+    // The alignment in bytes of every compact surface block.
+    constexpr unsigned SURFACE_ALIGNMENT = 0x10;
 
     typedef std::map<unsigned, PhyArch::Part> PartMap;
 
@@ -76,7 +80,7 @@ PhyArch::Part::Part(Part const& other)
     if (other.Surface != nullptr)
     {
         unsigned const size = PhyArch_SurfaceByteSize(other.Surface);
-        Surface = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, 0x10));
+        Surface = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, SURFACE_ALIGNMENT));
         memcpy(Surface, other.Surface, size);
     }
 }
@@ -111,7 +115,7 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
     if (other.Surface != nullptr)
     {
         unsigned const size = PhyArch_SurfaceByteSize(other.Surface);
-        IVP_Compact_Surface* const copy = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, 0x10));
+        IVP_Compact_Surface* const copy = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, SURFACE_ALIGNMENT));
         memcpy(copy, other.Surface, size);
         Surface = copy;
     }
@@ -151,19 +155,19 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
     // A failed or short read fails silently. The version is preset to 1.0f and read only
     // after a "vers" tag.
     unsigned long got = 0;
-    char tag[5];
+    char tag[SUR_TAG_LENGTH + 1];
     float version = 1.0f;
-    int readResult = PhyArch_Read(filesys, tag, 4, &got);
-    if (readResult == 0 || got != 4)
+    int readResult = PhyArch_Read(filesys, tag, SUR_TAG_LENGTH, &got);
+    if (readResult == 0 || got != SUR_TAG_LENGTH)
     {
         PhyArch_Release(filesys);
         return false;
     }
-    tag[4] = '\0';
+    tag[SUR_TAG_LENGTH] = '\0';
     if (CallDacomStricmp(tag, "vers") == 0)
     {
-        readResult = PhyArch_Read(filesys, &version, 4, &got);
-        if (readResult == 0 || got != 4)
+        readResult = PhyArch_Read(filesys, &version, sizeof(version), &got);
+        if (readResult == 0 || got != sizeof(version))
         {
             PhyArch_Release(filesys);
             return false;
@@ -185,13 +189,13 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
     int chunkCount = 0;
     unsigned surfaceSize = 0;
     int hardpointCount = 0;
-    char chunkTag[5] = {};
+    char chunkTag[SUR_TAG_LENGTH + 1] = {};
 
     for (;;)
     {
         // A failed or short read of the next part id ends the file successfully.
-        readResult = PhyArch_Read(filesys, &partID, 4, &got);
-        if (readResult == 0 || got != 4)
+        readResult = PhyArch_Read(filesys, &partID, sizeof(partID), &got);
+        if (readResult == 0 || got != sizeof(partID))
         {
             PhyArch_Release(filesys);
             return true;
@@ -208,26 +212,26 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         }
 
         // Read without a result test; the compare is signed.
-        PhyArch_Read(filesys, &chunkCount, 4, &got);
+        PhyArch_Read(filesys, &chunkCount, sizeof(chunkCount), &got);
         for (int chunk = 0; chunk < chunkCount; ++chunk)
         {
-            PhyArch_Read(filesys, chunkTag, 4, &got);
-            chunkTag[4] = '\0';
+            PhyArch_Read(filesys, chunkTag, SUR_TAG_LENGTH, &got);
+            chunkTag[SUR_TAG_LENGTH] = '\0';
 
             if (CallDacomStricmp(chunkTag, "surf") == 0)
             {
                 // A previous surface is not freed (leak). Neither read is tested.
                 unsigned long surfGot = 0;
-                PhyArch_Read(filesys, &surfaceSize, 4, &surfGot);
+                PhyArch_Read(filesys, &surfaceSize, sizeof(surfaceSize), &surfGot);
                 IVP_Compact_Surface* const surfaceBlock =
-                    static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(surfaceSize, 0x10));
+                    static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(surfaceSize, SURFACE_ALIGNMENT));
                 PhyArch_Read(filesys, surfaceBlock, surfaceSize, &surfGot);
                 current.Surface = surfaceBlock;
             }
             else if (CallDacomStricmp(chunkTag, "exts") == 0)
             {
-                PhyArch_Read(filesys, &current.ExtentsMin, 0xc, &got);
-                PhyArch_Read(filesys, &current.ExtentsMax, 0xc, &got);
+                PhyArch_Read(filesys, &current.ExtentsMin, sizeof(current.ExtentsMin), &got);
+                PhyArch_Read(filesys, &current.ExtentsMax, sizeof(current.ExtentsMax), &got);
             }
             else if (CallDacomStricmp(chunkTag, "!fxd") == 0)
             {
@@ -236,11 +240,11 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
             else if (CallDacomStricmp(chunkTag, "hpid") == 0)
             {
                 // A count, then each id appended unless present.
-                PhyArch_Read(filesys, &hardpointCount, 4, &got);
+                PhyArch_Read(filesys, &hardpointCount, sizeof(hardpointCount), &got);
                 for (int index = 0; index < hardpointCount; ++index)
                 {
                     unsigned hardpointID = 0;  // zeroed before every read
-                    PhyArch_Read(filesys, &hardpointID, 4, &got);
+                    PhyArch_Read(filesys, &hardpointID, sizeof(hardpointID), &got);
                     std::vector<unsigned>::iterator found = current.HardpointIDs.begin();
                     for (; found != current.HardpointIDs.end(); ++found)
                     {

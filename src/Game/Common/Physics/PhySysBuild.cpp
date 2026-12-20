@@ -22,7 +22,7 @@ using namespace CmnPhySys;
 // PhySys_BuildPartIVP_Real and PhySys_SplitInstance create it.
 //
 // The three overrides hide the ledges of parts that are no longer attached: a ledge's client
-// data is its part id, and a ledge survives only while m_Owner->PartToInst(part id) != -1.
+// data is its part id, and a ledge survives only while m_Owner->PartToInst(part id) != INVALID_INSTANCE_INDEX.
 namespace PhySys
 {
     class CPhySurfaceManager : public IVP_SurfaceManager_Polygon  // retail: PhySurfaceManager
@@ -71,10 +71,10 @@ namespace PhySys
 // Helpers local to this file.
 namespace
 {
-    // Whether the ledge's part is still attached: owner->PartToInst(ledge's part id) != -1.
+    // Whether the ledge's part is still attached: owner->PartToInst(ledge's part id) != INVALID_INSTANCE_INDEX.
     bool PhySys_LedgeIsAttached(CObject const* owner, IVP_Compact_Ledge const* ledge)
     {
-        return owner->PartToInst((unsigned)ledge->ClientData) != -1;
+        return owner->PartToInst((unsigned)ledge->ClientData) != INVALID_INSTANCE_INDEX;
     }
 
     // The filter of get_all_ledges_within_radius and get_all_terminal_ledges: walk the list
@@ -246,7 +246,7 @@ namespace
             PhySys_AppendPart(owner, partID, instance);
         }
 
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
              child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
         {
             PhySys_BuildInstanceIVP_Real(recursionOwner, child, parms);
@@ -306,7 +306,7 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
         childParms.AngularDamping.z = g_DefaultAngularDamping.z;
     }
 
-    for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+    for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
          child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
     {
         PhySys_BuildInstanceIVP_Real(object, child, childParms);
@@ -384,7 +384,7 @@ namespace
 
         strncpy(childBody->name, parentBody->name, sizeof(childBody->name));
 
-        IVP_Merge_Object_Into_Core(parentBody, childBody, -1.0f);
+        IVP_Merge_Object_Into_Core(parentBody, childBody, MERGE_MEASURE_DISTANCE);
 
         child->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
     }
@@ -429,10 +429,10 @@ namespace
     // Retail: 0x06284ae0
     void PhySys_ReparentSubtree(long objID, CObject* newParent, CObject* prevRef)
     {
-        if (objID == -1)
+        if (objID == INVALID_INSTANCE_INDEX)
             return;
 
-        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,-1); childID != -1;
+        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childID != INVALID_INSTANCE_INDEX;
              childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,childID))
         {
             CObject* const childObject = PhySys_InstanceObject(childID);
@@ -455,10 +455,10 @@ namespace
     void PhySys_LinkAllDirectChildren(CObject* newParent, CObject* container)
     {
         long const objID = container->GetIndex();
-        if (objID == -1)
+        if (objID == INVALID_INSTANCE_INDEX)
             return;
 
-        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,-1); childID != -1;
+        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childID != INVALID_INSTANCE_INDEX;
              childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,childID))
         {
             CObject* const childObject = PhySys_InstanceObject(childID);
@@ -481,10 +481,10 @@ namespace
     // Retail: 0x06284690
     void PhySys_DisableCollisionsAndDetachSubtree(long objID, CObject* ref, CollisionSaveList& saveList)
     {
-        if (objID == -1)
+        if (objID == INVALID_INSTANCE_INDEX)
             return;
 
-        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,-1); childID != -1;
+        for (long childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); childID != INVALID_INSTANCE_INDEX;
              childID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,childID))
         {
             CObject* const childObject = PhySys_InstanceObject(childID);
@@ -535,9 +535,9 @@ void __cdecl PhySys::Attach(CObject* parent, CObject* child)
     PhySys_LinkBodies(parent, child);
 
     long const childID = child->GetIndex();
-    if (childID != -1)
+    if (childID != INVALID_INSTANCE_INDEX)
     {
-        for (long belowID = PhySys_RelatedInstance(childID, RELATED_CHILDREN,-1); belowID != -1;
+        for (long belowID = PhySys_RelatedInstance(childID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); belowID != INVALID_INSTANCE_INDEX;
              belowID = PhySys_RelatedInstance(childID, RELATED_CHILDREN,belowID))
         {
             CObject* const belowObject = PhySys_InstanceObject(belowID);
@@ -570,9 +570,9 @@ void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
         PhySys_DetachBody(object, parms);
 
         long const objID = object->GetIndex();
-        if (objID != -1)
+        if (objID != INVALID_INSTANCE_INDEX)
         {
-            for (long belowID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,-1); belowID != -1;
+            for (long belowID = PhySys_RelatedInstance(objID, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); belowID != INVALID_INSTANCE_INDEX;
                  belowID = PhySys_RelatedInstance(objID, RELATED_CHILDREN,belowID))
             {
                 CObject* const belowObject = PhySys_InstanceObject(belowID);
@@ -657,7 +657,7 @@ namespace
     // Retail: 0x06285490
     void PhySys_DeactivatePhysicsSelfLoop(CObject* object, long instance)
     {
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
              child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
         {
             CObject* const childObject = PhySys_InstanceObject(child);
@@ -683,7 +683,7 @@ void __cdecl PhySys::DeactivatePhysicsR(CObject* object)
     DeactivatePhysics(object);
 
     long const instance = object->GetIndex();
-    for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+    for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
          child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
     {
         CObject* const childObject = PhySys_InstanceObject(child);
@@ -735,7 +735,7 @@ namespace
         }
 
         long const instance = object->GetIndex();
-        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
              child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
         {
             PhySys_ReMakeInstance(object, child, parms);
@@ -760,7 +760,7 @@ namespace
             return;
         }
 
-        for (long below = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); below != -1;
+        for (long below = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); below != INVALID_INSTANCE_INDEX;
              below = PhySys_RelatedInstance(instance, RELATED_CHILDREN,below))
         {
             PhySys_ReMakeInstance(owner, below, parms);
@@ -789,7 +789,7 @@ namespace
         CObject* const owning = PhySys_InstanceObject(instance);
         if (owning == nullptr || owning == owner)
         {
-            for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+            for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
                  child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
             {
                 PhySys_UnMakePhysicalWalk(owner, child);
@@ -800,9 +800,9 @@ namespace
         PhySys_ReleaseBody(owning);
 
         // Its own instance, re-read every step.
-        if (owning->GetIndex() == -1)
+        if (owning->GetIndex() == INVALID_INSTANCE_INDEX)
             return;
-        for (long child = PhySys_RelatedInstance(owning->GetIndex(), RELATED_CHILDREN,-1); child != -1;
+        for (long child = PhySys_RelatedInstance(owning->GetIndex(), RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
              child = PhySys_RelatedInstance(owning->GetIndex(), RELATED_CHILDREN,child))
         {
             PhySys_UnMakePhysicalWalk(owning, child);
@@ -817,9 +817,9 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* object)
     PhySys_ReleaseBody(object);
 
     // The instance is re-read every step.
-    if (object->GetIndex() == -1)
+    if (object->GetIndex() == INVALID_INSTANCE_INDEX)
         return;
-    for (long child = PhySys_RelatedInstance(object->GetIndex(), RELATED_CHILDREN,-1); child != -1;
+    for (long child = PhySys_RelatedInstance(object->GetIndex(), RELATED_CHILDREN, INVALID_INSTANCE_INDEX); child != INVALID_INSTANCE_INDEX;
          child = PhySys_RelatedInstance(object->GetIndex(), RELATED_CHILDREN,child))
     {
         CObject* const owning = PhySys_InstanceObject(child);
@@ -830,7 +830,7 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* object)
         }
 
         // Otherwise each of the child's own children through PhySys_UnMakePhysicalWalk.
-        for (long grandchild = PhySys_RelatedInstance(child, RELATED_CHILDREN,-1); grandchild != -1;
+        for (long grandchild = PhySys_RelatedInstance(child, RELATED_CHILDREN, INVALID_INSTANCE_INDEX); grandchild != INVALID_INSTANCE_INDEX;
              grandchild = PhySys_RelatedInstance(child, RELATED_CHILDREN,grandchild))
         {
             PhySys_UnMakePhysicalWalk(object, grandchild);
@@ -882,7 +882,7 @@ namespace
         PhySys_SetInstanceObject(instance, newObject);
 
         // Every instance below instance (relation 0) that owner owned now belongs to newObject.
-        for (long below = PhySys_RelatedInstance(instance, RELATED_DESCENDANTS,-1); below != -1;
+        for (long below = PhySys_RelatedInstance(instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX); below != INVALID_INSTANCE_INDEX;
              below = PhySys_RelatedInstance(instance, RELATED_DESCENDANTS,below))
         {
             if (PhySys_InstanceObject(below) == owner)

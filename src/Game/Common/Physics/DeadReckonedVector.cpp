@@ -27,6 +27,14 @@
 // members are inline in Common/DeadReckonedVector.h.
 // ============================================================================
 
+// Constants local to this file.
+namespace
+{
+    // cos(175 degrees): a dot product of the two unit sample steps below this marks the
+    // track as near-straight.
+    constexpr double NEAR_STRAIGHT_DOT = -0.996194;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -191,7 +199,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         // The fit runs unless dot > 0 (NaN fits).
         if (!(dot > 0.0))
         {
-            if (dot < -0.996194)
+            if (dot < NEAR_STRAIGHT_DOT)
             {
                 nearStraight = true;
             }

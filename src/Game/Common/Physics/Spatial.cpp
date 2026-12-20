@@ -23,6 +23,25 @@
 // Floating point: x87 with 53-bit precision control. Intermediate values are double; a value
 // stored as a float is rounded to float at that point. Summation orders are deliberate.
 
+// Constants local to this file.
+namespace
+{
+    // Two entries whose positions are this close (squared distance) build no edge plane.
+    constexpr double MIN_EDGE_LENGTH_SQ = 0.001;
+    // An edge plane is pushed out by the entry's radius plus this margin.
+    constexpr float SPLIT_PLANE_MARGIN = 0.1f;
+    // An entry this close to the centroid adds no direction to the mean direction.
+    constexpr double MIN_CENTROID_OFFSET = 0.01;
+    // A mean direction this short or shorter is not used; the first entry's direction is.
+    constexpr double MIN_MEAN_DIRECTION_LENGTH = 0.25;
+    // A node plane whose squared normal length is within this of 1 is a split plane.
+    constexpr double UNIT_NORMAL_TOLERANCE = 0.05;
+    // An entry whose squared distance to the centroid is below this gives no split candidate.
+    constexpr double MIN_SPLIT_OFFSET_SQ = 0.05;
+    // A ray whose approach speed to a plane is below this does not cross it.
+    constexpr double MIN_RAY_APPROACH = 0.001;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -209,7 +228,8 @@ namespace
     }
 
     // The plane perpendicular to b - a through a's position pushed out along the
-    // current normal by a's radius + 0.1. Fails when the two positions are within 0.001^(1/2).
+    // current normal by a's radius + SPLIT_PLANE_MARGIN. Fails when the squared distance of the
+    // two positions is not above MIN_EDGE_LENGTH_SQ.
     // Retail: 0x0632fee0
     bool SpatialPlane::BuildFromEdge(SpatialEntry const& a, SpatialEntry const& b)
     {
@@ -217,12 +237,12 @@ namespace
         float const dy = b.Position.y - a.Position.y;
         float const dz = b.Position.z - a.Position.z;
         double const distSq = ((double)dx * dx + (double)dz * dz) + (double)dy * dy;
-        if (!(distSq > 0.001))
+        if (!(distSq > MIN_EDGE_LENGTH_SQ))
         {
             return false;
         }
 
-        double const push = (double)(a.Radius) + (double)(0.1f);
+        double const push = (double)(a.Radius) + (double)SPLIT_PLANE_MARGIN;
         double const px = push * Normal.x + a.Position.x;
         float const pushY = (float)(push * Normal.y);
         float const pushZ = (float)(push * Normal.z);
@@ -305,13 +325,13 @@ namespace
             {
                 Vector const delta = Subtract(entries[index].Position, centroid);
                 double const len = LengthX87(delta);
-                if (len > 0.01) // strictly greater
+                if (len > MIN_CENTROID_OFFSET) // strictly greater
                 {
                     Accumulate(sum, Scale(delta, (float)(1.0 / len)));
                 }
             }
             double const sumLen = LengthX87(sum);
-            if (sumLen > 0.25)
+            if (sumLen > MIN_MEAN_DIRECTION_LENGTH)
             {
                 ScaleInPlace(sum, (float)(1.0 / sumLen));
                 direction = sum;
@@ -348,11 +368,11 @@ namespace
                 Vector const delta = Subtract(entries[second].Position, a.Position);
                 double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                       (double)delta.x * delta.x;
-                if (!(distSq > 0.001))
+                if (!(distSq > MIN_EDGE_LENGTH_SQ))
                 {
                     continue;
                 }
-                float const push = (float)((double)a.Radius + (double)(0.1f));
+                float const push = (float)((double)a.Radius + (double)SPLIT_PLANE_MARGIN);
                 Vector const point = AddVectors(a.Position, Scale(Normal, push));
                 Build(point, delta);
 
@@ -417,7 +437,7 @@ namespace
                 float const dx = entries[index].Position.x - centroid.x;
                 double const dLen = std::sqrt(((double)dz * dz + (double)dy * dy) +
                                               (double)dx * dx);
-                if (!(dLen > 0.01))
+                if (!(dLen > MIN_CENTROID_OFFSET))
                     continue;
 
                 double const dInv = 1.0 / dLen;
@@ -430,7 +450,7 @@ namespace
             }
             len = std::sqrt(((double)sum.z * sum.z + (double)sum.y * sum.y) +
                             (double)sum.x * sum.x);
-            useSum = len > 0.25; // strictly greater
+            useSum = len > MIN_MEAN_DIRECTION_LENGTH; // strictly greater
         }
         if (!useSum)
         {
@@ -450,7 +470,7 @@ namespace
     }
 
     // A node is a split node while its normal has unit length
-    // (|1 - |n|^2| < 0.05); a fresh node is all zero, so it starts as a leaf.
+    // (|1 - |n|^2| < UNIT_NORMAL_TOLERANCE); a fresh node is all zero, so it starts as a leaf.
     struct SpatialNode
     {
         SpatialPlane Plane;
@@ -461,8 +481,8 @@ namespace
 
         bool IsSplit() const
         {
-            // Not below 0.05, or unordered, is a leaf.
-            return std::fabs(1.0 - LengthSquaredX87(Plane.Normal)) < 0.05;
+            // Not below UNIT_NORMAL_TOLERANCE, or unordered, is a leaf.
+            return std::fabs(1.0 - LengthSquaredX87(Plane.Normal)) < UNIT_NORMAL_TOLERANCE;
         }
 
         // The used slots: counted up to the first empty one.
@@ -852,7 +872,7 @@ namespace
             num = -s;
             den = dn;
         }
-        if (den < 0.001) // strictly below (NaN continues)
+        if (den < MIN_RAY_APPROACH) // strictly below (NaN continues)
         {
             return false;
         }
@@ -1205,7 +1225,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
         Vector const delta = Subtract(entries[index].Position, centroid);
         double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
                               (double)delta.x * delta.x;
-        if (distSq < 0.05) // strictly below
+        if (distSq < MIN_SPLIT_OFFSET_SQ) // strictly below
         {
             continue;
         }
@@ -1338,7 +1358,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     for (int index = 0; index < count; ++index)
     {
         Vector const delta = Subtract(entries[index].Position, centroid);
-        if (LengthSquaredX87(delta) < 0.05)
+        if (LengthSquaredX87(delta) < MIN_SPLIT_OFFSET_SQ)
         {
             continue;
         }
@@ -1660,7 +1680,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
         }
         bool crosses = false;
         float t = 0.0f;
-        if (!(den < 0.001))
+        if (!(den < MIN_RAY_APPROACH))
         {
             t = (float)(num / den);
             crosses = !(t < 0.0f) && !(t > ray->Length);

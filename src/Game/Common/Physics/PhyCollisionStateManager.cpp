@@ -12,6 +12,14 @@
 
 using namespace CmnPhySys;
 
+// Constants local to this file.
+namespace
+{
+    // The phantom client data that makes the mindist manager resolve a recursive (compound)
+    // mindist to its ledge pair instead of tracking it (PhantomParms::ResolveCompoundMindists).
+    constexpr uintptr_t RESOLVE_COMPOUND_MINDISTS = 1;
+} // namespace
+
 // ============================================================================
 // PhySys::CPhyCollisionStateManager
 // ============================================================================
@@ -109,11 +117,12 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     if (wasEnabled)
         return;
 
-    // Without a phantom one is built (client_data 1) and this manager becomes its listener.
+    // Without a phantom one is built (client_data RESOLVE_COMPOUND_MINDISTS) and this manager
+    // becomes its listener.
     if (body->controller_phantom == nullptr)
     {
         IVP_Template_Phantom phantomTemplate;
-        phantomTemplate.client_data = (void*)1;
+        phantomTemplate.client_data = (void*)RESOLVE_COMPOUND_MINDISTS;
         m_OwnerObject->BodyPtr->convert_to_phantom(&phantomTemplate);
         IVP_Real_Object* const converted = m_OwnerObject->BodyPtr;
         converted->controller_phantom->add_listener_phantom(this);
