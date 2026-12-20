@@ -1550,12 +1550,8 @@ namespace Archetype
                              : 0;
         if (count == 0)
         {
-            // 0..34 are accepted; index 34 is one past the table and reads the value stored
-            // after it, CMunitionArchetype::s_BeamArchIndex.
             if (index >= 0 && index < DEFAULT_SHIELD_HP_COUNT)
                 return DEFAULT_SHIELD_HP_TYPES[index];
-            if (index == DEFAULT_SHIELD_HP_COUNT)
-                return (HPAttachmentType)CMunitionArchetype::s_BeamArchIndex;
             return HP_TYPE_NONE;
         }
         // The range stops at count, like CGunArchetype::GetHPTypeByIndex.

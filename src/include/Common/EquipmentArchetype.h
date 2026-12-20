@@ -550,11 +550,6 @@ namespace Archetype
     protected:
         virtual void FreeResources();  // retail: free_resources
         static long s_BeamArchIndex;  // retail: BEAM_ARCH_INDEX
-
-        // CShieldGeneratorArchetype::GetHPTypeByIndex reads its default table up to index 34,
-        // one past the 34-entry table; that entry is s_BeamArchIndex, which is returned as the hp
-        // type.
-        friend struct CShieldGeneratorArchetype;
     };
 
     struct COMMON_API CMineArchetype : public CProjectileArchetype  // retail: Mine

@@ -523,6 +523,7 @@ Guards of this kind, one row per fix:
 | SoundManager.dll, `CreateArchetypePcm`, `CreateArchetypeFromSource`, `CreateArchetypeFromWav` | On allocation failure the loader fills or releases a null archetype. | It logs the failure and returns `NO_ARCHETYPE_ID`. |
 | Common.dll, `CRemotePhysicsSimulation` | Before `SetLogging`, `Tracef` and copies of the simulation read an uninitialised flag. | Logging starts off. |
 | Common.dll, `CostumeDescriptions::LoadCostumes` | A nickname of 1024 bytes or more overruns the buffer for warning messages. | Warnings use the first 1023 bytes. The full name determines the costume ID. |
+| Common.dll, `CShieldGeneratorArchetype::GetHPTypeByIndex` | Index 34 reads the munition beam index after the 34 default shield hardpoint types. | It returns `HP_TYPE_NONE` like other invalid indices. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
