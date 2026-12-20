@@ -21,12 +21,33 @@
 #include "Math/X87Trig.h"
 #include "AI/AISteerInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    // The rand() scale every pick below uses: rand() times this is a draw in [0, 1).
+    constexpr float RAND_SCALE = 1.0f / 32768.0f;
+
+    // The cone angle whose negated cosine is m_DodgeConeCos for DODGE_STYLE_SLIDE.
+    constexpr float SLIDE_DODGE_CONE_ANGLE = PI_FLOAT / 3.0f;
+
+    // A threat slower than this is not evaded.
+    constexpr float EVADE_MIN_THREAT_SPEED = 1.0f;
+
+    // m_DodgeMore: the cone angles are multiplied by this, and an interval longer than the
+    // limit below is halved, a shorter one doubled.
+    constexpr float DODGE_MORE_CONE_SCALE = 3.0f;
+    constexpr double DODGE_MORE_INTERVAL_LIMIT = 1.0;
+
+    // The afterburner runs while the threat is within this range during the dodge.
+    constexpr float DODGE_AFTERBURNER_RANGE = 50.0f;
+
+    // EVADE_MODE_BREAK_REVERSE ends once the threat is within this cosine of the ship's nose.
+    constexpr float BREAK_REVERSE_THREAT_COSINE = 0.7f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
-    // 1/32768, the rand() scale every pick below uses.
-    float const RAND_SCALE = 3.0517578125e-05f;
-
     // Whether the watcher holds a live object.
     bool IsWatching(BaseWatcher const& watcher)
     {
@@ -46,7 +67,7 @@ namespace
 // Retail: 0x062c7790
 CEvadeBehavior::CEvadeBehavior(int typeID)
     : CBehavior(typeID)
-    , m_EvadeMode(0)
+    , m_EvadeMode(EVADE_MODE_NONE)
     , m_Dodge()
     , m_BreakAway()
     , m_DodgeMissile()
@@ -123,7 +144,7 @@ int CEvadeBehavior::PickDodgeStyle()
 void CEvadeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_EvadeMode = 0;
+    m_EvadeMode = EVADE_MODE_NONE;
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_Elapsed = 0.0f;
 
@@ -167,8 +188,8 @@ void CEvadeBehavior::OnEngage()
     m_Dodge.SetDodgeStyle(style);
     if (style == DODGE_STYLE_SLIDE)
     {
-        // cos(pi/3) in double, negated, rounded to float.
-        m_DodgeConeCos = -X87CosF(1.0471975803375244);
+        // The cosine in double, negated, rounded to float.
+        m_DodgeConeCos = -X87CosF(SLIDE_DODGE_CONE_ANGLE);
     }
 
     // The break-away style: same weighted pick, strict less-than: r < Reverse gives
@@ -264,7 +285,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
         if (victim != nullptr)
         {
             // Strictly greater.
-            if (GetIfaceSpeed(WatchedObject(m_EvadedWatcher)) > 1.0f &&
+            if (GetIfaceSpeed(WatchedObject(m_EvadedWatcher)) > EVADE_MIN_THREAT_SPEED &&
                 WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
             {
                 // Is the watched object's target this very ship?
@@ -400,15 +421,16 @@ int CEvadeBehavior::OnUpdate()
         if (m_DodgeMore != 0)
         {
             pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
-            // Angle * 3.0f clamped to pi/2; the compare uses the unrounded product.
-            double const angle = (double)d.EvadeDodgeConeAngle * 3.0f;
+            // Angle * DODGE_MORE_CONE_SCALE clamped to pi/2; the compare uses the unrounded
+            // product.
+            double const angle = (double)d.EvadeDodgeConeAngle * DODGE_MORE_CONE_SCALE;
             m_Dodge.SetConeAngle((angle > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)angle);
             // Same clamp for the waggle axis cone angle.
-            double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * 3.0f;
+            double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * DODGE_MORE_CONE_SCALE;
             m_Dodge.SetWaggleAxisConeAngle((turn > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)turn);
-            // Greater than 1 halves it, otherwise (unordered included) doubles it.
+            // Greater than the limit halves it, otherwise (unordered included) doubles it.
             double interval = d.EvadeDodgeIntervalTime;
-            if (interval > 1.0)
+            if (interval > DODGE_MORE_INTERVAL_LIMIT)
                 interval = interval * 0.5f;
             else
                 interval = interval + interval;
@@ -419,7 +441,8 @@ int CEvadeBehavior::OnUpdate()
 
         m_Dodge.Update(m_DeltaTime);
 
-        if (IsWithinInterceptRangeOfIface(&sys->SelfTarget, WatchedObject(m_EvadedWatcher), 50.0f))
+        if (IsWithinInterceptRangeOfIface(&sys->SelfTarget, WatchedObject(m_EvadedWatcher),
+                                          DODGE_AFTERBURNER_RANGE))
             m_Afterburner.Update(m_DeltaTime);
         else
             m_Afterburner.Commit();
@@ -441,7 +464,8 @@ int CEvadeBehavior::OnUpdate()
 
     case EVADE_MODE_BREAK_REVERSE:
     {
-        if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, 0.7f))
+        if (IsWatching(m_EvadedWatcher) &&
+            !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, BREAK_REVERSE_THREAT_COSINE))
         {
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;

@@ -11,6 +11,13 @@
 
 #include <cmath>
 
+// Constants local to this file.
+namespace
+{
+    // In the far zone, a blended speed cap below this is 0.
+    constexpr double MIN_FAR_ZONE_SPEED = 10.0;
+} // namespace
+
 // ============================================================================
 // The near/far thresholds are multiplied by CruiseSpeedRatio exactly while the watched object
 // reports cruise engaged.
@@ -160,7 +167,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
         zoneSpeed = ((double)fullSpeed * blend) * blend;
 
         // Unordered keeps the value.
-        if (zoneSpeed < 10.0)
+        if (zoneSpeed < MIN_FAR_ZONE_SPEED)
             zoneSpeed = 0.0;
     }
 

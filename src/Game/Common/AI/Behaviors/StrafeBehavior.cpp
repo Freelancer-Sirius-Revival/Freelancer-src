@@ -22,6 +22,41 @@
 
 #include <cmath>
 
+// Constants local to this file.
+namespace
+{
+    // A target faster than this is not strafed.
+    constexpr double MAX_STRAFE_TARGET_SPEED = 20.0;
+
+    // OnEngage's turn estimate: the time step of the search, its limit, and the extra seconds
+    // of travel added to the turn time.
+    constexpr float TURN_ESTIMATE_STEP = 0.1f;
+    constexpr double TURN_ESTIMATE_MAX_TIME = 10.0;
+    constexpr double TRIGGER_EXTRA_TIME = 1.0;
+
+    // Within this bearing of the target the attack run uses the attack throttle.
+    constexpr float ATTACK_THROTTLE_BEARING = PI_FLOAT / 8.0f;
+
+    // The break-off ray starts this many forward extents ahead of the ship and is this long.
+    constexpr double RAY_START_EXTENT_SCALE = 1.2;
+    constexpr float RAY_LENGTH = 10000.0f;
+
+    // The run-away direction's random spread: inside the target's extent around the direction
+    // to the target, outside it around the sideways direction.
+    constexpr float RUN_AWAY_INSIDE_SPREAD = PI_FLOAT / 20.0f;
+    constexpr float RUN_AWAY_SPREAD = PI_FLOAT / 9.0f;
+
+    // The run-away point's arrival range is the own radius times this.
+    constexpr double RUN_AWAY_ARRIVAL_RADIUS_SCALE = 5.0;
+
+    // The attack run aims at the subtarget when the ship's heading is within this cosine of
+    // the direction from the subtarget to the target's centre.
+    constexpr double SUBTARGET_FACING_COSINE = 0.2;
+
+    // The attack point's arrival range.
+    constexpr float ATTACK_ARRIVAL_RANGE = 1.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -127,12 +162,12 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
         {
             if ((SelfRecord(sys)->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) != 0)
             {
-                // Target speed squared <= 400; unordered takes it too.
+                // Target speed at most MAX_STRAFE_TARGET_SPEED; unordered takes it too.
                 Vector const velocity = target->GetVelocity();
                 double const speedSq =
                     ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
                     (double)velocity.z * velocity.z;
-                if (!(speedSq > 400.0))
+                if (!(speedSq > MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED))
                 {
                     result = BEHAVIOR_READINESS_WEIGHTED;
                 }
@@ -158,25 +193,24 @@ void CStrafeBehavior::OnEngage()
     IObjInspect const* const owner = m_OwnerContext;
     SystemManager* const sys = m_SysMgr;
 
-    // step starts at 0.1f and grows by 0.1f after each call; the 10.0 bound
-    // is tested before the result against pi/2.
-    float step = 0.1f;
+    // step starts at TURN_ESTIMATE_STEP and grows by it after each call; the
+    // TURN_ESTIMATE_MAX_TIME bound is tested before the result against pi/2.
+    float step = TURN_ESTIMATE_STEP;
     float angular = 0.0f;
     for (;;)
     {
         angular = Behavior_GetAngularDistanceTravelled(owner, 1.0f, 0.0f, 0.0f, step);
-        double const next = (double)step + (double)0.1f;
+        double const next = (double)step + (double)TURN_ESTIMATE_STEP;
         step = (float)next;
-        if (next > 10.0)
+        if (next > TURN_ESTIMATE_MAX_TIME)
             break;
         if (!((double)angular < (double)HALF_PI_FLOAT || (double)angular == (double)HALF_PI_FLOAT))
             break;
     }
 
-    // The engine speed, times (step + 1.0).
+    // The engine speed, times (step + TRIGGER_EXTRA_TIME).
     float const speed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
-    m_TriggerRange = (float)((double)speed *
-                                        ((double)step + 1.0));
+    m_TriggerRange = (float)((double)speed * ((double)step + TRIGGER_EXTRA_TIME));
 
     Vector extentMin{ 0.0f, 0.0f, 0.0f };
     Vector extentMax{ 0.0f, 0.0f, 0.0f };
@@ -221,7 +255,7 @@ int CStrafeBehavior::OnUpdate()
     m_Move.PublishTargetID(target->GetID());
 
     // Needs OBJ_FIGHTER / OBJ_FREIGHTER / OBJ_GUNBOAT clear on the target and set on the self
-    // record, and target speed squared <= 400 (unordered continues); otherwise
+    // record, and target speed at most MAX_STRAFE_TARGET_SPEED (unordered continues); otherwise
     // BEHAVIOR_UPDATE_ABORTED.
     if ((GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) != 0 ||
         (SelfRecord(sys)->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) == 0)
@@ -234,7 +268,7 @@ int CStrafeBehavior::OnUpdate()
         double const speedSq =
             ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
             (double)velocity.z * velocity.z;
-        if (speedSq > 400.0)
+        if (speedSq > MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
             return BEHAVIOR_UPDATE_ABORTED;
@@ -248,17 +282,17 @@ int CStrafeBehavior::OnUpdate()
 
     if (m_StrafeMode == STRAFE_MODE_ATTACK)
     {
-        // m_Move's throttle by the unrounded bearing to the target, split at pi/8 (>= and
-        // unordered take m_TurnThrottle).
+        // m_Move's throttle by the unrounded bearing to the target, split at
+        // ATTACK_THROTTLE_BEARING (>= and unordered take m_TurnThrottle).
         double const bearing = BearingAngleToIface(m_OwnerContext, target);
-        if (bearing < (double)(PI_FLOAT / 8.0f))
+        if (bearing < (double)ATTACK_THROTTLE_BEARING)
             m_Move.SetThrottle(m_AttackThrottle);
         else
             m_Move.SetThrottle(m_TurnThrottle);
 
-        // ahead = transform * (0, 0, m_ForwardExtent * 1.2).
+        // ahead = transform * (0, 0, m_ForwardExtent * RAY_START_EXTENT_SCALE).
         Vector const local{ 0.0f, 0.0f,
-                            (float)((double)m_ForwardExtent * 1.2) };
+                            (float)((double)m_ForwardExtent * RAY_START_EXTENT_SCALE) };
         Transform const& xform = sys->SelfTarget.Iface->GetTransform();
         Vector ahead{ 0.0f, 0.0f, 0.0f };
         Acquire3DMathEngine()->TransformXform(ahead, xform, local);
@@ -267,7 +301,7 @@ int CStrafeBehavior::OnUpdate()
         Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
         Vector const column2 = MatrixColumn2(orientation);
         Vector const heading{ -column2.x, -column2.y, -column2.z };
-        Vector const reach{ heading.x * 10000.0f, heading.y * 10000.0f, heading.z * 10000.0f };
+        Vector const reach{ heading.x * RAY_LENGTH, heading.y * RAY_LENGTH, heading.z * RAY_LENGTH };
         Vector const rayEnd{ ahead.x + reach.x, ahead.y + reach.y, ahead.z + reach.z };
 
         // The PhySys system id via the manager's object database; one hit at most.
@@ -369,7 +403,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         // >= and unordered take the else arm.
         if (distance < targetExtent)
         {
-            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, PI_FLOAT / 20.0f);
+            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, RUN_AWAY_INSIDE_SPREAD);
         }
         else
         {
@@ -379,7 +413,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
                                   toTarget.z * 0.0f - toTarget.x * 0.0f,
                                   toTarget.x - toTarget.y * 0.0f };
             NormalizeByVectorLengthX87(m_StrafeDir);
-            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, PI_FLOAT / 9.0f);
+            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, RUN_AWAY_SPREAD);
         }
 
         // Flatten to the horizontal plane and renormalise.
@@ -395,8 +429,9 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
 
         sys->SelfTarget.RefreshPos();
 
-        // Radius times 5.0 as a double.
-        m_Move.SetArrivalRange((float)((double)sys->SelfTarget.CachedRadius * 5.0));
+        // Computed in double, rounded once.
+        m_Move.SetArrivalRange(
+            (float)((double)sys->SelfTarget.CachedRadius * RUN_AWAY_ARRIVAL_RADIUS_SCALE));
 
         m_StrafeMode = mode;
         return;
@@ -436,17 +471,17 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
                 Vector heading{ 0.0f, 0.0f, 0.0f };
                 heading = -column2;
 
-                // Summed in double against 0.2; only strictly greater aims at
-                // the subtarget.
+                // Summed in double against SUBTARGET_FACING_COSINE; only strictly greater aims
+                // at the subtarget.
                 double const facing =
                     ((double)heading.z * toward.z + (double)heading.y * toward.y) + (double)heading.x * toward.x;
-                if (facing > 0.2)
+                if (facing > SUBTARGET_FACING_COSINE)
                     m_StrafePoint = subCenter;
             }
         }
 
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-        m_Move.SetArrivalRange(1.0f);
+        m_Move.SetArrivalRange(ATTACK_ARRIVAL_RANGE);
         m_Move.SetPosition(m_StrafePoint);
         m_Face.SetPosition(m_StrafePoint);
     }

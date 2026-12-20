@@ -17,6 +17,17 @@
 #include <cstdint>
 #include "AI/AISteerInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    // The engine-kill manoeuvre is offered only while the ship is faster than this.
+    constexpr double ENGINE_KILL_MIN_SPEED = 50.0;
+
+    // A point is faced in the perpendicular frame unless the direction to it is within this
+    // cosine (2.56 degrees) of the world up.
+    constexpr float PERPENDICULAR_FRAME_DOT_LIMIT = 0.999f;
+} // namespace
+
 // Retail: 0x062c88e0
 CFaceBehavior::CFaceBehavior(int typeID)
     : CBehavior(typeID)
@@ -131,11 +142,12 @@ int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
                 watched->GetType(type);
                 if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
                 {
-                    // Own speed squared on the x87 stack, strictly above 2500.0f.
+                    // Own speed squared on the x87 stack, strictly above
+                    // ENGINE_KILL_MIN_SPEED squared.
                     Vector const v = sys->SelfTarget.Iface->GetVelocity();
                     double const speedSq = ((double)v.z * v.z + (double)v.y * v.y) +
                                            (double)v.x * v.x;
-                    if (speedSq > 2500.0)
+                    if (speedSq > ENGINE_KILL_MIN_SPEED * ENGINE_KILL_MIN_SPEED)
                     {
                         result = sys->Timers.IsEngineKillFaceDamageTimerActive()
                             ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;
@@ -361,7 +373,8 @@ int CFaceBehavior::Update()
                            m_TargetPosition.y - sys->SelfTarget.CachedPos.y,
                            m_TargetPosition.z - sys->SelfTarget.CachedPos.z);
 
-                frameBuilt = BuildPerpendicularFrame(diff, &m_Orientation, 0.999f /* cos 2.56 degrees */, nullptr);
+                frameBuilt = BuildPerpendicularFrame(diff, &m_Orientation,
+                                                     PERPENDICULAR_FRAME_DOT_LIMIT, nullptr);
             }
 
             if (!frameBuilt)

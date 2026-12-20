@@ -7,6 +7,14 @@
 #include "DelayBehavior.h"
 #include "Common/PathfindManager.h"
 
+// Constants local to this file.
+namespace
+{
+    // The elapsed time once the delay has completed: far below zero, so that it does not
+    // complete again.
+    constexpr float COMPLETED_DELAY_ELAPSED = -1e8f;
+} // namespace
+
 // Retail: 0x062d0a10
 CDelayBehavior::CDelayBehavior(int typeID)
     : CBehavior(typeID)
@@ -74,8 +82,7 @@ int CDelayBehavior::Update()
     m_DelayElapsed = (float)sum;
     if (sum > m_DelayDuration)
     {
-        // A fixed reset value.
-        m_DelayElapsed = -1e8f;
+        m_DelayElapsed = COMPLETED_DELAY_ELAPSED;
 
         // BEHAVIOR_DELAY is this behavior's own index in the m_BehaviorDispatchTable.
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, pub::AI::DIRECTIVE_RESULT_COMPLETED);

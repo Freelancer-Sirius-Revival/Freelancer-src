@@ -101,6 +101,7 @@ int CLargeShipBehavior::OnEvaluateReadiness(float elapsedTime)
     return mode;
 }
 
+// Constants and helpers local to this file.
 namespace
 {
     float const THREAT_HOLD_SECONDS = 30.0f;
@@ -110,6 +111,10 @@ namespace
     double const CROWD_OFFSET = 500.0;
     double const MAX_HEIGHT_CHANGE = 50.0;
     double const MIN_GOAL_DISTANCE = 100.0;
+    // SteerTo's throttle, and its arrival ranges at an avoidance goal and at a large target.
+    float const STEER_THROTTLE = 0.6f;
+    float const AVOIDANCE_GOAL_ARRIVAL_RANGE = 250.0f;
+    float const LARGE_TARGET_ARRIVAL_RANGE = 500.0f;
 
     bool FindHostileCentre(AITargetVector* list, Vector& hostileCentre)
     {
@@ -283,7 +288,7 @@ void CLargeShipBehavior::SteerTo(Vector const& goal, float arrivalRange)
 {
     m_Move.SetArrivalRange(arrivalRange);
     m_Move.SetMode(MOVE_MODE_ENGINE);
-    m_Move.SetThrottle(0.6f);
+    m_Move.SetThrottle(STEER_THROTTLE);
     m_Face.SetPosition(goal);
     m_Move.SetPosition(goal);
     m_ThreatCooldown = THREAT_HOLD_SECONDS;
@@ -312,7 +317,7 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
 
         if (CheckAvoidancePath(sys, list, selfPos))
         {
-            SteerTo(m_AvoidanceGoalPos, 250.0f);
+            SteerTo(m_AvoidanceGoalPos, AVOIDANCE_GOAL_ARRIVAL_RANGE);
             return;
         }
     }
@@ -348,7 +353,7 @@ int CLargeShipBehavior::Update()
     {
         target.RefreshPos();
         Vector const threatPos = target.CachedPos;
-        SteerTo(threatPos, 500.0f);
+        SteerTo(threatPos, LARGE_TARGET_ARRIVAL_RANGE);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
     }

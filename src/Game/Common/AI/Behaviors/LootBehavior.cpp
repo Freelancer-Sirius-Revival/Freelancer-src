@@ -20,10 +20,23 @@
 
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The pilot loots only while more than this fraction of the hold is free.
+    constexpr double MIN_FREE_HOLD_FRACTION = 0.2;
+
+    // The magic constant of the fast inverse square root.
+    constexpr int INV_SQRT_SEED = 0x5f3759df;
+
+    // The collection distance is this fraction of the tractor's range.
+    constexpr double TRACTOR_REACH_FRACTION = 0.75;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
-    // True when the free fraction of the hold exceeds 0.2.
+    // True when the free fraction of the hold exceeds MIN_FREE_HOLD_FRACTION.
     bool OwnHoldHasRoom(SystemManager* sys)
     {
         CShip const* const ship = ObjectCast<CShip>(sys->OwnerObject()->Cobject(), CObject::CLASS_SHIP);
@@ -35,7 +48,7 @@ namespace
         double fraction = 0.0;
         if ((double)arch->HoldSize > 0.0)
             fraction = (double)ship->GetCargoHoldRemaining() / arch->HoldSize;
-        return fraction > 0.2;
+        return fraction > MIN_FREE_HOLD_FRACTION;
     }
 
     // The fast inverse-square-root distance: (dz*dz + dx*dx) + dy*dy stays in double; only its
@@ -48,7 +61,7 @@ namespace
         double const distSq = (dz * dz + dx * dx) + dy * dy;
         float const distSqF = (float)distSq;
         int const bits = BitCast<int>(distSqF);
-        int const seedBits = 0x5f3759df - (bits >> 1);
+        int const seedBits = INV_SQRT_SEED - (bits >> 1);
         float const seed = BitCast<float>(seedBits);
         return ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq;
     }
@@ -184,8 +197,8 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
         if (m_SysMgr->OwnerObject()->GetEquipmentVal(tractor, tractor.EquipID,
                                                   EQUIP_VAL_RANGE, 0.0f) == 0)
         {
-            // 0.75 as a double, rounded once.
-            m_TractorReach = (float)((double)tractor.Value * 0.75);
+            // Computed in double, rounded once.
+            m_TractorReach = (float)((double)tractor.Value * TRACTOR_REACH_FRACTION);
         }
     }
     return ok;

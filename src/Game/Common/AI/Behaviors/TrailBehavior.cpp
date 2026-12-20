@@ -21,6 +21,16 @@
 #include "Math/X87Trig.h"
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
+// Constants local to this file.
+namespace
+{
+    // The lock cone angle m_FacingCos is built from until OnEngage reads the personality's.
+    constexpr float DEFAULT_LOCK_CONE_ANGLE = PI_FLOAT / 6.0f;
+
+    // A target slower than this is not trailed by an AI pilot.
+    constexpr float MIN_TRAIL_TARGET_SPEED = 20.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -67,7 +77,7 @@ CTrailBehavior::CTrailBehavior(int typeID)
     , m_TrailOffset(0.0f)
     , m_TrailDistance(50.0f)
     , m_Lagging(0)
-    , m_FacingCos(X87CosF(0.5235987901687622))   // x87 cosine, then stored to float
+    , m_FacingCos(X87CosF(DEFAULT_LOCK_CONE_ANGLE))   // x87 cosine, then stored to float
     , m_LagTimer(0.0f)
     , m_AxisTimer(0.0f)
     , m_LagTime(2.5f)
@@ -197,8 +207,9 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
         IObjRW* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)
         {
-            // The speed of a fresh GetTarget(); less than 20 or unordered leaves.
-            if (GetIfaceSpeed(sys->Targeting.GetTarget()) >= 20.0f)
+            // The speed of a fresh GetTarget(); less than MIN_TRAIL_TARGET_SPEED or unordered
+            // leaves.
+            if (GetIfaceSpeed(sys->Targeting.GetTarget()) >= MIN_TRAIL_TARGET_SPEED)
             {
                 // An OBJ_CRUISER / OBJ_TRANSPORT / OBJ_CAPITAL leader gives up at once.
                 unsigned leaderType = 0;
@@ -305,9 +316,10 @@ int CTrailBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_FINISHED;
         }
         leader = sys->Targeting.GetTarget();
-        // An AI owner gives up on a target slower than 20 (unordered stays).
+        // An AI owner gives up on a target slower than MIN_TRAIL_TARGET_SPEED (unordered
+        // stays).
         if (!OwnShipIsPlayer(sys) && leader != nullptr &&
-            GetIfaceSpeed(sys->Targeting.GetTarget()) < 20.0f)
+            GetIfaceSpeed(sys->Targeting.GetTarget()) < MIN_TRAIL_TARGET_SPEED)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
             return BEHAVIOR_UPDATE_ABORTED;

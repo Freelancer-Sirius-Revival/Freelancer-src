@@ -35,8 +35,19 @@ namespace
     DecompExtended::Registration s_GotoKeysRegistration(GOTO_KEYS);
 } // namespace
 
-// How far ahead of the own ship SteerTowardPoint faces when the steering triple is zero.
-constexpr float GOTO_LOOK_AHEAD_DISTANCE = 1750.0f;
+// Constants local to this file.
+namespace
+{
+    // How far ahead of the own ship SteerTowardPoint faces when the steering triple is zero.
+    constexpr float GOTO_LOOK_AHEAD_DISTANCE = 1750.0f;
+
+    // A target faster than this is not offered to Evaluate, and a player's goto to an object
+    // that moves faster ends.
+    constexpr double MOVING_DESTINATION_SPEED = 5.0;
+
+    // A directive's MaxSpeed at or below this means no speed limit (full throttle).
+    constexpr double NO_SPEED_LIMIT = 1.0e-5;
+} // namespace
 
 // Retail: 0x062fd620
 CGotoBehavior::CGotoBehavior(int typeID)
@@ -176,12 +187,13 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
     if ((type & OBJ_LOOT) != 0)
         return EVAL_AVAILABLE;
 
-    // The target must be moving at 5 m/s or less.
+    // The target must be moving at MOVING_DESTINATION_SPEED or less.
     Vector const velocity = target->GetVelocity();
     double const speedSq = (double)velocity.x * velocity.x
                          + (double)velocity.y * velocity.y
                          + (double)velocity.z * velocity.z;
-    return (speedSq > 25.0) ? EVAL_UNAVAILABLE : EVAL_AVAILABLE;
+    return (speedSq > MOVING_DESTINATION_SPEED * MOVING_DESTINATION_SPEED) ? EVAL_UNAVAILABLE
+                                                                            : EVAL_AVAILABLE;
 }
 
 // Retail: 0x062c6d30
@@ -266,7 +278,8 @@ int CGotoBehavior::RunTick()
         if (WatchedObject(m_DestinationWatcher) == nullptr)
             return EndWithLostDestination(self);
 
-        // For the player, a watched object moving faster than 5 m/s ends the goto.
+        // For the player, a watched object moving faster than MOVING_DESTINATION_SPEED ends the
+        // goto.
         if (self->Iface->IsPlayer() && IsDestinationMoving())
         {
             ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_GOTO_TARGET_MOVING, 0);
@@ -380,11 +393,11 @@ int CGotoBehavior::EndWithLostDestination(AITarget* self)
     return EndGoto(BEHAVIOR_UPDATE_ABORTED);
 }
 
-// Whether the watched destination object moves faster than 5 m/s (squared speed above 25).
+// Whether the watched destination object moves faster than MOVING_DESTINATION_SPEED.
 bool CGotoBehavior::IsDestinationMoving() const
 {
     Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
-    return LengthSquaredX87(velocity) > 25.0;
+    return LengthSquaredX87(velocity) > MOVING_DESTINATION_SPEED * MOVING_DESTINATION_SPEED;
 }
 
 // Object arm. In user steering the FaceIdea faces the steering triple and the MoveIdea moves
@@ -650,8 +663,8 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_ArrivalRange = op.ArrivalRange;
     m_Move.SetArrivalRange(m_ArrivalRange);
     m_MaxSpeed = op.MaxSpeed;
-    // Above 1.0e-5 (double) or unordered takes the projected throttle.
-    if (!((double)op.MaxSpeed <= 1.0e-5))
+    // Above NO_SPEED_LIMIT or unordered takes the projected throttle.
+    if (!((double)op.MaxSpeed <= NO_SPEED_LIMIT))
         m_MaxThrottle = Behavior_GetProjectedThrottle(m_OwnerContext, op.MaxSpeed,
                                                 IObject::THRUST_EQUIP_ENGINE);
     else

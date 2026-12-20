@@ -6,6 +6,13 @@
 #include "Common/Object.h"
 #include "Common/SystemManager.h"
 
+// Constants local to this file.
+namespace
+{
+    // The extra argument of OnResult when the lane request was refused.
+    constexpr int REQUEST_REFUSED = -1;
+} // namespace
+
 // Retail: 0x062cee50
 CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int typeID)
     : CBehavior(typeID)
@@ -237,7 +244,7 @@ void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* ev
 // Retail: 0x062cf150
 bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, int extra)
 {
-    if (extra != -1)
+    if (extra != REQUEST_REFUSED)
     {
         m_LaneRequestActive = 1;
         m_LaneState = ITL_STATE_ENTER;

@@ -24,6 +24,16 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
+// Constants local to this file.
+namespace
+{
+    // The player's catch-up goto runs only for a leader farther away than this and slower
+    // than the speed below, and arrives at the given range.
+    constexpr float PLAYER_CATCH_UP_MIN_DISTANCE = 200.0f;
+    constexpr double PLAYER_CATCH_UP_MAX_LEADER_SPEED = 10.0;
+    constexpr float PLAYER_CATCH_UP_ARRIVAL_RANGE = 100.0f;
+} // namespace
+
 // The five ideas are constructed in declaration order.
 // Retail: 0x062cb2b0
 CBaseFollowerBehavior::CBaseFollowerBehavior(int typeID)
@@ -197,23 +207,23 @@ int CBaseFollowerBehavior::OnUpdate()
     if (m_PlayerCatchUp != 0)
     {
         // Every path that does not return clears the latch.
-        if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, 200.0f))
+        if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, PLAYER_CATCH_UP_MIN_DISTANCE))
         {
-            // Speed squared against 100 (speed 10). Greater-or-equal and unordered clear the
-            // latch, so the Goto delegate runs only while the leader is strictly slower. The sum
-            // stays on the x87 stack, hence double.
+            // Speed squared against PLAYER_CATCH_UP_MAX_LEADER_SPEED squared. Greater-or-equal
+            // and unordered clear the latch, so the Goto delegate runs only while the leader is
+            // strictly slower. The sum stays on the x87 stack, hence double.
             Vector const vel = watched->GetVelocity();
             double const speedSq = ((double)vel.x * vel.x
                                     + (double)vel.y * vel.y)
                                    + (double)vel.z * vel.z;
-            if (speedSq < 100.0)
+            if (speedSq < PLAYER_CATCH_UP_MAX_LEADER_SPEED * PLAYER_CATCH_UP_MAX_LEADER_SPEED)
             {
                 if (m_GotoDelegateActive == 0)
                 {
                     pub::AI::CDirectiveGotoOp op;
                     op.GotoKind = GOTO_KIND_OBJECT;
                     op.TargetID = (int32_t)watched->GetID();
-                    op.ArrivalRange = 100.0f;
+                    op.ArrivalRange = PLAYER_CATCH_UP_ARRIVAL_RANGE;
                     m_GotoDelegate->OnApplyDirective(&op);
                     m_GotoDelegate->OnEngage();
                     m_GotoDelegateActive = 1;

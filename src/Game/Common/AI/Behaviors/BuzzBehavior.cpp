@@ -17,6 +17,19 @@
 #include <cstdlib>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
+// Constants local to this file.
+namespace
+{
+    // rand() times this is a draw in [0, 1).
+    constexpr double RAND_SCALE = 1.0 / 32768.0;
+
+    // The head-toward styles fly their own manoeuvre while the target lies within these angles
+    // of the nose: the straight-to corkscrew, the slide and the waggle.
+    constexpr float HEAD_TOWARD_CORKSCREW_ANGLE = PI_FLOAT / 8.0f;
+    constexpr float HEAD_TOWARD_SLIDE_ANGLE = PI_FLOAT / 16.0f;
+    constexpr float HEAD_TOWARD_WAGGLE_ANGLE = HALF_PI_FLOAT;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -131,14 +144,14 @@ void CBuzzBehavior::RecomputeApproach()
     pub::AI::Personality::BuzzPassByUseStruct const& pass = m_SysMgr->PersonalityData.BuzzPassParams;
 
     // Weighted pick of m_HeadTowardStyle. The weight sum is rounded to a float local; the
-    // pick R = rand() * Sum * (1/32768) stays on the x87 stack. Both tests are strict
+    // pick R = rand() * Sum * RAND_SCALE stays on the x87 stack. Both tests are strict
     // less-than (unordered fails): R < Slide -> BUZZ_HEAD_SLIDE, R < Waggle + Slide ->
     // BUZZ_HEAD_WAGGLE, else BUZZ_HEAD_STRAIGHT_TO.
     {
         float const sum = (float)((double)head.BuzzHeadTowardStyleWeightSlide +
                                   head.BuzzHeadTowardStyleWeightWaggle +
                                   head.BuzzHeadTowardStyleWeightStraightTo);
-        double const pick = (double)std::rand() * sum * 3.0517578125e-05;
+        double const pick = (double)std::rand() * sum * RAND_SCALE;
         if (pick < head.BuzzHeadTowardStyleWeightSlide)
             m_HeadTowardStyle = BUZZ_HEAD_SLIDE;
         else if (pick < (double)head.BuzzHeadTowardStyleWeightWaggle + head.BuzzHeadTowardStyleWeightSlide)
@@ -152,7 +165,7 @@ void CBuzzBehavior::RecomputeApproach()
         float const sum = (float)((double)pass.BuzzPassByStyleWeightStraightBy +
                                   pass.BuzzPassByStyleWeightEngineKill +
                                   pass.BuzzPassByStyleWeightBreakAway);
-        double const pick = (double)std::rand() * sum * 3.0517578125e-05;
+        double const pick = (double)std::rand() * sum * RAND_SCALE;
         if (pick < pass.BuzzPassByStyleWeightStraightBy)
             m_PassByStyle = BUZZ_PASS_STRAIGHT_BY;
         else if (pick < (double)pass.BuzzPassByStyleWeightEngineKill + pass.BuzzPassByStyleWeightStraightBy)
@@ -164,7 +177,7 @@ void CBuzzBehavior::RecomputeApproach()
     // Variance factor (2R - 1) * pct + 1 computed on the x87 stack, one float store.
     m_MinDistanceToHeadToward = head.BuzzMinDistanceToHeadToward;
     {
-        double const randValue = (double)std::rand() * 3.0517578125e-05;
+        double const randValue = (double)std::rand() * RAND_SCALE;
         m_MinDistanceToHeadToward = (float)(((randValue + randValue - 1.0) * head.BuzzMinDistanceToHeadTowardVariancePercent + 1.0) *
                            m_MinDistanceToHeadToward);
     }
@@ -563,8 +576,8 @@ void CBuzzBehavior::StartPassBy()
     }
 }
 
-// The head-toward manoeuvre of the style. While the target lies within the style's angle
-// (straight-to pi/8, slide pi/16, waggle pi/2), straight-to rolls in a corkscrew when the
+// The head-toward manoeuvre of the style. While the target lies within the style's angle,
+// straight-to rolls in a corkscrew when the
 // personality gives a roll throttle, slide slides and waggle waggles toward the target;
 // otherwise AcquireLockEffects locks on.
 void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
@@ -573,7 +586,8 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
     switch (m_HeadTowardStyle)
     {
     case BUZZ_HEAD_STRAIGHT_TO:
-        if (IsTargetWithinAngle(self, target, PI_FLOAT / 8.0f) && head.BuzzHeadTowardRollThrottle != 0.0f)
+        if (IsTargetWithinAngle(self, target, HEAD_TOWARD_CORKSCREW_ANGLE) &&
+            head.BuzzHeadTowardRollThrottle != 0.0f)
         {
             UpdateDodge(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
                               head.BuzzDodgeIntervalTimeVariancePercent);
@@ -584,7 +598,7 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
         }
         break;
     case BUZZ_HEAD_SLIDE:
-        if (IsTargetWithinAngle(self, target, PI_FLOAT / 16.0f))
+        if (IsTargetWithinAngle(self, target, HEAD_TOWARD_SLIDE_ANGLE))
         {
             UpdateDodge(DODGE_STYLE_SLIDE, head.BuzzSlideIntervalTime,
                               head.BuzzSlideIntervalTimeVariancePercent);
@@ -595,7 +609,7 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
         }
         break;
     case BUZZ_HEAD_WAGGLE:
-        if (IsTargetWithinAngle(self, target, HALF_PI_FLOAT))
+        if (IsTargetWithinAngle(self, target, HEAD_TOWARD_WAGGLE_ANGLE))
         {
             WaggleTowardTarget(self, target);
         }

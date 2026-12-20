@@ -16,6 +16,18 @@
 #include <cmath>
 #include "AI/AISteerInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    // With an offset, the ship faces the follow point until it is within the offset's length
+    // plus this margin of the leader; inside it, it aims ahead of the point.
+    constexpr double OFFSET_FACE_MARGIN = 100.0;
+
+    // A leader slower than this counts as stopped: the throttle match is committed and the
+    // look-ahead weight is 1.
+    constexpr double LEADER_STOPPED_SPEED = 1.0;
+} // namespace
+
 // Retail: 0x062ccaf0
 CFollowBehavior::CFollowBehavior(int typeID)
     : CBaseFollowerBehavior(typeID)
@@ -242,16 +254,16 @@ void CFollowBehavior::UpdateFollowerSteering()
         // The bound stays unrounded on the x87 stack.
         double const clearance = GetInterceptClearanceOfIface(
             &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher));
-        if (!(clearance < (double)m_OffsetDistance + 100.0))
+        if (!(clearance < (double)m_OffsetDistance + OFFSET_FACE_MARGIN))
         {
             m_Face.SetPosition(targetPoint);
         }
         else
         {
-            // The unrounded magnitude is compared with 1.0f.
+            // The unrounded magnitude is compared with LEADER_STOPPED_SPEED.
             double const leaderSpeed = GetIfaceSpeed(WatchedObject(m_LeadWatcher));
             float weight = (float)leaderSpeed;
-            if (leaderSpeed < 1.0)
+            if (leaderSpeed < LEADER_STOPPED_SPEED)
             {
                 weight = 1.0f;
                 updateMatchThrottle = false;

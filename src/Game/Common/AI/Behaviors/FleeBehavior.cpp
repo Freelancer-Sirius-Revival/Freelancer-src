@@ -22,6 +22,9 @@ namespace
 // How far along X the fallback flee point lies from the ship.
 float const FLEE_DESTINATION_OFFSET_X = 10000.0f;
 
+// The arrival radius of a flee destination: the callback's default, and the fallback point's.
+constexpr float FLEE_ARRIVAL_RADIUS = 500.0f;
+
 // OnEvaluateReadiness's hostile-power-ratio thresholds, indexed by
 // JobParams.FleeSceneThreatStyle; 0.5f for any other value.
 float FleeHostileRatioThreshold(int level)
@@ -193,7 +196,7 @@ int CFleeBehavior::Perform()
             CContentCallback::FLEE_DEST_NONE;
         Vector destination = { 0.0f, 0.0f, 0.0f };
         Uint destinationID = 0;
-        float radius = 500.0f;
+        float radius = FLEE_ARRIVAL_RADIUS;
         Uint const ownerID = sys->SelfTarget.Iface->GetID();
         if (!m_BehaviorMgr->RequestFleeDestination(
                 ownerID, (CContentCallback::FleeReason)m_FleeReason,
@@ -205,7 +208,7 @@ int CFleeBehavior::Perform()
             destination.x = sys->SelfTarget.CachedPos.x + FLEE_DESTINATION_OFFSET_X;
             destination.y = sys->SelfTarget.CachedPos.y;
             destination.z = sys->SelfTarget.CachedPos.z;
-            radius = 500.0f;
+            radius = FLEE_ARRIVAL_RADIUS;
         }
 
         m_FleeDestType = (int)type;

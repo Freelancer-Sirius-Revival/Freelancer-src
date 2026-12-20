@@ -36,6 +36,45 @@ namespace
     constexpr double DOCK_INTERCEPT_DISTANCE = 200.0;
     constexpr float DOCK_INTERCEPT_SPREAD = 128.0f;
 
+    // The dock port index of no port: the dock request failed, or no port is assigned yet.
+    constexpr int NO_DOCK_PORT = -1;
+    // m_DockPointRadius before the dock hardpoints are read.
+    constexpr float NO_DOCK_POINT_RADIUS = -1.0f;
+
+    // The pilot's braking estimate is this many times the full-speed coast distance.
+    constexpr float DOCK_BRAKING_DISTANCE_SCALE = 1.4f;
+
+    // The speed caps that limit nothing: m_MaxApproachSpeed outside the slow legs, and the
+    // turn rate cap without a formation envelope.
+    constexpr float UNCAPPED_APPROACH_SPEED = 1000.0f;
+    constexpr float UNCAPPED_TURN_SPEED = 1000.0f;
+
+    // The legs of the final approach: the arrival range and the speed cap on the way to the
+    // middle point of a gate or lane ring, the arrival range at the outer point of a bay, at
+    // the dock point of a straight approach and at the middle point.
+    constexpr float LANE_ENTRY_ARRIVAL_RANGE = 10.0f;
+    constexpr float LANE_ENTRY_APPROACH_SPEED = 10.0f;
+    constexpr float OUTER_POINT_ARRIVAL_RANGE = 10.0f;
+    constexpr float STRAIGHT_DOCK_ARRIVAL_RANGE = 25.0f;
+    constexpr float MIDDLE_POINT_ARRIVAL_RANGE = 15.0f;
+
+    // A jump hole is flown into with thrust only within this bearing (20 degrees).
+    constexpr float JUMP_HOLE_MAX_THRUST_BEARING = PI_FLOAT / 9.0f;
+
+    // The middle hardpoint is skipped when the two legs bend by less than this angle and the
+    // summed hardpoint z axes point along the last leg within this cosine.
+    constexpr float STRAIGHT_APPROACH_MAX_BEND = PI_FLOAT / 32.0f;
+    constexpr float STRAIGHT_APPROACH_MIN_COSINE = 0.9999f;
+
+    // The spline into a gate or lane ring is built again while the ship faces off it by this
+    // angle or more.
+    constexpr float SPLINE_REBUILD_FACE_ANGLE = PI_FLOAT / 16.0f;
+
+    // The control points of that spline lie this many span lengths before the ship and beyond
+    // the ring.
+    constexpr double SPLINE_LEAD_IN_SCALE = 0.5;
+    constexpr double SPLINE_LEAD_OUT_SCALE = 2.5;
+
     // The square of [Docking] max_request_distance; 0 for no limit.
     float s_DockRequestRangeSq = 0.0f;
     // The distance at which the dock goto ends; the approach goes on within 1.05 times it.
@@ -244,7 +283,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 
         m_DockPortIndex = dockPortIndex;
 
-        if (m_TargetWatcher.Target() == nullptr || dockPortIndex == -1)
+        if (m_TargetWatcher.Target() == nullptr || dockPortIndex == NO_DOCK_PORT)
         {
             EnterState(DOCK_STATE_FAILED);
             m_RequestActive = 0;
@@ -265,7 +304,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 
     if (response == DOCK_HOST_RESPONSE_PROCEED)
     {
-        if (dockPortIndex == -1)
+        if (dockPortIndex == NO_DOCK_PORT)
         {
             EnterState(DOCK_STATE_FAILED);
             m_RequestActive = 0;
@@ -356,15 +395,16 @@ void CDockBehavior::RecomputeApproach()
         return;
     }
 
-    m_DockPortIndex = -1;
+    m_DockPortIndex = NO_DOCK_PORT;
     m_StraightApproach = 0;
 
-    // Keep the pilot's braking estimate at 140% of the full-speed coast distance.
+    // Keep the pilot's braking estimate at DOCK_BRAKING_DISTANCE_SCALE times the full-speed
+    // coast distance.
     {
         float const speed = Behavior_GetSpeed(m_OwnerContext, 1.0f,
                                                          IObject::THRUST_EQUIP_ENGINE);
         m_BrakingDistance = (float)(
-            (double)Behavior_GetCoastDistance(m_OwnerContext, speed) * 1.4f);
+            (double)Behavior_GetCoastDistance(m_OwnerContext, speed) * DOCK_BRAKING_DISTANCE_SCALE);
     }
 
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
@@ -389,7 +429,7 @@ void CDockBehavior::RecomputeApproach()
     }
     else if ((m_TargetType & OBJ_JUMP_GATE) != 0)
     {
-        // The -1 written above is reset to 0 on this branch only.
+        // The NO_DOCK_PORT written above is reset to 0 on this branch only.
         m_DockPortIndex = 0;
 
         RefreshApproachState();
@@ -422,7 +462,7 @@ void CDockBehavior::RecomputeApproach()
     Vector zero = {0.0f, 0.0f, 0.0f};
     m_Move.SetOffset(zero);
     m_Move.SetMaxThrustBearing(PI_FLOAT);
-    m_MaxApproachSpeed = 1000.0f;
+    m_MaxApproachSpeed = UNCAPPED_APPROACH_SPEED;
 }
 
 // A lane exit and a pending lane request need separate cancellation steps.
@@ -664,7 +704,7 @@ void CDockBehavior::EnterState(DockState newState)
         m_Afterburner.Commit();
     }
 
-    m_MaxApproachSpeed = 1000.0f;   // unconditional
+    m_MaxApproachSpeed = UNCAPPED_APPROACH_SPEED;   // unconditional
     m_DockState = newState;
 
     switch (newState)
@@ -807,9 +847,9 @@ void CDockBehavior::EnterState(DockState newState)
             m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
             m_Face.SetPosition(m_DestPoint);
             m_Move.SetPosition(m_DestPoint);
-            m_Move.SetArrivalRange(10.0f);
+            m_Move.SetArrivalRange(LANE_ENTRY_ARRIVAL_RANGE);
             m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-            m_MaxApproachSpeed = 10.0f;
+            m_MaxApproachSpeed = LANE_ENTRY_APPROACH_SPEED;
             return;
         }
         if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
@@ -817,7 +857,7 @@ void CDockBehavior::EnterState(DockState newState)
 
         m_Face.SetBasis(m_InterceptOrient);
         m_Move.SetPosition(m_InterceptPoint);
-        m_Move.SetArrivalRange(10.0f);
+        m_Move.SetArrivalRange(OUTER_POINT_ARRIVAL_RANGE);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = s_DockBayApproachSpeed;
         m_Move.SetOffset(m_HPMountOffset);
@@ -831,12 +871,12 @@ void CDockBehavior::EnterState(DockState newState)
             m_Face.SetPosition(m_DockPoint);
             m_Move.SetMode(MOVE_MODE_ENGINE);
             m_Move.SetPosition(m_DockPoint);
-            m_Move.SetArrivalRange(25.0f);
+            m_Move.SetArrivalRange(STRAIGHT_DOCK_ARRIVAL_RANGE);
             return;
         }
         m_Face.SetBasis(m_DestOrient);
         m_Move.SetPosition(m_DestPoint);
-        m_Move.SetArrivalRange(15.0f);
+        m_Move.SetArrivalRange(MIDDLE_POINT_ARRIVAL_RANGE);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = s_DockBayApproachSpeed;
         return;
@@ -864,7 +904,7 @@ void CDockBehavior::EnterState(DockState newState)
         {
             m_Move.SetMode(MOVE_MODE_ENGINE);
             m_Move.SetKillEngineOffBearing(0);
-            m_Move.SetMaxThrustBearing(PI_FLOAT / 9.0f); // 20 degrees
+            m_Move.SetMaxThrustBearing(JUMP_HOLE_MAX_THRUST_BEARING);
             m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             m_Face.SetPosition(m_DockPoint);
             return;
@@ -912,7 +952,7 @@ void CDockBehavior::EnterState(DockState newState)
 // Retail: 0x062c50e0
 void CDockBehavior::RefreshApproachState()
 {
-    if (m_DockPortIndex < -1)   // signed
+    if (m_DockPortIndex < NO_DOCK_PORT)   // signed
         return;
     CWatchable const* const watched = m_TargetWatcher.Target();
     if (watched == nullptr)
@@ -944,13 +984,13 @@ void CDockBehavior::RefreshApproachState()
         d2.y = m_DockPoint.y - m_DestPoint.y;
         d2.z = m_DockPoint.z - m_DestPoint.z;
 
-        // D2 is normalized first. Strictly below pi/32.
+        // D2 is normalized first. Strictly below STRAIGHT_APPROACH_MAX_BEND.
         Vector n2;
         VecNormalize3(&d2, &n2);
         Vector n1;
         VecNormalize3(&d1, &n1);
         double const angle = std::acos(ClampedDot3(n1, n2));
-        if (angle < PI_FLOAT / 32.0f)
+        if (angle < STRAIGHT_APPROACH_MAX_BEND)
         {
             // Sum of the three z columns, each partial sum rounded to float.
             Vector sum1;
@@ -961,12 +1001,12 @@ void CDockBehavior::RefreshApproachState()
             sum2.x = sum1.x + m_InterceptOrient.e[0][2];
             sum2.y = sum1.y + m_InterceptOrient.e[1][2];
             sum2.z = sum1.z + m_InterceptOrient.e[2][2];
-            // D2 un-normalized here; strictly above 0.9999f.
+            // D2 un-normalized here; strictly above STRAIGHT_APPROACH_MIN_COSINE.
             Vector negSum;
             negSum.x = -sum2.x;
             negSum.y = -sum2.y;
             negSum.z = -sum2.z;
-            if (ClampedDot3(d2, negSum) > 0.9999f)
+            if (ClampedDot3(d2, negSum) > STRAIGHT_APPROACH_MIN_COSINE)
                 m_StraightApproach = 1;
         }
     }
@@ -1136,8 +1176,8 @@ int CDockBehavior::UpdateApproachTail()
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return m_UpdateResult;
         }
-        // GetFaceAngle against pi/16; unordered builds the spline.
-        if (!(m_SplineMove.GetFaceAngle() < PI_FLOAT / 16.0f))
+        // GetFaceAngle against SPLINE_REBUILD_FACE_ANGLE; unordered builds the spline.
+        if (!(m_SplineMove.GetFaceAngle() < SPLINE_REBUILD_FACE_ANGLE))
         {
             BuildFinalApproachSpline();
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -1157,7 +1197,7 @@ int CDockBehavior::UpdateApproachTail()
         {
             if (moveResult != IDEA_RESULT_DONE)
             {
-                // m_DockPoint + m_ApproachDirection * -25. x and y stay on the x87 stack until
+                // m_DockPoint - m_ApproachDirection * DOCK_LANE_ENTRY_OFFSET. x and y stay on the x87 stack until
                 // the add; z's product is rounded first.
                 Vector entryThreshold;
                 entryThreshold.x = (float)((double)m_ApproachDirection.x * -DOCK_LANE_ENTRY_OFFSET + m_DockPoint.x);
@@ -1276,7 +1316,7 @@ bool CDockBehavior::CheckCanProceed()
 void CDockBehavior::UpdateApproachSpeedLimits()
 {
     float linearCap = m_MaxApproachSpeed;
-    float angularCap = 1000.0f;
+    float angularCap = UNCAPPED_TURN_SPEED;
 
     FormationFollowerEnvelope envelope;
     envelope.Speed = 0.0f;
@@ -1339,7 +1379,7 @@ void CDockBehavior::BuildFinalApproachSpline()
     m_Spline.P2.y = dockPoint.y + formationOffset.y;
     m_Spline.P2.z = dockPoint.z + formationOffset.z;
 
-    // (z*z + y*y) + x*x, square root, times 0.5f and 2.5f.
+    // (z*z + y*y) + x*x, square root, times the lead-in and lead-out scales.
     Vector span;
     span.x = m_Spline.P2.x - m_Spline.P1.x;
     span.y = m_Spline.P2.y - m_Spline.P1.y;
@@ -1347,8 +1387,8 @@ void CDockBehavior::BuildFinalApproachSpline()
     double const spanLength = std::sqrt((double)span.z * span.z
                                         + (double)span.y * span.y
                                         + (double)span.x * span.x);
-    float const leadIn = (float)(spanLength * 0.5);
-    float const leadOut = (float)(spanLength * 2.5);
+    float const leadIn = (float)(spanLength * SPLINE_LEAD_IN_SCALE);
+    float const leadOut = (float)(spanLength * SPLINE_LEAD_OUT_SCALE);
 
     // Rotation column 2.
     Transform const& xform = sys->SelfTarget.Iface->GetTransform();
@@ -1421,7 +1461,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         WatchedObject(m_TargetWatcher));
     m_LaneNextRing = objDB->FindVerifiedObject(&m_DockOp.NextRingID);   // stored raw
     m_HasAssignedPort = m_DockOp.HasDockPortIndex;
-    m_DockPointRadius = -1.0f;
+    m_DockPointRadius = NO_DOCK_POINT_RADIUS;
     if (m_DockOp.HasDockPortIndex != 0)
     {
         m_DockPortIndex = m_DockOp.DockPortIndex;

@@ -65,6 +65,27 @@ namespace
     DecompExtended::Registration s_LaunchKeysRegistration(LAUNCH_KEYS);
 } // namespace
 
+// Constants local to this file.
+namespace
+{
+    // The launch timeout of a player-flown ship and of an NPC, in seconds.
+    constexpr float PLAYER_LAUNCH_TIMEOUT = 15.0f;
+    constexpr float NPC_LAUNCH_TIMEOUT = 60.0f;
+
+    // m_DockPortIndex values below 0: no port assigned yet (plan again), and launch refused.
+    constexpr int NO_DOCK_PORT = -1;
+    constexpr int LAUNCH_REFUSED_PORT = -2;
+
+    // m_Move's arrival range on a straight launch, at the bay exit point and at the fly-out
+    // point.
+    constexpr float STRAIGHT_LAUNCH_ARRIVAL_RANGE = 25.0f;
+    constexpr float BAY_EXIT_ARRIVAL_RANGE = 5.0f;
+    constexpr float FLY_OUT_ARRIVAL_RANGE = 15.0f;
+
+    // The facing tolerance of the turn-around after a pad or mooring launch.
+    constexpr float TURN_AROUND_FACING_TOLERANCE = PI_FLOAT / 8.0f;
+} // namespace
+
 // Retail: 0x062cd640
 CLaunchBehavior::CLaunchBehavior(int typeID)
     : CBehavior(typeID)
@@ -115,8 +136,7 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
 
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    // A player-flown ship gets a 15-second launch timeout, an NPC 60.
-    m_LaunchTimeout = IsSelfPlayer() ? 15.0f : 60.0f;
+    m_LaunchTimeout = IsSelfPlayer() ? PLAYER_LAUNCH_TIMEOUT : NPC_LAUNCH_TIMEOUT;
 
     return true;
 }
@@ -258,13 +278,13 @@ int CLaunchBehavior::Update()
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
-        if (m_DockPortIndex == -1)
+        if (m_DockPortIndex == NO_DOCK_PORT)
         {
             m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
-        if (m_DockPortIndex == -2)
+        if (m_DockPortIndex == LAUNCH_REFUSED_PORT)
         {
             Disengage();
             m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
@@ -277,7 +297,7 @@ int CLaunchBehavior::Update()
     {
         if (m_StraightLaunch != 0)
         {
-            m_Move.SetArrivalRange(25.0f);
+            m_Move.SetArrivalRange(STRAIGHT_LAUNCH_ARRIVAL_RANGE);
             m_Move.SetMode(MOVE_MODE_ENGINE);
             m_LaunchState = LAUNCH_STATE_FLY_OUT;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
@@ -287,7 +307,7 @@ int CLaunchBehavior::Update()
         m_Face.CopyBasisFrom(m_DockPoint1Basis);
         m_Face.Update(m_DeltaTime);
         m_Move.SetPosition(m_DockPoint1);
-        m_Move.SetArrivalRange(5.0f);
+        m_Move.SetArrivalRange(BAY_EXIT_ARRIVAL_RANGE);
         m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_Move.SetThrottleScale(m_LaunchThrottleScale);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
@@ -297,7 +317,7 @@ int CLaunchBehavior::Update()
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
-        m_Move.SetArrivalRange(15.0f);
+        m_Move.SetArrivalRange(FLY_OUT_ARRIVAL_RANGE);
         m_LaunchState = LAUNCH_STATE_FLY_OUT;
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
@@ -358,7 +378,7 @@ int CLaunchBehavior::Update()
     }
     case LAUNCH_STATE_TURN_AROUND:
     {
-        m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
+        m_Face.SetFacingTolerance(TURN_AROUND_FACING_TOLERANCE);
         m_Face.CopyBasisFrom(m_LaunchBasis);
         int tickResult = m_Face.Update(m_DeltaTime);
         if (tickResult != IDEA_RESULT_DONE)

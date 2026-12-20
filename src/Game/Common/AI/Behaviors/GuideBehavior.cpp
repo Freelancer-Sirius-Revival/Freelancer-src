@@ -18,6 +18,14 @@
 #include <cstdint>
 #include "AI/AISteerInternal.h"
 
+// Constants local to this file.
+namespace
+{
+    // With a follow offset, the escort's minimum clearance is the offset's length plus this
+    // margin (the margin CFollowBehavior adds to the offset before it aims ahead).
+    constexpr double ESCORT_OFFSET_MARGIN = 100.0;
+} // namespace
+
 // Retail: 0x062cf230
 CGuideBehavior::CGuideBehavior(int typeID)
     : CBehavior(typeID)
@@ -152,14 +160,14 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {
             m_EscortMaxClearance = op->GotoParams.TetherNearRange;
-            // A positive |follow offset| gives len + 100.0f, rounded once; otherwise the
-            // follow distance.
+            // A positive |follow offset| gives len + ESCORT_OFFSET_MARGIN, rounded once;
+            // otherwise the follow distance.
             pub::AI::CDirectiveFollowOp const& follow = op->FollowParams;
             double const len = std::sqrt(((double)follow.FollowOffsetX * follow.FollowOffsetX
                                           + (double)follow.FollowOffsetY * follow.FollowOffsetY)
                                          + (double)follow.FollowOffsetZ * follow.FollowOffsetZ);
             if (len > 0.0)
-                m_EscortMinClearance = (float)(len + 100.0);
+                m_EscortMinClearance = (float)(len + ESCORT_OFFSET_MARGIN);
             else
                 m_EscortMinClearance = follow.FollowDistance;
             if (!m_GotoDelegate->OnApplyDirective(&m_GotoOp))

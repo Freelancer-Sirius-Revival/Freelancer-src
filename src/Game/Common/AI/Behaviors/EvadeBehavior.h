@@ -20,10 +20,10 @@
 
 struct IObjRW;
 
-// CEvadeBehavior::m_EvadeMode, the maneuver OnUpdate picks each tick (0 = none yet; the
-// constructor and OnEngage zero it).
+// CEvadeBehavior::m_EvadeMode, the maneuver OnUpdate picks each tick.
 enum EvadeMode
 {
+    EVADE_MODE_NONE = 0,           // none yet; the constructor and OnEngage set it
     EVADE_MODE_DODGE = 1,          // the CDodgeIdea (formation notified for EvadeDodge)
     EVADE_MODE_BREAK = 2,          // the CBreakAwayIdea with the drawn break style (EvadeBreak)
     EVADE_MODE_BREAK_REVERSE = 3,   // the CBreakAwayIdea forced to BREAK_STYLE_REVERSE

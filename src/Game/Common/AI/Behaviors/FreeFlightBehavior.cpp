@@ -9,6 +9,14 @@
 #include "FreeFlightBehavior.h"
 #include "Common/SystemManager.h"
 
+// Constants local to this file.
+namespace
+{
+    // Each coordinate of the destination OnEngage sets, far enough that the goto never
+    // arrives.
+    constexpr float UNREACHABLE_COORDINATE = 1000000.0f;
+} // namespace
+
 // Retail: 0x062c6d10
 CFreeFlightBehavior::CFreeFlightBehavior(int typeID)
     : CGotoBehavior(typeID)
@@ -50,7 +58,7 @@ void CFreeFlightBehavior::OnEngage()
     {
         m_BrakeReverse = 0;
     }
-    m_Destination = {1000000.0f, 1000000.0f, 1000000.0f};
+    m_Destination = {UNREACHABLE_COORDINATE, UNREACHABLE_COORDINATE, UNREACHABLE_COORDINATE};
 }
 
 // Calls CBehavior::OnDisengage, bypassing CGotoBehavior::OnDisengage.
