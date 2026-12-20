@@ -27,6 +27,14 @@
 #include "Common/FLIDMaker.h"
 #include "Common/DecompExtended.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr float DEFAULT_COMM_DISTANCE = 10000.0f;
+    constexpr float JUMP_EXIT_DELAY_SECONDS = 12.0f;
+    constexpr float JUMP_IN_DURATION_SECONDS = 0.5f;
+} // namespace
+
 // On a local copy of the record.
 // Retail: 0x06d09270
 void CStarSystem::SendMineExplosion(MineExplosion const& rec)
@@ -152,7 +160,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
     // A gate or hole gives the ship 12 seconds to go through.
     cs->EnableCollisionsR(false);
     if ((dock->GetTypeBits() & OBJ_JUMP_GATE) != 0 || (dock->GetTypeBits() & OBJ_JUMP_HOLE) != 0)
-        dockingShip->SetDockExitTimer(12.0f);
+        dockingShip->SetDockExitTimer(JUMP_EXIT_DELAY_SECONDS);
     else
         dockingShip->SetDockExitTimer(0.0f);
 }
@@ -173,7 +181,7 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vecto
         if ((bits & OBJ_JUMP_GATE) != 0 || (bits & OBJ_JUMP_HOLE) != 0)
         {
             // obj itself is the jump object.
-            cs->JumpIn(static_cast<IObjRW*>(obj), pos, orient, 0.5f);
+            cs->JumpIn(static_cast<IObjRW*>(obj), pos, orient, JUMP_IN_DURATION_SECONDS);
         }
         else if ((bits & OBJ_AIRLOCK_GATE) != 0)
         {
@@ -403,10 +411,10 @@ namespace
 {
     // The squared distance a broadcast comm reaches ([Comm] broadcast_distance of
     // decomp_extended.ini).
-    float s_CommBroadcastRangeSq = 10000.0f * 10000.0f;
+    float s_CommBroadcastRangeSq = DEFAULT_COMM_DISTANCE * DEFAULT_COMM_DISTANCE;
 
     const DecompExtended::Key COMM_KEYS[] = {
-        DecompExtended::Float("Comm", "broadcast_distance", &s_CommBroadcastRangeSq, 10000.0f,
+        DecompExtended::Float("Comm", "broadcast_distance", &s_CommBroadcastRangeSq, DEFAULT_COMM_DISTANCE,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance from the sender within which players hear a broadcast "
                             "comm.")

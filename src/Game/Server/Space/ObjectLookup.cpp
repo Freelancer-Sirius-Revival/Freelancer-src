@@ -8,6 +8,7 @@
 #include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "Common/FLIDMaker.h"
+#include "Common/DirectiveOps.h"
 #include "Server/PlayerData.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -26,6 +27,14 @@
 #include "../ServerFuse.h"
 #include "Common/Solar.h"
 #include <cstdio>
+
+// Constants local to this file.
+namespace
+{
+    constexpr int FIRST_LAUNCH_PORT = 0;
+    constexpr int DOCKING_RING_LAUNCH_PORT = 1;
+    constexpr float LAUNCH_OFFSET_RADII = 2.2f;
+} // namespace
 
 // Called only from IServerImpl::Startup. maxPlayers is not read.
 // Retail: 0x06cfffd0
@@ -373,7 +382,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                               Vector* outPos, Quaternion* outOrient)
 {
     *outObjID = 0;
-    *outKind = -1;
+    *outKind = pub::AI::NO_DOCK_PORT;
 
     if ((g_Players[playerID].ExitedBaseID & FLIDMaker::ID_VALUE_MASK) != 0)
     {
@@ -434,9 +443,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             scaled.y = (float)((double)radius * dir.y);
             scaled.z = (float)((double)radius * dir.z);
             Vector off;
-            off.x = (float)((double)2.2f * scaled.x);
-            off.y = (float)((double)2.2f * scaled.y);
-            off.z = (float)((double)2.2f * scaled.z);
+            off.x = (float)((double)LAUNCH_OFFSET_RADII * scaled.x);
+            off.y = (float)((double)LAUNCH_OFFSET_RADII * scaled.y);
+            off.z = (float)((double)LAUNCH_OFFSET_RADII * scaled.z);
 
             outPos->x = (float)((double)basePos.x + off.x);
             outPos->y = (float)((double)basePos.y + off.y);
@@ -453,17 +462,17 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             *outObjID = ring->GetID();
             if ((ring->GetTypeBits() & OBJ_DOCKING_RING) != 0)
             {
-                *outKind = 1;
+                *outKind = DOCKING_RING_LAUNCH_PORT;
             }
             else
             {
-                g_ReportedFreeTerminal = -1;
+                g_ReportedFreeTerminal = pub::AI::NO_DOCK_PORT;
                 pub::Controller::FreeTerminalRequestMessage msg;
                 msg.DockTargetID = *outObjID;
                 msg.PlayerID = playerID;
                 Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
                 int const reported = g_ReportedFreeTerminal;
-                *outKind = (reported == -1) ? 0 : reported;
+                *outKind = (reported == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : reported;
             }
 
             CObject* const ringRaw = ring->GetCObject();
@@ -492,7 +501,8 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         if (solar != nullptr)
         {
             *outObjID = solar->GetID();
-            int const kind = (int)((solar->GetType() & OBJ_DOCKING_RING) != 0);
+            int const kind = (solar->GetType() & OBJ_DOCKING_RING) != 0
+                ? DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT;
             *outKind = kind;
             Matrix launchOrient;
             solar->LaunchPos(*outPos, launchOrient, kind);

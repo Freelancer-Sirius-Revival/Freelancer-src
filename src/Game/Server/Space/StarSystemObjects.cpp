@@ -33,6 +33,15 @@
 #include "Common/Ship.h"
 #include "Common/Solar.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr float HIT_PTS_USE_MAX = -1.0f;
+    constexpr int REMOVE_WHOLE_STACK = -1;
+    constexpr float MINED_LOOT_MAX_SPEED = 20.0f;
+    constexpr float MINED_LOOT_MAX_ANGULAR_SPEED = 3.0f;
+} // namespace
+
 // Unlinks the solar from the list and spatial partition, then defers deletion.
 // Retail: 0x06d08940
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
@@ -426,7 +435,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
     parms.ID = 0;
     parms.ObjDB = this;
     parms.OwnerPlayer = 0;
-    parms.HitPts = -1.0f;
+    parms.HitPts = HIT_PTS_USE_MAX;
     parms.Pos = rec.Position;
     parms.Orient = rec.Orientation;
     parms.Velocity = rec.Velocity;
@@ -979,7 +988,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                 }
                 else
                 {
-                    slot.RemoveEquipment(entry.SubObjID, -1,
+                    slot.RemoveEquipment(entry.SubObjID, REMOVE_WHOLE_STACK,
                                           /*bNotify*/false);
                 }
             }
@@ -1192,7 +1201,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
 
     // CObject::PartToInst on the part; -1 falls back to its own engine instance.
     long inst = part->PartToInst(partID);
-    if (inst == -1)
+    if (inst == INVALID_INSTANCE_INDEX)
         inst = part->GetIndex();
 
     CEqObj* const eq = static_cast<CEqObj*>(obj);
@@ -1314,9 +1323,9 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 
     MatrixSetIdentity(rec.Orientation);
 
-    rec.Velocity = RandomInsideSphere(20.0f);
+    rec.Velocity = RandomInsideSphere(MINED_LOOT_MAX_SPEED);
 
-    rec.AngularVelocity = RandomInsideSphere(3.0f);
+    rec.AngularVelocity = RandomInsideSphere(MINED_LOOT_MAX_ANGULAR_SPEED);
 
     CreateLoot(0, LOOT_CREATE_MINED, &rec, 1);
 }

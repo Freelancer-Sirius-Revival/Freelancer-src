@@ -46,15 +46,22 @@
 #include "Common/Solar.h"
 #include "Common/DecompExtended.h"
 
+// Constants local to this file.
+namespace
+{
+    constexpr float DEFAULT_OBJECT_UPDATE_RADIUS = 10000.0f;
+    constexpr double MAX_MP_STEP_SECONDS = 0.2;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
     // The radius round each player ship within which UpdateNearShips updates the system's
     // objects ([Server] object_update_radius of decomp_extended.ini).
-    float s_ObjectUpdateRadius = 10000.0f;
+    float s_ObjectUpdateRadius = DEFAULT_OBJECT_UPDATE_RADIUS;
 
     const DecompExtended::Key STAR_SYSTEM_KEYS[] = {
-        DecompExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, 10000.0f,
+        DecompExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, DEFAULT_OBJECT_UPDATE_RADIUS,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance from a player ship within which the server runs objects "
                             "(AI, solar guns, fuses, timers); objects further from every player, "
@@ -180,7 +187,7 @@ void CStarSystem::Load()
 
     // The BSP spatial partition over the solars. The array is sized by CountType (which
     // filters) but filled for EVERY node of the list (which does not).
-    int const solarCount = (int)m_Solars.CountType(0xffffffff);
+    int const solarCount = (int)m_Solars.CountType(ALL_OBJECT_TYPES);
     m_Spatial = NewSpatial("BSP");
     if (m_Spatial != nullptr)
     {
@@ -324,7 +331,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 
     // The walk is skipped when CountType finds nothing.
     SystemListNode* const solarHead = m_Solars.m_Head;
-    if (m_Solars.CountType(0xffffffff) != 0)
+    if (m_Solars.CountType(ALL_OBJECT_TYPES) != 0)
     {
         for (SystemListNode* solarNode = solarHead; solarNode != nullptr;
              solarNode = solarNode->Next)
@@ -455,7 +462,7 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
 void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single)
 {
     SystemListNode* const lootHead = m_Loot.m_Head;
-    unsigned int const lootCount = m_Loot.CountType(0xffffffff);
+    unsigned int const lootCount = m_Loot.CountType(ALL_OBJECT_TYPES);
     if (lootCount == 0)
         return;
 
@@ -813,8 +820,8 @@ void CStarSystem::UpdateObjects(float step)
 unsigned int CStarSystem::Update(float dt)
 {
     float step = dt;
-    if (!SinglePlayer() && (double)step > 0.2)
-        step = 0.2f;
+    if (!SinglePlayer() && (double)step > MAX_MP_STEP_SECONDS)
+        step = (float)MAX_MP_STEP_SECONDS;
 
     double const interval = (double)dt;
     double elapsed = 0.0;
@@ -1019,7 +1026,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
 {
     if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
-    if (typeMask == 0xffffffff)
+    if (typeMask == ALL_OBJECT_TYPES)
         return FindObject(id);
 
     CObjectList* list = nullptr;

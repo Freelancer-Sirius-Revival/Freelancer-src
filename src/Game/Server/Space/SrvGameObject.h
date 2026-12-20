@@ -39,6 +39,9 @@ struct CCounterMeasure;  // Projectile.h
 // here.
 #include "../ServerFuse.h"
 
+// All object types in a system query.
+constexpr unsigned int ALL_OBJECT_TYPES = 0xffffffff;
+
 // A blast needs both a radius and at least one effect above this threshold.
 constexpr double EXPLOSION_THRESHOLD = 0.0001;
 
