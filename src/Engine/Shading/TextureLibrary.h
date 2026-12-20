@@ -29,7 +29,7 @@ struct TexturePlayback
         TotalDuration(0.0), RefCount(0), WrapMode(TEXTURE_WRAP_LOOP) {}
 
     // Defined in TextureLibrary.cpp.
-    Genresult ReadFrame(unsigned int frame, unsigned long* out);
+    Genresult ReadFrame(unsigned int frame, TextureFrame* out);
     // Defined in TextureLibrary.cpp.
     void Initialize(TextureEntry* source);
     // Defined in TextureLibrary.cpp.
@@ -124,13 +124,13 @@ public:
     Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long childIndex) override;
     Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                      float v1) override;
-    Genresult DACOM_API GetTextureFrame(void* tex, int frame, unsigned long* out) override;
+    Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) override;
     Genresult DACOM_API GetGroupPixelFormat(void* record, void* param2, int* outFormat) override;
     Genresult DACOM_API SetTileRate(void* record, float value) override;
     Genresult DACOM_API GetTileRate(void* record, float* out) override;
     Genresult DACOM_API GetFrameCount(void* record, int* out) override;
     Genresult DACOM_API ResolveTextureRecord(int id, void** out) override;
-    Genresult DACOM_API GetFrame(int id, int frame, unsigned long* out) override;
+    Genresult DACOM_API GetFrame(int id, int frame, TextureFrame* out) override;
     Genresult DACOM_API SetElapsedTime(int id, float seconds) override;
     Genresult DACOM_API GetElapsedTime(int id, float* out) override;
     Genresult DACOM_API SetFrameIndex(int id, unsigned int index) override;

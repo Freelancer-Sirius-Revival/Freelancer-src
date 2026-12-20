@@ -352,7 +352,7 @@ namespace AlchemyImpl
         }
         else
         {
-            texture = BitCast<unsigned long>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
+            texture = m_Texture.GetFrame().Handle;
             fillMode = D3DFILL_SOLID;
         }
         g_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(texture));
@@ -613,16 +613,16 @@ namespace AlchemyImpl
                 const float widthA = (float)LoadAppearanceScalar(halfWidth);
                 BeamScale(side, basisColumn, widthA);
                 BeamSubtract(vertexPos, tip, side);
-                newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U0], v);
+                newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
                 BeamAdd(vertexPos, tip, side);
-                newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U1], v);
+                newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
                 BeamBasis(basisColumn, &state.Xform.rotation.e[0][0], 1);
                 const float widthB = (float)LoadAppearanceScalar(halfWidth);
                 BeamScale(side, basisColumn, widthB);
                 BeamSubtract(vertexPos, tip, side);
-                newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U0], v);
+                newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
                 BeamAdd(vertexPos, tip, side);
-                newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U1], v);
+                newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
 
                 if (state.Idx[0] != 0xffff)
                     JoinRing(state, tip, diffuse, newIdx);
@@ -691,7 +691,7 @@ namespace AlchemyImpl
         const CFLBeamAppearance* const node = state.Node;
         const long parity = node->m_RibbonParity ? 1 : 0;
         const float* const v = ((state.Counter & 1) == parity)
-            ? &node->m_Texture.GetFrame()[TEXTURE_FRAME_V0] : &node->m_Texture.GetFrame()[TEXTURE_FRAME_V1];
+            ? &node->m_Texture.GetFrame().V0 : &node->m_Texture.GetFrame().V1;
         BitCopy(*outV, *v);
     }
     #pragma float_control(pop)
@@ -739,7 +739,7 @@ namespace AlchemyImpl
         float v;
         const CFLBeamAppearance* const node = state.Node;
         const float* const vWord = ((state.Counter & 1) == (node->m_RibbonParity ? 1 : 0))
-            ? &node->m_Texture.GetFrame()[TEXTURE_FRAME_V0] : &node->m_Texture.GetFrame()[TEXTURE_FRAME_V1];
+            ? &node->m_Texture.GetFrame().V0 : &node->m_Texture.GetFrame().V1;
         BitCopy(v, *vWord);
         const unsigned long diffuse = PackRingColor(rgba);
 
@@ -754,9 +754,9 @@ namespace AlchemyImpl
         const float widthA = (float)LoadAppearanceScalar(halfWidth);
         BeamScale(side, basisColumn, widthA);
         BeamSubtract(vertexPos, pos, side);
-        newIdx[0] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U0], v);
+        newIdx[0] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
         BeamAdd(vertexPos, pos, side);
-        newIdx[1] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U1], v);
+        newIdx[1] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
         // Unlike rail A, rail B multiplies the loaded X/Y/Z values before storing.
         const double bx = LoadAppearanceScalar(state.Xform.rotation.e[0][1]);
         const double by = LoadAppearanceScalar(state.Xform.rotation.e[1][1]);
@@ -765,9 +765,9 @@ namespace AlchemyImpl
         StoreAlchemyFpuFloat(side[1], by * halfWidth);
         StoreAlchemyFpuFloat(side[0], bx * halfWidth);
         BeamSubtract(vertexPos, pos, side);
-        newIdx[2] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U0], v);
+        newIdx[2] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
         BeamAdd(vertexPos, pos, side);
-        newIdx[3] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame()[TEXTURE_FRAME_U1], v);
+        newIdx[3] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
 
         if (state.Idx[0] != 0xffff)
             JoinRing(state, pos, diffuse, newIdx);

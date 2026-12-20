@@ -27,11 +27,11 @@ namespace AlchemyImpl
     FXTextureWrapper::FXTextureWrapper()
         : m_TexCRC(0), m_Handle(-1), m_FrameCount(0), m_Flags(0)
     {
-        m_Frame[TEXTURE_FRAME_HANDLE] = 0.0f;
-        m_Frame[TEXTURE_FRAME_U0] = 0.0f;
-        m_Frame[TEXTURE_FRAME_V0] = 0.0f;
-        m_Frame[TEXTURE_FRAME_U1] = 0.0f;
-        m_Frame[TEXTURE_FRAME_V1] = 0.0f;
+        m_Frame.Handle = 0;
+        m_Frame.U0 = 0.0f;
+        m_Frame.V0 = 0.0f;
+        m_Frame.U1 = 0.0f;
+        m_Frame.V1 = 0.0f;
     }
 
     // Always clear the CRC. Clear the playback handle only when the library can release it.
@@ -84,17 +84,17 @@ namespace AlchemyImpl
         TexInfoLibrary()->GetFrameCount(record, &m_FrameCount);
         TexInfoLibrary()->ReleaseTextureRecord(record);
         m_Handle = id;
-        m_Frame[TEXTURE_FRAME_HANDLE] = 0.0f;
+        m_Frame.Handle = 0;
         TexInfoLibrary()->SetWrapMode(id, TEXTURE_WRAP_CLAMP);
-        TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, reinterpret_cast<unsigned long*>(m_Frame));
+        TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, &m_Frame);
     }
 
     // A missing playback handle leaves the caller's frame unchanged.
     // Retail: 0x06244f30
-    void FXTextureWrapper::LookupFrame(int frameIndex, float* out)
+    void FXTextureWrapper::LookupFrame(int frameIndex, TextureFrame* out)
     {
         if (m_Handle == -1)
             return;
-        TexInfoLibrary()->GetFrame(m_Handle, frameIndex, reinterpret_cast<unsigned long*>(out));
+        TexInfoLibrary()->GetFrame(m_Handle, frameIndex, out);
     }
 } // namespace AlchemyImpl

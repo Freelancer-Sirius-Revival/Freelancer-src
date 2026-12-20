@@ -401,17 +401,17 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DDisable(WIN3D_FOG);
 
     // The "shine" frame is bound without testing the result; its out buffer starts zeroed.
-    unsigned long shineFrame[TEXTURE_FRAME_WORDS] = {0, 0, 0, 0, 0};
-    DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, shineFrame);
-    Win3DBindTexture(reinterpret_cast<void*>(shineFrame[TEXTURE_FRAME_HANDLE]));
+    TextureFrame shineFrame = {};
+    DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, &shineFrame);
+    Win3DBindTexture(reinterpret_cast<void*>(shineFrame.Handle));
     Win3DBegin(WIN3D_QUADS);
     for (int index = 0; index < count; ++index)
         lights[index]->DrawShine(camera);
     Win3DEnd();
 
-    unsigned long bulbFrame[TEXTURE_FRAME_WORDS] = {0, 0, 0, 0, 0};
-    DALib::g_TextureLib->GetTextureFrame(g_FlashlightBulbTexture, 0, bulbFrame);
-    Win3DBindTexture(reinterpret_cast<void*>(bulbFrame[TEXTURE_FRAME_HANDLE]));
+    TextureFrame bulbFrame = {};
+    DALib::g_TextureLib->GetTextureFrame(g_FlashlightBulbTexture, 0, &bulbFrame);
+    Win3DBindTexture(reinterpret_cast<void*>(bulbFrame.Handle));
     Win3DBegin(WIN3D_QUADS);
     for (int index = 0; index < count; ++index)
         lights[index]->DrawBulb(camera);

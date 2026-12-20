@@ -155,11 +155,7 @@ struct TexBlock
 {
     const char* Name;
     int TextureID;
-    unsigned long Handle;       // ITextureLibrary2::GetFrame writes 5 words from here
-    float UV0;
-    float UV1;
-    float UV2;
-    float UV3;
+    TextureFrame Frame;         // ITextureLibrary2::GetFrame; the draws read only Handle
     unsigned long Flags;
     unsigned long AddressU;
     unsigned long AddressV;
@@ -176,12 +172,12 @@ struct TexBlock
 static_assert(sizeof(TexBlock) == 0x2C, "TexBlock stride 0x2C");
 
 // Serialized frame first word selects a canonical child, never a GPU handle.
-struct TextureFrame
+struct StoredTextureFrame
 {
     unsigned long ChildIndex;
     float UV[4];
 };
-static_assert(sizeof(TextureFrame) == 0x14, "Texture frame file payload");
+static_assert(sizeof(StoredTextureFrame) == 0x14, "Texture frame file payload");
 
 // Canonical name record: own GPU handle, frame descriptors and child pointers.
 // Playback state is independently owned by TexturePlayback in TextureLibrary.h.
@@ -193,7 +189,7 @@ struct TextureEntry
     bool HasName; // tells a null name from an empty one
     std::string FullName;
     char Name[128]; // truncated copy of FullName; identity uses FullName
-    std::vector<TextureFrame> Frames;
+    std::vector<StoredTextureFrame> Frames;
     std::vector<TextureEntry*> Children;
     float TileRate;
 
@@ -207,7 +203,7 @@ struct TextureEntry
     {
         std::string().swap(FullName);
         std::vector<TextureEntry*>().swap(Children);
-        std::vector<TextureFrame>().swap(Frames);
+        std::vector<StoredTextureFrame>().swap(Frames);
     }
 
     const char* GetName() const

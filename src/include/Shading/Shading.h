@@ -177,7 +177,18 @@ enum TexturePlaybackWrap
     TEXTURE_WRAP_PING_PONG = 2, // the playback direction reverses at the ends
 };
 
-// GetFrame and GetTextureFrame return the GPU handle and four float bit patterns.
+// One frame of a texture record as GetFrame and GetTextureFrame write it: the GPU handle of
+// the frame's texture (0 when none) and its UV rectangle.
+struct TextureFrame
+{
+    unsigned long Handle;
+    float U0;
+    float V0;
+    float U1;
+    float V1;
+};
+
+// The word form of a TextureFrame, kept for callers not yet converted.
 enum TextureFrameWord
 {
     TEXTURE_FRAME_HANDLE = 0,
@@ -250,10 +261,9 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long handle) = 0;
     virtual Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                              float v1) = 0;
-    // tex is a record from FindTextureByCRC; out receives five words (handle and UV rect).
-    // TEXTURE_FRAME_LAST selects the last frame. On a miss or a null record out is
-    // 0, 0, 0, 1.0, 1.0 and the result is -1.
-    virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, unsigned long* out) = 0;
+    // tex is a record from FindTextureByCRC. TEXTURE_FRAME_LAST selects the last frame. On a
+    // miss or a null record out is {0, 0.0, 0.0, 1.0, 1.0} and the result is -1.
+    virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) = 0;
     // The GPU pixel format of a multi-frame record's first child; param2 is not read.
     virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* param2, int* outFormat) = 0;
     // TileRate and frame count of a record.
@@ -264,7 +274,7 @@ struct ITextureLibrary2 : IDAComponent
     // the library leaves that reference held and out untouched.
     virtual Genresult DACOM_API ResolveTextureRecord(int id, void** out) = 0;
     // A valid playback ID returns success even if the requested frame yields an empty result.
-    virtual Genresult DACOM_API GetFrame(int id, int frame, unsigned long* out) = 0;
+    virtual Genresult DACOM_API GetFrame(int id, int frame, TextureFrame* out) = 0;
     // Playback-state accessors, keyed by playback id.
     virtual Genresult DACOM_API SetElapsedTime(int id, float seconds) = 0;
     virtual Genresult DACOM_API GetElapsedTime(int id, float* out) = 0;
@@ -291,6 +301,17 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0;
     // Allocate a fresh unnamed group with no playback members.
     virtual Genresult DACOM_API AllocateNewTextureID(int* outID) = 0;
+
+    // The word form of GetTextureFrame and GetFrame (TextureFrameWord), kept for callers not
+    // yet converted.
+    Genresult GetTextureFrame(void* tex, int frame, unsigned long* out)
+    {
+        return GetTextureFrame(tex, frame, reinterpret_cast<TextureFrame*>(out));
+    }
+    Genresult GetFrame(int id, int frame, unsigned long* out)
+    {
+        return GetFrame(id, frame, reinterpret_cast<TextureFrame*>(out));
+    }
 };
 
 // Material animation key data shared by the library and its instances.

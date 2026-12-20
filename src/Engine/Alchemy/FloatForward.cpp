@@ -27,8 +27,7 @@ namespace AlchemyImpl
         if (m_Handle == -1)
             return;
         g_TextureLibrary->AdvanceTime(m_Handle, dt);
-        g_TextureLibrary->GetFrame(
-            m_Handle, TEXTURE_FRAME_CURRENT, reinterpret_cast<unsigned long*>(m_Frame));
+        g_TextureLibrary->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, &m_Frame);
     }
 
     __declspec(noinline) double ForwardAppearanceSingleEval(

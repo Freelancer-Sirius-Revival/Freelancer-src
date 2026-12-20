@@ -87,7 +87,7 @@ namespace
         float m_BlinkPhase;
         float m_BlinkBrightness;
         unsigned char m_LightSource;         // the constructor's argument: a light source
-        unsigned long m_TexFrame[TEXTURE_FRAME_WORDS];          // the texture frame of "shine"
+        TextureFrame m_TexFrame;             // the texture frame of "shine"
         bool m_HasShine = false;              // the "shine" shape was found (Init)
         CCliEquipGameLight* m_EngineLight;    // the real light (light sources only)
 
@@ -314,7 +314,7 @@ namespace
         TexShape* const shine = g_EffectShapeDB.Find("shine");
         m_HasShine = shine != nullptr;
         if (m_HasShine)
-            DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, m_TexFrame);
+            DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, &m_TexFrame);
 
         // Only an intensity above zero.
         if (!(view->Intensity > 0.0f))
@@ -378,7 +378,7 @@ namespace
             return 1;
         Transform world;
         GetWorldTransform(&world);
-        ScreenQuadBeginBatchFrame(m_TexFrame, SCREEN_QUAD_BLEND_ONE_ONE, true);
+        ScreenQuadBeginBatchFrame(&m_TexFrame, SCREEN_QUAD_BLEND_ONE_ONE, true);
 
         Archetype::CCliEQLightArchetype const* const view =
             static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);

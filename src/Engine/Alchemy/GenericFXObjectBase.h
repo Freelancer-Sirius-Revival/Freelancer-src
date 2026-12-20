@@ -48,24 +48,23 @@ namespace AlchemyImpl
         void SetTexture(const NameKey* key);
         void Resolve();
         void Advance(const float& dt);
-        void LookupFrame(int frameIndex, float* out);
+        void LookupFrame(int frameIndex, TextureFrame* out);
 
     public:
         int GetHandle() const { return m_Handle; }
-        const float* GetFrame() const { return m_Frame; }
+        const TextureFrame& GetFrame() const { return m_Frame; }
         int GetFrameCount() const { return m_FrameCount; }
         // Has the library write frame `frame` of the texture into m_Frame.
         void FetchFrame(ITextureLibrary2* library, int frame)
         {
-            library->GetFrame(m_Handle, frame, reinterpret_cast<unsigned long*>(m_Frame));
+            library->GetFrame(m_Handle, frame, &m_Frame);
         }
 
     private:
         unsigned long m_TexCRC;
         int m_Handle;               // the texture library's id, -1 = none
-        // The texture library's GetFrame output: the frame's texture dword, then its UV
-        // rect. The draw fills read [1..4] as floats and copy [0] out bitwise.
-        float m_Frame[TEXTURE_FRAME_WORDS];
+        // The texture library's GetFrame output.
+        TextureFrame m_Frame;
         int m_FrameCount;           // the texture library's frame count
         // The "T<n>_flags" dword of a loader nothing calls; zeroed at construction and
         // never read. Its purpose is not known.

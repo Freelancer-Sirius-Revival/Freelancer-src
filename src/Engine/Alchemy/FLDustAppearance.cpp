@@ -308,25 +308,24 @@ namespace AlchemyImpl
 
         if (g_DustDrawContext.Begin(D3DPT_TRIANGLELIST, vertCount, indexCount))
         {
-            float frameBlock[TEXTURE_FRAME_WORDS];
-            std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
+            TextureFrame frameBlock = m_Texture.GetFrame();
             const unsigned long flags = m_Descriptor->Flags;
             if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
             {
-                const double swap = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
-                BitCopy(frameBlock[TEXTURE_FRAME_U0], frameBlock[TEXTURE_FRAME_U1]);
-                StoreAlchemyFpuFloat(frameBlock[TEXTURE_FRAME_U1], (swap));
+                const double swap = LoadAppearanceScalar(frameBlock.U0);
+                BitCopy(frameBlock.U0, frameBlock.U1);
+                StoreAlchemyFpuFloat(frameBlock.U1, (swap));
             }
             if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
             {
-                const double swap = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
-                BitCopy(frameBlock[TEXTURE_FRAME_V0], frameBlock[TEXTURE_FRAME_V1]);
-                StoreAlchemyFpuFloat(frameBlock[TEXTURE_FRAME_V1], (swap));
+                const double swap = LoadAppearanceScalar(frameBlock.V0);
+                BitCopy(frameBlock.V0, frameBlock.V1);
+                StoreAlchemyFpuFloat(frameBlock.V1, (swap));
             }
-            const float& u0 = frameBlock[TEXTURE_FRAME_U0];
-            const float& v0 = frameBlock[TEXTURE_FRAME_V0];
-            const float& u1 = frameBlock[TEXTURE_FRAME_U1];
-            const float& v1 = frameBlock[TEXTURE_FRAME_V1];
+            const float& u0 = frameBlock.U0;
+            const float& v0 = frameBlock.V0;
+            const float& u1 = frameBlock.U1;
+            const float& v1 = frameBlock.V1;
             for (; particle != nullptr; particle = particle->Next)
             {
                 Vector* lastView = &static_cast<PooledDustParticle*>(particle)->LastViewPos;
@@ -499,7 +498,7 @@ namespace AlchemyImpl
                 ++g_DrawCounters[DRAW_COUNTER_BATCHES];
                 CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
                 CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-                const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
+                const unsigned long frameTexture = m_Texture.GetFrame().Handle;
                 CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
                 Transform identity;
                 FillIdentity3X3(&identity.rotation);

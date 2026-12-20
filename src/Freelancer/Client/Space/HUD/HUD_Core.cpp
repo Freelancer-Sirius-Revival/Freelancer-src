@@ -341,7 +341,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 
     // SCREEN_QUAD_DEFAULT_FRAME is the constant {no texture, UV 0,0,1,1} descriptor.
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
-    ScreenQuadBeginBatchFrame(SCREEN_QUAD_DEFAULT_FRAME, SCREEN_QUAD_BLEND_OPAQUE, false);
+    ScreenQuadBeginBatchFrame(&SCREEN_QUAD_DEFAULT_FRAME, SCREEN_QUAD_BLEND_OPAQUE, false);
 
     float left = (float)(
         ((double)(surfaceWidth / 2) - (double)halfSpan) +
@@ -375,10 +375,10 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
         record.y1 = y1;
         record.z = 1.0f;
         record.rhw = 1.0f;
-        BitCopy(record.u0, SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_U0]);
-        BitCopy(record.v0, SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_V0]);
-        BitCopy(record.u1, SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_U1]);
-        BitCopy(record.v1, SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_V1]);
+        record.u0 = SCREEN_QUAD_DEFAULT_FRAME.U0;
+        record.v0 = SCREEN_QUAD_DEFAULT_FRAME.V0;
+        record.u1 = SCREEN_QUAD_DEFAULT_FRAME.U1;
+        record.v1 = SCREEN_QUAD_DEFAULT_FRAME.V1;
         record.ColorBits = color;
         ScreenQuadAppendRecord(record);
         // Only a strictly greater (ordered) next left edge ends the row.

@@ -199,8 +199,8 @@ namespace AlchemyImpl
             ICamera* const camera = g_DrawCookie;
             cameraPosition = *camera->GetPosition();
         }
-        float frameBlock[TEXTURE_FRAME_WORDS];
-        LoadSpriteFrame(frameBlock);
+        TextureFrame frameBlock;
+        LoadSpriteFrame(&frameBlock);
         const float scale = (float)ForwardAppearanceSingleEval(
             m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
         int lastFrame = -1;
@@ -290,7 +290,7 @@ namespace AlchemyImpl
             }
             const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->FrameRamp, innerTime, lastFrame, frameBlock);
+                UpdateParticleFrame(m_Descriptor->FrameRamp, innerTime, lastFrame, &frameBlock);
             float a[3];
             float b[3];
             a[2] = (float)((double)m.rotation.e[2][0] * width);
@@ -327,8 +327,8 @@ namespace AlchemyImpl
                 double v = 0.0;
                 if (corner == 0)
                 {
-                    v = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V0]);
-                    u = LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U1]);
+                    v = LoadAppearanceScalar(frameBlock.V0);
+                    u = LoadAppearanceScalar(frameBlock.U1);
                     z = LoadAppearanceScalar(corners[0][2]);
                     y = LoadAppearanceScalar(corners[0][1]);
                 }
@@ -352,16 +352,16 @@ namespace AlchemyImpl
                 {
                     vertex->z = corners[corner][2];
                     vertex->x = (float)LoadAppearanceScalar(corners[corner][0]);
-                    BitCopy(vertex->u, frameBlock[corner == 1 ? TEXTURE_FRAME_U0 : TEXTURE_FRAME_U1]);
+                    BitCopy(vertex->u, corner == 1 ? frameBlock.U0 : frameBlock.U1);
                     vertex->y = (float)y;
                     vertex->Diffuse = diffuse;
-                    BitCopy(vertex->v, frameBlock[corner == 1 ? TEXTURE_FRAME_V0 : TEXTURE_FRAME_V1]);
+                    BitCopy(vertex->v, corner == 1 ? frameBlock.V0 : frameBlock.V1);
                 }
                 else
                 {
                     float values[5];
-                    values[4] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_V1]);
-                    values[3] = (float)LoadAppearanceScalar(frameBlock[TEXTURE_FRAME_U0]);
+                    values[4] = (float)LoadAppearanceScalar(frameBlock.V1);
+                    values[3] = (float)LoadAppearanceScalar(frameBlock.U0);
                     values[2] = (float)LoadAppearanceScalar(corners[3][2]);
                     values[1] = (float)LoadAppearanceScalar(corners[3][1]);
                     values[0] = (float)LoadAppearanceScalar(corners[3][0]);
@@ -383,7 +383,7 @@ namespace AlchemyImpl
         ++g_DrawCounters[DRAW_COUNTER_BATCHES];
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
+        void* const frameTexture = reinterpret_cast<void*>(m_Texture.GetFrame().Handle);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
         ICamera* const camera = g_DrawCookie;
         Transform viewWorld;

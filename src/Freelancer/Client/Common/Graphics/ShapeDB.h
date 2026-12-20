@@ -55,7 +55,7 @@ struct TextureRef
     // take a reference on it (CreatePlaybackGroup).
     void SetTexture(void* texture);
 
-    // DALib::g_TextureLib->GetTextureFrame(Texture, frame, out5); returns out5[0], the GPU
+    // DALib::g_TextureLib->GetTextureFrame(Texture, frame, &out); returns out.Handle, the GPU
     // handle, or null when no record is held.
     void* GetGPUHandle(int frame = 0) const;
 };

@@ -185,8 +185,8 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
         return false;
 
     // Frame 0 of the shape's texture record (handle, u0, v0, u1, v1).
-    unsigned long frame[TEXTURE_FRAME_WORDS];
-    DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, frame);
+    TextureFrame frame;
+    DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, &frame);
 
     double const inset = (double)s_IconTextureInset;
     float const lowU = (float)((double)tile->u + inset);
@@ -195,44 +195,39 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
         (double)tile->Step + (double)tile->u - inset);
     float const highV = (float)(
         (double)tile->Step + (double)tile->v - inset);
-    float rect[4];
-    bool useTileRect = true;
     switch (mode)
     {
     case MONTAGE_MIRROR_NONE:
-        rect[0] = lowU;
-        rect[1] = lowV;
-        rect[2] = highU;
-        rect[3] = highV;
+        frame.U0 = lowU;
+        frame.V0 = lowV;
+        frame.U1 = highU;
+        frame.V1 = highV;
         break;
     case MONTAGE_MIRROR_HORIZONTAL:
-        rect[0] = highU;
-        rect[1] = lowV;
-        rect[2] = lowU;
-        rect[3] = highV;
+        frame.U0 = highU;
+        frame.V0 = lowV;
+        frame.U1 = lowU;
+        frame.V1 = highV;
         break;
     case MONTAGE_MIRROR_VERTICAL:
-        rect[0] = lowU;
-        rect[1] = highV;
-        rect[2] = highU;
-        rect[3] = lowV;
+        frame.U0 = lowU;
+        frame.V0 = highV;
+        frame.U1 = highU;
+        frame.V1 = lowV;
         break;
     case MONTAGE_MIRROR_BOTH:
-        rect[0] = highU;
-        rect[1] = highV;
-        rect[2] = lowU;
-        rect[3] = lowV;
+        frame.U0 = highU;
+        frame.V0 = highV;
+        frame.U1 = lowU;
+        frame.V1 = lowV;
         break;
     default:
-        useTileRect = false;   // the frame's own rect stays
-        break;
+        break;   // the frame's own rect stays
     }
-    if (useTileRect)
-        memcpy(&frame[TEXTURE_FRAME_U0], rect, sizeof(rect));
 
     // The colour goes in as a D3DCOLOR A:R:G:B.
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);
-    ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
+    ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     unsigned long const argb = ((unsigned long)colour.a << 24) |
                                ((unsigned long)colour.r << 16) |
                                ((unsigned long)colour.g << 8) |

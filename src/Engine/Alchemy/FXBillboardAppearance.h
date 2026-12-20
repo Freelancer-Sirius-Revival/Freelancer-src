@@ -106,9 +106,9 @@ namespace AlchemyImpl
         // The four sprite classes store their common frame ramp in different descriptor fields.
         void UpdateSpriteTexture(float dt, INestedSingleRamp* CAppearanceRampDescriptor::*commonFrame);
         bool UsesParticleFrames() const;
-        void LoadSpriteFrame(float* frameBlock) const;
+        void LoadSpriteFrame(TextureFrame* frameBlock) const;
         // True when a frame change requires new UVs, including the triangle lookup table.
-        bool UpdateParticleFrame(INestedSingleRamp* ramp, const float& innerTime, int& lastFrame, float* frameBlock);
+        bool UpdateParticleFrame(INestedSingleRamp* ramp, const float& innerTime, int& lastFrame, TextureFrame* frameBlock);
         unsigned long ParticleDiffuse(const float& innerTime, float alpha) const;
 
     private:

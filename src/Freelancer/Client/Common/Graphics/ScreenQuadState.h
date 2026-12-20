@@ -66,7 +66,7 @@ void ScreenQuadResetDrawBatchCache();
 // The default texture frame {no texture, u0 0, v0 0, u1 1.0f, v1 1.0f}, never written: a new
 // container's key and the frame the core bars and the IME background hand to
 // ScreenQuadBeginBatchFrame.
-extern unsigned long const SCREEN_QUAD_DEFAULT_FRAME[TEXTURE_FRAME_WORDS];
+extern TextureFrame const SCREEN_QUAD_DEFAULT_FRAME;
 
 // Return 0 if the flare fails the near-plane test or both horizontal radii fall below
 // one pixel. Otherwise try the bulb and glow in order, then return 1. Each quad needs
@@ -85,12 +85,11 @@ enum ScreenQuadBlend : int
     SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA = 2,
 };
 
-// The 5-dword texture frame (handle, then the u0 / v0 / u1 / v1 rect, as
-// ITextureLibrary2::GetTextureFrame fills it) copied into the container's key; the current
-// node kept when its texture matches, otherwise with find the first live node that matches,
-// otherwise a new node appended to the live list with the texture, blend mode and empty
-// buffers. The records go in through ScreenQuadAppendRecord.
-void ScreenQuadBeginBatchFrame(unsigned long const* frame, ScreenQuadBlend blendMode, bool find);
+// The texture frame (as ITextureLibrary2::GetTextureFrame fills it) copied into the
+// container's key; the current node kept when its texture matches, otherwise with find the
+// first live node that matches, otherwise a new node appended to the live list with the
+// texture, blend mode and empty buffers. The records go in through ScreenQuadAppendRecord.
+void ScreenQuadBeginBatchFrame(TextureFrame const* frame, ScreenQuadBlend blendMode, bool find);
 
 // The record append after ScreenQuadBeginBatchFrame: past the capacity a new block of
 // count + 1 + 0x20 records, into the container's current node.

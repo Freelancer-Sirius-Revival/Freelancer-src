@@ -171,7 +171,7 @@ namespace
                            unsigned long stage)
     {
         pipeline->SetTextureStageTexture((int)stage,
-                                        (void*)(block.Handle));
+                                        (void*)(block.Frame.Handle));
         pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX,
                                       block.Flags >= 4 ? block.Flags - 4 : 0);
         pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSU, block.AddressU + 1);
@@ -1299,7 +1299,7 @@ Genresult CMaterial::InitializeOwnedSchema()
             {
                 m_TexBlocks[index].Name = nullptr;
                 m_TexBlocks[index].TextureID = -1;
-                m_TexBlocks[index].Handle = 0;
+                m_TexBlocks[index].Frame.Handle = 0;
                 m_TexBlocks[index].Flags = 4;
                 m_TexBlocks[index].AddressU = 0;
                 m_TexBlocks[index].AddressV = 0;
@@ -1851,9 +1851,9 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*delta*/)
     {
         TexBlock& entry = m_TexBlocks[index];
         if (entry.TextureID == -1)
-            entry.Handle = 0;
+            entry.Frame.Handle = 0;
         else if (entry.SkipResolve == 0)
-            m_TexLib->GetFrame(entry.TextureID, -1, &entry.Handle);
+            m_TexLib->GetFrame(entry.TextureID, -1, &entry.Frame);
     }
     // The readiness comes from global record 1's value, not its active flag.
     m_AtmosphereReady = GetMaterialGlobalRecordValue(1) >= 1 ? 1 : 0;
@@ -1869,12 +1869,12 @@ Genresult DACOM_API CMaterial::ResolveTextures(float /*delta*/)
         TexBlock* entry = &m_TexBlocks[index];
         if (entry->TextureID == -1)
         {
-            entry->Handle = 0;
+            entry->Frame.Handle = 0;
             continue;
         }
         if (entry->SkipResolve != 0)
             continue;
-        m_TexLib->GetFrame(entry->TextureID, -1, &entry->Handle);
+        m_TexLib->GetFrame(entry->TextureID, -1, &entry->Frame);
     }
     return GR_OK;
 }
@@ -1936,7 +1936,7 @@ Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
             PipeSetRs(m_Pipeline, RS_COLOR_VERTEX, TRUE);
     }
     TexBlock* block = &m_TexBlocks[0];
-    PipeSetTexture(m_Pipeline, 0, block->Handle);
+    PipeSetTexture(m_Pipeline, 0, block->Frame.Handle);
     PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->Flags < 4 ? 0 : block->Flags - 4);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->AddressU + 1);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->AddressV + 1);
@@ -1954,7 +1954,7 @@ Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*context*/
         return GR_OK;
     m_Pipeline->SetMaterial(&m_Material);
     TexBlock* block = &m_TexBlocks[0];
-    PipeSetTexture(m_Pipeline, 0, block->Handle);
+    PipeSetTexture(m_Pipeline, 0, block->Frame.Handle);
     PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->Flags < 4 ? 0 : block->Flags - 4);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_U, block->AddressU + 1);
     PipeSetTss(m_Pipeline, 0, TSS_ADDRESS_V, block->AddressV + 1);
@@ -3045,7 +3045,7 @@ Genresult __thiscall CMaterial::Setup()
         TexBlock* block = &m_TexBlocks[index];
         ITextureLibrary2* library = m_TexLib;
         const int previousID = block->TextureID;
-        block->Handle = 0;
+        block->Frame.Handle = 0;
         block->TextureID = -1;
         block->SkipResolve = 1;
         bool suppressNotice = true;
@@ -3062,7 +3062,7 @@ Genresult __thiscall CMaterial::Setup()
                 if (library->CreatePlaybackGroup(record, &block->TextureID) >= 0 &&
                     block->SkipResolve != 0)
                 {
-                    library->GetFrame(block->TextureID, 0, &block->Handle);
+                    library->GetFrame(block->TextureID, 0, &block->Frame);
                 }
                 library->ReleaseTextureRecord(record);
             }
@@ -3084,7 +3084,7 @@ Genresult __thiscall CMaterial::Setup()
     if (m_AlphaBlend != 0)
         return GR_OK;
     int formatIndex = 0; // the first entry of the format table
-    const unsigned long handle = m_TexBlocks[0].Handle;
+    const unsigned long handle = m_TexBlocks[0].Frame.Handle;
     if (handle == 0)
         return GR_OK;
     if (m_Pipeline->GetTextureFormat((void*)handle, &formatIndex) < 0)
@@ -3627,7 +3627,7 @@ void CMaterial::ApplyOcFlag()
     m_AlphaTest = 0;
     if (opacityBlend)
         return;
-    const unsigned long handle = m_TexBlocks[0].Handle;
+    const unsigned long handle = m_TexBlocks[0].Frame.Handle;
     if (handle == 0)
         return;
     // Starts at the first format table entry; GetTextureFormat overwrites it.

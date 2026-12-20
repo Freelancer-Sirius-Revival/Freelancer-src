@@ -1480,10 +1480,10 @@ void CEnvMapMaterial::ResolveEnvMapTexture(const char* name)
         }
     }
 
-    unsigned long frame[TEXTURE_FRAME_WORDS];
+    TextureFrame frame;
     if (m_EnvMapTextureRecord != nullptr &&
-        m_TextureLibrary->GetTextureFrame(m_EnvMapTextureRecord, 0, frame) >= 0)
-        m_EnvMapResolvedHandle = frame[TEXTURE_FRAME_HANDLE];
+        m_TextureLibrary->GetTextureFrame(m_EnvMapTextureRecord, 0, &frame) >= 0)
+        m_EnvMapResolvedHandle = frame.Handle;
 }
 
 // Retail: 0x066f6240
@@ -2001,9 +2001,9 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
                     "couldnt find texture 'efxshadow' (from efx.txm?)");
             else
             {
-                unsigned long frame[TEXTURE_FRAME_WORDS];
-                if (m_ShadowTextureLibrary->GetTextureFrame(m_ShadowTextureRecord, 0, frame) >= 0)
-                    m_ShadowResolvedHandle = frame[TEXTURE_FRAME_HANDLE];
+                TextureFrame frame;
+                if (m_ShadowTextureLibrary->GetTextureFrame(m_ShadowTextureRecord, 0, &frame) >= 0)
+                    m_ShadowResolvedHandle = frame.Handle;
             }
         }
     }
@@ -2310,9 +2310,9 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
         if (record->PlaybackGroupID == -1)
-            record->Handle = 0;
+            record->Frame.Handle = 0;
         else if (record->SingleFrame == 0)
-            m_TextureLibrary->GetFrame(record->PlaybackGroupID, -1, &record->Handle);
+            m_TextureLibrary->GetFrame(record->PlaybackGroupID, -1, &record->Frame);
     }
 
     if (m_MaterialLibrary != nullptr)

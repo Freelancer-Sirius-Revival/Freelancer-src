@@ -72,11 +72,11 @@ namespace AlchemyImpl
         }
 
         // Map the three UV pairs into the texture frame. The first pass rounds the V span to float.
-        void MapTriangleUVTable(const float* frameBlock, float* triU, float* triV,
+        void MapTriangleUVTable(const TextureFrame& frameBlock, float* triU, float* triV,
                                 bool initial, bool map = true)
         {
-            const volatile double spanU = (double)frameBlock[TEXTURE_FRAME_U1] - frameBlock[TEXTURE_FRAME_U0];
-            const double spanVUnrounded = (double)frameBlock[TEXTURE_FRAME_V1] - frameBlock[TEXTURE_FRAME_V0];
+            const volatile double spanU = (double)frameBlock.U1 - frameBlock.U0;
+            const double spanVUnrounded = (double)frameBlock.V1 - frameBlock.V0;
             // The initial pass stores the V span as float; the per-frame pass keeps it wide.
             const volatile float initialSpanV = initial ? (float)spanVUnrounded : 0.0f;
             const double spanV = initial ?
@@ -84,11 +84,11 @@ namespace AlchemyImpl
             if (!map)
                 return;
             for (int corner = 0; corner < 3; ++corner)
-                triU[corner] = (float)(triU[corner] * spanU + frameBlock[TEXTURE_FRAME_U0]);
+                triU[corner] = (float)(triU[corner] * spanU + frameBlock.U0);
             for (int corner = 0; corner < 3; ++corner)
             {
                 triV[corner] = (float)(
-                    (double)triV[corner] * spanV + frameBlock[TEXTURE_FRAME_V0]);
+                    (double)triV[corner] * spanV + frameBlock.V0);
             }
         }
 
@@ -276,8 +276,8 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
-        // The first dword of m_Texture's frame block.
-        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
+        // The texture of m_Texture's current frame.
+        void* const frameTexture = reinterpret_cast<void*>(m_Texture.GetFrame().Handle);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         const Transform identityXform = {
@@ -326,8 +326,8 @@ namespace AlchemyImpl
         ICamera* const camera = g_DrawCookie;
         Transform viewWorld;
         ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
-        float frameBlock[TEXTURE_FRAME_WORDS];
-        LoadSpriteFrame(frameBlock);
+        TextureFrame frameBlock;
+        LoadSpriteFrame(&frameBlock);
         int lastFrame = -1;
         for (; particle != nullptr; particle = particle->Next)
         {
@@ -354,7 +354,7 @@ namespace AlchemyImpl
             float trig[2];
             ForwardAppearanceSinCos(angle, trig);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, frameBlock);
+                UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, &frameBlock);
             float bx = 0.0f;
             float by = 0.0f;
             float ux;
@@ -406,16 +406,14 @@ namespace AlchemyImpl
             unsigned short indices[4];
             for (unsigned long corner = 0; corner < 4; ++corner)
             {
-                const unsigned long uIndex = streak ?
-                    (corner < 2 ? TEXTURE_FRAME_U1 : TEXTURE_FRAME_U0) :
-                    ((corner == 0 || corner == 2) ? TEXTURE_FRAME_U1 : TEXTURE_FRAME_U0);
-                const unsigned long vIndex = streak ?
-                    ((corner == 0 || corner == 2) ? TEXTURE_FRAME_V0 : TEXTURE_FRAME_V1) :
-                    (corner < 2 ? TEXTURE_FRAME_V0 : TEXTURE_FRAME_V1);
+                const bool highU = streak ? corner < 2 : (corner == 0 || corner == 2);
+                const bool lowV = streak ? (corner == 0 || corner == 2) : corner < 2;
+                const float& frameU = highU ? frameBlock.U1 : frameBlock.U0;
+                const float& frameV = lowV ? frameBlock.V0 : frameBlock.V1;
                 double v = 0.0;
                 if (corner == 0)
-                    v = LoadAppearanceScalar(frameBlock[vIndex]);
-                const double u = LoadAppearanceScalar(frameBlock[uIndex]);
+                    v = LoadAppearanceScalar(frameV);
+                const double u = LoadAppearanceScalar(frameU);
                 const long count = g_BasicDrawContext.VertCount;
                 indices[corner] = (unsigned short)g_BasicDrawContext.GetRequestedVerts();
                 if (count > (long)g_BasicDrawContext.GetRequestedVerts())
@@ -434,7 +432,7 @@ namespace AlchemyImpl
                                       ((double)c.x - px) - uy;
                 vertex->Diffuse = diffuse;
                 if (corner != 0)
-                    BitCopy(vertex->v, frameBlock[vIndex]);
+                    BitCopy(vertex->v, frameV);
                 vertex->x = (float)x;
                 double y;
                 if (streak)
@@ -474,8 +472,8 @@ namespace AlchemyImpl
             *view,
             m_NodeWorldXform);
         Transform viewWorld = viewTemporary;
-        float frameBlock[TEXTURE_FRAME_WORDS];
-        LoadSpriteFrame(frameBlock);
+        TextureFrame frameBlock;
+        LoadSpriteFrame(&frameBlock);
         float triU[3];
         float triV[3];
         LoadTriangleUVTable(m_Descriptor->Flags, triU, triV);
@@ -509,7 +507,7 @@ namespace AlchemyImpl
             const float ya = (float)((double)trig[1] * size2);
             const float xb = (float)((double)trig[0] * size);
             const float yb = (float)((double)trig[1] * size);
-            if (frameLookup && UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, frameBlock))
+            if (frameLookup && UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, &frameBlock))
             {
                 LoadTriangleUVTable(m_Descriptor->Flags, triU, triV);
                 MapTriangleUVTable(frameBlock, triU, triV, false);

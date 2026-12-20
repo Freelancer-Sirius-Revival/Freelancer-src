@@ -6,6 +6,7 @@
 // Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp and DX8TexLoader_inl.h.
 
 #include "TextureLibrary.h"
+#include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Render/Slots.h"
 
@@ -742,7 +743,7 @@ bool CTextureLibrary::CreateTextureRecord(unsigned long gpuHandle, const char* n
     entry->SetName(name);
     *out = entry;
     entry->GPUHandle = gpuHandle;
-    TextureFrame frame = {};
+    StoredTextureFrame frame = {};
     frame.UV[2] = 1.0f;
     frame.UV[3] = 1.0f;
     entry->Frames.push_back(frame);
@@ -852,11 +853,11 @@ Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
     // Late-property failures do not release earlier child refs.
     if (!ReadTextureProperty(textureFileSystem, "Frame count", &frameCount, 4))
         return GR_GENERIC;
-    TextureFrame defaultFrame = {};
+    StoredTextureFrame defaultFrame = {};
     defaultFrame.UV[2] = 1.0f;
     defaultFrame.UV[3] = 1.0f;
-    std::vector<TextureFrame> frames(frameCount, defaultFrame);
-    unsigned long frameBytes = frameCount * sizeof(TextureFrame);
+    std::vector<StoredTextureFrame> frames(frameCount, defaultFrame);
+    unsigned long frameBytes = frameCount * sizeof(StoredTextureFrame);
     FileSystemDesc rectDesc = MakeTextureDescriptor("Frame rects");
     const int rectHandle = textureFileSystem->OpenByDesc(&rectDesc);
     if (rectHandle == -1)
@@ -875,8 +876,8 @@ Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
     entry->Frames.resize(frameCount, defaultFrame);
     for (unsigned long index = 0; index < frameCount; ++index)
     {
-        const TextureFrame* source = &frames[index];
-        TextureFrame* destination = &entry->Frames[index];
+        const StoredTextureFrame* source = &frames[index];
+        StoredTextureFrame* destination = &entry->Frames[index];
         destination->ChildIndex = source->ChildIndex;
         // Plain float copies (docs/deviations.md, "Float copies through the x87 stack are plain
         // assignments").
@@ -1526,18 +1527,30 @@ void CTextureLibrary::AddRefEntryRecursive(TextureEntry* entry)
 // Helpers local to this file.
 namespace
 {
-    void WriteEmptyFrame(unsigned long* out)
+    void WriteEmptyFrame(TextureFrame* out)
     {
-        out[TEXTURE_FRAME_HANDLE] = 0;
-        out[TEXTURE_FRAME_U0] = 0;
-        out[TEXTURE_FRAME_V0] = 0;
-        out[TEXTURE_FRAME_U1] = 0x3f800000;
-        out[TEXTURE_FRAME_V1] = 0x3f800000;
+        out->Handle = 0;
+        out->U0 = 0.0f;
+        out->V0 = 0.0f;
+        out->U1 = 1.0f;
+        out->V1 = 1.0f;
+    }
+
+    // The frame's texture is the GPU handle of the child its first word selects. The UVs are
+    // copied bit for bit.
+    void WriteStoredFrame(TextureFrame* out, const TextureEntry* source,
+                          const StoredTextureFrame& value)
+    {
+        out->Handle = source->Children[value.ChildIndex]->GPUHandle;
+        BitCopy(out->U0, value.UV[0]);
+        BitCopy(out->V0, value.UV[1]);
+        BitCopy(out->U1, value.UV[2]);
+        BitCopy(out->V1, value.UV[3]);
     }
 } // namespace
 
 // Retail: 0x06ebe7f0
-Genresult TexturePlayback::ReadFrame(unsigned int frame, unsigned long* out)
+Genresult TexturePlayback::ReadFrame(unsigned int frame, TextureFrame* out)
 {
     // Caches the count lazily, then selects the child through the frame's first word.
     if (FrameCount == 0)
@@ -1553,15 +1566,13 @@ Genresult TexturePlayback::ReadFrame(unsigned int frame, unsigned long* out)
         selected = count <= 1 ? 0 : CurrentFrame;
     else if (selected >= count)
         selected = count - 1;
-    const TextureFrame& value = Source->Frames[selected];
-    out[TEXTURE_FRAME_HANDLE] = Source->Children[value.ChildIndex]->GPUHandle;
-    std::memcpy(out + TEXTURE_FRAME_U0, value.UV, sizeof(value.UV));
+    WriteStoredFrame(out, Source, Source->Frames[selected]);
     return GR_OK;
 }
 
 // A valid playback ID returns success even if ReadFrame writes an empty frame.
 // Retail: 0x06ec3310
-Genresult DACOM_API CTextureLibrary::GetFrame(int id, int frame, unsigned long* out)
+Genresult DACOM_API CTextureLibrary::GetFrame(int id, int frame, TextureFrame* out)
 {
     TexturePlayback* playback = FindPlayback(id);
     if (playback == nullptr)
@@ -1572,7 +1583,7 @@ Genresult DACOM_API CTextureLibrary::GetFrame(int id, int frame, unsigned long* 
 
 // Read a canonical frame. TEXTURE_FRAME_LAST selects the last entry and invalid indices fail.
 // Retail: 0x06ec2ee0
-Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, unsigned long* out)
+Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, TextureFrame* out)
 {
     TextureEntry* source = static_cast<TextureEntry*>(tex);
     if (source != nullptr)
@@ -1583,9 +1594,7 @@ Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, unsig
             selected = count - 1;
         if (selected < count)
         {
-            const TextureFrame& value = source->Frames[selected];
-            out[TEXTURE_FRAME_HANDLE] = source->Children[value.ChildIndex]->GPUHandle;
-            std::memcpy(out + TEXTURE_FRAME_U0, value.UV, sizeof(value.UV));
+            WriteStoredFrame(out, source, source->Frames[selected]);
             return GR_OK;
         }
     }
@@ -1842,7 +1851,7 @@ Genresult DACOM_API CTextureLibrary::CopyName(void* node, char* buf, unsigned lo
 // Helpers local to this file.
 namespace
 {
-    TextureFrame* FindMutableFrame(TextureEntry* entry, int index)
+    StoredTextureFrame* FindMutableFrame(TextureEntry* entry, int index)
     {
         if (entry == nullptr)
             return nullptr;
@@ -1860,7 +1869,7 @@ namespace
 // Retail: 0x06ec2bf0
 Genresult DACOM_API CTextureLibrary::SetFrameHandle(void* record, int index, unsigned long childIndex)
 {
-    TextureFrame* frame = FindMutableFrame(static_cast<TextureEntry*>(record), index);
+    StoredTextureFrame* frame = FindMutableFrame(static_cast<TextureEntry*>(record), index);
     if (frame == nullptr)
         return GR_GENERIC;
     frame->ChildIndex = childIndex;
@@ -1871,7 +1880,7 @@ Genresult DACOM_API CTextureLibrary::SetFrameHandle(void* record, int index, uns
 Genresult DACOM_API CTextureLibrary::SetFrameRect(void* record, int index, float u0, float v0,
                                                   float u1, float v1)
 {
-    TextureFrame* frame = FindMutableFrame(static_cast<TextureEntry*>(record), index);
+    StoredTextureFrame* frame = FindMutableFrame(static_cast<TextureEntry*>(record), index);
     if (frame == nullptr)
         return GR_GENERIC;
     frame->UV[0] = u0;

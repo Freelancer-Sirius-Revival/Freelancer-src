@@ -777,8 +777,8 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         return;
     }
 
-    unsigned long textureFrame[TEXTURE_FRAME_WORDS];
-    DALib::g_TextureLib->GetTextureFrame(layer->Texture.Texture, 0, textureFrame);
+    TextureFrame textureFrame;
+    DALib::g_TextureLib->GetTextureFrame(layer->Texture.Texture, 0, &textureFrame);
 
     // The window [t0, t1] around the ship, clamped to [0, 1] (NaN
     // kept); the span is measured against the unrounded start.
@@ -903,7 +903,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         colour1.g = (float)(colour1.g * brightness1);
         colour1.b = (float)(brightness1 * colour1.b);
 
-        Win3DBindTexture(reinterpret_cast<void*>(textureFrame[TEXTURE_FRAME_HANDLE]));
+        Win3DBindTexture(reinterpret_cast<void*>(textureFrame.Handle));
         Win3DBegin(WIN3D_TRIANGLE_STRIP);
 
         // One strip around the ring, while the (unrounded) angle stays <= 1 (NaN stops).

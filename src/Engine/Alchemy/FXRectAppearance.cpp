@@ -203,7 +203,7 @@ namespace AlchemyImpl
         CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)blend[0]);
         CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)blend[1]);
 
-        const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
+        const unsigned long frameTexture = m_Texture.GetFrame().Handle;
         CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
 
         Transform viewWorld;
@@ -271,7 +271,7 @@ namespace AlchemyImpl
         // Emit both corners at the end of the streak first. Skip position arithmetic once the
         // buffer is full, but still submit the fallback index for each missing vertex.
         void StoreRectQuad(const Vector& start, const Vector& end, const Vector& width,
-                           unsigned long diffuse, const float* frameBlock)
+                           unsigned long diffuse, const TextureFrame& frameBlock)
         {
             AlDrawContext& context = g_RectDrawContext;
             unsigned short indices[4];
@@ -279,8 +279,8 @@ namespace AlchemyImpl
             {
                 const bool atEnd = corner < 2;
                 const bool subtractWidth = (corner & 1) == 0;
-                const double v = frameBlock[atEnd ? TEXTURE_FRAME_V0 : TEXTURE_FRAME_V1];
-                const double u = frameBlock[subtractWidth ? TEXTURE_FRAME_U1 : TEXTURE_FRAME_U0];
+                const double v = atEnd ? frameBlock.V0 : frameBlock.V1;
+                const double u = subtractWidth ? frameBlock.U1 : frameBlock.U0;
                 if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 {
                     indices[corner] = (unsigned short)context.GetRequestedVerts();
@@ -334,8 +334,8 @@ namespace AlchemyImpl
         float inverseW;
         ComputeGeneralInverseTransform(m_NodeWorldXform,
             invNode, inverseW);
-        float frameBlock[TEXTURE_FRAME_WORDS];
-        LoadSpriteFrame(frameBlock);
+        TextureFrame frameBlock;
+        LoadSpriteFrame(&frameBlock);
         int lastFrame = -1;
         ICamera* const camera = g_DrawCookie;
         const Vector* const cameraPosition = camera->GetPosition();
@@ -416,7 +416,7 @@ namespace AlchemyImpl
             }
             const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->FrameRamp, innerTime, lastFrame, frameBlock);
+                UpdateParticleFrame(m_Descriptor->FrameRamp, innerTime, lastFrame, &frameBlock);
             Vector start;
             Vector end;
             RectEndpoints(position, velocity, speed, length, centered, stretch, start, end);

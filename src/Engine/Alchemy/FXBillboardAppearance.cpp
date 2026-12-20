@@ -128,21 +128,21 @@ namespace AlchemyImpl
             BitCopy(loaded, bits);
         }
 
-        void FlipFrame(unsigned long flags, float* frameBlock, bool loadEnd)
+        void FlipFrame(unsigned long flags, TextureFrame* frameBlock, bool loadEnd)
         {
             if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
             {
                 if (loadEnd)
-                    FlipAxis(frameBlock[TEXTURE_FRAME_U1], frameBlock[TEXTURE_FRAME_U0]);
+                    FlipAxis(frameBlock->U1, frameBlock->U0);
                 else
-                    FlipAxis(frameBlock[TEXTURE_FRAME_U0], frameBlock[TEXTURE_FRAME_U1]);
+                    FlipAxis(frameBlock->U0, frameBlock->U1);
             }
             if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
             {
                 if (loadEnd)
-                    FlipAxis(frameBlock[TEXTURE_FRAME_V1], frameBlock[TEXTURE_FRAME_V0]);
+                    FlipAxis(frameBlock->V1, frameBlock->V0);
                 else
-                    FlipAxis(frameBlock[TEXTURE_FRAME_V0], frameBlock[TEXTURE_FRAME_V1]);
+                    FlipAxis(frameBlock->V0, frameBlock->V1);
             }
         }
     } // namespace
@@ -602,14 +602,14 @@ namespace AlchemyImpl
         return m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
     }
 
-    void CFXBillboardAppearance::LoadSpriteFrame(float* frameBlock) const
+    void CFXBillboardAppearance::LoadSpriteFrame(TextureFrame* frameBlock) const
     {
-        std::memcpy(frameBlock, m_Texture.GetFrame(), TEXTURE_FRAME_WORDS * sizeof(float));
+        *frameBlock = m_Texture.GetFrame();
         FlipFrame(m_Descriptor->Flags, frameBlock, false);
     }
 
     bool CFXBillboardAppearance::UpdateParticleFrame(INestedSingleRamp* ramp, const float& innerTime,
-                                                    int& lastFrame, float* frameBlock)
+                                                    int& lastFrame, TextureFrame* frameBlock)
     {
         const double position = ForwardAppearanceSingleEval(ramp, m_AppearanceOuterTime, innerTime);
         const std::int32_t span = (std::int32_t)(m_Texture.GetFrameCount() - 1u);

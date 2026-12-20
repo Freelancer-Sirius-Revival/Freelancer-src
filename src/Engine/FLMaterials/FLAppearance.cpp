@@ -998,9 +998,9 @@ namespace
         }
         else
         {
-            unsigned long frame[TEXTURE_FRAME_WORDS];
-            if (texture.Library->GetTextureFrame(texture.Record, 0, frame) >= 0)
-                handle = frame[TEXTURE_FRAME_HANDLE];
+            TextureFrame frame;
+            if (texture.Library->GetTextureFrame(texture.Record, 0, &frame) >= 0)
+                handle = frame.Handle;
         }
         if (handle == 0)
             return (Genresult)-1;

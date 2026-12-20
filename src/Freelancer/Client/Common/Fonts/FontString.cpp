@@ -561,11 +561,10 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
             float v1 = (float)((double)col->UsedH /
                                           (double)(int)col->PageH);
             // A batch frame for every page, before any clipping. Only the texture is set: the
-            // records carry their own UVs, so the four rect words are zero.
-            unsigned long frame[TEXTURE_FRAME_WORDS] = {
-                (unsigned long)reinterpret_cast<uintptr_t>(col->Texture), 0ul, 0ul,
-                0ul, 0ul};
-            ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
+            // records carry their own UVs, so the frame's rectangle is zero.
+            TextureFrame const frame = {(unsigned long)reinterpret_cast<uintptr_t>(col->Texture),
+                                        0.0f, 0.0f, 0.0f, 0.0f};
+            ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
             // The shadow quad is offset from the unclipped corners.
             float clipX0 = x0;
             float clipY0 = y0;
@@ -1660,10 +1659,10 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
     float const x0 = (float)(std::floor((double)org->x) - 0.5);
     float const y0 = (float)(std::floor((double)org->y) - 0.5);
-    // The records below carry their own UVs, so the frame's four rect words are zero.
-    unsigned long frame[TEXTURE_FRAME_WORDS] = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture),
-                              0ul, 0ul, 0ul, 0ul};
-    ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
+    // The records below carry their own UVs, so the frame's rectangle is zero.
+    TextureFrame const frame = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture), 0.0f,
+                                0.0f, 0.0f, 0.0f};
+    ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     if (face->LayoutGen != g_FontLayoutGeneration)
     {
         face->Rebuild();

@@ -212,7 +212,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
-        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[TEXTURE_FRAME_HANDLE]);
+        void* const frameTexture = reinterpret_cast<void*>(m_Texture.GetFrame().Handle);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         ICamera* const camera = g_DrawCookie;
@@ -239,7 +239,7 @@ namespace AlchemyImpl
         // The two diagonals use different Z precision. Keep the unrounded axis for the sum only.
         void StorePerpQuad(const Vector& position, const Vector& newAxis, double normalizedX,
                            float normalizedY, float normalizedZ, float halfSize,
-                           unsigned long diffuse, const float* frameBlock)
+                           unsigned long diffuse, const TextureFrame& frameBlock)
         {
             const float scaledNormalX = (float)(normalizedX * halfSize);
             const float scaledNormalY = (float)((double)normalizedY * halfSize);
@@ -255,8 +255,8 @@ namespace AlchemyImpl
             const double differenceY = (double)scaledAxisY - scaledNormalY;
             const double differenceZ = (double)scaledAxisZ - scaledNormalZ;
             AlDrawContext& context = g_PerpDrawContext;
-            const double v0 = frameBlock[TEXTURE_FRAME_V0];
-            const double u1 = frameBlock[TEXTURE_FRAME_U1];
+            const double v0 = frameBlock.V0;
+            const double u1 = frameBlock.U1;
             unsigned short indexA;
             if ((long)context.VertCount > (long)context.GetRequestedVerts())
                 indexA = (unsigned short)context.GetRequestedVerts();
@@ -282,10 +282,10 @@ namespace AlchemyImpl
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->z = vertexBZ;
-                BitCopy(vertex->u, frameBlock[TEXTURE_FRAME_U0]);
+                BitCopy(vertex->u, frameBlock.U0);
                 vertex->x = (float)((double)position.x - sumX);
                 vertex->Diffuse = diffuse;
-                BitCopy(vertex->v, frameBlock[TEXTURE_FRAME_V0]);
+                BitCopy(vertex->v, frameBlock.V0);
                 vertex->y = (float)vertexBY;
                 context.LockedVerts = vertex + 1;
                 indexB = context.VertCount;
@@ -300,10 +300,10 @@ namespace AlchemyImpl
             {
                 AlchemyVertex* const vertex = context.LockedVerts;
                 vertex->z = vertexCZ;
-                BitCopy(vertex->u, frameBlock[TEXTURE_FRAME_U1]);
+                BitCopy(vertex->u, frameBlock.U1);
                 vertex->x = (float)((double)sumX + position.x);
                 vertex->Diffuse = diffuse;
-                BitCopy(vertex->v, frameBlock[TEXTURE_FRAME_V1]);
+                BitCopy(vertex->v, frameBlock.V1);
                 vertex->y = (float)vertexCY;
                 context.LockedVerts = vertex + 1;
                 indexC = context.VertCount;
@@ -315,8 +315,8 @@ namespace AlchemyImpl
             else
             {
                 AlchemyVertex vertex;
-                vertex.v = frameBlock[TEXTURE_FRAME_V1];
-                vertex.u = frameBlock[TEXTURE_FRAME_U0];
+                vertex.v = frameBlock.V1;
+                vertex.u = frameBlock.U0;
                 vertex.Diffuse = diffuse;
                 vertex.z = (float)((double)position.z - differenceZ);
                 vertex.y = (float)((double)position.y - differenceY);
@@ -349,8 +349,8 @@ namespace AlchemyImpl
         float inverseW;
         ComputeGeneralInverseTransform(m_NodeWorldXform,
                                        invNode, inverseW);
-        float frameBlock[TEXTURE_FRAME_WORDS];
-        LoadSpriteFrame(frameBlock);
+        TextureFrame frameBlock;
+        LoadSpriteFrame(&frameBlock);
         int lastFrame = -1;
         ICamera* const camera = g_DrawCookie;
         Vector cameraPosition = *camera->GetPosition();
@@ -440,7 +440,7 @@ namespace AlchemyImpl
             }
             const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->TexFrameRamp, innerTime, lastFrame, frameBlock);
+                UpdateParticleFrame(m_Descriptor->TexFrameRamp, innerTime, lastFrame, &frameBlock);
             const float normalX = (float)(((double)velocity.z * previousAxis.y) -
                 ((double)velocity.y * previousAxis.z));
             const float normalY = (float)(((double)previousAxis.z * velocity.x) -
