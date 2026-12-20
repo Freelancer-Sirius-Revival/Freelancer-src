@@ -215,7 +215,6 @@ int CPatrolRoute::Update(std::list<CObjListDirective*>* out)
 // Points[m_NextPoint]: the point itself when within 10000 of the ship
 // (g_GuideLaneEntryRangeSquared; NaN counts as within), else 10000 from the ship in its
 // direction (each product rounded to float).
-// A GotoVec to that position is then built and released unused.
 // Retail: 0x06f0bc40
 bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,
@@ -255,19 +254,7 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
         outPosition.y = (float)((double)sy + from.y);
         outPosition.z = (float)((double)sz + from.z);
     }
-
-    RefHandle<CObjListDirective> unused;
-    CreateObjListDirective(OBJLIST_GOTO_VEC, &unused.Pointer);
-    static_cast<CObjListGotoVec*>(unused.Pointer)
-        ->SetDestination(&outPosition, PATROL_POINT_RANGE, -1.0f, 0, false, false);
     return true;
-}
-
-// Nothing.
-// Retail: 0x06ebf6f0
-void CPatrolRoute::Slot7(unsigned int param1)
-{
-    (void)param1;
 }
 
 // Turn back on an open path. On a loop skip the opposite endpoint when wrapping.
@@ -1264,15 +1251,13 @@ void CPatrolGuide::OnScanStateChange(bool scanning)
     m_Scanner->SetScanEnabled(scanning && m_Undocked);
 }
 
-// An empty local leg list, the ship's position and m_DestinationID's location are made first
-// and never read. The route's RequestFleeDestination answers; when it refuses: FLEE_DEST_DOCK
+// The ship's position and m_DestinationID's location are fetched first and never read. The route's RequestFleeDestination answers; when it refuses: FLEE_DEST_DOCK
 // at m_DestinationID. Always true.
 // Retail: 0x06f0b1e0
 bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,
                                           float& outFloat)
 {
-    std::list<NNPathLeg> unusedLegs;
     Vector const shipPosition = GetShipPosition(m_Ship);
     (void)shipPosition;
     Vector targetPosition;

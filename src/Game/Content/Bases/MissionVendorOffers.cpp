@@ -45,7 +45,6 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
     request.PlayerID = player->GetPlayerID();
     request.OfferBase = baseID;
     request.OfferGroup = (int)group;
-    request.Difficulty = 0.0f;
 
     // Any other result ("no offer") is retried, up to five attempts in all; RM_CREATE_OK,
     // RM_CREATE_NO_ENEMY_GROUP and RM_CREATE_NO_OBJECTIVE end the loop.
@@ -205,7 +204,6 @@ namespace
                         request.PlayerID = state->GetPlayerID();
                         request.OfferBase = base->BaseID;
                         request.OfferGroup = (int)picked->first;
-                        request.Difficulty = 0.0f;
                         request.Difficulty = PickRmMissionDifficulty(
                             state, pickedType->MinDifficulty, pickedType->MaxDifficulty);
 
@@ -289,7 +287,6 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     int const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
 
     // The reason is reported whatever it is.
-    factions.Items.clear();
     pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), (MVEmptyReason)reason);
 
     for (std::vector<BarMissionOfferData>::iterator offer = offers.begin();

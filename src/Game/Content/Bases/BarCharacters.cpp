@@ -157,8 +157,6 @@ CBarMissionOffer::~CBarMissionOffer()
 BarOffer::~BarOffer()
 {
     ReleaseObject();
-    Object = nullptr;
-    Kind = BAR_OFFER_NONE;
 }
 
 // Retail: 0x06ea7bf0
@@ -211,8 +209,6 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
     character.RoomID = desc->RoomID;
     // The count is cut to the accessory slots.
     character.Cost.CopyFrom(&desc->Appearance);
-    character.FactionID = NO_AFFILIATION;
-    character.BehaviorID = NO_BASE_DB_HANDLE;
 
     pub::GF::GetCostumeSkeletonGender(character.Cost, Gender);
 
@@ -289,7 +285,6 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
         CBarMissionOffer* missionOffer = static_cast<CBarMissionOffer*>(Object);
         BarMissionOfferData const* data = &missionOffer->GetData();
         FmtStr unused;
-        FindContentPlayerState(state->GetPlayerID());                            // result unused
         if (state->GetGroupLiveMission() == 0)
         {
             unsigned int controller = pub::Controller::Create(

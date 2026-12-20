@@ -174,9 +174,8 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
 // Retail: 0x06eec1f0
 FixedString<0x40> MakeTString64(char const* str)
 {
-    // {0, ""} first, then the clamped copy (FixedString::operator= semantics).
+    // The clamped copy (FixedString::operator= semantics).
     FixedString<0x40> result;
-    result.Clear();
     result = str;
     return result;
 }
@@ -289,8 +288,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
     }
     case GCS_OBJECT_REFERENCE_ROLLED_NUMBER:
     {
-        // The NPC's rolled value (the call's result is not read); a player gets 1 (the
-        // player lookup is called, its result dropped).
+        // The NPC's rolled value (the call's result is not read); a player gets 1.
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
@@ -298,8 +296,6 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
             FormatTString64(&result, "gcs_misc_number_%d-", value);
             return result;
         }
-        unsigned int shipID = object->SpaceObjID;
-        FindContentPlayerStateByShip(&shipID);
         FormatTString64(&result, "gcs_misc_number_%d-", s_PlayerSecondNumber);
         return result;
     }
@@ -792,9 +788,8 @@ CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* system, unsigned int speak
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
-    // The speaker's own ship (not null-tested); the dock's lookup is unused.
+    // The speaker's own ship (not null-tested).
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    System->FindShipOrSolar(Listener);
     if (rand() / 32768 != 0)
         return;
     BeginText(10);
@@ -835,10 +830,9 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
 {
     // The highest terminal index whose number is spoken as one name.
     constexpr int MAX_ONE_NAME_TERMINAL_INDEX = 20;
-    // The ship's lookup is unused. No rand() test.
+    // No rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
-    System->FindShip(Listener);
     if (dockType == TERM_RING)
     {
         // Landing.
@@ -1508,8 +1502,6 @@ CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* system, unsigned int
     // receiver 0 and the client plays it as chatter on channel B (no talking head).
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
-    // The speaker's ship lookup is unused.
-    System->FindShip(Speaker);
     CContentSpaceObj* const target = System->FindShip(targetID);
     if (target == nullptr)
     {

@@ -289,5 +289,5 @@ void __cdecl BuildContentBases();
 void __cdecl LoadDynBaseInfo(INIReader* reader);
 // Empty the table (UnloadContentGameTables).
 void __cdecl UnloadContentBases();
-// GameSupport SAVE_GAME -- walks the table and writes nothing.
+// GameSupport SAVE_GAME -- writes nothing.
 void __cdecl SaveContentBases(FILE* file);

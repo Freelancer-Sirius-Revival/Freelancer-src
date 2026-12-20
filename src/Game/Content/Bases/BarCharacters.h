@@ -99,7 +99,7 @@ struct BarOffer
     BarOffer(BarOffer const& other);
     // Release the old object, copy, AddRef the new one.
     BarOffer& operator=(BarOffer const& other);
-    // Release, then Kind = BAR_OFFER_NONE, Object = null.
+    // Release.
     ~BarOffer();
 
     // The shared "release a bribe or mission object" step of the destructor and operator=.

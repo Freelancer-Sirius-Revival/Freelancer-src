@@ -89,7 +89,6 @@ CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
     : m_System(event->System)
     , m_Speaker(event->Speaker)
     , m_Listener(event->Listener)
-    , m_DockIndex(event->DockIndex)
     , m_TerminalType(event->TerminalType)
 {
     m_Lines.reserve(2);

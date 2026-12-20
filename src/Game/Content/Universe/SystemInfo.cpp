@@ -1368,7 +1368,7 @@ void __cdecl ClearSystemInfos()
     g_SystemInfos.clear();
 }
 
-// Rebuild the system table. Saved nicknames are looked up without restoring any fields.
+// Rebuild the system table. Saved nicknames are read without restoring any fields.
 // Retail: 0x06f76200
 void __cdecl LoadDynSysInfo(INIReader* reader)
 {
@@ -1383,25 +1383,17 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
             if (!reader->IsValue("nickname"))
                 continue;
 
-            // The find result is discarded.
             unsigned int systemID;
             pub::GetSystemID(systemID, reader->GetValueString());
-            std::map<unsigned int, CSystemInfo>::iterator found =
-                g_SystemInfos.find(systemID);
-            (void)found;
             break;
         }
     }
 }
 
-// Walks the table and does nothing with it.
+// Does nothing.
 // Retail: 0x06f76350
 void __cdecl VisitSystemInfos()
 {
-    for (std::map<unsigned int, CSystemInfo>::iterator it = g_SystemInfos.begin();
-         it != g_SystemInfos.end(); ++it)
-    {
-    }
 }
 
 // "Player" uses FindContentPlayerStateByLiveMission, else in single player the first state of
@@ -1481,14 +1473,10 @@ int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const* classIDs, i
                                                            : *group;
             if (!IsGroupAtDockBase(&ownerGroup, id))
                 continue;
-            // The type is tested again (always clear here).
-            if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-            {
-                unsigned int dockingTarget;
-                pub::SpaceObj::GetDockingTarget(*id, dockingTarget);
-                if (dockingTarget == 0)
-                    continue;
-            }
+            unsigned int dockingTarget;
+            pub::SpaceObj::GetDockingTarget(*id, dockingTarget);
+            if (dockingTarget == 0)
+                continue;
         }
         out->push_back(*id);
     }

@@ -459,7 +459,6 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     position.Position = {0.0f, 0.0f, (float)(*direction * s_LaneAttackerDistance)};
     position.Weight = 80.0f;
     attack->Positions.push_back(position);
-    attack->FormationsToSpawn = 1;
     attack->ControllerID = g_SpacePopControllerID;
 
     // Per formation to spawn, the encounter formation as a formation line: formation_by_class

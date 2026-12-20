@@ -15,7 +15,6 @@
 #include "Core/ContentStageNames.h"
 #include "GenericScripts.h"
 #include "MissionVendorOffers.h"
-#include "BasePop.h"
 #include "RandomMissions/RandomMission.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -178,11 +177,8 @@ namespace
     // answers of docked players.
     struct CBaseSupport : IDLL
     {
-    private:
-        unsigned int m_ControllerID;
-
     public:
-        explicit CBaseSupport(unsigned int const& controllerID);
+        CBaseSupport();
         ~CBaseSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
@@ -193,8 +189,7 @@ namespace
 
     // No heartbeat is registered.
     // Retail: 0x06eb4ad0
-    CBaseSupport::CBaseSupport(unsigned int const& controllerID)
-        : m_ControllerID(controllerID)
+    CBaseSupport::CBaseSupport()
     {
         LoadGenericScripts("scripts\\gcs\\genericScripts.ini");
     }
@@ -389,7 +384,6 @@ namespace
             // A player left a base.
             pub::Controller::BaseMessage const* msg =
                 static_cast<pub::Controller::BaseMessage const*>(parms);
-            FindContentPlayerState(msg->PlayerID);                            // result unused
             CContentBase* base = FindContentBaseInfo(&msg->BaseID);
             std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
             // A player without a visit record still reaches the base test.
@@ -405,11 +399,6 @@ namespace
             }
             if (base == nullptr)
                 break;
-            if (BasePopHasPlayer(msg->PlayerID))
-            {
-                // BasePop is expected to have let the player go. The base is unloaded either
-                // way.
-            }
             base->Unload();
             break;
         }
@@ -440,7 +429,6 @@ namespace
             // To controller 0.
             pub::Controller::RumorHeardMessage rumorMsg;
             rumorMsg.PlayerID = select->PlayerID;
-            rumorMsg.Role.Clear();
             rumorMsg.Role = character->Role.Data;
             unsigned int const noController = 0;
             pub::Controller::_SendMessage(noController, pub::Controller::Message::RUMOR_HEARD, &rumorMsg);
@@ -485,7 +473,7 @@ void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
     BuildMissionVendorOffers(state->GetBaseRecord(), &visit->second, state);
 }
 
-IDLL* CreateBaseSupport(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateBaseSupport(char const* /*Name*/, unsigned int /*ControllerID*/, void const* /*Parms*/)
 {
-    return new (std::nothrow) CBaseSupport(controllerID);
+    return new (std::nothrow) CBaseSupport();
 }

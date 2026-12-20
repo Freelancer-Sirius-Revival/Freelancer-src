@@ -57,10 +57,8 @@ bool CharacterEncounter::Load(char const* path)
                 continue;
             do
             {
-                // The action record's text is emptied on every line; its type is written
-                // only by the action keys below.
+                // The action record's type is written only by the action keys below.
                 CharacterEncounterAction action;
-                action.Text.Clear();
                 bool actionFlag = true;
                 if (reader.IsValue("Location"))
                 {

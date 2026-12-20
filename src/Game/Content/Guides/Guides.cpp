@@ -668,14 +668,12 @@ CContentGuide* CTradeGuide::Clone()
     return new CTradeGuide(*this);
 }
 
-// An outer local directive list that nothing fills is built and torn down on the way out. An
-// m_State above TRADE_GUIDE_LAUNCH spins the loop.
+// An m_State above TRADE_GUIDE_LAUNCH spins the loop.
 // Fly to the destination and request docking. Without a docking entry, begin the return
 // trip immediately. Otherwise wait for the delay and launch first.
 // Retail: 0x06f07240
 void CTradeGuide::Start()
 {
-    MissionDirectiveList unusedDirectives;
     for (;;)
     {
         switch (m_State)
@@ -840,7 +838,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
 // Type 4: wander
 // ---------------------------------------------------------------------------------------
 
-// CreateGuide case 4: m_State 0, no directive, m_Zone = desc->WanderZone,
+// CreateGuide case 4: no directive, m_Zone = desc->WanderZone,
 // m_MinRange / m_MaxRange / m_Height = g_WanderMinRange / g_WanderMaxRange / 500.
 CWanderGuide::CWanderGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
@@ -851,7 +849,6 @@ CWanderGuide::CWanderGuide(CGuideDesc const* desc)
 // m_Directive copied and AddRef'ed when set (the holder's copy).
 CWanderGuide::CWanderGuide(CWanderGuide const& other)
     : CTargetGuide(other)
-    , m_State(other.m_State)
     , m_Directive(other.m_Directive)
     , m_Zone(other.m_Zone)
     , m_MinRange(other.m_MinRange)
@@ -868,12 +865,6 @@ CWanderGuide::~CWanderGuide() = default;
 CContentGuide* CWanderGuide::Clone()
 {
     return new CWanderGuide(*this);
-}
-
-// Retail: 0x06f061a0
-void CWanderGuide::Reset()
-{
-    m_State = 0;
 }
 
 // Retail: 0x06f0af30
@@ -900,9 +891,6 @@ void CWanderGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 // Retail: 0x06f0b410
 void CWanderGuide::Start()
 {
-    if (m_State == 0)
-        m_State = 1;
-
     Vector const shipPosition = GetShipPosition(m_Ship);
     CSystemInfo* system = m_Ship->GetSystem();
     Vector obstacle;

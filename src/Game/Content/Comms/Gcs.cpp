@@ -544,7 +544,6 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
     Vector center = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(*systemID, objects, MAX_HAIL_TARGETS, center, -1.0f,
                              OBJ_STATION | OBJ_CAPITAL, count);
-    FindSystemInfo(systemID);   // result unused
 
     for (unsigned int index = 0; index < count; ++index)
     {

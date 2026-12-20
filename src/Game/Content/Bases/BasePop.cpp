@@ -42,7 +42,6 @@ namespace
         bool HasPlayer(unsigned int playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
 
     private:
-        unsigned int m_ControllerID;
         // Player id -> the bar characters BasePop created for that player's room visit. The
         // destructor only destroys this map.
         std::map<unsigned int, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
@@ -215,13 +214,9 @@ namespace
 
     // Retail: 0x06eb2870
     CBasePop::CBasePop(unsigned int controllerID)
-        : m_ControllerID(controllerID)
     {
-        pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
-        if (s_BasePopInstance != nullptr)
-        {
-            // A second BasePop takes over s_BasePopInstance.
-        }
+        pub::Controller::SetHeartbeatInterval(controllerID, -1.0f);
+        // A second BasePop takes over s_BasePopInstance.
         s_BasePopInstance = this;
     }
 

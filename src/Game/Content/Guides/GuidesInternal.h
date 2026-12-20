@@ -258,8 +258,6 @@ public:
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
                                         float& outFloat);
-    // Nothing. Nothing calls it; its purpose is not known.
-    virtual void Slot7(unsigned int param1);
 
     // m_NextPoint one step on (turning at the path's ends, wrapping on a loop).
     void AdvancePoint();
@@ -423,11 +421,9 @@ public:
 
     CContentGuide* Clone() override;
     void Start() override;
-    void Reset() override;
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;
 
 private:
-    int m_State = 0;                               // set to 1 by Start
     // The directive Start hands out (ref-holding member).
     RefHandle<CObjListDirective> m_Directive;
     unsigned int const* m_Zone = nullptr;          // desc WanderZone; *m_Zone = the zone id

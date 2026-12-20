@@ -683,7 +683,6 @@ private:
     CSystemInfo* m_System;
     unsigned int m_Speaker;               // the dock
     unsigned int m_Listener;              // the ship
-    int m_DockIndex;
     unsigned int m_TerminalType;
 };
 

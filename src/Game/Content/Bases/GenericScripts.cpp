@@ -218,7 +218,7 @@ char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsi
         else
         {
             unsigned int const index = PickIndex((unsigned int)candidates.size());
-            chosen = index < candidates.size() ? candidates[index] : scripts.end();
+            chosen = candidates[index];
         }
     }
     else if (scripts.empty())

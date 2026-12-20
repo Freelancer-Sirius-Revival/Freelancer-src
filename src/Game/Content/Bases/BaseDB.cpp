@@ -447,7 +447,7 @@ void __cdecl BuildContentBases()
     }
 }
 
-// Rebuild from the game data. Saved base nicknames are looked up and discarded.
+// Rebuild from the game data. Saved base nicknames are read and discarded.
 // Retail: 0x06eabf40
 void __cdecl LoadDynBaseInfo(INIReader* reader)
 {
@@ -463,10 +463,8 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
             if (!reader->IsValue("nickname"))
                 continue;
 
-            // The base is looked up and the result discarded.
             unsigned int id;
             pub::GetBaseID(id, reader->GetValueString());
-            s_ContentBases.find(id);
             break;
         } while (reader->ReadValue());
     }
@@ -478,14 +476,10 @@ void __cdecl UnloadContentBases()
     s_ContentBases.clear();
 }
 
-// Iterates the whole table with an empty body.
+// Writes nothing.
 // Retail: 0x06eac090
 void __cdecl SaveContentBases(FILE* /*File*/)
 {
-    for (std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.begin();
-         it != s_ContentBases.end(); ++it)
-    {
-    }
 }
 
 // Declared in BarCharacters.h with the bar code (BarCharacters.cpp); the definition stays here
@@ -521,24 +515,22 @@ CSystemInfo* CContentBase::GetSystemInfo() const
 // Types and helpers local to this file.
 namespace
 {
-    // The object enumerator of CContentBase::FindDockObject: the nickname id, ids name and
-    // position of the first object that docks with BaseID.
+    // The object enumerator of CContentBase::FindDockObject: the nickname id and position of
+    // the first object that docks with BaseID.
     struct CBaseDockObjectFinder : public pub::System::CSysObjEnumerator
     {
         unsigned int BaseID = 0;
-        int* OutIDsName = nullptr;
         Vector* OutPosition = nullptr;
         unsigned int* OutNickname = nullptr;
 
         // DockWith != base -> go on; else nickname id (pub::GetNicknameID of the record's
-        // name), ids name, position, stop.
+        // name), position, stop.
         // Retail: 0x06eac560
         bool OnObject(pub::System::SysObj const* object) override
         {
             if (object->DockWith != BaseID)
                 return true;
             *OutNickname = pub::GetNicknameID(object->Nickname);
-            *OutIDsName = object->IDsName;
             *OutPosition = object->Pos;
             return false;
         }
@@ -549,10 +541,8 @@ namespace
 unsigned int CContentBase::FindDockObject(Vector* outPosition) const
 {
     unsigned int nickname = 0;
-    int idsName = 0;
     CBaseDockObjectFinder finder;
     finder.BaseID = BaseID;
-    finder.OutIDsName = &idsName;
     finder.OutPosition = outPosition;
     finder.OutNickname = &nickname;
 
