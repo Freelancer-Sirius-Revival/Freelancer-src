@@ -43,15 +43,15 @@ enum ThornAudioProp
 
 struct CThornSound : CThornComponent
 {
-    CThornSound(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
     ~CThornSound() override;
 
     // The template: background music / ambience take the global source, anything else (not a
     // voice line) its sound archetype.
-    void BindTemplate(char const* inTemplate, unsigned char inVoice);
+    void BindTemplate(char const* templateName, unsigned char voice);
     // MallocStrcpy of the speaker unless it is null.
-    void SetSpeaker(char const* inSpeaker);
-    void SetSpatial(unsigned char inSpatial);
+    void SetSpeaker(char const* speaker);
+    void SetSpatial(unsigned char spatial);
     // True for a voice line with m_HoldScript set whose handle's IsFinished answers true.
     bool IsHoldingScript() const;
 
@@ -119,7 +119,7 @@ private:
 struct CThornPlayerEngineSound : CThornComponent
 {
     // Base ctor, m_Attenuation = 0.
-    CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* inOwner,
+    CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* owner,
                             ThornEntitySnap const* desc);
 
     // ISoundControl
@@ -140,7 +140,7 @@ private:
 
 struct CThornSoundReference : CThornReference
 {
-    CThornSoundReference(Csys const& scriptFrame, GFScript* inOwner,
+    CThornSoundReference(Csys const& scriptFrame, GFScript* owner,
                          ThornEntitySnap const* desc);
     // m_Target = null, base dtor.
     ~CThornSoundReference() override;

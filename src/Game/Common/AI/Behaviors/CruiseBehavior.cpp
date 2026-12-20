@@ -9,8 +9,8 @@
 #include "Common/SystemManager.h"
 
 // Retail: 0x062ce360
-CCruiseBehavior::CCruiseBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CCruiseBehavior::CCruiseBehavior(int typeID)
+    : CBehavior(typeID)
 {
 }
 

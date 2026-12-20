@@ -38,7 +38,7 @@ void OnBaseEnter(unsigned int sessionID);
 // packages of the visit stay counted for the save that follows.
 void OnBaseExit(unsigned int sessionID);
 // The session's ship entered (true) or left (false) a trade lane.
-void OnTradeLane(unsigned int sessionID, bool inLane);
+void OnTradeLane(unsigned int sessionID, bool isInLane);
 // The server moved the session's ship to target for an admin ("/teleport"): the first position
 // report near target starts the motion measure again, so the jump is not logged.
 void OnAdminTeleport(unsigned int sessionID, Vector const& target);

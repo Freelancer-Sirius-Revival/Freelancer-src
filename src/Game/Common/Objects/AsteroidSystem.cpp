@@ -122,7 +122,8 @@ namespace
 
 // The seed selects both occupancy and rotation. An empty cube leaves the matrix untouched.
 // Retail: 0x062a4010
-bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, AxisRotations const& rot, float freq)
+bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisRotations const& rot,
+                                    float freq)
 {
     // freq is the probability of an empty cube.
     unsigned randState = seed;
@@ -158,30 +159,30 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, Axi
     double s = X87Sin((double)angleX);
     for (int col = 0; col < 3; ++col)
     {
-        float const a = inOutOrient->e[1][col];
-        float const b = inOutOrient->e[2][col];
-        inOutOrient->e[1][col] = (float)(a * c - b * s);
-        inOutOrient->e[2][col] = (float)(b * c + a * s);
+        float const a = outOrient->e[1][col];
+        float const b = outOrient->e[2][col];
+        outOrient->e[1][col] = (float)(a * c - b * s);
+        outOrient->e[2][col] = (float)(b * c + a * s);
     }
 
     c = X87CosF((double)angleY);
     s = X87Sin((double)angleY);
     for (int col = 0; col < 3; ++col)
     {
-        float const a = inOutOrient->e[0][col];
-        float const b = inOutOrient->e[2][col];
-        inOutOrient->e[0][col] = (float)(a * c + b * s);
-        inOutOrient->e[2][col] = (float)(b * c - a * s);
+        float const a = outOrient->e[0][col];
+        float const b = outOrient->e[2][col];
+        outOrient->e[0][col] = (float)(a * c + b * s);
+        outOrient->e[2][col] = (float)(b * c - a * s);
     }
 
     c = X87CosF((double)angleZ);
     s = X87Sin((double)angleZ);
     for (int col = 0; col < 3; ++col)
     {
-        float const a = inOutOrient->e[0][col];
-        float const b = inOutOrient->e[1][col];
-        inOutOrient->e[0][col] = (float)(a * c - b * s);
-        inOutOrient->e[1][col] = (float)(b * c + a * s);
+        float const a = outOrient->e[0][col];
+        float const b = outOrient->e[1][col];
+        outOrient->e[0][col] = (float)(a * c - b * s);
+        outOrient->e[1][col] = (float)(b * c + a * s);
     }
 
     return true;

@@ -76,11 +76,11 @@ JumpGateRingFX::JumpGateRingFX()
 }
 
 // Retail: 0x00502ba0
-JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
+JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
 {
     // A null solar is reported but used.
-    Solar = inSolar;
-    if (inSolar == nullptr)
+    Solar = solar;
+    if (solar == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "null solar passed to JumpGateEffect constructor");
@@ -392,7 +392,7 @@ void JumpEffectDescsClear()
 }
 
 // Retail: 0x005038c0
-JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
+JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship)
 {
     // The four companions are zeroed by their constructors.
     TunnelEffect.Clear();
@@ -417,19 +417,19 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
     JumpOutTime = 0.0f;
     Ambient = nullptr;
     Color = nullptr;
-    Ship = inShip;
+    Ship = ship;
 }
 
 // Take timings from the gate and bind the tunnel to the player's ship only.
 // Retail: 0x00503440
-JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* gateSolar)
+JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* gateSolar)
 {
     TunnelEffect.Clear();
     TransformSetIdentity(GateHardpointFrame);
 
     // A null gate solar or ship returns at once, everything else as the member constructors
     // left it.
-    if (gateSolar == nullptr || inShip == nullptr)
+    if (gateSolar == nullptr || ship == nullptr)
         return;
 
     Desc = JumpShipEffectDescGet();
@@ -439,7 +439,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
               "no JumpShipEffect descriptor found");
     }
 
-    Ship = inShip;
+    Ship = ship;
     Tunnel = nullptr;
     TunnelEffectKilled = 0;
     Clock = 0.0f;

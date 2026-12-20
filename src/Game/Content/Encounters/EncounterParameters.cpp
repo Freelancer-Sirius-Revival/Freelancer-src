@@ -306,8 +306,8 @@ EncounterParameters::EncounterParameters()
 
 // Retail: 0x06ef3830
 EncounterParameters::EncounterParameters(INIReader* reader, unsigned int const* id,
-                                           unsigned int const* inSystemID)
-    : m_SystemID(*inSystemID)
+                                           unsigned int const* systemID)
+    : m_SystemID(*systemID)
     , m_ZoneID(0)
     , m_RerollInterval(0.0f)
     , m_LastRerollTime(-1.0f)

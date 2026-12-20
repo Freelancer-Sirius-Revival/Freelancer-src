@@ -32,7 +32,7 @@ struct CContentPlayerState;         // ContentPlayerState.h
 class CRmSolarMessage : public CStateMachineMessage
 {
 public:
-    CRmSolarMessage(unsigned int type, unsigned int inObjectID);
+    CRmSolarMessage(unsigned int type, unsigned int objectID);
     CStateMachineMessage* Clone() const override;
 
     unsigned int ObjectID;
@@ -43,7 +43,7 @@ public:
 class CRmLootMessage : public CStateMachineMessage
 {
 public:
-    CRmLootMessage(unsigned int type, unsigned int inObjectID, unsigned int inValue);
+    CRmLootMessage(unsigned int type, unsigned int objectID, unsigned int value);
     CStateMachineMessage* Clone() const override;
 
     unsigned int ObjectID;
@@ -55,8 +55,8 @@ public:
 class CRmLootPlayerMessage : public CStateMachineMessage
 {
 public:
-    CRmLootPlayerMessage(unsigned int type, unsigned int inObjectID, unsigned int inShipID,
-                         unsigned int inBaseID);
+    CRmLootPlayerMessage(unsigned int type, unsigned int objectID, unsigned int shipID,
+                         unsigned int baseID);
     CStateMachineMessage* Clone() const override;
 
     unsigned int ObjectID;
@@ -69,7 +69,7 @@ public:
 class CRmShipMessage : public CStateMachineMessage
 {
 public:
-    CRmShipMessage(unsigned int type, unsigned int inGroup, unsigned int inObjectID);
+    CRmShipMessage(unsigned int type, unsigned int group, unsigned int objectID);
     CStateMachineMessage* Clone() const override;
 
     unsigned int Group;                             // the ship record's Group
@@ -81,7 +81,7 @@ public:
 class CRmCookieMessage : public CStateMachineMessage
 {
 public:
-    explicit CRmCookieMessage(unsigned int inCookie);
+    explicit CRmCookieMessage(unsigned int cookie);
     CStateMachineMessage* Clone() const override;
 
     unsigned int Cookie;
@@ -186,8 +186,8 @@ public:
     virtual void DeleteAll();
     // The first record with ObjectID == id; 0 never matches.
     virtual CRmSpawnRecord* FindByID(unsigned int id);
-    // The first record whose name equals inName (strcmp).
-    virtual CRmSpawnRecord* FindByName(FixedString<0x30> inName);
+    // The first record whose name equals name (strcmp).
+    virtual CRmSpawnRecord* FindByName(FixedString<0x30> name);
 
     std::list<CRmSpawnRecord*> Records;
 };
@@ -199,7 +199,7 @@ public:
 class CRmSubMachine : public CStateMachineMessageHandler
 {
 public:
-    explicit CRmSubMachine(unsigned int inOwnerID);
+    explicit CRmSubMachine(unsigned int ownerID);
 
     // SendImmediateMessage to the owner; public so the runtime machine can reach the
     // protected CMessageHandler member.
@@ -215,7 +215,7 @@ private:
 class CRmSolarMachine : public CRmSubMachine
 {
 public:
-    explicit CRmSolarMachine(unsigned int inOwnerID);
+    explicit CRmSolarMachine(unsigned int ownerID);
     // Records.DeleteAll, then the members and the bases.
     ~CRmSolarMachine() override;
 
@@ -223,9 +223,9 @@ public:
     // RM_MSG_SOLAR_DESTROYED CRmSolarMessage to the owner.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // The records with kind (-1 = any) == SolarType, inState (0 = any) == State and
+    // The records with kind (-1 = any) == SolarType, state (0 = any) == State and
     // mask (0 = any) & Flags.
-    CRmRecordList Query(int kind, int inState, unsigned int mask);
+    CRmRecordList Query(int kind, int state, unsigned int mask);
 
     CRmRecordList Records;
 };
@@ -234,14 +234,14 @@ public:
 class CRmShipMachine : public CRmSubMachine
 {
 public:
-    explicit CRmShipMachine(unsigned int inOwnerID);
+    explicit CRmShipMachine(unsigned int ownerID);
     ~CRmShipMachine() override;
 
     // State 0, OBJECT_DESTROYED of a record -> RM_RECORD_DESTROYED and the group's messages.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // kind (0 = any), inState (0 = any), mask (0 = any).
-    CRmRecordList Query(int kind, int inState, unsigned int mask);
+    // kind (0 = any), state (0 = any), mask (0 = any).
+    CRmRecordList Query(int kind, int state, unsigned int mask);
     // The records of group (-1 gives an empty list).
     CRmRecordList QueryGroup(unsigned int group);
 
@@ -252,17 +252,17 @@ public:
 class CRmLootMachine : public CRmSubMachine
 {
 public:
-    explicit CRmLootMachine(unsigned int inOwnerID);
+    explicit CRmLootMachine(unsigned int ownerID);
     ~CRmLootMachine() override;
 
     // State 0; RM_MSG_DROP_LOOT and the controller messages OBJECT_DESTROYED, LOOT_ACQUIRED,
     // DOCK_EVENT and SYSTEM_UNLOADED.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // Every argument 0 = any; compared in the order inParentID, inHolderID,
-    // inCriticalLootMode, kind, inState.
-    CRmRecordList Query(int inCriticalLootMode, int kind, unsigned int inParentID, int inState,
-                        unsigned int inHolderID);
+    // Every argument 0 = any; compared in the order parentID, holderID,
+    // criticalLootMode, kind, state.
+    CRmRecordList Query(int criticalLootMode, int kind, unsigned int parentID, int state,
+                        unsigned int holderID);
 
     CRmRecordList Records;
 };
@@ -277,8 +277,8 @@ class CRmShipCountTrigger : public CRmTrigger
 {
 public:
     // The base with m_OneShot true and m_RearmDelay 1.0.
-    CRmShipCountTrigger(unsigned int inCookie, unsigned int inOwnerID, CRmRecordList* inRecords,
-                        int inThreshold);
+    CRmShipCountTrigger(unsigned int cookie, unsigned int ownerID, CRmRecordList* records,
+                        int threshold);
 
     // In RM_TRIGGER_ARMED, on an enter event or OBJECT_DESTROYED, CountAlive() <= m_Threshold
     // -> RM_TRIGGER_FIRED; true for both, false for anything else.
@@ -296,8 +296,8 @@ class CRmShipHealthTrigger : public CRmTrigger
 {
 public:
     // The base with m_OneShot true and m_RearmDelay 1.0.
-    CRmShipHealthTrigger(unsigned int inCookie, unsigned int inOwnerID, CRmRecordList* inRecords,
-                         int inThreshold, int inKind);
+    CRmShipHealthTrigger(unsigned int cookie, unsigned int ownerID, CRmRecordList* records,
+                         int threshold, int kind);
 
     // In RM_TRIGGER_ARMED: an enter event -> RM_TRIGGER_FIRED when GetLowestHealth() is not -1
     // and <= m_Threshold (true); OBJECT_DAMAGED of a record of m_Kind -> RM_TRIGGER_FIRED with
@@ -329,7 +329,7 @@ extern float g_RmNpcLeashRange;
 class CRmRuntimeMachine : public CRmMachineGroup, public IRmTextParamSource
 {
 public:
-    explicit CRmRuntimeMachine(CRmOffer* inOffer);
+    explicit CRmRuntimeMachine(CRmOffer* offer);
     // The offer released, the objective vector freed, the objective list (with its
     // objectives), then ~CRmMachineGroup (which removes the sub-machines by id).
     ~CRmRuntimeMachine() override;
@@ -338,8 +338,8 @@ public:
     virtual void Shutdown();
     // The system of the first objective that has one, else the offer's system id.
     virtual unsigned int GetSystemID();
-    virtual CRmSpawnRecord* FindSolarByName(FixedString<0x30> inName);
-    virtual CRmSpawnRecord* FindShipByName(FixedString<0x30> inName);
+    virtual CRmSpawnRecord* FindSolarByName(FixedString<0x30> name);
+    virtual CRmSpawnRecord* FindShipByName(FixedString<0x30> name);
     // Fills the speaker (speaker true) or the listeners of line from its kinds
     // (RmCommLine::Speaker / RmCommSequence::Target).
     virtual bool ResolveLine(bool speaker, CRmLine* line, CContentPlayerState* player);
@@ -358,12 +358,12 @@ public:
     // CMissionPlayer::SendPlaceholderObjective for every mission player.
     virtual void SendPlaceholderObjectives();
     // Rebuilds one player's objective list.
-    virtual void UpdatePlayerObjectives(unsigned int inPlayerID);
+    virtual void UpdatePlayerObjectives(unsigned int playerID);
     // The path objectives towards the first objective.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
     // The player's attitudes (SetPlayerAttitudes) and the CRmObjectiveTargets objectives
     // rebuilt for it.
-    virtual void OnPlayerJoined(unsigned int inPlayerID);
+    virtual void OnPlayerJoined(unsigned int playerID);
     // Every ship / solar attitude towards player.
     virtual void SetPlayerAttitudes(CContentPlayerState* player);
     // SpawnSolar for every solar of solars.
@@ -465,7 +465,7 @@ enum RmMachineState
 class CRmVignetteMachine : public CRmRuntimeMachine
 {
 public:
-    explicit CRmVignetteMachine(CRmVignetteOffer* inOffer);
+    explicit CRmVignetteMachine(CRmVignetteOffer* offer);
     ~CRmVignetteMachine() override;
 
     // The vignette offer's text parameters.
@@ -517,7 +517,7 @@ private:
     bool HasTargetObjectives();
     // RM_COMM_IN_SPACE_IN_SYSTEM or RM_COMM_IN_SPACE_NOT_IN_SYSTEM for a mission player with a
     // ship.
-    void SendSystemConversations(unsigned int inPlayerID, unsigned int systemID);
+    void SendSystemConversations(unsigned int playerID, unsigned int systemID);
     // The target objective (RM_OBJ_KILL_SHIPS / RM_OBJ_KILL_BIG_SHIPS) of a spawned group and
     // the RM_OBJ_DONT_KILL_SHIPS objective.
     void MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map);

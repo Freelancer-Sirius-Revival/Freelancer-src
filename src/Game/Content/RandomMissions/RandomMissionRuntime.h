@@ -141,7 +141,7 @@ extern unsigned int const RM_MSG_TRIGGER_FIRED;
 class CRmTriggerFiredMessage : public CStateMachineMessage
 {
 public:
-    CRmTriggerFiredMessage(unsigned int inCookie, bool inFinal, unsigned int inActivator);
+    CRmTriggerFiredMessage(unsigned int cookie, bool final, unsigned int activator);
     // A failed new returns null.
     CStateMachineMessage* Clone() const override;
 
@@ -168,13 +168,13 @@ class CRmTrigger : public CStateMachineMessageHandler
 {
 public:
     // Registers with the content message router.
-    CRmTrigger(unsigned int inCookie, unsigned int inOwnerID, bool inOneShot,
-               float inRearmDelay);
+    CRmTrigger(unsigned int cookie, unsigned int ownerID, bool oneShot,
+               float rearmDelay);
 
     // RM_TRIGGER_IDLE..RM_TRIGGER_DONE -> OnIdle..OnDone with (event, state); always false.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    virtual void SetActivator(unsigned int inActivator);
+    virtual void SetActivator(unsigned int activator);
     virtual bool OnIdle(CSMEventData const* event, int const& state);
     virtual bool OnArmed(CSMEventData const* event, int const& state) = 0;
     virtual bool OnFired(CSMEventData const* event, int const& state);
@@ -196,9 +196,9 @@ class CRmProximityTrigger : public CRmTrigger
 {
 public:
     // The base with m_OneShot true and m_RearmDelay 1.0.
-    CRmProximityTrigger(unsigned int inCookie, unsigned int inOwnerID, unsigned int inSystemID,
-                        Vector const* inCenter, float inRadius,
-                        std::vector<CContentPlayerState*> const* inPlayers);
+    CRmProximityTrigger(unsigned int cookie, unsigned int ownerID, unsigned int systemID,
+                        Vector const* center, float radius,
+                        std::vector<CContentPlayerState*> const* players);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
 private:
@@ -213,7 +213,7 @@ class CRmTimerTrigger : public CRmTrigger
 {
 public:
     // The base with m_OneShot true and m_RearmDelay 1.0.
-    CRmTimerTrigger(unsigned int inCookie, unsigned int inOwnerID, float inDelay);
+    CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, float delay);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
 private:
@@ -226,9 +226,9 @@ class CRmProximityLeaveTrigger : public CRmTrigger
 {
 public:
     // As CRmProximityTrigger's.
-    CRmProximityLeaveTrigger(unsigned int inCookie, unsigned int inOwnerID,
-                             unsigned int inSystemID, Vector const* inCenter, float inRadius,
-                             std::vector<CContentPlayerState*> const* inPlayers);
+    CRmProximityLeaveTrigger(unsigned int cookie, unsigned int ownerID,
+                             unsigned int systemID, Vector const* center, float radius,
+                             std::vector<CContentPlayerState*> const* players);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
 private:
@@ -243,7 +243,7 @@ private:
 class CRmMachineGroup : public CStateMachineGroup
 {
 public:
-    explicit CRmMachineGroup(IMessageRouter* inRouter);
+    explicit CRmMachineGroup(IMessageRouter* router);
     // Every id of m_Machines, then of m_StateMachines, goes to RemoveStateMachine (front
     // first); then ~CStateMachineGroup.
     ~CRmMachineGroup() override;
@@ -273,7 +273,7 @@ protected:
 class CRmMachineFailedMessage : public CStateMachineMessage
 {
 public:
-    explicit CRmMachineFailedMessage(int inReason);
+    explicit CRmMachineFailedMessage(int reason);
     CStateMachineMessage* Clone() const override;
 
     int Reason;
@@ -283,7 +283,7 @@ public:
 class CRmPlayerLeftMessage : public CStateMachineMessage
 {
 public:
-    explicit CRmPlayerLeftMessage(unsigned int inPlayerID);
+    explicit CRmPlayerLeftMessage(unsigned int playerID);
     CStateMachineMessage* Clone() const override;
 
     unsigned int PlayerID;
@@ -365,12 +365,12 @@ public:
     virtual int GetType() const;
     // An NNOBJ_TEXT mission objective whose Type is m_ObjectiveType and whose text is Build
     // with machine as the text-parameter source (null without a machine).
-    virtual CMissionObjective* CreateMissionObjective(CMissionObject* inMission,
+    virtual CMissionObjective* CreateMissionObjective(CMissionObject* mission,
                                                       CRmRuntimeMachine* machine);
     // No position.
     virtual bool GetPosition(Vector* out);
     // Nothing.
-    virtual void SetPosition(Vector inPosition);
+    virtual void SetPosition(Vector position);
     // No system.
     virtual bool GetSystemID(unsigned int* out);
 
@@ -408,10 +408,10 @@ public:
     CRmObjective* Clone() const override;
     int GetType() const override;
     bool GetPosition(Vector* out) override;
-    void SetPosition(Vector inPosition) override;
+    void SetPosition(Vector position) override;
     bool GetSystemID(unsigned int* out) override;
     // The three marker fields.
-    virtual void SetMarker(unsigned int inSystemID, int inValue, Vector inPosition);
+    virtual void SetMarker(unsigned int systemID, int value, Vector position);
 
 protected:
     unsigned int m_MarkerSystemID = 0;    // NavMarker SystemID
@@ -441,16 +441,16 @@ public:
     // A new member copy.
     CRmObjective* Clone() const override;
     int GetType() const override;
-    // The marker (value 0), inPlayers kept, the text reset; the old ids unmarked for
-    // inPlayers, the new ids marked.
-    virtual void SetTargets(std::vector<unsigned int> const* inIDs,
-                            std::vector<CContentPlayerState*>* inPlayers, unsigned int inSystemID,
-                            Vector inPosition);
+    // The marker (value 0), players kept, the text reset; the old ids unmarked for
+    // players, the new ids marked.
+    virtual void SetTargets(std::vector<unsigned int> const* ids,
+                            std::vector<CContentPlayerState*>* players, unsigned int systemID,
+                            Vector position);
     // SetTargets with the ids of records' records that are alive (RM_RECORD_ALIVE) and have a
     // bit of mask in Flags.
     virtual void SetTargetRecords(CRmRecordList* records,
-                                  std::vector<CContentPlayerState*>* inPlayers,
-                                  unsigned int mask, unsigned int inSystemID, Vector inPosition);
+                                  std::vector<CContentPlayerState*>* players,
+                                  unsigned int mask, unsigned int systemID, Vector position);
 
     std::vector<unsigned int> const& GetIDs() const { return m_IDs; }
 
@@ -480,8 +480,8 @@ public:
     // The marker position, only when it is away from the origin.
     bool GetPosition(Vector* out) override;
     // The text reset; the marker only for a position away from the origin; m_Seconds always.
-    virtual void SetCountdown(int inSeconds, unsigned int inSystemID, int inValue,
-                              Vector inPosition);
+    virtual void SetCountdown(int seconds, unsigned int systemID, int value,
+                              Vector position);
 
 private:
     // The seconds shown (AppendInt).

@@ -39,8 +39,8 @@
 std::map<unsigned int, CSystemInfo> g_SystemInfos;
 
 // Retail: 0x06f721c0
-CSystemInfo::CSystemInfo(unsigned int const* inSystemID)
-    : m_SystemID(*inSystemID)
+CSystemInfo::CSystemInfo(unsigned int const* systemID)
+    : m_SystemID(*systemID)
 {
 }
 

@@ -557,9 +557,9 @@ CRmDifficultyWindow::CRmDifficultyWindow()
 }
 
 // Retail: 0x06f9d500
-CRmDifficultyWindow::CRmDifficultyWindow(float inMin, float inMax)
-    : m_Min(inMin)
-    , m_Max(inMax)
+CRmDifficultyWindow::CRmDifficultyWindow(float minValue, float maxValue)
+    : m_Min(minValue)
+    , m_Max(maxValue)
 {
 }
 
@@ -596,10 +596,10 @@ void CRmDifficultyWindow::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f9cfd0
-void CRmDifficultyWindow::Set(float inMin, float inMax)
+void CRmDifficultyWindow::Set(float minValue, float maxValue)
 {
-    m_Min = inMin;
-    m_Max = inMax;
+    m_Min = minValue;
+    m_Max = maxValue;
 }
 
 // Unordered -> false.

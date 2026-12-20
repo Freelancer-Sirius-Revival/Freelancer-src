@@ -127,7 +127,7 @@ GFScriptEntry::~GFScriptEntry()
 
 // A second run reloads the engine from the file before the new script.
 // Retail: 0x00454820
-GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
+GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
 {
     if (Script != nullptr)
     {
@@ -139,7 +139,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
     }
     Script = new GFScript();
     Script->Init();
-    Script->SetRoom(inRoom, inSeq);
+    Script->SetRoom(room, seq);
     Script->SetFrame(Frame);
     return Script;
 }
@@ -246,23 +246,23 @@ GFScriptSequence::~GFScriptSequence()
 }
 
 // Retail: 0x00454e80
-void GFScriptSequence::SetName(char const* inName)
+void GFScriptSequence::SetName(char const* name)
 {
     MallocStrfree(&m_Name);
-    MallocStrcpy(&m_Name, inName);
+    MallocStrcpy(&m_Name, name);
 }
 
 // The old file string is not freed. The Gameflow arrival caption's delay takes the script's
 // duration. There is no check against m_Capacity: a 33rd script writes past the 32 entries.
 // Retail: 0x00454eb0
-void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFrame,
-                                  IScriptEngine* inEngine)
+void GFScriptSequence::AddScript(char const* file, int kind, Csys const* frame,
+                                  IScriptEngine* scriptEngine)
 {
     GFScriptEntry& entry = m_Entries[m_Count];
     MallocStrcpy(&entry.ScriptFile, file);
-    entry.Kind = inKind;
-    entry.Frame = *inFrame;
-    IScriptEngine* engine = inEngine;
+    entry.Kind = kind;
+    entry.Frame = *frame;
+    IScriptEngine* engine = scriptEngine;
     // A path outside the data folder is refused.
     if (engine == nullptr)
         engine = GFLoadScriptEngine(entry.ScriptFile);
@@ -275,12 +275,13 @@ void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFra
 }
 
 // Retail: 0x00454f30
-void GFScriptSequence::SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& dialogName,
+void GFScriptSequence::SetDialog(int offerType, int offerID, int offerKind,
+                                 FmtStr const& dialogName,
                                   FmtStr const& dialogDescription)
 {
-    m_OfferType = inOfferType;
-    m_OfferID = inOfferID;
-    m_OfferKind = inOfferKind;
+    m_OfferType = offerType;
+    m_OfferID = offerID;
+    m_OfferKind = offerKind;
     m_DialogName = dialogName;
     m_DialogDescription = dialogDescription;
 }

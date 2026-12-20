@@ -363,11 +363,11 @@ namespace AlchemyImpl
         {
             IRenderPipeline* Pipeline;
             int Saved;
-            BeamFillModeState(IRenderPipeline* inPipeline, int inFillMode)
-                : Pipeline(inPipeline)
+            BeamFillModeState(IRenderPipeline* pipeline, int fillMode)
+                : Pipeline(pipeline)
             {
                 Pipeline->GetRenderState(D3DRS_FILLMODE, &Saved);
-                Pipeline->SetRenderState(D3DRS_FILLMODE, inFillMode);
+                Pipeline->SetRenderState(D3DRS_FILLMODE, fillMode);
             }
             ~BeamFillModeState() noexcept(false)
             {

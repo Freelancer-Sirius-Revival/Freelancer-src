@@ -19,9 +19,9 @@ class CMatchThrottle2Idea : public CBaseIdea  // retail: MatchThrottle2Idea
 public:
     CMatchThrottle2Idea();
 
-    // Fails for a null inObject or inHandle; otherwise stores the three, sets m_Attached, and
+    // Fails for a null object or handle; otherwise stores the three, sets m_Attached, and
     // sets m_CruiseSpeed and m_EngineSpeed from the ship's thrust model.
-    bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
+    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
     // Sets throttle, thrusters and nudge for one tick. Returns IDEA_RESULT_NO_TARGET when
     // nothing is watched or no object is bound, else IDEA_RESULT_RUNNING.

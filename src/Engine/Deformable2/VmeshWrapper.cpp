@@ -83,9 +83,9 @@ struct SavedRenderState
     D3DRENDERSTATETYPE State;
     int Old;
 
-    SavedRenderState(IRenderPipeline* inPipeline, D3DRENDERSTATETYPE inState)
-        : Pipeline(inPipeline)
-        , State(inState)
+    SavedRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state)
+        : Pipeline(pipeline)
+        , State(state)
         , Old(0)
     {
         Pipeline->GetRenderState(State, &Old);

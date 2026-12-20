@@ -660,7 +660,7 @@ struct DeformPart
     // a draw.
     unsigned char Flags;
 
-    unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count);
+    unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count);
     void Reset();
 
     // Defined in DeformPart.cpp.

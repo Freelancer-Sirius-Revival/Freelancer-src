@@ -46,9 +46,9 @@ CThornDeformable::AimSlot::AimSlot() : Handle(nullptr), Key(nullptr), Active(0),
 }
 
 // Retail: 0x00451fd0
-CThornDeformable::CThornDeformable(Csys const& scriptFrame, GFScript* inOwner,
+CThornDeformable::CThornDeformable(Csys const& scriptFrame, GFScript* owner,
                                    ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+    : CThornComponent(scriptFrame, owner, desc),
       m_Character(nullptr),
       m_ActorName(nullptr),
       m_FloorHeight(0.0f)
@@ -486,11 +486,12 @@ void CThornDeformable::Stop()
 
 // Hands out the character's voice id and the character itself.
 // Retail: 0x00452df0
-bool CThornDeformable::FindActor(char const* inActorName, void** outVoiceID, CCharacterObject** outActor)
+bool CThornDeformable::FindActor(char const* actorName, void** outVoiceID,
+                                 CCharacterObject** outActor)
 {
-    if (inActorName == nullptr)
+    if (actorName == nullptr)
         return false;
-    if (_stricmp(m_ActorName, inActorName) != 0)
+    if (_stricmp(m_ActorName, actorName) != 0)
         return false;
     *outVoiceID = reinterpret_cast<void*>((uintptr_t)m_Character->GetProps().VoiceID);
     *outActor = m_Character;

@@ -666,12 +666,12 @@ void OnBaseExit(unsigned int sessionID)
     DropSale(*state, sessionID, "the player left the base");
 }
 
-void OnTradeLane(unsigned int sessionID, bool inLane)
+void OnTradeLane(unsigned int sessionID, bool isInLane)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
-    state->InLane = inLane;
+    state->InLane = isInLane;
     state->Motion.clear();
     state->MotionQuietUntil = Now() + MOTION_QUIET;
 }

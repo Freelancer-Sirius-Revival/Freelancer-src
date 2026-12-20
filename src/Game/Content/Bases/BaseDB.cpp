@@ -156,8 +156,8 @@ bool g_BaseMissionTypesInSinglePlayer = true;
 bool g_BaseMissionTypesInMultiplayer = true;
 
 // Retail: 0x06ea8f80
-CContentBase::CContentBase(unsigned int const* inBaseID)
-    : BaseID(*inBaseID)
+CContentBase::CContentBase(unsigned int const* baseID)
+    : BaseID(*baseID)
 {
 }
 

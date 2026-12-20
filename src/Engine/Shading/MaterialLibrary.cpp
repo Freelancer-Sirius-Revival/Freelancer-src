@@ -14,8 +14,8 @@
 #include <cstring>
 #include <new>
 
-CMaterialLibraryController::CMaterialLibraryController(CMaterialLibrary* inOwner)
-    : m_Owner(inOwner)
+CMaterialLibraryController::CMaterialLibraryController(CMaterialLibrary* owner)
+    : m_Owner(owner)
 {
 }
 
@@ -93,10 +93,10 @@ Genresult CMaterialLibrary::InitializeFromDescriptor(const AggregatedComponentDe
 }
 
 // Retail: 0x06ecc1f0
-Genresult CMaterialLibrary::InitializeBase(IDAComponent* inOuter)
+Genresult CMaterialLibrary::InitializeBase(IDAComponent* outer)
 {
     // This path is separate from the batcher startup.
-    m_Outer = inOuter;
+    m_Outer = outer;
     IProfileParser* parser = nullptr;
     const Genresult result = DACOM_Acquire()->QueryInterface(
         IID_IProfileParser, (void**)&parser);

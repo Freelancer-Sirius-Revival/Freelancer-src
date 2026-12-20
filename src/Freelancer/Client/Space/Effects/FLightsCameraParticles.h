@@ -12,13 +12,13 @@ struct IFxEffect;
 
 struct FLightsCameraParticles
 {
-    // Without DALib::g_Alchemy: false, nothing touched. Otherwise inVis is kept and AddRef'd,
+    // Without DALib::g_Alchemy: false, nothing touched. Otherwise vis is kept and AddRef'd,
     // an "FxNode" is created through DALib::g_Dacom, DALib::g_FxEffectLibrary's CreateEffect
     // builds the effect for the arch's EffectCRC into m_Effect, and the node is attached under
     // Alchemy's root node. Any failure FDUMPs "ParticleEffect could not create Alchemy effect"
     // and drops the arch again. The node reference is released on both paths. True only on
     // success.
-    bool Create(VisEffectArch* inVis);
+    bool Create(VisEffectArch* vis);
 
     // Stop all nodes before releasing the effect and its visual archetype.
     void Destroy();

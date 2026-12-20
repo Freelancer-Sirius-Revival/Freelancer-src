@@ -39,12 +39,12 @@ namespace
 
 // m_Name is not cleared first: MallocStrcpy overwrites it.
 // Retail: 0x0044fbe0
-CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,
+CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* owner,
                                  ThornEntitySnap const* desc)
     : m_EntityIndex(-1),
       m_RefCount(1),
       m_Frame(scriptFrame),
-      m_Owner(inOwner),
+      m_Owner(owner),
       m_Type(desc->Type)
 {
     MallocStrcpy(&m_Name, desc->Name);
@@ -259,13 +259,13 @@ bool CThornComponent::IsBackgroundSound() { return false; }
 
 // Reference entities cannot serve as targets. Entity names must match case exactly.
 // Retail: 0x00450070
-bool CThornComponent::MatchesEntity(int inType, char const* inName) const
+bool CThornComponent::MatchesEntity(int type, char const* name) const
 {
     if (m_Reference != 0)
         return false;
-    if (m_Type != inType)
+    if (m_Type != type)
         return false;
-    return std::strcmp(m_Name, inName) == 0;
+    return std::strcmp(m_Name, name) == 0;
 }
 
 // Resolve both hardpoints before connecting A to B. The engine takes B first.
@@ -339,9 +339,9 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
 // CThornReference: the forwarders the light, marker and sound references share
 // ---------------------------------------------------------------------------------------
 
-CThornReference::CThornReference(Csys const& scriptFrame, GFScript* inOwner,
+CThornReference::CThornReference(Csys const& scriptFrame, GFScript* owner,
                                  ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+    : CThornComponent(scriptFrame, owner, desc),
       m_Target(nullptr)
 {
 }

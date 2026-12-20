@@ -67,7 +67,7 @@ extern GFCameraPool g_GFCameraPool;
 struct CThornCamera : CThornComponent
 {
     // Base ctor, then m_PoolSlot = -1 (no pool slot yet).
-    CThornCamera(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // g_GFCameraPool.Allocate(priority, camera, canBeActive) into m_PoolSlot.
     void Register(CRoomCamera* camera, int priority, unsigned char canBeActive);
@@ -102,7 +102,7 @@ struct CThornCameraReference : CThornReference
 {
     // Base ctor, then m_Target = null. GFScript::SpawnCameraReference writes the target
     // afterwards.
-    CThornCameraReference(Csys const& scriptFrame, GFScript* inOwner,
+    CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
                           ThornEntitySnap const* desc);
 
     // ICompoundControl

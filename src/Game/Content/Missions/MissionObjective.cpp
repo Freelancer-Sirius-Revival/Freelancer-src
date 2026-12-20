@@ -46,11 +46,11 @@
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f19f90
-CMissionObjective::CMissionObjective(CMissionObject* inMission)
+CMissionObjective::CMissionObjective(CMissionObject* mission)
     : Hidden(0)
     , IDs(0)
     , Index(-1)
-    , Mission(inMission)
+    , Mission(mission)
     , PlayerState(nullptr)
 {
     Nickname.Clear();
@@ -202,8 +202,8 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
 // Type 1 "base"
 // ---------------------------------------------------------------------------------------
 
-CNNObjectiveBase::CNNObjectiveBase(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectiveBase::CNNObjectiveBase(CMissionObject* mission)
+    : CMissionObjective(mission)
 {
 }
 
@@ -250,8 +250,8 @@ CMissionObjective* CNNObjectiveBase::Clone() { return new CNNObjectiveBase(*this
 // Type 2 "navmarker"
 // ---------------------------------------------------------------------------------------
 
-CNNObjectiveNavMarker::CNNObjectiveNavMarker(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectiveNavMarker::CNNObjectiveNavMarker(CMissionObject* mission)
+    : CMissionObjective(mission)
 {
 }
 
@@ -295,8 +295,8 @@ CMissionObjective* CNNObjectiveNavMarker::Clone() { return new CNNObjectiveNavMa
 // Type 3 "ids"
 // ---------------------------------------------------------------------------------------
 
-CNNObjectiveIDs::CNNObjectiveIDs(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectiveIDs::CNNObjectiveIDs(CMissionObject* mission)
+    : CMissionObjective(mission)
 {
 }
 
@@ -335,8 +335,8 @@ CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this);
 // Type 4 "rep_inst"
 // ---------------------------------------------------------------------------------------
 
-CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* mission)
+    : CMissionObjective(mission)
 {
     m_Label.Clear();
 }
@@ -389,8 +389,8 @@ CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst
 // Types 5 and 6
 // ---------------------------------------------------------------------------------------
 
-CNNObjectivePath::CNNObjectivePath(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectivePath::CNNObjectivePath(CMissionObject* mission)
+    : CMissionObjective(mission)
     , m_RepInstance(-1)
     , m_SystemID(0)
 {
@@ -407,8 +407,8 @@ int CNNObjectivePath::GetType() { return NNOBJ_PATH; }
 // Retail: 0x06f1a280
 CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this); }
 
-CNNObjectiveType6::CNNObjectiveType6(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectiveType6::CNNObjectiveType6(CMissionObject* mission)
+    : CMissionObjective(mission)
     , m_RepInstance(-1)
     , m_SystemID(0)
 {
@@ -429,8 +429,8 @@ CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*th
 // Type 7
 // ---------------------------------------------------------------------------------------
 
-CNNObjectiveText::CNNObjectiveText(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectiveText::CNNObjectiveText(CMissionObject* mission)
+    : CMissionObjective(mission)
 {
 }
 
@@ -462,8 +462,8 @@ CMissionObjective* CNNObjectiveText::Clone() { return new CNNObjectiveText(*this
 // Type 8
 // ---------------------------------------------------------------------------------------
 
-CNNObjectiveCount::CNNObjectiveCount(CMissionObject* inMission)
-    : CMissionObjective(inMission)
+CNNObjectiveCount::CNNObjectiveCount(CMissionObject* mission)
+    : CMissionObjective(mission)
 {
 }
 
@@ -694,22 +694,22 @@ void MissionObjectiveList::EraseRange(std::list<CMissionObjective*>::iterator fi
 // Retail: 0x06f1cbc0
 void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator where,
                                          MissionObjectiveList const* source,
-                                         CMissionObject* inMission)
+                                         CMissionObject* mission)
 {
     std::list<CMissionObjective*>::const_iterator it = source->m_Objectives.begin();
     for (; it != source->m_Objectives.end(); ++it)
     {
         CMissionObjective* copy = (*it)->Clone();
-        copy->Mission = inMission;
+        copy->Mission = mission;
         m_Objectives.insert(where, copy);
     }
 }
 
 // Retail: 0x06f1cc40
-CMissionObjective* MissionObjectiveList::Add(int type, CMissionObject* inMission)
+CMissionObjective* MissionObjectiveList::Add(int type, CMissionObject* mission)
 {
     CMissionObjective* created = nullptr;
-    CreateMissionObjective(type, inMission, &created);
+    CreateMissionObjective(type, mission, &created);
     if (created != nullptr)
         m_Objectives.push_back(created);
     return created;

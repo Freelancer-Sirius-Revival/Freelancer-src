@@ -184,12 +184,12 @@ CContentShipBase* CContentShipBase::GetFormationLeader()
 }
 
 // Retail: 0x06f576c0
-void CContentShipBase::SetFormation(unsigned int inFormationID, unsigned int inFormationSlot,
-                                    Formation* inFormation)
+void CContentShipBase::SetFormation(unsigned int formationID, unsigned int formationSlot,
+                                    Formation* formation)
 {
-    m_FormationID = inFormationID;
-    m_FormationSlot = inFormationSlot;
-    m_Formation = inFormation;
+    m_FormationID = formationID;
+    m_FormationSlot = formationSlot;
+    m_Formation = formation;
 }
 
 // Retail: 0x06f576f0
@@ -236,9 +236,9 @@ void CContentShipBase::AddDirective(CObjListDirective* directive)
 
 // No SetDirectivePriority here. A second release + clear pass runs over the now empty list.
 // Retail: 0x06f57840
-void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int inPriority)
+void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int priority)
 {
-    m_Priority = inPriority;
+    m_Priority = priority;
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);
 
@@ -374,8 +374,8 @@ int CContentShipBase::GetPriority() const
 }
 
 // Retail: 0x06f57c90
-void CContentShipBase::SetPriority(int const* inPriority)
+void CContentShipBase::SetPriority(int const* priority)
 {
-    m_Priority = *inPriority;
-    pub::AI::SetDirectivePriority(SpaceObjID, (pub::AI::DirectivePriority)(*inPriority));
+    m_Priority = *priority;
+    pub::AI::SetDirectivePriority(SpaceObjID, (pub::AI::DirectivePriority)(*priority));
 }

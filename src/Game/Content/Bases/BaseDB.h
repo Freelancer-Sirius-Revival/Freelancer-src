@@ -209,7 +209,7 @@ struct BaseCommodity
 // functions of its own.
 struct CContentBase : public CCommReferrable
 {
-    explicit CContentBase(unsigned int const* inBaseID);
+    explicit CContentBase(unsigned int const* baseID);
 
 
     unsigned int BaseID;

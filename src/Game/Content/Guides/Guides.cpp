@@ -235,9 +235,9 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
 // ---------------------------------------------------------------------------------------
 
 // Any other type gives null. The extra Release after the swap leaves the fresh guide at
-// reference count 1, held by *inOutGuide.
+// reference count 1, held by *outGuide.
 // Retail: 0x06f05f00
-bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide)
+bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide)
 {
     CContentGuide* guide = nullptr;
     switch (desc->Type)
@@ -264,21 +264,21 @@ bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide)
         break;
     }
 
-    if (*inOutGuide != guide)
+    if (*outGuide != guide)
     {
-        if (*inOutGuide != nullptr)
+        if (*outGuide != nullptr)
         {
-            (*inOutGuide)->Release();
-            *inOutGuide = nullptr;
+            (*outGuide)->Release();
+            *outGuide = nullptr;
         }
-        *inOutGuide = guide;
+        *outGuide = guide;
         if (guide == nullptr)
             return false;
         guide->AddRef();
     }
-    if (*inOutGuide != nullptr)
-        (*inOutGuide)->Release();
-    return *inOutGuide != nullptr;
+    if (*outGuide != nullptr)
+        (*outGuide)->Release();
+    return *outGuide != nullptr;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -488,9 +488,9 @@ int CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 }
 
 // Retail: 0x06f07100
-void CGuideRoute::SetShip(CContentNpcShip* inShip)
+void CGuideRoute::SetShip(CContentNpcShip* ship)
 {
-    m_Ship = inShip;
+    m_Ship = ship;
 }
 
 // Retail: 0x06f07750
@@ -711,10 +711,10 @@ void CTradeGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 }
 
 // Retail: 0x06f07120
-void CTradeGuide::SetShip(CContentNpcShip* inShip)
+void CTradeGuide::SetShip(CContentNpcShip* ship)
 {
-    m_Ship = inShip;
-    m_Route->SetShip(inShip);
+    m_Ship = ship;
+    m_Route->SetShip(ship);
 }
 
 // Retail: 0x06f07140

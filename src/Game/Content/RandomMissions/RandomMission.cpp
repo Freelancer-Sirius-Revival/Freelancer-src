@@ -293,12 +293,12 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
 // The title uses the system of the loader's own mission (m_Mission), not the argument's.
 // OfferID and OfferKind are not written.
 // Retail: 0x06ef0be0
-void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* inMission,
+void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission,
                                                MissionVendorOfferDescription* outDescription)
 {
-    outDescription->BaseID = inMission->OfferBase;
+    outDescription->BaseID = mission->OfferBase;
     outDescription->MissionClass =
-        (unsigned int)inMission->Offers.front()->Type + 1;
+        (unsigned int)mission->Offers.front()->Type + 1;
 
     outDescription->Title.BeginMadLib(0x734);
     outDescription->Title.AppendSystem(m_Mission->DestSys);
@@ -307,13 +307,13 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* inMissi
     outDescription->Description.BeginMadLib(0x72a);
     // GetGroupName always writes the name id.
     unsigned int groupNameID = 0;
-    pub::Reputation::GetGroupName((unsigned int)inMission->OfferGroup, groupNameID);
+    pub::Reputation::GetGroupName((unsigned int)mission->OfferGroup, groupNameID);
     outDescription->Description.AppendString(groupNameID);
     outDescription->Description.EndMadLib();
 
-    outDescription->Briefing = inMission->Description;
-    outDescription->Reward = (unsigned int)inMission->Reward;
-    outDescription->Filter = inMission->PlayerID;
+    outDescription->Briefing = mission->Description;
+    outDescription->Reward = (unsigned int)mission->Reward;
+    outDescription->Filter = mission->PlayerID;
 }
 
 // The route is walked one connection at a time; a missing hop or a gate locked for the

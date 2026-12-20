@@ -94,14 +94,14 @@ Matrix CThornCompound::InstanceOrientFromLocal() const
 
 // m_UseScene is not written.
 // Retail: 0x004510f0
-CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GFScript* inOwner,
+CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
                                ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+    : CThornComponent(scriptFrame, owner, desc),
       m_Object(nullptr),
       m_Instance(-1),
       m_AnimScript(COMPOUND_NO_ANIM_SCRIPT),
       m_Category(-1),
-      m_Offset(inOffset)
+      m_Offset(offset)
 {
     m_Local.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_Local.Orient);
@@ -409,11 +409,11 @@ void CThornCompound::SetFlags(unsigned char litAmbient, unsigned char litDynamic
 }
 
 // Retail: 0x00451330
-void CThornCompound::SetInstance(long inInstance)
+void CThornCompound::SetInstance(long instance)
 {
-    m_Instance = inInstance;
+    m_Instance = instance;
     m_Hardpoints.Destroy();
-    m_Hardpoints.AnalyzeInstance(inInstance);
+    m_Hardpoints.AnalyzeInstance(instance);
 }
 
 // Retail: 0x00451380

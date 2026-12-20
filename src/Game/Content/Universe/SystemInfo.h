@@ -119,7 +119,7 @@ private:
     std::map<unsigned int, EncounterParameters*>* m_EncounterParameters = nullptr;
 
 public:
-    explicit CSystemInfo(unsigned int const* inSystemID);
+    explicit CSystemInfo(unsigned int const* systemID);
 
     unsigned int GetSystemID() const { return m_SystemID; }
     std::list<CContentSpaceObj*> const& GetSpaceObjs() const { return m_SpaceObjs; }

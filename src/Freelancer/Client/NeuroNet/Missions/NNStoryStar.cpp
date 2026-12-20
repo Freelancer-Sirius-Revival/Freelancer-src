@@ -279,9 +279,9 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
 
 // When the text fills the buffer, terminate the last character but leave the cursor at end.
 // Retail: 0x004bb140
-void AppendIDsStringOrWarn(wchar_t** inOutCursor, wchar_t* end, unsigned int ids)
+void AppendIDsStringOrWarn(wchar_t** outCursor, wchar_t* end, unsigned int ids)
 {
-    wchar_t* cursor = *inOutCursor;
+    wchar_t* cursor = *outCursor;
     unsigned int remainingChars = (unsigned int)(end - cursor);
     unsigned int copied = GetIDsStringWWithRawFallback(ids, cursor, (int)remainingChars);
     if (copied == 0)
@@ -298,7 +298,7 @@ void AppendIDsStringOrWarn(wchar_t** inOutCursor, wchar_t* end, unsigned int ids
         *cursor = L'\0';
         cursor += 1;
     }
-    *inOutCursor = cursor;
+    *outCursor = cursor;
 }
 
 // ---------------------------------------------------------------------------------------------

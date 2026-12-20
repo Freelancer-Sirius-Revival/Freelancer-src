@@ -94,10 +94,10 @@ namespace
     }
 } // namespace
 
-CPhysicalSystem::CPhysicalSystem(unsigned inSystemID)
+CPhysicalSystem::CPhysicalSystem(unsigned systemID)
     : IVP_Listener_Collision(IVP_LISTENER_COLLISION_CALLBACK_PRE_COLLISION)
     , IVP_Collision_Filter_Coll_Group_Ident(0)
-    , SystemID(inSystemID)
+    , SystemID(systemID)
     , Environment(nullptr)
     , RefCount(0)
     , StepCount(0)

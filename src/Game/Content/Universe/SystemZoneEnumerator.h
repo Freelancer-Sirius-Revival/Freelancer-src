@@ -51,7 +51,7 @@ struct SystemZone
     // The zone's centre moved by +/- half its y size along its own y axis.
     // Always true.
     bool GetPathEnds(Vector* outFirst, Vector* outSecond);
-    void SetPath(PatrolPath* inPath);
+    void SetPath(PatrolPath* path);
     PatrolPath* GetPath();
     // pub::Zone::GetPopulation(ZoneID) -- the zone's faction weights (the result code is
     // ignored).

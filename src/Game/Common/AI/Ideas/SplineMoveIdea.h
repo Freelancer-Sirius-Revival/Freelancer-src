@@ -21,7 +21,7 @@ public:
 
     // Binds the idea and both embedded ideas with the same three pointers, clears m_Spline,
     // the PathfindManager's excluded id and m_PersistedT.
-    bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
+    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
     // Follows the spline: steers m_Move to P2 and m_Face to the far point (or along the P2 to
     // P3 chord), and commits itself once the end is reached. Returns IDEA_RESULT_NO_TARGET

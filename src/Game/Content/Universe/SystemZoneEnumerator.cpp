@@ -82,9 +82,9 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     return true;
 }
 
-void SystemZone::SetPath(PatrolPath* inPath)
+void SystemZone::SetPath(PatrolPath* path)
 {
-    Path = inPath;
+    Path = path;
 }
 
 // Retail: 0x06fa8130

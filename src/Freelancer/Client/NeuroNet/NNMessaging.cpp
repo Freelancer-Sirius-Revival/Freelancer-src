@@ -27,8 +27,8 @@ namespace
         unsigned char KeyBit2;
         ISoundSource* Source;
 
-        NNVoiceMessage(unsigned inMsgID, unsigned char inKeyBit2)
-            : MsgID(inMsgID), KeyBit2(inKeyBit2), Source(nullptr)
+        NNVoiceMessage(unsigned msgID, unsigned char keyBit2)
+            : MsgID(msgID), KeyBit2(keyBit2), Source(nullptr)
         {
         }
 

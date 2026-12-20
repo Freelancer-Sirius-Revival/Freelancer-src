@@ -136,7 +136,7 @@ struct SrvAsteroidField
             Field->Release();
     }
 
-    void SetField(CmnAsteroid::AsteroidField* inField);
+    void SetField(CmnAsteroid::AsteroidField* field);
     void Load(char const* path);
     void Update();
 };
@@ -462,12 +462,12 @@ void SrvAsteroidField::Update()
 
 // The previous field is not released.
 // Retail: 0x06d04810
-void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* inField)
+void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* field)
 {
-    Field = inField;
-    if (inField != nullptr)
+    Field = field;
+    if (field != nullptr)
     {
-        inField->AddRef();
+        field->AddRef();
         CubeSize = Field->GetCubeSize();
     }
 }

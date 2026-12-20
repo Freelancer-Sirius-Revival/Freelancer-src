@@ -16,7 +16,7 @@ class CCruiseBehavior : public CBehavior  // retail: CruiseBehavior
 {
 public:
     // The argument is the behavior type id (BEHAVIOR_CRUISE), passed by the factory.
-    explicit CCruiseBehavior(int inTypeID);
+    explicit CCruiseBehavior(int typeID);
     ~CCruiseBehavior() override;
 
     // CBehavior::BindContext only.

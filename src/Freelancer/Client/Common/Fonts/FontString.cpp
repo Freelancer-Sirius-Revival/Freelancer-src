@@ -270,10 +270,10 @@ void ReleaseChildSlot(FontStringChildSlot& slot)
 // child on both the normal and the unwind path (EnsureChild, Rebuild).
 struct FontStringChildTemp
 {
-    FontStringChildTemp(CFontStringElement* inChild, unsigned char inKind)
+    FontStringChildTemp(CFontStringElement* child, unsigned char kind)
     {
-        Slot.Child = inChild;
-        Slot.Kind = inKind;
+        Slot.Child = child;
+        Slot.Kind = kind;
         if (Slot.Child != nullptr)
             Slot.Child->AddRef();
     }

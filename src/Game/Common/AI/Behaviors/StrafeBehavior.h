@@ -29,7 +29,7 @@ class CStrafeBehavior : public CBehavior  // retail: StrafeBehavior
 {
 public:
     // m_StrafeMode starts at STRAFE_MODE_START.
-    explicit CStrafeBehavior(int inTypeID);
+    explicit CStrafeBehavior(int typeID);
     // The ideas' member destructors release their watchers; ~CBehavior runs after.
     ~CStrafeBehavior() override;
 

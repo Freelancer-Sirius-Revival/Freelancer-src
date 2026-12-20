@@ -27,13 +27,13 @@ namespace
 
 // Attach the effect under the Alchemy root and retain its visual archetype until Destroy.
 // Retail: 0x00557360
-bool FLightsCameraParticles::Create(VisEffectArch* inVis)
+bool FLightsCameraParticles::Create(VisEffectArch* vis)
 {
     if (DALib::g_Alchemy == nullptr)
         return false;
 
     bool created = false;
-    m_Vis = inVis;
+    m_Vis = vis;
     m_Vis->AddRef();
 
     IDAComponent* node = nullptr;

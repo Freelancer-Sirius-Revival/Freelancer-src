@@ -71,10 +71,10 @@ namespace
 // CClientEquippedObj
 // ===========================================================================
 
-EquippedFuseList::EquippedFuseList(unsigned char inAllocatorByte)
+EquippedFuseList::EquippedFuseList(unsigned char allocatorByte)
 {
     // Only the head's links are written; its fuse payload stays raw memory.
-    AllocatorByte = inAllocatorByte;
+    AllocatorByte = allocatorByte;
     FuseBurnNode* const newHead = static_cast<FuseBurnNode*>(::operator new(sizeof(FuseBurnNode)));
     newHead->Next = newHead;
     newHead->Prev = newHead;
@@ -102,9 +102,9 @@ EquippedFuseList::~EquippedFuseList()
     Count = 0;
 }
 
-EquipFXList::EquipFXList(unsigned char inAllocatorByte)
+EquipFXList::EquipFXList(unsigned char allocatorByte)
 {
-    AllocatorByte = inAllocatorByte;
+    AllocatorByte = allocatorByte;
     EquipFXListNode* const newHead = static_cast<EquipFXListNode*>(::operator new(sizeof(EquipFXListNode)));
     newHead->Next = newHead;
     newHead->Prev = newHead;

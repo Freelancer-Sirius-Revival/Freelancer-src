@@ -53,7 +53,7 @@ public:
 
     // fopen(path, "w+t"), read/write text. It has to be readable: Close() reads the
     // file back through this same handle before encoding it.
-    bool Open(char const* inPath);
+    bool Open(char const* path);
 
     // Report errors from the text stream and the optional FLS1 rewrite.
     bool Close();

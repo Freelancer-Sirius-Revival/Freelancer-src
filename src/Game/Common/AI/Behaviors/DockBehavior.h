@@ -39,7 +39,7 @@ enum DockState
 class CDockBehavior : public CBehavior, public IObjAffect::CRequestCB  // retail: DockBehavior
 {
 public:
-    explicit CDockBehavior(int inTypeID);
+    explicit CDockBehavior(int typeID);
     ~CDockBehavior() override;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager);

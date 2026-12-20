@@ -54,9 +54,9 @@ struct ObjectShipEngineFX
 
     // The old effect destroyed, the frame kept, and for an engine
     // with a flame_effect whose EffectArch resolves: the effect created and, on success,
-    // Lifetime = inLifetime. An unknown flame effect FDUMPs (ObjectShip.cpp 0x84).
-    void Start(unsigned archID, float inLifetime, InstanceIndex inInstance, Vector const& inPos,
-               Matrix const& inOrient);
+    // Lifetime = lifetime. An unknown flame effect FDUMPs (ObjectShip.cpp 0x84).
+    void Start(unsigned archID, float lifetime, InstanceIndex instance, Vector const& pos,
+               Matrix const& orient);
     // With an effect: its frame placed and updated; then either the stop
     // count-down (a negative Lifetime never ends) or, once stopping, destroyed when finished.
     void Update(float delta);
@@ -102,7 +102,7 @@ class CObjectShip : public CRoomObject
 public:
     // The members cleared (m_Instance = -1), then Load(desc); m_Pos / m_Orient are left for
     // Load to write.
-    CObjectShip(CRoomRuntime* inOwner, ObjectShipDesc const& desc);
+    CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc);
     ~CObjectShip() override;
 
     bool UsesRoomAmbient() override;
@@ -207,7 +207,7 @@ private:
 class CDealerShipObject : public CRoomObject  // retail: DealerShipObject
 {
 public:
-    CDealerShipObject(CRoomRuntime* inOwner, DealerShipDesc const& desc);
+    CDealerShipObject(CRoomRuntime* owner, DealerShipDesc const& desc);
     ~CDealerShipObject() override;
 
     bool UsesRoomAmbient() override;

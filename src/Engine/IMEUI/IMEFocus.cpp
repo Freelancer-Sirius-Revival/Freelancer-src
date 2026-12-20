@@ -26,7 +26,7 @@ class CSymbolFont : public CImeUiFont_Base
 public:
     CSymbolFont() : m_Symbol{0}, m_Color(0xffffffff) {}
     void SetHeight(int) override {}
-    void SetColor(unsigned inColor) override { m_Color = inColor; }
+    void SetColor(unsigned color) override { m_Color = color; }
     void SetPosition(int, int) override {}
     void GetTextExtent(const wchar_t*, int* width, int* height) override
     {
@@ -59,7 +59,7 @@ namespace
 // Destroys the box list when the constructor or destructor does not complete.
 struct IMEListConstructionGuard
 {
-    explicit IMEListConstructionGuard(IMEFocus* inOwner) : Owner(inOwner), Complete(false) {}
+    explicit IMEListConstructionGuard(IMEFocus* owner) : Owner(owner), Complete(false) {}
     ~IMEListConstructionGuard()
     {
         if (Complete)

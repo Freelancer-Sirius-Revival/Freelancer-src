@@ -54,7 +54,7 @@ struct CommMessage
     unsigned Receiver;        // object id
     Costume SenderCostume;
     unsigned VoiceID;
-    unsigned CaptionIDs;      // the name line of the caption (Appearance's inNameIDs)
+    unsigned CaptionIDs;      // the name line of the caption (Appearance's nameIDs)
     enum { TEXT_CAPACITY = 16 };
     unsigned TextIDs[TEXT_CAPACITY];     // voice message ids, played in permutation order
     int TextCount;
@@ -250,9 +250,9 @@ public:
     void PlayNoPortrait(CommMessage const* msg, bool positionalArg);
     // Open the window on the speaker: the talking head from speakerCostume
     // (PERF_SLOT_DYNAMIC_COMM_HEAD above 0), the caption text control under parent with the
-    // pilot name / group name / object name and inNameIDs.
+    // pilot name / group name / object name and nameIDs.
     void Appearance(CObject* speakerObject, CObject* receiverUnused, Costume speakerCostume,
-                    unsigned inNameIDs, CVoiceProfile* profile, CWin3D* parent);
+                    unsigned nameIDs, CVoiceProfile* profile, CWin3D* parent);
     // Advance the lines; true while the channel is idle (the
     // window closed or closing, the speaker gone, the linger run out). On the busy-to-idle edge
     // single player gets CommComplete SUCCESS.

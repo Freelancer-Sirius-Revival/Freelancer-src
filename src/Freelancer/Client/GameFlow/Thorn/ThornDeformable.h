@@ -17,7 +17,7 @@ struct CCharacterObject;
 
 struct CThornDeformable : CThornComponent
 {
-    CThornDeformable(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornDeformable(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
     ~CThornDeformable() override;
 
     // ICompoundControl
@@ -46,7 +46,7 @@ struct CThornDeformable : CThornComponent
 
     // CThornComponent
     void Stop() override;
-    bool FindActor(char const* inActorName, void** outVoiceID,
+    bool FindActor(char const* actorName, void** outVoiceID,
                    CCharacterObject** outActor) override;
     InstanceIndex GetEngineInstance() override;
     void SetScene(CThornScene* scene) override;

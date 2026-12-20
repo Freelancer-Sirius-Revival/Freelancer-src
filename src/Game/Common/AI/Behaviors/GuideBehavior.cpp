@@ -19,8 +19,8 @@
 #include "AI/AISteerInternal.h"
 
 // Retail: 0x062cf230
-CGuideBehavior::CGuideBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CGuideBehavior::CGuideBehavior(int typeID)
+    : CBehavior(typeID)
     , m_EscortWatcher()
     , m_GuideRange(0.0f)
     , m_StartFollowing(1)

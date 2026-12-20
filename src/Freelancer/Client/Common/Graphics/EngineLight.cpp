@@ -872,7 +872,7 @@ Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, floa
 
 // Sample without changing the pipeline. Ambient lights add to the caller's running total.
 // Retail: 0x00410960
-bool CEngineLight::Sample(float const* point, float* outDir3, float* inOutAmbient3,
+bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3,
                           float* outColor3)
 {
     if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
@@ -905,9 +905,9 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* inOutAmbien
     float const addR = static_cast<float>(scale * outColor3[0]);
     float const addG = static_cast<float>(scale * outColor3[1]);
     float const addB = static_cast<float>(scale * outColor3[2]);
-    inOutAmbient3[0] = addR + inOutAmbient3[0];
-    inOutAmbient3[1] = addG + inOutAmbient3[1];
-    inOutAmbient3[2] = addB + inOutAmbient3[2];
+    outAmbient3[0] = addR + outAmbient3[0];
+    outAmbient3[1] = addG + outAmbient3[1];
+    outAmbient3[2] = addB + outAmbient3[2];
     return true;
 }
 
@@ -942,7 +942,7 @@ void CEngineLight::LinkIntoRegisteredList()
 
 // Update the light for one object and keep it linked only while lit.
 // Retail: 0x004104e0
-bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inOutAmbient)
+bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient)
 {
     // No argument is tested.
     bool lit = false;
@@ -1003,9 +1003,9 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
                 }
                 ColorRGB scaled;
                 ScaleVec3(&scaled.r, color, scale);
-                inOutAmbient->r += scaled.r;
-                inOutAmbient->g += scaled.g;
-                inOutAmbient->b += scaled.b;
+                outAmbient->r += scaled.r;
+                outAmbient->g += scaled.g;
+                outAmbient->b += scaled.b;
             }
 
             // Only an ordered "less" is unlit; unordered is lit.

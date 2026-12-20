@@ -44,8 +44,8 @@ namespace
 } // namespace
 
 // Retail: 0x062c7790
-CEvadeBehavior::CEvadeBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CEvadeBehavior::CEvadeBehavior(int typeID)
+    : CBehavior(typeID)
     , m_EvadeMode(0)
     , m_Dodge()
     , m_BreakAway()

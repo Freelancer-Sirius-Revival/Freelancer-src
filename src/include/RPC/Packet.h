@@ -339,7 +339,7 @@ public:
 class CDAPacket : public CRPCRefObject
 {
 public:
-    explicit CDAPacket(unsigned int inPacketID);
+    explicit CDAPacket(unsigned int packetID);
 
     // --- the packet virtuals ---
     ~CDAPacket() override;

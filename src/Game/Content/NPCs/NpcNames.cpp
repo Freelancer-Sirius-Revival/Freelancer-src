@@ -49,13 +49,13 @@ NpcNameRequest::NpcNameRequest()
 
 // RankLevel and ShipArchID are left unwritten; they must be set before BuildNpcName.
 // Retail: 0x06f31670
-NpcNameRequest::NpcNameRequest(int inNameIndex, int inFormationSize, int inEscortNumber,
-                                 int inDesig, int inDesigNumber)
-    : NameIndex(inNameIndex)
-    , Desig(inDesig)
-    , DesigNumber(inDesigNumber)
-    , FormationSize(inFormationSize)
-    , EscortNumber(inEscortNumber)
+NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumber,
+                                 int desig, int desigNumber)
+    : NameIndex(nameIndex)
+    , Desig(desig)
+    , DesigNumber(desigNumber)
+    , FormationSize(formationSize)
+    , EscortNumber(escortNumber)
 {
 }
 

@@ -322,8 +322,8 @@ CCharacterObject::PartCacheEntry::~PartCacheEntry()
 }
 
 // Retail: 0x00443ed0
-CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& desc)
-    : CRoomObject(inOwner)
+CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& desc)
+    : CRoomObject(owner)
 {
     m_LOD.Instance = nullptr;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)

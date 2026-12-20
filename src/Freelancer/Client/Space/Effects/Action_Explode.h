@@ -36,7 +36,7 @@ public:
 
 private:
     // The fields and the lifetime roll of Create().
-    CAction_Explode(Archetype::Explosion* inArch, CClientGameobj* inGameobj, Vector const& inPos);
+    CAction_Explode(Archetype::Explosion* arch, CClientGameobj* gameobj, Vector const& pos);
 
     // The two tick tests Update() uses (see the .cpp): the lifetime ran out
     // during this tick; a delay (>= 0: from the start; < 0 or NaN: the lifetime running out)

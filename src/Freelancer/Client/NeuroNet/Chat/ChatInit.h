@@ -174,7 +174,7 @@ struct ChatDisplaySnapshot
 
 struct ChatMessageStore
 {
-    ChatMessageStore(int capacity, int inMaxCount, int inMaxAgeMs);
+    ChatMessageStore(int capacity, int maxCount, int maxAgeMs);
     ~ChatMessageStore();
 
     // The entry to write the next message into (see ChatInit.cpp).

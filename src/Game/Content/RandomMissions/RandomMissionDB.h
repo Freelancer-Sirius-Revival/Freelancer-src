@@ -34,8 +34,8 @@ class RmRef
 {
 public:
     RmRef() = default;
-    explicit RmRef(T* inObject)
-        : m_Object(inObject)
+    explicit RmRef(T* object)
+        : m_Object(object)
     {
         if (m_Object != nullptr)
             RmRefAddRef(m_Object);
@@ -153,7 +153,7 @@ extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperti
 
 void __cdecl LoadShipMissionProperties(INIReader* reader);
 bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
-                                      std::vector<unsigned int>* inOutProperties);
+                                      std::vector<unsigned int>* outProperties);
 
 // ---------------------------------------------------------------------------------------
 // Solar formations: nickname id -> formation.
@@ -175,8 +175,8 @@ struct RmSolarFormation
     int Type;
     std::vector<RmSolarFormationSlot> Slots;
 
-    void CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const;
-    void CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const;
+    void CollectOptionalSlotTypes(std::vector<int>* outTypes) const;
+    void CollectMandatorySlotTypes(std::vector<int>* outTypes) const;
     int GetSlotCount() const;
     RmSolarFormationSlot* GetSlot(unsigned int index);
 };

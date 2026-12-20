@@ -61,7 +61,7 @@ class CBarMissionOffer : public CContentRefObject
 {
 public:
     // The loader's reference moves in; nothing is AddRef'd.
-    explicit CBarMissionOffer(BarMissionOfferData const* inData);
+    explicit CBarMissionOffer(BarMissionOfferData const* data);
     // A held loader gets ReleaseMission (the mission), Release, and is cleared.
     ~CBarMissionOffer() override;
 

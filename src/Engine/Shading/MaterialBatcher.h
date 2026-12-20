@@ -51,7 +51,7 @@ struct BatchDispatch;
 class CMaterialBatcherController final : public IDAComponent
 {
 public:
-    explicit CMaterialBatcherController(CMaterialBatcher* inOwner);
+    explicit CMaterialBatcherController(CMaterialBatcher* owner);
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;

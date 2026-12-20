@@ -49,8 +49,8 @@ unsigned int CRPCRefObject::Release()
 // The five CDAPacket stores every packet constructor makes: the use count 1
 // (CRPCRefObject's), Field_0x08, MarshalCursor and MarshalError zero, PacketID the packet id.
 // MarshalLimit and the marshal buffer are left alone.
-CDAPacket::CDAPacket(unsigned int inPacketID)
-    : Field_0x08(nullptr), PacketID(inPacketID), MarshalCursor(0), MarshalError(0)
+CDAPacket::CDAPacket(unsigned int packetID)
+    : Field_0x08(nullptr), PacketID(packetID), MarshalCursor(0), MarshalError(0)
 {
 }
 
@@ -152,13 +152,13 @@ void RPCPacketDestroyEmbeddedList(void* listHeader)
 // RPCMarshalStream -- see the derivation in Transport.h.
 // ===========================================================================
 
-RPCMarshalStream::RPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
-                                     unsigned int inCapacity)
-    : m_Packet(inPacket)
+RPCMarshalStream::RPCMarshalStream(CDAPacket& packet, void* buffer,
+                                     unsigned int capacity)
+    : m_Packet(packet)
 {
     m_Packet.MarshalCursor = 0;
-    m_Packet.MarshalLimit = inCapacity;
-    m_Packet.SetMarshalBuffer(static_cast<unsigned char*>(inBuffer));
+    m_Packet.MarshalLimit = capacity;
+    m_Packet.SetMarshalBuffer(static_cast<unsigned char*>(buffer));
     m_Packet.MarshalError = 0;
 }
 
@@ -354,7 +354,7 @@ void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length)
 
 // --- PacketQueue ---------------------------------------------------------------------
 // The mode byte comes from Start()'s argument; the rest is a std::deque<CDAPacket*>.
-PacketQueue::PacketQueue(unsigned char inMode) : m_Mode(inMode)
+PacketQueue::PacketQueue(unsigned char mode) : m_Mode(mode)
 {
 }
 
@@ -405,16 +405,16 @@ RPCConnection::RPCConnection()
 
 // IServerImpl::Connect passes 1; the body tests bit 0 then bit 1.
 // Retail: 0x06d85b60
-unsigned int RPCConnection::Start(unsigned int inMode)
+unsigned int RPCConnection::Start(unsigned int mode)
 {
     if (m_Started)
     {
         return START_ALREADY_ON;
     }
 
-    const unsigned char modeByte = (unsigned char)inMode;
+    const unsigned char modeByte = (unsigned char)mode;
 
-    if ((inMode & MODE_SINGLE_BUFFERED) != 0)
+    if ((mode & MODE_SINGLE_BUFFERED) != 0)
     {
         // Two queues, the server-bound and the client-bound read queue.
         m_ServerBoundRead = new (std::nothrow) PacketQueue(modeByte);
@@ -424,7 +424,7 @@ unsigned int RPCConnection::Start(unsigned int inMode)
             return START_ALLOC_FAILED;
         }
     }
-    else if ((inMode & MODE_DOUBLE_BUFFERED) != 0)
+    else if ((mode & MODE_DOUBLE_BUFFERED) != 0)
     {
         // Four queues, all checked before succeeding.
         m_ServerBoundRead  = new (std::nothrow) PacketQueue(modeByte);
@@ -443,7 +443,7 @@ unsigned int RPCConnection::Start(unsigned int inMode)
     }
 
     m_Started = true;
-    m_Mode = inMode;
+    m_Mode = mode;
     return START_OK;
 }
 

@@ -20,7 +20,7 @@ struct CAction_Land : public IAction, public PhySys::CController  // retail: Act
 {
 public:
     // dock is the dock's object as a CEqObj.
-    CAction_Land(CClientShipGameobj* inShip, CEqObj* dock);
+    CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock);
     ~CAction_Land() override;
 
     // "Land".
@@ -49,9 +49,9 @@ private:
 struct CAction_JumpOut : public IAction, public PhySys::CController
 {
 public:
-    // inDuration is the ship effect's JumpOutTime and inGateType the gate solar's type (0
+    // duration is the ship effect's JumpOutTime and gateType the gate solar's type (0
     // without a gate).
-    CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, unsigned inGateType);
+    CAction_JumpOut(CClientShipGameobj* ship, float duration, unsigned gateType);
     ~CAction_JumpOut() override;
 
     // "JumpOut".

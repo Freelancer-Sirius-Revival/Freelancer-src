@@ -80,8 +80,8 @@ namespace
 } // namespace
 
 // Retail: 0x062c2e60
-CDockBehavior::CDockBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CDockBehavior::CDockBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Move()
     , m_Face()
     , m_SplineMove()

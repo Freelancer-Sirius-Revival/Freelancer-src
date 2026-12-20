@@ -2524,7 +2524,7 @@ void ClearSolarStarArchShapes()
 
 
 // Retail: 0x00510d10
-CStarSphere::CStarSphere(IObjInspect* inOwner)
+CStarSphere::CStarSphere(IObjInspect* owner)
 {
     // Only the fields below are written; m_Dt and m_ViewPos..m_ScreenY stay as operator new left
     // them. The readers: m_Dt is read by Draw and written only by UpdateIntensity (the solar's
@@ -2533,7 +2533,7 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     // camera's Project) before DrawFlare reads m_ViewPos.z. m_ScreenZFlat and m_PixelScale start
     // at 0: when the very first Draw's Project fails with the star in front (m_ViewPos.z < 0),
     // DrawFlare's LensFlareDraw reads them before a successful Project path writes them.
-    m_Owner = inOwner;
+    m_Owner = owner;
     m_Radius = 1000.0f;
     m_ScreenZFlat = 0.0f;
     m_PixelScale = 0.0f;

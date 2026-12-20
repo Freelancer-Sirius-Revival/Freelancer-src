@@ -6,8 +6,8 @@
 
 #include "NullBehavior.h"
 
-CNullBehavior::CNullBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CNullBehavior::CNullBehavior(int typeID)
+    : CBehavior(typeID)
 {
     // The field values are CBehavior's own: m_Readiness = BEHAVIOR_READINESS_NOT_READY,
     // m_UpdateResult = BEHAVIOR_UPDATE_RUNNING, the rest zero.

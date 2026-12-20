@@ -418,8 +418,8 @@ namespace
         // The two default texture cursors start with stride 8.
         // Retail: 0x066f95b0
         NomadCursor() : Pointer(nullptr), Stride(8) {}
-        NomadCursor(char* inPointer, unsigned long inStride)
-            : Pointer(inPointer), Stride(inStride) {}
+        NomadCursor(char* pointer, unsigned long stride)
+            : Pointer(pointer), Stride(stride) {}
         // Retail: 0x066f95c0
         ~NomadCursor()
         {
@@ -519,8 +519,8 @@ namespace
         int SavedValue;
         bool Active;
 
-        FlmRenderStateRestore(IRenderPipeline* inPipeline, D3DRENDERSTATETYPE inState)
-            : Pipeline(inPipeline), State(inState), Active(false)
+        FlmRenderStateRestore(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state)
+            : Pipeline(pipeline), State(state), Active(false)
         {
             Pipeline->GetRenderState(State, &SavedValue);
         }
@@ -719,11 +719,12 @@ namespace
         IRenderPipeline* Pipeline;
         D3DRENDERSTATETYPE State;
         unsigned long Value;
-        ScopedWireRenderState(IRenderPipeline* inPipeline, D3DRENDERSTATETYPE inState, unsigned long inValue)
-            : Pipeline(inPipeline), State(inState)
+        ScopedWireRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state,
+                              unsigned long value)
+            : Pipeline(pipeline), State(state)
         {
             PipelineGetRenderState(Pipeline, State, &Value);
-            PipelineSetRenderState(Pipeline, State, inValue);
+            PipelineSetRenderState(Pipeline, State, value);
         }
         ~ScopedWireRenderState() noexcept(false)
         {

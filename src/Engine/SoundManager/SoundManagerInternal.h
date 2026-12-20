@@ -82,17 +82,17 @@ public:
     unsigned long DACOM_API GetChannelCount() override;
     unsigned long DACOM_API GetDurationMs() override;
     Genresult DACOM_API SetSamples(void* a, void* b) override;
-    Genresult DACOM_API SetGain(float inGain) override;
+    Genresult DACOM_API SetGain(float gain) override;
     unsigned long DACOM_API IsReady() override;
     Genresult DACOM_API GetLoopRange(unsigned long* start, unsigned long* end) override;
 
     Genresult FillFromPcm(const unsigned short* fmt8, unsigned long byteCount,
                           unsigned long loopStart, unsigned long loopEnd, const void* samples,
-                          IDirectSound* directSound, unsigned long inFlags);
+                          IDirectSound* directSound, unsigned long flags);
     // The caller opens the file as an IFileSystem and this reads the RIFF straight out of its
     // mapping (WavLibLoad). No path is involved.
     Genresult FillFromWav(IDAComponent* fileSystem, IDirectSound* directSound,
-                          unsigned long inFlags);
+                          unsigned long flags);
 
     unsigned short GetSamplesPerSec() const { return m_SamplesPerSec; }
     unsigned short GetBlockAlign() const { return m_BlockAlign; }

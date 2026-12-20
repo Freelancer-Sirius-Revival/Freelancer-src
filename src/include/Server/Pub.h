@@ -564,9 +564,9 @@ SERVER_API int __cdecl GetRwTime(double& outTime);
 // Forwards to Common's ::SinglePlayer.
 SERVER_API bool __cdecl SinglePlayer();
 // Pass zero for the first system. Each call scans from the start to find the previous ID.
-SERVER_API bool __cdecl NextSystemID(unsigned int& inOutID);
+SERVER_API bool __cdecl NextSystemID(unsigned int& outID);
 // Pass zero for the first base. Each call scans from the start to find the previous ID.
-SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID);
+SERVER_API bool __cdecl NextBaseID(unsigned int& outID);
 SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID);
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
@@ -609,11 +609,13 @@ namespace Market
     SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist);
     SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand);
     SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount);
-    // On success, replace the buffer capacity in inOutCount with the number of IDs written.
-    SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods, int* inOutCount);
+    // On success, replace the buffer capacity in outCount with the number of IDs written.
+    SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods,
+                                                 int* outCount);
     SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount);
-    // Pass the capacity in IDs. On success inOutCount holds the number written.
-    SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount);
+    // Pass the capacity in IDs. On success outCount holds the number written.
+    SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods,
+                                                  int* outCount);
 }
 
 namespace Audio

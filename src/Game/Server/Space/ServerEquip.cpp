@@ -45,9 +45,9 @@ namespace
 
 // ConnectServerEquip.
 // Retail: 0x06ced2d0
-CServerEquip::CServerEquip(CEquip* inEquip, CSrvEqObj* inOwner)
-    : m_Equip(inEquip)
-    , m_Owner(inOwner)
+CServerEquip::CServerEquip(CEquip* equip, CSrvEqObj* owner)
+    : m_Equip(equip)
+    , m_Owner(owner)
 {
     m_Equip->ConnectServerEquip(this);
 }
@@ -79,8 +79,8 @@ bool CServerEquip::Update(float dt)
     return m_Equip != nullptr;
 }
 
-CSrvThruster::CSrvThruster(CEquip* inEquip, CSrvEqObj* inOwner)
-    : CServerEquip(inEquip, inOwner)
+CSrvThruster::CSrvThruster(CEquip* equip, CSrvEqObj* owner)
+    : CServerEquip(equip, owner)
 {
 }
 
@@ -106,8 +106,8 @@ void CSrvThruster::Notify(Event code, void* param)
     }
 }
 
-CSrvTractor::CSrvTractor(CEquip* inEquip, CSrvEqObj* inOwner)
-    : CServerEquip(inEquip, inOwner)
+CSrvTractor::CSrvTractor(CEquip* equip, CSrvEqObj* owner)
+    : CServerEquip(equip, owner)
 {
 }
 
@@ -143,8 +143,8 @@ void CSrvTractor::Notify(Event code, void* param)
     CServerEquip::Notify(code, param);
 }
 
-CSrvRepairDroid::CSrvRepairDroid(CEquip* inEquip, CSrvEqObj* inOwner)
-    : CServerEquip(inEquip, inOwner)
+CSrvRepairDroid::CSrvRepairDroid(CEquip* equip, CSrvEqObj* owner)
+    : CServerEquip(equip, owner)
     , m_RepairTimer(0.0f)
     , m_TargetID(SUBOBJ_ID_NONE)
 {
@@ -272,8 +272,8 @@ unsigned short CSrvRepairDroid::PickTarget() const
 
 // The launcher wrappers' shared base. The fire count and the last damage time start at
 // zero.
-CSrvLauncher::CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner)
-    : CServerEquip(inEquip, inOwner)
+CSrvLauncher::CSrvLauncher(CEquip* equip, CSrvEqObj* owner)
+    : CServerEquip(equip, owner)
     , m_FireCount(0)
     , LastDamageTime(0.0)
 {
@@ -344,8 +344,8 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
     return true;
 }
 
-CSrvMineDropper::CSrvMineDropper(CEquip* inEquip, CSrvEqObj* inOwner)
-    : CSrvLauncher(inEquip, inOwner)
+CSrvMineDropper::CSrvMineDropper(CEquip* equip, CSrvEqObj* owner)
+    : CSrvLauncher(equip, owner)
 {
 }
 
@@ -408,8 +408,8 @@ void CSrvMineDropper::Launch(Vector const& target)
     }
 }
 
-CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj* inOwner)
-    : CSrvLauncher(inEquip, inOwner)
+CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* equip, CSrvEqObj* owner)
+    : CSrvLauncher(equip, owner)
 {
 }
 
@@ -485,8 +485,8 @@ void CSrvCounterMeasureDropper::Launch(Vector const& target)
     }
 }
 
-CSrvGun::CSrvGun(CEquip* inEquip, CSrvEqObj* inOwner)
-    : CSrvLauncher(inEquip, inOwner)
+CSrvGun::CSrvGun(CEquip* equip, CSrvEqObj* owner)
+    : CSrvLauncher(equip, owner)
 {
 }
 

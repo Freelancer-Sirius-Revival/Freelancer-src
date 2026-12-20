@@ -30,8 +30,8 @@ enum LaunchState
 class CLaunchBehavior : public CBehavior  // retail: LaunchBehavior
 {
 public:
-    // inTypeID is the behavior type id (BEHAVIOR_LAUNCH), forwarded to CBehavior's constructor.
-    explicit CLaunchBehavior(int inTypeID);
+    // typeID is the behavior type id (BEHAVIOR_LAUNCH), forwarded to CBehavior's constructor.
+    explicit CLaunchBehavior(int typeID);
     ~CLaunchBehavior() override;
 
     // BindContext; false returns false. Otherwise binds m_Move (and sets its mode to

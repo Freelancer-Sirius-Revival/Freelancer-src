@@ -23,7 +23,7 @@ namespace Async
     struct COMMON_API CAction  // retail: Action
     {
     public:
-        CAction(bool inDeleteWhenDone = false);
+        CAction(bool deleteWhenDone = false);
         CAction(CAction const& other);
 
         // No copy assignment is exported; deleting it keeps the compiler from generating and

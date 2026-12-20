@@ -32,9 +32,9 @@ namespace Async
     }
 
     // Retail: 0x062fd400
-    CAction::CAction(bool inDeleteWhenDone)
+    CAction::CAction(bool deleteWhenDone)
     {
-        m_DeleteWhenDone = inDeleteWhenDone;
+        m_DeleteWhenDone = deleteWhenDone;
         m_Event = nullptr;
     }
 

@@ -34,7 +34,7 @@ float GetRepValueFromName(CMissionScript* script, FixedString<0x40> name);
 class CAct
 {
 public:
-    explicit CAct(CMissionScript* inMission);
+    explicit CAct(CMissionScript* mission);
     virtual ~CAct();
 
     // Reads the rest of the Act_* line.
@@ -55,7 +55,7 @@ protected:
 class CActActTrig : public CAct
 {
 public:
-    explicit CActActTrig(CMissionScript* inMission);
+    explicit CActActTrig(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -67,7 +67,7 @@ private:
 class CActChangeState : public CAct
 {
 public:
-    explicit CActChangeState(CMissionScript* inMission);
+    explicit CActChangeState(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -80,7 +80,7 @@ private:
 class CActGcsClamp : public CAct
 {
 public:
-    explicit CActGcsClamp(CMissionScript* inMission);
+    explicit CActGcsClamp(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -92,7 +92,7 @@ private:
 class CActRandomPop : public CAct
 {
 public:
-    explicit CActRandomPop(CMissionScript* inMission);
+    explicit CActRandomPop(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -111,7 +111,7 @@ enum RandomPopSphereMode
 class CActRandomPopSphere : public CAct
 {
 public:
-    explicit CActRandomPopSphere(CMissionScript* inMission);
+    explicit CActRandomPopSphere(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -125,7 +125,7 @@ private:
 class CActRpopAttClamp : public CAct
 {
 public:
-    explicit CActRpopAttClamp(CMissionScript* inMission);
+    explicit CActRpopAttClamp(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -137,7 +137,7 @@ private:
 class CActRpopTlAttacksEnabled : public CAct
 {
 public:
-    explicit CActRpopTlAttacksEnabled(CMissionScript* inMission);
+    explicit CActRpopTlAttacksEnabled(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -149,7 +149,7 @@ private:
 class CActSave : public CAct
 {
 public:
-    explicit CActSave(CMissionScript* inMission);
+    explicit CActSave(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -162,7 +162,7 @@ private:
 class CActSetVibeOfferBaseHack : public CAct
 {
 public:
-    explicit CActSetVibeOfferBaseHack(CMissionScript* inMission);
+    explicit CActSetVibeOfferBaseHack(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -174,7 +174,7 @@ private:
 class CActAdjAcct : public CAct
 {
 public:
-    explicit CActAdjAcct(CMissionScript* inMission);
+    explicit CActAdjAcct(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -186,7 +186,7 @@ private:
 class CActForceLand : public CAct
 {
 public:
-    explicit CActForceLand(CMissionScript* inMission);
+    explicit CActForceLand(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -198,7 +198,7 @@ private:
 class CActGiveNNObjs : public CAct
 {
 public:
-    explicit CActGiveNNObjs(CMissionScript* inMission);
+    explicit CActGiveNNObjs(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 };
@@ -207,7 +207,7 @@ public:
 class CActPlayNN : public CAct
 {
 public:
-    explicit CActPlayNN(CMissionScript* inMission);
+    explicit CActPlayNN(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -219,7 +219,7 @@ private:
 class CActPlaySoundEffect : public CAct
 {
 public:
-    explicit CActPlaySoundEffect(CMissionScript* inMission);
+    explicit CActPlaySoundEffect(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -231,7 +231,7 @@ private:
 class CActPobjIdle : public CAct
 {
 public:
-    explicit CActPobjIdle(CMissionScript* inMission);
+    explicit CActPobjIdle(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 };
@@ -240,7 +240,7 @@ public:
 class CActSetOffer : public CAct
 {
 public:
-    explicit CActSetOffer(CMissionScript* inMission);
+    explicit CActSetOffer(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -252,7 +252,7 @@ private:
 class CActSetTitle : public CAct
 {
 public:
-    explicit CActSetTitle(CMissionScript* inMission);
+    explicit CActSetTitle(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -264,7 +264,7 @@ private:
 class CActRevertCam : public CAct
 {
 public:
-    explicit CActRevertCam(CMissionScript* inMission);
+    explicit CActRevertCam(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 };
@@ -273,7 +273,7 @@ public:
 class CActDebugMsg : public CAct
 {
 public:
-    explicit CActDebugMsg(CMissionScript* inMission);
+    explicit CActDebugMsg(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -285,7 +285,7 @@ private:
 class CActDisableEnc : public CAct
 {
 public:
-    explicit CActDisableEnc(CMissionScript* inMission);
+    explicit CActDisableEnc(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -296,7 +296,7 @@ private:
 class CActEnableEnc : public CAct
 {
 public:
-    explicit CActEnableEnc(CMissionScript* inMission);
+    explicit CActEnableEnc(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -308,7 +308,7 @@ private:
 class CActDisableTradelane : public CAct
 {
 public:
-    explicit CActDisableTradelane(CMissionScript* inMission);
+    explicit CActDisableTradelane(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -320,7 +320,7 @@ private:
 class CActDockRequest : public CAct
 {
 public:
-    explicit CActDockRequest(CMissionScript* inMission);
+    explicit CActDockRequest(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -333,7 +333,7 @@ private:
 class CActEnableManeuver : public CAct
 {
 public:
-    explicit CActEnableManeuver(CMissionScript* inMission);
+    explicit CActEnableManeuver(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -346,7 +346,7 @@ private:
 class CActLockManeuvers : public CAct
 {
 public:
-    explicit CActLockManeuvers(CMissionScript* inMission);
+    explicit CActLockManeuvers(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -358,7 +358,7 @@ private:
 class CActHostileClamp : public CAct
 {
 public:
-    explicit CActHostileClamp(CMissionScript* inMission);
+    explicit CActHostileClamp(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -371,7 +371,7 @@ private:
 class CActNagClamp : public CAct
 {
 public:
-    explicit CActNagClamp(CMissionScript* inMission);
+    explicit CActNagClamp(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -384,7 +384,7 @@ private:
 class CActPlayerEnemyClamp : public CAct
 {
 public:
-    explicit CActPlayerEnemyClamp(CMissionScript* inMission);
+    explicit CActPlayerEnemyClamp(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -397,7 +397,7 @@ private:
 class CActMovePlayer : public CAct
 {
 public:
-    explicit CActMovePlayer(CMissionScript* inMission);
+    explicit CActMovePlayer(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -410,7 +410,7 @@ private:
 class CActRemoveRTC : public CAct
 {
 public:
-    explicit CActRemoveRTC(CMissionScript* inMission);
+    explicit CActRemoveRTC(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -422,7 +422,7 @@ private:
 class CActSetNNHidden : public CAct
 {
 public:
-    explicit CActSetNNHidden(CMissionScript* inMission);
+    explicit CActSetNNHidden(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -448,7 +448,7 @@ enum NNObjKeywordState
 class CActSetNNObj : public CAct
 {
 public:
-    explicit CActSetNNObj(CMissionScript* inMission);
+    explicit CActSetNNObj(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -463,7 +463,7 @@ private:
 class CActSetNNState : public CAct
 {
 public:
-    explicit CActSetNNState(CMissionScript* inMission);
+    explicit CActSetNNState(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -477,7 +477,7 @@ private:
 class CActNNIDs : public CAct
 {
 public:
-    explicit CActNNIDs(CMissionScript* inMission);
+    explicit CActNNIDs(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -491,7 +491,7 @@ private:
 class CActPlayMusic : public CAct
 {
 public:
-    explicit CActPlayMusic(CMissionScript* inMission);
+    explicit CActPlayMusic(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -505,7 +505,7 @@ private:
 class CActPlayerCanDock : public CAct
 {
 public:
-    explicit CActPlayerCanDock(CMissionScript* inMission);
+    explicit CActPlayerCanDock(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -519,7 +519,7 @@ private:
 class CActPlayerCanTradelane : public CAct
 {
 public:
-    explicit CActPlayerCanTradelane(CMissionScript* inMission);
+    explicit CActPlayerCanTradelane(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -532,7 +532,7 @@ private:
 class CActDisableFriendlyFire : public CAct
 {
 public:
-    explicit CActDisableFriendlyFire(CMissionScript* inMission);
+    explicit CActDisableFriendlyFire(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -544,7 +544,7 @@ private:
 class CActSetInitialPlayerPos : public CAct
 {
 public:
-    explicit CActSetInitialPlayerPos(CMissionScript* inMission);
+    explicit CActSetInitialPlayerPos(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -557,7 +557,7 @@ private:
 class CActDeactTrig : public CAct
 {
 public:
-    explicit CActDeactTrig(CMissionScript* inMission);
+    explicit CActDeactTrig(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -574,7 +574,7 @@ private:
 class CActAdjHealth : public CAct
 {
 public:
-    explicit CActAdjHealth(CMissionScript* inMission);
+    explicit CActAdjHealth(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -587,7 +587,7 @@ private:
 class CActCallThorn : public CAct
 {
 public:
-    explicit CActCallThorn(CMissionScript* inMission);
+    explicit CActCallThorn(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -602,7 +602,7 @@ private:
 class CActCloak : public CAct
 {
 public:
-    explicit CActCloak(CMissionScript* inMission);
+    explicit CActCloak(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -622,7 +622,7 @@ enum LockDockMode
 class CActLockDock : public CAct
 {
 public:
-    explicit CActLockDock(CMissionScript* inMission);
+    explicit CActLockDock(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -638,7 +638,7 @@ private:
 class CActDestroy : public CAct
 {
 public:
-    explicit CActDestroy(CMissionScript* inMission);
+    explicit CActDestroy(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -652,7 +652,7 @@ private:
 class CActLightFuse : public CAct
 {
 public:
-    explicit CActLightFuse(CMissionScript* inMission);
+    explicit CActLightFuse(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -667,7 +667,7 @@ private:
 class CActAddAmbient : public CAct
 {
 public:
-    explicit CActAddAmbient(CMissionScript* inMission);
+    explicit CActAddAmbient(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -682,7 +682,7 @@ private:
 class CActRemoveAmbient : public CAct
 {
 public:
-    explicit CActRemoveAmbient(CMissionScript* inMission);
+    explicit CActRemoveAmbient(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -694,7 +694,7 @@ private:
 class CActAddRTC : public CAct
 {
 public:
-    explicit CActAddRTC(CMissionScript* inMission);
+    explicit CActAddRTC(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -714,7 +714,7 @@ enum PilotFleeMode
 class CActPilotParams : public CAct
 {
 public:
-    explicit CActPilotParams(CMissionScript* inMission);
+    explicit CActPilotParams(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -727,7 +727,7 @@ private:
 class CActPopUpDialog : public CAct
 {
 public:
-    explicit CActPopUpDialog(CMissionScript* inMission);
+    explicit CActPopUpDialog(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -742,7 +742,7 @@ private:
 class CActSetPriority : public CAct
 {
 public:
-    explicit CActSetPriority(CMissionScript* inMission);
+    explicit CActSetPriority(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -764,7 +764,7 @@ enum SetFleeMode
 class CActSetFlee : public CAct
 {
 public:
-    explicit CActSetFlee(CMissionScript* inMission);
+    explicit CActSetFlee(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -782,7 +782,7 @@ private:
 class CActSetLifeTime : public CAct
 {
 public:
-    explicit CActSetLifeTime(CMissionScript* inMission);
+    explicit CActSetLifeTime(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -796,7 +796,7 @@ private:
 class CActGiveMb : public CAct
 {
 public:
-    explicit CActGiveMb(CMissionScript* inMission);
+    explicit CActGiveMb(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -808,7 +808,7 @@ private:
 class CActGiveObjList : public CAct
 {
 public:
-    explicit CActGiveObjList(CMissionScript* inMission);
+    explicit CActGiveObjList(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -822,7 +822,7 @@ private:
 class CActInvulnerable : public CAct
 {
 public:
-    explicit CActInvulnerable(CMissionScript* inMission);
+    explicit CActInvulnerable(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -837,7 +837,7 @@ private:
 class CActMarkObj : public CAct
 {
 public:
-    explicit CActMarkObj(CMissionScript* inMission);
+    explicit CActMarkObj(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -850,7 +850,7 @@ private:
 class CActJumper : public CAct
 {
 public:
-    explicit CActJumper(CMissionScript* inMission);
+    explicit CActJumper(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -863,7 +863,7 @@ private:
 class CActSendComm : public CAct
 {
 public:
-    explicit CActSendComm(CMissionScript* inMission);
+    explicit CActSendComm(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -882,7 +882,7 @@ private:
 class CActEtherComm : public CAct
 {
 public:
-    explicit CActEtherComm(CMissionScript* inMission);
+    explicit CActEtherComm(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -900,7 +900,7 @@ private:
 class CActSetOrient : public CAct
 {
 public:
-    explicit CActSetOrient(CMissionScript* inMission);
+    explicit CActSetOrient(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -914,7 +914,7 @@ private:
 class CActRelocateForm : public CAct
 {
 public:
-    explicit CActRelocateForm(CMissionScript* inMission);
+    explicit CActRelocateForm(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -927,7 +927,7 @@ private:
 class CActRelocateShip : public CAct
 {
 public:
-    explicit CActRelocateShip(CMissionScript* inMission);
+    explicit CActRelocateShip(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -940,7 +940,7 @@ private:
 class CActRemoveCargo : public CAct
 {
 public:
-    explicit CActRemoveCargo(CMissionScript* inMission);
+    explicit CActRemoveCargo(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -954,7 +954,7 @@ private:
 class CActRepChangeRequest : public CAct
 {
 public:
-    explicit CActRepChangeRequest(CMissionScript* inMission);
+    explicit CActRepChangeRequest(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -969,7 +969,7 @@ private:
 class CActStaticCam : public CAct
 {
 public:
-    explicit CActStaticCam(CMissionScript* inMission);
+    explicit CActStaticCam(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -984,7 +984,7 @@ private:
 class CActNNPath : public CAct
 {
 public:
-    explicit CActNNPath(CMissionScript* inMission);
+    explicit CActNNPath(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1000,7 +1000,7 @@ private:
 class CActPlayerForm : public CAct
 {
 public:
-    explicit CActPlayerForm(CMissionScript* inMission);
+    explicit CActPlayerForm(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1013,7 +1013,7 @@ private:
 class CActSetRep : public CAct
 {
 public:
-    explicit CActSetRep(CMissionScript* inMission);
+    explicit CActSetRep(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1028,7 +1028,7 @@ private:
 class CActSetShipAndLoadout : public CAct
 {
 public:
-    explicit CActSetShipAndLoadout(CMissionScript* inMission);
+    explicit CActSetShipAndLoadout(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1043,7 +1043,7 @@ private:
 class CActSetVibe : public CAct
 {
 public:
-    explicit CActSetVibe(CMissionScript* inMission);
+    explicit CActSetVibe(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1058,7 +1058,7 @@ private:
 class CActSetVibeLbl : public CAct
 {
 public:
-    explicit CActSetVibeLbl(CMissionScript* inMission);
+    explicit CActSetVibeLbl(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1074,7 +1074,7 @@ private:
 class CActSetVibeLblToShip : public CAct
 {
 public:
-    explicit CActSetVibeLblToShip(CMissionScript* inMission);
+    explicit CActSetVibeLblToShip(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1090,7 +1090,7 @@ private:
 class CActSetVibeShipToLbl : public CAct
 {
 public:
-    explicit CActSetVibeShipToLbl(CMissionScript* inMission);
+    explicit CActSetVibeShipToLbl(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1111,7 +1111,7 @@ private:
 class CActSpawnShip : public CAct
 {
 public:
-    explicit CActSpawnShip(CMissionScript* inMission);
+    explicit CActSpawnShip(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1139,7 +1139,7 @@ enum SpawnRelMode
 class CActSpawnShipRel : public CAct
 {
 public:
-    explicit CActSpawnShipRel(CMissionScript* inMission);
+    explicit CActSpawnShipRel(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1164,7 +1164,7 @@ private:
 class CActSpawnSolar : public CAct
 {
 public:
-    explicit CActSpawnSolar(CMissionScript* inMission);
+    explicit CActSpawnSolar(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1179,7 +1179,7 @@ private:
 class CActSpawnFormation : public CAct
 {
 public:
-    explicit CActSpawnFormation(CMissionScript* inMission);
+    explicit CActSpawnFormation(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1193,7 +1193,7 @@ private:
 class CActSpawnLoot : public CAct
 {
 public:
-    explicit CActSpawnLoot(CMissionScript* inMission);
+    explicit CActSpawnLoot(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -1208,7 +1208,7 @@ private:
 class CActStartDialog : public CAct
 {
 public:
-    explicit CActStartDialog(CMissionScript* inMission);
+    explicit CActStartDialog(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 

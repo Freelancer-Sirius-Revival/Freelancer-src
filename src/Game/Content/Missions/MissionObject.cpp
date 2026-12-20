@@ -74,8 +74,8 @@ bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused)
 
 // The heartbeat interval is 1/30 s.
 // Retail: 0x06f0e3e0
-CMissionObject::CMissionObject(unsigned int const* inControllerID, void const* parms)
-    : ControllerID(*inControllerID)
+CMissionObject::CMissionObject(unsigned int const* controllerID, void const* parms)
+    : ControllerID(*controllerID)
     , PlayerState(nullptr)
     , PlayerID(0)
     , Reward(0)
@@ -283,26 +283,26 @@ bool CMissionObject::Slot17() { return true; }
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f1b6d0
-CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
+CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int playerID)
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(inPlayerID);
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(playerID);
     if (it != Players.end())
         return it->second;
-    CContentPlayerState* state = FindContentPlayerState(inPlayerID);
+    CContentPlayerState* state = FindContentPlayerState(playerID);
     if (state == nullptr)
         return nullptr;
     // In multiplayer the player must be in a system.
     if (!pub::SinglePlayer() && state->GetSystemRecord() == nullptr)
         return nullptr;
-    CMissionPlayer* player = new CMissionPlayer(inPlayerID, this);
-    Players.insert(std::make_pair(inPlayerID, player));
+    CMissionPlayer* player = new CMissionPlayer(playerID, this);
+    Players.insert(std::make_pair(playerID, player));
     return player;
 }
 
 // Retail: 0x06f1b830
-CMissionPlayer* CMissionObject::FindPlayer(unsigned int inPlayerID)
+CMissionPlayer* CMissionObject::FindPlayer(unsigned int playerID)
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(inPlayerID);
+    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(playerID);
     if (it == Players.end())
         return nullptr;
     return it->second;
@@ -321,9 +321,9 @@ void CMissionObject::RemovePlayer(CMissionPlayer* player)
 }
 
 // Retail: 0x06f1b8a0
-void CMissionObject::RemovePlayerByID(unsigned int inPlayerID)
+void CMissionObject::RemovePlayerByID(unsigned int playerID)
 {
-    RemovePlayer(FindPlayer(inPlayerID));
+    RemovePlayer(FindPlayer(playerID));
 }
 
 // Retail: 0x06f1b890
@@ -357,10 +357,10 @@ void CMissionObject::EndMission()
 }
 
 // Retail: 0x06f1ca50
-void CMissionObject::SetPlayer(unsigned int inPlayerID)
+void CMissionObject::SetPlayer(unsigned int playerID)
 {
-    PlayerID = inPlayerID;
-    PlayerState = FindContentPlayerState(inPlayerID);
+    PlayerID = playerID;
+    PlayerState = FindContentPlayerState(playerID);
 }
 
 // Variables local to this file.
@@ -502,9 +502,9 @@ void CMissionObject::RenumberAllObjectives()
 
 // The record is not null-tested.
 // Retail: 0x06f1b670
-void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
+void CMissionObject::RenumberObjectives(unsigned int playerID)
 {
-    CMissionPlayer* player = FindPlayer(inPlayerID);
+    CMissionPlayer* player = FindPlayer(playerID);
     int nextIndex = 0;
     std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
     for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
@@ -1769,12 +1769,12 @@ bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labe
 }
 
 // Retail: 0x06f15df0
-bool CMissionObject::IsPlayerDocked(unsigned int inPlayerID)
+bool CMissionObject::IsPlayerDocked(unsigned int playerID)
 {
     std::vector<unsigned int>::iterator it = DockedPlayerIDs.begin();
     for (; it != DockedPlayerIDs.end(); ++it)
     {
-        if (*it == inPlayerID)
+        if (*it == playerID)
             break;
     }
     return it != DockedPlayerIDs.end();

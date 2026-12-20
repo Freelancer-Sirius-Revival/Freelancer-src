@@ -101,10 +101,10 @@ namespace
 
 // Docking rings always launch from the second port.
 // Retail: 0x062afda0
-CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* inBaseObj, int inDockPortIndex)
-    : m_BaseObj(inBaseObj)
+CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* baseObj, int dockPortIndex)
+    : m_BaseObj(baseObj)
     , m_BaseType(0)
-    , m_DockPortIndex(inDockPortIndex)
+    , m_DockPortIndex(dockPortIndex)
     , m_LaunchElapsed(0.0f)
     , m_NoDockingCamera(false)
     , m_UpdateComplete(false)

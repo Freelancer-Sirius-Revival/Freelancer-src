@@ -43,7 +43,7 @@ struct ScreenQuadRenderStateSaver
     int State;
     int Saved;
 
-    ScreenQuadRenderStateSaver(IRenderPipeline* inPipe, int inState, int value);
+    ScreenQuadRenderStateSaver(IRenderPipeline* pipe, int state, int value);
     ~ScreenQuadRenderStateSaver();
 
     ScreenQuadRenderStateSaver(ScreenQuadRenderStateSaver const&) = delete;

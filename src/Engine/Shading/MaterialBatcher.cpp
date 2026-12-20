@@ -230,8 +230,8 @@ void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch
     }
 }
 
-CMaterialBatcherController::CMaterialBatcherController(CMaterialBatcher* inOwner)
-    : m_Owner(inOwner)
+CMaterialBatcherController::CMaterialBatcherController(CMaterialBatcher* owner)
+    : m_Owner(owner)
 {
 }
 

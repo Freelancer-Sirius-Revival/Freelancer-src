@@ -21,9 +21,9 @@ class CBaseRichTextWin;
 struct UITableRow
 {
     // Create's prototype row: {1, 1, null}.
-    UITableRow(unsigned char inHoverable, unsigned char inSelectable)
-        : Hoverable(inHoverable)
-        , Selectable(inSelectable)
+    UITableRow(unsigned char hoverable, unsigned char selectable)
+        : Hoverable(hoverable)
+        , Selectable(selectable)
     {
     }
 

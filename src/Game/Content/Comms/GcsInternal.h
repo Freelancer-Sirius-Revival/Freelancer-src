@@ -24,15 +24,15 @@ CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 class CGcsLineLaunchClearance : public CGcsLine
 {
 public:
-    CGcsLineLaunchClearance(CSystemInfo* inSystem, unsigned int inSpeaker,
-                            unsigned int inListener, unsigned int terminalType);
+    CGcsLineLaunchClearance(CSystemInfo* system, unsigned int speaker,
+                            unsigned int listener, unsigned int terminalType);
 };
 
 // "gcs_misc_ack"; needs VOICE_ROLE_MISC_CHATTER.
 class CGcsLineAck : public CGcsLine
 {
 public:
-    CGcsLineAck(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineAck(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // The dock conversation's lines (CGcsDockConversation). VOICE_ROLE_DOCKREQUEST_DOCKER for
@@ -44,7 +44,7 @@ public:
 class CGcsLineDockRequest : public CGcsLine
 {
 public:
-    CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener,
+    CGcsLineDockRequest(CSystemInfo* system, unsigned int speaker, unsigned int listener,
                         unsigned int dockType);
 };
 
@@ -53,7 +53,7 @@ public:
 class CGcsLineDockHostile : public CGcsLine
 {
 public:
-    CGcsLineDockHostile(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineDockHostile(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // The dock grants the request (DOCK_HOST_RESPONSE_PROCEED); three shapes: landing
@@ -61,7 +61,7 @@ public:
 class CGcsLineDockGranted : public CGcsLine
 {
 public:
-    CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener,
+    CGcsLineDockGranted(CSystemInfo* system, unsigned int speaker, unsigned int listener,
                         unsigned int dockType, int dockIndex);
 };
 
@@ -69,14 +69,14 @@ public:
 class CGcsLineDockStandby : public CGcsLine
 {
 public:
-    CGcsLineDockStandby(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineDockStandby(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "Denied, no fit", DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL.
 class CGcsLineDockDenied : public CGcsLine
 {
 public:
-    CGcsLineDockDenied(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener,
+    CGcsLineDockDenied(CSystemInfo* system, unsigned int speaker, unsigned int listener,
                        unsigned int dockType);
 };
 
@@ -84,8 +84,8 @@ public:
 class CGcsLineDockNowCleared : public CGcsLine
 {
 public:
-    CGcsLineDockNowCleared(CSystemInfo* inSystem, unsigned int inSpeaker,
-                           unsigned int inListener, unsigned int dockType);
+    CGcsLineDockNowCleared(CSystemInfo* system, unsigned int speaker,
+                           unsigned int listener, unsigned int dockType);
 };
 
 // A formation leader at a jump gate / hole: "jumpgateopen", "goingto", the target system's
@@ -93,7 +93,7 @@ public:
 class CGcsLineJumpGateOpen : public CGcsLine
 {
 public:
-    CGcsLineJumpGateOpen(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener,
+    CGcsLineJumpGateOpen(CSystemInfo* system, unsigned int speaker, unsigned int listener,
                          unsigned int targetSystem);
 };
 
@@ -101,31 +101,31 @@ public:
 class CGcsLineJumpGateDelayed : public CGcsLine
 {
 public:
-    CGcsLineJumpGateDelayed(CSystemInfo* inSystem, unsigned int inSpeaker,
-                            unsigned int inListener, unsigned int targetSystem);
+    CGcsLineJumpGateDelayed(CSystemInfo* system, unsigned int speaker,
+                            unsigned int listener, unsigned int targetSystem);
 };
 
 // "jumpgateopenafterdelay".
 class CGcsLineJumpGateOpenAfterDelay : public CGcsLine
 {
 public:
-    CGcsLineJumpGateOpenAfterDelay(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                   unsigned int inListener);
+    CGcsLineJumpGateOpenAfterDelay(CSystemInfo* system, unsigned int speaker,
+                                   unsigned int listener);
 };
 
 // A formation leader at a trade lane ring.
 class CGcsLineTradeLaneStart : public CGcsLine
 {
 public:
-    CGcsLineTradeLaneStart(CSystemInfo* inSystem, unsigned int inSpeaker,
-                           unsigned int inListener);
+    CGcsLineTradeLaneStart(CSystemInfo* system, unsigned int speaker,
+                           unsigned int listener);
 };
 
 // A formation leader at its dock: "this our stop", "thanks for the help".
 class CGcsLineThisOurStop : public CGcsLine
 {
 public:
-    CGcsLineThisOurStop(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineThisOurStop(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // The dock hail conversation's lines (CGcsDockHailConversation). The station
@@ -136,7 +136,7 @@ public:
 class CGcsLineDockHail : public CGcsLine
 {
 public:
-    CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener,
+    CGcsLineDockHail(CSystemInfo* system, unsigned int speaker, unsigned int listener,
                      float attitude);
 };
 
@@ -144,23 +144,23 @@ public:
 class CGcsLineDockHailReceived : public CGcsLine
 {
 public:
-    CGcsLineDockHailReceived(CSystemInfo* inSystem, unsigned int inSpeaker,
-                             unsigned int inListener);
+    CGcsLineDockHailReceived(CSystemInfo* system, unsigned int speaker,
+                             unsigned int listener);
 };
 
 // The ship identifies itself and submits its data.
 class CGcsLineHaileeDataSubmit : public CGcsLine
 {
 public:
-    CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsigned int inSpeaker,
-                             unsigned int inListener);
+    CGcsLineHaileeDataSubmit(CSystemInfo* system, unsigned int speaker,
+                             unsigned int listener);
 };
 
 // The refused ship's angry answer.
 class CGcsLineHaileeAngry : public CGcsLine
 {
 public:
-    CGcsLineHaileeAngry(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineHaileeAngry(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_misc_goingto" (_p with formation wingmen, else _s) and the place of the guide's
@@ -168,15 +168,15 @@ public:
 class CGcsLineGoingTo : public CGcsLine
 {
 public:
-    CGcsLineGoingTo(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineGoingTo(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_patrol_idhome" (_p / _s) and the place of the guide's first target.
 class CGcsLinePatrolIDHome : public CGcsLine
 {
 public:
-    CGcsLinePatrolIDHome(CSystemInfo* inSystem, unsigned int inSpeaker,
-                         unsigned int inListener);
+    CGcsLinePatrolIDHome(CSystemInfo* system, unsigned int speaker,
+                         unsigned int listener);
 };
 
 // The patrol's progress read from the patrol path guide (CPatrolGuide::GetPathPointsToGo):
@@ -185,8 +185,8 @@ public:
 class CGcsLinePatrolStatus : public CGcsLine
 {
 public:
-    CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
-                         unsigned int inListener);
+    CGcsLinePatrolStatus(CSystemInfo* system, unsigned int speaker,
+                         unsigned int listener);
 };
 
 // A trader tells what it carries (the trade
@@ -195,14 +195,14 @@ public:
 class CGcsLineTradeStatus : public CGcsLine
 {
 public:
-    CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineTradeStatus(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_trade_idhome" (_p / _s) and the place of the guide's first target.
 class CGcsLineTradeIDHome : public CGcsLine
 {
 public:
-    CGcsLineTradeIDHome(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineTradeIDHome(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // The player hail conversation's lines (CGcsPlayerHailConversation): the hailed NPC
@@ -212,16 +212,16 @@ public:
 class CGcsLinePlayerHailBlowOff : public CGcsLine
 {
 public:
-    CGcsLinePlayerHailBlowOff(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLinePlayerHailBlowOff(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // "gcs_phail_combatblowoff" -- the hailed ship is busy (CContentShipBase::IsInCombat).
 class CGcsLinePlayerHailCombatBlowOff : public CGcsLine
 {
 public:
-    CGcsLinePlayerHailCombatBlowOff(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                    unsigned int inListener);
+    CGcsLinePlayerHailCombatBlowOff(CSystemInfo* system, unsigned int speaker,
+                                    unsigned int listener);
 };
 
 // The hailed ship names itself:
@@ -229,8 +229,8 @@ public:
 class CGcsLinePlayerHailIdentify : public CGcsLine
 {
 public:
-    CGcsLinePlayerHailIdentify(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener);
+    CGcsLinePlayerHailIdentify(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener);
 };
 
 // The combat conversation's lines (CGcsCombatConversation). Every ctor takes (system, speaker,
@@ -242,7 +242,7 @@ public:
 class CGcsLineCombatDeathSympathy : public CGcsLine
 {
 public:
-    CGcsLineCombatDeathSympathy(CSystemInfo* inSystem, unsigned int inSpeaker,
+    CGcsLineCombatDeathSympathy(CSystemInfo* system, unsigned int speaker,
                                 unsigned int unused);
 };
 
@@ -251,7 +251,7 @@ public:
 class CGcsLineCombatTakingLead : public CGcsLine
 {
 public:
-    CGcsLineCombatTakingLead(CSystemInfo* inSystem, unsigned int inSpeaker,
+    CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker,
                              unsigned int unused);
 };
 
@@ -259,14 +259,14 @@ public:
 class CGcsLineCombatScream : public CGcsLine
 {
 public:
-    CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineCombatScream(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_combat_brag".
 class CGcsLineCombatBrag : public CGcsLine
 {
 public:
-    CGcsLineCombatBrag(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineCombatBrag(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_combat_taking_damage" ("_worst" below
@@ -274,40 +274,40 @@ public:
 class CGcsLineCombatTakingDamage : public CGcsLine
 {
 public:
-    CGcsLineCombatTakingDamage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener, float health);
+    CGcsLineCombatTakingDamage(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener, float health);
 };
 
 // "gcs_combat_inflicting_damage" ("_worst" below 0.33 relative health of the victim).
 class CGcsLineCombatInflictingDamage : public CGcsLine
 {
 public:
-    CGcsLineCombatInflictingDamage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                   unsigned int inListener, float health);
+    CGcsLineCombatInflictingDamage(CSystemInfo* system, unsigned int speaker,
+                                   unsigned int listener, float health);
 };
 
 // "gcs_combat_insights".
 class CGcsLineCombatInSights : public CGcsLine
 {
 public:
-    CGcsLineCombatInSights(CSystemInfo* inSystem, unsigned int inSpeaker,
-                           unsigned int inListener);
+    CGcsLineCombatInSights(CSystemInfo* system, unsigned int speaker,
+                           unsigned int listener);
 };
 
 // "gcs_combat_hasinsights".
 class CGcsLineCombatHasInSights : public CGcsLine
 {
 public:
-    CGcsLineCombatHasInSights(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLineCombatHasInSights(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // "gcs_combat_rejoiningform".
 class CGcsLineCombatRejoiningForm : public CGcsLine
 {
 public:
-    CGcsLineCombatRejoiningForm(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                unsigned int inListener);
+    CGcsLineCombatRejoiningForm(CSystemInfo* system, unsigned int speaker,
+                                unsigned int listener);
 };
 
 // "gcs_combat_order_disengage",
@@ -315,16 +315,16 @@ public:
 class CGcsLineCombatOrderDisengage : public CGcsLine
 {
 public:
-    CGcsLineCombatOrderDisengage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                 unsigned int inListener);
+    CGcsLineCombatOrderDisengage(CSystemInfo* system, unsigned int speaker,
+                                 unsigned int listener);
 };
 
 // "gcs_combat_announce_allclear".
 class CGcsLineCombatAllClear : public CGcsLine
 {
 public:
-    CGcsLineCombatAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
-                           unsigned int inListener);
+    CGcsLineCombatAllClear(CSystemInfo* system, unsigned int speaker,
+                           unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_3; "gcs_combat_resume_trade+",
@@ -332,16 +332,16 @@ public:
 class CGcsLineCombatResumeTrade : public CGcsLine
 {
 public:
-    CGcsLineCombatResumeTrade(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLineCombatResumeTrade(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_resume_patrol".
 class CGcsLineCombatResumePatrol : public CGcsLine
 {
 public:
-    CGcsLineCombatResumePatrol(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener);
+    CGcsLineCombatResumePatrol(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_engaging+" and the target's faction + "_short",
@@ -351,8 +351,8 @@ public:
 class CGcsLineCombatEngaging : public CGcsLine
 {
 public:
-    CGcsLineCombatEngaging(CSystemInfo* inSystem, unsigned int inSpeaker,
-                           unsigned int inTarget);
+    CGcsLineCombatEngaging(CSystemInfo* system, unsigned int speaker,
+                           unsigned int targetID);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_noengaging+" and
@@ -360,24 +360,24 @@ public:
 class CGcsLineCombatNoEngaging : public CGcsLine
 {
 public:
-    CGcsLineCombatNoEngaging(CSystemInfo* inSystem, unsigned int inSpeaker,
-                             unsigned int inListener, int reason);
+    CGcsLineCombatNoEngaging(CSystemInfo* system, unsigned int speaker,
+                             unsigned int listener, int reason);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_askengage".
 class CGcsLineCombatAskEngage : public CGcsLine
 {
 public:
-    CGcsLineCombatAskEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                            unsigned int inListener);
+    CGcsLineCombatAskEngage(CSystemInfo* system, unsigned int speaker,
+                            unsigned int listener);
 };
 
 // "gcs_combat_order_engage".
 class CGcsLineCombatOrderEngage : public CGcsLine
 {
 public:
-    CGcsLineCombatOrderEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLineCombatOrderEngage(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_order_noengage-" and
@@ -385,16 +385,16 @@ public:
 class CGcsLineCombatOrderNoEngage : public CGcsLine
 {
 public:
-    CGcsLineCombatOrderNoEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                unsigned int inListener, int reason);
+    CGcsLineCombatOrderNoEngage(CSystemInfo* system, unsigned int speaker,
+                                unsigned int listener, int reason);
 };
 
 // "gcs_combat_announce_enemysighted".
 class CGcsLineCombatEnemySighted : public CGcsLine
 {
 public:
-    CGcsLineCombatEnemySighted(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener);
+    CGcsLineCombatEnemySighted(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; the listener's faction + "_short",
@@ -402,8 +402,8 @@ public:
 class CGcsLineCombatAskForHelp : public CGcsLine
 {
 public:
-    CGcsLineCombatAskForHelp(CSystemInfo* inSystem, unsigned int inSpeaker,
-                             unsigned int inListener);
+    CGcsLineCombatAskForHelp(CSystemInfo* system, unsigned int speaker,
+                             unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_misc_ack",
@@ -411,8 +411,8 @@ public:
 class CGcsLineCombatComingIn : public CGcsLine
 {
 public:
-    CGcsLineCombatComingIn(CSystemInfo* inSystem, unsigned int inSpeaker,
-                           unsigned int inListener);
+    CGcsLineCombatComingIn(CSystemInfo* system, unsigned int speaker,
+                           unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "this is" the speaker (faction,
@@ -421,8 +421,8 @@ public:
 class CGcsLineCombatOfferHelp : public CGcsLine
 {
 public:
-    CGcsLineCombatOfferHelp(CSystemInfo* inSystem, unsigned int inSpeaker,
-                            unsigned int inListener);
+    CGcsLineCombatOfferHelp(CSystemInfo* system, unsigned int speaker,
+                            unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_3;
@@ -431,8 +431,8 @@ public:
 class CGcsLineCombatRetreatTowards : public CGcsLine
 {
 public:
-    CGcsLineCombatRetreatTowards(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                 unsigned int inListener, int reason);
+    CGcsLineCombatRetreatTowards(CSystemInfo* system, unsigned int speaker,
+                                 unsigned int listener, int reason);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_announce_flee", the
@@ -440,23 +440,23 @@ public:
 class CGcsLineCombatAnnounceFlee : public CGcsLine
 {
 public:
-    CGcsLineCombatAnnounceFlee(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener, int reason);
+    CGcsLineCombatAnnounceFlee(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener, int reason);
 };
 
 // "gcs_combat_announce_ff".
 class CGcsLineCombatFriendlyFire : public CGcsLine
 {
 public:
-    CGcsLineCombatFriendlyFire(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener);
+    CGcsLineCombatFriendlyFire(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener);
 };
 
 // "gcs_combat_announce_combatdrift".
 class CGcsLineCombatDrift : public CGcsLine
 {
 public:
-    CGcsLineCombatDrift(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineCombatDrift(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // A station (VOICE_ROLE_COMBAT_DOCK):
@@ -464,8 +464,8 @@ public:
 class CGcsLineStationAllClear : public CGcsLine
 {
 public:
-    CGcsLineStationAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
-                            unsigned int inListener);
+    CGcsLineStationAllClear(CSystemInfo* system, unsigned int speaker,
+                            unsigned int listener);
 };
 
 // A station (VOICE_ROLE_COMBAT_DOCK) under attack: without a place name nothing; else (rand) "gcs_combat_attentionallunits", "gcs_misc_thisis+", its
@@ -473,7 +473,7 @@ public:
 class CGcsLineStationEngage : public CGcsLine
 {
 public:
-    CGcsLineStationEngage(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineStationEngage(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // The scan conversation's lines (CGcsScanConversation), VOICE_ROLE_SCAN. Except
@@ -485,58 +485,58 @@ public:
 class CGcsLineScanAnnounce : public CGcsLine
 {
 public:
-    CGcsLineScanAnnounce(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineScanAnnounce(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_scan_nothingfound".
 class CGcsLineScanNothingFound : public CGcsLine
 {
 public:
-    CGcsLineScanNothingFound(CSystemInfo* inSystem, unsigned int inSpeaker,
-                             unsigned int inListener);
+    CGcsLineScanNothingFound(CSystemInfo* system, unsigned int speaker,
+                             unsigned int listener);
 };
 
 // "gcs_scan_orderdrop".
 class CGcsLineScanOrderDrop : public CGcsLine
 {
 public:
-    CGcsLineScanOrderDrop(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineScanOrderDrop(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_scan_refuse".
 class CGcsLineScanRefuse : public CGcsLine
 {
 public:
-    CGcsLineScanRefuse(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineScanRefuse(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_scan_comply".
 class CGcsLineScanComply : public CGcsLine
 {
 public:
-    CGcsLineScanComply(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineScanComply(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_scan_angry".
 class CGcsLineScanAngry : public CGcsLine
 {
 public:
-    CGcsLineScanAngry(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineScanAngry(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_scan_happy".
 class CGcsLineScanHappy : public CGcsLine
 {
 public:
-    CGcsLineScanHappy(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLineScanHappy(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 };
 
 // "gcs_scan_lootdestroyed" (the third argument is the loot taker, not the scanned ship).
 class CGcsLineScanLootDestroyed : public CGcsLine
 {
 public:
-    CGcsLineScanLootDestroyed(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLineScanLootDestroyed(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // The fidget conversation's lines (CGcsFidgetConversation), VOICE_ROLE_FIDGET. Every ctor
@@ -546,8 +546,8 @@ public:
 class CGcsLineFidgetTradeRumor : public CGcsLine
 {
 public:
-    CGcsLineFidgetTradeRumor(CSystemInfo* inSystem, unsigned int inSpeaker,
-                             unsigned int inListener);
+    CGcsLineFidgetTradeRumor(CSystemInfo* system, unsigned int speaker,
+                             unsigned int listener);
 };
 
 // A trader tells what it heard about good:
@@ -555,16 +555,16 @@ public:
 class CGcsLineFidgetTradeIHear : public CGcsLine
 {
 public:
-    CGcsLineFidgetTradeIHear(CSystemInfo* inSystem, unsigned int inSpeaker,
-                             unsigned int inListener, unsigned int good);
+    CGcsLineFidgetTradeIHear(CSystemInfo* system, unsigned int speaker,
+                             unsigned int listener, unsigned int good);
 };
 
 // "gcs_fidget_trade_simple" (one-name template).
 class CGcsLineFidgetTradeSimple : public CGcsLine
 {
 public:
-    CGcsLineFidgetTradeSimple(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLineFidgetTradeSimple(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // The formation leader asks its wingmen for their status: "gcs_misc_attentionallwingmen+", "gcs_misc_thisis+", its faction prefix +
@@ -572,8 +572,8 @@ public:
 class CGcsLineFidgetStatusQuery : public CGcsLine
 {
 public:
-    CGcsLineFidgetStatusQuery(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLineFidgetStatusQuery(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // A wingman answers its leader (the listener): "gcs_misc_thisis+", designation, number, dash, number-, and its damage by relative
@@ -581,24 +581,24 @@ public:
 class CGcsLineFidgetStatusReport : public CGcsLine
 {
 public:
-    CGcsLineFidgetStatusReport(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener);
+    CGcsLineFidgetStatusReport(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener);
 };
 
 // "gcs_fidget_patrolrumor" (one-name template).
 class CGcsLineFidgetPatrolRumor : public CGcsLine
 {
 public:
-    CGcsLineFidgetPatrolRumor(CSystemInfo* inSystem, unsigned int inSpeaker,
-                              unsigned int inListener);
+    CGcsLineFidgetPatrolRumor(CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener);
 };
 
 // "gcs_fidget_patrolsimple" (one-name template).
 class CGcsLineFidgetPatrolSimple : public CGcsLine
 {
 public:
-    CGcsLineFidgetPatrolSimple(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener);
+    CGcsLineFidgetPatrolSimple(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener);
 };
 
 // Speaker a wingman, listener its leader: "gcs_misc_thisis+", its faction prefix + "_short",
@@ -606,8 +606,8 @@ public:
 class CGcsLineFidgetWaypointQuery : public CGcsLine
 {
 public:
-    CGcsLineFidgetWaypointQuery(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                unsigned int inListener);
+    CGcsLineFidgetWaypointQuery(CSystemInfo* system, unsigned int speaker,
+                                unsigned int listener);
 };
 
 // Speaker the leader, listener the wingman: the patrol guide's points to go
@@ -618,8 +618,8 @@ public:
 class CGcsLineFidgetPatrolStatus : public CGcsLine
 {
 public:
-    CGcsLineFidgetPatrolStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
-                               unsigned int inListener);
+    CGcsLineFidgetPatrolStatus(CSystemInfo* system, unsigned int speaker,
+                               unsigned int listener);
 };
 
 // GCS_EVENT_DOCK_HAIL: the station hails a SpacePop ship (CGcsDockHailEvent). The hail

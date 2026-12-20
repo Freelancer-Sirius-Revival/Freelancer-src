@@ -327,10 +327,10 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f36cf0
-CargoPick::CargoPick(BaseCommodity const* entry, float const* inWeight)
+CargoPick::CargoPick(BaseCommodity const* entry, float const* weight)
     : GoodID(entry->GoodID)
     , Count(entry->Count)
-    , Weight(*inWeight)
+    , Weight(*weight)
 {
 }
 

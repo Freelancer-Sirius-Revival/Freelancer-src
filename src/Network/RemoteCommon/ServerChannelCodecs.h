@@ -141,19 +141,19 @@ public:
     {
         if (this->Data != nullptr) ::operator delete(this->Data);
     }
-    // The senders' helper: data = operator new(inSize), copy, then size = inSize. A previous
+    // The senders' helper: data = operator new(size), copy, then size = size. A previous
     // block is not released. False when the block cannot be allocated (memory exhausted); the
     // packet then keeps no data and the senders release it unsent.
-    bool SetData(const void* inData, unsigned int inSize)
+    bool SetData(const void* data, unsigned int size)
     {
-        this->Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+        this->Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
         if (this->Data == nullptr)
         {
             this->Size = 0;
             return false;
         }
-        std::memcpy(this->Data, inData, inSize);
-        this->Size = inSize;
+        std::memcpy(this->Data, data, size);
+        this->Size = size;
         return true;
     }
     // A size of 0 still runs every check.
@@ -169,10 +169,10 @@ public:
     // Reads the size, checks the body against the limit without moving the cursor
     // (PACKET_DECODE_OVERRUN), allocates (PACKET_NO_MEMORY on failure), then reads and copies
     // the body. A block already held is overwritten, not freed.
-    unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
+    unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
-        RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), inSize);
+        RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
         if (!stream.Get(&this->Size, 4)) return MarshalError;
         if (!RPCWireFits(*this, this->Size)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;

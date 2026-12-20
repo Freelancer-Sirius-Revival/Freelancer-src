@@ -99,9 +99,9 @@ int CContentSpaceObj::GetReputation() const
 }
 
 // Retail: 0x06eb7090
-void CContentSpaceObj::SetSystem(CSystemInfo* inSystem)
+void CContentSpaceObj::SetSystem(CSystemInfo* system)
 {
-    System = inSystem;
+    System = system;
 }
 
 // GetLocation's status is ignored here and in the two getters below.

@@ -131,9 +131,9 @@ namespace
 // Track hostility per victim on the attacking player's ship. Missiles and cruise
 // disruptors bypass the buildup and provoke the victim immediately.
 // Retail: 0x06f6ff90
-void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
+void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
 {
-    ObjectDamagedMessage event = *inEvent;
+    ObjectDamagedMessage event = *damageMessage;
 
     // Causes Gun..Mine only.
     DamageCause const cause = event.Cause;

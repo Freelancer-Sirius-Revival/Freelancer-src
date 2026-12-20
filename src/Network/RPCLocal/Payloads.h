@@ -112,9 +112,9 @@ bool RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatCli
 
 // Bare operator new(N) -- a size of 0 included -- and a byte copy; the packet owns the
 // block. The writers that test `size == 0 || src == 0` first have that test in their callers.
-inline void* RPCCopyBlock(const void* source, unsigned int inSize)
+inline void* RPCCopyBlock(const void* source, unsigned int size)
 {
-    unsigned char* block = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+    unsigned char* block = static_cast<unsigned char*>(::operator new(size, std::nothrow));
     // Null when the block cannot be allocated (memory exhausted); the callers then fail the
     // packet.
     if (block == nullptr)
@@ -122,7 +122,7 @@ inline void* RPCCopyBlock(const void* source, unsigned int inSize)
         return nullptr;
     }
     const unsigned char* src = static_cast<const unsigned char*>(source);
-    for (unsigned int i = 0; i < inSize; ++i)
+    for (unsigned int i = 0; i < size; ++i)
     {
         block[i] = src[i];
     }

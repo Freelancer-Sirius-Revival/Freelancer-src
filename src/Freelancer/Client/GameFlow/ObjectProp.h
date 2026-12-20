@@ -38,7 +38,7 @@ struct PropData
 class CObjectProp : public CRoomObject
 {
 public:
-    CObjectProp(CRoomRuntime* inOwner, PropData const& data);
+    CObjectProp(CRoomRuntime* owner, PropData const& data);
     ~CObjectProp() override;
 
     void Update(double deltaSeconds) override;

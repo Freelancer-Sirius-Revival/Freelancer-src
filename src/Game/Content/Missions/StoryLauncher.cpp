@@ -18,7 +18,7 @@ namespace
     class CStoryLauncher : public IDLL
     {
     public:
-        explicit CStoryLauncher(unsigned int const* inControllerID);
+        explicit CStoryLauncher(unsigned int const* controllerID);
         ~CStoryLauncher() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -30,8 +30,8 @@ namespace
     // Fills g_SpecificNpcs from missions\specific_npc.ini; neither the open nor
     // LoadNpcCharacterDesc is result-tested, and a repeated nickname keeps the first.
     // Retail: 0x06ea6ff0
-    CStoryLauncher::CStoryLauncher(unsigned int const* inControllerID)
-        : m_ControllerID(*inControllerID)
+    CStoryLauncher::CStoryLauncher(unsigned int const* controllerID)
+        : m_ControllerID(*controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
         INIReader reader;

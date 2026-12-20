@@ -81,18 +81,18 @@ unsigned int g_SpacePopControllerID = 0;
 unsigned char g_SpacePopAttackClamp = 0;
 
 // Retail: 0x06f63a80
-SpawnRequest::SpawnRequest(bool inArrival, unsigned int inZoneList, unsigned int inControllerID,
-                             CContentPlayerShip* inPlayerShip,
-                             SpaceObjPlacement const& inPlacement, Vector const& inVelocity,
-                             std::vector<SpacePopExclusionSphere> const* inExclusionSpheres)
-    : Arrival(inArrival)
-    , ZoneList(inZoneList)
-    , ControllerID(inControllerID)
-    , PlayerShip(inPlayerShip)
-    , Placement(inPlacement)
-    , Velocity(inVelocity)
+SpawnRequest::SpawnRequest(bool arrival, unsigned int zoneList, unsigned int controllerID,
+                             CContentPlayerShip* playerShip,
+                             SpaceObjPlacement const& placement, Vector const& velocity,
+                             std::vector<SpacePopExclusionSphere> const* exclusionSpheres)
+    : Arrival(arrival)
+    , ZoneList(zoneList)
+    , ControllerID(controllerID)
+    , PlayerShip(playerShip)
+    , Placement(placement)
+    , Velocity(velocity)
 {
-    ExclusionSpheres = *inExclusionSpheres;
+    ExclusionSpheres = *exclusionSpheres;
 }
 
 // Retail: 0x06f5be70

@@ -1419,9 +1419,10 @@ int IObjInspectImpl::IsUsingTradelane(bool* outUsing) const
 namespace
 {
     // Called only by GetLaneStart. owner is the asking ship, ring the lane ring it enters at;
-    // inOutLane, when set, is the next ring already chosen.
+    // outLane, when set, is the next ring already chosen.
     // Retail: 0x062c2430
-    int ResolveLaneStart(IObjInspect const* owner, IObjInspect const* ring, IObjInspect const*& inOutLane,
+    int ResolveLaneStart(IObjInspect const* owner, IObjInspect const* ring,
+                         IObjInspect const*& outLane,
                          Vector& outStart, Vector& outDir, IObjDB* objectDB)
     {
         if (owner == nullptr || ring == nullptr)
@@ -1434,8 +1435,8 @@ namespace
         // ring against the owner's frame.
         bool forward = false;
         int status;
-        if (inOutLane != nullptr)
-            status = inOutLane->GetLaneDirection(ring->GetTransform(), &forward);
+        if (outLane != nullptr)
+            status = outLane->GetLaneDirection(ring->GetTransform(), &forward);
         else
             status = ring->GetLaneDirection(owner->GetTransform(), &forward);
         if (status != 0)
@@ -1444,14 +1445,14 @@ namespace
         // TraverseRings, then the object database's FindByID; none -> the other way, once.
         unsigned ringID = 0;
         ring->TraverseRings(ringID, forward);
-        inOutLane = objectDB->FindByID(&ringID);
-        if (inOutLane == nullptr)
+        outLane = objectDB->FindByID(&ringID);
+        if (outLane == nullptr)
         {
             forward = !forward;
             ring->TraverseRings(ringID, forward);
-            inOutLane = objectDB->FindByID(&ringID);
+            outLane = objectDB->FindByID(&ringID);
         }
-        if (inOutLane == nullptr)
+        if (outLane == nullptr)
         {
             // A ring with no existing neighbour belongs to no lane; the request is refused.
             g_Fdump(FDUMP_ERROR,
@@ -1478,7 +1479,7 @@ namespace
         // outDir is VecNormalize3 of the float differences.
         outStart = hardpointPos;
         Vector const& ringPos = ring->GetPosition();
-        Vector const& lanePos = inOutLane->GetPosition();
+        Vector const& lanePos = outLane->GetPosition();
         Vector const delta{ lanePos.x - ringPos.x, lanePos.y - ringPos.y, lanePos.z - ringPos.z };
         Vector dir;
         VecNormalize3(&delta, &dir);
@@ -1489,12 +1490,13 @@ namespace
 
 // A supplied next ring determines which side of the entry ring to use.
 // Retail: 0x062c1080
-int IObjInspectImpl::GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+int IObjInspectImpl::GetLaneStart(IObjInspect const* ring, IObjInspect const*& outLane,
                                      Vector& outStart, Vector& outDirection) const
 {
     // The object database is read through the CSimple narrowing.
     CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE);
-    return ResolveLaneStart(this, ring, inOutLane, outStart, outDirection, simple->GetObjectDatabase());
+    return ResolveLaneStart(this, ring, outLane, outStart, outDirection,
+                            simple->GetObjectDatabase());
 }
 
 // Choose lane direction from the observer position relative to the physical centre.

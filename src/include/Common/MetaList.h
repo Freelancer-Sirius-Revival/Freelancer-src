@@ -29,8 +29,8 @@ class CMetaList  // retail: MetaList
 public:
     // m_Head, m_Tail, m_FreeList = 0; m_UseHeap = the argument. The default argument makes
     // the compiler emit an exported default constructor closure.
-    CMetaList(bool inUseHeap = false)
-        : m_Head(nullptr), m_Tail(nullptr), m_UseHeap(inUseHeap), m_FreeList(nullptr)
+    CMetaList(bool useHeap = false)
+        : m_Head(nullptr), m_Tail(nullptr), m_UseHeap(useHeap), m_FreeList(nullptr)
     {
     }
 

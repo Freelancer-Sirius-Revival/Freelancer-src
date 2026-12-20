@@ -9,8 +9,8 @@
 #include "DrasticEvadeBehavior.h"
 
 // Retail: 0x062c8730
-CDrasticEvadeBehavior::CDrasticEvadeBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CDrasticEvadeBehavior::CDrasticEvadeBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Elapsed(0.0f)
     , m_Duration(4.0f)
     , m_NudgeOffset{}

@@ -111,7 +111,7 @@ struct MissionAmbientScene
 // The script mission (see the file comment).
 struct CMissionScript : CMissionObject
 {
-    CMissionScript(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms);
+    CMissionScript(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
     ~CMissionScript() override;
 
     // The CMissionObject objective timer only while the NN path is idle.

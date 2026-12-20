@@ -143,10 +143,10 @@ namespace
 
 // Reuse a burning fuse by nickname. Only new copies randomize actions and apply a lifetime override.
 // Retail: 0x00534240
-bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* inFuseID,
+bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickname,
                                    unsigned short subObjID, float atT, float overrideLifetime)
 {
-    IDString const& fuseID = *inFuseID;
+    IDString const& fuseID = *fuseNickname;
 
     // The first burn-list node whose fuse nickname matches is ignited and the walk stops.
     FuseBurnNode* sentinel = HostFuseSentinelRef(this);
@@ -1213,7 +1213,7 @@ namespace
     // The engine's client wrapper: the exhaust effects on the nozzles and the engine sounds.
     struct CCliEngineEquipFX : CCliEquipFXBase
     {
-        CCliEngineEquipFX(CEquip* inEquip, CClientGameobj* inHost);
+        CCliEngineEquipFX(CEquip* equip, CClientGameobj* host);
         ~CCliEngineEquipFX() override;
         void Notify(Event code, void* param) override;
         bool Update(float dt) override;
@@ -2192,11 +2192,11 @@ namespace
     }
 
     // Retail: 0x00527b80
-    CCliEngineEquipFX::CCliEngineEquipFX(CEquip* inEquip, CClientGameobj* inHost)
+    CCliEngineEquipFX::CCliEngineEquipFX(CEquip* equip, CClientGameobj* host)
     {
         // An exception unwinds the nozzle vector and then the base, as for any constructor.
         CCliEngineEquipFX* const wrapper = this;
-        wrapper->BaseFill(inEquip, inHost);
+        wrapper->BaseFill(equip, host);
         wrapper->m_FXThrottle = 0.0f;
         wrapper->m_ThrottleSteadyTime = 0.0f;
         wrapper->m_CruiseTime = 0.0f;

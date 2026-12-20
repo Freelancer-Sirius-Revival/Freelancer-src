@@ -57,8 +57,8 @@ namespace
 // runs.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c9540
-CStrafeBehavior::CStrafeBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CStrafeBehavior::CStrafeBehavior(int typeID)
+    : CBehavior(typeID)
     , m_TriggerRange(0.0f)
     , m_StrafeDistance(0.0f)
     , m_StrafeDir{}

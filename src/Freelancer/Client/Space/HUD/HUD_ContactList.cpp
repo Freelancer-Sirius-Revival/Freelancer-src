@@ -424,12 +424,12 @@ void CHUD_ContactList::SwapRowLabels()
 // Compute the row's sort distance and remember whether it represents the current target.
 // Object waypoints truncate the centre distance before subtracting the radius.
 // Retail: 0x004cf030
-HUDContactEntry::HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsigned inID,
-                                   int inIndex)
-    : Kind(inKind)
-    , Distance(inDistance)
-    , ID(inID)
-    , Index(inIndex)
+HUDContactEntry::HUDContactEntry(int kind, IObjRW* obj, float distance, unsigned id,
+                                   int index)
+    : Kind(kind)
+    , Distance(distance)
+    , ID(id)
+    , Index(index)
     , WatchListed(0)
 {
     // The watcher takes obj.

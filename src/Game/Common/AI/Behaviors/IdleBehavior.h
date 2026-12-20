@@ -15,8 +15,8 @@
 class CIdleBehavior : public CBehavior  // retail: IdleBehavior
 {
 public:
-    // inTypeID is the behavior type id (BEHAVIOR_IDLE), forwarded to CBehavior's constructor.
-    explicit CIdleBehavior(int inTypeID);
+    // typeID is the behavior type id (BEHAVIOR_IDLE), forwarded to CBehavior's constructor.
+    explicit CIdleBehavior(int typeID);
     ~CIdleBehavior() override;
 
     // BindContext; on success also binds m_Idle to the owner, m_SysMgr and the manager.

@@ -288,7 +288,7 @@ class CMissionPlayer
 {
 public:
     // The objective list's Owner is set to this last.
-    CMissionPlayer(unsigned int inPlayerID, CMissionObject* inMission);
+    CMissionPlayer(unsigned int playerID, CMissionObject* mission);
     // The body deletes the sent objectives, then the members die.
     virtual ~CMissionPlayer();
     // Sets m_ForceResendObjectives; a false value deletes the sent objectives.
@@ -364,19 +364,19 @@ class CMissionObject : public IDLL
 {
 public:
     // parms is unused.
-    CMissionObject(unsigned int const* inControllerID, void const* parms);
+    CMissionObject(unsigned int const* controllerID, void const* parms);
     ~CMissionObject() override;
 
     void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     // The player's record in Players, created on first use.
-    virtual CMissionPlayer* GetOrCreatePlayer(unsigned int inPlayerID);
+    virtual CMissionPlayer* GetOrCreatePlayer(unsigned int playerID);
     // The player's record in Players, or null.
-    virtual CMissionPlayer* FindPlayer(unsigned int inPlayerID);
+    virtual CMissionPlayer* FindPlayer(unsigned int playerID);
     // Drop the record (objectives, resend, erase, delete).
     virtual void RemovePlayer(CMissionPlayer* player);
     // FindPlayer, then RemovePlayer.
-    virtual void RemovePlayerByID(unsigned int inPlayerID);
+    virtual void RemovePlayerByID(unsigned int playerID);
     // The first record of Players in key order, or null.
     virtual CMissionPlayer* GetFirstPlayer();
 
@@ -402,8 +402,8 @@ public:
     virtual bool FailOnPlayerLeave();
     virtual bool FailOnGroupMemberLeave(unsigned int arg);
     virtual bool Slot17();
-    // PlayerID = inPlayerID, PlayerState = its FindContentPlayerState.
-    virtual void SetPlayer(unsigned int inPlayerID);
+    // PlayerID = playerID, PlayerState = its FindContentPlayerState.
+    virtual void SetPlayer(unsigned int playerID);
     // The objective resend timer (BASE_EXIT / HEARTBEAT / SPACE_ENTER; the CMissionScript
     // override calls it).
     virtual void UpdateObjectiveTimer(pub::Controller::Message messageID, void const* messageParms);
@@ -560,9 +560,9 @@ public:
     void RenumberAllObjectives();
     // Renumber the visible objectives of the player (all but the first get Type
     // 10), the hidden ones index -1, then resend.
-    void RenumberObjectives(unsigned int inPlayerID);
-    // inPlayerID is in DockedPlayerIDs.
-    bool IsPlayerDocked(unsigned int inPlayerID);
+    void RenumberObjectives(unsigned int playerID);
+    // playerID is in DockedPlayerIDs.
+    bool IsPlayerDocked(unsigned int playerID);
     // Create the ships in the group's system or the player's current system.
     // An unknown formation cancels the group. A missing NPC or ship archetype skips one slot.
     void SpawnMissionShipGroup(MissionShipGroup* group);

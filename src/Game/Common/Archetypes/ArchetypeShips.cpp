@@ -561,8 +561,8 @@ namespace Archetype
         tail->Next = group;
     }
 
-    CEqObjArchetype::CEqObjArchetype(ICliObj* inCompanion)
-        : CRootArchetype(inCompanion)
+    CEqObjArchetype::CEqObjArchetype(ICliObj* companion)
+        : CRootArchetype(companion)
         , CollisionGroups(nullptr)
         , ShieldIDNext(0xfff0)
         , Fuses(nullptr)
@@ -783,8 +783,8 @@ namespace Archetype
         return (size_t)index < DockingSpheres.size();
     }
 
-    CSolarArchetype::CSolarArchetype(ICliObj* inCompanion)
-        : CEqObjArchetype(inCompanion)
+    CSolarArchetype::CSolarArchetype(ICliObj* companion)
+        : CEqObjArchetype(companion)
         , Destructible(false)
         , SolarRadius(500.0f)
         , Toughness(0)
@@ -865,8 +865,8 @@ namespace Archetype
     // An exported class constant.
     int const CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
 
-    CShipArchetype::CShipArchetype(ICliObj* inCompanion)
-        : CEqObjArchetype(inCompanion)
+    CShipArchetype::CShipArchetype(ICliObj* companion)
+        : CEqObjArchetype(companion)
         , CCommReferrable()
         , IDsInfo1(0)
         , IDsInfo2(0)

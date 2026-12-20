@@ -841,9 +841,9 @@ namespace
 } // namespace
 
 // Retail: 0x065f1ed0
-Genresult DACOM_API CDeformable::Destroy(void* inInstance)
+Genresult DACOM_API CDeformable::Destroy(void* instanceHandle)
 {
-    CDeformInstance* instance = static_cast<CDeformInstance*>(inInstance);
+    CDeformInstance* instance = static_cast<CDeformInstance*>(instanceHandle);
     // Teardown runs twice; the second run is a no-op on the emptied instance.
     if (instance == nullptr)
         return GR_GENERIC;

@@ -18,9 +18,9 @@ struct GFScriptEntry
     GFScriptEntry();
     ~GFScriptEntry();
 
-    // A new Script bound to inRoom / inSeq, framed by Frame. A
+    // A new Script bound to room / seq, framed by Frame. A
     // second run reloads the engine from the file first.
-    GFScript* Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq);
+    GFScript* Create(CRoomRuntime* room, GFScriptSequence* seq);
 
     GFScript* Script;
     IScriptEngine* Engine;
@@ -36,12 +36,13 @@ struct GFScriptSequence
     // props and characters deleted.
     ~GFScriptSequence();
 
-    // m_Name = malloc copy of inName.
-    void SetName(char const* inName);
+    // m_Name = malloc copy of name.
+    void SetName(char const* name);
     // Append a script: file, kind, frame; the engine loaded from the file when none is given.
-    void AddScript(char const* file, int inKind, Csys const* inFrame, IScriptEngine* inEngine);
+    void AddScript(char const* file, int kind, Csys const* frame, IScriptEngine* scriptEngine);
     // m_OfferType, m_OfferID, m_OfferKind and the two text blocks.
-    void SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& dialogName, FmtStr const& dialogDescription);
+    void SetDialog(int offerType, int offerID, int offerKind, FmtStr const& dialogName,
+                   FmtStr const& dialogDescription);
     // Play: the setup (Setup), the first script, active.
     void Play();
     // Start entry index.

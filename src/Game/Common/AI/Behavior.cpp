@@ -215,11 +215,11 @@ Transform const* Behavior_GetTransform(IObjInspect const* node)
 // ============================================================================
 
 // Retail: 0x062d2020
-CBehavior::CBehavior(int inTypeID)
+CBehavior::CBehavior(int typeID)
     : m_BehaviorMgr(nullptr)
     , m_StateFlags(0)
 {
-    m_TypeID = inTypeID;
+    m_TypeID = typeID;
     m_OwnerID = 0;
     m_OwnerContext = nullptr;
     m_SysMgr = nullptr;
@@ -232,9 +232,9 @@ CBehavior::CBehavior(int inTypeID)
 }
 
 // Retail: 0x0629afd0
-void CBehavior::SetObjectDB(IObjDB* inObjectDB)
+void CBehavior::SetObjectDB(IObjDB* objectDB)
 {
-    m_ObjectDB = inObjectDB;
+    m_ObjectDB = objectDB;
 }
 
 // Shared by all 21 behaviors; no subclass overrides it.

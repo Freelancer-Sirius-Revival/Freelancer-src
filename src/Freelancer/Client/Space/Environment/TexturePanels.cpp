@@ -95,7 +95,7 @@ namespace
     // A render-state saver: the constructor reads the state, the destructor puts Old back.
     struct RenderStateRestorer
     {
-        explicit RenderStateRestorer(int inState);
+        explicit RenderStateRestorer(int state);
         ~RenderStateRestorer() noexcept(false);
 
         IRenderPipeline* Pipeline;
@@ -103,11 +103,11 @@ namespace
         int Old;
     };
 
-    RenderStateRestorer::RenderStateRestorer(int inState)
+    RenderStateRestorer::RenderStateRestorer(int state)
     {
         Pipeline = DALib::g_Pipeline;
-        State = inState;
-        Pipeline->GetRenderState((D3DRENDERSTATETYPE)inState, &Old);
+        State = state;
+        Pipeline->GetRenderState((D3DRENDERSTATETYPE)state, &Old);
     }
 
     // Retail: 0x00405840

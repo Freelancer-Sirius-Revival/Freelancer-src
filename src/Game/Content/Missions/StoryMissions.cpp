@@ -45,8 +45,8 @@ namespace
         // Only CStory::OnLoad creates a GenericMission, so the parms are a
         // CStoryOnLoadCreateParms; the path is not validated.
         // Retail: 0x06ea1220
-        CGenericMission(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms)
-            : CMissionScript(inControllerID, parms)
+        CGenericMission(unsigned int const* controllerID, CStoryMissionCreateParms const* parms)
+            : CMissionScript(controllerID, parms)
         {
             CStoryOnLoadCreateParms const* const loadParms =
                 static_cast<CStoryOnLoadCreateParms const*>(static_cast<void const*>(parms));
@@ -58,7 +58,7 @@ namespace
     class CMission01a : public CMissionScript
     {
     public:
-        CMission01a(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms);
+        CMission01a(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
@@ -71,9 +71,9 @@ namespace
 
     // The heartbeat is set to 0.0333 again here.
     // Retail: 0x06ea1880
-    CMission01a::CMission01a(unsigned int const* inControllerID,
+    CMission01a::CMission01a(unsigned int const* controllerID,
                              CStoryMissionCreateParms const* parms)
-        : CMissionScript(inControllerID, parms)
+        : CMissionScript(controllerID, parms)
         , m_BaseEnterHandled(0)
     {
         SetChapter(STORY_CHAPTER_MISSION01A, STORY_CHAPTER_MISSION01A_ACCEPTED, 0x5528, 0x7d00);
@@ -157,7 +157,7 @@ namespace
     class CMission01b : public CMissionScript
     {
     public:
-        CMission01b(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms);
+        CMission01b(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
@@ -169,9 +169,9 @@ namespace
     };
 
     // Retail: 0x06ea1f50
-    CMission01b::CMission01b(unsigned int const* inControllerID,
+    CMission01b::CMission01b(unsigned int const* controllerID,
                              CStoryMissionCreateParms const* parms)
-        : CMissionScript(inControllerID, parms)
+        : CMissionScript(controllerID, parms)
         , m_BaseEnterHandled(0)
     {
         // The story controller accepts 01b as soon as 01a ends.

@@ -13,9 +13,9 @@
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00453690
-CThornMarker::CThornMarker(Csys const& scriptFrame, GFScript* inOwner,
+CThornMarker::CThornMarker(Csys const& scriptFrame, GFScript* owner,
                            ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc)
+    : CThornComponent(scriptFrame, owner, desc)
 {
     m_World.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_World.Orient);
@@ -80,8 +80,8 @@ InstanceIndex CThornMarker::GetEngineInstance()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00453910
-CThornMarkerReference::CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
+CThornMarkerReference::CThornMarkerReference(Csys const& scriptFrame, GFScript* owner,
                                              ThornEntitySnap const* desc)
-    : CThornReference(scriptFrame, inOwner, desc)
+    : CThornReference(scriptFrame, owner, desc)
 {
 }

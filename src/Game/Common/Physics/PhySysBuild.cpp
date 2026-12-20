@@ -28,9 +28,9 @@ namespace PhySys
     class CPhySurfaceManager : public IVP_SurfaceManager_Polygon  // retail: PhySurfaceManager
     {
     public:
-        CPhySurfaceManager(const IVP_Compact_Surface* surface, CObject* inOwner)
+        CPhySurfaceManager(const IVP_Compact_Surface* surface, CObject* owner)
             : IVP_SurfaceManager_Polygon(surface)
-            , m_Owner(inOwner)
+            , m_Owner(owner)
         {
         }
 
@@ -54,9 +54,10 @@ namespace PhySys
     class CRaySolverMaskedSurface : public IVP_Ray_Solver_Os  // retail: RaySolver_MaskedSurface
     {
     public:
-        CRaySolverMaskedSurface(IVP_Ray_Solver* raySolver, IVP_Real_Object* objectValue, CPhySurfaceManager* inManager)
+        CRaySolverMaskedSurface(IVP_Ray_Solver* raySolver, IVP_Real_Object* objectValue,
+                                CPhySurfaceManager* manager)
             : IVP_Ray_Solver_Os(raySolver, objectValue)
-            , m_Manager(inManager)
+            , m_Manager(manager)
         {
         }
 

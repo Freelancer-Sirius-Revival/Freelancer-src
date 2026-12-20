@@ -44,7 +44,7 @@ namespace
     class ThornControlReleaseStage
     {
     public:
-        explicit ThornControlReleaseStage(ControlType*& inControl) : m_Control(inControl) {}
+        explicit ThornControlReleaseStage(ControlType*& control) : m_Control(control) {}
         ~ThornControlReleaseStage() noexcept(false) { ReleaseControl(m_Control); }
         ThornControlReleaseStage(const ThornControlReleaseStage&) = delete;
         ThornControlReleaseStage& operator=(const ThornControlReleaseStage&) = delete;

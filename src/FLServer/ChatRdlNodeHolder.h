@@ -16,8 +16,8 @@
 // this RAII object.
 struct ChatRdlNodeHolder
 {
-	explicit ChatRdlNodeHolder(CRDLNode* inNode)
-		: Node(inNode)
+	explicit ChatRdlNodeHolder(CRDLNode* node)
+		: Node(node)
 	{
 	}
 

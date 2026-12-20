@@ -212,8 +212,8 @@ namespace
     }
 } // namespace
 
-CCnd::CCnd(CMissionScript* inMission)
-    : m_Mission(inMission)
+CCnd::CCnd(CMissionScript* mission)
+    : m_Mission(mission)
     , m_TriggerID(0)
 {
 }
@@ -253,8 +253,8 @@ void CCnd::SetTriggerID(unsigned int id)
 // Cnd_BaseEnter / Cnd_BaseExit
 // ---------------------------------------------------------------------------------------
 
-CCndBaseEnter::CCndBaseEnter(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndBaseEnter::CCndBaseEnter(CMissionScript* mission)
+    : CCnd(mission)
     , m_BaseID(0)
 {
 }
@@ -272,8 +272,8 @@ bool CCndBaseEnter::Matches(pub::Controller::Message /*eventID*/, void const* ev
     return MatchesIDOrAny(m_BaseID, eventParms);
 }
 
-CCndBaseExit::CCndBaseExit(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndBaseExit::CCndBaseExit(CMissionScript* mission)
+    : CCnd(mission)
     , m_BaseID(0)
 {
 }
@@ -294,8 +294,8 @@ bool CCndBaseExit::Matches(pub::Controller::Message /*eventID*/, void const* eve
 // Cnd_CargoScanned
 // ---------------------------------------------------------------------------------------
 
-CCndCargoScanned::CCndCargoScanned(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndCargoScanned::CCndCargoScanned(CMissionScript* mission)
+    : CCnd(mission)
     , m_ScannerID(0)
     , m_ScannedID(0)
 {
@@ -360,8 +360,8 @@ void CCndCargoScanned::OnActivate()
 // Cnd_CharSelect
 // ---------------------------------------------------------------------------------------
 
-CCndCharSelect::CCndCharSelect(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndCharSelect::CCndCharSelect(CMissionScript* mission)
+    : CCnd(mission)
     , m_LocationID(0)
     , m_BaseID(0)
 {
@@ -405,8 +405,8 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* e
 // Cnd_CommComplete
 // ---------------------------------------------------------------------------------------
 
-CCndCommComplete::CCndCommComplete(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndCommComplete::CCndCommComplete(CMissionScript* mission)
+    : CCnd(mission)
     , m_CommID(0)
     , m_SourceObjID(0)
 {
@@ -450,8 +450,8 @@ void CCndCommComplete::OnActivate()
 // Cnd_CmpToPlane
 // ---------------------------------------------------------------------------------------
 
-CCndCmpToPlane::CCndCmpToPlane(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndCmpToPlane::CCndCmpToPlane(CMissionScript* mission)
+    : CCnd(mission)
     , m_PlaneA(0.0f)
     , m_PlaneB(0.0f)
     , m_PlaneC(0.0f)
@@ -514,8 +514,8 @@ void CCndCmpToPlane::OnActivate()
 // Cnd_Destroyed
 // ---------------------------------------------------------------------------------------
 
-CCndDestroyed::CCndDestroyed(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndDestroyed::CCndDestroyed(CMissionScript* mission)
+    : CCnd(mission)
     , m_Count(0)
     , m_Needed(-1)
     , m_Label(0)
@@ -610,8 +610,8 @@ void CCndDestroyed::Load(INIReader* reader)
 // Cnd_DistCircle
 // ---------------------------------------------------------------------------------------
 
-CCndDistCircle::CCndDistCircle(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndDistCircle::CCndDistCircle(CMissionScript* mission)
+    : CCnd(mission)
     , m_CircleObjID(0)
     , m_Radius(0.0f)
     , m_PlaneOffset(0.0f)
@@ -724,8 +724,8 @@ void CCndDistCircle::OnActivate()
 // Cnd_DistShip
 // ---------------------------------------------------------------------------------------
 
-CCndDistShip::CCndDistShip(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndDistShip::CCndDistShip(CMissionScript* mission)
+    : CCnd(mission)
     , m_DistanceSq(0.0f)
     , m_Inside(0)
     , m_TickTimer(0.0f)
@@ -832,8 +832,8 @@ void CCndDistShip::Load(INIReader* reader)
 // Cnd_DistVec
 // ---------------------------------------------------------------------------------------
 
-CCndDistVec::CCndDistVec(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndDistVec::CCndDistVec(CMissionScript* mission)
+    : CCnd(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_DistanceSq(0.0f)
     , m_Inside(0)
@@ -927,8 +927,8 @@ void CCndDistVec::Load(INIReader* reader)
 // Cnd_DistVecLbl
 // ---------------------------------------------------------------------------------------
 
-CCndDistVecLbl::CCndDistVecLbl(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndDistVecLbl::CCndDistVecLbl(CMissionScript* mission)
+    : CCnd(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_Label(NULL_ID)
     , m_DistanceSq(0.0f)
@@ -1073,8 +1073,8 @@ void CCndDistVecLbl::Load(INIReader* reader)
 // Cnd_EncLaunched
 // ---------------------------------------------------------------------------------------
 
-CCndEncLaunched::CCndEncLaunched(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndEncLaunched::CCndEncLaunched(CMissionScript* mission)
+    : CCnd(mission)
     , m_EncounterID(0)
 {
 }
@@ -1105,8 +1105,8 @@ bool CCndEncLaunched::Matches(pub::Controller::Message /*eventID*/, void const* 
 // Cnd_HasMsn
 // ---------------------------------------------------------------------------------------
 
-CCndHasMsn::CCndHasMsn(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndHasMsn::CCndHasMsn(CMissionScript* mission)
+    : CCnd(mission)
     , m_WantsNoMission(0)
 {
 }
@@ -1142,8 +1142,8 @@ bool CCndHasMsn::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
 // Cnd_HealthDec
 // ---------------------------------------------------------------------------------------
 
-CCndHealthDec::CCndHealthDec(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndHealthDec::CCndHealthDec(CMissionScript* mission)
+    : CCnd(mission)
     , m_Health(0.0f)
     , m_ObjectID(0)
     , m_AttackerID(0)
@@ -1229,8 +1229,8 @@ void CCndHealthDec::OnActivate()
 // Cnd_InSpace
 // ---------------------------------------------------------------------------------------
 
-CCndInSpace::CCndInSpace(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndInSpace::CCndInSpace(CMissionScript* mission)
+    : CCnd(mission)
     , m_InSpace(1)
 {
 }
@@ -1257,8 +1257,8 @@ bool CCndInSpace::Matches(pub::Controller::Message /*eventID*/, void const* /*ev
 // Cnd_InTradelane
 // ---------------------------------------------------------------------------------------
 
-CCndInTradelane::CCndInTradelane(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndInTradelane::CCndInTradelane(CMissionScript* mission)
+    : CCnd(mission)
     , m_InLane(1)
 {
     m_ObjectLabel.Clear();
@@ -1297,8 +1297,8 @@ bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* 
 // Cnd_InZone
 // ---------------------------------------------------------------------------------------
 
-CCndInZone::CCndInZone(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndInZone::CCndInZone(CMissionScript* mission)
+    : CCnd(mission)
     , m_InZone(1)
     , m_ZoneFlags(0)
     , m_ObjectID(0)
@@ -1382,8 +1382,8 @@ void CCndInZone::OnActivate()
 // Cnd_JumpgateAct
 // ---------------------------------------------------------------------------------------
 
-CCndJumpgateAct::CCndJumpgateAct(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndJumpgateAct::CCndJumpgateAct(CMissionScript* mission)
+    : CCnd(mission)
     , m_GateID(0)
 {
     m_Jumpgate.Clear();
@@ -1409,8 +1409,8 @@ bool CCndJumpgateAct::Matches(pub::Controller::Message /*eventID*/, void const* 
 // Cnd_JumpInComplete
 // ---------------------------------------------------------------------------------------
 
-CCndJumpInComplete::CCndJumpInComplete(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndJumpInComplete::CCndJumpInComplete(CMissionScript* mission)
+    : CCnd(mission)
     , m_SystemID(0)
 {
 }
@@ -1442,8 +1442,8 @@ bool CCndJumpInComplete::Matches(pub::Controller::Message /*eventID*/, void cons
 // Cnd_LaunchComplete
 // ---------------------------------------------------------------------------------------
 
-CCndLaunchComplete::CCndLaunchComplete(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndLaunchComplete::CCndLaunchComplete(CMissionScript* mission)
+    : CCnd(mission)
     , m_BaseID(0)
     , m_ShipID(0)
 {
@@ -1490,8 +1490,8 @@ void CCndLaunchComplete::OnActivate()
 // Cnd_LocEnter / Cnd_LocExit
 // ---------------------------------------------------------------------------------------
 
-CCndLocEnter::CCndLocEnter(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndLocEnter::CCndLocEnter(CMissionScript* mission)
+    : CCnd(mission)
     , m_LocationID(0)
     , m_BaseID(0)
 {
@@ -1509,8 +1509,8 @@ bool CCndLocEnter::Matches(pub::Controller::Message /*eventID*/, void const* eve
     return MatchesPlayerLocation(m_Mission, m_LocationID, m_BaseID, eventParms);
 }
 
-CCndLocExit::CCndLocExit(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndLocExit::CCndLocExit(CMissionScript* mission)
+    : CCnd(mission)
     , m_LocationID(0)
     , m_BaseID(0)
 {
@@ -1532,8 +1532,8 @@ bool CCndLocExit::Matches(pub::Controller::Message /*eventID*/, void const* even
 // Cnd_LootAcquired
 // ---------------------------------------------------------------------------------------
 
-CCndLootAcquired::CCndLootAcquired(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndLootAcquired::CCndLootAcquired(CMissionScript* mission)
+    : CCnd(mission)
     , m_LootLabel(NULL_ID)
     , m_Count(0)
     , m_Needed(-1)
@@ -1595,8 +1595,8 @@ void CCndLootAcquired::Load(INIReader* reader)
 // ---------------------------------------------------------------------------------------
 
 // m_Response starts at CND_MSN_RESPONSE_ACCEPT.
-CCndMsnResponse::CCndMsnResponse(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndMsnResponse::CCndMsnResponse(CMissionScript* mission)
+    : CCnd(mission)
     , m_Response(CND_MSN_RESPONSE_ACCEPT)
 {
 }
@@ -1635,8 +1635,8 @@ bool CCndMsnResponse::Matches(pub::Controller::Message /*eventID*/, void const* 
 constexpr int NPC_SYSTEM_VALUE_LIMIT = 50;
 
 // Retail: 0x06ec32e0
-CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* mission)
+    : CCnd(mission)
     , m_SystemID(0)
     , m_AnySystem(0)
     , m_DelayRunning(0)
@@ -1845,8 +1845,8 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
     }
 }
 
-CCndNpcSystemExit::CCndNpcSystemExit(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndNpcSystemExit::CCndNpcSystemExit(CMissionScript* mission)
+    : CCnd(mission)
     , m_SystemID(0)
     , m_AnySystem(0)
 {
@@ -1978,8 +1978,8 @@ void CCndNpcSystemExit::Load(INIReader* reader)
 // Cnd_PlayerLaunch
 // ---------------------------------------------------------------------------------------
 
-CCndPlayerLaunch::CCndPlayerLaunch(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndPlayerLaunch::CCndPlayerLaunch(CMissionScript* mission)
+    : CCnd(mission)
 {
 }
 
@@ -2002,8 +2002,8 @@ bool CCndPlayerLaunch::Matches(pub::Controller::Message /*eventID*/, void const*
 // Cnd_PlayerManeuver
 // ---------------------------------------------------------------------------------------
 
-CCndPlayerManeuver::CCndPlayerManeuver(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndPlayerManeuver::CCndPlayerManeuver(CMissionScript* mission)
+    : CCnd(mission)
     , m_BehaviorID(0)
     , m_Inverse(0)
     , m_TargetID(0)
@@ -2067,8 +2067,8 @@ void CCndPlayerManeuver::OnActivate()
 // Cnd_PopUpDialog
 // ---------------------------------------------------------------------------------------
 
-CCndPopUpDialog::CCndPopUpDialog(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndPopUpDialog::CCndPopUpDialog(CMissionScript* mission)
+    : CCnd(mission)
     , m_ButtonMask(0)
 {
 }
@@ -2112,8 +2112,8 @@ bool CCndPopUpDialog::Matches(pub::Controller::Message /*eventID*/, void const* 
 // Cnd_ProjHit
 // ---------------------------------------------------------------------------------------
 
-CCndProjHit::CCndProjHit(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndProjHit::CCndProjHit(CMissionScript* mission)
+    : CCnd(mission)
     , m_Needed(1)
     , m_TargetID(0)
     , m_ShooterID(0)
@@ -2182,8 +2182,8 @@ void CCndProjHit::Load(INIReader* reader)
 // Cnd_ProjHitShipToLbl
 // ---------------------------------------------------------------------------------------
 
-CCndProjHitShipToLbl::CCndProjHitShipToLbl(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndProjHitShipToLbl::CCndProjHitShipToLbl(CMissionScript* mission)
+    : CCnd(mission)
     , m_TargetLabel(0)
     , m_Needed(1)
     , m_ShooterID(0)
@@ -2248,8 +2248,8 @@ void CCndProjHitShipToLbl::Load(INIReader* reader)
 // Cnd_RTCDone
 // ---------------------------------------------------------------------------------------
 
-CCndRTCDone::CCndRTCDone(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndRTCDone::CCndRTCDone(CMissionScript* mission)
+    : CCnd(mission)
 {
     m_RTCFile.Clear();
 }
@@ -2286,8 +2286,8 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*eventID*/, void const* even
 // Cnd_RumorHeard
 // ---------------------------------------------------------------------------------------
 
-CCndRumorHeard::CCndRumorHeard(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndRumorHeard::CCndRumorHeard(CMissionScript* mission)
+    : CCnd(mission)
     , m_LocationID(0)
     , m_BaseID(0)
 {
@@ -2319,8 +2319,8 @@ bool CCndRumorHeard::Matches(pub::Controller::Message /*eventID*/, void const* e
 // Cnd_SpaceEnter / Cnd_SpaceExit
 // ---------------------------------------------------------------------------------------
 
-CCndSpaceEnter::CCndSpaceEnter(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndSpaceEnter::CCndSpaceEnter(CMissionScript* mission)
+    : CCnd(mission)
     , m_SystemID(0)
 {
 }
@@ -2337,8 +2337,8 @@ bool CCndSpaceEnter::Matches(pub::Controller::Message /*eventID*/, void const* e
     return MatchesIDOrAny(m_SystemID, eventParms);
 }
 
-CCndSpaceExit::CCndSpaceExit(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndSpaceExit::CCndSpaceExit(CMissionScript* mission)
+    : CCnd(mission)
     , m_SystemID(0)
 {
 }
@@ -2359,8 +2359,8 @@ bool CCndSpaceExit::Matches(pub::Controller::Message /*eventID*/, void const* ev
 // Cnd_SystemEnter / Cnd_SystemExit
 // ---------------------------------------------------------------------------------------
 
-CCndSystemEnter::CCndSystemEnter(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndSystemEnter::CCndSystemEnter(CMissionScript* mission)
+    : CCnd(mission)
     , m_FromSystemID(0)
     , m_SystemID(0)
 {
@@ -2399,8 +2399,8 @@ bool CCndSystemEnter::Matches(pub::Controller::Message /*eventID*/, void const* 
     return true;
 }
 
-CCndSystemExit::CCndSystemExit(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndSystemExit::CCndSystemExit(CMissionScript* mission)
+    : CCnd(mission)
     , m_SystemID(0)
     , m_ToSystemID(0)
 {
@@ -2436,8 +2436,8 @@ bool CCndSystemExit::Matches(pub::Controller::Message /*eventID*/, void const* e
 // Cnd_TetherBroke
 // ---------------------------------------------------------------------------------------
 
-CCndTetherBroke::CCndTetherBroke(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndTetherBroke::CCndTetherBroke(CMissionScript* mission)
+    : CCnd(mission)
     , m_ShipAID(0)
     , m_ShipBID(0)
     , m_Tethered(0)
@@ -2573,8 +2573,8 @@ void CCndTetherBroke::Load(INIReader* reader)
 // m_Elapsed and m_Duration start at zero (Parse and OnActivate write them before the first
 // Matches).
 // Retail: 0x06ec1560
-CCndTimer::CCndTimer(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndTimer::CCndTimer(CMissionScript* mission)
+    : CCnd(mission)
     , m_Elapsed(0.0f)
     , m_Duration(0.0f)
     , m_RunOnBase(1)
@@ -2648,8 +2648,8 @@ void CCndTimer::Load(INIReader* reader)
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec1730
-CCndTlEntered::CCndTlEntered(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndTlEntered::CCndTlEntered(CMissionScript* mission)
+    : CCnd(mission)
     , m_ShipID(0)
     , m_RingAID(0)
     , m_RingBID(0)
@@ -2695,8 +2695,8 @@ void CCndTlEntered::OnActivate()
 }
 
 // Retail: 0x06ec1950
-CCndTlExited::CCndTlExited(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndTlExited::CCndTlExited(CMissionScript* mission)
+    : CCnd(mission)
     , m_ShipID(0)
     , m_RingBID(0)
     , m_RingAID(0)
@@ -2751,8 +2751,8 @@ void CCndTlExited::OnActivate()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec1bb0
-CCndTrue::CCndTrue(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndTrue::CCndTrue(CMissionScript* mission)
+    : CCnd(mission)
 {
 }
 
@@ -2772,8 +2772,8 @@ bool CCndTrue::Matches(pub::Controller::Message /*eventID*/, void const* /*event
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec42a0
-CCndWatchTrigger::CCndWatchTrigger(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndWatchTrigger::CCndWatchTrigger(CMissionScript* mission)
+    : CCnd(mission)
     , m_WatchedTriggerID(0)
     , m_WantedState(0)
 {
@@ -2812,8 +2812,8 @@ bool CCndWatchTrigger::Matches(pub::Controller::Message /*eventID*/, void const*
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec43e0
-CCndWatchVibe::CCndWatchVibe(CMissionScript* inMission)
-    : CCnd(inMission)
+CCndWatchVibe::CCndWatchVibe(CMissionScript* mission)
+    : CCnd(mission)
     , m_Compare(CND_VIBE_LESS)
     , m_ObjectAID(0)
     , m_ObjectBID(0)

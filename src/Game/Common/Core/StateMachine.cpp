@@ -94,11 +94,11 @@ CStateMachineMessage::CStateMachineMessage(unsigned int type)
 
 // Delivered is always 0 (there is no Delivered parameter).
 // Retail: 0x063332f0
-CStateMachineMessage::CStateMachineMessage(float time, unsigned int type, unsigned int inSender,
-                                         unsigned int inReceiver, int state)
+CStateMachineMessage::CStateMachineMessage(float time, unsigned int type, unsigned int sender,
+                                         unsigned int receiver, int state)
     : MessageType(type)
-    , Sender(inSender)
-    , Receiver(inReceiver)
+    , Sender(sender)
+    , Receiver(receiver)
     , DeliveryState(state)
     , DeliveryTime(time)
     , Delivered(0)
@@ -129,12 +129,12 @@ CStateMachineMessage* CStateMachineMessage::Clone() const
 
 // Clears the delivered flag so the message can be sent again.
 // Retail: 0x06333370
-void CStateMachineMessage::SetDeliveryOptions(float time, unsigned int inSender,
-                                              unsigned int inReceiver, int state)
+void CStateMachineMessage::SetDeliveryOptions(float time, unsigned int sender,
+                                              unsigned int receiver, int state)
 {
     DeliveryTime  = time;
-    Sender        = inSender;
-    Receiver      = inReceiver;
+    Sender        = sender;
+    Receiver      = receiver;
     DeliveryState = state;
     Delivered    = 0;
 }
@@ -170,9 +170,9 @@ unsigned int CStateMachineMessage::GetSender() const
 }
 
 // Retail: 0x0631d940
-void CStateMachineMessage::SetSender(unsigned int inSender)
+void CStateMachineMessage::SetSender(unsigned int sender)
 {
-    Sender = inSender;
+    Sender = sender;
 }
 
 // Retail: 0x0629fb90
@@ -182,9 +182,9 @@ unsigned int CStateMachineMessage::GetReceiver() const
 }
 
 // Retail: 0x06332f40
-void CStateMachineMessage::SetReceiver(unsigned int inReceiver)
+void CStateMachineMessage::SetReceiver(unsigned int receiver)
 {
-    Receiver = inReceiver;
+    Receiver = receiver;
 }
 
 // Retail: 0x06263a70
@@ -218,9 +218,9 @@ bool CStateMachineMessage::IsDelivered() const
 }
 
 // Retail: 0x06263bd0
-void CStateMachineMessage::SetDelivered(bool inDelivered)
+void CStateMachineMessage::SetDelivered(bool delivered)
 {
-    Delivered = inDelivered ? 1 : 0;
+    Delivered = delivered ? 1 : 0;
 }
 
 // Retail: 0x06332f70
@@ -339,8 +339,8 @@ void CStateMachine::HandleStateChange()
 // ===========================================================================
 
 // Retail: 0x063333a0
-CMessageHandler::CMessageHandler(IMessageRouter* inRouter)
-    : m_Router(inRouter)
+CMessageHandler::CMessageHandler(IMessageRouter* router)
+    : m_Router(router)
 {
     m_HandlerID = m_Router->RegisterHandler(this);
 }
@@ -380,9 +380,9 @@ void CMessageHandler::SendDelayedMessageToMe(CStateMachineMessage* msg, float de
 // ===========================================================================
 
 // Retail: 0x06333080
-CStateMachineMessageHandler::CStateMachineMessageHandler(IMessageRouter* inRouter)
+CStateMachineMessageHandler::CStateMachineMessageHandler(IMessageRouter* router)
     : CStateMachine()
-    , CMessageHandler(inRouter)
+    , CMessageHandler(router)
 {
     // The CMessageHandler sub-object registers itself in its own ctor.
 }
@@ -421,8 +421,8 @@ void CStateMachineMessageHandler::SendDelayedMessageToMe(
 
 // The base, then two empty lists.
 // Retail: 0x06333530
-CStateMachineGroup::CStateMachineGroup(IMessageRouter* inRouter)
-    : CStateMachineMessageHandler(inRouter)
+CStateMachineGroup::CStateMachineGroup(IMessageRouter* router)
+    : CStateMachineMessageHandler(router)
 {
 }
 

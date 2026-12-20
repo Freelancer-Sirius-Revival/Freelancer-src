@@ -86,12 +86,12 @@ private:
 
 public:
     CRmDifficultyWindow();                      // (0, 0)
-    CRmDifficultyWindow(float inMin, float inMax);
+    CRmDifficultyWindow(float minValue, float maxValue);
     virtual ~CRmDifficultyWindow();
     virtual bool IsInRange(float difficulty) const;
     virtual bool Overlaps(CRmDifficultyWindow const* other) const;
     virtual void Parse(INIReader* reader);
-    virtual void Set(float inMin, float inMax);
+    virtual void Set(float minValue, float maxValue);
 
     float GetMin() const { return m_Min; }
     float GetMax() const { return m_Max; }

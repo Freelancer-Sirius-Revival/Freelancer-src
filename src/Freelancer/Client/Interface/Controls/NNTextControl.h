@@ -20,9 +20,9 @@ public:
     ~CNNTextControl() override;
 
     // fontScale is never read.
-    void Init(char const* styleName, Vector const* inPosition, char const* hardpoint,
-              float inWidth, float inHeight, float fontScale, unsigned ids, int inJustification,
-              int inTextToolTipIDs, unsigned char inTopLeftAnchor);
+    void Init(char const* styleName, Vector const* position, char const* hardpoint,
+              float width, float height, float fontScale, unsigned ids, int justification,
+              int textToolTipIDs, unsigned char topLeftAnchor);
 
     // The ids' string ("IDS?" when it is missing; an empty string for ids 0) into the
     // FontString, after setting its scale.

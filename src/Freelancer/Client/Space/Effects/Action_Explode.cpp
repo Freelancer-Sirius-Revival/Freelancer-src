@@ -53,9 +53,9 @@ namespace
 // CAction_Explode
 // ===========================================================================
 
-CAction_Explode::CAction_Explode(Archetype::Explosion* inArch, CClientGameobj* inGameobj,
-                               Vector const& inPos)
-    : m_Arch(inArch), m_Gameobj(inGameobj), m_Pos(inPos), m_Lifetime(0.0f), m_Elapsed(-1.0f),
+CAction_Explode::CAction_Explode(Archetype::Explosion* arch, CClientGameobj* gameobj,
+                               Vector const& pos)
+    : m_Arch(arch), m_Gameobj(gameobj), m_Pos(pos), m_Lifetime(0.0f), m_Elapsed(-1.0f),
       m_PrevElapsed(-1.0f)
 {
     float const lifetimeMin = m_Arch->Lifetime;

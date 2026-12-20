@@ -60,7 +60,7 @@ public:
     bool IsInstantKill();  // retail: is_instant_kill
     CmnAsteroid::AsteroidField const* GetOwnerField();  // retail: get_owner_field
     // Stores the star-system id the owning cube passes in (m_SystemID below).
-    void SetSystem(unsigned int inSystemID);  // retail: set_system
+    void SetSystem(unsigned int systemID);    // retail: set_system
 
 private:
     // The original has 4 bytes here that only the copy constructor copies; nothing reads them.

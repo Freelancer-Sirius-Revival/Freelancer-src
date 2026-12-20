@@ -14,7 +14,7 @@ class CRichTextEditWin;
 struct CFLIMEInputBox : public IMEInputBox  // retail: FLImeInputBox
 {
 public:
-    explicit CFLIMEInputBox(CRichTextEditWin* inOwner);
+    explicit CFLIMEInputBox(CRichTextEditWin* owner);
     ~CFLIMEInputBox() override;
 
     // IMEInputBox::Resize with {0, 0, right, bottom}.

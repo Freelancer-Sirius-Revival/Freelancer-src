@@ -140,8 +140,8 @@ namespace
 } // namespace
 
 // Retail: 0x062ce400
-CLootBehavior::CLootBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CLootBehavior::CLootBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Move()
     , m_Face()
     , m_HasTractor(0)

@@ -29,19 +29,19 @@
 // Helpers local to this file.
 namespace
 {
-    // Copies inSize bytes into a block the packet then owns. A zero size still gives a non-null
+    // Copies size bytes into a block the packet then owns. A zero size still gives a non-null
     // zero-byte block. Where a packet tests the source or the size first (CHATMSG), the caller
     // makes that test. Null when the block cannot be allocated (memory exhausted); the packet
     // then fails.
-    void* RPCCopyIntoPacketBlock(const void* source, unsigned int inSize)
+    void* RPCCopyIntoPacketBlock(const void* source, unsigned int size)
     {
-        unsigned char* block = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+        unsigned char* block = static_cast<unsigned char*>(::operator new(size, std::nothrow));
         if (block == nullptr)
         {
             return nullptr;
         }
         const unsigned char* src = static_cast<const unsigned char*>(source);
-        for (unsigned int i = 0; i < inSize; ++i)
+        for (unsigned int i = 0; i < size; ++i)
         {
             block[i] = src[i];
         }

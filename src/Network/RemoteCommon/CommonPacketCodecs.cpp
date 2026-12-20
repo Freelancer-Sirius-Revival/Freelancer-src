@@ -229,8 +229,8 @@ unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
 }
 
 CCommonBufferPacketBase::CCommonBufferPacketBase(unsigned int id,
-    bool inNullTerminate)
-    : CDAPacket(id), Data(nullptr), OwnsData(false), m_NullTerminate(inNullTerminate) {}
+    bool nullTerminate)
+    : CDAPacket(id), Data(nullptr), OwnsData(false), m_NullTerminate(nullTerminate) {}
 
 CCommonBufferPacketBase::~CCommonBufferPacketBase()
 {
@@ -241,20 +241,20 @@ CCommonBufferPacketBase::~CCommonBufferPacketBase()
     }
 }
 
-void CCommonBufferPacketBase::BorrowData(unsigned char* inData, unsigned int size)
+void CCommonBufferPacketBase::BorrowData(unsigned char* data, unsigned int size)
 {
-    Data = inData;
+    Data = data;
     DataSize = size;
 }
 
-void CCommonBufferPacketBase::AdoptData(unsigned char* inData, unsigned int size)
+void CCommonBufferPacketBase::AdoptData(unsigned char* data, unsigned int size)
 {
-    Data = inData;
+    Data = data;
     DataSize = size;
     OwnsData = true;
 }
 
-void CCommonBufferPacketBase::CopyData(const void* inData, unsigned int size)
+void CCommonBufferPacketBase::CopyData(const void* data, unsigned int size)
 {
     Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
     // With the address space exhausted the packet keeps no data.
@@ -263,13 +263,13 @@ void CCommonBufferPacketBase::CopyData(const void* inData, unsigned int size)
         DataSize = 0;
         return;
     }
-    std::memcpy(Data, inData, size);
+    std::memcpy(Data, data, size);
     DataSize = size;
     OwnsData = true;
 }
 
 // Always copy the bytes. Allocate only when the caller has supplied no destination.
-void CCommonBufferPacketBase::CopyDataIfNull(const void* inData, unsigned int size)
+void CCommonBufferPacketBase::CopyDataIfNull(const void* data, unsigned int size)
 {
     if (Data == nullptr)
     {
@@ -282,7 +282,7 @@ void CCommonBufferPacketBase::CopyDataIfNull(const void* inData, unsigned int si
         DataSize = 0;
         return;
     }
-    std::memcpy(Data, inData, size);
+    std::memcpy(Data, data, size);
     DataSize = size;
 }
 

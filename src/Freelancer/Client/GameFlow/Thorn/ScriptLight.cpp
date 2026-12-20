@@ -159,14 +159,14 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
 // Retail: 0x00557170
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
                            float radius, unsigned char group, int maxCount,
-                           CEngineLight** outLights, float* outScores, int* inOutCount)
+                           CEngineLight** outLights, float* outScores, int* outCount)
 {
-    for (int index = 0; index < *inOutCount; ++index)
+    for (int index = 0; index < *outCount; ++index)
     {
         outLights[index] = nullptr;
         outScores[index] = 0.0f;
     }
-    *inOutCount = 0;
+    *outCount = 0;
 
     for (int index = 0; index < count; ++index)
     {
@@ -186,7 +186,7 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
             continue;
 
         // The arrays run from the highest score down.
-        int const used = *inOutCount;
+        int const used = *outCount;
         int slot = 0;
         while (slot < used && score < outScores[slot])
             ++slot;
@@ -197,12 +197,12 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         }
         outLights[slot] = light;
         outScores[slot] = score;
-        ++*inOutCount;
+        ++*outCount;
     }
 
     // The count is cut to maxCount only at the end.
-    if (*inOutCount > maxCount)
-        *inOutCount = maxCount;
+    if (*outCount > maxCount)
+        *outCount = maxCount;
 }
 
 // The initial count tells the selector how many scratch entries to clear.
@@ -263,8 +263,8 @@ void CThornLight::PushLightOrientation()
 // GFLightWrapperCreate gets the snap's frame, the light's D3DLIGHT8, its direction and the
 // light group; the registry slot takes the enable byte Light.On != 0.
 // Retail: 0x00452fa0
-CThornLight::CThornLight(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, owner, desc),
       m_Wrapper(nullptr),
       m_RegistryIndex(-1)
 {
@@ -411,9 +411,9 @@ InstanceIndex CThornLight::GetEngineInstance()
 
 // The lookup uses the snap's name, not the malloc'd copy.
 // Retail: 0x00453480
-CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* inOwner,
+CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* owner,
                                            ThornEntitySnap const* desc)
-    : CThornReference(scriptFrame, inOwner, desc)
+    : CThornReference(scriptFrame, owner, desc)
 {
     SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->Name));
     if (GetTarget() == nullptr)

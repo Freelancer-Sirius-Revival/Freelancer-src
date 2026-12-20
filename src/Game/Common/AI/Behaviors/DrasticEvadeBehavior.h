@@ -23,7 +23,7 @@ class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
     // The argument is the behavior type id (BEHAVIOR_DRASTIC_EVADE), passed by the factory.
-    explicit CDrasticEvadeBehavior(int inTypeID);
+    explicit CDrasticEvadeBehavior(int typeID);
     ~CDrasticEvadeBehavior() override;
 
     // CBehavior::BindContext only.

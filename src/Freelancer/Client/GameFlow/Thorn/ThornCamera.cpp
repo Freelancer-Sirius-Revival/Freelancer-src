@@ -186,9 +186,9 @@ namespace
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x004507a0
-CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* inOwner,
+CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
                            ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+    : CThornComponent(scriptFrame, owner, desc),
       m_PoolSlot(-1)
 {
 }
@@ -330,9 +330,9 @@ InstanceIndex CThornCamera::GetEngineInstance()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00450c60
-CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* inOwner,
+CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
                                              ThornEntitySnap const* desc)
-    : CThornReference(scriptFrame, inOwner, desc)
+    : CThornReference(scriptFrame, owner, desc)
 {
 }
 

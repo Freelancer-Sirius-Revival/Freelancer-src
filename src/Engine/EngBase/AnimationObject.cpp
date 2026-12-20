@@ -55,10 +55,11 @@ namespace
     }
 } // namespace
 
-unsigned long DACOM_API CAnimationObject::AddScriptNames(void* inScript, IFileSystem* fileSystem,
+unsigned long DACOM_API CAnimationObject::AddScriptNames(void* scriptHandle,
+                                                         IFileSystem* fileSystem,
                                                        const char** names, int count)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script))
         return 0xFFFFFFFF;
     if (fileSystem->OpenNode(NAME_ANIMATION) == 0)
@@ -77,9 +78,10 @@ namespace
     }
 } // namespace
 
-unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* inScript, const char** names, int count)
+unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* scriptHandle, const char** names,
+                                                            int count)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script))
         return 0xFFFFFFFF;
     for (int index = 0; index < count; ++index)
@@ -97,9 +99,9 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* inScript, cons
     return 0;
 }
 
-unsigned long DACOM_API CAnimationObject::GetScriptNameCount(void* inScript, unsigned long* out)
+unsigned long DACOM_API CAnimationObject::GetScriptNameCount(void* scriptHandle, unsigned long* out)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
 
     if (!IsValidAnimScript(script))
         return 0xFFFFFFFF;
@@ -108,18 +110,18 @@ unsigned long DACOM_API CAnimationObject::GetScriptNameCount(void* inScript, uns
 }
 
 // Return the remaining reference count, or the handle value for an invalid script.
-Genresult DACOM_API CAnimationObject::CloseScript(void* inScript)
+Genresult DACOM_API CAnimationObject::CloseScript(void* scriptHandle)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
 
     if (!IsValidAnimScript(script))
         return (Genresult)((size_t)script);
     return (Genresult)(script->Release());
 }
 
-float DACOM_API CAnimationObject::GetNamedDuration(void* inScript, const char* name)
+float DACOM_API CAnimationObject::GetNamedDuration(void* scriptHandle, const char* name)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script))
         return -1.0f;
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
@@ -169,11 +171,12 @@ unsigned long DACOM_API CAnimationObject::FilterObjects(unsigned long playbackID
 // Sink / SinkContext become every bound channel's IChannelSink and its context
 // (ChannelBinding::Sink / SinkContext); a root-bound (event) track needs a sink.
 // Retail: 0x06614920
-unsigned long DACOM_API CAnimationObject::PlayScript(void* inScript, InstanceIndex inRoot, const char* name,
+unsigned long DACOM_API CAnimationObject::PlayScript(void* scriptHandle, InstanceIndex rootIndex,
+                                                     const char* name,
                                                       void* sink, void* sinkContext)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
-    EngineInstance* root = reinterpret_cast<EngineInstance*>(inRoot);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
+    EngineInstance* root = reinterpret_cast<EngineInstance*>(rootIndex);
     if (!IsValidAnimScript(script))
         return 0xFFFFFFFF;
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
@@ -304,9 +307,10 @@ unsigned long DACOM_API CAnimationObject::ApplyChannels(unsigned long playbackID
 }
 
 // Visit names in ascending CRC order.
-Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, void* inScript, void* context)
+Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, void* scriptHandle,
+                                                      void* context)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
 
     if (callback == nullptr || !IsValidAnimScript(script))
         return GR_OK;
@@ -321,10 +325,11 @@ Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, voi
 }
 
 // Pass the callback a new reference to each channel of this animation.
-Genresult DACOM_API CAnimationObject::FindScriptName(AnimChannelProc callback, void* inScript, const char* name,
+Genresult DACOM_API CAnimationObject::FindScriptName(AnimChannelProc callback, void* scriptHandle,
+                                                     const char* name,
                                                      void* context)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     const Genresult miss = GR_INVALID_PARMS;
     if (callback == nullptr || !IsValidAnimScript(script))
         return miss;
@@ -375,9 +380,10 @@ unsigned long DACOM_API CAnimation2Facet::SetOverlayExtra(unsigned long playback
 }
 
 // Read the optional root height by script and name. The output is untouched on failure.
-unsigned long DACOM_API CAnimationObject::GetNamedRootHeight(void* inScript, const char* name, float* out)
+unsigned long DACOM_API CAnimationObject::GetNamedRootHeight(void* scriptHandle, const char* name,
+                                                             float* out)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script))
         return 0;
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
@@ -779,9 +785,9 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
 }
 
 // Return zero for a matching name and -1 for a miss or invalid argument.
-unsigned long DACOM_API CAnimationObject::HasScriptName(void* inScript, const char* name)
+unsigned long DACOM_API CAnimationObject::HasScriptName(void* scriptHandle, const char* name)
 {
-    CAnimScript* script = static_cast<CAnimScript*>(inScript);
+    CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script) || name == nullptr)
         return 0xFFFFFFFF;
 

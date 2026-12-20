@@ -39,8 +39,8 @@ class CBaseIdea  // retail: BaseIdea
 public:
     CBaseIdea();
 
-    // Binds the idea; false when inObject or inHandle is null.
-    virtual bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext);
+    // Binds the idea; false when object or handle is null.
+    virtual bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context);
 
     // Steers for one tick and returns an IdeaResult.
     virtual int Update(float deltaTime) = 0;
@@ -80,7 +80,7 @@ public:
     CStopIdea();
 
     // Succeeds without storing anything.
-    bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
+    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
     // Returns IDEA_RESULT_RUNNING.
     int Update(float deltaTime) override;

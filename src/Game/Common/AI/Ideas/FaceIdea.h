@@ -29,7 +29,7 @@ public:
 
     // Binds the idea as CBaseIdea does, then sets m_AngularDistanceTravelled from the ship's
     // turn rate, m_AngleWeight9c to pi/16, and clears m_UpValid.
-    bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
+    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
     // Turns toward the target for one tick. Returns IDEA_RESULT_DONE once m_RemainingAngle is
     // below m_FacingTolerance, IDEA_RESULT_FAILED when the watched object is gone,

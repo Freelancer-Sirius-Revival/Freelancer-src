@@ -81,7 +81,7 @@ namespace
         int State;
         int Saved;
 
-        explicit ImmedStateSaver(int inState) : Pipe(DALib::g_Pipeline), State(inState), Saved(0)
+        explicit ImmedStateSaver(int state) : Pipe(DALib::g_Pipeline), State(state), Saved(0)
         {
             Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
             Pipe->SetRenderState((D3DRENDERSTATETYPE)State, 0);

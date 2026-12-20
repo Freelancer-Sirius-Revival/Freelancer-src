@@ -271,9 +271,9 @@ namespace
 
 // ------------------------------------------------------------------ BillboardVertexCursor
 
-BillboardVertexCursor::BillboardVertexCursor(int inStride)
+BillboardVertexCursor::BillboardVertexCursor(int stride)
     : Ptr(nullptr)
-    , Stride(inStride)
+    , Stride(stride)
 {
 }
 
@@ -294,10 +294,10 @@ void BillboardVertexCursor::Advance(int /*Unused*/)
 AsteroidBillboardBatch g_AsteroidBillboardBatch(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
 
 // Retail: 0x0054daf0
-AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned inFvf)
+AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned fvf)
     : Prim(D3DPT_FORCE_DWORD)
     , Count(0)
-    , Fvf(inFvf)
+    , Fvf(fvf)
     , Pipeline(nullptr)
     , VBMgr(nullptr)
     , LockedCount(0)
@@ -331,8 +331,8 @@ AsteroidBillboardBatch::~AsteroidBillboardBatch()
 }
 
 // Retail: 0x0054f960
-void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* inPipeline,
-                                            IVertexBufferManager* inVBMgr)
+void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* pipeline,
+                                            IVertexBufferManager* vbMgr)
 {
     if (Pipeline != nullptr)
     {
@@ -344,15 +344,15 @@ void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* inPipeline,
         VBMgr->Release();
         VBMgr = nullptr;
     }
-    if (inPipeline != nullptr)
+    if (pipeline != nullptr)
     {
-        Pipeline = inPipeline;
-        inPipeline->AddRef();
+        Pipeline = pipeline;
+        pipeline->AddRef();
     }
-    if (inVBMgr != nullptr)
+    if (vbMgr != nullptr)
     {
-        VBMgr = inVBMgr;
-        inVBMgr->AddRef();
+        VBMgr = vbMgr;
+        vbMgr->AddRef();
     }
 }
 
@@ -370,18 +370,18 @@ void AsteroidBillboardBatch::Reset()
 }
 
 // Retail: 0x0054f830
-void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned inFvf)
+void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned fvf)
 {
     // The lock supplies the distance between vertices. The input format locates
     // the colour and texture coordinates within a vertex.
     int const vertexStride = (int)FvfStride(Lock.Listing.Fvf);
-    unsigned const colorOffset = FvfPositionSize(inFvf) + FvfNormalSize(inFvf);
+    unsigned const colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
 
     PosCursor.Ptr = base;
     PosCursor.Stride = vertexStride;
     ColorCursor.Ptr = base + colorOffset;
     ColorCursor.Stride = vertexStride;
-    UVCursor.Ptr = base + colorOffset + FvfColorSize(inFvf);
+    UVCursor.Ptr = base + colorOffset + FvfColorSize(fvf);
     UVCursor.Stride = vertexStride;
 }
 

@@ -16,7 +16,7 @@ class CDelayBehavior : public CBehavior  // retail: DelayBehavior
 {
 public:
     // The argument is the behavior type id (BEHAVIOR_DELAY), passed by the factory.
-    explicit CDelayBehavior(int inTypeID);
+    explicit CDelayBehavior(int typeID);
     ~CDelayBehavior() override;
 
     // CBehavior::BindContext; on success m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager),

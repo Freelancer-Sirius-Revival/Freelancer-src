@@ -59,8 +59,8 @@ PropData::PropData()
 }
 
 // Retail: 0x00445f40
-CObjectProp::CObjectProp(CRoomRuntime* inOwner, PropData const& data)
-    : CRoomObject(inOwner)
+CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
+    : CRoomObject(owner)
     , m_Instance(ROOM_OBJECT_NO_INSTANCE)
     , m_Type(0)
     , m_Detached(0)

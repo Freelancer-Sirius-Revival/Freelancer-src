@@ -66,8 +66,8 @@ void RPCPacketDestroyEmbeddedList(void* listHeader);
 class RPCMarshalStream
 {
 public:
-    // Mirrors the codec prologue. inBuffer/inCapacity are the codec's own two arguments.
-    RPCMarshalStream(CDAPacket& inPacket, void* inBuffer, unsigned int inCapacity);
+    // Mirrors the codec prologue. buffer/capacity are the codec's own two arguments.
+    RPCMarshalStream(CDAPacket& packet, void* buffer, unsigned int capacity);
 
     // Bytes emitted or consumed so far -- what the codec reports back through its
     // out-parameter.
@@ -170,7 +170,7 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory);
 class PacketQueue
 {
 public:
-    explicit PacketQueue(unsigned char inMode);
+    explicit PacketQueue(unsigned char mode);
 
     void Push(CDAPacket* packet);     // deque::push_back
     CDAPacket* Pop();                 // front() + pop_front()
@@ -208,7 +208,7 @@ public:
     RPCConnection();
     ~RPCConnection();                  // `delete` adds the free after it
 
-    unsigned int Start(unsigned int inMode);
+    unsigned int Start(unsigned int mode);
 
     unsigned int PushServerBound(CDAPacket* packet);
     CDAPacket* PopServerBound();

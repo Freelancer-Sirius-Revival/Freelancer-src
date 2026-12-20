@@ -52,8 +52,8 @@ namespace
     class CThornFactory final : public CDacomComponentFactory
     {
     public:
-        CThornFactory(const char* inName, ThornFactoryKind kind, bool deadSecondLinear)
-            : CDacomComponentFactory(inName), m_Kind(kind), m_DeadSecondLinear(deadSecondLinear)
+        CThornFactory(const char* name, ThornFactoryKind kind, bool deadSecondLinear)
+            : CDacomComponentFactory(name), m_Kind(kind), m_DeadSecondLinear(deadSecondLinear)
         {
         }
 

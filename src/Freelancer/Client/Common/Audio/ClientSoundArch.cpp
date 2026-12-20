@@ -2247,8 +2247,8 @@ namespace
         }
 
         // The field stores; the archetype lookups that follow are in Create.
-        CThrusterSoundSource(unsigned char oldFlags, CClientEquippedObj* inShip)
-            : CSoundSource(1, oldFlags), m_Ship(inShip), m_Exterior(1),
+        CThrusterSoundSource(unsigned char oldFlags, CClientEquippedObj* ship)
+            : CSoundSource(1, oldFlags), m_Ship(ship), m_Exterior(1),
               m_InteriorArch(nullptr), m_ExteriorArch(nullptr)
         {
             m_ThrusterPosition = {0.0f, 0.0f, 0.0f};

@@ -442,23 +442,23 @@ void Rp9StreamCache::Reset()
     memset(&Flags, 0, sizeof(Flags));
 }
 
-void Rp9StreamCache::SelectVertexStream(Rp9VB* buffer, unsigned long inFvf)
+void Rp9StreamCache::SelectVertexStream(Rp9VB* buffer, unsigned long fvf)
 {
-    if (buffer != VertexBuffer || inFvf != Fvf)
+    if (buffer != VertexBuffer || fvf != Fvf)
     {
         Flags.Dirty = (unsigned char)(Flags.Dirty | STREAM_DIRTY_VERTEX_SOURCE);
         VertexBuffer = buffer;
-        Fvf = inFvf;
+        Fvf = fvf;
     }
 }
 
-void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int inBaseVertex)
+void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int baseVertex)
 {
-    if (buffer != IndexBuffer || inBaseVertex != BaseVertex)
+    if (buffer != IndexBuffer || baseVertex != BaseVertex)
     {
         Flags.Dirty = (unsigned char)(Flags.Dirty | STREAM_DIRTY_INDICES);
         IndexBuffer = buffer;
-        BaseVertex = inBaseVertex;
+        BaseVertex = baseVertex;
     }
 }
 

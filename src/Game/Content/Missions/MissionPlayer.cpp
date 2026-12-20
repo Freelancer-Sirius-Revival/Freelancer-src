@@ -12,10 +12,10 @@
 // CMissionPlayer
 // ---------------------------------------------------------------------------------------
 
-CMissionPlayer::CMissionPlayer(unsigned int inPlayerID, CMissionObject* inMission)
-    : m_PlayerID(inPlayerID)
-    , m_Mission(inMission)
-    , PlayerState(FindContentPlayerState(inPlayerID))
+CMissionPlayer::CMissionPlayer(unsigned int playerID, CMissionObject* mission)
+    : m_PlayerID(playerID)
+    , m_Mission(mission)
+    , PlayerState(FindContentPlayerState(playerID))
     , m_TradelanePathChecked(0)
     , m_ForceResendObjectives(0)
 {

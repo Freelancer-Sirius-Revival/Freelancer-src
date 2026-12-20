@@ -44,7 +44,7 @@ public:
 
     // Binds as CBaseIdea does, binds m_EmbeddedStop, and takes the ship's top speed and turn
     // rate.
-    bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
+    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
 
     // Flies one tick toward the target. Returns IDEA_RESULT_DONE on arrival, after Commit;
     // IDEA_RESULT_FAILED when ThrustManager refuses the engine throttle; IDEA_RESULT_NO_TARGET

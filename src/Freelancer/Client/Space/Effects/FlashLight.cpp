@@ -142,17 +142,17 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
 }
 
 // Retail: 0x00557630
-FlashLight::FlashLight(Vector const* inColor, Vector const* inMinColor, float period,
-                         float inPhase, float blinkDuration, float inBulbSize, float inGlowSize)
+FlashLight::FlashLight(Vector const* color, Vector const* minColor, float period,
+                         float phase, float blinkDuration, float bulbSize, float glowSize)
 {
     MatrixSetIdentity(m_Orient);
     m_Pos = {0.0f, 0.0f, 0.0f};
 
-    m_Color = *inColor;
-    m_MinColor = *inMinColor;
-    m_Phase = inPhase;
-    m_BulbSize = inBulbSize;
-    m_GlowSize = inGlowSize;
+    m_Color = *color;
+    m_MinColor = *minColor;
+    m_Phase = phase;
+    m_BulbSize = bulbSize;
+    m_GlowSize = glowSize;
     m_FlareConeInnerCos = 0.0f;
     m_FlareConeOuterCos = 0.0f;
     m_Rate = 0.0f;

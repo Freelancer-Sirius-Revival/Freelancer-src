@@ -44,7 +44,7 @@ class CMissionObjective
 {
 public:
     // Type is 4; PlayerState = the mission's PlayerState when the mission is non-null.
-    explicit CMissionObjective(CMissionObject* inMission);
+    explicit CMissionObjective(CMissionObject* mission);
     // The base part of every Clone.
     CMissionObjective(CMissionObjective const& other);
     virtual ~CMissionObjective();
@@ -91,7 +91,7 @@ class CNNObjectiveBase : public CMissionObjective
 {
 public:
     // m_BaseID is left unset.
-    explicit CNNObjectiveBase(CMissionObject* inMission);
+    explicit CNNObjectiveBase(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -107,7 +107,7 @@ class CNNObjectiveNavMarker : public CMissionObjective
 {
 public:
     // m_Marker is left unset.
-    explicit CNNObjectiveNavMarker(CMissionObject* inMission);
+    explicit CNNObjectiveNavMarker(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -130,7 +130,7 @@ private:
 class CNNObjectiveIDs : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveIDs(CMissionObject* inMission);
+    explicit CNNObjectiveIDs(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -142,7 +142,7 @@ public:
 class CNNObjectiveRepInst : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveRepInst(CMissionObject* inMission);
+    explicit CNNObjectiveRepInst(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -161,7 +161,7 @@ private:
 class CNNObjectivePath : public CMissionObjective
 {
 public:
-    explicit CNNObjectivePath(CMissionObject* inMission);
+    explicit CNNObjectivePath(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -184,7 +184,7 @@ private:
 class CNNObjectiveType6 : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveType6(CMissionObject* inMission);
+    explicit CNNObjectiveType6(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -201,7 +201,7 @@ private:
 class CNNObjectiveText : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveText(CMissionObject* inMission);
+    explicit CNNObjectiveText(CMissionObject* mission);
     ~CNNObjectiveText() override;
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
@@ -219,7 +219,7 @@ private:
 class CNNObjectiveCount : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveCount(CMissionObject* inMission);
+    explicit CNNObjectiveCount(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -261,11 +261,11 @@ public:
     void EraseRange(std::list<CMissionObjective*>::iterator first,
                     std::list<CMissionObjective*>::iterator last);
     // Insert before where a clone of each of source's objectives, each
-    // clone's Mission set to inMission.
+    // clone's Mission set to mission.
     void InsertClones(std::list<CMissionObjective*>::iterator where,
-                      MissionObjectiveList const* source, CMissionObject* inMission);
+                      MissionObjectiveList const* source, CMissionObject* mission);
     // CreateMissionObjective, push_back when created; returns the object.
-    CMissionObjective* Add(int type, CMissionObject* inMission);
+    CMissionObjective* Add(int type, CMissionObject* mission);
     // Delete and unlink the first element, if any.
     void PopFront();
     // The first element's GetType, 0 when empty.

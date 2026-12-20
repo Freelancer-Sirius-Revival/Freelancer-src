@@ -202,7 +202,7 @@ private:
 
 public:
     // The destructor only destroys the containers: it does not delete m_ShipObject.
-    explicit CContentPlayerState(unsigned int inPlayerID);
+    explicit CContentPlayerState(unsigned int playerID);
 
     unsigned int GetPlayerID() const { return m_PlayerID; }
     CContentPlayerShip* GetShipObject() const { return m_ShipObject; }
@@ -237,7 +237,7 @@ public:
     void OnSystemChange(unsigned int systemID);
     // Base enter / exit (0 = exit).
     void OnBaseChange(unsigned int baseID);
-    void SetLocation(unsigned int inLocationID);
+    void SetLocation(unsigned int locationID);
     // Heartbeat: play time and the m_MissionAreaTimeout countdown.
     void UpdateTime(float deltaTime);
     // Write the [mPlayer] section.

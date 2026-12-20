@@ -43,7 +43,7 @@ struct FmtStr
         unsigned short TypeTag; // a ValTag
         unsigned char Flags;
 
-        Val(unsigned short inType, void* inData, unsigned char inFlags);
+        Val(unsigned short type, void* data, unsigned char flags);
         // Build from a serialized Val (InitFromVoid), optionally reporting the bytes consumed.
         // Exported overloads.
         Val(void const* src, int& outConsumed);
@@ -147,7 +147,7 @@ public:
         }
     }
     COMMON_API FmtStr(const FmtStr& other);
-    COMMON_API FmtStr(unsigned int inMadLibID, const Val* valueList);
+    COMMON_API FmtStr(unsigned int madLibID, const Val* valueList);
     COMMON_API ~FmtStr();
 
     COMMON_API const FmtStr& operator=(const FmtStr& other);

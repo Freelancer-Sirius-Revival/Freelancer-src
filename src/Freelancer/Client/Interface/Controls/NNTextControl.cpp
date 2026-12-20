@@ -169,13 +169,14 @@ CNNTextControl::~CNNTextControl()
 
 // Resolve the parent hardpoint and set the label dimensions before loading its text.
 // Retail: 0x0058a110
-void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char const* hardpoint,
-                         float inWidth, float inHeight, float fontScale, unsigned ids, int inJustification,
-                         int inTextToolTipIDs, unsigned char inTopLeftAnchor)
+void CNNTextControl::Init(char const* styleName, Vector const* position, char const* hardpoint,
+                         float width, float height, float fontScale, unsigned ids,
+                         int justification,
+                         int textToolTipIDs, unsigned char topLeftAnchor)
 {
     // fontScale has no read in the body.
     (void)fontScale;
-    m_TopLeftAnchor = inTopLeftAnchor;
+    m_TopLeftAnchor = topLeftAnchor;
 
     if (styleName != nullptr)
     {
@@ -184,7 +185,7 @@ void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char 
             SetFont(font);
     }
 
-    Offset = *inPosition;
+    Offset = *position;
 
     if (hardpoint != nullptr)
     {
@@ -203,11 +204,11 @@ void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char 
         }
     }
 
-    m_Height = inHeight;
-    m_Width = inWidth;
+    m_Height = height;
+    m_Width = width;
     SetIDs(ids);
-    m_Justification = inJustification;
-    m_TextToolTipIDs = inTextToolTipIDs;
+    m_Justification = justification;
+    m_TextToolTipIDs = textToolTipIDs;
 }
 
 // Read the INI keys in order. A stringID uses the width and depth in effect when the key is

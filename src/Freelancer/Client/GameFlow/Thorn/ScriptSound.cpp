@@ -30,8 +30,8 @@
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00456d80
-CThornSound::CThornSound(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, owner, desc),
       m_Template(nullptr),
       m_Speaker(nullptr),
       m_Voice(0),
@@ -80,17 +80,17 @@ CThornSound::~CThornSound()
 
 // The archetype is not acquired here.
 // Retail: 0x00456ff0
-void CThornSound::BindTemplate(char const* inTemplate, unsigned char inVoice)
+void CThornSound::BindTemplate(char const* templateName, unsigned char voice)
 {
-    MallocStrcpy(&m_Template, inTemplate);
-    m_Voice = inVoice;
-    if (_stricmp(inTemplate, "BackgroundAmbient") == 0)
+    MallocStrcpy(&m_Template, templateName);
+    m_Voice = voice;
+    if (_stricmp(templateName, "BackgroundAmbient") == 0)
     {
         m_Ambient = 1;
         BindClientBackgroundAmbient(&m_Handle);
         return;
     }
-    if (_stricmp(inTemplate, "BackgroundMusic") == 0)
+    if (_stricmp(templateName, "BackgroundMusic") == 0)
     {
         m_Music = 1;
         BindClientBackgroundMusic(&m_Handle);
@@ -105,16 +105,16 @@ void CThornSound::BindTemplate(char const* inTemplate, unsigned char inVoice)
 }
 
 // Retail: 0x004572b0
-void CThornSound::SetSpeaker(char const* inSpeaker)
+void CThornSound::SetSpeaker(char const* speaker)
 {
-    if (inSpeaker != nullptr)
-        MallocStrcpy(&m_Speaker, inSpeaker);
+    if (speaker != nullptr)
+        MallocStrcpy(&m_Speaker, speaker);
 }
 
 // Retail: 0x004572d0
-void CThornSound::SetSpatial(unsigned char inSpatial)
+void CThornSound::SetSpatial(unsigned char spatial)
 {
-    m_Spatial = inSpatial;
+    m_Spatial = spatial;
 }
 
 // True only once the handle reports the sound finished, not while it plays.
@@ -438,9 +438,9 @@ bool CThornSound::IsBackgroundSound()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x004578a0
-CThornPlayerEngineSound::CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* inOwner,
+CThornPlayerEngineSound::CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* owner,
                                                  ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+    : CThornComponent(scriptFrame, owner, desc),
       m_Attenuation(0.0f)
 {
 }
@@ -521,9 +521,9 @@ InstanceIndex CThornPlayerEngineSound::GetEngineInstance()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00457a80
-CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* inOwner,
+CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* owner,
                                            ThornEntitySnap const* desc)
-    : CThornReference(scriptFrame, inOwner, desc)
+    : CThornReference(scriptFrame, owner, desc)
 {
     SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_SOUND, desc->Name));
     if (GetTarget() == nullptr)

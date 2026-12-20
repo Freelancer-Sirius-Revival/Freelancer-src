@@ -24,7 +24,7 @@ class CFaceBehavior : public CBehavior  // retail: FaceBehavior
 {
 public:
     // The argument is the behavior type id (15, "Face").
-    explicit CFaceBehavior(int inTypeID);
+    explicit CFaceBehavior(int typeID);
 
     // Clears the watchers of m_Face, m_Move and m_TargetWatcher.
     ~CFaceBehavior() override;

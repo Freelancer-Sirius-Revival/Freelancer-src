@@ -150,7 +150,7 @@ public:
         CTriMeshArch* m_Owner;
 
     public:
-        explicit CHookFacet(CTriMeshArch* inOwner) : m_Owner(inOwner) {}
+        explicit CHookFacet(CTriMeshArch* owner) : m_Owner(owner) {}
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
@@ -166,7 +166,7 @@ public:
         CTriMeshArch* m_Owner;
 
     public:
-        explicit CRenderableFacet(CTriMeshArch* inOwner) : m_Owner(inOwner) {}
+        explicit CRenderableFacet(CTriMeshArch* owner) : m_Owner(owner) {}
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
@@ -215,8 +215,8 @@ public:
 
     // Non-interface members.
     int Reset();
-    int Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
-             IMaterialLibrary* inLibrary, int tristrips);
+    int Load(IFileSystem* file, IRenderPipeline* pipeline, IVertexBufferManager* vbManager,
+             IMaterialLibrary* library, int tristrips);
     int Clone(CTriMeshArch** out);
     int SplitByPlane(const float* plane, float planeD, unsigned char splitFlags,
                      CTriMeshArch** outFront, CTriMeshArch** outBack);

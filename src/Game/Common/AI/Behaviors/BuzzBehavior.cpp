@@ -42,8 +42,8 @@ namespace
 
 // The five ideas are constructed in declaration order.
 // Retail: 0x062c5af0
-CBuzzBehavior::CBuzzBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CBuzzBehavior::CBuzzBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Move()
     , m_Face()
     , m_Afterburner()

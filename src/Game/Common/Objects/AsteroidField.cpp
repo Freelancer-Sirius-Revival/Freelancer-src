@@ -845,9 +845,9 @@ void AsteroidField::SetEmptyFreq(float freq)
 }
 
 // Retail: 0x0633bae0
-void AsteroidField::SetZone(Universe::IZone const* inZone)
+void AsteroidField::SetZone(Universe::IZone const* zone)
 {
-    m_Zone = const_cast<Universe::IZone*>(inZone);
+    m_Zone = const_cast<Universe::IZone*>(zone);
 }
 
 // Retail: 0x062a5e40

@@ -940,7 +940,7 @@ void CommChannel::PlayNoPortrait(CommMessage const* msg, bool positionalArg)
 // run the voice scripts once to settle the pose and restart them for display.
 // Retail: 0x004cb250
 void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
-                              Costume speakerCostume, unsigned inNameIDs,
+                              Costume speakerCostume, unsigned nameIDs,
                               CVoiceProfile* profile, CWin3D* parent)
 {
     (void)receiverUnused;
@@ -961,7 +961,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     {
         GetSpeaker().Set(watch);
     }
-    m_NameIDs = inNameIDs;
+    m_NameIDs = nameIDs;
     m_Window.OpenRequest = 1;
     m_Window.CloseRequest = 0;
     m_Window.Open = 1;

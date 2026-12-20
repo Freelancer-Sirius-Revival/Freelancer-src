@@ -75,7 +75,7 @@ namespace
         unsigned int m_ControllerID;
 
     public:
-        explicit CGameSupport(unsigned int inControllerID);
+        explicit CGameSupport(unsigned int controllerID);
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
@@ -347,8 +347,8 @@ namespace
     }
 
     // Retail: 0x06efeb10
-    CGameSupport::CGameSupport(unsigned int inControllerID)
-        : m_ControllerID(inControllerID)
+    CGameSupport::CGameSupport(unsigned int controllerID)
+        : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 1.0f);
         // The router constructor publishes itself in g_MessageRouter; the pointer is not kept

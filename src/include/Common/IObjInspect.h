@@ -279,7 +279,7 @@ struct IObjInspect
     virtual int TraverseRings(Uint& outRing, bool forward) const = 0;
     virtual int IsUsingTradelane(bool* outUsing) const = 0;
     // An optional next ring sets the initial direction. If that link is missing, try the other side.
-    virtual int GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+    virtual int GetLaneStart(IObjInspect const* ring, IObjInspect const*& outLane,
                                Vector& outStart, Vector& outDirection) const = 0;
 
     virtual bool GenerateFollowOffset(IObjInspect const* leader, Transform& outXform) const = 0;

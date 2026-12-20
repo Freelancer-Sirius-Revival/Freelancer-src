@@ -607,9 +607,9 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 // The CMissionObject calls are made directly, not virtually. The chapters and string ids
 // (SetChapter) and m_CurrentLocationID are left to the mission ctors.
 // Retail: 0x06eb75a0
-CMissionScript::CMissionScript(unsigned int const* inControllerID,
+CMissionScript::CMissionScript(unsigned int const* controllerID,
                                CStoryMissionCreateParms const* parms)
-    : CMissionObject(inControllerID, parms)
+    : CMissionObject(controllerID, parms)
     , m_StoryEvents(nullptr)
     , m_PreviousMissionState(MISSION_STATE_NO_STATE)
     , m_MissionState(MISSION_STATE_NO_STATE)

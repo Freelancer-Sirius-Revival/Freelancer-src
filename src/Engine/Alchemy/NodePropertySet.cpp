@@ -38,7 +38,7 @@ namespace AlchemyImpl
             InterfaceType*& Slot;
             bool Active;
 
-            explicit PointerCleanup(InterfaceType*& inSlot) : Slot(inSlot), Active(true) {}
+            explicit PointerCleanup(InterfaceType*& slot) : Slot(slot), Active(true) {}
             ~PointerCleanup() noexcept(false)
             {
                 if (Active)

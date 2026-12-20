@@ -93,7 +93,7 @@ COMMON_API Matrix __cdecl EulerMatrix(Vector const& anglesDegrees);
 COMMON_API float __cdecl CsysError(Csys const& a, Csys const& b);  // retail: Csys_error
 COMMON_API Csys __cdecl CsysInterpolate(Csys a, Csys b, float t);  // retail: Csys_interpolate
 // retail: DALib_Engine_set_csys
-COMMON_API void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys);
+COMMON_API void __cdecl DALibEngineSetCsys(long handle, Csys const& csys);
 
 // Returns x86math.dll's 3DMathEngine singleton (DACOM CreateInstance by component name).
 // The interface is in X86Math.h, forward-declared here.

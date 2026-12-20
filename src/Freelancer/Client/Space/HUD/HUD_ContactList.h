@@ -68,7 +68,7 @@ struct HUDContactEntry
 {
     // The watcher takes obj; the "is the player's target listed" latch depends on the kind,
     // see the .cpp.
-    HUDContactEntry(int inKind, IObjRW* obj, float inDistance, unsigned inID, int inIndex);
+    HUDContactEntry(int kind, IObjRW* obj, float distance, unsigned id, int index);
     // A fresh watcher on the other's target plus a field copy.
     HUDContactEntry(HUDContactEntry const& other);
     // The implicit destructor only releases the watcher.

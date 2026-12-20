@@ -326,8 +326,8 @@ Genresult DACOM_API CMatAnimAggregate::Initialize()
     return GR_OK;
 }
 
-CMaterialAnimationController::CMaterialAnimationController(CMaterialAnimation* inOwner)
-    : m_Owner(inOwner)
+CMaterialAnimationController::CMaterialAnimationController(CMaterialAnimation* owner)
+    : m_Owner(owner)
 {
 }
 

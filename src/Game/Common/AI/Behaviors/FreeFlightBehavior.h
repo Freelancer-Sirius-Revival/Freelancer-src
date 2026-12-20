@@ -17,7 +17,7 @@ class CFreeFlightBehavior : public CGotoBehavior  // retail: FreeFlightBehavior
 {
 public:
     // The argument is the behavior type id (19, "FreeFlight"), forwarded to CGotoBehavior.
-    explicit CFreeFlightBehavior(int inTypeID);
+    explicit CFreeFlightBehavior(int typeID);
     ~CFreeFlightBehavior() override;
 
     void OnEngage() override;

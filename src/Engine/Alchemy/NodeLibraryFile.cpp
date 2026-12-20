@@ -29,7 +29,7 @@ namespace AlchemyImpl
     {
         InterfaceType* Pointer;
 
-        explicit AlchemyReaderRef(InterfaceType* inPointer = nullptr) : Pointer(inPointer) {}
+        explicit AlchemyReaderRef(InterfaceType* pointer = nullptr) : Pointer(pointer) {}
         AlchemyReaderRef(const AlchemyReaderRef&) = delete;
         AlchemyReaderRef& operator=(const AlchemyReaderRef&) = delete;
         ~AlchemyReaderRef() { ReleaseDescriptorSlot(Pointer); }

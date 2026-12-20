@@ -58,9 +58,9 @@ namespace
 
 // An encounter also consumes its following faction lines, even for an unknown encounter ID.
 // Retail: 0x06ef9000
-bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone)
+bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZone* zone)
 {
-    System = inSystem;
+    System = system;
     if (reader->IsValue("encounter"))
     {
         // "encounter = id, level, chance".
@@ -72,7 +72,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
         // An id with no [EncounterParameters] in the system leaves the encounter out, together
         // with the "faction" lines that follow it.
         EncounterParameters parameters;
-        if (!inSystem->GetEncounterParameters(encounterID, &parameters))
+        if (!system->GetEncounterParameters(encounterID, &parameters))
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: %s line %d: [Zone] 0x%08x names encounter %s, which has "

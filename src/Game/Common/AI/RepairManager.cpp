@@ -124,18 +124,19 @@ CRepairManager::CRepairManager()
 // Cargo enumerator callback: tallies repair kits and shield batteries; never stops
 // the walk. arch is the cargo item's archetype.
 // Retail: 0x062ecf60
-bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int inCount)
+bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch,
+                               int count)
 {
     int const classType = (int)arch->GetClassType();
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
-        m_Hull.AddCargo(id, inCount);
+        m_Hull.AddCargo(id, count);
         return true;
     }
     if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
 
     {
-        m_Shield.AddCargo(id, inCount);
+        m_Shield.AddCargo(id, count);
     }
     return true;
 }

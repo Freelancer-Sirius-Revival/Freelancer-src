@@ -15,8 +15,8 @@
 class CNullBehavior : public CBehavior  // retail: NullBehavior
 {
 public:
-    // inTypeID is the behavior type id (BEHAVIOR_NULL), forwarded to CBehavior's constructor.
-    explicit CNullBehavior(int inTypeID);
+    // typeID is the behavior type id (BEHAVIOR_NULL), forwarded to CBehavior's constructor.
+    explicit CNullBehavior(int typeID);
     ~CNullBehavior() override;
 
     // Returns true and touches nothing (no BindContext call).

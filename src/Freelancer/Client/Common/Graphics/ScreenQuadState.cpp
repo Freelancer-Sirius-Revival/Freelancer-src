@@ -523,9 +523,9 @@ namespace
 
 } // namespace
 
-ScreenQuadRenderStateSaver::ScreenQuadRenderStateSaver(IRenderPipeline* inPipe, int inState,
+ScreenQuadRenderStateSaver::ScreenQuadRenderStateSaver(IRenderPipeline* pipe, int state,
                                                          int value)
-    : Pipe(inPipe), State(inState), Saved(0)
+    : Pipe(pipe), State(state), Saved(0)
 {
     Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
     Pipe->SetRenderState((D3DRENDERSTATETYPE)State, value);

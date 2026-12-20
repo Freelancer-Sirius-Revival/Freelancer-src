@@ -17,7 +17,7 @@ class CMaterialLibrary;
 class CMaterialLibraryController final : public IDAComponent
 {
 public:
-    explicit CMaterialLibraryController(CMaterialLibrary* inOwner);
+    explicit CMaterialLibraryController(CMaterialLibrary* owner);
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
@@ -115,7 +115,7 @@ private:
 
 public:
     Genresult ClearRuntime();
-    Genresult InitializeBase(IDAComponent* inOuter);
+    Genresult InitializeBase(IDAComponent* outer);
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
     Genresult ParseMaterialMap();
     CRCSlot* FindByCRC(unsigned long crc);

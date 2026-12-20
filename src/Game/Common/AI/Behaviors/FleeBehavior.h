@@ -16,7 +16,7 @@ class CFleeBehavior : public CBehavior  // retail: FleeBehavior
 {
 public:
     // The argument is the behavior type id (4, "Flee").
-    explicit CFleeBehavior(int inTypeID);
+    explicit CFleeBehavior(int typeID);
     ~CFleeBehavior() override;
 
     // Only binds the context.

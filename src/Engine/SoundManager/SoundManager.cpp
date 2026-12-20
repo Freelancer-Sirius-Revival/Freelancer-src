@@ -858,10 +858,10 @@ Genresult DACOM_API CSoundArchetype::SetSamples(void* /*A*/, void* /*B*/)
 }
 
 // Retail: 0x06ee1620
-Genresult DACOM_API CSoundArchetype::SetGain(float inGain)
+Genresult DACOM_API CSoundArchetype::SetGain(float gain)
 {
     // Clamp to [-100, 0].
-    m_Gain = inGain;
+    m_Gain = gain;
     if (m_Gain > 0.0f)
         m_Gain = 0.0f;
     else if (m_Gain < -100.0f)
@@ -888,22 +888,22 @@ Genresult DACOM_API CSoundArchetype::GetLoopRange(unsigned long* start, unsigned
 // Replace the shared sample buffer. Loop bounds are in frames until an instance is created.
 // Retail: 0x06ee1330
 Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long byteCount,
-                                       unsigned long inLoopStart, unsigned long inLoopEnd,
+                                       unsigned long loopStart, unsigned long loopEnd,
                                        const void* samples, IDirectSound* directSound,
-                                       unsigned long inFlags)
+                                       unsigned long flags)
 {
     if (m_Buffer != nullptr)
     {
         m_Buffer->Release();
         m_Buffer = nullptr;
     }
-    m_Flags = inFlags;
+    m_Flags = flags;
     m_ChannelCount = fmt8[0];
     m_BytesPerSample = fmt8[1];
     m_SamplesPerSec = fmt8[2];
     m_BlockAlign = fmt8[3];
-    m_LoopStart = inLoopStart;
-    m_LoopEnd = inLoopEnd;
+    m_LoopStart = loopStart;
+    m_LoopEnd = loopEnd;
     // Unsigned divisions with no zero guards.
     m_NumFrames = byteCount / m_BlockAlign;
     m_DurationMs = (m_NumFrames * 1000) / m_SamplesPerSec;
@@ -929,7 +929,7 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
     desc.dwFlags = s_Ds3DCreateFlags;
     desc.lpwfxFormat = &wave;
 
-    if ((inFlags & SOUND_ARCH3D) != 0 && (inFlags & SOUND_ARCH_PAN) != 0)
+    if ((flags & SOUND_ARCH3D) != 0 && (flags & SOUND_ARCH_PAN) != 0)
     {
         Fdump(FDUMP_WARNING, __LINE__, "SoundMgr:Archetype requested 3D and Pan controls, disabling pan.\n");
         m_Flags &= ~SOUND_ARCH_PAN;
@@ -965,12 +965,12 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
 
 // Retail: 0x06ee1240
 Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* directSound,
-                                       unsigned long inFlags)
+                                       unsigned long flags)
 {
     // The failure message takes the name from the file system's path. Nothing else reads the
     // file.
     CArchetypeWavSink sink;
-    sink.Init(this, directSound, inFlags);
+    sink.Init(this, directSound, flags);
     IFileSystem* fs = static_cast<IFileSystem*>(fileSystem);
     if (WavLibLoad(fs, &sink) != 0)
         return GR_OK;
@@ -1371,16 +1371,16 @@ void CSoundManager::ApplyListener()
 }
 
 // Retail: 0x06ee23d0
-Genresult DACOM_API CSoundManager::SetOrientation(Vector* inFront, Vector* inUp)
+Genresult DACOM_API CSoundManager::SetOrientation(Vector* front, Vector* up)
 {
     // Front is stored negated; both Z components are scaled by m_CoordScale.
     const float scale = (float)m_CoordScale;
-    m_Front.x = -inFront->x;
-    m_Front.y = -inFront->y;
-    m_Front.z = -inFront->z * scale;
-    m_Up.x = inUp->x;
-    m_Up.y = inUp->y;
-    m_Up.z = inUp->z * scale;
+    m_Front.x = -front->x;
+    m_Front.y = -front->y;
+    m_Front.z = -front->z * scale;
+    m_Up.x = up->x;
+    m_Up.y = up->y;
+    m_Up.z = up->z * scale;
     if (m_Listener != nullptr)
     {
         m_Listener->SetOrientation(m_Front.x, m_Front.y, m_Front.z, m_Up.x, m_Up.y, m_Up.z, DS3D_DEFERRED);
@@ -2765,21 +2765,21 @@ Genresult CSoundManager::CreateDirectSound()
 // Apply audio profile overrides before opening DirectSound. Speaker selection follows
 // creation of the primary buffer.
 // Retail: 0x06ee3670
-Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlags)
+Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
 {
     // The parser bind runs before the flags == 0 reject.
     if (m_ParserBound == 0)
         BindParser();
 
     m_Window = hwnd;
-    if (inFlags == 0)
+    if (flags == 0)
     {
         Fdump(FDUMP_ERROR, __LINE__, "SoundManager: startup options must be non-zero.\n");
         return GR_GENERIC;
     }
 
-    m_Flags = inFlags;
-    if ((inFlags & SOUND_FLAG_NO_HW) != 0)
+    m_Flags = flags;
+    if ((flags & SOUND_FLAG_NO_HW) != 0)
         m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
 
     // One integer and one float stack variable carry every value. Each block resets them to its

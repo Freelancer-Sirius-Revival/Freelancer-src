@@ -154,7 +154,7 @@ class CObserver // retail: Observer
 public:
     // Builds the empty tracked-object list and the pending-damage set, zeroes the rest;
     // the only value that comes in is the session id.
-    explicit CObserver(unsigned int inPlayerID);
+    explicit CObserver(unsigned int playerID);
 
     // Used by the player list's push_back and by
     // CStarSystem's copy constructor. The tracked records are shared with the

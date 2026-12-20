@@ -13,7 +13,7 @@
 class CFormationBehavior : public CBaseFollowerBehavior  // retail: FormationBehavior
 {
 public:
-    explicit CFormationBehavior(int inTypeID);
+    explicit CFormationBehavior(int typeID);
 
     void OnEngage() override;
     void OnDisengage() override;

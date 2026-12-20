@@ -119,9 +119,9 @@ CmnAsteroid::AsteroidField const* CAsteroid::GetOwnerField()
 }
 
 // Retail: 0x0629d4d0
-void CAsteroid::SetSystem(unsigned int inSystemID)
+void CAsteroid::SetSystem(unsigned int systemID)
 {
-    m_SystemID = inSystemID;
+    m_SystemID = systemID;
 }
 
 

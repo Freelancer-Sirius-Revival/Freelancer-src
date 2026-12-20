@@ -42,7 +42,7 @@ struct CThornComponent : ICompoundControl,
 {
     // m_EntityIndex -1, m_RefCount 1, the script's frame copied, the owner, the entity's type,
     // a MallocStrcpy of its name, the reference bit (Flags & 1).
-    CThornComponent(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornComponent(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // MallocStrfree(m_Name).
     virtual ~CThornComponent();
@@ -165,7 +165,7 @@ struct CThornComponent : ICompoundControl,
     virtual bool IsBackgroundSound();
 
     // A created (not reference) entity of this type and name.
-    bool MatchesEntity(int inType, char const* inName) const;
+    bool MatchesEntity(int type, char const* name) const;
 
     // DALib::g_Hardpoint->ConnectHardpoints from the owner's entity indexB's hardpoint hpB to
     // entity indexA's hpA; "Cannot connect" FDUMP on failure.
@@ -198,7 +198,7 @@ struct CThornReference : CThornComponent
 {
     // The base constructor, m_Target = null (the derived constructors or the spawn write the
     // target).
-    CThornReference(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornReference(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;

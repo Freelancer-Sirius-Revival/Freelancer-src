@@ -73,14 +73,14 @@ int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned char* buffe
 // ============================================================================
 
 // Retail: 0x0630d570
-FmtStr::Val::Val(unsigned short inType, void* inData, unsigned char inFlags)
+FmtStr::Val::Val(unsigned short type, void* data, unsigned char flags)
 {
     // The exported signature takes the payload as void*; the value is stored as-is, whatever
     // the tag.
     Next = nullptr;
-    Value = (unsigned int)(std::uintptr_t)inData;
-    TypeTag = inType;
-    Flags = inFlags;
+    Value = (unsigned int)(std::uintptr_t)data;
+    TypeTag = type;
+    Flags = flags;
 }
 
 // Retail: 0x0630d660
@@ -428,12 +428,12 @@ FmtStr::FmtStr(const FmtStr& other)
 }
 
 // Retail: 0x0630e2d0
-FmtStr::FmtStr(unsigned int inMadLibID, const Val* valueList)
+FmtStr::FmtStr(unsigned int madLibID, const Val* valueList)
 {
     // The mad-lib id and the head of a node chain to deep-copy.
     m_Head = nullptr;
     memset(m_ValueIndex, 0, sizeof(m_ValueIndex));
-    m_MadLibID = inMadLibID;
+    m_MadLibID = madLibID;
     CopyChain(valueList);
 }
 

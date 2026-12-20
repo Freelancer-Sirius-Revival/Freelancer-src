@@ -187,7 +187,7 @@ void MissionNNPath::Save(FILE* file)
 
 // The position is read in the order 4, 3, 2.
 // Retail: 0x06f1c430
-void MissionNNPath::Load(INIReader* reader, CMissionObject* inMission)
+void MissionNNPath::Load(INIReader* reader, CMissionObject* mission)
 {
     m_TravelIDs = reader->GetValueInt(0);
     m_TargetIDs = reader->GetValueInt(1);
@@ -200,7 +200,7 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* inMission)
     m_SystemID = (unsigned int)reader->GetValueInt(6);
     m_State = NN_PATH_STARTED;
     m_Active = 1;
-    m_Mission = inMission;
+    m_Mission = mission;
 }
 
 // In the path's system with a ship, the target is the label's object (resolved once;

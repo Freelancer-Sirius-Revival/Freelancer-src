@@ -8,8 +8,8 @@
 #include "Common/PathfindManager.h"
 
 // Retail: 0x062d0a10
-CDelayBehavior::CDelayBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CDelayBehavior::CDelayBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Idle()
     , m_DelayDuration(0.0f)
     , m_DelayElapsed(0.0f)

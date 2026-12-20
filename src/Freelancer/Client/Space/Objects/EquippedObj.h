@@ -19,7 +19,7 @@ struct SetTargetInfo;  // Server/IServerTypes.h
 // through ClearEquipFX).
 struct EquipFXList
 {
-    explicit EquipFXList(unsigned char inAllocatorByte);
+    explicit EquipFXList(unsigned char allocatorByte);
     ~EquipFXList();
     EquipFXList(EquipFXList const&) = delete;
     EquipFXList& operator=(EquipFXList const&) = delete;
@@ -32,7 +32,7 @@ struct EquipFXList
 // The list of burning fuses (FuseBurnNode {next, prev, fuse}).
 struct EquippedFuseList
 {
-    explicit EquippedFuseList(unsigned char inAllocatorByte);
+    explicit EquippedFuseList(unsigned char allocatorByte);
     ~EquippedFuseList();
     EquippedFuseList(EquippedFuseList const&) = delete;
     EquippedFuseList& operator=(EquippedFuseList const&) = delete;

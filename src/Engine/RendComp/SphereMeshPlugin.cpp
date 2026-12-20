@@ -105,7 +105,7 @@ public:
     // Read the radius and material names. The seventh material can supply the atmosphere scale.
     // Retail: 0x06c2aa50
     int Load(IFileSystem* file, IRenderPipeline* /*Pipeline*/, IVertexBufferManager* /*VBManager*/,
-             IMaterialLibrary* inLibrary)
+             IMaterialLibrary* library)
     {
         Scale = 1.0f;
         if (file->OpenNode("Sphere") == 0)
@@ -193,16 +193,16 @@ public:
                 }
             }
 
-            if (Library != inLibrary)
+            if (Library != library)
             {
                 if (Library != nullptr)
                 {
                     Library->Release();
                     Library = nullptr;
                 }
-                Library = inLibrary;
-                if (inLibrary != nullptr)
-                    inLibrary->AddRef();
+                Library = library;
+                if (library != nullptr)
+                    library->AddRef();
             }
             HookUpMaterials();
 
@@ -431,11 +431,11 @@ struct SphereMaterialSlot
     // Odd levels insert a shorter row halfway between each pair of full rows. Its vertices form
     // the cell centres for the extra subdivision.
     // Retail: 0x06c2c690
-    void Tessellate(float radius, int face, int level, unsigned long inBaseVertex,
+    void Tessellate(float radius, int face, int level, unsigned long baseVertex,
                     unsigned long /*Count*/, RpVertexSrcDesc* desc)
     {
         const float k = (float)(1.0 / std::sqrt(3.0));
-        BaseVertex = inBaseVertex;
+        BaseVertex = baseVertex;
         VertexCount = 0;
         IndexCount = 0;
 
@@ -716,8 +716,8 @@ public:
         CSphereAnim* m_Owner;
 
     public:
-        explicit CHook(CSphereAnim* inOwner)
-            : m_Owner(inOwner)
+        explicit CHook(CSphereAnim* owner)
+            : m_Owner(owner)
         {
         }
 
@@ -834,11 +834,11 @@ public:
 
     // Borrow the archetype and retain a separate material reference for each instance slot.
     // Retail: 0x06c2b230
-    int Init(CSphereHandle* inArch, InstanceIndex inInstID)
+    int Init(CSphereHandle* arch, InstanceIndex instID)
     {
         Reset();
-        m_Arch = inArch;
-        m_InstID = inInstID;
+        m_Arch = arch;
+        m_InstID = instID;
         m_HasAtmosphere = 0;
         m_Flags = 0;
         m_LODDistanceScale = 1.5f;

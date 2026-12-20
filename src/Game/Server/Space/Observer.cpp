@@ -49,13 +49,13 @@ namespace
 } // namespace
 
 // Retail: 0x06cf51e0
-CObserver::CObserver(unsigned int inPlayerID)
+CObserver::CObserver(unsigned int playerID)
     : m_Tracked()
     , m_PendingDamageIDs()
 {
     m_ShipGone = 0;
     m_ElapsedTime = 0.0;
-    m_PlayerID = inPlayerID;
+    m_PlayerID = playerID;
     m_Position = {0.0f, 0.0f, 0.0f};
 }
 

@@ -207,15 +207,15 @@ void CGotoGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 // Rebuild the path in the new ship's system. Resolve the target again only if the guide
 // had no ship before this call.
 // Retail: 0x06f07de0
-void CGotoGuide::SetShip(CContentNpcShip* inShip)
+void CGotoGuide::SetShip(CContentNpcShip* ship)
 {
     bool wasNull = false;
     if (m_Ship != nullptr)
         UnregisterGuidedShip(m_Ship);
     else
         wasNull = true;
-    m_Ship = inShip;
-    if (inShip == nullptr)
+    m_Ship = ship;
+    if (ship == nullptr)
         return;
     if (wasNull)
         RefreshTarget();

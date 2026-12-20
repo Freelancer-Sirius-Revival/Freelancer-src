@@ -108,10 +108,10 @@ void GFScript::Init()
 }
 
 // Retail: 0x0044ece0
-void GFScript::SetRoom(CRoomRuntime* inRoom, GFScriptSequence* inSequence)
+void GFScript::SetRoom(CRoomRuntime* room, GFScriptSequence* sequence)
 {
-    m_Room = inRoom;
-    m_Sequence = inSequence;
+    m_Room = room;
+    m_Sequence = sequence;
 }
 
 // The spawned objects themselves stay (the dtor deletes them).
@@ -323,25 +323,25 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 
 // The name is copied into m_Name without freeing the old one; the file is freed first.
 // Retail: 0x0044f720
-void GFScript::Start(IScriptEngine* inEngine, char const* inScriptFile, int inBindMode,
-                      unsigned char inLoop, unsigned char inOwnScript,
-                      unsigned char inApplySpatial, int inPriority, unsigned char inFade,
-                      char const* inName, unsigned char inPropsToRoom,
-                      unsigned char inSoundsUseFade)
+void GFScript::Start(IScriptEngine* engine, char const* scriptFile, int bindMode,
+                      unsigned char loop, unsigned char ownScript,
+                      unsigned char applySpatial, int priority, unsigned char fade,
+                      char const* name, unsigned char propsToRoom,
+                      unsigned char soundsUseFade)
 {
-    m_Engine = inEngine;
-    m_BindMode = inBindMode;
-    m_OwnScript = inOwnScript;
-    m_ApplySpatial = inApplySpatial;
-    m_Loop = inLoop;
-    m_PropsToRoom = inPropsToRoom;
-    m_Fade = inFade;
-    m_Priority = inPriority;
+    m_Engine = engine;
+    m_BindMode = bindMode;
+    m_OwnScript = ownScript;
+    m_ApplySpatial = applySpatial;
+    m_Loop = loop;
+    m_PropsToRoom = propsToRoom;
+    m_Fade = fade;
+    m_Priority = priority;
     m_FadeStarted = 0;
-    m_SoundsUseFade = inSoundsUseFade;
-    MallocStrcpy(&m_Name, inName);
+    m_SoundsUseFade = soundsUseFade;
+    MallocStrcpy(&m_Name, name);
     MallocStrfree(&m_ScriptFile);
-    MallocStrcpy(&m_ScriptFile, inScriptFile);
+    MallocStrcpy(&m_ScriptFile, scriptFile);
     if (m_Engine == nullptr)
         return;
     m_Duration = m_Engine->GetScriptDuration();

@@ -19,9 +19,9 @@ struct AITargetVector;
 class CLargeShipBehavior : public CBehavior  // retail: LargeShipBehavior
 {
 public:
-    // inTypeID is the behavior type id (BEHAVIOR_LARGE_SHIP), forwarded to CBehavior's
+    // typeID is the behavior type id (BEHAVIOR_LARGE_SHIP), forwarded to CBehavior's
     // constructor.
-    explicit CLargeShipBehavior(int inTypeID);
+    explicit CLargeShipBehavior(int typeID);
     ~CLargeShipBehavior() override;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;

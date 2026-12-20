@@ -7,8 +7,8 @@
 #include "IdleBehavior.h"
 
 // Retail: 0x062cd530
-CIdleBehavior::CIdleBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CIdleBehavior::CIdleBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Idle()
 {
 }

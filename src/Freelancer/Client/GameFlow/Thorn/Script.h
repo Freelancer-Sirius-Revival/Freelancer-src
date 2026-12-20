@@ -84,7 +84,7 @@ struct GFScript
     // Every field back to its default (m_Sequence, m_PropsToRoom and m_SoundsUseFade are not
     // written).
     void Init();
-    void SetRoom(CRoomRuntime* inRoom, GFScriptSequence* inSequence);
+    void SetRoom(CRoomRuntime* room, GFScriptSequence* sequence);
     // Once: the script's sounds stopped, every spawned object told the scene is gone
     // (SetScene), stopped (Stop) and detached from the engine, the sequence's props dropped
     // (ClearProps), both names freed.
@@ -113,10 +113,10 @@ struct GFScript
 
     // Bind the engine and play: spawn, the sound events, then IScriptEngine SetLooping,
     // StartPlayback and TickPlayback(0).
-    void Start(IScriptEngine* inEngine, char const* inScriptFile, int inBindMode,
-               unsigned char inLoop, unsigned char inOwnScript, unsigned char inApplySpatial,
-               int inPriority, unsigned char inFade, char const* inName,
-               unsigned char inPropsToRoom, unsigned char inSoundsUseFade);
+    void Start(IScriptEngine* engine, char const* scriptFile, int bindMode,
+               unsigned char loop, unsigned char ownScript, unsigned char applySpatial,
+               int priority, unsigned char fade, char const* name,
+               unsigned char propsToRoom, unsigned char soundsUseFade);
     // Return true when playback reaches the end, including a requested skip.
     bool Update(int ms);
     // IScriptEngine StopPlayback, then StartPlayback(0).

@@ -150,7 +150,7 @@ private:
                                                   int originH, int originV, bool singleLine,
                                                   int* outHeight, bool wordWrap);
     void GetState(State& outState);  // retail: get_state
-    void SetState(const State& inState);  // retail: set_state
+    void SetState(const State& state);    // retail: set_state
 
     // Two stacks at the front: PushState / PushDefaultAttributes insert at the front and
     // PopState / PopDefaultAttributes / GetDefaultAttributes use the front node.
@@ -201,7 +201,7 @@ class COMMON_API CDeviceTRC : public CTextRenderContext  // retail: DeviceTRC
 {
 public:
     CDeviceTRC();
-    CDeviceTRC(HDC inDC);
+    CDeviceTRC(HDC dc);
     CDeviceTRC(const CDeviceTRC& other);
     virtual ~CDeviceTRC();
 
@@ -257,7 +257,7 @@ public:
     virtual CTextImage* CreateImage(const char* const filename) override;  // retail: create_image
     virtual void DestroyImage(CTextImage* img) override;  // retail: destroy_image
 
-    void BindToDc(HDC inDC);  // retail: bind_to_dc
+    void BindToDc(HDC dc);    // retail: bind_to_dc
 
 private:
     // The RichText entry points write the shadow offsets and free / rebuild s_Font.

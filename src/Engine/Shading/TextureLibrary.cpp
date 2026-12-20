@@ -570,7 +570,7 @@ unsigned long DACOM_API CTexLibAggregate::Release()
     return m_Owner->Release();
 }
 
-CTextureLibraryController::CTextureLibraryController(CTextureLibrary* inOwner) : m_Owner(inOwner) {}
+CTextureLibraryController::CTextureLibraryController(CTextureLibrary* owner) : m_Owner(owner) {}
 
 // Retail: 0x06ec6880
 Genresult DACOM_API CTextureLibraryController::QueryInterface(const char* iid, void** out)
@@ -910,8 +910,8 @@ namespace
         unsigned long Size;
         unsigned char* View;
 
-        TextureFileMap(IFileSystem* inFileSystem, const char* name)
-            : FileSystem(inFileSystem), File(-1), Mapping(-1), Size(0), View(nullptr)
+        TextureFileMap(IFileSystem* fileSystem, const char* name)
+            : FileSystem(fileSystem), File(-1), Mapping(-1), Size(0), View(nullptr)
         {
             FileSystem->AddRef();
             FileSystemDesc desc = MakeTextureDescriptor(name);

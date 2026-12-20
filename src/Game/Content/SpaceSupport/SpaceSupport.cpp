@@ -93,7 +93,7 @@ namespace
 
     struct CSpaceSupport : IDLL
     {
-        explicit CSpaceSupport(unsigned int inControllerID);
+        explicit CSpaceSupport(unsigned int controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         void InitGcs();
@@ -294,9 +294,9 @@ namespace
     }
 
     // Retail: 0x06f5cd10
-    CSpaceSupport::CSpaceSupport(unsigned int inControllerID)
+    CSpaceSupport::CSpaceSupport(unsigned int controllerID)
     {
-        g_SpaceSupportControllerID = inControllerID;
+        g_SpaceSupportControllerID = controllerID;
         pub::Controller::SetHeartbeatInterval(g_SpaceSupportControllerID, s_SpaceSupportHeartbeat);
         InitGcs();
     }

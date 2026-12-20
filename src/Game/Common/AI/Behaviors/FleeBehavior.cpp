@@ -41,8 +41,8 @@ float FleeHostileRatioThreshold(int level)
 // OnEngage, OnDisengage, OnEvaluateReadiness and OnEvent load the delegates before anything
 // reads them.
 // Retail: 0x062c7020
-CFleeBehavior::CFleeBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CFleeBehavior::CFleeBehavior(int typeID)
+    : CBehavior(typeID)
     , m_FleeActive(0)
     , m_FleeReason(CContentCallback::FLEE_REASON_OTHER)
     , m_FleeDestType(CContentCallback::FLEE_DEST_NONE)

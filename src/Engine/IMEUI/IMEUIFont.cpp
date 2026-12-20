@@ -93,15 +93,15 @@ void CImeUiFont::SetHeight(int height)
     }
 }
 
-void CImeUiFont::SetColor(unsigned inColor)
+void CImeUiFont::SetColor(unsigned color)
 {
-    m_Color = inColor;
+    m_Color = color;
 }
 
-void CImeUiFont::SetPosition(int inX, int inY)
+void CImeUiFont::SetPosition(int x, int y)
 {
-    m_X = inX;
-    m_Y = inY;
+    m_X = x;
+    m_Y = y;
 }
 
 void CImeUiFont::GetTextExtent(const wchar_t* text, int* width, int* height)

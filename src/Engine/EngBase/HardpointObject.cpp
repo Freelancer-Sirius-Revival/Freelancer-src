@@ -205,9 +205,9 @@ namespace
 
 // Used by CreateArchetype and AddHardpoint.
 // Retail: 0x06626310
-HardpointRecord::HardpointRecord(unsigned long inCRC, char const* inName)
-    : CRC(inCRC)
-    , Name(DuplicateLoweredName(TextOrEmpty(inName)))
+HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
+    : CRC(crc)
+    , Name(DuplicateLoweredName(TextOrEmpty(name)))
 {
     std::memset(&Data, 0, sizeof(Data));
 }
@@ -233,10 +233,11 @@ HardpointMap::iterator CHardpointObject::Lookup(ArchetypeHandle* handle)
 
 // Copy the first record with a matching CRC. A miss leaves the output unchanged.
 // Retail: 0x06626350
-unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex inHandle, NameKey const* key,
+unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetypeIndex,
+                                                       NameKey const* key,
                                                        void* out)
 {
-    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetypeIndex);
     HardpointMap::iterator entry = Lookup(handle);
     if (entry == m_Archetypes.end())
         return 0;
@@ -254,10 +255,11 @@ unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex inHandle, 
 
 // Replace the first matching payload without changing its name or position in the list.
 // Retail: 0x066263e0
-unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex inHandle, NameKey const* key,
+unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetypeIndex,
+                                                       NameKey const* key,
                                                        const void* data)
 {
-    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetypeIndex);
     HardpointMap::iterator entry = Lookup(handle);
     if (entry == m_Archetypes.end())
     {
@@ -290,9 +292,10 @@ unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex inHandle, 
 // Visit the lowercase names in insertion order.
 // Retail: 0x06626610
 Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc callback,
-                                                          ArchetypeIndex inHandle, void* context)
+                                                          ArchetypeIndex archetypeIndex,
+                                                          void* context)
 {
-    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetypeIndex);
     HardpointMap::iterator entry = Lookup(handle);
     if (entry == m_Archetypes.end())
         return GR_OK;
@@ -305,11 +308,13 @@ Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc call
 // Attach B to A using B's joint type and limits. Return 1 or 2 for a failed lookup
 // on A or B, 3 for a failed joint, and 0 on success.
 // Retail: 0x06626690
-unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInstA, NameKey const* nameA,
-                                                            InstanceIndex inInstB, NameKey const* nameB)
+unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAIndex,
+                                                            NameKey const* nameA,
+                                                            InstanceIndex instBIndex,
+                                                            NameKey const* nameB)
 {
-    EngineInstance* instA = reinterpret_cast<EngineInstance*>(inInstA);
-    EngineInstance* instB = reinterpret_cast<EngineInstance*>(inInstB);
+    EngineInstance* instA = reinterpret_cast<EngineInstance*>(instAIndex);
+    EngineInstance* instB = reinterpret_cast<EngineInstance*>(instBIndex);
     IEngine* engine = this->m_Engine;
     ArchetypeIndex handleB = (ArchetypeIndex)INVALID_ARCHETYPE;
     unsigned long status = 1;
@@ -376,9 +381,10 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInst
 
 // The returned lowercase name belongs to the archetype's hardpoint list.
 // Retail: 0x066269b0
-char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex inHandle, unsigned long const* crc)
+char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetypeIndex,
+                                                      unsigned long const* crc)
 {
-    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetypeIndex);
     HardpointMap::iterator entry = Lookup(handle);
     if (entry == m_Archetypes.end())
         return nullptr;

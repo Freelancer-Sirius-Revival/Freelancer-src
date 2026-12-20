@@ -41,11 +41,11 @@ struct COMMON_API Rect
     int RectHeight;
 
     Rect();
-    Rect(int inLeft, int inTop, int inWidth, int inHeight);
+    Rect(int left, int top, int width, int height);
 
     void Clear();  // retail: clear
-    void Init(int inLeft, int inTop, int inWidth, int inHeight);  // retail: init
-    void InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom);  // retail: init_from_ltrb
+    void Init(int left, int top, int width, int height);          // retail: init
+    void InitFromLtrb(int left, int top, int right, int bottom);          // retail: init_from_ltrb
 
     int Rightmost() const;  // retail: rightmost
     int Bottommost() const;  // retail: bottommost

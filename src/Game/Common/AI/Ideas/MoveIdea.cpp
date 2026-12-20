@@ -57,20 +57,20 @@ CMoveIdea::CMoveIdea()
 
 // Cache the turn rate and full engine speed for the turn-circle estimate.
 // Retail: 0x062d4f20
-bool CMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
+bool CMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
 {
-    if (inObject == nullptr || inHandle == nullptr)
+    if (object == nullptr || handle == nullptr)
     {
         return false;
     }
 
-    m_Handle = inHandle;
-    m_Object = inObject;
-    m_Context = inContext;
+    m_Handle = handle;
+    m_Object = object;
+    m_Context = context;
     m_Attached = 1;
 
     // The ship's turn rate and its top engine speed.
-    IObjInspect const* const inspect = inObject;
+    IObjInspect const* const inspect = object;
     m_MaxAngularSpeedXY = inspect->GetAngularSpeedXY(0.0f, 1.0f);
 
     m_MaxSpeed = inspect->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);

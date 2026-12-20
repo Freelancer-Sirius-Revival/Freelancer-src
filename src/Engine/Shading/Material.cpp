@@ -1120,7 +1120,7 @@ ShadingPropertyRecord* GetDcDtEtPropertySchema()
     return s_DcDtEtPropertySchema;
 }
 
-CMaterialInner::CMaterialInner(CMaterial* inOwner) : m_RefCount(1), m_Owner(inOwner) {}
+CMaterialInner::CMaterialInner(CMaterial* owner) : m_RefCount(1), m_Owner(owner) {}
 
 // Answers IMaterial only.
 // Retail: 0x06ebe3a0
@@ -2913,9 +2913,9 @@ Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index, void*
 }
 
 // The caller owns any copied string or retained component in the returned value.
-Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* inOutDesc)
+Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* outDesc)
 {
-    ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(inOutDesc);
+    ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(outDesc);
     void* base;
     const unsigned long count = GetParameterTable(&base);
     if (index >= count)

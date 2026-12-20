@@ -234,13 +234,13 @@ MaterialParamValue::MaterialParamValue()
     Value[0] = 0;
 }
 
-MaterialParamValue::MaterialParamValue(int inType)
+MaterialParamValue::MaterialParamValue(int type)
     : Type(MATERIAL_PARAM_NONE)
 {
     Value[0] = 0;
-    if (inType != MATERIAL_PARAM_NONE)
+    if (type != MATERIAL_PARAM_NONE)
         Clear();
-    Type = inType;
+    Type = type;
 }
 
 MaterialParamValue::~MaterialParamValue()
@@ -344,13 +344,13 @@ MaterialParamValue& MaterialParamValue::operator=(const MaterialParamValue& src)
 
 // Integer and mode arguments carry the value directly. Float and vector arguments point to it.
 // Retail: 0x065ffab0
-void MaterialParamValue::Set(int inType, unsigned long arg)
+void MaterialParamValue::Set(int type, unsigned long arg)
 {
-    if (inType != Type)
+    if (type != Type)
         Clear();
-    Type = inType;
+    Type = type;
     const unsigned long* const source = (const unsigned long*)(DwordToPointer(arg));
-    switch (inType)
+    switch (type)
     {
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
@@ -402,17 +402,18 @@ MaterialParamDesc::~MaterialParamDesc()
     Description = nullptr;
 }
 
-void MaterialParamDesc::Init(int type, unsigned long inFlags, const char* inKey,
-                              const char* inName, const char* inDescription,
-                              unsigned long defaultValue, unsigned long inMin, unsigned long inMax)
+void MaterialParamDesc::Init(int type, unsigned long flags, const char* key,
+                              const char* name, const char* description,
+                              unsigned long defaultValue, unsigned long minValue,
+                              unsigned long maxValue)
 {
-    Flags = inFlags;
-    Key = inKey;
-    Name = inName;
-    Description = inDescription;
+    Flags = flags;
+    Key = key;
+    Name = name;
+    Description = description;
     Value.Set(type, defaultValue);
-    Min.Set(type, inMin);
-    Max.Set(type, inMax);
+    Min.Set(type, minValue);
+    Max.Set(type, maxValue);
 }
 
 MaterialTextureRow::MaterialTextureRow()
@@ -841,17 +842,17 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
 
 // Keep a lower-case copy of at most 63 characters.
 // Retail: 0x065fec10
-Genresult DACOM_API CEyeMaterialImpl::SetName(const char* inName)
+Genresult DACOM_API CEyeMaterialImpl::SetName(const char* name)
 {
     delete[] m_Name;
     m_Name = nullptr;
-    if (inName == nullptr)
+    if (name == nullptr)
         return GR_OK;
-    size_t size = std::strlen(inName) + 1;
+    size_t size = std::strlen(name) + 1;
     if (size > 0x40)
         size = 0x40;
     m_Name = new char[size];
-    std::strncpy(m_Name, inName, size);
+    std::strncpy(m_Name, name, size);
     m_Name[size - 1] = '\0';
     _strlwr(m_Name);
     return GR_OK;
@@ -911,14 +912,14 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterDescriptor(unsigned long index
 }
 
 // Retail: 0x065ff060
-Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, void* inOutDesc)
+Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, void* outDesc)
 {
-    // inOutDesc is one value cell: retyped to the parameter's type (old value cleared by its old
+    // outDesc is one value cell: retyped to the parameter's type (old value cleared by its old
     // type), then filled from GetParameterAddress.
     MaterialParamDesc* table = nullptr;
     if (GetParameterTable((void**)(&table)) <= index)
         return GR_GENERIC;
-    MaterialParamValue* const out = static_cast<MaterialParamValue*>(inOutDesc);
+    MaterialParamValue* const out = static_cast<MaterialParamValue*>(outDesc);
     const int type = table[index].Value.Type;
     if (out->Type != type)
         out->Clear();

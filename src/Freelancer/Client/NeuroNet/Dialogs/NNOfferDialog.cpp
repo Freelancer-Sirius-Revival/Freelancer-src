@@ -163,14 +163,14 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
 
 // Reveal the places named in the offer, except for bribes, before formatting the text.
 // Retail: 0x004a6630
-void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingleButton,
-                         NNOfferDialogCallback inCallback, void* inContext)
+void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleButton,
+                         NNOfferDialogCallback callback, void* context)
 {
     // Every offer type but OFFER_DIALOG_BRIBE marks the text's places known.
     if (type != OFFER_DIALOG_BRIBE)
         KnowledgeMapRevealFmtStr(text);
-    m_Context = inContext;
-    m_Callback = inCallback;
+    m_Context = context;
+    m_Callback = callback;
 
     text->Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     RenderDisplayList body;
@@ -210,7 +210,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
 
     // A single button: Accept moves to {0, -0.21, 0} (WIN_PROP_GET_OFFSET reads the old offset,
     // WIN_PROP_OFFSET sets the new) and its text by the same amount. Each difference and sum is stored as a float.
-    if (!inSingleButton)
+    if (!singleButton)
         return;
 
     m_DeclineButton->HideAndDeactivate();

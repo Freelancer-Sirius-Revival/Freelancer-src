@@ -156,11 +156,11 @@ namespace
 // Triggers on the ship records
 // =======================================================================================
 
-CRmShipCountTrigger::CRmShipCountTrigger(unsigned int inCookie, unsigned int inOwnerID,
-                                         CRmRecordList* inRecords, int inThreshold)
-    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
-    , m_Records(inRecords)
-    , m_Threshold(inThreshold)
+CRmShipCountTrigger::CRmShipCountTrigger(unsigned int cookie, unsigned int ownerID,
+                                         CRmRecordList* records, int threshold)
+    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    , m_Records(records)
+    , m_Threshold(threshold)
 {
 }
 
@@ -198,12 +198,12 @@ int CRmShipCountTrigger::CountAlive()
     return count;
 }
 
-CRmShipHealthTrigger::CRmShipHealthTrigger(unsigned int inCookie, unsigned int inOwnerID,
-                                           CRmRecordList* inRecords, int inThreshold, int inKind)
-    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
-    , m_Records(inRecords)
-    , m_Threshold(inThreshold)
-    , m_Kind(inKind)
+CRmShipHealthTrigger::CRmShipHealthTrigger(unsigned int cookie, unsigned int ownerID,
+                                           CRmRecordList* records, int threshold, int kind)
+    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    , m_Records(records)
+    , m_Threshold(threshold)
+    , m_Kind(kind)
 {
 }
 
@@ -445,10 +445,10 @@ bool CRmVignetteMachine::HasTargetObjectives()
 }
 
 // Retail: 0x06f8c3c0
-void CRmVignetteMachine::SendSystemConversations(unsigned int inPlayerID, unsigned int systemID)
+void CRmVignetteMachine::SendSystemConversations(unsigned int playerID, unsigned int systemID)
 {
     std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-    std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(inPlayerID);
+    std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(playerID);
     if (it == playerMap->end())
         return;
     CContentPlayerState* const player = it->second;

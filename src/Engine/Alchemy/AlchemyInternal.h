@@ -88,7 +88,7 @@ namespace AlchemyImpl
     template <typename Owner, typename Map>
     struct MapStorageOwner
     {
-        MapStorageOwner(Owner* inOwner, Map* inStorage) : OwningObject(inOwner), Storage(inStorage) {}
+        MapStorageOwner(Owner* owner, Map* storage) : OwningObject(owner), Storage(storage) {}
         ~MapStorageOwner() noexcept(false)
         {
             if (Storage != nullptr)
@@ -113,8 +113,8 @@ namespace AlchemyImpl
         void (OwnerType::*Action)();
         bool Active;
 
-        MemberCleanup(OwnerType* inOwner, void (OwnerType::*inAction)())
-            : Owner(inOwner), Action(inAction), Active(true) {}
+        MemberCleanup(OwnerType* owner, void (OwnerType::*action)())
+            : Owner(owner), Action(action), Active(true) {}
         ~MemberCleanup() noexcept(false)
         {
             if (Active)

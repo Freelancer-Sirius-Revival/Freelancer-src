@@ -16,7 +16,7 @@
 class CFollowBehavior : public CBaseFollowerBehavior  // retail: FollowBehavior
 {
 public:
-    explicit CFollowBehavior(int inTypeID);
+    explicit CFollowBehavior(int typeID);
 
     void OnEngage() override;
     void OnDisengage() override;

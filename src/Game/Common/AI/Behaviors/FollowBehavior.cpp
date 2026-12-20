@@ -17,8 +17,8 @@
 #include "AI/AISteerInternal.h"
 
 // Retail: 0x062ccaf0
-CFollowBehavior::CFollowBehavior(int inTypeID)
-    : CBaseFollowerBehavior(inTypeID)
+CFollowBehavior::CFollowBehavior(int typeID)
+    : CBaseFollowerBehavior(typeID)
     , m_FollowDistance(150.0f)
     , m_LeaderInRange(1)
     , m_OffsetDistance(0.0f)

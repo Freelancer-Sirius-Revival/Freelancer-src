@@ -70,8 +70,8 @@ namespace
 } // namespace
 
 // Retail: 0x062cbfe0
-CFormationBehavior::CFormationBehavior(int inTypeID)
-    : CBaseFollowerBehavior(inTypeID)
+CFormationBehavior::CFormationBehavior(int typeID)
+    : CBaseFollowerBehavior(typeID)
     , m_StandoffDistance(s_FormationLookAhead)
     , m_CruiseStandoffDistance(s_FormationCruiseLookAhead)
     , m_DirectionSet(0)

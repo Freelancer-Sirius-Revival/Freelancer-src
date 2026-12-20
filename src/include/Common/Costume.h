@@ -76,8 +76,8 @@ struct COMMON_API Bodypart  // retail: bodypart
     Bodypart& operator=(Bodypart const& other) = default;
 
     // retail: init
-    void Init(char const* nickname, char const* inMesh, int inSex,
-              std::list<std::string>* inPetalAnimations, DetailSwitchTable* inSwitch);
+    void Init(char const* nickname, char const* mesh, int sex,
+              std::list<std::string>* petalAnimations, DetailSwitchTable* switchTable);
 
     unsigned long GetNameCRC() const;             // retail: get_name_crc
     // retail: get_name
@@ -108,8 +108,8 @@ struct COMMON_API Accessory  // retail: accessory
     Accessory& operator=(Accessory const& other) = default;
 
     // retail: init
-    void Init(char const* nickname, char const* inMesh, char const* inAccessoryHardpoint,
-              char const* inCharacterHardpoint, std::list<std::string> const& inMaterials);
+    void Init(char const* nickname, char const* mesh, char const* accessoryHardpoint,
+              char const* characterHardpoint, std::list<std::string> const& materials);
 
     unsigned long GetNameCRC() const;             // retail: get_name_crc
     // retail: get_name

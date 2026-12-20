@@ -206,7 +206,7 @@ public:
     virtual IObjRW* GetDockTarget() { return nullptr; }
 
     // Every derived constructor calls it first.
-    explicit CBehavior(int inTypeID);
+    explicit CBehavior(int typeID);
 
     CBehavior(CBehavior const&) = delete;
     CBehavior& operator=(CBehavior const&) = delete;

@@ -77,9 +77,9 @@ namespace
 // Keeps the parms (AddRef when non-null), the destination system and the first offer's type
 // (no empty-list test); then runs the group's Process directly with the enter event.
 // Retail: 0x06eef3d0
-CDestroyMission::CDestroyMission(unsigned int const* inControllerID, CRandomMissionData* inData)
-    : CRandomMissionObject(inControllerID, inData)
-    , m_MissionData(inData)
+CDestroyMission::CDestroyMission(unsigned int const* controllerID, CRandomMissionData* data)
+    : CRandomMissionObject(controllerID, data)
+    , m_MissionData(data)
 {
     m_DestSystem = FindSystemInfo(&m_MissionData->DestSys);
     MissionType = m_MissionData->Offers.front()->Type;
@@ -161,12 +161,12 @@ void CDestroyMission::FailMission(int reason)
 
 // Show the failure reason only to the departing player before removing them.
 // Retail: 0x06ef0390
-void CDestroyMission::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
+void CDestroyMission::RemoveMissionPlayer(unsigned int playerID, int reason)
 {
     FmtStr text;
     text.BeginMadLib(GetReasonIDs(reason));
-    pub::Player::DisplayMissionMessage(inPlayerID, text, MISSION_MSG_RANDOM_FAILURE, false);
-    CRandomMissionObject::RemoveMissionPlayer(inPlayerID, reason);
+    pub::Player::DisplayMissionMessage(playerID, text, MISSION_MSG_RANDOM_FAILURE, false);
+    CRandomMissionObject::RemoveMissionPlayer(playerID, reason);
 }
 
 // RM_FAIL_LEFT_COMBAT_SP and RM_FAIL_DOCKED share one text.

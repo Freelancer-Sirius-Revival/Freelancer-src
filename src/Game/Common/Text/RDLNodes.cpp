@@ -142,13 +142,13 @@ CTRANode::CTRANode() : CRDLNode()
 }
 
 // Retail: 0x06328670
-CTRANode::CTRANode(const TextRenderAttributes& inAttrs, unsigned int inMask, unsigned int inDefaultMask)
+CTRANode::CTRANode(const TextRenderAttributes& attrs, unsigned int mask, unsigned int defaultMask)
     : CRDLNode()
 {
     // m_Attrs is masked rather than copied. m_Unused08 is zeroed.
-    m_Mask = inMask;
-    m_Attrs.Packed = inAttrs.Packed & inMask;
-    m_DefaultMask = inDefaultMask;
+    m_Mask = mask;
+    m_Attrs.Packed = attrs.Packed & mask;
+    m_DefaultMask = defaultMask;
     m_Unused08 = 0;
 }
 
@@ -173,11 +173,11 @@ CTRANode& CTRANode::operator=(const CTRANode& other)
 }
 
 // Retail: 0x063286a0
-void CTRANode::SetAttributes(const TextRenderAttributes& inAttrs, unsigned int inMask)
+void CTRANode::SetAttributes(const TextRenderAttributes& attrs, unsigned int mask)
 {
     // m_Attrs is masked, as in the 3-argument constructor.
-    m_Mask = inMask;
-    m_Attrs.Packed = inAttrs.Packed & inMask;
+    m_Mask = mask;
+    m_Attrs.Packed = attrs.Packed & mask;
 }
 
 // Retail: 0x0632e7a0
@@ -185,11 +185,11 @@ const TextRenderAttributes& CTRANode::GetAttributes() { return m_Attrs; }
 // Retail: 0x0629fb90
 unsigned int CTRANode::GetMask() { return m_Mask; }
 // Retail: 0x06332f40
-void CTRANode::SetMask(unsigned int inMask) { m_Mask = inMask; }
+void CTRANode::SetMask(unsigned int mask) { m_Mask = mask; }
 // Retail: 0x06263a70
 unsigned int CTRANode::GetDefaultMask() { return m_DefaultMask; }
 // Retail: 0x06332f50
-void CTRANode::SetDefaultMask(unsigned int inMask) { m_DefaultMask = inMask; }
+void CTRANode::SetDefaultMask(unsigned int mask) { m_DefaultMask = mask; }
 
 // The 3-argument constructor rather than a field copy: the clone's attributes are
 // re-masked.
@@ -253,24 +253,24 @@ CTextNode::CTextNode(const CTextNode& other) : CRDLNode(other), m_Text(other.m_T
 }
 
 // Retail: 0x06328770
-CTextNode::CTextNode(const std::wstring& inText, int len) : CRDLNode()
+CTextNode::CTextNode(const std::wstring& text, int len) : CRDLNode()
 {
-    // The count is clamped to inText.size().
+    // The count is clamped to text.size().
     if (len < 0)
     {
-        len = (int)inText.size();
+        len = (int)text.size();
     }
-    m_Text.assign(inText, 0, (std::wstring::size_type)len);
+    m_Text.assign(text, 0, (std::wstring::size_type)len);
 }
 
 // Retail: 0x063288e0
-CTextNode::CTextNode(const wchar_t* inText, int len) : CRDLNode()
+CTextNode::CTextNode(const wchar_t* text, int len) : CRDLNode()
 {
     if (len < 0)
     {
-        len = (int)wcslen(inText);
+        len = (int)wcslen(text);
     }
-    m_Text.assign(inText, (std::wstring::size_type)len);
+    m_Text.assign(text, (std::wstring::size_type)len);
 }
 
 // Retail: 0x063289f0
@@ -286,39 +286,39 @@ CTextNode& CTextNode::operator=(const CTextNode& other)
 }
 
 // Retail: 0x06328a40
-void CTextNode::SetText(const std::wstring& inText, int len)
+void CTextNode::SetText(const std::wstring& text, int len)
 {
-    // The count is clamped to inText.size().
+    // The count is clamped to text.size().
     if (len < 0)
     {
-        len = (int)inText.size();
+        len = (int)text.size();
     }
-    m_Text.assign(inText, 0, (std::wstring::size_type)len);
+    m_Text.assign(text, 0, (std::wstring::size_type)len);
 }
 
 // Retail: 0x06328ba0
-void CTextNode::SetText(const wchar_t* inText, int len)
+void CTextNode::SetText(const wchar_t* text, int len)
 {
     if (len < 0)
     {
-        len = (int)wcslen(inText);
+        len = (int)wcslen(text);
     }
-    m_Text.assign(inText, (std::wstring::size_type)len);
+    m_Text.assign(text, (std::wstring::size_type)len);
 }
 
 // len is taken as unsigned: a negative len fails the length check the same way
 // std::wstring::append throws length_error.
 // Retail: 0x06328c60
-void CTextNode::AppendText(const wchar_t* inText, int len)
+void CTextNode::AppendText(const wchar_t* text, int len)
 {
-    m_Text.append(inText, (std::wstring::size_type)len);
+    m_Text.append(text, (std::wstring::size_type)len);
 }
 
 // Retail: 0x06328d30
-void CTextNode::AppendText(const std::wstring& inText, int len)
+void CTextNode::AppendText(const std::wstring& text, int len)
 {
-    // The count is min(inText.size(), unsigned len).
-    m_Text.append(inText, 0, (std::wstring::size_type)len);
+    // The count is min(text.size(), unsigned len).
+    m_Text.append(text, 0, (std::wstring::size_type)len);
 }
 
 // Retail: 0x0632e7a0
@@ -613,7 +613,7 @@ CImageNode::CImageNode() : CRDLNode() { m_Img = nullptr; }
 CImageNode::CImageNode(const CImageNode& other) : CRDLNode(other) { m_Img = other.m_Img; }
 
 // Retail: 0x063295f0
-CImageNode::CImageNode(CTextRenderContext::CTextImage const* inImg) : CRDLNode() { m_Img = inImg; }
+CImageNode::CImageNode(CTextRenderContext::CTextImage const* img) : CRDLNode() { m_Img = img; }
 
 // m_Img is non-owning: cleared, not deleted.
 // Retail: 0x06329610
@@ -642,7 +642,7 @@ void CImageNode::Execute(CTextRenderContext& ctx, bool draw)
 // Retail: 0x062d1ad0
 CTextRenderContext::CTextImage const* CImageNode::GetImage() { return m_Img; }
 // Retail: 0x06309b30
-void CImageNode::SetImage(CTextRenderContext::CTextImage const* inImg) { m_Img = inImg; }
+void CImageNode::SetImage(CTextRenderContext::CTextImage const* img) { m_Img = img; }
 
 // Places the full scaled image height above the baseline.
 // Retail: 0x06329640

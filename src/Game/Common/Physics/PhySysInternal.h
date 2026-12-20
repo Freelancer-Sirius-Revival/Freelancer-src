@@ -76,7 +76,7 @@ struct CPhysicalSystem : public IVP_Listener_Object,
                         public IVP_Listener_Collision,
                         public IVP_Collision_Filter_Coll_Group_Ident
 {
-    explicit CPhysicalSystem(unsigned inSystemID);
+    explicit CPhysicalSystem(unsigned systemID);
     // Member teardown only; it does not delete the environment.
     virtual ~CPhysicalSystem() {}
 

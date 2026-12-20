@@ -79,7 +79,7 @@ enum JumpState : int
 // CClientGameobj unwinds through that destructor, so the list is a real sub-object.
 struct GameobjEffectListStorage
 {
-    explicit GameobjEffectListStorage(unsigned char inAllocatorByte);
+    explicit GameobjEffectListStorage(unsigned char allocatorByte);
     ~GameobjEffectListStorage();
     GameobjEffectListStorage(GameobjEffectListStorage const&) = delete;
     GameobjEffectListStorage& operator=(GameobjEffectListStorage const&) = delete;
@@ -115,8 +115,8 @@ private:
 
 struct GameobjEffectList : public GameobjEffectListStorage
 {
-    explicit GameobjEffectList(unsigned char inAllocatorByte)
-        : GameobjEffectListStorage(inAllocatorByte)
+    explicit GameobjEffectList(unsigned char allocatorByte)
+        : GameobjEffectListStorage(allocatorByte)
     {
     }
     ~GameobjEffectList();

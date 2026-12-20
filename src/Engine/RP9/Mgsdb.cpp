@@ -90,7 +90,7 @@ namespace
 // ---- record set ----
 
 // Retail: 0x06d22810
-MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* inOwner) : Owner(inOwner)
+MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* owner) : Owner(owner)
 {
 }
 

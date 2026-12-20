@@ -52,7 +52,7 @@ enum RoomRenderMode
 // CDealerShipObject.
 struct CRoomObject
 {
-    explicit CRoomObject(CRoomRuntime* inOwner);
+    explicit CRoomObject(CRoomRuntime* owner);
     virtual ~CRoomObject();
     // Answers false. Nothing calls it; its purpose is not known.
     virtual bool Slot1();

@@ -27,11 +27,11 @@ struct CargoPick
 
     CargoPick() = default;
     // The good and count of a market entry, then the weight.
-    CargoPick(BaseCommodity const* entry, float const* inWeight);
-    CargoPick(unsigned int inGoodID, unsigned int inCount, float inWeight)
-        : GoodID(inGoodID)
-        , Count(inCount)
-        , Weight(inWeight)
+    CargoPick(BaseCommodity const* entry, float const* weight);
+    CargoPick(unsigned int goodID, unsigned int count, float weight)
+        : GoodID(goodID)
+        , Count(count)
+        , Weight(weight)
     {
     }
 };

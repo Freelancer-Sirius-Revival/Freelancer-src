@@ -27,7 +27,7 @@ struct MgsdbRecord
 // "propertyset" definition gets its own.
 struct MgsdbRecordSet
 {
-    explicit MgsdbRecordSet(MgsdbDatabase* inOwner);
+    explicit MgsdbRecordSet(MgsdbDatabase* owner);
 
     // Overwrite the value of the record whose name _stricmp-matches, else append.
     void Insert(const char* name, const char* value);

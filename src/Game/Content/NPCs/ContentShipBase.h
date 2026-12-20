@@ -74,8 +74,8 @@ public:
     bool IsInShipClass(unsigned int const* shipClassID) const;
     // The first member of this ship's formation when it is a wingman, else this ship.
     CContentShipBase* GetFormationLeader();
-    void SetFormation(unsigned int inFormationID, unsigned int inFormationSlot,
-                      Formation* inFormation);
+    void SetFormation(unsigned int formationID, unsigned int formationSlot,
+                      Formation* formation);
     // TRADELANE_ENTER records the entry and the last ring in the travel direction.
     // TRADELANE_EXIT clears both.
     void SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing);
@@ -85,7 +85,7 @@ public:
     void CancelDirectives();
     void AddDirective(CObjListDirective* directive);
     // Replace the directive list and the priority, then start it.
-    void SetDirectives(std::list<CObjListDirective*> const* newList, int inPriority);
+    void SetDirectives(std::list<CObjListDirective*> const* newList, int priority);
     // Drop the current directive and start the next one.
     void AdvanceDirective();
     void RestartDirectives();
@@ -98,7 +98,7 @@ public:
     bool HasNoDirectives() const;
     bool SubmitDirective(pub::AI::CBaseOp* op);
     int GetPriority() const;
-    void SetPriority(int const* inPriority);
+    void SetPriority(int const* priority);
 
     bool IsScanTarget() const { return m_ScanTarget != 0; }
     void MarkScanTarget() { m_ScanTarget = 1; }

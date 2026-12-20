@@ -33,7 +33,7 @@ enum EvadeMode
 class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
 {
 public:
-    explicit CEvadeBehavior(int inTypeID);
+    explicit CEvadeBehavior(int typeID);
     ~CEvadeBehavior() override;
 
     CEvadeBehavior(CEvadeBehavior const&) = delete;

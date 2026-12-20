@@ -126,11 +126,11 @@ public:
     // retail: get_sender
     COMMON_API unsigned int GetSender() const;
     // retail: set_sender
-    COMMON_API void SetSender(unsigned int inSender);
+    COMMON_API void SetSender(unsigned int sender);
     // retail: get_receiver
     COMMON_API unsigned int GetReceiver() const;
     // retail: set_receiver
-    COMMON_API void SetReceiver(unsigned int inReceiver);
+    COMMON_API void SetReceiver(unsigned int receiver);
     // retail: get_delivery_state
     COMMON_API int GetDeliveryState() const;
     // retail: set_delivery_state
@@ -142,10 +142,10 @@ public:
     // retail: is_delivered
     COMMON_API bool IsDelivered() const;
     // retail: set_delivered
-    COMMON_API void SetDelivered(bool inDelivered);
+    COMMON_API void SetDelivered(bool delivered);
     // retail: set_delivery_options
-    COMMON_API void SetDeliveryOptions(float time, unsigned int inSender,
-                                         unsigned int inReceiver, int state);
+    COMMON_API void SetDeliveryOptions(float time, unsigned int sender,
+                                         unsigned int receiver, int state);
 
     COMMON_API static unsigned int GenerateUniqueMessageType();
 

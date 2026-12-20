@@ -31,8 +31,8 @@ namespace Archetype
 {
     std::map<unsigned, Explosion> g_ExplosionDB;
 
-    CAsteroidArchetype::CAsteroidArchetype(ICliObj* inCompanion)
-        : CRootArchetype(inCompanion)
+    CAsteroidArchetype::CAsteroidArchetype(ICliObj* companion)
+        : CRootArchetype(companion)
         , DetectRadius(25.0f)
         , ExplosionOffset(0.0f)
         , RechargeTime(1000.0f)
@@ -73,8 +73,8 @@ namespace Archetype
         return A_CLASS_ASTEROID;
     }
 
-    CDynamicAsteroidArchetype::CDynamicAsteroidArchetype(ICliObj* inCompanion)
-        : CRootArchetype(inCompanion)
+    CDynamicAsteroidArchetype::CDynamicAsteroidArchetype(ICliObj* companion)
+        : CRootArchetype(companion)
     {
         ObjectType = OBJ_DYNAMIC_ASTEROID;
     }
@@ -146,8 +146,8 @@ namespace Archetype
 
     // The field values are exactly Reset()'s.
     // Retail: 0x0630b730
-    Explosion::Explosion(IDString const& inNickname)
-        : Nickname(inNickname)
+    Explosion::Explosion(IDString const& nickname)
+        : Nickname(nickname)
     {
         Reset();
     }

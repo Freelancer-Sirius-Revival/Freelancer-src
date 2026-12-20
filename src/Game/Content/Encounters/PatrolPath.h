@@ -62,7 +62,7 @@ struct PatrolPath
     // Takes pointers to the two iterators of the label range [first, last) of one
     // path_label; the labels' Start / End are written here.
     PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
-                CSystemInfo* inSystem);
+                CSystemInfo* system);
 
     // Records objectID against every point closer than the root of
     // g_PatrolPathObjectDistanceSq to position; true when at least one point was.

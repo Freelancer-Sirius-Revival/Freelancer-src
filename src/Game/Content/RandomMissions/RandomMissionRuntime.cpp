@@ -48,9 +48,9 @@ unsigned int const RM_MSG_PLAYER_LEFT = CStateMachineMessage::GenerateUniqueMess
 unsigned int const RM_MSG_DROP_LOOT = CStateMachineMessage::GenerateUniqueMessageType();
 
 // Retail: 0x06f86d90
-CRmMachineFailedMessage::CRmMachineFailedMessage(int inReason)
+CRmMachineFailedMessage::CRmMachineFailedMessage(int reason)
     : CStateMachineMessage(RM_MSG_MACHINE_FAILED)
-    , Reason(inReason)
+    , Reason(reason)
 {
 }
 
@@ -62,9 +62,9 @@ CStateMachineMessage* CRmMachineFailedMessage::Clone() const
 }
 
 // Retail: 0x06f86e40
-CRmPlayerLeftMessage::CRmPlayerLeftMessage(unsigned int inPlayerID)
+CRmPlayerLeftMessage::CRmPlayerLeftMessage(unsigned int playerID)
     : CStateMachineMessage(RM_MSG_PLAYER_LEFT)
-    , PlayerID(inPlayerID)
+    , PlayerID(playerID)
 {
 }
 
@@ -199,8 +199,8 @@ unsigned int g_RmShipGroupSerial = 0;
 
 // The members' defaults are the constructor's stores.
 // Retail: 0x06f89400
-CRmOffer::CRmOffer(RmMachineType inMachineType)
-    : MachineType(inMachineType)
+CRmOffer::CRmOffer(RmMachineType machineType)
+    : MachineType(machineType)
 {
 }
 
@@ -323,9 +323,9 @@ CRmConversationBase* CRmConversation::Clone()
 }
 
 // Retail: 0x06f71080
-void CRmConversation::SetTrigger(int inTrigger)
+void CRmConversation::SetTrigger(int trigger)
 {
-    m_Trigger = inTrigger;
+    m_Trigger = trigger;
 }
 
 // Retail: 0x06f84d30
@@ -347,9 +347,9 @@ float CRmConversation::GetDelay()
 }
 
 // Retail: 0x06f84d60
-void CRmConversation::SetDelay(float inDelay)
+void CRmConversation::SetDelay(float delay)
 {
-    m_Delay = inDelay;
+    m_Delay = delay;
 }
 
 // Retail: 0x06f89230
@@ -422,8 +422,8 @@ RmShipGroup::RmShipGroup()
 }
 
 // Retail: 0x06f88240
-CRmVignetteOffer::CRmVignetteOffer(RmMachineType inMachineType)
-    : CRmOffer(inMachineType)
+CRmVignetteOffer::CRmVignetteOffer(RmMachineType machineType)
+    : CRmOffer(machineType)
 {
 }
 
@@ -492,7 +492,7 @@ void CRmVignetteOffer::ReleaseTargetName()
 // Retail: 0x06f89650
 void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
                                          RmCriticalLoot const** outLoot,
-                                         int* inOutCount) const
+                                         int* outCount) const
 {
     for (std::vector<RmShipGroup>::const_iterator group = groups->begin();
          group != groups->end(); ++group)
@@ -506,8 +506,8 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
                 if (loot->Kind != RM_LOOT_CRITICAL)
                     continue;
                 *outLoot = loot->CriticalLoot;
-                *inOutCount += loot->Info.Units;
-                if (*inOutCount > 1)
+                *outCount += loot->Info.Units;
+                if (*outCount > 1)
                     break;
             }
         }

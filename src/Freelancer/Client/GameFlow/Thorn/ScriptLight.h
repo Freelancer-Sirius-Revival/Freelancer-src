@@ -74,7 +74,7 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
 // number of entries to clear and leaves as the count, cut to MaxCount at the end.
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
                            float radius, unsigned char group, int maxCount,
-                           CEngineLight** outLights, float* outScores, int* inOutCount);
+                           CEngineLight** outLights, float* outScores, int* outCount);
 
 // The up to four best lights of group for the engine instance's position, applied through
 // EngineLightApplyList with the camera and no position.
@@ -84,7 +84,7 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
 
 struct CThornLight : CThornComponent
 {
-    CThornLight(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
@@ -120,7 +120,7 @@ private:
 
 struct CThornLightReference : CThornReference
 {
-    CThornLightReference(Csys const& scriptFrame, GFScript* inOwner,
+    CThornLightReference(Csys const& scriptFrame, GFScript* owner,
                          ThornEntitySnap const* desc);
 
     // The transform functions, Stop and GetEngineInstance: CThornReference's.

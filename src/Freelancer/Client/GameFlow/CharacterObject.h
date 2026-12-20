@@ -103,7 +103,7 @@ enum CharacterRole : int
 struct CCharacterObject : CRoomObject
 {
     // Members built, the handles -1, then Load(desc).
-    CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& desc);
+    CCharacterObject(CRoomRuntime* owner, CharacterDesc const& desc);
     ~CCharacterObject() override;
 
     void SetFloorHeight(float value) override;

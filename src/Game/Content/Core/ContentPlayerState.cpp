@@ -97,8 +97,8 @@ unsigned int CContentPlayerState::Release()
 }
 
 // Retail: 0x06f46b90
-CContentPlayerState::CContentPlayerState(unsigned int inPlayerID)
-    : m_PlayerID(inPlayerID)
+CContentPlayerState::CContentPlayerState(unsigned int playerID)
+    : m_PlayerID(playerID)
     , m_CanDock(1)
     , m_CanTradelane(1)
     , m_EncounterFlags(0)
@@ -246,9 +246,9 @@ void CContentPlayerState::OnBaseChange(unsigned int baseID)
 }
 
 // Retail: 0x06f47b90
-void CContentPlayerState::SetLocation(unsigned int inLocationID)
+void CContentPlayerState::SetLocation(unsigned int locationID)
 {
-    m_LocationID = inLocationID;
+    m_LocationID = locationID;
 }
 
 // Accumulate play time and clear the mission area flag when its countdown expires.

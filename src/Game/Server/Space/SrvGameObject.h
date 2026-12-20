@@ -503,9 +503,9 @@ public:
 class CServerEquip : public INotify  // retail: ServerEquip
 {
 public:
-    // Stores the equip and the owner, then inEquip->ConnectServerEquip(this) -- no null
+    // Stores the equip and the owner, then equip->ConnectServerEquip(this) -- no null
     // test on the equip.
-    CServerEquip(CEquip* inEquip, CSrvEqObj* inOwner);
+    CServerEquip(CEquip* equip, CSrvEqObj* owner);
     // CEquip::NotifyDisconnecting(this) while an equip is held.
     virtual ~CServerEquip();
 
@@ -528,21 +528,21 @@ private:
 class CSrvThruster : public CServerEquip  // retail: SrvThruster
 {
 public:
-    CSrvThruster(CEquip* inEquip, CSrvEqObj* inOwner);
+    CSrvThruster(CEquip* equip, CSrvEqObj* owner);
     void Notify(Event code, void* param) override;
 };
 
 class CSrvTractor : public CServerEquip  // retail: SrvTractor
 {
 public:
-    CSrvTractor(CEquip* inEquip, CSrvEqObj* inOwner);
+    CSrvTractor(CEquip* equip, CSrvEqObj* owner);
     void Notify(Event code, void* param) override;
 };
 
 class CSrvRepairDroid : public CServerEquip  // retail: SrvRepairDroid
 {
 public:
-    CSrvRepairDroid(CEquip* inEquip, CSrvEqObj* inOwner);
+    CSrvRepairDroid(CEquip* equip, CSrvEqObj* owner);
     bool Update(float dt) override;
 
     // The most damaged attached, non-shield equip or arch group of the droid's owner
@@ -559,7 +559,7 @@ private:
 class CSrvLauncher : public CServerEquip  // retail: SrvLauncher
 {
 public:
-    CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner);
+    CSrvLauncher(CEquip* equip, CSrvEqObj* owner);
 
     // CELauncher::Fire(target) must answer FIRE_OK, then the shot is paid for
     // (ConsumeFireResources), counted and launched.
@@ -590,7 +590,7 @@ public:
 class CSrvMineDropper : public CSrvLauncher  // retail: SrvMineDropper
 {
 public:
-    CSrvMineDropper(CEquip* inEquip, CSrvEqObj* inOwner);
+    CSrvMineDropper(CEquip* equip, CSrvEqObj* owner);
     bool Fire(Vector const& target) override;
     bool FireUnchecked(Vector const& target) override;
     // One CStarSystem::CreateMine per launch record.
@@ -600,7 +600,7 @@ public:
 class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeasureDropper
 {
 public:
-    CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj* inOwner);
+    CSrvCounterMeasureDropper(CEquip* equip, CSrvEqObj* owner);
     // INCOMING_MISSILE_DETECTED makes an AI owner fire the dropper.
     // EQUIP_DESTROYING disconnects it as in the base class.
     void Notify(Event code, void* param) override;
@@ -613,7 +613,7 @@ public:
 class CSrvGun : public CSrvLauncher  // retail: SrvGun
 {
 public:
-    CSrvGun(CEquip* inEquip, CSrvEqObj* inOwner);
+    CSrvGun(CEquip* equip, CSrvEqObj* owner);
     bool Fire(Vector const& target) override;
     bool FireForward(int sourceClient) override;
     bool FireUnchecked(Vector const& target) override;

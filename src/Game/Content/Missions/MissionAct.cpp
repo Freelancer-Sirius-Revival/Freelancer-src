@@ -68,8 +68,8 @@ float GetRepValueFromName(CMissionScript* /*Script*/, FixedString<0x40> name)
     return -2.0f;
 }
 
-CAct::CAct(CMissionScript* inMission)
-    : m_Mission(inMission)
+CAct::CAct(CMissionScript* mission)
+    : m_Mission(mission)
     , m_TriggerID(0)
 {
 }
@@ -90,8 +90,8 @@ void CAct::SetTriggerID(unsigned int id)
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7880
-CActActTrig::CActActTrig(CMissionScript* inMission)
-    : CAct(inMission)
+CActActTrig::CActActTrig(CMissionScript* mission)
+    : CAct(mission)
     , m_TargetTriggerID(0)
 {
     m_TargetTriggerID = CreateID("");
@@ -120,8 +120,8 @@ bool CActActTrig::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec55c0
-CActChangeState::CActChangeState(CMissionScript* inMission)
-    : CAct(inMission)
+CActChangeState::CActChangeState(CMissionScript* mission)
+    : CAct(mission)
     , m_State(-1)
     , m_MadLibID(1)
 {
@@ -148,8 +148,8 @@ bool CActChangeState::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec79e0
-CActDeactTrig::CActDeactTrig(CMissionScript* inMission)
-    : CAct(inMission)
+CActDeactTrig::CActDeactTrig(CMissionScript* mission)
+    : CAct(mission)
     , m_TargetTriggerID(0)
 {
     m_TargetTriggerID = CreateID("");
@@ -174,8 +174,8 @@ bool CActDeactTrig::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8b00
-CActGcsClamp::CActGcsClamp(CMissionScript* inMission)
-    : CAct(inMission)
+CActGcsClamp::CActGcsClamp(CMissionScript* mission)
+    : CAct(mission)
     , m_Clamp(0)
 {
 }
@@ -198,8 +198,8 @@ bool CActGcsClamp::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecdb10
-CActRandomPop::CActRandomPop(CMissionScript* inMission)
-    : CAct(inMission)
+CActRandomPop::CActRandomPop(CMissionScript* mission)
+    : CAct(mission)
     , m_Enabled(0)
 {
 }
@@ -222,8 +222,8 @@ bool CActRandomPop::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecdb70
-CActRandomPopSphere::CActRandomPopSphere(CMissionScript* inMission)
-    : CAct(inMission)
+CActRandomPopSphere::CActRandomPopSphere(CMissionScript* mission)
+    : CAct(mission)
     , m_Center{0.0f, 0.0f, 0.0f}
     , m_Radius(0.0f)
     , m_Mode(RANDOM_POP_SPHERE_ON)
@@ -266,8 +266,8 @@ bool CActRandomPopSphere::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ece780
-CActRpopAttClamp::CActRpopAttClamp(CMissionScript* inMission)
-    : CAct(inMission)
+CActRpopAttClamp::CActRpopAttClamp(CMissionScript* mission)
+    : CAct(mission)
     , m_Clamp(0)
 {
 }
@@ -290,8 +290,8 @@ bool CActRpopAttClamp::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ece7b0
-CActRpopTlAttacksEnabled::CActRpopTlAttacksEnabled(CMissionScript* inMission)
-    : CAct(inMission)
+CActRpopTlAttacksEnabled::CActRpopTlAttacksEnabled(CMissionScript* mission)
+    : CAct(mission)
     , m_Enabled(0)
 {
 }
@@ -314,8 +314,8 @@ bool CActRpopTlAttacksEnabled::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec4750
-CActSave::CActSave(CMissionScript* inMission)
-    : CAct(inMission)
+CActSave::CActSave(CMissionScript* mission)
+    : CAct(mission)
     , m_SaveTriggerID(0)
     , m_SaveType(1)
 {
@@ -351,8 +351,8 @@ bool CActSave::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecab80
-CActSetVibeOfferBaseHack::CActSetVibeOfferBaseHack(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetVibeOfferBaseHack::CActSetVibeOfferBaseHack(CMissionScript* mission)
+    : CAct(mission)
     , m_BaseID(0)
 {
 }
@@ -400,8 +400,8 @@ namespace
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7ec0
-CActAdjAcct::CActAdjAcct(CMissionScript* inMission)
-    : CAct(inMission)
+CActAdjAcct::CActAdjAcct(CMissionScript* mission)
+    : CAct(mission)
     , m_Amount(0)
 {
 }
@@ -428,8 +428,8 @@ bool CActAdjAcct::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8a30
-CActForceLand::CActForceLand(CMissionScript* inMission)
-    : CAct(inMission)
+CActForceLand::CActForceLand(CMissionScript* mission)
+    : CAct(mission)
     , m_BaseID(0)
 {
 }
@@ -455,8 +455,8 @@ bool CActForceLand::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecad60
-CActGiveNNObjs::CActGiveNNObjs(CMissionScript* inMission)
-    : CAct(inMission)
+CActGiveNNObjs::CActGiveNNObjs(CMissionScript* mission)
+    : CAct(mission)
 {
 }
 
@@ -477,8 +477,8 @@ bool CActGiveNNObjs::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd340
-CActPlayNN::CActPlayNN(CMissionScript* inMission)
-    : CAct(inMission)
+CActPlayNN::CActPlayNN(CMissionScript* mission)
+    : CAct(mission)
     , m_MessageID(0)
 {
 }
@@ -497,8 +497,8 @@ bool CActPlayNN::Execute()
 }
 
 // Retail: 0x06ecd390
-CActPlaySoundEffect::CActPlaySoundEffect(CMissionScript* inMission)
-    : CAct(inMission)
+CActPlaySoundEffect::CActPlaySoundEffect(CMissionScript* mission)
+    : CAct(mission)
     , m_SoundID(0)
 {
 }
@@ -521,8 +521,8 @@ bool CActPlaySoundEffect::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd4f0
-CActPobjIdle::CActPobjIdle(CMissionScript* inMission)
-    : CAct(inMission)
+CActPobjIdle::CActPobjIdle(CMissionScript* mission)
+    : CAct(mission)
 {
 }
 
@@ -556,8 +556,8 @@ bool CActPobjIdle::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec9300
-CActSetOffer::CActSetOffer(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetOffer::CActSetOffer(CMissionScript* mission)
+    : CAct(mission)
     , m_OfferID(0)
 {
 }
@@ -581,8 +581,8 @@ bool CActSetOffer::Execute()
 }
 
 // Retail: 0x06ec9a90
-CActSetTitle::CActSetTitle(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetTitle::CActSetTitle(CMissionScript* mission)
+    : CAct(mission)
     , m_TitleID(0)
 {
 }
@@ -606,8 +606,8 @@ bool CActSetTitle::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ece730
-CActRevertCam::CActRevertCam(CMissionScript* inMission)
-    : CAct(inMission)
+CActRevertCam::CActRevertCam(CMissionScript* mission)
+    : CAct(mission)
 {
 }
 
@@ -629,8 +629,8 @@ bool CActRevertCam::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7a80
-CActDebugMsg::CActDebugMsg(CMissionScript* inMission)
-    : CAct(inMission)
+CActDebugMsg::CActDebugMsg(CMissionScript* mission)
+    : CAct(mission)
 {
     m_Text.Clear();
     m_Text = "";
@@ -653,8 +653,8 @@ bool CActDebugMsg::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8370
-CActDisableEnc::CActDisableEnc(CMissionScript* inMission)
-    : CAct(inMission)
+CActDisableEnc::CActDisableEnc(CMissionScript* mission)
+    : CAct(mission)
 {
     m_Encounter.Clear();
     m_Encounter = "";
@@ -680,8 +680,8 @@ bool CActDisableEnc::Execute()
 }
 
 // Retail: 0x06ec85b0
-CActEnableEnc::CActEnableEnc(CMissionScript* inMission)
-    : CAct(inMission)
+CActEnableEnc::CActEnableEnc(CMissionScript* mission)
+    : CAct(mission)
 {
     m_Encounter.Clear();
     m_Encounter = "";
@@ -714,8 +714,8 @@ bool CActEnableEnc::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec84c0
-CActDisableTradelane::CActDisableTradelane(CMissionScript* inMission)
-    : CAct(inMission)
+CActDisableTradelane::CActDisableTradelane(CMissionScript* mission)
+    : CAct(mission)
     , m_RingID(0)
 {
 }
@@ -734,8 +734,8 @@ bool CActDisableTradelane::Execute()
 }
 
 // Retail: 0x06ec8500
-CActDockRequest::CActDockRequest(CMissionScript* inMission)
-    : CAct(inMission)
+CActDockRequest::CActDockRequest(CMissionScript* mission)
+    : CAct(mission)
     , m_TargetID(0)
 {
 }
@@ -772,8 +772,8 @@ bool CActDockRequest::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec86a0
-CActEnableManeuver::CActEnableManeuver(CMissionScript* inMission)
-    : CAct(inMission)
+CActEnableManeuver::CActEnableManeuver(CMissionScript* mission)
+    : CAct(mission)
     , m_ManeuverID(-1)
     , m_Enable(1)
 {
@@ -795,8 +795,8 @@ bool CActEnableManeuver::Execute()
 }
 
 // Retail: 0x06ec5f70
-CActLockManeuvers::CActLockManeuvers(CMissionScript* inMission)
-    : CAct(inMission)
+CActLockManeuvers::CActLockManeuvers(CMissionScript* mission)
+    : CAct(mission)
     , m_Lock(0)
 {
 }
@@ -819,8 +819,8 @@ bool CActLockManeuvers::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecaf90
-CActHostileClamp::CActHostileClamp(CMissionScript* inMission)
-    : CAct(inMission)
+CActHostileClamp::CActHostileClamp(CMissionScript* mission)
+    : CAct(mission)
     , m_Clamp(1)
 {
 }
@@ -839,8 +839,8 @@ bool CActHostileClamp::Execute()
 }
 
 // Retail: 0x06ecb3f0
-CActNagClamp::CActNagClamp(CMissionScript* inMission)
-    : CAct(inMission)
+CActNagClamp::CActNagClamp(CMissionScript* mission)
+    : CAct(mission)
     , m_Clamp(0)
 {
 }
@@ -862,8 +862,8 @@ bool CActNagClamp::Execute()
 }
 
 // Retail: 0x06eccb30
-CActPlayerEnemyClamp::CActPlayerEnemyClamp(CMissionScript* inMission)
-    : CAct(inMission)
+CActPlayerEnemyClamp::CActPlayerEnemyClamp(CMissionScript* mission)
+    : CAct(mission)
     , m_MinClamp(2)
     , m_MaxClamp(2)
 {
@@ -893,8 +893,8 @@ bool CActPlayerEnemyClamp::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecb350
-CActMovePlayer::CActMovePlayer(CMissionScript* inMission)
-    : CAct(inMission)
+CActMovePlayer::CActMovePlayer(CMissionScript* mission)
+    : CAct(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_RadiusSq(0.0f)
 {
@@ -919,8 +919,8 @@ bool CActMovePlayer::Execute()
 }
 
 // Retail: 0x06ece170
-CActRemoveRTC::CActRemoveRTC(CMissionScript* inMission)
-    : CAct(inMission)
+CActRemoveRTC::CActRemoveRTC(CMissionScript* mission)
+    : CAct(mission)
 {
     m_RTCFile.Clear();
     m_RTCFile = "";
@@ -944,8 +944,8 @@ bool CActRemoveRTC::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8f20
-CActSetNNHidden::CActSetNNHidden(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetNNHidden::CActSetNNHidden(CMissionScript* mission)
+    : CAct(mission)
     , m_Visible(0)
     , m_ObjectiveID(0)
 {
@@ -973,8 +973,8 @@ bool CActSetNNHidden::Execute()
 }
 
 // Retail: 0x06ec9030
-CActSetNNObj::CActSetNNObj(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetNNObj::CActSetNNObj(CMissionScript* mission)
+    : CAct(mission)
     , m_ObjectiveID(0)
     , m_State(OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED)
 {
@@ -1009,8 +1009,8 @@ bool CActSetNNObj::Execute()
 }
 
 // Retail: 0x06ec91a0
-CActSetNNState::CActSetNNState(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetNNState::CActSetNNState(CMissionScript* mission)
+    : CAct(mission)
     , m_ObjectiveID(0)
     , m_State(NN_OBJECTIVE_INACTIVE)
 {
@@ -1049,8 +1049,8 @@ bool CActSetNNState::Execute()
 }
 
 // Retail: 0x06ecc720
-CActNNIDs::CActNNIDs(CMissionScript* inMission)
-    : CAct(inMission)
+CActNNIDs::CActNNIDs(CMissionScript* mission)
+    : CAct(mission)
     , m_TextID(1)
     , m_MessageType(MISSION_MSG_OBJECTIVE_HISTORY)
 {
@@ -1092,8 +1092,8 @@ bool CActNNIDs::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd120
-CActPlayMusic::CActPlayMusic(CMissionScript* inMission)
-    : CAct(inMission)
+CActPlayMusic::CActPlayMusic(CMissionScript* mission)
+    : CAct(mission)
     , m_Cancel(0)
 {
     m_Music.SpaceMusic = 0;
@@ -1146,8 +1146,8 @@ bool CActPlayMusic::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecc8b0
-CActPlayerCanDock::CActPlayerCanDock(CMissionScript* inMission)
-    : CAct(inMission)
+CActPlayerCanDock::CActPlayerCanDock(CMissionScript* mission)
+    : CAct(mission)
     , m_CanDock(0)
 {
 }
@@ -1169,8 +1169,8 @@ bool CActPlayerCanDock::Execute()
 }
 
 // Retail: 0x06eccbe0
-CActPlayerCanTradelane::CActPlayerCanTradelane(CMissionScript* inMission)
-    : CAct(inMission)
+CActPlayerCanTradelane::CActPlayerCanTradelane(CMissionScript* mission)
+    : CAct(mission)
     , m_CanTradelane(1)
 {
 }
@@ -1201,8 +1201,8 @@ bool CActPlayerCanTradelane::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8080
-CActDisableFriendlyFire::CActDisableFriendlyFire(CMissionScript* inMission)
-    : CAct(inMission)
+CActDisableFriendlyFire::CActDisableFriendlyFire(CMissionScript* mission)
+    : CAct(mission)
 {
 }
 
@@ -1244,8 +1244,8 @@ bool CActDisableFriendlyFire::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd990
-CActSetInitialPlayerPos::CActSetInitialPlayerPos(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetInitialPlayerPos::CActSetInitialPlayerPos(CMissionScript* mission)
+    : CAct(mission)
     , m_Orientation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f)
     , m_Position{0.0f, 0.0f, 0.0f}
 {
@@ -1281,8 +1281,8 @@ bool CActSetInitialPlayerPos::Execute()
 
 // Act_AdjHealth
 // Retail: 0x06ec4e50
-CActAdjHealth::CActAdjHealth(CMissionScript* inMission)
-    : CAct(inMission)
+CActAdjHealth::CActAdjHealth(CMissionScript* mission)
+    : CAct(mission)
     , m_LabelID(0)
     , m_Delta(0.0f)
 {
@@ -1324,8 +1324,8 @@ bool CActAdjHealth::Execute()
 // Act_CallThorn
 
 // Retail: 0x06ec51f0
-CActCallThorn::CActCallThorn(CMissionScript* inMission)
-    : CAct(inMission)
+CActCallThorn::CActCallThorn(CMissionScript* mission)
+    : CAct(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_Mode(0)
 {
@@ -1387,8 +1387,8 @@ bool CActCallThorn::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec5660
-CActCloak::CActCloak(CMissionScript* inMission)
-    : CAct(inMission)
+CActCloak::CActCloak(CMissionScript* mission)
+    : CAct(mission)
     , m_Cloak(0)
 {
     m_Formation.Clear();
@@ -1448,8 +1448,8 @@ bool CActCloak::Execute()
 
 // m_Mode starts at -1 (see the header).
 // Retail: 0x06ec5cb0
-CActLockDock::CActLockDock(CMissionScript* inMission)
-    : CAct(inMission)
+CActLockDock::CActLockDock(CMissionScript* mission)
+    : CAct(mission)
     , m_Mode(-1)
 {
     m_Target.Clear();
@@ -1517,8 +1517,8 @@ bool CActLockDock::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7f20
-CActDestroy::CActDestroy(CMissionScript* inMission)
-    : CAct(inMission)
+CActDestroy::CActDestroy(CMissionScript* mission)
+    : CAct(mission)
     , m_DestroyMode(DESTROY_FUSE)
 {
     m_Label.Clear();
@@ -1554,8 +1554,8 @@ bool CActDestroy::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec58a0
-CActLightFuse::CActLightFuse(CMissionScript* inMission)
-    : CAct(inMission)
+CActLightFuse::CActLightFuse(CMissionScript* mission)
+    : CAct(mission)
     , m_Delay(0.0f)
 {
     m_Label.Clear();
@@ -1588,8 +1588,8 @@ bool CActLightFuse::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7b50
-CActAddAmbient::CActAddAmbient(CMissionScript* inMission)
-    : CAct(inMission)
+CActAddAmbient::CActAddAmbient(CMissionScript* mission)
+    : CAct(mission)
     , m_Handle(-1)
     , m_RoomID(0)
     , m_BaseID(0)
@@ -1625,8 +1625,8 @@ bool CActAddAmbient::Execute()
 }
 
 // Retail: 0x06ece1f0
-CActRemoveAmbient::CActRemoveAmbient(CMissionScript* inMission)
-    : CAct(inMission)
+CActRemoveAmbient::CActRemoveAmbient(CMissionScript* mission)
+    : CAct(mission)
 {
     m_Path.Clear();
 }
@@ -1659,8 +1659,8 @@ bool CActRemoveAmbient::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7cd0
-CActAddRTC::CActAddRTC(CMissionScript* inMission)
-    : CAct(inMission)
+CActAddRTC::CActAddRTC(CMissionScript* mission)
+    : CAct(mission)
     , m_Repeatable(0)
 {
     m_Path.Clear();
@@ -1708,8 +1708,8 @@ namespace
 } // namespace
 
 // Retail: 0x06ecd3e0
-CActPilotParams::CActPilotParams(CMissionScript* inMission)
-    : CAct(inMission)
+CActPilotParams::CActPilotParams(CMissionScript* mission)
+    : CAct(mission)
     , m_FleeMode(PILOT_NO_FLEE)
 {
     m_Label.Clear();
@@ -1747,8 +1747,8 @@ bool CActPilotParams::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd560
-CActPopUpDialog::CActPopUpDialog(CMissionScript* inMission)
-    : CAct(inMission)
+CActPopUpDialog::CActPopUpDialog(CMissionScript* mission)
+    : CAct(mission)
     , m_TitleID(1)
     , m_TextID(1)
     , m_Buttons(0)
@@ -1797,8 +1797,8 @@ bool CActPopUpDialog::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd7d0
-CActSetPriority::CActSetPriority(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetPriority::CActSetPriority(CMissionScript* mission)
+    : CAct(mission)
     , m_LabelID(0)
     , m_Priority(SCRIPT_PRIORITY_ALWAYS_EXECUTE)
 {
@@ -1841,8 +1841,8 @@ bool CActSetPriority::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8b50
-CActSetFlee::CActSetFlee(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetFlee::CActSetFlee(CMissionScript* mission)
+    : CAct(mission)
     , m_Mode(SET_FLEE_CLEAR)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_Distance(0.0f)
@@ -1910,8 +1910,8 @@ bool CActSetFlee::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8dd0
-CActSetLifeTime::CActSetLifeTime(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetLifeTime::CActSetLifeTime(CMissionScript* mission)
+    : CAct(mission)
     , m_LifeTime(1.0f)
 {
     m_Label.Clear();
@@ -1954,8 +1954,8 @@ bool CActSetLifeTime::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecac70
-CActGiveMb::CActGiveMb(CMissionScript* inMission)
-    : CAct(inMission)
+CActGiveMb::CActGiveMb(CMissionScript* mission)
+    : CAct(mission)
     , m_ListID(0)
 {
     m_Npc.Clear();
@@ -1991,8 +1991,8 @@ bool CActGiveMb::Execute()
 }
 
 // Retail: 0x06ecad90
-CActGiveObjList::CActGiveObjList(CMissionScript* inMission)
-    : CAct(inMission)
+CActGiveObjList::CActGiveObjList(CMissionScript* mission)
+    : CAct(mission)
     , m_ListID(0)
 {
     m_Npc.Clear();
@@ -2042,8 +2042,8 @@ namespace
 } // namespace
 
 // Retail: 0x06ecb000
-CActInvulnerable::CActInvulnerable(CMissionScript* inMission)
-    : CAct(inMission)
+CActInvulnerable::CActInvulnerable(CMissionScript* mission)
+    : CAct(mission)
     , m_Invulnerable(0)
     , m_PlayerCanDamage(0)
     , m_MaxHPLoss(0.0f)
@@ -2135,8 +2135,8 @@ bool CActInvulnerable::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec5fc0
-CActMarkObj::CActMarkObj(CMissionScript* inMission)
-    : CAct(inMission)
+CActMarkObj::CActMarkObj(CMissionScript* mission)
+    : CAct(mission)
     , m_Mode(0)
 {
     m_Label.Clear();
@@ -2208,8 +2208,8 @@ bool CActMarkObj::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec5a90
-CActJumper::CActJumper(CMissionScript* inMission)
-    : CAct(inMission)
+CActJumper::CActJumper(CMissionScript* mission)
+    : CAct(mission)
     , m_LabelID(0)
     , m_Jumper(0)
 {
@@ -2263,8 +2263,8 @@ bool CActJumper::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec4910
-CActSendComm::CActSendComm(CMissionScript* inMission)
-    : CAct(inMission)
+CActSendComm::CActSendComm(CMissionScript* mission)
+    : CAct(mission)
     , m_TextID(0)
     , m_VoiceID(0)
     , m_CaptionIDs(0)
@@ -2374,8 +2374,8 @@ bool CActSendComm::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8730
-CActEtherComm::CActEtherComm(CMissionScript* inMission)
-    : CAct(inMission)
+CActEtherComm::CActEtherComm(CMissionScript* mission)
+    : CAct(mission)
     , m_VoiceID(0)
     , m_CaptionIDs(0)
     , m_TextID(0)
@@ -2444,8 +2444,8 @@ bool CActEtherComm::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec93a0
-CActSetOrient::CActSetOrient(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetOrient::CActSetOrient(CMissionScript* mission)
+    : CAct(mission)
 {
     m_Label.Clear();
     m_Orientation.w = 0.0f;
@@ -2534,8 +2534,8 @@ namespace
 } // namespace
 
 // Retail: 0x06ecdce0
-CActRelocateForm::CActRelocateForm(CMissionScript* inMission)
-    : CAct(inMission)
+CActRelocateForm::CActRelocateForm(CMissionScript* mission)
+    : CAct(mission)
 {
     m_Label.Clear();
     TransformSetIdentity(m_Placement);
@@ -2581,8 +2581,8 @@ bool CActRelocateForm::Execute()
 }
 
 // Retail: 0x06ece060
-CActRelocateShip::CActRelocateShip(CMissionScript* inMission)
-    : CAct(inMission)
+CActRelocateShip::CActRelocateShip(CMissionScript* mission)
+    : CAct(mission)
 {
     TransformSetIdentity(m_Placement);
     m_Label.Clear();
@@ -2620,10 +2620,10 @@ namespace
     // The pub::CCargoEnumerator of Act_RemoveCargo: the first matching item.
     struct CCargoGoodFinder : public pub::CCargoEnumerator
     {
-        void NotifyCargo(unsigned int const& inGoodID, int count, unsigned short id) override
+        void NotifyCargo(unsigned int const& goodID, int count, unsigned short id) override
         {
             (void)count;
-            if (GoodID != inGoodID || Found != 0)
+            if (GoodID != goodID || Found != 0)
                 return;
             SubObjID = id;
             Found = 1;
@@ -2636,8 +2636,8 @@ namespace
 } // namespace
 
 // Retail: 0x06ece2a0
-CActRemoveCargo::CActRemoveCargo(CMissionScript* inMission)
-    : CAct(inMission)
+CActRemoveCargo::CActRemoveCargo(CMissionScript* mission)
+    : CAct(mission)
     , m_Count(1)
 {
     m_Loot.Clear();
@@ -2678,8 +2678,8 @@ bool CActRemoveCargo::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ece430
-CActRepChangeRequest::CActRepChangeRequest(CMissionScript* inMission)
-    : CAct(inMission)
+CActRepChangeRequest::CActRepChangeRequest(CMissionScript* mission)
+    : CAct(mission)
     , m_Shown(0)
     , m_Armed(0)
     , m_SystemID(0)
@@ -2727,8 +2727,8 @@ bool CActRepChangeRequest::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ece960
-CActStaticCam::CActStaticCam(CMissionScript* inMission)
-    : CAct(inMission)
+CActStaticCam::CActStaticCam(CMissionScript* mission)
+    : CAct(mission)
     , m_Fov(0.0f)
     , m_Aspect(0.0f)
 {
@@ -2811,8 +2811,8 @@ namespace
 } // namespace
 
 // Retail: 0x06ecc3f0
-CActNNPath::CActNNPath(CMissionScript* inMission)
-    : CAct(inMission)
+CActNNPath::CActNNPath(CMissionScript* mission)
+    : CAct(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_SystemID(0)
     , m_TravelIDs(0)
@@ -2883,8 +2883,8 @@ bool CActNNPath::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06eccec0
-CActPlayerForm::CActPlayerForm(CMissionScript* inMission)
-    : CAct(inMission)
+CActPlayerForm::CActPlayerForm(CMissionScript* mission)
+    : CAct(mission)
     , m_Formation(nullptr)
 {
     m_Npc.Clear();
@@ -2929,8 +2929,8 @@ bool CActPlayerForm::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec9620
-CActSetRep::CActSetRep(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetRep::CActSetRep(CMissionScript* mission)
+    : CAct(mission)
     , m_GroupID(0)
     , m_Value(0.0f)
 {
@@ -2985,8 +2985,8 @@ bool CActSetRep::Execute()
 }
 
 // Retail: 0x06ec98b0
-CActSetShipAndLoadout::CActSetShipAndLoadout(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetShipAndLoadout::CActSetShipAndLoadout(CMissionScript* mission)
+    : CAct(mission)
     , m_ShipArchID(0)
 {
     m_LoadoutName.Clear();
@@ -3094,8 +3094,8 @@ float CMissionScript::SetObjectVibe(unsigned int objA, unsigned int objB, float 
 }
 
 // Retail: 0x06ec9df0
-CActSetVibe::CActSetVibe(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetVibe::CActSetVibe(CMissionScript* mission)
+    : CAct(mission)
     , m_Lo(0.0f)
     , m_Hi(0.0f)
 {
@@ -3124,8 +3124,8 @@ bool CActSetVibe::Execute()
 }
 
 // Retail: 0x06eca0a0
-CActSetVibeLbl::CActSetVibeLbl(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetVibeLbl::CActSetVibeLbl(CMissionScript* mission)
+    : CAct(mission)
     , m_LabelA(0)
     , m_LabelB(0)
     , m_Lo(0.0f)
@@ -3191,8 +3191,8 @@ bool CActSetVibeLbl::Execute()
 }
 
 // Retail: 0x06eca550
-CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* mission)
+    : CAct(mission)
     , m_LabelID(0)
     , m_Lo(0.0f)
     , m_Hi(0.0f)
@@ -3227,8 +3227,8 @@ bool CActSetVibeLblToShip::Execute()
 }
 
 // Retail: 0x06eca860
-CActSetVibeShipToLbl::CActSetVibeShipToLbl(CMissionScript* inMission)
-    : CAct(inMission)
+CActSetVibeShipToLbl::CActSetVibeShipToLbl(CMissionScript* mission)
+    : CAct(mission)
     , m_LabelID(0)
     , m_Lo(0.0f)
     , m_Hi(0.0f)
@@ -3369,8 +3369,8 @@ namespace
 } // namespace
 
 // Retail: 0x06ec62b0
-CActSpawnShip::CActSpawnShip(CMissionScript* inMission)
-    : CAct(inMission)
+CActSpawnShip::CActSpawnShip(CMissionScript* mission)
+    : CAct(mission)
     , m_Position(0)
     , m_Orientation(0)
     , m_Rename(0)
@@ -3437,8 +3437,8 @@ bool CActSpawnShip::Execute()
 
 // m_Mode starts at -1 (see the header).
 // Retail: 0x06ec69c0
-CActSpawnShipRel::CActSpawnShipRel(CMissionScript* inMission)
-    : CAct(inMission)
+CActSpawnShipRel::CActSpawnShipRel(CMissionScript* mission)
+    : CAct(mission)
     , m_Mode(-1)
     , m_Rename(0)
     , m_ObjList(0)
@@ -3538,8 +3538,8 @@ namespace
 } // namespace
 
 // Retail: 0x06ec6fc0
-CActSpawnSolar::CActSpawnSolar(CMissionScript* inMission)
-    : CAct(inMission)
+CActSpawnSolar::CActSpawnSolar(CMissionScript* mission)
+    : CAct(mission)
     , m_Position(0)
     , m_Orientation(0)
 {
@@ -3579,8 +3579,8 @@ bool CActSpawnSolar::Execute()
 }
 
 // Retail: 0x06ec7130
-CActSpawnFormation::CActSpawnFormation(CMissionScript* inMission)
-    : CAct(inMission)
+CActSpawnFormation::CActSpawnFormation(CMissionScript* mission)
+    : CAct(mission)
     , m_Position(0)
     , m_Orientation(0)
 {
@@ -3619,8 +3619,8 @@ bool CActSpawnFormation::Execute()
 }
 
 // Retail: 0x06ec73f0
-CActSpawnLoot::CActSpawnLoot(CMissionScript* inMission)
-    : CAct(inMission)
+CActSpawnLoot::CActSpawnLoot(CMissionScript* mission)
+    : CAct(mission)
     , m_Position(0)
     , m_Orientation(0)
 {
@@ -3664,8 +3664,8 @@ bool CActSpawnLoot::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ece7f0
-CActStartDialog::CActStartDialog(CMissionScript* inMission)
-    : CAct(inMission)
+CActStartDialog::CActStartDialog(CMissionScript* mission)
+    : CAct(mission)
     , m_DialogID(0)
     , m_DelaySeconds(-1)
     , m_DelayPending(0)

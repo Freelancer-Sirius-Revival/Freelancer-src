@@ -53,8 +53,8 @@ namespace Archetype
         return this;
     }
 
-    CLauncherArchetype::CLauncherArchetype(ICliObj* inCompanion)
-        : CAttachedEquipmentArchetype(inCompanion)
+    CLauncherArchetype::CLauncherArchetype(ICliObj* companion)
+        : CAttachedEquipmentArchetype(companion)
         , DamagePerFire(0.0f)
         , PowerUsage(0.0f)
         , RefireDelay(0.0f)
@@ -142,8 +142,8 @@ namespace Archetype
         return *this;
     }
 
-    CGunArchetype::CGunArchetype(ICliObj* inCompanion)
-        : CLauncherArchetype(inCompanion)
+    CGunArchetype::CGunArchetype(ICliObj* companion)
+        : CLauncherArchetype(companion)
         , DispersionAngle(0.0f)
         , TurnRate(0.2617994f)  // 15 degrees in radians
         , AzimuthMin(0.0f)
@@ -401,8 +401,8 @@ namespace Archetype
         return A_CLASS_GUN;
     }
 
-    CMineDropperArchetype::CMineDropperArchetype(ICliObj* inCompanion)
-        : CLauncherArchetype(inCompanion)
+    CMineDropperArchetype::CMineDropperArchetype(ICliObj* companion)
+        : CLauncherArchetype(companion)
     {
     }
 
@@ -417,8 +417,8 @@ namespace Archetype
         return HP_TYPE_MINE_DROPPER;
     }
 
-    CCounterMeasureDropperArchetype::CCounterMeasureDropperArchetype(ICliObj* inCompanion)
-        : CLauncherArchetype(inCompanion)
+    CCounterMeasureDropperArchetype::CCounterMeasureDropperArchetype(ICliObj* companion)
+        : CLauncherArchetype(companion)
         , AIRangeSq(0.0f)
     {
     }
@@ -458,8 +458,8 @@ namespace Archetype
         return HP_TYPE_COUNTERMEASURE_DROPPER;
     }
 
-    CProjectileArchetype::CProjectileArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CProjectileArchetype::CProjectileArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , Lifetime(0.0f)
         , OwnerSafeTime(-1.0f)
         , RequiresAmmo(false)
@@ -533,8 +533,8 @@ namespace Archetype
         return *this;
     }
 
-    CMunitionArchetype::CMunitionArchetype(ICliObj* inCompanion)
-        : CProjectileArchetype(inCompanion)
+    CMunitionArchetype::CMunitionArchetype(ICliObj* companion)
+        : CProjectileArchetype(companion)
         , HullDamage(0.0f)
         , EnergyDamage(0.0f)
         , Seeker(SEEKER_NONE)
@@ -762,8 +762,8 @@ namespace Archetype
         return *this;
     }
 
-    CMineArchetype::CMineArchetype(ICliObj* inCompanion)
-        : CProjectileArchetype(inCompanion)
+    CMineArchetype::CMineArchetype(ICliObj* companion)
+        : CProjectileArchetype(companion)
         , LinearDrag(0.0f)
         , DetonationDist(0.0f)
         , SeekDist(0.0f)
@@ -852,8 +852,8 @@ namespace Archetype
         return *this;
     }
 
-    CCounterMeasureArchetype::CCounterMeasureArchetype(ICliObj* inCompanion)
-        : CProjectileArchetype(inCompanion)
+    CCounterMeasureArchetype::CCounterMeasureArchetype(ICliObj* companion)
+        : CProjectileArchetype(companion)
         , LinearDrag(0.0f)
         , Range(0.0f)
         , DiversionPctg(0)

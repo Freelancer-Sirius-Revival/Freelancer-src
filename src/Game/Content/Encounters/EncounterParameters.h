@@ -170,7 +170,7 @@ public:
     // CSystemInfo::GetEncounterParameters overwrites every field before use.
     EncounterParameters();
     // Defaults, then Load(reader).
-    EncounterParameters(INIReader* reader, unsigned int const* id, unsigned int const* inSystemID);
+    EncounterParameters(INIReader* reader, unsigned int const* id, unsigned int const* systemID);
 
     // [EncounterFormation] / [Creation] sections; a missing
     // permutation list becomes one permutation of every formation (weight 1). True when
@@ -235,9 +235,9 @@ struct ZoneEncounter : public EncounterParameters
     float Chance;                       // "encounter" value 2
 
     // The base copy constructor, then the chance.
-    ZoneEncounter(EncounterParameters const& parameters, float inChance)
+    ZoneEncounter(EncounterParameters const& parameters, float chance)
         : EncounterParameters(parameters)
-        , Chance(inChance)
+        , Chance(chance)
     {
     }
 };

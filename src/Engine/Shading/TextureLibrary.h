@@ -66,7 +66,7 @@ class CTextureLibrary;
 class CTextureLibraryController final : public IDAComponent
 {
 public:
-    explicit CTextureLibraryController(CTextureLibrary* inOwner);
+    explicit CTextureLibraryController(CTextureLibrary* owner);
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;

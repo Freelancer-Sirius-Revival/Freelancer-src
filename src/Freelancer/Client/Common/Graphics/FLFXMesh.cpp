@@ -81,8 +81,8 @@ namespace
         D3DRENDERSTATETYPE State;
         int Saved;
 
-        explicit FXMeshRenderState(D3DRENDERSTATETYPE inState)
-            : Pipe(DALib::g_Pipeline), State(inState), Saved(0)
+        explicit FXMeshRenderState(D3DRENDERSTATETYPE state)
+            : Pipe(DALib::g_Pipeline), State(state), Saved(0)
         {
             Pipe->GetRenderState(State, &Saved);
         }

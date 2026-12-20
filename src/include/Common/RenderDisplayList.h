@@ -108,23 +108,23 @@ class COMMON_API CTRANode : public CRDLNode  // retail: TRANode
 {
 public:
     CTRANode();
-    CTRANode(const TextRenderAttributes& inAttrs, unsigned int inMask, unsigned int inDefaultMask);
+    CTRANode(const TextRenderAttributes& attrs, unsigned int mask, unsigned int defaultMask);
     CTRANode(const CTRANode& other);
 
     CTRANode& operator=(const CTRANode& other);
 
     // retail: set_attributes
-    void SetAttributes(const TextRenderAttributes& inAttrs, unsigned int inMask);
+    void SetAttributes(const TextRenderAttributes& attrs, unsigned int mask);
 
     // Accessors, all non-const:
     // retail: get_attributes
     const TextRenderAttributes& GetAttributes();
     unsigned int GetMask();                      // retail: get_mask
-    void SetMask(unsigned int inMask);           // retail: set_mask
+    void SetMask(unsigned int mask);             // retail: set_mask
     // retail: get_default_mask
     unsigned int GetDefaultMask();
     // retail: set_default_mask
-    void SetDefaultMask(unsigned int inMask);
+    void SetDefaultMask(unsigned int mask);
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -154,16 +154,16 @@ public:
     CTextNode(const CTextNode& other);
     // len < 0 means "the whole string" in both constructors, SetText overloads and the
     // basic_string AppendText; the pointer forms measure with wcslen.
-    CTextNode(const std::wstring& inText, int len);
-    CTextNode(const wchar_t* inText, int len);
+    CTextNode(const std::wstring& text, int len);
+    CTextNode(const wchar_t* text, int len);
     ~CTextNode();
 
     CTextNode& operator=(const CTextNode& other);
 
-    void SetText(const std::wstring& inText, int len);    // retail: set_text
-    void SetText(const wchar_t* inText, int len);         // retail: set_text
-    void AppendText(const wchar_t* inText, int len);      // retail: append_text
-    void AppendText(const std::wstring& inText, int len); // retail: append_text
+    void SetText(const std::wstring& text, int len);      // retail: set_text
+    void SetText(const wchar_t* text, int len);           // retail: set_text
+    void AppendText(const wchar_t* text, int len);        // retail: append_text
+    void AppendText(const std::wstring& text, int len);   // retail: append_text
     const std::wstring& GetText() const;  // retail: get_text
 
     virtual CRDLNode* Clone() const override;
@@ -260,7 +260,7 @@ public:
     // retail: get_image
     CTextRenderContext::CTextImage const* GetImage();
     // retail: set_image
-    void SetImage(CTextRenderContext::CTextImage const* inImg);
+    void SetImage(CTextRenderContext::CTextImage const* img);
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;

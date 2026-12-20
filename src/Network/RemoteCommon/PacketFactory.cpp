@@ -34,7 +34,7 @@ unsigned int CRPCRefObject::Release()
     return UsageCount;
 }
 
-CDAPacket::CDAPacket(unsigned int inPacketID) : PacketID(inPacketID)
+CDAPacket::CDAPacket(unsigned int packetID) : PacketID(packetID)
 {
     MarshalCursor = 0;
     MarshalError = 0;

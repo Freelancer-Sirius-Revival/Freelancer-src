@@ -23,18 +23,18 @@ using namespace CmnPhySys;
 // The golem base, the CRemotePhysicsSimulation base, this class's RemoteUpdate called
 // directly with time 0.0, then the velocity, the body and a zero sample count. The count is
 // reset after RemoteUpdate so the seed sample does not count.
-CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* inBody,
+CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* body,
                                                    FLControllerGolemParms const& parms,
                                                    Vector const& position,
                                                    Quaternion const& orientation,
                                                    Vector const& velocity)
-    : IVP_Controller_Golem(inBody, parms)
+    : IVP_Controller_Golem(body, parms)
     , CRemotePhysicsSimulation()
 {
     RemoteUpdate(position, orientation, 0.0);
 
     m_Velocity = velocity;
-    m_RealObject = inBody;
+    m_RealObject = body;
     m_SampleCount = 0;
 }
 

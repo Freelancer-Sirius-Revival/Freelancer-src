@@ -433,10 +433,10 @@ ChatPlayerInfo* ChatChannelTable::FindPlayerInfo(ChatID id)
 // ChatMessageStore
 
 // Retail: 0x004699d0
-ChatMessageStore::ChatMessageStore(int capacity, int inMaxCount, int inMaxAgeMs)
+ChatMessageStore::ChatMessageStore(int capacity, int maxCount, int maxAgeMs)
     : LastClockMs(0)
-    , MaxAgeMs(inMaxAgeMs)
-    , MaxCount(inMaxCount)
+    , MaxAgeMs(maxAgeMs)
+    , MaxCount(maxCount)
 {
     for (int index = 0; index < capacity; ++index)
         Free.push_back(new ChatMessageEntry());

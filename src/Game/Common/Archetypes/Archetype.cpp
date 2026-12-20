@@ -403,8 +403,8 @@ namespace Archetype
     }
 
     // Retail: 0x062efff0
-    CRootArchetype::CRootArchetype(ICliObj* inCompanion)
-        : Companion(inCompanion)
+    CRootArchetype::CRootArchetype(ICliObj* companion)
+        : Companion(companion)
         , ObjectType(0)
         , IDsName(0)
         , IDsInfo(0)

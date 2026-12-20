@@ -118,8 +118,8 @@ public:
         CTriMeshAnim* m_Owner;
 
     public:
-        explicit CHookFacet(CTriMeshAnim* inOwner)
-            : m_Owner(inOwner)
+        explicit CHookFacet(CTriMeshAnim* owner)
+            : m_Owner(owner)
         {
         }
 
@@ -155,8 +155,8 @@ public:
         CTriMeshAnim* m_Owner;
 
     public:
-        explicit CAnimFacet(CTriMeshAnim* inOwner)
-            : m_Owner(inOwner)
+        explicit CAnimFacet(CTriMeshAnim* owner)
+            : m_Owner(owner)
         {
         }
 
@@ -265,15 +265,15 @@ public:
     // An archetype with UV0_anim lookup entries also gets a track copied from its texcoord-0
     // stream with SrcCount entries (TriMeshStreamCopy).
     // Retail: 0x06c29310
-    int Init(CTriMeshArch* inMesh, InstanceIndex inInstID)
+    int Init(CTriMeshArch* mesh, InstanceIndex instID)
     {
-        m_MeshLive = inMesh;
-        m_Mesh = inMesh;
-        m_InstID = inInstID;
-        if (inMesh->GetUVAnim().LookupCount > 0)
+        m_MeshLive = mesh;
+        m_Mesh = mesh;
+        m_InstID = instID;
+        if (mesh->GetUVAnim().LookupCount > 0)
         {
             m_UVTrack = new RpVertexStream;
-            TriMeshStreamCopy(&inMesh->Vertices.Tex[0], m_UVTrack, inMesh->Vertices.SrcCount);
+            TriMeshStreamCopy(&mesh->Vertices.Tex[0], m_UVTrack, mesh->Vertices.SrcCount);
         }
         return 0;
     }

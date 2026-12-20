@@ -99,9 +99,9 @@ std::list<CRoomObject*>& GetRoomObjectList()
 }
 
 // Retail: 0x005593d0
-CRoomObject::CRoomObject(CRoomRuntime* inOwner)
+CRoomObject::CRoomObject(CRoomRuntime* owner)
     : NoUpdate(0),
-      Owner(inOwner),
+      Owner(owner),
       AmbientSource(nullptr),
       LitAmbient(1),
       LitDynamic(1),

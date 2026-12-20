@@ -550,16 +550,16 @@ SERVER_API int __cdecl GetRwTime(double& outTime)
 }
 
 // It does not resume Common's iterator: it restarts at GetFirstSystem and steps past the
-// system matching inOutID.
+// system matching outID.
 // Retail: 0x06d5e8c0
-SERVER_API bool __cdecl NextSystemID(unsigned int& inOutID)
+SERVER_API bool __cdecl NextSystemID(unsigned int& outID)
 {
     Universe::ISystem const* sys = Universe::GetFirstSystem();
-    if (inOutID != 0)
+    if (outID != 0)
     {
         while (sys != nullptr)
         {
-            bool const match = (sys->NicknameID == inOutID);
+            bool const match = (sys->NicknameID == outID);
             sys = Universe::GetNextSystem();
             if (match)
                 break;
@@ -567,20 +567,20 @@ SERVER_API bool __cdecl NextSystemID(unsigned int& inOutID)
     }
     if (sys == nullptr)
         return false;
-    inOutID = sys->NicknameID;
+    outID = sys->NicknameID;
     return true;
 }
 
 // The NextSystemID walk over bases.
 // Retail: 0x06d5e910
-SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID)
+SERVER_API bool __cdecl NextBaseID(unsigned int& outID)
 {
     Universe::IBase const* base = Universe::GetFirstBase();
-    if (inOutID != 0)
+    if (outID != 0)
     {
         while (base != nullptr)
         {
-            bool const match = (base->NicknameID == inOutID);
+            bool const match = (base->NicknameID == outID);
             base = Universe::GetNextBase();
             if (match)
                 break;
@@ -588,7 +588,7 @@ SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID)
     }
     if (base == nullptr)
         return false;
-    inOutID = base->NicknameID;
+    outID = base->NicknameID;
     return true;
 }
 

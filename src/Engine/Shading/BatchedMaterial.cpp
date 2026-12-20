@@ -393,11 +393,11 @@ Genresult DACOM_API CBatchedMaterial::GetParameterDescriptor(unsigned long index
     return m_Inner->GetParameterDescriptor(index, outDesc);
 }
 
-Genresult DACOM_API CBatchedMaterial::GetParameterValue(unsigned long index, void* inOutDesc)
+Genresult DACOM_API CBatchedMaterial::GetParameterValue(unsigned long index, void* outDesc)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
-    return m_Inner->GetParameterValue(index, inOutDesc);
+    return m_Inner->GetParameterValue(index, outDesc);
 }
 
 Genresult DACOM_API CBatchedMaterial::SetParameterValue(unsigned long index, void* value)

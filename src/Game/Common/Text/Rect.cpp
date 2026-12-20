@@ -14,12 +14,12 @@ Rect::Rect()
     RectHeight = 0;
 }
 
-Rect::Rect(int inLeft, int inTop, int inWidth, int inHeight)
+Rect::Rect(int left, int top, int width, int height)
 {
-    Left = inLeft;
-    Top = inTop;
-    RectWidth = inWidth;
-    RectHeight = inHeight;
+    Left = left;
+    Top = top;
+    RectWidth = width;
+    RectHeight = height;
 }
 
 void Rect::Clear()
@@ -30,21 +30,21 @@ void Rect::Clear()
     RectHeight = 0;
 }
 
-void Rect::Init(int inLeft, int inTop, int inWidth, int inHeight)
+void Rect::Init(int left, int top, int width, int height)
 {
-    Left = inLeft;
-    Top = inTop;
-    RectWidth = inWidth;
-    RectHeight = inHeight;
+    Left = left;
+    Top = top;
+    RectWidth = width;
+    RectHeight = height;
 }
 
 // Both pairs of edges are inclusive.
-void Rect::InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom)
+void Rect::InitFromLtrb(int left, int top, int right, int bottom)
 {
-    Left = inLeft;
-    Top = inTop;
-    RectWidth = (inRight - inLeft) + 1;
-    RectHeight = (inBottom - inTop) + 1;
+    Left = left;
+    Top = top;
+    RectWidth = (right - left) + 1;
+    RectHeight = (bottom - top) + 1;
 }
 
 int Rect::Rightmost() const

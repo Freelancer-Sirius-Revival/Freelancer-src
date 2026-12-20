@@ -61,8 +61,8 @@ inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encod
 class RPCWireStream
 {
 public:
-    RPCWireStream(CDAPacket& inPacket, void* buffer, unsigned int capacity)
-        : m_Packet(inPacket)
+    RPCWireStream(CDAPacket& packet, void* buffer, unsigned int capacity)
+        : m_Packet(packet)
     {
         m_Packet.MarshalCursor = 0;
         m_Packet.MarshalLimit = capacity;
@@ -73,8 +73,8 @@ public:
     // The encode entry, the same in every Encode: MarshalLimit is stored before *bufferHolder
     // is read, then the marshal buffer, MarshalCursor = 0 and MarshalError = 0. Decode uses the
     // constructor above.
-    RPCWireStream(CDAPacket& inPacket, unsigned char** bufferHolder, unsigned int capacity)
-        : m_Packet(inPacket)
+    RPCWireStream(CDAPacket& packet, unsigned char** bufferHolder, unsigned int capacity)
+        : m_Packet(packet)
     {
         m_Packet.MarshalLimit = capacity;
         m_Packet.SetMarshalBuffer(*bufferHolder);

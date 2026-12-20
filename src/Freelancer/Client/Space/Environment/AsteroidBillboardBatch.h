@@ -30,7 +30,7 @@ namespace Exclusion
 // each in reverse member order, which is what three member destructors produce.
 struct BillboardVertexCursor
 {
-    explicit BillboardVertexCursor(int inStride);
+    explicit BillboardVertexCursor(int stride);
     ~BillboardVertexCursor();
 
     // Ptr += Stride. The argument is never read.
@@ -61,17 +61,17 @@ enum BillboardBatchFlag
 class AsteroidBillboardBatch
 {
 public:
-    explicit AsteroidBillboardBatch(unsigned inFvf);
+    explicit AsteroidBillboardBatch(unsigned fvf);
     ~AsteroidBillboardBatch();
 
     // Release the held pipeline and vertex-buffer manager, then hold and AddRef the new ones
     // that are not null.
-    void SetInterfaces(IRenderPipeline* inPipeline, IVertexBufferManager* inVBMgr);
+    void SetInterfaces(IRenderPipeline* pipeline, IVertexBufferManager* vbMgr);
     // Flags bits 0..2, the counters, colour -1, UV 0, primitive D3DPT_FORCE_DWORD.
     void Reset();
     // The three cursors from the locked vertex pointer. The strides come from
-    // the batch's own lock FVF; the offsets from inFvf.
-    void BindCursors(unsigned char* base, unsigned inFvf);
+    // the batch's own lock FVF; the offsets from fvf.
+    void BindCursors(unsigned char* base, unsigned fvf);
     // One vertex at the current colour and UV.
     void Vertex(float x, float y, float z);
 

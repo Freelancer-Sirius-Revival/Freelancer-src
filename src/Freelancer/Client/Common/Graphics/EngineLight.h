@@ -165,15 +165,15 @@ public:
     // Samples the light at point. False, with nothing written, when the light is not enabled
     // (LIGHT_FLAG_ENABLED). Otherwise outDir3 = the ComputeDirection direction, outColor3 =
     // the GetEffectiveColor colour at the distance ComputeDirection wrote, and for an ambient
-    // light (LIGHT_AMBIENT) inOutAmbient3 += scale * outColor3, scale being m_AmbientCurve at
+    // light (LIGHT_AMBIENT) outAmbient3 += scale * outColor3, scale being m_AmbientCurve at
     // that distance over {clamp, 0, m_D3d.Range}, or 1.0 without a curve. Returns true.
-    bool Sample(float const* point, float* outDir3, float* inOutAmbient3, float* outColor3);
+    bool Sample(float const* point, float* outDir3, float* outAmbient3, float* outColor3);
 
     // Per-object dynamic light for the nearby-collect path. The camera is used when the
     // pipeline has no hardware lights (soft path: SoftCameraRewriteLight moves the D3DLIGHT8
     // into camera space and sets it); the hardware path skips that arm. Returns whether the
     // light stayed lit.
-    bool ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inOutAmbient);
+    bool ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient);
 
 private:
     // The tail every setter shares: the D3DLIGHT8 pushed through the pipeline's UpdateLight

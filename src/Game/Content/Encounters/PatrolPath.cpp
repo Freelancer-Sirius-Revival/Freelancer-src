@@ -77,9 +77,9 @@ namespace
 // Join adjacent zone ends at their midpoint and index the resulting segments by zone.
 // Retail: 0x06f37110
 PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
-                         CSystemInfo* inSystem)
+                         CSystemInfo* system)
 {
-    System = inSystem;
+    System = system;
     Loop = false;
     Label.ID = (*first)->Label.ID;
     Usage = (*first)->Usage;

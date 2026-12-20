@@ -93,7 +93,7 @@ public:
     unsigned int GetAffiliation() const;
     // -1 without a handle.
     int GetReputation() const;
-    void SetSystem(CSystemInfo* inSystem);
+    void SetSystem(CSystemInfo* system);
     CSystemInfo* GetSystem() const
     {
         return System;

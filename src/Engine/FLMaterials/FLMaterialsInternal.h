@@ -114,7 +114,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
-    Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
+    Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
     Genresult __thiscall InitializeFromDescriptor(void* arg) override;
     Genresult __thiscall ApplyInitialRenderStates(void* arg) override;

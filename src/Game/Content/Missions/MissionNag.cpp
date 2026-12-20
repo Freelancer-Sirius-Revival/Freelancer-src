@@ -39,25 +39,25 @@ namespace
     }
 
     // The combat-mode tail of the Act_NagDistLeaving / Act_NagDistTowards parsers.
-    void ParseNagCombatMode(INIReader& reader, unsigned int slot, unsigned char* inCombat,
-                            unsigned char* outOfCombat)
+    void ParseNagCombatMode(INIReader& reader, unsigned int slot, unsigned char* nagInCombat,
+                            unsigned char* nagOutOfCombat)
     {
         if (_stricmp(reader.GetValueString(slot), "NAG_IN_COMBAT") == 0)
         {
-            *inCombat = 1;
-            *outOfCombat = 0;
+            *nagInCombat = 1;
+            *nagOutOfCombat = 0;
             return;
         }
         if (_stricmp(reader.GetValueString(slot), "NAG_OUT_OF_COMBAT") == 0)
         {
-            *inCombat = 0;
-            *outOfCombat = 1;
+            *nagInCombat = 0;
+            *nagOutOfCombat = 1;
             return;
         }
         if (_stricmp(reader.GetValueString(slot), "NAG_ALWAYS") == 0)
         {
-            *inCombat = 1;
-            *outOfCombat = 1;
+            *nagInCombat = 1;
+            *nagOutOfCombat = 1;
         }
     }
 
@@ -499,8 +499,8 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecbf90
-CActNagGreet::CActNagGreet(CMissionScript* inMission)
-    : CAct(inMission)
+CActNagGreet::CActNagGreet(CMissionScript* mission)
+    : CAct(mission)
     , m_NagID(0)
 {
     m_Speaker.Clear();
@@ -537,8 +537,8 @@ bool CActNagGreet::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecb4a0
-CActNagDistLeaving::CActNagDistLeaving(CMissionScript* inMission)
-    : CAct(inMission)
+CActNagDistLeaving::CActNagDistLeaving(CMissionScript* mission)
+    : CAct(mission)
     , m_NagID(0)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_HasPosition(0)
@@ -624,8 +624,8 @@ bool CActNagDistLeaving::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecb9e0
-CActNagDistTowards::CActNagDistTowards(CMissionScript* inMission)
-    : CAct(inMission)
+CActNagDistTowards::CActNagDistTowards(CMissionScript* mission)
+    : CAct(mission)
     , m_NagID(0)
     , m_Distance(4000.0f)
     , m_FailMadLibID(1)
@@ -712,8 +712,8 @@ bool CActNagDistTowards::Execute()
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecc310
-CActNagOff::CActNagOff(CMissionScript* inMission)
-    : CAct(inMission)
+CActNagOff::CActNagOff(CMissionScript* mission)
+    : CAct(mission)
     , m_NagID(0)
 {
 }

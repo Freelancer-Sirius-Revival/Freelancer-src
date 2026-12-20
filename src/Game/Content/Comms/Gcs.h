@@ -181,7 +181,7 @@ protected:
 
     // The base part of every line ctor: VoiceID, CostumeID, PermutationIDs and CaptionIDs
     // zero, no texts.
-    CGcsLine(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
+    CGcsLine(CSystemInfo* system, unsigned int speaker, unsigned int listener);
 
     // The voice test of the line ctors: GetVoiceID(speaker) into VoiceID; without voice
     // properties or without every bit of roles, System = null and false.
@@ -220,7 +220,7 @@ class CGcsPlayerListLine : public CGcsCloneableLine
 {
 public:
     // No speaker / listener, the system, no players.
-    explicit CGcsPlayerListLine(CSystemInfo* inSystem);
+    explicit CGcsPlayerListLine(CSystemInfo* system);
 
     // The first player with a ship decides; a speaker that is set but not alive refuses,
     // otherwise playable when there are texts.

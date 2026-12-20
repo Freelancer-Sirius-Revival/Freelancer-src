@@ -74,7 +74,7 @@ struct HardpointRecord
     char* Name;
     HardpointInfo Data;
 
-    HardpointRecord(unsigned long inCRC, char const* inName);
+    HardpointRecord(unsigned long crc, char const* name);
     HardpointRecord(HardpointRecord const& other);
     ~HardpointRecord();
     HardpointRecord& operator=(HardpointRecord const& other) = delete;

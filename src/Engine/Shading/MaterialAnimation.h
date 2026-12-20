@@ -66,7 +66,7 @@ class CMaterialAnimation;
 class CMaterialAnimationController final : public IDAComponent
 {
 public:
-    explicit CMaterialAnimationController(CMaterialAnimation* inOwner);
+    explicit CMaterialAnimationController(CMaterialAnimation* owner);
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;

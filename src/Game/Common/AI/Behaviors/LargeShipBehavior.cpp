@@ -17,8 +17,8 @@
 #include <cmath>
 
 // Retail: 0x062cfe20
-CLargeShipBehavior::CLargeShipBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CLargeShipBehavior::CLargeShipBehavior(int typeID)
+    : CBehavior(typeID)
     , m_AverageGunRange(1500.0f)
     , m_Move()
     , m_Face()

@@ -648,16 +648,17 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
     return 0;
 }
 
-// The cap is read from *inOutCount once; an over-cap good is skipped but the walk
+// The cap is read from *outCount once; an over-cap good is skipped but the walk
 // continues. No pointer tests.
 // Retail: 0x06d18750
-SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods, int* inOutCount)
+SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods,
+                                             int* outCount)
 {
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData* base = entry->Data;
-    int const maxCount = *inOutCount;
+    int const maxCount = *outCount;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
          it != base->Market.end(); ++it)
@@ -668,7 +669,7 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
             continue;
         outGoods[count++] = it->second.GoodID;
     }
-    *inOutCount = count;
+    *outCount = count;
     return 0;
 }
 
@@ -691,15 +692,16 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
     return 0;
 }
 
-// Reads the capacity from inOutCount and replaces it with the number of IDs written.
+// Reads the capacity from outCount and replaces it with the number of IDs written.
 // Retail: 0x06d187d0
-SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount)
+SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods,
+                                              int* outCount)
 {
     if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData* base = entry->Data;
-    int const maxCount = *inOutCount;
+    int const maxCount = *outCount;
     int count = 0;
     for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
          it != base->Market.end(); ++it)
@@ -710,7 +712,7 @@ SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int*
             continue;
         outGoods[count++] = it->second.GoodID;
     }
-    *inOutCount = count;
+    *outCount = count;
     return 0;
 }
 

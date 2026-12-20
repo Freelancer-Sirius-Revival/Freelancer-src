@@ -21,8 +21,8 @@
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00453d70
-CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, owner, desc),
       m_Vis(nullptr),
       m_Sparam(0.0f)
 {
@@ -166,9 +166,9 @@ void CThornPsys::DrawEffects(ICamera* camera)
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x004540c0
-CThornPlayerEnginePsys::CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* inOwner,
+CThornPlayerEnginePsys::CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* owner,
                                                ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
+    : CThornComponent(scriptFrame, owner, desc),
       m_Sparam(0.0f)
 {
 }

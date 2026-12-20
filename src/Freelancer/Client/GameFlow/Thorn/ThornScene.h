@@ -56,7 +56,7 @@ void GFFogApply();
 
 struct CThornScene : CThornComponent
 {
-    CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // IFogControl (none of them reads the object)
     Genresult DACOM_API SetOn(unsigned char on) override;

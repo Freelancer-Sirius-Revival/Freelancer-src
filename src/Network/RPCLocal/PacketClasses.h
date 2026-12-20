@@ -22,7 +22,7 @@
 class CRPCEquipListPacket : public CDAPacket
 {
 protected:
-    explicit CRPCEquipListPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
+    explicit CRPCEquipListPacket(unsigned int packetID) : CDAPacket(packetID) {}
 public:
     ~CRPCEquipListPacket() override
     {
@@ -55,7 +55,7 @@ public:
 class CRPCCreateObjectPacket : public CDAPacket
 {
 protected:
-    explicit CRPCCreateObjectPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
+    explicit CRPCCreateObjectPacket(unsigned int packetID) : CDAPacket(packetID) {}
 public:
     ~CRPCCreateObjectPacket() override = 0;
 };
@@ -72,7 +72,7 @@ inline CRPCCreateObjectPacket::~CRPCCreateObjectPacket()
 class CRPCCollisionGroupPacket : public CDAPacket
 {
 protected:
-    explicit CRPCCollisionGroupPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
+    explicit CRPCCollisionGroupPacket(unsigned int packetID) : CDAPacket(packetID) {}
 public:
     ~CRPCCollisionGroupPacket() override
     {
@@ -91,7 +91,7 @@ public:
 class CRPCCharacterIDPacket : public CDAPacket
 {
 protected:
-    explicit CRPCCharacterIDPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
+    explicit CRPCCharacterIDPacket(unsigned int packetID) : CDAPacket(packetID) {}
 public:
     void Dump(std::ostream& out) const override;
     // A CharacterID image (its Buffer); held as raw bytes because CharacterID's own

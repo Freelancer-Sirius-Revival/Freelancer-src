@@ -18,8 +18,8 @@
 #include "AI/AISteerInternal.h"
 
 // Retail: 0x062c88e0
-CFaceBehavior::CFaceBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CFaceBehavior::CFaceBehavior(int typeID)
+    : CBehavior(typeID)
     , m_TargetKind(FACE_KIND_NONE)
     , m_TargetWatcher()
     , m_Orientation()

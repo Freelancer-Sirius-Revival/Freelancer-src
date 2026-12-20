@@ -28,15 +28,15 @@ struct CSystemInfo;
 class CRandomMissionObject : public CMissionObject, public CStateMachineGroup
 {
 public:
-    // inData is the controller's create parms (the CDestroyMission's mission data).
-    CRandomMissionObject(unsigned int const* inControllerID, CRandomMissionData* inData);
+    // data is the controller's create parms (the CDestroyMission's mission data).
+    CRandomMissionObject(unsigned int const* controllerID, CRandomMissionData* data);
     ~CRandomMissionObject() override;
 
     // ---- CMissionObject overrides ----
     // The base record with its force-resend flag cleared.
-    CMissionPlayer* GetOrCreatePlayer(unsigned int inPlayerID) override;
+    CMissionPlayer* GetOrCreatePlayer(unsigned int playerID) override;
     // Rebuilds the player map / vector from the new player's group.
-    void SetPlayer(unsigned int inPlayerID) override;
+    void SetPlayer(unsigned int playerID) override;
     // The message goes to the state machine group as a CSMControllerEvent; the CMissionObject
     // body runs from OnStateEvent.
     void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -54,22 +54,22 @@ public:
     virtual int GetPlayerCount();
     // Leaving the group counts as an abort (RM_FAIL_LEFT_GROUP).
     virtual void FailMission(int reason);
-    // inPlayerID leaves the mission.
-    virtual void RemoveMissionPlayer(unsigned int inPlayerID, int reason);
+    // playerID leaves the mission.
+    virtual void RemoveMissionPlayer(unsigned int playerID, int reason);
     // RefreshObjectives for every player.
     virtual void RefreshAllObjectives();
     // UpdatePathObjectives, UpdateDockedObjective and (multiplayer) UpdatePlayerCountObjective,
     // then resend only if something changed.
-    virtual void RefreshObjectives(unsigned int inPlayerID);
+    virtual void RefreshObjectives(unsigned int playerID);
     // The "return to space" nav marker objective of a docked player.
     virtual bool UpdateDockedObjective(CMissionPlayer* player, bool* changed);
     // The path objectives to the mission's system (GetTargetSystemID).
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
     // Reputation change towards group, once per player name and group unless force.
-    virtual void ChangePlayerReputation(unsigned int inPlayerID, unsigned int group, float delta,
+    virtual void ChangePlayerReputation(unsigned int playerID, unsigned int group, float delta,
                                         bool force, bool empathy);
     // Reputation change with empathy, always.
-    virtual void ChangePlayerReputationAlways(unsigned int inPlayerID, unsigned int group,
+    virtual void ChangePlayerReputationAlways(unsigned int playerID, unsigned int group,
                                               float delta);
     // ChangePlayerReputation (force false) for every player of the map.
     virtual void ChangeGroupReputation(unsigned int group, float delta, bool empathy);
@@ -82,15 +82,15 @@ protected:
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
     // The mission flags of a mapped player for systemID.
-    void UpdatePlayerSystemFlags(unsigned int inPlayerID, unsigned int systemID);
+    void UpdatePlayerSystemFlags(unsigned int playerID, unsigned int systemID);
     // PLAYER_LOAD for a mapped player (rejoin).
-    void RejoinPlayer(unsigned int inPlayerID);
+    void RejoinPlayer(unsigned int playerID);
     // ABORT_MISSION of a player.
-    void OnPlayerLeftGroup(unsigned int const* inPlayerID);
+    void OnPlayerLeftGroup(unsigned int const* playerID);
     // GROUP_MEMBER_JOINED.
-    void AddGroupMember(unsigned int inPlayerID);
+    void AddGroupMember(unsigned int playerID);
     // An m_ReputationChanges entry at or after the player's name holds group.
-    bool HasReputationEntry(unsigned int inPlayerID, unsigned int group);
+    bool HasReputationEntry(unsigned int playerID, unsigned int group);
     // The unique-name insert of SetPlayer and AddGroupMember: m_PlayerCount grows while fewer
     // than 8 names are listed.
     void AddPlayerName(std::wstring const& name);
@@ -130,7 +130,7 @@ enum DestroyMissionState
 class CDestroyMission : public CRandomMissionObject
 {
 public:
-    CDestroyMission(unsigned int const* inControllerID, CRandomMissionData* inData);
+    CDestroyMission(unsigned int const* controllerID, CRandomMissionData* data);
     ~CDestroyMission() override;
 
     // The first runtime machine's GetSystemID, else the system id of m_DestSystem.
@@ -146,7 +146,7 @@ public:
     // The reason text to the first player, then the CRandomMissionObject body.
     void FailMission(int reason) override;
     // The reason text to the player, then the CRandomMissionObject body.
-    void RemoveMissionPlayer(unsigned int inPlayerID, int reason) override;
+    void RemoveMissionPlayer(unsigned int playerID, int reason) override;
     // The resource id of a fail reason (0..14), else 1.
     virtual unsigned int GetReasonIDs(int reason);
 

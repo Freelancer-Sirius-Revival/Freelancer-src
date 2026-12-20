@@ -16,7 +16,7 @@ struct CRoomObject;
 
 struct CThornCompound : CThornComponent
 {
-    CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GFScript* inOwner,
+    CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
                    ThornEntitySnap const* desc);
     ~CThornCompound() override;
 
@@ -44,7 +44,7 @@ struct CThornCompound : CThornComponent
                   unsigned char runningLights) override;
 
     // The instance, and its hardpoints re-analyzed. GFScript::SpawnCompound calls it.
-    void SetInstance(long inInstance);
+    void SetInstance(long instance);
 
     // Every motion slot back to {-1, -1, 0}.
     void ResetMotionSlots();

@@ -67,14 +67,14 @@ namespace
 class CBehaviorTypeDesc
 {
 public:
-    explicit CBehaviorTypeDesc(int inTypeID, char const* inName)
-        : m_TypeID(inTypeID), m_NameLength(0)
+    explicit CBehaviorTypeDesc(int typeID, char const* name)
+        : m_TypeID(typeID), m_NameLength(0)
     {
-        int length = (int)strlen(inName);
+        int length = (int)strlen(name);
         int const MAX_NAME_LENGTH = (int)sizeof(m_Name) - 1;
         if (length > MAX_NAME_LENGTH)
             length = MAX_NAME_LENGTH;
-        memcpy(m_Name, inName, (size_t)length);
+        memcpy(m_Name, name, (size_t)length);
         m_Name[length] = '\0';
         m_NameLength = length;
         s_BehaviorRegistry[m_TypeID] = this;
@@ -102,8 +102,8 @@ template <class BehaviorClassType>
 class CBehaviorTypeDescImpl : public CBehaviorTypeDesc
 {
 public:
-    CBehaviorTypeDescImpl(int inTypeID, char const* inName)
-        : CBehaviorTypeDesc(inTypeID, inName)
+    CBehaviorTypeDescImpl(int typeID, char const* name)
+        : CBehaviorTypeDesc(typeID, name)
     {
     }
 

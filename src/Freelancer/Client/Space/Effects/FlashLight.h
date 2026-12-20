@@ -25,8 +25,8 @@ struct FlashLight
     // The explicit form the room flashlights use: m_Color / m_MinColor by pointer, then
     // period, starting phase, blink duration, bulb size and glow size. The flare cone is left
     // 0.
-    FlashLight(Vector const* inColor, Vector const* inMinColor, float period, float inPhase,
-                float blinkDuration, float inBulbSize, float inGlowSize);
+    FlashLight(Vector const* color, Vector const* minColor, float period, float phase,
+                float blinkDuration, float bulbSize, float glowSize);
 
     // m_Orient = frame's matrix, m_Pos its position.
     void SetFrame(Csys const& frame);

@@ -425,7 +425,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
 // Append only missing properties. A known ship with no properties still returns true.
 // Retail: 0x06f587d0
 bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
-                                      std::vector<unsigned int>* inOutProperties)
+                                      std::vector<unsigned int>* outProperties)
 {
     std::map<unsigned int, std::vector<unsigned int>>::iterator found =
         g_RmShipMissionProperties.find(shipArchID);
@@ -436,7 +436,7 @@ bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
     for (std::vector<unsigned int>::const_iterator it = properties.begin();
          it != properties.end(); ++it)
     {
-        AppendUnique(inOutProperties, *it);
+        AppendUnique(outProperties, *it);
     }
     return true;
 }
@@ -540,24 +540,24 @@ void __cdecl LoadSolarFormations(INIReader* reader)
 }
 
 // Retail: 0x06f592f0
-void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const
+void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* outTypes) const
 {
     int count = (int)Slots.size();
     for (int index = 0; index < count; ++index)
     {
         if (Slots[index].Mandatory == 0)
-            AppendUnique(inOutTypes, Slots[index].SolarType);
+            AppendUnique(outTypes, Slots[index].SolarType);
     }
 }
 
 // Retail: 0x06f593a0
-void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const
+void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* outTypes) const
 {
     int count = (int)Slots.size();
     for (int index = 0; index < count; ++index)
     {
         if (Slots[index].Mandatory != 0)
-            AppendUnique(inOutTypes, Slots[index].SolarType);
+            AppendUnique(outTypes, Slots[index].SolarType);
     }
 }
 

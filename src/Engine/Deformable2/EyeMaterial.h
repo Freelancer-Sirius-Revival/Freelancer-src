@@ -19,9 +19,9 @@ struct MaterialParamValue
 
     // Type = 0, Value[0] = 0 (the other three dwords are left as they were).
     MaterialParamValue();
-    // Default construction, then Clear() when the wanted type is not 0, then Type = inType.
+    // Default construction, then Clear() when the wanted type is not 0, then Type = type.
     // Value[0] is 0 either way.
-    explicit MaterialParamValue(int inType);
+    explicit MaterialParamValue(int type);
     // Clears the value.
     ~MaterialParamValue();
 
@@ -40,7 +40,7 @@ struct MaterialParamValue
     // MATERIAL_PARAM_FLOAT, MATERIAL_PARAM_VECTOR3 and MATERIAL_PARAM_VECTOR4, the string for
     // MATERIAL_PARAM_STRING and MATERIAL_PARAM_TEXTURE_NAME and the object for
     // MATERIAL_PARAM_COMPONENT.
-    void Set(int inType, unsigned long arg);
+    void Set(int type, unsigned long arg);
 };
 
 static_assert(sizeof(MaterialParamValue) == 0x14, "material parameter cell is 0x14 bytes");
@@ -67,9 +67,9 @@ struct MaterialParamDesc
     MaterialParamDesc(const MaterialParamDesc&) = delete;
     MaterialParamDesc& operator=(const MaterialParamDesc&) = delete;
 
-    void Init(int type, unsigned long inFlags, const char* inKey, const char* inName,
-              const char* inDescription, unsigned long defaultValue, unsigned long inMin,
-              unsigned long inMax);
+    void Init(int type, unsigned long flags, const char* key, const char* name,
+              const char* description, unsigned long defaultValue, unsigned long minValue,
+              unsigned long maxValue);
 };
 
 static_assert(sizeof(MaterialParamDesc) == 0x4C, "material parameter descriptor is 0x4C bytes");
@@ -131,13 +131,13 @@ public:
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart,
                                unsigned long indexSpan, unsigned long flags) override;
-    Genresult DACOM_API SetName(const char* inName) override;
+    Genresult DACOM_API SetName(const char* name) override;
     Genresult DACOM_API GetName(char* out, unsigned long size) override;
     Genresult DACOM_API CopyClassName(char* out, unsigned long size) override;
     Genresult DACOM_API GetPassCount(int* out) override;
     Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
-    Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
+    Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
     Genresult __thiscall InitializeFromDescriptor(void* arg) override;
     Genresult __thiscall ApplyInitialRenderStates(void* arg) override;

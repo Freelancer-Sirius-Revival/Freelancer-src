@@ -325,12 +325,13 @@ long __stdcall Movie_ReduceWithFixedWidth(void* base, void* exponent, int expone
 
 // Write two pairs of five-limb groups, the scaled rows first and the sum second.
 // Retail: 0x06ac2b90
-long MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs)
+long MovieFieldHolder::MapFieldLimbs(unsigned int* limbs, unsigned int* seed,
+                                     unsigned int* outLimbs)
 {
     // Every pair below is two five-limb groups: the low group, then the high one.
     unsigned int work[10];      // inputPair raised to scalar, then each output group reduced
     unsigned int scalar[5];     // random, below the modulus
-    unsigned int inputPair[10]; // inLimbs, reduced
+    unsigned int inputPair[10]; // limbs, reduced
     unsigned int sum[10];       // work plus witness
     unsigned int scaledRows[10]; // the context's rows raised to scalar
     unsigned int witness[10];   // Movie_SearchFieldWitness of seed
@@ -340,13 +341,13 @@ long MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, 
     {
         return E_FAIL;
     }
-    if (inLimbs == 0 || seed == 0 || outLimbs == 0)
+    if (limbs == 0 || seed == 0 || outLimbs == 0)
     {
         return E_INVALIDARG;
     }
     context = m_Context;
-    Movie_CopyAndReduceLimbs(inLimbs, 5, inputPair, context->Modulus);
-    Movie_CopyAndReduceLimbs(inLimbs + 5, 5, inputPair + 5, context->Modulus);
+    Movie_CopyAndReduceLimbs(limbs, 5, inputPair, context->Modulus);
+    Movie_CopyAndReduceLimbs(limbs + 5, 5, inputPair + 5, context->Modulus);
     if (MultiplyByFieldFactors(inputPair, (int*)&context->Record) == 0)
     {
         return E_FAIL;
@@ -405,11 +406,12 @@ long __stdcall Movie_ReduceExpandedRows(unsigned int* value, void* exponent, int
 }
 
 // Retail: 0x06ac2e40
-long MovieFieldHolder::MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs)
+long MovieFieldHolder::MapFieldLimbsLocked(unsigned int* limbs, unsigned int* seed,
+                                           unsigned int* outLimbs)
 {
     long result;
     EnterCriticalSection(&g_MovieGraphLock);
-    result = MapFieldLimbs(inLimbs, seed, outLimbs);
+    result = MapFieldLimbs(limbs, seed, outLimbs);
     LeaveCriticalSection(&g_MovieGraphLock);
     return result;
 }

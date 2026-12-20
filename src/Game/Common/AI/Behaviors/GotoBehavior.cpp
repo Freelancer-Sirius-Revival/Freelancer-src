@@ -39,8 +39,8 @@ namespace
 constexpr float GOTO_LOOK_AHEAD_DISTANCE = 1750.0f;
 
 // Retail: 0x062fd620
-CGotoBehavior::CGotoBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CGotoBehavior::CGotoBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Move()
     , m_Face()
     , m_SplineMove()

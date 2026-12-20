@@ -29,7 +29,7 @@
 class CDacomComponentFactory : public IComponentFactory
 {
 public:
-    explicit CDacomComponentFactory(const char* inName) : RefCount(1), Name(inName) {}
+    explicit CDacomComponentFactory(const char* name) : RefCount(1), Name(name) {}
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {

@@ -894,9 +894,9 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
 // Walk every mixer list under one bind key -- a playback's root, or the cookie an IChannel
 // caller bound with. Not a playback id.
 // Retail: 0x06616800
-void DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float dt)
+void DACOM_API CAnimationObject::MixerWalk(unsigned long keyValue, float dt)
 {
-    const long key = (long)inKey;
+    const long key = (long)keyValue;
     if (key == -1)
         return;
     MixerDescMap* inner = MixerFindKey(key);

@@ -34,7 +34,7 @@ struct MovieFieldHolder
     long HresultIfNonZeroLocked();
 
     // MapFieldLimbs under the lock.
-    long MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
+    long MapFieldLimbsLocked(unsigned int* limbs, unsigned int* seed, unsigned int* outLimbs);
 
     // RecoverFieldLimbs under the lock.
     long RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
@@ -47,7 +47,7 @@ private:
     long HresultIfNonZero();
 
     // Four groups of five limbs into outLimbs.
-    long MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
+    long MapFieldLimbs(unsigned int* limbs, unsigned int* seed, unsigned int* outLimbs);
 
     // Inverse of the map; HRESULT from the low-half store.
     long RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);

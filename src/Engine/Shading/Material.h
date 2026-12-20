@@ -21,7 +21,7 @@ ShadingPropertyRecord* GetDcDtEtPropertySchema();
 class CMaterialInner final : public IDAComponent
 {
 public:
-    explicit CMaterialInner(CMaterial* inOwner);
+    explicit CMaterialInner(CMaterial* owner);
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -54,7 +54,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
-    Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
+    Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
     Genresult __thiscall InitializeFromDescriptor(void* arg) override;
     Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
@@ -613,7 +613,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
-    Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
+    Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* arg) override;

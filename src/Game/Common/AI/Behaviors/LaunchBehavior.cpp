@@ -66,8 +66,8 @@ namespace
 } // namespace
 
 // Retail: 0x062cd640
-CLaunchBehavior::CLaunchBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CLaunchBehavior::CLaunchBehavior(int typeID)
+    : CBehavior(typeID)
     , m_Move()
     , m_Face()
     , m_LaunchState(LAUNCH_STATE_NONE)

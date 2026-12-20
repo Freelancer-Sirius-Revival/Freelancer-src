@@ -359,17 +359,17 @@ CServerLoadHintPacket::~CServerLoadHintPacket()
 
 // SendServerLoadHint's setter; a block already held is not released.
 // Retail: 0x06b42f40
-void CServerLoadHintPacket::SetData(const unsigned char* inData, unsigned int inSize)
+void CServerLoadHintPacket::SetData(const unsigned char* data, unsigned int size)
 {
-    Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
+    Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
     // With the address space exhausted the packet keeps no data.
     if (Data == nullptr)
     {
         Size = 0;
         return;
     }
-    std::memcpy(Data, inData, inSize);
-    Size = inSize;
+    std::memcpy(Data, data, size);
+    Size = size;
 }
 
 // Retail: 0x06bdbca0 (RemoteServer), 0x06b42f90 (RemoteClient)
@@ -388,9 +388,9 @@ unsigned int CServerLoadHintPacket::Encode(unsigned char** bufferHolder,
 // allocation returns PACKET_NO_MEMORY. A block already held is overwritten.
 // Retail: 0x06bdbdf0
 unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
-    unsigned int inSize, unsigned int* outLength)
+    unsigned int size, unsigned int* outLength)
 {
-    RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), inSize);
+    RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&Size, 4)) return MarshalError;
     if (!stream.Get(&Kind, 4)) return MarshalError;
     if (!RPCWireFits(*this, Size)) MarshalError = PACKET_DECODE_OVERRUN;
@@ -501,17 +501,17 @@ CServerPlayerListPacket::~CServerPlayerListPacket()
 // The setter all three senders call. With the address space exhausted _wcsdup gives null and
 // the packet keeps no name, which the encoder sends as a count of 0.
 // Retail: 0x06b466f0
-void CServerPlayerListPacket::SetEntry(const wchar_t* inName, unsigned int inPlayerID)
+void CServerPlayerListPacket::SetEntry(const wchar_t* name, unsigned int playerID)
 {
-    PlayerID = inPlayerID;
+    PlayerID = playerID;
     if (Name != nullptr)
     {
         std::free(Name);
         Name = nullptr;
     }
-    if (inName != nullptr)
+    if (name != nullptr)
     {
-        Name = _wcsdup(inName);
+        Name = _wcsdup(name);
     }
 }
 
@@ -798,11 +798,11 @@ void CServerMiscObjUpdatePacket::SetGroupID(unsigned int value)
 }
 
 // Retail: 0x06b45870
-void CServerMiscObjUpdatePacket::SetMission(unsigned int inMissionID, unsigned int inMissionSetBy)
+void CServerMiscObjUpdatePacket::SetMission(unsigned int missionID, unsigned int missionSetBy)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_MISSION;
-    MissionID = inMissionID;
-    MissionSetBy = inMissionSetBy;
+    MissionID = missionID;
+    MissionSetBy = missionSetBy;
 }
 
 // The text flag selects the message of the day, even for an empty string.

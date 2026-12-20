@@ -108,8 +108,8 @@ namespace
     {
         IFileSystem* FileSystem;
 
-        explicit ThornSaveFileSystemOwner(IFileSystem* inFileSystem)
-            : FileSystem(inFileSystem)
+        explicit ThornSaveFileSystemOwner(IFileSystem* fileSystem)
+            : FileSystem(fileSystem)
         {
         }
 
@@ -138,8 +138,8 @@ namespace
         int m_StorageCapacity;
 
     public:
-        explicit ThornSaveBuf(IFileSystem* inFileSystem, int capacity = 512)
-            : m_FileSystemOwner(inFileSystem), m_Data(nullptr), m_Len(0), m_Cap(capacity),
+        explicit ThornSaveBuf(IFileSystem* fileSystem, int capacity = 512)
+            : m_FileSystemOwner(fileSystem), m_Data(nullptr), m_Len(0), m_Cap(capacity),
               m_StorageCapacity(capacity + 1)
         {
             // AddRef before the allocation.

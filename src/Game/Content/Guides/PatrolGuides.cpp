@@ -308,12 +308,12 @@ int CPatrolRoute::GetPointsToGo() const
 // ---------------------------------------------------------------------------------------
 
 // Built by the patrol guide's constructor: m_Ship and the member initializers, then
-// SetShip(inShip) called directly. m_ScanChance starts at 0 (SetShip sets it before any reader
+// SetShip(ship) called directly. m_ScanChance starts at 0 (SetShip sets it before any reader
 // when scanning is possible).
-CCargoScanRoute::CCargoScanRoute(CContentNpcShip* inShip)
+CCargoScanRoute::CCargoScanRoute(CContentNpcShip* ship)
 {
-    m_Ship = inShip;
-    SetShip(inShip);
+    m_Ship = ship;
+    SetShip(ship);
 }
 
 // m_Ship; the directives copied and each AddRef'ed; m_State through m_Cargo; the two vectors
@@ -406,18 +406,18 @@ void CCargoScanRoute::Reset()
 // unless that is SCAN_CHANCE_DEFAULT, else from the faction. A scanner that cannot scan is
 // reset (when on) and switched off.
 // Retail: 0x06f0c3f0
-void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
+void CCargoScanRoute::SetShip(CContentNpcShip* ship)
 {
-    if (inShip == nullptr)
+    if (ship == nullptr)
         Reset();
-    m_Ship = inShip;
-    if (inShip == nullptr)
+    m_Ship = ship;
+    if (ship == nullptr)
     {
         m_State = SCAN_OFF;
         return;
     }
 
-    unsigned int affiliation = inShip->ReputationHandle->GetAffiliation();
+    unsigned int affiliation = ship->ReputationHandle->GetAffiliation();
     CFactionProps* props = GetFactionProps(&affiliation);
     if (props->ScanForCargo.empty())
     {
@@ -438,7 +438,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
     }
     m_ScanRange = s_CargoScanRange;
     m_ScanAnnounce = props->ScanAnnounce;
-    pub::AI::Personality* personality = inShip->GetPersonality();
+    pub::AI::Personality* personality = ship->GetPersonality();
     if (personality->JobParams.ScanChance != pub::AI::Personality::SCAN_CHANCE_DEFAULT)
         m_ScanChance = personality->JobParams.ScanChance;
     else
@@ -448,13 +448,13 @@ void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
 }
 
 // Retail: 0x06f0ca10
-void CCargoScanRoute::AddTractorBeamDirective(unsigned int inTargetID,
+void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID,
                                               std::list<CObjListDirective*>* list)
 {
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_TRACTOR_BEAM, &directive.Pointer);
     CObjListTractorBeam* tractor = static_cast<CObjListTractorBeam*>(directive.Pointer);
-    tractor->SetTarget(inTargetID, false);
+    tractor->SetTarget(targetID, false);
     tractor->SetOpPriority(0);
     list->push_back(directive.Pointer);
     directive->AddRef();
@@ -462,17 +462,17 @@ void CCargoScanRoute::AddTractorBeamDirective(unsigned int inTargetID,
 
 // The holder is released after SubmitForcedTarget.
 // Retail: 0x06f0cad0
-void CCargoScanRoute::AddGotoShipDirective(unsigned int inTargetID,
+void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
                                            std::list<CObjListDirective*>* list)
 {
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &directive.Pointer);
     CObjListGotoShip* objListGotoShip = static_cast<CObjListGotoShip*>(directive.Pointer);
-    objListGotoShip->SetTarget(&inTargetID, 50.0f, -1.0f);
+    objListGotoShip->SetTarget(&targetID, 50.0f, -1.0f);
     objListGotoShip->Op.Priority = 0;
     list->push_back(directive.Pointer);
     directive->AddRef();
-    pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, inTargetID);
+    pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, targetID);
 }
 
 // Replace the directives in out with the pending scan orders. Acquire out's references before
@@ -1225,13 +1225,13 @@ void CPatrolGuide::HandleEvent(pub::Controller::Message msgID, void const* parms
 
 // Move message registration with the ship and update both the patrol and scan routes.
 // Retail: 0x06f0ad60
-void CPatrolGuide::SetShip(CContentNpcShip* inShip)
+void CPatrolGuide::SetShip(CContentNpcShip* ship)
 {
     if (m_Ship != nullptr)
         UnregisterGuidedShip(m_Ship);
-    m_Ship = inShip;
-    m_Route->SetShip(inShip);
-    m_Scanner->SetShip(inShip);
+    m_Ship = ship;
+    m_Route->SetShip(ship);
+    m_Scanner->SetShip(ship);
     if (m_Ship != nullptr)
         RegisterGuidedShip(m_Ship);
 }

@@ -96,8 +96,8 @@ namespace Archetype
         DecompExtended::Registration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
     } // namespace
 
-    CEquipmentArchetype::CEquipmentArchetype(ICliObj* inCompanion)
-        : CRootArchetype(inCompanion)
+    CEquipmentArchetype::CEquipmentArchetype(ICliObj* companion)
+        : CRootArchetype(companion)
         , Volume(0.0f)
         , UseCount(true)
         , UnitsPerContainer(1)
@@ -460,8 +460,8 @@ namespace Archetype
     }
 
     // Retail: 0x062f4460
-    CLootCrateArchetype::CLootCrateArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CLootCrateArchetype::CLootCrateArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
     {
         // LoadEquipment inlines this constructor.
         ObjectType = OBJ_LOOT;
@@ -472,8 +472,8 @@ namespace Archetype
         return A_CLASS_LOOT_CRATE;
     }
 
-    CAttachedEquipmentArchetype::CAttachedEquipmentArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CAttachedEquipmentArchetype::CAttachedEquipmentArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , ChildImpulse(0.0f)
         , ParentImpulse(0.0f)
         , Toughness(0)
@@ -570,8 +570,8 @@ namespace Archetype
     }
 
 
-    CPowerArchetype::CPowerArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CPowerArchetype::CPowerArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , Capacity(0.0f)
         , ChargeRate(0.0f)
         , ThrustCapacity(0.0f)
@@ -637,8 +637,8 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    CEngineArchetype::CEngineArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CEngineArchetype::CEngineArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , ThrustMultiplier(0.0f)
         , LinearDrag(0.0f)
         , PowerDrawFactor(0.0f)
@@ -729,8 +729,8 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    CArmorArchetype::CArmorArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CArmorArchetype::CArmorArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , HitPtsScale(1.0f)
     {
     }
@@ -783,8 +783,8 @@ namespace Archetype
         return *this;
     }
 
-    CShieldArchetype::CShieldArchetype(ICliObj* inCompanion)
-        : CAttachedEquipmentArchetype(inCompanion)
+    CShieldArchetype::CShieldArchetype(ICliObj* companion)
+        : CAttachedEquipmentArchetype(companion)
     {
         HitPts = 0.0f;
     }
@@ -794,8 +794,8 @@ namespace Archetype
         return A_CLASS_SHIELD;
     }
 
-    CShieldGeneratorArchetype::CShieldGeneratorArchetype(ICliObj* inCompanion)
-        : CAttachedEquipmentArchetype(inCompanion)
+    CShieldGeneratorArchetype::CShieldGeneratorArchetype(ICliObj* companion)
+        : CAttachedEquipmentArchetype(companion)
         , HPType(HP_TYPE_SHIELD_GENERATOR)
         , RegenerationRate(0.0f)
         , MaxCapacity(0.0f)
@@ -1007,8 +1007,8 @@ namespace Archetype
         return (HPAttachmentType)HPType;
     }
 
-    CThrusterArchetype::CThrusterArchetype(ICliObj* inCompanion)
-        : CAttachedEquipmentArchetype(inCompanion)
+    CThrusterArchetype::CThrusterArchetype(ICliObj* companion)
+        : CAttachedEquipmentArchetype(companion)
         , PowerUsage(0.0f)
         , MaxThrust(0.0f)
     {
@@ -1058,8 +1058,8 @@ namespace Archetype
     }
 
     // Retail: 0x062f48e0
-    CScannerArchetype::CScannerArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CScannerArchetype::CScannerArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
     {
         PowerThreshold = 0.0f;
         RadarRange = 1000.0f;
@@ -1114,8 +1114,8 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    CLightArchetype::CLightArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CLightArchetype::CLightArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , AlwaysOn(true)
         , DockingLight(false)
     {
@@ -1150,8 +1150,8 @@ namespace Archetype
         return (HPAttachmentType)s_LightHPType;
     }
 
-    CTractorArchetype::CTractorArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CTractorArchetype::CTractorArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
     {
         MaxLength = 0.0f;
         ReachSpeed = 100.0f;
@@ -1194,8 +1194,8 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    CCargoPodArchetype::CCargoPodArchetype(ICliObj* inCompanion)
-        : CAttachedEquipmentArchetype(inCompanion)
+    CCargoPodArchetype::CCargoPodArchetype(ICliObj* companion)
+        : CAttachedEquipmentArchetype(companion)
     {
     }
 
@@ -1211,8 +1211,8 @@ namespace Archetype
         return HP_TYPE_CARGO_POD;
     }
 
-    CAttachedFXEquipArchetype::CAttachedFXEquipArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CAttachedFXEquipArchetype::CAttachedFXEquipArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
     {
     }
 
@@ -1235,8 +1235,8 @@ namespace Archetype
         return *this;
     }
 
-    CInternalFXEquipArchetype::CInternalFXEquipArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CInternalFXEquipArchetype::CInternalFXEquipArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
     {
         UseAnimation.Clear();
     }
@@ -1268,8 +1268,8 @@ namespace Archetype
         return A_CLASS_INTERNAL_FX;
     }
 
-    CRepairDroidArchetype::CRepairDroidArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CRepairDroidArchetype::CRepairDroidArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , RepairRate(0.0f)
     {
     }
@@ -1306,8 +1306,8 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    CCloakingDeviceArchetype::CCloakingDeviceArchetype(ICliObj* inCompanion)
-        : CAttachedEquipmentArchetype(inCompanion)
+    CCloakingDeviceArchetype::CCloakingDeviceArchetype(ICliObj* companion)
+        : CAttachedEquipmentArchetype(companion)
         , PowerUsage(0.0f)
         , CloakInTime(0.0f)
         , CloakOutTime(0.0f)
@@ -1386,8 +1386,8 @@ namespace Archetype
         return *this;
     }
 
-    CCommodityArchetype::CCommodityArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CCommodityArchetype::CCommodityArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , DecayPerSecond(0.0f)
         , LootAppearance(nullptr)
         , PodAppearance(nullptr)
@@ -1449,8 +1449,8 @@ namespace Archetype
         return cap;
     }
 
-    CRepairKitArchetype::CRepairKitArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CRepairKitArchetype::CRepairKitArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , LootAppearance(nullptr)
     {
     }
@@ -1473,8 +1473,8 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    CShieldBatteryArchetype::CShieldBatteryArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CShieldBatteryArchetype::CShieldBatteryArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
         , LootAppearance(nullptr)
     {
     }
@@ -1497,8 +1497,8 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    CTradeLaneEquipArchetype::CTradeLaneEquipArchetype(ICliObj* inCompanion)
-        : CEquipmentArchetype(inCompanion)
+    CTradeLaneEquipArchetype::CTradeLaneEquipArchetype(ICliObj* companion)
+        : CEquipmentArchetype(companion)
     {
     }
 

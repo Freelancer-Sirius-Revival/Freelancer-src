@@ -55,8 +55,8 @@ namespace
 } // namespace
 
 // Retail: 0x062ca350
-CTrailBehavior::CTrailBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CTrailBehavior::CTrailBehavior(int typeID)
+    : CBehavior(typeID)
     , m_MatchThrottle()
     , m_Face()
     , m_Move()

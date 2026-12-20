@@ -260,12 +260,12 @@ void CTextRenderContext::GetState(State& outState)
 }
 
 // Retail: 0x06327440
-void CTextRenderContext::SetState(const State& inState)
+void CTextRenderContext::SetState(const State& state)
 {
-    m_CurrentAttrs.Packed = inState.Attributes;
-    m_PosV = inState.PosV;
-    m_PosH = inState.PosH;
-    SetClipRect(inState.ClipRect);
+    m_CurrentAttrs.Packed = state.Attributes;
+    m_PosV = state.PosV;
+    m_PosH = state.PosH;
+    SetClipRect(state.ClipRect);
 }
 
 // CTextRenderContext's eleven device virtuals are pure.
@@ -288,10 +288,10 @@ CDeviceTRC::CDeviceTRC()
 }
 
 // Retail: 0x06327bf0
-CDeviceTRC::CDeviceTRC(HDC inDC)
+CDeviceTRC::CDeviceTRC(HDC dc)
 {
     // m_ClipRect is zeroed.
-    m_MHdc = inDC;
+    m_MHdc = dc;
     m_ClipRect.left = 0;
     m_ClipRect.top = 0;
     m_ClipRect.right = 0;
@@ -988,7 +988,7 @@ void CDeviceTRC::DestroyImage(CTextImage* img)
     delete img;
 }
 
-void CDeviceTRC::BindToDc(HDC inDC)
+void CDeviceTRC::BindToDc(HDC dc)
 {
-    m_MHdc = inDC;
+    m_MHdc = dc;
 }

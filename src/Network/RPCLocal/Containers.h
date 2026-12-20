@@ -240,8 +240,8 @@ struct RPCCollisionGroupNodeIterator
 {
     const RPCCollisionGroupNode* Node;
 
-    explicit RPCCollisionGroupNodeIterator(const RPCCollisionGroupNode* inNode)
-        : Node(inNode) {}
+    explicit RPCCollisionGroupNodeIterator(const RPCCollisionGroupNode* node)
+        : Node(node) {}
     const CollisionGroupDesc& operator*() const
     {
         return Node->Value;

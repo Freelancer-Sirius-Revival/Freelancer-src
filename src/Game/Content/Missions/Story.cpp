@@ -77,7 +77,7 @@ namespace
     class CStory : public IDLL, public IStoryMissionEvents
     {
     public:
-        CStory(unsigned int const* inControllerID,
+        CStory(unsigned int const* controllerID,
                pub::Controller::CStoryCreateParms const* parms);
         ~CStory() override;
 
@@ -107,9 +107,9 @@ namespace
     };
 
     // Retail: 0x06ea5e10
-    CStory::CStory(unsigned int const* inControllerID,
+    CStory::CStory(unsigned int const* controllerID,
                    pub::Controller::CStoryCreateParms const* parms)
-        : m_ControllerID(*inControllerID)
+        : m_ControllerID(*controllerID)
     {
         for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
             s_WorthGainByChapter[STORY_WORTH_CHAPTERS[index]] = (float)s_NextMissionWorth[index];

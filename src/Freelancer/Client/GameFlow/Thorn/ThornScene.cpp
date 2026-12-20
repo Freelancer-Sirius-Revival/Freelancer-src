@@ -172,8 +172,8 @@ void GFFogApply()
 // Only the first three values of the 15-value scene blob are kept; the other twelve are never
 // read.
 // Retail: 0x00454390
-CThornScene::CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc)
+CThornScene::CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, owner, desc)
 {
     for (int index = 0; index < 3; ++index)
         m_Ambient[index] = (int)desc->SceneBlob[index];

@@ -383,9 +383,9 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
     }
 }
 
-GameobjEffectListStorage::GameobjEffectListStorage(unsigned char inAllocatorByte)
+GameobjEffectListStorage::GameobjEffectListStorage(unsigned char allocatorByte)
 {
-    m_AllocatorByte = inAllocatorByte;
+    m_AllocatorByte = allocatorByte;
     EffectListNode* const newHead =
         static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
     newHead->Next = newHead;

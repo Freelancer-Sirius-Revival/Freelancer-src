@@ -17,7 +17,7 @@ class CGuideBehavior : public CBehavior  // retail: GuideBehavior
 {
 public:
     // The argument is the behavior type id (14, "Guide").
-    explicit CGuideBehavior(int inTypeID);
+    explicit CGuideBehavior(int typeID);
     ~CGuideBehavior() override;
 
     // Only binds the context.

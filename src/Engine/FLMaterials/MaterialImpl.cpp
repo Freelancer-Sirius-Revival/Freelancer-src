@@ -143,18 +143,18 @@ namespace
 
     // field0 deliberately falls through to field1.
     // Retail: 0x066f29b0
-    void FlmPackTwoBitField(unsigned long* inOutWord, unsigned long value, int fieldIndex)
+    void FlmPackTwoBitField(unsigned long* outWord, unsigned long value, int fieldIndex)
     {
         if (fieldIndex == 0)
         {
-            const unsigned long orig = *inOutWord;
-            *inOutWord = orig ^ ((orig ^ value) & 3ul);
+            const unsigned long orig = *outWord;
+            *outWord = orig ^ ((orig ^ value) & 3ul);
         }
         if (fieldIndex == 0 || fieldIndex == 1)
         {
-            const unsigned long orig = *inOutWord;
+            const unsigned long orig = *outWord;
             const unsigned long shifted = value << 2;
-            *inOutWord = orig ^ ((orig ^ shifted) & 0xCul);
+            *outWord = orig ^ ((orig ^ shifted) & 0xCul);
         }
     }
 
@@ -960,7 +960,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterDescriptor(unsigned long index, v
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* inOutDesc)
+Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* outDesc)
 {
     // Read the live property into the caller's typed value with ownership preserved.
     void* base;
@@ -971,7 +971,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
     const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
     const unsigned long realType = entry->Current.Type;
 
-    ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(inOutDesc);
+    ShadingPropertyValue* result = static_cast<ShadingPropertyValue*>(outDesc);
     if (result->Type != realType)
         FlmReleaseTypedValue((unsigned long*)result);
     result->Type = realType;

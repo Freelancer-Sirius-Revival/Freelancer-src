@@ -114,16 +114,16 @@ Bodypart::Bodypart()
 }
 
 // Retail: 0x062ff060
-void Bodypart::Init(char const* nickname, char const* inMesh, int inSex,
-                    std::list<std::string>* inPetalAnimations, DetailSwitchTable* inSwitch)
+void Bodypart::Init(char const* nickname, char const* mesh, int sex,
+                    std::list<std::string>* petalAnimations, DetailSwitchTable* switchTable)
 {
     ID = (unsigned long)MsvcrtAtoi(nickname);
     if (ID == 0)
         ID = CreateID(nickname);
-    Mesh = inMesh;
-    Sex = inSex;
-    PetalAnimations = inPetalAnimations;
-    SwitchTable = inSwitch;
+    Mesh = mesh;
+    Sex = sex;
+    PetalAnimations = petalAnimations;
+    SwitchTable = switchTable;
 }
 
 // Retail: 0x06261d90
@@ -171,17 +171,17 @@ Accessory::Accessory()
 }
 
 // Retail: 0x062ff2f0
-void Accessory::Init(char const* nickname, char const* inMesh, char const* inAccessoryHardpoint,
-                     char const* inCharacterHardpoint, std::list<std::string> const& inMaterials)
+void Accessory::Init(char const* nickname, char const* mesh, char const* accessoryHardpoint,
+                     char const* characterHardpoint, std::list<std::string> const& materials)
 {
     ID = (unsigned long)MsvcrtAtoi(nickname);
     if (ID == 0)
         ID = CreateID(nickname);
-    Mesh = inMesh;
-    AccessoryHardpoint = inAccessoryHardpoint;
-    CharacterHardpoint = inCharacterHardpoint;
-    if (&Materials != &inMaterials)
-        Materials = inMaterials;
+    Mesh = mesh;
+    AccessoryHardpoint = accessoryHardpoint;
+    CharacterHardpoint = characterHardpoint;
+    if (&Materials != &materials)
+        Materials = materials;
 }
 
 // Retail: 0x06261d90

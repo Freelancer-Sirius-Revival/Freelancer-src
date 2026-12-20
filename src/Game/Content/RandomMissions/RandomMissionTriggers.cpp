@@ -39,12 +39,12 @@ namespace
 // CRmTriggerFiredMessage
 // =======================================================================================
 
-CRmTriggerFiredMessage::CRmTriggerFiredMessage(unsigned int inCookie, bool inFinal,
-                                               unsigned int inActivator)
+CRmTriggerFiredMessage::CRmTriggerFiredMessage(unsigned int cookie, bool final,
+                                               unsigned int activator)
     : CStateMachineMessage(RM_MSG_TRIGGER_FIRED)
-    , Cookie(inCookie)
-    , Final(inFinal)
-    , Activator(inActivator)
+    , Cookie(cookie)
+    , Final(final)
+    , Activator(activator)
 {
 }
 
@@ -60,13 +60,13 @@ CStateMachineMessage* CRmTriggerFiredMessage::Clone() const
 
 // m_LastFireTime is not written (only read after Fire stores it).
 // Retail: 0x06f70ff0
-CRmTrigger::CRmTrigger(unsigned int inCookie, unsigned int inOwnerID, bool inOneShot,
-                       float inRearmDelay)
+CRmTrigger::CRmTrigger(unsigned int cookie, unsigned int ownerID, bool oneShot,
+                       float rearmDelay)
     : CStateMachineMessageHandler(g_MessageRouter)
-    , m_OwnerID(inOwnerID)
-    , m_OneShot(inOneShot)
-    , m_RearmDelay(inRearmDelay)
-    , m_Cookie(inCookie)
+    , m_OwnerID(ownerID)
+    , m_OneShot(oneShot)
+    , m_RearmDelay(rearmDelay)
+    , m_Cookie(cookie)
 {
 }
 
@@ -90,9 +90,9 @@ bool CRmTrigger::OnStateEvent(CSMEventData const* event, int const& state)
 }
 
 // Retail: 0x06f71080
-void CRmTrigger::SetActivator(unsigned int inActivator)
+void CRmTrigger::SetActivator(unsigned int activator)
 {
-    m_Activator = inActivator;
+    m_Activator = activator;
 }
 
 // Retail: 0x06f71100
@@ -162,15 +162,15 @@ void CRmTrigger::Fire()
 // =======================================================================================
 
 // Retail: 0x06f712e0
-CRmProximityTrigger::CRmProximityTrigger(unsigned int inCookie, unsigned int inOwnerID,
-                                         unsigned int inSystemID, Vector const* inCenter,
-                                         float inRadius,
-                                         std::vector<CContentPlayerState*> const* inPlayers)
-    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
-    , m_Center(*inCenter)
-    , m_RadiusSq(inRadius * inRadius)
-    , m_SystemID(inSystemID)
-    , m_Players(inPlayers)
+CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int ownerID,
+                                         unsigned int systemID, Vector const* center,
+                                         float radius,
+                                         std::vector<CContentPlayerState*> const* players)
+    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    , m_Center(*center)
+    , m_RadiusSq(radius * radius)
+    , m_SystemID(systemID)
+    , m_Players(players)
 {
 }
 
@@ -202,9 +202,9 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 // =======================================================================================
 
 // Retail: 0x06f714d0
-CRmTimerTrigger::CRmTimerTrigger(unsigned int inCookie, unsigned int inOwnerID, float inDelay)
-    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
-    , m_Delay(inDelay)
+CRmTimerTrigger::CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, float delay)
+    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    , m_Delay(delay)
 {
 }
 
@@ -234,13 +234,13 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 
 // Retail: 0x06f71660
 CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
-    unsigned int inCookie, unsigned int inOwnerID, unsigned int inSystemID,
-    Vector const* inCenter, float inRadius, std::vector<CContentPlayerState*> const* inPlayers)
-    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
-    , m_Center(*inCenter)
-    , m_RadiusSq(inRadius * inRadius)
-    , m_SystemID(inSystemID)
-    , m_Players(inPlayers)
+    unsigned int cookie, unsigned int ownerID, unsigned int systemID,
+    Vector const* center, float radius, std::vector<CContentPlayerState*> const* players)
+    : CRmTrigger(cookie, ownerID, true, 1.0f)
+    , m_Center(*center)
+    , m_RadiusSq(radius * radius)
+    , m_SystemID(systemID)
+    , m_Players(players)
 {
 }
 
@@ -275,8 +275,8 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
 // =======================================================================================
 
 // Retail: 0x06f718b0
-CRmMachineGroup::CRmMachineGroup(IMessageRouter* inRouter)
-    : CStateMachineGroup(inRouter)
+CRmMachineGroup::CRmMachineGroup(IMessageRouter* router)
+    : CStateMachineGroup(router)
 {
 }
 

@@ -631,7 +631,7 @@ namespace
     // not an end ring).
     // Retail: 0x06f62ab0
     bool PickLaneEntry(CSystemInfo* system, std::vector<TradeLaneRing> const* rings,
-                       SpawnRequest const* request, bool const* inLaneZone, int* outRing,
+                       SpawnRequest const* request, bool const* isInLaneZone, int* outRing,
                        int* outPrevRing)
     {
         Vector const& position = request->Placement.Position;
@@ -662,7 +662,7 @@ namespace
         bool middle;
         if (request->ZoneList != SPAWN_ZONES_AT_SHIP)
             middle = true;
-        else if (!*inLaneZone || nearest == 0 || nearest == lastRing)
+        else if (!*isInLaneZone || nearest == 0 || nearest == lastRing)
             middle = false;
         else
             middle = true;

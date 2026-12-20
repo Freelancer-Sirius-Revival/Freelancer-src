@@ -20,7 +20,7 @@ struct VisEffectArch;
 
 struct CThornPsys : CThornComponent
 {
-    CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // The [VisEffect] named effectName into m_Vis, AddRef'd, or an FDUMP.
     void BindVisEffect(char const* effectName);
@@ -57,7 +57,7 @@ private:
 struct CThornPlayerEnginePsys : CThornComponent
 {
     // Base ctor, m_Sparam = 0.
-    CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* inOwner,
+    CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* owner,
                            ThornEntitySnap const* desc);
 
     // IPSysControl (Tick keeps the default)

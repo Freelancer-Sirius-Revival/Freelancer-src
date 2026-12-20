@@ -132,7 +132,7 @@ public:
     virtual int HandleEvent(pub::Controller::Message msgID, void const* parms);
     // The next directives into *out; returns GetStatus().
     virtual int Update(std::list<CObjListDirective*>* out) = 0;
-    virtual void SetShip(CContentNpcShip* inShip);
+    virtual void SetShip(CContentNpcShip* ship);
 
 protected:
     CContentNpcShip* m_Ship = nullptr;
@@ -208,7 +208,7 @@ public:
     void Start() override;
     void Reset() override;
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;
-    void SetShip(CContentNpcShip* inShip) override;
+    void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
                                 float& outFloat) override;
@@ -301,8 +301,8 @@ class CCargoScanRoute final : public CGuideRoute
 {
 public:
     // Part of the patrol guide's constructor: m_Ship, the members below, then
-    // SetShip(inShip).
-    explicit CCargoScanRoute(CContentNpcShip* inShip);
+    // SetShip(ship).
+    explicit CCargoScanRoute(CContentNpcShip* ship);
     CCargoScanRoute(CCargoScanRoute const& other);
     virtual ~CCargoScanRoute();
 
@@ -313,7 +313,7 @@ public:
     // out's directives released, out = the scanner's directives (each
     // AddRef'ed), the scanner's own released and erased; returns GetStatus().
     int Update(std::list<CObjListDirective*>* out) override;
-    void SetShip(CContentNpcShip* inShip) override;
+    void SetShip(CContentNpcShip* ship) override;
 
     virtual void SetScanEnabled(bool enabled);
     virtual void Reset();
@@ -381,7 +381,7 @@ public:
     void Reset() override;
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
-    void SetShip(CContentNpcShip* inShip) override;
+    void SetShip(CContentNpcShip* ship) override;
     void OnScanStateChange(bool scanning) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
@@ -483,7 +483,7 @@ public:
     void Reset() override;
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
-    void SetShip(CContentNpcShip* inShip) override;
+    void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
                                 float& outFloat) override;

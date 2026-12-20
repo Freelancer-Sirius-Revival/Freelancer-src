@@ -93,11 +93,11 @@ namespace
 
 // SetPlayer and CMissionObject::GetOrCreatePlayer are called directly, not virtually.
 // Retail: 0x06f4b0d0
-CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
-                                           CRandomMissionData* inData)
-    : CMissionObject(inControllerID, inData)
+CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
+                                           CRandomMissionData* data)
+    : CMissionObject(controllerID, data)
     , CStateMachineGroup(g_MessageRouter)
-    , m_Data(inData)
+    , m_Data(data)
 {
     MissionOffer = m_Data->Description;
     HeartbeatInterval = 1.0f;
@@ -130,9 +130,9 @@ CRandomMissionObject::~CRandomMissionObject()
 
 // Random missions clear the base player's forced resend flag even for an existing record.
 // Retail: 0x06f4b650
-CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
+CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int playerID)
 {
-    CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(inPlayerID);
+    CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(playerID);
     if (record->GetForceResendObjectives())
         record->SetForceResendObjectives(false);
     return record;
@@ -140,12 +140,12 @@ CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
 
 // Rebuild the current roster in group order while retaining names seen earlier.
 // Retail: 0x06f4c3b0
-void CRandomMissionObject::SetPlayer(unsigned int inPlayerID)
+void CRandomMissionObject::SetPlayer(unsigned int playerID)
 {
     m_PlayerStateMap.clear();
     m_PlayerStates.clear();
-    CMissionObject::SetPlayer(inPlayerID);
-    if (inPlayerID == 0)
+    CMissionObject::SetPlayer(playerID);
+    if (playerID == 0)
     {
         PlayerID = 0;
         PlayerState = nullptr;
@@ -301,14 +301,14 @@ void CRandomMissionObject::FailMission(int reason)
 }
 
 // Retail: 0x06f4c830
-void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
+void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, int reason)
 {
     unsigned int const group = (unsigned int)m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
         ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
-    ChangePlayerReputation(inPlayerID, group, rate, false, true);
-    RemovePlayerByID(inPlayerID);
-    m_PlayerStateMap.erase(inPlayerID);
+    ChangePlayerReputation(playerID, group, rate, false, true);
+    RemovePlayerByID(playerID);
+    m_PlayerStateMap.erase(playerID);
     m_PlayerStates.clear();
     for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
          it != m_PlayerStateMap.end(); ++it)
@@ -317,7 +317,7 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reas
         CMissionObject::SetPlayer(m_PlayerStateMap.begin()->first);
     else
         CMissionObject::SetPlayer(0);
-    CContentPlayerState* state = FindContentPlayerState(inPlayerID);
+    CContentPlayerState* state = FindContentPlayerState(playerID);
     if (state == nullptr)
         return;
     state->SetFlags(0);
@@ -342,9 +342,9 @@ void CRandomMissionObject::RefreshAllObjectives()
 
 // Send objectives only when the path, docking marker or multiplayer count changes.
 // Retail: 0x06f4b720
-void CRandomMissionObject::RefreshObjectives(unsigned int inPlayerID)
+void CRandomMissionObject::RefreshObjectives(unsigned int playerID)
 {
-    CMissionPlayer* record = GetOrCreatePlayer(inPlayerID);
+    CMissionPlayer* record = GetOrCreatePlayer(playerID);
     if (record == nullptr)
         return;
     bool pathChanged = false;
@@ -467,29 +467,29 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
 
 // Record each change by player name and faction. A forced change skips the duplicate check.
 // Retail: 0x06f4cd50
-void CRandomMissionObject::ChangePlayerReputation(unsigned int inPlayerID, unsigned int group,
+void CRandomMissionObject::ChangePlayerReputation(unsigned int playerID, unsigned int group,
                                                   float delta, bool force, bool empathy)
 {
-    if (!force && HasReputationEntry(inPlayerID, group))
+    if (!force && HasReputationEntry(playerID, group))
         return;
     std::wstring name;
-    pub::Player::GetName(inPlayerID, name);
+    pub::Player::GetName(playerID, name);
     // The pair lives to the end of the function; the insert takes a converted
     // pair<const wstring, uint> copy that dies right after the insert.
     std::pair<std::wstring, unsigned int> const entry(name, group);
     m_ReputationChanges.insert(std::multimap<std::wstring, unsigned int>::value_type(entry));
     int reputation = 0;
-    pub::Player::GetRep(inPlayerID, reputation);
+    pub::Player::GetRep(playerID, reputation);
     ApplyFactionReputationChange(reputation, delta, group, empathy);
 }
 
 // Apply empathy without checking or updating the mission's record of reputation changes.
 // Retail: 0x06f4cf50
-void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int inPlayerID, unsigned int group,
+void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, unsigned int group,
                                                         float delta)
 {
     int reputation = 0;
-    pub::Player::GetRep(inPlayerID, reputation);
+    pub::Player::GetRep(playerID, reputation);
     ApplyFactionReputationChange(reputation, delta, group, true);
 }
 
@@ -513,10 +513,10 @@ void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float
 // The walk from the name's first entry runs to the end of the multimap,
 // not of the name's range: any entry from there on with value group answers true.
 // Retail: 0x06f4d090
-bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned int group)
+bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, unsigned int group)
 {
     std::wstring name;
-    pub::Player::GetName(inPlayerID, name);
+    pub::Player::GetName(playerID, name);
     std::multimap<std::wstring, unsigned int>::iterator it = m_ReputationChanges.lower_bound(name);
     if (it != m_ReputationChanges.end() && name < it->first)
         it = m_ReputationChanges.end();
@@ -531,9 +531,9 @@ bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned 
 // pub::GetSystem writes into offerSystem, which starts as systemID, so a failed lookup
 // compares equal to systemID.
 // Retail: 0x06f4be60
-void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsigned int systemID)
+void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, unsigned int systemID)
 {
-    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(inPlayerID);
+    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(playerID);
     if (entry == m_PlayerStateMap.end())
         return;
     CContentPlayerState* state = entry->second;
@@ -558,19 +558,20 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsi
 
 // Rejoin after a load, then discard the old mission player record.
 // Retail: 0x06f4bd30
-void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
+void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
 {
-    CContentPlayerState* state = FindContentPlayerState(inPlayerID);
-    if (PlayerID == inPlayerID)
+    CContentPlayerState* state = FindContentPlayerState(playerID);
+    if (PlayerID == playerID)
         PlayerState = state;
     state->JoinMission(&ControllerID, state->GetPlayerID(), false, 0);
-    m_PlayerStateMap.insert(std::map<unsigned int, CContentPlayerState*>::value_type(inPlayerID, nullptr))
+    m_PlayerStateMap.insert(
+        std::map<unsigned int, CContentPlayerState*>::value_type(playerID, nullptr))
         .first->second = state;
     m_PlayerStates.clear();
     for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
          it != m_PlayerStateMap.end(); ++it)
         m_PlayerStates.push_back(FindContentPlayerState(it->first));
-    CMissionPlayer* record = FindPlayer(inPlayerID);
+    CMissionPlayer* record = FindPlayer(playerID);
     if (record != nullptr)
     {
         record->PlayerState = state;
@@ -580,32 +581,33 @@ void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
 
 // Alone in his group, the player aborts the mission.
 // Retail: 0x06f4c610
-void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* inPlayerID)
+void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* playerID)
 {
-    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(*inPlayerID);
+    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(*playerID);
     if (entry == m_PlayerStateMap.end())
         return;
     std::vector<unsigned int> members;
     entry->second->GetGroupMembers(&members);
     if (members.size() > 1)
-        pub::Player::RemoveFromGroup(*inPlayerID);
+        pub::Player::RemoveFromGroup(*playerID);
     else
         FailMission(RM_FAIL_LEFT_GROUP);
 }
 
 // Unlike the ctor, the two mission messages are not broadcast.
 // Retail: 0x06f4caa0
-void CRandomMissionObject::AddGroupMember(unsigned int inPlayerID)
+void CRandomMissionObject::AddGroupMember(unsigned int playerID)
 {
-    if (m_PlayerStateMap.find(inPlayerID) != m_PlayerStateMap.end())
+    if (m_PlayerStateMap.find(playerID) != m_PlayerStateMap.end())
         return;
     if (m_PlayerStates.empty())
         return;
-    if (!m_PlayerStates[0]->IsGroupMember(inPlayerID))
+    if (!m_PlayerStates[0]->IsGroupMember(playerID))
         return;
-    CContentPlayerState* found = FindContentPlayerState(inPlayerID);
+    CContentPlayerState* found = FindContentPlayerState(playerID);
     std::map<unsigned int, CContentPlayerState*>::iterator entry =
-        m_PlayerStateMap.insert(std::map<unsigned int, CContentPlayerState*>::value_type(inPlayerID, found))
+        m_PlayerStateMap.insert(
+            std::map<unsigned int, CContentPlayerState*>::value_type(playerID, found))
             .first;
     CContentPlayerState* state = entry->second;
     m_PlayerStates.push_back(state);

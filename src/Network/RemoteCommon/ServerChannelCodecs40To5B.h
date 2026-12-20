@@ -270,10 +270,10 @@ public:
     ~CServerLoadHintPacket() override;
     CServerLoadHintPacket(const CServerLoadHintPacket&) = delete;
     CServerLoadHintPacket& operator=(const CServerLoadHintPacket&) = delete;
-    void SetData(const unsigned char* inData, unsigned int inSize);
+    void SetData(const unsigned char* data, unsigned int size);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
+    unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket)
     {
@@ -319,7 +319,7 @@ public:
     ~CServerPlayerListPacket() override;
     CServerPlayerListPacket(const CServerPlayerListPacket&) = delete;
     CServerPlayerListPacket& operator=(const CServerPlayerListPacket&) = delete;
-    void SetEntry(const wchar_t* inName, unsigned int inPlayerID);
+    void SetEntry(const wchar_t* name, unsigned int playerID);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -413,7 +413,7 @@ public:
     void SetPlayerID(unsigned int value);
     void SetAffiliation(unsigned int value);
     void SetGroupID(unsigned int value);
-    void SetMission(unsigned int inMissionID, unsigned int inMissionSetBy);
+    void SetMission(unsigned int missionID, unsigned int missionSetBy);
     void SetText(const std::wstring& source);
     void SetSystemID(unsigned int value);
     void SetRank(unsigned short value);

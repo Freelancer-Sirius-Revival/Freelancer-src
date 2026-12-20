@@ -18,8 +18,8 @@ struct NpcNameRequest
 {
     NpcNameRequest();
     // RankLevel and ShipArchID are left unwritten.
-    NpcNameRequest(int inNameIndex, int inFormationSize, int inEscortNumber, int inDesig,
-                    int inDesigNumber);
+    NpcNameRequest(int nameIndex, int formationSize, int escortNumber, int desig,
+                    int desigNumber);
 
     // Unused members of the original are left out; the note below marks them.
     // Index into the faction's name ids; non-zero builds the ship-type name

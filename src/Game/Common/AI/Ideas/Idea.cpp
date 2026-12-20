@@ -38,16 +38,16 @@ CBaseIdea::CBaseIdea()
 // the system manager is null. CStopIdea, CMoveIdea, CFaceIdea, CMatchThrottle2Idea and
 // CSplineMoveIdea override it.
 // Retail: 0x062d7920
-bool CBaseIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
+bool CBaseIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
 {
-    if (inObject == nullptr || inHandle == nullptr)
+    if (object == nullptr || handle == nullptr)
     {
         return false;
     }
 
-    m_Handle = inHandle;
-    m_Context = inContext;
-    m_Object = inObject;
+    m_Handle = handle;
+    m_Context = context;
+    m_Object = object;
     m_Attached = 1;
     return true;
 }
@@ -71,7 +71,8 @@ CStopIdea::CStopIdea()
 
 // Succeeds without storing anything.
 // Retail: 0x062d76a0
-bool CStopIdea::SetContext(IObjRW* /*inObject*/, SystemManager* /*inHandle*/, IBehaviorManager* /*inContext*/)
+bool CStopIdea::SetContext(IObjRW* /*object*/, SystemManager* /*handle*/,
+                           IBehaviorManager* /*context*/)
 {
     return true;
 }

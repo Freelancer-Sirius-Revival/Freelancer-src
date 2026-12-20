@@ -30,8 +30,8 @@ public:
     // Nothing.
     virtual void Update(float delta);
 
-    // m_Location = inLocation, m_Behavior = inBehavior.
-    void Set(unsigned inLocation, int inBehavior);
+    // m_Location = location, m_Behavior = behavior.
+    void Set(unsigned location, int behavior);
 
     unsigned GetLocation() const { return m_Location; }
     int GetBehavior() const { return m_Behavior; }

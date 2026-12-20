@@ -62,7 +62,7 @@ struct MissionNNPath
     // "nnpath = ..." line of the trigger save.
     void Save(FILE* file);
     // The "nnpath" key of the trigger load; starts the path.
-    void Load(INIReader* reader, CMissionObject* inMission);
+    void Load(INIReader* reader, CMissionObject* mission);
     // Resolves the destination, rebuilds the legs (BuildNNPath) and the type 5 objectives
     // (BuildPathObjectives).
     void Rebuild();

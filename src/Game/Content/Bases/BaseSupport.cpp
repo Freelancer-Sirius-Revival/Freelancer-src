@@ -182,7 +182,7 @@ namespace
         unsigned int m_ControllerID;
 
     public:
-        explicit CBaseSupport(unsigned int const& inControllerID);
+        explicit CBaseSupport(unsigned int const& controllerID);
         ~CBaseSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
@@ -193,8 +193,8 @@ namespace
 
     // No heartbeat is registered.
     // Retail: 0x06eb4ad0
-    CBaseSupport::CBaseSupport(unsigned int const& inControllerID)
-        : m_ControllerID(inControllerID)
+    CBaseSupport::CBaseSupport(unsigned int const& controllerID)
+        : m_ControllerID(controllerID)
     {
         LoadGenericScripts("scripts\\gcs\\genericScripts.ini");
     }

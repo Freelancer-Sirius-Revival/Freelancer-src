@@ -511,7 +511,7 @@ struct ChatID // retail: CHAT_ID
     unsigned int ID;
 
     ChatID() : ID(0) {}
-    ChatID(unsigned int inID) : ID(inID) {}
+    ChatID(unsigned int id) : ID(id) {}
     unsigned short GetPlayerID() const { return (unsigned short)(ID & 0xFFFF); }
 };
 

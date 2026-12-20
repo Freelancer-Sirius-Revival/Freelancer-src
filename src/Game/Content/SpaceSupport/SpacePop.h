@@ -65,10 +65,10 @@ struct SpawnRequest
     // A copy of the exclusion spheres applicable to this system.
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
-    SpawnRequest(bool inArrival, unsigned int inZoneList, unsigned int inControllerID,
-                  CContentPlayerShip* inPlayerShip, SpaceObjPlacement const& inPlacement,
-                  Vector const& inVelocity,
-                  std::vector<SpacePopExclusionSphere> const* inExclusionSpheres);
+    SpawnRequest(bool arrival, unsigned int zoneList, unsigned int controllerID,
+                  CContentPlayerShip* playerShip, SpaceObjPlacement const& placement,
+                  Vector const& velocity,
+                  std::vector<SpacePopExclusionSphere> const* exclusionSpheres);
 };
 
 // SpacePop's controller ID, written by the CSpacePop constructor. Read by

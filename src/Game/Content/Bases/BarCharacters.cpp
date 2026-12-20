@@ -127,11 +127,11 @@ BarOffer& BarOffer::operator=(BarOffer const& other)
     return *this;
 }
 
-CBarMissionOffer::CBarMissionOffer(BarMissionOfferData const* inData)
+CBarMissionOffer::CBarMissionOffer(BarMissionOfferData const* data)
 {
-    m_Data.Loader = inData->Loader;
-    m_Data.Mission = inData->Mission;
-    m_Data.Type = inData->Type.Data;
+    m_Data.Loader = data->Loader;
+    m_Data.Mission = data->Mission;
+    m_Data.Type = data->Type.Data;
 }
 
 // Retail: 0x06ea7b90

@@ -16,9 +16,9 @@
 #include "Render/IRenderPipeline.h"
 
 // Retail: 0x00564280
-CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* inOwner)
+CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* owner)
     : IMEInputBox(ClientConfirmPlayerFont()->GetLogFont())
-    , m_Owner(inOwner)
+    , m_Owner(owner)
     , m_TextString(nullptr)
     , m_CompositionString(nullptr)
 {

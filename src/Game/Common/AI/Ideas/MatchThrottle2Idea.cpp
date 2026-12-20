@@ -101,14 +101,15 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
 // Derive the divisors for the throttle correction from the time to reach full speed
 // under cruise and engine power.
 // Retail: 0x062d5b50
-bool CMatchThrottle2Idea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
+bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* handle,
+                                     IBehaviorManager* context)
 {
-    if (inObject == nullptr || inHandle == nullptr)
+    if (object == nullptr || handle == nullptr)
         return false;
 
-    m_Handle = inHandle;
-    m_Object = inObject;
-    m_Context = inContext;
+    m_Handle = handle;
+    m_Object = object;
+    m_Context = context;
     m_Attached = 1;
 
     IObjInspect const* const owner = m_Object;

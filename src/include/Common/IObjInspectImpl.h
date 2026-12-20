@@ -427,7 +427,7 @@ public:
     int GetAtmosphereRange(float& outRange) const override;  // retail: get_atmosphere_range
     int IsUsingTradelane(bool* outUsing) const override;  // retail: is_using_tradelane
     // retail: get_lane_start
-    int GetLaneStart(IObjInspect const* ring, IObjInspect const*& inOutLane,
+    int GetLaneStart(IObjInspect const* ring, IObjInspect const*& outLane,
                        Vector& outStart, Vector& outDirection) const override;
     // retail: get_lane_direction
     int GetLaneDirection(Transform const& xform, bool* outDir) const override;

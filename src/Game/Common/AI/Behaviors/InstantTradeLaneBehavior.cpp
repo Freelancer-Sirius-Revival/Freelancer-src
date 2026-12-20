@@ -7,8 +7,8 @@
 #include "Common/SystemManager.h"
 
 // Retail: 0x062cee50
-CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
-    : CBehavior(inTypeID)
+CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int typeID)
+    : CBehavior(typeID)
     , m_LaneState(ITL_STATE_START)
     , m_EntranceRing(nullptr)
     , m_SecondRing(nullptr)

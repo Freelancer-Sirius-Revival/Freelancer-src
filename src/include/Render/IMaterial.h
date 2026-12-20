@@ -50,7 +50,7 @@ struct IMaterial : IDAComponent
     // outDesc receives one 0x4C-byte property descriptor.
     virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) = 0;
     // Copy the live property into the caller's typed value.
-    virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) = 0;
+    virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) = 0;
     virtual Genresult DACOM_API SetParameterValue(unsigned long index, void* value) = 0;
     virtual const char* __thiscall ClassName() = 0;
     virtual ~IMaterial() noexcept(false) {}

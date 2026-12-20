@@ -43,8 +43,8 @@ namespace
     // Share one target list across all queries in this AI tick, including early exits.
     struct TimerTableKeepCacheScope
     {
-        explicit TimerTableKeepCacheScope(SystemManagerTimerTable* inTable)
-            : Table(inTable)
+        explicit TimerTableKeepCacheScope(SystemManagerTimerTable* table)
+            : Table(table)
         {
             Table->SetKeepCache(1);
         }

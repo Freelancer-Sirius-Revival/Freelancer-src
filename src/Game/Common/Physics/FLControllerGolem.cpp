@@ -77,8 +77,8 @@ FLControllerGolemParms::FLControllerGolemParms()
 class CFLControllerGolem : public IVP_Controller_Golem  // retail: FLControllerGolem
 {
 public:
-    CFLControllerGolem(IVP_Real_Object* inBody, FLControllerGolemParms const& parms)
-        : IVP_Controller_Golem(inBody, parms)
+    CFLControllerGolem(IVP_Real_Object* body, FLControllerGolemParms const& parms)
+        : IVP_Controller_Golem(body, parms)
     {
     }
 
@@ -97,8 +97,9 @@ public:
 // Both arguments go unchanged to the IVP_Controller_Motion constructor; this level then fills
 // its own fields.
 // Retail: 0x06343050
-IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* inBody, FLControllerGolemParms const& parms)
-    : IVP_Controller_Motion(inBody, parms)
+IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* body,
+                                           FLControllerGolemParms const& parms)
+    : IVP_Controller_Motion(body, parms)
 {
     // This level's own fields.
     SmoothedPositionErrorSq = 0.0f;
@@ -166,39 +167,39 @@ void IVP_Controller_Golem::reset_time(IVP_Time delta)
 
 // Stores the target position and speed with their time stamp and wakes the core.
 // Retail: 0x06343580
-void IVP_Controller_Golem::set_target_position(Vector const& inTargetPosition,
-                                               Vector const& inTargetSpeed,
+void IVP_Controller_Golem::set_target_position(Vector const& targetPosition,
+                                               Vector const& targetSpeed,
                                                IVP_Time const& time)
 {
     // The stamp is copied as two raw dwords.
     TargetPositionTime[0] = time.time_base;
     TargetPositionTime[1] = time.time_offset;
 
-    TargetPosition.set(inTargetPosition.x, inTargetPosition.y, inTargetPosition.z);
-    TargetSpeed.set(inTargetSpeed.x, inTargetSpeed.y, inTargetSpeed.z);
+    TargetPosition.set(targetPosition.x, targetPosition.y, targetPosition.z);
+    TargetSpeed.set(targetSpeed.x, targetSpeed.y, targetSpeed.z);
 
     // Enqueue the core for wakeup. No test on Core.
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
 // Retail: 0x06343670
-void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
+void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* targetQuat,
                                                  IVP_Time const& time,
-                                                 IVP_U_Quat const* inTargetRotQuatOrNull,
+                                                 IVP_U_Quat const* targetRotQuatOrNull,
                                                  float deltaTime)
 {
     // (X,Y,Z,W) order, straight onto IVP_U_Quat's x/y/z/w.
-    TargetQuat.x = inTargetQuat->x;
-    TargetQuat.y = inTargetQuat->y;
-    TargetQuat.z = inTargetQuat->z;
-    TargetQuat.w = inTargetQuat->w;
+    TargetQuat.x = targetQuat->x;
+    TargetQuat.y = targetQuat->y;
+    TargetQuat.z = targetQuat->z;
+    TargetQuat.w = targetQuat->w;
 
-    if (inTargetRotQuatOrNull != nullptr)
+    if (targetRotQuatOrNull != nullptr)
     {
-        TargetRotQuat.x = inTargetRotQuatOrNull->x;
-        TargetRotQuat.y = inTargetRotQuatOrNull->y;
-        TargetRotQuat.z = inTargetRotQuatOrNull->z;
-        TargetRotQuat.w = inTargetRotQuatOrNull->w;
+        TargetRotQuat.x = targetRotQuatOrNull->x;
+        TargetRotQuat.y = targetRotQuatOrNull->y;
+        TargetRotQuat.z = targetRotQuatOrNull->z;
+        TargetRotQuat.w = targetRotQuatOrNull->w;
         bHasTargetRotQuat = 1;
         InvRotDeltaTime = 1.0f / deltaTime;
     }

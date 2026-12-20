@@ -55,11 +55,12 @@ namespace CmnAsteroid
     // stream), burns 0-3 extra steps, then (unless freq < 0) rolls one probability draw
     // against freq and returns false when the cube is empty. Otherwise draws one axis-preset
     // index per axis from rot and composes three row-mixing rotations (rows 1&2, then 0&2,
-    // then 0&1) directly into *inOutOrient, so the caller must pre-initialize *inOutOrient
+    // then 0&1) directly into *outOrient, so the caller must pre-initialize *outOrient
     // (every caller passes an identity matrix; composing 90-degree-multiple presets onto
     // identity is what gives AsteroidField its axis-aligned cube "snap" rotations).
     // retail: compute_cube_orientation
-    COMMON_API bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, AxisRotations const& rot, float freq);
+    COMMON_API bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient,
+                                                   AxisRotations const& rot, float freq);
 
     // AsteroidField::Load's "[LootableZone]" record, one per block: the four ids cleared, the
     // counts and difficulties defaulting to 1/1/1/1/100/1. The dynamic_loot_* keys fill the
@@ -314,7 +315,7 @@ namespace CmnAsteroid
         void SetEmptyFreq(float freq);  // retail: set_empty_freq
 
         // Called only from freelancer.exe (the CliAsteroid load), not from Common.dll.
-        void SetZone(Universe::IZone const* inZone);  // retail: set_zone
+        void SetZone(Universe::IZone const* zone);    // retail: set_zone
 
         int AddRef();
         int Release();

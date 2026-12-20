@@ -42,10 +42,10 @@ void CRoomButton::Update(float /*Delta*/)
 }
 
 // Retail: 0x0044d310
-void CRoomButton::Set(unsigned inLocation, int inBehavior)
+void CRoomButton::Set(unsigned location, int behavior)
 {
-    m_Location = inLocation;
-    m_Behavior = inBehavior;
+    m_Location = location;
+    m_Behavior = behavior;
 }
 
 // One room button per RoomData hotspot (the hotspot count re-read every pass) by the hotspot's

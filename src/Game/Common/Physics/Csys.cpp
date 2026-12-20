@@ -644,9 +644,9 @@ Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 
 // The Csys as a Transform, to SetInstanceMatrix.
 // Retail: 0x06307960
-void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
+void __cdecl DALibEngineSetCsys(long handle, Csys const& csys)
 {
-    Transform xform = inCsys.GetTransform();
+    Transform xform = csys.GetTransform();
     DALib::g_Engine->SetInstanceMatrix(handle, &xform);
 }
 

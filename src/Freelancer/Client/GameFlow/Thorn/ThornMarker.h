@@ -16,7 +16,7 @@
 struct CThornMarker : CThornComponent
 {
     // Base ctor, Pos 0, Orient identity.
-    CThornMarker(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+    CThornMarker(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
@@ -38,7 +38,7 @@ private:
 struct CThornMarkerReference : CThornReference
 {
     // Base ctor, m_Target = null.
-    CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
+    CThornMarkerReference(Csys const& scriptFrame, GFScript* owner,
                           ThornEntitySnap const* desc);
 
     // No virtual function of its own: the transform, position, orientation, Stop and

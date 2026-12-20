@@ -776,8 +776,8 @@ namespace
     // dropped on scope exit.
     struct ScopedFlagByte
     {
-        explicit ScopedFlagByte(unsigned char* inFlag)
-            : Flag(inFlag)
+        explicit ScopedFlagByte(unsigned char* flag)
+            : Flag(flag)
         {
             *Flag = 1;
         }

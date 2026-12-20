@@ -1154,8 +1154,9 @@ namespace
 // Read the shared geometry before the face groups. Material resolution can fail without
 // preventing the mesh from loading.
 // Retail: 0x06c23fd0
-int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
-                       IMaterialLibrary* inLibrary, int tristrips)
+int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
+                       IVertexBufferManager* vbManager,
+                       IMaterialLibrary* library, int tristrips)
 {
     file->ResolvePath(m_Name, "", MAX_PATH);
     m_Flags &= ~TRI_MESH_ARCH_LOADED;
@@ -1305,38 +1306,38 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
                 file->OpenNode("..");
             }
         }
-        if (m_MaterialLibrary != inLibrary)
+        if (m_MaterialLibrary != library)
         {
             if (m_MaterialLibrary != nullptr)
             {
                 m_MaterialLibrary->Release();
                 m_MaterialLibrary = nullptr;
             }
-            m_MaterialLibrary = inLibrary;
-            if (inLibrary != nullptr)
-                inLibrary->AddRef();
+            m_MaterialLibrary = library;
+            if (library != nullptr)
+                library->AddRef();
         }
-        if (m_Pipeline != inPipeline)
+        if (m_Pipeline != pipeline)
         {
             if (m_Pipeline != nullptr)
             {
                 m_Pipeline->Release();
                 m_Pipeline = nullptr;
             }
-            m_Pipeline = inPipeline;
-            if (inPipeline != nullptr)
-                inPipeline->AddRef();
+            m_Pipeline = pipeline;
+            if (pipeline != nullptr)
+                pipeline->AddRef();
         }
-        if (m_VBManager != inVBManager)
+        if (m_VBManager != vbManager)
         {
             if (m_VBManager != nullptr)
             {
                 m_VBManager->Release();
                 m_VBManager = nullptr;
             }
-            m_VBManager = inVBManager;
-            if (inVBManager != nullptr)
-                inVBManager->AddRef();
+            m_VBManager = vbManager;
+            if (vbManager != nullptr)
+                vbManager->AddRef();
         }
         m_HookFacet.HookUpMaterials();
         file->OpenNode("..");

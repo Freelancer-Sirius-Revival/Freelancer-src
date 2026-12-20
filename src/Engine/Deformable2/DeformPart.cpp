@@ -82,7 +82,7 @@ void DeformPart::Reset()
 
 // Take over the mesh references and reserve capacity for the largest LOD in each buffer.
 // Retail: 0x065f67f0
-unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count)
+unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
 {
     if (LOD != holder)
     {
@@ -113,7 +113,7 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes,
     index = 0;
     while (index < MeshCount)
     {
-        Meshes[index] = inMeshes[index];
+        Meshes[index] = meshes[index];
         const int vertexCapacity = Meshes[index]->GetVertexCapacity();
         if (vertexCapacity > maxVertexCapacity)
             maxVertexCapacity = vertexCapacity;

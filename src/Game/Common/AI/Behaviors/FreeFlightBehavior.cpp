@@ -10,8 +10,8 @@
 #include "Common/SystemManager.h"
 
 // Retail: 0x062c6d10
-CFreeFlightBehavior::CFreeFlightBehavior(int inTypeID)
-    : CGotoBehavior(inTypeID)
+CFreeFlightBehavior::CFreeFlightBehavior(int typeID)
+    : CGotoBehavior(typeID)
 {
 }
 

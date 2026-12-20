@@ -202,7 +202,7 @@ struct CStarSphere;
 // The star a star solar carries: glow, corona, lens flare and spines.
 struct CStarSphere
 {
-    explicit CStarSphere(IObjInspect* inOwner);
+    explicit CStarSphere(IObjInspect* owner);
     virtual ~CStarSphere();
     virtual int Load(char const* iniPath, char const* nickname);
     virtual void UpdateIntensity(float dt);

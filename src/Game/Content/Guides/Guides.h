@@ -57,9 +57,9 @@ public:
     int Type;                                    // GuideType, CreateGuide's switch
     CContentNpcShip* Ship;                       // the NPC ship's constructor stores itself
 
-    CGuideDescBase(int inType, CContentNpcShip* inShip)
-        : Type(inType)
-        , Ship(inShip)
+    CGuideDescBase(int type, CContentNpcShip* ship)
+        : Type(type)
+        , Ship(ship)
     {
     }
 };
@@ -132,8 +132,8 @@ struct CGuideDesc : public CGuideDescBase
     }
 
     // The default values with Type and Ship.
-    CGuideDesc(int inType, CContentNpcShip* inShip)
-        : CGuideDescBase(inType, inShip)
+    CGuideDesc(int type, CContentNpcShip* ship)
+        : CGuideDescBase(type, ship)
     {
     }
 
@@ -171,8 +171,8 @@ class CMetaBehavior : public CGuideDescBase
 public:
     FixedString<0x100> Line;                         // the whole value line
 
-    CMetaBehavior(int inType, CContentNpcShip* inShip)
-        : CGuideDescBase(inType, inShip)
+    CMetaBehavior(int type, CContentNpcShip* ship)
+        : CGuideDescBase(type, ship)
     {
         Line.Clear();
     }
@@ -277,9 +277,9 @@ public:
         (void)msgID;
         (void)parms;
     }
-    virtual void SetShip(CContentNpcShip* inShip)
+    virtual void SetShip(CContentNpcShip* ship)
     {
-        m_Ship = inShip;
+        m_Ship = ship;
     }
     virtual bool IsDone()
     {
@@ -323,6 +323,6 @@ public:
     }
 };
 
-// Builds the guide of desc->Type and stores it in *inOutGuide; the previous guide is released
-// (a type without a guide leaves *inOutGuide null). Returns *inOutGuide != null.
-bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide);
+// Builds the guide of desc->Type and stores it in *outGuide; the previous guide is released
+// (a type without a guide leaves *outGuide null). Returns *outGuide != null.
+bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide);

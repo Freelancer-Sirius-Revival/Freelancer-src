@@ -18,7 +18,7 @@
 class CCommonBufferPacketBase : public CDAPacket
 {
 public:
-    CCommonBufferPacketBase(unsigned int id, bool inNullTerminate);
+    CCommonBufferPacketBase(unsigned int id, bool nullTerminate);
     ~CCommonBufferPacketBase() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
@@ -26,11 +26,11 @@ public:
         unsigned int* outLength) override;
 
     // BorrowData leaves ownership unchanged. AdoptData transfers it to the packet.
-    void BorrowData(unsigned char* inData, unsigned int size);
-    void AdoptData(unsigned char* inData, unsigned int size);
+    void BorrowData(unsigned char* data, unsigned int size);
+    void AdoptData(unsigned char* data, unsigned int size);
     // Both copy the bytes. CopyDataIfNull reuses an existing buffer without resizing it.
-    void CopyData(const void* inData, unsigned int size);
-    void CopyDataIfNull(const void* inData, unsigned int size);
+    void CopyData(const void* data, unsigned int size);
+    void CopyDataIfNull(const void* data, unsigned int size);
 
     unsigned char* Data;
     unsigned int DataSize; // The constructor leaves this unset.

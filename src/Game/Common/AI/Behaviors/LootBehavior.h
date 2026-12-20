@@ -28,7 +28,7 @@ public:
         unsigned char Directed;
     };
 
-    explicit CLootBehavior(int inTypeID);
+    explicit CLootBehavior(int typeID);
     // The members' own destructors clear m_Target's, m_Face's and m_Move's watchers;
     // ~CBehavior runs after.
     ~CLootBehavior() override;

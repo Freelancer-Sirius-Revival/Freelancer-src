@@ -46,11 +46,11 @@ CI3DMathEngine* GetShipMathEngine()
 
 // Disable collisions and take control of the ship for the approach.
 // Retail: 0x00542b70
-CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
+CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock)
 {
     // With no Ship nothing else is written.
     m_Elapsed = 0.0f;
-    m_Gameobj = inShip;
+    m_Gameobj = shipGameobj;
     if (m_Gameobj == nullptr)
         return;
 
@@ -158,13 +158,13 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
 
 // Without a gate effect, both endpoints use the ship's current frame.
 // Retail: 0x00542f10
-CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, unsigned inGateType)
+CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsigned gateType)
 {
-    m_Ship = inShip;
+    m_Ship = ship;
     m_Done = false;
     m_Elapsed = 0.0f;
-    m_Duration = inDuration;
-    m_GateType = inGateType;
+    m_Duration = duration;
+    m_GateType = gateType;
 
     // Only a ship whose object is a CLASS_EQ_OBJ; otherwise the rest of the object stays
     // unwritten.

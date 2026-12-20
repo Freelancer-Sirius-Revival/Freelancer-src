@@ -81,7 +81,7 @@ enum RmMissionType : unsigned char
 class CRmOffer : public IRmTextParamSource, public CContentRefObject
 {
 public:
-    explicit CRmOffer(RmMachineType inMachineType);
+    explicit CRmOffer(RmMachineType machineType);
     CRmOffer(CRmOffer const&) = delete;
     CRmOffer& operator=(CRmOffer const&) = delete;
     ~CRmOffer() override;
@@ -192,11 +192,11 @@ public:
     bool IsValid() override;
     // A new member copy, then its CloneLines.
     CRmConversationBase* Clone() override;
-    virtual void SetTrigger(int inTrigger);
+    virtual void SetTrigger(int trigger);
     virtual int GetTrigger();
     virtual void MarkReady();
     virtual float GetDelay();
-    virtual void SetDelay(float inDelay);
+    virtual void SetDelay(float delay);
 
 private:
     bool m_Ready = false;
@@ -406,7 +406,7 @@ public:
 class CRmVignetteOffer : public CRmOffer
 {
 public:
-    explicit CRmVignetteOffer(RmMachineType inMachineType);
+    explicit CRmVignetteOffer(RmMachineType machineType);
     // ReleaseTargetName, then the members.
     ~CRmVignetteOffer() override;
 
@@ -430,7 +430,7 @@ private:
     // it.
     void ReleaseTargetName();
     // Over groups' ships, each critical loot (RM_LOOT_CRITICAL) sets *outLoot and adds its
-    // units to *inOutCount; a ship's loot scan stops once the count exceeds 1.
+    // units to *outCount; a ship's loot scan stops once the count exceeds 1.
     void CountCriticalLoot(std::vector<RmShipGroup> const* groups,
-                           RmCriticalLoot const** outLoot, int* inOutCount) const;
+                           RmCriticalLoot const** outLoot, int* outCount) const;
 };

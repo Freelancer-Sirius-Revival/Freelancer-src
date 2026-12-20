@@ -22,7 +22,7 @@ struct IObjRW;
 class CTrailBehavior : public CBehavior  // retail: TrailBehavior
 {
 public:
-    explicit CTrailBehavior(int inTypeID);
+    explicit CTrailBehavior(int typeID);
     // The members' own destructors release m_DirectiveTarget's, m_Move's, m_Face's and
     // m_MatchThrottle's watchers in reverse order, then ~CBehavior runs.
     ~CTrailBehavior() override;

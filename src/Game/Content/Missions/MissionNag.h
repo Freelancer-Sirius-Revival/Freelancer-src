@@ -99,7 +99,7 @@ public:
 class CActNagGreet : public CAct
 {
 public:
-    explicit CActNagGreet(CMissionScript* inMission);
+    explicit CActNagGreet(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -112,7 +112,7 @@ private:
 class CActNagDistLeaving : public CAct
 {
 public:
-    explicit CActNagDistLeaving(CMissionScript* inMission);
+    explicit CActNagDistLeaving(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -132,7 +132,7 @@ private:
 class CActNagDistTowards : public CAct
 {
 public:
-    explicit CActNagDistTowards(CMissionScript* inMission);
+    explicit CActNagDistTowards(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 
@@ -151,7 +151,7 @@ private:
 class CActNagOff : public CAct
 {
 public:
-    explicit CActNagOff(CMissionScript* inMission);
+    explicit CActNagOff(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Execute() override;
 

@@ -108,14 +108,14 @@ CSaveGameWriter::~CSaveGameWriter()
     Close();
 }
 
-bool CSaveGameWriter::Open(char const* inPath)
+bool CSaveGameWriter::Open(char const* path)
 {
-    m_Path = inPath;
+    m_Path = path;
     // "w+t": the "+" lets Close() read the file back through this handle; the "t"
     // means the CRLFs the text write produces collapse on read-back, so the encoded
     // bytes are LF-only, as the original's saves are (newplayer.fl, encoded offline,
     // has CRLF).
-    File = fopen(inPath, "w+t");
+    File = fopen(path, "w+t");
     return File != nullptr;
 }
 

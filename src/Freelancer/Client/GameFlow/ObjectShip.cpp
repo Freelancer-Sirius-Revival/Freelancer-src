@@ -138,13 +138,13 @@ ObjectShipEngineFX::~ObjectShipEngineFX()
 }
 
 // Retail: 0x00446ca0
-void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex inInstance,
-                                Vector const& inPos, Matrix const& inOrient)
+void ObjectShipEngineFX::Start(unsigned archID, float lifetime, InstanceIndex instance,
+                                Vector const& pos, Matrix const& orient)
 {
     Particles.Destroy();
-    Orient = inOrient;
-    Instance = inInstance;
-    Pos = inPos;
+    Orient = orient;
+    Instance = instance;
+    Pos = pos;
     Stopping = 0;
     Lifetime = 0.0f;
 
@@ -161,7 +161,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
                 if (Particles.Create(arch->VisEffect))
                 {
                     Stopping = 0;
-                    Lifetime = inLifetime;
+                    Lifetime = lifetime;
                     Update(0.0f);
                     return;
                 }
@@ -256,8 +256,8 @@ CObjectShip* GFObjectShip()
 }
 
 // Retail: 0x00446ef0
-CObjectShip::CObjectShip(CRoomRuntime* inOwner, ObjectShipDesc const& desc)
-    : CRoomObject(inOwner),
+CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
+    : CRoomObject(owner),
       m_Ship(nullptr),
       m_LaunchScript(nullptr),
       m_Shadow(0),
@@ -742,8 +742,8 @@ DealerShipDesc::DealerShipDesc()
 }
 
 // Retail: 0x004437d0
-CDealerShipObject::CDealerShipObject(CRoomRuntime* inOwner, DealerShipDesc const& desc)
-    : CRoomObject(inOwner), m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Shadow(0)
+CDealerShipObject::CDealerShipObject(CRoomRuntime* owner, DealerShipDesc const& desc)
+    : CRoomObject(owner), m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Shadow(0)
 {
     m_Visuals.ResetFields();
     Load(desc);

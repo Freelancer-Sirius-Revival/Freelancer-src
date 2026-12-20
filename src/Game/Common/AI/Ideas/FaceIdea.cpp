@@ -50,9 +50,9 @@ CFaceIdea::CFaceIdea()
 // Binds as CBaseIdea::SetContext does, then derives m_AngularDistanceTravelled from the ship's
 // turn rate.
 // Retail: 0x062d6820
-bool CFaceIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
+bool CFaceIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
 {
-    if (!CBaseIdea::SetContext(inObject, inHandle, inContext))
+    if (!CBaseIdea::SetContext(object, handle, context))
         return false;
 
     IObjInspect const* const obj = m_Object;

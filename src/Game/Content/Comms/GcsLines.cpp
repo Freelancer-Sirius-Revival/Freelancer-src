@@ -419,12 +419,12 @@ bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object)
 // Lines
 // =======================================================================================
 
-CGcsLine::CGcsLine(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener)
-    : Speaker(inSpeaker)
-    , Listener(inListener)
+CGcsLine::CGcsLine(CSystemInfo* system, unsigned int speaker, unsigned int listener)
+    : Speaker(speaker)
+    , Listener(listener)
     , VoiceID(0)
     , CostumeID(0)
-    , System(inSystem)
+    , System(system)
     , PermutationIDs(0)
     , CaptionIDs(0)
 {
@@ -553,8 +553,8 @@ void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
 // =======================================================================================
 
 // Retail: 0x06ed6180
-CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* inSystem)
-    : CGcsCloneableLine(inSystem, 0, 0)
+CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* system)
+    : CGcsCloneableLine(system, 0, 0)
 {
 }
 
@@ -711,10 +711,10 @@ CContentGuide* GetShipGuide(CContentSpaceObj* ship)
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ed9330
-CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                 unsigned int inListener,
+CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, unsigned int speaker,
+                                                 unsigned int listener,
                                                  unsigned int terminalType)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
@@ -758,9 +758,9 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* inSystem, unsigned
 }
 
 // Retail: 0x06edf7a0
-CGcsLineAck::CGcsLineAck(CSystemInfo* inSystem, unsigned int inSpeaker,
-                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineAck::CGcsLineAck(CSystemInfo* system, unsigned int speaker,
+                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_MISC_CHATTER))
         return;
@@ -771,9 +771,9 @@ CGcsLineAck::CGcsLineAck(CSystemInfo* inSystem, unsigned int inSpeaker,
 }
 
 // Retail: 0x06ed6dd0
-CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener, unsigned int dockType)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener, unsigned int dockType)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
@@ -798,9 +798,9 @@ CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inS
 }
 
 // Retail: 0x06ed72e0
-CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
@@ -813,10 +813,10 @@ CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* inSystem, unsigned int inS
 // Speak the one-based terminal number. The cutoff for speaking separate digits uses
 // the zero-based index, so terminal 21 still uses a single name.
 // Retail: 0x06ed74d0
-CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener, unsigned int dockType,
+CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener, unsigned int dockType,
                                          int dockIndex)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship's lookup is unused. No rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
@@ -867,9 +867,9 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inS
 }
 
 // Retail: 0x06ed7dc0
-CGcsLineDockStandby::CGcsLineDockStandby(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineDockStandby::CGcsLineDockStandby(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
@@ -883,9 +883,9 @@ CGcsLineDockStandby::CGcsLineDockStandby(CSystemInfo* inSystem, unsigned int inS
 }
 
 // Retail: 0x06ed80d0
-CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                       unsigned int inListener, unsigned int dockType)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* system, unsigned int speaker,
+                                       unsigned int listener, unsigned int dockType)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
@@ -900,9 +900,9 @@ CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* inSystem, unsigned int inSpe
 }
 
 // Retail: 0x06ed8450
-CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                               unsigned int inListener, unsigned int dockType)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* system, unsigned int speaker,
+                                               unsigned int listener, unsigned int dockType)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
@@ -921,9 +921,9 @@ CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* inSystem, unsigned i
 }
 
 // Retail: 0x06ed8810
-CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                           unsigned int inListener, unsigned int targetSystem)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* system, unsigned int speaker,
+                                           unsigned int listener, unsigned int targetSystem)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
@@ -936,10 +936,10 @@ CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* inSystem, unsigned int i
 }
 
 // Retail: 0x06ed8ac0
-CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                 unsigned int inListener,
+CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* system, unsigned int speaker,
+                                                 unsigned int listener,
                                                  unsigned int targetSystem)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
@@ -951,26 +951,26 @@ CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* inSystem, unsigned
 }
 
 // Retail: 0x06ed8d20
-CGcsLineJumpGateOpenAfterDelay::CGcsLineJumpGateOpenAfterDelay(CSystemInfo* inSystem,
-                                                               unsigned int inSpeaker,
-                                                               unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineJumpGateOpenAfterDelay::CGcsLineJumpGateOpenAfterDelay(CSystemInfo* system,
+                                                               unsigned int speaker,
+                                                               unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCKER, "gcs_dockrequest_jumpgateopenafterdelay");
 }
 
 // Retail: 0x06ed8f10
-CGcsLineTradeLaneStart::CGcsLineTradeLaneStart(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                               unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineTradeLaneStart::CGcsLineTradeLaneStart(CSystemInfo* system, unsigned int speaker,
+                                               unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCKER, "gcs_dockrequest_tradelanestart");
 }
 
 // Retail: 0x06ed9100
-CGcsLineThisOurStop::CGcsLineThisOurStop(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineThisOurStop::CGcsLineThisOurStop(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
@@ -982,9 +982,9 @@ CGcsLineThisOurStop::CGcsLineThisOurStop(CSystemInfo* inSystem, unsigned int inS
 }
 
 // Retail: 0x06ed97e0
-CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                   unsigned int inListener, float attitude)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, unsigned int speaker,
+                                   unsigned int listener, float attitude)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_DOCK))
@@ -1036,9 +1036,9 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
 }
 
 // Retail: 0x06ed9f70
-CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                   unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* system, unsigned int speaker,
+                                                   unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested; no rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_DOCK))
@@ -1053,9 +1053,9 @@ CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* inSystem, unsign
 }
 
 // Retail: 0x06eda290
-CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                   unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* system, unsigned int speaker,
+                                                   unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The speaker's own ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
@@ -1072,17 +1072,17 @@ CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsign
 }
 
 // Retail: 0x06eda5a0
-CGcsLineHaileeAngry::CGcsLineHaileeAngry(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineHaileeAngry::CGcsLineHaileeAngry(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_HAIL_HAILEE, "gcs_dhail_angry_response");
 }
 
 // Retail: 0x06eda790
-CGcsLineGoingTo::CGcsLineGoingTo(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                 unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineGoingTo::CGcsLineGoingTo(CSystemInfo* system, unsigned int speaker,
+                                 unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
@@ -1102,9 +1102,9 @@ CGcsLineGoingTo::CGcsLineGoingTo(CSystemInfo* inSystem, unsigned int inSpeaker,
 }
 
 // Retail: 0x06edab00
-CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                           unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* system, unsigned int speaker,
+                                           unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
@@ -1124,9 +1124,9 @@ CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* inSystem, unsigned int i
 }
 
 // Retail: 0x06edae70
-CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                           unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* system, unsigned int speaker,
+                                           unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
@@ -1157,9 +1157,9 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int i
 // Report the outbound cargo or, if empty, the return cargo sought at the destination.
 // With neither good, invalidate this line so the conversation can name just the destination.
 // Retail: 0x06edb260
-CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
@@ -1208,9 +1208,9 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inS
 }
 
 // Retail: 0x06edb720
-CGcsLineTradeIDHome::CGcsLineTradeIDHome(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineTradeIDHome::CGcsLineTradeIDHome(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
@@ -1230,10 +1230,10 @@ CGcsLineTradeIDHome::CGcsLineTradeIDHome(CSystemInfo* inSystem, unsigned int inS
 }
 
 // Retail: 0x06ee11c0
-CGcsLinePlayerHailBlowOff::CGcsLinePlayerHailBlowOff(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLinePlayerHailBlowOff::CGcsLinePlayerHailBlowOff(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
@@ -1244,10 +1244,10 @@ CGcsLinePlayerHailBlowOff::CGcsLinePlayerHailBlowOff(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06ee13b0
-CGcsLinePlayerHailCombatBlowOff::CGcsLinePlayerHailCombatBlowOff(CSystemInfo* inSystem,
-                                                                 unsigned int inSpeaker,
-                                                                 unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLinePlayerHailCombatBlowOff::CGcsLinePlayerHailCombatBlowOff(CSystemInfo* system,
+                                                                 unsigned int speaker,
+                                                                 unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // CGcsLinePlayerHailBlowOff with its own name.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
@@ -1259,10 +1259,10 @@ CGcsLinePlayerHailCombatBlowOff::CGcsLinePlayerHailCombatBlowOff(CSystemInfo* in
 }
 
 // Retail: 0x06ee15a0
-CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
@@ -1301,10 +1301,10 @@ bool CGcsLine::HasCombatVoiceRoles()
 }
 
 // Retail: 0x06edba90
-CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* inSystem,
-                                                         unsigned int inSpeaker,
+CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* system,
+                                                         unsigned int speaker,
                                                          unsigned int unused)
-    : CGcsLine(inSystem, inSpeaker, 0)
+    : CGcsLine(system, speaker, 0)
 {
     // Listener = 0 (the third argument is never read).
     (void)unused;
@@ -1312,9 +1312,9 @@ CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06edbc80
-CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* inSystem, unsigned int inSpeaker,
+CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker,
                                                    unsigned int unused)
-    : CGcsLine(inSystem, inSpeaker, 0)
+    : CGcsLine(system, speaker, 0)
 {
     // Listener = 0 (the third argument is never read); the ship is not null-tested.
     (void)unused;
@@ -1333,9 +1333,9 @@ CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* inSystem, unsign
 }
 
 // Retail: 0x06edbf60
-CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                           unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* system, unsigned int speaker,
+                                           unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasCombatVoiceRoles())
         return;
@@ -1346,18 +1346,18 @@ CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int i
 }
 
 // Retail: 0x06edc180
-CGcsLineCombatBrag::CGcsLineCombatBrag(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatBrag::CGcsLineCombatBrag(CSystemInfo* system, unsigned int speaker,
+                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_brag");
 }
 
 // Retail: 0x06edc370
-CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener, float health)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener, float health)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasCombatVoiceRoles())
         return;
@@ -1372,11 +1372,11 @@ CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06edc5d0
-CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* inSystem,
-                                                               unsigned int inSpeaker,
-                                                               unsigned int inListener,
+CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* system,
+                                                               unsigned int speaker,
+                                                               unsigned int listener,
                                                                float health)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_1))
         return;
@@ -1391,36 +1391,36 @@ CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* inSy
 }
 
 // Retail: 0x06edc800
-CGcsLineCombatInSights::CGcsLineCombatInSights(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                               unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatInSights::CGcsLineCombatInSights(CSystemInfo* system, unsigned int speaker,
+                                               unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_insights");
 }
 
 // Retail: 0x06edc9f0
-CGcsLineCombatHasInSights::CGcsLineCombatHasInSights(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatHasInSights::CGcsLineCombatHasInSights(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_hasinsights");
 }
 
 // Retail: 0x06edcbe0
-CGcsLineCombatRejoiningForm::CGcsLineCombatRejoiningForm(CSystemInfo* inSystem,
-                                                         unsigned int inSpeaker,
-                                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatRejoiningForm::CGcsLineCombatRejoiningForm(CSystemInfo* system,
+                                                         unsigned int speaker,
+                                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_rejoiningform");
 }
 
 // Retail: 0x06edcdd0
-CGcsLineCombatOrderDisengage::CGcsLineCombatOrderDisengage(CSystemInfo* inSystem,
-                                                           unsigned int inSpeaker,
-                                                           unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatOrderDisengage::CGcsLineCombatOrderDisengage(CSystemInfo* system,
+                                                           unsigned int speaker,
+                                                           unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_1))
         return;
@@ -1434,19 +1434,19 @@ CGcsLineCombatOrderDisengage::CGcsLineCombatOrderDisengage(CSystemInfo* inSystem
 }
 
 // Retail: 0x06edd000
-CGcsLineCombatAllClear::CGcsLineCombatAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                               unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatAllClear::CGcsLineCombatAllClear(CSystemInfo* system, unsigned int speaker,
+                                               unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_allclear");
 }
 
 // The resume order names the route's origin even though the phrase says "to".
 // Retail: 0x06edd1f0
-CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
@@ -1468,10 +1468,10 @@ CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06edd500
-CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_resume_patrol");
 }
@@ -1479,17 +1479,17 @@ CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* inSystem,
 // Name the target in the line but broadcast to listener zero. Any missing part of the
 // target's call sign invalidates the line.
 // Retail: 0x06edd6f0
-CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                               unsigned int inTarget)
-    : CGcsLine(inSystem, inSpeaker, 0)
+CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* system, unsigned int speaker,
+                                               unsigned int targetID)
+    : CGcsLine(system, speaker, 0)
 {
-    // The listener is 0 and inTarget is read only for the target's ship: the comm goes to
+    // The listener is 0 and targetID is read only for the target's ship: the comm goes to
     // receiver 0 and the client plays it as chatter on channel B (no talking head).
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     // The speaker's ship lookup is unused.
     System->FindShip(Speaker);
-    CContentSpaceObj* const target = System->FindShip(inTarget);
+    CContentSpaceObj* const target = System->FindShip(targetID);
     if (target == nullptr)
     {
         System = nullptr;
@@ -1517,10 +1517,10 @@ CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* inSystem, unsigned i
 }
 
 // Retail: 0x06edda20
-CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* inSystem,
-                                                   unsigned int inSpeaker,
-                                                   unsigned int inListener, int reason)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* system,
+                                                   unsigned int speaker,
+                                                   unsigned int listener, int reason)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
@@ -1534,27 +1534,27 @@ CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06eddc10
-CGcsLineCombatAskEngage::CGcsLineCombatAskEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                 unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatAskEngage::CGcsLineCombatAskEngage(CSystemInfo* system, unsigned int speaker,
+                                                 unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_askengage");
 }
 
 // Retail: 0x06edde00
-CGcsLineCombatOrderEngage::CGcsLineCombatOrderEngage(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatOrderEngage::CGcsLineCombatOrderEngage(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_order_engage");
 }
 
 // Retail: 0x06eddff0
-CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* inSystem,
-                                                         unsigned int inSpeaker,
-                                                         unsigned int inListener, int reason)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* system,
+                                                         unsigned int speaker,
+                                                         unsigned int listener, int reason)
+    : CGcsLine(system, speaker, listener)
 {
     // CGcsLineCombatNoEngaging with "gcs_combat_order_noengage" and "-".
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
@@ -1570,19 +1570,19 @@ CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06ede1e0
-CGcsLineCombatEnemySighted::CGcsLineCombatEnemySighted(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatEnemySighted::CGcsLineCombatEnemySighted(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_enemysighted");
 }
 
 // Retail: 0x06ede3d0
-CGcsLineCombatAskForHelp::CGcsLineCombatAskForHelp(CSystemInfo* inSystem,
-                                                   unsigned int inSpeaker,
-                                                   unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatAskForHelp::CGcsLineCombatAskForHelp(CSystemInfo* system,
+                                                   unsigned int speaker,
+                                                   unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The listener's ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
@@ -1598,9 +1598,9 @@ CGcsLineCombatAskForHelp::CGcsLineCombatAskForHelp(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06ede6c0
-CGcsLineCombatComingIn::CGcsLineCombatComingIn(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                               unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatComingIn::CGcsLineCombatComingIn(CSystemInfo* system, unsigned int speaker,
+                                               unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
@@ -1614,9 +1614,9 @@ CGcsLineCombatComingIn::CGcsLineCombatComingIn(CSystemInfo* inSystem, unsigned i
 }
 
 // Retail: 0x06ede9b0
-CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                 unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* system, unsigned int speaker,
+                                                 unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // Neither ship is null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
@@ -1638,10 +1638,10 @@ CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* inSystem, unsigned
 }
 
 // Retail: 0x06ededd0
-CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem,
-                                                           unsigned int inSpeaker,
-                                                           unsigned int inListener, int reason)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* system,
+                                                           unsigned int speaker,
+                                                           unsigned int listener, int reason)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
         return;
@@ -1672,10 +1672,10 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem
 }
 
 // Retail: 0x06edf160
-CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener, int reason)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener, int reason)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
@@ -1688,26 +1688,26 @@ CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06edf3c0
-CGcsLineCombatFriendlyFire::CGcsLineCombatFriendlyFire(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatFriendlyFire::CGcsLineCombatFriendlyFire(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_ff");
 }
 
 // Retail: 0x06edf5b0
-CGcsLineCombatDrift::CGcsLineCombatDrift(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineCombatDrift::CGcsLineCombatDrift(CSystemInfo* system, unsigned int speaker,
+                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_combatdrift");
 }
 
 // Retail: 0x06ee1830
-CGcsLineStationAllClear::CGcsLineStationAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                 unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineStationAllClear::CGcsLineStationAllClear(CSystemInfo* system, unsigned int speaker,
+                                                 unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_DOCK))
         return;
@@ -1723,9 +1723,9 @@ CGcsLineStationAllClear::CGcsLineStationAllClear(CSystemInfo* inSystem, unsigned
 }
 
 // Retail: 0x06ee1b50
-CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                             unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, unsigned int speaker,
+                                             unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_DOCK))
         return;
@@ -1756,9 +1756,9 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* inSystem, unsigned int
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ee5c20
-CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                           unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* system, unsigned int speaker,
+                                           unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // Neither ship is null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_SCAN))
@@ -1782,59 +1782,59 @@ CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* inSystem, unsigned int i
 }
 
 // Retail: 0x06ee6090
-CGcsLineScanNothingFound::CGcsLineScanNothingFound(CSystemInfo* inSystem,
-                                                   unsigned int inSpeaker,
-                                                   unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanNothingFound::CGcsLineScanNothingFound(CSystemInfo* system,
+                                                   unsigned int speaker,
+                                                   unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_nothingfound");
 }
 
 // Retail: 0x06ee6280
-CGcsLineScanOrderDrop::CGcsLineScanOrderDrop(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                             unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanOrderDrop::CGcsLineScanOrderDrop(CSystemInfo* system, unsigned int speaker,
+                                             unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_orderdrop");
 }
 
 // Retail: 0x06ee6470
-CGcsLineScanRefuse::CGcsLineScanRefuse(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanRefuse::CGcsLineScanRefuse(CSystemInfo* system, unsigned int speaker,
+                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_refuse");
 }
 
 // Retail: 0x06ee6660
-CGcsLineScanComply::CGcsLineScanComply(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanComply::CGcsLineScanComply(CSystemInfo* system, unsigned int speaker,
+                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_comply");
 }
 
 // Retail: 0x06ee6850
-CGcsLineScanAngry::CGcsLineScanAngry(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanAngry::CGcsLineScanAngry(CSystemInfo* system, unsigned int speaker,
+                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_angry");
 }
 
 // Retail: 0x06ee6a40
-CGcsLineScanHappy::CGcsLineScanHappy(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanHappy::CGcsLineScanHappy(CSystemInfo* system, unsigned int speaker,
+                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_happy");
 }
 
 // Retail: 0x06ee6c30
-CGcsLineScanLootDestroyed::CGcsLineScanLootDestroyed(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineScanLootDestroyed::CGcsLineScanLootDestroyed(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_lootdestroyed");
 }
@@ -1844,17 +1844,17 @@ CGcsLineScanLootDestroyed::CGcsLineScanLootDestroyed(CSystemInfo* inSystem,
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06edf950
-CGcsLineFidgetTradeRumor::CGcsLineFidgetTradeRumor(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                   unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetTradeRumor::CGcsLineFidgetTradeRumor(CSystemInfo* system, unsigned int speaker,
+                                                   unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_traderumor");
 }
 
 // Retail: 0x06edfb40
-CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* inSystem, unsigned int inSpeaker,
-                                                   unsigned int inListener, unsigned int good)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* system, unsigned int speaker,
+                                                   unsigned int listener, unsigned int good)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
@@ -1871,19 +1871,19 @@ CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* inSystem, unsign
 }
 
 // Retail: 0x06edfde0
-CGcsLineFidgetTradeSimple::CGcsLineFidgetTradeSimple(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetTradeSimple::CGcsLineFidgetTradeSimple(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_trade_simple");
 }
 
 // Retail: 0x06edffd0
-CGcsLineFidgetStatusQuery::CGcsLineFidgetStatusQuery(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetStatusQuery::CGcsLineFidgetStatusQuery(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
@@ -1904,10 +1904,10 @@ CGcsLineFidgetStatusQuery::CGcsLineFidgetStatusQuery(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06ee0390
-CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
@@ -1936,28 +1936,28 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06ee06d0
-CGcsLineFidgetPatrolRumor::CGcsLineFidgetPatrolRumor(CSystemInfo* inSystem,
-                                                     unsigned int inSpeaker,
-                                                     unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetPatrolRumor::CGcsLineFidgetPatrolRumor(CSystemInfo* system,
+                                                     unsigned int speaker,
+                                                     unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_patrolrumor");
 }
 
 // Retail: 0x06ee08c0
-CGcsLineFidgetPatrolSimple::CGcsLineFidgetPatrolSimple(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetPatrolSimple::CGcsLineFidgetPatrolSimple(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_patrolsimple");
 }
 
 // Retail: 0x06ee0ab0
-CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* inSystem,
-                                                         unsigned int inSpeaker,
-                                                         unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* system,
+                                                         unsigned int speaker,
+                                                         unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
@@ -1977,10 +1977,10 @@ CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* inSystem,
 }
 
 // Retail: 0x06ee0e10
-CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* inSystem,
-                                                       unsigned int inSpeaker,
-                                                       unsigned int inListener)
-    : CGcsLine(inSystem, inSpeaker, inListener)
+CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* system,
+                                                       unsigned int speaker,
+                                                       unsigned int listener)
+    : CGcsLine(system, speaker, listener)
 {
     // The ship lookup is moved after the voice test as in CGcsLineFidgetWaypointQuery.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))

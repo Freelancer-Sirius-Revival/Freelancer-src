@@ -47,20 +47,20 @@ CSplineMoveIdea::CSplineMoveIdea()
 
 // All three pointers go to both embedded ideas.
 // Retail: 0x062d9c80
-bool CSplineMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
+bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
 {
-    if (inObject == nullptr || inHandle == nullptr)
+    if (object == nullptr || handle == nullptr)
     {
         return false;
     }
 
     m_Attached = 1;
-    m_Object = inObject;
-    m_Handle = inHandle;
-    m_Context = inContext;
+    m_Object = object;
+    m_Handle = handle;
+    m_Context = context;
 
-    m_Move.SetContext(inObject, inHandle, inContext);
-    m_Face.SetContext(inObject, inHandle, inContext);
+    m_Move.SetContext(object, handle, context);
+    m_Face.SetContext(object, handle, context);
 
     m_Spline = nullptr;
 

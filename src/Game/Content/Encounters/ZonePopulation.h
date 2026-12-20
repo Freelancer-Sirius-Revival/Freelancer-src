@@ -44,7 +44,7 @@ struct ZonePopulation
     CSystemInfo* System = nullptr;                      // written by ParseValue
 
     // One [Zone] value; false when the key is not a population key.
-    bool ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone);
+    bool ParseValue(INIReader* reader, CSystemInfo* system, SystemZone* zone);
     // Valid = every encounter passes Refresh(0).
     bool Validate();
 

@@ -177,8 +177,8 @@ public:
     // vendor offers call it when they drop their mission, before Release on the loader. The
     // body is empty; nothing is freed here.
     virtual void ReleaseMission(CRandomMissionData* mission);
-    // The mission vendor offer of inMission, for pub::GF::MissionVendorOfferCreate.
-    virtual void GetOfferDescription(CRandomMissionData const* inMission,
+    // The mission vendor offer of mission, for pub::GF::MissionVendorOfferCreate.
+    virtual void GetOfferDescription(CRandomMissionData const* mission,
                                      MissionVendorOfferDescription* outDescription);
     // False (with a reason text and code 2) when the route from the offer base to the
     // mission's system is blocked. The first argument is not read.
