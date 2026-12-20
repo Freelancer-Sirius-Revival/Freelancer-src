@@ -112,6 +112,23 @@ const char* MissionMessageTypeName(int type) {
     }
 }
 
+// The decomp's GuideNotFollowedMessage has no NoFail word (ship, fail text) and its
+// TetherObjectMessage no TetherReleased byte; the original's carry both, always 0. The decomp's
+// server.dll is recognised by an export name only it has.
+bool DecompControllerMessages() {
+    static int s_Decomp = -1;
+    if (s_Decomp < 0) {
+        HMODULE server = GetModuleHandleA("server.dll");
+        if (!server) {
+            return false;
+        }
+        s_Decomp = GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z") != nullptr
+                       ? 1
+                       : 0;
+    }
+    return s_Decomp == 1;
+}
+
 int __cdecl HookControllerSendMessage(const unsigned int& controller, int message,
                                       const void* data) {
     const char* name = ControllerMessageName(message);
@@ -121,7 +138,12 @@ int __cdecl HookControllerSendMessage(const unsigned int& controller, int messag
                             g_TotalFrames, controller, static_cast<unsigned int>(message));
     unsigned int words[5] = {};
     int leadProgress = -1;
-    if (message == kMsgGuideNotFollowed && ReadDwordsGuarded(data, words, 3)) {
+    const bool decompMessages = DecompControllerMessages();
+    if (message == kMsgGuideNotFollowed && decompMessages && ReadDwordsGuarded(data, words, 2)) {
+        len += std::snprintf(msg + len, sizeof(msg) - len,
+                             ",\"ship_id\":%u,\"fail_text_id\":%u,\"fail_text_id_hex\":\"0x%08x\"",
+                             words[0], words[1], words[1]);
+    } else if (message == kMsgGuideNotFollowed && ReadDwordsGuarded(data, words, 3)) {
         len += std::snprintf(msg + len, sizeof(msg) - len,
                              ",\"ship_id\":%u,\"no_fail\":%u,\"fail_text_id\":%u,\"fail_text_id_hex\":\"0x%08x\"",
                              words[0], words[1], words[2], words[2]);
@@ -132,6 +154,9 @@ int __cdecl HookControllerSendMessage(const unsigned int& controller, int messag
         len += std::snprintf(msg + len, sizeof(msg) - len,
                              ",\"ship_id\":%u,\"watched_id\":%u,\"progress\":%u,\"value\":%.3f", words[0],
                              words[1], words[2], value);
+    } else if (message == kMsgTetherObject && decompMessages && ReadDwordsGuarded(data, words, 3)) {
+        len += std::snprintf(msg + len, sizeof(msg) - len, ",\"ship_id\":%u,\"watched_id\":%u",
+                             words[0], words[1]);
     } else if (message == kMsgTetherObject && ReadDwordsGuarded(data, words, 4)) {
         len += std::snprintf(msg + len, sizeof(msg) - len,
                              ",\"ship_id\":%u,\"watched_id\":%u,\"released\":%u", words[0], words[1],

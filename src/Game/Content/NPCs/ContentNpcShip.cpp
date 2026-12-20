@@ -413,7 +413,6 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     msg.ShipID = objectID1;
     msg.WatchedID = objectID2;
     msg.Field_0x08 = 0;
-    msg.TetherReleased = 0;
     unsigned int controller = GetControllerID();
     pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
 }
@@ -697,7 +696,6 @@ void CContentNpcShip::OnCommLineDone()
 
     pub::Controller::GuideNotFollowedMessage msg;
     msg.ShipID = SpaceObjID;
-    msg.NoFail = 0;
     msg.FailTextID = DEFAULT_FAIL_TEXT_ID;
     if (!GetDirectives().Items.empty())
         msg.FailTextID = (unsigned int)GetDirectives().Items.front()->GetFailTextID();

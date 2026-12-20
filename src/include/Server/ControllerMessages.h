@@ -428,9 +428,6 @@ struct DamageReputationMessage
 struct GuideNotFollowedMessage
 {
     unsigned int ShipID;
-    // Always 0; nothing reads it. Kept so that the fl_probe trace, which reads the message by
-    // offset in both the original and the decomp, finds FailTextID in the same place.
-    unsigned int NoFail;
     // The mission's failure text: the fail text of the first queued directive (of a GotoShip,
     // GotoSpline, GotoVec, Follow, Guide or GuideShip; 1 for any other directive), or 1
     // without a directive. The mission script shows 0x5462 for 1 and the value itself for any
@@ -490,8 +487,6 @@ struct TetherObjectMessage
     unsigned int ShipID;        // the NPC ship on the tether
     unsigned int WatchedID;     // the object its ProximityWatcher watches
     unsigned int Field_0x08;    // always 0; no receiver reads it
-    // Always 0; nothing reads it. The fl_probe trace prints it as "released".
-    unsigned char TetherReleased;
 };
 
 } // namespace Controller
