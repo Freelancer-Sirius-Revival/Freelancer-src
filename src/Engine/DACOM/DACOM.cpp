@@ -201,16 +201,9 @@ namespace
         // Retail: 0x065b2490
         void Destroy()
         {
-            if (Factory != nullptr)
-            {
-                Factory->Release();
-                Factory = nullptr;
-            }
-            Priority = 0;
+            Factory->Release();
             FreeString(Name);
-            Name = nullptr;
             FreeString(LibraryName);
-            LibraryName = nullptr;
         }
     };
 
@@ -271,7 +264,7 @@ namespace
     private:
         bool LoadConfiguration();
         bool LoadLibraries();
-        bool UnregisterLibraryComponents(const char* libraryName);
+        void UnregisterLibraryComponents(const char* libraryName);
 
         bool m_Initialized;
         ComponentRegistry m_Registry;
@@ -492,7 +485,6 @@ namespace
             UnregisterLibraryComponents(it->Name);
             FreeLibrary(it->Module);
             FreeString(it->Name);
-            it->Name = nullptr;
             m_Libraries.erase(it);
             return GR_OK;
         }
@@ -501,7 +493,7 @@ namespace
 
     // Every link registered while libraryName was loading.
     // Retail: 0x065b2ff0
-    bool CFCOManager::UnregisterLibraryComponents(const char* libraryName)
+    void CFCOManager::UnregisterLibraryComponents(const char* libraryName)
     {
         ComponentRegistry::iterator bucket = m_Registry.begin();
         while (bucket != m_Registry.end())
@@ -523,7 +515,6 @@ namespace
             else
                 ++bucket;
         }
-        return true;
     }
 
     // The parser's inner unknown is released (which deletes the parser)
@@ -554,7 +545,6 @@ namespace
             FLibraryRecord& record = m_Libraries.front();
             FreeLibrary(record.Module);
             FreeString(record.Name);
-            record.Name = nullptr;
             m_Libraries.pop_front();
         }
 
@@ -589,8 +579,7 @@ namespace
             else
             {
                 result = parser2->LoadFromMemory(iniFile, (unsigned int)(std::strlen(iniFile)));
-                if (parser2 != nullptr)
-                    parser2->Release();
+                parser2->Release();
             }
         }
         else
@@ -663,20 +652,8 @@ namespace
                                             break;
                                     }
                                 }
-                                if (tail == nullptr)
-                                {
-                                    // Never taken: tail always points into basePath.
-                                    g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
-                                          "DllPath key in ini file specifies invalid path");
-                                    std::strcpy(basePath, "\\");
-                                    tail = basePath;
-                                    cursor += 3;
-                                }
-                                else
-                                {
-                                    *tail = '\0';
-                                    cursor += 3;
-                                }
+                                *tail = '\0';
+                                cursor += 3;
                             }
                             else if (cursor[1] == '\\' || cursor[1] == '/')
                             {
@@ -794,7 +771,6 @@ namespace
         while (!m_Libraries.empty())
         {
             FreeString(m_Libraries.front().Name);
-            m_Libraries.front().Name = nullptr;
             m_Libraries.pop_front();
         }
         for (ComponentRegistry::iterator bucket = m_Registry.begin(); bucket != m_Registry.end(); ++bucket)

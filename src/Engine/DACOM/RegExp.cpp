@@ -169,11 +169,7 @@ namespace
                 break;
             scan = temp;
         }
-        int offset = 0;
-        if (scan[0] == REG_OP_BACK)
-            offset = (int)(scan - value);
-        else
-            offset = (int)(value - scan);
+        const int offset = scan[0] == REG_OP_BACK ? (int)(scan - value) : (int)(value - scan);
         scan[1] = (char)((offset >> 8) & 0xff);
         scan[2] = (char)(offset & 0xff);
     }
@@ -341,7 +337,6 @@ namespace
         *flagP = REG_WORST;
 
         const char first = *s_RegParse++;
-        bool literal = false;
         switch (first)
         {
         case '^':
@@ -457,16 +452,12 @@ namespace
                 return RegNode(REG_OP_WORD_START);
             if (escaped == '>')
                 return RegNode(REG_OP_WORD_END);
-            literal = true; // the escaped char starts a literal run
+            // The escaped char starts a literal run.
             break;
         }
         default:
-            literal = true;
             break;
         }
-
-        if (!literal)
-            return nullptr;
 
         // Literal run: back up to the first char, then copy chars while the next
         // one is not special. Before a multiplier the last char is given back (unless it is
@@ -613,7 +604,6 @@ namespace
             }
             break;
         default:
-            count = 0;
             break;
         }
         s_RegInput = scan;
@@ -840,8 +830,7 @@ namespace
         // Retail: 0x065b5a50
         ~CRegExp()
         {
-            if (m_Program != nullptr)
-                free(m_Program);
+            free(m_Program);
             FreeBuffer();
         }
 
@@ -882,11 +871,7 @@ namespace
         // Retail: 0x065b5ac0
         bool DACOM_API CompilePattern(const char* pattern) override
         {
-            if (m_Program != nullptr)
-            {
-                free(m_Program);
-                m_Program = nullptr;
-            }
+            free(m_Program);
             m_Program = RegComp(pattern);
             return m_Program != nullptr;
         }
@@ -964,11 +949,8 @@ namespace
         // Retail: 0x065b5aa0
         void FreeBuffer()
         {
-            if (m_CaptureBuffer != nullptr)
-            {
-                delete[] m_CaptureBuffer;
-                m_CaptureBuffer = nullptr;
-            }
+            delete[] m_CaptureBuffer;
+            m_CaptureBuffer = nullptr;
         }
 
         char* m_CaptureBuffer;

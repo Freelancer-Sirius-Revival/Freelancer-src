@@ -44,9 +44,7 @@ namespace
         ~INIKeyValue()
         {
             FreeString(Key);
-            Key = nullptr;
             FreeString(Value);
-            Value = nullptr;
         }
 
         INIKeyValue(const INIKeyValue&) = delete;
@@ -68,12 +66,8 @@ namespace
         ~INISection()
         {
             FreeString(Name);
-            Name = nullptr;
             for (std::list<INIKeyValue*>::iterator it = Keys.begin(); it != Keys.end(); it = Keys.erase(it))
-            {
-                if (*it != nullptr)
-                    delete *it;
-            }
+                delete *it;
         }
 
         INISection(const INISection&) = delete;
@@ -81,11 +75,10 @@ namespace
 
         // A failed allocation stores a null record.
         // Retail: 0x065b11c0
-        bool AddKey(const char* key, const char* value)
+        void AddKey(const char* key, const char* value)
         {
             INIKeyValue* pair = new (std::nothrow) INIKeyValue(key, value);
             Keys.push_back(pair);
-            return true;
         }
 
         // lineNumber is 1-based. "key = value", or the bare key when the
@@ -204,7 +197,6 @@ namespace
         ~INILexer()
         {
             delete[] m_Buffer;
-            m_Buffer = nullptr;
         }
 
         INILexer(const INILexer&) = delete;
@@ -245,10 +237,8 @@ namespace
         bool LoadBuffer(const char* source, unsigned int sourceSize)
         {
             delete[] m_Buffer;
-            m_Buffer = nullptr;
             m_Buffer = new char[sourceSize];
             std::memcpy(m_Buffer, source, sourceSize);
-            m_Cursor = m_Buffer;
             m_Size = sourceSize;
             Reset();
             return true;
@@ -257,8 +247,7 @@ namespace
         // Retail: 0x065b1f70
         int Next()
         {
-            m_LastToken = Scan();
-            return m_LastToken;
+            return Scan();
         }
 
         // Reads one char; past the end -> -1.
@@ -366,7 +355,7 @@ namespace
         unsigned int m_Size;
         char* m_Cursor;
         int m_Current;
-        int m_LastToken;
+        // The original keeps the last token of Next here; nothing reads it.
     };
 
     // The parsed sections, sorted by name, and the section that new keys go to.
@@ -374,7 +363,7 @@ namespace
     {
     public:
         // Retail: 0x065b13e0
-        INIDatabase() : m_CurrentSection(nullptr) { LoadFile(nullptr); }
+        INIDatabase() : m_CurrentSection(nullptr) {}
 
         // Retail: 0x065b1420
         ~INIDatabase() { Clear(); }
@@ -407,10 +396,7 @@ namespace
         void Clear()
         {
             for (std::list<INISection*>::iterator it = Sections.begin(); it != Sections.end(); it = Sections.erase(it))
-            {
-                if (*it != nullptr)
-                    delete *it;
-            }
+                delete *it;
         }
 
         // The list is sorted, so the walk stops at the first name that sorts after the one asked
@@ -649,9 +635,9 @@ namespace
     public:
         CProfileParserObject() : m_Outer(nullptr), m_Inner(this) {}
 
-        // Clear, then the database destructor.
+        // The database destructor frees the sections.
         // Retail: 0x065b4400
-        ~CProfileParserObject() { m_Database.Clear(); }
+        ~CProfileParserObject() {}
 
         CProfileParserObject(const CProfileParserObject&) = delete;
         CProfileParserObject& operator=(const CProfileParserObject&) = delete;
@@ -773,10 +759,6 @@ namespace
             return 1;
         }
 
-        // Post-construction init, always 0.
-        // Retail: 0x065b4420
-        Genresult Initialize(ComponentDesc* /*Desc*/) { return GR_OK; }
-
         // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
         // outer receives the inner unknown.
         void AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
@@ -868,18 +850,7 @@ Genresult DACOM_API CProfileParserFactory::CreateInstance(ComponentDesc* desc, v
         *instance = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    IDAComponent* outerIn = aggregate->Outer;
-    object->AttachOuter(outerIn, aggregate->InnerOut);
-
-    const Genresult result = object->Initialize(desc);
-    if (result != GR_OK)
-    {
-        if (aggregate->InnerOut != nullptr)
-            *aggregate->InnerOut = nullptr;
-        delete object;
-        *instance = nullptr;
-        return result;
-    }
+    object->AttachOuter(aggregate->Outer, aggregate->InnerOut);
     *instance = static_cast<IProfileParser*>(object);
     return GR_OK;
 }
