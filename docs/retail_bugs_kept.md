@@ -19,7 +19,7 @@ have not been tested in a running game.
 - CO-011, `npc_attack_candidate_check`: in multiplayer with several players, NPCs would spread their attacks slightly more evenly between players.
 - CO-015, `turret_aim_wraparound`: NPC turrets with an unlimited yaw joint would fire less while the player crosses behind their mount; the original fires while the barrel is still up to 40 degrees (the muzzle cone) off the target.
 - CB-177, `nebula_shell_untinted`: the exclusion zone shells of five stock nebulas in Ku02 and Ku04 are invisible in the original. Drawn untinted, they cover the whole view with whitish, mottled clouds.
-- CB-206, `nebula_cloud_dest_blend`: clouds whose puff texture has no alpha channel would blend the same way in every frame instead of with the destination factor of the previous draw. The clouds of Ku02 and Ku04 have an alpha channel and do not change.
+- CB-206, `nebula_cloud_dest_blend`: clouds whose puff texture has no alpha channel would blend the same way in every frame instead of with the destination factor of the previous draw. Every stock nebula and ring cloud has an alpha channel, so only modded clouds change.
 
 ## Gameplay and visual differences
 

@@ -305,7 +305,7 @@ Five of the six `[Fixes]` keys are off by default, so these bugs behave as in th
 | Key | Original Freelancer | When enabled |
 |---|---|---|
 | `nebula_shell_untinted` | If a nebula has no tint for the boundary around a clear area, the boundary is usually invisible. | Draws the boundary without a tint. Faint clouds appear in five stock nebulas in Ku02 and Ku04. |
-| `nebula_cloud_dest_blend` | Clouds whose puff texture has no alpha channel blend with the destination factor the previous draw left. | Blends them as the source plus the destination times the inverse source colour. No change in Ku02 and Ku04, whose clouds have an alpha channel. |
+| `nebula_cloud_dest_blend` | Clouds whose puff texture has no alpha channel blend with the destination factor the previous draw left. | Blends them as the source plus the destination times the inverse source colour. No stock nebula or ring changes: all five stock cloud textures have an alpha channel. The switch affects modded clouds only. |
 | `npc_loot_scan_skips_unwanted` | An NPC stops searching at the first crate it cannot or does not want to collect. | The NPC checks the remaining crates too. |
 | `npc_attack_candidate_check` | In multiplayer, skipping a player who already has enough attackers can leave the next player exempt from the same check. | Applies the limit to that player too. |
 | `turret_aim_wraparound` | As a target crosses behind a turret, the game can count the turret as aligned while it is still turning. | Checks the angle across that boundary correctly. |
