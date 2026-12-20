@@ -119,8 +119,7 @@ CNNMissionVendor::CNNMissionVendor()
     , m_IconPaths(nullptr)
     , m_IconPathCount(0)
 {
-    m_StatusText.Destroy();
-    memset(static_cast<void*>(&m_StatusText), 0, sizeof(m_StatusText));
+    m_StatusText.Reset();
     m_VideoTexture.clear();
     m_VideoMaterial.Reset();
     // m_MaterialGroup is not written.

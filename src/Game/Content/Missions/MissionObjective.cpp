@@ -112,13 +112,6 @@ namespace
         out = reader->GetValueString(valueIndex);
     }
 
-    // FmtStr::Destroy followed by zeroing the whole FmtStr.
-    void DestroyAndZero(FmtStr& text)
-    {
-        text.Destroy();
-        std::memset(&text, 0, sizeof(text));
-    }
-
     // The Parse of navmarker / rep_inst: value 1 is a system id number or a system nickname.
     void ParseSystemValue(unsigned int& systemID, INIReader* reader)
     {
@@ -186,7 +179,7 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
                                     FmtStr::NavMarker const& marker)
 {
     FmtStr& text = Objective.Description;
-    DestroyAndZero(text);
+    text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendSystem(systemID);
     if (FindContentPlayerState(Mission->PlayerID) != nullptr &&
@@ -230,7 +223,7 @@ void CNNObjectiveBase::Save(FILE* file)
 bool CNNObjectiveBase::BuildDescription()
 {
     FmtStr& text = Objective.Description;
-    DestroyAndZero(text);
+    text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendBase(m_BaseID);
     text.EndMadLib();
@@ -274,7 +267,7 @@ void CNNObjectiveNavMarker::Save(FILE* file)
 bool CNNObjectiveNavMarker::BuildDescription()
 {
     FmtStr& text = Objective.Description;
-    DestroyAndZero(text);
+    text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendNavMarker(m_Marker);
     text.EndMadLib();
@@ -313,7 +306,7 @@ void CNNObjectiveIDs::Save(FILE* file)
 bool CNNObjectiveIDs::BuildDescription()
 {
     FmtStr& text = Objective.Description;
-    DestroyAndZero(text);
+    text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendString((unsigned int)IDs);
     text.EndMadLib();
@@ -365,7 +358,7 @@ bool CNNObjectiveRepInst::BuildDescription()
     if ((objID & ID_VALUE_MASK) != 0 && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;
     FmtStr& text = Objective.Description;
-    DestroyAndZero(text);
+    text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendRepInstance(rep);
     text.AppendNavMarker(m_Marker);
@@ -441,7 +434,7 @@ void CNNObjectiveText::Save(FILE* file) { (void)file; }
 // Retail: 0x06f1b1e0
 bool CNNObjectiveText::BuildDescription()
 {
-    DestroyAndZero(Objective.Description);
+    Objective.Description.Reset();
     Objective.Description = m_Text;
     return true;
 }
@@ -470,7 +463,7 @@ void CNNObjectiveCount::Save(FILE* file) { (void)file; }
 bool CNNObjectiveCount::BuildDescription()
 {
     FmtStr& description = Objective.Description;
-    DestroyAndZero(description);
+    description.Reset();
     description.BeginMadLib((unsigned int)IDs);
     description.AppendInt(Count);
     description.EndMadLib();

@@ -20,17 +20,6 @@
 
 using CmnGoods::AssignCostume;
 
-// Helpers local to this file.
-namespace
-{
-    // The per-member reset of every Clear(): FmtStr::Destroy, then the whole FmtStr zeroed.
-    void DestroyAndZero(FmtStr& text)
-    {
-        text.Destroy();
-        memset(&text, 0, sizeof(text));
-    }
-} // namespace
-
 // ---------------------------------------------------------------------------
 // MissionVendorProperties
 // ---------------------------------------------------------------------------
@@ -87,9 +76,9 @@ void MissionVendorProperties::Clear()
     OfferID = 0;
     OfferKind = 0;
     MissionClass = 0;
-    DestroyAndZero(Title);
-    DestroyAndZero(Description);
-    DestroyAndZero(Briefing);
+    Title.Reset();
+    Description.Reset();
+    Briefing.Reset();
     Reward = 0;
 }
 
@@ -221,7 +210,7 @@ void MissionVendorAcceptanceInfo::Clear()
     Key = -1;
     TargetID = 0;
     Accepted = false;
-    DestroyAndZero(Reason);
+    Reason.Reset();
 }
 
 // Retail: 0x0631af60
@@ -320,9 +309,9 @@ void NewsBroadcastProperties::Clear()
     Breaking = false;
     Autoselect = false;
     Icon = 0;
-    DestroyAndZero(CategoryName);
-    DestroyAndZero(Headline);
-    DestroyAndZero(Text);
+    CategoryName.Reset();
+    Headline.Reset();
+    Text.Reset();
     LogoTexture = nullptr;
     AudioID = 0;
 }
