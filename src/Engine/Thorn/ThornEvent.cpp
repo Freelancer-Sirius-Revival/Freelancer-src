@@ -11,6 +11,7 @@
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
 
+#include <cassert>
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
@@ -581,6 +582,8 @@ void CThornEvent::FinalizeDesc()
 {
     // The per-type ApplyDesc tail that follows ApplyCommonDesc.
     m_Type = m_Desc.Type;
+    // Start, Stop and StillRunning dispatch on m_Type.
+    assert(m_Type >= THORN_TYPE_USER_EVENT && m_Type <= THORN_TYPE_SUBTITLE);
     m_StartTimeMs = m_Desc.StartMs;
     m_PrimaryIndex = m_Desc.PrimaryIndex;
     m_SecondaryIndex = m_Desc.SecondaryIndex;

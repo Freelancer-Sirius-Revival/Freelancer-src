@@ -845,7 +845,82 @@ unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
 // work here and return zero.
 unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
 {
-    if (m_NativeEventType == THORN_TYPE_START_IK)
+    switch (m_Type)
+    {
+    case THORN_TYPE_USER_EVENT:
+    {
+        ApplyEndTime();
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        if (primary == nullptr || primary->GetUserEventControl() == nullptr)
+            return 0;
+        IUserEventControl* control = primary->GetUserEventControl();
+        // m_UserEventDesc is passed directly, not through GetDesc.
+        return ControlStarted(control->StartUserEvent(&m_UserEventDesc));
+    }
+    case THORN_TYPE_SET_CAMERA:
+        if (scene == nullptr)
+            return 0;
+        return StartSetCamera(scene);
+    case THORN_TYPE_START_SOUND:
+    {
+        if (scene == nullptr)
+            return 0;
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        ApplyEndTime();
+        if (primary == nullptr || primary->GetSoundControl() == nullptr)
+            return 0;
+        return ControlStarted(primary->GetSoundControl()->StartSound(GetDesc(), timeMs));
+    }
+    case THORN_TYPE_LIGHT_PROP_ANIM:
+    {
+        if (scene == nullptr)
+            return 0;
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        // GET into the entity's light descriptor, copied into m_LightCapture.
+        if (primary != nullptr && (primary->GetType() == THORN_ENTITY_LIGHT ||
+                                   primary->GetType() == THORN_ENTITY_SCENE))
+        {
+            primary->CaptureLightProps(&m_LightCapture);
+            primary->UnpackLightProps(&m_LightCapture);
+        }
+        ApplyEndTime();
+        return 1;
+    }
+    case THORN_TYPE_CAMERA_PROP_ANIM:
+        return StartCameraPropAnim(scene);
+    case THORN_TYPE_PATH_ANIM:
+        if (scene == nullptr)
+            return 0;
+        // Only the percent delta and end time; the parent Csys is not touched.
+        m_PercentDelta = m_StopPercent - m_StartPercent;
+        ApplyEndTime();
+        return 1;
+    case THORN_TYPE_SPATIAL_PROP_ANIM:
+        return StartSpatialPropAnim(scene);
+    case THORN_TYPE_ATTACH_ENTITY:
+        return StartAttachEntity(scene);
+    case THORN_TYPE_CONNECT_HARDPOINTS:
+    {
+        if (scene == nullptr)
+            return 0;
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        ApplyEndTime();
+        if (primary == nullptr || primary->GetCompoundControl() == nullptr)
+            return 0;
+        return ControlStarted(primary->GetCompoundControl()->ConnectHardpoints(GetDesc()));
+    }
+    case THORN_TYPE_START_MOTION:
+    {
+        if (scene == nullptr)
+            return 0;
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        ApplyEndTime();
+        if (primary == nullptr || primary->GetCompoundControl() == nullptr)
+            return 0;
+        // StartMotion gets the whole motion descriptor.
+        return ControlStarted(primary->GetCompoundControl()->StartMotion(GetDesc()));
+    }
+    case THORN_TYPE_START_IK:
     {
         ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
@@ -860,7 +935,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         PackIkDesc();
         return ControlStarted(primary->GetIkControl()->StartIk(&m_IkDesc, &pos, &orient));
     }
-    if (m_NativeEventType == THORN_TYPE_START_SUB_SCENE)
+    case THORN_TYPE_START_SUB_SCENE:
     {
         ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
@@ -873,156 +948,35 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         startValue = (int)lowWord;
         return ControlStarted(control->Start(startValue));
     }
-    if (m_NativeEventType == THORN_TYPE_START_PSYS)
+    case THORN_TYPE_START_PSYS:
     {
+        // The one Start without ApplyEndTime: m_EndTimeMs stays as the descriptor apply
+        // left it, StartMs + DurationMs, so a START_PSYS with THORN_FLAG_USE_SCRIPT_DURATION
+        // ends at its own start time rather than running unbounded.
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr || primary->GetPsysControl() == nullptr)
             return 0;
         return ControlStarted(primary->GetPsysControl()->Start());
     }
-    if (&m_Desc == &m_FloorDesc)
-        return StartFloorHeightAnim(scene);
-    if (&m_Desc == &m_ReverbDesc)
-        return StartReverbPropAnim(scene);
-    if (&m_Desc == &m_FogDesc)
-        return StartFogPropAnim(scene);
-    if (&m_Desc == &m_PsysPropDesc)
+    case THORN_TYPE_PSYS_PROP_ANIM:
         return StartPsysPropAnim(scene);
-    if (&m_Desc == &m_AudioPropDesc)
+    case THORN_TYPE_AUDIO_PROP_ANIM:
         return StartAudioPropAnim(scene);
-    // The scene loop rejects event types outside THORN_EVENT_TYPE_MIN..THORN_EVENT_TYPE_MAX
-    // before it calls Start, so it never reaches this branch.
-    if (m_Type < THORN_EVENT_TYPE_MIN || m_Type > THORN_EVENT_TYPE_MAX)
-    {
-        ThornFdump("Start attempted on event with unknown type\n");
-        return 0;
-    }
-    if (m_Type == THORN_TYPE_USER_EVENT)
-    {
-        ApplyEndTime();
-        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
-        if (primary == nullptr || primary->GetUserEventControl() == nullptr)
+    case THORN_TYPE_FOG_PROP_ANIM:
+        return StartFogPropAnim(scene);
+    case THORN_TYPE_REVERB_PROP_ANIM:
+        return StartReverbPropAnim(scene);
+    case THORN_TYPE_FLOOR_HEIGHT_ANIM:
+        return StartFloorHeightAnim(scene);
+    case THORN_TYPE_SUBTITLE:
+        if (scene == nullptr)
             return 0;
-        IUserEventControl* control = primary->GetUserEventControl();
-        // m_UserEventDesc is passed directly, not through GetDesc.
-        return ControlStarted(control->StartUserEvent(&m_UserEventDesc));
-    }
-    if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
-        return StartCameraPropAnim(scene);
-    if (m_Type == THORN_TYPE_SPATIAL_PROP_ANIM)
-        return StartSpatialPropAnim(scene);
-    if (m_Type == THORN_TYPE_ATTACH_ENTITY)
-        return StartAttachEntity(scene);
-    if (scene == nullptr)
-        return 0;
-
-    CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
-    CThornEntity* secondary = nullptr;
-    if (m_SecondaryIndex >= 0)
-        secondary = scene->EntityAt(m_SecondaryIndex);
-
-    if (m_Type == THORN_TYPE_SET_CAMERA)
-        return StartSetCamera(scene);
-
-    if (m_Type == THORN_TYPE_PATH_ANIM)
-    {
-        // Only the percent delta and end time; the parent Csys is not touched.
-        m_PercentDelta = m_StopPercent - m_StartPercent;
+        DispatchSubtitleControl(scene, true);
         ApplyEndTime();
         return 1;
     }
-
-    if (m_Type == THORN_TYPE_START_MOTION)
-    {
-        ApplyEndTime();
-        if (primary == nullptr || primary->GetCompoundControl() == nullptr)
-            return 0;
-        // StartMotion gets the whole motion descriptor.
-        return ControlStarted(primary->GetCompoundControl()->StartMotion(GetDesc()));
-    }
-
-    if (m_Type == THORN_TYPE_START_SOUND)
-    {
-        ApplyEndTime();
-        if (primary == nullptr || primary->GetSoundControl() == nullptr)
-            return 0;
-        return ControlStarted(primary->GetSoundControl()->StartSound(GetDesc(), timeMs));
-    }
-
-    if (m_Type == THORN_TYPE_LIGHT_PROP_ANIM)
-    {
-        // GET into the entity's light descriptor, copied into m_LightCapture.
-        if (primary != nullptr && (primary->GetType() == THORN_ENTITY_LIGHT ||
-                                   primary->GetType() == THORN_ENTITY_SCENE))
-        {
-            primary->CaptureLightProps(&m_LightCapture);
-            primary->UnpackLightProps(&m_LightCapture);
-        }
-        ApplyEndTime();
-        return 1;
-    }
-
-    if (m_Type == THORN_TYPE_SUBTITLE)
-    {
-        ISubtitleControl* sub = SubtitleOf(primary);
-        if (sub != nullptr)
-            sub->ShowSubtitle(m_Strid);
-        ApplyEndTime();
-        return 1;
-    }
-
-    if (m_Type == THORN_TYPE_CONNECT_HARDPOINTS)
-    {
-        ApplyEndTime();
-        if (primary == nullptr || primary->GetCompoundControl() == nullptr)
-            return 0;
-        return ControlStarted(primary->GetCompoundControl()->ConnectHardpoints(GetDesc()));
-    }
-
-    if (m_Type == THORN_TYPE_START_IK)
-    {
-        // Both lookups and the IIKControl; inverse after the hardpoint;
-        // BuildAxisFrame; forward Csys; StartIk. Returns 0 on a miss.
-        ApplyEndTime();
-        if (primary == nullptr || secondary == nullptr || primary->GetIkControl() == nullptr)
-            return 0;
-        Vector pos;
-        Matrix orient;
-        BuildIkPose(primary, &secondary, &pos, &orient);
-        // The descriptor, IK fields included.
-        return ControlStarted(primary->GetIkControl()->StartIk(GetDesc(), &pos, &orient));
-    }
-
-    if (m_Type == THORN_TYPE_START_PSYS)
-    {
-        // The one Start without the end-time prologue: m_EndTimeMs stays as the descriptor
-        // apply left it, StartMs + DurationMs, so a START_PSYS with
-        // THORN_FLAG_USE_SCRIPT_DURATION ends at its own start time rather than running
-        // unbounded.
-        if (primary == nullptr || primary->GetPsysControl() == nullptr)
-            return 0;
-        return ControlStarted(primary->GetPsysControl()->Start());
-    }
-
-    if (m_Type != THORN_TYPE_REVERB_PROP_ANIM)
-        return 0;
-
-    // SCENE primaries only: GetReverb; a null control gives REVERB_CAPTURE_DEFAULTS.
-    if (primary != nullptr && primary->GetType() == THORN_ENTITY_SCENE)
-    {
-        if (primary->GetReverbControl() != nullptr)
-        {
-            primary->GetReverbControl()->GetReverb(&m_ReverbCapture.Environment,
-                                                   &m_ReverbCapture.Volume,
-                                                   &m_ReverbCapture.Decay,
-                                                   &m_ReverbCapture.Damping);
-        }
-        else
-            m_ReverbCapture = REVERB_CAPTURE_DEFAULTS;
-    }
-    ApplyEndTime();
-    return 1;
-
+    // m_Type is always one of the event types above.
+    return 0;
 }
 
 void CThornEvent::DispatchSubtitleControl(ThornScene* scene, bool show)
@@ -1040,120 +994,90 @@ void CThornEvent::DispatchSubtitleControl(ThornScene* scene, bool show)
 
 unsigned char CThornEvent::Stop(ThornScene* scene)
 {
-    // Dispatch on the constructed type, not Type.
-    switch (m_NativeEventType)
+    switch (m_Type)
     {
-    case THORN_TYPE_START_MOTION:
-    case THORN_TYPE_START_SOUND:
-    case THORN_TYPE_START_IK:
-    case THORN_TYPE_CONNECT_HARDPOINTS:
-    case THORN_TYPE_START_SUB_SCENE:
-    case THORN_TYPE_START_PSYS:
-    {
-        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
-        if (primary == nullptr)
-            return 0;
-        switch (m_NativeEventType)
-        {
-        case THORN_TYPE_START_MOTION:
-            if (primary->GetCompoundControl() != nullptr)
-            {
-                ICompoundControl* control = primary->GetCompoundControl();
-                PackMotionDesc();
-                control->StopMotion(&m_MotionDesc);
-            }
-            break;
-        case THORN_TYPE_START_SOUND:
-            if (primary->GetSoundControl() != nullptr)
-                primary->GetSoundControl()->StopSound(&m_Desc);
-            break;
-        case THORN_TYPE_START_IK:
-            // The secondary lookup comes first, even for negative keys.
-            if (scene->EntityAt(m_SecondaryIndex) != nullptr && primary->GetIkControl() != nullptr)
-            {
-                IIKControl* control = primary->GetIkControl();
-                PackIkDesc();
-                control->StopIk(&m_IkDesc);
-            }
-            break;
-        case THORN_TYPE_CONNECT_HARDPOINTS:
-            if (primary->GetCompoundControl() != nullptr)
-            {
-                ICompoundControl* control = primary->GetCompoundControl();
-                PackConnectDesc();
-                control->DisconnectHardpoints(&m_ConnectDesc);
-            }
-            break;
-        case THORN_TYPE_START_SUB_SCENE:
-            if (primary->GetScriptControl() != nullptr)
-                primary->GetScriptControl()->Stop();
-            break;
-        case THORN_TYPE_START_PSYS:
-            if (primary->GetPsysControl() != nullptr)
-                primary->GetPsysControl()->StopEffect();
-            break;
-        }
-        return 0;
-    }
-    case THORN_TYPE_SUBTITLE:
-        DispatchSubtitleControl(scene, false);
-        return 0;
-    }
-
-    // These Stop handlers return 0 without touching the scene: FOG, REVERB,
-    // CAMERA, LIGHT and SET MONITOR.
-    if (&m_Desc == &m_FogDesc)
-        return 0;
-    if (&m_Desc == &m_ReverbDesc)
-        return 0;
-    if (&m_Desc == &m_CameraDesc)
-        return 0;
-    if (&m_Desc == &m_LightDesc)
-        return 0;
-    if (&m_Desc == &m_MonitorCameraDesc)
-        return 0;
-    if (&m_Desc == &m_AudioPropDesc)
-        return 0;
-    if (m_Type == THORN_TYPE_USER_EVENT)
+    case THORN_TYPE_USER_EVENT:
     {
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary != nullptr && primary->GetUserEventControl() != nullptr)
         {
             IUserEventControl* control = primary->GetUserEventControl();
-                control->StopUserEvent(&m_UserEventDesc);
+            control->StopUserEvent(&m_UserEventDesc);
         }
-        return 0;
+        break;
     }
-    if (scene == nullptr)
-        return 0;
-    CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
-
-    if (m_Type == THORN_TYPE_START_MOTION && primary != nullptr && primary->GetCompoundControl() != nullptr)
-        primary->GetCompoundControl()->StopMotion(GetDesc());
-    else if (m_Type == THORN_TYPE_START_SOUND && primary != nullptr && primary->GetSoundControl() != nullptr)
-        primary->GetSoundControl()->StopSound(&m_Desc);
-    else if (m_Type == THORN_TYPE_START_SUB_SCENE && primary != nullptr &&
-             primary->GetScriptControl() != nullptr)
-        primary->GetScriptControl()->Stop();
-    else if (m_Type == THORN_TYPE_START_PSYS && primary != nullptr && primary->GetPsysControl() != nullptr)
-        primary->GetPsysControl()->StopEffect();
-    else if (m_Type == THORN_TYPE_CONNECT_HARDPOINTS && primary != nullptr &&
-             primary->GetCompoundControl() != nullptr)
+    case THORN_TYPE_START_SOUND:
     {
-        primary->GetCompoundControl()->DisconnectHardpoints(GetDesc());
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        if (primary != nullptr && primary->GetSoundControl() != nullptr)
+            primary->GetSoundControl()->StopSound(&m_Desc);
+        break;
     }
-    else if (m_Type == THORN_TYPE_START_IK && primary != nullptr && primary->GetIkControl() != nullptr)
+    case THORN_TYPE_CONNECT_HARDPOINTS:
     {
-        // Both indices must resolve before IIKControl::StopIk; a missing
-        // secondary silently skips the stop.
-        if (m_SecondaryIndex >= 0 && scene->EntityAt(m_SecondaryIndex) != nullptr)
-            primary->GetIkControl()->StopIk(GetDesc());
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        if (primary != nullptr && primary->GetCompoundControl() != nullptr)
+        {
+            ICompoundControl* control = primary->GetCompoundControl();
+            PackConnectDesc();
+            control->DisconnectHardpoints(&m_ConnectDesc);
+        }
+        break;
     }
-    else if (m_Type == THORN_TYPE_SUBTITLE)
+    case THORN_TYPE_START_MOTION:
     {
-        ISubtitleControl* sub = SubtitleOf(primary);
-        if (sub != nullptr)
-            sub->HideSubtitle(m_Strid);
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        if (primary != nullptr && primary->GetCompoundControl() != nullptr)
+        {
+            ICompoundControl* control = primary->GetCompoundControl();
+            PackMotionDesc();
+            control->StopMotion(&m_MotionDesc);
+        }
+        break;
+    }
+    case THORN_TYPE_START_IK:
+    {
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        // The secondary lookup comes before the control test, even for negative keys.
+        if (primary != nullptr && scene->EntityAt(m_SecondaryIndex) != nullptr &&
+            primary->GetIkControl() != nullptr)
+        {
+            IIKControl* control = primary->GetIkControl();
+            PackIkDesc();
+            control->StopIk(&m_IkDesc);
+        }
+        break;
+    }
+    case THORN_TYPE_START_SUB_SCENE:
+    {
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        if (primary != nullptr && primary->GetScriptControl() != nullptr)
+            primary->GetScriptControl()->Stop();
+        break;
+    }
+    case THORN_TYPE_START_PSYS:
+    {
+        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
+        if (primary != nullptr && primary->GetPsysControl() != nullptr)
+            primary->GetPsysControl()->StopEffect();
+        break;
+    }
+    case THORN_TYPE_SUBTITLE:
+        DispatchSubtitleControl(scene, false);
+        break;
+    case THORN_TYPE_SET_CAMERA:
+    case THORN_TYPE_LIGHT_PROP_ANIM:
+    case THORN_TYPE_CAMERA_PROP_ANIM:
+    case THORN_TYPE_PATH_ANIM:
+    case THORN_TYPE_SPATIAL_PROP_ANIM:
+    case THORN_TYPE_ATTACH_ENTITY:
+    case THORN_TYPE_PSYS_PROP_ANIM:
+    case THORN_TYPE_AUDIO_PROP_ANIM:
+    case THORN_TYPE_FOG_PROP_ANIM:
+    case THORN_TYPE_REVERB_PROP_ANIM:
+    case THORN_TYPE_FLOOR_HEIGHT_ANIM:
+        // Nothing to stop.
+        break;
     }
     return 0;
 }
@@ -1627,10 +1551,31 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
 // Apply the event's update before testing its end time, including on the last tick.
 unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
 {
-    const int eventType = m_NativeEventType != 0 ? m_NativeEventType : m_Type;
-    if (eventType == THORN_TYPE_LIGHT_PROP_ANIM)
+    switch (m_Type)
+    {
+    case THORN_TYPE_USER_EVENT:
+    case THORN_TYPE_START_SOUND:
+    case THORN_TYPE_CONNECT_HARDPOINTS:
+    case THORN_TYPE_START_MOTION:
+    case THORN_TYPE_START_SUB_SCENE:
+    case THORN_TYPE_START_PSYS:
+    case THORN_TYPE_SUBTITLE:
+        // These ticks only test the end time: no lookup, no curve call.
+        return IsStillRunning(timeMs, m_EndTimeMs);
+    case THORN_TYPE_SET_CAMERA:
+        // SET_CAMERA is one-shot; its tick returns 0.
+        return 0;
+    case THORN_TYPE_LIGHT_PROP_ANIM:
         return TickLightPropAnim(timeMs, scene);
-    if (eventType == THORN_TYPE_START_IK)
+    case THORN_TYPE_CAMERA_PROP_ANIM:
+        return TickCameraPropAnim(timeMs, scene);
+    case THORN_TYPE_PATH_ANIM:
+        return TickPathAnim(timeMs, scene);
+    case THORN_TYPE_SPATIAL_PROP_ANIM:
+        return TickSpatialPropAnim(timeMs, scene);
+    case THORN_TYPE_ATTACH_ENTITY:
+        return TickAttachEntity(timeMs, scene);
+    case THORN_TYPE_START_IK:
     {
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary != nullptr)
@@ -1647,80 +1592,17 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
         }
         return IsStillRunning(timeMs, m_EndTimeMs);
     }
-    // These ticks only test the end time: no lookup, no curve call.
-    if (eventType == THORN_TYPE_START_MOTION || eventType == THORN_TYPE_START_SOUND ||
-        eventType == THORN_TYPE_CONNECT_HARDPOINTS || eventType == THORN_TYPE_START_SUB_SCENE ||
-        eventType == THORN_TYPE_START_PSYS || eventType == THORN_TYPE_SUBTITLE)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    // USER_EVENT's tick only tests the end time.
-    if (m_UserDescriptorOwner)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    // SET MONITOR is one-shot; its tick returns 0.
-    if (&m_Desc == &m_MonitorCameraDesc)
-        return 0;
-    if (m_FloorEventOwner)
-        return TickFloorHeightAnim(timeMs, scene);
-    if (&m_Desc == &m_ReverbDesc)
-        return TickReverbPropAnim(timeMs, scene);
-    if (&m_Desc == &m_FogDesc)
-        return TickFogPropAnim(timeMs, scene);
-    if (&m_Desc == &m_PsysPropDesc)
+    case THORN_TYPE_PSYS_PROP_ANIM:
         return TickPsysPropAnim(timeMs, scene);
-    if (&m_Desc == &m_AudioPropDesc)
+    case THORN_TYPE_AUDIO_PROP_ANIM:
         return TickAudioPropAnim(timeMs, scene);
-    if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
-        return TickCameraPropAnim(timeMs, scene);
-    if (m_Type == THORN_TYPE_PSYS_PROP_ANIM)
-        return TickPsysPropAnim(timeMs, scene);
-    if (m_Type == THORN_TYPE_SPATIAL_PROP_ANIM)
-        return TickSpatialPropAnim(timeMs, scene);
-    if (m_Type == THORN_TYPE_ATTACH_ENTITY)
-        return TickAttachEntity(timeMs, scene);
-    if (m_Type == THORN_TYPE_PATH_ANIM)
-        return TickPathAnim(timeMs, scene);
-    if (scene != nullptr)
-    {
-        CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
-        CThornEntity* secondary = m_SecondaryIndex >= 0 ? scene->EntityAt(m_SecondaryIndex) : nullptr;
-        // FOG skips the curve callback when its mask is zero.
-        const bool skipCurve = m_Type == THORN_TYPE_FOG_PROP_ANIM &&
-            (m_FogMask == 0 || primary == nullptr);
-        ThornExtendedProgress progress;
-        float u = 0.0f;
-        if (!skipCurve)
-        {
-            EvaluateAnimT(timeMs, &progress);
-            u = StoreAnimT(&progress);
-        }
-
-        if (m_Type == THORN_TYPE_START_IK && primary != nullptr && secondary != nullptr &&
-                 primary->GetIkControl() != nullptr)
-        {
-            // Same pose build as Start, then IIKControl::UpdateIk.
-            Vector pos;
-            Matrix orient;
-            BuildIkPose(primary, &secondary, &pos, &orient);
-            primary->GetIkControl()->UpdateIk(GetDesc(), &pos, &orient);
-        }
-        else if (m_Type == THORN_TYPE_REVERB_PROP_ANIM && m_ReverbMask != 0 && primary != nullptr &&
-                 primary->GetReverbControl() != nullptr && primary->GetType() == THORN_ENTITY_SCENE)
-        {
-            // No secondary; the environment snaps at U >= 1; volume, decay and damping lerp.
-            ThornReverb4 const to = m_ReverbTarget;
-            ThornReverb4 out = m_ReverbCapture;
-            if (u >= 1.0f && (m_ReverbMask & THORN_REVERB_BIT_ENVIRONMENT) != 0)
-                out.Environment = to.Environment;
-            if ((m_ReverbMask & THORN_REVERB_BIT_VOLUME) != 0)
-                out.Volume = m_ReverbCapture.Volume + (to.Volume - m_ReverbCapture.Volume) * u;
-            if ((m_ReverbMask & THORN_REVERB_BIT_DECAY) != 0)
-                out.Decay = m_ReverbCapture.Decay + (to.Decay - m_ReverbCapture.Decay) * u;
-            if ((m_ReverbMask & THORN_REVERB_BIT_DAMPING) != 0)
-                out.Damping = m_ReverbCapture.Damping + (to.Damping - m_ReverbCapture.Damping) * u;
-            primary->GetReverbControl()->SetReverb(out.Environment, out.Volume, out.Decay,
-                                                   out.Damping);
-        }
-
+    case THORN_TYPE_FOG_PROP_ANIM:
+        return TickFogPropAnim(timeMs, scene);
+    case THORN_TYPE_REVERB_PROP_ANIM:
+        return TickReverbPropAnim(timeMs, scene);
+    case THORN_TYPE_FLOOR_HEIGHT_ANIM:
+        return TickFloorHeightAnim(timeMs, scene);
     }
-
-    return IsStillRunning(timeMs, m_EndTimeMs);
+    // m_Type is always one of the event types above.
+    return 0;
 }
