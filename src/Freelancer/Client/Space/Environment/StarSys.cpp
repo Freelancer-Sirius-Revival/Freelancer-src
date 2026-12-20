@@ -862,11 +862,14 @@ void StarSysEnter(unsigned systemID)
 {
     RefreshLoadingProgress();
     s_System = Universe::GetSystem(systemID);
+    // The original goes on and faults reading the null system's file name.
     if (s_System == nullptr)
+    {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Player trying to ENTER invalid system");
+        return;
+    }
 
-    // A null system faults on the next line.
     char path[MAX_PATH];
     Universe::GetFilename(path, s_System->GetFile());
 
