@@ -49,9 +49,28 @@ namespace
     // The same word in hiragana (U+3072 U+3052 U+306D U+3053).
     wchar_t const HIGENEKO_KANA[] = L"\x3072\x3052\x306d\x3053";
 
-    // The characters the name box refuses. Create passes a count of 5, so the terminator is in
-    // the set too.
+    // The characters the name box refuses. Create passes the whole array, so the terminator is
+    // in the set too.
     wchar_t const NAME_FILTER[] = L" \t\r\n";
+
+    // The animation ShowSelection advances a new body by before it restarts the pilot's
+    // animations, in steps of at most MAX_ANIMATION_STEP_SECONDS.
+    constexpr float BODY_SETTLE_SECONDS = 0.1f;
+    constexpr float MAX_ANIMATION_STEP_SECONDS = 0.2f;
+
+    // The slide of the buttons and the data frame: m_SlideT runs from SLIDE_IN_START up past
+    // SLIDE_IN_END at SLIDE_SPEED per second (a frame time of SLIDE_IN_MAX_FRAME_SECONDS or more
+    // does not advance it), is parked at SLIDE_SETTLED once in place, and on leaving runs from 0
+    // down to SLIDE_OUT_HIDDEN.
+    constexpr double SLIDE_IN_START = -1.0;
+    constexpr double SLIDE_IN_END = 1.0;
+    constexpr double SLIDE_SETTLED = 2.0;
+    constexpr double SLIDE_SPEED = 1.5;
+    constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
+    constexpr double SLIDE_OUT_HIDDEN = -0.9;
+    // The slide-in times between which each frame plays the swish sound.
+    constexpr double SLIDE_IN_SWISH_FROM = -0.8;
+    constexpr double SLIDE_IN_SWISH_TO = -0.1;
 
     // The name box's prefix text.
     wchar_t const SPACE[] = L" ";
@@ -225,8 +244,8 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     ShowSelection(true);
 
     m_CharacterName->Activate();
-    m_CharacterName->SetMaxLength(23);
-    m_CharacterName->AddFilterChars(NAME_FILTER, 5);
+    m_CharacterName->SetMaxLength(_countof(m_Selection->Name) - 1);
+    m_CharacterName->AddFilterChars(NAME_FILTER, _countof(NAME_FILTER));
     m_CharacterName->SetFixedStyle(true);
 
     {
@@ -247,7 +266,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterName->SetAlignMode(RICH_ALIGN_MIDDLE);
     m_CharacterName->SetLayoutFlag(false);
 
-    m_SlideT = -1.0;
+    m_SlideT = SLIDE_IN_START;
     m_LeaveDirection = CHAR_CREATE_LEAVE_NONE;
     m_Leaving = 0;
     m_DataFrameHome = m_DataFrame->Placement.translation;
@@ -343,12 +362,13 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
     }
 
-    // 0.1 s of animation in steps of at most 0.2f (0.2f when unordered). The loop tests the
-    // double difference, before it is rounded to float.
-    float remaining = 0.1f;
+    // BODY_SETTLE_SECONDS of animation in steps of at most MAX_ANIMATION_STEP_SECONDS (that
+    // step when unordered). The loop tests the double difference, before it is rounded to float.
+    float remaining = BODY_SETTLE_SECONDS;
     for (;;)
     {
-        float const step = (remaining < 0.2f) ? remaining : 0.2f;
+        float const step =
+            (remaining < MAX_ANIMATION_STEP_SECONDS) ? remaining : MAX_ANIMATION_STEP_SECONDS;
         body.Advance(step);
         double const left = (double)remaining - (double)step;
         remaining = (float)left;
@@ -367,7 +387,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 
 void CPageCharacterCreate::ReadNameIntoSelection()
 {
-    m_CharacterName->GetText(m_Selection->Name, 24);
+    m_CharacterName->GetText(m_Selection->Name, _countof(m_Selection->Name));
     // Easter egg: "higeneko" becomes its hiragana and the box is refilled.
     if (wcscmp(m_Selection->Name, HIGENEKO) == 0)
     {
@@ -503,12 +523,12 @@ void CPageCharacterCreate::Update()
 
     // In the compares below an unordered m_SlideT skips the slide-in, counts as arrived and
     // plays no sound.
-    if (m_SlideT <= 1.0 && m_Leaving == 0)
+    if (m_SlideT <= SLIDE_IN_END && m_Leaving == 0)
     {
-        // A frame time of 0.5 or more does not advance the slide.
+        // A frame time of SLIDE_IN_MAX_FRAME_SECONDS or more does not advance the slide.
         double const dt = GetClientFrameTimeCapped();
-        if (dt < 0.5)
-            m_SlideT = dt * 1.5 + m_SlideT;
+        if (dt < SLIDE_IN_MAX_FRAME_SECONDS)
+            m_SlideT = dt * SLIDE_SPEED + m_SlideT;
 
         if (m_SlideT < 0.0)
         {
@@ -537,18 +557,17 @@ void CPageCharacterCreate::Update()
             m_CharacterName->SetToolTipEnabled(true);
             m_Back->SetToolTipEnabled(true);
             m_SelectShip->SetToolTipEnabled(true);
-            m_SlideT = 2.0;
+            m_SlideT = SLIDE_SETTLED;
         }
 
-        // Sound strictly between -0.8 and -0.1.
-        if (m_SlideT > -0.8 && m_SlideT < -0.1)
+        if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
     if (m_Leaving != 0 && m_LeaveDirection != CHAR_CREATE_LEAVE_NONE)
     {
         double const dt = GetClientFrameTimeCapped();
-        m_SlideT = m_SlideT - dt * 1.5;
+        m_SlideT = m_SlideT - dt * SLIDE_SPEED;
         float const slide = (float)m_SlideT;
 
         Vector const backOffset = {slide, 0.0f, 0.0f};
@@ -561,7 +580,7 @@ void CPageCharacterCreate::Update()
         m_DataFrame->SetPosition(&framePosition);
 
         // Unordered keeps sliding.
-        if (m_SlideT <= -0.9)
+        if (m_SlideT <= SLIDE_OUT_HIDDEN)
         {
             // An unsigned switch: CHAR_CREATE_LEAVE_BACK -> the character
             // list, other values above CHAR_CREATE_LEAVE_NAME_IN_USE -> none;

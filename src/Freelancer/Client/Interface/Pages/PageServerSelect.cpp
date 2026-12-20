@@ -63,6 +63,23 @@ namespace
     DecompExtended::Registration s_ServerListKeysRegistration(SERVER_LIST_KEYS);
 
     constexpr unsigned NO_SELECTED_SERVER = 0xffffffffu;
+
+    // The colour of a version cell that is not the client's version (0xBBGGRR).
+    constexpr unsigned long OTHER_VERSION_COLOR = 0x1d1dbf;
+
+    // The slide of the buttons and the two boxes: m_SlideT runs from SLIDE_IN_START up past
+    // SLIDE_IN_END at SLIDE_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS),
+    // is parked at SLIDE_SETTLED once in place, and on leaving runs from 0 down to
+    // SLIDE_OUT_HIDDEN.
+    constexpr double SLIDE_IN_START = -1.5;
+    constexpr double SLIDE_IN_END = 1.0;
+    constexpr double SLIDE_SETTLED = 2.0;
+    constexpr double SLIDE_SPEED = 1.5;
+    constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
+    constexpr double SLIDE_OUT_HIDDEN = -1.5;
+    // The slide-in times between which each frame plays the swish sound.
+    constexpr double SLIDE_IN_SWISH_FROM = -0.8;
+    constexpr double SLIDE_IN_SWISH_TO = -0.1;
     char const SERVER_TABLE_KEY[] = "ServerTable"; // also the widget name
 
     // The column captions.
@@ -447,11 +464,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f,
                           NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         wchar_t format[0x100];
-        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, 0x100);
-        unsigned const versionWord =
-            ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;
+        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
+        unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
         wchar_t text[0x100];
-        swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
+        swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
         m_Version->HideAndDeactivate();
     }
@@ -648,7 +664,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_Legend->AppendNode(ref);
     }
 
-    m_SlideT = -1.5;
+    m_SlideT = SLIDE_IN_START;
     m_Leaving = 0;
     m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
     m_ServerTable->HideAndDeactivate();
@@ -882,8 +898,8 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         RenderDisplayList text;
         if (server->Version != (unsigned)g_ClientGlobals.PackedVersion)
         {
-            TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, 0x1d1dbf);
-            CTRANode const tra(attrs, 0xffffff00, 0);
+            TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, OTHER_VERSION_COLOR);
+            CTRANode const tra(attrs, TEXT_ATTR_COLOR_MASK, 0);
             RdlAppendClone(text, tra);
         }
         std::wstring const versionText = stream.str();
@@ -983,9 +999,9 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
     if (msg == WIN_MSG_PRESS)
     {
         // A header click: the same column flips its direction, another becomes the sort column.
-        if (param2 != tableID || (param3 & 0xffff0000) != 0)
+        if (param2 != tableID || (param3 & CUIFastTable::PRESS_ROW_MASK) != 0)
             return false;
-        unsigned const column = param3 & 0xffff;
+        unsigned const column = param3 & CUIFastTable::PRESS_COLUMN_MASK;
         if (column >= SERVER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
@@ -1252,9 +1268,9 @@ void CPageServerSelect::Update()
     if (m_ListRequested == 0)
         m_ListRequested = g_LoginMgr.RequestServerList() ? 1 : 0;
 
-    // Once in (past 1.0 or unordered) or leaving, and not while a leave with a direction runs:
+    // Once in (past SLIDE_IN_END or unordered) or leaving, and not while a leave with a direction runs:
     // the list pumped, the status line kept current, Connect live only with a server.
-    if ((!(m_SlideT <= 1.0) || m_Leaving != 0) && (m_Leaving == 0 || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
+    if ((!(m_SlideT <= SLIDE_IN_END) || m_Leaving != 0) && (m_Leaving == 0 || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
     {
         if (g_LoginMgr.PumpServerList())
             RebuildTable();
@@ -1282,14 +1298,13 @@ void CPageServerSelect::Update()
         }
     }
 
-    // The slide in, unless past 1.0 (or unordered) or leaving.
-    if (m_SlideT <= 1.0 && m_Leaving == 0)
+    // The slide in, unless past SLIDE_IN_END (or unordered) or leaving.
+    if (m_SlideT <= SLIDE_IN_END && m_Leaving == 0)
     {
-        // Frame time capped at 0.5, 1.5 per second.
         double dt = GetClientFrameTimeCapped();
-        if (dt > 0.5)
-            dt = 0.5;
-        m_SlideT = dt * 1.5 + m_SlideT;
+        if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
+            dt = SLIDE_IN_MAX_FRAME_SECONDS;
+        m_SlideT = dt * SLIDE_SPEED + m_SlideT;
 
         // In place once past 0; an unordered m_SlideT also arrives.
         if (m_SlideT <= 0.0)
@@ -1308,7 +1323,7 @@ void CPageServerSelect::Update()
         }
         else
         {
-            // Everything in place, shown and live; m_SlideT parked at 2.0.
+            // Everything in place, shown and live; m_SlideT parked at SLIDE_SETTLED.
             Vector zeroOffset = {0.0f, 0.0f, 0.0f};
             m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
             m_SetFilter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
@@ -1335,17 +1350,17 @@ void CPageServerSelect::Update()
             m_Legend->SetToolTipEnabled(false);
             m_Refresh->SetToolTipEnabled(true);
             m_ListServerStatus->SetToolTipEnabled(true);
-            m_SlideT = 2.0;
+            m_SlideT = SLIDE_SETTLED;
         }
 
-        if (m_SlideT > -0.8 && m_SlideT < -0.1)
+        if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
     // Leaving skips the extra half-second cap used on entry.
     if (m_Leaving != 0 && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
     {
-        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
+        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
         Vector right = {(float)m_SlideT, 0.0f, 0.0f};
         Vector left = {(float)(-m_SlideT), 0.0f, 0.0f};
         m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&right), 0);
@@ -1358,7 +1373,7 @@ void CPageServerSelect::Update()
         Win3DVec3Add(&boxPosition, &m_SelectBoxHome, &right);
         m_ServerSelectBox->SetPosition(&boxPosition);
 
-        if (m_SlideT <= -1.5)
+        if (m_SlideT <= SLIDE_OUT_HIDDEN)
         {
             m_MainMenu->HideAndDeactivate();
             m_SetFilter->HideAndDeactivate();

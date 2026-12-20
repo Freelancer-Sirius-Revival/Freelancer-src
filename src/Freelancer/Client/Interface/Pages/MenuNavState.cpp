@@ -89,6 +89,11 @@ namespace
     // screen height: that of a 15-pixel line.
     float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
 
+    // The longest frame time the intro scene, its script and the room objects advance by.
+    constexpr double MAX_SCENE_FRAME_SECONDS = 0.2;
+    constexpr double MILLISECONDS_PER_SECOND = 1000.0;
+    constexpr double SECONDS_PER_MILLISECOND = 0.001;
+
     // The "Version" TextControl position.
     float const VERSION_POS_X = 0.319999993f;
     float const VERSION_POS_Y = -0.349999994f;
@@ -111,7 +116,7 @@ namespace
         int Command;
     };
 
-    MainColumnSlot const MAIN_COLUMN_SLOTS[5] = {
+    MainColumnSlot const MAIN_COLUMN_SLOTS[CTypeSelect::BUTTON_COUNT] = {
         {0x4f4u, MENU_STATE_NEW_GAME},
         {IDS_LOAD_GAME, MENU_STATE_LOAD_GAME},
         {0x4f6u, MENU_STATE_MULTIPLAYER},
@@ -127,7 +132,8 @@ namespace
     // How many intro bases (Intro1_Base, Intro2_Base, ...) the menu picks from, 0 for as many
     // as universe.ini has ([MainMenu] intro_bases), and whether each visit of the menu picks
     // anew ([MainMenu] new_intro_each_visit).
-    int s_IntroBaseCount = 3;
+    constexpr int DEFAULT_INTRO_BASE_COUNT = 3;
+    int s_IntroBaseCount = DEFAULT_INTRO_BASE_COUNT;
     bool s_NewIntroEachVisit = true;
 
     const DecompExtended::Key MAIN_MENU_KEYS[] = {
@@ -144,7 +150,7 @@ namespace
                           "Format string for the main menu and server list version. "
                           "Include two %d placeholders for the major and minor numbers.")
             .Range(0.0, 1048575.0),
-        DecompExtended::Int("MainMenu", "intro_bases", &s_IntroBaseCount, 3,
+        DecompExtended::Int("MainMenu", "intro_bases", &s_IntroBaseCount, DEFAULT_INTRO_BASE_COUNT,
                           DecompExtended::SIDE_CLIENT, "bases",
                           "Number of intro bases the main menu picks its scene from at random: "
                           "Intro1_Base up to IntroN_Base of universe.ini. 0 counts them from "
@@ -176,7 +182,7 @@ namespace
         static int s_PickedNumber = 0;
 
         int const startupPick = GetIntroConfigState()->IntroBasePick;
-        if (s_IntroBaseCount == 3 && !s_NewIntroEachVisit)
+        if (s_IntroBaseCount == DEFAULT_INTRO_BASE_COUNT && !s_NewIntroEachVisit)
             return (startupPick == 1 || startupPick == 2) ? startupPick + 1 : 1;
 
         if (s_PickedNumber != 0 && !s_NewIntroEachVisit)
@@ -197,7 +203,7 @@ namespace
         if (count <= 0)
             count = 1;
 
-        s_PickedNumber = (rand() * count) / 0x8000 + 1;
+        s_PickedNumber = (rand() * count) / (RAND_MAX + 1) + 1;
         return s_PickedNumber;
     }
 
@@ -230,7 +236,7 @@ namespace
         Vector Offset;
     };
 
-    SingleSelectStatic const SINGLE_SELECT_STATICS[5] = {
+    SingleSelectStatic const SINGLE_SELECT_STATICS[CPageCharacterSelectSingle::STATIC_COUNT] = {
         {"bImg", FRONT_BUTTON_MESH, {-0.34799999f, 0.19499999f, -1.0f}},
         {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.11050000f, -1.0f}},
         {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.029999999f, -1.0f}},
@@ -241,9 +247,9 @@ namespace
 
 CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
 {
-    if (index < 3)
+    if (index < BUTTON_IMAGE_COUNT)
         return m_ButtonImages[index];
-    if (index == 3)
+    if (index == BIG_BOX_SLOT)
         return m_BigBox;
     return m_SmallBox;
 }
@@ -255,12 +261,12 @@ CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
 void CPageCharacterSelectSingle::BuildStatics()
 {
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < STATIC_COUNT; ++index)
     {
         SingleSelectStatic const& slot = SINGLE_SELECT_STATICS[index];
         CWin3D* const created = WinFactoryCreate(slot.Nickname, "StaticControl", this, nullptr);
         StaticSlot(index) = created;
-        if (index < 3 && created == nullptr)
+        if (index < BUTTON_IMAGE_COUNT && created == nullptr)
             continue;
         static_cast<CNNStaticControl*>(created)->Init(slot.Mesh, &slot.Offset, nullptr, &zero, 0, 0,
                                                      0, 1, 1, 0, 1, 0, 0, 0, &zero);
@@ -514,7 +520,7 @@ void MenuNavState::EnterMainMenu()
     // box) is the same at every screen height.
     float const boxHeight = MAIN_COLUMN_BOX_HEIGHT;
 
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < (int)CTypeSelect::BUTTON_COUNT; ++index)
     {
         CWin3D* const created = WinFactoryCreate("bImg", "StaticControl", &column, nullptr);
         column.SetStatic(index, created);
@@ -532,21 +538,21 @@ void MenuNavState::EnterMainMenu()
             created->HideAndDeactivate();
     }
 
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < (int)CTypeSelect::BUTTON_COUNT; ++index)
     {
         wchar_t caption[0x40];
-        GetIDsStringWWithRawFallback(MAIN_COLUMN_SLOTS[index].LabelIDs, caption, 0x40);
+        GetIDsStringWWithRawFallback(MAIN_COLUMN_SLOTS[index].LabelIDs, caption, _countof(caption));
         column.GetButtons()[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
                                    MAIN_COLUMN_SLOTS[index].Command);
         // A hidden entry keeps its place; nothing draws it or takes its clicks.
         if (!MainColumnSlotShown(MAIN_COLUMN_SLOTS[index].Command))
             column.GetButtons()[index].HideAndDeactivate();
     }
-    for (int index = 0; index < 5; ++index)
+    for (int index = 0; index < (int)CTypeSelect::BUTTON_COUNT; ++index)
     {
         column.GetButtons()[index].SetHorizontalAlign(FONT_ALIGN_CENTER);
     }
-    column.SetAnimTime(-2.0);
+    column.SetAnimTime(CTypeSelect::SLIDE_IN_START);
 
     CWin3D* const versionWin = WinFactoryCreate("Version", "TextControl", &column, nullptr);
     column.SetVersion(versionWin);
@@ -559,15 +565,14 @@ void MenuNavState::EnterMainMenu()
                           NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
         wchar_t format[0x100];
-        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, 0x100);
+        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
         // The version word is the high half of g_ClientGlobals.PackedVersion.
-        unsigned const versionWord =
-            ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;
+        unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
         wchar_t text[0x100];
-        swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
+        swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
         // The decomp's version follows the game's.
         size_t const gameVersionLength = wcslen(text);
-        swprintf(text + gameVersionLength, 0x100 - gameVersionLength,
+        swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
                  DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
                  DecompVersion::MINOR);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
@@ -665,7 +670,7 @@ void MenuNavState::EnterSingleCharacterSelect()
     }
     else
     {
-        singlePage.SetSlideT(-2.0);
+        singlePage.SetSlideT(CPageCharacterSelectSingle::SLIDE_IN_START);
         CurrentState = MENU_STATE_MAIN_MENU;
     }
 }
@@ -878,17 +883,17 @@ int MenuNavState::Update(float deltaSeconds)
     if (!GetIntroConfigState()->DrawScripts)
         return transitionCode;
 
-    // Capped at 0.2; a NaN passes the cap unchanged.
+    // Capped at MAX_SCENE_FRAME_SECONDS; a NaN passes the cap unchanged.
     double dt = (double)deltaSeconds;
-    if (dt > 0.2)
-        dt = 0.2;
+    if (dt > MAX_SCENE_FRAME_SECONDS)
+        dt = MAX_SCENE_FRAME_SECONDS;
     // Whole milliseconds go to the script manager; the remainder is computed from the sum
     // rounded to float, while floor() takes the unrounded sum.
     double const sum = (double)ScriptTimeRemainder + dt;
     float const sumAsFloat = (float)sum;
-    double const milliseconds = floor(sum * 1000.0);
+    double const milliseconds = floor(sum * MILLISECONDS_PER_SECOND);
     ScriptTimeRemainder =
-        (float)((double)sumAsFloat - milliseconds * 0.001);
+        (float)((double)sumAsFloat - milliseconds * SECONDS_PER_MILLISECOND);
     g_GFScriptManager.Update((int)milliseconds);
 
     float const dtFloat = (float)dt;

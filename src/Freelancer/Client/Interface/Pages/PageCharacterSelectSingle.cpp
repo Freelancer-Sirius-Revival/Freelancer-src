@@ -47,6 +47,25 @@ namespace
     // The text of an empty value window.
     wchar_t const DASH_TEXT[] = L"-";
 
+    // The slide of the button images and the two boxes: m_SlideT runs from SLIDE_IN_START up
+    // past 0 at SLIDE_IN_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS), is
+    // parked at SLIDE_SETTLED once in place, and on leaving runs from 0 down past
+    // SLIDE_OUT_HIDDEN at SLIDE_OUT_SPEED per second. The constructor's SLIDE_IN_END means no
+    // slide runs.
+    constexpr double SLIDE_IN_END = 1.0;
+    constexpr double SLIDE_SETTLED = 2.0;
+    constexpr double SLIDE_IN_SPEED = 1.3;
+    constexpr double SLIDE_OUT_SPEED = 1.5;
+    constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
+    constexpr double SLIDE_OUT_HIDDEN = -0.5;
+    // The slide-in times between which each frame plays the swish sound.
+    constexpr double SLIDE_IN_SWISH_FROM = -0.5;
+    constexpr double SLIDE_IN_SWISH_TO = -0.1;
+    // Each button image row further up starts this much later.
+    constexpr double BUTTON_IMAGE_STAGGER = 0.1;
+    // The big box travels this many times the slide offset, the other way.
+    constexpr double BIG_BOX_SLIDE_FACTOR = -1.5;
+
     // The UIListBox rows carry the CharacterInfo* as their data word.
     int InfoToItemData(CharacterSet::CharacterInfo* info)
     {
@@ -87,15 +106,15 @@ namespace
         ScopedWideText& operator=(ScopedWideText const&) = delete;
     };
 
-    // The row loop over the three "bImg" statics, used twice in Update: the row index runs
-    // 2 down to 0, v = row * 0.1 + slideT; at or below 0.0 (or unordered) the image goes to
-    // {v, 0, 0}, above to {0, 0, 0}.
+    // The row loop over the "bImg" statics, used twice in Update: the row index runs from the
+    // last image down to 0, v = row * BUTTON_IMAGE_STAGGER + slideT; at or below 0.0 (or
+    // unordered) the image goes to {v, 0, 0}, above to {0, 0, 0}.
     void PlaceButtonImages(CWin3D* const* images, double slideT)
     {
-        int row = 2;
-        for (int index = 0; index < 3; ++index, --row)
+        int row = CPageCharacterSelectSingle::BUTTON_IMAGE_COUNT - 1;
+        for (int index = 0; index < CPageCharacterSelectSingle::BUTTON_IMAGE_COUNT; ++index, --row)
         {
-            double const v = (double)row * 0.1 + slideT;
+            double const v = (double)row * BUTTON_IMAGE_STAGGER + slideT;
             Vector position;
             if (v > 0.0)
             {
@@ -134,7 +153,7 @@ CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     , m_ButtonImages{nullptr, nullptr, nullptr}
     , m_BigBox(nullptr)
     , m_SmallBox(nullptr)
-    , m_SlideT(1.0)
+    , m_SlideT(SLIDE_IN_END)
     , m_Leaving(0)
     , m_LeaveDirection(CHAR_SELECT_SINGLE_LEAVE_NONE)
     , m_DeletePending(0)
@@ -230,7 +249,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_DeletePending = 0;
     m_CharacterChosen = 0;
-    m_SlideT = -2.0;
+    m_SlideT = SLIDE_IN_START;
 
     g_LoginMgr.ReloadFactions();
 
@@ -390,14 +409,14 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     }
 
     wchar_t number[0x80];
-    swprintf(number, 0x80, L"%d", info->Money);
+    swprintf(number, _countof(number), L"%d", info->Money);
     m_CharacterMoney->ClearContent();
     AppendStyle(m_CharacterMoney, TEXT_STYLE_PAGE_LABEL);
     RenderDisplayList moneyText;
     AppendTextAsRdl(number, (unsigned)wcslen(number), moneyText, false);
     m_CharacterMoney->AppendContent(moneyText);
 
-    swprintf(number, 0x80, L"%d", info->Rank);
+    swprintf(number, _countof(number), L"%d", info->Rank);
     m_CharacterRank->ClearContent();
     AppendStyle(m_CharacterRank, TEXT_STYLE_PAGE_LABEL);
     RenderDisplayList rankText;
@@ -413,7 +432,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         {
             wchar_t shipName[0x80];
             if (GetIDsStringWWithRawFallback((unsigned)ship->IDsName, shipName,
-                                             0x80) == 0)
+                                             _countof(shipName)) == 0)
                 shipName[0] = L'\0';
             AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
             RenderDisplayList shipText;
@@ -430,7 +449,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         ScopedWideText systemName;
         wchar_t buffer[0x1000];
         unsigned const length = GetIDsStringWWithRawFallback(
-            (unsigned)system->GetStridName(), buffer, 0x1000);
+            (unsigned)system->GetStridName(), buffer, _countof(buffer));
         if (length == 0)
             systemName.Assign(L"IDS?", 0xffffffff);
         else
@@ -547,7 +566,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
                 {
                     // The delete failed.
                     CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
-                    m_SlideT = -2.0;
+                    m_SlideT = SLIDE_IN_START;
                     g_LoginMgr.ReloadFactions();
                     int const relisted = g_LoginMgr.RequestCharacterInfo();
                     if (relisted == SERVER_WAIT_ANSWERED)
@@ -716,15 +735,14 @@ void CPageCharacterSelectSingle::Update()
     if (hover >= -1 && hover < m_CharSelTime->ItemCount)
         m_CharSelTime->HighlightIndex = hover;
 
-    // Not leaving and below 1.0 slides in; leaving slides out at any value.
-    bool const belowOne = m_SlideT < 1.0;
+    // Not leaving and below SLIDE_IN_END slides in; leaving slides out at any value.
+    bool const belowOne = m_SlideT < SLIDE_IN_END;
     if (m_Leaving == 0 && belowOne)
     {
-        // Frame time capped at 0.5, 1.3 per second.
         double dt = GetClientFrameTimeCapped();
-        if (dt > 0.5)
-            dt = 0.5;
-        m_SlideT = dt * 1.3 + m_SlideT;
+        if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
+            dt = SLIDE_IN_MAX_FRAME_SECONDS;
+        m_SlideT = dt * SLIDE_IN_SPEED + m_SlideT;
 
         PlaceButtonImages(m_ButtonImages, m_SlideT);
 
@@ -756,30 +774,30 @@ void CPageCharacterSelectSingle::Update()
             m_ButtonImages[0]->HideAndDeactivate();
             m_ButtonImages[1]->HideAndDeactivate();
             m_ButtonImages[2]->HideAndDeactivate();
-            m_SlideT = 2.0;
+            m_SlideT = SLIDE_SETTLED;
         }
         else
         {
-            Vector const bigPosition = {(float)(m_SlideT * -1.5), 0.0f, 0.0f};
+            Vector const bigPosition = {(float)(m_SlideT * BIG_BOX_SLIDE_FACTOR), 0.0f, 0.0f};
             m_BigBox->SetPosition(&bigPosition);
             Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
             m_SmallBox->SetPosition(&smallPosition);
         }
 
-        if (m_SlideT > -0.5 && m_SlideT < -0.1)
+        if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
     else if (m_Leaving != 0)
     {
         // Leaving skips the extra half-second cap used on entry.
-        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
+        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
 
         PlaceButtonImages(m_ButtonImages, m_SlideT);
 
-        // Not below -0.5, or unordered, the boxes follow; below, the leave ends.
+        // Not below SLIDE_OUT_HIDDEN, or unordered, the boxes follow; below, the leave ends.
         // CHAR_SELECT_SINGLE_LEAVE_LOAD asks CIntroFocus to leave the intro base, anything else
         // is MENU_STATE_MAIN_MENU.
-        if (m_SlideT < -0.5)
+        if (m_SlideT < SLIDE_OUT_HIDDEN)
         {
             m_ButtonImages[0]->HideAndDeactivate();
             m_ButtonImages[1]->HideAndDeactivate();
@@ -789,11 +807,11 @@ void CPageCharacterSelectSingle::Update()
                 m_LoadRequested = 1;
             else
                 m_Result = MENU_STATE_MAIN_MENU;
-            m_SlideT = -2.0;
+            m_SlideT = SLIDE_IN_START;
         }
         else
         {
-            Vector const bigPosition = {(float)(m_SlideT * -1.5), 0.0f, 0.0f};
+            Vector const bigPosition = {(float)(m_SlideT * BIG_BOX_SLIDE_FACTOR), 0.0f, 0.0f};
             m_BigBox->SetPosition(&bigPosition);
             Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
             m_SmallBox->SetPosition(&smallPosition);

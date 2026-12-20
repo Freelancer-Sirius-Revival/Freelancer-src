@@ -58,6 +58,23 @@ namespace
     float const DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
                                           0.640625f};
 
+    // The slide of the buttons and the three boxes: m_SlideT runs from SLIDE_IN_START up past 0
+    // at SLIDE_IN_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS), is parked
+    // at SLIDE_SETTLED once in place, and on leaving runs from 0 down to SLIDE_OUT_HIDDEN at
+    // SLIDE_OUT_SPEED per second.
+    constexpr double SLIDE_IN_START = -1.0;
+    constexpr double SLIDE_IN_END = 1.0;
+    constexpr double SLIDE_SETTLED = 2.0;
+    constexpr double SLIDE_IN_SPEED = 1.3;
+    constexpr double SLIDE_OUT_SPEED = 1.5;
+    constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
+    constexpr double SLIDE_OUT_HIDDEN = -0.9;
+    // The slide-in times between which each frame plays the swish sound.
+    constexpr double SLIDE_IN_SWISH_FROM = -0.5;
+    constexpr double SLIDE_IN_SWISH_TO = -0.1;
+    // The character box and the server details box travel this many times the slide offset.
+    constexpr float BOX_SLIDE_FACTOR = 1.20000005f;
+
     // -----------------------------------------------------------------------------------------
     // The ten qsort comparators, on CharacterInfo* elements. Columns: 0 name, 1 rank, 2 money,
     // 3 ship, 4 system.
@@ -460,7 +477,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_DeleteCharacter->ShowAndActivate();
     UpdateButtons();
 
-    m_SlideT = -1.0;
+    m_SlideT = SLIDE_IN_START;
     m_Leaving = 0;
     m_LeaveDirection = CHAR_SELECT_LEAVE_MAIN_MENU;
 
@@ -809,8 +826,8 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         // rebuilt.
         if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
-        unsigned const column = param3 & 0xffff;
-        if ((param3 & 0xffff0000) != 0 || column >= CHARACTER_COLUMN_COUNT)
+        unsigned const column = param3 & CUIFastTable::PRESS_COLUMN_MASK;
+        if ((param3 & CUIFastTable::PRESS_ROW_MASK) != 0 || column >= CHARACTER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
             m_Ascending[column] = (unsigned char)(m_Ascending[column] == 0);
@@ -902,15 +919,14 @@ void CPageCharacterSelect::Update()
     RefreshMotd();
     CWin3D::Update();
 
-    // Below 1.0 and not leaving slides in; leaving (at any value) slides out.
-    bool const belowOne = m_SlideT < 1.0;
+    // Below SLIDE_IN_END and not leaving slides in; leaving (at any value) slides out.
+    bool const belowOne = m_SlideT < SLIDE_IN_END;
     if (belowOne && m_Leaving == 0)
     {
-        // Frame time capped at 0.5, 1.3 per second.
         double dt = GetClientFrameTimeCapped();
-        if (dt > 0.5)
-            dt = 0.5;
-        m_SlideT = dt * 1.3 + m_SlideT;
+        if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
+            dt = SLIDE_IN_MAX_FRAME_SECONDS;
+        m_SlideT = dt * SLIDE_IN_SPEED + m_SlideT;
 
         if (m_SlideT < 0.0)
         {
@@ -924,18 +940,19 @@ void CPageCharacterSelect::Update()
             m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
             Vector scaled;
             Vector position;
-            ScaleVec3(&scaled.x, against, 1.20000005f);
+            ScaleVec3(&scaled.x, against, BOX_SLIDE_FACTOR);
             Win3DVec3Add(&position, &m_CharacterBoxHome, &scaled);
             m_CharacterBox->SetPosition(&position);
             Win3DVec3Add(&position, &m_MotdBoxHome, &up);
             m_MotdBox->SetPosition(&position);
-            ScaleVec3(&scaled.x, &along.x, 1.20000005f);
+            ScaleVec3(&scaled.x, &along.x, BOX_SLIDE_FACTOR);
             Win3DVec3Add(&position, &m_DetailsBoxHome, &scaled);
             m_ServerDetailsBox->SetPosition(&position);
         }
         else if (m_SlideT > 0.0)
         {
-            // Arrived (strictly past 0): everything in place, shown and live; m_SlideT parked at 2.0.
+            // Arrived (strictly past 0): everything in place, shown and live; m_SlideT parked at
+            // SLIDE_SETTLED.
             Vector const zeroOffset = {0.0f, 0.0f, 0.0f};
             m_LoadCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
             m_NewCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
@@ -973,18 +990,18 @@ void CPageCharacterSelect::Update()
             m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = 0xac8;
             m_Motd->SetToolTipEnabled(true);
             m_Motd->GetToolTipHoverInfo()->IDsAlt = 0xae4;
-            m_SlideT = 2.0;
+            m_SlideT = SLIDE_SETTLED;
         }
 
-        if (m_SlideT > -0.5 && m_SlideT < -0.1)
+        if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
     else if (m_Leaving != 0)
     {
         // Leaving skips the extra half-second cap used on entry.
-        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
-        // At or below -0.9, or unordered, the leave ends.
-        if (m_SlideT > -0.9)
+        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
+        // At or below SLIDE_OUT_HIDDEN, or unordered, the leave ends.
+        if (m_SlideT > SLIDE_OUT_HIDDEN)
         {
             Vector const along = {(float)m_SlideT, 0.0f, 0.0f};
             float const negated = (float)(-m_SlideT);
@@ -994,7 +1011,7 @@ void CPageCharacterSelect::Update()
             m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
             m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
             // The same three positions as the slide-in, but built with float sums.
-            float const out[3] = {negated * 1.20000005f, 0.0f, 0.0f};
+            float const out[3] = {negated * BOX_SLIDE_FACTOR, 0.0f, 0.0f};
             Vector position = {out[0] + m_CharacterBoxHome.x, out[1] + m_CharacterBoxHome.y,
                                out[2] + m_CharacterBoxHome.z};
             m_CharacterBox->SetPosition(&position);
@@ -1002,8 +1019,8 @@ void CPageCharacterSelect::Update()
             position.y = along.x + m_MotdBoxHome.y;
             position.z = m_MotdBoxHome.z;
             m_MotdBox->SetPosition(&position);
-            float const right[3] = {along.x * 1.20000005f, along.y * 1.20000005f,
-                                    along.z * 1.20000005f};
+            float const right[3] = {along.x * BOX_SLIDE_FACTOR, along.y * BOX_SLIDE_FACTOR,
+                                    along.z * BOX_SLIDE_FACTOR};
             position.x = right[0] + m_DetailsBoxHome.x;
             position.y = right[1] + m_DetailsBoxHome.y;
             position.z = right[2] + m_DetailsBoxHome.z;

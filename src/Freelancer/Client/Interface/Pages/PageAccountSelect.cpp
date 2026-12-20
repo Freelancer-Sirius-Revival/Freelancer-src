@@ -33,9 +33,25 @@ namespace
 {
     CPageAccountSelect s_PageAccountSelect;
 
-    // The key field's allow list, handed to AddFilterChars with a count of 0x12 -- the
-    // seventeen characters and the terminator.
+    // The key field's allow list, handed to AddFilterChars with its terminator counted.
     wchar_t const ACCOUNT_ID_CHARS[] = L"0123456789-ABCDEF";
+
+    // The characters of a text account key.
+    constexpr int ACCOUNT_KEY_LENGTH = 40;
+
+    // The slide of the buttons and the key box: m_SlideT runs from SLIDE_IN_START up past
+    // SLIDE_IN_END at SLIDE_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS),
+    // is parked at SLIDE_SETTLED once in place, and on leaving runs from 0 down to
+    // SLIDE_OUT_HIDDEN.
+    constexpr double SLIDE_IN_START = -1.5;
+    constexpr double SLIDE_IN_END = 1.0;
+    constexpr double SLIDE_SETTLED = 2.0;
+    constexpr double SLIDE_SPEED = 1.5;
+    constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
+    constexpr double SLIDE_OUT_HIDDEN = -0.9;
+    // The slide-in times between which each frame plays the swish sound.
+    constexpr double SLIDE_IN_SWISH_FROM = -0.8;
+    constexpr double SLIDE_IN_SWISH_TO = -0.1;
 } // namespace
 
 // Retail: 0x005726c0
@@ -99,11 +115,11 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
         CTextNode const space(L" ", -1);
         RdlAppendClone(m_AccountID->GetPrefix(), space);
     }
-    m_AccountID->SetMaxLength(40);
+    m_AccountID->SetMaxLength(ACCOUNT_KEY_LENGTH);
     m_AccountID->SetDrawFrame(true);
     m_AccountID->SetFrameColor(g_HUDChromeColorRGBA);
     m_AccountID->SetAlignMode(RICH_ALIGN_MIDDLE);
-    m_AccountID->AddFilterChars(ACCOUNT_ID_CHARS, 0x12);
+    m_AccountID->AddFilterChars(ACCOUNT_ID_CHARS, _countof(ACCOUNT_ID_CHARS));
     m_AccountID->SetReplacementChar(L'-');
     m_AccountID->SetCaseMode(RICH_CASE_UPPER);
     m_AccountID->SetFilterIsAllowList(true);
@@ -116,9 +132,9 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
     m_Explain->SetAutoScrollbar(true);
 
-    // A key of 0x28 characters fits with its terminator (the original's 0x28-byte buffer does
-    // not hold it).
-    char textKey[40 + 1];
+    // A key of ACCOUNT_KEY_LENGTH characters fits with its terminator (the original's buffer
+    // does not hold it).
+    char textKey[ACCOUNT_KEY_LENGTH + 1];
     if (CPlayerAccount::GenerateTextKey(textKey))
     {
         size_t const count = strlen(textKey) + 1;
@@ -128,7 +144,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
     m_AccountID->Activate();
 
-    m_SlideT = -1.5;
+    m_SlideT = SLIDE_IN_START;
     m_Leaving = 0;
     m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
     m_Back->SetSkipUpload(true);
@@ -156,12 +172,12 @@ void CPageAccountSelect::Destroy()
 void CPageAccountSelect::Update()
 {
     // A NaN m_SlideT still runs the slide-in.
-    if (!(m_SlideT > 1.0) && m_Leaving == 0)
+    if (!(m_SlideT > SLIDE_IN_END) && m_Leaving == 0)
     {
         double dt = GetClientFrameTimeCapped();
-        if (dt > 0.5)
-            dt = 0.5;
-        m_SlideT = dt * 1.5 + m_SlideT;
+        if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
+            dt = SLIDE_IN_MAX_FRAME_SECONDS;
+        m_SlideT = dt * SLIDE_SPEED + m_SlideT;
 
         if (m_SlideT < 0.0)
         {
@@ -188,17 +204,17 @@ void CPageAccountSelect::Update()
             m_AccountID->SetToolTipEnabled(true);
             m_SelectServer->SetToolTipEnabled(true);
             m_Back->SetToolTipEnabled(true);
-            m_SlideT = 2.0;
+            m_SlideT = SLIDE_SETTLED;
         }
 
-        if (m_SlideT > -0.8 && m_SlideT < -0.1)
+        if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
-    // Leaving skips the extra half-second cap used on entry.
+    // Leaving skips the cap of the frame time used on entry.
     if (m_Leaving != 0 && m_LeaveDirection != ACCOUNT_SELECT_LEAVE_NONE)
     {
-        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
+        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
         float const t = (float)m_SlideT;
         Vector backOffset = {t, 0.0f, 0.0f};
         Vector serverOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
@@ -207,7 +223,7 @@ void CPageAccountSelect::Update()
         Vector boxPosition = {m_BoxHome.x, t + m_BoxHome.y, m_BoxHome.z};
         m_AccountBox->SetPosition(&boxPosition);
 
-        if (m_SlideT <= -0.9)
+        if (m_SlideT <= SLIDE_OUT_HIDDEN)
         {
             m_Back->HideAndDeactivate();
             m_Explain->HideAndDeactivate();
@@ -255,8 +271,8 @@ bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned
 // Validate a lowercase copy. An invalid key consumes the command and leaves the page open.
 bool CPageAccountSelect::SubmitTypedKey()
 {
-    wchar_t typed[42];
-    m_AccountID->GetText(typed, 41);
+    wchar_t typed[ACCOUNT_KEY_LENGTH + 2];
+    m_AccountID->GetText(typed, ACCOUNT_KEY_LENGTH + 1);
     for (wchar_t* ch = typed; *ch != 0; ++ch)
         *ch = (wchar_t)towlower(*ch);
     size_t const count = wcslen(typed) + 1;

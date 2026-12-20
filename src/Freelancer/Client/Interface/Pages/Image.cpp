@@ -23,6 +23,7 @@
 
 #include <windows.h>
 
+#include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -32,9 +33,40 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The TGA header's image type (byte 2, low three bits).
+    // Byte offsets of the TGA file header's fields.
+    enum TGAHeaderOffset
+    {
+        TGA_ID_LENGTH = 0,
+        TGA_COLOUR_MAP_TYPE = 1,
+        TGA_IMAGE_TYPE = 2,
+        TGA_COLOUR_MAP_FIRST = 3,        // signed 16-bit
+        TGA_COLOUR_MAP_LENGTH = 5,       // signed 16-bit
+        TGA_COLOUR_MAP_ENTRY_BITS = 7,
+        TGA_WIDTH = 0xc,                 // signed 16-bit
+        TGA_HEIGHT = 0xe,                // signed 16-bit
+        TGA_PIXEL_DEPTH = 0x10,
+        TGA_HEADER_SIZE = 0x12,
+    };
+
+    // The TGA header's image type (TGA_IMAGE_TYPE, low three bits).
+    constexpr unsigned char TGA_IMAGE_TYPE_MASK = 7;
     constexpr unsigned char TGA_COLOUR_MAPPED = 1;
     constexpr unsigned char TGA_GREYSCALE = 3;
+    // TGA_COLOUR_MAP_TYPE of an image that has a colour map.
+    constexpr unsigned char TGA_HAS_COLOUR_MAP = 1;
+    // The palette of a greyscale image: one entry per grey level.
+    constexpr int TGA_GREYSCALE_ENTRIES = 0x100;
+    // The bytes of one colour map entry before the pixels.
+    constexpr int TGA_PALETTE_ENTRY_BYTES = 3;
+
+    // ImageMappedFile::Open's results.
+    enum MappedFileResult
+    {
+        MAPPED_FILE_OK = 0,
+        MAPPED_FILE_VIEW_FAILED = -1,
+        MAPPED_FILE_MAPPING_FAILED = -6,
+        MAPPED_FILE_OPEN_FAILED = -8,
+    };
 
     char const BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
 
@@ -116,8 +148,7 @@ namespace
             }
         }
 
-        // 0 when the file is mapped; -8 open failed, -6 mapping
-        // failed, -1 view failed.
+        // A MappedFileResult.
         // Retail: 0x005658d0
         int Open(char const* path, unsigned long findHandle)
         {
@@ -126,15 +157,15 @@ namespace
             desc.FindHandle = findHandle;
             Handle = (unsigned long)Fs->OpenByDesc(&desc);
             if (Handle == NO_FILE_HANDLE)
-                return -8;
-            Size = Fs->GetSize(Handle, 0);
-            Mapping = (unsigned long)Fs->CreateMapping(Handle, 0, 2, 0, 0, 0);
+                return MAPPED_FILE_OPEN_FAILED;
+            Size = Fs->GetSize(Handle, nullptr);
+            Mapping = (unsigned long)Fs->CreateMapping(Handle, 0, PAGE_READONLY, 0, 0, 0);
             if (Mapping == NO_FILE_HANDLE)
-                return -6;
-            View = Fs->MapFileView(Mapping, 4, 0, 0, 0);
+                return MAPPED_FILE_MAPPING_FAILED;
+            View = Fs->MapFileView(Mapping, FILE_MAP_READ, 0, 0, 0);
             if (View != nullptr)
-                return 0;
-            return -1;
+                return MAPPED_FILE_OK;
+            return MAPPED_FILE_VIEW_FAILED;
         }
 
         // Release the file system reference even if opening or mapping the file failed.
@@ -173,12 +204,15 @@ namespace
         ImageMappedFile& operator=(ImageMappedFile const&) = delete;
     };
 
-    // The pixel depth -- header byte 7 (colour-map entry size) for a colour-mapped image, else
-    // byte 16 -- equal to 32 means 8 alpha bits.
+    // The pixel depth -- the colour-map entry size for a colour-mapped image, else the pixel
+    // depth -- equal to 32 means 8 alpha bits.
     // Retail: 0x005657d0
     bool TGAHasAlpha(unsigned char const* header)
     {
-        unsigned char const bits = ((header[2] & 7) == TGA_COLOUR_MAPPED) ? header[7] : header[0x10];
+        unsigned char const bits =
+            ((header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK) == TGA_COLOUR_MAPPED)
+                ? header[TGA_COLOUR_MAP_ENTRY_BITS]
+                : header[TGA_PIXEL_DEPTH];
         int const alphaBits = (bits == 32) ? 8 : 0;
         return alphaBits > 0;
     }
@@ -187,17 +221,17 @@ namespace
     // Retail: 0x00565800
     int TGAPaletteEntries(unsigned char const* header)
     {
-        unsigned char const type = (unsigned char)(header[2] & 7);
+        unsigned char const type = (unsigned char)(header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK);
         if (type == TGA_COLOUR_MAPPED)
         {
             short length = 0;
             short first = 0;
-            memcpy(&length, header + 5, sizeof(length));
-            memcpy(&first, header + 3, sizeof(first));
+            memcpy(&length, header + TGA_COLOUR_MAP_LENGTH, sizeof(length));
+            memcpy(&first, header + TGA_COLOUR_MAP_FIRST, sizeof(first));
             return (int)length + (int)first;
         }
         if (type == TGA_GREYSCALE)
-            return 0x100;
+            return TGA_GREYSCALE_ENTRIES;
         return 0;
     }
 
@@ -212,7 +246,7 @@ namespace
     unsigned long CountMaskBits(unsigned long mask)
     {
         unsigned long count = 0;
-        for (int bit = 0; bit < 0x20; ++bit)
+        for (int bit = 0; bit < (int)(sizeof(mask) * CHAR_BIT); ++bit)
         {
             if ((mask & 1) != 0)
                 ++count;
@@ -317,7 +351,7 @@ bool CUIImage::LoadBmp(char const* path)
             // SrcFormat is the 32-bit target format and DstFormat the DIB's own: ximage chooses
             // the texture format from SrcFormat and steps the pixels with DstFormat.
             BigImageDesc desc;
-            desc.Size = 0x2c;
+            desc.Size = sizeof(BigImageDesc);
             desc.InterfaceName = "BigImage";
             desc.Pipeline = DALib::g_Pipeline;
             desc.ImageSource = nullptr;
@@ -376,10 +410,11 @@ bool CUIImage::LoadTGA(char const* path)
                 static_cast<unsigned char const*>(mapped.View);
 
             unsigned long imageFormat = (unsigned long)PixelFormatFromD3D(0);
-            unsigned char const type = (unsigned char)(header[2] & 7);
-            if (type == TGA_COLOUR_MAPPED && header[1] == 1)
+            unsigned char const type =
+                (unsigned char)(header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK);
+            if (type == TGA_COLOUR_MAPPED && header[TGA_COLOUR_MAP_TYPE] == TGA_HAS_COLOUR_MAP)
                 PixelFormatFind(&imageFormat, 8, 0, 0, 0, 0);
-            else if (header[0x10] == 16)
+            else if (header[TGA_PIXEL_DEPTH] == 16)
                 PixelFormatFind(&imageFormat, 16, 5, 5, 5, 0);
             else if (type == TGA_GREYSCALE)
                 PixelFormatFind(&imageFormat, 8, 8, 0, 0, 0);
@@ -393,23 +428,24 @@ bool CUIImage::LoadTGA(char const* path)
             if (bpp >= 0x20)
             {
                 // The header width and height are signed.
-                long const width = (long)TGAShort(header + 0xc);
-                long const height = (long)TGAShort(header + 0xe);
+                long const width = (long)TGAShort(header + TGA_WIDTH);
+                long const height = (long)TGAShort(header + TGA_HEIGHT);
                 unsigned long const pitch =
                     ((bpp + 7) >> 3) * (unsigned long)width;
                 unsigned long targetFormat = 0;
                 PixelFormatFind(&targetFormat, 0x20, 8, 8, 8, 8);
 
-                // The pixels follow the 18-byte header, the id field and, for a colour-mapped
-                // image, 3 bytes per palette entry.
+                // The pixels follow the header, the id field and, for a colour-mapped image, the
+                // palette.
                 unsigned char const* pixels = nullptr;
-                if ((header[2] & 7) == TGA_COLOUR_MAPPED)
-                    pixels = header + header[0] + 3 * (TGAPaletteEntries(header) + 6);
+                if ((header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK) == TGA_COLOUR_MAPPED)
+                    pixels = header + header[TGA_ID_LENGTH] +
+                             (TGA_PALETTE_ENTRY_BYTES * TGAPaletteEntries(header) + TGA_HEADER_SIZE);
                 else
-                    pixels = header + header[0] + 0x12;
+                    pixels = header + header[TGA_ID_LENGTH] + TGA_HEADER_SIZE;
 
                 BigImageDesc imageDesc;
-                imageDesc.Size = 0x2c;
+                imageDesc.Size = sizeof(BigImageDesc);
                 imageDesc.InterfaceName = "BigImage";
                 imageDesc.Pipeline = DALib::g_Pipeline;
                 imageDesc.ImageSource = nullptr;

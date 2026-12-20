@@ -58,6 +58,14 @@ enum CharacterSelectSingleLeave : int
 class CPageCharacterSelectSingle : public UIPage::CMasterWin  // retail: PageCharacterSelectSingle
 {
 public:
+    // The statics BuildStatics creates: BUTTON_IMAGE_COUNT button images, then the big box at
+    // slot BIG_BOX_SLOT and the small box after it.
+    static constexpr int BUTTON_IMAGE_COUNT = 3;
+    static constexpr int BIG_BOX_SLOT = BUTTON_IMAGE_COUNT;
+    static constexpr int STATIC_COUNT = BIG_BOX_SLOT + 2;
+    // m_SlideT where the slide-in starts.
+    static constexpr double SLIDE_IN_START = -2.0;
+
     CPageCharacterSelectSingle();
     ~CPageCharacterSelectSingle() override;
 
@@ -99,7 +107,7 @@ private:
     // The five StaticControls BuildStatics creates under the page: three "bImg"
     // FRONT_button.cmp, "bigBox" and "smallBox". The constructor does not write them (the static
     // object starts zeroed).
-    CWin3D* m_ButtonImages[3];
+    CWin3D* m_ButtonImages[BUTTON_IMAGE_COUNT];
     CWin3D* m_BigBox;
     CWin3D* m_SmallBox;
     double m_SlideT;                        // ctor 1.0, Create -2.0; 0..2 in, 0..-0.5 out
@@ -126,7 +134,8 @@ private:
     void RefillLists();
     // The leave sequence of ProcessMessage.
     void BeginLeave(CharacterSelectSingleLeave direction);
-    // Index 0..2 the button images, 3 the big box, any other the small box.
+    // Below BUTTON_IMAGE_COUNT the button images, BIG_BOX_SLOT the big box, any other the small
+    // box.
     CWin3D*& StaticSlot(int index);
 
     CPageCharacterSelectSingle(CPageCharacterSelectSingle const&) = delete;

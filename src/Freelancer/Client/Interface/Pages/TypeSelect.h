@@ -42,6 +42,11 @@ private:
 class CTypeSelect : public CWin3D, public CEventHandler  // retail: TypeSelect
 {
 public:
+    // The buttons of the column, top to bottom.
+    static constexpr unsigned BUTTON_COUNT = 5;
+    // The slide time the column starts its slide-in from (SetAnimTime).
+    static constexpr double SLIDE_IN_START = -2.0;
+
     CTypeSelect();
     ~CTypeSelect() override;
 
@@ -67,8 +72,8 @@ public:
 
     int NextState;                    // polled by MenuNavState::Update in MENU_STATE_MAIN_MENU
 private:
-    CTextMsgButton m_Buttons[5];
-    CWin3D* m_Statics[5];                // the "bImg" StaticControls
+    CTextMsgButton m_Buttons[BUTTON_COUNT];
+    CWin3D* m_Statics[BUTTON_COUNT];     // the "bImg" StaticControls
     CWin3D* m_Version;                   // the "Version" TextControl
     HMODULE m_SensApi;                  // sensapi.dll
     IsNetworkAliveFn m_IsNetworkAlive;

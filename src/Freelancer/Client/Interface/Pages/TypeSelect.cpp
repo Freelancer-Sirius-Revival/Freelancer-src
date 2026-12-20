@@ -75,10 +75,34 @@ namespace
     };
     typedef HRESULT(CALLBACK* DllGetVersionFn)(DllVersionInfo* info);
 
-    float const SLIDE_X = -0.455000013f;
+    // How far left of the centre the column rests; SLIDE_X is its x.
+    float const COLUMN_REST_DISTANCE = 0.455000013f;
+    float const SLIDE_X = -COLUMN_REST_DISTANCE;
     float const COLUMN_TOP_Y = 0.172499999f;
     float const COLUMN_STEP_Y = 0.0822000017f;
     float const COLUMN_Z = -1.0f;
+
+    // The column's slide: m_AnimTime runs from CTypeSelect::SLIDE_IN_START up to SLIDE_IN_END
+    // at SLIDE_SPEED per second (frame time capped at SLIDE_IN_MAX_FRAME_SECONDS), and on a
+    // command from SLIDE_OUT_START down to SLIDE_OUT_HIDDEN.
+    constexpr double SLIDE_SPEED = 1.5;
+    constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
+    constexpr double SLIDE_IN_END = 1.0;
+    constexpr double SLIDE_OUT_START = 0.35;
+    constexpr double SLIDE_OUT_HIDDEN = -0.9;
+    // The slide times between which each frame plays the swish sound.
+    constexpr double SLIDE_IN_SWISH_FROM = -0.8;
+    constexpr double SLIDE_IN_SWISH_TO = -0.1;
+    constexpr double SLIDE_OUT_SWISH_FROM = 0.0;
+    constexpr double SLIDE_OUT_SWISH_TO = -0.4;
+    // The hidden frames after the slide-out before the command becomes NextState.
+    constexpr int HIDDEN_FRAMES_BEFORE_COMMAND = 2;
+
+    // The column's Multiplayer button, enabled while a multiplayer client exists.
+    constexpr unsigned MULTIPLAYER_BUTTON = 2;
+
+    // The shdocvw.dll major version from which sensapi.dll has IsNetworkAlive.
+    constexpr DWORD MIN_SHDOCVW_MAJOR_VERSION = 5;
 
     CTypeSelect s_TypeSelect;
 } // namespace
@@ -89,16 +113,16 @@ void CTypeSelect::PlaceColumnButton(unsigned index)
 {
     int const count = 6 - (int)index;
     double const offset = (double)count * 0.1;
-    double const slideX = offset + m_AnimTime - 0.45500001311302185;
+    double const slideX = offset + m_AnimTime - (double)COLUMN_REST_DISTANCE;
     Vector position;
     position.y = (float)((double)COLUMN_TOP_Y -
                                      (double)index *
                                          (double)COLUMN_STEP_Y);
     position.z = COLUMN_Z;
     Vector staticOffset = {0.0f, 0.0f, 0.0f};
-    // At or left of -0.455 (or unordered) the button follows the slide and the mesh is pushed
-    // by offset + m_AnimTime; right of it the button rests at -0.455 and the mesh at its origin.
-    if (slideX > -0.45500001311302185)
+    // At or left of SLIDE_X (or unordered) the button follows the slide and the mesh is pushed
+    // by offset + m_AnimTime; right of it the button rests at SLIDE_X and the mesh at its origin.
+    if (slideX > (double)SLIDE_X)
     {
         position.x = SLIDE_X;
     }
@@ -179,7 +203,7 @@ CTypeSelect::CTypeSelect()
     , m_Animating(0)
     , m_Phase(0)
 {
-    for (unsigned index = 0; index < 5; ++index)
+    for (unsigned index = 0; index < BUTTON_COUNT; ++index)
         m_Statics[index] = nullptr;
 }
 
@@ -236,7 +260,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
                 if (getVersion != nullptr)
                 {
                     DllVersionInfo info;
-                    info.Size = 0x14;
+                    info.Size = sizeof(DllVersionInfo);
                     info.Major = 0;
                     info.Minor = 0;
                     info.Build = 0;
@@ -265,8 +289,8 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
         }
         (void)minor;
 
-        // Version 5 or later -> sensapi.dll!IsNetworkAlive.
-        if (haveVersion && major >= 5)
+        // MIN_SHDOCVW_MAJOR_VERSION or later -> sensapi.dll!IsNetworkAlive.
+        if (haveVersion && major >= MIN_SHDOCVW_MAJOR_VERSION)
         {
             m_SensApi = LoadLibraryA("sensapi.dll");
             if (m_SensApi != nullptr)
@@ -295,7 +319,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
         }
     }
 
-    m_Buttons[2].SetEnabled(ProbeMultiplayerAvailable()); // Multiplayer
+    m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
     m_PollIntervalMs = 1000;
     m_LastPollMs = timeGetTime();
     return true;
@@ -352,52 +376,51 @@ void CTypeSelect::Update()
     unsigned const now = timeGetTime();
     if (now - m_LastPollMs > m_PollIntervalMs)
     {
-        m_Buttons[2].SetEnabled(ProbeMultiplayerAvailable());
+        m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
         m_LastPollMs = now;
     }
 
-    // Above 1.0 (or unordered) only a running slide-out continues; otherwise a running
+    // Above SLIDE_IN_END (or unordered) only a running slide-out continues; otherwise a running
     // slide-out continues and an idle column slides in.
-    bool const slideIn = (m_AnimTime <= 1.0) && m_Animating == 0;
-    if (!(m_AnimTime <= 1.0) && m_Animating == 0)
+    bool const slideIn = (m_AnimTime <= SLIDE_IN_END) && m_Animating == 0;
+    if (!(m_AnimTime <= SLIDE_IN_END) && m_Animating == 0)
         return;
 
     if (slideIn)
     {
-        // dt capped at 0.5, times 1.5.
         double dt = GetClientFrameTimeCapped();
-        if (dt > 0.5)
-            dt = 0.5;
-        m_AnimTime = dt * 1.5 + m_AnimTime;
-        for (unsigned index = 0; index < 5; ++index)
+        if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
+            dt = SLIDE_IN_MAX_FRAME_SECONDS;
+        m_AnimTime = dt * SLIDE_SPEED + m_AnimTime;
+        for (unsigned index = 0; index < BUTTON_COUNT; ++index)
             PlaceColumnButton(index);
 
-        if (!(m_AnimTime > -0.80000000000000004))
+        if (!(m_AnimTime > SLIDE_IN_SWISH_FROM))
             return;
-        if (m_AnimTime < -0.10000000000000001)
+        if (m_AnimTime < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
         return;
     }
 
-    // Slide-out skips the extra half-second cap used on entry.
-    m_AnimTime = m_AnimTime - GetClientFrameTimeCapped() * 1.5;
-    for (unsigned index = 0; index < 5; ++index)
+    // Slide-out skips the cap of the frame time used on entry.
+    m_AnimTime = m_AnimTime - GetClientFrameTimeCapped() * SLIDE_SPEED;
+    for (unsigned index = 0; index < BUTTON_COUNT; ++index)
         PlaceColumnButton(index);
 
-    if (m_AnimTime < 0.0 && m_AnimTime > -0.40000000000000002)
+    if (m_AnimTime < SLIDE_OUT_SWISH_FROM && m_AnimTime > SLIDE_OUT_SWISH_TO)
         PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 
-    // At or below -0.9 the column is hidden; on the second such frame the
+    // At or below SLIDE_OUT_HIDDEN the column is hidden; on the second such frame the
     // pending command becomes the next state.
-    if (!(m_AnimTime <= -0.90000000000000002))
+    if (!(m_AnimTime <= SLIDE_OUT_HIDDEN))
         return;
     ++m_Phase;
-    for (unsigned index = 0; index < 5; ++index)
+    for (unsigned index = 0; index < BUTTON_COUNT; ++index)
     {
         m_Buttons[index].HideAndDeactivate();
         m_Statics[index]->HideAndDeactivate();
     }
-    if (m_Phase >= 2)
+    if (m_Phase >= HIDDEN_FRAMES_BEFORE_COMMAND)
     {
         NextState = m_PendingCommand;
         m_Animating = 0;
@@ -429,7 +452,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         m_PendingCommand = (int)command;
         m_Phase = 0;
         m_Animating = 1;
-        m_AnimTime = 0.34999999999999998;
+        m_AnimTime = SLIDE_OUT_START;
         return true;
 
     case MENU_STATE_MULTIPLAYER:
@@ -475,7 +498,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         m_PendingCommand = (int)command;
         m_Phase = 0;
         m_Animating = 1;
-        m_AnimTime = 0.34999999999999998;
+        m_AnimTime = SLIDE_OUT_START;
         return true;
     }
 
