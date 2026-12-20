@@ -14,7 +14,7 @@ struct ServerSettings
     char LogFile[MAX_PATH];             // empty: the console only
 
     unsigned long Port;                 // UDP port of the DirectPlay session
-    unsigned long SignedSession;        // 1: DirectPlay's fast-signed session; 0: unsigned
+    bool SignedSession;                 // Use DirectPlay's fast-signed session.
     unsigned long MaxLogMegabytes;      // size at which the log file is renamed to .old
 
     // Per source address.

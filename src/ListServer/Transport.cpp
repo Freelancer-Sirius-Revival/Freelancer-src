@@ -382,7 +382,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     if (m_Server->GetCaps(reinterpret_cast<DPN_CAPS*>(&caps), 0) >= 0)
     {
         caps.MaxRecvMsgSize = settings.MaxMessageBytes;
-        if (settings.SignedSession == 0)
+        if (!settings.SignedSession)
             caps.ConnectRetries = UNSIGNED_CONNECT_RETRIES;
         limited = m_Server->SetCaps(reinterpret_cast<DPN_CAPS*>(&caps), 0) >= 0;
     }
@@ -430,7 +430,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     // No enumeration answers (the library never enumerates); signing makes DirectPlay answer a
     // connect once and keep no state until the client proves it got the answer, and signs every
     // frame of a link.
-    desc.dwFlags = DPNSESSION_CLIENT_SERVER | DPNSESSION_NODPNSVR | DPNSESSION_NOENUMS | (settings.SignedSession != 0 ? DPNSESSION_FAST_SIGNED : 0);
+    desc.dwFlags = DPNSESSION_CLIENT_SERVER | DPNSESSION_NODPNSVR | DPNSESSION_NOENUMS | (settings.SignedSession ? DPNSESSION_FAST_SIGNED : 0);
     desc.guidApplication = FREELANCER_APP_GUID;
     wchar_t sessionName[] = L"Freelancer list server";
     desc.pwszSessionName = sessionName;

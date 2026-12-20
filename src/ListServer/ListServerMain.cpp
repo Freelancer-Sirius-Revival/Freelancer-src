@@ -18,10 +18,12 @@
 // Constants local to this file.
 namespace
 {
-    // The exit codes.
-    constexpr int EXIT_STOPPED = 0;
-    constexpr int EXIT_CANNOT_START = 1;
-    constexpr int EXIT_BAD_COMMAND_LINE = 2;
+    enum ExitCode
+    {
+        EXIT_STOPPED = 0,
+        EXIT_CANNOT_START = 1,
+        EXIT_BAD_COMMAND_LINE = 2,
+    };
 
     // How long the console handler waits for the shutdown when the console closes.
     constexpr DWORD CLOSE_WAIT_MILLISECONDS = 4000;
@@ -81,7 +83,7 @@ int main(int argCount, char** args)
     s_StopEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
     s_StoppedEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    int exitCode = EXIT_STOPPED;
+    ExitCode exitCode = EXIT_STOPPED;
     {
         std::string error;
         KeyExchange keys;

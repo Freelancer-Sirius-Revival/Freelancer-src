@@ -23,16 +23,30 @@ namespace
         unsigned long DefaultValue;
         unsigned long Lowest;
         unsigned long Highest;
-        size_t Offset;      // of the unsigned long in ServerSettings
+        unsigned long ServerSettings::*Number;
+        bool ServerSettings::*Flag;
+
+        unsigned long GetValue(const ServerSettings& settings) const
+        {
+            return Flag ? (unsigned long)(settings.*Flag) : settings.*Number;
+        }
+
+        void SetValue(ServerSettings& settings, unsigned long value) const
+        {
+            if (Flag)
+                settings.*Flag = value != 0;
+            else
+                settings.*Number = value;
+        }
     };
 
 #define SETTING_ROW(section, key, field, defaultValue, lowest, highest) \
-    {section, key, defaultValue, lowest, highest, offsetof(ServerSettings, field)}
+    {section, key, defaultValue, lowest, highest, &ServerSettings::field, nullptr}
 
     // The port first: the command line's -port refers to it.
     const SettingDesc SETTING_TABLE[] = {
         SETTING_ROW("Server", "port", Port, 2300, 1, 65535),
-        SETTING_ROW("Server", "signed_session", SignedSession, 1, 0, 1),
+        {"Server", "signed_session", 1, 0, 1, nullptr, &ServerSettings::SignedSession},
         SETTING_ROW("Server", "max_log_megabytes", MaxLogMegabytes, 64, 1, 4096),
         SETTING_ROW("Limits", "max_connections", MaxConnections, 1000, 1, 100000),
         SETTING_ROW("Limits", "max_connections_per_address", MaxConnectionsPerAddress, 16, 1, 100000),
@@ -60,11 +74,6 @@ namespace
     // A number of the ini file or the command line has at most this many digits.
     const size_t MAX_COUNT_DIGITS = 9;
 
-    unsigned long* FieldOf(ServerSettings* settings, const SettingDesc& desc)
-    {
-        return reinterpret_cast<unsigned long*>(reinterpret_cast<char*>(settings) + desc.Offset);
-    }
-
     // A decimal number of at most nine digits; false for anything else.
     bool ParseCount(const char* text, unsigned long* value)
     {
@@ -86,7 +95,7 @@ namespace
         unsigned long value = 0;
         if (!ParseCount(text, &value))
         {
-            LogLine("settings: %s %s = \"%s\" is not a number; %lu used", origin, desc.Key, text, *FieldOf(settings, desc));
+            LogLine("settings: %s %s = \"%s\" is not a number; %lu used", origin, desc.Key, text, desc.GetValue(*settings));
             return;
         }
         if (value < desc.Lowest || value > desc.Highest)
@@ -95,7 +104,7 @@ namespace
             LogLine("settings: %s %s = %lu is outside %lu..%lu; %lu used", origin, desc.Key, value, desc.Lowest, desc.Highest, clamped);
             value = clamped;
         }
-        *FieldOf(settings, desc) = value;
+        desc.SetValue(*settings, value);
     }
 
     // value with a trailing comment (';') and surrounding blanks removed.
@@ -125,7 +134,7 @@ bool LoadSettings(int argCount, char** args, ServerSettings* settings)
 {
     memset(settings, 0, sizeof(*settings));
     for (const SettingDesc& desc : SETTING_TABLE)
-        *FieldOf(settings, desc) = desc.DefaultValue;
+        desc.SetValue(*settings, desc.DefaultValue);
 
     // The program's folder, with its backslash.
     char folder[MAX_PATH] = "";
@@ -199,14 +208,14 @@ void LogSettings(const ServerSettings& settings)
     LogLine("settings: %s%s", settings.INIPath, attributes == INVALID_FILE_ATTRIBUTES ? " (not found: defaults used)" : "");
     LogLine("settings: port %lu, bind %s, log %s, max_log_megabytes %lu, signed_session %lu", settings.Port,
             settings.BindAddress[0] != 0 ? settings.BindAddress : "(every IPv4 adapter)", settings.LogFile[0] != 0 ? settings.LogFile : "(console only)",
-            settings.MaxLogMegabytes, settings.SignedSession);
+            settings.MaxLogMegabytes, (unsigned long)settings.SignedSession);
     char line[1024] = "";
     size_t used = 0;
     for (const SettingDesc& desc : SETTING_TABLE)
     {
         if (strcmp(desc.Section, "Server") == 0)
             continue;
-        const unsigned long number = *FieldOf(const_cast<ServerSettings*>(&settings), desc);
+        const unsigned long number = desc.GetValue(settings);
         const int written = _snprintf_s(line + used, sizeof(line) - used, _TRUNCATE, "%s%s %lu", used != 0 ? ", " : "", desc.Key, number);
         if (written > 0)
             used += (size_t)written;
