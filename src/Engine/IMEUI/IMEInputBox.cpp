@@ -33,7 +33,6 @@ IMEInputBox::~IMEInputBox()
     IMEFocus* focus = IMEFocus::GetSingleton();
     if (focus) focus->RemoveInputBox(this);
     delete m_Font;
-    m_Font = NULL;
 }
 
 IMEInputBox& IMEInputBox::operator=(const IMEInputBox& other)

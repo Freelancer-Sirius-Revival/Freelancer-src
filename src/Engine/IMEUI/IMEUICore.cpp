@@ -174,7 +174,6 @@ namespace
     DWORD s_CompositionColor = 0;
     DWORD s_CompositionBackgrounds[ATTR_INPUT_ERROR + 1] = {};
     bool s_Finalizing = false;
-    bool s_SyntheticKey = false;
     BYTE s_CompositionAttributes[MAX_COMPSTRING_SIZE] = {};
 } // namespace
 PfnSendcharFn g_SendChar = NULL;
@@ -570,16 +569,15 @@ void IMEUI_CheckLanguage()
     {
         DWORD subLanguage = SUBLANGID(LOWORD(g_Language));
         g_VerticalCandidates = true;
-        s_LanguageSymbol = LANGUAGE_SYMBOL_CHINESE;
-        if (subLanguage != SUBLANG_CHINESE_TRADITIONAL)
+        if (subLanguage == SUBLANG_CHINESE_TRADITIONAL)
+            s_LanguageSymbol = LANGUAGE_SYMBOL_CHINESE;
+        else if (subLanguage == SUBLANG_CHINESE_SIMPLIFIED)
         {
-            s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
-            if (subLanguage == SUBLANG_CHINESE_SIMPLIFIED)
-            {
-                s_LanguageSymbol = LANGUAGE_SYMBOL_CHINESE;
-                g_VerticalCandidates = GetIMEID(0) == 0;
-            }
+            s_LanguageSymbol = LANGUAGE_SYMBOL_CHINESE;
+            g_VerticalCandidates = GetIMEID(0) == 0;
         }
+        else
+            s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
     }
     else if (language == LANG_JAPANESE)
     {
@@ -1390,19 +1388,9 @@ namespace
         for (unsigned index = 0; index < count; ++index)
         {
             if (g_SendKey) g_SendKey(key);
-            else
-            {
-                s_SyntheticKey = true;
-                SendMessageA(g_Window, WM_KEYDOWN, key, 0);
-                s_SyntheticKey = false;
-            }
+            else SendMessageA(g_Window, WM_KEYDOWN, key, 0);
         }
-        if (!g_SendKey)
-        {
-            s_SyntheticKey = true;
-            SendMessageA(g_Window, WM_KEYUP, key, 0);
-            s_SyntheticKey = false;
-        }
+        if (!g_SendKey) SendMessageA(g_Window, WM_KEYUP, key, 0);
     }
 
     void MoveCompositionCaretToEnd()
@@ -1424,19 +1412,12 @@ namespace
             for (int index = 0; index < length - newLength; ++index)
             {
                 if (g_SendKey) g_SendKey(VK_BACK);
-                else
-                {
-                    s_SyntheticKey = true;
-                    SendMessageA(window, WM_KEYDOWN, VK_BACK, 0);
-                    s_SyntheticKey = false;
-                }
+                else SendMessageA(window, WM_KEYDOWN, VK_BACK, 0);
                 if (!g_SendKey) SendMessageA(window, WM_CHAR, VK_BACK, 0);
             }
             if (!g_SendKey)
             {
-                s_SyntheticKey = true;
                 SendMessageA(window, WM_KEYUP, VK_BACK, 0);
-                s_SyntheticKey = false;
                 SendKey(VK_LEFT, newLength);
                 return;
             }

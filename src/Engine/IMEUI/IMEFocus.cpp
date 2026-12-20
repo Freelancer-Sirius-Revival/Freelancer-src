@@ -249,7 +249,6 @@ IMEFocus::IMEFocus(HWND window)
     m_ActiveInputBox = NULL;
     Field_0x14 = false;
     m_RevertLevel3Drawing = false;
-    m_UIInitOk = false;
     m_IMEAvailable = false;
 
     g_DrawRect = StaticDrawRect;
@@ -310,14 +309,11 @@ IMEFocus::~IMEFocus() noexcept(false)
         node->Prev->Next = next;
         next->Prev = node->Prev;
         delete node;
-        --m_NumBoxes;
         node = next;
     }
     s_IMEFocusSingleton = nullptr;
     RestoreLanguageBar();
     delete m_ListHead;
-    m_ListHead = NULL;
-    m_NumBoxes = 0;
     destructionGuard.Complete = true;
 }
 
