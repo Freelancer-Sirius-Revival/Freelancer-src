@@ -94,10 +94,10 @@ protected:
     using CThornEvent::CThornEvent;
     // Reads the start values from the primary entity.
     virtual void Capture(ThornScene& scene) = 0;
-    // The progress at timeMs, in 80 bits: the curve at the elapsed ratio, wrapped by the curve
-    // period when there is one. With noPeriodWrap (REVERB) the period is ignored and the ratio is
-    // always rounded to float before the curve call or the store.
-    void EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result, bool noPeriodWrap);
+    // The progress at timeMs: the curve at the elapsed ratio, wrapped by the curve period when
+    // there is one, or the ratio itself without a curve. With noPeriodWrap (REVERB) the period is
+    // ignored.
+    float EvaluateProgress(int timeMs, bool noPeriodWrap);
 
     // SPATIAL and FLOOR: the progress of the last tick; Start resets it to 0.
     float m_WrapLast = 0.0f;
@@ -448,7 +448,7 @@ protected:
 
 private:
     // This tick's share of the remaining height change.
-    void WrapScale(const ThornExtendedProgress* progress, float* scaleOutput);
+    void WrapScale(float progress, float* scaleOutput);
 
     ThornFloorEventDesc m_Desc;
     std::string m_TargetPart;

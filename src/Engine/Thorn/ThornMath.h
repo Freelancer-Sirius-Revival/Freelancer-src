@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "Decomp/BitCast.h"
 #include "Math/Math3D.h"
 
 #include <cmath>
@@ -128,5 +129,67 @@ namespace ThornMath
         const float productX = (b.x - a.x) * fraction;
         const float differenceZ = b.z - a.z;
         return {a.x + productX, a.y + (b.y - a.y) * fraction, a.z + differenceZ * fraction};
+    }
+
+    // The curve values below keep every intermediate unrounded (double) and round only the
+    // result to float.
+
+    // The Catmull-Rom value between p1 and p2 at u.
+    // Retail: 0x06f2f2f0
+    inline float CatmullRomValue(float p0, float p1, float p2, float p3, float u)
+    {
+        const double u2 = (double)u * u;
+        const double u3 = u * u2;
+        const double quadratic = p0 * 2.0 - p1 * 5.0 + p2 * 4.0 - p3;
+        const double cubic = p1 * 3.0 - p0 - p2 * 3.0 + p3;
+        const double linear = (double)p2 - p0;
+        return (float)((quadratic * u2 + cubic * u3 + linear * u + p1 * 2.0) * 0.5);
+    }
+
+    // The straight line through (t0, v0) and (t1, v1) at t.
+    inline float LerpKeys(float t0, float v0, float t1, float v1, float t)
+    {
+        const double fraction = ((double)t - t0) / ((double)t1 - t0);
+        return (float)(v0 + fraction * ((double)v1 - v0));
+    }
+
+    // A key of a Hermite curve with its incoming and outgoing tangents.
+    struct HermiteKnot
+    {
+        float Value;
+        float t;
+        float MIn;
+        float MOut;
+    };
+
+    // The outgoing tangent bits of a step key (all ones).
+    const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFF;
+
+    // The Hermite value between knots a and b at t. The time within the interval, s, is
+    // rounded to float. A step knot holds its value up to the next knot.
+    // Retail: 0x06f30480
+    inline float HermiteValue(const HermiteKnot& a, const HermiteKnot& b, float t)
+    {
+        if (a.t == t)
+        {
+            return a.Value;
+        }
+        if (b.t == t)
+        {
+            return b.Value;
+        }
+        const double span = (double)b.t - a.t;
+        const float s = (float)(((double)t - a.t) / span);
+        if (BitCast<unsigned int>(a.MOut) == STEP_TANGENT_BITS)
+        {
+            return a.Value;
+        }
+        const double s2 = (double)s * s;
+        const double s3 = s * s2;
+        const double outgoing = (s3 - s2 * 2.0 + s) * a.MOut * span;
+        const double incoming = (s3 - s2) * b.MIn * span;
+        const double start = (s3 * 2.0 - s2 * 3.0 + 1.0) * a.Value;
+        const double end = (s2 * 3.0 - s3 * 2.0) * b.Value;
+        return (float)(outgoing + incoming + start + end);
     }
 } // namespace ThornMath

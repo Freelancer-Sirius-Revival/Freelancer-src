@@ -8,6 +8,7 @@
 // Retail: Thorn.dll, Src\THORN\ParamCurve.cpp, IParamCurve.
 
 #include "ThornInternal.h"
+#include "ThornMath.h"
 #include "Decomp/BitCast.h"
 
 #include <algorithm>
@@ -36,30 +37,11 @@ namespace
         int ID;
     };
 
-    void StoreParamFloat(ThornExtendedProgress* output, const float* value)
-    {
-        __asm
-        {
-            mov ecx, value
-            fld dword ptr [ecx]
-            mov ecx, output
-            fstp tbyte ptr [ecx]
-        }
-    }
-
     // Orders keys by time. AddKey and ReplaceKey refuse a NaN time, so the times are ordered.
     bool KeyTimeLess(const ParamKey& left, const ParamKey& right)
     {
         return left.t < right.t;
     }
-
-    struct HermiteKnot
-    {
-        float Value;
-        float t;
-        float MIn;
-        float MOut;
-    };
 
     // How a Hermite curve sets the tangents of its keys (the names of the curve classes in
     // SpecFor); a free-form curve keeps the tangents of its keys.
@@ -87,240 +69,61 @@ namespace
 
     const float MIN_DELTA_T = 1.0e-4f;
 
-    // Tangent bits of a step key (all ones), tested by Hermite1D.
-    const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFF;
-
-    const float SCALAR_ONE = 1.0f;
     const float SCALAR_HALF_FLOAT = 0.5f;
-    const float SCALAR_THREE = 3.0f;
-    const float SCALAR_FOUR = 4.0f;
-    const float SCALAR_FIVE = 5.0f;
-    const double SCALAR_HALF = 0.5;
-
-    // Keeps the complete extended x87 value in the output, including the caller's nullable
-    // outside values. A C++ float polynomial would round U², U³ and the intermediate sums
-    // before the stores.
-    // Retail: 0x06f2f2f0
-    __declspec(naked) void __cdecl CatmullRom1D(const float* p0, const float* p1,
-                                               const float* p2, const float* p3, float u, ThornExtendedProgress* output)
-    {
-        __asm
-        {
-            fld dword ptr [esp + 14h]
-            mov eax, dword ptr [esp + 4]
-            test eax, eax
-            fmul dword ptr [esp + 14h]
-            fld dword ptr [esp + 14h]
-            push esi
-            mov esi, dword ptr [esp + 0ch]
-            fmul st(0), st(1)
-            jnz ScalarLeftPresent
-            mov eax, esi
-        ScalarLeftPresent:
-            mov edx, dword ptr [esp + 14h]
-            test edx, edx
-            mov ecx, dword ptr [esp + 10h]
-            jnz ScalarRightPresent
-            mov edx, ecx
-        ScalarRightPresent:
-            fld dword ptr [eax]
-            fadd st(0), st(0)
-            fld dword ptr [esi]
-            fmul SCALAR_FIVE
-            fsubp st(1), st(0)
-            fld dword ptr [ecx]
-            fmul SCALAR_FOUR
-            faddp st(1), st(0)
-            fsub dword ptr [edx]
-            fmulp st(2), st(0)
-            fld dword ptr [esi]
-            fmul SCALAR_THREE
-            fsub dword ptr [eax]
-            fld dword ptr [ecx]
-            fmul SCALAR_THREE
-            fsubp st(1), st(0)
-            fadd dword ptr [edx]
-            fmul st(0), st(1)
-            faddp st(2), st(0)
-            fld dword ptr [ecx]
-            fsub dword ptr [eax]
-            fmul dword ptr [esp + 18h]
-            faddp st(2), st(0)
-            fld dword ptr [esi]
-            pop esi
-            fadd st(0), st(0)
-            faddp st(2), st(0)
-            fxch st(1)
-            fmul SCALAR_HALF
-            fstp st(1)
-            mov eax, dword ptr [esp + 18h]
-            fstp tbyte ptr [eax]
-            ret
-        }
-    }
-
-    __declspec(naked) void __cdecl ParamLerp(const ParamKey* left, const ParamKey* right, const float* t, ThornExtendedProgress* output)
-    {
-        // Extended subtraction, division, product and sum into the 80-bit output.
-        __asm
-        {
-            // Copy input bits into private argument scratch, without an FP load.
-            mov eax, dword ptr [esp + 0ch]
-            mov eax, dword ptr [eax]
-            mov dword ptr [esp + 0ch], eax
-            mov eax, dword ptr [esp + 4]
-            mov ecx, dword ptr [esp + 8]
-            fld dword ptr [eax]ParamKey.Value
-            fld dword ptr [esp + 0ch]
-            fsub dword ptr [eax]ParamKey.t
-            fld dword ptr [ecx]ParamKey.t
-            fsub dword ptr [eax]ParamKey.t
-            fdivp st(1), st(0)
-            fld dword ptr [ecx]ParamKey.Value
-            fsub st(0), st(2)
-            fmulp st(1), st(0)
-            faddp st(1), st(0)
-            mov eax, dword ptr [esp + 10h]
-            fstp tbyte ptr [eax]
-            ret
-        }
-    }
-
-    // Only the normalized S is stored as float.
-    // Retail: 0x06f30480
-    __declspec(naked) void __cdecl Hermite1D(const HermiteKnot& a, const HermiteKnot& b, const float* t, ThornExtendedProgress* output)
-    {
-        __asm
-        {
-            // Copy input bits into private argument scratch, without an FP load.
-            mov eax, dword ptr [esp + 0ch]
-            mov eax, dword ptr [eax]
-            mov dword ptr [esp + 0ch], eax
-            mov ecx, dword ptr [esp + 4]
-            fld dword ptr [ecx]HermiteKnot.t
-            fcomp dword ptr [esp + 0ch]
-            fnstsw ax
-            test ah, 44h
-            jp CompareRight
-            fld dword ptr [ecx]HermiteKnot.Value
-            jmp HermiteStoreOutput
-        CompareRight:
-            mov edx, dword ptr [esp + 8]
-            fld dword ptr [edx]HermiteKnot.t
-            fcomp dword ptr [esp + 0ch]
-            fnstsw ax
-            test ah, 44h
-            jp NormalizeTime
-            fld dword ptr [edx]HermiteKnot.Value
-            jmp HermiteStoreOutput
-        NormalizeTime:
-            fld dword ptr [edx]HermiteKnot.t
-            mov eax, dword ptr [ecx]HermiteKnot.MOut
-            cmp eax, -1
-            fsub dword ptr [ecx]HermiteKnot.t
-            fld dword ptr [esp + 0ch]
-            fsub dword ptr [ecx]HermiteKnot.t
-            fdiv st(0), st(1)
-            fstp dword ptr [esp + 0ch]
-            jnz EvaluatePolynomial
-            fstp st(0)
-            fld dword ptr [ecx]HermiteKnot.Value
-            jmp HermiteStoreOutput
-        EvaluatePolynomial:
-            fld dword ptr [esp + 0ch]
-            fmul dword ptr [esp + 0ch]
-            fld dword ptr [esp + 0ch]
-            fmul st(0), st(1)
-            fld st(0)
-            fadd st(0), st(1)
-            fld st(2)
-            fmul SCALAR_THREE
-            fld st(3)
-            fadd st(0), st(0)
-            fsubr st(0), st(3)
-            fadd dword ptr [esp + 0ch]
-            fmul dword ptr [ecx]HermiteKnot.MOut
-            fmul st(0), st(5)
-            fxch st(3)
-            fsub st(0), st(4)
-            fmul dword ptr [edx]HermiteKnot.MIn
-            fmul st(0), st(5)
-            faddp st(3), st(0)
-            fld st(1)
-            fsub st(0), st(1)
-            fadd SCALAR_ONE
-            fmul dword ptr [ecx]HermiteKnot.Value
-            faddp st(3), st(0)
-            fsub st(0), st(1)
-            fmul dword ptr [edx]HermiteKnot.Value
-            faddp st(2), st(0)
-            fxch st(1)
-            fstp st(3)
-            fstp st(0)
-            fstp st(0)
-        HermiteStoreOutput:
-            mov eax, dword ptr [esp + 10h]
-            fstp tbyte ptr [eax]
-            ret
-        }
-    }
 
     // Endpoints, a seed index from the time's share of the whole range, then a walk
     // to the pair that brackets T.
     // Retail: 0x06f30520
-    void HermiteEvaluate(const HermiteKnot* begin, int count, const float* t, ThornExtendedProgress* output)
+    float HermiteEvaluate(const ThornMath::HermiteKnot* begin, int count, float t)
     {
         const int knotCount = begin != nullptr ? count : 0;
         if (knotCount == 1)
         {
-            StoreParamFloat(output, &begin->Value);
-            return;
+            return begin->Value;
         }
         const int lastIndex = knotCount - 1;
-        const HermiteKnot* last = begin + lastIndex;
-        if (*t < begin->t)
+        const ThornMath::HermiteKnot* last = begin + lastIndex;
+        if (t < begin->t)
         {
-            StoreParamFloat(output, &begin->Value);
-            return;
+            return begin->Value;
         }
-        if (*t > last->t)
+        if (t > last->t)
         {
-            StoreParamFloat(output, &last->Value);
-            return;
+            return last->Value;
         }
         // Truncated to a 64-bit integer from the unrounded quotient; the low half is the index.
-        const long long seed = (long long)((*t - begin->t) / (last->t - begin->t) *
+        const long long seed = (long long)((t - begin->t) / (last->t - begin->t) *
                                                       (double)lastIndex);
-        const HermiteKnot* knot = begin + (int)seed;
-        const HermiteKnot* left;
-        const HermiteKnot* right;
-        if (knot->t > *t)
+        const ThornMath::HermiteKnot* knot = begin + (int)seed;
+        const ThornMath::HermiteKnot* left;
+        const ThornMath::HermiteKnot* right;
+        if (knot->t > t)
         {
-            while (knot > begin && !(knot->t < *t))
+            while (knot > begin && !(knot->t < t))
                 --knot;
             left = knot;
             right = knot + 1;
         }
         else
         {
-            while (knot <= last && !(knot->t > *t))
+            while (knot <= last && !(knot->t > t))
                 ++knot;
             left = knot - 1;
             // A NaN time passes every knot; the pair then stays on the last knot.
             right = knot <= last ? knot : last;
         }
-        Hermite1D(*left, *right, t, output);
+        return ThornMath::HermiteValue(*left, *right, t);
     }
 
     // Set the outgoing and incoming tangents of each interval. Free-form keys
     // retain the two tangents supplied by the script.
-    void ApplyHermiteTangents(std::vector<HermiteKnot>& knots, HermiteType tangentMode)
+    void ApplyHermiteTangents(std::vector<ThornMath::HermiteKnot>& knots, HermiteType tangentMode)
     {
         const int count = (int)knots.size();
         for (int index = 0; index < count - 1; ++index)
         {
-            HermiteKnot* current = &knots[index];
-            HermiteKnot* next = &knots[index + 1];
+            ThornMath::HermiteKnot* current = &knots[index];
+            ThornMath::HermiteKnot* next = &knots[index + 1];
             // Both differences are calculated before the clamp, even for a mode that does not
             // use them.
             float deltaT = next->t - current->t;
@@ -330,7 +133,7 @@ namespace
             switch (tangentMode)
             {
             case HERMITE_STEP:
-                BitCopy(current->MOut, STEP_TANGENT_BITS); // a marker, tested as an integer
+                BitCopy(current->MOut, ThornMath::STEP_TANGENT_BITS); // a marker, tested as an integer
                 break;
             case HERMITE_LINEAR:
             {
@@ -461,41 +264,37 @@ namespace
             return m_RefCount;
         }
 
-#pragma warning(push)
-#pragma warning(disable: 4716) // The return value is left on the x87 stack.
         float DACOM_API Evaluate(float t) override
         {
-            ThornExtendedProgress result;
-            // The typed worker preserves its result in 80-bit output storage.
-            // Pass the original argument address: no FP load before worker comparisons.
-            EvaluateExtended(&t, &result);
-            __asm { fld tbyte ptr result }
-        }
-#pragma warning(pop)
+            if (m_Spec != nullptr && m_Spec->Eval == EVAL_HERMITE)
+            {
+                return HermiteEvaluate(m_Knots.data(), (int)m_Knots.size(), t);
+            }
+            if (m_Spec != nullptr && m_Spec->Eval == EVAL_LERP)
+            {
+                return EvaluateLerp(t);
+            }
 
-        // Typed path for callers that want the extended result.
-        // The only concrete IParamCurve producer is this final class.
-        void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) override
-        {
-            EvaluateExtended(t, output);
-        }
-
-        // The signed remainder of elapsed / period, divided by period and stored once as float.
-        // Period 0 gives time 0, and period -1 gives -0 also for INT_MIN, where the division
-        // would fault.
-        static float WrapTime(int elapsed, int period)
-        {
-            if (period == 0)
-                return 0.0f;
-            const int remainder = period == -1 ? 0 : elapsed % period;
-            return (float)(remainder / (double)period);
-        }
-
-        void DACOM_API WrapEvaluateToExtended(int elapsed, int period,
-                                              ThornExtendedProgress* output) override
-        {
-            const float normalized = WrapTime(elapsed, period);
-            EvaluateToExtended(&normalized, output);
+            // Breaks only for key t > T; otherwise ordered equality returns this key's value.
+            // Unordered continues the walk.
+            const std::size_t count = m_SortedKeys.size();
+            for (std::size_t index = 0; index < count; ++index)
+            {
+                const ParamKey& key = m_SortedKeys[index];
+                if (key.t > t)
+                {
+                    if (index == 0)
+                    {
+                        break;
+                    }
+                    return EvaluateCatmull(index - 1, t);
+                }
+                if (key.t == t)
+                {
+                    return key.Value;
+                }
+            }
+            return 0.0f;
         }
 
         // The two endpoint IDs keep their fixed times, regardless of the input time.
@@ -629,14 +428,20 @@ namespace
             return m_Spec != nullptr ? m_Spec->DisplayName : "";
         }
 
-#pragma warning(push)
-#pragma warning(disable: 4716) // Virtual evaluator returns the extended value on the x87 stack.
+        // The signed remainder of elapsed / period, divided by period and rounded to float, is the
+        // time. Period 0 gives time 0, and period -1 gives -0 also for INT_MIN, where the
+        // division would fault.
         // Retail: 0x06f2f810
         float DACOM_API WrapEvaluate(int elapsed, int period) override
         {
-            return Evaluate(WrapTime(elapsed, period));
+            float t = 0.0f;
+            if (period != 0)
+            {
+                const int remainder = period == -1 ? 0 : elapsed % period;
+                t = (float)(remainder / (double)period);
+            }
+            return Evaluate(t);
         }
-#pragma warning(pop)
 
         // Copies the keys into the time-ordered list; keys of equal time keep their ID order.
         // A Hermite curve then builds its knots from the keys and sets their tangents.
@@ -658,7 +463,7 @@ namespace
             for (std::map<int, ParamKey>::const_iterator key = m_Keys.begin(); key != m_Keys.end();
                  ++key)
             {
-                HermiteKnot knot;
+                ThornMath::HermiteKnot knot;
                 BitCopy(knot.Value, key->second.Value);
                 BitCopy(knot.t, key->second.t);
                 BitCopy(knot.MIn, key->second.TangentIn);
@@ -675,9 +480,9 @@ namespace
         // Inserts one Hermite knot into the time-ordered knots, before the first knot whose time
         // is equal or greater.
         // Retail: 0x06f302b0
-        void InsertKnot(const HermiteKnot& knot)
+        void InsertKnot(const ThornMath::HermiteKnot& knot)
         {
-            std::vector<HermiteKnot>::iterator position = m_Knots.begin();
+            std::vector<ThornMath::HermiteKnot>::iterator position = m_Knots.begin();
             while (position != m_Knots.end() && !(knot.t <= position->t))
                 ++position;
             m_Knots.insert(position, knot);
@@ -708,81 +513,48 @@ namespace
             }
         }
 
-        void __thiscall EvaluateExtended(const float* t, ThornExtendedProgress* output) const
-        {
-            if (m_Spec != nullptr && m_Spec->Eval == EVAL_HERMITE)
-            {
-                HermiteEvaluate(m_Knots.data(), (int)m_Knots.size(), t, output);
-                return;
-            }
-            if (m_Spec != nullptr && m_Spec->Eval == EVAL_LERP)
-            {
-                EvaluateLerp(t, output);
-                return;
-            }
-
-            // Breaks only for key t > T; otherwise ordered equality returns this key's value.
-            // Unordered continues the walk.
-            const std::size_t count = m_SortedKeys.size();
-            for (std::size_t index = 0; index < count; ++index)
-            {
-                const ParamKey& key = m_SortedKeys[index];
-                if (key.t > *t)
-                {
-                    if (index == 0)
-                        break;
-                    EvaluateCatmull(index - 1, t, output);
-                    return;
-                }
-                if (key.t == *t)
-                {
-                    StoreParamFloat(output, &key.Value);
-                    return;
-                }
-            }
-            const float zero = 0.0f;
-            StoreParamFloat(output, &zero);
-        }
-
-        void EvaluateLerp(const float* t, ThornExtendedProgress* output) const
+        float EvaluateLerp(float t) const
         {
             // Finds the FIRST key strictly greater than T. Equal and unordered continue, so even
             // T == last returns zero.
             const std::size_t count = m_SortedKeys.size();
             for (std::size_t index = 0; index < count; ++index)
             {
-                if (m_SortedKeys[index].t > *t)
+                if (m_SortedKeys[index].t > t)
                 {
                     if (index == 0)
+                    {
                         break;
-                    ParamLerp(&m_SortedKeys[index - 1], &m_SortedKeys[index], t, output);
-                    return;
+                    }
+                    const ParamKey& before = m_SortedKeys[index - 1];
+                    const ParamKey& after = m_SortedKeys[index];
+                    return ThornMath::LerpKeys(before.t, before.Value, after.t, after.Value, t);
                 }
             }
-            const float zero = 0.0f;
-            StoreParamFloat(output, &zero);
+            return 0.0f;
         }
 
-        // Evaluates the interval from key `left` to the next key. A missing outside key passes
-        // null.
-        void EvaluateCatmull(std::size_t left, const float* t, ThornExtendedProgress* output) const
+        // Evaluates the interval from key `left` to the next key.
+        float EvaluateCatmull(std::size_t left, float t) const
         {
             const std::size_t right = left + 1;
-            const float* t0 = &m_SortedKeys[left].t;
-            const float* t1 = &m_SortedKeys[right].t;
+            const float t0 = m_SortedKeys[left].t;
+            const float t1 = m_SortedKeys[right].t;
             // Unrounded differences and quotient, one float store.
-            const float u = (*t - *t0) / (*t1 - *t0);
-            const float* p0 = left > 0 ? &m_SortedKeys[left - 1].Value : nullptr;
-            const float* p3 = right + 1 < m_SortedKeys.size() ? &m_SortedKeys[right + 1].Value
-                                                               : nullptr;
-            CatmullRom1D(p0, &m_SortedKeys[left].Value, &m_SortedKeys[right].Value, p3, u, output);
+            const float u = (float)(((double)t - t0) / ((double)t1 - t0));
+            // A missing outside key repeats the neighbouring inner value.
+            const float p1 = m_SortedKeys[left].Value;
+            const float p2 = m_SortedKeys[right].Value;
+            const float p0 = left > 0 ? m_SortedKeys[left - 1].Value : p1;
+            const float p3 = right + 1 < m_SortedKeys.size() ? m_SortedKeys[right + 1].Value : p2;
+            return ThornMath::CatmullRomValue(p0, p1, p2, p3, u);
         }
 
         unsigned long m_RefCount;
         const CurveSpec* m_Spec;
         std::map<int, ParamKey> m_Keys;        // By ID.
         std::vector<ParamKey> m_SortedKeys;    // Copies of the keys in time order.
-        std::vector<HermiteKnot> m_Knots;      // Hermite curves only, in time order.
+        std::vector<ThornMath::HermiteKnot> m_Knots; // Hermite curves only, in time order.
         int m_NextID;
     };
 

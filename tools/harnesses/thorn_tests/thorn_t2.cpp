@@ -12,8 +12,9 @@
 // exceptions masked; pc24) and, for information, with 53-bit precision (pc53).
 //
 // A difference is counted as "nan" when both results are NaN (another payload or sign), as
-// "tiny" when an input is subnormal or below 2^-60 in magnitude or a result is subnormal, and
-// as "other" otherwise. The program exits with 1 when a pc24 check has an "other" difference.
+// "tiny" when an input is subnormal or below 2^-60 in magnitude or a result is subnormal, as
+// "range" when the original kept an 80-bit result beyond the float range that the new form
+// rounds to infinity, and as "other" otherwise. The program exits with 1 when a pc24 check has an "other" difference.
 //
 // Usage: thorn_t2.exe [--cases <n>] [--only <check name start>] [--stock <file>]
 //                     [--exhaustive] [--out <log>]
@@ -344,6 +345,193 @@ namespace old_forms
             fstp dword ptr [edx]
         }
     }
+
+    // ---- ParamCurve.cpp: the curve kernels with an 80-bit result ----
+
+    struct ParamKey
+    {
+        float t;
+        float Value;
+        float TangentIn;
+        float TangentOut;
+        int ID;
+    };
+
+    struct HermiteKnot
+    {
+        float Value;
+        float t;
+        float MIn;
+        float MOut;
+    };
+
+    const float SCALAR_ONE = 1.0f;
+    const float SCALAR_THREE = 3.0f;
+    const float SCALAR_FOUR = 4.0f;
+    const float SCALAR_FIVE = 5.0f;
+    const double SCALAR_HALF = 0.5;
+
+    __declspec(naked) void __cdecl CatmullRom1D(const float* p0, const float* p1,
+                                               const float* p2, const float* p3, float u,
+                                               ExtendedProgress* output)
+    {
+        __asm
+        {
+            fld dword ptr [esp + 14h]
+            mov eax, dword ptr [esp + 4]
+            test eax, eax
+            fmul dword ptr [esp + 14h]
+            fld dword ptr [esp + 14h]
+            push esi
+            mov esi, dword ptr [esp + 0ch]
+            fmul st(0), st(1)
+            jnz ScalarLeftPresent
+            mov eax, esi
+        ScalarLeftPresent:
+            mov edx, dword ptr [esp + 14h]
+            test edx, edx
+            mov ecx, dword ptr [esp + 10h]
+            jnz ScalarRightPresent
+            mov edx, ecx
+        ScalarRightPresent:
+            fld dword ptr [eax]
+            fadd st(0), st(0)
+            fld dword ptr [esi]
+            fmul SCALAR_FIVE
+            fsubp st(1), st(0)
+            fld dword ptr [ecx]
+            fmul SCALAR_FOUR
+            faddp st(1), st(0)
+            fsub dword ptr [edx]
+            fmulp st(2), st(0)
+            fld dword ptr [esi]
+            fmul SCALAR_THREE
+            fsub dword ptr [eax]
+            fld dword ptr [ecx]
+            fmul SCALAR_THREE
+            fsubp st(1), st(0)
+            fadd dword ptr [edx]
+            fmul st(0), st(1)
+            faddp st(2), st(0)
+            fld dword ptr [ecx]
+            fsub dword ptr [eax]
+            fmul dword ptr [esp + 18h]
+            faddp st(2), st(0)
+            fld dword ptr [esi]
+            pop esi
+            fadd st(0), st(0)
+            faddp st(2), st(0)
+            fxch st(1)
+            fmul SCALAR_HALF
+            fstp st(1)
+            mov eax, dword ptr [esp + 18h]
+            fstp tbyte ptr [eax]
+            ret
+        }
+    }
+
+    __declspec(naked) void __cdecl ParamLerp(const ParamKey* left, const ParamKey* right,
+                                            const float* t, ExtendedProgress* output)
+    {
+        __asm
+        {
+            mov eax, dword ptr [esp + 0ch]
+            mov eax, dword ptr [eax]
+            mov dword ptr [esp + 0ch], eax
+            mov eax, dword ptr [esp + 4]
+            mov ecx, dword ptr [esp + 8]
+            fld dword ptr [eax]ParamKey.Value
+            fld dword ptr [esp + 0ch]
+            fsub dword ptr [eax]ParamKey.t
+            fld dword ptr [ecx]ParamKey.t
+            fsub dword ptr [eax]ParamKey.t
+            fdivp st(1), st(0)
+            fld dword ptr [ecx]ParamKey.Value
+            fsub st(0), st(2)
+            fmulp st(1), st(0)
+            faddp st(1), st(0)
+            mov eax, dword ptr [esp + 10h]
+            fstp tbyte ptr [eax]
+            ret
+        }
+    }
+
+    __declspec(naked) void __cdecl Hermite1D(const HermiteKnot& a, const HermiteKnot& b,
+                                            const float* t, ExtendedProgress* output)
+    {
+        __asm
+        {
+            mov eax, dword ptr [esp + 0ch]
+            mov eax, dword ptr [eax]
+            mov dword ptr [esp + 0ch], eax
+            mov ecx, dword ptr [esp + 4]
+            fld dword ptr [ecx]HermiteKnot.t
+            fcomp dword ptr [esp + 0ch]
+            fnstsw ax
+            test ah, 44h
+            jp CompareRight
+            fld dword ptr [ecx]HermiteKnot.Value
+            jmp HermiteStoreOutput
+        CompareRight:
+            mov edx, dword ptr [esp + 8]
+            fld dword ptr [edx]HermiteKnot.t
+            fcomp dword ptr [esp + 0ch]
+            fnstsw ax
+            test ah, 44h
+            jp NormalizeTime
+            fld dword ptr [edx]HermiteKnot.Value
+            jmp HermiteStoreOutput
+        NormalizeTime:
+            fld dword ptr [edx]HermiteKnot.t
+            mov eax, dword ptr [ecx]HermiteKnot.MOut
+            cmp eax, -1
+            fsub dword ptr [ecx]HermiteKnot.t
+            fld dword ptr [esp + 0ch]
+            fsub dword ptr [ecx]HermiteKnot.t
+            fdiv st(0), st(1)
+            fstp dword ptr [esp + 0ch]
+            jnz EvaluatePolynomial
+            fstp st(0)
+            fld dword ptr [ecx]HermiteKnot.Value
+            jmp HermiteStoreOutput
+        EvaluatePolynomial:
+            fld dword ptr [esp + 0ch]
+            fmul dword ptr [esp + 0ch]
+            fld dword ptr [esp + 0ch]
+            fmul st(0), st(1)
+            fld st(0)
+            fadd st(0), st(1)
+            fld st(2)
+            fmul SCALAR_THREE
+            fld st(3)
+            fadd st(0), st(0)
+            fsubr st(0), st(3)
+            fadd dword ptr [esp + 0ch]
+            fmul dword ptr [ecx]HermiteKnot.MOut
+            fmul st(0), st(5)
+            fxch st(3)
+            fsub st(0), st(4)
+            fmul dword ptr [edx]HermiteKnot.MIn
+            fmul st(0), st(5)
+            faddp st(3), st(0)
+            fld st(1)
+            fsub st(0), st(1)
+            fadd SCALAR_ONE
+            fmul dword ptr [ecx]HermiteKnot.Value
+            faddp st(3), st(0)
+            fsub st(0), st(1)
+            fmul dword ptr [edx]HermiteKnot.Value
+            faddp st(2), st(0)
+            fxch st(1)
+            fstp st(3)
+            fstp st(0)
+            fstp st(0)
+        HermiteStoreOutput:
+            mov eax, dword ptr [esp + 10h]
+            fstp tbyte ptr [eax]
+            ret
+        }
+    }
 } // namespace old_forms
 
 // ------------------------------------------------------------------------------------------
@@ -443,6 +631,34 @@ namespace
         return result;
     }
 
+    // How the 80-bit value differs from its float rounding: 0 not at all (two NaNs count as the
+    // same), 1 by the mantissa, 2 beyond the float range, 3 below the normal float range.
+    int Inexact80(const old_forms::ExtendedProgress& value)
+    {
+        unsigned short status;
+        float rounded;
+        __asm
+        {
+            mov eax, value
+            fld tbyte ptr [eax]
+            fst dword ptr [rounded]
+            fld dword ptr [rounded]
+            fucompp
+            fnstsw status
+        }
+        const unsigned int flags = status & 0x4500u; // C3, C2, C0
+        if (flags == 0x4000u)
+            return 0;
+        if (flags == 0x4500u)
+            return 0; // unordered: a NaN
+        const unsigned int magnitude = Bits(rounded) & 0x7fffffffu;
+        if (magnitude == 0x7f800000u)
+            return 2;
+        if (magnitude < 0x00800000u)
+            return 3;
+        return 1;
+    }
+
     // ------------------------------------------------------------------------------------
     // Inputs
     // ------------------------------------------------------------------------------------
@@ -523,6 +739,9 @@ namespace
         Generator Generate;                    // null: every input from RandomInput
         std::vector<std::vector<float>> Stock; // inputs from the stock scenes
         bool EdgeSweep = true;                 // each edge value in each input position
+        // The output that holds the old form's Inexact80 flag, or -1: flag 2 counts a
+        // difference as "range", flag 3 as "tiny".
+        int RangeFlag = -1;
     };
 
     struct Tally
@@ -531,6 +750,7 @@ namespace
         long long Same = 0;
         long long Nan = 0;
         long long Tiny = 0;
+        long long Range = 0;
         long long Other = 0;
     };
 
@@ -594,11 +814,19 @@ namespace
             if (IsSubnormal(in[index]) || IsTiny(in[index]))
                 tiny = true;
         }
+        const float rangeFlag = check.RangeFlag >= 0 ? oldOut[check.RangeFlag] : 0.0f;
+        if (rangeFlag == 3.0f)
+            tiny = true;
         const char* kind;
         if (allNan)
         {
             ++tally.Nan;
             kind = "nan";
+        }
+        else if (rangeFlag == 2.0f)
+        {
+            ++tally.Range;
+            kind = "range";
         }
         else if (tiny)
         {
@@ -670,9 +898,10 @@ namespace
             SetFpuMode(mode);
             RunCase(check, stock.data(), tally, examples, mode);
         }
-        Print("check %s %s cases=%lld same=%lld nan=%lld tiny=%lld other=%lld stock=%u\n",
+        Print("check %s %s cases=%lld same=%lld nan=%lld tiny=%lld range=%lld other=%lld "
+              "stock=%u\n",
               ModeName(mode), check.Name.c_str(), tally.Cases, tally.Same, tally.Nan, tally.Tiny,
-              tally.Other, (unsigned)check.Stock.size());
+              tally.Range, tally.Other, (unsigned)check.Stock.size());
         if (mode == PC24 && tally.Other != 0)
             g_PcFailed = true;
     }
@@ -941,6 +1170,145 @@ namespace
         }
         g_Checks.push_back(arc);
     }
+
+    // ------------------------------------------------------------------------------------
+    // Part 3: the curve values (80-bit result before, float result now)
+    // ------------------------------------------------------------------------------------
+
+    // Output 0 is the value as float; output 1 (the range flag of the check) is nonzero when the
+    // original 80-bit result was no float (Inexact80), so such a case counts as a difference.
+    void StoreCurveResult(const old_forms::ExtendedProgress& result, float* out)
+    {
+        out[0] = Round80(result);
+        out[1] = (float)Inexact80(result);
+    }
+
+    void StoreCurveResult(float result, float* out)
+    {
+        out[0] = result;
+        out[1] = 0.0f;
+    }
+
+    // The keys of a stock curve as (t, value, in, out) quadruples.
+    int StockKeyCount(const std::vector<float>& curve)
+    {
+        return (int)(curve.size() / 4);
+    }
+
+    const std::vector<float>& CurveFractions()
+    {
+        static const std::vector<float> values = {0.0f, 0.0625f, 0.1f, 0.25f, 0.37f, 0.5f,
+                                                  0.75f, 0.9f, 1.0f};
+        return values;
+    }
+
+    void AddCurveChecks()
+    {
+        // p0, p1, p2, p3, u.
+        Check catmull;
+        catmull.Name = "curve-catmull-rom";
+        catmull.Inputs = 5;
+        catmull.Outputs = 2;
+        catmull.RangeFlag = 1;
+        catmull.Old = [](const float* in, float* out) {
+            old_forms::ExtendedProgress result;
+            old_forms::CatmullRom1D(&in[0], &in[1], &in[2], &in[3], in[4], &result);
+            StoreCurveResult(result, out);
+        };
+        catmull.New = [](const float* in, float* out) {
+            StoreCurveResult(ThornMath::CatmullRomValue(in[0], in[1], in[2], in[3], in[4]), out);
+        };
+        // The curve's first and last interval: no outside key.
+        Check ends = catmull;
+        ends.Name = "curve-catmull-rom-ends";
+        ends.Old = [](const float* in, float* out) {
+            old_forms::ExtendedProgress result;
+            old_forms::CatmullRom1D(nullptr, &in[1], &in[2], nullptr, in[4], &result);
+            StoreCurveResult(result, out);
+        };
+        ends.New = [](const float* in, float* out) {
+            StoreCurveResult(ThornMath::CatmullRomValue(in[1], in[1], in[2], in[2], in[4]), out);
+        };
+
+        // t0, v0, t1, v1, t.
+        Check lerp;
+        lerp.Name = "curve-lerp";
+        lerp.Inputs = 5;
+        lerp.Outputs = 2;
+        lerp.RangeFlag = 1;
+        lerp.Old = [](const float* in, float* out) {
+            const old_forms::ParamKey left = {in[0], in[1], 0.0f, 0.0f, 0};
+            const old_forms::ParamKey right = {in[2], in[3], 0.0f, 0.0f, 1};
+            old_forms::ExtendedProgress result;
+            old_forms::ParamLerp(&left, &right, &in[4], &result);
+            StoreCurveResult(result, out);
+        };
+        lerp.New = [](const float* in, float* out) {
+            StoreCurveResult(ThornMath::LerpKeys(in[0], in[1], in[2], in[3], in[4]), out);
+        };
+
+        // Knot a (value, t, in, out), knot b, t.
+        Check hermite;
+        hermite.Name = "curve-hermite";
+        hermite.Inputs = 9;
+        hermite.Outputs = 2;
+        hermite.RangeFlag = 1;
+        hermite.Old = [](const float* in, float* out) {
+            old_forms::HermiteKnot a;
+            old_forms::HermiteKnot b;
+            std::memcpy(&a, &in[0], sizeof(a));
+            std::memcpy(&b, &in[4], sizeof(b));
+            old_forms::ExtendedProgress result;
+            old_forms::Hermite1D(a, b, &in[8], &result);
+            StoreCurveResult(result, out);
+        };
+        hermite.New = [](const float* in, float* out) {
+            ThornMath::HermiteKnot a;
+            ThornMath::HermiteKnot b;
+            std::memcpy(&a, &in[0], sizeof(a));
+            std::memcpy(&b, &in[4], sizeof(b));
+            StoreCurveResult(ThornMath::HermiteValue(a, b, in[8]), out);
+        };
+        // Mostly t between the knot times, a quarter of the knots are step knots.
+        Check hermiteInside = hermite;
+        hermiteInside.Name = "curve-hermite-inside";
+        hermiteInside.Generate = [](Random& random, float* in) {
+            for (int index = 0; index < 8; ++index)
+                in[index] = RandomInput(random);
+            in[1] = random.Range(0.0f, 0.5f);
+            in[5] = random.Range(0.5f, 1.0f);
+            in[8] = random.Range(in[1], in[5]);
+            if (random.Next() % 4 == 0)
+                in[3] = FromBits(0xffffffffu);
+        };
+
+        for (const std::vector<float>& curve : g_Stock.Curves)
+        {
+            const int keys = StockKeyCount(curve);
+            for (int left = 0; left + 1 < keys; ++left)
+            {
+                const float* a = &curve[left * 4];
+                const float* b = &curve[(left + 1) * 4];
+                const float* before = left > 0 ? &curve[(left - 1) * 4] : a;
+                const float* after = left + 2 < keys ? &curve[(left + 2) * 4] : b;
+                for (float fraction : CurveFractions())
+                {
+                    SetFpuMode(PC53);
+                    const float t = (float)(a[0] + (b[0] - a[0]) * (double)fraction);
+                    catmull.Stock.push_back({before[1], a[1], b[1], after[1], fraction});
+                    ends.Stock.push_back({a[1], a[1], b[1], b[1], fraction});
+                    lerp.Stock.push_back({a[0], a[1], b[0], b[1], t});
+                    // Knots from the keys: value, t, incoming tangent, outgoing tangent.
+                    hermite.Stock.push_back({a[1], a[0], a[2], a[3], b[1], b[0], b[2], b[3], t});
+                }
+            }
+        }
+        g_Checks.push_back(catmull);
+        g_Checks.push_back(ends);
+        g_Checks.push_back(lerp);
+        g_Checks.push_back(hermite);
+        g_Checks.push_back(hermiteInside);
+    }
 } // namespace
 
 int main(int argc, char** argv)
@@ -981,6 +1349,7 @@ int main(int argc, char** argv)
 
     AddSplineChecks();
     AddNormalizeChecks();
+    AddCurveChecks();
 
     for (FpuMode mode : {PC24, PC53})
     {

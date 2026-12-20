@@ -283,14 +283,7 @@ struct ThornEntitySnap
     };
 };
 
-// The 80-bit x87 result of a curve evaluation, passed out as raw bytes.
-struct ThornExtendedProgress
-{
-    unsigned char Bytes[10];
-};
-
-// A parametric curve: maps a time in [0,1] to a value through keys. The last two methods are
-// decomp additions that hand out the extended-precision result.
+// A parametric curve: maps a time in [0,1] to a value through keys.
 struct IParamCurve : IDAComponent
 {
     virtual float DACOM_API Evaluate(float t) = 0;
@@ -312,9 +305,6 @@ struct IParamCurve : IDAComponent
     virtual ~IParamCurve() {}
     virtual int DACOM_API Slot15PersistStub(void* param1) = 0;
     virtual int DACOM_API Slot16PersistStub(void* param1) = 0;
-    virtual void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) = 0;
-    virtual void DACOM_API WrapEvaluateToExtended(int elapsed, int period,
-                                                  ThornExtendedProgress* output) = 0;
 };
 
 // Event flags for START_SOUND and START_MOTION. The motion key loop uses the

@@ -67,6 +67,18 @@ namespace
         return hr == GR_OK;
     }
 
+    // The milliseconds from startMs to timeMs on a clock that wraps at 2^32, in 0 .. 2^32 - 1.
+    // A 64-bit integer converts to floating point exactly, at every precision setting.
+    long long ElapsedSince(int startMs, int timeMs)
+    {
+        long long elapsed = (long long)timeMs - startMs;
+        if (elapsed < 0)
+        {
+            elapsed += 0x100000000LL;
+        }
+        return elapsed;
+    }
+
     bool IsStillRunning(int timeMs, int endTimeMs)
     {
         // Unsigned compare, then a negative end time means unbounded. A signed
@@ -80,9 +92,8 @@ namespace
         return false;
     }
 
-    // Stores T as float but subtracts from the extended value;
-    // later compares reload the stored float.
-    void SpatialWrapScale(float* last, const ThornExtendedProgress* progress, float* roundedProgress, float* resultScale)
+    // This tick's share of the remaining motion; roundedProgress receives T.
+    void SpatialWrapScale(float* last, float progress, float* roundedProgress, float* resultScale)
     {
         static const float zero = 0.0f;
         static const float one = 1.0f;
@@ -93,8 +104,7 @@ namespace
         __asm
         {
             mov ecx, last
-            mov edx, progress
-            fld tbyte ptr [edx]
+            fld progress
             fst t
             fsub dword ptr [ecx]
             fst delta
@@ -150,38 +160,16 @@ namespace
         *heightOutput = height;
     }
 
-    // Write the final float directly; returning it would add a reload/store.
-    void StoreAnimTValue(const ThornExtendedProgress* progress, float* output)
-    {
-        __asm
-        {
-            mov ecx, progress
-            fld tbyte ptr [ecx]
-            mov ecx, output
-            fstp dword ptr [ecx]
-        }
-    }
-
-    float StoreAnimT(const ThornExtendedProgress* progress)
-    {
-        float value;
-        StoreAnimTValue(progress, &value);
-        return value;
-    }
-
     // The reverb capture of a SCENE without a reverb control: environment 0, volume 0,
     // decay 1, damping 1.
     const ThornReverb4 REVERB_CAPTURE_DEFAULTS = {0, 0.0f, 1.0f, 1.0f};
 
-    // The progress is rounded to float first (docs/deviations.md, "Thorn camera property
-    // animation: fields interpolated with the progress rounded to float"). The mask indexes
-    // script slots (fovh, aspect, near, far).
+    // The mask indexes script slots (fovh, aspect, near, far).
     // Use those same indices for the runtime arrays (fovh, near, far, aspect).
     void InterpolateCameraProps(float* resultValues, const float* targetValues,
                                 const float* capturedValues,
-                                const ThornExtendedProgress* progress, int mask)
+                                float u, int mask)
     {
-        const float u = StoreAnimT(progress);
         if ((mask & THORN_CAM_BIT_FOVH) != 0)
             resultValues[0] = (targetValues[0] - capturedValues[0]) * u + capturedValues[0];
         if ((mask & THORN_CAM_BIT_FAR) != 0)
@@ -252,69 +240,27 @@ bool CThornPropertyAnimEvent::Start(ThornScene& scene, int timeMs)
     return true;
 }
 
-void CThornPropertyAnimEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result,
-                                                       bool noPeriodWrap)
+float CThornPropertyAnimEvent::EvaluateProgress(int timeMs, bool noPeriodWrap)
 {
     const ThornEventDesc& own = *GetDesc();
     const int duration = own.DurationMs;
     if (duration == 0)
     {
-        const float one = 1.0f;
-        __asm
-        {
-            fld one
-            mov edx, result
-            fstp tbyte ptr [edx]
-        }
-        return;
+        return 1.0f;
     }
     IParamCurve* curve = own.ParamCurve;
-    const unsigned int elapsedBits = (unsigned int)timeMs - (unsigned int)own.StartMs;
-    const long long extendedElapsed = elapsedBits;
-    if (!noPeriodWrap && curve != nullptr)
+    const long long elapsed = ElapsedSince(own.StartMs, timeMs);
+    const int period = own.ParamCurvePeriod;
+    if (!noPeriodWrap && curve != nullptr && period > 0)
     {
-        const int period = own.ParamCurvePeriod;
-        if (period > 0)
-        {
-            // Keeps the wrap-evaluate result in 80 bits.
-            curve->WrapEvaluateToExtended((int)elapsedBits, period, result);
-            return;
-        }
+        return curve->WrapEvaluate((int)elapsed, period);
     }
-    if (!noPeriodWrap && curve == nullptr)
-    {
-        __asm
-        {
-            fild qword ptr extendedElapsed
-            fidiv duration
-            mov edx, result
-            fstp tbyte ptr [edx]
-        }
-        return;
-    }
-    // The Evaluate branches take a float argument; noPeriodWrap also rounds
-    // to float on the unbound path.
-    float ratio;
-    __asm
-    {
-        fild qword ptr extendedElapsed
-        fidiv duration
-        fstp ratio
-    }
+    const float ratio = (float)(elapsed / (double)duration);
     if (curve != nullptr)
     {
-        // Store the curve evaluation at full 80-bit precision.
-        curve->EvaluateToExtended(&ratio, result);
+        return curve->Evaluate(ratio);
     }
-    else
-    {
-        __asm
-        {
-            fld ratio
-            mov edx, result
-            fstp tbyte ptr [edx]
-        }
-    }
+    return ratio;
 }
 
 bool CThornUserEvent::Start(ThornScene& scene, int timeMs)
@@ -446,10 +392,7 @@ bool CThornLightPropEvent::StillRunning(int timeMs, ThornScene& scene)
     CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry != nullptr)
     {
-        ThornExtendedProgress progress;
-        EvaluateProgressExtended(timeMs, &progress, false);
-        float u;
-        StoreAnimTValue(&progress, &u);
+        const float u = EvaluateProgress(timeMs, false);
 
         CThornLightEntity* light = (*primaryEntry)->GetType() == THORN_ENTITY_LIGHT
                                        ? dynamic_cast<CThornLightEntity*>(*primaryEntry)
@@ -515,8 +458,7 @@ bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
-    ThornExtendedProgress progress;
-    EvaluateProgressExtended(timeMs, &progress, false);
+    const float progress = EvaluateProgress(timeMs, false);
     // The entry found before the curve callback is reread after it (no fresh lookup); the
     // primary's runtime cache is used, no GET. A primary that is no camera or monitor is left
     // alone.
@@ -526,7 +468,7 @@ bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
     float resultValues[4];
     for (int index = 0; index < 4; ++index)
         resultValues[index] = primary->GetCameraRuntimeProps()[index];
-    InterpolateCameraProps(resultValues, targetValues, m_Capture, &progress, m_Desc.Mask);
+    InterpolateCameraProps(resultValues, targetValues, m_Capture, progress, m_Desc.Mask);
     primary->ApplyCameraProps(resultValues);
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
@@ -537,21 +479,20 @@ float CThornPathEvent::EvaluateControlBackedCurve(float scale, int timeMs)
     // Only an ordered zero scale gives 1; the relational compares signal on NaN.
     if (scale <= 0.0f && scale >= 0.0f)
         return 1.0f;
-    const unsigned int elapsedBits = (unsigned int)timeMs - (unsigned int)m_Desc.StartMs;
-    // Volatile keeps the 64-bit integer load: converting a known 32-bit unsigned value adds 2^32
-    // with an FADD, which rounds under a 24-bit precision control.
-    const volatile long long extendedElapsed = elapsedBits;
+    const long long elapsed = ElapsedSince(m_Desc.StartMs, timeMs);
     const int duration = m_Desc.DurationMs;
     IParamCurve* curve = m_Desc.ParamCurve;
-    const float ratio = (float)(extendedElapsed / (double)duration);
     if (curve == nullptr)
-        return extendedElapsed / (double)duration * scale + m_Desc.StartPercent;
-
+    {
+        return (float)(elapsed / (double)duration * scale + m_Desc.StartPercent);
+    }
     const int period = m_Desc.ParamCurvePeriod;
     // StartPercent is read only after the callback.
     if (period > 0)
-        return curve->WrapEvaluate((int)elapsedBits, period) * scale + m_Desc.StartPercent;
-    return curve->Evaluate(ratio) * scale + m_Desc.StartPercent;
+    {
+        return curve->WrapEvaluate((int)elapsed, period) * scale + m_Desc.StartPercent;
+    }
+    return curve->Evaluate((float)(elapsed / (double)duration)) * scale + m_Desc.StartPercent;
 }
 
 bool CThornPathEvent::Start(ThornScene& scene, int timeMs)
@@ -675,11 +616,10 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
     // A zero mask skips the progress call and lookups.
     if (m_Desc.Mask == 0)
         return IsStillRunning(timeMs, m_EndTimeMs);
-    ThornExtendedProgress progress;
-    EvaluateProgressExtended(timeMs, &progress, false);
+    const float progress = EvaluateProgress(timeMs, false);
     float u;
     float scale;
-    SpatialWrapScale(&m_WrapLast, &progress, &u, &scale);
+    SpatialWrapScale(&m_WrapLast, progress, &u, &scale);
     CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
@@ -1063,10 +1003,7 @@ bool CThornPsysPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
-    ThornExtendedProgress progress;
-    EvaluateProgressExtended(timeMs, &progress, false);
-    float scale;
-    StoreAnimTValue(&progress, &scale);
+    const float scale = EvaluateProgress(timeMs, false);
     // The primary's type and cache are read after the curve call.
     CThornPsysEntity* primary = (*primaryEntry)->GetType() == THORN_ENTITY_PSYS
                                     ? dynamic_cast<CThornPsysEntity*>(*primaryEntry)
@@ -1117,14 +1054,11 @@ bool CThornAudioPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
-    ThornExtendedProgress progress;
-    EvaluateProgressExtended(timeMs, &progress, false);
-    // The 80-bit progress stays on the x87 stack for every term below.
-    const ThornExtendedProgress* progressValue = &progress;
+    const float progress = EvaluateProgress(timeMs, false);
+    // The progress stays on the x87 stack for every term below.
     __asm
     {
-        mov eax, progressValue
-        fld tbyte ptr [eax]
+        fld progress
     }
     // The entity is read after the curve callback. A primary that is no sound entity
     // gets the same arithmetic on a zeroed record, and nothing is applied.
@@ -1186,10 +1120,7 @@ bool CThornFogPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
-    ThornExtendedProgress progress;
-    EvaluateProgressExtended(timeMs, &progress, false);
-    float u;
-    StoreAnimTValue(&progress, &u);
+    const float u = EvaluateProgress(timeMs, false);
     CThornSceneEntity* primary = (*primaryEntry)->GetType() == THORN_ENTITY_SCENE
                                      ? dynamic_cast<CThornSceneEntity*>(*primaryEntry)
                                      : nullptr;
@@ -1253,10 +1184,7 @@ bool CThornReverbPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
-    ThornExtendedProgress progress;
-    EvaluateProgressExtended(timeMs, &progress, true);
-    float u;
-    StoreAnimTValue(&progress, &u);
+    const float u = EvaluateProgress(timeMs, true);
     // The entry is reread after the progress callback.
     CThornEntity* primary = *primaryEntry;
     ThornReverb4 output = m_Capture;
@@ -1311,9 +1239,8 @@ void CThornFloorHeightEvent::Capture(ThornScene& scene)
         m_Desc.FloorHeight = secondary->InnerGetPos()->y;
 }
 
-// The extended T stays below Delta/Remain and is stored as float only by the conditional final
-// Last update.
-void CThornFloorHeightEvent::WrapScale(const ThornExtendedProgress* progress, float* scaleOutput)
+// T is stored to Last only by the conditional final update.
+void CThornFloorHeightEvent::WrapScale(float progress, float* scaleOutput)
 {
     float* last = &m_WrapLast;
     const float zero = 0.0f;
@@ -1324,8 +1251,7 @@ void CThornFloorHeightEvent::WrapScale(const ThornExtendedProgress* progress, fl
     __asm
     {
         mov ecx, last
-        mov edx, progress
-        fld tbyte ptr [edx]
+        fld progress
         fld st(0)
         fsub dword ptr [ecx]
         fst delta
@@ -1374,10 +1300,9 @@ void CThornFloorHeightEvent::WrapScale(const ThornExtendedProgress* progress, fl
 // cached result only after sending it to the compound control.
 bool CThornFloorHeightEvent::StillRunning(int timeMs, ThornScene& scene)
 {
-    ThornExtendedProgress progress;
-    EvaluateProgressExtended(timeMs, &progress, false);
+    const float progress = EvaluateProgress(timeMs, false);
     float scale;
-    WrapScale(&progress, &scale);
+    WrapScale(progress, &scale);
     CThornEntity* primary = scene.EntityAt(m_PrimaryIndex);
     if (primary == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);

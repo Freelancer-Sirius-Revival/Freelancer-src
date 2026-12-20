@@ -10,7 +10,7 @@ The implementation is in `src/Engine/Thorn/`. Function comments document origina
 | Script engine and its facets | `ScriptEngine.cpp` |
 | Lua/native boundary and descriptors | `ThornLuaLoadParser.cpp`, `lua32/` |
 | Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.h` (the event classes), `ThornEvent.cpp` (their descriptors), `ThornEventPlayback.cpp` (their playback), `ThornEventMath.cpp` (the math helpers of the event playback), `ThornEntity.h` and `ThornEntity.cpp` (the entity classes), `ThornLight.cpp` (light defaults and conversion), `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
-| Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp` (quaternion helpers of the paths), `SplineMath.h` |
+| Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp` (quaternion helpers of the paths), `ThornMath.h` (curve and spline arithmetic) |
 
 ## Components
 
@@ -85,7 +85,7 @@ Binding connects an entity created by the script to a DACOM object supplied by t
 
 Curve data is in three places: the keys by signed ID (`m_Keys`), a copy of the keys sorted by time for evaluation (`m_SortedKeys`), and, for the Hermite curves, the knots built from the keys (`m_Knots`).
 
-The calling event determines when the curve repeats. The public interface returns a `float`. Internally the decomp passes `ThornExtendedProgress` to preserve intermediate precision. This type is specific to the decomp.
+The calling event determines when the curve repeats. The curve values are computed in `ThornMath.h` and returned as `float`.
 
 `CSplinePath` (`SplinePath.cpp`) keeps its points, orientations, times and arc-length sample rows in one record of vectors (`SplineCore`); index 0 and the entries after the last real point are ghost points. Changing the points or the OPEN/CLOSED mode requires a consistent rebuild. `IMotionPath` reads the path, and `IPersistString` loads and saves its string form. Both are facets of the same owner.
 
