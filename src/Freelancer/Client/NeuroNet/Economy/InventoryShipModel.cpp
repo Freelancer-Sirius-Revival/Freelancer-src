@@ -33,7 +33,6 @@
 // Retail: 0x004c6140
 InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
-    , Toggle(nullptr)
     , ShipArchID(0)
     , Loadout()
     , DPConnect(0)

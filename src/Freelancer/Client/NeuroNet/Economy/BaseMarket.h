@@ -23,7 +23,7 @@ struct ClientMarketGood
     MarketGoodInfo Info; // BaseData's entry, or {good id, CGoodInfo price} when the base has none
     int Stock;           // [Market] default_stock (0x7f000000) or Info.MaxInventory when
                          // Info.MinInventory != 0 and Info.MaxInventory > 0, else 0
-    float PriceScale;    // 1 - variance + rand() / 32768 * 2 * variance
+    float PriceScale;    // 1 - variance + rand() / (RAND_MAX + 1) * 2 * variance
     // Not read by the market functions. Its low byte is CNNDealer::CanBuyGood's result, stored by
     // the dealer's list sorts (SortMarketGoodsByName, SortEquipmentMarketGoods) and read by their
     // comparisons; RefreshMarketList passes it on to the row. ClientMarketFill sets it to zero.

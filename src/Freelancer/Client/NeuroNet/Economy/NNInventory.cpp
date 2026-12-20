@@ -2858,7 +2858,6 @@ void CNNInventory::BindControls()
     m_FilterAmmo = FindChild("Filter_Ammo");
 
     m_Ship.InfoText = FindChild("ShipView_Info");
-    m_Ship.Toggle = FindChild("ShipView_Toggle");
     m_Ship.ShipView = static_cast<CShipViewControl*>(FindChild("ShipView_Control"));
 
     SetMode(g_NNInventoryLastMode, true);

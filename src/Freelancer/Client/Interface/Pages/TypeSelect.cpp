@@ -217,8 +217,7 @@ CTypeSelect::~CTypeSelect()
     m_IsNetworkAlive = nullptr;
 }
 
-// Only the presence of the multiplayer client matters; the original never calls
-// m_IsNetworkAlive.
+// Only the presence of the multiplayer client matters.
 unsigned char CTypeSelect::ProbeMultiplayerAvailable()
 {
     // CDPClient::GetClient on g_LoginMgr's CDPClient base.

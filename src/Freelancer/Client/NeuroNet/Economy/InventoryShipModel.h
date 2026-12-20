@@ -50,9 +50,8 @@ struct InventoryShipModel
     void RefreshView();
 
     CShipViewControl* ShipView;
-    // The original has three control pointers here ("ShipView_Name", "ShipView_DamageBar",
-    // "Shipview_Frame").
-    CWinControl* Toggle;               // "ShipView_Toggle"; no window creates it, so it stays null
+    // The original has four control pointers here ("ShipView_Toggle", "ShipView_Name",
+    // "ShipView_DamageBar", "Shipview_Frame").
     CWinControl* InfoText;
     unsigned ShipArchID;
     EquipDescList Loadout;

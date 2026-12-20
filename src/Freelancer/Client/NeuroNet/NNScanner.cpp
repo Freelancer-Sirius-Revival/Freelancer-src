@@ -70,8 +70,6 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
             m_JettisonButton->Hide();
         if (m_PlayerCash != nullptr)
             m_PlayerCash->Hide();
-        if (m_Ship.Toggle != nullptr)
-            m_Ship.Toggle->Hide();
         if (m_CargoLabel != nullptr)
             m_CargoLabel->Hide();
         if (m_FullCargoBar != nullptr)
@@ -135,7 +133,7 @@ void CNNScanner::Update()
 
     if (rowCount != m_LastRowCount)
     {
-        m_SelectedIndex = -1;
+        m_SelectedIndex = NO_ROW;
         if (m_InventoryScroll != nullptr)
             m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(rowCount - 1));
 
@@ -159,7 +157,7 @@ void CNNScanner::Update()
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         m_ItemDamage[row]->HideAndDeactivate();
 
-    if (m_SelectedIndex == -1)
+    if (m_SelectedIndex == NO_ROW)
         m_ShowShipInfoCard = 1;
 }
 
