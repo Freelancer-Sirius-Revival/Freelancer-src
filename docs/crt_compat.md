@@ -7,6 +7,8 @@ numbers or calls other runtime functions.
 
 Freelancer 1.1 uses `MSVCRT.DLL`, `MSVCP60.DLL`, `CRTDLL.DLL` or a statically linked
 Visual C++ 6 STL, depending on the module. The decomp uses the current MSVC toolchain and UCRT.
+The original movie.dll links its own copy of the Visual C++ 6 C runtime; the decomp's movie.dll
+uses the UCRT like every other module.
 
 A runtime difference can change a ship ID, a Lua table key or a number on the HUD (the original
 `atoi` wraps on overflow, UCRT clamps to the nearest signed limit), so the decomp reproduces the

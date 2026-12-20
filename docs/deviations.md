@@ -39,7 +39,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [FLServer: IRichEditOle reference across OnDestroy](#flserver-iricheditole-reference-across-ondestroy) | Closing the server window does not use a freed object. | Server operators | Always | None |
 | [SoundManager / SoundStreamer: Fraunhofer ACM (decode only) (SOUND-ACM-DECODE-ONLY)](#soundmanager--soundstreamer-fraunhofer-acm-decode-only-sound-acm-decode-only) | The Fraunhofer MP3 driver is selected by its current Windows name as well. | Players with a second MP3 ACM codec | Always | None |
 | [movie.dll: no authorizer for the Windows Media reader](#moviedll-no-authorizer-for-the-windows-media-reader) | The movie graph offers the Windows Media reader no certificate authorizer. | No one | Always | None |
-| [movie.dll exit handler initialisation](#moviedll-exit-handler-initialisation) | The module loads with the current C runtime. | No one | Always | None |
+| [movie.dll: no early crash filter](#moviedll-no-early-crash-filter) | An unhandled C++ exception before the client installs its crash filter goes to Windows Error Reporting instead of a Visual C++ runtime message box. | No one, without a crash at start-up | Always | None |
 | [Source locations and nicknames in logs](#source-locations-and-nicknames-in-logs) | Log messages give the source file and line of the build and nicknames beside numeric IDs. | Modders, server operators | Always | None |
 | [Repeated messages and fallback warnings](#repeated-messages-and-fallback-warnings) | Consecutive repeats of a log message are counted. Two warnings of the original are off. | Modders, server operators | Default | `[Log] spew_collapse_repeats = false`, `[Log] warn_missing_start_location = true`, `[Log] warn_internal_on_hardpoint = true` |
 | [Multiple clients on one machine](#multiple-clients-on-one-machine) | A second client starts when `[Developer] allow_multiple_instances = true`. | Testers | Off | Default is the original behaviour |
@@ -359,11 +359,13 @@ The decomp's graph has no site, so the reader cannot ask for the authorizer. Mea
 
 **Source.** movie.dll (`MoviePlayer::BuildGraph` in `src/Engine/Movie/MoviePlayer.cpp`).
 
-### movie.dll exit handler initialisation
+### movie.dll: no early crash filter
 
-The original initialiser `LAB_06acf888` allocates the onexit table and leaves its address in EAX (`06acf8ac..06acf8b6`). VC6 ignores that return value. The current C runtime treats any nonzero result from a `.CRT$XI` initialiser as a failure and stops loading the module.
+The original movie.dll links its own copy of the Visual C++ 6 C runtime. When the DLL loads, before `WinMain` of freelancer.exe runs, that runtime installs a process-wide unhandled exception filter. An unhandled C++ exception then shows the message box "Microsoft Visual C++ Runtime Library", "abnormal program termination" and ends the process with exit code 3, until `WinMain` installs the client's crash filter; other exceptions go to the filter installed before it. The runtime also creates a private heap, a TLS slot and an exit table at load, and the load fails when one of them cannot be created.
 
-`MovieInitOnexitTable` in `src/Engine/Movie/RuntimeExit.cpp` returns 0 after initialisation.
+The decomp's movie.dll uses the current C runtime and installs no filter. An unhandled exception before the client's crash filter, or one in a run without that filter, goes to Windows Error Reporting.
+
+**Source.** movie.dll (`src/Engine/Movie/`).
 
 ## Testing and logging
 

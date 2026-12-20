@@ -51,15 +51,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="MoviePlayer.h" />
-    <ClInclude Include="RuntimeInternal.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MediaPlayer.cpp" />
-    <ClCompile Include="Runtime.cpp" />
-    <ClCompile Include="RuntimeLocks.cpp" />
-    <ClCompile Include="Heap.cpp" />
-    <ClCompile Include="RuntimeExit.cpp" />
-    <ClCompile Include="RuntimeSignals.cpp" />
     <ClCompile Include="MoviePlayer.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
