@@ -229,9 +229,9 @@ namespace
     // goes back to (SoundSourceAlloc / SoundSourceFree).
     struct CSoundSource : ISoundSource
     {
-        // oldFlags is the flag byte the allocation already held: its top three bits are kept,
-        // and the pools do not clear memory.
-        CSoundSource(unsigned char useSoundManager, unsigned char oldFlags);
+        // The original kept the top three bits of the flag byte the uncleared allocation already
+        // held; nothing reads them.
+        explicit CSoundSource(unsigned char useSoundManager);
 
         // The ISoundSource interface, src/include/SoundManager/SoundManager.h.
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -366,7 +366,7 @@ namespace
     // A source that plays through IStreamer2 instead of a DALib::g_Sound buffer.
     struct CStreamedSource : CSoundSource
     {
-        explicit CStreamedSource(unsigned char oldFlags);
+        CStreamedSource();
 
         unsigned char __thiscall Start(void* arch, int extra) override;
         unsigned char __thiscall AltStart(void* arch) override;
@@ -419,7 +419,7 @@ namespace
     // A positioned source; it may be attached to an engine instance.
     struct CSpatialSource : CSoundSource
     {
-        explicit CSpatialSource(unsigned char oldFlags);
+        CSpatialSource();
 
         unsigned char DACOM_API Is3d() override { return 1; }
 
@@ -1604,12 +1604,11 @@ namespace
         return 1;
     }
 
-    // The flag byte's top three bits kept, m_MixerScale = MIXER_NO_SCORE, then
-    // s_AliveSoundSourceCount counts it.
+    // m_MixerScale = MIXER_NO_SCORE, then s_AliveSoundSourceCount counts it.
     // Retail: 0x00429040
-    CSoundSource::CSoundSource(unsigned char useSoundManager, unsigned char oldFlags)
+    CSoundSource::CSoundSource(unsigned char useSoundManager)
         : Type(SOUND_SOURCE_SFX), m_PauseTick(0),
-          Flags((unsigned char)((oldFlags & 0xe0u) | ((useSoundManager & 1u) << 2))),
+          Flags((unsigned char)((useSoundManager & 1u) * SOURCE_PLAYED)),
           m_Pitch(0.f), m_StartTick(0), m_Arch(nullptr), m_AttenuationDB(0.f), m_Pan(0.f), m_RefCount(1),
           m_MixerScale(MIXER_NO_SCORE), m_ListNode(nullptr)
     {
@@ -1617,25 +1616,18 @@ namespace
     }
 
     // Retail: 0x00428850
-    CStreamedSource::CStreamedSource(unsigned char oldFlags)
-        : CSoundSource(0, oldFlags), m_StreamHandle(nullptr), m_FadeTargetDB(0.f), m_FadeTime(NO_FADE_TIME),
+    CStreamedSource::CStreamedSource()
+        : CSoundSource(0), m_StreamHandle(nullptr), m_FadeTargetDB(0.f), m_FadeTime(NO_FADE_TIME),
           m_FadeOut(0)
     {
     }
 
     // Retail: 0x00428790
-    CSpatialSource::CSpatialSource(unsigned char oldFlags)
-        : CSoundSource(1, oldFlags), m_Position{}, m_ConeDirection{0.f, 0.f, 1.f}, m_Velocity{},
+    CSpatialSource::CSpatialSource()
+        : CSoundSource(1), m_Position{}, m_ConeDirection{0.f, 0.f, 1.f}, m_Velocity{},
           m_ConeInnerAngle(0.f), m_ConeOuterAngle(FULL_CONE_DEGREES), m_ConeOutsideVolume(0.f),
           m_Source3DID(INVALID_INSTANCE_INDEX)
     {
-    }
-
-    // The flag byte a fresh block already holds: the CSoundSource constructor keeps its top
-    // three bits, and neither the pools nor malloc clear memory.
-    unsigned char BlockFlagByte(void const* block)
-    {
-        return static_cast<unsigned char const*>(block)[0xc];
     }
 
     // The sources' operator new: a CSoundSource, CStreamedSource or CSpatialSource comes from its
@@ -2142,11 +2134,8 @@ namespace
             return false;
         }
         unsigned const lodID = CreateID(reader.GetValueString());
-        if (lodIndex < 2)
-        {
-            for (int fill = lodIndex; fill < 2; ++fill)
-                m_LOD[fill] = lodID;
-        }
+        for (int fill = lodIndex; fill < 2; ++fill)
+            m_LOD[fill] = lodID;
         return true;
     }
 
@@ -2191,9 +2180,7 @@ namespace
             return 0;
 
         SoundPlayKey playKey = {};
-        playKey.Offset = 0;
         playKey.Flags = SOUND_KEY_STREAMER | (flags & SOUND_KEY_LOOP);
-        playKey.Position = {0.0f, 0.0f, 0.0f};
         playKey.AttenuationDB = silenceFloat;
 
         ISoundSource* handle = nullptr;
@@ -2214,8 +2201,8 @@ namespace
     {
         // Acquire's result is dropped.
         // Retail: 0x00527a70
-        CEquipSoundEmitter(unsigned char oldFlags, Archetype::ISound* arch)
-            : CSpatialSource(oldFlags), m_EmitterArch(arch)
+        explicit CEquipSoundEmitter(Archetype::ISound* arch)
+            : m_EmitterArch(arch)
         {
             m_EmitterArch->Acquire();
         }
@@ -2289,8 +2276,8 @@ namespace
         }
 
         // The field stores; the archetype lookups that follow are in Create.
-        CThrusterSoundSource(unsigned char oldFlags, CClientEquippedObj* ship)
-            : CSoundSource(1, oldFlags), m_Ship(ship), m_Exterior(1),
+        explicit CThrusterSoundSource(CClientEquippedObj* ship)
+            : CSoundSource(1), m_Ship(ship), m_Exterior(1),
               m_InteriorArch(nullptr), m_ExteriorArch(nullptr)
         {
             m_ThrusterPosition = {0.0f, 0.0f, 0.0f};
@@ -2352,7 +2339,7 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
     if (block == nullptr)
         return nullptr;
 
-    CThrusterSoundSource* const self = new (block) CThrusterSoundSource(BlockFlagByte(block), ship);
+    CThrusterSoundSource* const self = new (block) CThrusterSoundSource(ship);
 
     self->m_ExteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_ExteriorSoundName);
     if (self->m_ExteriorArch != nullptr)
@@ -2459,16 +2446,12 @@ void CThrusterSoundSource::Tick()
         return;
     }
 
-    // Back to exterior (1 stays, 0 flips and stops, any other value takes the interior switch).
-    if (m_Exterior == 1)
-        return;
+    // Back to exterior: an interior sound flips and stops.
     if (m_Exterior == 0)
     {
         m_Exterior = 1;
         Stop();
-        return;
     }
-    SwitchToInterior();
 }
 
 void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
@@ -2677,7 +2660,7 @@ ISoundSource* CreateClientSoundSource3D()
     void* const block = SoundSourceAlloc(sizeof(CSpatialSource));
     if (block == nullptr)
         return nullptr;
-    return static_cast<ISoundSource*>(new (block) CSpatialSource(BlockFlagByte(block)));
+    return static_cast<ISoundSource*>(new (block) CSpatialSource());
 }
 
 // Retail: 0x00513460
@@ -2686,7 +2669,7 @@ ISoundSource* CreateClientSoundSource()
     void* const block = SoundSourceAlloc(sizeof(CSoundSource));
     if (block == nullptr)
         return nullptr;
-    return static_cast<ISoundSource*>(new (block) CSoundSource(1, BlockFlagByte(block)));
+    return static_cast<ISoundSource*>(new (block) CSoundSource(1));
 }
 
 ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch)
@@ -2695,8 +2678,7 @@ ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch)
     void* const block = SoundSourceAlloc(sizeof(CEquipSoundEmitter));
     if (block == nullptr)
         return nullptr;
-    CEquipSoundEmitter* const emitter = new (block)
-        CEquipSoundEmitter(BlockFlagByte(block), arch);
+    CEquipSoundEmitter* const emitter = new (block) CEquipSoundEmitter(arch);
     return emitter;
 }
 
@@ -2727,21 +2709,21 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
         void* const block = s_StreamedHeap.Malloc();
         if (block == nullptr)
             return 0;
-        source = new (block) CStreamedSource(BlockFlagByte(block));
+        source = new (block) CStreamedSource();
     }
     else if (keyFlags != nullptr && (*keyFlags & SOUND_KEY_SPATIAL) != 0)
     {
         void* const block = s_Source3DHeap.Malloc();
         if (block == nullptr)
             return 0;
-        source = new (block) CSpatialSource(BlockFlagByte(block));
+        source = new (block) CSpatialSource();
     }
     else
     {
         void* const block = s_SourceHeap.Malloc();
         if (block == nullptr)
             return 0;
-        source = new (block) CSoundSource(1, BlockFlagByte(block));
+        source = new (block) CSoundSource(1);
     }
 
     // With a key: SOURCE_COCKPIT = SOUND_KEY_COCKPIT, SOURCE_LOOP = SOUND_KEY_LOOP, m_AttenuationDB = the key's

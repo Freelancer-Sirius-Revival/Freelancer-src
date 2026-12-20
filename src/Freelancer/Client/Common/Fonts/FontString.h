@@ -172,7 +172,7 @@ public:
     int* GetSize(int* outWH) override;
     // m_Color = *argb, then SetShadow(1).
     void SetColor(unsigned const* argb) override;
-    // The constructor calls it with 1.
+    // The shadow starts on.
     void SetShadow(unsigned char value) override;
     // Per-glyph quads into the screen-quad batcher.
     void Paint(void* origin, float trimLeft, float trimRight) override;

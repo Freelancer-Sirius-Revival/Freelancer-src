@@ -159,7 +159,6 @@ void CVoiceProfile::ResolveScriptFile()
     GetFileSysPath(audioDir, "audio", static_cast<IFileSystem*>(DALib::g_DataFileSystem));
 
     char fullPath[MAX_PATH];
-    fullPath[0] = '\0';
     _makepath(fullPath, nullptr, audioDir, m_Name, "utf");
     if (_access(fullPath, 0) == -1)
         return;

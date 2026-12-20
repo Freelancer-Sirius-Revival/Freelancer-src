@@ -42,7 +42,7 @@ unsigned s_AtlasMaxH = 0;
 unsigned s_AtlasMaterialKey = DACOM_CRC::GetCRC32("font");
 // Zero at static initialisation; the only writer after that is FontAtlasSetDrawColor.
 unsigned s_AtlasDrawColor = 0;
-unsigned s_AtlasTexBytes = 0;
+// The original also kept a byte count of the atlas textures that nothing read.
 
 // The free pages, which CreateAtlasPage reuses and FontAtlasFreePages fills.
 std::vector<FontAtlasPage*> s_AtlasFreePages;
@@ -64,10 +64,6 @@ unsigned RoundUpPow2(unsigned value)
 
 IRenderPipeline* Pipe()
 {
-    if (DALib::g_Pipeline == nullptr)
-    {
-        return nullptr;
-    }
     return DALib::g_Pipeline;
 }
 
@@ -111,7 +107,6 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
         delete page;
         return nullptr;
     }
-    s_AtlasTexBytes += texW * texH * sizeof(*s_AtlasBits);
     return page;
 }
 
@@ -220,7 +215,6 @@ void FontAtlasReleasePagePool()
         if (rp != nullptr)
         {
             rp->DestroyTexture(page->Texture);
-            s_AtlasTexBytes -= page->PageH * page->PageW * sizeof(*s_AtlasBits);
         }
         delete page;
         s_AtlasFreePages.erase(s_AtlasFreePages.begin());

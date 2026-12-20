@@ -94,14 +94,11 @@ CFontImp::~CFontImp()
     if (m_Dc != nullptr)
     {
         DeleteDC(m_Dc);
-        m_Dc = nullptr;
     }
     if (m_Font != nullptr)
     {
         DeleteObject(m_Font);
-        m_Font = nullptr;
     }
-    m_LayoutGeneration = 0;
 }
 
 // Retail: 0x00417ca0
@@ -337,37 +334,22 @@ void CFontImp::RefreshScale(bool ratioTarget)
 bool CFontImp::Init(FontDesc const& desc)
 {
     // The previous handles are only forgotten.
-    if (m_Font != nullptr)
-    {
-        m_Font = nullptr;
-    }
-    if (m_Dc != nullptr)
-    {
-        m_Dc = nullptr;
-    }
+    m_Font = nullptr;
     m_LayoutGeneration = 0;
     // The ID is the face name.
     FontIDFormat(&m_ID, "%s", desc.Face);
     m_Face = desc.Face;
+    // The fields not set here stay zero: width, escapement, orientation, clip precision,
+    // pitch and family, strike-out, and the face name's terminator.
     memset(&m_LogFont, 0, sizeof(m_LogFont));
-    m_LogFont.lfWidth = 0;
-    m_LogFont.lfEscapement = 0;
-    m_LogFont.lfOrientation = 0;
     m_LogFont.lfWeight = desc.Bold ? FW_BOLD : FW_NORMAL;
     m_LogFont.lfCharSet = DEFAULT_CHARSET;
     m_LogFont.lfOutPrecision = OUT_TT_PRECIS;
-    m_LogFont.lfClipPrecision = 0;
     m_LogFont.lfQuality = (BYTE)FontQuality::g_Quality; // [Fonts] quality
-    m_LogFont.lfPitchAndFamily = 0;
     strncpy(m_LogFont.lfFaceName, m_Face.Data, sizeof(m_LogFont.lfFaceName) - 1);
-    m_LogFont.lfFaceName[sizeof(m_LogFont.lfFaceName) - 1] = '\0';
     m_LogFont.lfItalic = desc.Italic ? 1 : 0;
     m_LogFont.lfUnderline = desc.Underline ? 1 : 0;
-    m_LogFont.lfStrikeOut = 0;
-    if (m_Dc == nullptr)
-    {
-        m_Dc = CreateCompatibleDC(nullptr);
-    }
+    m_Dc = CreateCompatibleDC(nullptr);
     m_FixedHeight = desc.FixedHeight;
     // The autoscale prelude (the generation is 0 here and g_FontLayoutGeneration never is, so
     // it always runs).
@@ -649,9 +631,6 @@ int LoadFonts(char const* path, IFileSystem* filesys)
         }
         CFontImp* const imp = &s_FontList.back();
         imp->SetName(nickname.Data);
-        // A test of the node pointer, which is never null.
-        if (imp == nullptr)
-            continue;
 
         FontDesc desc;
         desc.Face = fontName.Data;

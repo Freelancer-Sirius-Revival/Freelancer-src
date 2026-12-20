@@ -364,8 +364,6 @@ CFontStringChild::~CFontStringChild()
 {
     FreeGlyphList();
     FreeWide(m_Text);
-    m_Text = nullptr;
-    m_Capacity = 0;
 }
 
 // Retail: 0x00414860
@@ -1401,14 +1399,12 @@ CNumberStringChild::CNumberStringChild()
     , m_Font(nullptr)
     , m_RefCount(1)
     , m_Color(FONT_SHADOW_COLOR)
-    , m_Shadow(0)
+    , m_Shadow(1)
     , m_LayoutGen(0)
     , m_Width(0)
     , m_Height(0)
     , m_FaceCache(nullptr)
 {
-    // SetShadow(1), called virtually.
-    SetShadow(1);
 }
 
 // Retail: 0x004154f0
@@ -1418,12 +1414,8 @@ CNumberStringChild::~CNumberStringChild()
     if (m_FaceCache != nullptr)
     {
         NumberFaceRelease(m_FaceCache);
-        m_FaceCache = nullptr;
     }
     ::operator delete(m_GlyphFirst);
-    m_GlyphFirst = nullptr;
-    m_GlyphLast = nullptr;
-    m_GlyphEnd = nullptr;
 }
 
 // Retail: 0x00414f70
@@ -1840,9 +1832,7 @@ void NumberFaceRelease(NumberFace* face)
         if (face->Glyph != nullptr)
         {
             face->Glyph->Release();
-            face->Glyph = nullptr;
         }
-        face->LayoutGen = 0;
         delete face;
     }
     if (found != s_NumberFaceMap.end() && remaining <= 0)

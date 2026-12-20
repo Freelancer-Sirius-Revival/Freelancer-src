@@ -179,7 +179,7 @@ namespace
         unsigned DoubleClickTime;
         unsigned LastPressTime[MOUSE_BUTTON_COUNT];
         float Remainder[3];            // sub-pixel carry per axis
-        bool Moved;                   // written only
+        // The original also kept a "moved this frame" flag that nothing read.
 
         // Remainder[2], AbsoluteBase, State and DoubleClickTime keep their zero initialisation.
         // Retail: 0x0041e740
@@ -189,7 +189,6 @@ namespace
             , Flags(0)
             , BufferSize(0)
             , Buffer(nullptr)
-            , Moved(false)
         {
             Remainder[1] = 0.0f;
             Remainder[0] = 0.0f;
@@ -204,7 +203,7 @@ namespace
     bool s_DeviceCreated = false;
     bool s_CursorsReady = false;
     bool s_InputActive = false;
-    int s_DispatchDepth = 0;           // MouseDispatchEvents nesting; written only
+    // The original also counted the MouseDispatchEvents nesting, which nothing read.
 
     int s_CursorX = 0;
     int s_CursorY = 0;
@@ -330,22 +329,18 @@ namespace
     }
 
     // A button event: -1 - button in Key (0 for an index past the table, which then leaves the
-    // three flag bytes unwritten), the flags, move 0, the index. The fields no reader touches
-    // are zero.
+    // flag bytes zero), the flags, the index. Every other field is zero.
     void BuildButtonEvent(MouseEvent* event, unsigned buttonIndex, bool down, bool doubleFlag)
     {
         memset(event, 0, sizeof(*event));
-        event->Move = 0;
         event->ButtonIndex = buttonIndex;
         if (buttonIndex > MOUSE_WHEEL_BUTTON)
         {
-            event->Record.Key = 0;
             return;
         }
         // The nine-entry table on the stack: -1, -2, ... -9.
         event->Record.Key = (unsigned)(-1 - (int)buttonIndex);
         event->Record.KeyDown = down ? 1 : 0;
-        event->Record.Repeat = 0;
         event->Record.DoubleClick = doubleFlag ? 1 : 0;
     }
 
@@ -516,11 +511,11 @@ namespace
 
         s_Mouse.Flags = (unsigned char)(s_Mouse.Flags & ~MOUSE_ACTIVE);
         UnacquireAndFlush();
+        // UnacquireAndFlush has cleared MOUSE_EXCLUSIVE.
         if (s_Mouse.Device != nullptr)
         {
             s_Mouse.Device->SetCooperativeLevel(g_ClientGlobals.Window,
                                                 DISCL_NONEXCLUSIVE | DISCL_BACKGROUND);
-            s_Mouse.Flags = (unsigned char)(s_Mouse.Flags & ~MOUSE_EXCLUSIVE);
         }
 
         CURSORINFO info;
@@ -549,7 +544,7 @@ namespace
     bool SetExclusive()
     {
         if ((s_Mouse.Flags & MOUSE_EXCLUSIVE) != 0)
-            return (s_Mouse.Flags & MOUSE_EXCLUSIVE) != 0;
+            return true;
 
         UnacquireAndFlush();
         HRESULT const result = s_Mouse.Device->SetCooperativeLevel(
@@ -722,8 +717,7 @@ namespace
     bool ReadImmediate()
     {
         HRESULT const result = s_Mouse.Device->GetDeviceState(sizeof(s_Mouse.State), &s_Mouse.State);
-        bool const ok = result >= 0;
-        if (!ok)
+        if (result < 0)
             return false;
 
         ApplyAxis(s_Mouse.State.lX, (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0,
@@ -744,7 +738,7 @@ namespace
                 continue;
             OnButtonChange(index, down, timestamp);
         }
-        return ok;
+        return true;
     }
 
     // A window hands the pointer back to Windows at the edge unless flight or the
@@ -841,7 +835,7 @@ namespace
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", __FILE__, __LINE__,
                   m_Name.Data);
-            return m_Shape != nullptr;
+            return false;
         }
 
         double const width = (double)m_Shape->PixelW;
@@ -874,7 +868,7 @@ namespace
                                     (double)ay);
         out[6] = (float)((double)ax - (double)sineHeight);
         out[7] = (float)(cosineHeight + (double)ay);
-        return m_Shape != nullptr;
+        return true;
     }
 
     // A saved render state: built in place by RenderStateSaveAndSet (GetRenderState) and
@@ -1232,8 +1226,6 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
     EnsureDevice();
     s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_CLAMP_TO_SURFACE) |
                                                (fullscreen ? MOUSE_CLAMP_TO_SURFACE : 0));
-    // The second ensure is a no-op at this point.
-    EnsureDevice();
     SetActive(true);
     s_InputActive = true;
 }
@@ -1243,7 +1235,6 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
 void MouseDispatchEvents()
 {
     EnsureDevice();
-    ++s_DispatchDepth;
     while (!s_Mouse.Events.empty())
     {
         MouseEvent event = s_Mouse.Events.front();
@@ -1263,7 +1254,6 @@ void MouseDispatchEvents()
             NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0);
         }
     }
-    --s_DispatchDepth;
 }
 
 // Queue button changes before movement and wheel events. Draw the cursor even if
@@ -1286,15 +1276,12 @@ void MouseFrameUpdate()
         int const startY = s_CursorY;
         int const startZ = s_CursorZ;
 
-        // Buffered mode reads the buffer (its result lands in MOUSE_ACQUIRED for a moment) and
-        // then the immediate state; otherwise the buffer when there is one, else the immediate
-        // state. The last read decides MOUSE_ACQUIRED.
+        // Buffered mode reads the buffer and then the immediate state; otherwise the buffer
+        // when there is one, else the immediate state. The last read decides MOUSE_ACQUIRED.
         bool read = false;
         if ((s_Mouse.Flags & MOUSE_BUFFERED) != 0)
         {
-            read = ReadBuffered();
-            s_Mouse.Flags = (unsigned char)((s_Mouse.Flags & ~MOUSE_ACQUIRED) |
-                                                       (read ? MOUSE_ACQUIRED : 0));
+            ReadBuffered();
             read = ReadImmediate();
         }
         else if (s_Mouse.BufferSize != 0)
@@ -1320,13 +1307,8 @@ void MouseFrameUpdate()
         int const dx = s_CursorX - startX;
         int const dy = s_CursorY - startY;
         int wheel = s_CursorZ - startZ;
-        if (dx == 0 && dy == 0)
+        if (dx != 0 || dy != 0)
         {
-            s_Mouse.Moved = false;
-        }
-        else
-        {
-            s_Mouse.Moved = true;
             if (ClampOrRelease(dx, dy))
             {
                 // Steering can end after the frame's clip check. Release the Windows
@@ -1369,11 +1351,8 @@ void MouseShutdown()
     if (s_Mouse.Device != nullptr)
     {
         s_Mouse.Device->Unacquire();
-        if (s_Mouse.Device != nullptr)
-        {
-            s_Mouse.Device->Release();
-            s_Mouse.Device = nullptr;
-        }
+        s_Mouse.Device->Release();
+        s_Mouse.Device = nullptr;
     }
     if (s_Mouse.DirectInput != nullptr)
     {
@@ -1431,9 +1410,9 @@ void MouseSetCursor(char const* name, bool setDefault)
     if (found == s_CurrentCursor)
         return;
     s_CurrentCursor = found;
-    // Restart the animation (0 % FrameCount).
+    // Restart the animation.
     if (found != nullptr && found->GetFrameCount() != 0)
-        found->SetFrame(0 % found->GetFrameCount());
+        found->SetFrame(0);
 }
 
 // Retail: 0x0041ddb0

@@ -766,8 +766,6 @@ namespace Archetype
         m_RefCount = savedRef;
 
         CopyLODChain(&m_LODHead, src->m_LODHead);
-        m_DistanceRender = src->m_DistanceRender;
-        m_LODPick = src->m_LODPick;
     }
 
     // Recompute cached m_LODPick; stale value kept when archetype not loaded.
@@ -785,13 +783,6 @@ namespace Archetype
 
         AClassType classType = m_BoundRoot->GetClassType();
         bool solarOrShip = (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR);
-
-        if (m_LODHead == nullptr)
-        {
-            m_LODPick = NO_LOD_DISTANCE;
-            return;
-        }
-
         m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
@@ -1039,23 +1030,10 @@ namespace Archetype
             return 1;
         }
 
-        if (!m_BoundRoot->IsLoaded())
-        {
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
-            return 1;
-        }
-
         AClassType classType = m_BoundRoot->GetClassType();
         bool solarOrShip = false;
         if (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR)
             solarOrShip = true;
-
-        if (m_LODHead == nullptr)
-        {
-            m_LODPick = NO_LOD_DISTANCE;
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
-            return 1;
-        }
 
         m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, nullptr, solarOrShip);
         m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
@@ -1488,7 +1466,6 @@ namespace Archetype
     // m_ParticleEffect is cleared and then set to CreateID(null).
     CCliDynamicAsteroidArchetype::CCliDynamicAsteroidArchetype()
     {
-        m_ParticleEffect.Clear();
         m_ParticleEffect.ID = CreateID(nullptr);
         m_HasParticleEffect = false;
     }

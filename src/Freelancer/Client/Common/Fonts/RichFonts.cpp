@@ -67,8 +67,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
     if (!reader.ReadHeader())
         return;
 
-    // The face name as a length-prefixed 0x80-byte string; the length is never read again.
-    unsigned int faceLength = 0;
+    // The face name as a 0x80-byte string.
     char faceName[0x80];
 
     // The style id. Written only by a "name" line and never reset per section.
@@ -79,7 +78,6 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
     {
         if (reader.IsHeader("TrueType"))
         {
-            faceLength = 0;
             faceName[0] = '\0';
             if (!reader.ReadValue())
                 continue;
@@ -92,26 +90,21 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
                 char const* const face = reader.GetValueString(1);
                 if (face == nullptr)
                 {
-                    faceLength = 0;
                     faceName[0] = '\0';
                 }
                 else
                 {
-                    faceLength = CopyBoundedString(faceName, sizeof(faceName), face);
+                    CopyBoundedString(faceName, sizeof(faceName), face);
                 }
 
                 // The three style bytes are always 0.
                 CTextRenderContext::FontDesc desc = {};
                 desc.Name = faceName;
                 desc.Size = (unsigned long)reader.GetValueInt(2);
-                desc.Bold = 0;
-                desc.Italic = 0;
-                desc.Underline = 0;
                 // The index compare is unsigned.
                 if (index < STANDARD_FONT_COUNT)
                     SetStandardFont((int)index, desc);
             } while (reader.ReadValue());
-            (void)faceLength;
         }
         else if (reader.IsHeader("Style"))
         {
