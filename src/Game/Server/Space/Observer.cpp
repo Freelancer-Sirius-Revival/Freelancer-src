@@ -905,12 +905,12 @@ namespace
 {
     // ShouldBeVisible's squared view radii, the [Visibility] keys of decomp_extended.ini: for an
     // object no player owns, for another player's object and for a group mate's object.
-    float s_ViewRadiusSqUnowned = 2500.0f * 2500.0f;
+    float s_ViewRadiusSqUnowned = 6500.0f * 6500.0f;
     float s_ViewRadiusSqStranger = 5000.0f * 5000.0f;
     float s_ViewRadiusSqGroupMate = 10000.0f * 10000.0f;
 
     const DecompExtended::Key VISIBILITY_KEYS[] = {
-        DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned, 2500.0f,
+        DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned, 6500.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance within which a multiplayer client sees an object no player "
                             "owns (NPC ships, solars, loot).")

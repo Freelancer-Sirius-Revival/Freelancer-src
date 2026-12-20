@@ -237,11 +237,11 @@ caption: QueuePositionUpdate sends DESTROYOBJECT for an object out of view, skip
 
 ### View distances in ShouldBeVisible
 
-[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The keys are in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); their defaults are the original values.
+[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The keys are in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); the two player radii default to the original values. The radius for objects no player owns is 2,500 m in the original; the default is the value of [Freelancer: HD Edition](../hd_edition.md)'s servers.
 
 | Object | Visible within | Key |
 |---|---|---|
-| An object no player owns: NPC ships, solars, loot | 2,500 m | `[Visibility] npc_view_distance` |
+| An object no player owns: NPC ships, solars, loot | 6,500 m | `[Visibility] npc_view_distance` |
 | Another player's ship and objects | 5,000 m | `[Visibility] player_view_distance` |
 | A group mate's ship and objects | 10,000 m | `[Visibility] group_view_distance` |
 

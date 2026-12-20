@@ -687,7 +687,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
 | `persist_distance_sp` | float | 2500 | m | at least 0 | server | In single player, NPC lifetimes stop counting down within this radius of the player. Outside it, the countdown accelerates with distance. | [SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp) |
-| `persist_distance_mp` | float | 2500 | m | at least 0 | server | In multiplayer, NPC lifetimes stop counting down within this radius of any player. Outside it, the countdown accelerates with distance. | [SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp) |
+| `persist_distance_mp` | float | 6500 | m | at least 0 | server | In multiplayer, NPC lifetimes stop counting down within this radius of any player. Outside it, the countdown accelerates with distance. | [SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp) |
 | `lane_end_persist_distance_sp` | float | 4000 | m | at least 0 | server | Keep NPCs alive within this radius of the exit ring while the player travels through the trade lane in single player. | [SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp) |
 | `lane_end_persist_distance_mp` | float | 4000 | m | at least 0 | server | Keep NPCs alive within this radius of the exit ring while any player travels through the trade lane in multiplayer. | [SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp) |
 
@@ -1054,7 +1054,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
-| `npc_view_distance` | float | 2500 | m | at least 0 | server | Distance within which a multiplayer client sees an object no player owns (NPC ships, solars, loot). | [Observer.cpp](../../src/Game/Server/Space/Observer.cpp) |
+| `npc_view_distance` | float | 6500 | m | at least 0 | server | Distance within which a multiplayer client sees an object no player owns (NPC ships, solars, loot). | [Observer.cpp](../../src/Game/Server/Space/Observer.cpp) |
 | `player_view_distance` | float | 5000 | m | at least 0 | server | Distance within which a multiplayer client sees the objects of another player. | [Observer.cpp](../../src/Game/Server/Space/Observer.cpp) |
 | `group_view_distance` | float | 10000 | m | at least 0 | server | Distance within which a multiplayer client sees the objects of a group mate; beyond it player_view_distance applies. | [Observer.cpp](../../src/Game/Server/Space/Observer.cpp) |
 

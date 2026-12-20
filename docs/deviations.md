@@ -188,6 +188,8 @@ One default of Freelancer: HD Edition is not taken. The original adds 0.1 to the
 |---|---|---|---|
 | Explosion damage to the hull | Falls off with distance in three steps. | Every object the blast reaches takes the full hull damage. | `[Damage] explosion_hull_falloff = true` |
 | Ammunition of multi-barrel launchers | One round per shot. | One round per projectile ([GA-132](retail_bugs_fixed.md#ga-132)). | `[Fixes] ammo_per_barrel = false` |
+| NPC view distance in multiplayer | A client sees NPC ships, solars and loot within 2,500 m. | Within 6,500 m. | `[Visibility] npc_view_distance = 2500` |
+| NPC lifetime in multiplayer | NPC ships within 2,500 m of a player do not expire. | Within 6,500 m. | `[NpcLife] persist_distance_mp = 2500` |
 | Call sign NPCs give the player | The player's faction, formation Alpha and a number from the player's ID. | Freelancer Alpha 1-1. | `[Comm] player_faction =` (empty), `player_number = -1` |
 
 ### Weapon group controls

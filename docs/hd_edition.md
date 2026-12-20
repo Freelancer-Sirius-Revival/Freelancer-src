@@ -166,6 +166,10 @@ outside the original 10 km search radius.
 | `[Controls] radio_key_hails` | true | The RADIO key hails the target. | Hail |
 | `[TargetPanel] switch_to_target_toggles_top_down` | true | The switch-to-target key flips the target view to the top-down view and back. | Dynamic Target Screen |
 | `[Chat] input_history_keys` | true | Ctrl+Up and Ctrl+Down step through the lines sent in the chat input. | Console |
+| `[Visibility] npc_view_distance` | 6,500 m | Distance within which a multiplayer client sees NPC ships, solars and loot; the original's is 2,500 m. Read by the server. | FLHook crash_catcher |
+| `[NpcLife] persist_distance_mp` | 6,500 m | In multiplayer, NPC ships within this distance of a player do not expire; the original's is 2,500 m. Read by the server. | FLHook crash_catcher |
+
+The crash_catcher plugin has a third value, `npcSpawnDistance` (6,500 m). It overwrites the number 3,750 in a start-up routine of `content.dll` that has already run when the plugin loads, so it changes nothing on a running server, and the decomp changes no default for it. The number is the decomp's `[SpacePop] density_radius_sp`.
 
 ### Defaults that differ from HD Edition
 

@@ -124,7 +124,7 @@ to: spheres\.push_back\(around\);
 caption: Cruise formations spawn between 2,500 and 2,550 m from the player's predicted position on a heartbeat.
 :::
 
-Multiplayer clients see NPC ships within 2,500 m (`[Visibility] npc_view_distance`), so ships from a heartbeat pass come into view at the visibility limit.
+Multiplayer clients see NPC ships within 6,500 m (`[Visibility] npc_view_distance`), so a player can see the ships of a heartbeat pass appear. With the original's 2,500 m they come into view at the visibility limit.
 
 :::media media/system-anatomy/ships_player_annotated.png
 caption: 6 km around the player at the end of a flight. Cyan: the 2,500 m spawn radius of heartbeat passes. Orange: the 1,875 m outer limit of arrival passes.
@@ -175,7 +175,7 @@ Where the original can crash on missing data, the decomp logs an error in `FLSpe
 
 [[CSystemInfo::UpdateNpcShipLives]] updates NPC lifetimes once per second, independently of `[SpacePop] heartbeat_interval`. An encounter ship starts with twice the formation's `longevity` (48 s for the default 24 s); the leader of a single-player arrival formation starts with 76 s. While a ship is protected, each update raises its remaining lifetime to at least its `longevity`.
 
-A ship is protected while it travels in a trade lane or is within 2,500 m of a player (`[NpcLife] persist_distance_sp` or `persist_distance_mp`). While a player travels in a lane, protection also covers 2,500 m around the lane segment and 4,000 m around the exit ring (`lane_end_persist_distance_sp`, `lane_end_persist_distance_mp`). In single player it also covers ships within 4,000 m in the player's 70-degree view cone.
+A ship is protected while it travels in a trade lane or is near a player: within 2,500 m in single player (`[NpcLife] persist_distance_sp`) and 6,500 m in multiplayer (`persist_distance_mp`). While a player travels in a lane, protection also covers 2,500 m around the lane segment and 4,000 m around the exit ring (`lane_end_persist_distance_sp`, `lane_end_persist_distance_mp`). In single player it also covers ships within 4,000 m in the player's 70-degree view cone.
 
 :::excerpt CSystemInfo::GetNpcShipLifeRate
 from: float const laneEndRadius
@@ -210,5 +210,5 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 | Goal | Setting | Effect |
 |---|---|---|
 | Fill empty space faster | `[SpacePop] heartbeat_interval` | 1 s instead of 3 s triples the number of heartbeat passes; the chance per pass is unchanged. |
-| Move heartbeat spawns farther from the player | `[NpcSpawn] spawn_radius` | More than the default 2,500 m can place ships beyond the multiplayer visibility limit (`[Visibility] npc_view_distance`). |
-| Keep ships alive farther from the player | `[NpcLife] persist_distance_sp` or `persist_distance_mp` | More than the default 2,500 m keeps more ships active and raises the server load. The visibility limit is unchanged. |
+| Move heartbeat spawns farther from the player | `[NpcSpawn] spawn_radius` | The default is 2,500 m. More than 6,500 m places ships beyond the multiplayer visibility limit (`[Visibility] npc_view_distance`) and beyond the distance that protects their lifetime in multiplayer. |
+| Keep ships alive farther from the player | `[NpcLife] persist_distance_sp` or `persist_distance_mp` | More than the default (2,500 m in single player, 6,500 m in multiplayer) keeps more ships active and raises the server load. The visibility limit is unchanged. |
