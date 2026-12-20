@@ -32,18 +32,13 @@ enum MeshBoxIndex : int
 };
 
 static const unsigned long REGISTER_PRIORITY = 0x80000000;
-// Reports an IMesh operation the mesh does not support (the edit methods of both meshes).
-inline int ReportNotImplemented(const char* message)
-{
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
-    return GR_NOT_IMPLEMENTED;
-}
 
 // A plugin's LOD handle is valid unless it is null.
 inline bool IsValidHandle(const void* handle)
 {
     return handle != nullptr;
 }
+
 // The far end of the one LOD range WalkPlugins gives an archetype a plugin claims
 // (RendCompSetSingleLodDistance).
 extern float g_SingleLodDistance;

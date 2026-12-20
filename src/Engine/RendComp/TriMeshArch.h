@@ -1,5 +1,5 @@
-// Declarations of the TriMesh archetype: the vertex stream table, face groups and the UV
-// animation state of a TriMesh instance.
+// Declarations of the TriMesh archetype: vertex streams, face groups, triangle classes and the
+// UV animation state of a TriMesh instance.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -30,37 +30,6 @@ enum MeshLockSlot : int
     MESH_LOCK_COUNT = 10,
 };
 
-// The five vertex streams of a RpVertexSrcDesc, in the order Load reads them; the first five
-// MeshLockSlot values follow the same order.
-enum VertexStreamKind : int
-{
-    STREAM_POSITION,
-    STREAM_NORMAL,
-    STREAM_TEX0,
-    STREAM_TEX1,
-    STREAM_DIFFUSE,
-    STREAM_COUNT
-};
-
-// Per-stream facts: the IMesh channel bit, the UTF leaves of the pool and of its corner indices,
-// the element size, and the FVF bits a present stream clears and sets.
-struct VertexStreamInfo
-{
-    unsigned long Channel;
-    const char* PoolLeaf;
-    const char* IndexLeaf;
-    unsigned long ElementBytes;
-    unsigned long FvfClear;
-    unsigned long FvfSet;
-};
-
-extern const VertexStreamInfo VERTEX_STREAMS[STREAM_COUNT];
-
-const RpVertexStream& StreamOf(const RpVertexSrcDesc& desc, VertexStreamKind kind);
-RpVertexStream& StreamOf(RpVertexSrcDesc& desc, VertexStreamKind kind);
-// The stream of one channel bit; null for the edge and extra channels.
-RpVertexStream* StreamOfChannel(RpVertexSrcDesc& desc, unsigned long channel);
-
 // CTriMeshArch::m_Flags.
 enum TriMeshArchFlag : unsigned long
 {
@@ -74,6 +43,8 @@ enum TriMeshArchFlag : unsigned long
 // One face group: Initialize sets Type 4, Bucket 4 and everything else 0.
 struct TriMeshGroup
 {
+    static constexpr unsigned long EXTRA_STREAM_COUNT = 4;
+
     void Initialize();
     void ReleaseResources();
     void CopyFrom(const TriMeshGroup* source);
@@ -81,8 +52,13 @@ struct TriMeshGroup
     void SetEdges(unsigned long count, const unsigned short* indices, const float* angles);
     void Rebase();
     void Unrebase();
+    void CopyHeader(const TriMeshGroup* source);
     bool HasChannels(unsigned long channels) const;
     void ConvertStripToList();
+    void PrivatizeVertices();
+
+    void AllocateExtraStreams();
+    void FreeExtraStreams();
 
     unsigned long Type;             // D3D primitive type: 4 list, 5 strip
     unsigned long MaterialCRC;         // CRC of the lower-cased "Material_name"
@@ -97,9 +73,14 @@ struct TriMeshGroup
     unsigned short* EdgeIndices;       // "Edge_indices" (position indices)
     float* EdgeAngles;                 // "Edge_angles", EdgeCount / 2 entries
     unsigned long EdgeCount;         // number of endpoint indices, two per edge
-    RpVertexSrcDesc* Vertices;        // the archetype's Vertices, which this group draws from
-    // SharedVertices, ExtraIndexCounts, ExtraStreams: removed, only the edit methods set them.
+    RpVertexSrcDesc* Vertices;        // the vertex source this group draws from
+    RpVertexSrcDesc* SharedVertices;  // the archetype's Vertices; == Vertices when shared
+    unsigned long* ExtraIndexCounts;   // AllocateExtraStreams: per extra stream count
+    RpVertexStream* ExtraStreams;     // four streams, IMesh channels 0x4000..
     unsigned long Bucket;              // hook-up sort key 0..4 (IMaterial flags)
+
+    // Defined in TriMeshArch.cpp.
+    const unsigned long** ChannelIndexArray(unsigned long channel);
 };
 
 // The UV0 animation block of the archetype (zeroed by the constructor and the reset).
@@ -121,6 +102,7 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest,
                        unsigned long indexCount);
 void TriMeshDescFree(RpVertexSrcDesc* desc);
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest);
+RpVertexSrcDesc* TriMeshDescNew();
 TriMeshGroup* TriMeshGroupNew();
 
 class CTriMeshAnim;
@@ -172,7 +154,7 @@ private:
     CRenderableFacet m_RenderableFacet;
     std::vector<TriMeshGroup*> m_Groups;
 public:
-    RpVertexSrcDesc Vertices;             // the vertex source of every group (Load)
+    RpVertexSrcDesc Vertices;             // the shared vertex source (Load, CompactVertices)
 private:
     TriMeshUVAnim m_UVAnim;
     // TriMeshArchFlag: bit0 loaded, bit1 sphere cached, bit2 box cached, bit3 centroid computed.
@@ -184,11 +166,11 @@ private:
     float m_SphereRadius;                    // -1.0f after a reset
     // Handed to Draw via GetPrebuiltListing as a ready vertex listing; it is only ever zeroed.
     void* m_PrebuiltVertexBuffer;
-    // The open group, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
+    // The edit cursor, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
     size_t m_Cursor;
     unsigned long m_LockedMask;              // channels locked by LockFaceGroupChannels
     unsigned short* m_Locked[MESH_LOCK_COUNT];            // per-channel locked index copies
-    // m_EditMode: removed, the mesh has no edit methods.
+    int m_EditMode;                          // OpenFaceGroup mode (2 = private geometry)
     IMaterialLibrary* m_MaterialLibrary;     // set by Load
     IRenderPipeline* m_Pipeline;
     IVertexBufferManager* m_VBManager;
@@ -204,6 +186,7 @@ public:
     int Load(IFileSystem* file, IRenderPipeline* pipeline, IVertexBufferManager* vbManager,
              IMaterialLibrary* library, int tristrips);
     int Clone(CTriMeshArch** out);
+    int CompactVertices();
     int GetBox(float* out);
     int GetSphere(Vector* outCenter, float* outRadius);
     int GetCenter(Vector* out);
@@ -214,6 +197,8 @@ public:
     int TriangleCount();
     int VertexCount();
     bool GetPrebuiltListing(void** out);
+    int PrivatizeCursorGroup();
+    int ShareGroupVertices(bool all);
 
     // IDAComponent.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;

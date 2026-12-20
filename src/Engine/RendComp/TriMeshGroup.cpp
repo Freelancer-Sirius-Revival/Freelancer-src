@@ -1,5 +1,5 @@
-// The face group records of the TriMesh archetype (TriMeshGroup): the vertex stream table, the
-// stream and descriptor helpers, and the group members that allocate, copy, rebase and convert a group.
+// The face group records of the TriMesh archetype (TriMeshGroup): the vertex stream and
+// descriptor helpers, and the group members that allocate, copy, rebase and convert a group.
 // Declared in TriMeshArch.h.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
@@ -56,47 +56,15 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsig
         dest->IndexArray = nullptr;
 }
 
-const VertexStreamInfo VERTEX_STREAMS[STREAM_COUNT] = {
-    {MESH_CHANNEL_POSITION, "Points", "Point_indices", 0xC, 0, D3DFVF_XYZ},
-    {MESH_CHANNEL_NORMAL, "Vertex_normals", "Vertex_normal_indices", 0xC, 0, D3DFVF_NORMAL},
-    {MESH_CHANNEL_TEX0, "UV0", "UV0_indices", 0x8, D3DFVF_TEXCOUNT_MASK, D3DFVF_TEX1},
-    {MESH_CHANNEL_TEX1, "UV1", "UV1_indices", 0x8, D3DFVF_TEXCOUNT_MASK, D3DFVF_TEX2},
-    {MESH_CHANNEL_DIFFUSE, "Color0", "Color0_indices", 0x4, 0, D3DFVF_DIFFUSE},
-};
-
-const RpVertexStream& StreamOf(const RpVertexSrcDesc& desc, VertexStreamKind kind)
-{
-    switch (kind)
-    {
-    case STREAM_NORMAL: return desc.Normal;
-    case STREAM_TEX0: return desc.Tex[0];
-    case STREAM_TEX1: return desc.Tex[1];
-    case STREAM_DIFFUSE: return desc.Diffuse;
-    default: return desc.Position;
-    }
-}
-
-RpVertexStream& StreamOf(RpVertexSrcDesc& desc, VertexStreamKind kind)
-{
-    return const_cast<RpVertexStream&>(StreamOf(static_cast<const RpVertexSrcDesc&>(desc), kind));
-}
-
-RpVertexStream* StreamOfChannel(RpVertexSrcDesc& desc, unsigned long channel)
-{
-    for (int kind = 0; kind < STREAM_COUNT; ++kind)
-    {
-        if (VERTEX_STREAMS[kind].Channel == channel)
-            return &StreamOf(desc, (VertexStreamKind)kind);
-    }
-    return nullptr;
-}
-
 // Free the five streams, then zero the whole descriptor.
 // Retail: 0x06c23f90
 void TriMeshDescFree(RpVertexSrcDesc* desc)
 {
-    for (int kind = 0; kind < STREAM_COUNT; ++kind)
-        TriMeshStreamFree(&StreamOf(*desc, (VertexStreamKind)kind));
+    TriMeshStreamFree(&desc->Position);
+    TriMeshStreamFree(&desc->Normal);
+    TriMeshStreamFree(&desc->Diffuse);
+    TriMeshStreamFree(&desc->Tex[0]);
+    TriMeshStreamFree(&desc->Tex[1]);
     std::memset(desc, 0, sizeof(RpVertexSrcDesc));
 }
 
@@ -107,9 +75,16 @@ void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest)
     dest->Flags = source->Flags;
     dest->SrcFvf = source->SrcFvf;
     dest->SrcCount = source->SrcCount;
-    for (int kind = 0; kind < STREAM_COUNT; ++kind)
-        TriMeshStreamCopy(&StreamOf(*source, (VertexStreamKind)kind),
-                          &StreamOf(*dest, (VertexStreamKind)kind), source->SrcCount);
+    TriMeshStreamCopy(&source->Position, &dest->Position, source->SrcCount);
+    TriMeshStreamCopy(&source->Normal, &dest->Normal, source->SrcCount);
+    TriMeshStreamCopy(&source->Diffuse, &dest->Diffuse, source->SrcCount);
+    TriMeshStreamCopy(&source->Tex[0], &dest->Tex[0], source->SrcCount);
+    TriMeshStreamCopy(&source->Tex[1], &dest->Tex[1], source->SrcCount);
+}
+
+RpVertexSrcDesc* TriMeshDescNew()
+{
+    return new RpVertexSrcDesc{};
 }
 
 // Helpers local to this file.
@@ -117,14 +92,18 @@ namespace
 {
     // False when a requested channel has no index array.
     // Retail: 0x06c29250
-    bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned long channels)
+    bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned char channels)
     {
-        for (int kind = 0; kind < STREAM_COUNT; ++kind)
-        {
-            if ((channels & VERTEX_STREAMS[kind].Channel) != 0 &&
-                StreamOf(*desc, (VertexStreamKind)kind).IndexArray == nullptr)
-                return false;
-        }
+        if ((channels & MESH_CHANNEL_POSITION) != 0 && desc->Position.IndexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_NORMAL) != 0 && desc->Normal.IndexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_TEX0) != 0 && desc->Tex[0].IndexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_TEX1) != 0 && desc->Tex[1].IndexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_DIFFUSE) != 0 && desc->Diffuse.IndexArray == nullptr)
+            return false;
         return true;
     }
 } // namespace
@@ -149,6 +128,9 @@ void TriMeshGroup::Initialize()
     EdgeCount = 0;
     Bucket = 4;
     Vertices = nullptr;
+    SharedVertices = nullptr;
+    ExtraIndexCounts = nullptr;
+    ExtraStreams = nullptr;
 }
 
 TriMeshGroup* TriMeshGroupNew()
@@ -156,6 +138,30 @@ TriMeshGroup* TriMeshGroupNew()
     TriMeshGroup* group = new TriMeshGroup;
     group->Initialize();
     return group;
+}
+
+// With no extra streams yet, a zeroed block of four counts and a zeroed block of four
+// streams.
+// Retail: 0x06c29000
+void TriMeshGroup::AllocateExtraStreams()
+{
+    if (ExtraStreams != nullptr)
+        return;
+    ExtraIndexCounts = new unsigned long[EXTRA_STREAM_COUNT]{};
+    ExtraStreams = new RpVertexStream[EXTRA_STREAM_COUNT]{};
+}
+
+// Retail: 0x06c29040
+void TriMeshGroup::FreeExtraStreams()
+{
+    if (ExtraStreams == nullptr)
+        return;
+    delete[] ExtraIndexCounts;
+    ExtraIndexCounts = nullptr;
+    for (unsigned long index = 0; index < EXTRA_STREAM_COUNT; ++index)
+        TriMeshStreamFree(&ExtraStreams[index]);
+    delete[] ExtraStreams;
+    ExtraStreams = nullptr;
 }
 
 // count ushorts and, with angles, count / 2 floats.
@@ -238,12 +244,19 @@ void TriMeshGroup::Rebase()
         indices[index] = (unsigned short)(indices[index] - (unsigned short)MinIndex);
 }
 
-// The vertex streams belong to the archetype.
+// Free only private vertex streams. Shared streams belong to the archetype.
 // Retail: 0x06c27720
 void TriMeshGroup::ReleaseResources()
 {
     SetEdges(0, nullptr, nullptr);
+    if (Vertices != SharedVertices)
+    {
+        TriMeshDescFree(Vertices);
+        delete Vertices;
+    }
     Vertices = nullptr;
+    SharedVertices = nullptr;
+    FreeExtraStreams();
     delete[] Indices;
     if (Material != nullptr)
     {
@@ -252,7 +265,7 @@ void TriMeshGroup::ReleaseResources()
     }
 }
 
-// Duplicate the index arrays. Keep the vertex source and retain the material.
+// Duplicate private streams and index arrays. Keep shared vertices and retain the material.
 // Retail: 0x06c27780
 void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
@@ -271,8 +284,33 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
     if (Material != nullptr)
         Material->AddRef();
     MaterialContext = source->MaterialContext;
+    SharedVertices = source->SharedVertices;
     Bucket = source->Bucket;
-    Vertices = source->Vertices;
+    if (source->Vertices != source->SharedVertices)
+    {
+        Vertices = TriMeshDescNew();
+        TriMeshDescCopy(source->Vertices, Vertices);
+    }
+    else
+        Vertices = source->Vertices;
+    if (source->ExtraStreams != nullptr)
+    {
+        if (ExtraStreams != nullptr)
+        {
+            for (int index = 0; index < (int)EXTRA_STREAM_COUNT; ++index)
+                TriMeshStreamFree(&ExtraStreams[index]);
+        }
+        else
+            AllocateExtraStreams();
+        for (int index = 0; index < (int)EXTRA_STREAM_COUNT; ++index)
+        {
+            ExtraIndexCounts[index] = source->ExtraIndexCounts[index];
+            TriMeshStreamCopy(&source->ExtraStreams[index], &ExtraStreams[index],
+                              source->ExtraIndexCounts[index]);
+        }
+    }
+    else if (ExtraStreams != nullptr)
+        FreeExtraStreams();
 }
 
 // The copy constructor: Initialize, then CopyFrom.
@@ -284,8 +322,24 @@ TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
     return group;
 }
 
-// Vertex channels require index arrays. The edge channels use their own storage. The extra
-// channels are never present.
+// Copy the primitive type and material binding for a split group with separate geometry.
+// Retail: 0x06c27a50
+void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
+{
+    Type = source->Type;
+    MaterialCRC = source->MaterialCRC;
+    if (Material != nullptr)
+    {
+        Material->Release();
+        Material = nullptr;
+    }
+    Material = source->Material;
+    if (Material != nullptr)
+        Material->AddRef();
+    MaterialContext = source->MaterialContext;
+}
+
+// Vertex channels require index arrays. The edge channels use their own storage.
 // Retail: 0x06c28f50
 bool TriMeshGroup::HasChannels(unsigned long channels) const
 {
@@ -293,10 +347,19 @@ bool TriMeshGroup::HasChannels(unsigned long channels) const
         return false;
     if ((channels & MESH_CHANNEL_EDGE_ANGLES) != 0 && EdgeAngles == nullptr)
         return false;
-    if ((channels & (MESH_CHANNEL_EXTRA0 | MESH_CHANNEL_EXTRA1 | MESH_CHANNEL_EXTRA2 |
-                     MESH_CHANNEL_EXTRA3)) != 0)
+    if ((channels & MESH_CHANNEL_EXTRA0) != 0 &&
+        (ExtraStreams == nullptr || ExtraStreams[0].IndexArray == nullptr))
         return false;
-    return TriMeshDescHasIndexArrays(Vertices, channels);
+    if ((channels & MESH_CHANNEL_EXTRA1) != 0 &&
+        (ExtraStreams == nullptr || ExtraStreams[1].IndexArray == nullptr))
+        return false;
+    if ((channels & MESH_CHANNEL_EXTRA2) != 0 &&
+        (ExtraStreams == nullptr || ExtraStreams[2].IndexArray == nullptr))
+        return false;
+    if ((channels & MESH_CHANNEL_EXTRA3) != 0 &&
+        (ExtraStreams == nullptr || ExtraStreams[3].IndexArray == nullptr))
+        return false;
+    return TriMeshDescHasIndexArrays(Vertices, (unsigned char)channels);
 }
 
 // A type-5 strip becomes a type-4 list. Degenerate triangles are

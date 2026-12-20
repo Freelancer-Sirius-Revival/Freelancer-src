@@ -15,7 +15,7 @@ struct IMaterial;
 // Get/SetFaceGroupData / Get/SetFaceGroupIndices / Add/RemoveFaceGroupChannels). Position,
 // normal, the two texture sets and diffuse are the
 // streams of the group's RpVertexSrcDesc; the edge channels are the "Edge_indices" /
-// "Edge_angles" leaves; no RendComp mesh has the extra channels.
+// "Edge_angles" leaves; the extra channels are the group's four ExtraStreams.
 enum MeshChannel
 {
     MESH_CHANNEL_POSITION = 0x1,
@@ -31,8 +31,8 @@ enum MeshChannel
     MESH_CHANNEL_EXTRA3 = 0x20000
 };
 
-// Mode of IMesh::OpenFaceGroup. The RendComp meshes do not implement the Set* / Add* / Remove*
-// operations and open every group for reading.
+// Mode of IMesh::OpenFaceGroup. The Set* / Add* / Remove* operations of CTriMeshArch require 2
+// (the edited group is made private).
 enum MeshOpenMode
 {
     MESH_OPEN_READ = 1,

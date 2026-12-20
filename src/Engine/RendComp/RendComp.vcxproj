@@ -65,6 +65,7 @@
     <ClCompile Include="RenderManager.cpp" />
     <ClCompile Include="TriMeshGroup.cpp" />
     <ClCompile Include="TriMeshArch.cpp" />
+    <ClCompile Include="TriMeshSplit.cpp" />
     <ClCompile Include="TriMesh.cpp" />
     <ClCompile Include="SphereMeshPlugin.cpp" />
     <ClCompile Include="VmeshData.cpp" />
