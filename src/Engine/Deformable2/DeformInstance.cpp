@@ -795,9 +795,7 @@ void CDeformInstance::SweepExpiredList()
         bool drop = false;
         if (node->Kind != IK_NODE_ANIMATION)
         {
-            CIkEvent* event = node->Event;
-            if ((event->m_StateFlags & IK_STATE_STOPPED) != 0 &&
-                g_Channel->InMixer(event->m_ChannelKeys[0]) == 0)
+            if (node->Event->HasLeftMixer())
                 drop = true;
         }
         else if (g_Animation->FilterObjects(node->PlaybackID) != 0)
@@ -901,19 +899,16 @@ namespace
     const char* const START_AIM_BLOCKED = "deform::start_aim(): instance blocked -- exiting";
 } // namespace
 
-// Register joints from the end up to the excluded root, then create channels in reverse
-// order. The event borrows the target pointers.
-// Retail: 0x065f5400
-IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blendDuration)
+// Registers the joints from the end up to the excluded root and lists them root side first. A
+// sphere joint with a non-zero child axis selects the sphere-axis solve; the last sphere joint
+// on the way decides.
+bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<int>* jointIDs,
+                                        bool* sphereAxis)
 {
-    int rootInstance = -1;
-    if (m_Parts != nullptr)
-        rootInstance = (int)((ptrdiff_t)(RootBone().Instance));
-
     std::vector<int> chain;
-    unsigned char sphereAxis = 0;
-    int cursor = aim->EndPart;
-    if (cursor != aim->RootPart)
+    *sphereAxis = false;
+    int cursor = aim.EndPart;
+    if (cursor != aim.RootPart)
     {
         int parent = 0;
         do
@@ -924,7 +919,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
                 g_Animation->HasHandle((unsigned long)cursor, &blocked);
                 if (blocked != 0)
                 {
-                    int walkBack = aim->EndPart;
+                    int walkBack = aim.EndPart;
                     while (walkBack != cursor)
                     {
                         g_Animation->UnregisterHandle((unsigned long)walkBack);
@@ -933,7 +928,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
                     }
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                           START_AIM_BLOCKED);
-                    return INVALID_AIM_NODE;
+                    return false;
                 }
                 g_Animation->RegisterHandle((unsigned long)cursor);
             }
@@ -944,21 +939,34 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
             if (relative->Type == JOINT_TYPE_SPHERE)
             {
                 const Vector* axis = &relative->ChildPos;
-                sphereAxis = 1;
+                *sphereAxis = true;
                 const double x = (double)axis->x;
                 const double y = (double)axis->y;
                 const double z = (double)axis->z;
                 const double length = std::sqrt(x * x + y * y + z * z);
                 if (!(length > 1.0e-5))
-                    sphereAxis = 0;
+                    *sphereAxis = false;
             }
             cursor = parent;
-        } while (parent != aim->RootPart);
+        } while (parent != aim.RootPart);
     }
-    const int count = (int)(chain.size());
-    std::vector<int> jointIDs(chain.size());
-    for (int index = 0; index < count; ++index)
-        jointIDs[index] = chain[count - 1 - index];
+    jointIDs->assign(chain.rbegin(), chain.rend());
+    return true;
+}
+
+// Collect the chain, link a list node, build the event and create its channels. The event
+// borrows the target pointers.
+// Retail: 0x065f5400
+IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blendDuration)
+{
+    int rootInstance = -1;
+    if (m_Parts != nullptr)
+        rootInstance = (int)((ptrdiff_t)(RootBone().Instance));
+
+    std::vector<int> jointIDs;
+    bool sphereAxis = false;
+    if (!CollectJointChain(*aim, &jointIDs, &sphereAxis))
+        return INVALID_AIM_NODE;
 
     IkListNode* node = new IkListNode;
     std::memset(node, 0, sizeof(IkListNode));
@@ -967,85 +975,14 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
     LinkListNode(node);
     node->Kind = IK_NODE_AIM;
 
-    // The event is not cleared on allocation; these writes stand in for its constructor.
-    CIkEvent* event = new CIkEvent;
-    event->m_TargetOrientation = aim->TargetOrient;
-    event->m_StateFlags = (unsigned char)(event->m_StateFlags & (unsigned char)~IK_STATE_STOPPED);
-    event->m_TargetPosition = aim->TargetPos;
-    event->m_ApplyTick = 0;
+    CIkEvent* event = new CIkEvent(node, *aim, jointIDs, sphereAxis);
     node->Event = event;
-    event->m_Owner = node;
-
-    event->m_JointIDs = new int[(size_t)count];
-    if (count > 0)
-        std::memcpy(event->m_JointIDs, &jointIDs[0], (size_t)count * sizeof(int));
-    event->m_ChannelKeys = new unsigned long[(size_t)count];
-    event->m_Quats = new Quaternion[count];
-    event->m_AimFlags = aim->Flags;
-    event->m_StartJoint = aim->RootPart;
-    event->m_EndJoint = aim->EndPart;
-    event->m_BindMats = new Matrix[count];
-    event->m_LockBytes = new unsigned char[(size_t)count];
-    std::memset(event->m_LockBytes, 0, (size_t)count);
-    event->m_Damping = aim->Damping;
-    event->m_LockCount = aim->LockCount;
-
-    if (!event->SetJointCount((unsigned int)count))
+    if (!event->SetJointCount((unsigned int)jointIDs.size()))
     {
         StopAimNode(node);
         return INVALID_AIM_NODE;
     }
-
-    ChannelPlayHeader playHeader;
-    playHeader.StartTime = 0.0f;
-    playHeader.LoopFlags = (aim->Flags & IK_AIM_KEEP_OUTGOING) != 0 ? LOOP_FLAG_KEEP_OUTGOING : 0;
-    playHeader.Rate = 1.0f;
-    playHeader.BlendDuration = blendDuration;
-    playHeader.Scale = 1.0f;
-    playHeader.TranslationScale = 1.0f;
-    playHeader.PlayTransform = nullptr;
-    ChannelBinding binding = {BIND_KIND_JOINT, nullptr, nullptr, INVALID_INSTANCE_INDEX};
-    for (int index = 0; index < count; ++index)
-    {
-        const int jointID = jointIDs[index];
-        const InstanceIndex jointInstance = jointID;
-        binding.Instance = jointInstance;
-        const unsigned long key = g_Channel->CreateTyped(event, TYPED_TYPE_QUAT, &binding, rootInstance);
-        event->m_ChannelKeys[index] = key;
-        g_Channel->Play(key, &playHeader);
-
-        const EngineJointBlock* relative = g_Engine->GetInstanceRelative(jointInstance);
-        // (hi + lo) * 0.5 in double, rounded to float once.
-        const float yaw = (float)(
-            ((double)relative->YawMax + (double)relative->YawMin) * 0.5);
-        const float pitch = (float)(
-            ((double)relative->PitchMax + (double)relative->PitchMin) * 0.5);
-        const float roll = (float)(
-            ((double)relative->RollMax + (double)relative->RollMin) * 0.5);
-        // Written into m_BindMats[i], then overwritten whole below before anything reads it.
-        IkEulerRebuild(&event->m_BindMats[index], yaw, pitch, roll);
-
-        // A loose joint gets seven floats from EngBase's GetJointParams, so the buffer holds
-        // seven.
-        float jointQuat[7];
-        g_Engine->GetJointParams(jointInstance, 0, jointQuat);
-        Matrix liveMat;
-        IkMathQuatToMatrix(&liveMat, reinterpret_cast<const Quaternion*>(jointQuat));
-        event->m_BindMats[index] = liveMat;
-
-        const int lockCount = aim->LockCount;
-        const int* lockIDs = reinterpret_cast<const int*>(aim + 1);
-        for (int lock = 0; lock < lockCount; ++lock)
-        {
-            if (lockIDs[lock] == jointID)
-            {
-                event->m_LockBytes[index] = 1;
-                break;
-            }
-        }
-    }
-    event->m_StateFlags = (unsigned char)((((sphereAxis << 1) ^ event->m_StateFlags) & IK_STATE_SPHERE_AXIS) ^
-                                                event->m_StateFlags);
+    event->CreateChannels(blendDuration, rootInstance);
     return node;
 }
 
@@ -1055,16 +992,7 @@ void CDeformInstance::StopAimNode(IkListNode* node)
 {
     if (node == INVALID_AIM_NODE)
         return;
-    node->Event->m_StateFlags = (unsigned char)(node->Event->m_StateFlags | IK_STATE_STOPPED);
-    if (g_Animation == nullptr)
-        return;
-    int cursor = node->Event->m_EndJoint;
-    while (cursor != node->Event->m_StartJoint)
-    {
-        g_Animation->UnregisterHandle((unsigned long)cursor);
-        cursor = (int)((ptrdiff_t)(
-            g_Engine->GetInstanceParent(cursor)));
-    }
+    node->Event->Stop();
 }
 
 // Types and helpers local to this file.

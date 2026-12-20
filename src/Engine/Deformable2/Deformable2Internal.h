@@ -490,7 +490,7 @@ struct IkListNode
     union
     {
         unsigned long PlaybackID; // IK_NODE_ANIMATION
-        struct CIkEvent* Event;   // IK_NODE_AIM
+        class CIkEvent* Event;    // IK_NODE_AIM
     };
 
     // The public list API uses one integer handle for both kinds of node.
@@ -508,21 +508,39 @@ unsigned long const NO_IK_PLAYBACK = 0xFFFFFFFF;
 // CIkEvent::m_StateFlags.
 enum IkStateFlag
 {
-    IK_STATE_STOPPED = 0x1,    // set by StopAimNode: Apply returns the current joint rotation
+    IK_STATE_STOPPED = 0x1,    // set by CIkEvent::Stop: Apply returns the current joint rotation
     IK_STATE_SPHERE_AXIS = 0x2, // the DLS solve takes the sphere-axis variant (SolveDlsAlt)
 };
 
+// The locals of one damped-least-squares solve (DeformIK.cpp).
+struct IkDlsFrame;
+
 // Each joint channel borrows this event as its owner callback. StopAim releases the
 // joint registrations, but the event stays alive until the mixer lets go of its first channel.
-struct CIkEvent : IChannelOwner
+class CIkEvent : public IChannelOwner
 {
-    CIkEvent() {}            // AllocAimEvent sets the fields
+public:
+    // The event of owner for jointIDs, the chain from the root side; sphereAxis selects
+    // SolveDlsAlt. The event borrows the aim's target position and orientation.
+    CIkEvent(IkListNode* owner, const DeformAimDesc& aim, const std::vector<int>& jointIDs,
+             bool sphereAxis);
     ~CIkEvent();
     CIkEvent(const CIkEvent&) = delete;
     CIkEvent& operator=(const CIkEvent&) = delete;
 
     int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                         float time) override;
+
+    bool SetJointCount(unsigned int jointCount);
+
+    // One quaternion channel per joint, root side first, each played at once.
+    void CreateChannels(float blendDuration, int rootInstance);
+
+    // Marks the event stopped and unregisters its joints.
+    void Stop();
+
+    // Stopped, and the mixer no longer holds the first channel.
+    bool HasLeftMixer() const;
 
 private:
     IkListNode* m_Owner;
@@ -544,27 +562,19 @@ private:
     int m_ApplyTick;           // Apply calls this round; solves on 0, wraps at m_JointCount
     int m_JointCount;
 
-    // CDeformInstance::AllocAimEvent sets up the event's fields;
-    // StopAimNode and SweepExpiredList drive its stopped flag.
-    friend class CDeformInstance;
-
-public:
-    int* GetJointIDs() const { return m_JointIDs; }
-    Matrix* GetBindMats() const { return m_BindMats; }
-    int GetStartJoint() const { return m_StartJoint; }
-    Quaternion* GetQuats() const { return m_Quats; }
-    unsigned long GetAimFlags() const { return m_AimFlags; }
-    unsigned char* GetLockBytes() const { return m_LockBytes; }
-    float GetDamping() const { return m_Damping; }
-
     void SolveDls();
 
     void SolveDlsAlt();
 
-    bool SetJointCount(unsigned int jointCount);
-
     // The single-joint path of Apply.
     void SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone);
+
+    // The steps both DLS solvers share.
+    void ReadStart();
+    void FillRestPull(int jointIters, Matrix* rest9, float* pull);
+    void StepJoints(int jointIters, const float* delta, Vector* jointStep);
+    bool SolveRound(IkDlsFrame* frame);
+    void WriteQuats(int jointIters);
 };
 
 // Material-context VB listing followed by its allocation capacity.
@@ -681,6 +691,10 @@ public:
     bool GetBoundSphere(float* outRadius, Vector* outCenter) const;
 
 private:
+    // The first step of AllocAimEvent: registers the joints from the end up to the excluded
+    // root and lists them root side first. False when a joint is held by an animation.
+    bool CollectJointChain(const DeformAimDesc& aim, std::vector<int>* jointIDs, bool* sphereAxis);
+
     // The steps of ConnectParts.
     bool LoadPart(DeformPartDesc* entry, DeformPart& part);
     void DestroyUnattachedBones();
