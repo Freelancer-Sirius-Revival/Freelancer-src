@@ -73,13 +73,16 @@ namespace
         0xE3667A2E, 0xEA614AB8, 0xF1681B02, 0xF86F2B94, 0x1C0BBE37u, 0x150C8EA1u, 0x0E05DF1Bu, 0x0702EF8Du,
     };
 
+    // The CRC register before the first character; the result is its complement.
+    constexpr unsigned int CRC_SEED = 0xFFFFFFFFu;
+
     // Signed bytes index the preceding CRC-table bytes as well as the ASCII fold table.
     unsigned int FoldCRCChar(char ch)
     {
         const int index = (int)((signed char)ch);
         if (index < 0)
         {
-            const unsigned int offset = 0x400 + (unsigned int)index;
+            const unsigned int offset = (unsigned int)sizeof(CRC32_TABLE) + (unsigned int)index;
             return (CRC32_TABLE[offset >> 2] >> ((offset & 3) * 8u)) & 0xFF;
         }
         if (index >= 'A' && index <= 'Z')
@@ -110,6 +113,15 @@ namespace
     const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
     const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
 
+    // The severity in the low nibble of the FDUMP flags, as in FdumpSeverity.
+    enum DumpLevel : int
+    {
+        DUMP_LEVEL_FATAL = 0,
+        DUMP_LEVEL_ERROR = 1,
+        DUMP_LEVEL_WARNING = 2,
+        DUMP_LEVEL_NOTICE = 3,
+    };
+
     // Set when the user answers Ignore to a warning dialog.
     bool s_IgnoreWarnings = false;
 
@@ -129,10 +141,11 @@ namespace
 
         // The low nibble, sign-extended.
         const int severity = (int)((unsigned int)flags << 28) >> 28;
-        if ((unsigned int)severity < 3)
+        if ((unsigned int)severity < DUMP_LEVEL_NOTICE)
             OutputDebugStringA("\n");
 
-        if (!(severity == 0 || severity == 1 || (!s_IgnoreWarnings && severity == 2)))
+        if (!(severity == DUMP_LEVEL_FATAL || severity == DUMP_LEVEL_ERROR ||
+              (!s_IgnoreWarnings && severity == DUMP_LEVEL_WARNING)))
             return;
 
         const int answer = MessageBoxA(nullptr, text, "DACOM::STANDARD_DUMP", MB_ABORTRETRYIGNORE | MB_ICONERROR | MB_TOPMOST);
@@ -146,9 +159,15 @@ namespace
             __debugbreak();
             return;
         }
-        if (answer == IDIGNORE && severity == 2)
+        if (answer == IDIGNORE && severity == DUMP_LEVEL_WARNING)
             s_IgnoreWarnings = true;
     }
+
+    // The dacom.dll version DACOM_GetVersion reports as the one the module was built against
+    // (1.11.173).
+    constexpr int COMPILED_VERSION_MAJOR = 1;
+    constexpr int COMPILED_VERSION_MINOR = 11;
+    constexpr int COMPILED_VERSION_BUILD = 173;
 
     // ---------------------------------------------------------------------------------------
     // DACOM_FatalError
@@ -607,7 +626,7 @@ namespace
         void* section = m_Parser->OpenSection("DACOM", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
-            if (m_Parser->GetString(section, "DllPath", value, 0x400) != 0)
+            if (m_Parser->GetString(section, "DllPath", value, sizeof(value)) != 0)
             {
                 GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
                 _splitpath(modulePath, drive, directory, nullptr, nullptr);
@@ -672,7 +691,7 @@ namespace
                 }
             }
 
-            if (m_Parser->GetString(section, "IgnoreDACOMEnv", value, 0x400) != 0)
+            if (m_Parser->GetString(section, "IgnoreDACOMEnv", value, sizeof(value)) != 0)
             {
                 if (_strnicmp(value, "true", std::strlen("true")) == 0)
                     useEnvironment = false;
@@ -718,9 +737,9 @@ namespace
         g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
               "DACOM: initialize: Loading DLL's from [Libraries] group.\n");
 
-        char line[0x104];
+        char line[MAX_PATH];
         int lineIndex = 1;
-        if (m_Parser->ReadLine(section, 0, line, 0x104) == 0)
+        if (m_Parser->ReadLine(section, 0, line, sizeof(line)) == 0)
             return loaded;
         do
         {
@@ -763,7 +782,7 @@ namespace
             }
             if (AddLibrary(start) >= 0)
                 loaded = true;
-        } while (m_Parser->ReadLine(section, lineIndex++, line, 0x104) != 0);
+        } while (m_Parser->ReadLine(section, lineIndex++, line, sizeof(line)) != 0);
         return loaded;
     }
 
@@ -818,7 +837,7 @@ unsigned long __cdecl DACOM_CRC::GetCRC32(const char* str)
 {
     if (str == nullptr)
         return 0;
-    unsigned int crc = 0xFFFFFFFF;
+    unsigned int crc = CRC_SEED;
     for (const char* cursor = str; *cursor != '\0'; ++cursor)
         crc = StepCRC(crc, *cursor);
     return ~crc;
@@ -831,7 +850,7 @@ unsigned long __cdecl DACOM_CRC::GetCRC32(const char* begin, const char* end)
 {
     if (begin == end)
         return 0;
-    unsigned int crc = 0xFFFFFFFF;
+    unsigned int crc = CRC_SEED;
     for (const char* cursor = begin; cursor != end; ++cursor)
         crc = StepCRC(crc, *cursor);
     return ~crc;
@@ -976,7 +995,8 @@ extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int*
     g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
           FormatFdumpText(message, "Current DACOM.DLL version: %d.%d.%d\n", *major, *minor, *build));
     g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
-          FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
+          FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", COMPILED_VERSION_MAJOR,
+                          COMPILED_VERSION_MINOR, COMPILED_VERSION_BUILD));
     return result;
 }
 

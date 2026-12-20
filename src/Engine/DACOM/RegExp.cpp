@@ -47,6 +47,12 @@ namespace
 
     const int REG_SUB_EXPRESSIONS = 10;
     const unsigned char REG_MAGIC = 0x9c;
+    // The opcode and the two link bytes in front of every node's operand.
+    constexpr int REG_NODE_HEADER_SIZE = 3;
+    // The links are 16-bit offsets, so a program must stay below this size.
+    constexpr long REG_MAX_PROGRAM_SIZE = 0x7fff;
+    // GetCaptureOffsetFromMatch and GetCaptureOffsetFromSubject for a capture without a match.
+    constexpr int NO_CAPTURE_OFFSET = -1;
 
     // Parse flags.
     enum RegexParseFlag : int
@@ -85,7 +91,7 @@ namespace
     char* RegPiece(int* flagP);
     char* RegAtom(int* flagP);
 
-    char* RegOperand(char* node) { return node + 3; }
+    char* RegOperand(char* node) { return node + REG_NODE_HEADER_SIZE; }
 
     // Follow the relative link backwards for REG_OP_BACK and forwards for all other nodes.
     // Retail: 0x065b5a00
@@ -108,7 +114,7 @@ namespace
         char* ret = s_RegCode;
         if (ret == &s_RegDummy)
         {
-            s_RegSize += 3;
+            s_RegSize += REG_NODE_HEADER_SIZE;
             return ret;
         }
         char* ptr = ret;
@@ -135,11 +141,11 @@ namespace
     {
         if (s_RegCode == &s_RegDummy)
         {
-            s_RegSize += 3;
+            s_RegSize += REG_NODE_HEADER_SIZE;
             return;
         }
         char* source = s_RegCode;
-        s_RegCode += 3;
+        s_RegCode += REG_NODE_HEADER_SIZE;
         char* destination = s_RegCode;
         while (source > operand)
             *--destination = *--source;
@@ -523,7 +529,7 @@ namespace
         RegC((char)REG_MAGIC);
         if (Reg(0, &flags) == nullptr)
             return nullptr;
-        if (s_RegSize >= 0x7fff)
+        if (s_RegSize >= REG_MAX_PROGRAM_SIZE)
             return nullptr;
 
         RegexpProgram* program = static_cast<RegexpProgram*>(malloc(sizeof(RegexpProgram) + s_RegSize));
@@ -935,7 +941,7 @@ namespace
         int DACOM_API GetCaptureOffsetFromMatch(int index) override
         {
             if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
-                return -1;
+                return NO_CAPTURE_OFFSET;
             return (int)(m_Program->StartP[index] - m_Program->StartP[0]);
         }
 
@@ -943,7 +949,7 @@ namespace
         int DACOM_API GetCaptureOffsetFromSubject(int index) override
         {
             if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
-                return -1;
+                return NO_CAPTURE_OFFSET;
             return (int)(m_Program->StartP[index] - m_Subject);
         }
 

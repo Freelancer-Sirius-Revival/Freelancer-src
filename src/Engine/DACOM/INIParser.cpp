@@ -22,6 +22,11 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The " = " that GetLine writes between a key and its value.
+    constexpr int KEY_VALUE_SEPARATOR_LENGTH = 3;
+    // The longest key phrase, value or section name Parse reads, terminator included.
+    constexpr int PHRASE_MAX_LENGTH = 0x400;
+
     // ---------------------------------------------------------------------------------------
     // INI database (the built-in profile parser's storage)
 
@@ -113,7 +118,7 @@ namespace
             const int keyLength = (int)(std::strlen(pair->Key));
             if (pair->Value == nullptr)
                 return keyLength;
-            return keyLength + (int)(std::strlen(pair->Value)) + 3;
+            return keyLength + (int)(std::strlen(pair->Value)) + KEY_VALUE_SEPARATOR_LENGTH;
         }
 
         // First key with _stricmp == 0. A key without a value yields "".
@@ -545,10 +550,10 @@ namespace
                 case INI_TOKEN_WORD:
                 {
                     std::strcpy(first, lexer.GetText());
-                    const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, 0x400, tail);
+                    const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, PHRASE_MAX_LENGTH, tail);
                     if (tailResult == INI_TOKEN_EQUALS)
                     {
-                        if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, 0x400, value) != INI_TOKEN_NEWLINE)
+                        if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, PHRASE_MAX_LENGTH, value) != INI_TOKEN_NEWLINE)
                         {
                             __debugbreak();
                             return false;
@@ -589,7 +594,7 @@ namespace
                 }
                 case INI_TOKEN_OPEN_BRACKET:
                 {
-                    const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, 0x400, first);
+                    const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, PHRASE_MAX_LENGTH, first);
                     if (nameResult == INI_TOKEN_CLOSE_BRACKET)
                     {
                         m_CurrentSection = AddSection(first);
