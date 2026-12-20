@@ -70,6 +70,11 @@ namespace
     // The original has three copies of a header float constant here (-0.6f, -0.6f, 0.6f) that
     // nothing reads.
 
+    // The length of the text buffers the offer texts are formatted into.
+    constexpr int TEXT_BUFFER_CHARS = 0x400;
+    // The controls of one offer row: icon, icon frame, summary box, destination, title, reward.
+    constexpr int ROW_CONTROL_COUNT = 6;
+
     uintptr_t PointerArg(void const* pointer)
     {
         return reinterpret_cast<uintptr_t>(pointer);
@@ -89,7 +94,7 @@ namespace
             reward.BeginMadLib(0x741);
         }
         reward.EndMadLib();
-        reward.Sprintf(buffer, 0x400);
+        reward.Sprintf(buffer, TEXT_BUFFER_CHARS);
     }
 
     // The full text of ShowSelected's two branches.
@@ -426,17 +431,17 @@ void CNNMissionVendor::LoadOffers()
 // Retail: 0x0048c8a0
 void CNNMissionVendor::RefreshRows()
 {
-    wchar_t buffer[0x400];
+    wchar_t buffer[TEXT_BUFFER_CHARS];
     int row = 0;
     for (int index = m_ScrollOffset; index < m_OfferCount; ++index)
     {
         MissionVendorProperties const& offer = m_Offers[index];
-        CWinControl* const controls[6] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
+        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
                                          m_SummaryDests[row], m_SummaryTitles[row], m_SummaryRewards[row]};
 
-        for (int slot = 0; slot < 6; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Enable();
-        for (int slot = 0; slot < 6; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Show();
 
         // An unknown class keeps path 0 and ids 0 (unsigned compare).
@@ -452,9 +457,9 @@ void CNNMissionVendor::RefreshRows()
         m_SummaryBoxes[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
         // The offer's title and description.
-        offer.Title.Sprintf(buffer, 0x400);
+        offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
         m_SummaryDests[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-        offer.Description.Sprintf(buffer, 0x400);
+        offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
         m_SummaryTitles[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         FormatReward(offer, buffer);
@@ -472,11 +477,11 @@ void CNNMissionVendor::RefreshRows()
     // The unused rows.
     for (; row < MISSION_VENDOR_ROWS; ++row)
     {
-        CWinControl* const controls[6] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
+        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
                                          m_SummaryDests[row], m_SummaryTitles[row], m_SummaryRewards[row]};
-        for (int slot = 0; slot < 6; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Disable();
-        for (int slot = 0; slot < 6; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Hide();
         m_SummaryIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_IconPaths[0]), 0);
         m_SummaryBoxes[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
@@ -490,7 +495,7 @@ void CNNMissionVendor::RefreshRows()
 // Retail: 0x0048cce0
 void CNNMissionVendor::ShowSelected()
 {
-    wchar_t buffer[0x400];
+    wchar_t buffer[TEXT_BUFFER_CHARS];
     if (m_Selected == -1)
     {
         // The video is left as it is.
@@ -498,21 +503,21 @@ void CNNMissionVendor::ShowSelected()
         m_MissionDest->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         m_MissionTitle->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         m_MissionReward->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        m_StatusText.Sprintf(buffer, 0x400);
+        m_StatusText.Sprintf(buffer, TEXT_BUFFER_CHARS);
         SetFullText(m_FullText, buffer);
         return;
     }
 
     // m_Selected is not range-checked (a click below the last offer selects past the array).
     MissionVendorProperties const& offer = m_Offers[m_Selected];
-    offer.Title.Sprintf(buffer, 0x400);
+    offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
     m_MissionDest->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-    offer.Description.Sprintf(buffer, 0x400);
+    offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
     m_MissionTitle->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
     FormatReward(offer, buffer);
     m_MissionReward->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
     m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-    offer.Briefing.Sprintf(buffer, 0x400);
+    offer.Briefing.Sprintf(buffer, TEXT_BUFFER_CHARS);
     SetFullText(m_FullText, buffer);
     UpdateVideo();
 }

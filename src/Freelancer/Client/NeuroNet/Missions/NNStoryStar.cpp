@@ -73,6 +73,14 @@ namespace
     {
         return override > 0 ? (unsigned int)override : 0;
     }
+
+    // The most decimal digits read after an escape code.
+    constexpr int MAX_ESCAPE_DIGITS = 0x40;
+    // A zone value below SECTOR_ZONE_LIMIT is a sector of the 8 x 8 grid: its row digit in the
+    // low three bits, its column letter in the next three.
+    constexpr unsigned int SECTOR_ZONE_LIMIT = 0x40;
+    constexpr unsigned int SECTOR_INDEX_MASK = 7;
+    constexpr unsigned int SECTOR_COLUMN_SHIFT = 3;
 } // namespace
 
 // Expand percent escapes by tag and index. The banner omits M values that the mission log includes.
@@ -89,7 +97,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
     }
 
     wchar_t templateText[0x1000];
-    GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateText, 0x1000);
+    GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateText,
+                                 (int)(sizeof(templateText) / sizeof(templateText[0])));
 
     wchar_t* cursor = dest;
     wchar_t const* src = templateText;
@@ -119,10 +128,10 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             continue;
         }
 
-        // Up to 64 decimal digits after the code, _wtoi'd into the byte index.
-        wchar_t digits[0x41];
+        // Up to MAX_ESCAPE_DIGITS decimal digits after the code, _wtoi'd into the byte index.
+        wchar_t digits[MAX_ESCAPE_DIGITS + 1];
         int digitCount = 0;
-        while (*src >= L'0' && *src <= L'9' && digitCount < 0x40)
+        while (*src >= L'0' && *src <= L'9' && digitCount < MAX_ESCAPE_DIGITS)
         {
             digits[digitCount] = *src;
             ++src;
@@ -148,7 +157,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         {
         case L'!':
             // The nested FmtStr into the rest of the buffer with the same flag.
-            found = FmtStrFindValue(fmt, index, L'!');
+            found = FmtStrFindValue(fmt, index, FmtStr::TAG_FMT_STR);
             if (found != nullptr)
             {
                 cursor += FormatFmtStrMadLib(found->Subtree, cursor,
@@ -174,7 +183,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
 
         case L'F':
             // An override selects an alternative faction name.
-            found = FmtStrFindValue(fmt, index, L'F');
+            found = FmtStrFindValue(fmt, index, FmtStr::TAG_REP_GROUP);
             if (found != nullptr)
             {
                 if (override < 0)
@@ -186,7 +195,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'd':
-            found = FmtStrFindValue(fmt, index, L'd');
+            found = FmtStrFindValue(fmt, index, FmtStr::TAG_INT);
             if (found != nullptr)
             {
                 wchar_t number[0x20];
@@ -201,18 +210,19 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'Z':
-            // A zone id below 0x40 is a sector -- IDS_SECTOR_PREFIX, IDS_BLANK, the row digit and
-            // the column letter (letter first with g_SectorLetterFirst); anything else is the
-            // zone's own ids.
-            found = FmtStrFindValue(fmt, index, L'Z');
+            // A zone id below SECTOR_ZONE_LIMIT is a sector -- IDS_SECTOR_PREFIX, IDS_BLANK, the
+            // row digit and the column letter (letter first with g_SectorLetterFirst); anything
+            // else is the zone's own ids.
+            found = FmtStrFindValue(fmt, index, FmtStr::TAG_ZONE_ID);
             if (found != nullptr)
             {
                 unsigned int const zone = found->Value;
-                unsigned int const digitIDs = (zone & 7) + IDS_ZERO;
-                unsigned int const letterIDs = ((zone >> 3) & 7) + IDS_SECTOR_COLUMN_A;
+                unsigned int const digitIDs = (zone & SECTOR_INDEX_MASK) + IDS_ZERO;
+                unsigned int const letterIDs =
+                    ((zone >> SECTOR_COLUMN_SHIFT) & SECTOR_INDEX_MASK) + IDS_SECTOR_COLUMN_A;
                 if (override < 0)
                 {
-                    if (zone >= 0x40)
+                    if (zone >= SECTOR_ZONE_LIMIT)
                     {
                         AppendIDsStringOrWarn(&cursor, end, zone);
                     }
@@ -226,7 +236,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
                 }
                 else
                 {
-                    if (zone >= 0x40)
+                    if (zone >= SECTOR_ZONE_LIMIT)
                     {
                         AppendIDsStringOrWarn(&cursor, end, zone + override * 200 + 0x11349);
                     }
@@ -242,7 +252,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'I':
-            found = FmtStrFindValue(fmt, index, L'I');
+            found = FmtStrFindValue(fmt, index, FmtStr::TAG_INSTALLATION);
             if (found != nullptr)
             {
                 AppendIDsStringOrWarn(&cursor, end,
@@ -252,7 +262,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'L':
-            found = FmtStrFindValue(fmt, index, L'L');
+            found = FmtStrFindValue(fmt, index, FmtStr::TAG_LOOT);
             if (found != nullptr)
             {
                 AppendIDsStringOrWarn(&cursor, end,
@@ -334,6 +344,25 @@ namespace
     unsigned const IDS_NO_LAST_OBJECTIVE = 0x762;    // not remembered by ShowFrontObjective
     unsigned const IDS_LOG_HEADING = 0x723;         // unprefixed highlight (RebuildHistoryText)
 
+    // The first character of a history entry that is a log line, not an objective.
+    constexpr wchar_t LOG_LINE_MARKER = L'*';
+    // The tag StoryStarResolveIDs gives a nav marker it turned into its text's ids.
+    constexpr unsigned short TAG_RESOLVED_NAV_MARKER = L'M';
+
+    // The banner: seconds fully shown, seconds of each fade, and the idle time after which the
+    // log icon flies back out of its button first.
+    constexpr float BANNER_HOLD_SECONDS = 2.5f;
+    constexpr float BANNER_FADE_SECONDS = 1.0f;
+    constexpr float ICON_RETURN_IDLE_SECONDS = 0.5f;
+
+    // The log icon's flight between the middle of the screen and the mission-log button.
+    constexpr float ICON_CENTRE_Y = 0.29f;
+    constexpr float ICON_BUTTON_X = 0.40800002f;
+    constexpr float ICON_BUTTON_Y = 0.459f;
+    constexpr float ICON_DEPTH = -1.25f;
+    constexpr float ICON_TO_BUTTON_SECONDS = 0.3f;
+    constexpr float ICON_FROM_BUTTON_SECONDS = 0.2f;
+
     // The first of the windows the banner and the driver yield to: the mission message, the
     // trade window, the scanner and the commodity list.
     bool StoryStarMissionMessageUp()
@@ -346,7 +375,7 @@ namespace
     {
         int const size = PackMissionLogData(type, text,
                                             reinterpret_cast<unsigned char*>(g_NNTextScratchB),
-                                            g_NNTextScratchCapacity * 2);
+                                            g_NNTextScratchCapacity * (int)sizeof(wchar_t));
         g_Server->SetMissionLog(GetPlayerConnectionID(),
                                 reinterpret_cast<unsigned char*>(g_NNTextScratchB), size);
     }
@@ -551,12 +580,12 @@ void StoryStarPruneHistory()
     if (SinglePlayer())
         StoryStarSendMissionLog(0, nullptr);
 
-    // Every entry that is not a log line ('*') goes.
+    // Every entry that is not a log line goes.
     std::list<FmtStr>::iterator it = g_StoryStarHistory.begin();
     while (it != g_StoryStarHistory.end())
     {
         FormatFmtStrMadLib(&*it, g_NNTextScratchB, g_NNTextScratchCapacity, true);
-        if (g_NNTextScratchB[0] != L'*')
+        if (g_NNTextScratchB[0] != LOG_LINE_MARKER)
             it = g_StoryStarHistory.erase(it);
         else
             ++it;
@@ -599,7 +628,7 @@ void StoryStarAddHistory(FmtStr const* text)
     if (g_StoryStarHistory.size() != 0 && g_StoryStarHistory.front().GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
         g_StoryStarHistory.erase(g_StoryStarHistory.begin());
 
-    // The newest entry that is not a log line ('*').
+    // The newest entry that is not a log line.
     FmtStr const* newest = nullptr;
     if (g_StoryStarHistory.size() != 0)
     {
@@ -607,7 +636,7 @@ void StoryStarAddHistory(FmtStr const* text)
              it != g_StoryStarHistory.end(); ++it)
         {
             FormatFmtStrMadLib(&*it, g_NNTextScratchA, g_NNTextScratchCapacity, true);
-            if (g_NNTextScratchA[0] != L'*')
+            if (g_NNTextScratchA[0] != LOG_LINE_MARKER)
             {
                 newest = &*it;
                 break;
@@ -727,7 +756,7 @@ void StoryStarResolveIDs(FmtStr* text)
                 unsigned const markerTextID = node->Marker->TextIDs;
                 operator delete(node->Marker);
                 node->Value = markerTextID;
-                node->TypeTag = L'M';
+                node->TypeTag = TAG_RESOLVED_NAV_MARKER;
             }
             break;
         case FmtStr::TAG_REP_INSTANCE:
@@ -834,7 +863,7 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     , m_Holding(0)
     , m_FadingIn(1)
     , m_Alpha(0xff)
-    , m_HoldTime(2.5f)
+    , m_HoldTime(BANNER_HOLD_SECONDS)
     , m_Interrupted(0)
     , m_Text(nullptr)
 {
@@ -871,9 +900,9 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
     if (g_StoryStarPending.front().GetMadLibID() != IDS_RANK_UP)
         PlayOrRewindUISoundSlot(UI_SOUND_NEW_STORY_STAR);
 
-    // After more than half a second idle the log icon flies back out of the button (unless it
-    // already does).
-    if (g_StoryStarIdleTime > 0.5f &&
+    // After more than ICON_RETURN_IDLE_SECONDS idle the log icon flies back out of the button
+    // (unless it already does).
+    if (g_StoryStarIdleTime > ICON_RETURN_IDLE_SECONDS &&
         Win3DFindByName("MissionLogMoveFromNNWindow") == nullptr)
     {
         WinFactoryCreate("MissionLogMoveFromNNWindow", "MissionLogMoveFromNNWindow", nullptr,
@@ -939,12 +968,12 @@ void CMissionObjectiveWindow::Update()
     unsigned char newAlpha;
     if (m_FadingIn != 0)
     {
-        // Past 1.0 the fade-in ends (the overshoot kept, holding starts) at full alpha;
-        // otherwise alpha * m_Elapsed, truncated.
+        // Past BANNER_FADE_SECONDS the fade-in ends (the overshoot kept, holding starts) at full
+        // alpha; otherwise alpha * m_Elapsed, truncated.
         double scale = (double)m_Elapsed;
-        if (m_Elapsed > 1.0f)
+        if (m_Elapsed > BANNER_FADE_SECONDS)
         {
-            m_Elapsed = m_Elapsed - 1.0f;
+            m_Elapsed = m_Elapsed - BANNER_FADE_SECONDS;
             m_FadingIn = 0;
             m_Holding = 1;
             scale = 1.0;
@@ -953,9 +982,9 @@ void CMissionObjectiveWindow::Update()
     }
     else
     {
-        // Past 1.0 the fade-out is over: the objective popped unless interrupted, and the
-        // banner goes.
-        if (m_Elapsed > 1.0f)
+        // Past BANNER_FADE_SECONDS the fade-out is over: the objective popped unless
+        // interrupted, and the banner goes.
+        if (m_Elapsed > BANNER_FADE_SECONDS)
         {
             if (m_Interrupted == 0)
                 g_StoryStarPending.pop_front();
@@ -1389,7 +1418,7 @@ void CNNStoryStar::RebuildHistoryText()
                 // Objectives only. The first one matching a waypoint of the current best path
                 // is highlighted (TEXT_STYLE_BODY_HIGHLIGHT), every other one plain
                 // (TEXT_STYLE_BODY).
-                if (g_NNTextScratchB[0] == L'*')
+                if (g_NNTextScratchB[0] == LOG_LINE_MARKER)
                     continue;
                 bool match = false;
                 if (!currentFound)
@@ -1429,8 +1458,8 @@ void CNNStoryStar::RebuildHistoryText()
             }
             else
             {
-                // Log lines only, without their '*'.
-                if (g_NNTextScratchB[0] != L'*')
+                // Log lines only, without their marker.
+                if (g_NNTextScratchB[0] != LOG_LINE_MARKER)
                     continue;
                 text = g_NNTextScratchB + 1;
             }
@@ -1563,15 +1592,15 @@ CMissionLogMoveToNNWindow::~CMissionLogMoveToNNWindow()
 // Retail: 0x004bcd30
 bool CMissionLogMoveToNNWindow::Create(CWin3D* newParent, void* data)
 {
-    Vector const start = {0.0f, 0.29f, -1.25f};
+    Vector const start = {0.0f, ICON_CENTRE_Y, ICON_DEPTH};
     Vector const zero = {0.0f, 0.0f, 0.0f};
     m_Icon = CreateButtonControl(BUTTON_FLAGS_NONE, "DummyMissionLog", STORY_STAR_ICON_MESH,
                                  nullptr, nullptr, nullptr, &start, nullptr, &zero, NO_TOOL_TIP,
                                  NO_TOOL_TIP, NO_COMMAND);
 
-    // Over 0.3 s from the middle to the mission-log button.
-    Vector const end = {0.40800002f, 0.459f, -1.25f};
-    CButtonMover::Start(0.3f);
+    // From the middle to the mission-log button.
+    Vector const end = {ICON_BUTTON_X, ICON_BUTTON_Y, ICON_DEPTH};
+    CButtonMover::Start(ICON_TO_BUTTON_SECONDS);
     AddButton(m_Icon, &start, &end);
 
     SetOffset(0.0f, 0.0f, 0.0f);
@@ -1600,15 +1629,15 @@ CMissionLogMoveFromNNWindow::CMissionLogMoveFromNNWindow()
 bool CMissionLogMoveFromNNWindow::Create(CWin3D* newParent, void* data)
 {
     // The icon starts at the button.
-    Vector const start = {0.40800002f, 0.459f, -1.25f};
+    Vector const start = {ICON_BUTTON_X, ICON_BUTTON_Y, ICON_DEPTH};
     Vector const zero = {0.0f, 0.0f, 0.0f};
     m_Icon = CreateButtonControl(BUTTON_FLAGS_NONE, "DummyMissionLog", STORY_STAR_ICON_MESH,
                                  nullptr, nullptr, nullptr, &start, nullptr, &zero, NO_TOOL_TIP,
                                  NO_TOOL_TIP, NO_COMMAND);
 
-    // Over 0.2 s back to the middle.
-    Vector const end = {0.0f, 0.29f, -1.25f};
-    CButtonMover::Start(0.2f);
+    // Back to the middle.
+    Vector const end = {0.0f, ICON_CENTRE_Y, ICON_DEPTH};
+    CButtonMover::Start(ICON_FROM_BUTTON_SECONDS);
     AddButton(m_Icon, &start, &end);
 
     SetOffset(0.0f, 0.0f, 0.0f);

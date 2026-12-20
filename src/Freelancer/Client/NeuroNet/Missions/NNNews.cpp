@@ -83,6 +83,19 @@ namespace
     // The original has three copies of a header float constant here (-0.6f, -0.6f, 0.6f) that
     // nothing reads.
 
+    // The controls of one headline row: icon, icon frame, headline box, headline.
+    constexpr int ROW_CONTROL_COUNT = 4;
+    // LoadNews's passes: Autoselect, critical, breaking, the rest.
+    constexpr int SORT_PASS_COUNT = 4;
+    // How far a headline of one line moves down, so that it sits in the middle of its box.
+    constexpr double SINGLE_LINE_HEADLINE_DROP = 0.016;
+    // The ticker text's buffer, and the length BuildTicker repeats the items up to.
+    constexpr int TICKER_BUFFER_CHARS = 0x400;
+    constexpr int TICKER_MIN_CHARS = 128;
+    // The ticker's visible width as a fraction of the (4:3 equivalent) surface width.
+    constexpr float TICKER_WIDTH_FRACTION = 0.73125f;
+    constexpr double TICKER_PIXELS_PER_SECOND = 50.0;
+
     uintptr_t PointerArg(void const* pointer)
     {
         return reinterpret_cast<uintptr_t>(pointer);
@@ -361,7 +374,7 @@ void CNNNews::LoadNews()
     // Four passes over the nodes in list order, each copying the not-yet-taken nodes that pass
     // its test into the next slot.
     int next = 0;
-    for (int pass = 0; pass < 4; ++pass)
+    for (int pass = 0; pass < SORT_PASS_COUNT; ++pass)
     {
         node = nullptr;
         for (int index = 0; index < count; ++index)
@@ -400,12 +413,12 @@ void CNNNews::RefreshRows()
     for (int index = m_ScrollOffset; index < m_NewsCount; ++index)
     {
         NewsBroadcastProperties const& item = m_News[index];
-        CWinControl* const controls[4] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
+        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
                                          m_Headlines[row]};
 
-        for (int slot = 0; slot < 4; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Enable();
-        for (int slot = 0; slot < 4; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Show();
 
         char const* path = nullptr;
@@ -414,7 +427,7 @@ void CNNNews::RefreshRows()
         m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
-        item.Headline.Sprintf(buffer, 0x400);
+        item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
         m_Headlines[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         // A headline of fewer than two lines (unsigned) moves 0.016 down. For each of Create's
@@ -425,7 +438,7 @@ void CNNNews::RefreshRows()
         unsigned const lines = (unsigned)(
             (m_Headlines[row]->GetFontString())->ChildCount());
         if (lines < 2)
-            moved.y = (float)((double)stored->y - 0.016);
+            moved.y = (float)((double)stored->y - SINGLE_LINE_HEADLINE_DROP);
         m_Headlines[row]->SetProperty(WIN_PROP_OFFSET, PointerArg(&moved), 0);
 
         uintptr_t const selected = (index == m_Selected) ? 1u : 0u;
@@ -440,11 +453,11 @@ void CNNNews::RefreshRows()
     // The unused rows.
     for (; row < NEWS_ROWS; ++row)
     {
-        CWinControl* const controls[4] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
+        CWinControl* const controls[ROW_CONTROL_COUNT] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
                                          m_Headlines[row]};
-        for (int slot = 0; slot < 4; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Disable();
-        for (int slot = 0; slot < 4; ++slot)
+        for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Hide();
         m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_IconPaths[0]), 0);
         m_HeadlineBoxes[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
@@ -462,11 +475,11 @@ void CNNNews::ShowSelected()
 
     wchar_t buffer[0x1000];
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    item.Headline.Sprintf(buffer, 0x1000);
+    item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
     m_StoryHeadline->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
     // The item's text as the story.
-    item.Text.Sprintf(buffer, 0x1000);
+    item.Text.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
     {
         RenderDisplayList text;
         {
@@ -501,11 +514,12 @@ void CNNNews::ShowSelected()
     }
 }
 
-// Repeat breaking headlines and local commodity prices until the ticker has at least 128 characters.
+// Repeat breaking headlines and local commodity prices until the ticker has at least
+// TICKER_MIN_CHARS characters.
 // Retail: 0x004a5890
 void CNNNews::BuildTicker()
 {
-    wchar_t tickerBuffer[0x400];
+    wchar_t tickerBuffer[TICKER_BUFFER_CHARS];
     wchar_t part[0x100];
     wchar_t space[0x100];        // the headline separator shares it
     wchar_t separator[0x100];
@@ -526,10 +540,10 @@ void CNNNews::BuildTicker()
             NewsBroadcastProperties const& item = m_News[index];
             if (!item.Breaking)
                 continue;
-            item.Headline.Sprintf(part, 0x100);
+            item.Headline.Sprintf(part, (int)(sizeof(part) / sizeof(part[0])));
             wcscpy(space, L" --- ");
             int const length = (int)wcslen(space) + (int)wcslen(part) + total;
-            if (length >= 0x400)
+            if (length >= TICKER_BUFFER_CHARS)
                 continue;
             wcscat(tickerBuffer, part);
             wcscat(tickerBuffer, space);
@@ -553,7 +567,8 @@ void CNNNews::BuildTicker()
                 continue;
             if (good->IDsName == 0)
                 continue;
-            if (GetIDsStringWWithRawFallback((unsigned)good->IDsName, part, 0x100) == 0)
+            if (GetIDsStringWWithRawFallback((unsigned)good->IDsName, part,
+                                             (int)(sizeof(part) / sizeof(part[0]))) == 0)
             {
                 IDString goodName; // the good's nickname id
                 goodName.ID = good->ID;
@@ -568,7 +583,7 @@ void CNNNews::BuildTicker()
             wcscpy(separator, L" --- ");
             int const length = (int)wcslen(separator) + (int)wcslen(number) +
                                (int)wcslen(space) + (int)wcslen(part) + total;
-            if (length >= 0x400)
+            if (length >= TICKER_BUFFER_CHARS)
                 continue;
             wcscat(tickerBuffer, part);
             wcscat(tickerBuffer, space);
@@ -576,7 +591,7 @@ void CNNNews::BuildTicker()
             wcscat(tickerBuffer, separator);
             total = length;
         }
-    } while (total != 0 && total < 128);
+    } while (total != 0 && total < TICKER_MIN_CHARS);
 
     // A width per character from the ticker font.
     m_TickerText = _wcsdup(tickerBuffer);
@@ -598,17 +613,17 @@ void CNNNews::TickerShow(int start, float offset)
     // float times a small integer).
     double x = -(double)offset;
     // Decomp-only: the ticker is interface, as wide as on a 4:3 surface of this height.
-    double const limit = WidescreenEquivalentSurfaceWidth() * (double)0.73125f;
+    double const limit = WidescreenEquivalentSurfaceWidth() * (double)TICKER_WIDTH_FRACTION;
 
-    // Characters from start (wrapping) while fewer than 0x100 are taken and x is below limit
-    // (unordered stops).
+    // Characters from start (wrapping) while fewer than TICKER_VIEW_CHARS are taken and x is
+    // below limit (unordered stops).
     int count = 0;
     if (m_TickerLength > 0)
     {
         do
         {
             int const index = (count + start) % m_TickerLength;
-            if (count >= 0x100)
+            if (count >= TICKER_VIEW_CHARS)
                 break;
             if (!(x < limit))
                 break;
@@ -662,15 +677,15 @@ void CNNNews::Draw()
     ButtonMontageEnsure();
 }
 
-// Scroll at 50 pixels per second and retain the fractional offset for the next frame.
+// Scroll at TICKER_PIXELS_PER_SECOND and retain the fractional offset for the next frame.
 // Retail: 0x004a5e50
 void CNNNews::Update()
 {
-    // The frame time scrolls the ticker 50 pixels a second.
+    // The frame time scrolls the ticker TICKER_PIXELS_PER_SECOND.
     double const dt = GetClientFrameTimeCapped();
     if (m_TickerLength != 0)
     {
-        m_TickerScroll = (float)(dt * 50.0 + (double)m_TickerScroll);
+        m_TickerScroll = (float)(dt * TICKER_PIXELS_PER_SECOND + (double)m_TickerScroll);
 
         // Whole characters scrolled past are dropped.
         int width = m_TickerWidths[m_TickerIndex];

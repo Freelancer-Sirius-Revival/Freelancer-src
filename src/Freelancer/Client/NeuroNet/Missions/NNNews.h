@@ -57,6 +57,9 @@ public:
     bool OnEvent(unsigned msgID) override;
 
 private:
+    // The most ticker characters TickerShow puts on screen.
+    static constexpr int TICKER_VIEW_CHARS = 0x100;
+
     Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
     ResultCallback m_ResultCallback;
     void* m_ResultContext;
@@ -65,7 +68,7 @@ private:
     int m_TickerLength;
     float m_TickerScroll;                   // pixels into m_TickerText[m_TickerIndex]
     int m_TickerIndex;                      // first character shown
-    wchar_t m_TickerView[0x102];            // the visible slice (0x100 chars + NUL)
+    wchar_t m_TickerView[TICKER_VIEW_CHARS + 2];    // the visible slice and its NUL
     // MV_videoscreen.3db's material group; the ctor leaves it unwritten
     int m_MaterialGroup;
     char* m_VideoTexture;                   // MallocStrcpy of the swapped-in texture name
