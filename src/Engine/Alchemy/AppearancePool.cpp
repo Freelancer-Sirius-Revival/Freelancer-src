@@ -41,7 +41,7 @@ namespace AlchemyImpl
     const unsigned long STRIDE_MESH = sizeof(PooledMeshParticle);
     const unsigned long STRIDE_ORIENTED = sizeof(PooledParticle);
     const unsigned long STRIDE_DUST = sizeof(PooledDustParticle);
-    const unsigned long STRIDE_BEAM = sizeof(PooledBeamParticle);
+    const unsigned long STRIDE_BEAM = sizeof(PooledParticle);
 
     const char CHARSET_VALUE[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
 
@@ -150,8 +150,6 @@ namespace AlchemyImpl
         FreeTail = nullptr;
     }
 
-    void ReleaseComPtr(IDAComponent** slot);
-
     // Retail: 0x0623eb40
     void AppearancePool::Free()
     {
@@ -193,17 +191,6 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-
-    // Release *slot when it is set, then null it.
-    // Retail: 0x062257d0
-    void ReleaseComPtr(IDAComponent** slot)
-    {
-        if (*slot == nullptr)
-            return;
-        (*slot)->Release();
-        *slot = nullptr;
-    }
-
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link)
     {
         if (pool == nullptr || link == nullptr || pool->Items == nullptr ||
@@ -243,8 +230,6 @@ namespace AlchemyImpl
             static_cast<PooledPerpParticle*>(particle)->Axis = {0.0f, 0.0f, 0.0f};
         else if (pool == &g_PoolDust)
             static_cast<PooledDustParticle*>(particle)->LastViewPos = {0.0f, 0.0f, 0.0f};
-        else if (pool == &g_PoolBeam)
-            static_cast<PooledBeamParticle*>(particle)->Component = nullptr;
         return particle;
     }
 
@@ -376,10 +361,6 @@ namespace AlchemyImpl
             if (*meshSlot != nullptr)
                 (*meshSlot)->Destroy();
             meshOwner.Release();
-        }
-        else if (pool == &g_PoolBeam)
-        {
-            ReleaseComPtr(&static_cast<PooledBeamParticle*>(item)->Component);
         }
         if (pool == &g_PoolParticle)
         {

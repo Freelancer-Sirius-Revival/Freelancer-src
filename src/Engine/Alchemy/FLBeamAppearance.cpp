@@ -89,7 +89,6 @@ namespace AlchemyImpl
             particle->Age = age;
             particle->Duration = duration;
             particle->InvDuration = 1.0f / duration;
-            static_cast<PooledBeamParticle*>(particle)->Component = nullptr;
             ++m_LiveInstanceCount;
         }
         PrependParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);

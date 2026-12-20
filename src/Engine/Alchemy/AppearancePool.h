@@ -57,8 +57,9 @@ namespace AlchemyImpl
         void ResetLists();
     };
 
-    // The common head of every pool item (the whole item in the basic, rect and oriented
-    // pools). The perp, dust, mesh and beam records below add one member after it.
+    // The basic, rect, oriented and beam pools use this record directly. The original
+    // has an extra component pointer on beams that is always null.
+    // The perp, dust and mesh records below each add one member.
     //
     // STRIDE_PARTICLE (g_PoolParticle / CFXParticleAppearance only): the tail past this
     // head is ParticleAppRecord (FXParticleAppearance.h): two quaternions, a blend, and
@@ -100,16 +101,6 @@ namespace AlchemyImpl
     struct PooledMeshParticle : PooledParticle
     {
         IFxMesh* Mesh;
-    };
-
-    // A g_PoolBeam record (stride STRIDE_BEAM): the beam spawn copies a node member
-    // (zero from the node constructors) into Component; the shared emit and release treat the
-    // word as a COM slot (AssignComPtr / ReleaseComPtr).
-    struct PooledBeamParticle : PooledParticle
-    {
-        // Always null for beams: the spawn stores 0, the shared emit and release only reset or
-        // release it.
-        IDAComponent* Component;
     };
 
     extern const char ALCHEMY_SECTION[];
@@ -165,7 +156,7 @@ namespace AlchemyImpl
             value->AddRef();
         return slot;
     }
-    void ReleaseComPtr(IDAComponent** slot);
+
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link);
     PooledParticle* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn,
                                     float age, float duration);
