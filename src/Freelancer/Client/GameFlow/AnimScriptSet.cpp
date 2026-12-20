@@ -43,8 +43,8 @@ void AnimScriptSet::Init()
     Count = 0;
     Names = nullptr;
     Durations = nullptr;
-    Script = 0xffffffff;
-    LoadScript = 0xffffffff;
+    Script = ANIM_SCRIPT_NONE;
+    LoadScript = ANIM_SCRIPT_NONE;
     FillCursor = 0;
 }
 
@@ -63,7 +63,7 @@ void AnimScriptSet::Destroy()
         MallocStrfree(&Names[index]);
     operator delete(Names);
     operator delete(Durations);
-    if (Script != 0xffffffff)
+    if (Script != ANIM_SCRIPT_NONE)
         DALib::g_Anim->CloseScript(reinterpret_cast<void*>(Script));
     Init();
 }
@@ -84,7 +84,7 @@ int AnimScriptSet::Load(unsigned long newScript)
 {
     Script = newScript;
     LoadScript = newScript;
-    if (newScript != 0xffffffff)
+    if (newScript != ANIM_SCRIPT_NONE)
     {
         // Count the names.
         Count = 0;
@@ -99,7 +99,7 @@ int AnimScriptSet::Load(unsigned long newScript)
                                      reinterpret_cast<void*>(LoadScript), this);
     }
     int result = Count;
-    LoadScript = 0xffffffff;
+    LoadScript = ANIM_SCRIPT_NONE;
     FillCursor = 0;
     return result;
 }
@@ -114,9 +114,9 @@ unsigned long AnimScriptSet::Play(InstanceIndex root, int index)
 // Retail: 0x00555ca0
 void AnimScriptSetStopPlayback(unsigned long* playback)
 {
-    if (*playback == 0xffffffff)
+    if (*playback == ANIM_PLAYBACK_NONE)
         return;
     DALib::g_Anim->StopPlayback(*playback);
     DALib::g_Anim->DestroyScript(*playback);
-    *playback = 0xffffffff;
+    *playback = ANIM_PLAYBACK_NONE;
 }

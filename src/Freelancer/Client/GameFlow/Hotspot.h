@@ -21,6 +21,7 @@ struct CRoomObject;
 // CHotspot::SendEvent's events.
 enum HotspotEvent : int
 {
+    HOTSPOT_EVENT_NONE = -1,  // SendEvent does nothing
     HOTSPOT_EVENT_ENTER = 1,  // CRoomObject::OnHotspotEnter
     HOTSPOT_EVENT_LEAVE = 2,  // CRoomObject::OnHotspotLeave
     HOTSPOT_EVENT_CLICK = 3,  // CRoomObject::OnHotspotClick

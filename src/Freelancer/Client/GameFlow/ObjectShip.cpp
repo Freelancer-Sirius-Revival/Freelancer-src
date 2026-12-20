@@ -37,6 +37,17 @@
 #include <stdio.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // The light group whose room lights light the ships (GFLightsSelectNearest's filter).
+    constexpr unsigned char SHIP_LIGHT_GROUP = 3;
+    // An engine effect lifetime that never runs out (ObjectShipEngineFX::Update).
+    constexpr float ENGINE_FX_ENDLESS = -1.0f;
+    // The distance a dealer ship's floor lies below its placement height.
+    constexpr float DEALER_SHIP_FLOOR_DROP = 1.6f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -194,7 +205,7 @@ void ObjectShipEngineFX::Update(float delta)
     ObjectShipMath()->MulTransform(product, *instanceXform, local);
     Transform xform = product;
 
-    Particles.GetEffect()->SetTransform(0, &xform);
+    Particles.GetEffect()->SetTransform(FX_TRANSFORM_WORLD, &xform);
     // ComposeTransforms and Update take the float delta as a pointer-sized argument.
     Particles.GetEffect()->ComposeTransforms(BitCast<void*>(delta));
     Particles.GetEffect()->Update(BitCast<void*>(delta));
@@ -313,7 +324,7 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     m_ScriptState = SHIP_SCRIPT_NONE;
     RebuildModel();
     RenderMode = ROOM_RENDER_MESH;
-    LightGroup = 3;
+    LightGroup = SHIP_LIGHT_GROUP;
     Layer = 0;
     RunningLights = 0;
 }
@@ -504,7 +515,7 @@ void CObjectShip::StartEngineEffects()
         HardpointInfo const& info = m_Visuals.GetSummary()->GetInfo(index);
         const InstanceIndex hpInstance =
             m_Visuals.GetSummary()->GetInstance(index);
-        m_EngineFX[index].Start(archID, -1.0f, hpInstance, info.Position, info.Orient);
+        m_EngineFX[index].Start(archID, ENGINE_FX_ENDLESS, hpInstance, info.Position, info.Orient);
     }
 }
 
@@ -767,7 +778,7 @@ bool CDealerShipObject::UsesRoomAmbient()
 void CDealerShipObject::Load(DealerShipDesc const& desc)
 {
     m_Shadow = desc.Shadow;
-    SetFloorHeight((float)((double)desc.Height - (double)1.6f));
+    SetFloorHeight((float)((double)desc.Height - (double)DEALER_SHIP_FLOOR_DROP));
 
     // The material entries go into the room object's MaterialEntries.
     Archetype::ICliObj* const companion = desc.Ship->Companion;
@@ -787,7 +798,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
         m_Visuals.AttachAll(desc.Loadout);
     }
     // On both paths.
-    LightGroup = 3;
+    LightGroup = SHIP_LIGHT_GROUP;
     Layer = 0;
     RenderMode = ROOM_RENDER_MESH;
     Archetype::CliObjRecomputeInstanceLODPick(companion, handle);

@@ -84,6 +84,15 @@ namespace
     float s_AnimSeconds = 0.3f;
     float const LAYOUT_DELAY = 0.25f;
 
+    // The seconds a failed launch check's message stays in the rollover.
+    constexpr float LAUNCH_ERROR_SECONDS = 8.0f;
+    // LayoutTabs: the x shift of the tab group when the selected room button is the first or
+    // the last one, and the drop of each service tab below the room buttons.
+    constexpr float TAB_END_SHIFT = 0.01f;
+    constexpr float TAB_DROP = 0.065f;
+    // SetINIValue: the smallest buffer a value gets.
+    constexpr size_t MIN_INI_VALUE_BUFFER = 0x80;
+
     const DecompExtended::Key NAV_BAR_KEYS[] = {
         DecompExtended::Float("Interface", "base_bar_animation_time", &s_AnimSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
@@ -244,19 +253,19 @@ namespace
         if (!engine)
         {
             NNVoiceEnqueue(NAV_BAR_VOICE_NO_ENGINE, 0);
-            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_ENGINE, 8.0f);
+            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_ENGINE, LAUNCH_ERROR_SECONDS);
             return false;
         }
         if (!power)
         {
             NNVoiceEnqueue(NAV_BAR_VOICE_NO_POWER, 0);
-            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_POWER_PLANT, 8.0f);
+            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_POWER_PLANT, LAUNCH_ERROR_SECONDS);
             return false;
         }
         if (!scanner)
         {
             NNVoiceEnqueue(NAV_BAR_VOICE_NO_SCANNER, 0);
-            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_SCANNER, 8.0f);
+            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_SCANNER, LAUNCH_ERROR_SECONDS);
             return false;
         }
         return true;
@@ -489,7 +498,7 @@ void CNavBar::LayoutTabs(bool animate)
             selected = &button;
             if (lastRoom == nullptr)
             {
-                shift = -0.01f;
+                shift = -TAB_END_SHIFT;
                 break;
             }
         }
@@ -498,7 +507,7 @@ void CNavBar::LayoutTabs(bool animate)
     if (selected == nullptr)
         return;
     if (selected == lastRoom)
-        shift = 0.01f;
+        shift = TAB_END_SHIFT;
 
     Vector base = {0.0f, 0.0f, 0.0f};
     selected->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&base), 0);
@@ -529,7 +538,7 @@ void CNavBar::LayoutTabs(bool animate)
         {
             if (animate)
                 button.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&base), 0);
-            Vector end = {*offset + base.x, base.y - 0.065f, base.z};
+            Vector end = {*offset + base.x, base.y - TAB_DROP, base.z};
             ++offset;
             if (animate)
                 CButtonMover::AddButton(button.Control, &base, &end);
@@ -886,18 +895,18 @@ void CNavBar::SaveINI(FILE* file)
 // Retail: 0x0043f060
 bool CNavBar::SetINIValue(char const* name, char const* value)
 {
-    // A missing key gets a new buffer of 0x80 bytes, or of the value's size when it is longer.
-    // A held buffer is replaced when a longer value may not fit it: its size is at least 0x80
-    // and at least the length of the value it holds.
+    // A missing key gets a new buffer of MIN_INI_VALUE_BUFFER bytes, or of the value's size when
+    // it is longer. A held buffer is replaced when a longer value may not fit it: its size is at
+    // least MIN_INI_VALUE_BUFFER and at least the length of the value it holds.
     std::string const key(name);
     size_t const needed = strlen(value) + 1;
     std::map<std::string, char*>::iterator found = m_INIValues.find(key);
     if (found == m_INIValues.end())
     {
-        char* const buffer = new char[needed > 0x80 ? needed : 0x80];
+        char* const buffer = new char[needed > MIN_INI_VALUE_BUFFER ? needed : MIN_INI_VALUE_BUFFER];
         found = m_INIValues.insert(std::map<std::string, char*>::value_type(key, buffer)).first;
     }
-    else if (needed > 0x80 && strlen(found->second) + 1 < needed)
+    else if (needed > MIN_INI_VALUE_BUFFER && strlen(found->second) + 1 < needed)
     {
         delete[] found->second;
         found->second = new char[needed];
@@ -1548,7 +1557,9 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     // script named after that prefix (the prefix is assumed to lead the entry).
     char stateKey[8];
     sprintf(stateKey, "%d,", (int)to->Hotspot->StateRead);
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < (int)(sizeof(from->Hotspot->StateTransition) /
+                                      sizeof(from->Hotspot->StateTransition[0]));
+         ++index)
     {
         char const* const transition = from->Hotspot->StateTransition[index];
         if (transition != nullptr && strstr(transition, stateKey) != nullptr)

@@ -43,6 +43,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Common/FLIDMaker.h"
+#include "SDK/D3D8Min.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -66,6 +67,8 @@ namespace
 {
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
+    // HoldGameflowTime: the frames after the request that pass a zero frame time.
+    constexpr unsigned HOLD_FRAME_COUNT = 2;
 
     // ------------------------------------------------------------------------------------
     // supt\Support.cpp globals.
@@ -116,8 +119,8 @@ namespace
     // Retail: 0x00558d80
     void UnpackCursorPoint(int* out, unsigned long packed)
     {
-        out[0] = (int)(packed & 0xffff);
-        out[1] = (int)(packed >> 16);
+        out[0] = (int)LOWORD(packed);
+        out[1] = (int)HIWORD(packed);
     }
 
     // The tracking for a mouse move. Locked -> false. Otherwise record
@@ -135,8 +138,8 @@ namespace
     }
 
     // The tracking for a mouse button message. As TrackHotspotMouseMove, then the hovered
-    // hotspot (if any) gets HOTSPOT_EVENT_CLICK for WM_LBUTTONDOWN and -1 (which SendEvent
-    // ignores) for anything else; true when there was a hovered hotspot.
+    // hotspot (if any) gets HOTSPOT_EVENT_CLICK for WM_LBUTTONDOWN and HOTSPOT_EVENT_NONE (which
+    // SendEvent ignores) for anything else; true when there was a hovered hotspot.
     // Retail: 0x00558ed0
     bool TrackHotspotMouseButton(unsigned message, int const* point)
     {
@@ -146,7 +149,7 @@ namespace
         s_HotspotLastCursor[0] = point[0];
         s_HotspotLastCursor[1] = point[1];
         MoveHotspotHover(point);
-        int event = -1;
+        int event = HOTSPOT_EVENT_NONE;
         if (message == WM_LBUTTONDOWN)
             event = HOTSPOT_EVENT_CLICK;
         if (s_HoveredHotspot == nullptr)
@@ -176,7 +179,7 @@ namespace
         CGameflowHotspotHandler()
         {
             static unsigned const IDS[2] = {USER_MOVE, USER_BUTTON0};
-            for (unsigned index = 0; index < 2; ++index)
+            for (unsigned index = 0; index < sizeof(IDS) / sizeof(IDS[0]); ++index)
                 RegisterEvent(IDS[index]);
         }
 
@@ -334,7 +337,7 @@ namespace
             ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
             DrawClientLocation();
             ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
-            Win3DSetDepthFunc(4);
+            Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
             Win3DDrawAll();
             if (!IsClientServerTickPaused())
                 DrawFade(GetClientRoomCamera());
@@ -755,7 +758,7 @@ void SetGameflowArrivalDelayMs(unsigned delayMs)
 // Retail: 0x00558bf0
 void HoldGameflowTime()
 {
-    s_GameflowHoldUntilFrame = GetClientFrameCount() + 2;
+    s_GameflowHoldUntilFrame = GetClientFrameCount() + HOLD_FRAME_COUNT;
 }
 
 // Retail: 0x00558c00

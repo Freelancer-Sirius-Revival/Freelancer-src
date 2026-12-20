@@ -179,8 +179,8 @@ void CObjectProp::Load(PropData const& data)
         if (arch == nullptr)
         {
             // The equipment case builds the severity with PackNibbleByte(0x10000, 1), the others
-            // pass 0x100001 directly -- the same value.
-            unsigned severity = 0x100001;
+            // pass FDUMP_ERROR directly -- the same value.
+            unsigned severity = FDUMP_ERROR;
             if (data.Type == PETAL_CATEGORY_EQUIPMENT)
                 PackNibbleByte(&severity, 0x10000, 1);
             g_Fdump(severity, "%s(%d) : *** ERROR: No valid archetype for prop %s\n",

@@ -85,6 +85,17 @@ namespace
 
 } // namespace
 
+// Constants local to this file.
+namespace
+{
+    // TrackCamera: the seconds a move between two RoomData cameras takes.
+    constexpr float CAMERA_MOVE_SECONDS = 2.0f;
+    // LoadFlashlights: the bulb size of a light as a share of its set's scale.
+    constexpr double FLASHLIGHT_BULB_SHARE = 0.25;
+    // IFLAppearance::GetOverrideMaterial index of the EnvMapMaterial.
+    constexpr unsigned long ENVMAP_OVERRIDE_MATERIAL = 4;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -351,7 +362,7 @@ CRoomRuntime::CRoomRuntime()
     m_Room = nullptr;
 
     for (unsigned index = 0; index < RoomData::ANIMATION_SLOTS; ++index)
-        m_AnimationPlaybacks[index] = 0xffffffff;
+        m_AnimationPlaybacks[index] = ANIM_PLAYBACK_NONE;
 
     m_RoomLightCount = 0;
     for (unsigned index = 0; index < LIGHT_SLOTS; ++index)
@@ -429,14 +440,14 @@ CRoomRuntime::~CRoomRuntime()
         m_FlashlightCount = 0;
     }
 
-    // Deleting the room's main prop first sets m_Scripts.Script and m_MainScript to -1, because
+    // Deleting the room's main prop first sets m_Scripts.Script and m_MainScript to ANIM_SCRIPT_NONE, because
     // the prop's own destructor closes that script.
     for (int propIndex = 0; propIndex < m_PropCount; ++propIndex)
     {
         if (m_Props[propIndex]->RoomMain == 1)
         {
-            m_Scripts.Script = 0xffffffff;
-            m_MainScript = 0xffffffff;
+            m_Scripts.Script = ANIM_SCRIPT_NONE;
+            m_MainScript = ANIM_SCRIPT_NONE;
         }
         if (m_Props[propIndex] != nullptr)
             delete m_Props[propIndex];
@@ -459,7 +470,7 @@ CRoomRuntime::~CRoomRuntime()
 
     m_Scripts.Destroy();
     m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
-    m_MainScript = 0xffffffff;
+    m_MainScript = ANIM_SCRIPT_NONE;
     m_Room->Unfixup();
 
     SetFadeImmediate(1.0f);
@@ -707,7 +718,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     m_CameraMoving = 1;
     g_NNKeepPanelOpen = 1;
     m_CameraMoveElapsed = 0.0f;
-    m_CameraMoveDuration = 2.0f;
+    m_CameraMoveDuration = CAMERA_MOVE_SECONDS;
 
     float const fromZFar = SetCameraMoveEnds(info);
     m_CameraFromZFar = fromZFar;
@@ -1546,7 +1557,7 @@ void ClearRoomObjectList()
 }
 
 // Start every RoomData animation found in the room's main script: play it on the main instance
-// into m_AnimationPlaybacks and evaluate it at -2 (looped with flag 2 when the RoomData marks
+// into m_AnimationPlaybacks and evaluate it at -2 (looped with LOOP_FLAG_LOOP when the RoomData marks
 // it); FDUMP an error for a name the script does not have.
 // Retail: 0x004498b0
 void CRoomRuntime::StartAnimations()
@@ -1564,7 +1575,7 @@ void CRoomRuntime::StartAnimations()
         }
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
         m_AnimationPlaybacks[index] = playback;
-        unsigned long const flags = room->AnimationLoop[index] ? 2u : 0u;
+        unsigned long const flags = room->AnimationLoop[index] ? LOOP_FLAG_LOOP : 0u;
         DALib::g_Anim->EvalPlayback(playback, flags, CHANNEL_TIME_RESUME, 1.0f,
                                    nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     }
@@ -1605,7 +1616,7 @@ void CRoomRuntime::LoadFlashlights()
                 return;
             float const phase =
                 (float)(-((double)lightIndex * (double)step));
-            float const bulbSize = (float)((double)set->GetScale() * 0.25);
+            float const bulbSize = (float)((double)set->GetScale() * FLASHLIGHT_BULB_SHARE);
             FlashLight* light = new FlashLight(set->GetColor(),
                                                  &black, period, phase, set->GetBlink(), bulbSize,
                                                  set->GetScale());
@@ -1632,10 +1643,10 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     runtime->m_LocationBase = LookupClientLocationBase(runtime->m_BaseID);
     runtime->m_Room = room;
     runtime->m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
-    runtime->m_MainScript = 0xffffffff;
+    runtime->m_MainScript = ANIM_SCRIPT_NONE;
     runtime->LoadProps();
     room->Fixup(reinterpret_cast<long>(runtime->m_MainInstance));
-    if (runtime->m_MainScript != 0xffffffff)
+    if (runtime->m_MainScript != ANIM_SCRIPT_NONE)
         runtime->m_Scripts.Load(runtime->m_MainScript);
     runtime->StartAnimations();
 
@@ -1669,7 +1680,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 
     // The fade opened at the speed of its current duration.
     SetFadeTarget(0.0f, (float)(1.0 / (double)GetFadeDuration()));
-    SetLetterboxTarget(0.0f, 3.0f);
+    SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
     SetClientMouseCursorDrawFlag(1);
     runtime->RegisterEvent(USER_CANCEL);
     MouseSetCursor("arrow", false);
@@ -1836,7 +1847,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
             if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                               reinterpret_cast<void**>(&appearance)) >= 0)
             {
-                haveEnv = appearance->GetOverrideMaterial(4, &envValue) >= 0;
+                haveEnv = appearance->GetOverrideMaterial(ENVMAP_OVERRIDE_MATERIAL, &envValue) >= 0;
                 appearance->Release();
                 appearance = nullptr;
                 if (haveEnv)
@@ -1962,7 +1973,7 @@ void CRoomRuntime::Draw()
 
     Win3DSetViewport(m_Camera, __FILE__, __LINE__);
     Win3DApplyCamera(m_Camera);
-    Win3DSetDepthFunc(2);
+    Win3DSetDepthFunc(D3DCMP_LESS);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
     Win3DEnable(WIN3D_CULL_FACE);
@@ -2005,7 +2016,7 @@ void CRoomRuntime::Draw()
         DrawFlashlightFlares(m_Flashlights, m_FlashlightCount, m_Camera);
 
     // The same states again; full-white ambient, the light list cleared.
-    Win3DSetDepthFunc(2);
+    Win3DSetDepthFunc(D3DCMP_LESS);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
     Win3DEnable(WIN3D_CULL_FACE);

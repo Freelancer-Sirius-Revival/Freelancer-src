@@ -52,6 +52,17 @@
 #include <string.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // A negative fade makes SetClientBackgroundMusic / SetClientBackgroundAmbient use
+    // music_fade_time.
+    constexpr float MUSIC_FADE_DEFAULT = -1.f;
+    // The Gf audio fade levels in dB.
+    constexpr float AUDIO_FADE_SILENT_DB = -96.f;
+    constexpr float AUDIO_FADE_FULL_DB = 0.f;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -183,15 +194,15 @@ namespace
                 ambientID = 0;
         }
 
-        SetClientBackgroundMusic(musicID, room->MusicLoop ? 1u : 0u, -1.f);
-        SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? 1u : 0u, -1.f);
+        SetClientBackgroundMusic(musicID, room->MusicLoop ? 1u : 0u, MUSIC_FADE_DEFAULT);
+        SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? 1u : 0u, MUSIC_FADE_DEFAULT);
         s_LocationKeepAudio = false;
 
         // music_fade_time; the fades go through the GameFlow script manager.
         float fadeSeconds = 0.f;
         GetClientDuckingConfig(nullptr, nullptr, &fadeSeconds);
-        SnapClientAudioFade(-96.f);
-        SetClientAudioFade(0.f, fadeSeconds);
+        SnapClientAudioFade(AUDIO_FADE_SILENT_DB);
+        SetClientAudioFade(AUDIO_FADE_FULL_DB, fadeSeconds);
     }
 } // namespace
 
@@ -466,7 +477,7 @@ namespace
             return;
         }
 
-        // NewsID = the key of a random news entry; pick = rand() * newsCount / 32768 as a
+        // NewsID = the key of a random news entry; pick = rand() * newsCount / (RAND_MAX + 1) as a
         // truncating signed divide. No entries -> -1.
         MirrorPropertyBucket<NewsBroadcastProperties>& news = entry->Runtime->News;
         MetaNode<NewsBroadcastProperties>* node = nullptr;
@@ -475,7 +486,7 @@ namespace
             ++newsCount;
         if (newsCount > 0)
         {
-            int const pick = (rand() * newsCount) / 32768;
+            int const pick = (rand() * newsCount) / (RAND_MAX + 1);
             MetaNode<NewsBroadcastProperties>* picked = nullptr;
             int index = 0;
             node = nullptr;

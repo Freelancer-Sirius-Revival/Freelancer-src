@@ -52,11 +52,31 @@
 #include <cstring>
 #include <new>
 
+// Constants local to this file.
+namespace
+{
+    // rand()'s range onto [0, 1).
+    constexpr float RAND_SCALE = 1.0f / (RAND_MAX + 1);
+    // DeformPartDesc::Flags bit: Deformable2 skips LOD 0.
+    constexpr unsigned long DEFORM_PART_SKIP_LOD0 = 0x2;
+    // DeformPartDesc::LODLimit that skins the bones of every LOD.
+    constexpr unsigned long SKIN_ALL_LODS = 0xFFFFFFFF;
+    // DeformPartDesc::LODLimit of the head and hands: LODs below it are skinned; the second value
+    // with "low_character_lod".
+    constexpr unsigned long CHILD_PART_SKINNED_LODS = 2;
+    constexpr unsigned long CHILD_PART_SKINNED_LODS_LOW = 3;
+    // CCharacterHotspot::UpdateScreenRect: the world radius projected around the character's
+    // position, and the hotspot's half width and width as shares of the projected radius.
+    constexpr float HOTSPOT_SPHERE_RADIUS = 1.0f;
+    constexpr float HOTSPOT_HALF_WIDTH_SHARE = 0.6f;
+    constexpr float HOTSPOT_WIDTH_SHARE = 1.2f;
+    // The pixels the name tooltip's anchor sits above the hotspot's top-left corner.
+    constexpr int TOOLTIP_RAISE_PIXELS = 30;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
-    // rand()'s range onto [0, 1): 1 / 32768.
-    const float RAND_SCALE = 1.0f / 32768.0f;
 
     // ResolveBgcsContextToken's result buffer; every exit returns its address. That function is
     // its only reader and writer.
@@ -122,14 +142,14 @@ namespace
 // Retail: 0x00443b60
 void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 {
-    // "low_character_lod" sets Flags bit 1 (Deformable2 skips LOD 0)
-    // and raises the LOD limit of the non-first parts from 2 to 3.
+    // "low_character_lod" sets DEFORM_PART_SKIP_LOD0 and raises the LOD limit of the non-first
+    // parts.
     unsigned long partFlags = 0;
-    unsigned long childLODLimit = 2;
+    unsigned long childLODLimit = CHILD_PART_SKINNED_LODS;
     if (RtcSlider::IsEnabled("low_character_lod"))
     {
-        partFlags = 2;
-        childLODLimit = 3;
+        partFlags = DEFORM_PART_SKIP_LOD0;
+        childLODLimit = CHILD_PART_SKINNED_LODS_LOW;
     }
 
     DeformPartDesc entries[BODYPART_TYPE_COUNT];
@@ -140,7 +160,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         entries[index].Field_0x08 = 0;
         entries[index].Path = nullptr;
         entries[index].Flags = 0;
-        entries[index].LODLimit = 0xFFFFFFFF;
+        entries[index].LODLimit = SKIN_ALL_LODS;
     }
 
     // One entry per bodypart with a mesh; with FileSystem and Name zeroed Deformable2 opens
@@ -164,7 +184,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         entries[count].Field_0x08 = 0;
         entries[count].Path = paths[count];
         entries[count].Flags = partFlags;
-        entries[count].LODLimit = (index == BODYPART_BODY) ? 0xFFFFFFFF : childLODLimit;
+        entries[count].LODLimit = (index == BODYPART_BODY) ? SKIN_ALL_LODS : childLODLimit;
         ++count;
     }
 
@@ -271,7 +291,7 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
     float screenY = 0.0f;
     float radius = 0.0f;
     float depth = 0.0f;
-    if (GetProjectedBoundingSphere(camera, center, 1.0f, screenX, screenY, radius, depth) == 0)
+    if (GetProjectedBoundingSphere(camera, center, HOTSPOT_SPHERE_RADIUS, screenX, screenY, radius, depth) == 0)
     {
         m_Offscreen = 1;
         ScreenRect.Left = 0;
@@ -281,16 +301,16 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
         return;
     }
 
-    // The float constants 0.6f and 1.2f are widened to double.
+    // The float shares are widened to double.
     m_Offscreen = 0;
     int const left = (int)floor((double)screenX -
                                             (double)radius *
-                                                (double)0.6f +
+                                                (double)HOTSPOT_HALF_WIDTH_SHARE +
                                             0.5);
     int const top = (int)(
         floor((double)screenY - (double)radius + 0.5));
     int const width = (int)(
-        floor((double)radius * (double)1.2f + 0.5));
+        floor((double)radius * (double)HOTSPOT_WIDTH_SHARE + 0.5));
     int const height = (int)(
         floor((double)radius + (double)radius + 0.5));
     ScreenRect.Left = left;
@@ -654,7 +674,7 @@ void CCharacterObject::Update(double deltaSeconds)
     }
 
     // Hovered with a name -- the name as a tooltip keyed on this
-    // object, pointing along the view ray through the hotspot's top-left corner 30 pixels up.
+    // object, pointing along the view ray through the hotspot's top-left corner TOOLTIP_RAISE_PIXELS up.
     if (m_Hovered == 0)
         return;
     if (m_DisplayName == nullptr)
@@ -669,7 +689,7 @@ void CCharacterObject::Update(double deltaSeconds)
     CSpaceCamera* const cam = Win3DGetCamera();
     Vector local;
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
-                           (float)(m_Hotspot->ScreenRect.Top - 30));
+                           (float)(m_Hotspot->ScreenRect.Top - TOOLTIP_RAISE_PIXELS));
     Matrix camOrientation = cam->WorldXform.rotation;
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local);

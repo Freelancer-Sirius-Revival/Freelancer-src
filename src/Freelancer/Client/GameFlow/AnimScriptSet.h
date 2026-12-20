@@ -10,9 +10,14 @@
 
 #include "EngBase/IEngineInstance.h"
 
+// No script handle.
+constexpr unsigned long ANIM_SCRIPT_NONE = 0xffffffff;
+// No playback handle.
+constexpr unsigned long ANIM_PLAYBACK_NONE = 0xffffffff;
+
 // The names (MallocStrcpy copies) and durations of one animation script. Script is the script
-// handle (-1 = none), LoadScript the script being enumerated (only valid inside Load) and
-// FillCursor the fill position.
+// handle (ANIM_SCRIPT_NONE = none), LoadScript the script being enumerated (only valid inside
+// Load) and FillCursor the fill position.
 struct AnimScriptSet
 {
     int Count;
@@ -22,7 +27,7 @@ struct AnimScriptSet
     unsigned long LoadScript;
     int FillCursor;
 
-    // Zeroes the table and sets both handles to -1.
+    // Zeroes the table and sets both handles to ANIM_SCRIPT_NONE.
     void Init();
     // The same stores as Init.
     void Reset();
@@ -30,12 +35,13 @@ struct AnimScriptSet
     void Destroy();
     // The index of the name equal to name (strcmp), or -1.
     int Find(char const* name) const;
-    // Takes newScript and, when it is not -1, counts its names, allocates both arrays and fills
+    // Takes newScript and, when it is not ANIM_SCRIPT_NONE, counts its names, allocates both arrays and fills
     // them with the names and their durations. Returns Count.
     int Load(unsigned long newScript);
     // Plays Names[index] of Script on root (PlayScript).
     unsigned long Play(InstanceIndex root, int index);
 };
 
-// Stops the playback *playback, destroys it and sets it to -1. Nothing when it is already -1.
+// Stops the playback *playback, destroys it and sets it to ANIM_PLAYBACK_NONE. Nothing when it
+// is already ANIM_PLAYBACK_NONE.
 void AnimScriptSetStopPlayback(unsigned long* playback);

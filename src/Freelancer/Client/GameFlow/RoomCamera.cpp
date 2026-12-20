@@ -16,6 +16,28 @@
 #include <stddef.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // The ViewRect edges in m_Viewport.
+    constexpr int VIEWPORT_LEFT = 0;
+    constexpr int VIEWPORT_TOP = 1;
+    constexpr int VIEWPORT_RIGHT = 2;
+    constexpr int VIEWPORT_BOTTOM = 3;
+    // InitFromViewRect without a ViewRect: the right and bottom edges of a 640 x 480 surface.
+    constexpr int DEFAULT_VIEWPORT_RIGHT = 639;
+    constexpr int DEFAULT_VIEWPORT_BOTTOM = 479;
+    // InitFromViewRect's provisional far plane, aspect and half-angle tangents.
+    constexpr float DEFAULT_ZFAR = 100000.0f;
+    constexpr float DEFAULT_ASPECT = 4.0f / 3.0f;
+    constexpr float DEFAULT_TAN_HALF_FOV_X = 1.0f;
+    constexpr float DEFAULT_TAN_HALF_FOV_Y = 0.75f;
+    // RoomCameraCreate: the horizontal half-angle in degrees, the near and the far plane.
+    constexpr float ROOM_CAMERA_HALF_FOV_X_DEG = 35.0f;
+    constexpr float ROOM_CAMERA_ZNEAR = 0.25f;
+    constexpr float ROOM_CAMERA_ZFAR = 1000000.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -62,8 +84,8 @@ namespace
     // surface, m_TanHalfFovX / the X plane / m_XScale take its tangent times this factor.
     double HorPlusScale(CRoomCamera const* camera)
     {
-        return WidescreenHorPlusScale((long long)camera->GetViewportEdge(2) -
-                                      camera->GetViewportEdge(0) + 1);
+        return WidescreenHorPlusScale((long long)camera->GetViewportEdge(VIEWPORT_RIGHT) -
+                                      camera->GetViewportEdge(VIEWPORT_LEFT) + 1);
     }
 } // namespace
 
@@ -94,28 +116,28 @@ void CRoomCamera::InitFromViewRect(int const* viewRect4)
     m_YScale = 1.0f;
     m_XScale = -1.0f;
     m_ZNear = 1.0f;
-    m_ZFar = 100000.0f;
-    m_Aspect = 1.3333333730697632f;
-    m_TanHalfFovX = 1.0f;
-    m_TanHalfFovY = 0.75f;
+    m_ZFar = DEFAULT_ZFAR;
+    m_Aspect = DEFAULT_ASPECT;
+    m_TanHalfFovX = DEFAULT_TAN_HALF_FOV_X;
+    m_TanHalfFovY = DEFAULT_TAN_HALF_FOV_Y;
     if (viewRect4 != nullptr)
     {
-        m_Viewport[0] = viewRect4[0];
-        m_Viewport[1] = viewRect4[1];
-        m_Viewport[2] = viewRect4[2];
-        m_Viewport[3] = viewRect4[3];
+        m_Viewport[VIEWPORT_LEFT] = viewRect4[VIEWPORT_LEFT];
+        m_Viewport[VIEWPORT_TOP] = viewRect4[VIEWPORT_TOP];
+        m_Viewport[VIEWPORT_RIGHT] = viewRect4[VIEWPORT_RIGHT];
+        m_Viewport[VIEWPORT_BOTTOM] = viewRect4[VIEWPORT_BOTTOM];
     }
     else
     {
-        m_Viewport[0] = 0;
-        m_Viewport[1] = 0;
-        m_Viewport[2] = 639;
-        m_Viewport[3] = 479;
+        m_Viewport[VIEWPORT_LEFT] = 0;
+        m_Viewport[VIEWPORT_TOP] = 0;
+        m_Viewport[VIEWPORT_RIGHT] = DEFAULT_VIEWPORT_RIGHT;
+        m_Viewport[VIEWPORT_BOTTOM] = DEFAULT_VIEWPORT_BOTTOM;
     }
 
     // The extents are right-left and bottom-top, no +1 here.
-    m_HalfWidth = (float)(m_Viewport[2] - m_Viewport[0]) * 0.5f;
-    m_HalfHeight = (float)(m_Viewport[3] - m_Viewport[1]) * 0.5f;
+    m_HalfWidth = (float)(m_Viewport[VIEWPORT_RIGHT] - m_Viewport[VIEWPORT_LEFT]) * 0.5f;
+    m_HalfHeight = (float)(m_Viewport[VIEWPORT_BOTTOM] - m_Viewport[VIEWPORT_TOP]) * 0.5f;
     m_XScale = m_HalfWidth;
     m_YScale = m_HalfHeight * MINUS_FOUR_THIRDS;
 
@@ -271,9 +293,9 @@ int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const 
         return 0;
 
     const double k = -1.0 / (double)local.z;
-    *outX = (float)(((double)local.x * m_XScale * k + m_Viewport[0]) +
+    *outX = (float)(((double)local.x * m_XScale * k + m_Viewport[VIEWPORT_LEFT]) +
                                m_HalfWidth);
-    *outY = (float)(((double)local.y * m_YScale * k + m_Viewport[1]) +
+    *outY = (float)(((double)local.y * m_YScale * k + m_Viewport[VIEWPORT_TOP]) +
                                m_HalfHeight);
     *outZ = -local.z;
     return 1;
@@ -286,9 +308,9 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
     // Both screen offsets are rounded to float before the orientation is fetched through
     // GetOrientation.
     const float a =
-        (float)((screenX - ((double)m_Viewport[0] + m_HalfWidth)) / m_XScale);
+        (float)((screenX - ((double)m_Viewport[VIEWPORT_LEFT] + m_HalfWidth)) / m_XScale);
     const float b =
-        (float)((screenY - ((double)m_Viewport[1] + m_HalfHeight)) / m_YScale);
+        (float)((screenY - ((double)m_Viewport[VIEWPORT_TOP] + m_HalfHeight)) / m_YScale);
     const Matrix* m = GetOrientation();
 
     // out = M * (A, B, -1), row by row: M01*B, M00*A and M20*A are rounded to floats; M11*B,
@@ -499,7 +521,8 @@ CRoomCamera* RoomCameraCreate()
     MatrixSetIdentity(orientation);
     const Rect viewport(0, 0, (int)g_RenderSurfaceWidth,
                         (int)g_RenderSurfaceHeight);
-    return CRoomCamera::Create(position, orientation, viewport, 35.0f, 0.25f, 1000000.0f);
+    return CRoomCamera::Create(position, orientation, viewport, ROOM_CAMERA_HALF_FOV_X_DEG,
+                              ROOM_CAMERA_ZNEAR, ROOM_CAMERA_ZFAR);
 }
 
 // Retail: 0x00556ca0
@@ -548,8 +571,8 @@ void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
     m_XScale = m_HalfWidth / m_TanHalfFovX;
 
     // Inclusive edges, so both extents get +1 here.
-    const int width = edges[2] - edges[0] + 1;
-    const int height = edges[3] - edges[1] + 1;
+    const int width = edges[VIEWPORT_RIGHT] - edges[VIEWPORT_LEFT] + 1;
+    const int height = edges[VIEWPORT_BOTTOM] - edges[VIEWPORT_TOP] + 1;
     const double edgeAspect = (double)width / (double)height;
     m_Aspect = (float)edgeAspect;
     const double tanY = (double)m_TanHalfFovX / edgeAspect;
