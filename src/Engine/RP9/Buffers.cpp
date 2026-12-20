@@ -657,7 +657,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
         cache.VertexBuffer = nullptr;
         cache.IndexBuffer = nullptr;
         cache.BaseVertex = 0xFFFFFFFF;
-        memset(&cache.Flags, 0, sizeof(cache.Flags));
+        cache.Flags.Dirty = 0;
         return (Genresult)E_FAIL;
     }
 

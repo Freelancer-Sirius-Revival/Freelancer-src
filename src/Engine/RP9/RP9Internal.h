@@ -157,7 +157,6 @@ enum Rp9StreamDirtyFlag : unsigned char
 struct Rp9StreamDirtyFlags
 {
     unsigned char Dirty;
-    unsigned char Reserved[3];
 };
 
 struct Rp9StreamCache
@@ -170,21 +169,19 @@ struct Rp9StreamCache
     Rp9VB* VertexBuffer;
     Rp9IB* IndexBuffer;
     unsigned int BaseVertex;
-    Rp9StreamDirtyFlags Flags; // selection touches Dirty; reset clears all four bytes
+    Rp9StreamDirtyFlags Flags; // selection sets bits of Dirty; reset clears it
 };
 
 struct Rp9TextureStageState
 {
     unsigned long Value;
     unsigned char Valid;
-    unsigned char Reserved[3];
 };
 
 struct Rp9TextureBinding
 {
     void* Handle;
     unsigned char Valid;
-    unsigned char Reserved[3];
 };
 
 struct Rp9TransformCache
@@ -204,7 +201,6 @@ private:
     D3DMATRIX m_Matrix;
     unsigned char m_Committed;
     unsigned char m_ApplyMarker; // combined apply sets this; device submission clears it
-    unsigned char Reserved[2];
 };
 
 struct Rp9DeviceStateCaches
