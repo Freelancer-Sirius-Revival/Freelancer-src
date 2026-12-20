@@ -891,10 +891,9 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                     if (request->Arrival)
                     {
                         // The dock hail handler keeps quiet about each new ship for 30 s.
-                        int const handlerType = GCS_HANDLER_DOCK_HAIL;
                         void* const anyPhantom = nullptr;
                         CGcsDockHailHandler* handler =
-                            static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType));
+                            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
                         for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                         {
                             unsigned int const newShipID = (*it)->SpaceObjID;

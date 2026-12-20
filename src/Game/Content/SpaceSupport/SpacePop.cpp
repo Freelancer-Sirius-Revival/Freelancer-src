@@ -100,7 +100,7 @@ unsigned int g_SpacePopControllerID = 0;
 bool g_SpacePopAttackClamp = false;
 
 // Retail: 0x06f63a80
-SpawnRequest::SpawnRequest(bool arrival, unsigned int zoneList, unsigned int controllerID,
+SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
                              CContentPlayerShip* playerShip,
                              SpaceObjPlacement const& placement, Vector const& velocity,
                              std::vector<SpacePopExclusionSphere> const* exclusionSpheres)

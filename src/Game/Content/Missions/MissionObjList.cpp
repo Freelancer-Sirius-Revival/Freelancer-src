@@ -1332,10 +1332,8 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
     if (m_Op.DockPortIndex == -1 || m_Op.LaunchObjectID == 0)
     {
         unsigned int shipID = ship->SpaceObjID;
-        unsigned int terminalType = (unsigned int)m_Op.TerminalType;
-        if (!GetShipDockingTarget(&shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &terminalType))
+        if (!GetShipDockingTarget(&shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &m_Op.TerminalType))
             return false;
-        m_Op.TerminalType = (TerminalType)terminalType;
     }
     DefaultPriority(&m_Op, ship);
     SetDockEquipment(ship->SpaceObjID, false, false, nullptr);

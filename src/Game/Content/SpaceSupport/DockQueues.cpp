@@ -68,7 +68,7 @@ namespace
     DecompExtended::Registration s_DockingKeysRegistration(DOCKING_KEYS);
 
     // Whether a terminal of this type takes a ship of these classes.
-    bool DoesTerminalFitClasses(unsigned int terminalType, std::vector<unsigned int> const* classIDs)
+    bool DoesTerminalFitClasses(TerminalType terminalType, std::vector<unsigned int> const* classIDs)
     {
         switch (terminalType)
         {
@@ -203,7 +203,7 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int form
 
 // Retail: 0x06f6eca0
 bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dockTargetID,
-                                  int* dockIndex, unsigned int* outTerminalType)
+                                  int* dockIndex, TerminalType* outTerminalType)
 {
     for (std::list<DockQueueEntry>::iterator it = g_DockingShips.begin(); it != g_DockingShips.end();
          ++it)
@@ -398,7 +398,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
     while (wait != g_DockWaitingShips.end())
     {
         int dockIndex = -1;
-        int response = DOCK_HOST_RESPONSE_NO_TERMINAL;
+        DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
         unsigned int targetType = 0;
         if (pub::SpaceObj::GetType(wait->DockTargetID, targetType) == 0)
         {
@@ -422,8 +422,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
                 {
                     CContentShipBase* ship =
                         static_cast<CContentShipBase*>(event.System->FindShip(wait->ShipID));
-                    event.DockType = (unsigned int)(
-                        GetDockTypeForClasses(&wait->DockTargetID, &ship->GetClassIDs()));
+                    event.DockType = GetDockTypeForClasses(&wait->DockTargetID, &ship->GetClassIDs());
                 }
                 event.Speaker = wait->DockTargetID;
                 event.Listener = wait->ShipID;
@@ -453,7 +452,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
         case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
         case DOCK_HOST_RESPONSE_NO_TERMINAL:
             pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, -1,
-                                (DockHostResponse)response);
+                                response);
             wait = g_DockWaitingShips.erase(wait);
             break;
         case DOCK_HOST_RESPONSE_BUSY:
@@ -468,7 +467,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
 
 // FindSystemInfo is not null-tested.
 // Retail: 0x06f6d820
-int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
+DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
                             unsigned int const* dockTargetID, int* dockIndex, bool noTimeout)
 {
     CSystemInfo* system = FindSystemInfo(&systemID);
@@ -479,7 +478,7 @@ int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
     Vector position;
     ship->GetPosition(&position);
     int shipRep = ship->ReputationHandle->GetReputation();
-    int response = CheckDockPermission(&ship->GetClassIDs(), &shipRep, shipID, &position,
+    DockHostResponse response = CheckDockPermission(&ship->GetClassIDs(), &shipRep, shipID, &position,
                                        dockTargetID, dockIndex);
     if (response != DOCK_HOST_RESPONSE_PROCEED)
         return response;
@@ -500,7 +499,7 @@ int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
 // unused.
 // Remove locked-out players from the formation before checking terminal availability.
 // Retail: 0x06f6c920
-int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
+DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
                                 unsigned int const* shipID, Vector const* position,
                                 unsigned int const* dockTargetID, int* dockIndex)
 {
@@ -552,7 +551,7 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
     }
 
     DropPlayersLockedOutOfGate(shipID, dockTargetID);
-    int response = ChooseDockTerminal(classIDs, dockTargetID, position, dockIndex);
+    DockHostResponse response = ChooseDockTerminal(classIDs, dockTargetID, position, dockIndex);
     if (response != DOCK_HOST_RESPONSE_PROCEED)
         return response;
 
@@ -583,7 +582,7 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
 // distance; without a Position a random candidate
 // (rand() * n / 32768, no rand() for one). Every refusal also stores -1.
 // Retail: 0x06f6c580
-int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
+DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
                                unsigned int const* dockTargetID, Vector const* position,
                                int* dockIndex)
 {
@@ -766,7 +765,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
 
 // Server's GetType zeroes the type first, so a failure reads 0.
 // Retail: 0x06f6e420
-int __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
+TerminalType __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
                                   std::vector<unsigned int> const* classIDs)
 {
     unsigned int targetType = 0;
@@ -868,12 +867,12 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
 // mission or random mission ship queues behind the players already waiting. Other ships
 // go to the end.
 // Retail: 0x06f6e110
-int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
+DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* request)
 {
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(request->DockTargetID, targetType);
     int dockIndex = (targetType & OBJ_DOCKING_RING) != 0 ? RING_DOCK_TERMINAL : -1;
-    int const response = TryStartDocking(request->SystemID, &request->ShipID,
+    DockHostResponse const response = TryStartDocking(request->SystemID, &request->ShipID,
                                          &request->DockTargetID, &dockIndex,
                                          request->NoTimeout);
     CSystemInfo* system = FindSystemInfo(&request->SystemID);
@@ -892,8 +891,7 @@ int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
         {
             CContentShipBase* ship =
                 static_cast<CContentShipBase*>(system->FindShip(request->ShipID));
-            event.DockType = (unsigned int)(
-                GetDockTypeForClasses(&request->DockTargetID, &ship->GetClassIDs()));
+            event.DockType = GetDockTypeForClasses(&request->DockTargetID, &ship->GetClassIDs());
         }
         event.Speaker = request->DockTargetID;
         event.Listener = request->ShipID;
@@ -960,7 +958,7 @@ int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
         response == DOCK_HOST_RESPONSE_DENIED_HOSTILE || response == DOCK_HOST_RESPONSE_NO_TERMINAL)
     {
         pub::SpaceObj::Dock(request->ShipID, request->DockTargetID, dockIndex,
-                            (DockHostResponse)response);
+                            response);
     }
     return response;
 }

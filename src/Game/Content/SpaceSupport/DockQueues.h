@@ -87,7 +87,7 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int form
 
 // The first docking entry of *shipID. False when the ship is not docking.
 bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dockTargetID,
-                                  int* dockIndex, unsigned int* outTerminalType);
+                                  int* dockIndex, TerminalType* outTerminalType);
 
 // ActivateEquipment EQINFO_TYPE_DOCKING_LIGHTS on shipID, or with formation on every member
 // of its formation (the ship alone when it has none).
@@ -106,19 +106,19 @@ void __cdecl UpdateDockQueues();
 void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it);
 
 // Ask for a terminal; on DOCK_HOST_RESPONSE_PROCEED the ship enters the docking list.
-int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
+DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
                             unsigned int const* dockTargetID, int* dockIndex, bool noTimeout);
 
 // Gate locks, the player's dock permission and the target's attitude, then
 // ChooseDockTerminal; with DOCK_HOST_RESPONSE_PROCEED a moving target answers
 // DOCK_HOST_RESPONSE_BUSY.
-int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
+DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
                                 unsigned int const* shipID, Vector const* position,
                                 unsigned int const* dockTargetID, int* dockIndex);
 
 // Pick a free terminal of dockTargetID that fits classIDs (the one nearest
 // position, else a random one).
-int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
+DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
                                unsigned int const* dockTargetID, Vector const* position,
                                int* dockIndex);
 
@@ -127,7 +127,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
 
 // TERM_JUMP for a jump gate / hole, TERM_AIRLOCK for an airlock, TERM_RING or 0 for a
 // docking ring, else TERM_BERTH / TERM_MOOR_SMALL / TERM_MOOR_MEDIUM / TERM_MOOR_LARGE or 0.
-int __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
+TerminalType __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
                                   std::vector<unsigned int> const* classIDs);
 
 // FinishDocking passes (0, 1), SpaceSupport msg 0x11 (1, 0): a formation whose leader docks
@@ -154,7 +154,7 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship);
 bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID);
 
 // SpaceSupport message 0x12. Returns the DockHostResponse.
-int HandleDockRequest(pub::Controller::DockRequestMessage const* request);
+DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* request);
 
 // Members of the ship's formation that are players for whom dockTargetID is a
 // locked gate leave the formation.

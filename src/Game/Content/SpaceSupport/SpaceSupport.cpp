@@ -309,12 +309,9 @@ namespace
     // Retail: 0x06f5cda0
     void CSpaceSupport::InitGcs()
     {
-        int type = GCS_HANDLER_DOCK_HAIL;
-        g_GcsHandlers.AddHandler(&type);
-        type = GCS_HANDLER_COMBAT;
-        g_GcsHandlers.AddHandler(&type);
-        type = GCS_HANDLER_FIDGET;
-        g_GcsHandlers.AddHandler(&type);
+        g_GcsHandlers.AddHandler(GCS_HANDLER_DOCK_HAIL);
+        g_GcsHandlers.AddHandler(GCS_HANDLER_COMBAT);
+        g_GcsHandlers.AddHandler(GCS_HANDLER_FIDGET);
 
         SetGcsCategoryInterval(GCS_EVENT_DOCK_GRANTED, 12.0f);
         SetGcsCategoryInterval(GCS_EVENT_FIDGET, 30.0f);
@@ -332,7 +329,7 @@ namespace
         SetGcsCategoryInterval(GCS_EVENT_FRIENDLY_FIRE, 3.0f);
         SetGcsCategoryInterval(GCS_EVENT_LEADER_CHANGED, 3.0f);
 
-        int const categories[] = {
+        GcsEventType const categories[] = {
             GCS_EVENT_DAMAGED, GCS_EVENT_KILLED, GCS_EVENT_IN_SIGHTS, GCS_EVENT_COMBAT_OVER,
             GCS_EVENT_NO_ENGAGE, GCS_EVENT_DRIFT, GCS_EVENT_FLEE, GCS_EVENT_FRIENDLY_FIRE,
             GCS_EVENT_LEADER_CHANGED};
@@ -914,9 +911,8 @@ namespace
         if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
         {
             // The dock hail handler keeps quiet about the ship for 30 s.
-            int const handlerType = GCS_HANDLER_DOCK_HAIL;
             void* const anyPhantom = nullptr;
-            static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
+            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
                 ->SuppressHail(&entry.ShipID, &anyPhantom,
                                CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
         }
@@ -926,7 +922,7 @@ namespace
         pub::SpaceObj::TerminalInfo info;
         pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
         event.Speaker = entry.DockTargetID;
-        event.TerminalType = info.Type;
+        event.DockType = info.Type;
         event.Listener = entry.ShipID;
         event.DockIndex = entry.DockIndex;
         g_GcsConversations.QueueConversation(&event);

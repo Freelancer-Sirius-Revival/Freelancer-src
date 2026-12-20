@@ -196,7 +196,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 if ((targetType & OBJ_DOCKING_RING) != 0)
                     dockIndex = RING_LAUNCH_TERMINAL;
                 int shipRep = params.ReputationHandle->GetReputation();
-                int response = CheckDockPermission(&params.ClassIDs, &shipRep, &LAUNCH_NO_SHIP_ID,
+                DockHostResponse response = CheckDockPermission(&params.ClassIDs, &shipRep, &LAUNCH_NO_SHIP_ID,
                                                    nullptr, dockTargetID, &dockIndex);
                 if (response == DOCK_HOST_RESPONSE_DENIED_HOSTILE || response == DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL)
                 {
@@ -267,10 +267,9 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
                 {
                     // The dock hail handler keeps quiet about this ship for 30 s, for any phantom.
-                    int const handlerType = GCS_HANDLER_DOCK_HAIL;
                     void* const anyPhantom = nullptr;
                     unsigned int shipID = ship->SpaceObjID;
-                    static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
+                    static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
                         ->SuppressHail(&shipID, &anyPhantom,
                                        CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
                 }
@@ -280,7 +279,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 CGcsLaunchEvent event;
                 event.System = params.System;
                 pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
-                event.TerminalType = info.Type;
+                event.DockType = info.Type;
                 event.Speaker = entry.DockTargetID;
                 event.DockIndex = entry.DockIndex;
                 event.Listener = ship->SpaceObjID;

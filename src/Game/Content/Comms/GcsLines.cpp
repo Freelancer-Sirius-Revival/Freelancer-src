@@ -204,7 +204,7 @@ int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out
 
 // Build one part of a ship's spoken identification. Player call signs use the Comm settings.
 // Retail: 0x06eeb210
-FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* object,
+FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CContentSpaceObj* object,
                                               char const* suffix)
 {
     // For an NPC ship the reputation handle is the NPC's name reputation.
@@ -379,7 +379,7 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
 }
 
 // Retail: 0x06eec0c0
-FixedString<0x40> __cdecl MakeDockApproachName(unsigned int dockType, char const* suffix)
+FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const* suffix)
 {
     FixedString<0x40> result;
     result.Clear();
@@ -403,7 +403,8 @@ FixedString<0x40> __cdecl MakeDockApproachName(unsigned int dockType, char const
 }
 
 // Retail: 0x06eec030
-FixedString<0x40> __cdecl MakeFleeReasonName(int reason, unsigned int voiceID)
+FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReason reason,
+                                             unsigned int voiceID)
 {
     switch (reason)
     {
@@ -725,7 +726,7 @@ CContentGuide* GetShipGuide(CContentSpaceObj* ship)
 // Retail: 0x06ed9330
 CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, unsigned int speaker,
                                                  unsigned int listener,
-                                                 unsigned int terminalType)
+                                                 TerminalType terminalType)
     : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
@@ -784,7 +785,7 @@ CGcsLineAck::CGcsLineAck(CSystemInfo* system, unsigned int speaker,
 
 // Retail: 0x06ed6dd0
 CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* system, unsigned int speaker,
-                                         unsigned int listener, unsigned int dockType)
+                                         unsigned int listener, TerminalType dockType)
     : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
@@ -825,7 +826,7 @@ CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* system, unsigned int speak
 // the zero-based index, so terminal 21 still uses a single name.
 // Retail: 0x06ed74d0
 CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speaker,
-                                         unsigned int listener, unsigned int dockType,
+                                         unsigned int listener, TerminalType dockType,
                                          int dockIndex)
     : CGcsLine(system, speaker, listener)
 {
@@ -896,7 +897,7 @@ CGcsLineDockStandby::CGcsLineDockStandby(CSystemInfo* system, unsigned int speak
 
 // Retail: 0x06ed80d0
 CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* system, unsigned int speaker,
-                                       unsigned int listener, unsigned int dockType)
+                                       unsigned int listener, TerminalType dockType)
     : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
@@ -913,7 +914,7 @@ CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* system, unsigned int speaker
 
 // Retail: 0x06ed8450
 CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* system, unsigned int speaker,
-                                               unsigned int listener, unsigned int dockType)
+                                               unsigned int listener, TerminalType dockType)
     : CGcsLine(system, speaker, listener)
 {
     // The ship is not null-tested.
@@ -1533,7 +1534,8 @@ CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* system, unsigned int
 // Retail: 0x06edda20
 CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* system,
                                                    unsigned int speaker,
-                                                   unsigned int listener, int reason)
+                                                   unsigned int listener,
+                                                   pub::AI::CContentCallback::CSNType reason)
     : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
@@ -1567,7 +1569,8 @@ CGcsLineCombatOrderEngage::CGcsLineCombatOrderEngage(CSystemInfo* system,
 // Retail: 0x06eddff0
 CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* system,
                                                          unsigned int speaker,
-                                                         unsigned int listener, int reason)
+                                                         unsigned int listener,
+                                                         pub::AI::CContentCallback::CSNType reason)
     : CGcsLine(system, speaker, listener)
 {
     // CGcsLineCombatNoEngaging with "gcs_combat_order_noengage" and "-".
@@ -1654,7 +1657,8 @@ CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* system, unsigned i
 // Retail: 0x06ededd0
 CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* system,
                                                            unsigned int speaker,
-                                                           unsigned int listener, int reason)
+                                                           unsigned int listener,
+                                                           pub::AI::CContentCallback::FleeReason reason)
     : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
@@ -1688,7 +1692,8 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* system,
 // Retail: 0x06edf160
 CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* system,
                                                        unsigned int speaker,
-                                                       unsigned int listener, int reason)
+                                                       unsigned int listener,
+                                                       pub::AI::CContentCallback::FleeReason reason)
     : CGcsLine(system, speaker, listener)
 {
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))

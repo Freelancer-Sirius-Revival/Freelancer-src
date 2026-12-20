@@ -57,7 +57,7 @@ struct SpawnRequest
     // (SpawnPlacement.cpp): SPAWN_ZONES_AT_SHIP searches the lanes near the ship when its zone
     // is a trade lane and avoids the end rings, any other always takes a middle ring,
     // SPAWN_ZONES_AHEAD drops the 3750 ring offset.
-    unsigned int ZoneList;
+    SpawnZoneList ZoneList;
     unsigned int ControllerID;              // g_SpacePopControllerID
     CContentPlayerShip* PlayerShip;         // the ship the population is for
     SpaceObjPlacement Placement;           // orientation and position
@@ -65,7 +65,7 @@ struct SpawnRequest
     // A copy of the exclusion spheres applicable to this system.
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
-    SpawnRequest(bool arrival, unsigned int zoneList, unsigned int controllerID,
+    SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
                   CContentPlayerShip* playerShip, SpaceObjPlacement const& placement,
                   Vector const& velocity,
                   std::vector<SpacePopExclusionSphere> const* exclusionSpheres);

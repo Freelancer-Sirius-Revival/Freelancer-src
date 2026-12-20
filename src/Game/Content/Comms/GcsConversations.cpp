@@ -89,7 +89,7 @@ CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
     : m_System(event->System)
     , m_Speaker(event->Speaker)
     , m_Listener(event->Listener)
-    , m_TerminalType(event->TerminalType)
+    , m_TerminalType(event->DockType)
 {
     m_Lines.reserve(2);
     if (!AddLine(new CGcsLineLaunchClearance(m_System, m_Speaker, m_Listener, m_TerminalType)))
@@ -465,7 +465,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
         // other announces all clear.
         if (ship->GetFormationLeader()->SpaceObjID % GCS_ORDERING_LEADER_ID_DIVISOR == 0)
             return;
-        int const reason = event->Reason;
+        pub::AI::CContentCallback::CSNType const reason = event->Reason;
         if (reason == 3)
             AddLineOrClear(new CGcsLineCombatRejoiningForm(m_System, ship->SpaceObjID, 0));
         else
@@ -507,7 +507,7 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
     CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
     if (!HasFormationMembers(ship))
         return;
-    int const reason = event->Reason;
+    pub::AI::CContentCallback::CSNType const reason = event->Reason;
     bool orders = false;
     if (IsFormationWingman(ship))
     {
@@ -567,7 +567,7 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
     // A ship flees (the object is not null-tested).
     CContentShipBase* const ship =
         static_cast<CContentShipBase*>(m_System->FindSpaceObj(objectA));
-    int const reason = event->Reason;
+    pub::AI::CContentCallback::FleeReason const reason = event->Reason;
     // Alone it announces its flight.
     if (!HasFormationMembers(ship))
     {

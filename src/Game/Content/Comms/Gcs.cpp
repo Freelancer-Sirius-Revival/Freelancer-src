@@ -35,15 +35,15 @@
 namespace
 {
     // Recent comms per category, newest first.
-    std::map<int, std::list<GcsRecentComm>> s_GcsRecentComms;
+    std::map<GcsEventType, std::list<GcsRecentComm>> s_GcsRecentComms;
     // Minimum interval per category.
-    std::map<int, float> s_GcsCategoryIntervals;
+    std::map<GcsEventType, float> s_GcsCategoryIntervals;
     // Chance per category.
-    std::map<int, float> s_GcsCategoryChances;
+    std::map<GcsEventType, float> s_GcsCategoryChances;
     // Categories open to listeners that are not SpacePop ships.
-    std::map<int, bool> s_GcsListenerCategories;
+    std::map<GcsEventType, bool> s_GcsListenerCategories;
     // The same for speakers.
-    std::map<int, bool> s_GcsSpeakerCategories;
+    std::map<GcsEventType, bool> s_GcsSpeakerCategories;
 
     // The timer id of the recent-hail timers.
     unsigned int const GCS_DOCK_HAIL_TIMER_ID = g_ContentNextUniqueID++;
@@ -60,7 +60,7 @@ namespace
 
     // The handlers by type (GetGcsHandler); the map frees its nodes only, the handlers belong
     // to g_GcsHandlers.
-    std::map<int, CGcsHandler*> s_GcsHandlerMap;
+    std::map<GcsHandlerType, CGcsHandler*> s_GcsHandlerMap;
 
     // The interval of a category without its own; SetGcsDefaultInterval sets it.
     double s_GcsDefaultInterval = 12.0;
@@ -87,43 +87,43 @@ CGcsHandlerSet g_GcsHandlers;
 // =======================================================================================
 
 // Retail: 0x06ee9e10
-int CGcsDockHailEvent::GetType() const
+GcsEventType CGcsDockHailEvent::GetType() const
 {
     return GCS_EVENT_DOCK_HAIL;
 }
 
 // Retail: 0x06ee9660
-int CGcsDockGrantedEvent::GetType() const
+GcsEventType CGcsDockGrantedEvent::GetType() const
 {
     return GCS_EVENT_DOCK_GRANTED;
 }
 
 // Retail: 0x06f5e540
-int CGcsLaunchEvent::GetType() const
+GcsEventType CGcsLaunchEvent::GetType() const
 {
     return GCS_EVENT_LAUNCH;
 }
 
 // Retail: 0x06ee99a0
-int CGcsPlayerObjectEvent::GetType() const
+GcsEventType CGcsPlayerObjectEvent::GetType() const
 {
     return GCS_EVENT_PLAYER_HAIL;
 }
 
 // Retail: 0x06eea860
-int CGcsCombatEvent::GetType() const
+GcsEventType CGcsCombatEvent::GetType() const
 {
     return Type;
 }
 
 // Retail: 0x06f33f80
-int CGcsScanEvent::GetType() const
+GcsEventType CGcsScanEvent::GetType() const
 {
     return Type;
 }
 
 // Retail: 0x06eea870
-int CGcsFidgetEvent::GetType() const
+GcsEventType CGcsFidgetEvent::GetType() const
 {
     return GCS_EVENT_FIDGET;
 }
@@ -261,7 +261,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     if (!m_Enabled)
         return 0.0f;
 
-    int const type = event->GetType();
+    GcsEventType const type = event->GetType();
     CGcsConversation* conversation = nullptr;
     switch (type)
     {
@@ -351,10 +351,10 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
 
 // Create each handler once. The handler set owns the objects in this lookup table.
 // Retail: 0x06ee93f0
-CGcsHandler* __cdecl GetGcsHandler(int const* type)
+CGcsHandler* __cdecl GetGcsHandler(GcsHandlerType type)
 {
     // Find, else create and insert.
-    switch (*type)
+    switch (type)
     {
     case GCS_HANDLER_DOCK_HAIL:
     case GCS_HANDLER_COMBAT:
@@ -364,18 +364,18 @@ CGcsHandler* __cdecl GetGcsHandler(int const* type)
         return nullptr;
     }
 
-    std::map<int, CGcsHandler*>::iterator it = s_GcsHandlerMap.find(*type);
+    std::map<GcsHandlerType, CGcsHandler*>::iterator it = s_GcsHandlerMap.find(type);
     if (it != s_GcsHandlerMap.end())
         return it->second;
 
     CGcsHandler* handler = nullptr;
-    if (*type == GCS_HANDLER_FIDGET)
+    if (type == GCS_HANDLER_FIDGET)
         handler = new CGcsFidgetHandler();
-    else if (*type == GCS_HANDLER_COMBAT)
+    else if (type == GCS_HANDLER_COMBAT)
         handler = new CGcsCombatHandler();
     else
         handler = new CGcsDockHailHandler();
-    s_GcsHandlerMap.insert(std::make_pair(*type, static_cast<CGcsHandler*>(nullptr)))
+    s_GcsHandlerMap.insert(std::make_pair(type, static_cast<CGcsHandler*>(nullptr)))
         .first->second = handler;
     return handler;
 }
@@ -420,7 +420,7 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
 }
 
 // Retail: 0x06ee9740
-void CGcsHandlerSet::AddHandler(int const* type)
+void CGcsHandlerSet::AddHandler(GcsHandlerType type)
 {
     // The handlers are shared by every SpaceSupport instance of the process. A handler that is
     // in the set already stays there once, so that each message (and each dock hail timer)
@@ -443,7 +443,7 @@ CGcsDockHailHandler::~CGcsDockHailHandler()
 }
 
 // Retail: 0x06ea1450
-int CGcsDockHailHandler::GetType() const
+GcsHandlerType CGcsDockHailHandler::GetType() const
 {
     return GCS_HANDLER_DOCK_HAIL;
 }
@@ -746,7 +746,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             event.ObjectA = msg->ObjectID;
             event.ObjectB = msg->TargetID;
             event.Type = GCS_EVENT_NO_ENGAGE;
-            event.Reason = (int)msg->Type;
+            event.Reason = msg->Type;
             g_GcsConversations.QueueConversation(&event);
             return;
         }
@@ -760,7 +760,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             event.ObjectA = msg->ObjectID;
             event.ObjectB = msg->TargetID;
             event.Type = GCS_EVENT_COMBAT_OVER;
-            event.Reason = (int)msg->Type;
+            event.Reason = msg->Type;
             g_GcsConversations.QueueConversation(&event);
             return;
         }
@@ -790,7 +790,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         // A ship turned hostile (help) or a ship in sights (sent by ShipInSightsEvent).
         pub::Controller::ObjectPairMessage const* const msg =
             static_cast<pub::Controller::ObjectPairMessage const*>(parms);
-        int const type =
+        GcsEventType const type =
             messageID == Message::NPC_TURNED_HOSTILE ? GCS_EVENT_HELP : GCS_EVENT_IN_SIGHTS;
         CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
         if (!IsGcsCommAllowed(type, system, msg->ObjectID, msg->OtherID))
@@ -818,7 +818,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         event.ObjectA = msg->ShipID;
         event.ObjectB = 0;
         event.Type = GCS_EVENT_FLEE;
-        event.Reason = (int)msg->Reason;
+        event.Reason = msg->Reason;
         g_GcsConversations.QueueConversation(&event);
         return;
     }
@@ -868,7 +868,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
 }
 
 // Retail: 0x06ee9e10
-int CGcsCombatHandler::GetType() const
+GcsHandlerType CGcsCombatHandler::GetType() const
 {
     return GCS_HANDLER_COMBAT;
 }
@@ -1043,7 +1043,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
 }
 
 // Retail: 0x06ee9660
-int CGcsFidgetHandler::GetType() const
+GcsHandlerType CGcsFidgetHandler::GetType() const
 {
     return GCS_HANDLER_FIDGET;
 }
@@ -1059,26 +1059,26 @@ void __cdecl SetGcsDefaultInterval(double interval)
 }
 
 // Retail: 0x06eeba50
-void __cdecl SetGcsCategoryInterval(int category, float interval)
+void __cdecl SetGcsCategoryInterval(GcsEventType category, float interval)
 {
     // An existing key is kept.
     s_GcsCategoryIntervals.insert(std::make_pair(category, interval));
 }
 
 // Retail: 0x06eebb00
-void __cdecl SetGcsCategoryChance(int category, float chance)
+void __cdecl SetGcsCategoryChance(GcsEventType category, float chance)
 {
     s_GcsCategoryChances.insert(std::make_pair(category, chance));
 }
 
 // Retail: 0x06eebbb0
-void __cdecl EnableGcsSpeakerCategory(int category)
+void __cdecl EnableGcsSpeakerCategory(GcsEventType category)
 {
     s_GcsSpeakerCategories.insert(std::make_pair(category, true));
 }
 
 // Retail: 0x06eebc60
-void __cdecl EnableGcsListenerCategory(int category)
+void __cdecl EnableGcsListenerCategory(GcsEventType category)
 {
     s_GcsListenerCategories.insert(std::make_pair(category, true));
 }
@@ -1086,7 +1086,7 @@ void __cdecl EnableGcsListenerCategory(int category)
 // Check the category's interval against the newest comm within 10 km. Only positions
 // are compared, so a comm in another system can also suppress this one.
 // Retail: 0x06eebd10
-bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int speaker,
+bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsigned int speaker,
                               unsigned int listener)
 {
     // [Comm] npc_chatter false or gcs_clamp on refuses everything.
@@ -1110,7 +1110,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
 
     // Categories 1..4 need the speaker as a ship or a solar: a solar NPC must not be in
     // combat, a ship must not be an NPC ship; a player listener is then always allowed.
-    if (category > 0 && category <= GCS_EVENT_UNUSED_4)
+    if (category > GCS_EVENT_NONE && category <= GCS_EVENT_UNUSED_4)
     {
         CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);
         if (speakerObject == nullptr)
@@ -1152,7 +1152,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
     {
         // Too soon after it (interval strictly above the time since) refuses.
         double const recentTime = (double)nearbyComm->Time;
-        std::map<int, float>::iterator interval = s_GcsCategoryIntervals.find(category);
+        std::map<GcsEventType, float>::iterator interval = s_GcsCategoryIntervals.find(category);
         float const minInterval = interval != s_GcsCategoryIntervals.end()
                                       ? interval->second
                                       : (float)s_GcsDefaultInterval;
@@ -1163,7 +1163,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
     else
     {
         // An interval of exactly -1 turns the category off.
-        std::map<int, float>::iterator interval = s_GcsCategoryIntervals.find(category);
+        std::map<GcsEventType, float>::iterator interval = s_GcsCategoryIntervals.find(category);
         double const minInterval = interval != s_GcsCategoryIntervals.end()
                                        ? (double)interval->second
                                        : s_GcsDefaultInterval;
@@ -1172,7 +1172,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
     }
 
     // rand() * 2^-15 below the category's chance (default 1.0).
-    std::map<int, float>::iterator chanceIt = s_GcsCategoryChances.find(category);
+    std::map<GcsEventType, float>::iterator chanceIt = s_GcsCategoryChances.find(category);
     if (chanceIt != s_GcsCategoryChances.end())
         chance = chanceIt->second;
     double const roll = (double)rand() * (double)(1.0f / 32768.0f);
@@ -1181,7 +1181,7 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
 
 // Remember the ten latest comms per category. A missing speaker uses the listener's position.
 // Retail: 0x06eeb920
-void __cdecl RecordGcsComm(int category, CSystemInfo* system, unsigned int speaker,
+void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, unsigned int speaker,
                            unsigned int listener)
 {
     // The position starts at -0.1 and keeps it when GetLocation fails (the result is not

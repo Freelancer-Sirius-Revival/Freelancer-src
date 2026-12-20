@@ -577,8 +577,7 @@ bool CCargoScanRoute::FindScanTarget()
     return m_TargetID != 0;
 }
 
-void CCargoScanRoute::QueueScanEvent(int type, unsigned int lootTakerID, unsigned int goodID,
-                                     unsigned int response)
+void CCargoScanRoute::QueueScanEvent(GcsEventType type, unsigned int lootTakerID)
 {
     CGcsScanEvent event;
     event.System = m_Ship->GetSystem();
@@ -586,8 +585,6 @@ void CCargoScanRoute::QueueScanEvent(int type, unsigned int lootTakerID, unsigne
     event.Speaker = m_Ship->SpaceObjID;
     event.Listener = m_TargetID;
     event.LootTakerID = lootTakerID;
-    event.CargoGoodID = goodID;
-    event.ScanResponse = response;
     m_CommSpeakerID = m_Ship->SpaceObjID;
     g_GcsConversations.QueueConversation(&event);
 }
@@ -664,7 +661,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         }
         if (IsSameShipOrFormation(m_Ship, acquired->ShipID))
             break;
-        QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired->ShipID, 0, 1);
+        QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired->ShipID);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, acquired->ShipID, true,
                               true, REP_HOSTILE_MAXIMUM);
         break;
@@ -769,7 +766,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             break;
         int const reason = destroyed->Kind;
         if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
-            QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker, 0, 1);
+            QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, taker, true, true,
                               REP_HOSTILE_MAXIMUM);
         break;
@@ -881,7 +878,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         case SCAN_IN_RANGE:
             if (m_ScanAnnounce)
             {
-                QueueScanEvent(GCS_EVENT_SCAN_ANNOUNCE, 0, 0, 1);
+                QueueScanEvent(GCS_EVENT_SCAN_ANNOUNCE, 0);
                 m_State = SCAN_WAIT_STAND_BY;
                 return;
             }
@@ -925,7 +922,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             if (m_Cargo == nullptr)
             {
                 if (m_ScanAnnounce)
-                    QueueScanEvent(GCS_EVENT_SCAN_NOTHING_FOUND, 0, 0, 1);
+                    QueueScanEvent(GCS_EVENT_SCAN_NOTHING_FOUND, 0);
                 Reset();
                 stop = true;
                 break;
@@ -936,28 +933,29 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             m_CargoCount = m_Cargo->Count;
             if (FindContentPlayerStateByShip(&m_TargetID) == nullptr)
             {
-                // An NPC answers through its AI; mission cargo answers 3.
-                int response = 3;
+                // An NPC answers through its AI. Mission cargo gets a neutral response.
+                pub::AI::ScanResponse response = pub::AI::SCAN_RESP_NEUTRAL;
                 if (!m_Cargo->Mission)
                 {
-                    QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0, m_CargoGoodID, 1);
+                    QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
                     response = pub::AI::GetScanResponse(shipID, m_TargetID, m_CargoGoodID);
                 }
                 stop = false;
-                if (response == 0)
+                if (response == pub::AI::SCAN_RESP_NONE)
                 {
                     unsigned short const equipID = m_Cargo->ID;
                     pub::SpaceObj::JettisonEquipment(m_TargetID, equipID, m_CargoCount);
                     m_State = SCAN_JETTISONED;
                 }
-                else if (response >= 1 && response <= 2)
+                else if (response == pub::AI::SCAN_RESP_FRIENDLY ||
+                         response == pub::AI::SCAN_RESP_HOSTILE)
                 {
-                    QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0, 0, (unsigned int)response);
+                    QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0);
                     m_State = SCAN_HOSTILE;
                 }
                 else
                 {
-                    // Mission cargo or an answer above 2 leaves nothing to demand; the scan
+                    // Mission cargo or a neutral answer leaves nothing to demand. The scan
                     // ends as when nothing is found, and the target stays scanned.
                     Reset();
                     stop = true;
@@ -972,7 +970,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             {
                 // A player is asked to jettison it.
                 m_AnswerTimer = 0.0f;
-                QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0, m_CargoGoodID, 1);
+                QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
                 m_State = SCAN_WAIT_DEMAND;
                 stop = true;
             }
@@ -998,7 +996,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
                 Reset();
                 return;
             }
-            QueueScanEvent(GCS_EVENT_SCAN_JETTISONED, 0, 0, 1);
+            QueueScanEvent(GCS_EVENT_SCAN_JETTISONED, 0);
             m_State = SCAN_TRACTORING;
             return;
         }
@@ -1029,7 +1027,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
                 Reset();
                 return;
             }
-            QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0, 0, 1);
+            QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0);
             SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, m_TargetID, true, true,
                                   REP_HOSTILE_MAXIMUM);
             Reset();

@@ -330,8 +330,7 @@ public:
     void HandleTimer(float const* deltaSeconds);
     // A GCS scan event (CGcsScanEvent) of type from the ship to m_TargetID, m_CommSpeakerID =
     // the ship's id, then g_GcsConversations.QueueConversation (its float result is dropped).
-    void QueueScanEvent(int type, unsigned int lootTakerID, unsigned int goodID,
-                        unsigned int response);
+    void QueueScanEvent(GcsEventType type, unsigned int lootTakerID);
 
 private:
     MissionDirectiveList m_Directives;            // the directives Update hands out

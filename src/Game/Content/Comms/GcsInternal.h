@@ -29,7 +29,7 @@ class CGcsLineLaunchClearance : public CGcsLine
 {
 public:
     CGcsLineLaunchClearance(CSystemInfo* system, unsigned int speaker,
-                            unsigned int listener, unsigned int terminalType);
+                            unsigned int listener, TerminalType terminalType);
 };
 
 // "gcs_misc_ack"; needs VOICE_ROLE_MISC_CHATTER.
@@ -49,7 +49,7 @@ class CGcsLineDockRequest : public CGcsLine
 {
 public:
     CGcsLineDockRequest(CSystemInfo* system, unsigned int speaker, unsigned int listener,
-                        unsigned int dockType);
+                        TerminalType dockType);
 };
 
 // The dock refuses a hostile ship ("gcs_dockrequest_responsehostile"),
@@ -66,7 +66,7 @@ class CGcsLineDockGranted : public CGcsLine
 {
 public:
     CGcsLineDockGranted(CSystemInfo* system, unsigned int speaker, unsigned int listener,
-                        unsigned int dockType, int dockIndex);
+                        TerminalType dockType, int dockIndex);
 };
 
 // "Stand by", DOCK_HOST_RESPONSE_BUSY.
@@ -81,7 +81,7 @@ class CGcsLineDockDenied : public CGcsLine
 {
 public:
     CGcsLineDockDenied(CSystemInfo* system, unsigned int speaker, unsigned int listener,
-                       unsigned int dockType);
+                       TerminalType dockType);
 };
 
 // The dock calls a ship that waited in the queue ("gcs_dockrequest_nowcleared").
@@ -89,7 +89,7 @@ class CGcsLineDockNowCleared : public CGcsLine
 {
 public:
     CGcsLineDockNowCleared(CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener, unsigned int dockType);
+                           unsigned int listener, TerminalType dockType);
 };
 
 // A formation leader at a jump gate / hole: "jumpgateopen", "goingto", the target system's
@@ -365,7 +365,8 @@ class CGcsLineCombatNoEngaging : public CGcsLine
 {
 public:
     CGcsLineCombatNoEngaging(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener, int reason);
+                             unsigned int listener,
+                             pub::AI::CContentCallback::CSNType reason);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_askengage".
@@ -390,7 +391,8 @@ class CGcsLineCombatOrderNoEngage : public CGcsLine
 {
 public:
     CGcsLineCombatOrderNoEngage(CSystemInfo* system, unsigned int speaker,
-                                unsigned int listener, int reason);
+                                unsigned int listener,
+                                pub::AI::CContentCallback::CSNType reason);
 };
 
 // "gcs_combat_announce_enemysighted".
@@ -436,7 +438,8 @@ class CGcsLineCombatRetreatTowards : public CGcsLine
 {
 public:
     CGcsLineCombatRetreatTowards(CSystemInfo* system, unsigned int speaker,
-                                 unsigned int listener, int reason);
+                                 unsigned int listener,
+                                 pub::AI::CContentCallback::FleeReason reason);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_combat_announce_flee", the
@@ -445,7 +448,8 @@ class CGcsLineCombatAnnounceFlee : public CGcsLine
 {
 public:
     CGcsLineCombatAnnounceFlee(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener, int reason);
+                               unsigned int listener,
+                               pub::AI::CContentCallback::FleeReason reason);
 };
 
 // "gcs_combat_announce_ff".
@@ -661,10 +665,10 @@ private:
     unsigned int m_Speaker;               // the dock target
     unsigned int m_Listener;              // the ship
     int m_DockIndex;
-    unsigned int m_DockType;
+    TerminalType m_DockType;
     // DockHostResponse: DENIED_HOSTILE, NO_FITTING_TERMINAL, BUSY and PROCEED get an
     // answer, the others none.
-    int m_Response;
+    DockHostResponse m_Response;
     // The ship waited in the dock queue -- only the dock's "now cleared" line is spoken.
     bool m_WaitedInQueue;
 };
@@ -683,7 +687,7 @@ private:
     CSystemInfo* m_System;
     unsigned int m_Speaker;               // the dock
     unsigned int m_Listener;              // the ship
-    unsigned int m_TerminalType;
+    TerminalType m_TerminalType;
 };
 
 // GCS_EVENT_PLAYER_HAIL: a player hails an NPC (CGcsHandlerSet, HAIL). The object's
@@ -784,7 +788,7 @@ public:
 private:
     CSystemInfo* m_System;
     CContentSpaceObj* m_Ship;             // an NPC ship, not null-tested
-    int m_Kind;
+    GcsFidgetKind m_Kind;
 
 private:
     // The status query of GCS_FIDGET_FORMATION_STATUS with more than one member: the

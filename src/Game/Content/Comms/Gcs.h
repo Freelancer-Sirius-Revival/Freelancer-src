@@ -13,6 +13,7 @@
 #pragma once
 
 #include "Common/INIReader.h"
+#include "Common/PubAI.h"
 #include "Server/Controller.h"
 #include "Common/FixedString.h"
 #include "Server/Pub.h"
@@ -79,7 +80,7 @@ enum GcsObjectReference
 // for a dock hail ("gcs_dhail_mbid_trader(s)" / "patrol(lers)" + "_leg" / "_ill"), its
 // formation designation, its number (suffix appended when given) or its number with a dash.
 // Empty for anything else.
-FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* object,
+FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CContentSpaceObj* object,
                                               char const* suffix);
 // The msg_id_prefix of the place spaceObjID stands for -- its docking target's base, or for
 // a jump gate / hole the target system -- followed by "-"; empty when it is neither.
@@ -94,13 +95,14 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
 // The voice line (with "-") of a flee reason: FLEE_REASON_TOUGH
 // "gcs_combat_fleereason_tough", FLEE_REASON_DAMAGED "..._damaged", FLEE_REASON_NO_WEAPONS
 // "..._noweapons", any other "..._other".
-FixedString<0x40> __cdecl MakeFleeReasonName(int reason, unsigned int voiceID);
+FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReason reason,
+                                             unsigned int voiceID);
 // object's space object id is a multiple of 5 (unsigned). The combat conversation lets
 // formation leaders with such ids give orders.
 bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object);
 // "gcs_dockrequest_todock%s" (TERM_BERTH), "..._tomoor%s" (TERM_MOOR_SMALL / _MEDIUM /
 // _LARGE), "..._toland%s" (TERM_RING) formatted with suffix; empty for any other type.
-FixedString<0x40> __cdecl MakeDockApproachName(unsigned int dockType, char const* suffix);
+FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const* suffix);
 
 // ---------------------------------------------------------------------------------------
 // Conversation lines and conversations.
@@ -307,6 +309,7 @@ enum GcsFidgetKind
 // build. QueueConversation builds nothing for GCS_EVENT_UNUSED_4.
 enum GcsEventType
 {
+    GCS_EVENT_NONE = 0,
     GCS_EVENT_DOCK_HAIL = 1,            // dock hail handler: a touched phantom's solar hails
     GCS_EVENT_DOCK_GRANTED = 2,         // CGcsDockConversation
     GCS_EVENT_LAUNCH = 3,               // CGcsLaunchConversation
@@ -337,7 +340,7 @@ enum GcsEventType
 class CGcsEvent
 {
 public:
-    virtual int GetType() const = 0;
+    virtual GcsEventType GetType() const = 0;
 
     CSystemInfo* System = nullptr;
 };
@@ -356,20 +359,20 @@ public:
 class CGcsDockHailEvent : public CGcsObjectEvent
 {
 public:
-    int GetType() const override;
+    GcsEventType GetType() const override;
 };
 
 // Dock and trade lane responses, including refusals and grants from the waiting queue.
 class CGcsDockGrantedEvent : public CGcsObjectEvent
 {
 public:
-    int GetType() const override;
+    GcsEventType GetType() const override;
 
     int DockIndex = -1;
     // The terminal's TerminalInfo::Type, or with index -1 GetDockTypeForClasses.
-    unsigned int DockType = 0;
+    TerminalType DockType = TERM_NONE;
     // DockHostResponse from the dock or trade lane request.
-    int Response = DOCK_HOST_RESPONSE_NO_TERMINAL;
+    DockHostResponse Response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     // A queued grant skips the ship's request. At a jump gate the leader announces the
     // end of the delay before naming the destination.
     bool WaitedInQueue = false;
@@ -379,17 +382,17 @@ public:
 class CGcsLaunchEvent : public CGcsObjectEvent
 {
 public:
-    int GetType() const override;
+    GcsEventType GetType() const override;
 
     int DockIndex = 0;
-    unsigned int TerminalType = 0;       // TerminalInfo::Type
+    TerminalType DockType = TERM_NONE;
 };
 
 // GCS_EVENT_PLAYER_HAIL, built by CGcsHandlerSet for the HAIL message.
 class CGcsPlayerObjectEvent : public CGcsEvent
 {
 public:
-    int GetType() const override;
+    GcsEventType GetType() const override;
 
     CContentPlayerState* Player = nullptr;  // the state of the hailing ship's player
     CContentSpaceObj* Object = nullptr;     // the hailed object
@@ -400,11 +403,11 @@ public:
 class CGcsCombatEvent : public CGcsEvent
 {
 public:
-    int GetType() const override;
+    GcsEventType GetType() const override;
 
     unsigned int ObjectA = 0;           // e.g. the attacker / the ship
     unsigned int ObjectB = 0;           // e.g. the victim / the target
-    int Type = 0;
+    GcsEventType Type = GCS_EVENT_NONE;
 };
 
 // GCS_EVENT_DAMAGED: the victim's relative health.
@@ -418,21 +421,21 @@ public:
 class CGcsCombatOverEvent : public CGcsCombatEvent
 {
 public:
-    int Reason = 0;
+    pub::AI::CContentCallback::CSNType Reason = {};
 };
 
 // GCS_EVENT_NO_ENGAGE: the COMBAT_STATE message's state (1, or CSN_NO_ENGAGE = too tough).
 class CGcsCombatNoEngageEvent : public CGcsCombatEvent
 {
 public:
-    int Reason = 0;
+    pub::AI::CContentCallback::CSNType Reason = {};
 };
 
 // GCS_EVENT_FLEE: the FLEE_REQUEST message's flee reason.
 class CGcsCombatFleeEvent : public CGcsCombatEvent
 {
 public:
-    int Reason = 0;
+    pub::AI::CContentCallback::FleeReason Reason = {};
 };
 
 // GCS_EVENT_SCAN_ANNOUNCE..GCS_EVENT_SCAN_LOOT_TAKEN, built by the patrol_path guide's scan
@@ -440,24 +443,23 @@ public:
 class CGcsScanEvent : public CGcsEvent
 {
 public:
-    int GetType() const override;
+    GcsEventType GetType() const override;
 
-    int Type = 0;
+    GcsEventType Type = GCS_EVENT_NONE;
     unsigned int Speaker = 0;           // the patrol ship
     unsigned int Listener = 0;          // the scanned ship
     unsigned int LootTakerID = 0;       // GCS_EVENT_SCAN_LOOT_TAKEN: the ship that took the loot
-    unsigned int CargoGoodID = 0;       // GCS_EVENT_SCAN_CONTRABAND: the scanned good
-    unsigned int ScanResponse = 0;      // 1; GCS_EVENT_SCAN_RESPONSE: GetScanResponse (1 / 2)
+    // The original also stores the scanned good and the AI's answer. Neither is read.
 };
 
 // GCS_EVENT_FIDGET, built on the stack by CGcsFidgetHandler.
 class CGcsFidgetEvent : public CGcsEvent
 {
 public:
-    int GetType() const override;
+    GcsEventType GetType() const override;
 
     CContentSpaceObj* Ship = nullptr;   // the chattering NPC (a formation leader)
-    int Kind = GCS_FIDGET_SIMPLE;       // GcsFidgetKind
+    GcsFidgetKind Kind = GCS_FIDGET_SIMPLE;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -542,7 +544,7 @@ public:
     virtual ~CGcsHandler() = default;
     // A SpaceSupport message.
     virtual void HandleMessage(pub::Controller::Message messageID, void const* parms) = 0;
-    virtual int GetType() const = 0;
+    virtual GcsHandlerType GetType() const = 0;
 };
 
 // GCS_HANDLER_DOCK_HAIL: a 2500 m phantom around every dockable solar with voice data; a ship
@@ -555,7 +557,7 @@ public:
     // OnSystemUnloaded for every system, then the members.
     ~CGcsDockHailHandler() override;
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
-    int GetType() const override;
+    GcsHandlerType GetType() const override;
 
     // {*phantom, *ship} appended to the recent hails; a SpaceSupport timer removes the oldest
     // after delay seconds. Phantom 0 matches every phantom.
@@ -586,7 +588,7 @@ public:
     // passes; each is recorded and queued. DEATH_FUSE_LIT gets the queued conversation's
     // result as its Lifetime.
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
-    int GetType() const override;
+    GcsHandlerType GetType() const override;
 };
 
 // 2500^2, the squared range of the fidget chatter.
@@ -600,12 +602,12 @@ public:
     // tick may (rand) get a chattering formation leader within 2500 m (GCS_EVENT_FIDGET);
     // the players near that leader count as handled.
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
-    int GetType() const override;
+    GcsHandlerType GetType() const override;
 };
 
 // The handler of *type, created on first use (GcsHandlerType); null for any other type.
 // The map does not own the handlers.
-CGcsHandler* __cdecl GetGcsHandler(int const* type);
+CGcsHandler* __cdecl GetGcsHandler(GcsHandlerType type);
 
 // The handler set SpaceSupport forwards its messages to.
 class CGcsHandlerSet
@@ -621,7 +623,7 @@ public:
 
     // GetGcsHandler(type) appended (null for an unknown type). SpaceSupport adds the three
     // handler types.
-    void AddHandler(int const* type);
+    void AddHandler(GcsHandlerType type);
 
 private:
     std::vector<CGcsHandler*> m_Handlers;
@@ -647,18 +649,18 @@ struct GcsRecentComm
 // Sets the interval of a category without its own.
 void __cdecl SetGcsDefaultInterval(double interval);
 // The minimum interval of category (an existing entry wins).
-void __cdecl SetGcsCategoryInterval(int category, float interval);
+void __cdecl SetGcsCategoryInterval(GcsEventType category, float interval);
 // The chance of category (an existing entry wins).
-void __cdecl SetGcsCategoryChance(int category, float chance);
+void __cdecl SetGcsCategoryChance(GcsEventType category, float chance);
 // Opens category to speakers that are not SpacePop ships.
-void __cdecl EnableGcsSpeakerCategory(int category);
+void __cdecl EnableGcsSpeakerCategory(GcsEventType category);
 // The same for listeners.
-void __cdecl EnableGcsListenerCategory(int category);
+void __cdecl EnableGcsListenerCategory(GcsEventType category);
 
 // Whether a comm of category between speaker and listener may be
 // spoken now.
-bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int speaker,
+bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsigned int speaker,
                               unsigned int listener);
 // Remembers a spoken comm (at most 10 per category, newest first).
-void __cdecl RecordGcsComm(int category, CSystemInfo* system, unsigned int speaker,
+void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, unsigned int speaker,
                            unsigned int listener);
