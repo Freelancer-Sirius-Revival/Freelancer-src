@@ -133,7 +133,7 @@ bool CSrvLoot::Update(float dt)
 
 // Notifies controllers before marking the crate destroyed. A fuse kill can spill cargo.
 // Retail: 0x06cf2660
-bool CSrvLoot::Destroy(int kind, unsigned int objID)
+bool CSrvLoot::Destroy(DestroyType kind, unsigned int objID)
 {
     // Controller message OBJECT_DESTROYED with an empty drop list; read order is id,
     // system id, position.
@@ -317,8 +317,8 @@ void CSrvLoot::SplitStack()
         // Each record starts zeroed (no player to mark, no name id) with CanAITractor set
         // and Mission clear; the rest is written below.
         FLootRecord templateObject = {};
-        templateObject.CanAITractor = 1;
-        templateObject.Mission = 0;
+        templateObject.CanAITractor = true;
+        templateObject.Mission = false;
         records.push_back(templateObject);
         FLootRecord& record = records.back();
 

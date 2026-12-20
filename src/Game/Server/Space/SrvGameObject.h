@@ -69,7 +69,7 @@ public:
     // Zeroes the hull, tells the star system (CStarSystem::OnObjectDestroyed) and calls
     // DestroyNotify(); always returns true. Only kind reaches the system, which tests it
     // against DESTROY_FUSE. The base ignores objID; subclasses report it as the killer's id.
-    virtual bool Destroy(int kind, unsigned int objID);
+    virtual bool Destroy(DestroyType kind, unsigned int objID);
 
     // Sets m_Destroyed, then disconnects the CSimple from m_OwnerSystem unless it is a
     // player's object in single player. CSrvEqObj first drains its dock queue, then runs
@@ -130,11 +130,11 @@ public:
     virtual void SetInDamageCallback(bool in);
 
     // Adds or replaces one invincibility command (keyed by Type) in m_Invincibilities and
-    // recomputes m_Invincible, m_InvincibleFlag and m_MaxHPLoss.
+    // recomputes m_Invincible, m_InvincibleToPlayers and m_MaxHPLoss.
     virtual void SetInvincible(Invincibility const& cmd);
 
-    virtual unsigned char GetInvincibleFlag() const;
-    virtual unsigned char IsInvincible() const;
+    virtual bool IsInvincibleToPlayers() const;
+    virtual bool IsInvincible() const;
     virtual float GetMaxHPLoss() const;
 
     // Object-vs-object collision: relative speed -> Collision::CalcCollisionDamage, handed
@@ -158,7 +158,7 @@ public:
     virtual void ApplyRootDamage(DamageEntry const& entry);
 
     // The invincibility gate: causes >= DAMAGE_CAUSE_WORLD_END are never blocked; otherwise a player
-    // inflictor is checked against m_InvincibleFlag, everything else against m_Invincible.
+    // inflictor is checked against m_InvincibleToPlayers, everything else against m_Invincible.
     virtual bool IsDamageBlocked(DamageList const& damage) const;
 
     // The CObject this wrapper reads and writes: null unless m_Object is a CSimple.
@@ -194,21 +194,21 @@ protected:
     // The active invincibility commands, one per Type, maintained only by SetInvincible.
     std::list<Invincibility> m_Invincibilities;
 
-    // m_Invincible, m_InvincibleFlag and m_MaxHPLoss are the reduction of
+    // m_Invincible, m_InvincibleToPlayers and m_MaxHPLoss are the reduction of
     // m_Invincibilities that SetInvincible recomputes: "any command blocks non-player
     // damage", "any command blocks player damage", and the minimum over the commands of
     // the fraction of max hit points the object may still lose (the floor is 1 - that
     // fraction, see DamageHull). The constructor zeroes the first two and sets
     // m_MaxHPLoss to 1.0f.
-    unsigned char m_Invincible;
-    unsigned char m_InvincibleFlag;
+    bool m_Invincible;
+    bool m_InvincibleToPlayers;
     float m_MaxHPLoss;
 
     // Written only by DestroyNotify() and read only by IsDestroyed(); a one-way latch.
-    unsigned char m_Destroyed;
+    bool m_Destroyed;
 
     // Read by IsInDamageCallback, written by SetInDamageCallback.
-    unsigned char m_InDamageCallback;
+    bool m_InDamageCallback;
 
     // The constructor sets its Cause to PENDING; SetRelativeHealth queues into it and
     // SetInDamageCallback drains it.
@@ -314,7 +314,7 @@ public:
     // batteries that took. equipID is not read.
     int UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatteryArchetype const* battery,
                              int count);
-    bool Destroy(int kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, unsigned int objID) override;
     void DestroyNotify() override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
@@ -472,7 +472,7 @@ private:
     std::list<CServerFuse> m_Fuses;
     // Set by LightFuse the first time a fuse with CServerFuse::m_HasDestroyRoot is lit;
     // gates the controller's DEATH_FUSE_LIT event.
-    unsigned char m_DeathFuseLit;
+    bool m_DeathFuseLit;
 
 public:
     // The CSimple's OwnerPlayer. Defined in SrvEqObj.cpp.
@@ -755,7 +755,7 @@ public:
     void ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel);
 
     void SetDockExitTimer(float value) { m_DockExitTimer = value; }
-    unsigned char GetDockInUse() const { return m_DockInUse; }
+    bool GetDockInUse() const { return m_DockInUse; }
 
     // -----------------------------------------------------------------
     // CSrvShip's own state:
@@ -790,7 +790,7 @@ private:
     float m_DockExitTimer;                  // seconds; armed to 12.0f or 0.0f
     // Set while a request is pending. A response of DOCK_HOST_RESPONSE_BUSY
     // keeps REQUEST_EVENT_DOCK pending.
-    unsigned char m_DockInUse;
+    bool m_DockInUse;
     IObjAffect::CRequestCB* m_PendingRequest; // RequestEvent stores it; RequestReturned calls its OnResult
     // The jettison queue.
     EquipDescList m_Jettison;
@@ -803,7 +803,7 @@ private:
     void const* m_EquipStateData;
     // A one-shot latch. ApplyLaunchInvincibility sets it and calls SetInvincible exactly
     // once until LaunchComplete clears the latch and lifts the protection.
-    unsigned char m_LaunchInvincible;
+    bool m_LaunchInvincible;
     float m_AccumulatedDamage;
     float m_AccumulatedDamageTime;
 
@@ -830,7 +830,7 @@ public:
 
     // -- CSrvSolar's overrides ---------------------------------------------------
     bool Update(float dt) override;
-    bool Destroy(int kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, unsigned int objID) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out) override;
@@ -857,7 +857,7 @@ public:
     unsigned int GetTypeBits() const override;
 
     // CSrvLoot's own overrides. Bodies in src/Game/Server/Space/SrvLoot.cpp.
-    bool Destroy(int kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, unsigned int objID) override;
     bool Update(float dt) override;
     void ApplyDamageList(DamageList& damage) override;
 
@@ -904,7 +904,7 @@ public:
     virtual ~CSrvMine();
 
     unsigned int GetTypeBits() const override;
-    bool Destroy(int kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, unsigned int objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned int const& id) override;
     bool Update(float dt) override;
@@ -961,7 +961,7 @@ public:
     virtual ~CSrvGuided();
 
     unsigned int GetTypeBits() const override;
-    bool Destroy(int kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, unsigned int objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned int const& id) override;
     bool Update(float dt) override;
@@ -1031,7 +1031,7 @@ public:
     CSrvCounterMeasure();
 
     unsigned int GetTypeBits() const override;
-    bool Destroy(int kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, unsigned int objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned int const& id) override;
     bool Update(float dt) override;

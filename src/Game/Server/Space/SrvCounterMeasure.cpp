@@ -133,7 +133,7 @@ void CSrvCounterMeasure::DivertMissiles()
 
 // Only a fuse kill can produce an explosion credited to the countermeasure's owner.
 // Retail: 0x06ce63f0
-bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
+bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
 {
     // The base result is not used.
     CSrvGameObject::Destroy(kind, objID);

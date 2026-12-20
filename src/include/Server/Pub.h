@@ -448,8 +448,8 @@ namespace SrvAsteroid
 
         // The module-internal free functions below operate on the members
         // directly.
-        friend int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
-        friend int SrvAsteroid_UnloadSystem(unsigned int systemID);
+        friend void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
+        friend void SrvAsteroid_UnloadSystem(unsigned int systemID);
         friend void SrvAsteroid_UpdateSystem(IObjDB* db);
         friend void SrvAsteroid_MapSystem(unsigned int systemID);
     };
@@ -458,13 +458,13 @@ namespace SrvAsteroid
     //    (std::map<unsigned int, SrvAsteroidSystem>).
 
     // Multiplayer: CStarSystem::Load, right after CmnAsteroid::Load.
-    // Existing entry -> ++m_RefCount, return 2; otherwise insert a default entry,
-    // ++m_RefCount, m_SystemID = id, Load(path), return 1.
-    int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
+    // Existing entry -> ++m_RefCount; otherwise insert a default entry,
+    // ++m_RefCount, m_SystemID = id, Load(path).
+    void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
 
-    // From CStarSystem::Unload. Missing -> 0; --m_RefCount != 0 -> 2;
-    // else erase -> 1.
-    int SrvAsteroid_UnloadSystem(unsigned int systemID);
+    // From CStarSystem::Unload. Missing -> nothing; else --m_RefCount, and the entry is
+    // erased at zero.
+    void SrvAsteroid_UnloadSystem(unsigned int systemID);
 
     // CStarSystem's step: the system id from db's zone database, then an update of every
     // field entry.

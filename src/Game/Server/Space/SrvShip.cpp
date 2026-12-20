@@ -47,12 +47,12 @@ CSrvShip::CSrvShip()
 {
     DockedObjID = 0;
     m_DockExitTimer = 0.0f;
-    m_DockInUse = 0;
+    m_DockInUse = false;
     m_PendingRequest = nullptr;
     m_JettisonTimer = 0.0f;
     m_PendingBayCloses = 0;
     m_EquipStateData = nullptr;
-    m_LaunchInvincible = 0;
+    m_LaunchInvincible = false;
     m_AccumulatedDamage = 0.0f;
     m_AccumulatedDamageTime = 0.0f;
 }
@@ -94,9 +94,9 @@ void CSrvShip::SetEquipState(EquipState const& state)
 // Retail: 0x06d01110
 void CSrvShip::ApplyLaunchInvincibility()
 {
-    if (m_LaunchInvincible != 0)
+    if (m_LaunchInvincible)
         return;
-    m_LaunchInvincible = 1;
+    m_LaunchInvincible = true;
     Invincibility cmd = {};
     cmd.Type = INVINCIBILITY_LAUNCH;
     cmd.Protect = true;
@@ -299,8 +299,8 @@ void CSrvShip::TickJettison(float dt)
     record.Count = 0;
     record.MarkForPlayer = 0;
     record.NameID = 0;
-    record.CanAITractor = 1;
-    record.Mission = 0;
+    record.CanAITractor = true;
+    record.Mission = false;
 
     record.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
@@ -508,16 +508,14 @@ void CSrvShip::RequestReturned(int requestType, int response, int extra)
         if (!m_PendingRequest->OnResult(requestType, response, extra))
         {
             m_PendingRequest = nullptr;
-            m_DockInUse = 0;
+            m_DockInUse = false;
         }
         return;
     }
     unsigned int ownerPlayer = Csimple()->GetOwnerPlayer();
     unsigned int const id = GetID();
     g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, extra);
-    m_DockInUse = 0;
-    if (requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY)
-        m_DockInUse = 1;
+    m_DockInUse = requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY;
 }
 
 // Retail: 0x06d01f30
@@ -565,10 +563,10 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
 // Retail: 0x06d02000
 int CSrvShip::LaunchComplete(unsigned baseObjID)
 {
-    if (m_LaunchInvincible == 0)
+    if (!m_LaunchInvincible)
         return 0;
 
-    m_LaunchInvincible = 0;
+    m_LaunchInvincible = false;
     Invincibility cmd = {};
     cmd.Type = INVINCIBILITY_LAUNCH;
     cmd.Protect = false;
@@ -789,10 +787,10 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                   int flag, CRequestCB* callback)
 {
-    if (m_DockInUse != 0)
+    if (m_DockInUse)
         return 0;
     m_PendingRequest = callback;
-    m_DockInUse = 1;
+    m_DockInUse = true;
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
@@ -824,7 +822,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
         Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, &msg);
         return 0;
     }
-    m_DockInUse = 0;
+    m_DockInUse = false;
     return 0;
 }
 
@@ -833,7 +831,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
 int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int param3)
 {
     m_PendingRequest = nullptr;
-    m_DockInUse = 0;
+    m_DockInUse = false;
 
     if (requestType == REQUEST_EVENT_DOCK)
     {

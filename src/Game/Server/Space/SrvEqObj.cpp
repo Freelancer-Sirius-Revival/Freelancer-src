@@ -46,7 +46,7 @@
 // Retail: 0x06ce6620
 CSrvEqObj::CSrvEqObj()
     : m_CargoDecayTimer(0.0f)
-    , m_DeathFuseLit(0)
+    , m_DeathFuseLit(false)
 {
 }
 
@@ -953,12 +953,12 @@ bool CSrvEqObj::Update(float dt)
 
 // An AI death fuse can postpone destruction, returning false until the fuse kills the object.
 // Retail: 0x06ce8080
-bool CSrvEqObj::Destroy(int kind, unsigned int objID)
+bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
 {
     // The first destroy only: latch m_DeathFuseLit.
     if (!m_DeathFuseLit)
     {
-        m_DeathFuseLit = 1;
+        m_DeathFuseLit = true;
 
         if (Csimple()->GetOwnerPlayer() == 0)
         {
@@ -1199,14 +1199,14 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     record.Count = 0;
     record.MarkForPlayer = 0;
     record.NameID = 0;
-    record.CanAITractor = 1;
-    record.Mission = 0;
+    record.CanAITractor = true;
+    record.Mission = false;
     record.ContentsArch = arch;
     record.ContentsHitPts = desc.Health * arch->HitPts;
     Archetype::CEquipmentArchetype* const appearance = arch->GetLootAppearance();
     record.Arch = appearance;
     record.HitPts = appearance->HitPts;
-    record.Mission = desc.Mission ? 1 : 0;
+    record.Mission = desc.Mission;
 
     record.Orientation = GetTransform().rotation;
     record.Position = GetPosition();
@@ -1372,7 +1372,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     out.AngularVelocity.y = factor * out.AngularVelocity.y;
     out.AngularVelocity.z = factor * out.AngularVelocity.z;
 
-    out.Mission = equip->IsTemporary() ? 1 : 0;
+    out.Mission = equip->IsTemporary();
     return true;
 }
 
@@ -1427,7 +1427,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
             {
                 // The first fuse that destroys the root: the controller's
                 // DEATH_FUSE_LIT event.
-                m_DeathFuseLit = 1;
+                m_DeathFuseLit = true;
                 DeathFuseLitMessage ev;
                 ev.ObjType = 0;
                 ev.Lifetime = 0.0f;

@@ -52,34 +52,32 @@ SrvAsteroidSystemMap s_SrvAsteroidSystems;
 
 } // namespace
 
-// 2 when the system is already loaded (ref-counted), else 1 after loading.
+// A system that is loaded already only gains a reference.
 // Retail: 0x06d032b0
-int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path)
+void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it != s_SrvAsteroidSystems.end())
     {
         ++it->second.m_RefCount;
-        return 2;
+        return;
     }
     it = s_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
     ++it->second.m_RefCount;
     it->second.m_SystemID = systemID;
     it->second.Load(path);
-    return 1;
 }
 
-// 0 when missing, 2 while still referenced, 1 after the erase.
+// Drops one reference; the last one erases the entry.
 // Retail: 0x06d03410
-int SrvAsteroid_UnloadSystem(unsigned int systemID)
+void SrvAsteroid_UnloadSystem(unsigned int systemID)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it == s_SrvAsteroidSystems.end())
-        return 0;
+        return;
     if (--it->second.m_RefCount != 0)
-        return 2;
+        return;
     s_SrvAsteroidSystems.erase(it);
-    return 1;
 }
 
 // The value of a field entry's cube map: one cube that reported changes and the server

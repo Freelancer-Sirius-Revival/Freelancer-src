@@ -868,7 +868,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         CRmLootRecord* record = static_cast<CRmLootRecord*>(Records.FindByID(destroyed->ObjID));
         if (record == nullptr)
             return true;
-        int const cause = destroyed->Kind;
+        DestroyType const cause = destroyed->Kind;
         if (cause == DESTROY_FUSE || cause == DESTROY_VANISH)
             record->State = RM_RECORD_DESTROYED;
         else

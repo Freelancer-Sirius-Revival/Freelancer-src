@@ -53,7 +53,7 @@ CObserver::CObserver(unsigned int playerID)
     : m_Tracked()
     , m_PendingDamageIDs()
 {
-    m_ShipGone = 0;
+    m_ShipGone = false;
     m_ElapsedTime = 0.0;
     m_PlayerID = playerID;
     m_Position = {0.0f, 0.0f, 0.0f};
@@ -447,7 +447,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
     if (ownerPlayer == m_PlayerID)
         return;
 
-    if (m_ShipGone != 0)
+    if (m_ShipGone)
         return;
 
     if (obj->IsDestroyed())
@@ -475,7 +475,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 // Retail: 0x06cf66f0
 void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj)
 {
-    if (m_ShipGone != 0)
+    if (m_ShipGone)
         return;
     if (!ShouldBeVisible(obj) && info->Dynamic == 0)
         return;
@@ -512,7 +512,7 @@ namespace
 
 // The bool says whether the record was found and dropped.
 // Retail: 0x06cf6820
-bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
+bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind)
 {
     // Built BEFORE the search and reused on every exit.
     ServerDestroyObjectInfo wire;
@@ -645,7 +645,7 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
 // Retail: 0x06cf6bc0
 void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj)
 {
-    if (m_ShipGone != 0)
+    if (m_ShipGone)
         return;
 
     if (obj->IsDestroyed())
@@ -676,7 +676,7 @@ void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload
 void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameObject* const* first,
                                       CSrvGameObject* const* last)
 {
-    if (m_ShipGone != 0)
+    if (m_ShipGone)
         return;
 
     // An empty range skips straight to the send; it does not return.
@@ -716,7 +716,7 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
 void CObserver::CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSrvGameObject* const* first,
                                         CSrvGameObject* const* last)
 {
-    if (m_ShipGone != 0)
+    if (m_ShipGone)
         return;
 
     if (first == nullptr || first == last)
@@ -744,7 +744,7 @@ void CObserver::CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSr
 // Retail: 0x06cf6d60
 void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj)
 {
-    if (m_ShipGone != 0)
+    if (m_ShipGone)
         return;
 
     if (obj->IsDestroyed())
@@ -803,10 +803,10 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
 
     // The latch: the player's own ship (raw slot, no IsValid).
     if (*objID == g_Players[m_PlayerID].ShipObjectID)
-        m_ShipGone = 1;
+        m_ShipGone = true;
 
     // Sent when EITHER the dropped record had been created on the client OR m_ShipGone is set.
-    if (!wasCreatedOnClient && m_ShipGone == 0)
+    if (!wasCreatedOnClient && !m_ShipGone)
         return;
     ServerSystemSwitchOutInfo wire;
     wire.ShipID = *objID;

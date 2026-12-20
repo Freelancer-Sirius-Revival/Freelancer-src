@@ -110,7 +110,7 @@ namespace
 CStarSystem::CStarSystem()
     : m_SystemInfo(nullptr),
       m_Spatial(nullptr),
-      Loaded(0)
+      Loaded(false)
 {
 }
 
@@ -142,8 +142,7 @@ void CStarSystem::Init(unsigned int systemID)
 // Retail: 0x06d06ed0
 void CStarSystem::Load()
 {
-    // Tests for 1, not non-zero (AddPlayer's guard is the one that tests for zero).
-    if (Loaded == 1)
+    if (Loaded)
         return;
 
     // The system's nickname id.
@@ -204,7 +203,7 @@ void CStarSystem::Load()
         ::operator delete(entries);
     }
 
-    Loaded = 1;
+    Loaded = true;
 
     // "This system is now loaded".
     unsigned int eventData = systemID;
@@ -215,11 +214,11 @@ void CStarSystem::Load()
 // Retail: 0x06d07130
 void CStarSystem::Shutdown()
 {
-    if (Loaded == 0)
+    if (!Loaded)
         return;
 
     // Cleared before the event goes out.
-    Loaded = 0;
+    Loaded = false;
 
     unsigned int systemID = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemID);
@@ -284,7 +283,7 @@ namespace
 void CStarSystem::AddPlayer(unsigned int sessionID)
 {
     // Tests for zero here, while Load()'s own guard compares against 1.
-    if (Loaded == 0)
+    if (!Loaded)
         Load();
 
     // The id is tested with ID_VALUE_MASK, not against zero: an id with only the top two bits set
@@ -574,10 +573,10 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
     }
 
     // Single player: the system turns itself off.
-    if (!SinglePlayer() || Loaded == 0)
+    if (!SinglePlayer() || !Loaded)
         return;
 
-    Loaded = 0;
+    Loaded = false;
     unsigned int systemNickname = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     Unload();
@@ -1169,7 +1168,7 @@ void SysDB_Shutdown()
     for (SysDB::SysMapType::iterator it = SysDB::g_SysMap.begin();
          it != SysDB::g_SysMap.end(); ++it)
     {
-        if (it->second.Loaded != 0)
+        if (it->second.Loaded)
             it->second.Shutdown();
     }
     SysDB::g_SysMap.clear();

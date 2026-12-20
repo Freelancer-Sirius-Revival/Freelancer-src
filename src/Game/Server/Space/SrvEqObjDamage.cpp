@@ -635,8 +635,8 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     record.Count = 0;
                     record.MarkForPlayer = 0;
                     record.NameID = 0;
-                    record.CanAITractor = 1;
-                    record.Mission = 0;
+                    record.CanAITractor = true;
+                    record.Mission = false;
                     if (BuildEquipLoot(static_cast<CAttachedEquip const*>(equip), record))
                     {
                         // CARGO_POD_JETTISON drops it in mode 1, anything else
@@ -739,8 +739,8 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                         record.Count = 0;
                         record.MarkForPlayer = 0;
                         record.NameID = 0;
-                        record.CanAITractor = 1;
-                        record.Mission = 0;
+                        record.CanAITractor = true;
+                        record.Mission = false;
                         if (BuildEquipLoot(attached, record))
                         {
                             // Both hit-point fields take Health * ContentsArch

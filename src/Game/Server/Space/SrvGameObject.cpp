@@ -32,11 +32,11 @@
 // Retail: 0x06cee360
 CSrvGameObject::CSrvGameObject()
     : m_LastDamageTime(0.0)
-    , m_Invincible(0)
-    , m_InvincibleFlag(0)
+    , m_Invincible(false)
+    , m_InvincibleToPlayers(false)
     , m_MaxHPLoss(1.0f)
-    , m_Destroyed(0)
-    , m_InDamageCallback(0)
+    , m_Destroyed(false)
+    , m_InDamageCallback(false)
     , m_OwnerSystem(nullptr)
 {
     m_PendingDamage.Cause = DamageCause::PENDING;
@@ -55,7 +55,7 @@ CSrvGameObject::~CSrvGameObject()
 
 // The system sees zero hit points before DestroyNotify sets the destroyed flag.
 // Retail: 0x06cee630
-bool CSrvGameObject::Destroy(int kind, unsigned int objID)
+bool CSrvGameObject::Destroy(DestroyType kind, unsigned int objID)
 {
     Csimple()->SetHitPts(0.0f);
 
@@ -71,7 +71,7 @@ bool CSrvGameObject::Destroy(int kind, unsigned int objID)
 // Retail: 0x06cee670
 void CSrvGameObject::DestroyNotify()
 {
-    m_Destroyed = 1;
+    m_Destroyed = true;
 
     // In single player an object owned by a player stays connected.
     if (SinglePlayer())
@@ -87,7 +87,7 @@ void CSrvGameObject::DestroyNotify()
 // Retail: 0x06cee6d0
 bool CSrvGameObject::IsDestroyed() const
 {
-    return m_Destroyed != 0;
+    return m_Destroyed;
 }
 
 // ---------------------------------------------------------------------------
@@ -356,13 +356,13 @@ CSimple* CSrvGameObject::Csimple() const
 }
 
 // Retail: 0x06ce61a0
-unsigned char CSrvGameObject::GetInvincibleFlag() const
+bool CSrvGameObject::IsInvincibleToPlayers() const
 {
-    return m_InvincibleFlag;
+    return m_InvincibleToPlayers;
 }
 
 // Retail: 0x06ce61b0
-unsigned char CSrvGameObject::IsInvincible() const
+bool CSrvGameObject::IsInvincible() const
 {
     return m_Invincible;
 }
@@ -437,7 +437,7 @@ void CSrvGameObject::ApplyRootDamage(DamageEntry const& entry)
 // Retail: 0x06ce6190
 bool CSrvGameObject::IsInDamageCallback() const
 {
-    return m_InDamageCallback != 0;
+    return m_InDamageCallback;
 }
 
 // The flush SetInDamageCallback and SetRelativeHealth share: a fresh DamageList gets a
@@ -462,7 +462,7 @@ void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 // Retail: 0x06ceefa0
 void CSrvGameObject::SetInDamageCallback(bool in)
 {
-    m_InDamageCallback = in ? 1 : 0;
+    m_InDamageCallback = in;
     // Flush only when clearing, and only with a non-empty m_PendingDamage.
     if (in || m_PendingDamage.Count == 0)
         return;
@@ -476,7 +476,7 @@ bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
     if ((int)damage.Cause >= DAMAGE_CAUSE_WORLD_END)
         return false;
     if (damage.InflictorOwner != 0)
-        return GetInvincibleFlag();
+        return IsInvincibleToPlayers();
     return IsInvincible();
 }
 
@@ -487,7 +487,7 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
 {
     // The command's own values start the reduction.
     m_Invincible = cmd.Protect;
-    m_InvincibleFlag = cmd.FromPlayers;
+    m_InvincibleToPlayers = cmd.FromPlayers;
     m_MaxHPLoss = cmd.MaxHPLoss;
 
     // One pass over every node, no early exit.
@@ -502,10 +502,10 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
             newFlag = false;
             continue;
         }
-        if (m_Invincible == 0)
+        if (!m_Invincible)
             m_Invincible = it->Protect;
-        if (m_InvincibleFlag == 0)
-            m_InvincibleFlag = it->FromPlayers;
+        if (!m_InvincibleToPlayers)
+            m_InvincibleToPlayers = it->FromPlayers;
         // Takes the node's value on <= or unordered: the minimum.
         float const current = m_MaxHPLoss;
         float const node = it->MaxHPLoss;

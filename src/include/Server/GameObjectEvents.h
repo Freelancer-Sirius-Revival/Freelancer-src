@@ -16,18 +16,20 @@
 // Common.dll's instantiation of std::vector<unsigned short> (extern template): without it a
 // user of these records outside Server would instantiate its own copy.
 #include "Common/Fuse.h"
+#include "Server/SpaceObjInfo.h"
 
 class CSrvGameObject;
+enum InvincibilityReason : int;  // IServerTypes.h
 
 // SetInvincible's command, the element of CSrvGameObject::m_Invincibilities. SetInvincible
-// keys the list by Type and reduces the commands into m_Invincible, m_InvincibleFlag and
+// keys the list by Type and reduces the commands into m_Invincible, m_InvincibleToPlayers and
 // m_MaxHPLoss (the smallest MaxHPLoss). CSrvShip::ApplyLaunchInvincibility passes
-// {Type 1, Protect 1, FromPlayers 1, MaxHPLoss 0.0f}.
+// {INVINCIBILITY_LAUNCH, Protect true, FromPlayers true, MaxHPLoss 0.0f}.
 struct Invincibility
 {
-    unsigned int Type;          // list key, InvincibilityReason
-    unsigned char Protect;     // blocks non-player damage   -> m_Invincible
-    unsigned char FromPlayers; // blocks player damage too    -> m_InvincibleFlag
+    InvincibilityReason Type;   // list key
+    bool Protect;               // blocks non-player damage   -> m_Invincible
+    bool FromPlayers;           // blocks player damage       -> m_InvincibleToPlayers
     float MaxHPLoss;            // fraction of max hp that may still be lost -> m_MaxHPLoss
 };
 
@@ -101,8 +103,8 @@ struct FLootRecord
     Vector Position;
     Matrix Orientation;
     Vector AngularVelocity;
-    unsigned char CanAITractor;                        // BuildLoot stores 1
-    unsigned char Mission;                          // EquipDesc::Mission / the CEquip's mission flag
+    bool CanAITractor;                               // BuildLoot stores true
+    bool Mission;                                    // EquipDesc::Mission / the CEquip's mission flag
 };
 
 // OBJECT_DESTROYED (0x39), sent through Server_ControllerDispatch: "this object
@@ -115,7 +117,7 @@ struct ObjectDestroyedMessage
     unsigned int KillerID;                   // Destroy's objID argument
     unsigned int SystemID;                   // the id of m_OwnerSystem; 0 in transit
     unsigned int OwnerPlayer;                // CSrvEqObj: CSimple::m_OwnerPlayer; CSrvLoot: 0
-    int Kind;                                // Destroy's kind argument
+    DestroyType Kind;                        // Destroy's kind argument
     Vector Position;                         // GetPosition()
     // CSrvEqObj fills it through CollectDroppableEquip when Kind == DESTROY_FUSE;
     // CSrvLoot leaves it empty.

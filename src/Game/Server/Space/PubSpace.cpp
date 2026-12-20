@@ -268,8 +268,8 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     }
 
     FLootRecord record = {};
-    record.CanAITractor = 1;
-    record.Mission = 0;
+    record.CanAITractor = true;
+    record.Mission = false;
 
     // outID is written before the record is filled.
     unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
@@ -313,7 +313,7 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
 
     if (system != nullptr)
     {
-        obj->Destroy((int)destroyType, 0);
+        obj->Destroy(destroyType, 0);
         result = 0;
     }
     else
@@ -397,7 +397,7 @@ SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromP
     CStarSystem* system = nullptr;
     if (!Server_FindLiveObject(objID, obj, system)) return PUB_RESULT_NOT_FOUND;
     if (system == nullptr) return PUB_RESULT_NOT_FOUND;
-    outFromPlayers = obj->GetInvincibleFlag();
+    outFromPlayers = obj->IsInvincibleToPlayers();
     outProtect = obj->IsInvincible();
     outMaxHPLoss = obj->GetMaxHPLoss();
     return 0;
@@ -1377,7 +1377,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     if (obj != nullptr)
     {
         ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
-        if (shipRw != nullptr && shipRw->GetDockInUse() != 0)
+        if (shipRw != nullptr && shipRw->GetDockInUse())
         {
             shipRw->RequestReturned(REQUEST_EVENT_DOCK, (int)dockHostResponse, dockPort);
             result = 0;

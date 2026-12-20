@@ -116,9 +116,9 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
             parms.Units = (unsigned int)record->Count;
             parms.NameID = (int)record->NameID;
             parms.ContentsArch = record->ContentsArch;
-            parms.Temporary = record->Mission != 0;
+            parms.Temporary = record->Mission;
             parms.ContentsHitPts = record->ContentsHitPts;
-            parms.CanAITractor = record->CanAITractor != 0;
+            parms.CanAITractor = record->CanAITractor;
 
             lootObject->Init(parms);
 
@@ -770,7 +770,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
 // Ends trade and clears the owner's current ship before notifying observers.
 // Retail: 0x06d0b160
-void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
+void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind)
 {
     unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
 
@@ -1286,8 +1286,8 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
     rec.Count = 0;
     rec.MarkForPlayer = 0;
     rec.NameID = 0;
-    rec.CanAITractor = 1;
-    rec.Mission = 0;
+    rec.CanAITractor = true;
+    rec.Mission = false;
 
     // Allocated before any archetype is looked up, so spent even on the early outs.
     rec.ID = FLIDMaker::GetInstance()->AllocateObjectID();

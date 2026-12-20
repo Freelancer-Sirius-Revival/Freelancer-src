@@ -103,9 +103,9 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
     }
 
     // Single player: the last player out turns the system off.
-    if (!SinglePlayer() || system == nullptr || system->Loaded == 0)
+    if (!SinglePlayer() || system == nullptr || !system->Loaded)
         return;
-    system->Loaded = 0;
+    system->Loaded = false;
     unsigned int systemNickname = system->GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     system->Unload();
@@ -220,7 +220,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
     event.KillerID = 0;
     event.SystemID = 0;
     event.OwnerPlayer = 0;
-    event.Kind = 0;
+    event.Kind = DESTROY_VANISH;
     event.Position = {0.0f, 0.0f, 0.0f};
     event.ObjID = obj->GetID();
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);

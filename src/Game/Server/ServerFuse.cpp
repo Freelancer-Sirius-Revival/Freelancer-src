@@ -999,7 +999,6 @@ void CMakeInvincibleAction::CopyArchProperties(CMakeInvincibleAction const& othe
 }
 
 // INVINCIBILITY_FUSE is the invincibility list key; turning off sets MaxHPLoss to 1.0f.
-// The two padding bytes are zero.
 // Retail: 0x06cff9d0
 void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {

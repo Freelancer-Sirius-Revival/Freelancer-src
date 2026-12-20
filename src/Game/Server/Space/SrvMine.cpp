@@ -222,7 +222,7 @@ bool CSrvMine::Update(float dt)
 
 // Credits the explosion to the mine's owner only on a fuse kill.
 // Retail: 0x06cf3870
-bool CSrvMine::Destroy(int kind, unsigned int objID)
+bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
 {
     // CSrvGameObject's Destroy; its result is not used.
     CSrvGameObject::Destroy(kind, objID);

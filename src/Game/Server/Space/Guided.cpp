@@ -395,7 +395,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
 
 // A countermeasure can destroy the missile without setting off its explosion.
 // Retail: 0x06cf4450
-bool CSrvGuided::Destroy(int kind, unsigned int objID)
+bool CSrvGuided::Destroy(DestroyType kind, unsigned int objID)
 {
     // The base Destroy; its result is not used.
     CSrvGameObject::Destroy(kind, objID);

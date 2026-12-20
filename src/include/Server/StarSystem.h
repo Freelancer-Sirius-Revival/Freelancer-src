@@ -15,6 +15,7 @@
 #include "Common/IObjDB.h"
 #include "Common/MetaList.h"
 #include "Exports.h"
+#include "Server/SpaceObjInfo.h"
 // CRemotePhysicsSimulation: SystemTrackedObject embeds one by value, so the definition
 // has to be visible here and not only in the .cpp.
 #include "Common/RemotePhysics.h"
@@ -189,7 +190,7 @@ private:
     // own ship (PlayerData::ShipObjectID). All the "create this object on the client"
     // notifiers (ship, solar, countermeasure, loot, guided, mine) return silently while it
     // is set. The name is the decomp's.
-    unsigned char m_ShipGone;
+    bool m_ShipGone;
     // The original has a dword here that nothing writes or reads.
     // The observer's own clock. Update accumulates its
     // double argument into it and stamps it (narrowed to float) into every UPDATEOBJECT
@@ -253,7 +254,7 @@ public:
 
     // Return true if a tracking record was removed. Even without one, notify the owner
     // and send destruction of non-waypoint solars.
-    bool OnObjectDestroyed(CSrvGameObject* obj, int kind);
+    bool OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind);
 
     // The per-player FLPACKET_SERVER_DAMAGEOBJECT gate.
     //
@@ -477,8 +478,7 @@ private:
     CObjectList m_Deferred;
 
 public:
-    // Loaded flag (AddPlayer tests it for zero, Load() for one).
-    unsigned char Loaded;
+    bool Loaded;
 
     // The number of players in this system whose id is not excludeID. The only member of
     // the class that Server.dll exports, so it carries SERVER_API itself rather than the
@@ -595,8 +595,7 @@ public:
     void SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single);
 
     // ------------------------------------------------------------------
-    // Load the initial objects before adding the first player. Load tests Loaded against
-    // one and AddPlayer tests it against zero.
+    // Load the initial objects before adding the first player, unless Loaded is set.
     //
     // In order:
     //   PhySys::Startup(system id).
@@ -608,7 +607,7 @@ public:
     //   The BSP spatial partition: NewSpatial("BSP"); when that is not null, one
     //     SpatialEntry {object, position, radius} per solar, handed to AddArray, then
     //     freed.
-    //   Loaded = 1, then controller event SYSTEM_LOADED {system id}.
+    //   Loaded = true, then controller event SYSTEM_LOADED {system id}.
     // ------------------------------------------------------------------
     void Load();
 
@@ -682,7 +681,7 @@ public:
     // kind is the first argument of CSrvGameObject::Destroy; the second (the object id)
     // never reaches here.
     // ------------------------------------------------------------------
-    void OnObjectDestroyed(CSrvGameObject* obj, int kind);
+    void OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind);
 
     // ------------------------------------------------------------------
     // FindSolar: the first object in m_Solars whose CSolar nickname equals *nicknameID

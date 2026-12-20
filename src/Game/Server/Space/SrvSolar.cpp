@@ -105,7 +105,7 @@ bool CSrvSolar::Update(float dt)
 
 // CSrvEqObj's body directly; on success the owning system drops the solar.
 // Retail: 0x06d02d10
-bool CSrvSolar::Destroy(int kind, unsigned int objID)
+bool CSrvSolar::Destroy(DestroyType kind, unsigned int objID)
 {
     if (!CSrvEqObj::Destroy(kind, objID))
         return false;

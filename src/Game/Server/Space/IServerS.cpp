@@ -1106,7 +1106,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
 
 // Raw (unmasked) ship id compare. Turning invincibility on is honoured only for
 // INVINCIBILITY_DOCKING (the ship is in some dockable solar's dock queue) or
-// INVINCIBILITY_CAMERA. The record's pad bytes are zero.
+// INVINCIBILITY_CAMERA.
 // Retail: 0x06cf1380
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible,
                                 InvincibilityReason reason, unsigned int sessionID)
@@ -1116,7 +1116,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
     if (player->ShipObjectID != shipID) return;
 
     Invincibility cmd = {};
-    cmd.Type = (unsigned int)reason;
+    cmd.Type = reason;
     cmd.FromPlayers = invincible;
     cmd.Protect = invincible;
     if (!invincible)
