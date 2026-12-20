@@ -513,9 +513,16 @@ namespace
                 std::strcpy(out, first);
         }
 
+        // Writes an FDUMP warning about malformed text in sourceName.
+        static void WarnSyntax(const char* sourceName, const char* problem)
+        {
+            char message[FDUMP_TEXT_SIZE];
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                    FormatFdumpText(message, "DACOM: INI '%s': %s\n", sourceName, problem));
+        }
+
         // An included file shares the current section and can change it for subsequent keys.
-        // Unexpected input hits a debug break. A key before the first section dereferences the
-        // null m_CurrentSection.
+        // Malformed input gets a warning; a key before the first section is skipped.
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
@@ -541,20 +548,26 @@ namespace
                     {
                         if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, PHRASE_MAX_LENGTH, value) != INI_TOKEN_NEWLINE)
                         {
-                            __debugbreak();
+                            WarnSyntax(sourceName, "a value does not end at the line end");
                             return false;
                         }
                         BuildKey(line, first, tail);
-                        m_CurrentSection->AddKey(line, value);
+                        if (m_CurrentSection == nullptr)
+                            WarnSyntax(sourceName, "a key before the first section is skipped");
+                        else
+                            m_CurrentSection->AddKey(line, value);
                     }
                     else if (tailResult == INI_TOKEN_NEWLINE)
                     {
                         BuildKey(line, first, tail);
-                        m_CurrentSection->AddKey(line, nullptr);
+                        if (m_CurrentSection == nullptr)
+                            WarnSyntax(sourceName, "a key before the first section is skipped");
+                        else
+                            m_CurrentSection->AddKey(line, nullptr);
                     }
                     else
                     {
-                        __debugbreak();
+                        WarnSyntax(sourceName, "a key is followed by neither '=' nor the line end");
                         return false;
                     }
                     break;
@@ -587,7 +600,7 @@ namespace
                     }
                     else if (nameResult != INI_TOKEN_NEWLINE)
                     {
-                        __debugbreak();
+                        WarnSyntax(sourceName, "a section name does not end with ']'");
                         return false;
                     }
                     break;
@@ -595,8 +608,8 @@ namespace
                 case INI_TOKEN_NEWLINE:
                     break;
                 default:
-                    // A stray ']' or '=', or INI_TOKEN_OVERFLOW: a debug break, then keep going.
-                    __debugbreak();
+                    // A stray ']' or '=', or INI_TOKEN_OVERFLOW: a warning, then keep going.
+                    WarnSyntax(sourceName, "a stray ']' or '=', or a word that is too long");
                     break;
                 }
                 token = lexer.Next();

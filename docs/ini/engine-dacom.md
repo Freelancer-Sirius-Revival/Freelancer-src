@@ -31,7 +31,7 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 * The first `=` separates the key from the value. Additional equals signs belong to the value. On both sides, runs of spaces and tabs collapse to one space. Each side can hold about 1 KB.
 * A line without `=` is a bare key with no value (the form used for the DLL names in `[Libraries]` and the component names in `[System]`, `[Engine]`, `[RenderManager]`).
 * `@include <file>` reads another file at that point. Relative paths start in the directory containing the include directive. The parser silently skips a missing file.
-* A key before the first section header dereferences a null section and crashes (as in the original). A stray `]` or unexpected token triggers a debug break.
+* A key before the first section header is skipped with an FDUMP warning (the original crashes). A stray `]`, `=` or an overlong word is skipped with a warning; a value or section name that does not end where it should ends the parse of that file with a warning (the original stops at a debug break).
 
 **Lookup rules.**
 
