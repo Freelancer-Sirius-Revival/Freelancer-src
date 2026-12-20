@@ -157,13 +157,13 @@ namespace
     {
         // Always through the interface on both sides. The two locals of the centered radius
         // pair start at zero.
-        dest->SetTransform((long)instance, source->GetTransform((long)instance));
+        dest->SetTransform(ToIndex(instance), source->GetTransform(ToIndex(instance)));
         float radius = 0.0f;
         Vector center = {0.0f, 0.0f, 0.0f};
-        source->GetCenteredRadius((long)instance, &radius, &center);
-        dest->SetCenteredRadius((long)instance, radius, center);
-        const unsigned long user = source->GetInstanceFlags((long)instance);
-        dest->SetInstanceFlags((long)instance, user);
+        source->GetCenteredRadius(ToIndex(instance), &radius, &center);
+        dest->SetCenteredRadius(ToIndex(instance), radius, center);
+        const unsigned long user = source->GetInstanceFlags(ToIndex(instance));
+        dest->SetInstanceFlags(ToIndex(instance), user);
     }
 } // namespace
 
@@ -173,8 +173,8 @@ namespace
 Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex instanceIndex,
                                                         IEngineInstance* transform)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return GR_OK;
     bool const ownedOldTransform = (instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0;
     IEngineInstance* old = instance->Callbacks;

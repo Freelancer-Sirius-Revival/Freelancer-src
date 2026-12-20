@@ -56,5 +56,5 @@ public:
 
 private:
     // The cached lookup every IHardpoint / IEngineComponent method makes (HardpointObject.cpp).
-    HardpointMap::iterator Lookup(ArchetypeHandle* handle);
+    HardpointMap::iterator Lookup(ArchetypeIndex archetype);
 };

@@ -108,7 +108,7 @@ void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* center, 
 {
     if (selfOnly != 0)
     {
-        Callbacks->SetCenteredRadius((long)this, extent, *center);
+        Callbacks->SetCenteredRadius(ToIndex(this), extent, *center);
         InvalidateExtentChain(selfOnly);
         return;
     }
@@ -120,7 +120,7 @@ void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* center, 
 // Retail: 0x0661ed40
 void EngineInstance::GetOwnExtent(float* outExtent, Vector* outVec)
 {
-    Callbacks->GetCenteredRadius((long)this, outExtent, outVec);
+    Callbacks->GetCenteredRadius(ToIndex(this), outExtent, outVec);
 }
 
 // Walk up the parents, writing -1 to Extent until one already holds -1 (compared bit for
@@ -172,7 +172,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
         return;
     }
 
-    const Transform* worldXf = &Callbacks->GetTransform((long)this);
+    const Transform* worldXf = &Callbacks->GetTransform(ToIndex(this));
     float ownR = 0.0f;
     Vector ownLocal;
     GetOwnExtent(&ownR, &ownLocal);
@@ -192,7 +192,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
     EngineInstance* child = FirstChild;
     while (child != nullptr)
     {
-        const Transform& childXf = child->Callbacks->GetTransform((long)child);
+        const Transform& childXf = child->Callbacks->GetTransform(ToIndex(child));
         float childR = 0.0f;
         Vector childLocal;
         child->ComputeInstanceExtent(1, &childR, &childLocal);
@@ -230,7 +230,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
     child = FirstChild;
     while (child != nullptr)
     {
-        const Transform& childXf = child->Callbacks->GetTransform((long)child);
+        const Transform& childXf = child->Callbacks->GetTransform(ToIndex(child));
         float childR = 0.0f;
         Vector childLocal;
         child->ComputeInstanceExtent(1, &childR, &childLocal);
@@ -261,7 +261,7 @@ namespace
     // The transform's JointChanged; its result decides whether EngineWalkDirtyChildren recurses.
     unsigned char MarkInstanceWorldDirty(EngineInstance* instance)
     {
-        return (unsigned char)instance->Callbacks->JointChanged((long)instance);
+        return (unsigned char)instance->Callbacks->JointChanged(ToIndex(instance));
     }
 
     // Recurse only into branches whose callback requests propagation.
@@ -286,11 +286,11 @@ unsigned char EngineInstance::ComposeWorld()
     if (Parent == nullptr)
         return 0;
     const unsigned long applied = ApplyJointToLocal(0);
-    const Transform& parentWorld = Parent->Callbacks->GetTransform((long)Parent);
+    const Transform& parentWorld = Parent->Callbacks->GetTransform(ToIndex(Parent));
     Transform composed;
     MathEngineCached(s_ComposeMath)->MulTransform(composed, parentWorld, LocalTransform);
     Transform copy = composed;
-    Callbacks->SetTransform((long)this, copy);
+    Callbacks->SetTransform(ToIndex(this), copy);
     if ((applied & 0xFF) != 0)
     {
         InvalidateExtentChain(1);
@@ -308,8 +308,8 @@ InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* nameKey,
 {
     ArchetypeName* name = nameKey;
     ArchetypeIndex handle = CreateArchetypeHandle(name, fileSystem);
-    if (handle == (ArchetypeIndex)INVALID_ARCHETYPE)
-        return (InstanceIndex)INVALID_INSTANCE;
+    if (handle == INVALID_ARCHETYPE_INDEX)
+        return INVALID_INSTANCE_INDEX;
     InstanceIndex instance = CreateInstance(handle, transform);
     ReleaseHandle(handle);
     return instance;
@@ -318,13 +318,13 @@ InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* nameKey,
 // A leaf holds its own archetype reference. Only compound roots enter the update list.
 EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks)
 {
-    AddRefHandle((ArchetypeIndex)handle);
+    AddRefHandle(ToIndex(handle));
     EngineInstance* instance = AllocEngineInstance(handle);
-    SetInstanceTransform((InstanceIndex)instance, callbacks);
+    SetInstanceTransform(ToIndex(instance), callbacks);
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->CreateInstance((InstanceIndex)instance, (ArchetypeIndex)handle);
-    instance->Callbacks->CreateInstance((long)instance);
+        AsEngineComponent(node->Object)->CreateInstance(ToIndex(instance), ToIndex(handle));
+    instance->Callbacks->CreateInstance(ToIndex(instance));
     return instance;
 }
 
@@ -333,16 +333,16 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
 InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex archetypeIndex,
                                                       IEngineInstance* transform)
 {
-    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetypeIndex);
-    if (!IsValidArchetype(handle))
-        return (InstanceIndex)INVALID_INSTANCE;
+    ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
+    if (handle == nullptr)
+        return INVALID_INSTANCE_INDEX;
     if (handle->Children.empty())
-        return (InstanceIndex)CreateLeafInstance(handle, transform);
+        return ToIndex(CreateLeafInstance(handle, transform));
 
     EngineInstance* root = CreateInstanceTree(handle, transform);
     if (root != INVALID_INSTANCE)
-        root->Callbacks->CreateInstance((InstanceIndex)root);
-    return (InstanceIndex)root;
+        root->Callbacks->CreateInstance(ToIndex(root));
+    return ToIndex(root);
 }
 
 // Destroy children first. Notify callbacks before unlinking and releasing the instance.
@@ -351,19 +351,19 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
 {
     while (instance->FirstChild != nullptr)
         DestroyInstanceBody(instance->FirstChild);
-    instance->Callbacks->DestroyInstance((long)instance);
+    instance->Callbacks->DestroyInstance(ToIndex(instance));
     if (instance->Parent != nullptr)
         instance->Parent->UnlinkChild(instance);
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->DestroyInstance((InstanceIndex)instance);
+        AsEngineComponent(node->Object)->DestroyInstance(ToIndex(instance));
     if ((instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && instance->Callbacks != nullptr)
         static_cast<CInstanceTransform*>(instance->Callbacks)->Free();
     instance->Callbacks = nullptr;
     EraseRootInstance(instance);
-    ReleaseHandle((ArchetypeIndex)instance->Archetype);
+    ReleaseHandle(ToIndex(instance->Archetype));
     if (instance->ParentArchetype != nullptr)
-        ReleaseHandle((ArchetypeIndex)instance->ParentArchetype);
+        ReleaseHandle(ToIndex(instance->ParentArchetype));
     g_InstancePool.Free(instance);
 }
 
@@ -371,8 +371,8 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
 // Retail: 0x06621830
 Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return (Genresult)instanceIndex;
     // A second destroy is detectable until the pool reuses this slot.
     if (instance->Callbacks == nullptr)
@@ -394,7 +394,7 @@ void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* deltaBi
 {
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->UpdateInstance((InstanceIndex)instance, deltaBits);
+        AsEngineComponent(node->Object)->UpdateInstance(ToIndex(instance), deltaBits);
 }
 
 // Components see the updated parent before its children receive their world transforms.
@@ -434,8 +434,8 @@ Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* deltaBits)
 Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex instanceIndex, unsigned long flags,
                                                   void* deltaBits)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return GR_OK;
     if ((flags & INSTANCE_UPDATE_SKIP_ANCESTORS) == 0)
         EngineComposeAncestors(instance);
@@ -463,11 +463,11 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
                                                    InstanceIndex childIndex,
                                                      const unsigned long* payload)
 {
-    EngineInstance* parent = reinterpret_cast<EngineInstance*>(parentIndex);
-    EngineInstance* child = reinterpret_cast<EngineInstance*>(childIndex);
-    if (!IsValidInstance(parent))
+    EngineInstance* parent = InstanceFromIndex(parentIndex);
+    EngineInstance* child = InstanceFromIndex(childIndex);
+    if (parent == nullptr)
         return 0;
-    if (!IsValidInstance(child))
+    if (child == nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
@@ -492,7 +492,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
     parent->ConnectChild(child, payload);
     if (parent->ChildCount == 1 && parent->Parent == nullptr)
         InsertRootInstance(parent);
-    UpdateInstance((InstanceIndex)child, 0, nullptr);
+    UpdateInstance(ToIndex(child), 0, nullptr);
     return 1;
 }
 
@@ -501,9 +501,9 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
 unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
                                                     InstanceIndex childIndex)
 {
-    EngineInstance* parent = reinterpret_cast<EngineInstance*>(parentIndex);
-    EngineInstance* child = reinterpret_cast<EngineInstance*>(childIndex);
-    if (!IsValidInstance(child))
+    EngineInstance* parent = InstanceFromIndex(parentIndex);
+    EngineInstance* child = InstanceFromIndex(childIndex);
+    if (child == nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
@@ -546,14 +546,13 @@ namespace
 // Retail: 0x066222a0
 InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (instance == INVALID_INSTANCE)
+    if (instanceIndex == INVALID_INSTANCE_INDEX)
     {
         if (m_Instances.empty())
-            return (InstanceIndex)INVALID_INSTANCE;
+            return INVALID_INSTANCE_INDEX;
         return m_Instances.begin()->first;
     }
-    const long key = EngineInstanceKey(instance);
+    const long key = EngineInstanceKey(InstanceFromIndex(instanceIndex));
     EngineInstanceMap::iterator it;
     if (m_InstanceCacheValid != 0 && m_CachedInstance->first == key)
     {
@@ -569,10 +568,10 @@ InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex instance
         }
     }
     if (it == m_Instances.end())
-        return (InstanceIndex)INVALID_INSTANCE;
+        return INVALID_INSTANCE_INDEX;
     ++it;
     if (it == m_Instances.end())
-        return (InstanceIndex)INVALID_INSTANCE;
+        return INVALID_INSTANCE_INDEX;
     return it->first;
 }
 
@@ -610,8 +609,8 @@ void EngineInstance::StoreJointState(unsigned long first, const float* values, u
 unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
                                                       unsigned long index, float* out)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance) || instance->Parent == nullptr || out == nullptr)
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr || instance->Parent == nullptr || out == nullptr)
         return 0;
     if (index != 0)
     {
@@ -632,8 +631,8 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceInde
                                                       unsigned long index,
                                                       const float* values)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance) || instance->Parent == nullptr || values == nullptr)
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr || instance->Parent == nullptr || values == nullptr)
         return 0;
     if (index != 0)
     {
@@ -666,7 +665,7 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceInde
 void CEngineObject::ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line)
 {
     NameKey name;
-    const char* archetype = GetArchetypeName(&name, (ArchetypeIndex)handle)->Name;
+    const char* archetype = GetArchetypeName(&name, ToIndex(handle))->Name;
     char message[0x2000];
     _snprintf(message, sizeof(message), "Unable to find %s part '%s' in archetype '%s'",
               role, part, TextOrEmpty(archetype));
@@ -684,15 +683,15 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
     PartInstanceMap parts;
     for (ArchetypeChild& part : handle->Children)
     {
-        EngineInstance* instance =
-            reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)part.Handle, callbacks));
-        if (instance == INVALID_INSTANCE)
+        const InstanceIndex created = CreateInstance(ToIndex(part.Handle), callbacks);
+        if (created == INVALID_INSTANCE_INDEX)
             continue;
+        EngineInstance* instance = InstanceFromIndex(created);
 
         instance->ParentArchetype = handle;
         instance->PartChild = &part;
         parts[part.CRC] = instance;
-        AddRefHandle((ArchetypeIndex)handle);
+        AddRefHandle(ToIndex(handle));
 
         // Only the first successful part borrows the caller's transform.
         callbacks = nullptr;

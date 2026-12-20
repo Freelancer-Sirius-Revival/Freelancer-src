@@ -80,8 +80,8 @@ struct HardpointRecord
     HardpointRecord& operator=(HardpointRecord const& other) = delete;
 };
 
-// One list of records per archetype handle, in a map keyed by the handle as a signed int (the
-// destructor prints it with %d).
+// One list of records per archetype, in a map keyed by the archetype id (the destructor prints
+// it with %d).
 typedef std::list<HardpointRecord> HardpointList;
 typedef std::map<long, HardpointList> HardpointMap;
 
@@ -167,6 +167,32 @@ public:
 // The invalid archetype and instance handles as record pointers.
 ArchetypeHandle* const INVALID_ARCHETYPE = reinterpret_cast<ArchetypeHandle*>(INVALID_ARCHETYPE_INDEX);
 EngineInstance* const INVALID_INSTANCE = reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
+
+// The record behind an id; null for the invalid id. An id is the record's address.
+inline EngineInstance* InstanceFromIndex(InstanceIndex index)
+{
+    if (index == INVALID_INSTANCE_INDEX)
+        return nullptr;
+    return reinterpret_cast<EngineInstance*>(index);
+}
+
+inline ArchetypeHandle* ArchetypeFromIndex(ArchetypeIndex index)
+{
+    if (index == INVALID_ARCHETYPE_INDEX)
+        return nullptr;
+    return reinterpret_cast<ArchetypeHandle*>(index);
+}
+
+// The id of a record; a null record gives the id 0.
+inline InstanceIndex ToIndex(const EngineInstance* instance)
+{
+    return (InstanceIndex)instance;
+}
+
+inline ArchetypeIndex ToIndex(const ArchetypeHandle* handle)
+{
+    return (ArchetypeIndex)handle;
+}
 
 // The pools of instances (EngineInstance.cpp), engine-owned transforms (InstanceTransform.cpp)
 // and archetype handles (EngineArchetype.cpp). Each starts empty with a limit of 0x40 cached

@@ -449,11 +449,11 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
 // Retail: 0x066218a0
 ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
-        return (ArchetypeIndex)INVALID_ARCHETYPE;
-    AddRefHandle((ArchetypeIndex)instance->Archetype);
-    return (ArchetypeIndex)instance->Archetype;
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
+        return INVALID_ARCHETYPE_INDEX;
+    AddRefHandle(ToIndex(instance->Archetype));
+    return ToIndex(instance->Archetype);
 }
 
 // Only INVALID_INSTANCE is tested. Returns 0.
@@ -461,10 +461,9 @@ ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex insta
 Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex instanceIndex,
                                                               IEngineInstance** out)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
     *out = nullptr;
-    if (instance != INVALID_INSTANCE)
-        *out = instance->Callbacks;
+    if (instanceIndex != INVALID_INSTANCE_INDEX)
+        *out = InstanceFromIndex(instanceIndex)->Callbacks;
     return GR_OK;
 }
 
@@ -473,14 +472,13 @@ Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inst
 Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex instanceIndex, const char* iid,
                                                  void** out)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
     *out = nullptr;
-    if (instance == INVALID_INSTANCE || iid == nullptr)
+    if (instanceIndex == INVALID_INSTANCE_INDEX || iid == nullptr)
         return GR_INVALID_PARMS;
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
-        const Genresult result = AsEngineComponent(node->Object)->QueryInstance((InstanceIndex)instance, iid, out);
+        const Genresult result = AsEngineComponent(node->Object)->QueryInstance(instanceIndex, iid, out);
         if (result >= 0)
             return GR_OK;
     }
@@ -491,8 +489,8 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex instanceIndex, co
 // Retail: 0x06621a40
 Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex instanceIndex, void* value)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance != nullptr)
         instance->UserData = value;
     return GR_OK;
 }
@@ -500,8 +498,8 @@ Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex instanceInd
 // Retail: 0x06621a60
 void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return nullptr;
     return instance->UserData;
 }
@@ -512,8 +510,8 @@ Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex instanceIndex
                                                      unsigned long flags, float extent,
                                                       const Vector* center)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return GR_OK;
     instance->SetExtentAndInvalidate(extent, center, (unsigned char)(flags & INSTANCE_EXTENT_SELF));
     return GR_OK;
@@ -525,8 +523,8 @@ Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex instanceIndex
                                                      unsigned long flags,
                                                       float* outExtent, Vector* outCenter)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
     {
         *outExtent = -1.0f;
         outCenter->z = 0.0f;
@@ -546,20 +544,20 @@ Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex instanceIndex
 void DACOM_API CEngineObject::SetInstancePosition(InstanceIndex instanceIndex,
                                                   const Vector* position)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return;
-    instance->Callbacks->SetPosition((long)instance, *position);
+    instance->Callbacks->SetPosition(ToIndex(instance), *position);
 }
 
 // The transform's GetPosition; the identity's translation for an invalid instance.
 // Retail: 0x06621b40
 const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return &g_IdentityTransform.translation;
-    return &instance->Callbacks->GetPosition((long)instance);
+    return &instance->Callbacks->GetPosition(ToIndex(instance));
 }
 
 // The transform's SetOrientation.
@@ -567,40 +565,40 @@ const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex instanc
 void DACOM_API CEngineObject::SetInstanceOrientation(InstanceIndex instanceIndex,
                                                      const Matrix* rows)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return;
-    instance->Callbacks->SetOrientation((long)instance, *rows);
+    instance->Callbacks->SetOrientation(ToIndex(instance), *rows);
 }
 
 // The transform's GetOrientation; the identity rotation for an invalid instance.
 // Retail: 0x06621ba0
 const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return &g_IdentityTransform.rotation;
-    return &instance->Callbacks->GetOrientation((long)instance);
+    return &instance->Callbacks->GetOrientation(ToIndex(instance));
 }
 
 // The transform's SetTransform.
 // Retail: 0x06621bd0
 void DACOM_API CEngineObject::SetInstanceMatrix(InstanceIndex instanceIndex, const Transform* xform)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return;
-    instance->Callbacks->SetTransform((long)instance, *xform);
+    instance->Callbacks->SetTransform(ToIndex(instance), *xform);
 }
 
 // The transform's GetTransform; the identity itself for an invalid instance.
 // Retail: 0x06621c00
 const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return &g_IdentityTransform;
-    return &instance->Callbacks->GetTransform((long)instance);
+    return &instance->Callbacks->GetTransform(ToIndex(instance));
 }
 
 // Returns the zero translation of the identity, not the matrix. GetIdentityMatrix2 has the
@@ -623,21 +621,21 @@ float* DACOM_API CEngineObject::GetIdentityMatrix2(void* param1)
 // Retail: 0x06621c40
 void DACOM_API CEngineObject::SetTransformUser(InstanceIndex instanceIndex, unsigned long userValue)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
     void* user = (void*)userValue;
-    if (!IsValidInstance(instance))
+    if (instance == nullptr)
         return;
-    instance->Callbacks->SetInstanceFlags((long)instance, (unsigned long)user);
+    instance->Callbacks->SetInstanceFlags(ToIndex(instance), (unsigned long)user);
 }
 
 // The transform's GetInstanceFlags.
 // Retail: 0x06621c70
 unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
         return 0;
-    return instance->Callbacks->GetInstanceFlags((long)instance);
+    return instance->Callbacks->GetInstanceFlags(ToIndex(instance));
 }
 
 // IEngine and IEngine2 first, then each aggregated component.
@@ -674,19 +672,19 @@ unsigned long DACOM_API CEngineObject::RejectOperation(void* param1, void* param
 // Retail: 0x06622480
 InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance))
-        return (InstanceIndex)INVALID_INSTANCE;
-    return (InstanceIndex)instance->Root();
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr)
+        return INVALID_INSTANCE_INDEX;
+    return ToIndex(instance->Root());
 }
 
 // Retail: 0x066224b0
 InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance) || instance->Parent == nullptr)
-        return (InstanceIndex)INVALID_INSTANCE;
-    return (InstanceIndex)instance->Parent;
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr || instance->Parent == nullptr)
+        return INVALID_INSTANCE_INDEX;
+    return ToIndex(instance->Parent);
 }
 
 // Start at the first child. RELATED_CHILDREN follows siblings only. Otherwise walk depth first.
@@ -695,27 +693,25 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex fromInde
                                                           unsigned long flags,
                                                           InstanceIndex cursorIndex)
 {
-    EngineInstance* from = reinterpret_cast<EngineInstance*>(fromIndex);
-    EngineInstance* cursor = reinterpret_cast<EngineInstance*>(cursorIndex);
-    EngineInstance* root = IsValidInstance(from) ? from : nullptr;
-    EngineInstance* node = IsValidInstance(cursor) ? cursor : nullptr;
+    EngineInstance* root = InstanceFromIndex(fromIndex);
+    EngineInstance* node = InstanceFromIndex(cursorIndex);
     if (root == nullptr)
-        return (InstanceIndex)INVALID_INSTANCE;
+        return INVALID_INSTANCE_INDEX;
     if (node == nullptr)
-        return (InstanceIndex)(root->FirstChild != nullptr ? root->FirstChild : INVALID_INSTANCE);
+        return root->FirstChild != nullptr ? ToIndex(root->FirstChild) : INVALID_INSTANCE_INDEX;
     if ((flags & RELATED_CHILDREN) != 0)
-        return (InstanceIndex)(node->NextSibling != nullptr ? node->NextSibling : INVALID_INSTANCE);
+        return node->NextSibling != nullptr ? ToIndex(node->NextSibling) : INVALID_INSTANCE_INDEX;
     if (node->FirstChild != nullptr)
-        return (InstanceIndex)node->FirstChild;
+        return ToIndex(node->FirstChild);
     while (node != nullptr)
     {
         if (node->NextSibling != nullptr)
-            return (InstanceIndex)node->NextSibling;
+            return ToIndex(node->NextSibling);
         node = node->Parent;
         if (node == root)
             break;
     }
-    return (InstanceIndex)INVALID_INSTANCE;
+    return INVALID_INSTANCE_INDEX;
 }
 
 // Name is the part child (PartChild, whose name leads the record), CRC its CRC. A root
@@ -723,10 +719,10 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex fromInde
 // Retail: 0x06622530
 NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (out == nullptr)
         return nullptr;
-    if (!IsValidInstance(instance) || instance->ParentArchetype == nullptr)
+    if (instance == nullptr || instance->ParentArchetype == nullptr)
     {
         out->Name = nullptr;
         out->CRC = DACOM_CRC::GetCRC32(nullptr);
@@ -744,8 +740,8 @@ NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex in
 // Retail: 0x06622580
 EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex instanceIndex)
 {
-    EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
-    if (!IsValidInstance(instance) || instance->Parent == nullptr)
+    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    if (instance == nullptr || instance->Parent == nullptr)
         return nullptr;
     return &instance->Relative;
 }

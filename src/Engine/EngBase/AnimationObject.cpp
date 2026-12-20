@@ -178,6 +178,7 @@ unsigned long DACOM_API CAnimationObject::PlayScript(void* scriptHandle, Instanc
                                                       void* sink, void* sinkContext)
 {
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
+    // The invalid id stays the INVALID_INSTANCE record: BindTracks tests for it.
     EngineInstance* root = reinterpret_cast<EngineInstance*>(rootIndex);
     if (!IsValidAnimScript(script))
         return 0xFFFFFFFF;
@@ -803,7 +804,7 @@ unsigned long DACOM_API CAnimationObject::Release()
 }
 
 // The aggregating engine, without a reference.
-CEngineObject* g_AnimEngine = nullptr;
+IEngine* g_AnimEngine = nullptr;
 
 // The query goes through the object's own QueryInterface, to the aggregating engine.
 // Retail: 0x06616d40

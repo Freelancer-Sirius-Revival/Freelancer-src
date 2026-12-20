@@ -29,22 +29,22 @@ namespace
     EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
     {
         ArchetypeName out;
-        const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->Name;
+        const char* text = g_AnimEngine->GetInstanceName(&out, ToIndex(from))->Name;
         if (text == nullptr)
             text = "";
         if (std::strcmp(text, name) == 0)
             return from;
-        EngineInstance* cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance(
-            (InstanceIndex)from, RELATED_DESCENDANTS, (InstanceIndex)INVALID_INSTANCE));
-        while (cursor != INVALID_INSTANCE)
+        EngineInstance* cursor = InstanceFromIndex(g_AnimEngine->GetRelatedInstance(
+            ToIndex(from), RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX));
+        while (cursor != nullptr)
         {
-            text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->Name;
+            text = g_AnimEngine->GetInstanceName(&out, ToIndex(cursor))->Name;
             if (text == nullptr)
                 text = "";
             if (std::strcmp(text, name) == 0)
                 return cursor;
-            cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance(
-                (InstanceIndex)from, RELATED_DESCENDANTS, (InstanceIndex)cursor));
+            cursor = InstanceFromIndex(g_AnimEngine->GetRelatedInstance(
+                ToIndex(from), RELATED_DESCENDANTS, ToIndex(cursor)));
         }
         return INVALID_INSTANCE;
     }
@@ -434,14 +434,14 @@ namespace
             *already = mapped ? 1 : 0;
             if (mapped)
                 return 0;
-            EngineInstance* parent = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetInstanceParent((InstanceIndex)inst));
-            if (parent == INVALID_INSTANCE)
+            EngineInstance* parent = InstanceFromIndex(g_AnimEngine->GetInstanceParent(ToIndex(inst)));
+            if (parent == nullptr)
                 return 0;
             ArchetypeName nameOut;
-            if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, (InstanceIndex)parent)->CRC)
+            if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, ToIndex(parent))->CRC)
                 return 0;
             out->Kind = BIND_KIND_JOINT;
-            out->Instance = (InstanceIndex)inst;
+            out->Instance = ToIndex(inst);
             out->Sink = static_cast<IChannelSink*>(sink);
             return 1;
         }
@@ -455,12 +455,12 @@ namespace
             *already = mapped ? 1 : 0;
             if (mapped)
                 return 0;
-            out->Instance = (InstanceIndex)inst;
+            out->Instance = ToIndex(inst);
             out->Kind = BIND_KIND_OBJECT;
             out->Sink = static_cast<IChannelSink*>(sink);
             return 1;
         }
-        out->Instance = (InstanceIndex)root;
+        out->Instance = ToIndex(root);
         out->Kind = BIND_KIND_ROOT;
         out->Sink = static_cast<IChannelSink*>(sink);
         return sink != nullptr ? 1 : 0;
@@ -493,7 +493,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
         {
             CTypedChannel* typed = *cursor;
             if (typed != nullptr)
-                bound = (unsigned char)typed->BindMap(&bind, (InstanceIndex)root);
+                bound = (unsigned char)typed->BindMap(&bind, ToIndex(root));
             else
                 bound = 0;
         }
