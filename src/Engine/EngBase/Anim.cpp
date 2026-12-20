@@ -313,7 +313,9 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
     return 0;
 }
 
-// Create a stopped playback channel for each track, sharing its archetype.
+// Create a stopped playback channel for each track, sharing its archetype. A track without a
+// channel, or with a channel of an unknown type, gets a null slot, which BindTracks drops
+// (docs/deviations.md, guards).
 // Retail: 0x06611f90
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {
@@ -323,10 +325,15 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
     std::vector<AnimTrack>::iterator cursor = entry->Tracks.begin();
     while (cursor != entry->Tracks.end())
     {
-        unsigned long type = 0;
-        cursor->Channel->GetFlags(&type);
-        CTypedChannel* typed = NewTypedChannelWithArchetype(type, cursor->Channel);
-        typed->StopPlaying();
+        CTypedChannel* typed = nullptr;
+        if (cursor->Channel != nullptr)
+        {
+            unsigned long type = 0;
+            cursor->Channel->GetFlags(&type);
+            typed = NewTypedChannelWithArchetype(type, cursor->Channel);
+        }
+        if (typed != nullptr)
+            typed->StopPlaying();
         *slot = typed;
         ++slot;
         ++cursor;
@@ -485,7 +492,10 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
         if (bound != 0)
         {
             CTypedChannel* typed = *cursor;
-            bound = (unsigned char)typed->BindMap(&bind, (InstanceIndex)root);
+            if (typed != nullptr)
+                bound = (unsigned char)typed->BindMap(&bind, (InstanceIndex)root);
+            else
+                bound = 0;
         }
         if (bound != 0)
         {
