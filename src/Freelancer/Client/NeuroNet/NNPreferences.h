@@ -119,6 +119,9 @@ public:
     bool IsClosed() const { return m_Closed != 0; }
 
 private:
+    // The key list's command groups (keylist.ini group_num 0 to 2), one tab each.
+    static constexpr int KEY_GROUP_COUNT = 3;
+
     // The unused members of the original are left out, as noted below.
     unsigned char m_Closed;
     unsigned char m_InGame;
@@ -177,8 +180,8 @@ private:
     CRichTextWin* m_CreditsText;
     int m_CurPage;
     int m_ReqPage;
-    std::vector<KeyRow> m_KeyGroups[3];
-    int m_GroupNameIDs[3];
+    std::vector<KeyRow> m_KeyGroups[KEY_GROUP_COUNT];
+    int m_GroupNameIDs[KEY_GROUP_COUNT];
     int m_CurGroup;
     double m_Anim;                    // -2.0 from Create
     unsigned char m_Dirty;
