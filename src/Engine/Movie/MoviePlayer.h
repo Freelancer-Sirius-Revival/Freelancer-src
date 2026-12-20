@@ -7,7 +7,6 @@
 
 #include <windows.h>
 #include <dshow.h>
-#include <servprov.h>
 #include <wrl/client.h>
 
 // Plays one movie at a time. Play subclasses the game window, so Shift, Escape and the end of the
@@ -44,7 +43,6 @@ private:
     Microsoft::WRL::ComPtr<IMediaControl> m_Control;
     Microsoft::WRL::ComPtr<IBasicVideo> m_BasicVideo;
     Microsoft::WRL::ComPtr<IVideoWindow> m_VideoWindow;
-    Microsoft::WRL::ComPtr<IServiceProvider> m_ServiceProvider;
     HWND m_Window = nullptr;
     WNDPROC m_OriginalWndProc = nullptr;
     bool m_Playing = false;

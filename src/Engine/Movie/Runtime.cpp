@@ -1,26 +1,10 @@
-// The C runtime that movie.dll links statically: the entry points the rest of the module calls
-// instead of the system CRT (declared in Runtime.h) and DllMain. The runtime itself is in
+// DllMain of the C runtime that movie.dll links statically. The runtime itself is in
 // RuntimeLocks.cpp, Heap.cpp, RuntimeExit.cpp and RuntimeSignals.cpp, with the shared
 // declarations in RuntimeInternal.h.
 //
 // Retail: movie.dll, the statically linked C runtime.
 
-#include "Runtime.h"
 #include "RuntimeInternal.h"
-
-// operator delete -> free.
-// Retail: 0x06acf3d0
-void __cdecl MovieOperatorDelete(void* block)
-{
-    MovieHeapFree(block);
-}
-
-// Operator new -> __nh_malloc.
-// Retail: 0x06acf3db
-void* __cdecl MovieOperatorNew(unsigned int size)
-{
-    return MovieNhMalloc(size);
-}
 
 // PROCESS_ATTACH calls MovieInitThreadData; a zero result calls MovieHeapShutdown and returns 0.
 // Retail: 0x06acfda2

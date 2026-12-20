@@ -1,4 +1,4 @@
-// The runtime's heap: a private Win32 heap with malloc, calloc and free on top of it.
+// The runtime's heap: a private Win32 heap with malloc and calloc on top of it.
 //
 // Retail: movie.dll, the statically linked C runtime.
 
@@ -78,14 +78,4 @@ void* MovieNhMalloc(unsigned int size)
         return nullptr;
     }
     return MovieHeapAlloc(size);
-}
-
-// Retail: 0x06ad07b3
-void MovieHeapFree(void* block)
-{
-    if (block == nullptr)
-    {
-        return;
-    }
-    HeapFree(g_MovieCrtHeap, 0, block);
 }

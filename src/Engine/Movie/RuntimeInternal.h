@@ -18,7 +18,6 @@ int MovieHeapInit();
 void MovieHeapShutdown();
 void* MovieCrtCalloc(unsigned int count, unsigned int size);
 void* MovieNhMalloc(unsigned int size);
-void MovieHeapFree(void* block);
 
 // RuntimeExit.cpp
 void MovieRuntimeError(unsigned int code);

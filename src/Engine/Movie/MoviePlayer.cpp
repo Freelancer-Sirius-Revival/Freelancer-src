@@ -1,14 +1,11 @@
 // MoviePlayer: builds a filter graph around the WM ASF Reader, subclasses the game window to end
-// playback on Shift, Escape or the end of the movie, and runs the movie. The graph gets a
-// CServiceProvider (Authorizer.cpp) as its site. Declared in MoviePlayer.h.
+// playback on Shift, Escape or the end of the movie, and runs the movie. Declared in
+// MoviePlayer.h.
 //
 // Retail: movie.dll, Movie\MoviePlayer.cpp.
 
 #include "MoviePlayer.h"
-#include "Authorizer.h"
 
-#include <olectl.h>
-#include <new>
 #include <stdlib.h>
 
 using Microsoft::WRL::ComPtr;
@@ -87,29 +84,15 @@ HRESULT MoviePlayer::Play(HWND window, bool fullscreen, const char* path)
     return hr;
 }
 
-// The graph with its site, the file's streams rendered, and the control interfaces.
+// The graph, the file's streams rendered, and the control interfaces. The graph gets no site,
+// so the WM ASF Reader cannot ask for a certificate authorizer (see deviations.md, "movie.dll:
+// no authorizer for the Windows Media reader").
 HRESULT MoviePlayer::BuildGraph(const char* path)
 {
     HRESULT hr = CoCreateInstance(CLSID_FILTER_GRAPH, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&m_Graph));
     if (hr < 0)
     {
         return hr;
-    }
-
-    CServiceProvider* const serviceProvider = new (std::nothrow) CServiceProvider;
-    // The provider cannot be allocated when memory is exhausted; the graph is not built.
-    if (serviceProvider == nullptr)
-    {
-        return E_OUTOFMEMORY;
-    }
-    m_ServiceProvider = serviceProvider;
-
-    {
-        ComPtr<IObjectWithSite> site;
-        if (m_Graph.As(&site) >= 0)
-        {
-            site->SetSite(serviceProvider);
-        }
     }
 
     hr = RenderFile(path);
@@ -298,7 +281,6 @@ void MoviePlayer::Stop()
     m_BasicVideo.Reset();
     m_VideoWindow.Reset();
     m_Graph.Reset();
-    m_ServiceProvider.Reset();
 
     if (m_OriginalWndProc != nullptr)
     {

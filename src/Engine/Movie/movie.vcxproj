@@ -51,34 +51,16 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="MoviePlayer.h" />
-    <ClInclude Include="Authorizer.h" />
-    <ClInclude Include="Runtime.h" />
     <ClInclude Include="RuntimeInternal.h" />
-    <ClInclude Include="Crypto\Crypto.h" />
-    <ClInclude Include="Crypto\Limbs.h" />
-    <ClInclude Include="Crypto\MovieFieldHolder.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MediaPlayer.cpp" />
-    <ClCompile Include="Crypto\Sha.cpp" />
-    <ClCompile Include="Crypto\MovieFieldRecord.cpp" />
-    <ClCompile Include="Crypto\RngRc4Md4.cpp" />
-    <ClCompile Include="Crypto\ModExp.cpp" />
-    <ClCompile Include="Crypto\MovieField.cpp" />
-    <ClCompile Include="Crypto\MovieFieldHigh.cpp" />
-    <ClCompile Include="Crypto\MovieFieldMid.cpp" />
-    <ClCompile Include="Crypto\MovieFieldOps.cpp" />
     <ClCompile Include="Runtime.cpp" />
     <ClCompile Include="RuntimeLocks.cpp" />
     <ClCompile Include="Heap.cpp" />
     <ClCompile Include="RuntimeExit.cpp" />
     <ClCompile Include="RuntimeSignals.cpp" />
-    <ClCompile Include="Crypto\RandomStream.cpp" />
-    <ClCompile Include="Crypto\Karatsuba.cpp" />
-    <ClCompile Include="Crypto\LimbMulKernels.cpp" />
-    <ClCompile Include="Crypto\LimbArith.cpp" />
     <ClCompile Include="MoviePlayer.cpp" />
-    <ClCompile Include="Authorizer.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

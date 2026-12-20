@@ -38,6 +38,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [freelancer.exe: large address aware](#freelancerexe-large-address-aware) | The client can use 4 GB of address space instead of 2 GB. | Players with large mods | Always | None |
 | [FLServer: IRichEditOle reference across OnDestroy](#flserver-iricheditole-reference-across-ondestroy) | Closing the server window does not use a freed object. | Server operators | Always | None |
 | [SoundManager / SoundStreamer: Fraunhofer ACM (decode only) (SOUND-ACM-DECODE-ONLY)](#soundmanager--soundstreamer-fraunhofer-acm-decode-only-sound-acm-decode-only) | The Fraunhofer MP3 driver is selected by its current Windows name as well. | Players with a second MP3 ACM codec | Always | None |
+| [movie.dll: no authorizer for the Windows Media reader](#moviedll-no-authorizer-for-the-windows-media-reader) | The movie graph offers the Windows Media reader no certificate authorizer. | No one | Always | None |
 | [movie.dll exit handler initialisation](#moviedll-exit-handler-initialisation) | The module loads with the current C runtime. | No one | Always | None |
 | [Source locations and nicknames in logs](#source-locations-and-nicknames-in-logs) | Log messages give the source file and line of the build and nicknames beside numeric IDs. | Modders, server operators | Always | None |
 | [Repeated messages and fallback warnings](#repeated-messages-and-fallback-warnings) | Consecutive repeats of a log message are counted. Two warnings of the original are off. | Modders, server operators | Default | `[Log] spew_collapse_repeats = false`, `[Log] warn_missing_start_location = true`, `[Log] warn_internal_on_hardpoint = true` |
@@ -349,6 +350,14 @@ The original `CFLServerView::OnDestroy` (`.text:0040e170`) calls `CRichEditView:
 The original looks for the ACM driver by the exact name `Fraunhofer IIS MPEG Layer-3 Codec (advanced)` (`SoundManager.dll` `LAB_06ee8c60`, `SoundStreamer.dll` `LAB_06ef3f10`). Current Windows names the driver `Fraunhofer IIS MPEG Layer-3 Codec (decode only)`, so the original finds no driver with that name. It then passes a null driver to ACM, which selects an installed decoder.
 
 The decomp's SoundManager and SoundStreamer select the first driver with either name (`AcmDriverSearchCallback` in `src/include/SoundManager/AcmMp3Driver.h`) and decode the files through ACM. When no driver has either name, both pass a null driver to ACM, as the original does. The result differs from the original only when a second MP3 ACM codec is installed: the original uses the decoder ACM ranks first, the decomp the Fraunhofer driver.
+
+### movie.dll: no authorizer for the Windows Media reader
+
+The original sets a service provider (`IServiceProvider`) as the site of its movie graph. When the WM ASF Reader asks it for the service `IID_IWMReader`, it returns an `IWMAuthorizer` with four certificates, whose `GetSharedData` decrypts and re-encrypts a key with ElGamal on a 160-bit elliptic curve. Windows Media used this exchange to authorize readers of protected content.
+
+The decomp's graph has no site, so the reader cannot ask for the authorizer. Measured on Windows 11 (build 26300): the reader asks the original's provider for the service three times per movie but never calls `GetCertCount`, `GetCert` or `GetSharedData`, and with every request refused the three intro movies play to their end with the picture shown.
+
+**Source.** movie.dll (`MoviePlayer::BuildGraph` in `src/Engine/Movie/MoviePlayer.cpp`).
 
 ### movie.dll exit handler initialisation
 
