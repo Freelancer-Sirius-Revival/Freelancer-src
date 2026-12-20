@@ -482,6 +482,13 @@ def settings_file_name(ini_lines: list[tuple[str, str]]) -> str:
     return "decomp_extended.ini"
 
 
+# decomp_extended.ini lines of every run, before the scenario's own lines. The virtual clock stands
+# still while the game polls the time, so the frame-rate cap has to sleep ([Graphics]
+# frame_cap_sleep, false by default). A scenario that stages its own settings file with exe_file
+# gets none of these lines.
+PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true"]
+
+
 def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_lines: list[tuple[str, str]],
                           exe_files: list[tuple[Path, Path]]) -> list[tuple[Path, Path]]:
     """`decomp_extended = [Section] key = value` lines of the scenario and --setting lines of the
@@ -2279,7 +2286,10 @@ def run_scenario(
     for _, spec in ini_lines:
         parse_ini_line(spec)
     exe_staged = resolve_exe_files(scenario_path, parsed["exe_files"])
-    stage_files += resolve_settings_file(parsed["settings_lines"], list(settings or []), ini_lines, exe_staged)
+    settings_dst = (STAGING_DIR / "bin" / settings_file_name(ini_lines)).resolve()
+    base_lines = [] if any(dst == settings_dst for _, dst in exe_staged) else PROBE_SETTINGS
+    stage_files += resolve_settings_file(base_lines + parsed["settings_lines"], list(settings or []), ini_lines,
+                                         exe_staged)
     if not multiplayer and any(kind != "freelancer_ini" for kind, _ in ini_lines):
         raise ValueError("freelancer_ini_client and freelancer_ini_server need multiplayer = true; "
                          "a single-player run has one freelancer.ini (freelancer_ini)")

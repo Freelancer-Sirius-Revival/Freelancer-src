@@ -3769,7 +3769,11 @@ void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
 // fl_probe.dll) reads QueryPerformanceCounter, GetTickCount and timeGetTime from one virtual
 // clock. It advances by 1 / fps seconds per SwapBuffers call and by the requested time when the
 // game thread calls Sleep, and stands still otherwise, so a frame always lasts one step and a
-// loading pause lasts none. Timing::Delta (Common.dll) falls back to GetTickCount when it and
+// loading pause lasts none. The exception is a game thread that polls the time without sleeping
+// (the frame-rate cap with [Graphics] frame_cap_sleep = false): after kVirtualPollLimit reads
+// without an advance the clock moves on by 1 ms, so such a wait ends. The runner sets
+// frame_cap_sleep = true, so this happens only in a client that reads no settings file.
+// Timing::Delta (Common.dll) falls back to GetTickCount when it and
 // QueryPerformanceCounter disagree by more than 50 ms, so both come from the same tick count.
 // The clock starts at fixed values far above a real QueryPerformanceCounter reading, so a Delta
 // started before its module was patched never sees time run backwards.
@@ -3780,6 +3784,8 @@ void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
 
 constexpr double kVirtualQpcBaseSeconds = 8.0e6;  // about 93 days of uptime
 constexpr DWORD kVirtualTickBase = 0x40000000u;
+// Reads of the virtual clock by the game thread without an advance before it moves by 1 ms.
+constexpr LONG kVirtualPollLimit = 1000000;
 
 using FnQueryPerformanceCounter = BOOL(WINAPI*)(LARGE_INTEGER* counter);
 using FnGetTickCount = DWORD(WINAPI*)();
@@ -3798,6 +3804,9 @@ LONGLONG g_VirtualStepTicks = 0;
 volatile LONGLONG g_VirtualTicks = 0;
 DWORD g_GameThreadId = 0;
 int g_VirtualSleepCalls = 0;
+// Game thread only.
+LONG g_VirtualPollsSinceAdvance = 0;
+int g_VirtualPollAdvances = 0;
 volatile LONG g_RandCalls = 0;
 
 FnQueryPerformanceCounter g_OrigQueryPerformanceCounter = nullptr;
@@ -3815,6 +3824,22 @@ LONGLONG VirtualTicksNow() {
 
 void AdvanceVirtualClock(LONGLONG ticks) {
     InterlockedExchange64(&g_VirtualTicks, VirtualTicksNow() + ticks);
+    if (GetCurrentThreadId() == g_GameThreadId) {
+        g_VirtualPollsSinceAdvance = 0;
+    }
+}
+
+// Called for every read of the virtual clock. Moves the clock by 1 ms when the game thread has
+// read it kVirtualPollLimit times without an advance.
+void CountVirtualClockPoll() {
+    if (GetCurrentThreadId() != g_GameThreadId) {
+        return;
+    }
+    if (++g_VirtualPollsSinceAdvance < kVirtualPollLimit) {
+        return;
+    }
+    AdvanceVirtualClock(g_QpcFrequency / 1000);
+    ++g_VirtualPollAdvances;
 }
 
 // Seconds since the clock started: virtual with the virtual clock, real otherwise.
@@ -3841,15 +3866,18 @@ BOOL WINAPI HookQueryPerformanceCounter(LARGE_INTEGER* counter) {
     if (!counter) {
         return FALSE;
     }
+    CountVirtualClockPoll();
     counter->QuadPart = g_VirtualQpcBase + VirtualTicksNow();
     return TRUE;
 }
 
 DWORD WINAPI HookGetTickCount() {
+    CountVirtualClockPoll();
     return VirtualTickCount();
 }
 
 DWORD WINAPI HookTimeGetTime() {
+    CountVirtualClockPoll();
     return VirtualTickCount();
 }
 
@@ -23512,6 +23540,11 @@ void ShutdownProbe(bool processTerminating) {
     char msg[160];
     if (!processTerminating) {
         RemoveNetworkGuard();
+    }
+    if (g_VirtualPollAdvances != 0) {
+        std::snprintf(msg, sizeof(msg), "\"event\":\"virtual_clock_poll_advances\",\"count\":%d,\"ms_each\":1",
+                      g_VirtualPollAdvances);
+        WriteLogLine(msg);
     }
     const ULONGLONG quitAt = static_cast<ULONGLONG>(g_QuitRequestedMs);
     std::snprintf(msg, sizeof(msg),
