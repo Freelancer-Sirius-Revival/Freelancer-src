@@ -230,8 +230,8 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
     while (remaining >= sizeof(unsigned short))
     {
         unsigned short packetID = *(const unsigned short*)cursor;
-        unsigned int channel = packetID >> 8;
-        unsigned int opcode = packetID & 0xff;
+        unsigned int channel = packetID >> RPC_HEADER_CHANNEL_SHIFT;
+        unsigned int opcode = packetID & RPC_HEADER_RECEIVED_OPCODE_MASK;
 
         cursor += sizeof(packetID);
         remaining -= sizeof(packetID);

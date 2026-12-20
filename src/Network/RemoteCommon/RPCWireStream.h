@@ -43,6 +43,8 @@ const unsigned int RPC_HEADER_SIZE = sizeof(unsigned short);
 const unsigned int RPC_HEADER_OPCODE_MASK = 0xfff;
 const unsigned int RPC_HEADER_CHANNEL_MASK = 0xff;
 const unsigned int RPC_HEADER_CHANNEL_SHIFT = 8;
+// The receivers read the opcode from the low byte of the header word.
+const unsigned int RPC_HEADER_RECEIVED_OPCODE_MASK = 0xff;
 
 // The Decode answer for a character name too long for its CharacterID buffer.
 const unsigned int PACKET_DECODE_NAME_TOO_LONG = 0x4a;

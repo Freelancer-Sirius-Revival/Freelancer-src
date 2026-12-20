@@ -528,8 +528,8 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
             return;
         }
         memcpy(&header, cursor, sizeof(header));
-        unsigned int channel = header >> 8;
-        unsigned int opcode = header & 0xff;
+        unsigned int channel = header >> RPC_HEADER_CHANNEL_SHIFT;
+        unsigned int opcode = header & RPC_HEADER_RECEIVED_OPCODE_MASK;
         cursor += sizeof(header);
         remaining -= (int)sizeof(header);
 
