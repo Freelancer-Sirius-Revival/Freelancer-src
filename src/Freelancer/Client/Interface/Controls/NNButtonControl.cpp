@@ -1236,8 +1236,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
         // The offset from param2; with a main instance bound m_ToggleMesh's instance moves to
         // Placement.translation (+ Offset under WIN_POSITION_ADD_OFFSET). Then
         // CNNButtonControl's WIN_PROP_OFFSET as well.
-        float const* const newOffset = reinterpret_cast<float const*>(param2);
-        Offset = {newOffset[0], newOffset[1], newOffset[2]};
+        Offset = *reinterpret_cast<Vector const*>(param2);
         if (HasInstance(this))
         {
             Vector placed;

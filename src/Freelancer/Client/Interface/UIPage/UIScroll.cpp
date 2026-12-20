@@ -945,11 +945,10 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
     case WIN_PROP_OFFSET:
     {
-        // param2 -> float[3], the new scroll offset: move by its change (each difference and sum
+        // param2 -> Vector, the new scroll offset: move by its change (each difference and sum
         // rounded to float), then the inverse.
-        float const* const newOffset = reinterpret_cast<float const*>(param2);
         Vector old = m_ScrollOffset;
-        m_ScrollOffset = {newOffset[0], newOffset[1], newOffset[2]};
+        m_ScrollOffset = *reinterpret_cast<Vector const*>(param2);
         Vector base;
         base.x = (float)((double)Placement.translation.x - old.x);
         base.y = (float)((double)Placement.translation.y - old.y);

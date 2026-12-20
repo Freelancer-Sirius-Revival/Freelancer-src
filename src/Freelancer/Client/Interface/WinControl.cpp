@@ -579,8 +579,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 1;
     case WIN_PROP_OFFSET:
     {
-        float const* const newOffset = reinterpret_cast<float const*>(param2);
-        Offset = {newOffset[0], newOffset[1], newOffset[2]};
+        Offset = *reinterpret_cast<Vector const*>(param2);
         if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
 

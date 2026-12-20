@@ -1170,8 +1170,7 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     case WIN_PROP_OFFSET:
     {
         // CWinControl::Offset from the vector at param2, then the layout.
-        float const* const newOffset = reinterpret_cast<float const*>(param2);
-        Offset = {newOffset[0], newOffset[1], newOffset[2]};
+        Offset = *reinterpret_cast<Vector const*>(param2);
         UpdateLayout();
         return 0;
     }

@@ -181,8 +181,8 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     if (msg != WIN_PROP_PLACE_AT_OFFSET)
         return 0;
 
-    float const* const offset3 = reinterpret_cast<float const*>(param2);
-    SetOffset(offset3[0], offset3[1], offset3[2]);
+    Vector const& offset = *reinterpret_cast<Vector const*>(param2);
+    SetOffset(offset.x, offset.y, offset.z);
     SetPosition(&Placement.translation);
     return 0;
 }

@@ -746,8 +746,8 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_PROP_PLACE_AT_OFFSET:
     {
-        float const* const target = reinterpret_cast<float const*>(param2);
-        SetOffset(target[0], target[1], target[2]);
+        Vector const& target = *reinterpret_cast<Vector const*>(param2);
+        SetOffset(target.x, target.y, target.z);
         SetPosition(&Placement.translation);
         return 0;
     }

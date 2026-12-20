@@ -591,8 +591,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_PROP_PLACE_AT_OFFSET:
     {
         // Each list goes to the window position plus its offset (float adds).
-        float const* const offset = reinterpret_cast<float const*>(param2);
-        SetOffset(offset[0], offset[1], offset[2]);
+        Vector const& offset = *reinterpret_cast<Vector const*>(param2);
+        SetOffset(offset.x, offset.y, offset.z);
         SetPosition(&Placement.translation);
         Vector const namePosition = {Placement.translation.x + m_NameListOffset[0],
                                      Placement.translation.y + m_NameListOffset[1],
