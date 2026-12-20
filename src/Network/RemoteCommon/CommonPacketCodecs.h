@@ -280,18 +280,18 @@ public:
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.PutField(&m_ObjectID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_EquipID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_Active)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_EquipID, sizeof(m_EquipID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_Active, sizeof(m_Active))) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.GetField(&m_ObjectID)) return MarshalError;
-        if (!stream.GetField(&m_EquipID)) return MarshalError;
-        if (!stream.GetField(&m_Active)) return MarshalError;
+        if (!stream.Get(&m_ObjectID, sizeof(m_ObjectID))) return MarshalError;
+        if (!stream.Get(&m_EquipID, sizeof(m_EquipID))) return MarshalError;
+        if (!stream.Get(&m_Active, sizeof(m_Active))) return MarshalError;
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
@@ -325,18 +325,18 @@ public:
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.PutField(&m_ObjectID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_Active)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_DisruptCruise)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_Active, sizeof(m_Active))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_DisruptCruise, sizeof(m_DisruptCruise))) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.GetField(&m_ObjectID)) return MarshalError;
-        if (!stream.GetField(&m_Active)) return MarshalError;
-        if (!stream.GetField(&m_DisruptCruise)) return MarshalError;
+        if (!stream.Get(&m_ObjectID, sizeof(m_ObjectID))) return MarshalError;
+        if (!stream.Get(&m_Active, sizeof(m_Active))) return MarshalError;
+        if (!stream.Get(&m_DisruptCruise, sizeof(m_DisruptCruise))) return MarshalError;
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
@@ -372,16 +372,16 @@ public:
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.PutField(&m_ObjectID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_Active)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_Active, sizeof(m_Active))) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.GetField(&m_ObjectID)) return MarshalError;
-        if (!stream.GetField(&m_Active)) return MarshalError;
+        if (!stream.Get(&m_ObjectID, sizeof(m_ObjectID))) return MarshalError;
+        if (!stream.Get(&m_Active, sizeof(m_Active))) return MarshalError;
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
@@ -412,20 +412,20 @@ public:
         // Every failure returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.PutField(&m_ObjectID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_TargetID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_SubObjID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&m_TargetSubObjID)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_TargetID, sizeof(m_TargetID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_SubObjID, sizeof(m_SubObjID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&m_TargetSubObjID, sizeof(m_TargetSubObjID))) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.GetField(&m_ObjectID)) return MarshalError;
-        if (!stream.GetField(&m_TargetID)) return MarshalError;
-        if (!stream.GetField(&m_SubObjID)) return MarshalError;
-        if (!stream.GetField(&m_TargetSubObjID)) return MarshalError;
+        if (!stream.Get(&m_ObjectID, sizeof(m_ObjectID))) return MarshalError;
+        if (!stream.Get(&m_TargetID, sizeof(m_TargetID))) return MarshalError;
+        if (!stream.Get(&m_SubObjID, sizeof(m_SubObjID))) return MarshalError;
+        if (!stream.Get(&m_TargetSubObjID, sizeof(m_TargetSubObjID))) return MarshalError;
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
@@ -462,18 +462,18 @@ public:
         // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.PutField(&ShipID)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&TradeLaneRing1)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutField(&TradeLaneRing2)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&ShipID, sizeof(ShipID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&TradeLaneRing1, sizeof(TradeLaneRing1))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&TradeLaneRing2, sizeof(TradeLaneRing2))) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.GetField(&ShipID)) return MarshalError;
-        if (!stream.GetField(&TradeLaneRing1)) return MarshalError;
-        if (!stream.GetField(&TradeLaneRing2)) return MarshalError;
+        if (!stream.Get(&ShipID, sizeof(ShipID))) return MarshalError;
+        if (!stream.Get(&TradeLaneRing1, sizeof(TradeLaneRing1))) return MarshalError;
+        if (!stream.Get(&TradeLaneRing2, sizeof(TradeLaneRing2))) return MarshalError;
         return stream.Finish(outLength, false);
     }
     unsigned int ShipID;

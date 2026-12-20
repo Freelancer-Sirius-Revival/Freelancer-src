@@ -11,10 +11,18 @@
 #include "ServerChannelCodecs20To3F.h"
 #include "ServerChannelCodecs40To5B.h"
 
+// Constants local to this file.
+namespace
+{
+// The answers of the three register functions.
+constexpr int REGISTER_OK = 0;
+constexpr int REGISTER_NULL_FACTORY = 4;
+} // namespace
+
 // All 21 COMMON packet types use concrete classes shared by both DLLs.
 int RPCRegisterCommonPackets(CPacketFactory* packetFactory)
 {
-    if (packetFactory == nullptr) return 4;
+    if (packetFactory == nullptr) return REGISTER_NULL_FACTORY;
     packetFactory->RegisterType(FLPACKET_COMMON_FIREWEAPON, "FLPACKET_COMMON_FIREWEAPON",
         &RPCPacketFactory<CFireWeaponPacket>);
     packetFactory->RegisterType(FLPACKET_COMMON_UPDATEOBJECT, "FLPACKET_COMMON_UPDATEOBJECT",
@@ -57,7 +65,7 @@ int RPCRegisterCommonPackets(CPacketFactory* packetFactory)
         &CSetInterfaceStatePacket::Factory);
     packetFactory->RegisterType(FLPACKET_COMMON_TRACTOROBJECTS, "FLPACKET_COMMON_TRACTOROBJECTS",
         &RPCPacketFactory<CTractorObjectsPacket>);
-    return 0;
+    return REGISTER_OK;
 }
 
 // The same table in both DLLs; every RegisterType result is ignored.
@@ -66,7 +74,7 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory)
 {
     if (packetFactory == nullptr)
     {
-        return 4;
+        return REGISTER_NULL_FACTORY;
     }
     packetFactory->RegisterType(FLPACKET_SERVER_CONNECTRESPONSE, "FLPACKET_SERVER_CONNECTRESPONSE", &CConnectResponsePacket::Factory);
     packetFactory->RegisterType(FLPACKET_SERVER_LOGINRESPONSE, "FLPACKET_SERVER_LOGINRESPONSE", &CLoginResponsePacket::Factory);
@@ -206,13 +214,13 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory)
     packetFactory->RegisterType(FLPACKET_SERVER_CANCEL_MUSIC, "FLPACKET_SERVER_CANCEL_MUSIC", &CServerCancelMusicPacket::Factory);
     packetFactory->RegisterType(FLPACKET_SERVER_PLAY_SOUND_EFFECT, "FLPACKET_SERVER_PLAY_SOUND_EFFECT",
         &CServerPlaySoundEffectPacket::Factory);
-    return 0;
+    return REGISTER_OK;
 }
 
 // The client table includes the debug types even in release builds.
 int RPCRegisterClientPackets(CPacketFactory* packetFactory)
 {
-    if (packetFactory == nullptr) return 4;
+    if (packetFactory == nullptr) return REGISTER_NULL_FACTORY;
     packetFactory->RegisterType(FLPACKET_CLIENT_REQCHANGECASH, "FLPACKET_CLIENT_REQCHANGECASH",
         &CRequestChangeCashPacket::Factory);
     packetFactory->RegisterType(FLPACKET_CLIENT_REQSETCASH, "FLPACKET_CLIENT_REQSETCASH",
@@ -332,5 +340,5 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory)
         &CMissionSaveBPacket::Factory);
     packetFactory->RegisterType(FLPACKET_CLIENT_REQDIFFICULTYSCALE, "FLPACKET_CLIENT_REQDIFFICULTYSCALE",
         &CRequestDifficultyScalePacket::Factory);
-    return 0;
+    return REGISTER_OK;
 }

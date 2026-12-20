@@ -30,13 +30,13 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups)
 {
     const unsigned short count = (unsigned short)groups.size();
-    if (!stream.PutField(&count)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
     if (count == 0)
         return 0;
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin();
         it != groups.end(); ++it)
     {
-        if (!stream.PutField(&it->ID)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&it->ID, sizeof(it->ID))) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutFloat(it->Health)) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
@@ -49,27 +49,27 @@ unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stre
 {
     groups.clear();
     unsigned short count;
-    if (!stream.GetField(&count)) return packet.MarshalError;
+    if (!stream.Get(&count, sizeof(count))) return packet.MarshalError;
     for (unsigned int index = 0; index < count; ++index)
     {
         // The node is appended value-initialized before the bounds check.
         groups.emplace_back();
         CollisionGroupDesc& group = groups.back();
-        if (!stream.GetField(&group.ID)) return packet.MarshalError;
-        if (!stream.GetField(&group.Health)) return packet.MarshalError;
+        if (!stream.Get(&group.ID, sizeof(group.ID))) return packet.MarshalError;
+        if (!stream.Get(&group.Health, sizeof(group.Health))) return packet.MarshalError;
     }
     return 0;
 }
 
 bool RPCWirePutVector(RPCWireStream& stream, const Vector& value)
 {
-    if (!stream.Reserve(12, PACKET_ENCODE_OVERFLOW)) return false;
+    if (!stream.Reserve(RPC_WIRE_VECTOR_SIZE, PACKET_ENCODE_OVERFLOW)) return false;
     // An integer copy, no x87.
     unsigned int bits[3];
     bits[0] = BitCast<unsigned int>(value.x);
     bits[1] = BitCast<unsigned int>(value.y);
     bits[2] = BitCast<unsigned int>(value.z);
-    stream.PutReserved(bits, 12);
+    stream.PutReserved(bits, sizeof(bits));
     return true;
 }
 
@@ -82,7 +82,7 @@ unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* f
     stream.PutHeader();
     for (unsigned int index = 0; index < fieldCount; ++index)
     {
-        if (!stream.Put(fields[index], 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(fields[index], sizeof(*fields[index]))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -99,12 +99,12 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
             // The read pointer moves on before every field but the last is stored; the last
             // field is stored before the pointer moves.
             unsigned int value;
-            if (!stream.GetField(&value)) return packet.MarshalError;
+            if (!stream.Get(&value, sizeof(value))) return packet.MarshalError;
             *fields[index] = value;
         }
         else
         {
-            if (!stream.Get(fields[index], 4)) return packet.MarshalError;
+            if (!stream.Get(fields[index], sizeof(*fields[index]))) return packet.MarshalError;
         }
     }
     return stream.Finish(outLength, false);
@@ -115,7 +115,7 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data)
 {
-    if (!stream.GetField(&blockSize)) return packet.MarshalError;
+    if (!stream.Get(&blockSize, sizeof(blockSize))) return packet.MarshalError;
     // The room for the block is tested without moving the cursor before the allocation.
     if (!RPCWireFits(packet, blockSize))
     {

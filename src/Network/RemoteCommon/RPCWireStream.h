@@ -37,7 +37,17 @@ struct RPCWireStats
 
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID);
 
-// Encoded lengths include the two-byte header. Decoded lengths count only the body.
+// The packet header in front of every body: one word, the opcode's low twelve bits plus the
+// channel's low byte shifted up by eight.
+const unsigned int RPC_HEADER_SIZE = sizeof(unsigned short);
+const unsigned int RPC_HEADER_OPCODE_MASK = 0xfff;
+const unsigned int RPC_HEADER_CHANNEL_MASK = 0xff;
+const unsigned int RPC_HEADER_CHANNEL_SHIFT = 8;
+
+// The Decode answer for a character name too long for its CharacterID buffer.
+const unsigned int PACKET_DECODE_NAME_TOO_LONG = 0x4a;
+
+// Encoded lengths include the header. Decoded lengths count only the body.
 inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encode)
 {
     RPCWireStats& stats = *RPCFindRemoteWireStats(packetID);
@@ -51,9 +61,10 @@ inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encod
     else
     {
         ++stats.DecodedCount;
-        stats.DecodedBytes += length + 2;
-        // The payload length is compared with the maximum plus 2.
-        if (length > stats.DecodedMaximum + 2) stats.DecodedMaximum = length + 2;
+        stats.DecodedBytes += length + RPC_HEADER_SIZE;
+        // The body length is compared with the maximum plus the header size.
+        if (length > stats.DecodedMaximum + RPC_HEADER_SIZE)
+            stats.DecodedMaximum = length + RPC_HEADER_SIZE;
         stats.DecodedAverage = stats.DecodedBytes / stats.DecodedCount;
     }
 }
@@ -82,18 +93,19 @@ public:
         m_Packet.MarshalError = 0;
     }
 
-    // Writes the two-byte header with no capacity check: reads PacketID, takes the destination
-    // once, writes the word, sets MarshalCursor to 2 and moves MarshalPtr past the word, then
-    // clears MarshalError last. The transport supplies room for
-    // this fixed header before it calls a codec.
+    // Writes the header with no capacity check: reads PacketID, takes the destination once,
+    // writes the word, sets MarshalCursor to the header size and moves MarshalPtr past the word,
+    // then clears MarshalError last. The transport supplies room for this fixed header before
+    // it calls a codec.
     void PutHeader()
     {
         const unsigned short header = (unsigned short)(
-            (m_Packet.PacketID & 0xfff) | (((m_Packet.PacketID >> 16) & 0xff) << 8));
+            (m_Packet.PacketID & RPC_HEADER_OPCODE_MASK) |
+            (((m_Packet.PacketID >> 16) & RPC_HEADER_CHANNEL_MASK) << RPC_HEADER_CHANNEL_SHIFT));
         const unsigned int destination = m_Packet.MarshalPtr;
         std::memcpy(reinterpret_cast<void*>(destination), &header, sizeof(header));
-        m_Packet.MarshalCursor = 2;
-        m_Packet.MarshalPtr = destination + 2;
+        m_Packet.MarshalCursor = RPC_HEADER_SIZE;
+        m_Packet.MarshalPtr = destination + RPC_HEADER_SIZE;
         m_Packet.MarshalError = 0;
     }
 
@@ -108,28 +120,21 @@ public:
         return true;
     }
 
-    // A field of its type's width: the encoder and the decoder of a field share the type, so
-    // both move the same number of bytes.
-    template<typename FieldType>
-    bool PutField(const FieldType* value) { return Put(value, sizeof(FieldType)); }
-    template<typename FieldType>
-    bool GetField(FieldType* value) { return Get(value, sizeof(FieldType)); }
-
     // PLAYER_TRADE may count a DWORD conditionally while physically accessing it
     // in both directions. These operations do not introduce a synthetic check.
     bool Reserve(unsigned int width, unsigned int error) { return Advance(width, error); }
     // Encode-only copy into a span reserved by a separate Reserve (e.g. SAVEGAME): take the
-    // destination once, copy forward width/4 DWORDs then width&3 bytes as string moves (exact
-    // even when source and destination overlap), then move MarshalPtr past the span. A zero
-    // width performs no access.
+    // destination once, copy forward the whole DWORDs then the remaining bytes as string moves
+    // (exact even when source and destination overlap), then move MarshalPtr past the span. A
+    // zero width performs no access.
     void PutReserved(const void* value, unsigned int width)
     {
         const unsigned int destination = m_Packet.MarshalPtr;
-        const unsigned int dwordBytes = width & ~3u;
+        const unsigned int dwordBytes = width & ~(sizeof(unsigned long) - 1);
         __movsd(reinterpret_cast<unsigned long*>(destination),
-            static_cast<const unsigned long*>(value), width >> 2);
+            static_cast<const unsigned long*>(value), width / sizeof(unsigned long));
         __movsb(reinterpret_cast<unsigned char*>(destination + dwordBytes),
-            static_cast<const unsigned char*>(value) + dwordBytes, width & 3);
+            static_cast<const unsigned char*>(value) + dwordBytes, width % sizeof(unsigned long));
         m_Packet.MarshalPtr = destination + width;
     }
 
@@ -156,10 +161,10 @@ public:
     // "Float copies through the x87 stack are plain assignments").
     bool PutFloat(const float& value)
     {
-        if (!Advance(4, PACKET_ENCODE_OVERFLOW)) return false;
+        if (!Advance(sizeof(value), PACKET_ENCODE_OVERFLOW)) return false;
         const unsigned int cached = m_Packet.MarshalPtr;
         *reinterpret_cast<float*>(cached) = value;
-        m_Packet.MarshalPtr = cached + 4;
+        m_Packet.MarshalPtr = cached + sizeof(value);
         return true;
     }
 
@@ -227,6 +232,10 @@ inline bool RPCWireFits(const CDAPacket& packet, unsigned int size)
 // equipment string of the stock DATA); the receivers intern each wire hardpoint for the life
 // of the process (StringAlloc). The decoders fail a hardpoint block above this size.
 const unsigned int RPC_HARDPOINT_MAX_SIZE = 0x100;
+
+// A Vector and a Quaternion on the wire: three and four floats, the quaternion w first.
+const unsigned int RPC_WIRE_VECTOR_SIZE = 3 * sizeof(float);
+const unsigned int RPC_WIRE_QUATERNION_SIZE = 4 * sizeof(float);
 
 // The caller has already initialized stream for packet. These helpers never
 // reset marshal state; error handling and ownership remain with each caller.
