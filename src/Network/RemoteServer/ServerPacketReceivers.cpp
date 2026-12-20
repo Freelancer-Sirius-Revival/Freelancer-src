@@ -1080,8 +1080,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // The costume goes through a local copy; the count is sign-extended; the float
                 // goes through x87; receiverIsOwnShip is false.
                 CServerSendCommPacket* typed = static_cast<CServerSendCommPacket*>(packet);
-                Costume local;
-                std::memcpy(&local, &typed->Body, sizeof(Costume));
+                Costume local = typed->Body;
                 float duration;
                 duration = typed->Duration;
                 client->SendServerSendComm(1, typed->SenderID, typed->ReceiverID, typed->VoiceID,
