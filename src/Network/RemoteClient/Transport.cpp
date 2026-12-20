@@ -23,6 +23,7 @@
 #include "../RemoteCommon/PacketRegistry.h"
 #include "../RemoteCommon/ServerChannelCodecs01To1F.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "DACOM/FdumpSeverity.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -31,13 +32,20 @@
 #include <cwchar>
 #include <new>
 
+// Constants local to this file.
+namespace
+{
+    // The characters of a log message DefaultServerLog formats.
+    constexpr unsigned int SERVER_LOG_TEXT_SIZE = 0x200;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
     IServer* s_LocalServer = static_cast<IServer*>(&g_Server);
     IChatServer* s_LocalChatServer = static_cast<IChatServer*>(&g_Server);
     // The heap buffer PushToClient encodes a packet into when it does not fit the stack buffer.
-    int s_MaxServerPacketSize = 0x19000;
+    int s_MaxServerPacketSize = 102400;
 
     const DecompExtended::Key PACKET_KEYS[] = {
         DecompExtended::Int("Network", "max_server_packet_size", &s_MaxServerPacketSize, 102400,
@@ -123,19 +131,19 @@ namespace
         return settings;
     }
 
-    // The 0x200-byte log buffer starts at byte 1; byte 0 stays zero, so the test for a trailing
-    // newline reads a zero byte for an empty message.
-    char s_ServerLogStorage[0x201] = {};
+    // The log buffer of SERVER_LOG_TEXT_SIZE bytes starts at byte 1; byte 0 stays zero, so the
+    // test for a trailing newline reads a zero byte for an empty message.
+    char s_ServerLogStorage[SERVER_LOG_TEXT_SIZE + 1] = {};
 
     int __cdecl DefaultServerLog(ErrorCode code, const char* format, ...)
     {
         va_list arguments;
         va_start(arguments, format);
         char* buffer = s_ServerLogStorage + 1;
-        _vsnprintf(buffer, 0x200, format, arguments);
+        _vsnprintf(buffer, SERVER_LOG_TEXT_SIZE, format, arguments);
         va_end(arguments);
         size_t length = strlen(buffer);
-        if (s_ServerLogStorage[length] != '\n' && length < 0x1ff)
+        if (s_ServerLogStorage[length] != '\n' && length < SERVER_LOG_TEXT_SIZE - 1)
         {
             buffer[length] = '\n';
             buffer[length + 1] = 0;
@@ -271,7 +279,7 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
     m_PacketFactory = RPCGetRemotePacketFactory();
     if (m_PacketFactory == nullptr)
     {
-        s_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+        s_ServerLog(ErrorCode{FDUMP_TRACE1}, "CStartup: Could not initialize server sockets.");
         return false;
     }
     m_Host = CreateRemoteClientHost();
@@ -279,7 +287,7 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
     // hosting.
     if (m_Host == nullptr)
     {
-        s_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+        s_ServerLog(ErrorCode{FDUMP_TRACE1}, "CStartup: Could not initialize server sockets.");
         return false;
     }
     m_Host->SetConnectionSettings(MakeConnectionSettings());
@@ -301,14 +309,14 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
         return true;
     }
 
-    s_ServerLog(ErrorCode{0x100004}, failureMessage);
-    s_ServerLog(ErrorCode{0x100004}, "CStartup: Could not initialize server sockets.");
+    s_ServerLog(ErrorCode{FDUMP_TRACE1}, failureMessage);
+    s_ServerLog(ErrorCode{FDUMP_TRACE1}, "CStartup: Could not initialize server sockets.");
     return false;
 }
 
 void CClientImpl::Shutdown()
 {
-    s_ServerLog(ErrorCode{0x100004}, "CShutdown: shutdown remoteclient transmit layer");
+    s_ServerLog(ErrorCode{FDUMP_TRACE1}, "CShutdown: shutdown remoteclient transmit layer");
     m_Started = false;
     if (m_PacketFactory != nullptr)
     {
@@ -366,7 +374,8 @@ void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     unsigned int prefixLength = (unsigned int)strlen(buffer);
     wcscpy(reinterpret_cast<wchar_t*>(buffer + prefixLength), description);
     unsigned int descriptionLength = (unsigned int)wcslen(description);
-    g_Client.GetHost()->SetEnumResponse(buffer, prefixLength + descriptionLength * 2 + 2);
+    g_Client.GetHost()->SetEnumResponse(buffer,
+        prefixLength + descriptionLength * sizeof(wchar_t) + sizeof(wchar_t));
 }
 
 void SetServerLogFunction(RemoteClientLogFunction function)
@@ -416,7 +425,7 @@ IChatServer* RemoteClientGetChatServer()
 // Retail: 0x06b39630
 CDPClientProxy* CClientImpl::FindProxy(unsigned int clientID) const
 {
-    return clientID != 0 && clientID <= 128 ? m_ClientProxies[clientID - 1] : nullptr;
+    return clientID != 0 && clientID <= MAX_REMOTE_CLIENTS ? m_ClientProxies[clientID - 1] : nullptr;
 }
 
 void RemoteClientMarkLoginAccepted(unsigned int clientID)
@@ -458,7 +467,7 @@ CDPClientProxy* CRemoteClientHost::CreateClientProxy()
 CRemoteClientProxy::~CRemoteClientProxy()
 {
     // The slot is cleared only while it is this proxy's.
-    if (m_ClientID != 0 && m_ClientID <= 128 && g_Client.GetClientProxy(m_ClientID - 1) == this)
+    if (m_ClientID != 0 && m_ClientID <= MAX_REMOTE_CLIENTS && g_Client.GetClientProxy(m_ClientID - 1) == this)
         g_Client.SetClientProxy(m_ClientID - 1, nullptr);
 }
 
@@ -474,11 +483,11 @@ void CRemoteClientProxy::OnDisconnect()
 // Retail: 0x06b39350
 void CRemoteClientProxy::OnConnect(long result)
 {
-    // With all 128 slots taken the id stays 0: the count still rises, the connect response is
+    // With all MAX_REMOTE_CLIENTS slots taken the id stays 0: the count still rises, the connect response is
     // dropped (FindProxy(0) is null) and Server.dll is told about client 0.
     if (m_ClientID == 0)
     {
-        for (unsigned int index = 0; index < 128; ++index)
+        for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
         {
             if (g_Client.GetClientProxy(index) == nullptr)
             {
@@ -516,17 +525,17 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
     {
         // A single byte left would make the next decode run with a size of -1, so the client is
         // disconnected, as for a type the registry does not know.
-        if (remaining < 2)
+        unsigned short header;
+        if (remaining < (int)sizeof(header))
         {
             Refuse();
             return;
         }
-        unsigned short header;
         memcpy(&header, cursor, sizeof(header));
         unsigned int channel = header >> 8;
         unsigned int opcode = header & 0xff;
-        cursor += 2;
-        remaining -= 2;
+        cursor += sizeof(header);
+        remaining -= (int)sizeof(header);
 
         // Before the packet is allocated, a client is disconnected that sends a type only a
         // server sends
@@ -573,7 +582,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 int GetClientStats(ClientStats* stats, int* count)
 {
     int written = 0;
-    for (unsigned int index = 0; index < 128; ++index)
+    for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
     {
         CDPClientProxy* proxy = g_Client.GetClientProxy(index);
         if (proxy == nullptr)

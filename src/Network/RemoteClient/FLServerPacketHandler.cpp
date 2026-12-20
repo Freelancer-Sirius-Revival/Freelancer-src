@@ -250,11 +250,14 @@ namespace
                     memcpy(accountName, wire->AccountName, sizeof(accountName));
                     memcpy(password, wire->Password, sizeof(password));
                     const unsigned char createFlag = wire->CreateFlag;
-                    wcsncpy(s_StaticLoginInfo.AccountName, accountName, 0x28);
-                    wcsncpy(s_StaticLoginInfo.Password, password, 0x10);
+                    wcsncpy(s_StaticLoginInfo.AccountName, accountName,
+                            _countof(s_StaticLoginInfo.AccountName));
+                    wcsncpy(s_StaticLoginInfo.Password, password,
+                            _countof(s_StaticLoginInfo.Password));
                     *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = createFlag;
-                    s_StaticLoginInfo.AccountName[39] = L'\0';
-                    s_StaticLoginInfo.Password[15] = L'\0';
+                    s_StaticLoginInfo.AccountName[_countof(s_StaticLoginInfo.AccountName) - 1] =
+                        L'\0';
+                    s_StaticLoginInfo.Password[_countof(s_StaticLoginInfo.Password) - 1] = L'\0';
                     server->Login(s_StaticLoginInfo, clientID);
                 }
                 break;

@@ -355,7 +355,7 @@ void CServerCreateShipPacket::SetDisplayName(const wchar_t* name)
     if (name == nullptr) return;
     DisplayNameLength = (int)std::wcslen(name);
     DisplayName = static_cast<wchar_t*>(::operator new(
-        (unsigned int)DisplayNameLength * 2 + 2u, std::nothrow));
+        (unsigned int)DisplayNameLength * sizeof(wchar_t) + sizeof(wchar_t), std::nothrow));
     if (DisplayName == nullptr) return;
     std::wcscpy(DisplayName, name);
 }
@@ -1315,7 +1315,7 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     packet->CaptionIDs = captionIDs;
     if (packet->TextIDs != nullptr) ::operator delete(packet->TextIDs);
     packet->TextIDs = static_cast<unsigned int*>(
-        ::operator new((unsigned int)textCount * 4, std::nothrow));
+        ::operator new((unsigned int)textCount * sizeof(unsigned int), std::nothrow));
     if (packet->TextIDs == nullptr && textCount > 0)
     {
         packet->Release();

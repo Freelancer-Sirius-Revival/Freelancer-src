@@ -9,6 +9,9 @@
 
 #include "RPC/IClient.h"
 
+// The number of client slots: client ids run from 1 to MAX_REMOTE_CLIENTS, one proxy each.
+constexpr unsigned int MAX_REMOTE_CLIENTS = 128;
+
 class CClientImpl : public IClient, public IChatClient
 {
 public:
@@ -25,7 +28,7 @@ public:
 private:
     class CPacketFactory* m_PacketFactory;
     class CDPServer* m_Host;
-    class CDPClientProxy* m_ClientProxies[128];
+    class CDPClientProxy* m_ClientProxies[MAX_REMOTE_CLIENTS];
     int m_NumClients;
     // The original has a dword here that nothing reads or writes.
     bool m_Started;
