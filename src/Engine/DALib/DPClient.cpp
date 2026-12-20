@@ -54,7 +54,13 @@ CDPClient::CDPClient()
                                          IID_IDirectPlay8Client, (void**)(&m_Client));
     if (FAILED(hr))
     {
-        (*g_CriticalWarningFn)(CRITICAL_WARNING_DIRECTPLAY_INIT_FAILED, nullptr);
+        // The client's CDPClient is a global object, constructed before WinMain installs the
+        // warning function. Without one the game starts with no DirectPlay client, and
+        // ConnectToServer and the host enumerations fail.
+        if (g_CriticalWarningFn != nullptr)
+        {
+            g_CriticalWarningFn(CRITICAL_WARNING_DIRECTPLAY_INIT_FAILED, nullptr);
+        }
         return;
     }
 
@@ -152,6 +158,11 @@ bool CDPClient::ProcessConnectAttempt()
 // Retail: 0x065c2610
 bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
 {
+    if (m_Client == nullptr)
+    {
+        return false;
+    }
+
     s_PingSendTime = timeGetTime();
     s_PingReceiveTime = 0;
     s_PingSendCount = 0;

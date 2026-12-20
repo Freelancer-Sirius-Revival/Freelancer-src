@@ -5,6 +5,7 @@
 
 #include "MsgWin.h"
 
+#include "Core/GameOptions.h"
 #include "Core/Player.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Space/PlayerSpawn.h"
@@ -139,6 +140,15 @@ void CMsgWin::Update()
             RefreshFromSnapshot();
     }
     CRichTextWin::Update();
+}
+
+void CMsgWin::Draw()
+{
+    if (GetGameOption(GAME_OPT_HUD) == 0)
+    {
+        return;
+    }
+    CRichTextWin::Draw();
 }
 
 // The window keeps a reference to the store's display list.

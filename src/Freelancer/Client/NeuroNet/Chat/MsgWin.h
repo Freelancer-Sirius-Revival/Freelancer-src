@@ -22,6 +22,10 @@ public:
     // Post affiliation notices, expire recent messages and refresh the assigned snapshot.
     void Update() override;
 
+    // Draws nothing while the HUD is hidden. Messages that arrive meanwhile stay in the chat
+    // history.
+    void Draw() override;
+
     // ClearContent, one RDLRefNode on the snapshot's display list, remember the
     // generation.
     void RefreshFromSnapshot();

@@ -1010,7 +1010,17 @@ bool __cdecl GetUserDataPath(char* const dest)
         return false;
     if (!AppendAndEnsureDir(dest, s_DocumentsFolder))
         return false;
-    return AppendAndEnsureDir(dest, s_UserFolder);
+    if (!AppendAndEnsureDir(dest, s_UserFolder))
+        return false;
+
+    // The folder is named in the log once per process.
+    static bool s_FolderLogged = false;
+    if (!s_FolderLogged)
+    {
+        s_FolderLogged = true;
+        g_Fdump(FDUMP_NOTICE, "Saves and accounts folder: %s\n", dest);
+    }
+    return true;
 }
 
 // Creates the screenshot folder if missing. Failure clears dest.

@@ -300,7 +300,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
-| `max_request_distance` | float | 10000 | m | at least 0 | client | Distance to the dock object beyond which a player's dock request fails at once with the 'dock too far' voice. | [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.cpp) |
+| `max_request_distance` | float | 0 | m | at least 0 | client | Distance to the dock object beyond which a player's dock request fails at once with the 'dock too far' voice. 0 sets no limit. The original's limit is 10000. | [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.cpp) |
 | `approach_range` | float | 1000 | m | at least 1 | client and server | Distance from the docking target where the final approach starts. The ship stays on approach while within 1.05 times this distance. | [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.cpp) |
 | `bay_approach_speed` | float | 18 | m/s | at least 1 | client and server | Speed limit of a docking ship on the last legs into the bay of a station, base or ship. | [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.cpp) |
 | `ignore_freighters` | bool | true | - | true, false | client | The Dock maneuver is not offered with a freighter targeted; false offers it for a freighter that has dock hardpoints. | [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.cpp) |
@@ -366,6 +366,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 
 | Key | Type | Default | Unit | Range | Read by | Description | Declared in |
 |---|---|---|---|---|---|---|---|
+| `log_timestamps` | bool | true | - | true, false | server | Prefix each line of FLServer's console and of its log file with the local date and time. | [FLServerView.cpp](../../src/FLServer/FLServerView.cpp) |
 | `legal_notice_ids` | int | 61485 | string id | 0 to 65535 | server | Text of ServerResources.dll shown as the legal notice in FLServer's configuration dialog. | [ServerConfigDlg.cpp](../../src/FLServer/ServerConfigDlg.cpp) |
 
 ## `[Follow]`
@@ -434,6 +435,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 | `max_anisotropy` | int | 16 | - | 1 to 16 | client | Default degree of anisotropic filtering; takes effect with an anisotropic filter. A value above the card's maximum uses that maximum. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `adapter` | int | 0 | adapter number | at least 0 | client | Monitor for fullscreen and borderless modes. Use 0 for the primary display. Invalid indices fall back to 0. Windows positions framed windows independently. The startup memory test always checks the primary adapter. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `multisample_count` | int | 4 | samples per pixel | 0 to 16 | client | Anti-aliasing: the picture is drawn with this many samples per pixel (2, 4, 8 or 16 on most cards); 0 or 1 draws without. A count the card does not offer for the display mode is logged, and the highest lower count it offers is used, or none. Takes effect when the display mode is set. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
+| `vsync` | bool | true | - | true, false | client | Frames are shown on the monitor's vertical blank. false shows each frame at once, which allows tearing and a frame rate above the monitor's refresh rate. Takes effect when the display mode is set. | [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp) |
 | `frame_cap_sleep` | bool | false | - | true, false | client | While the frame-rate cap holds the next frame back, the game sleeps 1 ms between its checks of the time; false checks without sleeping, which keeps one processor core fully busy. | [FrameTimer.cpp](../../src/Freelancer/Client/Core/FrameTimer.cpp) |
 | `gamma_min` | double | 0.75 | gamma | at least 0.1 | client | Display gamma with the gamma slider of the options at its lowest setting; the slider adds 0 to 1. Takes effect in full screen and in a window. | [RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp) |
 | `character_detail_scale` | float | 15 | factor | at least 0.01 | client | Scale the distances at which characters in bases and cutscenes switch to simpler models or disappear. Higher values preserve detail farther away. | [CharacterObject.cpp](../../src/Freelancer/Client/GameFlow/CharacterObject.cpp) |
@@ -528,7 +530,7 @@ The startup log lists the full paths of loaded files or reports that no file was
 |---|---|---|---|---|---|---|---|
 | `ambient_tint` | colour | 255, 255, 255 | - | r, g, b, each 0 to 255 | client | Tint of the ambient light the game sets for cutscenes, the ship views of the dealers, the jump tunnel, asteroid fields and the comm window: each channel is scaled by the tint's value / 255. | [EngineLight.cpp](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp) |
 | `room_ambient_scale` | double | 1 | factor | 0 to 100 | client | Brightness factor of the ambient light of lit objects in base rooms: the room's ambient plus the ambient parts of the nearest lights; each colour channel stays at most 255. | [EngineLight.cpp](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp) |
-| `object_light_count` | int | 8 | lights | 1 to 8 | client | Maximum lights per object. The client prioritises nearby system and effect lights by range, longest first. Short-range lights from shots and explosions drop out first. | [SceneObjDraw.cpp](../../src/Freelancer/Client/Space/SceneObjDraw.cpp) |
+| `object_light_count` | int | 10 | lights | 1 to 10 | client | Maximum lights per object. The graphics device lowers it to the number of lights it can have active at once, 8 on most devices. The client prioritises nearby system and effect lights by range, longest first. Short-range lights from shots and explosions drop out first. | [SceneObjDraw.cpp](../../src/Freelancer/Client/Space/SceneObjDraw.cpp) |
 
 ## `[Log]`
 

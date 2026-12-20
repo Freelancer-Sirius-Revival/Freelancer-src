@@ -7,6 +7,7 @@
 
 #include "SceneObjDraw.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/EngineSettings.h"
 
 #include "Alchemy/Alchemy.h"
 #include "Space/Effects/BeamEffect.h"
@@ -630,8 +631,11 @@ namespace
 
     // FogApplyColorAndRange is in NebulaEffect.cpp and EngineLightApplyList in EngineLight.cpp.
 
-    // D3D9 fixed-function lighting supports up to eight lights per object.
-    constexpr int MAX_OBJECT_LIGHTS = 8;
+    // The most lights that light one object. The graphics device can lower it
+    // (DeviceLightLimit).
+    constexpr int MAX_OBJECT_LIGHTS = 10;
+    // The active lights every device with hardware vertex processing offers.
+    constexpr int USUAL_DEVICE_LIGHTS = 8;
 
     // The number of lights that light one object ([Lighting] object_light_count of
     // decomp_extended.ini).
@@ -640,13 +644,44 @@ namespace
     const DecompExtended::Key LIGHTING_KEYS[] = {
         DecompExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
                           MAX_OBJECT_LIGHTS, DecompExtended::SIDE_CLIENT, "lights",
-                          "Maximum lights per object. The client prioritises nearby "
+                          "Maximum lights per object. The graphics device lowers it to the "
+                          "number of lights it can have active at once, 8 on most devices. "
+                          "The client prioritises nearby "
                           "system and effect lights by range, longest first. "
                           "Short-range lights from shots and explosions drop out first.")
             .Range(1.0, (double)MAX_OBJECT_LIGHTS),
     };
 
     DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS);
+
+    // The number of lights the graphics device can have active at once, at most
+    // MAX_OBJECT_LIGHTS. RP9.dll is asked until it has started on a device; until then, and
+    // with another renderer, the limit is USUAL_DEVICE_LIGHTS.
+    int DeviceLightLimit()
+    {
+        static int s_Limit = 0;
+        if (s_Limit != 0)
+        {
+            return s_Limit;
+        }
+        HMODULE const rp9 = GetModuleHandleA("RP9.dll");
+        decltype(&Rp9GetMaxActiveLights) const query =
+            rp9 != nullptr ? reinterpret_cast<decltype(&Rp9GetMaxActiveLights)>(
+                                 GetProcAddress(rp9, "Rp9GetMaxActiveLights"))
+                           : nullptr;
+        if (query == nullptr)
+        {
+            s_Limit = USUAL_DEVICE_LIGHTS;
+            return s_Limit;
+        }
+        unsigned long const deviceLights = query();
+        if (deviceLights == 0)
+        {
+            return USUAL_DEVICE_LIGHTS;
+        }
+        s_Limit = deviceLights < (unsigned long)MAX_OBJECT_LIGHTS ? (int)deviceLights : MAX_OBJECT_LIGHTS;
+        return s_Limit;
+    }
 
     // nebula is the containing nebula, fogFactor the float lerp factor; camera is handed on to
     // the light list.
@@ -711,7 +746,8 @@ namespace
         EngineLightSetAmbientRGBBytes(ambientPtr);
 
         CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
-        int const count = CollectNearbyLights(lightSlots, s_ObjectLightCount, &pos->x, radius,
+        int const lightLimit = s_ObjectLightCount < DeviceLightLimit() ? s_ObjectLightCount : DeviceLightLimit();
+        int const count = CollectNearbyLights(lightSlots, lightLimit, &pos->x, radius,
                                               includeDynamicLights);
         EngineLightApplyList(lightSlots,
                              (unsigned)count, camera, &pos->x);

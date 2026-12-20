@@ -12,7 +12,7 @@ The decomp implements many of these changes directly in C++. The mod's artwork, 
 and DLLs are not part of the decomp. [Plugins built for the original game](dll_inventory.md#plugins-and-mods-built-for-the-original)
 are incompatible with the rebuilt binaries.
 
-This comparison uses HD Edition as of 29 November 2026. See [contributors](../CREDITS.md),
+This comparison uses HD Edition 0.8. See [contributors](../CREDITS.md),
 the [settings reference](ini/decomp_extended.md) and the [bug list](retail_bugs_fixed.md)
 for individual credits, configuration details and fix IDs.
 
@@ -122,6 +122,9 @@ sets the search radius to 150 km and the draw range to its upper limit of 40 km.
 | `[Graphics] character_detail_scale` | 15 | Factor on the detail distances of characters in bases and cutscenes. |
 | `[Asteroids] distance_scale` | 1 | Factor on the fill distance of asteroid fields. |
 | `[Graphics] max_fps` | 200 | Frame-rate limit. |
+| `[Graphics] vsync` | true | Frames are shown on the monitor's vertical blank; false shows each frame at once. |
+| `[Docking] max_request_distance` | 0 | A dock request is accepted from any distance. A distance sets the limit; the original's is 10,000 m. |
+| `[Lighting] object_light_count` | 10 | Lights per object. The graphics device lowers it to the number of lights it can have active at once, 8 on most devices ([light limit](deviations.md#per-object-light-limit)). |
 | `[Paths] user_folder`, `documents_folder`, `folders_beside_game` | Freelancer, My Games, false | Folders of saves and settings; folders beside the game. |
 | `[Paths] screenshot_folder`, `screenshot_root` | FreelancerShots, auto | Subfolder for screenshots and where it is created. With `folders_beside_game = false`, auto is the user's Pictures folder. |
 | `[Screenshots] format`, `name_with_place` | png, false | File format of screenshots; ship, base and system in the file name. |
@@ -129,6 +132,7 @@ sets the search radius to 150 km and the draw range to its upper limit of 40 km.
 | `[Log] spew_to_console` | false | The log also goes to a console window. |
 | `[Log] warn_missing_start_location` | false | Report when the local server leaves the choice of start room to the base. |
 | `[Log] spew_timestamps` | true | Prefix each client log message with the local date and time. |
+| `[FLServer] log_timestamps` | true | Prefix each line of FLServer's console and log file with the local date and time. |
 | `[ShipPreview] zoom_speed`, `zoom_inverse`, `zoom_min_distance`, `zoom_max_distance` | 3, false, 0, 100 | The mouse wheel zooms the ship previews. |
 | `[Mouse] touchpad_scrolling` | false | Touchpad scrolling acts as the mouse wheel. |
 | `[Mouse] confine_cursor` | false | Keep the cursor inside a framed or borderless window even outside mouse flight. |
@@ -168,13 +172,11 @@ outside the original 10 km search radius.
 | Key | Decomp default | HD Edition | Reason |
 |---|---|---|---|
 | `[Physics] slow_motion_extra_damping` | true | false | true gives slowly moving objects extra damping, so they come to rest; false lets planets keep turning. Client and server must have the same value, and an original client or server has the damping. The default keeps the decomp [compatible with both](deviations.md#defaults-that-differ-from-the-original). |
-| `[Lighting] object_light_count` | 8 | 10 | The decomp supports [up to 8 lights](deviations.md#per-object-light-limit). |
-| `[Docking] max_request_distance` | 10,000 m | no limit | The key takes a distance. A large value has the same effect. |
 | `[MainMenu] intro_bases` | 3 | 4 | The stock data defines three intro bases. Set 4 with data that defines four, as HD Edition's does. |
 | `[Reputation] story_factions` | the story factions of the stock game | the list of the mod's `storyfactions.ini` | The list belongs to the installed data. Read by client and server. |
 | `[Graphics] multisample_count`, `texture_mag_filter`, `texture_min_filter`, `max_anisotropy` | 4, anisotropic, anisotropic, 16 | chosen by the installer for the graphics wrapper | The decomp sets them on its own Direct3D 9 device. |
 | `[Display] mode` | borderless | full screen on Windows, borderless on Wine | [Display modes](deviations.md#display-modes-and-gamma-correction). |
-| `[Hud] hide_key` | 0 (none) | the key of the HUDless plugin | The decomp assigns no key. |
+| `[Hud] hide_key` | 0 (none) | the key of the HUDless plugin | The decomp assigns no key. While the HUD is hidden, the comm window and the chat window are not drawn, as in the mod. The mod discards chat that arrives meanwhile; the decomp keeps it in the chat history. |
 
 In multiplayer, the draw distances, mouse-flight roll, diagonal strafing and turret zoom
 can give players an advantage over players of the original game. Check the server rules.
@@ -209,7 +211,12 @@ These [built-in changes](deviations.md#built-in-client-and-server-changes) need 
 - **Word editing** (Console plugin): Ctrl+Left and Ctrl+Right move by a word, Ctrl+Backspace
   and Ctrl+Delete delete a word, in every input box.
 - **Cyrillic typing** (cyrillic_chat): with a keyboard layout of code page 1251, typed characters
-  are Cyrillic; other layouts are unchanged.
+  are Cyrillic, including the rouble sign (₽) and the hryvnia sign (₴); other layouts are
+  unchanged. The stock fonts were not checked for the two signs.
+- **Saves folder in the log** (flplusplus): the client and FLServer log the folder of saves and
+  accounts once at start.
+- **Start without DirectPlay** (0.8): the game starts when the DirectPlay client cannot be
+  created ([crash list](crash_offsets.md#dalibdll)). Multiplayer connections then fail.
 - **Test sounds** (FLSharp): the interface and ambience volume sliders that a
   mod's options data adds play and stop their test sounds as the other volume sliders do.
 - **Custom fonts** (flplusplus): the font files named in the `[FontFiles]` section of the

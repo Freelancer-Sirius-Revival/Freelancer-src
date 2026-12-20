@@ -25,7 +25,7 @@ This guide documents the client code that creates effect lights and selects the 
 | Part | Code | Original | Decomp |
 |---|---|---|---|
 | Effect light lifetime | [[CCliEffectFactory::CreateEffectOneShotOn]], [[CGameLight::Tick]], [[CGameLight::DetachInstance]] | A light with an animation keeps the engine instance of its object after the object is destroyed, so [[CGameLight::Tick]] reads a freed transform: the client crashes or the light follows another object. | The light ends with the object ([CB-055](../retail_bugs_fixed.md#cb-055)). Always active. |
-| Lights per object | [[StarSysApplyObjectLighting]], [[CollectNearbyLights]] | 4 lights per object. | Up to 8, set by `[Lighting] object_light_count` ([deviation](../deviations.md#per-object-light-limit)). |
+| Lights per object | [[StarSysApplyObjectLighting]], [[CollectNearbyLights]] | 4 lights per object. | Up to 10, set by `[Lighting] object_light_count` and lowered to the graphics device's limit, usually 8 ([deviation](../deviations.md#per-object-light-limit)). |
 
 Both are client-side only. The guide is for modders who add `lgt_effect` to a weapon effect or add lights to a system, and for contributors who change the light or effect code.
 
@@ -128,7 +128,7 @@ caption: The 3D test removes lights from the capped list without replacing them.
 
 ### object_light_count: four versus eight lights
 
-`[Lighting] object_light_count` in `decomp_extended.ini` is a client setting, 1 to 8, default 8. 4 is the original limit. 8 is the limit of the slot array in [[StarSysApplyObjectLighting]]. The lights of Thorn scenes are selected by [[GFLightsApplyNearest]] with a fixed limit of four; the setting does not apply there.
+`[Lighting] object_light_count` in `decomp_extended.ini` is a client setting, 1 to 10, default 10. 4 is the original limit. 10 is the limit of the slot array in [[StarSysApplyObjectLighting]], which lowers the count to the number of lights the graphics device can have active at once, 8 on most devices. The lights of Thorn scenes are selected by [[GFLightsApplyNearest]] with a fixed limit of four; the setting does not apply there.
 
 Probe scenario: six Liberty Navy elites explode at the same moment 30 m from the player's ship inside the Badlands nebula of New York. Each explosion adds one light with the `elite_flash_to_red` animation. At this position only one system light reaches the ship.
 

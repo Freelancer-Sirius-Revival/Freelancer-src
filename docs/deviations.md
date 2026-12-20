@@ -28,7 +28,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [Weapon group controls](#weapon-group-controls) | Toggling a weapon does not change the saved group. A digit beside each weapon identifies its group. | Players | Default | `[WeaponGroups] explicit_assignment = false`, `[StatusPanel] show_weapon_groups = false` |
 | [Widescreen resolutions and Hor+ cameras (WIDESCREEN)](#widescreen-resolutions-and-hor-cameras-widescreen) | Resolutions of any aspect ratio, same vertical view on wide screens, HUD windows at the screen edges. | Players with a display wider than 4:3 | Always | None |
 | [Built-in client and server changes](#built-in-client-and-server-changes) | Twelve interface and renderer changes, for example mouse wheel scrolling in lists and no 20 or 30 fps cap in bases. | Players | Always | None |
-| [Per-object light limit](#per-object-light-limit) | Up to eight lights per object instead of four. | Players | Default | `[Lighting] object_light_count = 4` |
+| [Per-object light limit](#per-object-light-limit) | Up to ten lights per object instead of four, as many as the graphics device offers. | Players | Default | `[Lighting] object_light_count = 4` |
 | [Spotlight falloff in base interiors](#spotlight-falloff-in-base-interiors) | Thorn spotlights with equal inner and outer angles get a falloff. | Players, in bases and cutscenes | Always | None |
 | [Background audio](#background-audio) | Volume of the game while another window has focus. | Players | Off | Default is the original behaviour |
 | [Optional fixes](#optional-fixes) | Five `[Fixes]` switches for bugs whose fix changes gameplay or artwork. | Players, server operators | Four off, `ammo_per_barrel` on | One key per fix |
@@ -112,6 +112,7 @@ The last column gives the [decomp_extended.ini](ini/decomp_extended.md) key and 
 | Target name | Appears one letter at a time. | Appears in full immediately. | `[TargetPanel] name_typewriter = true` |
 | RADIO key (P by default) | Has no effect. Use the comm button in the target panel to hail a ship. | Hails the targeted ship, as the button does. | `[Controls] radio_key_hails = false` |
 | Weapon list | Refreshes once per second. | Refreshes ten times per second. | `[StatusPanel] refresh_interval = 1` |
+| Dock request | Fails with the "dock too far" voice beyond 10,000 m from the dock object. | Accepted from any distance. The autopilot flies to the object. | `[Docking] max_request_distance = 10000` |
 | [Weapon groups](#weapon-group-controls) | Toggling a weapon also edits the active group. | Only Assign Weapon Group saves a selection in flight. | `[WeaponGroups] explicit_assignment = false` |
 | Weapon numbers | Each number identifies a weapon slot. There is no group indicator. | A smaller digit beside the slot identifies one group. | `[StatusPanel] show_weapon_groups = false` |
 | Contact list | Rebuilds every 3 seconds. | Rebuilds every 1.5 seconds. | `[ContactList] rebuild_interval = 3` |
@@ -175,6 +176,7 @@ Newark Station from 700 m with the original filtering and detail settings (left)
 | Character files | Written encrypted (`FLS1`). | Written as plain text. Both forms load. | `[Saves] encrypt_saves = true` |
 | `Restart.fl` in single player | An existing file is reused. | Written anew from the new-game template at every login. | `[Saves] reuse_restart_file = true` |
 | `FLSpew.txt` | Messages have no time. | Each message starts with the local date and time. | `[Log] spew_timestamps = false` |
+| FLServer's console and log file | Lines have no time. | Each line starts with the local date and time. | `[FLServer] log_timestamps = false` |
 
 **Gameplay and server**
 
@@ -265,7 +267,7 @@ These client, renderer and server changes are always active.
 
 **Original.** The client sorts lights by range and uses the four with the longest reach. In New York (`Li01`) the system light and three planet and moon lights can take all four slots, so nearby explosions do not light the ship.
 
-**Decomp.** The client uses up to eight lights, leaving room for nearby effects. Set `[Lighting] object_light_count = 4` to restore the original limit. The setting accepts 1 to 8. Eight is a common `MaxActiveLights` value for Direct3D 9 fixed-function lighting. The client does not query the device limit.
+**Decomp.** The client uses up to ten lights, leaving room for nearby effects. Set `[Lighting] object_light_count = 4` to restore the original limit. The setting accepts 1 to 10. The client lowers the count to the number of lights the graphics device can have active at once (`MaxActiveLights` of Direct3D 9). Devices with hardware vertex processing usually report 8, so most systems light an object with up to eight lights.
 
 **Source.** `src/Freelancer/Client/Space/SceneObjDraw.cpp`, `StarSysApplyObjectLighting` (original `FUN_005554d0`, which calls `FUN_00537f40(slots, 4, ...)`).
 

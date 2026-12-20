@@ -83,6 +83,7 @@ namespace
     bool s_LogStreamSourceErrors = true;
     int s_AdapterIndex = 0;
     int s_MultiSampleCount = 4;
+    bool s_VSync = true;
 
     const DecompExtended::EnumName TEXTURE_FILTER_NAMES[] = {
         {"point", TEXTURE_FILTER_POINT},
@@ -165,6 +166,10 @@ namespace
                           "count it offers is used, or none. Takes effect when the display mode "
                           "is set.")
             .Range(0.0, 16.0),
+        DecompExtended::Bool("Graphics", "vsync", &s_VSync, true, DecompExtended::SIDE_CLIENT,
+                           "Frames are shown on the monitor's vertical blank. false shows each "
+                           "frame at once, which allows tearing and a frame rate above the "
+                           "monitor's refresh rate. Takes effect when the display mode is set."),
     };
 
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
@@ -230,4 +235,7 @@ void SendEngineSettings()
         FindSetter<decltype(&Rp9SetMultiSampleCount)>("RP9.dll", "Rp9SetMultiSampleCount");
     if (multiSampleCount != nullptr)
         multiSampleCount((unsigned long)s_MultiSampleCount);
+    decltype(&Rp9SetVSync) const vsync = FindSetter<decltype(&Rp9SetVSync)>("RP9.dll", "Rp9SetVSync");
+    if (vsync != nullptr)
+        vsync(s_VSync);
 }

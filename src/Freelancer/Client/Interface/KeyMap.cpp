@@ -539,10 +539,13 @@ namespace
     // hands typed characters over in the code page of the keyboard layout. With a Cyrillic
     // layout (code page 1251) the bytes from 0x80 up are converted to their Unicode
     // characters; every other layout keeps the byte as the character, as the text controls
-    // have always read it.
-    unsigned WideCharOfTypedByte(unsigned charCode)
+    // have always read it. Code page 1251 has no rouble and no hryvnia sign, so Windows hands
+    // over '?' for them: with a Cyrillic layout a '?' from the 8 key is the rouble sign and one
+    // from the key left of 1 the hryvnia sign. keyData is the WM_CHAR's lparam.
+    unsigned WideCharOfTypedByte(unsigned charCode, LPARAM keyData)
     {
-        if (charCode < 0x80 || charCode > 0xff)
+        bool const unmapped = charCode == '?';
+        if (!unmapped && (charCode < 0x80 || charCode > 0xff))
             return charCode;
 
         LANGID const language = LOWORD(GetKeyboardLayout(0));
@@ -552,6 +555,19 @@ namespace
             return charCode;
         if (atoi(codePageText) != 1251)
             return charCode;
+
+        if (unmapped)
+        {
+            constexpr unsigned ROUBLE_SIGN = 0x20bd;
+            constexpr unsigned HRYVNIA_SIGN = 0x20b4;
+            UINT const scanCode = (UINT)((keyData >> 16) & 0xff);
+            UINT const key = MapVirtualKeyA(scanCode, MAPVK_VSC_TO_VK);
+            if (key == '8')
+                return ROUBLE_SIGN;
+            if (key == VK_OEM_3)
+                return HRYVNIA_SIGN;
+            return charCode;
+        }
 
         char const byte = (char)charCode;
         wchar_t wide = 0;
@@ -692,7 +708,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
         kind = USER_KEY;
         break;
     case WM_CHAR:
-        wparam = WideCharOfTypedByte(wparam);
+        wparam = WideCharOfTypedByte(wparam, lparam);
         record->Key = 0;
         kind = USER_CHAR;
         record->KeyDown = 1;

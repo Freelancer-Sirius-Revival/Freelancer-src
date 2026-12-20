@@ -424,8 +424,13 @@ namespace
     unsigned long s_AdapterIndex = 0;
     // The monitor of the adapter Startup selected (Rp9GetAdapterMonitor).
     HMONITOR s_AdapterMonitor = nullptr;
+    // The active light limit of the device Startup selected (Rp9GetMaxActiveLights).
+    unsigned long s_MaxActiveLights = 0;
     // The samples per pixel CreateBuffers asks for (Rp9SetMultiSampleCount); below 2 none.
     unsigned long s_MultiSampleCount = 0;
+    // CreateBuffers presents on the vertical blank where the display mode asks for it
+    // (Rp9SetVSync); false presents at once.
+    bool s_VSync = true;
 
     // The texture filtering the device of the last ApplyDefaultTextureStages offers.
     bool s_DeviceFilterCapsKnown = false;
@@ -504,9 +509,19 @@ void __cdecl Rp9SetMultiSampleCount(unsigned long count)
     s_MultiSampleCount = count;
 }
 
+void __cdecl Rp9SetVSync(bool enabled)
+{
+    s_VSync = enabled;
+}
+
 HMONITOR __cdecl Rp9GetAdapterMonitor()
 {
     return s_AdapterMonitor;
+}
+
+unsigned long __cdecl Rp9GetMaxActiveLights()
+{
+    return s_MaxActiveLights;
 }
 
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
@@ -2141,6 +2156,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     D3DCAPS9 caps9;
     memset(&caps9, 0, sizeof(caps9));
     m_D3D->GetDeviceCaps(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), &caps9);
+    s_MaxActiveLights = caps9.MaxActiveLights;
     Rp9Caps8 caps;
     Rp9Caps8FromCaps9(caps9, &caps);
     ApplyDeviceCaps(&caps);
@@ -2417,8 +2433,10 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     if (depth == D3DFMT_UNKNOWN)
         return GR_GENERIC;
 
-    // SwapEffect and PresentInterval are computed as in the original, in D3D8 values; the D3D9
-    // present parameters are derived from them below.
+    // SwapEffect and PresentInterval are computed in D3D8 values; the D3D9 present parameters
+    // are derived from them below. Without vertical sync the interval is 0, which presents at
+    // once in a window and in full screen.
+    const int interval = s_VSync ? desc->Interval : 0;
     const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].Value;
     BOOL windowed = TRUE;
     UINT backBufferCount = 1;
@@ -2426,7 +2444,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     DWORD swapEffect = D3DSWAPEFFECT_FORCE_DWORD;
     if (desc->Fullscreen == 0)
     {
-        if (desc->SwapFlip != 0 && bltNotFlip == 0 && desc->Interval != 0)
+        if (desc->SwapFlip != 0 && bltNotFlip == 0 && interval != 0)
             swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
         else
             swapEffect = D3DSWAPEFFECT_COPY;
@@ -2439,11 +2457,11 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
             backBufferCount = (UINT)(desc->BufferCount - 1);
             swapEffect = D3DSWAPEFFECT_FLIP;
         }
-        else if (desc->Interval == 0)
+        else if (interval == 0)
             swapEffect = D3DSWAPEFFECT_COPY;
         else
             swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
-        switch ((unsigned int)desc->Interval)
+        switch ((unsigned int)interval)
         {
         case 0:
             presentInterval = D3DPRESENT_INTERVAL_IMMEDIATE;

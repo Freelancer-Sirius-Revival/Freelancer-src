@@ -145,6 +145,7 @@ during normal play.
 
 | Offset | Function in the decomp | Cause | Decomp response | Log or message |
 |---|---|---|---|---|
+| 77cb | `CNestedSingleRamp::Eval` (`src/Engine/Alchemy/Ramp.cpp`) | The same fault as at `701b`, in the template's other instantiation. | The same guard: the last key's value is used. | The message of `701b` |
 | 701b | `CNestedSingleRamp::Eval` (`src/Engine/Alchemy/Ramp.cpp`) | An outer time or key time that is not a number matches no key segment, and the blend reads past the last key. | Carries on and logs once per process: the last key's value is used. Where the bad time comes from remains unknown. | `An Alchemy nested ramp is evaluated at outer time <t>, which lies in none of its key segments because it or a key time is not a number; the last key's value is used` |
 | 1f3a6 | `CFXEffectObject::BindRec8Associates` (`src/Engine/Alchemy/FXEffectObject.cpp`) | An effect refers to a nonexistent node ID. | The pair is skipped. | `Effect <name> pairs node <a> with node <b>, but the effect has no node with the first id; the pair is left out` |
 | 187bc | `ApplyFieldsToPool` (`src/Engine/Alchemy/AppearancePool.cpp`), fed by `BindRec8Associates` | Two nodes of one name share an id, so an appearance-to-field pair finds a node that is no field. | The pair is refused. | `Effect <name> pairs node <a> with node <b>, but the second node is no field; two nodes may share one name; the pair is left out` |
@@ -154,6 +155,7 @@ during normal play.
 | Offset | Function in the decomp | Cause | Decomp response | Log or message |
 |---|---|---|---|---|
 | 4353 | `CDPMsgList::Add` (`src/Engine/DALib/DPMsgList.cpp`) | A 12-byte allocation fails. | No change. Memory is exhausted. | |
+| 0 (called from 213e) | `CDPClient::CDPClient` (`src/Engine/DALib/DPClient.cpp`) | The DirectPlay client cannot be created. The constructor of the client's global login manager then calls the warning function, which is still null. | The game starts without a DirectPlay client. `ConnectToServer` and the host enumerations fail. | |
 
 ## rendcomp.dll
 

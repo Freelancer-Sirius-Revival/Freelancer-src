@@ -1738,7 +1738,7 @@ void CHUD_Receiver::Update()
 // Retail: 0x004cd8a0
 void CHUD_Receiver::Draw()
 {
-    if (IsLetterboxVisible())
+    if (IsLetterboxVisible() || GetGameOption(GAME_OPT_HUD) == 0)
     {
         return;
     }

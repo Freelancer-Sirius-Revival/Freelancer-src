@@ -12,6 +12,8 @@
 #include "FLServerDoc.h"
 #include "FLServerApp.h"
 
+#include "Common/DecompExtended.h"
+
 #include "DACOM/DACOM.h"
 #include "DACOM/LogSource.h"
 
@@ -33,6 +35,19 @@ namespace
     // The formatted line. The '\n' append can store its terminator one byte past the 0x400
     // the formatter fills; the extra byte keeps that store inside the array.
     char s_LogBuffer[0x400 + 1];
+
+    // Each line of the console view and of the log file starts with the local date and time
+    // ([FLServer] log_timestamps of decomp_extended.ini).
+    bool s_LogTimestamps = true;
+
+    const DecompExtended::Key SERVER_LOG_KEYS[] = {
+        DecompExtended::Bool("FLServer", "log_timestamps", &s_LogTimestamps, true,
+                           DecompExtended::SIDE_SERVER,
+                           "Prefix each line of FLServer's console and of its log file with the "
+                           "local date and time."),
+    };
+
+    DecompExtended::Registration s_ServerLogKeysRegistration(SERVER_LOG_KEYS);
     // Running line number of c:\fl-server-errors.log (starts at 1).
     int s_ErrorLogLine = 1;
 
@@ -229,7 +244,20 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	{
 		SetViewTextColor(s_LogView, COLOR_PROMPT);
 	}
+	char timestamp[32] = "";
+	if (s_LogTimestamps)
+	{
+		SYSTEMTIME now;
+		GetLocalTime(&now);
+		_snprintf(timestamp, sizeof(timestamp), "[%04u-%02u-%02u %02u:%02u:%02u] ", now.wYear, now.wMonth,
+			now.wDay, now.wHour, now.wMinute, now.wSecond);
+		timestamp[sizeof(timestamp) - 1] = '\0';
+	}
 	s_LogView->GetRichEditCtrl().SetSel(-1, -1);
+	if (timestamp[0] != '\0')
+	{
+		SendMessageA(s_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)timestamp);
+	}
 	SendMessageA(s_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)s_LogBuffer);
 
 	s_LogView->CountLine();
@@ -239,6 +267,10 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	}
 	if (control.LogOpen)
 	{
+		if (timestamp[0] != '\0')
+		{
+			control.WriteLog(timestamp, (int)strlen(timestamp));
+		}
 		control.WriteLog(s_LogBuffer, (int)length);
 	}
 	ReleaseMutex(g_LogMutex);

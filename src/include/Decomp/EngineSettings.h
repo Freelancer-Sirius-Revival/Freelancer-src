@@ -34,9 +34,15 @@ extern "C"
     // RP9.dll: the samples per pixel of the back buffer (2 to 16; 0 or 1 none), from the next
     // device creation or reset.
     ENGINE_SETTINGS_API void __cdecl Rp9SetMultiSampleCount(unsigned long count);
+    // RP9.dll: whether a frame is presented on the monitor's vertical blank, from the next
+    // device creation or reset. Off, every display mode presents at once.
+    ENGINE_SETTINGS_API void __cdecl Rp9SetVSync(bool enabled);
     // RP9.dll, a query: the monitor of the adapter the pipeline started on (an HMONITOR), null
     // before the first Startup.
     ENGINE_SETTINGS_API struct HMONITOR__* __cdecl Rp9GetAdapterMonitor();
+    // RP9.dll, a query: the number of lights the graphics device can have active at once
+    // (D3DCAPS9::MaxActiveLights), 0 before the first Startup.
+    ENGINE_SETTINGS_API unsigned long __cdecl Rp9GetMaxActiveLights();
 
     // RendComp.dll: the far end of the one LOD range an archetype claimed by a plugin gets
     // (sphere planets and suns), for archetypes registered after the call.

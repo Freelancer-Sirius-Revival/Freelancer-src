@@ -36,7 +36,8 @@ namespace
     constexpr double DOCK_INTERCEPT_DISTANCE = 200.0;
     constexpr float DOCK_INTERCEPT_SPREAD = 128.0f;
 
-    float s_DockRequestRangeSq = 10000.0f * 10000.0f;
+    // The square of [Docking] max_request_distance; 0 for no limit.
+    float s_DockRequestRangeSq = 0.0f;
     // The distance at which the dock goto ends; the approach goes on within 1.05 times it.
     float s_DockApproachRange = 1000.0f;
     // The speed cap of the last legs into a station or ship bay.
@@ -47,10 +48,11 @@ namespace
     bool s_DockIgnoresCapitalShips = true;
 
     const DecompExtended::Key DOCK_KEYS[] = {
-        DecompExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 10000.0f,
+        DecompExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 0.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Distance to the dock object beyond which a player's dock request "
-                            "fails at once with the 'dock too far' voice.")
+                            "fails at once with the 'dock too far' voice. 0 sets no limit. The "
+                            "original's limit is 10000.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Docking", "approach_range", &s_DockApproachRange, 1000.0f,
@@ -393,8 +395,9 @@ void CDockBehavior::RecomputeApproach()
         RefreshApproachState();
     }
 
-    // Squared distances are compared against s_DockRequestRangeSq. Strictly closer continues
-    // the approach (DOCK_STATE_GOTO); farther or unordered aborts (DOCK_STATE_FAILED).
+    // With a limit, squared distances are compared against s_DockRequestRangeSq. Strictly
+    // closer continues the approach (DOCK_STATE_GOTO); farther or unordered aborts
+    // (DOCK_STATE_FAILED).
     DockState nextState = DOCK_STATE_GOTO;
     IObjInspect const* const owner = m_OwnerContext;
     if (owner->IsPlayer())
@@ -407,7 +410,7 @@ void CDockBehavior::RecomputeApproach()
         double const dy = (double)dockPos.y - ownerPos.y;
         double const dz = (double)dockPos.z - ownerPos.z;
         double const distSq = dx * dx + dy * dy + dz * dz;
-        if (!(distSq < s_DockRequestRangeSq))
+        if (s_DockRequestRangeSq > 0.0f && !(distSq < s_DockRequestRangeSq))
         {
             ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_DOCK_TOO_FAR, 0);
             nextState = DOCK_STATE_FAILED;
