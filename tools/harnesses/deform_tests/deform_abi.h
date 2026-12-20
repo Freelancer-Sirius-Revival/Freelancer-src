@@ -608,7 +608,6 @@ namespace abi
         virtual Genresult __stdcall RemoveMapRule(int, const char*) ABI_UNEXPECTED("IMaterialLibrary::RemoveMapRule")
         virtual Genresult __stdcall AllocateGroup(unsigned long*) ABI_UNEXPECTED("IMaterialLibrary::AllocateGroup")
         virtual Genresult __stdcall LoadFromFileSystem(IFileSystem*, void*) ABI_UNEXPECTED("IMaterialLibrary::LoadFromFileSystem")
-        virtual Genresult __stdcall UnsupportedOperation(void*, void*) ABI_UNEXPECTED("IMaterialLibrary::UnsupportedOperation")
         virtual Genresult __stdcall DeleteGroup(int) ABI_UNEXPECTED("IMaterialLibrary::DeleteGroup")
         virtual Genresult __stdcall ApplyVerifyGroup(int, void*, float) ABI_UNEXPECTED("IMaterialLibrary::ApplyVerifyGroup")
         virtual Genresult __stdcall ResolveTexturesGroup(int, float) ABI_UNEXPECTED("IMaterialLibrary::ResolveTexturesGroup")

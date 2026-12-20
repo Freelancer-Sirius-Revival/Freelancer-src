@@ -364,12 +364,6 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
     return GR_OK;
 }
 
-// Retail: 0x06eccce0
-Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*param1*/, void* /*param2*/)
-{
-    return GR_NOT_IMPLEMENTED;
-}
-
 // Group zero removes entries held only by the library. Other groups release each membership first.
 // Retail: 0x06ecccf0
 Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)

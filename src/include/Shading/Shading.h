@@ -382,8 +382,6 @@ struct IMaterialLibrary : IDAComponent
     virtual Genresult DACOM_API AllocateGroup(unsigned long* outID) = 0;
     // Supply a group ID output to retain the loaded materials as a group.
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut) = 0;
-    // Not implemented: returns 0xFFFFFFF9 and ignores both arguments.
-    virtual Genresult DACOM_API UnsupportedOperation(void* param1, void* param2) = 0;
     // Delete one group, or clear the library for id 0.
     virtual Genresult DACOM_API DeleteGroup(int groupID) = 0;
     // Verify one group, or all materials when groupID is zero.

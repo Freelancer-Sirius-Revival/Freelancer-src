@@ -60,7 +60,6 @@ public:
     Genresult DACOM_API RemoveMapRule(int key, const char* pattern) override;
     Genresult DACOM_API AllocateGroup(unsigned long* outID) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut) override;
-    Genresult DACOM_API UnsupportedOperation(void* param1, void* param2) override;
     Genresult DACOM_API DeleteGroup(int groupID) override;
     Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, float extra) override;
     Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) override;
