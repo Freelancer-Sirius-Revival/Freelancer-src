@@ -11,8 +11,6 @@
 #include "Common/ScriptBehavior.h"
 #include "Common/CmnMisc.h"
 
-#include <cstring>
-
 // ============================================================================
 // ScriptBehavior
 // ============================================================================
@@ -111,10 +109,8 @@ void ScriptBehavior::Clear()
     DialogType = 0;
     OfferID = 0;
     OfferKind = 0;
-    NameFmtStr.Destroy();
-    memset(&NameFmtStr, 0, sizeof(NameFmtStr));
-    DescFmtStr.Destroy();
-    memset(&DescFmtStr, 0, sizeof(DescFmtStr));
+    NameFmtStr.Reset();
+    DescFmtStr.Reset();
     RTCID = 0;
 }
 
