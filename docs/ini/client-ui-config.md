@@ -490,10 +490,10 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `TgaPath` | string (<=63 chars) | empty | Directory/prefix of the intro images. | [DataConfigProgress.cpp:78](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L78) |
-| `ScreenType` | string (<=63) | empty | Stored. No code reads it. | [DataConfigProgress.cpp:80](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L80) |
-| `ScreenExit` | string (<=63) | empty | Stored. No code reads it. | [DataConfigProgress.cpp:82](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L82) |
-| `ScreenReset` | string (<=63) | empty | Stored. No code reads it. | [DataConfigProgress.cpp:84](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L84) |
-| `Screen1` ... `Screen4` | string (<=63) | empty | Stored. No code reads them. | [DataConfigProgress.cpp:86](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L86) |
+| `ScreenType` | string (<=63) | empty | Accepted; the value is not kept. | [DataConfigProgress.cpp:80](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L80) |
+| `ScreenExit` | string (<=63) | empty | Accepted; the value is not kept. | [DataConfigProgress.cpp:82](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L82) |
+| `ScreenReset` | string (<=63) | empty | Accepted; the value is not kept. | [DataConfigProgress.cpp:84](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L84) |
+| `Screen1` ... `Screen4` | string (<=63) | empty | Accepted; the values are not kept. | [DataConfigProgress.cpp:86](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L86) |
 | `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. `true` loads an intro base (`Intro<n>_Base`, picked at random after loading) behind the main menu and runs its scripts; `false` shows the main menu without it. | [DataConfigProgress.cpp:94](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L94), [MenuNavState.cpp:1092](../../src/Freelancer/Client/Interface/Pages/MenuNavState.cpp#L1092) |
 
 Any other key logs `unknown ini parameter`. A key that is absent keeps its previous value, so the file can be loaded more than once.
