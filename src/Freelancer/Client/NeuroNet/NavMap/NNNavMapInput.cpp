@@ -39,6 +39,7 @@
 #include "Core/DeveloperSwitches.h"
 #include "Common/RenderDisplayList.h"
 
+#include <limits.h>
 #include <stdint.h>
 #include <string.h>
 #include <wchar.h>
@@ -443,7 +444,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             if (msg == WIN_NOTIFY_HIGHLIGHT)
                 m_HoveredObjective = row;
             else if (m_HoveredObjective == row)
-                m_HoveredObjective = -1;
+                m_HoveredObjective = NO_HOVERED_OBJECTIVE;
             return 0;
         }
         return 0;
@@ -773,7 +774,7 @@ void CNNNavMap::ShowObjectTools()
             waypointMarker = 1;
             int const count = GetPlayerWaypointCount();
             int maxID = -1;
-            int minID = 0x7fffffff;
+            int minID = INT_MAX;
             for (int index = 0; index < count; ++index)
             {
                 int const id = GetPlayerWaypoint(index)->AutoID;
@@ -1000,7 +1001,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     m_InfoCard->SetScrollOrigin(0, 0);
     m_FilterModeBeforeInfoCard = g_NavMapFilterMode;
     SetFilterMode(NAV_MAP_FILTER_INFO_CARD);
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < FACTION_LABELS; ++index)
         m_FactionLabels[index]->Hide();
     HideObjectTools();
 }

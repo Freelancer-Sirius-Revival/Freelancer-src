@@ -30,7 +30,8 @@ namespace
 {
     // The filter title per mode (SetFilterMode), indexed by NavMapFilterMode ([NavMap]
     // filter_title_ids).
-    int s_NavMapFilterTitleIds[8] = {0x53a, 0x53b, 0x53c, 0x53d, 0x550, 0x551, 0x1, 0x3c8};
+    int s_NavMapFilterTitleIds[NAV_MAP_FILTER_BASE_LIST + 1] = {
+        0x53a, 0x53b, 0x53c, 0x53d, 0x550, 0x551, IDS_BLANK, 0x3c8};
 
     const DecompExtended::Key NAV_MAP_PANEL_KEYS[] = {
         DecompExtended::IntList("NavMap", "filter_title_ids", s_NavMapFilterTitleIds, nullptr,
@@ -345,7 +346,7 @@ void CNNNavMap::RefreshObjectives()
             PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
             if (record != nullptr)
             {
-                // "Waypoint %d", the system line ("\n" + ids 0x54c formatted with the system
+                // "Waypoint %d", the system line ("\n" + IDS_SYSTEM_NAME_FORMAT with the system
                 // name) and the sector ("\n" + NavMapSectorName).
                 GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
                 _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->AutoID);
@@ -360,7 +361,7 @@ void CNNNavMap::RefreshObjectives()
                     wcscat(g_NNTextScratchB, L"\n");
                     wchar_t systemName[0x100];
                     GetIDsStringWWithRawFallback((unsigned)system->GetStridName(),
-                                                 systemName, 0x100);
+                                                 systemName, (int)_countof(systemName));
                     _swprintf(g_NNTextScratchB + wcslen(g_NNTextScratchB), g_NNTextScratchA,
                               systemName);
                 }
@@ -473,7 +474,7 @@ void CNNNavMap::SetFilterMode(int mode)
         m_CloseInfocardText->HideAndDeactivate();
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         {
-            for (int index = 0; index < 4; ++index)
+            for (int index = 0; index < FACTION_LABELS; ++index)
                 m_FactionLabels[index]->Show();
         }
         else
@@ -535,7 +536,7 @@ void CNNNavMap::SetFilterMode(int mode)
 // Retail: 0x004a0580
 void CNNNavMap::RefreshMissionZones()
 {
-    m_ShadeRecheckTimer = 1.0f;
+    m_ShadeRecheckTimer = ZONE_RECHECK_SECONDS;
 
     m_MissionZoneIDs.clear();
 

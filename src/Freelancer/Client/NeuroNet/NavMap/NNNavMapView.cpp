@@ -18,6 +18,13 @@
 
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // The time the side panels take to slide open or shut.
+    constexpr float SIDE_PANEL_SLIDE_SECONDS = 0.4f;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -172,7 +179,7 @@ void CNNNavMap::PlaceGridLabels()
 
     // The letters A..H along the bottom: x87 compares hide one right of 0.23 or left of -0.31
     // by default (an unordered x stays shown).
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
     {
         double const step = (double)index * (double)g_NavMapGridSpacing;
         double const a = (((double)fromX + step) +
@@ -194,7 +201,7 @@ void CNNNavMap::PlaceGridLabels()
     }
 
     // The numbers 1..8 down the left side.
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
     {
         double const step = (double)g_NavMapGridNumberStartY -
                             (double)index * (double)g_NavMapGridSpacing;
@@ -262,7 +269,7 @@ void CNNNavMap::EnterSystemView()
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
-    m_CachedBaseID = 0xffffffff;
+    m_CachedBaseID = NO_CACHED_BASE;
 
     // The jump links, their records freed.
     while (!m_JumpLinks.empty())
@@ -295,7 +302,7 @@ void CNNNavMap::EnterSystemView()
     {
         unsigned const id = m_CurrentSystem->GetID();
         hidden = 0;
-        for (int index = 0; index < 4; ++index)
+        for (int index = 0; index < SKIPPED_SYSTEMS; ++index)
         {
             if (m_SkipSystemIDs[index] == id)
             {
@@ -333,7 +340,7 @@ void CNNNavMap::EnterSystemView()
     m_FilterTitle->SetProperty(WIN_PROP_HIDE, hidden, 0);
     m_LegendFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
     m_BaseListFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < FACTION_LABELS; ++index)
         m_FactionLabels[index]->Hide();
 
     // No pan, the flat mesh at full alpha, the items and the grid placed,
@@ -342,9 +349,9 @@ void CNNNavMap::EnterSystemView()
     SetMapMeshTransform(m_ViewMode, 1.0f);
     PlaceItems();
     PlaceGridLabels();
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridLetters[index]->Show();
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridNumbers[index]->Show();
 }
 
@@ -406,7 +413,7 @@ void CNNNavMap::EnterUniverseView()
     m_HostileFilter->Hide();
     m_FriendlyFilter->Hide();
     m_FilterTitle->Hide();
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < FACTION_LABELS; ++index)
     {
         // Decomp-only: g_NavMapHouseLabels.
         if (g_NavMapHouseLabels)
@@ -418,9 +425,9 @@ void CNNNavMap::EnterUniverseView()
     // Centre the universe view and hide the system grid.
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems();
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridLetters[index]->Hide();
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridNumbers[index]->Hide();
     m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, IDS_SIRIUS_SECTOR, 0);
 }
@@ -479,14 +486,14 @@ void CNNNavMap::SyncSidePanels()
         SlideSidePanels(anyShown);
 }
 
-// Move both panel backgrounds and their controls together over 0.4 seconds.
+// Move both panel backgrounds and their controls together over SIDE_PANEL_SLIDE_SECONDS.
 // Retail: 0x004a0a70
 void CNNNavMap::SlideSidePanels(unsigned char open)
 {
     if (open == m_SidePanelsOpen)
         return;
     PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_EXPAND);
-    CButtonMover::Start(0.4f);
+    CButtonMover::Start(SIDE_PANEL_SLIDE_SECONDS);
     m_SidePanelsOpen = open;
 
     // The two side windows (z -0.22). Opening, the
@@ -548,7 +555,7 @@ void CNNNavMap::SlideSidePanels(unsigned char open)
          -0.656f, -0.01900000125169754f},
     };
 
-    for (int index = 0; index < 17; ++index)
+    for (int index = 0; index < (int)_countof(slides); ++index)
     {
         NavMapSlide const& slide = slides[index];
         Vector const off = {slide.OffX, slide.y, 0.0f};

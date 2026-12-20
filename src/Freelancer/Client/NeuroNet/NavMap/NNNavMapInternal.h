@@ -1,5 +1,5 @@
 // Private to NNNavMapDraw.cpp and NNNavMapZones.cpp: the constants and the drawing helpers
-// both parts of the nav map's drawing use.
+// both parts of the nav map's drawing use. NNNavMap.cpp takes the buffer names.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
@@ -7,6 +7,15 @@
 
 class CNNNavMap;
 struct CI3DMathEngine;
+
+// The vertex buffers of g_NavMapBufferHandles (NNNavMap.cpp).
+enum NavMapBuffer : int
+{
+    NAV_MAP_BUFFER_TERRAIN = 0,    // DrawTerrainPatches
+    NAV_MAP_BUFFER_SHADE = 1,      // DrawZoneShading
+    NAV_MAP_BUFFER_TRADE_LANE = 2, // DrawTradeLanes
+    NAV_MAP_BUFFERS = 3
+};
 
 float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers (one ulp above

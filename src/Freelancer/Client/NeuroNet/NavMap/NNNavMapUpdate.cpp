@@ -41,6 +41,23 @@
 #include <wchar.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // GroupMemberAt's answer when no group member is under the point.
+    constexpr int NO_GROUP_MEMBER = -1;
+    // The universe view moves its star highlight after NAV_MAP_PULSE_DELAY_MIN_MS plus a
+    // random part below NAV_MAP_PULSE_DELAY_SPREAD_MS.
+    constexpr int NAV_MAP_PULSE_DELAY_MIN_MS = 100;
+    constexpr int NAV_MAP_PULSE_DELAY_SPREAD_MS = 2000;
+    // The bit of GetClientMouseButtons for the left button.
+    constexpr unsigned MOUSE_LEFT_BUTTON = 0x1;
+    // A press starts a drag once the cursor moved more than this many pixels (Manhattan).
+    constexpr int DRAG_START_PIXELS = 4;
+    // The blink flag of the player marker and the target star toggles at this interval.
+    constexpr double BLINK_SECONDS = 1.0;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -374,12 +391,13 @@ void CNNNavMap::AnimateItems()
     m_PulseTimer = (float)remaining;
     if (remaining <= 0.0)
     {
-        int const delay = rand() * 0x7d0 / 0x8000 + 0x64;
+        int const delay =
+            rand() * NAV_MAP_PULSE_DELAY_SPREAD_MS / (RAND_MAX + 1) + NAV_MAP_PULSE_DELAY_MIN_MS;
         int const itemCount = (int)m_Items.size();
         m_PulseTimer = static_cast<float>((double)(unsigned)delay *
                                             (double)NAV_MAP_MILLI +
                                         (double)m_PulseTimer);
-        m_PulseIndex = rand() * itemCount * 3 / 0x8000;
+        m_PulseIndex = rand() * itemCount * 3 / (RAND_MAX + 1);
     }
 
     int index = 0;
@@ -550,12 +568,13 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
     }
 }
 
-// Return the first member's reputation ID within the zoom-adjusted pick radius, or -1.
+// Return the first member's reputation ID within the zoom-adjusted pick radius, or
+// NO_GROUP_MEMBER.
 // Retail: 0x004a21f0
 int CNNNavMap::GroupMemberAt(Vector const* mapPos)
 {
     if (SinglePlayer())
-        return -1;
+        return NO_GROUP_MEMBER;
     int const count = (int)g_NavMapGroupPositions.size();
 
     // The pick radius m_ShipMarkerSize / max(m_ZoomScale / 2, 1) * 1.05, squared.
@@ -577,7 +596,7 @@ int CNNNavMap::GroupMemberAt(Vector const* mapPos)
         if (dx * dx + dz * dz + dy * dy <= (double)radius2)
             return member.RepID;
     }
-    return -1;
+    return NO_GROUP_MEMBER;
 }
 
 // ----------------------------------------------------------------------------------------
@@ -594,12 +613,12 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
     if (tree == nullptr)
         return nullptr;
 
-    // A 0.1 sphere at Pos into a 0x800-slot result.
+    // A 0.1 sphere at Pos into a full-size result.
     Geometry::Sphere query;
     query.center = {pos->x, pos->y, pos->z};
     query.radius = 0.1f;
     SpatialQueryResult result;
-    result.Capacity = 0x800;
+    result.Capacity = (unsigned)_countof(result.Items);
     result.Count = 0;
     if (SpatialFill(tree, &query, &result) == 0)
         return nullptr;
@@ -959,7 +978,7 @@ bool CNNNavMap::RefreshWaypointItems()
 
         NavMapItem* const item = m_BestPathItems[index];
         // The record's objective state: OBJECTIVE_STATE_NUMBERED takes the next stop number,
-        // OBJECTIVE_STATE_NO_NUMBER none (0), anything else -1.
+        // OBJECTIVE_STATE_NO_NUMBER none (0), anything else NavMapItem::UNLISTED_STOP.
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         unsigned const recordKind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
         if (recordKind == OBJECTIVE_STATE_NUMBERED)
@@ -967,7 +986,7 @@ bool CNNNavMap::RefreshWaypointItems()
         else if (recordKind == OBJECTIVE_STATE_NO_NUMBER)
             item->Variant = 0;
         else
-            item->Variant = -1;
+            item->Variant = NavMapItem::UNLISTED_STOP;
 
         // The record's own position (ResolvePosition), else ResolveBestPathWaypoint.
         Vector pos;
@@ -1247,15 +1266,15 @@ void CNNNavMap::TintTexts(unsigned char alpha, uintptr_t flag)
     ColorRGBA8 colour = g_NNPaletteCyan;
     colour.a = alpha;
     m_SystemNameText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), flag);
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < FACTION_LABELS; ++index)
         m_FactionLabels[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour),
                                                flag);
     ColorRGBA8 gridColour = g_NNPaletteCyan;
     gridColour.a = alpha;
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridLetters[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
                                              flag);
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridNumbers[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
                                              flag);
 }
@@ -1414,18 +1433,18 @@ void CNNNavMap::Update()
     if (UpdateMarkers())
         rebuild = 1;
 
-    // The blink flag toggles once per whole second.
+    // The blink flag toggles once per BLINK_SECONDS.
     {
         double blink = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
         m_BlinkTimer = (float)blink;
-        if (blink > 1.0)
+        if (blink > BLINK_SECONDS)
         {
             unsigned char newBlink = m_Blink;
             do
             {
-                blink -= 1.0;
+                blink -= BLINK_SECONDS;
                 newBlink = newBlink == 0 ? 1 : 0;
-            } while (blink > 1.0);
+            } while (blink > BLINK_SECONDS);
             m_BlinkTimer = (float)blink;
             m_Blink = newBlink;
         }
@@ -1481,7 +1500,7 @@ void CNNNavMap::UpdateHoverTip()
         else if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         {
             int rep = GroupMemberAt(&mapPos);
-            if (rep != -1)
+            if (rep != NO_GROUP_MEMBER)
             {
                 // A group member -- named (Reputation::Vibe::GetName's
                 // display name) unless it has an affiliation.
@@ -1546,7 +1565,7 @@ void CNNNavMap::UpdateHoverTip()
 bool CNNNavMap::UpdateDrag()
 {
     // The drag. A press (MouseEvent) arms it; with the left button still
-    // down and no transition it starts after more than 4 px (Manhattan) and pans the map by
+    // down and no transition it starts after more than DRAG_START_PIXELS and pans the map by
     // twice the cursor's move over the frame's pixel size, clamped to half m_MapSize.
     // True when it panned.
     if (m_MouseDown == 0)
@@ -1554,9 +1573,10 @@ bool CNNNavMap::UpdateDrag()
     int mouseX = 0;
     int mouseY = 0;
     GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
-    if (m_Transition == 0 && (GetClientMouseButtons() & 1) != 0)
+    if (m_Transition == 0 && (GetClientMouseButtons() & MOUSE_LEFT_BUTTON) != 0)
     {
-        if (m_Dragging == 0 && abs(m_DragMouseY - mouseY) + abs(m_DragMouseX - mouseX) > 4)
+        if (m_Dragging == 0 &&
+            abs(m_DragMouseY - mouseY) + abs(m_DragMouseX - mouseX) > DRAG_START_PIXELS)
             m_Dragging = 1;
     }
     else
@@ -1824,7 +1844,7 @@ void CNNNavMap::UpdateTimers()
             {
                 unsigned zero = 0;
                 g_Server->RequestGroupPositions(GetPlayerConnectionID(),
-                                                reinterpret_cast<unsigned char*>(&zero), 4);
+                                                reinterpret_cast<unsigned char*>(&zero), sizeof(zero));
             }
         }
     }

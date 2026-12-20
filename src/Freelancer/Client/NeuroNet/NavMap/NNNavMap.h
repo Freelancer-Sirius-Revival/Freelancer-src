@@ -71,7 +71,10 @@ struct NavMapItem
     int Variant;                // 0. A star (NAV_MAP_ITEM_SOLAR): rand() * 7 >> 15, the
                                 // AnimateItems tint (NavMapStarTint). A waypoint or best-path
                                 // marker (RefreshWaypointItems): the number it shows (0 none,
-                                // -1 for a best-path stop that is not a numbered one)
+                                // UNLISTED_STOP for a best-path stop that is not a numbered one)
+    // Variant of a best-path marker whose record is neither numbered nor unnumbered; Draw skips
+    // it.
+    static constexpr int UNLISTED_STOP = -1;
     int Ordinal;                // 0; a waypoint marker's slot + 1, then the waypoint's autoID
                                 // (RefreshWaypointItems)
     // Update shows it as a NAV_MAP_ITEM_BEST_PATH item's tool tip when it is not empty.
@@ -439,6 +442,23 @@ public:
     // (here it comes from freelancer.ini [Developer] nav_map_zone_outlines).
     void DrawZoneOutlines();
 
+    // The terrain textures of the map zones, indices into m_TerrainShapes (the names are in
+    // LoadMapResources' table; the last one repeats nav_terrain_ice).
+    enum TerrainShape : int
+    {
+        TERRAIN_SHAPE_NONE = -1,           // a zone without terrain
+        TERRAIN_SHAPE_ASTEROIDS = 0,       // asteroidtest
+        TERRAIN_SHAPE_DEBRIS = 1,          // nav_terrain_debris
+        TERRAIN_SHAPE_DUST_CLOUD = 2,      // dustcloud: nebulae and exclusion zones
+        TERRAIN_SHAPE_MINES = 3,           // nav_terrain_mines
+        TERRAIN_SHAPE_BADLANDS = 4,        // nav_terrain_badlands
+        TERRAIN_SHAPE_ICE = 5,             // nav_terrain_ice
+        TERRAIN_SHAPE_LAVA = 6,            // nav_terrain_lava
+        TERRAIN_SHAPE_NOMAD_ASTEROIDS = 7, // nav_terrain_nomadast
+        TERRAIN_SHAPE_ICE_SECOND = 8,      // nav_terrain_ice
+        TERRAIN_SHAPES = 9
+    };
+
     Matrix const& GetMapRotation() const { return m_MapRotation; }
     float GetZoomScale() const { return m_ZoomScale; }
     Vector const& GetMapSize() const { return m_MapSize; }
@@ -482,9 +502,9 @@ private:
     float m_MapExtentX;                     // ctor / universe view 112000.0f; the map's half
                                             // width in map units
     float m_MapExtentZ;                     // ctor / universe view 112000.0f; half height
-    unsigned m_SolarTypeMask;               // ctor 0x2020bdff -- BuildSystemItems adds a system
-                                            // object only when its solar objectType has a
-                                            // bit in here (0x20000000 alone never)
+    unsigned m_SolarTypeMask;               // ctor NAV_MAP_SOLAR_TYPES -- BuildSystemItems adds a
+                                            // system object only when its solar objectType has
+                                            // a bit in here (OBJ_ASTEROID alone never)
     NavMapItem* m_PlayerItem;               // ctor 0; AddPlayerMarker's player marker
     // The waypoint and best-path marker items of RefreshWaypointItems, one slot per waypoint;
     // ctor / dtor / the view rebuilds zero them (the items themselves live in m_Items).
@@ -520,7 +540,9 @@ private:
     Vector m_MeshPosition;                  // ctor {0, 0, -0.71}: the three map meshes
     Vector m_ZoomedMeshPosition;            // ctor {0, 0, -0.55}: m_ZoomedViewMapMesh origin in zoomed view
     unsigned char m_ResourcesLoaded;        // LoadMapResources' latch
-    unsigned m_CachedBaseID;                // ctor -1; CachedBasePosition's cache key
+    // m_CachedBaseID while nothing is cached.
+    static constexpr unsigned NO_CACHED_BASE = 0xffffffff;
+    unsigned m_CachedBaseID;                // ctor NO_CACHED_BASE; CachedBasePosition's cache key
     Vector m_CachedBasePosition;            // CachedBasePosition's cached position
     // The trade lane segments BuildLaneSegments chains out of m_LaneRings.
     std::vector<NavMapSegment> m_LaneSegments;
@@ -576,7 +598,8 @@ private:
     float m_ClickV;
     unsigned char m_ObjectToolsShown;       // ctor 0; HideObjectTools 0
     // The digits 0..9 AddPlayerMarker loads, drawn over the waypoint markers by Draw.
-    CClientMeshHolder m_DigitMeshes[10];
+    static constexpr int DIGIT_MESHES = 10;
+    CClientMeshHolder m_DigitMeshes[DIGIT_MESHES];
     CWinControl* m_AbortYesButton;          // "NavMapAbortYesButton"
     CWinControl* m_AbortYesText;            // "NavMapAbortYesText"
     CWinControl* m_AbortNoButton;           // "NavMapAbortNoButton"
@@ -586,12 +609,18 @@ private:
     CWinControl* m_MissionObjective[OBJECTIVE_ROWS];
     CUIScroll* m_ObjectiveScroll;           // "NavMapMissionObjectiveScroll"
     CWinControl* m_ObjectiveText[OBJECTIVE_ROWS];
-    int m_HoveredObjective;                 // ctor -1; SetProperty highlight / unhighlight: the
-                                            // objective row under the cursor (Draw draws it last)
+    // m_HoveredObjective while the cursor is over no objective row.
+    static constexpr int NO_HOVERED_OBJECTIVE = -1;
+    int m_HoveredObjective;                 // ctor NO_HOVERED_OBJECTIVE; SetProperty highlight /
+                                            // unhighlight: the objective row under the cursor
+                                            // (Draw draws it last)
     int m_ObjectiveFirstRow;                // ctor 0; the first objective shown
-    CWinControl* m_FactionLabels[4];        // Liberty / Bretonia / Kusari / Rheinland
-    CWinControl* m_GridLetters[8];          // "NavMapGridLetter%c" A..H
-    CWinControl* m_GridNumbers[8];          // "NavMapGridNumber%d" 1..8
+    static constexpr int FACTION_LABELS = 4;
+    CWinControl* m_FactionLabels[FACTION_LABELS]; // Liberty / Bretonia / Kusari / Rheinland
+    // The grid letters along the bottom and the grid numbers down the left side.
+    static constexpr int GRID_LABELS = 8;
+    CWinControl* m_GridLetters[GRID_LABELS]; // "NavMapGridLetter%c" A..H
+    CWinControl* m_GridNumbers[GRID_LABELS]; // "NavMapGridNumber%d" 1..8
     // ctor 0, never set; DrawZoneOutlines skips zones without an object-zone or nebula
     // property bit while it is set.
     unsigned char m_OutlineObjectOrNebulaZonesOnly;
@@ -600,7 +629,7 @@ private:
     CWinControl* m_FilterTitle;             // "NavMapFilterTitle"
     // The zone ids of the best path's 'Z' tokens (RefreshMissionZones).
     std::vector<unsigned> m_MissionZoneIDs;
-    TexShape* m_TerrainShapes[9];           // the terrain shape names
+    TexShape* m_TerrainShapes[TERRAIN_SHAPES]; // the terrain shape names
     // The zones BuildMapZones picks for the map, in three passes.
     std::vector<Universe::IZone const*> m_MapZones;
     // ResolveBestPathWaypoint's cache: the waypoint's BestPathWaypointHash and what it
@@ -621,11 +650,13 @@ private:
     unsigned char m_BestPathObjectives;     // ctor 1: objectives from the best path (0 =
                                             // the player's waypoints)
     TexShape* m_WaypathShape;               // "nav_waypathtexture"
-    TexShape* m_TradeLaneShapes[16];        // "TLRanimated_01".."_16"
+    static constexpr int TRADE_LANE_FRAMES = 16;
+    TexShape* m_TradeLaneShapes[TRADE_LANE_FRAMES]; // "TLRanimated_01".."_16"
     CWinControl* m_LegendFilter;            // "NavMapLegendFilter"
     CWinControl* m_BaseListFilter;          // "NavMapBaseListFilter"
     CClientMeshHolder m_LegendMesh;         // NAV_legend.3db, loaded by Draw in the legend mode
-    CWinControl* m_LegendLabels[5];         // Hostile / Friendly / Neutral / PlayerShip /
+    static constexpr int LEGEND_LABELS = 5;
+    CWinControl* m_LegendLabels[LEGEND_LABELS]; // Hostile / Friendly / Neutral / PlayerShip /
                                             // MissionWaypoints
     CWinControl* m_MineableFilter;          // "NavMapmineableFilter"
     CWinControl* m_NeutralFilter;           // "NavMapAllFilter"
@@ -641,10 +672,13 @@ private:
     int m_LastWaypointCount;                // ctor -1; RefreshWaypointItems' last
                                             // GetPlayerWaypointCount
     CSpaceCamera m_Camera;
-    // BuildTradeLanes' trade lane mesh (8 vertices / 12 indices a segment, FVF 0x142
-    // {pos, diffuse, uv}) and the view it was built for; DrawTradeLanes draws it through
-    // g_NavMapBufferHandles[2]. The ctor allocates both for 128 segments (0x400 vertices, 0xc00
-    // indices); BuildTradeLanes reallocates them for a system with more.
+    // BuildTradeLanes' trade lane mesh (FVF 0x142 {pos, diffuse, uv}) and the view it was
+    // built for; DrawTradeLanes draws it through g_NavMapBufferHandles[2]. The ctor allocates
+    // both for TRADE_LANE_INITIAL_SEGMENTS (the indices twice over); BuildTradeLanes reallocates
+    // them for a system with more.
+    static constexpr int TRADE_LANE_VERTICES_PER_SEGMENT = 8;
+    static constexpr int TRADE_LANE_INDICES_PER_SEGMENT = 12;
+    static constexpr int TRADE_LANE_INITIAL_SEGMENTS = 128;
     NavMapTexVertex* m_TradeLaneVertices;
     unsigned short* m_TradeLaneIndices;
     int m_TradeLaneCapacity;                // the segments both buffers hold
@@ -658,28 +692,35 @@ private:
     // BuildTerrainPatches' terrain patches (33 vertices / 96 indices a zone, FVF 0x142),
     // grouped into patches by terrain shape; DrawTerrainPatches draws them through
     // g_NavMapBufferHandles[0].
-    NavMapTexVertex* m_TerrainVertices;     // 0x600 vertices
-    unsigned short* m_TerrainIndices;       // 0x1200 indices
+    static constexpr int TERRAIN_VERTEX_CAPACITY = 0x600;
+    static constexpr int TERRAIN_INDEX_CAPACITY = 0x1200;
+    static constexpr int TERRAIN_PATCHES = 16;
+    NavMapTexVertex* m_TerrainVertices;     // TERRAIN_VERTEX_CAPACITY vertices
+    unsigned short* m_TerrainIndices;       // TERRAIN_INDEX_CAPACITY indices
     int m_TerrainVertexCount;               // ctor 0
-    int m_TerrainMinIndex[16];              // a patch's first vertex
-    int m_TerrainNumVertices[16];           // its vertex count
-    int m_TerrainStartIndex[16];            // its first index
-    int m_TerrainPatchIndexCount[16];       // its index count
-    int m_TerrainPatchShape[16];            // its m_TerrainShapes index
+    int m_TerrainMinIndex[TERRAIN_PATCHES];  // a patch's first vertex
+    int m_TerrainNumVertices[TERRAIN_PATCHES]; // its vertex count
+    int m_TerrainStartIndex[TERRAIN_PATCHES]; // its first index
+    int m_TerrainPatchIndexCount[TERRAIN_PATCHES]; // its index count
+    int m_TerrainPatchShape[TERRAIN_PATCHES]; // its m_TerrainShapes index (TerrainShape)
     int m_TerrainPatchCount;
     int m_TerrainIndexCount;                // ctor 0
-    float m_TerrainRecheckTimer;            // ctor / BuildMapZones 1.0f
+    // The interval at which BuildTerrainPatches and BuildZoneShading count their zones again
+    // while the view stays; a timer set to it counts at the next build.
+    static constexpr float ZONE_RECHECK_SECONDS = 1.0f;
+    float m_TerrainRecheckTimer;            // ctor / BuildMapZones ZONE_RECHECK_SECONDS
     int m_TerrainZoneCount;                 // ctor / BuildMapZones 0; visited terrain zones
                                             // counted at the last recheck
     unsigned m_TerrainVBOffset;             // CopyVertices' out offset (DrawTerrainPatches)
     float m_TerrainCachePan[3];             // ctor zero
     float m_TerrainCacheZoom;               // ctor -1.0f
     unsigned m_TerrainCacheSystem;          // ctor 0
-    // BuildZoneShading's zone shading (up to 6000 vertices, FVF 0x42 {pos, diffuse}) and the
-    // view / filter it was built for; DrawZoneShading draws it through
-    // g_NavMapBufferHandles[1].
-    NavMapColorVertex* m_ShadeVertices;     // 6000 vertices
-    unsigned short* m_ShadeIndices;         // 0x4650 indices
+    // BuildZoneShading's zone shading (FVF 0x42 {pos, diffuse}) and the view / filter it was
+    // built for; DrawZoneShading draws it through g_NavMapBufferHandles[1].
+    static constexpr int SHADE_VERTEX_CAPACITY = 6000;
+    static constexpr int SHADE_INDEX_CAPACITY = 3 * SHADE_VERTEX_CAPACITY;
+    NavMapColorVertex* m_ShadeVertices;     // SHADE_VERTEX_CAPACITY vertices
+    unsigned short* m_ShadeIndices;         // SHADE_INDEX_CAPACITY indices
     int m_ShadeVertexCount;                 // ctor 0
     int m_ShadeIndexCount;                  // ctor 0
     float m_ShadeCachePan[3];               // ctor zero
@@ -687,14 +728,15 @@ private:
     unsigned m_ShadeCacheSystem;            // ctor 0
     int m_ShadeCacheZoneFilter;             // ctor -1; g_NavMapZoneFilter when built
     int m_ShadeCacheFilterMode;             // ctor -1; g_NavMapFilterMode when built
-    float m_ShadeRecheckTimer;              // ctor / RefreshMissionZones 1.0f
+    float m_ShadeRecheckTimer;              // ctor / RefreshMissionZones ZONE_RECHECK_SECONDS
     int m_ShadeZoneCount;                   // ctor 0; qualifying zones at the last recheck
     unsigned m_ShadeVBOffset;               // CopyVertices' out offset (DrawZoneShading)
     CWinControl* m_MissionBriefingText;     // "MissionBriefingText" (briefing only)
     CWinControl* m_ContinueButton;          // "NavMapContinueButton" (briefing only)
     CWinControl* m_ContinueText;            // "NavMapContinueText" (briefing only)
     unsigned char m_Briefing;               // Create: the MissionBriefing state is active
-    unsigned m_SkipSystemIDs[4];            // St02 / St03 / St03b / St02c
+    static constexpr int SKIPPED_SYSTEMS = 4;
+    unsigned m_SkipSystemIDs[SKIPPED_SYSTEMS]; // St02 / St03 / St03b / St02c
     CRichTextWin* m_InfoCard;               // "NavMapInfoCard"
     CWinControl* m_CloseInfocardButton;     // "NavMapCloseInfocardButton"
     CWinControl* m_CloseInfocardText;       // "NavMapCloseInfocardText"

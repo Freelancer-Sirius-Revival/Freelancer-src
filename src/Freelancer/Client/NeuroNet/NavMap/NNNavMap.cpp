@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "NNNavMapInternal.h"
 #include "NeuroNet/Missions/BestPath.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Core/Player.h"
@@ -72,7 +73,7 @@ IRPDraw* g_NavMapDraw = nullptr;
 // (DrawZoneShading) and the trade lanes (DrawTradeLanes); the destructor destroys all three
 // through g_NavMapVertexBuffer's DestroyVB. The index data goes through the
 // index buffer's shared scratch (handle -1), which owns no handle here.
-void* g_NavMapBufferHandles[3] = {nullptr, nullptr, nullptr};
+void* g_NavMapBufferHandles[NAV_MAP_BUFFERS] = {nullptr, nullptr, nullptr};
 
 // The [NavMap] keys of decomp_extended.ini (see NNNavMap.h), holding the original values.
 float g_NavMapViewSwitchSeconds = 0.4f;
@@ -137,6 +138,22 @@ namespace
     // The defaults the derived values compare against.
     constexpr float NAV_MAP_UNIVERSE_POS_SCALE = 0.06666667f;
     constexpr float NAV_MAP_UNIVERSE_SPAN = 200000.0f;
+    // The universe marker scale of those defaults: the float of 200000 / 15.
+    constexpr float NAV_MAP_DEFAULT_UNIVERSE_MARKER_SCALE = 13333.333f;
+
+    // The object types the system map shows: the solar types but waypoints and nontargetable
+    // objects, and capital ships and asteroids.
+    constexpr unsigned NAV_MAP_SOLAR_TYPES =
+        (OBJ_SOLAR_NO_WAYPOINT_MASK & ~OBJ_NON_TARGETABLE) | OBJ_CAPITAL | OBJ_ASTEROID;
+
+    // The random tints a universe star can draw (NAV_MAP_STAR_TINT_RED..GREY).
+    constexpr int NAV_MAP_STAR_TINTS = NAV_MAP_STAR_TINT_GREY + 1;
+    // A star's pulse phase in thousandths: NAV_MAP_STAR_PHASE_MIN plus a random part below
+    // NAV_MAP_STAR_PHASE_SPREAD; NAV_MAP_STAR_PHASE_MIN for every star while the pulse is off.
+    constexpr int NAV_MAP_STAR_PHASE_MIN = 100;
+    constexpr int NAV_MAP_STAR_PHASE_SPREAD = 900;
+    // A star's pulse rate in steps of g_NavMapStarPulseRate: 1 to NAV_MAP_STAR_PULSE_STEPS.
+    constexpr int NAV_MAP_STAR_PULSE_STEPS = 100;
 
     // The pulse tint of every star on the universe map, or each star's own random one
     // ([NavMap] universe_star_tint).
@@ -181,7 +198,7 @@ namespace
         if (g_NavMapUniversePosScale == NAV_MAP_UNIVERSE_POS_SCALE &&
             g_NavMapUniverseSpan == NAV_MAP_UNIVERSE_SPAN)
         {
-            g_NavMapUniverseMarkerScale = 13333.333f;
+            g_NavMapUniverseMarkerScale = NAV_MAP_DEFAULT_UNIVERSE_MARKER_SCALE;
             return;
         }
         g_NavMapUniverseMarkerScale =
@@ -374,7 +391,7 @@ namespace
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
     // The terrain shape names (the last entry repeats nav_terrain_ice).
-    char const* const NAV_MAP_TERRAIN_SHAPE_NAMES[9] = {
+    char const* const NAV_MAP_TERRAIN_SHAPE_NAMES[CNNNavMap::TERRAIN_SHAPES] = {
         "asteroidtest",         "nav_terrain_debris", "dustcloud",
         "nav_terrain_mines",    "nav_terrain_badlands", "nav_terrain_ice",
         "nav_terrain_lava",     "nav_terrain_nomadast", "nav_terrain_ice"};
@@ -439,8 +456,8 @@ CNNNavMap::CNNNavMap()
     m_ZoomedMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_ZoomedViewMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_PrettyMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
-    m_CachedBaseID = 0xffffffff;
-    m_HoveredObjective = -1;
+    m_CachedBaseID = NO_CACHED_BASE;
+    m_HoveredObjective = NO_HOVERED_OBJECTIVE;
 
     m_ZoomScale = 1.0f;
     m_InitialShowDone = 0;
@@ -478,7 +495,7 @@ CNNNavMap::CNNNavMap()
     m_MapExtentZ = 112000.0f;
     m_BlinkTimer = 0.0f;
     m_Blink = 0;
-    m_SolarTypeMask = 0x2020bdff;
+    m_SolarTypeMask = NAV_MAP_SOLAR_TYPES;
     m_ResourcesLoaded = 0;
     m_DebugShowAll = 0;
     // freelancer.ini [Developer] nav_map_zone_outlines (0 when absent).
@@ -524,26 +541,32 @@ CNNNavMap::CNNNavMap()
     {
         unsigned zero = 0;
         g_Server->RequestGroupPositions(GetPlayerConnectionID(),
-                                        reinterpret_cast<unsigned char*>(&zero), 4);
+                                        reinterpret_cast<unsigned char*>(&zero), sizeof(zero));
     }
 
-    m_TradeLaneVertices = static_cast<NavMapTexVertex*>(operator new(0x400 * sizeof(NavMapTexVertex)));
-    m_TradeLaneIndices = static_cast<unsigned short*>(operator new(0xc00 * sizeof(unsigned short)));
-    m_TradeLaneCapacity = 0x80;
+    m_TradeLaneVertices = static_cast<NavMapTexVertex*>(operator new(
+        TRADE_LANE_INITIAL_SEGMENTS * TRADE_LANE_VERTICES_PER_SEGMENT * sizeof(NavMapTexVertex)));
+    m_TradeLaneIndices = static_cast<unsigned short*>(operator new(
+        2 * TRADE_LANE_INITIAL_SEGMENTS * TRADE_LANE_INDICES_PER_SEGMENT * sizeof(unsigned short)));
+    m_TradeLaneCapacity = TRADE_LANE_INITIAL_SEGMENTS;
     m_TradeLaneVertexCount = 0;
     m_TradeLaneIndexCount = 0;
-    m_TerrainVertices = static_cast<NavMapTexVertex*>(operator new(0x600 * sizeof(NavMapTexVertex)));
-    m_TerrainIndices = static_cast<unsigned short*>(operator new(0x1200 * sizeof(unsigned short)));
+    m_TerrainVertices = static_cast<NavMapTexVertex*>(
+        operator new(TERRAIN_VERTEX_CAPACITY * sizeof(NavMapTexVertex)));
+    m_TerrainIndices = static_cast<unsigned short*>(
+        operator new(TERRAIN_INDEX_CAPACITY * sizeof(unsigned short)));
     m_TerrainVertexCount = 0;
     m_TerrainIndexCount = 0;
     m_TerrainZoneCount = 0;
     m_ShadeZoneCount = 0;
-    m_TerrainRecheckTimer = 1.0f;
-    m_ShadeVertices = static_cast<NavMapColorVertex*>(operator new(6000 * sizeof(NavMapColorVertex)));
-    m_ShadeIndices = static_cast<unsigned short*>(operator new(0x4650 * sizeof(unsigned short)));
+    m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
+    m_ShadeVertices = static_cast<NavMapColorVertex*>(
+        operator new(SHADE_VERTEX_CAPACITY * sizeof(NavMapColorVertex)));
+    m_ShadeIndices = static_cast<unsigned short*>(
+        operator new(SHADE_INDEX_CAPACITY * sizeof(unsigned short)));
     m_ShadeVertexCount = 0;
     m_ShadeIndexCount = 0;
-    m_ShadeRecheckTimer = 1.0f;
+    m_ShadeRecheckTimer = ZONE_RECHECK_SECONDS;
 
     // The pipeline interfaces, once per process.
     if (g_NavMapVertexBuffer == nullptr)
@@ -598,7 +621,7 @@ CNNNavMap::~CNNNavMap()
         m_LegendMesh.ReleaseWithAnim();
 
     // The digit holders are released unconditionally.
-    for (int index = 0; index < 10; ++index)
+    for (int index = 0; index < DIGIT_MESHES; ++index)
         m_DigitMeshes[index].ReleaseWithAnim();
 
     // Free links still attached to this view before deleting their endpoints.
@@ -626,7 +649,7 @@ CNNNavMap::~CNNNavMap()
 
     if (g_NavMapVertexBuffer != nullptr)
     {
-        for (int index = 0; index < 3; ++index)
+        for (int index = 0; index < NAV_MAP_BUFFERS; ++index)
         {
             if (g_NavMapBufferHandles[index] != nullptr)
             {
@@ -1126,39 +1149,39 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                           TEXT_ANCHOR_TOP_LEFT);
     }
 
-    // The grid letters A..H (ids 0x506 + i), x = i * 0.07 - 0.279 by default.
+    // The grid letters A..H (ids IDS_SECTOR_COLUMN_A + i), x = i * 0.07 - 0.279 by default.
     char name[0x40];
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
     {
         sprintf(name, "NavMapGridLetter%c", 'A' + index);
         Vector const position = {
             (float)((double)index * g_NavMapGridSpacing + g_NavMapGridLetterStartX),
             g_NavMapGridLetterY, 0.0f};
         m_GridLetters[index] = CreateTextControl(name, "Normal", &position, nullptr, 0.08f, 0.03f,
-                                                 1.9f, (unsigned)(index + 0x506), FONT_ALIGN_CENTER,
+                                                 1.9f, (unsigned)(IDS_SECTOR_COLUMN_A + index), FONT_ALIGN_CENTER,
                                                  NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-    // The grid numbers 1..8 (ids 0x515 + i), y = 0.252 - i * 0.07 by default.
-    for (int index = 0; index < 8; ++index)
+    // The grid numbers 1..8 (ids IDS_SECTOR_ROW_1 + i), y = 0.252 - i * 0.07 by default.
+    for (int index = 0; index < GRID_LABELS; ++index)
     {
         sprintf(name, "NavMapGridNumber%d", index + 1);
         Vector const position = {
             g_NavMapGridNumberX,
             (float)(g_NavMapGridNumberStartY - (double)index * g_NavMapGridSpacing), 0.0f};
         m_GridNumbers[index] = CreateTextControl(name, "Normal", &position, nullptr, 0.032f, 0.03f,
-                                                 1.9f, (unsigned)(index + 0x515), FONT_ALIGN_CENTER,
+                                                 1.9f, (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER,
                                                  NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 
     // The legend labels, hidden, in the idle palette colour (one stack
     // copy of g_NNPaletteCyan handed to all five).
     ColorRGBA8 legendColor = g_NNPaletteCyan;
-    static float const LEGEND_Y[5] = {0.194f, 0.09f, 0.14f, -0.047f, -0.198f};
-    static char const* const LEGEND_NAMES[5] = {"NavMapHostileLabel", "NavMapFriendlyLabel",
+    static float const LEGEND_Y[LEGEND_LABELS] = {0.194f, 0.09f, 0.14f, -0.047f, -0.198f};
+    static char const* const LEGEND_NAMES[LEGEND_LABELS] = {"NavMapHostileLabel", "NavMapFriendlyLabel",
                                                 "NavMapNeutralLabel", "NavMapPlayerShipLabel",
                                                 "NavMapMissionWaypointsLabel"};
-    static unsigned const LEGEND_IDS[5] = {0x553, 0x555, 0x556, 0x557, 0x3af};
-    for (int index = 0; index < 5; ++index)
+    static unsigned const LEGEND_IDS[LEGEND_LABELS] = {0x553, 0x555, 0x556, 0x557, 0x3af};
+    for (int index = 0; index < LEGEND_LABELS; ++index)
     {
         Vector const position = {-0.159f, LEGEND_Y[index], 0.0f};
         m_LegendLabels[index] = CreateTextControl(
@@ -1293,7 +1316,7 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
                 }
             }
 
-            for (int index = 0; index < 4; ++index)
+            for (int index = 0; index < FACTION_LABELS; ++index)
                 m_FactionLabels[index]->Hide();
         }
 
@@ -1370,11 +1393,11 @@ void CNNNavMap::LoadMapResources()
 
     // The shapes.
     m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_DataFileSystem);
-    for (int index = 0; index < 9; ++index)
+    for (int index = 0; index < TERRAIN_SHAPES; ++index)
         m_TerrainShapes[index] = m_Shapes.Find(NAV_MAP_TERRAIN_SHAPE_NAMES[index]);
     m_WaypathShape = m_Shapes.Find("nav_waypathtexture");
     char name[0x20];
-    for (int index = 1; index < 0x11; ++index)
+    for (int index = 1; index < TRADE_LANE_FRAMES + 1; ++index)
     {
         sprintf(name, "TLRanimated_%.2d", index);
         m_TradeLaneShapes[index - 1] = m_Shapes.Find(name);
@@ -1464,7 +1487,7 @@ void CNNNavMap::BuildUniverseItems()
          system = Universe::GetNextSystem())
     {
         // Kept as a float.
-        int const random = rand() * g_NavMapStarSizeRange / 0x8000 + g_NavMapStarSizeMin;
+        int const random = rand() * g_NavMapStarSizeRange / (RAND_MAX + 1) + g_NavMapStarSizeMin;
         float const randomRadius = (float)random;
 
         // The [system] pos scaled to the map (by default 1/15 * 200000 - 100000; z is rounded
@@ -1488,15 +1511,15 @@ void CNNNavMap::BuildUniverseItems()
 
         item->System = system;
         // The random tint is drawn in every case, so the rand() sequence stays the same.
-        int const randomTint = rand() * 7 / 0x8000;
+        int const randomTint = rand() * NAV_MAP_STAR_TINTS / (RAND_MAX + 1);
         item->Variant = s_UniverseStarTint == NAV_MAP_STAR_TINT_RANDOM ? randomTint
                                                                        : s_UniverseStarTint;
-        int twinkle = rand() * 0x384 / 0x8000 + 0x64;
-        int pulse = rand() * 0x64 / 0x8000 + 1;
+        int twinkle = rand() * NAV_MAP_STAR_PHASE_SPREAD / (RAND_MAX + 1) + NAV_MAP_STAR_PHASE_MIN;
+        int pulse = rand() * NAV_MAP_STAR_PULSE_STEPS / (RAND_MAX + 1) + 1;
         if (!g_NavMapStarPulse)
         {
             // Every star still at the phase 0.1.
-            twinkle = 0x64;
+            twinkle = NAV_MAP_STAR_PHASE_MIN;
             pulse = 0;
         }
         item->PulsePhase = (float)((double)twinkle * 0.001f);

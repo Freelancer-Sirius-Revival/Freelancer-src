@@ -49,12 +49,24 @@
 #include "EngBase/EngBase.h"
 #include "Common/Fonts/IFont.h"
 #include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
 #include "Common/DecompExtended.h"
 
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
 #include <wchar.h>
+
+// Constants local to this file.
+namespace
+{
+    // The render flags of the map meshes, and of the item meshes, which pick their LOD by
+    // distance. 0x200 has no name: nothing in RendComp reads it.
+    constexpr unsigned long NAV_MAP_MESH_DRAW_FLAGS = DRAW_NO_CULL | 0x200;
+    constexpr unsigned long NAV_MAP_ITEM_DRAW_FLAGS = NAV_MAP_MESH_DRAW_FLAGS | DRAW_PICK_SWITCH;
+    // PlaceLabel nudges a label by up to this many pixels less one.
+    constexpr int LABEL_NUDGE_STEPS = 15;
+} // namespace
 
 // Types and helpers local to this file.
 namespace
@@ -380,11 +392,11 @@ void CNNNavMap::Draw()
         // The map meshes by view -- the flat one on the universe view,
         // the zoomed ones in a system (and while a transition heads for them).
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
-            DrawHolder(&m_PrettyMapMesh, &m_Camera, 0x300);
+            DrawHolder(&m_PrettyMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM || (m_TransitionView == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE))
-            DrawHolder(&m_ZoomedMapMesh, &m_Camera, 0x300);
+            DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-            DrawHolder(&m_ZoomedViewMapMesh, &m_Camera, 0x300);
+            DrawHolder(&m_ZoomedViewMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
 
         // The lines under the markers.
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
@@ -460,15 +472,15 @@ void CNNNavMap::Draw()
                 }
 
                 // The waypoint and best-path markers are drawn with
-                // their numbers once drawn; a best-path stop without a number (-1) not at all.
+                // their numbers once drawn; an unlisted best-path stop not at all.
                 int const number = item->Variant;
-                if (m_DrawnOnce != 0 && item->Kind == NAV_MAP_ITEM_BEST_PATH && number == -1)
+                if (m_DrawnOnce != 0 && item->Kind == NAV_MAP_ITEM_BEST_PATH && number == NavMapItem::UNLISTED_STOP)
                     continue;
                 if (m_DrawnOnce == 0 || (item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH))
                 {
                     // The transform is read (unused), then the draw.
                     engine->GetInstanceTransform(item->Mesh.EngineInstance);
-                    DrawHolder(&item->Mesh, &m_Camera, 0x308);
+                    DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                     continue;
                 }
 
@@ -482,7 +494,7 @@ void CNNNavMap::Draw()
                                         NAV_MAP_PLAIN_MARKER_SCALE);
                     engine->SetInstanceMatrix(item->Mesh.EngineInstance, &scaled);
                     engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);
-                    DrawHolder(&item->Mesh, &m_Camera, 0x308);
+                    DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                     engine->SetInstanceMatrix(item->Mesh.EngineInstance, &saved);
                     engine->UpdateInstance(item->Mesh.EngineInstance, 0, nullptr);
                     continue;
@@ -490,14 +502,14 @@ void CNNNavMap::Draw()
 
                 // The marker, then its number from the digit meshes
                 // at the marker's position -- one digit, or two either side.
-                DrawHolder(&item->Mesh, &m_Camera, 0x308);
+                DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                 Vector pos = *engine->GetInstancePosition(item->Mesh.EngineInstance);
-                if (number < 10)
+                if (number < DIGIT_MESHES)
                 {
                     CClientMeshHolder* const digit = &m_DigitMeshes[number];
                     engine->SetInstancePosition(digit->EngineInstance, &pos);
                     engine->UpdateInstance(digit->EngineInstance, 0, nullptr);
-                    DrawHolder(digit, &m_Camera, 0x308);
+                    DrawHolder(digit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                     continue;
                 }
                 int const tens = number / 10;
@@ -510,7 +522,7 @@ void CNNNavMap::Draw()
                 CClientMeshHolder* const tensDigit = &m_DigitMeshes[tens];
                 engine->SetInstancePosition(tensDigit->EngineInstance, &tensPosition);
                 engine->UpdateInstance(tensDigit->EngineInstance, 0, nullptr);
-                DrawHolder(tensDigit, &m_Camera, 0x308);
+                DrawHolder(tensDigit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
                 Vector onesPosition;
                 onesPosition.x = (float)((double)pos.x +
                                                (double)NAV_MAP_DIGIT_HALF_GAP);
@@ -519,7 +531,7 @@ void CNNNavMap::Draw()
                 CClientMeshHolder* const onesDigit = &m_DigitMeshes[ones];
                 engine->SetInstancePosition(onesDigit->EngineInstance, &onesPosition);
                 engine->UpdateInstance(onesDigit->EngineInstance, 0, nullptr);
-                DrawHolder(onesDigit, &m_Camera, 0x308);
+                DrawHolder(onesDigit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
             }
         }
         DrawGroupMarkers();
@@ -535,7 +547,7 @@ void CNNNavMap::Draw()
         flat.translation = {0.0f, 0.0f, NAV_MAP_FLAT_DEPTH};
         engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &flat);
         engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, nullptr);
-        DrawHolder(&m_ZoomedMapMesh, &m_Camera, 0x300);
+        DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
         engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &saved);
         engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, nullptr);
 
@@ -554,7 +566,7 @@ void CNNNavMap::Draw()
                 engine->SetInstanceMatrix(m_LegendMesh.EngineInstance, &legend);
                 engine->UpdateInstance(m_LegendMesh.EngineInstance, 0, nullptr);
             }
-            DrawHolder(&m_LegendMesh, &m_Camera, 0x300);
+            DrawHolder(&m_LegendMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
         }
     }
 
@@ -570,7 +582,7 @@ void CNNNavMap::Draw()
         m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
         m_ZoomedMapMesh.SetUserFloat(4, (float)((double)alpha *
                                                          (double)NAV_MAP_INV255));
-        DrawHolder(&m_ZoomedMapMesh, &m_Camera, 0x300);
+        DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
         m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
         m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
         m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
@@ -598,13 +610,13 @@ void CNNNavMap::Draw()
         if (tools[index]->HasFlag(WIN3D_VISIBLE))
             tools[index]->Draw();
     }
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
     {
         CWinControl* const letter = m_GridLetters[index];
         if (letter != nullptr && letter->HasFlag(WIN3D_VISIBLE))
             letter->Draw();
     }
-    for (int index = 0; index < 8; ++index)
+    for (int index = 0; index < GRID_LABELS; ++index)
     {
         CWinControl* const number = m_GridNumbers[index];
         if (number != nullptr && number->HasFlag(WIN3D_VISIBLE))
@@ -686,7 +698,7 @@ void CNNNavMap::Draw()
     int const modeNow = g_NavMapFilterMode;
     if (modeNow == NAV_MAP_FILTER_LEGEND)
     {
-        for (int index = 0; index < 5; ++index)
+        for (int index = 0; index < LEGEND_LABELS; ++index)
             m_LegendLabels[index]->Draw();
     }
     else if (modeNow != NAV_MAP_FILTER_INFO_CARD && modeNow != NAV_MAP_FILTER_BASE_LIST && m_SystemNameText != nullptr && m_SystemNameText->HasFlag(WIN3D_VISIBLE))
@@ -903,7 +915,7 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
         label->SetScale(1.0f, m_MapLabelOrigin.z);
 
         // The name (empty when the ids is missing), its width cached.
-        if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, 0x80) == 0)
+        if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, (int)_countof(name)) == 0)
             name[0] = 0;
         label->SetText(name);
         int extent[2] = {0, 0};
@@ -917,7 +929,7 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     if (item->LabelCrowded == item->LabelStarred)
         return;
     item->LabelStarred = item->LabelCrowded;
-    if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, 0x80) == 0)
+    if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, (int)_countof(name)) == 0)
         name[0] = 0;
     if (item->LabelStarred != 0)
     {
@@ -1078,7 +1090,7 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
 // Retail: 0x0049a2f0
 bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item)
 {
-    // Where it is, or nudged by Step pixels (Step 0..14) up, down, right, left
+    // Where it is, or nudged by Step pixels (Step 0 to LABEL_NUDGE_STEPS - 1) up, down, right, left
     // and along the four diagonals, the first spot LabelRectFits takes.
     bool placed = LabelRectFits(*x, *y, w, h);
     if (!placed)
@@ -1087,7 +1099,7 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
         float const invWidth = static_cast<float>(NAV_MAP_ONE / WidescreenEquivalentSurfaceWidth());
         float const invHeight = static_cast<float>(
             NAV_MAP_ONE / (double)(int)g_RenderSurfaceHeight);
-        for (int step = 0; step < 15 && !placed; ++step)
+        for (int step = 0; step < LABEL_NUDGE_STEPS && !placed; ++step)
         {
             float const dy = static_cast<float>((double)invHeight * (double)step);
             float const dx = static_cast<float>((double)step * (double)invWidth);
@@ -1304,6 +1316,6 @@ void CNNNavMap::DrawGroupMarkers()
         marker.translation = {pointX, pointY, NAV_MAP_ZONE_DEPTH};
         engine->SetInstanceMatrix(m_GroupMarkerMesh.EngineInstance, &marker);
         engine->UpdateInstance(m_GroupMarkerMesh.EngineInstance, 0, nullptr);
-        DrawHolder(&m_GroupMarkerMesh, &m_Camera, 0x308);
+        DrawHolder(&m_GroupMarkerMesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
     }
 }

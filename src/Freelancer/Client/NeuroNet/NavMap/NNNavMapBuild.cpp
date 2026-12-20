@@ -16,6 +16,19 @@
 #include <stdio.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // BuildMapZones' passes over the zone list, in the order of m_MapZones.
+    enum ZonePass
+    {
+        PASS_NEBULAE,
+        PASS_OBJECT_ZONES,
+        PASS_EXCLUSIONS,
+        PASSES
+    };
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -44,7 +57,7 @@ namespace
 bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
 {
     unsigned const id = system->GetID();
-    for (int index = 0; index < 4; ++index)
+    for (int index = 0; index < SKIPPED_SYSTEMS; ++index)
     {
         if (m_SkipSystemIDs[index] == id)
             return true;
@@ -172,7 +185,7 @@ void CNNNavMap::AddPlayerMarker()
 
     // The ten waypoint markers, tinted with the pulse palette
     // colour and scaled to 0.6.
-    for (int index = 0; index < 10; ++index)
+    for (int index = 0; index < DIGIT_MESHES; ++index)
     {
         char path[0x200];
         sprintf(path, "Interface\\NeuroNet\\NavMap\\NewNavMap\\waypoint%d.3db", index);
@@ -248,13 +261,13 @@ void CNNNavMap::BuildLaneSegments()
 void CNNNavMap::BuildMapZones()
 {
     m_TerrainZoneCount = 0;
-    m_TerrainRecheckTimer = 1.0f;
+    m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
     m_MapZones.clear();
 
     // Three passes over the zone list; each records where it
     // started in m_MapZones.
-    int passStart[3];
-    for (int pass = 0; pass < 3; ++pass)
+    int passStart[PASSES];
+    for (int pass = 0; pass < PASSES; ++pass)
     {
         passStart[pass] = (int)m_MapZones.size();
         std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
@@ -264,9 +277,9 @@ void CNNNavMap::BuildMapZones()
             Universe::IZone const* const zone = it->Zone;
             unsigned long const props = zone->GetProperties();
             bool add = false;
-            if (pass == 0)
+            if (pass == PASS_NEBULAE)
                 add = (props & Universe::ZONE_PROP_NEBULA) != 0 && (props & Universe::ZONE_PROP_EXCLUSION_ZONE) == 0;
-            else if (pass == 1)
+            else if (pass == PASS_OBJECT_ZONES)
                 add = (props & (Universe::ZONE_PROP_NEBULA | Universe::ZONE_PROP_EXCLUSION_ZONE)) == 0 &&
                     (props & Universe::ZONE_PROP_OBJECT_ZONE) != 0;
             else
@@ -278,8 +291,8 @@ void CNNNavMap::BuildMapZones()
 
     // The second pass's zones bubble-sorted by (properties & ZONE_PROP_OBJECT_ZONE),
     // ascending, until a sweep swaps nothing.
-    int const first = passStart[1];
-    int const last = passStart[2] - 1;
+    int const first = passStart[PASS_OBJECT_ZONES];
+    int const last = passStart[PASS_EXCLUSIONS] - 1;
     for (;;)
     {
         if (first >= last)
