@@ -1733,7 +1733,8 @@ void CIkEvent::SolveDls()
 }
 
 // The sphere-axis variant includes the final rotation even for position-only targets.
-// The last link reads m_JointIDs[m_JointCount] for position targets, one past the array.
+// The last link has no bone below it: its arm is zero, as in SolveDls. The original reads
+// m_JointIDs[m_JointCount] there, one past the array.
 // Retail: 0x065fce60
 void CIkEvent::SolveDlsAlt()
 {
@@ -1797,9 +1798,16 @@ void CIkEvent::SolveDlsAlt()
         {
             if (frame.Pos)
             {
-                const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
                 Vector arm;
-                IkMathTransform(&arm, &s_IkCurRot[link], &bone->ParentPos);
+                if (link == m_JointCount)
+                {
+                    arm = {0.0f, 0.0f, 0.0f};
+                }
+                else
+                {
+                    const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
+                    IkMathTransform(&arm, &s_IkCurRot[link], &bone->ParentPos);
+                }
                 if (m_LockBytes[link - 1] != 0)
                     IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
                 else
