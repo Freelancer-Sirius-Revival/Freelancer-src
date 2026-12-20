@@ -155,6 +155,7 @@
 {"EquipmentDealer", "mount_internal_on_buy"},
 {"EquipmentLights", "flare_glow_scale"},
 {"EquipmentLights", "light_sources_on_every_ship"},
+{"Fixes", "nebula_cloud_dest_blend"},
 {"Fixes", "nebula_shell_untinted"},
 {"Fixes", "npc_loot_scan_skips_unwanted"},
 {"Fixes", "npc_attack_candidate_check"},

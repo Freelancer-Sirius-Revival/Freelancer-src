@@ -39,6 +39,7 @@
 #include "Core/PerfOptions.h"
 #include "Render/RenderPipeline.h"
 #include "Resources/StringIDs.h"
+#include "Common/DecompExtended.h"
 
 #include <list>
 #include <map>
@@ -61,7 +62,22 @@ namespace
 {
     float const CLOUDS_RAND_SCALE = 3.0517578125e-05f; // 1/32768
 
+    // Clouds whose texture has no alpha channel blend as ONE, INVSRCCOLOR ([Fixes]
+    // nebula_cloud_dest_blend); off, the second store sets SRCBLEND again and DESTBLEND keeps
+    // the previous draw's value.
+    bool s_FixNebulaCloudDestBlend = false;
 
+    const DecompExtended::Key NEBULA_CLOUD_FIX_KEYS[] = {
+        DecompExtended::Bool("Fixes", "nebula_cloud_dest_blend", &s_FixNebulaCloudDestBlend, false,
+                             DecompExtended::SIDE_CLIENT,
+                             "Nebula clouds whose puff texture has no alpha channel get their "
+                             "source blend factor set twice in the original and keep the "
+                             "destination factor of whatever was drawn before them. On, they "
+                             "blend as source plus destination times the inverse source colour, "
+                             "the factors the original meant to set."),
+    };
+
+    DecompExtended::Registration s_NebulaCloudFixKeysRegistration(NEBULA_CLOUD_FIX_KEYS);
 } // namespace
 
 // Only these fields; the rest of the block keeps what operator new left there until the
@@ -997,7 +1013,8 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         Win3DBindModelview(nullptr, &ident);
     }
 
-    // Without alpha both stores name SRCBLEND; DESTBLEND is never set.
+    // Without alpha both stores name SRCBLEND and DESTBLEND is never set, unless [Fixes]
+    // nebula_cloud_dest_blend is on.
     if (alphaFlag != 0)
     {
         pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -1006,7 +1023,10 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     else
     {
         pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-        pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_INVSRCCOLOR);
+        if (s_FixNebulaCloudDestBlend)
+            pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR);
+        else
+            pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_INVSRCCOLOR);
     }
 
     pipe->SetTextureStageTexture(0, shape0->GetGPUHandle(0));

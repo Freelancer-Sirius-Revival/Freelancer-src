@@ -685,11 +685,14 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         float const radius = m_Zone.Radius;
         boundaryDistance = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
-        // No zero-length guard.
+        // An owner exactly at the centre has no direction: no correction.
         dir.x = target->x - ownerPos.x;
         dir.y = target->y - ownerPos.y;
         dir.z = target->z - ownerPos.z;
-        double const invLen = 1.0 / std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
+        double const lengthSq = ((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x;
+        if (lengthSq == 0.0)
+            return 2;
+        double const invLen = 1.0 / std::sqrt(lengthSq);
         dir.x = (float)(dir.x * invLen);
         dir.y = (float)(dir.y * invLen);
         dir.z = (float)(dir.z * invLen);

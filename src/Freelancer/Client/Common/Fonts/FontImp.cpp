@@ -337,9 +337,8 @@ bool CFontImp::Init(FontDesc const& desc)
         m_Dc = nullptr;
     }
     m_LayoutGeneration = 0;
-    // The format has %d but no argument is passed, so the number is whatever vsprintf finds in
-    // the argument list.
-    FontIDFormat(&m_ID, "%s,%d", desc.Face);
+    // The ID is the face name.
+    FontIDFormat(&m_ID, "%s", desc.Face);
     m_Face = desc.Face;
     memset(&m_LogFont, 0, sizeof(m_LogFont));
     m_LogFont.lfWidth = 0;

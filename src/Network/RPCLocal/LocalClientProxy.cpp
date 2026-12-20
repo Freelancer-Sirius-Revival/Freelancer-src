@@ -248,8 +248,8 @@ public:
 
     // The single outbound enqueue point: pushes the packet onto the connection's client-bound
     // queue. The client id is never used. Before the pump has fetched the connection (Update,
-    // once IServerImpl::Connect set the connected flag) the packet is dropped and never
-    // released; the push result is discarded. Every type is queued,
+    // once IServerImpl::Connect set the connected flag) the packet is dropped and released;
+    // the push result is discarded. Every type is queued,
     // FLPACKET_COMMON_SET_WEAPON_GROUP included.
     // Retail: 0x06d8f080
     void PushToClient(unsigned int clientID, CDAPacket* packet) override
@@ -258,6 +258,10 @@ public:
         if (s_ClientConnection != nullptr)
         {
             s_ClientConnection->PushClientBound(packet);
+        }
+        else
+        {
+            packet->Release();
         }
     }
 

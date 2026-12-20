@@ -322,7 +322,9 @@ struct ServerLootDesc
     // does not travel.
     unsigned char Field_0x44;
     unsigned char Temporary;         // set by the builder: IsLootTemporary()
-    unsigned char MarkedBy;          // set by the caller: IsMarkedBy for the player
+    // IsMarkedBy for the receiving player: set by CObserver::CreateLootForPlayer,
+    // CObserver::SendObjectCreation and CStarSystem::SyncLootToPlayer.
+    unsigned char MarkedBy;
     unsigned char Pad47;
 
     // The constructor, as an explicit member rather than a C++ constructor:

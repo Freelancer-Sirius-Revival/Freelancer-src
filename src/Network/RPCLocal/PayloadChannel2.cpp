@@ -1621,9 +1621,9 @@ namespace
             // An empty list drops the packet; the slot is never called.
             return true;
         }
-        // Only the low byte of the list size is kept, as array length and as the count handed
-        // on, yet the whole list is walked into the array with a byte index. A list of 256 or
-        // more allocates short and writes past the end.
+        // The list holds at most 255 items: MarshalCreateLoot walks the request's one-byte
+        // Count. Only the low byte of the list size is kept, as array length and as the count
+        // handed on.
         const unsigned int count = list->Size & 0xff;
         ServerLootDesc* items = static_cast<ServerLootDesc*>(
             ::operator new(sizeof(ServerLootDesc) * count, std::nothrow));

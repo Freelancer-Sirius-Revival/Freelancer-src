@@ -56,9 +56,13 @@ void CNNNavMap::BuildJumpLinks()
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         return;
 
-    // Every node erased. The records are not freed (view switches and the destructor free
-    // what is left).
-    m_JumpLinks.clear();
+    // The old links, their records freed.
+    while (!m_JumpLinks.empty())
+    {
+        NavMapJumpLink* const link = m_JumpLinks.front();
+        operator delete(link);
+        m_JumpLinks.pop_front();
+    }
 
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {

@@ -102,9 +102,8 @@ public:
     // the player's EquipDescList that is neither mounted nor a mission item; the scroll range
     // follows.
     void Rebuild();
-    // index < 0: every row from TopIndex on, unused
-    // rows blanked; otherwise only the row showing list item index (when it is on screen).
-    void Refresh(int index);
+    // Every row from TopIndex on; unused rows blanked.
+    void Refresh();
 
     bool HasInfoCard() const { return InfoCard != 0; }
 

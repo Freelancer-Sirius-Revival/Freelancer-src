@@ -744,10 +744,9 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             if (!light->Enable())
             {
                 light->Release();
-                // The double 500000.0 goes to a "%d".
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Could not create nebula light of range %d",
-                      __FILE__, __LINE__, 500000.0);
+                      __FILE__, __LINE__, 500000);
                 m_DynamicLight = nullptr;
             }
             else if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)

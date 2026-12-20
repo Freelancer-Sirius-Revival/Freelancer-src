@@ -76,16 +76,19 @@ HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* nar
     return result;
 }
 
-// The last error is read twice.
 // Retail: 0x10002020
 HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length)
 {
     const int written = WideCharToMultiByte(CP_UTF8, 0, text, -1, buffer, size, nullptr, nullptr);
     if (written == 0)
     {
-        if (GetLastError() == ERROR_INSUFFICIENT_BUFFER)
+        DWORD const error = GetLastError();
+        if (error == ERROR_INSUFFICIENT_BUFFER)
             return GUN_E_BUFFERTOOSMALL;
-        return HRESULT_FROM_WIN32(GetLastError());
+        // A failure without a last error is still a failure.
+        if (error == 0)
+            return E_FAIL;
+        return HRESULT_FROM_WIN32(error);
     }
     *length = written;
     return S_OK;

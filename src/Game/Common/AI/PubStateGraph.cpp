@@ -72,9 +72,9 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     fscanf(file, "%*s%d", &behaviorCount);
     if (behaviorCount != STATE_GRAPH_BEHAVIORS)
     {
-        // The FILE leaks here.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "pub::StateGraph: state graph definitions don't sync with current behavior list, need to re-save state_graph.ini");
+        fclose(file);
         return;
     }
 

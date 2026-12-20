@@ -594,9 +594,11 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
         // Field_0x1c keeps the 0.0f default. Nothing reads that field.
 
-        // A failed allocation stores a null golem and then calls set_target_position on it.
+        // A failed allocation leaves the part without a golem.
         CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->BodyPtr, golemParms);
         object->GolemController = golem;
+        if (golem == nullptr)
+            return;
 
         IVP_Time const now = PhySys::GetCurrentTime(parms.SystemID);
 

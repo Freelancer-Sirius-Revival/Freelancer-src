@@ -30,44 +30,12 @@ ScriptBehavior::ScriptBehavior()
     Clear();
 }
 
-// A plain memberwise copy: the pointer arrays are block-copied, so the copy
-// shares the source's strings; only the FmtStr members are deep-copied. Destroying both would
-// free the shared strings twice.
+// The copy owns its strings: operator= duplicates them into the cleared record.
 // Retail: 0x0632d760
 ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
-    : NameFmtStr(other.NameFmtStr)
-    , DescFmtStr(other.DescFmtStr)
 {
-    BehaviorID = other.BehaviorID;
-    LocationID = other.LocationID;
-    ApplySpatial = other.ApplySpatial;
-    Autoplay = other.Autoplay;
-    GenericScript = other.GenericScript;
-    RelocateLocationID = other.RelocateLocationID;
-    StartRoomLocationID = other.StartRoomLocationID;
-    BindSingleCharacter = other.BindSingleCharacter;
-    for (int i = 0; i < BEHAVIOR_ID_SLOTS; ++i)
-    {
-        IDArray[i] = other.IDArray[i];
-    }
-    for (int i = 0; i < BEHAVIOR_ID_SLOTS; ++i)
-    {
-        StringArray[i] = other.StringArray[i];
-    }
-    IDArrayCount = other.IDArrayCount;
-    for (int i = 0; i < BEHAVIOR_SCRIPT_SLOTS; ++i)
-    {
-        ScriptFiles[i] = other.ScriptFiles[i];
-    }
-    for (int i = 0; i < BEHAVIOR_SCRIPT_SLOTS; ++i)
-    {
-        ScriptKinds[i] = other.ScriptKinds[i];
-    }
-    ScriptCount = other.ScriptCount;
-    DialogType = other.DialogType;
-    OfferID = other.OfferID;
-    OfferKind = other.OfferKind;
-    RTCID = other.RTCID;
+    Clear();
+    *this = other;
 }
 
 // Destroy(), then the compiler-generated ~FmtStr member destructors.

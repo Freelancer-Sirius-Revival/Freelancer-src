@@ -583,17 +583,13 @@ void ScreenQuadSetMaterialKey(unsigned long key)
     }
 }
 
-// With the default key already current, s_ActiveContainer is left pointing into the freed node
-// when it was set.
+// The active container lived in the cleared map, so it is forgotten whatever the key.
 // Retail: 0x00402d50
 void ScreenQuadResetDrawBatchCache()
 {
     s_BatchMap.clear();
-    if (s_MaterialListKey != s_MaterialListKeyDefault)
-    {
-        s_MaterialListKey = s_MaterialListKeyDefault;
-        s_ActiveContainer = nullptr;
-    }
+    s_MaterialListKey = s_MaterialListKeyDefault;
+    s_ActiveContainer = nullptr;
 }
 
 // Helpers local to this file.

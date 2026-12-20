@@ -120,14 +120,14 @@ namespace
         item->Cached = marked;
     }
 
-    // The scroll range and Refresh(-1) after a list changed.
+    // The scroll range and Refresh() after a list changed.
     void RefreshTradeListRange(CTradeEquipList* list)
     {
         int range = (int)list->Items.Count() - list->VisibleRows;
         if (range < 0)
             range = 0;
         list->ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
-        list->Refresh(-1);
+        list->Refresh();
     }
 
     // Blink a '|' caret at the end of text every half second.
@@ -854,7 +854,7 @@ void CNNTrade::SetMode(int newMode)
         for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
             m_CenterList->Lines[index]->Show();
         m_CenterList->ScrollBar->Show();
-        m_CenterList->Refresh(-1);
+        m_CenterList->Refresh();
         m_AcceptTradeFrame->Show();
         m_AcceptTradeText->Show();
         return;
@@ -976,7 +976,7 @@ void CNNTrade::SetMode(int newMode)
     SetTradeMark(m_SelectedItem, 0);
     m_SelectedLine = nullptr;
     m_SelectedItem = nullptr;
-    owner->Refresh(-1);
+    owner->Refresh();
     SetMode(TRADE_PANEL_OFFERS);
 }
 
@@ -1074,7 +1074,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
                     SetTradeMark(m_TargetList->SelectedItem, 0);
                 m_TargetList->SelectedItem = nullptr;
             }
-            m_TargetList->Refresh(-1);
+            m_TargetList->Refresh();
         }
     }
 
@@ -1164,7 +1164,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
     if (list == m_PlayerList)
     {
         list->SelectMode = show;
-        list->Refresh(-1);
+        list->Refresh();
         uintptr_t const hide = (show == 0) ? 1 : 0;
         m_PlayerCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
         m_PlayerCardClose->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -1198,7 +1198,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
         // The same for the other player's card, except that the ship view is loaded without
         // testing the mesh.
         list->SelectMode = show;
-        list->Refresh(-1);
+        list->Refresh();
         uintptr_t const hide = (show == 0) ? 1 : 0;
         m_TargetCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
         m_TargetCardClose->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -1298,7 +1298,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (list != nullptr && list->TopIndex != (int)b)
         {
             list->TopIndex = (int)b;
-            list->Refresh(-1);
+            list->Refresh();
         }
         return 0;
     }
@@ -1346,7 +1346,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
             SetTradeMark(list->SelectedItem, 0);
             list->SelectedItem = nullptr;
         }
-        list->Refresh(-1);
+        list->Refresh();
         return 0;
     }
 
@@ -1482,7 +1482,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
             SetTradeMark(unmark, 0);
         m_SelectedLine = nullptr;
         m_SelectedItem = nullptr;
-        owner->Refresh(-1);
+        owner->Refresh();
         SetMode(TRADE_PANEL_OFFERS);
         return 0;
     }
@@ -1493,7 +1493,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         SetTradeMark(m_SelectedItem, 0);
         m_SelectedLine = nullptr;
         m_SelectedItem = nullptr;
-        owner->Refresh(-1);
+        owner->Refresh();
         SetMode(TRADE_PANEL_OFFERS);
         return 0;
     }
@@ -1529,7 +1529,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_SelectedLine = line;
             m_SelectedItem = line->Item;
             SetTradeMark(m_SelectedItem, 1);
-            list->Refresh(-1);
+            list->Refresh();
             SetMode(TRADE_PANEL_QUANTITY);
             return 0;
         }
@@ -1549,6 +1549,6 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         SetTradeMark(item, 1);
     }
     ShowInfoCard(list, 1);
-    list->Refresh(-1);
+    list->Refresh();
     return 0;
 }

@@ -305,6 +305,12 @@ void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node)
     RdlListNode* sentinel = rdl.GetNodeList();
     RdlListNode* tail = sentinel->Prev;
     RdlListNode* entry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+    if (entry == nullptr)
+    {
+        // Out of memory: the node is dropped.
+        delete copy;
+        return;
+    }
     entry->Next = sentinel;
     entry->Prev = tail;
     entry->Node = copy;
@@ -709,10 +715,12 @@ namespace
                 g_PrivateChatHook(s_ChatText, (int)senderWord);
         }
         // To the target, when it is a live player ...
-        if (g_Players.IsValid(target.ID & 0xffff))
+        bool const targetIsPlayer = g_Players.IsValid(target.ID & 0xffff);
+        if (targetIsPlayer)
             g_ChatClientInterface->SendCommonChatMsg(target, sender, encodedSize, s_ChatSendBuffer);
-        // ... and always back to the sender.
-        g_ChatClientInterface->SendCommonChatMsg(sender, target, encodedSize, s_ChatSendBuffer);
+        // ... and back to the sender, unless the sender is that player and already has it.
+        if (!targetIsPlayer || (sender.ID & 0xffff) != (target.ID & 0xffff))
+            g_ChatClientInterface->SendCommonChatMsg(sender, target, encodedSize, s_ChatSendBuffer);
     }
 
     // 9. Universe: admins and the console only.

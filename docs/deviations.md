@@ -299,11 +299,12 @@ An explicit `inactive_volume` overrides `[Sound] mute_when_inactive`. Without `i
 
 ## Optional fixes
 
-Four of the five `[Fixes]` keys are off by default, so these bugs behave as in the original. `ammo_per_barrel` is on by default, as in Freelancer: HD Edition. [Retained bugs](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) describes the effect of each fix on gameplay and artwork. The [bug list](retail_bugs_fixed.md#fix-settings) marks the fixes that are always active with a dash.
+Five of the six `[Fixes]` keys are off by default, so these bugs behave as in the original. `ammo_per_barrel` is on by default, as in Freelancer: HD Edition. [Retained bugs](retail_bugs_kept.md#optional-gameplay-and-visual-fixes) describes the effect of each fix on gameplay and artwork. The [bug list](retail_bugs_fixed.md#fix-settings) marks the fixes that are always active with a dash.
 
 | Key | Original Freelancer | When enabled |
 |---|---|---|
 | `nebula_shell_untinted` | If a nebula has no tint for the boundary around a clear area, the boundary is usually invisible. | Draws the boundary without a tint. Faint clouds appear in five stock nebulas in Ku02 and Ku04. |
+| `nebula_cloud_dest_blend` | Clouds whose puff texture has no alpha channel blend with the destination factor the previous draw left. | Blends them as the source plus the destination times the inverse source colour. No change in Ku02 and Ku04, whose clouds have an alpha channel. |
 | `npc_loot_scan_skips_unwanted` | An NPC stops searching at the first crate it cannot or does not want to collect. | The NPC checks the remaining crates too. |
 | `npc_attack_candidate_check` | In multiplayer, skipping a player who already has enough attackers can leave the next player exempt from the same check. | Applies the limit to that player too. |
 | `turret_aim_wraparound` | As a target crosses behind a turret, the game can count the turret as aligned while it is still turning. | Checks the angle across that boundary correctly. |
@@ -433,6 +434,18 @@ Guards of this kind, one row per fix:
 | Content.dll, `Trigger::Load` | A second `Cnd_` line in a `[Trigger]` leaks the first condition and keeps its messages, which the second condition then reads as its own. | The second condition replaces the first, with a warning. |
 | RemoteClient.dll, RemoteServer.dll, `CPopUpDialogPacket::Encode` | A pop-up whose title is longer than its text sends bytes read past the text block. | Zero bytes are sent in their place. The packet layout is unchanged. |
 | freelancer.exe, loading a game | A failed reconnect or character selection leaves the client running a destroyed state. | The client returns to the main menu. |
+| freelancer.exe, `IsClientLocationRoomLoaded` | A script whose `relocate_player` names a room the client does not know (mod data, another server) crashes the client when the script ends. | The room change is refused with an error, and the player stays in the room. |
+| freelancer.exe, `CNavBar::SetINIValue` | A `navbar.ini` value of 128 or more characters overruns its 128-byte buffer. | The buffer holds the whole value. |
+| freelancer.exe, `CNavBar::LayoutRoomButtons` | In a room without room buttons, part of a float table is passed as the mesh name of the maneuver frame. | The frame gets no mesh. The original's name loads nothing either. |
+| freelancer.exe, `CFontImp::Init` | The font ID is formatted with `%s,%d` and no number, so it ends in a value read from the stack. | The ID is the face name. Nothing reads it. |
+| freelancer.exe, `ScreenQuadResetDrawBatchCache` | With the default material key current, the batch cache keeps a pointer into the cleared map. | The pointer is cleared. |
+| FLServer.exe, `CMainFrame::OnTimer` | RemoteClient.dll can report more clients than the 16 the server counted, for example while clients leave and join, and the entries past 16 overwrite the memory after the array. | The arrays hold the 128 clients RemoteClient.dll can report. The bandwidth log keeps its 16 columns. |
+| RP9.dll, `ConvSeqGeneric`, `ConvIndexedGeneric` | A mesh whose vertex format declares more than two texture coordinate sets is read past the vertex source record. rp8.dll also writes past stack arrays. | Only the record's two sets are read. Further destination sets keep their bytes. |
+| Common.dll, `PhyArch::Part` copy and assignment | A copied part shares the collision surface, and an assignment from a part without one keeps the freed surface, so the surface is freed twice. | Each part owns its copy of the surface. |
+| Common.dll, `NewsBroadcastProperties` and `ScriptBehavior` copy constructors | The copy shares the logo texture name or the script strings, which both records free. | The copy owns its strings. |
+| Common.dll, `FormationLeaderState::RequestRelease` | A release after the owner's ship is gone calls through a null pointer. | Nothing is requested, and the result is 0. |
+| Common.dll, golem controller creation | Out of memory, the missing controller is used. | The part gets no golem. |
+| Server.dll, `Server_RdlAppend` | Out of memory, a chat text node is written through a null pointer. | The node is left out. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

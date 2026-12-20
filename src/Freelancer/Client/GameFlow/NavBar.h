@@ -71,7 +71,7 @@ public:
     // SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE) on NN_Repair, NN_ShipTrader, NN_News,
     // NN_MissionVendor.
     static void NotifyServiceWindows();
-    // m_INIValues[name] (a new 0x80-byte buffer on first use) = value.
+    // m_INIValues[name] = value (a buffer of at least 0x80 bytes, larger for a longer value).
     bool SetINIValue(char const* name, char const* value);
     // Rebuild the button list from the current room's hotspots.
     void Rebuild();
@@ -156,7 +156,7 @@ private:
 public:
     std::list<NavBarButton> Buttons;
 private:
-    std::map<std::string, char*> m_INIValues; // values: 0x80-byte buffers
+    std::map<std::string, char*> m_INIValues; // values: buffers of at least 0x80 bytes
     char const* m_DefaultMesh;                // set by Create, not by the ctor
     std::list<std::string> m_RoomControlNames;
     std::list<std::string> m_ButtonControlNames;

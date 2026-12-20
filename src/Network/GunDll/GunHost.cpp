@@ -267,9 +267,10 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
         return E_OUTOFMEMORY;
     HRESULT result = E_OUTOFMEMORY;
     GunAttributeTable* const session = GunAttributeTable::Create(0);
+    GunAttributeTable* connection = nullptr;
     if (session != nullptr)
     {
-        GunAttributeTable* const connection = GunAttributeTable::Create(0);
+        connection = GunAttributeTable::Create(0);
         if (connection != nullptr)
         {
             result = connection->SetAttribute(GUN_PROP_GAME_V, m_GameVersion);
@@ -292,6 +293,7 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
     }
     delete items;
     delete session;
+    delete connection;
     return result;
 }
 

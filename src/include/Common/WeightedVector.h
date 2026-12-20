@@ -39,9 +39,11 @@ public:
     ~WeightedVector() {}
 
     // Not std::vector's operator=: erase everything, reserve(other.size()), then append every
-    // pair of other. There is no self-assignment test, so `v = v` empties v.
+    // pair of other. `v = v` leaves v as it is.
     WeightedVector const& operator=(WeightedVector const& other)
     {
+        if (this == &other)
+            return *this;
         Items.clear();
         Items.reserve(other.Items.size());
         for (unsigned index = 0; index < other.Items.size(); ++index)

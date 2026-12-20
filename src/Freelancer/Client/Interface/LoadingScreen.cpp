@@ -294,8 +294,8 @@ void CLoadingScreen::Shutdown()
     CLoadingProgressBar* const bar = s_LoadingScreen.m_ProgressBar;
     if (bar != nullptr)
     {
-        // m_ProgressBar keeps the dead pointer (not cleared).
         CWin3D::DeleteTree(bar);
+        s_LoadingScreen.m_ProgressBar = nullptr;
     }
     s_LoadingScreen.m_Disabled = 1;
 }

@@ -17,11 +17,12 @@ public:
 		CONTROL_PASSWORD = 1038,
 	};
 
-	explicit CSetPasswordDlg(CWnd* parent = nullptr);
+	// account: the account whose password OnOK sets.
+	explicit CSetPasswordDlg(CAccount* account, CWnd* parent = nullptr);
 
 private:
 	CRichEditCtrl m_PasswordEdit; // CONTROL_PASSWORD
-	CAccount* m_Account;          // OnOK expects an account here, but nothing opens the dialog
+	CAccount* m_Account;          // the constructor's account; nothing opens the dialog yet
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

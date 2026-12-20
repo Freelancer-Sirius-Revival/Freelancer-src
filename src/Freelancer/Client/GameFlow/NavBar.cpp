@@ -575,10 +575,8 @@ void CNavBar::LayoutRoomButtons()
         ++offset;
     }
 
-    // The frame mesh BOX_MESHES[count - 1]. With no room button index -1 is read, row 5's
-    // offsets taken as a mesh name.
-    char const* const mesh =
-        count > 0 ? BOX_MESHES[count - 1] : reinterpret_cast<char const*>(&ROW_OFFSET_DATA[9]);
+    // The frame mesh BOX_MESHES[count - 1]; with no room button the frame has no mesh.
+    char const* const mesh = count > 0 ? BOX_MESHES[count - 1] : "";
     m_ManeuverFrame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(mesh), 0);
 }
 
@@ -888,12 +886,23 @@ void CNavBar::SaveINI(FILE* file)
 // Retail: 0x0043f060
 bool CNavBar::SetINIValue(char const* name, char const* value)
 {
-    // A missing key gets a new 0x80-byte buffer, then the key is looked up again and value
-    // copied in unbounded.
+    // A missing key gets a new buffer of 0x80 bytes, or of the value's size when it is longer.
+    // A held buffer is replaced when a longer value may not fit it: its size is at least 0x80
+    // and at least the length of the value it holds.
     std::string const key(name);
-    if (m_INIValues.find(key) == m_INIValues.end())
-        m_INIValues.insert(std::map<std::string, char*>::value_type(key, new char[0x80]));
-    strcpy(m_INIValues.find(key)->second, value);
+    size_t const needed = strlen(value) + 1;
+    std::map<std::string, char*>::iterator found = m_INIValues.find(key);
+    if (found == m_INIValues.end())
+    {
+        char* const buffer = new char[needed > 0x80 ? needed : 0x80];
+        found = m_INIValues.insert(std::map<std::string, char*>::value_type(key, buffer)).first;
+    }
+    else if (needed > 0x80 && strlen(found->second) + 1 < needed)
+    {
+        delete[] found->second;
+        found->second = new char[needed];
+    }
+    strcpy(found->second, value);
     return true;
 }
 

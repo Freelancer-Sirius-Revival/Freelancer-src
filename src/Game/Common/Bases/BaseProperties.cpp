@@ -269,9 +269,7 @@ NewsBroadcastProperties::NewsBroadcastProperties()
     Clear();
 }
 
-// The compiler's memberwise copy -- LogoTexture is copied as a pointer, not
-// duplicated, although Destroy() frees it: destroying both the copy and the source frees the
-// string twice.
+// LogoTexture is duplicated, as in operator=, because Destroy() frees it.
 // Retail: 0x06308dd0
 NewsBroadcastProperties::NewsBroadcastProperties(NewsBroadcastProperties const& other)
     : Key(other.Key)
@@ -282,9 +280,10 @@ NewsBroadcastProperties::NewsBroadcastProperties(NewsBroadcastProperties const& 
     , CategoryName(other.CategoryName)
     , Headline(other.Headline)
     , Text(other.Text)
-    , LogoTexture(other.LogoTexture)
+    , LogoTexture(nullptr)
     , AudioID(other.AudioID)
 {
+    MallocStrcpy(&LogoTexture, other.LogoTexture);
 }
 
 // Retail: 0x0631b210
@@ -293,7 +292,7 @@ NewsBroadcastProperties::~NewsBroadcastProperties()
     Destroy();
 }
 
-// LogoTexture is duplicated here (unlike the copy ctor); no self test.
+// LogoTexture is duplicated; no self test.
 // Retail: 0x0631b5c0
 NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastProperties const& other)
 {

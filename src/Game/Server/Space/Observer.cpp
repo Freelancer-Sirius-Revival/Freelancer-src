@@ -693,8 +693,12 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
             return;
         }
 
-        // Stored INSIDE the loop, so the last element wins. Do not hoist it.
-        payload->MarkedBy = obj->IsMarkedBy(m_PlayerID) ? 1u : 0u;
+        // The mark for this player goes into the object's item, which the client reads, and
+        // into the request's own byte (the last object's), which nothing reads. The items are
+        // in the order of [first, last).
+        unsigned char const marked = obj->IsMarkedBy(m_PlayerID) ? 1u : 0u;
+        payload->MarkedBy = marked;
+        payload->Items[it - first].MarkedBy = marked;
 
         AddTrackedObject(obj);
     }

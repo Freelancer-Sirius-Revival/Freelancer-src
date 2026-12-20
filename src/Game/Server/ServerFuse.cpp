@@ -137,14 +137,18 @@ bool CServerFuse::Read(INIReader& reader)
 
         if (action != nullptr)
         {
-            // Unlike the client's reader, a failed read does not end the fuse: the insert
-            // is skipped and the action leaks.
+            // Unlike the client's reader, a failed read does not end the fuse: the action is
+            // left out.
             if (action->Read(reader))
             {
                 m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(
                     action->GetTriggerTime(), action));
                 if (action->ShouldRandomize())
                     m_NeedsRandomize = true;
+            }
+            else
+            {
+                delete action;
             }
         }
 
@@ -1112,9 +1116,19 @@ void ServerFuseDB::LoadFile(char const* path)
         if (reader.IsHeader("fuse"))
         {
             CServerFuse* newFuse = new CServerFuse(IDString{CreateID("")}, -1.0f);
-            // A failed Read, or a nickname already in the map, leaks newFuse.
-            if (newFuse->Read(reader))
-                s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().ID, newFuse));
+            // The first fuse of a nickname stays; a second one is freed.
+            if (!newFuse->Read(reader))
+            {
+                delete newFuse;
+            }
+            else if (!s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().ID, newFuse)).second)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: %s: fuse 0x%08x is defined a second time; the first "
+                      "definition is used\n",
+                      __FILE__, __LINE__, path, newFuse->Name().ID);
+                delete newFuse;
+            }
         }
         else
         {

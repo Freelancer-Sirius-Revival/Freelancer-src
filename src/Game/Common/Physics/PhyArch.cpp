@@ -64,15 +64,21 @@ PhyArch::Part::Part()
     // storage held.
 }
 
-// The surface pointer is copied shallow; the hardpoint ids get a fresh vector.
+// A source surface is duplicated, as in operator=; the hardpoint ids get a fresh vector.
 // Retail: 0x0626c600
 PhyArch::Part::Part(Part const& other)
     : NotFixed(other.NotFixed)
-    , Surface(other.Surface)
+    , Surface(nullptr)
     , ExtentsMin(other.ExtentsMin)
     , ExtentsMax(other.ExtentsMax)
     , HardpointIDs(other.HardpointIDs)
 {
+    if (other.Surface != nullptr)
+    {
+        unsigned const size = PhyArch_SurfaceByteSize(other.Surface);
+        Surface = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, 0x10));
+        memcpy(Surface, other.Surface, size);
+    }
 }
 
 // Retail: 0x0627f9d0
@@ -82,14 +88,18 @@ PhyArch::Part::~Part()
         ivp_free_aligned(Surface);
 }
 
-// Assignment duplicates the source surface when present. The copy constructor shares it.
+// Assignment duplicates the source surface when present.
 // Retail: 0x0627fa90
 PhyArch::Part& PhyArch::Part::operator=(Part const& other)
 {
-    // No self-assignment test, so `a = a` frees the own surface and then copies from the
-    // freed block. The pointer is not cleared here.
+    if (this == &other)
+        return *this;
+
     if (Surface != nullptr)
+    {
         ivp_free_aligned(Surface);
+        Surface = nullptr;
+    }
 
     NotFixed = other.NotFixed;
     ExtentsMin = other.ExtentsMin;
@@ -105,8 +115,6 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
         memcpy(copy, other.Surface, size);
         Surface = copy;
     }
-    // Without a source surface, Surface keeps the pointer just freed, so a later destructor or
-    // Clear() frees it again.
     return *this;
 }
 

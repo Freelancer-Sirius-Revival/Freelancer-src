@@ -27,6 +27,12 @@ void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
     RdlListNode* const sentinel = rdl.GetNodeList();
     RdlListNode* const tail = sentinel->Prev;
     RdlListNode* const cell = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+    if (cell == nullptr)
+    {
+        // Out of memory: the node is dropped.
+        delete node;
+        return;
+    }
     cell->Next = sentinel;
     cell->Prev = tail != nullptr ? tail : cell;
     sentinel->Prev = cell;

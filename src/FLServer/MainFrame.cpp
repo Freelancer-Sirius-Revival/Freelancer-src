@@ -100,10 +100,13 @@ namespace
 		return on;
 	}
 
-	// Both samples and every bandwidth CSV row have room for the same 16 clients.
+	// Every bandwidth CSV row has room for 16 clients. The samples hold every client
+	// GetClientStats can report (one per client id): the client count it is tested against can
+	// lag behind the clients RemoteClient still reports.
 	const int BANDWIDTH_CLIENT_SLOTS = 16;
-	ClientStats s_ClientStats[BANDWIDTH_CLIENT_SLOTS];
-	ClientStats s_PrevClientStats[BANDWIDTH_CLIENT_SLOTS];
+	const int CLIENT_STATS_CAPACITY = 128;
+	ClientStats s_ClientStats[CLIENT_STATS_CAPACITY];
+	ClientStats s_PrevClientStats[CLIENT_STATS_CAPACITY];
 	bool s_ClientStatsCleared = false;
 
 	// 1/1024 (bytes to KB) and 0.001 (bits to kbit).

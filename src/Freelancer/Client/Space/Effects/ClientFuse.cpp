@@ -889,9 +889,19 @@ void ClientFuseDB::LoadFile(char const* path)
         if (reader.IsHeader("fuse"))
         {
             CClientFuse* newFuse = new CClientFuse(IDString{CreateID("")}, -1.0f);
-            // A failed Read, or a nickname already in the map, leaks newFuse.
-            if (newFuse->Read(reader))
-                s_Fuses.insert(std::map<unsigned, CClientFuse*>::value_type(newFuse->Name().ID, newFuse));
+            // The first fuse of a nickname stays; a second one is freed.
+            if (!newFuse->Read(reader))
+            {
+                delete newFuse;
+            }
+            else if (!s_Fuses.insert(std::map<unsigned, CClientFuse*>::value_type(newFuse->Name().ID, newFuse)).second)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: %s: fuse 0x%08x is defined a second time; the first "
+                      "definition is used\n",
+                      __FILE__, __LINE__, path, newFuse->Name().ID);
+                delete newFuse;
+            }
         }
         else
         {

@@ -27,6 +27,15 @@ namespace
         }
     }
 
+    // The source's texture coordinate sets the generic converters copy: the FVF's count, at
+    // most the descriptor's streams. A destination set without a source set keeps its bytes.
+    unsigned int SourceTexSetCount(unsigned int srcFvf)
+    {
+        unsigned int const streams = sizeof(RpVertexSrcDesc::Tex) / sizeof(RpVertexStream);
+        unsigned int const count = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        return count < streams ? count : streams;
+    }
+
     // The empty no-op jump-table target.
     // Retail: 0x06d1f5fd
     void ConvNoOp(unsigned char*, unsigned int, const RpVertexSrcDesc*, unsigned int, unsigned int)
@@ -315,8 +324,8 @@ namespace
     char s_ConvSeqMessage[0x100];
     char s_ConvIndexedMessage[0x100];
 
-    // Both generic paths follow the FVF count up to eight, even though the descriptor declares
-    // only two texture streams.
+    // Both generic paths read at most the descriptor's two texture streams, whatever the FVF
+    // count (SourceTexSetCount).
 
     // Each channel has its own indices. Copy the source byte count and advance by the destination size.
     // Retail: 0x06d21450
@@ -329,7 +338,6 @@ namespace
                 "VertexBufferManager: Using SLOOOW indexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
                 src->SrcFvf, dstFvf);
 
-        const unsigned char* base = (const unsigned char*)(src);
         const unsigned int srcFvf = src->SrcFvf;
 
         const unsigned int posStride = src->Position.Stride;
@@ -343,15 +351,14 @@ namespace
         const unsigned int diffStride = src->Diffuse.Stride;
         const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
 
-        const unsigned int srcTexCount = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        const unsigned int srcTexCount = SourceTexSetCount(srcFvf);
         const unsigned char* texBase[8] = {};
         unsigned int texStride[8] = {};
         unsigned int texByteSize[8] = {};
         const unsigned long* texIdx[8] = {};
-        for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
+        for (unsigned int index = 0; index < srcTexCount; ++index)
         {
-            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(
-                base + offsetof(RpVertexSrcDesc, Tex) + index * sizeof(RpVertexStream));
+            const RpVertexStream* set = &src->Tex[index];
             texBase[index] = set->Base;
             texByteSize[index] = set->ByteSize;
             texStride[index] = set->Stride;
@@ -416,7 +423,6 @@ namespace
                 "VertexBufferManager: Using SLOOOW unindexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
                 src->SrcFvf, dstFvf);
 
-        const unsigned char* base = (const unsigned char*)(src);
         const unsigned int srcFvf = src->SrcFvf;
 
         const unsigned int posStride = src->Position.Stride;
@@ -430,14 +436,13 @@ namespace
         const unsigned int diffStride = src->Diffuse.Stride;
         const unsigned char* diffPtr = src->Diffuse.Base + startVertex * diffStride;
 
-        const unsigned int srcTexCount = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        const unsigned int srcTexCount = SourceTexSetCount(srcFvf);
         const unsigned char* texPtr[8] = {};
         unsigned int texStride[8] = {};
         unsigned int texByteSize[8] = {};
-        for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
+        for (unsigned int index = 0; index < srcTexCount; ++index)
         {
-            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(
-                base + offsetof(RpVertexSrcDesc, Tex) + index * sizeof(RpVertexStream));
+            const RpVertexStream* set = &src->Tex[index];
             texByteSize[index] = set->ByteSize;
             texStride[index] = set->Stride;
             const unsigned char* setBase = set->Base;

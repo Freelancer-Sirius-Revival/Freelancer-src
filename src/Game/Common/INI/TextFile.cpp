@@ -272,7 +272,9 @@ void LineParser32::Clear()
 // Retail: 0x06262e70
 void LineParser32::Set(char const* text, unsigned int count)
 {
-    // Unclamped: a count past 0x3ff overruns the buffer.
+    // A longer text is cut to the buffer.
+    if (count > sizeof(m_Buffer) - 1)
+        count = sizeof(m_Buffer) - 1;
     memcpy(m_Buffer, text, count);
     m_Buffer[count] = '\0';
     m_Length = count;

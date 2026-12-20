@@ -10,9 +10,9 @@
 #include "Server/PlayerDB.h"
 
 // Retail: 0x00415af0
-CSetPasswordDlg::CSetPasswordDlg(CWnd* parent)
+CSetPasswordDlg::CSetPasswordDlg(CAccount* account, CWnd* parent)
 	: CDialog(IDD, parent)
-	, m_Account(nullptr)
+	, m_Account(account)
 {
 }
 

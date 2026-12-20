@@ -793,8 +793,11 @@ MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScrip
 // Retail: 0x0043a340
 bool IsClientLocationRoomLoaded(unsigned locationID)
 {
-    // Loaded is set by RoomData::Load.
+    // Loaded is set by RoomData::Load. An unknown room counts as not loaded: the room change
+    // that follows refuses it with an error.
     FLocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
+    if (entry == nullptr)
+        return false;
     return entry->Room->Loaded;
 }
 

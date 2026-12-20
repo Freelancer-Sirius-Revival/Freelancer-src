@@ -537,12 +537,11 @@ void CostumeDescriptions::LoadCostumes(char const* path)
         CostumeEntry scratch;
         std::memset(&scratch, 0, sizeof(scratch));
 
+        // Cleared once per section; the nickname line fills it for the warnings below.
+        memset(nicknameText, 0, sizeof(nicknameText));
+
         while (reader.ReadValue())
         {
-            // The name buffer is cleared on every value line and only the nickname branch fills
-            // it, so the warnings below always print an empty name.
-            memset(nicknameText, 0, sizeof(nicknameText));
-
             if (reader.IsValue("nickname"))
             {
                 char const* value = reader.GetValueString();

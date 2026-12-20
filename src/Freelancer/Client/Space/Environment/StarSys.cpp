@@ -457,10 +457,10 @@ namespace
                 {
                     if (reader.IsValue("file"))
                     {
-                        // Every file= creates a new nebula; an earlier one of the same block is
-                        // dropped without being freed.
+                        // One nebula per block; the last file= names its file.
                         CopyTruncated(file, sizeof(file), reader.GetValueString());
-                        nebula = NebulaCreate();
+                        if (nebula == nullptr)
+                            nebula = NebulaCreate();
                     }
                     else if (reader.IsValue("zone"))
                     {

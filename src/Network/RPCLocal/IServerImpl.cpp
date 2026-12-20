@@ -1094,14 +1094,18 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_DOCK), args, 2);
 }
 // Queues the packet pointer server-bound.
-// With no connection (before Connect, after Shutdown) the packet is dropped silently and never
-// released (leaked); the queue's answer is ignored too.
+// With no connection (before Connect, after Shutdown) the packet is dropped and released; the
+// queue's answer is ignored.
 // Retail: 0x06d8f460
 void IServerImpl::PushToServer(CDAPacket* packet)
 {
     if (s_ServerConnection != nullptr)
     {
         s_ServerConnection->PushServerBound(packet);
+    }
+    else
+    {
+        packet->Release();
     }
 }
 

@@ -243,21 +243,21 @@ SERVER_API int __cdecl GetReputation(const int& vibeHandle, const unsigned int& 
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Starts with neutral attitude and translates Common's error codes for the caller.
+// Returns 0, or -3 when either vibe is unknown; the attitude is then 0. Vibe's -2 (first vibe
+// unknown) and -3 (second vibe unknown) both come out as -3. For the second case the original
+// returns the address of outAttitude.
 // Retail: 0x06d5f4e0
 SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& outAttitude)
 {
     outAttitude = 0.0f;
     int result = GlobalReputation::Vibe::AttitudeTowards(vibe1, vibe2, outAttitude);
     if (result == 0) return 0;
-    if (result == -1) return PUB_RESULT_NOT_FOUND;
-    if (result == -2) return -3;
-    // Any other result is Common's -3 (the second vibe is unknown), returned as is. The
-    // original returns the address of outAttitude here.
-    return result;
+    return -3;
 }
 
-// Outside SP, the target vibe's client session is notified.
+// Returns 0, or -3 when either vibe is unknown: Vibe's -2 (first vibe unknown) and -3 (second
+// vibe unknown) both come out as -3. For the second case the original returns the raw bits of
+// attitude (0 for 0.0f). Outside SP, the target vibe's client session is notified.
 // Retail: 0x06d5f520
 SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float attitude)
 {
@@ -274,11 +274,7 @@ SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float att
         }
         return 0;
     }
-    if (result == -1) return PUB_RESULT_NOT_FOUND;
-    if (result == -2) return -3;
-    // Any other result is Common's -3 (the second vibe is unknown), returned as is. The
-    // original returns the raw bits of attitude here (0 for 0.0f).
-    return result;
+    return -3;
 }
 
 // Converts the unsigned rank to float and writes zero on failure.
@@ -417,13 +413,13 @@ SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned i
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Only Vibe's -1 maps to PUB_RESULT_NOT_FOUND.
+// Always returns 0. Vibe's failures (-2 unknown vibe, -3 unknown group) come out as 0 with a
+// feeling of 0.
 // Retail: 0x06d5f870
 SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const unsigned int& groupID, float& outFeeling)
 {
-    int result = GlobalReputation::Vibe::GetGroupFeelingsTowards(vibeHandle, groupID, outFeeling);
-    if (result != -1) return 0;
-    return PUB_RESULT_NOT_FOUND;
+    GlobalReputation::Vibe::GetGroupFeelingsTowards(vibeHandle, groupID, outFeeling);
+    return 0;
 }
 
 // The name overload; outRep is written unconditionally. The id goes to FindSolarRep as a

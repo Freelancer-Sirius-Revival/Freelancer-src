@@ -436,7 +436,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
         thumbBottomHP, &thumbMouse, false, 0, 0, VisibleRows, false, false);
     ScrollBar->SetOwnerData(this);
 
-    Refresh(-1);
+    Refresh();
 }
 
 // Retail: 0x004bf540
@@ -485,7 +485,7 @@ int CTradeEquipList::SetMoney(int count)
     }
 
     CreditsTemplate.SetCount(count);
-    Refresh(-1);
+    Refresh();
     return count;
 }
 
@@ -511,7 +511,7 @@ void CTradeEquipList::Rebuild()
         Items.Add(desc);
     }
 
-    Refresh(-1);
+    Refresh();
 
     int range = (int)Items.Count() - VisibleRows;
     if (range < 0)
@@ -519,82 +519,53 @@ void CTradeEquipList::Rebuild()
     ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
 }
 
-// A negative index updates the whole page. An open card leaves only icons, frames and health bars.
+// Updates the whole page. An open card leaves only icons, frames and health bars.
 // Retail: 0x004bf850
-void CTradeEquipList::Refresh(int index)
+void CTradeEquipList::Refresh()
 {
     size_t const size = Items.Count();
 
-    if (index < 0)
+    std::list<EquipDesc>::iterator node =
+        ListNodeAt(Items, CircularListPosition(size, TopIndex));
+    size_t row = 0;
+    if (row == Lines.size())
+        return;
+    while (node != Items.end())
     {
-        std::list<EquipDesc>::iterator node =
-            ListNodeAt(Items, CircularListPosition(size, TopIndex));
-        size_t row = 0;
-        if (row == Lines.size())
-            return;
-        while (node != Items.end())
+        CTradeEquipListLine* const line = Lines[row];
+        line->SetItem(&*node);
+        if (SelectMode != 0)
         {
-            CTradeEquipListLine* const line = Lines[row];
-            line->SetItem(&*node);
-            if (SelectMode != 0)
-            {
-                // Only the frame, icon and bar; credits greyed out.
-                line->Hide();
-                line->IconFrame->Show();
-                line->IconMesh->Show();
-                line->HealthBar->Show();
-                if (line->Item != nullptr && line->Item->ArchID == 0)
-                {
-                    line->IconFrame->Disable();
-                    line->IconMesh->Disable();
-                }
-                line->SetHighlight(1);
-            }
-            else
-            {
-                line->SetHighlight(Highlight);
-            }
-            ++node;
-            ++row;
-            if (row == Lines.size())
-                break;
-        }
-
-        // The rows past the end of the list are blanked and hidden.
-        for (; row < Lines.size(); ++row)
-        {
-            CTradeEquipListLine* const line = Lines[row];
-            line->IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(ITEM_VIEW_MESH), 0);
-            line->ItemName->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-            line->ItemCount->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-            line->InUse = 0;
+            // Only the frame, icon and bar; credits greyed out.
             line->Hide();
+            line->IconFrame->Show();
+            line->IconMesh->Show();
+            line->HealthBar->Show();
+            if (line->Item != nullptr && line->Item->ArchID == 0)
+            {
+                line->IconFrame->Disable();
+                line->IconMesh->Disable();
+            }
+            line->SetHighlight(1);
         }
-        return;
+        else
+        {
+            line->SetHighlight(Highlight);
+        }
+        ++node;
+        ++row;
+        if (row == Lines.size())
+            break;
     }
 
-    // One item, when its row is on screen.
-    int const row = index - TopIndex;
-    if (row >= VisibleRows || row < 0)
-        return;
-    std::list<EquipDesc>::iterator const node =
-        ListNodeAt(Items, CircularListPosition(size, index));
-    // at() throws for a bad row.
-    Lines.at((size_t)row)->SetItem(&*node);
-    if (SelectMode != 0)
+    // The rows past the end of the list are blanked and hidden.
+    for (; row < Lines.size(); ++row)
     {
-        CTradeEquipListLine* const line = Lines.at((size_t)row);
+        CTradeEquipListLine* const line = Lines[row];
+        line->IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(ITEM_VIEW_MESH), 0);
+        line->ItemName->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        line->ItemCount->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        line->InUse = 0;
         line->Hide();
-        line->IconFrame->Show();
-        line->IconMesh->Show();
-        line->HealthBar->Show();
-        if (line->Item != nullptr && line->Item->ArchID == 0)
-        {
-            line->IconFrame->Disable();
-            line->IconMesh->Disable();
-        }
-        line->SetHighlight(1);
-        return;
     }
-    Lines.at((size_t)row)->SetHighlight(Highlight);
 }

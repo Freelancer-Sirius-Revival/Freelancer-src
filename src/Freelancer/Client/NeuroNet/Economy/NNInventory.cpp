@@ -735,7 +735,6 @@ void CNNInventory::TakeDealerSelection()
     if (count == 0)
         return;
 
-    // The local CacheString is not released afterwards.
     item->MakeInternal();
     item->SetEquipped(false);
     char const* hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);

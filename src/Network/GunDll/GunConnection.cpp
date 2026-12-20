@@ -465,9 +465,8 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
 }
 
 // The buffer is on the stack, 4 bytes per character and 12 more (_alloca, rounded up to 4):
-// always enough for the UTF-8 text, which RC4 does not lengthen. The length shares one
-// variable with the text argument, which Encrypt overwrites, so an encryption that fails with
-// last error 0 - a success - sends the plain text.
+// always enough for the UTF-8 text, which RC4 does not lengthen. An encryption that fails with
+// last error 0 counts as a success and sends the plain text.
 // Retail: 0x10001b10
 HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* text)
 {
@@ -481,10 +480,7 @@ HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* t
     }
     else
     {
-        // The length shares its variable with the text argument: when the conversion fails
-        // without a last error, which counts as success, it still holds the text pointer
-        // and Encrypt is given that value as the length.
-        int length = (int)reinterpret_cast<uintptr_t>(text);
+        int length = 0;
         result = GunWideToUTF8(text, reinterpret_cast<char*>(buffer), size, &length);
         if (result >= 0)
         {

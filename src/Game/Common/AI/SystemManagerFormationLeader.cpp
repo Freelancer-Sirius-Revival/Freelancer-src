@@ -797,7 +797,7 @@ IObjRW* FormationLeaderState::GetFollowLeader() const
 }
 
 // Asks the record owner's ship to cancel its formation request (REQUEST_EVENT_FORMATION,
-// own id, -1). With no watched ship the call goes through a null-derived pointer.
+// own id, -1). With no watched ship nothing is asked and the result is 0.
 // Retail: 0x062ecd30
 int FormationLeaderState::RequestRelease()
 {
@@ -805,6 +805,8 @@ int FormationLeaderState::RequestRelease()
     m_ReleaseRequested = 1;
     unsigned int const id = sys->SelfTarget.Iface->GetID();
     IObjRW* const self = sys->OwnerObject();
+    if (self == nullptr)
+        return 0;
     return ObjAffectOf(self)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
