@@ -1,5 +1,7 @@
 ﻿#include "Global.hpp"
+#include "DecompApi.hpp"
 
+#if FLHOOK_PORT_FULL
 namespace IEngineHook
 {
 	void __cdecl UpdateTime(double interval);
@@ -147,8 +149,10 @@ bool RestorePatch(PatchInfo& pi)
 	return true;
 }
 
+#endif
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#if FLHOOK_PORT_FULL
 CDPClientProxy** clientProxyArray;
 CDPServer* cdpSrv;
 IClientImpl* FakeClient;
@@ -157,8 +161,11 @@ char* OldClient;
 _CRCAntiCheat CRCAntiCheat;
 char* g_FLServerDataPtr;
 _GetShipInspect GetShipInspect;
+#endif
 std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
+#if FLHOOK_PORT_FULL
 char szRepFreeFixOld[5];
+#endif
 
 /**************************************************************************************************************
 clear the clientinfo
@@ -202,7 +209,7 @@ void ClearClientInfo(ClientId client)
 	// Reset the dmg list if this client was the inflictor
 	for (auto& i : ClientInfo)
 	{
-		if (i.dmgLast.inflictorPlayerId == client)
+		if (i.dmgLast.InflictorOwner == client)
 			i.dmgLast = dmg;
 	}
 
@@ -261,6 +268,7 @@ install the callback hooks
 
 bool InitHookExports()
 {
+#if FLHOOK_PORT_FULL
 	// init critial sections
 	InitializeCriticalSection(&csIPResolve);
 	DWORD dwId;
@@ -337,6 +345,7 @@ bool InitHookExports()
 	ReadProcMem(pAddress, &szTemp, 4);
 	szTemp += 0x10;
 	memcpy(&clientProxyArray, &szTemp, 4);
+#endif
 
 	// init variables
 	char szDataPath[MAX_PATH];
@@ -353,6 +362,7 @@ bool InitHookExports()
 		ClearClientInfo(i);
 	}
 
+#if FLHOOK_PORT_FULL
 	// Fix Refire bug
 	std::array<byte, 22> refireBytes = {0x75, 0x0B, 0xC7, 0x84, 0x8C, 0x9C, 00, 00, 00, 00, 00, 00, 00, 0x41, 0x83, 0xC2, 0x04, 0x39, 0xC1, 0x7C, 0xE9, 0xEB };
 	WriteProcMem(SRV_ADDR(0x02C057), refireBytes.data(), 22);
@@ -360,10 +370,12 @@ bool InitHookExports()
 	// Enable undocking announcer regardless of distance
 	std::array<byte, 1> undockAnnouncerBytes = {0xEB};
 	WriteProcMem(SRV_ADDR(0x173da), undockAnnouncerBytes.data(), 1);
+#endif
 
 	return true;
 }
 
+#if FLHOOK_PORT_FULL
 void PatchClientImpl()
 {
 	// install IClientImpl callback
@@ -373,6 +385,7 @@ void PatchClientImpl()
 	memcpy(&OldClient, &Client, 4);
 	WriteProcMem(&Client, FakeClient, 4);
 }
+#endif
 
 /**************************************************************************************************************
 uninstall the callback hooks
@@ -380,6 +393,7 @@ uninstall the callback hooks
 
 void UnloadHookExports()
 {
+#if FLHOOK_PORT_FULL
 	char* pAddress;
 
 	// uninstall IServerImpl callbacks in remoteclient.dll
@@ -423,9 +437,11 @@ void UnloadHookExports()
 	pAddress = SRV_ADDR(ADDR_ANTIdIEMSG);
 	WriteProcMem(pAddress, szOld, 1);
 
+#endif
 	// plugins
 	PluginManager::i()->unloadAll();
 
+#if FLHOOK_PORT_FULL
 	// Undo refire bug
 	std::array<byte, 22> refireBytes = {0x74, 0x0A, 0x41, 0x83, 0xC2, 0x04, 0x3B, 0xC8, 0x7C, 0xF4, 0xEB, 0x0B, 0xC7, 0x84, 0x8C, 0x9C, 0, 0, 0, 0, 0, 0};
 	WriteProcMem(SRV_ADDR(0x02C057), refireBytes.data(), 22);
@@ -433,6 +449,7 @@ void UnloadHookExports()
 	// undocking announcer regardless of distance
 	std::array<byte, 1> undockAnnouncerBytes = {0x74};
 	WriteProcMem(SRV_ADDR(0x173da), undockAnnouncerBytes.data(), 1);
+#endif
 }
 
 /**************************************************************************************************************
@@ -442,6 +459,13 @@ sometimes adjustments need to be made after a rehash
 
 void HookRehashed()
 {
+	// Decomp port: the two settings the server has keys for take FLHook's values while FLHook runs.
+	// The death-message switch has no counterpart yet.
+	DecompApi::g_Host->SetSetting("Saves", "encrypt_saves", FLHookConfig::i()->general.disableCharfileEncryption ? "false" : "true");
+	const uint maxGroupSize = FLHookConfig::i()->general.maxGroupSize > 0 ? FLHookConfig::i()->general.maxGroupSize & 0xFF : 8;
+	DecompApi::g_Host->SetSetting("Group", "max_members", std::to_string(maxGroupSize).c_str());
+
+#if FLHOOK_PORT_FULL
 	char* pAddress;
 
 	// anti-deathmsg
@@ -493,4 +517,5 @@ void HookRehashed()
 		pAddress = SRV_ADDR(ADDR_SRV_MAXGROUPSIZE2);
 		WriteProcMem(pAddress, &cNewGroupSize, 1);
 	}
+#endif
 }

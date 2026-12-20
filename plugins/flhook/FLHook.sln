@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FLHook", "project\FLHook.vcxproj", "{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AFK", "plugins\afk\AFK.vcxproj", "{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x86 = Debug|x86
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Debug|x86.ActiveCfg = Debug|Win32
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Debug|x86.Build.0 = Debug|Win32
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Release|x86.ActiveCfg = Release|Win32
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Release|x86.Build.0 = Release|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Debug|x86.ActiveCfg = Debug|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Debug|x86.Build.0 = Debug|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Release|x86.ActiveCfg = Release|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Release|x86.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

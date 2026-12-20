@@ -1,4 +1,5 @@
 ﻿#include "Global.hpp"
+#include "DecompApi.hpp"
 
 /**************************************************************************************************************
 called when chat-text is being sent to a player, we reformat it(/set chatfont)
@@ -6,24 +7,25 @@ called when chat-text is being sent to a player, we reformat it(/set chatfont)
 
 #define HAS_FLAG(a, b) ((a).wscFlags.find(b) != -1)
 
-void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
+// Decomp port: the CHAT_DELIVER hook of the decomp's plugin interface. Returns true when the server
+// is not to send the message (FLHook dropped it or sent it reformatted itself).
+bool IChatHook::Deliver(const DecompServerChatDeliverArgs& args)
 {
+	uint client = args.Target;
+	uint clientTo = args.Partner;
+	uint size = args.DataSize;
+	void* rdl = const_cast<void*>(args.Data);
 	CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl);
 
 	TRY_HOOK
 	{
-		if (IServerImplHook::chatData->inSubmitChat && (clientTo != 0x10004))
+		if (IServerImplHook::chatData->inSubmitChat && args.IsRdl && (clientTo != 0x10004))
 		{
-			std::wstring buffer;
-			buffer.resize(size);
-			// extract text from rdlReader
-			BinaryRDLReader r;
-			uint iRet;
-			r.extract_text_from_buffer((unsigned short*)buffer.data(), buffer.size(), iRet, (const char*)rdl, size);
-			std::erase(buffer, '\0');
+			const std::wstring buffer = DecompApi::RdlToText(rdl, size);
 
 			const std::wstring sender = IServerImplHook::chatData->characterName;
-			const int spaceAfterColonOffset = buffer[sender.length() + 1] == ' ' ? sender.length() + 2 : 0;
+			// Decomp port: a message shorter than the sender's name has no name in front of it.
+			const int spaceAfterColonOffset = buffer.length() > sender.length() + 1 && buffer[sender.length() + 1] == ' ' ? sender.length() + 2 : 0;
 			const std::wstring text = buffer.substr(spaceAfterColonOffset, buffer.length() - spaceAfterColonOffset);
 
 			if (FLHookConfig::i()->userCommands.userCmdIgnore && ((clientTo & 0xFFFF) != 0))
@@ -33,9 +35,9 @@ void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl
 					if (HAS_FLAG(ci, L"p") && (clientTo & 0x10000))
 						continue; // no privchat
 					else if (!HAS_FLAG(ci, L"i") && !(ToLower(sender).compare(ToLower(ci.character))))
-						return; // ignored
+						return true; // ignored
 					else if (HAS_FLAG(ci, L"i") && (ToLower(sender).find(ToLower(ci.character)) != -1))
-						return; // ignored
+						return true; // ignored
 				}
 			}
 
@@ -117,22 +119,9 @@ void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl
 			    << L"\" mask=\"-1\"/>" << "<TEXT>" << XMLText(text) + L"</TEXT>";
 
 			Hk::Message::FMsg(client, wos.str());
-		}
-		else
-		{
-			uint sz = size;
-			__asm {
-                pushad
-                push [rdl]
-                push [sz]
-                push [clientTo]
-                push [client]
-                mov ecx, [Client]
-                add ecx, 4
-                call [RCSendChatMsg]
-                popad
-			}
+			return true;
 		}
 	}
 	CATCH_HOOK({})
+	return false;
 }

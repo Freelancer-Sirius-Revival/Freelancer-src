@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include "DecompApi.hpp"
 
 #include <intrin.h>
 
@@ -20,6 +21,9 @@ void Console::Log(const std::string& str, void* addr)
 	}
 
 	WriteConsole(GetStdHandle(STD_OUTPUT_HANDLE), text.c_str(), DWORD(text.length()), &iCharsWritten, nullptr);
+
+	// Decomp port: every console line also goes to the game's log.
+	DecompApi::Log(str);
 
 	// Reset
 	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::WHITE));

@@ -15,6 +15,7 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#if FLHOOK_PORT_FULL
 void CCmds::CmdGetCash(const std::variant<uint, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_CASH);
@@ -939,6 +940,7 @@ void CCmds::CmdHelp()
 {
 	// TODO: Reimplement
 }
+#endif
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -960,7 +962,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 			if (!target)
 				return L"";
 			auto targetId = Hk::Client::GetClientIdByShip(target);
-			if (!targetId.has_error())
+			if (targetId.has_error())
 				return L"";
 			return L"id " + std::to_wstring(targetId.value());
 		}
@@ -977,7 +979,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 			if (!target)
 				return L"";
 			auto targetId = Hk::Client::GetClientIdByShip(target);
-			if (!targetId.has_error())
+			if (targetId.has_error())
 				return L"";
 			return L"id " + std::to_wstring(targetId.value());
 		}
@@ -1042,6 +1044,7 @@ std::wstring CCmds::ArgStrToEnd(uint iArg)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#if FLHOOK_PORT_FULL
 void CCmds::ExecuteCommandString(const std::wstring& wscCmdStr)
 {
 	// check if command was sent by a socket connection
@@ -1338,6 +1341,7 @@ void CCmds::ExecuteCommandString(const std::wstring& wscCmdStr)
 		Print("ERR exception occured");
 	}
 }
+#endif
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

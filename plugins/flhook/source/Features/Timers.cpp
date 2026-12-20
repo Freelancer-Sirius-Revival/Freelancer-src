@@ -1,7 +1,9 @@
 ﻿#include "Global.hpp"
 
 #include <WS2tcpip.h>
+#if FLHOOK_PORT_FULL
 #include "Features/TempBan.hpp"
+#endif
 
 CTimer::CTimer(const std::string& sFunc, uint iWarn) : sFunction(sFunc), iWarning(iWarn)
 {
@@ -30,6 +32,7 @@ uint CTimer::stop()
 	}
 	return timeDelta;
 }
+#if FLHOOK_PORT_FULL
 
 /*************************************************************************************************************
 check if temporary ban has expired
@@ -237,3 +240,5 @@ void TimerCheckResolveResults()
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+#endif

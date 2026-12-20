@@ -1,0 +1,34 @@
+<Project>
+  <!-- FLHook's port builds with the decomp's settings (toolset, x87 floating point, runtime
+       library, src/include on the include path, OutDir bin\), then FLHook's own: C++20,
+       asynchronous exceptions (FLHook's TRY_HOOK translates structured exceptions), the
+       libraries vcpkg installs beside this file (vcpkg_install.cmd) and the port's headers. -->
+  <Import Project="..\Directory.Build.props" />
+  <PropertyGroup>
+    <IntDir>$(MSBuildThisFileDirectory)obj\$(MSBuildProjectName)\$(Configuration)\</IntDir>
+    <FlhookRoot>$(MSBuildThisFileDirectory)</FlhookRoot>
+    <!-- The decomp's bin folder with its import libraries; a project may move its own OutDir. -->
+    <FlhookBinDir>$(OutDir)</FlhookBinDir>
+    <FlhookVcpkgDir>$(MSBuildThisFileDirectory)vcpkg_installed\x86-windows-decomp\</FlhookVcpkgDir>
+    <FlhookVcpkgLibDir>$(FlhookVcpkgDir)lib\</FlhookVcpkgLibDir>
+    <FlhookVcpkgLibDir Condition="'$(Configuration)'!='Release'">$(FlhookVcpkgDir)debug\lib\</FlhookVcpkgLibDir>
+    <!-- No MSBuild integration of a machine-wide vcpkg. -->
+    <VcpkgEnabled>false</VcpkgEnabled>
+    <VcpkgEnableManifest>false</VcpkgEnableManifest>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <ExceptionHandling>Async</ExceptionHandling>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <PreprocessorDefinitions>NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(FlhookRoot)port;$(FlhookRoot)include;$(FlhookVcpkgDir)include;$(FlhookVcpkgDir)include\magic_enum;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /bigobj /Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
+      <DisableSpecificWarnings>5222;4251;4275;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(FlhookBinDir);$(FlhookVcpkgLibDir);$(MSBuildThisFileDirectory)obj\lib\$(Configuration)\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>

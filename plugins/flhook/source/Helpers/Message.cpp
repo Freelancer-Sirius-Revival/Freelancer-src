@@ -1,16 +1,9 @@
 #include <Global.hpp>
-
-// Very hacky way to call non-header function
-namespace IServerImplHook
-{
-	void __stdcall SubmitChat(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID cidTo, int _genArg1);
-}
+#include "DecompApi.hpp"
 
 bool g_bMsg;
 bool g_bMsgU;
 bool g_bMsgS;
-
-_RCSendChatMsg RCSendChatMsg;
 
 namespace Hk::Message
 {
@@ -21,16 +14,14 @@ namespace Hk::Message
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		const CHAT_ID ci = {0};
-		const CHAT_ID ciClient = {client};
-
 		const std::wstring wscXML = L"<TRA data=\"0x19BD3A00\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
 		uint iRet;
 		char szBuf[1024];
 		if (const auto err = FMsgEncodeXML(wscXML, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
 
-		IServerImplHook::SubmitChat(ci, iRet, szBuf, ciClient, -1);
+		// Decomp port: through the server's SubmitChat, whose hooks include FLHook's own.
+		DecompApi::SubmitChat(0, client, szBuf, iRet, -1);
 		return {};
 	}
 
@@ -56,14 +47,11 @@ namespace Hk::Message
 		if (const auto err = FMsgEncodeXML(xml, buffer, sizeof(buffer), ret); err.has_error())
 			return cpp::fail(err.error());
 
-		const CHAT_ID ci = {0};
-
 		// for all players in system...
 
 		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
 		{
-			const CHAT_ID ciClient = {player};
-			IServerImplHook::SubmitChat(ci, ret, buffer, ciClient, -1);
+			DecompApi::SubmitChat(0, player, buffer, ret, -1);
 		}
 
 		return {};
@@ -73,16 +61,13 @@ namespace Hk::Message
 
 	cpp::result<void, Error> MsgU(const std::wstring& message)
 	{
-		const CHAT_ID ci = {0};
-		const CHAT_ID ciClient = {0x00010000};
-
 		const std::wstring xml = L"<TRA font=\"1\" color=\"#FFFFFF\"/><TEXT>" + XMLText(message) + L"</TEXT>";
 		uint iRet;
 		char szBuf[1024];
 		if (const auto err = FMsgEncodeXML(xml, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
 
-		IServerImplHook::SubmitChat(ci, iRet, szBuf, ciClient, -1);
+		DecompApi::SubmitChat(0, 0x00010000, szBuf, iRet, -1);
 		return {};
 	}
 
@@ -90,16 +75,13 @@ namespace Hk::Message
 
 	cpp::result<void, Error> FMsgEncodeXML(const std::wstring& xmlString, char* buffer, uint size, uint& ret)
 	{
-		XMLReader rdr;
-		RenderDisplayList rdl;
 		std::wstring wscMsg = L"<?xml version=\"1.0\" encoding=\"UTF-16\"?><RDL><PUSH/>";
 		wscMsg += xmlString;
 		wscMsg += L"<PARA/><POP/></RDL>\x000A\x000A";
-		if (!rdr.read_buffer(rdl, (const char*)wscMsg.c_str(), wscMsg.length() * 2))
+		// Decomp port: the server's encoder; it also fails when the result does not fit.
+		ret = DecompApi::RdlFromXml(wscMsg, buffer, size);
+		if (ret == 0)
 			return cpp::fail(Error::WrongXmlSyntax);
-
-		BinaryRDLWriter rdlwrite;
-		rdlwrite.write_buffer(rdl, buffer, size, ret);
 		return {};
 	}
 
@@ -107,20 +89,8 @@ namespace Hk::Message
 
 	void FMsgSendChat(ClientId client, char* buffer, uint size)
 	{
-		auto p4 = (uint)buffer;
-		uint p3 = size;
-		uint p2 = 0x00010000;
-		uint p1 = client;
-
-		__asm {
-        push [p4]
-        push [p3]
-        push [p2]
-        push [p1]
-        mov ecx, [HookClient]
-        add ecx, 4
-        call [RCSendChatMsg]
-		}
+		// Decomp port: sent as it is, without the server's chat hooks.
+		DecompApi::Server().SendChat(client, 0x00010000, buffer, size);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -188,9 +158,9 @@ namespace Hk::Message
 
 		// for all players
 		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		while ((playerDb = Players.TraverseActive(playerDb)))
 		{
-			ClientId client = playerDb->iOnlineId;
+			ClientId client = playerDb->ClientID;
 			FMsgSendChat(client, szBuf, iRet);
 		}
 
@@ -392,30 +362,31 @@ namespace Hk::Message
 			vDLLs.push_back(hDLL);
 
 		INI_Reader ini;
-		if (ini.open("freelancer.ini", false))
+		if (ini.Open("freelancer.ini", false))
 		{
-			while (ini.read_header())
+			while (ini.ReadHeader())
 			{
-				if (ini.is_header("Resources"))
+				if (ini.IsHeader("Resources"))
 				{
-					while (ini.read_value())
+					while (ini.ReadValue())
 					{
-						if (ini.is_value("DLL"))
+						if (ini.IsValue("DLL"))
 						{
-							hDLL = LoadLibraryEx(ini.get_value_string(0), nullptr, LOAD_LIBRARY_AS_DATAFILE);
+							hDLL = LoadLibraryEx(ini.GetValueString(0), nullptr, LOAD_LIBRARY_AS_DATAFILE);
 							if (hDLL)
 								vDLLs.push_back(hDLL);
 						}
 					}
 				}
 			}
-			ini.close();
+			ini.Close();
 		}
 	}
 
 	std::wstring GetWStringFromIdS(uint iIdS)
 	{
-		if (wchar_t wszBuf[1024]; LoadStringW(vDLLs[iIdS >> 16], iIdS & 0xFFFF, wszBuf, 1024))
+		// Decomp port: an id of a DLL that is not loaded gives no text.
+		if (wchar_t wszBuf[1024]; (iIdS >> 16) < vDLLs.size() && LoadStringW(vDLLs[iIdS >> 16], iIdS & 0xFFFF, wszBuf, 1024))
 			return wszBuf;
 		return L"";
 	}

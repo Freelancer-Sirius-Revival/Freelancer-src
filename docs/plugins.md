@@ -58,6 +58,13 @@ header under `src/include` changes the stamp, so such a plugin is rebuilt with t
 For C++ plugins, `DecompBuildStamp.h` checks that `_ITERATOR_DEBUG_LEVEL` matches the decomp
 (1 in Release, 2 in Debug and DebugASan).
 
+Such a plugin also uses the decomp's compiler settings. In Release the decomp compiles with
+`_ITERATOR_DEBUG_LEVEL=1` (`src/Directory.Build.targets`), which gives every `std` container
+one more pointer; a plugin built without it reads every field after a container (in `DamageList`,
+`PlayerDB` and others) at the wrong offset. The project imports `src/Directory.Build.targets`,
+and its static libraries are built with the same setting. FLHook in `plugins/flhook` does both
+(its vcpkg triplet `x86-windows-decomp`).
+
 ## Exports
 
 | Export | Kind | Content |

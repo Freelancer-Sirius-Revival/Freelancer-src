@@ -4,6 +4,7 @@
 
 bool FLHookInit();
 void FLHookInit_Pre();
+void FLHookInit_Plugins();
 void FLHookShutdown();
 void LoadSettings();
 void ProcessPendingCommands();
@@ -18,6 +19,27 @@ void ClearClientInfo(ClientId client);
 void LoadUserSettings(ClientId client);
 
 bool UserCmd_Process(ClientId client, const std::wstring& wscCmd);
+
+// Decomp port: FLHook's handlers of the decomp's server hooks (port/DecompHost.cpp).
+namespace IServerImplHook
+{
+	void Startup_Before();
+	void Startup_After(bool result);
+	void Shutdown();
+	void Update_Before();
+	void Update_After();
+	void OnConnect_Before(ClientId client);
+	void OnConnect_After(ClientId client);
+	// True: the server drops the line.
+	bool SubmitChat_Before(DecompServerSubmitChatArgs& args);
+	void SubmitChat_After(const DecompServerSubmitChatArgs& args);
+} // namespace IServerImplHook
+
+namespace IChatHook
+{
+	// True: the server does not send the message.
+	bool Deliver(const DecompServerChatDeliverArgs& args);
+} // namespace IChatHook
 
 bool AllowPlayerDamage(ClientId client, ClientId clientTarget);
 

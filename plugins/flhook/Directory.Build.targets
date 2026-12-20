@@ -1,0 +1,11 @@
+<Project>
+  <!-- The decomp's own build rules, among them _ITERATOR_DEBUG_LEVEL=1 in Release: FLHook shares
+       std containers with the decomp's DLLs (DamageList, PlayerDB), so it must use their layout. -->
+  <Import Project="..\..\src\Directory.Build.targets" />
+  <!-- Installs the libraries of vcpkg.json beside this file (vcpkg_install.cmd) before the first
+       build, with the vcpkg Visual Studio bundles. -->
+  <Target Name="FlhookVcpkgInstall" BeforeTargets="PrepareForBuild"
+          Condition="!Exists('$(FlhookVcpkgDir)include\refl.hpp')">
+    <Exec Command="&quot;$(FlhookRoot)vcpkg_install.cmd&quot; &quot;$(VsInstallRoot)\VC\vcpkg\vcpkg.exe&quot;" />
+  </Target>
+</Project>

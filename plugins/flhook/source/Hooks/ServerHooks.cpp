@@ -1,6 +1,10 @@
+// Decomp port: the parts of HkClientServerInterface.cpp the pilot needs. The server's start-up,
+// shutdown, update, connect and chat reach these functions through the decomp's plugin hooks
+// (port/DecompHost.cpp) instead of patched vtable slots.
+
 #include "Global.hpp"
-#include "Features/Mail.hpp"
-#include "Features/TempBan.hpp"
+#include "DecompApi.hpp"
+#include "RemoteClient/RemoteClient.h"
 
 #include <random>
 
@@ -8,10 +12,12 @@ namespace IServerImplHook
 {
 	Timer g_Timers[] = {
 	    {ProcessPendingCommands, 50},
+#if FLHOOK_PORT_FULL
 	    {TimerCheckKick, 1000},
 	    {TimerNPCAndF1Check, 50},
 	    {TimerCheckResolveResults, 0},
 	    {TimerTempBanCheck, 15000},
+#endif
 	};
 
 	void Update__Inner()
@@ -49,69 +55,74 @@ namespace IServerImplHook
 			}
 		}
 
+		// Decomp port: the server load and player count FLHook read from FLServer's data have no
+		// counterpart in the plugin interface yet; they stay 0.
 		auto globals = CoreGlobals::i();
-		char* data;
-		memcpy(&data, g_FLServerDataPtr + 0x40, 4);
-		memcpy(&globals->serverLoadInMs, data + 0x204, 4);
-		memcpy(&globals->playerCount, data + 0x208, 4);
+		globals->serverLoadInMs = 0;
+		globals->playerCount = 0;
 	}
 
 	CInGame g_Admin;
 	const std::unique_ptr<SubmitData> chatData = std::make_unique<SubmitData>();
 
-	bool SubmitChat__Inner(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID& cidTo, int)
+	// Decomp port: text is the line's plain text, which the server decodes (null for a group control
+	// or a payload that is not whole display list records).
+	bool SubmitChat__Inner(CHAT_ID cidFrom, const wchar_t* text, CHAT_ID& cidTo)
 	{
 		TRY_HOOK
 		{
 			const auto* config = FLHookConfig::i();
 
 			// Group join/leave commands are not parsed
-			if (cidTo.iId == SpecialChatIds::GROUP_EVENT)
+			if (cidTo.ID == SpecialChatIds::GROUP_EVENT)
 				return true;
 
 			// Anything outside normal bounds is aborted to prevent crashes
-			if (cidTo.iId > SpecialChatIds::GROUP_EVENT || cidTo.iId > SpecialChatIds::PLAYER_MAX && cidTo.iId < SpecialChatIds::SPECIAL_BASE)
+			if (cidTo.ID > SpecialChatIds::GROUP_EVENT || cidTo.ID > SpecialChatIds::PLAYER_MAX && cidTo.ID < SpecialChatIds::SPECIAL_BASE)
 				return false;
 
-			if (cidFrom.iId == 0)
+			// A payload the server does not decode is passed on untouched.
+			if (text == nullptr)
+				return true;
+
+			const uint fromId = cidFrom.ID;
+			if (fromId == 0)
 			{
 				chatData->characterName = L"CONSOLE";
 			}
-			else if (Hk::Client::IsValidClientID(cidFrom.iId))
+			else if (Hk::Client::IsValidClientID(fromId))
 			{
-				chatData->characterName = Hk::Client::GetCharacterNameByID(cidFrom.iId).value();
+				chatData->characterName = Hk::Client::GetCharacterNameByID(fromId).value();
 			}
 			else
 			{
 				chatData->characterName = L"";
 			}
 
-			// extract text from rdlReader
-			BinaryRDLReader rdl;
-			std::wstring buffer;
-			buffer.resize(size);
-			uint iRet1;
-			rdl.extract_text_from_buffer((unsigned short*)buffer.data(), buffer.size(), iRet1, (const char*)rdlReader, size);
-			std::erase(buffer, '\0');
+			const std::wstring buffer = text;
+
+			// Decomp port: an empty line has no first character to test.
+			if (buffer.empty())
+				return true;
 
 			// if this is a message in system chat then convert it to local unless
 			// explicitly overriden by the player using /s.
-			if (config->messages.defaultLocalChat && cidTo.iId == SpecialChatIds::SYSTEM)
+			if (config->messages.defaultLocalChat && cidTo.ID == SpecialChatIds::SYSTEM)
 			{
-				cidTo.iId = SpecialChatIds::LOCAL;
+				cidTo.ID = SpecialChatIds::LOCAL;
 			}
 
 			// fix flserver commands and change chat to id so that event logging is accurate.
 			bool foundCommand = false;
 			if (buffer[0] == '/')
 			{
-				if (UserCmd_Process(cidFrom.iId, buffer))
+				if (UserCmd_Process(fromId, buffer))
 				{
 					if (FLHookConfig::c()->messages.echoCommands)
 					{
 						const std::wstring xml =
 						    L"<TRA data=\"" + FLHookConfig::c()->messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(buffer) + L"</TEXT>";
-						Hk::Message::FMsg(cidFrom.iId, xml);
+						Hk::Message::FMsg(fromId, xml);
 					}
 
 					return false;
@@ -122,23 +133,27 @@ namespace IServerImplHook
 					if (buffer[1] == 'g')
 					{
 						foundCommand = true;
-						cidTo.iId = SpecialChatIds::GROUP;
+						cidTo.ID = SpecialChatIds::GROUP;
 					}
 					else if (buffer[1] == 's')
 					{
 						foundCommand = true;
-						cidTo.iId = SpecialChatIds::SYSTEM;
+						cidTo.ID = SpecialChatIds::SYSTEM;
 					}
 					else if (buffer[1] == 'l')
 					{
 						foundCommand = true;
-						cidTo.iId = SpecialChatIds::LOCAL;
+						cidTo.ID = SpecialChatIds::LOCAL;
 					}
 				}
+
+				// Decomp port: the server's own commands (invite, join, teleport, ...) are not invalid.
+				if (!foundCommand && DecompApi::IsServerChatCommand(buffer.c_str() + 1))
+					foundCommand = true;
 			}
 			else if (buffer[0] == '.')
 			{
-				const CAccount* acc = Players.FindAccountFromClientID(cidFrom.iId);
+				const CAccount* acc = Players.FindAccountFromClientID(fromId);
 				std::wstring accDirname = Hk::Client::GetAccountDirName(acc);
 				std::string adminFile = CoreGlobals::c()->accPath + wstos(accDirname) + "\\flhookadmin.ini";
 				WIN32_FIND_DATA fd;
@@ -149,13 +164,13 @@ namespace IServerImplHook
 					{
 						const std::wstring XML =
 						    L"<TRA data=\"" + FLHookConfig::c()->messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(buffer) + L"</TEXT>";
-						Hk::Message::FMsg(cidFrom.iId, XML);
+						Hk::Message::FMsg(fromId, XML);
 					}
 
 					FindClose(hFind);
 					g_Admin.ReadRights(adminFile);
-					g_Admin.client = cidFrom.iId;
-					g_Admin.wscAdminName = ToWChar(Players.GetActiveCharacterName(cidFrom.iId));
+					g_Admin.client = fromId;
+					g_Admin.wscAdminName = ToWChar(Players.GetActiveCharacterName(fromId));
 					g_Admin.ExecuteCommandString(buffer.data() + 1);
 					return false;
 				}
@@ -165,11 +180,11 @@ namespace IServerImplHook
 			eventString.reserve(256);
 			eventString = L"chat";
 			eventString += L" from=";
-			if (cidFrom.iId == SpecialChatIds::CONSOLE)
+			if (fromId == SpecialChatIds::CONSOLE)
 				eventString += L"console";
 			else
 			{
-				const auto* fromName = ToWChar(Players.GetActiveCharacterName(cidFrom.iId));
+				const auto* fromName = ToWChar(Players.GetActiveCharacterName(fromId));
 				if (!fromName)
 					eventString += L"unknown";
 				else
@@ -177,31 +192,31 @@ namespace IServerImplHook
 			}
 
 			eventString += L" id=";
-			eventString += std::to_wstring(cidFrom.iId);
+			eventString += std::to_wstring(fromId);
 
 			eventString += L" type=";
-			if (cidTo.iId == SpecialChatIds::UNIVERSE)
+			if (cidTo.ID == SpecialChatIds::UNIVERSE)
 				eventString += L"universe";
-			else if (cidTo.iId == SpecialChatIds::GROUP)
+			else if (cidTo.ID == SpecialChatIds::GROUP)
 			{
 				eventString += L"group";
 				eventString += L" grpidto=";
-				eventString += std::to_wstring(Players.GetGroupID(cidFrom.iId));
+				eventString += std::to_wstring(Players.GetGroupID(fromId));
 			}
-			else if (cidTo.iId == SpecialChatIds::SYSTEM)
+			else if (cidTo.ID == SpecialChatIds::SYSTEM)
 				eventString += L"system";
-			else if (cidTo.iId == SpecialChatIds::LOCAL)
+			else if (cidTo.ID == SpecialChatIds::LOCAL)
 				eventString += L"local";
 			else
 			{
 				eventString += L"player";
 				eventString += L" to=";
 
-				if (cidTo.iId == SpecialChatIds::CONSOLE)
+				if (cidTo.ID == SpecialChatIds::CONSOLE)
 					eventString += L"console";
 				else
 				{
-					const auto* toName = ToWChar(Players.GetActiveCharacterName(cidTo.iId));
+					const auto* toName = ToWChar(Players.GetActiveCharacterName(cidTo.ID));
 					if (!toName)
 						eventString += L"unknown";
 					else
@@ -209,7 +224,7 @@ namespace IServerImplHook
 				}
 
 				eventString += L" idto=";
-				eventString += std::to_wstring(cidTo.iId);
+				eventString += std::to_wstring(cidTo.ID);
 			}
 
 			eventString += L" text=";
@@ -223,7 +238,7 @@ namespace IServerImplHook
 				{
 					const std::wstring XML =
 					    L"<TRA data=\"" + FLHookConfig::c()->messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(buffer) + L"</TEXT>";
-					Hk::Message::FMsg(cidFrom.iId, XML);
+					Hk::Message::FMsg(fromId, XML);
 				}
 
 				if (config->messages.suppressInvalidCommands && !foundCommand)
@@ -256,10 +271,7 @@ bool OnConnect__Inner(ClientId client)
 		if (client > MaxClientId)
 		{
 			AddLog(LogType::Normal, LogLevel::Warn, std::format("INFO: Blocking connect in {} due to invalid id, id={}", __FUNCTION__, client));
-			CDPClientProxy* cdpClient = clientProxyArray[client - 1];
-			if (!cdpClient)
-				return false;
-			cdpClient->Disconnect();
+			ForceClientLogout(client);
 			return false;
 		}
 
@@ -267,10 +279,7 @@ bool OnConnect__Inner(ClientId client)
 		if (ClientInfo[client].tmF1TimeDisconnect > Hk::Time::GetUnixMiliseconds())
 		{
 			// manual disconnect
-			CDPClientProxy* cdpClient = clientProxyArray[client - 1];
-			if (!cdpClient)
-				return false;
-			cdpClient->Disconnect();
+			ForceClientLogout(client);
 			return false;
 		}
 
@@ -298,186 +307,158 @@ void Shutdown__InnerAfter()
 	FLHookShutdown();
 }
 
-// The maximum number of players we can support is MaxClientId
-// Add one to the maximum number to allow renames
-const int g_MaxPlayers = MaxClientId + 1;
-
-void Startup__Inner(const SStartupInfo& si)
+// Decomp port: the player-slot patches of the original start-up are gone; the server sizes its
+// player list itself.
+void Startup__Inner()
 {
 	FLHookInit_Pre();
 
-	// Startup the server with this number of players.
-	char* address = (reinterpret_cast<char*>(hModServer) + ADDR_SRV_PLAYERDBMAXPLAYERSPATCH);
-	char nop[] = {'\x90'};
-	char movECX[] = {'\xB9'};
-	WriteProcMem(address, movECX, sizeof(movECX));
-	WriteProcMem(address + 1, &g_MaxPlayers, sizeof(g_MaxPlayers));
-	WriteProcMem(address + 5, nop, sizeof(nop));
-
-	StartupCache::Init();
+	// Decomp port: the settings the server shares with FLHook, while the server may still take them.
+	HookRehashed();
 }
 
-void Startup__InnerAfter(const SStartupInfo& si)
+void Startup__InnerAfter()
 {
-	// Patch to set maximum number of players to connect. This is normally
-	// less than MaxClientId
-	char* address = (reinterpret_cast<char*>(hModServer) + ADDR_SRV_PLAYERDBMAXPLAYERS);
-	WriteProcMem(address, reinterpret_cast<const void*>(&si.iMaxPlayers), sizeof(g_MaxPlayers));
-
-	// read base market data from ini
-	LoadBaseMarket();
-
-	// Clean up any mail to chars that no longer exist
-	MailManager::i()->CleanUpOldMail();
-
-	StartupCache::Done();
-
 	Console::ConInfo("FLHook Ready");
 
 	CoreGlobals::i()->flhookReady = true;
 }
 }
 
+// Decomp port: FLHook's wrappers of the server functions, as the hook functions of the decomp's
+// plugin interface. The server runs its own function between the BEFORE and AFTER hooks; a
+// SKIP of a BEFORE hook stands for FLHook's not calling the original.
 namespace IServerImplHook
 {
-	bool __stdcall Startup(SStartupInfo const& si)
+	void Startup_Before()
 	{
-		Startup__Inner(si);
+		Startup__Inner();
+	}
 
-		auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IServerImpl__Startup, si);
-
-		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				retVal = Server.Startup(si);
-			}
-			CALL_SERVER_POSTAMBLE(true, bool());
-		}
-		Startup__InnerAfter(si);
-
-		CallPluginsAfter(HookedCall::IServerImpl__Startup, si);
-
-		return retVal;
+	void Startup_After(bool result)
+	{
+		Startup__InnerAfter();
 	}
 } // namespace IServerImplHook
 
 namespace IServerImplHook
 {
-	void __stdcall Shutdown()
+	void Shutdown()
 	{
 		AddLog(LogType::Normal, LogLevel::Debug, "Shutdown()");
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__Shutdown); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.Shutdown();
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+		CallPluginsBefore<void>(HookedCall::IServerImpl__Shutdown);
 		Shutdown__InnerAfter();
 	}
 } // namespace IServerImplHook
 
 namespace IServerImplHook
 {
-	int __stdcall Update()
+	void Update_Before()
 	{
-		auto [retVal, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
+		CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
 
 		Update__Inner();
-
-		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				retVal = Server.Update();
-			}
-			CALL_SERVER_POSTAMBLE(true, int());
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__Update);
-
-		return retVal;
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall DisConnect(ClientId client, EFLConnection conn)
+	void Update_After()
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"DisConnect(\n\tClientId client = {}\n\tEFLConnection conn = {}\n)", client, ToLogString(conn))));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DisConnect, client, conn);
-
-		DisConnect__Inner(client, conn);
-
-		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.DisConnect(client, conn);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__DisConnect, client, conn);
+		CallPluginsAfter(HookedCall::IServerImpl__Update);
 	}
 } // namespace IServerImplHook
 
 namespace IServerImplHook
 {
-	void __stdcall OnConnect(ClientId client)
+	// The connects whose BEFORE step stopped FLHook's own handling; the AFTER step skips them.
+	std::set<uint> g_RefusedConnects;
+
+	void OnConnect_Before(ClientId client)
 	{
 		AddLog(LogType::Normal, LogLevel::Debug, wstos(std::format(L"OnConnect(\n\tClientId client = {}\n)", client)));
 
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__OnConnect, client);
+		CallPluginsBefore<void>(HookedCall::IServerImpl__OnConnect, client);
 
-		if (bool innerCheck = OnConnect__Inner(client); 
+		if (bool innerCheck = OnConnect__Inner(client);
 			!innerCheck)
+			g_RefusedConnects.insert(client);
+	}
+
+	void OnConnect_After(ClientId client)
+	{
+		if (g_RefusedConnects.erase(client) != 0)
 			return;
-		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.OnConnect(client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
 		OnConnect__InnerAfter(client);
 
 		CallPluginsAfter(HookedCall::IServerImpl__OnConnect, client);
 	}
 } // namespace IServerImplHook
+
 namespace IServerImplHook
 {
-	void __stdcall SubmitChat(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID cidTo, int _genArg1)
+	// The chat lines in progress, innermost last (a hook may submit a line inside another).
+	struct ChatLine
 	{
-		AddLog(
-		    LogType::Normal, LogLevel::Debug, std::format("SubmitChat(\n\tuint From = {}\n\tulong size = {}\n\tuint cidTo = {}", cidFrom.iId, size, cidTo.iId));
+		const DecompServerSubmitChatArgs* args;
+		bool passedThrough;
+		bool consumed;
+		bool wasInSubmitChat;
+	};
+	std::vector<ChatLine> g_ChatLines;
 
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
+	bool SubmitChat_Before(DecompServerSubmitChatArgs& args)
+	{
+		ChatLine line = {&args, false, false, chatData->inSubmitChat};
 
-		bool innerCheck = SubmitChat__Inner(cidFrom, size, rdlReader, cidTo, _genArg1);
-		if (!innerCheck)
-			return;
-		chatData->inSubmitChat = true;
-		if (!skip)
+		// A line FLHook itself sends past its own hook, as it called the original function.
+		if (DecompApi::IsSubmittingPastFlhook())
 		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SubmitChat(cidFrom, size, rdlReader, cidTo, _genArg1);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
+			line.passedThrough = true;
+			g_ChatLines.push_back(line);
+			return false;
 		}
-		chatData->inSubmitChat = false;
 
-		CallPluginsAfter(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
+		uint from = args.Sender;
+		ulong size = args.DataSize;
+		const void* rdlReader = args.Data;
+		uint to = args.Target;
+		int systemId = args.SystemID;
+
+		AddLog(LogType::Normal, LogLevel::Debug, std::format("SubmitChat(\n\tuint From = {}\n\tulong size = {}\n\tuint cidTo = {}", from, size, to));
+
+		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, from, size, rdlReader, to, systemId);
+
+		CHAT_ID cidFrom(from);
+		CHAT_ID cidTo(to);
+		bool innerCheck = SubmitChat__Inner(cidFrom, args.Text, cidTo);
+		args.Target = cidTo.ID;
+		if (!innerCheck)
+		{
+			// FLHook handled the line itself: no original and no AFTER hooks of its plugins.
+			line.consumed = true;
+			g_ChatLines.push_back(line);
+			return true;
+		}
+		g_ChatLines.push_back(line);
+		chatData->inSubmitChat = !skip;
+		return skip;
+	}
+
+	void SubmitChat_After(const DecompServerSubmitChatArgs& args)
+	{
+		if (g_ChatLines.empty() || g_ChatLines.back().args != &args)
+			return;
+		const ChatLine line = g_ChatLines.back();
+		g_ChatLines.pop_back();
+		chatData->inSubmitChat = line.wasInSubmitChat;
+		if (line.passedThrough || line.consumed)
+			return;
+
+		uint from = args.Sender;
+		ulong size = args.DataSize;
+		const void* rdlReader = args.Data;
+		uint to = args.Target;
+		int systemId = args.SystemID;
+		CallPluginsAfter(HookedCall::IServerImpl__SubmitChat, from, size, rdlReader, to, systemId);
 	}
 } // namespace IServerImplHook
 void PluginManager::setupProps()

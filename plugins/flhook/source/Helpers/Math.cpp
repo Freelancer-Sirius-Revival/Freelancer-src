@@ -29,6 +29,7 @@ namespace Hk::Math
 		return Distance3D(v1, v2);
 	}
 
+#if FLHOOK_PORT_FULL
 	Quaternion MatrixToQuaternion(const Matrix& m)
 	{
 		Quaternion quaternion;
@@ -117,6 +118,7 @@ constexpr float PI = std::numbers::pi_v<float>;
 		}
 		return vec;
 	}
+#endif
 
 	uint RgbToBgr(uint color) { return (color & 0xFF000000) | ((color & 0xFF0000) >> 16) | (color & 0x00FF00) | ((color & 0x0000FF) << 16); };
 

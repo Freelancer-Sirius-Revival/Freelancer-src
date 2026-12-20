@@ -170,7 +170,7 @@ void ini_write_wstring(FILE* file, const std::string& parmname, const std::wstri
 
 void ini_get_wstring(INI_Reader& ini, std::wstring& wscValue)
 {
-	std::string scValue = ini.get_value_string();
+	std::string scValue = ini.GetValueString();
 	wscValue = L"";
 	long lHiByte;
 	long lLoByte;

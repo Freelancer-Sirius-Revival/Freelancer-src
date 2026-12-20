@@ -58,6 +58,7 @@ class DLL Console
 	static void ConDebug(const std::string& str);
 };
 
+#if FLHOOK_PORT_FULL
 class DLL DataManager : public Singleton<DataManager>
 {
   private:
@@ -90,6 +91,7 @@ class DLL DataManager : public Singleton<DataManager>
 	const std::map<EquipId, Light>& GetLights() const;
 	cpp::result<const Light&, Error> FindLightByHash(EquipId hash) const;
 };
+#endif
 
 DLL std::string IniGetS(const std::string& scFile, const std::string& scApp, const std::string& scKey, const std::string& scDefault);
 DLL int IniGetI(const std::string& scFile, const std::string& scApp, const std::string& scKey, int iDefault);
@@ -146,6 +148,8 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool changeCruiseDisruptorBehaviour = false;
 		//! If true, enables FLHook debug mode.
 		bool debugMode = false;
+		//! Decomp port: if false, FLHook opens no console window; its lines still go to the game's log.
+		bool consoleWindow = true;
 
 		//! If true, it encodes player characters to bini (binary ini)
 		bool disableCharfileEncryption = false;
@@ -738,6 +742,7 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 	bool flhookReady;
 };
 
+#if FLHOOK_PORT_FULL
 extern DLL CDPServer* cdpSrv;
 extern DLL _GetShipInspect GetShipInspect;
 extern DLL char* g_FLServerDataPtr;
@@ -748,6 +753,7 @@ extern DLL _CRCAntiCheat CRCAntiCheat;
 extern DLL IClientImpl* FakeClient;
 extern DLL IClientImpl* HookClient;
 extern DLL char* OldClient;
+#endif
 
 extern DLL std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
 

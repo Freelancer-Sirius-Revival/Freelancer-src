@@ -5,14 +5,8 @@
 #include "Constexpr.hpp"
 #include "Macros.hpp"
 
-extern DLL st6_malloc_t st6_malloc;
-extern DLL st6_free_t st6_free;
-#define ST6_ALLOCATION_DEFINED
-
-#include "FLCore/FLCoreCommon.h"
-#include "FLCore/FLCoreServer.h"
-#include "FLCore/FLCoreRemoteClient.h"
-#include "FLCore/FLCoreDALib.h"
+// Decomp port: the decomp's headers in place of the SDK's.
+#include "GameTypes.hpp"
 
 #include <ext/Singleton.h>
 

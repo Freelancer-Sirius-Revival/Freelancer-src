@@ -42,11 +42,11 @@ namespace Hk::Client
 	cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* acc)
 	{
 		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		while ((playerDb = Players.TraverseActive(playerDb)))
 		{
 			if (playerDb->Account == acc)
 			{
-				return playerDb->iOnlineId;
+				return playerDb->ClientID;
 			}
 		}
 
@@ -57,7 +57,7 @@ namespace Hk::Client
 
 	cpp::result<CAccount*, Error> GetAccountByCharName(const std::wstring& character)
 	{
-		st6::wstring flStr((ushort*)character.c_str());
+		CaseInsensitiveWString flStr(character.c_str());
 		CAccount* acc = Players.FindAccountFromCharacterName(flStr);
 
 		if (!acc)
@@ -93,8 +93,8 @@ namespace Hk::Client
 
 	cpp::result<const std::wstring, Error> GetAccountID(CAccount* acc)
 	{
-		if (acc && acc->wszAccId)
-			return acc->wszAccId;
+		if (acc && !acc->Name.empty())
+			return std::wstring(acc->Name.c_str());
 
 		return cpp::fail(Error::CannotGetAccount);
 	}
@@ -142,9 +142,9 @@ namespace Hk::Client
 	bool IsValidClientID(ClientId client)
 	{
 		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		while ((playerDb = Players.TraverseActive(playerDb)))
 		{
-			if (playerDb->iOnlineId == client)
+			if (playerDb->ClientID == client)
 				return true;
 		}
 
@@ -190,16 +190,16 @@ namespace Hk::Client
 
 		uint clientFound = UINT_MAX;
 		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		while ((playerDb = Players.TraverseActive(playerDb)))
 		{
-			const auto characterName = GetCharacterNameByID(playerDb->iOnlineId);
+			const auto characterName = GetCharacterNameByID(playerDb->ClientID);
 			if (characterName.has_error())
 				continue;
 
 			if (ToLower(characterName.value()).find(wscShortcutLower) != -1)
 			{
 				if (clientFound == UINT_MAX)
-					clientFound = playerDb->iOnlineId;
+					clientFound = playerDb->ClientID;
 				else
 					return cpp::fail(Error::AmbiguousShortcut);
 			}
@@ -224,16 +224,16 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	// Decomp port: the account's folder name, the last part of the folder the server keeps for it.
 	std::wstring GetAccountDirName(const CAccount* acc)
 	{
-		if (!acc || !acc->wszAccId)
+		if (!acc || acc->DirectoryPath.empty())
 			return L"";
 
-		const auto GetFLName = reinterpret_cast<_GetFLName>(reinterpret_cast<char*>(hModServer) + 0x66370);
-
-		char szDir[1024] = "";
-		GetFLName(szDir, acc->wszAccId);
-		return stows(szDir);
+		std::string dir = acc->DirectoryPath;
+		while (!dir.empty() && (dir.back() == '\\' || dir.back() == '/'))
+			dir.pop_back();
+		return stows(dir.substr(dir.find_last_of("\\/") + 1));
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -314,6 +314,7 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#if FLHOOK_PORT_FULL
 	cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick)
 	{
 		const std::array<char, 1> jmp = {'\xEB'};
@@ -323,7 +324,7 @@ namespace Hk::Client
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
-		st6::wstring flStr((ushort*)accountId.value().c_str());
+		CaseInsensitiveWString flStr(accountId.value().c_str());
 
 		if (!bKick)
 			WriteProcMem((void*)0x06D52A6A, jmp.data(), 1);
@@ -334,6 +335,7 @@ namespace Hk::Client
 
 		return {};
 	}
+#endif
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -343,7 +345,7 @@ namespace Hk::Client
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
-		st6::wstring flStr((ushort*)accountId.value().c_str());
+		CaseInsensitiveWString flStr(accountId.value().c_str());
 		Players.UnlockAccountAccess(flStr);
 		return {};
 	}
@@ -368,6 +370,7 @@ namespace Hk::Client
 	}
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#if FLHOOK_PORT_FULL
 	cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client)
 	{
 		uint ship;
@@ -379,6 +382,7 @@ namespace Hk::Client
 		else
 			return inspect;
 	}
+#endif
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -398,6 +402,7 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#if FLHOOK_PORT_FULL
 	EquipmentType GetEqType(Archetype::Equipment* eq)
 	{
 		uint iVFTableMine = (uint)hModCommon + ADDR_COMMON_VFTABLE_MINE;
@@ -455,6 +460,7 @@ namespace Hk::Client
 		else
 			return ET_OTHER;
 	}
+#endif
 
 	uint ExtractClientID(const std::variant<uint, std::wstring>& player)
 	{
@@ -519,9 +525,9 @@ namespace Hk::Client
 		if (Hk::Client::IsValidClientID(client))
 		{
 			CAccount const* acc = GetAccountByClientID(client);
-			if (acc && acc->wszAccId)
+			if (acc && !acc->Name.empty())
 			{
-				return acc->wszAccId;
+				return std::wstring(acc->Name.c_str());
 			}
 		}
 		return L"";
@@ -540,10 +546,10 @@ namespace Hk::Client
 	{
 		PlayerData* playerData = nullptr;
 		std::vector<uint> playersInSystem;
-		while ((playerData = Players.traverse_active(playerData)))
+		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			if (playerData->systemId == system)
-				playersInSystem.push_back(playerData->iOnlineId);
+			if (playerData->SystemID == system)
+				playersInSystem.push_back(playerData->ClientID);
 		}
 		return playersInSystem;
 	}

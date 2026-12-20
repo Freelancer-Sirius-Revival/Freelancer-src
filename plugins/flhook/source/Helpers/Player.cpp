@@ -1,9 +1,12 @@
 #include "Global.hpp"
+#if FLHOOK_PORT_FULL
 #include "Features/TempBan.hpp"
+#endif
 
 
 namespace Hk::Player
 {
+#if FLHOOK_PORT_FULL
 	using _FLAntiCheat = void(__stdcall*)();
 	using _FLPossibleCheatingDetected = void(__stdcall*)(int iReason);
 	constexpr auto AddrAntiCheat1 = 0x70120;
@@ -1667,6 +1670,7 @@ namespace Hk::Player
 		return cpp::fail(Error::PlayerNotDocked);
 	}
 
+#endif
 	cpp::result<const SystemId, Error> GetSystem(const std::variant<uint, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -1682,6 +1686,7 @@ namespace Hk::Player
 
 		return system;
 	}
+#if FLHOOK_PORT_FULL
 
 	// returns ship instance ID
 	cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player)
@@ -1794,4 +1799,5 @@ namespace Hk::Player
 
 		return {};
 	}
+#endif
 } // namespace Hk::Player
