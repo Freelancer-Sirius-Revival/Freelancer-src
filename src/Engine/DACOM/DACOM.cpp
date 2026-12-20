@@ -605,8 +605,8 @@ namespace
             return m_Initialized;
 
         char drive[0x20];
-        char basePath[MAX_PATH];
         char value[0x400];
+        char basePath[MAX_PATH + 1 + sizeof(value)];
         char modulePath[MAX_PATH];
         char directory[MAX_PATH];
         char message[FDUMP_TEXT_SIZE];
@@ -617,53 +617,49 @@ namespace
         {
             if (m_Parser->GetString(section, "DllPath", value, sizeof(value)) != 0)
             {
+                modulePath[0] = '\0';
                 GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+                modulePath[MAX_PATH - 1] = '\0';
                 _splitpath(modulePath, drive, directory, nullptr, nullptr);
                 _makepath(basePath, drive, directory, nullptr, nullptr);
 
-                if (value[0] == '\\' || value[0] == '/' || value[1] == ':')
+                if (value[0] == '\\' || value[0] == '/' || (value[0] != '\0' && value[1] == ':'))
                 {
                     FreeString(m_DllPath);
                     m_DllPath = DuplicateString(value);
                 }
                 else
                 {
-                    // Relative to the exe directory: drop its trailing separator, climb one
-                    // directory per leading "..\", skip ".\". A value like ".x" never advances
-                    // the cursor and loops forever.
-                    char* tail = basePath + std::strlen(basePath) - 1;
-                    if (*tail == '/' || *tail == '\\')
-                        *tail = '\0';
+                    // Only complete "." and ".." components refer to directories.
+                    char* tail = basePath + std::strlen(basePath);
+                    if (tail != basePath && (tail[-1] == '/' || tail[-1] == '\\'))
+                        *--tail = '\0';
                     const char* cursor = value;
-                    if (value[0] == '.')
+                    while (*cursor == '.')
                     {
-                        do
+                        if (cursor[1] == '\\' || cursor[1] == '/')
                         {
-                            if (cursor[1] == '.')
-                            {
-                                if (tail != basePath)
-                                {
-                                    for (;;)
-                                    {
-                                        if (*tail == '/' || *tail == '\\')
-                                            break;
-                                        --tail;
-                                        if (tail == basePath)
-                                            break;
-                                    }
-                                }
-                                *tail = '\0';
-                                cursor += 3;
-                            }
-                            else if (cursor[1] == '\\' || cursor[1] == '/')
-                            {
-                                cursor += 2;
-                            }
-                        } while (*cursor == '.');
+                            cursor += 2;
+                        }
+                        else if (cursor[1] == '.' &&
+                                 (cursor[2] == '\\' || cursor[2] == '/' || cursor[2] == '\0'))
+                        {
+                            while (tail != basePath && *tail != '/' && *tail != '\\')
+                                --tail;
+                            *tail = '\0';
+                            cursor += cursor[2] == '\0' ? 2 : 3;
+                        }
+                        else
+                        {
+                            // A name such as ".mods" belongs to the rest of the path.
+                            if (cursor[1] == '\0')
+                                ++cursor;
+                            break;
+                        }
                     }
                     std::strcat(basePath, "\\");
                     std::strcat(basePath, cursor);
-                    // The previous m_DllPath is not freed here.
+                    FreeString(m_DllPath);
                     m_DllPath = DuplicateString(basePath);
                 }
             }
