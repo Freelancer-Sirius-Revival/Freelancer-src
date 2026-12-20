@@ -41,14 +41,14 @@ public:
     ~SessionList() { Free(); }
 
     // The room and base destructors call it before the member destructor runs.
-    // Deletes every payload and nulls its slot, then pools or deletes every node
+    // Deletes every payload, then pools or deletes every node
     // and empties the list.
     void Free();
 
     // Whether a node's payload equals sessionID. Payloads must not be null.
     bool Contains(unsigned int sessionID) const;
 
-    // Appends a new heap payload unless the id is already in the list.
+    // The caller has already checked Contains before appending the new session.
     void Add(unsigned int sessionID);
 
     // Find, delete the payload, unlink, pool-or-delete the node.
@@ -184,18 +184,13 @@ public:
     // Clear(), then the list member's own destructor.
     ~RecordList() { Clear(); }
 
-    // Deletes every record and nulls its slot, frees the nodes and clears
-    // Sessions.
+    // Deletes every record and frees the nodes.
     void Clear()
     {
         MetaNode<T>* node = nullptr;
         while (m_Records.Traverse(node, true))
-        {
             delete node->Data;
-            node->Data = nullptr;
-        }
         m_Records.Free();
-        Sessions = nullptr;
     }
 
     // The first record whose Matches(key) answers true, else return; SendDestroy to every session

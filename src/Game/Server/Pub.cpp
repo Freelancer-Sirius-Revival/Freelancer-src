@@ -212,7 +212,7 @@ SERVER_API bool __cdecl Intersect(unsigned int zoneID, const Vector& start, cons
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        return zone->Intersect(start, end, hitPoint) ? true : false;
+        return zone->Intersect(start, end, hitPoint);
     }
     return false;
 }
@@ -343,7 +343,6 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
     for (int index = 0; index < count; ++index)
     {
         Universe::SystemConnection record;
-        record.Object.Clear();
         sys->GetConnection((unsigned int)index, &record);
         if (connectionType == CONN_TYPE_JUMP_GATE)
         {
@@ -379,15 +378,13 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
     return 0;
 }
 
-// Constructs an INIReader it never opens. GetSystemObject's result is
-// not read. Each record becomes a SysObj (two strncpy of 0x20, no terminator forced);
+// Each record becomes a SysObj (no forced terminator on the two names).
 // OnObject returning false stops the walk.
 // Retail: 0x06cfb2e0
 SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator)
 {
     int result = PUB_RESULT_NOT_FOUND;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
-    INIReader reader;
     if (!sys) return result;
 
     result = 0;
@@ -397,8 +394,6 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
         Universe::SystemObject record;
         record.Nickname.Clear();
         record.Reputation.Clear();
-        record.NextRing.Clear();
-        record.PrevRing.Clear();
         sys->GetSystemObject((unsigned int)index, &record);
 
         SysObj object;

@@ -48,13 +48,9 @@ namespace
 // Retail: 0x06ce57a0
 void SessionList::Free()
 {
-    // Every payload is deleted and its slot nulled.
     MetaNode<unsigned int>* node = nullptr;
     while (m_List.Traverse(node, true))
-    {
         delete node->Data;
-        node->Data = nullptr;
-    }
     m_List.Free();
 }
 
@@ -74,8 +70,6 @@ bool SessionList::Contains(unsigned int sessionID) const
 // Retail: 0x06d116b0
 void SessionList::Add(unsigned int sessionID)
 {
-    if (Contains(sessionID))
-        return;
     unsigned int* payload = new unsigned int;
     *payload = sessionID;
     m_List.Append(payload);
@@ -206,34 +200,26 @@ void HandlePool::Set(unsigned int position, bool value)
         m_Bits[position / HANDLES_PER_WORD] &= ~(1u << (position % HANDLES_PER_WORD));
 }
 
-// Returns the handle (bit + 1), or -1 when the pool is full. The range
-// throw is unreachable after a wrap.
+// Returns the handle (bit + 1), or -1 when the scan returns to the last nonzero position.
 // Retail: 0x06d15720
 int HandlePool::Allocate()
 {
-    bool searching = true;
     unsigned int position = m_Last + 1;
     if (position >= CAPACITY)
         position = 0;
     for (;;)
     {
-        if (position >= CAPACITY)
-            ThrowBitsetPosition();
         if (!Test(position))
         {
-            if (!searching)
-                return (int)NO_BASE_DB_HANDLE;
             Set(position, true);
             m_Last = position;
             return (int)position + 1;
         }
-        if (!searching)
-            return (int)NO_BASE_DB_HANDLE;
         ++position;
         if (position >= CAPACITY)
             position = 0;
         else if (position == m_Last)
-            searching = false;
+            return (int)NO_BASE_DB_HANDLE;
     }
 }
 
@@ -241,29 +227,22 @@ int HandlePool::Allocate()
 // the bit index itself and stays 0xffffffff when the scan gives up.
 unsigned int HandlePool::AllocateIndex()
 {
-    bool searching = true;
     unsigned int position = m_Last + 1;
     if (position >= CAPACITY)
         position = 0;
     for (;;)
     {
-        if (position >= CAPACITY)
-            ThrowBitsetPosition();
         if (!Test(position))
         {
-            if (!searching)
-                return NO_BASE_DB_HANDLE;
             Set(position, true);
             m_Last = position;
             return position;
         }
-        if (!searching)
-            return NO_BASE_DB_HANDLE;
         ++position;
         if (position >= CAPACITY)
             position = 0;
         else if (position == m_Last)
-            searching = false;
+            return NO_BASE_DB_HANDLE;
     }
 }
 
@@ -284,7 +263,6 @@ RoomEntry::~RoomEntry()
     Behaviors.Clear();
     AmbientScripts.Clear();
     Sessions.Free();
-    Init();
 }
 
 // Retail: 0x06d11ec0
@@ -307,22 +285,14 @@ void RoomEntry::Enter(unsigned int sessionID)
     record->Props.Key = (unsigned int)handle;
     record->Props.SessionID = sessionID;
     record->Props.RoomID = RoomID;
-    record->Props.NameIDs = 0;
-    record->Props.FactionID = NO_AFFILIATION;
     PlayerData& slot = g_Players[sessionID];
     MallocWstrcpy(&record->Props.NameWide, slot.GetCharacterName());
 
-    // A local copy of the player's BaseCostume, then the four part ids, the accessory count
-    // and the first AccessoryCount accessories (cut to the slots), not the whole struct.
-    Costume const source = slot.BaseCostume;
-    record->Props.Cost.CopyFrom(&source);
+    record->Props.Cost.CopyFrom(&slot.BaseCostume);
 
     MallocStrcpy(&record->Props.Script, "scripts\\extras\\player_fidget.thn");
-    record->Props.BehaviorID = NO_BASE_DB_HANDLE;
     record->Props.VoiceID = CreateID(slot.Voice);
-    record->Props.NameAnsi = nullptr;
     record->Props.CharType = SETPOINT_CHAR_PC;
-    record->Props.Posture = SETPOINT_POSTURE_STAND;
     // Sent to every session of the room that the filter admits.
     Characters.Add(record, 0);
 }
@@ -341,45 +311,17 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
     // name the room has no placement for, keeps the posture at -1.
     unsigned int posture = (unsigned int)SETPOINT_POSTURE_UNSET;
     char const* const placementName = props.NameAnsi;
-    int found = NO_CHARACTER_PLACEMENT;
     if (placementName != nullptr)
     {
-        int index = 0;
-        for (;;)
+        int const count = (int)Data->CharacterPlacements.size();
+        for (int index = 0; index < count; ++index)
         {
-            // Re-read each pass.
-            int const count = (int)Data->CharacterPlacements.size();
-            if (index >= count)
-                break;
-            char const* const name = Data->CharacterPlacements.data()[index]->Name;
-            if (name != nullptr && _stricmp(name, placementName) == 0)
+            CharPlaceInfo const* const placement = Data->CharacterPlacements[index];
+            if (placement->Name != nullptr && _stricmp(placement->Name, placementName) == 0)
             {
-                found = index;
+                posture = (unsigned int)placement->Posture;
                 break;
             }
-            ++index;
-        }
-    }
-    // A placement name the room's data does not have (modded or mission data) gives no
-    // posture.
-    if (found >= 0)
-    {
-        CharPlaceInfo const* const placement = Data->CharacterPlacements.data()[found];
-        char const* const foundName = placement->Name;
-        posture = (unsigned int)placement->Posture;
-
-        // A walk over the room's characters for one on the same placement that the filter
-        // admits. Nothing reads the result.
-        MetaNode<CCharacterRecord>* node = nullptr;
-        while (Characters.GetRecords().Traverse(node, true))
-        {
-            CCharacterRecord const* const other = node->Data;
-            if (other->Props.NameAnsi == nullptr || foundName == nullptr)
-                continue;
-            if (_stricmp(other->Props.NameAnsi, foundName) != 0)
-                continue;
-            if (recordFilter == 0 || other->GetFilter() == 0 || other->GetFilter() == recordFilter)
-                break;
         }
     }
 
@@ -450,7 +392,6 @@ BaseEntry::~BaseEntry()
     MissionVendors.Clear();
     NewsBroadcasts.Clear();
     Sessions.Free();
-    Init();
 }
 
 // Both base record lists share the base's subscribers.
@@ -601,8 +542,6 @@ BaseDB::~BaseDB()
     m_NewsMap.clear();
     m_AmbientScriptMap.clear();
     delete[] m_Bases;
-    m_Bases = nullptr;
-    m_NumBases = 0;
 }
 
 // No latch, no clearing beforehand.
@@ -712,9 +651,7 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
     for (int index = 0; index < base->NumRooms; ++index)
     {
         // The element address is tested.
-        RoomEntry* const room = &base->Rooms[index];
-        if (room != nullptr)
-            room->Data->Load();
+        base->Rooms[index].Data->Load();
     }
 }
 
@@ -735,9 +672,7 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
     for (int index = 0; index < base->NumRooms; ++index)
     {
         // The element address is tested.
-        RoomEntry* const room = &base->Rooms[index];
-        if (room != nullptr)
-            room->Data->Unload();
+        base->Rooms[index].Data->Unload();
     }
 }
 

@@ -66,15 +66,12 @@ namespace
 void Server_VibeID_Alloc(unsigned int* outID)
 {
     unsigned int index = s_VibeBitmapHint + 1;
-    bool firstLap = true;
     if (index >= VIBE_ID_COUNT)
         index = 0;
     for (;;)
     {
         unsigned int const mask = 1u << (index % VIBE_IDS_PER_WORD);
         bool const taken = (s_VibeBitmap[index / VIBE_IDS_PER_WORD] & mask) != 0;
-        if (!firstLap)
-            break;
         if (!taken)
         {
             s_VibeBitmap[index / VIBE_IDS_PER_WORD] |= mask;
@@ -86,7 +83,7 @@ void Server_VibeID_Alloc(unsigned int* outID)
         if (index >= VIBE_ID_COUNT)
             index = 0;
         else if (index == s_VibeBitmapHint)
-            firstLap = false;
+            break;
     }
     *outID = (unsigned int)NO_VIBE_ID;
 }
@@ -123,12 +120,10 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
         info.Attitude = 0.0f;
         info.Affiliation = 0;
         info.Rank = 0;
-        info.Relations = nullptr;
         info.RelationCount = 0;
         info.Pad_0x15[0] = 0;
         info.Pad_0x15[1] = 0;
         info.Pad_0x15[2] = 0;
-        info.DisplayName[0] = L'\0';
         info.VibeHandle = *vibeHandle;
         info.Relations = static_cast< ::Reputation::Relation*>(
             ::operator new(GlobalReputation::GroupCount() * sizeof(GlobalReputation::Relation)));
@@ -180,7 +175,7 @@ namespace Reputation
 // Retail: 0x06d5f0f0
 SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const FmtStr& nicknameFmtstr)
 {
-    unsigned int vibeID = (unsigned int)vibeHandle;
+    unsigned int vibeID;
     Server_VibeID_Alloc(&vibeID);
     vibeHandle = (int)vibeID;
     // A non-zero Vibe::Alloc result skips SetName and the notify.
@@ -333,25 +328,15 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
 // Retail: 0x06d5f6a0
 SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
 {
-    char localName[16] = {};
+    FixedString<16> groupName = {};
     if (name != nullptr)
     {
-        unsigned int len = 0;
-        while (len < sizeof(localName) - 1 && name[len] != '\0')
+        while (groupName.Length < sizeof(groupName.Data) - 1 && name[groupName.Length] != '\0')
         {
-            localName[len] = name[len];
-            len++;
+            groupName.Data[groupName.Length] = name[groupName.Length];
+            ++groupName.Length;
         }
-        localName[len] = '\0';
     }
-    // Length is zeroed for a null name.
-    FixedString<16> groupName;
-    groupName.Length = 0;
-    while (groupName.Length < sizeof(groupName.Data) - 1 && localName[groupName.Length] != '\0')
-    {
-        ++groupName.Length;
-    }
-    memcpy(groupName.Data, localName, sizeof(groupName.Data));
     unsigned int id = GlobalReputation::GetID(groupName);
     if (id != NO_AFFILIATION)
     {

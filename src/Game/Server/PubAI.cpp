@@ -126,11 +126,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
         zone.Box.dim[2] = 0.0f;
         zone.TargetKey = 0;
 
-        if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_NORMAL)
-        {
-            zone.Invert = 0;
-        }
-        else if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_INVERTED)
+        if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_INVERTED)
         {
             zone.Invert = 1;
         }
@@ -142,7 +138,6 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
 
         if (params->Mode == CSetZoneBehaviorParams::ZONE_SPHERE)
         {
-            zone.Mode = CSetZoneBehaviorParams::ZONE_SPHERE;
             zone.TargetPoint = params->TargetPoint;
             zone.Radius = params->Radius;
         }
@@ -459,8 +454,9 @@ SERVER_API bool __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int tar
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return false;
-    if (behavior->GetSys() == nullptr) return false;
-    return behavior->GetSys()->Targeting.SubmitForcedTarget(targetID);
+    SystemManager* const system = behavior->GetSys();
+    if (system == nullptr) return false;
+    return system->Targeting.SubmitForcedTarget(targetID);
 }
 
 // Returns false when the ship or its AI targeting manager is unavailable.
@@ -471,8 +467,9 @@ SERVER_API bool __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int tar
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return false;
-    if (behavior->GetSys() == nullptr) return false;
-    return behavior->GetSys()->Targeting.RemoveForcedTarget(targetID);
+    SystemManager* const system = behavior->GetSys();
+    if (system == nullptr) return false;
+    return system->Targeting.RemoveForcedTarget(targetID);
 }
 
 // Resolves playerID as an object ID before updating the AI targeting manager.
@@ -483,8 +480,9 @@ SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, i
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return false;
-    if (behavior->GetSys() == nullptr) return false;
-    behavior->GetSys()->Targeting.SetPlayerEnemyClamp(minRep, maxRep);
+    SystemManager* const system = behavior->GetSys();
+    if (system == nullptr) return false;
+    system->Targeting.SetPlayerEnemyClamp(minRep, maxRep);
     return true;
 }
 
@@ -522,10 +520,11 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
     IObjRW* oldLeader = nullptr;
     ship->GetFormationLeader(oldLeader);
     IObjRW* const newLeader = Server_LookupLiveObject(leaderFlid);
-    if (!SinglePlayer() && newLeader == oldLeader)
+    bool const multiplayer = !SinglePlayer();
+    if (multiplayer && newLeader == oldLeader)
         return FORMATION_RTYPE_OK;
 
-    if (!SinglePlayer() && oldLeader != nullptr)
+    if (multiplayer && oldLeader != nullptr)
     {
         std::vector<unsigned int> ids;
         int count = oldLeader->GetFormationFollowerCount();
@@ -537,8 +536,9 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
             ids.push_back(oldLeader->GetID());
         for (int i = 0; i < count; ++i)
         {
-            if (followers[i]->GetID() != ship->GetID())
-                ids.push_back(followers[i]->GetID());
+            unsigned int const id = followers[i]->GetID();
+            if (id != ship->GetID())
+                ids.push_back(id);
         }
         for (int i = 0; i < count; ++i)
             FormationSendIDsToOwner(followers[i], ids);

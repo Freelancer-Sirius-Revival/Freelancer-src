@@ -168,8 +168,6 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     memset(&parms, 0, sizeof(parms));
     parms.SystemID = systemID;
     parms.PhysicalUnmoveable = 1;
-    parms.ResolveCompoundMindists = 0;
-    parms.Name[0] = 0;
     parms.Position = pos;
     parms.Orientation = orient;
     parms.Listener = phantom;
@@ -196,8 +194,6 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     memset(&parms, 0, sizeof(parms));
     parms.SystemID = systemID;
     parms.PhysicalUnmoveable = 1;
-    parms.ResolveCompoundMindists = 0;
-    parms.Name[0] = 0;
     parms.Position = center;
     MatrixSetIdentity(parms.Orientation);
     parms.Listener = phantom;

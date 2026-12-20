@@ -80,10 +80,7 @@ struct TimerListTeardown
             node->Prev->Next = node->Next;
             node->Next->Prev = node->Prev;
             free(node);
-            s_TimerCount--;
         }
-        s_TimerListSentinel.Prev = &s_TimerListSentinel;
-        s_TimerListSentinel.Next = &s_TimerListSentinel;
         s_TimerCount = 0;
     }
 };
@@ -97,8 +94,6 @@ namespace
     {
         node->Prev->Next = node->Next;
         node->Next->Prev = node->Prev;
-        node->Prev = node;
-        node->Next = node;
     }
 } // namespace
 
@@ -124,7 +119,6 @@ void Server_ExpireTimers(float dt)
             if (expiredCount == MAX_EXPIRED_PER_TICK)
             {
                 FixedString<256> text;
-                text.Clear();
                 Server_FormatTString256(&text,
                     "%x timers are trying to fire on the same frame.  Only 64 will fire now.  "
                     "The next ones will fire on the next frame.",
@@ -836,7 +830,7 @@ namespace Audio
 SERVER_API int __cdecl SetMusic(unsigned int playerID, const Tryptich& track)
 {
     // FadeBits holds the fade's float bits.
-    float fade = 0.0f;
+    float fade;
     memcpy(&fade, &track.FadeBits, sizeof(fade));
     g_ClientInterface->SendServerSetMusic(playerID, track.SpaceMusic, track.DangerMusic, track.BattleMusic,
                                            track.OverrideMusic, track.PlayOnce, fade);

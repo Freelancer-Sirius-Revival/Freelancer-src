@@ -87,10 +87,6 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsig
 
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     Universe::SystemObject record;
-    record.Nickname.Clear();
-    record.Reputation.Clear();
-    record.NextRing.Clear();
-    record.PrevRing.Clear();
 
     unsigned int const count = (unsigned int)sys->GetObjectCount();
     for (unsigned int index = 0; index < count; ++index)
