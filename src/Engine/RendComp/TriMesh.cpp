@@ -406,23 +406,9 @@ public:
     {
         return m_MeshLive->ResetMesh();
     }
-    int DACOM_API NoOp() override
-    {
-        return m_MeshLive->NoOp();
-    }
     int DACOM_API RefreshMaterials(unsigned long flags) override
     {
         return m_MeshLive->RefreshMaterials(flags);
-    }
-    // Retail: 0x06c29880
-    int DACOM_API RejectOperation(void*) override
-    {
-        return GR_NOT_IMPLEMENTED;
-    }
-    // Retail: 0x06c29890
-    int DACOM_API RejectOperation() override
-    {
-        return GR_NOT_IMPLEMENTED;
     }
     int DACOM_API GetFaceGroupCount(int* out) override
     {

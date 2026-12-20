@@ -402,30 +402,12 @@ int DACOM_API CTriMeshArch::ResetMesh()
     return Reset();
 }
 
-// Retail: 0x06c2f5e0
-int DACOM_API CTriMeshArch::NoOp()
-{
-    return 0;
-}
-
 // The hook-up result is dropped.
 // Retail: 0x06c22620
 int DACOM_API CTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
 {
     m_HookFacet.HookUpMaterials();
     return 0;
-}
-
-// Retail: 0x06c22650
-int DACOM_API CTriMeshArch::RejectOperation(void* /*param1*/)
-{
-    return -1;
-}
-
-// Retail: 0x06c22660
-int DACOM_API CTriMeshArch::RejectOperation()
-{
-    return -1;
 }
 
 // Retail: 0x06c22670

@@ -436,27 +436,10 @@ int DACOM_API CFVMeshPartMesh::ResetMesh()
     return 0;
 }
 
-int DACOM_API CFVMeshPartMesh::NoOp()
-{
-    return 0;
-}
-
 // Retail: 0x06c2c2d0
 int DACOM_API CFVMeshPartMesh::RefreshMaterials(unsigned long /*Flags*/)
 {
     return 0;
-}
-
-// Retail: 0x06c22650
-int DACOM_API CFVMeshPartMesh::RejectOperation(void* /*param1*/)
-{
-    return -1;
-}
-
-// Retail: 0x06c22660
-int DACOM_API CFVMeshPartMesh::RejectOperation()
-{
-    return -1;
 }
 
 // Facegroup count of the part.
