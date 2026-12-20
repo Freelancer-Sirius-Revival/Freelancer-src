@@ -288,7 +288,7 @@ int CTriMeshArch::CompactVertices()
     TriMeshGroup** begin = m_Groups.data();
     const size_t count = m_Groups.size();
     TriMeshGroup* first = begin[0];
-    unsigned char same = 1;
+    bool same = true;
     unsigned long sumVertices = 0;
     unsigned long sumPositions = 0;
     unsigned long sumNormals = 0;
@@ -316,10 +316,10 @@ int CTriMeshArch::CompactVertices()
                 sumColors += desc->Diffuse.Count;
         }
         else
-            same = 0;
+            same = false;
     }
     TriMeshDescFree(&Vertices);
-    if (same == 0)
+    if (!same)
         return 0;
     if (begin != nullptr && count == 1)
     {

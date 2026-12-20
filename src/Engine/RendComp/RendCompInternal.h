@@ -33,6 +33,12 @@ enum MeshBoxIndex : int
 
 static const unsigned long REGISTER_PRIORITY = 0x80000000;
 static const unsigned long HANDLE_FAIL = 0xFFFFFFFF;
+
+// A plugin's LOD handle is valid unless it is null or HANDLE_FAIL.
+inline bool IsValidHandle(const void* handle)
+{
+    return handle != nullptr && handle != (const void*)HANDLE_FAIL;
+}
 // The far end of the one LOD range WalkPlugins gives an archetype a plugin claims
 // (RendCompSetSingleLodDistance).
 extern float g_SingleLodDistance;
@@ -115,10 +121,10 @@ struct FLODSet
     std::vector<FLODEntry> Entries;
     int LODCount;
     int CurrentLOD;
-    unsigned char RootLODSelection;            // bit 0 of Set/GetArchetypeRootLODSelection
+    bool RootLODSelection;             // bit 0 of Set/GetArchetypeRootLODSelection
     std::vector<float> LODRanges;      // Get/SetArchetypeLODRange, Pick
 
-    FLODSet() : LODCount(0), CurrentLOD(0), RootLODSelection(0) {}
+    FLODSet() : LODCount(0), CurrentLOD(0), RootLODSelection(false) {}
 
     void Resize(int count);
     void Assign(const FLODSet& src);

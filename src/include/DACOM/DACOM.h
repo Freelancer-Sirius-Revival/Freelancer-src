@@ -24,6 +24,10 @@ static const Genresult GR_GENERIC = (Genresult)0xFFFFFFFF;
 static const Genresult GR_INVALID_PARMS = (Genresult)0xFFFFFFFE;
 static const Genresult GR_INTERFACE_UNSUPPORTED = (Genresult)0xFFFFFFFD;
 static const Genresult GR_OUT_OF_MEMORY = (Genresult)0xFFFFFFFC;
+// The operation is part of the interface but the object does not support it.
+static const Genresult GR_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
+// The object, channel or level the call names does not exist.
+static const Genresult GR_NOT_FOUND = (Genresult)0xFFFFFFF8;
 
 #define DACOM_API __stdcall
 

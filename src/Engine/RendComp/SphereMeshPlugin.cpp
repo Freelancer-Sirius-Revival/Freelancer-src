@@ -274,7 +274,7 @@ public:
     {
         if (Library == nullptr)
             return -1;
-        unsigned char failed = 0;
+        bool failed = false;
         for (unsigned long index = 0; index < Sides; ++index)
         {
             IMaterial* previous = Materials[index];
@@ -284,12 +284,12 @@ public:
             if (Library->FindMaterialByCRC(&query, &Materials[index]) != 0)
             {
                 Materials[index] = nullptr;
-                failed = 1;
+                failed = true;
             }
             if (previous != nullptr)
                 previous->Release();
         }
-        if (failed != 0)
+        if (failed)
             return -1;
         return 0;
     }
@@ -298,10 +298,6 @@ public:
 // Helpers local to this file.
 namespace
 {
-    // A byte the sphere draw reads to skip the atmosphere pass. Nothing in rendcomp.dll writes
-    // it and it is not exported, so it stays 0.
-    unsigned char s_SphereNoAtmosphere = 0;
-
     // Rotate the positive-Z patch to each face. Face 2 uses a float angle for sine and
     // a double angle for cosine.
     void SphereFaceRotation(Transform& out, int face, float halfPi)
@@ -759,14 +755,13 @@ private:
     float m_LODDistanceScale;
     int m_LevelMin;                 // 3, lower clamp of UpdateLevel
     int m_LevelMax;                 // 9, upper clamp of UpdateLevel (Set/GetMaxTessellationLevel)
-    int Field_0x24;               // 0 (Init); no other access in the sphere code
+    // The original has a dword here that Init zeroes; nothing reads it.
     int m_CachedLevel;              // -1, level of the current tessellation (UpdateLevel)
     std::list<SphereMaterialSlot*> m_MaterialSlots;
-    // Built by the constructor and freed by the destructor; no other access in the sphere code.
-    std::list<void*> List_0x38;
+    // The original has a second list here that only the constructor and destructor touch.
     RpVertexSrcDesc m_Desc;        // zeroed by the constructor
     unsigned long m_VertexCount;    // vertices the streams are sized for (UpdateLevel)
-    unsigned char m_HasAtmosphere; // more than 6 archetype materials
+    bool m_HasAtmosphere;           // more than 6 archetype materials
 
 public:
     // Ends with Init(nullptr, -1).
@@ -780,16 +775,15 @@ public:
         , m_LODDistanceScale(1.5f)
         , m_LevelMin(3)
         , m_LevelMax(9)
-        , Field_0x24(0)
         , m_CachedLevel(-1)
         , m_VertexCount(0)
-        , m_HasAtmosphere(0)
+        , m_HasAtmosphere(false)
     {
         std::memset(&m_Desc, 0, sizeof(m_Desc));
         Init(nullptr, (intptr_t)-1);
     }
 
-    // Reset, then both lists are emptied and their heads freed.
+    // Reset, then the slot list is emptied and its head freed.
     // Retail: 0x06c2b190
     ~CSphereAnim()
     {
@@ -839,11 +833,10 @@ public:
         Reset();
         m_Arch = arch;
         m_InstID = instID;
-        m_HasAtmosphere = 0;
+        m_HasAtmosphere = false;
         m_Flags = 0;
         m_LODDistanceScale = 1.5f;
         m_CachedLevel = -1;
-        Field_0x24 = 0;
         m_LevelMin = 3;
         m_LevelMax = 9;
         m_VertexCount = 0;
@@ -867,7 +860,7 @@ public:
             m_MaterialSlots.push_back(slot);
         }
         if (index > 6)
-            m_HasAtmosphere = 1;
+            m_HasAtmosphere = true;
         return 0;
     }
 
@@ -966,7 +959,7 @@ public:
         Vector corners[8] = {{k, k, k},   {k, k, -k},   {-k, k, -k},  {-k, k, k},
                               {k, -k, k},  {k, -k, -k},  {-k, -k, -k}, {-k, -k, k}};
         const Matrix worldRotation = world->rotation;
-        unsigned char visible[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+        bool visible[8] = {false, false, false, false, false, false, false, false};
         for (int face = 0; face < 6; ++face)
         {
             Vector turned;
@@ -1011,7 +1004,7 @@ public:
             corners[corner] = turned;
             const float dot = toCamera.z * corners[corner].z + toCamera.y * corners[corner].y +
                               toCamera.x * corners[corner].x;
-            visible[corner] = (dot > threshold) ? 1 : 0;
+            visible[corner] = dot > threshold;
         }
 
         // The modelview origin into a local nothing reads afterwards.
@@ -1061,17 +1054,17 @@ public:
                 material = override;
             }
             context.Indices = geometry->Indices;
-            unsigned char draw = 1;
+            bool draw = true;
             if (face != bestFace)
             {
-                draw = 0;
+                draw = false;
                 for (int index = 0; index < 4; ++index)
                 {
-                    if (visible[faceCorners[face][index]] != 0)
-                        draw = 1;
+                    if (visible[faceCorners[face][index]])
+                        draw = true;
                 }
             }
-            if (draw != 0)
+            if (draw)
             {
                 if (face != 0)
                     SphereFaceRotation(rotation, face, halfPi);
@@ -1108,7 +1101,7 @@ public:
             }
         }
 
-        if (m_HasAtmosphere == 0 || override != nullptr || s_SphereNoAtmosphere != 0)
+        if (!m_HasAtmosphere || override != nullptr)
             return true;
 
         IMaterial* atmosphere = (*walk)->Material;
@@ -1123,7 +1116,7 @@ public:
             const double dot = (double)toCamera.z * corners[corner].z +
                                (double)toCamera.y * corners[corner].y +
                                (double)toCamera.x * corners[corner].x;
-            visible[corner] = (dot > atmosphereThreshold) ? 1 : 0;
+            visible[corner] = dot > atmosphereThreshold;
         }
         context.MaterialContext = g_Engine;
         Transform atmosphereWorld;
@@ -1132,13 +1125,13 @@ public:
             SphereMaterialSlot* geometry = *first;
             if (face != bestFace)
             {
-                unsigned char any = 0;
+                bool any = false;
                 for (int index = 0; index < 4; ++index)
                 {
-                    if (visible[faceCorners[face][index]] != 0)
-                        any = 1;
+                    if (visible[faceCorners[face][index]])
+                        any = true;
                 }
-                if (any == 0)
+                if (!any)
                     continue;
             }
             SphereFaceRotation(rotation, face, halfPi);
@@ -1307,7 +1300,7 @@ class CSphereMeshPlugin : public CRenderPlugin
 private:
     std::map<void*, CSphereAnim*> m_SphereMap;
     // The base cache is typed for CTriMeshAnim, so the sphere plugin keeps its own pointer and
-    // shares m_LastHit / m_LastHitKey / m_LookupCount / m_HitCount with the base.
+    // shares m_LastHit / m_LastHitKey with the base.
     CSphereAnim* m_LastHitSphere;
 
 public:
@@ -1316,28 +1309,24 @@ public:
     {
     }
 
-    // The lookup over the sphere map: cached key -> m_HitCount++, else map find and on a hit
-    // the cache is set. The caller bumps m_LookupCount, as for the TriMesh map.
+    // The lookup over the sphere map: the cached key first, else a map find that sets the cache
+    // on a hit.
     CSphereAnim* FindSphereCached(void* instID)
     {
-        if (m_LastHit != 0 && m_LastHitKey == instID)
-        {
-            m_HitCount += 1;
+        if (m_LastHit && m_LastHitKey == instID)
             return m_LastHitSphere;
-        }
         std::map<void*, CSphereAnim*>::iterator found = m_SphereMap.find(instID);
         if (found == m_SphereMap.end())
             return nullptr;
         m_LastHitKey = instID;
         m_LastHitSphere = found->second;
-        m_LastHit = 1;
+        m_LastHit = true;
         return m_LastHitSphere;
     }
 
     // Retail: 0x06c29f70
     int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override
     {
-        m_LookupCount += 1;
         CSphereAnim* anim = FindSphereCached((void*)instID);
         if (anim == nullptr)
             return -1;
@@ -1354,7 +1343,7 @@ public:
     // Set the scaled bounds before checking for another LOD that already owns this instance.
     int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
-        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
+        if (!IsValidHandle(handle))
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         // A failed Init returns without freeing the instance, which leaks.
@@ -1378,20 +1367,19 @@ public:
             delete anim;
         m_LastHitKey = inserted.first->first;
         m_LastHitSphere = inserted.first->second;
-        m_LastHit = 1;
+        m_LastHit = true;
         return 1;
     }
 
     int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*Handle*/) override
     {
-        m_LookupCount += 1;
         CSphereAnim* anim = FindSphereCached((void*)instID);
         if (anim == nullptr)
             return 0;
         anim->Reset();
         delete anim;
-        if (m_LastHit != 0 && m_LastHitKey == (void*)instID)
-            m_LastHit = 0;
+        if (m_LastHit && m_LastHitKey == (void*)instID)
+            m_LastHit = false;
         m_SphereMap.erase((void*)instID);
         return 0;
     }
@@ -1413,7 +1401,7 @@ public:
     // Retail: 0x06c29b90
     int DACOM_API DestroyHandle(void* handle) override
     {
-        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
+        if (!IsValidHandle(handle))
             return 0;
         delete static_cast<CSphereHandle*>(handle);
         return 0;
@@ -1423,11 +1411,11 @@ public:
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
                                 void* /*param5*/, int* out, void* /*param7*/) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         const int mode = (int)((intptr_t)queryMode);
         const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
-        if (QueryGeometryCanWrite(mode, flagBits, out) == 0)
+        if (!QueryGeometryCanWrite(mode, flagBits, out))
             return 0;
         *out = 0;
         return 1;
@@ -1436,7 +1424,7 @@ public:
     // Include the atmosphere scale. A negative or unordered radius gives an empty box.
     int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         float* box = out;
@@ -1463,7 +1451,7 @@ public:
     // Retail: 0x06c29f40
     int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         Vector* centerOut = static_cast<Vector*>(out);
         centerOut->z = 0.0f;
@@ -1475,7 +1463,6 @@ public:
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long /*Flags*/,
                          const Transform* xform, void* extra) override
     {
-        m_LookupCount += 1;
         CSphereAnim* anim = FindSphereCached((void*)inst);
         if (anim == nullptr)
             return 0;

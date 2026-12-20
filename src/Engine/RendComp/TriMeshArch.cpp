@@ -287,7 +287,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
     CTriMeshArch* arch = m_Owner;
     if (arch->m_MaterialLibrary == nullptr)
         return -1;
-    unsigned char failed = 0;
+    bool failed = false;
     std::vector<TriMeshGroup*> buckets[5];
     for (size_t index = 0; index < arch->m_Groups.size(); ++index)
     {
@@ -316,7 +316,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
                 group->Material->Release();
                 group->Material = nullptr;
             }
-            failed = 1;
+            failed = true;
         }
         group->Bucket = 4;
         if (group->Material != nullptr)
@@ -343,7 +343,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
         for (size_t index = 0; index < buckets[bucket].size(); ++index)
             arch->m_Groups.push_back(buckets[bucket][index]);
     }
-    return (failed != 0) ? -1 : 0;
+    return failed ? -1 : 0;
 }
 
 // The shared descriptor's SrcCount.
@@ -584,7 +584,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* context)
     return 0;
 }
 
-// A missing channel (HasChannels) -> 0xFFFFFFF8; else the group is made private in mode 2
+// A missing channel (HasChannels) -> GR_NOT_FOUND; else the group is made private in mode 2
 // (PrivatizeCursorGroup).
 // Retail: 0x06c229c0
 int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
@@ -592,7 +592,7 @@ int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
     if (CursorAtEnd())
         return -1;
     if (!m_Groups[m_Cursor]->HasChannels(flags))
-        return (int)0xFFFFFFF8;
+        return GR_NOT_FOUND;
     PrivatizeCursorGroup();
     return 0;
 }
@@ -622,7 +622,7 @@ int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
     if (CursorAtEnd())
         return -1;
     if (!m_Groups[m_Cursor]->HasChannels(mask))
-        return (int)0xFFFFFFF8;
+        return GR_NOT_FOUND;
     PrivatizeCursorGroup();
     for (int index = 0; index < CHANNEL_LOCK_COUNT; ++index)
     {
@@ -975,7 +975,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         if (desc->Tex[0].IndexArray == nullptr)
         {
             desc->Tex[0].IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
-            desc->SrcFvf = (desc->SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+            desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
         }
     }
     if ((flags & MESH_CHANNEL_TEX1) != 0)
@@ -984,7 +984,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         if (desc->Tex[1].IndexArray == nullptr)
         {
             desc->Tex[1].IndexArray = (unsigned long*)new unsigned char[desc->SrcCount * 4];
-            desc->SrcFvf = (desc->SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
+            desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX2;
         }
     }
     if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
@@ -1055,7 +1055,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     if ((flags & MESH_CHANNEL_TEX1) != 0)
     {
         TriMeshStreamFree(&desc->Tex[1]);
-        desc->SrcFvf = (desc->SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+        desc->SrcFvf = (desc->SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
         result = 0;
     }
     if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
@@ -1206,7 +1206,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
         }
         if (Vertices.Tex[0].Count != 0)
         {
-            Vertices.SrcFvf = (Vertices.SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+            Vertices.SrcFvf = (Vertices.SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX1;
             Vertices.Tex[0].Base = poolBase;
             Vertices.Tex[0].Stride = 0x8;
             Vertices.Tex[0].ByteSize = 0x8;
@@ -1220,7 +1220,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
         }
         if (Vertices.Tex[1].Count != 0)
         {
-            Vertices.SrcFvf = (Vertices.SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
+            Vertices.SrcFvf = (Vertices.SrcFvf & ~D3DFVF_TEXCOUNT_MASK) | D3DFVF_TEX2;
             Vertices.Tex[1].Base = poolBase;
             Vertices.Tex[1].Stride = 0x8;
             Vertices.Tex[1].ByteSize = 0x8;
@@ -1516,17 +1516,17 @@ int CTriMeshArch::TriangleCount()
 // Retail: 0x06c26260
 int CTriMeshArch::VertexCount()
 {
-    unsigned char sharedCounted = 0;
+    bool sharedCounted = false;
     unsigned long total = 0;
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
         const TriMeshGroup* group = m_Groups[index];
         if (group->Vertices != group->SharedVertices)
             total += group->Vertices->SrcCount;
-        else if (sharedCounted == 0)
+        else if (!sharedCounted)
         {
             total += group->SharedVertices->SrcCount;
-            sharedCounted = 1;
+            sharedCounted = true;
         }
     }
     return (int)total;

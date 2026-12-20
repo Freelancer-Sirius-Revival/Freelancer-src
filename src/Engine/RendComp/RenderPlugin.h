@@ -15,25 +15,18 @@
 #include <cstring>
 #include <map>
 
-static int IrcHandleOk(void* handle)
-{
-    if (handle == nullptr || handle == (void*)HANDLE_FAIL)
-        return 0;
-    return 1;
-}
-
 // Modes 0 and 2 request triangle counts. Mode 3 requests the vertex count.
-static int QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
+inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
 {
     if (queryMode != 0 && queryMode != 2 && queryMode != 3)
-        return 0;
+        return false;
     if ((flags & 0xFFF) != 3)
-        return 0;
+        return false;
     if ((flags & 0x4000) == 0)
-        return 0;
+        return false;
     if (out == nullptr)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 class CTriMeshAnim;
@@ -47,18 +40,15 @@ protected:
     std::map<long, CTriMeshAnim*> m_InstanceMap;   // retail: std::map<long,...>, signed keys
     void* m_LastHitKey;
     CTriMeshAnim* m_LastHitAnim;
-    unsigned char m_LastHit;
-    unsigned long m_LookupCount;
-    unsigned long m_HitCount;
+    bool m_LastHit;
+    // The original has two lookup counters here that the lookups increment; nothing reads them.
 
 public:
     CRenderPlugin()
         : m_RefCount(1)
         , m_LastHitKey(nullptr)
         , m_LastHitAnim(nullptr)
-        , m_LastHit(0)
-        , m_LookupCount(0)
-        , m_HitCount(0)
+        , m_LastHit(false)
     {
     }
 
@@ -110,7 +100,7 @@ public:
 
     int DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
     {
-        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
+        if (!IsValidHandle(handle))
             return -1;
         IDAComponent* object = static_cast<IDAComponent*>(handle);
         return object->QueryInterface(iid, out);
@@ -118,9 +108,7 @@ public:
 
     int DACOM_API CreateMeshInstance(InstanceIndex /*instID*/, void* handle) override
     {
-        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
-            return 0;
-        return 1;
+        return IsValidHandle(handle) ? 1 : 0;
     }
 
     int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*Handle*/) override
@@ -146,36 +134,28 @@ public:
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
                                 void* /*param5*/, int* out, void* /*param7*/) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         const int mode = (int)((intptr_t)queryMode);
         const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
-        if (QueryGeometryCanWrite(mode, flagBits, out) == 0)
-            return 0;
-        return 1;
+        return QueryGeometryCanWrite(mode, flagBits, out) ? 1 : 0;
     }
 
     int DACOM_API GetBounds(void* handle, float /*Lod*/, float* /*Out*/) override
     {
-        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
-            return 0;
-        return 1;
+        return IsValidHandle(handle) ? 1 : 0;
     }
 
     int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* /*Out*/) override
     {
-        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
-            return 0;
-        return 1;
+        return IsValidHandle(handle) ? 1 : 0;
     }
 
-    // As in SphereMesh, whose split always fails: 0 either way.
-    int DACOM_API SplitByPlane(void* handle, float* /*Plane*/, void* /*PlaneDBits*/,
+    // The split is not supported: 0.
+    int DACOM_API SplitByPlane(void* /*Handle*/, float* /*Plane*/, void* /*PlaneDBits*/,
                                void** /*OutFront*/, void** /*OutBack*/, void* /*Flags*/,
                                void* /*param7*/) override
     {
-        if (IrcHandleOk(handle) == 0)
-            return 0;
         return 0;
     }
 

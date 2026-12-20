@@ -36,6 +36,13 @@ namespace
                 "the part has no geometry\n",
                 __FILE__, __LINE__, ref->CRC);
     }
+
+    // Reports an IMesh operation the VMesh part does not support.
+    int ReportNotImplemented(const char* message)
+    {
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
+        return GR_NOT_IMPLEMENTED;
+    }
 } // namespace
 
 // The vertex descriptor is left as allocated.
@@ -216,7 +223,7 @@ int CFVMeshPart::Claim(IFileSystem* file)
 // Resolve the mesh once by CRC. Each failed material lookup keeps that facegroup's old material.
 int CFVMeshPart::HookUp()
 {
-    unsigned char failed = 0;
+    bool failed = false;
     if (m_Data == nullptr)
     {
         NameKey key;
@@ -268,11 +275,11 @@ int CFVMeshPart::HookUp()
             std::sprintf(message, " VMESH: couldnt find material %u", facegroup->MaterialCRC);
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
             *slot = previous;
-            failed = 1;
+            failed = true;
         }
     }
-    if (failed != 0)
-        return (int)0xFFFFFFF8;
+    if (failed)
+        return GR_NOT_FOUND;
     return 0;
 }
 
@@ -487,17 +494,13 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
 // Retail: 0x06c30a80
 int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*PrimitiveType*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch add_facegroup: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch add_facegroup: not implemented");
 }
 
 // Retail: 0x06c30ab0
 int DACOM_API CFVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch remove_facegroup: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch remove_facegroup: not implemented");
 }
 
 // The VMeshData header's PrimitiveType.
@@ -531,9 +534,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
 // Retail: 0x06c30b60
 int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch set_facegroup_material: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch set_facegroup_material: not implemented");
 }
 
 // Retail: 0x06c30b90
@@ -541,9 +542,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch get_facegroup_material_context: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch get_facegroup_material_context: not implemented");
 }
 
 // Retail: 0x06c30bd0
@@ -551,9 +550,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*Context*/)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch set_facegroup_material_context: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch set_facegroup_material_context: not implemented");
 }
 
 // Channel present -> 0, absent -> -8.
@@ -562,7 +559,7 @@ int DACOM_API CFVMeshPartMesh::OpenFaceGroupChannels(unsigned long flags)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
-    return m_Owner->ChannelPresent((unsigned int)flags) ? 0 : -8;
+    return m_Owner->ChannelPresent((unsigned int)flags) ? 0 : GR_NOT_FOUND;
 }
 
 // Retail: 0x06c30c40
@@ -576,7 +573,7 @@ int DACOM_API CFVMeshPartMesh::LockFaceGroupChannels(unsigned long mask)
 {
     if (m_Owner->m_Cursor < 0)
         return -1;
-    return m_Owner->ChannelPresent((unsigned int)mask) ? 0 : -8;
+    return m_Owner->ChannelPresent((unsigned int)mask) ? 0 : GR_NOT_FOUND;
 }
 
 int DACOM_API CFVMeshPartMesh::UnlockFaceGroupChannels()
@@ -610,9 +607,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
                                                 void* /*DataStride*/, void* /*ElementSize*/,
                                                 void* /*ElementCount*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch set_facegroup_data: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch set_facegroup_data: not implemented");
 }
 
 // Return the selected group's index count. The index pointer advances six bytes per facegroup
@@ -638,9 +633,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIn
 // Retail: 0x06c30df0
 int DACOM_API CFVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*/, int /*Count*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch set_facegroup_indices: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch set_facegroup_indices: not implemented");
 }
 
 // Selector 1 only -> the selected facegroup's IndexCount.
@@ -660,25 +653,19 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
 // Retail: 0x06c30d60
 int DACOM_API CFVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Count*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch set_facegroup_indices_count: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch set_facegroup_indices_count: not implemented");
 }
 
 // Retail: 0x06c30e20
 int DACOM_API CFVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch add_elements: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch add_elements: not implemented");
 }
 
 // Retail: 0x06c30e50
 int DACOM_API CFVMeshPartMesh::RemoveFaceGroupChannels(unsigned long /*Flags*/)
 {
-    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-            "VMPartArch remove_elements: not implemented");
-    return (int)0xFFFFFFF9;
+    return ReportNotImplemented("VMPartArch remove_elements: not implemented");
 }
 
 // ---------------------------------------------------------------------------------------

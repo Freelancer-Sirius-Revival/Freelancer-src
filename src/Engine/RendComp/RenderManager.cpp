@@ -147,7 +147,7 @@ private:
     IDAComponent* m_Parent;     // SetParentFromDesc, from the creation descriptor's SystemContainer
     IDAComponent* m_Outer;      // the creation descriptor's Outer, or &m_Inner when not aggregated
     CInner m_Inner;
-    unsigned char m_PluginsLoaded;
+    bool m_PluginsLoaded;
     PluginNode m_PluginSentinel;
     unsigned long m_PluginCount;
 
@@ -218,7 +218,7 @@ FLODEntry* FLODSet::Pick(float distance)
 CRenderManager::CRenderManager()
     : m_Parent(nullptr)
     , m_Outer(nullptr)
-    , m_PluginsLoaded(0)
+    , m_PluginsLoaded(false)
     , m_PluginCount(0)
 {
     m_Inner.Init(this);
@@ -355,7 +355,7 @@ int CRenderManager::UnloadPlugins()
         delete node;
         m_PluginCount -= 1;
     }
-    m_PluginsLoaded = 0;
+    m_PluginsLoaded = false;
     return 0;
 }
 
@@ -363,7 +363,7 @@ int CRenderManager::UnloadPlugins()
 // Retail: 0x06c33a10
 int CRenderManager::LoadPlugins()
 {
-    if (m_PluginsLoaded != 0)
+    if (m_PluginsLoaded)
         UnloadPlugins();
     IProfileParser* parser = nullptr;
     if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
@@ -416,7 +416,7 @@ int CRenderManager::LoadPlugins()
         lineIndex += 1;
     }
     parser->CloseSection(section);
-    m_PluginsLoaded = 1;
+    m_PluginsLoaded = true;
     ReleaseIf(parser);
     return 0;
 }
@@ -661,7 +661,7 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const cha
     if (set->CurrentLOD == set->LODCount)
     {
         *out = nullptr;
-        return (int)0xFFFFFFF8;
+        return GR_NOT_FOUND;
     }
     FLODEntry& entry = set->Entries[set->CurrentLOD];
     return entry.Plugin->QueryHandle(entry.Handle, iid, out);
@@ -721,7 +721,7 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
     if (set->CurrentLOD == set->LODCount)
     {
         *out = nullptr;
-        return (int)0xFFFFFFF8;
+        return GR_NOT_FOUND;
     }
     FLODEntry& entry = set->Entries[set->CurrentLOD];
     return entry.Plugin->QueryMeshInstance(instance, entry.Handle, iid, out);
@@ -891,7 +891,7 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
                 }
                 else
                 {
-                    if (set->RootLODSelection != 0)
+                    if (set->RootLODSelection)
                         g_Engine->GetInstanceRoot(inst);
                     const float halfFovXDeg = camera->GetHalfFovXDeg();
                     const int* viewport = camera->GetViewport();
@@ -1087,7 +1087,7 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
     FLODSet* set = FindSet(ArchetypeKey(id));
     if (set == nullptr)
         return -1;
-    set->RootLODSelection = (unsigned char)((flags & 1) != 0 ? 1 : 0);
+    set->RootLODSelection = (flags & 1) != 0;
     return 0;
 }
 
@@ -1110,7 +1110,7 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
     FLODSet* set = FindSet(ArchetypeKey(key));
     if (set == nullptr)
         return -1;
-    if (set->RootLODSelection != 0)
+    if (set->RootLODSelection)
         *out |= 1;
     return 0;
 }

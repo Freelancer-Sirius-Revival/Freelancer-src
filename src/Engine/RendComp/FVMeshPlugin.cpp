@@ -17,16 +17,6 @@
 #include <cstring>
 #include <new>
 
-// Helpers local to this file.
-namespace
-{
-    // VMesh render plugin.
-    bool VMeshHandleValid(void* handle)
-    {
-        return handle != (void*)HANDLE_FAIL && handle != nullptr;
-    }
-} // namespace
-
 class CFVMeshPlugin : public IRenderComponent
 {
 public:
@@ -38,7 +28,7 @@ public:
 
 private:
     CFVMeshPart* m_Bound;          // set by BindMeshInstance
-    unsigned long Field_0x08;     // zeroed by calloc; nothing reads it
+    // The original has a dword here that calloc zeroes; nothing reads it.
     unsigned long m_RefCount;
 
 public:
@@ -102,7 +92,7 @@ public:
         void* clone = nullptr;
         FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
                 "VMPartArch clone: not implemented");
-        const int result = (int)0xFFFFFFF9;
+        const int result = GR_NOT_IMPLEMENTED;
         if (result < 0 || clone == nullptr)
             return -1;
         return (int)((intptr_t)clone);
@@ -112,7 +102,7 @@ public:
     // Retail: 0x06c2d820
     int DACOM_API DestroyHandle(void* handle) override
     {
-        if (VMeshHandleValid(handle))
+        if (IsValidHandle(handle))
             delete static_cast<CFVMeshPart*>(handle);
         return 0;
     }
@@ -121,7 +111,7 @@ public:
     // Retail: 0x06c219d0
     int DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
     {
-        if (!VMeshHandleValid(handle))
+        if (!IsValidHandle(handle))
             return -1;
         return static_cast<CFVMeshPart*>(handle)->QueryInterface(iid, out);
     }
@@ -129,7 +119,7 @@ public:
     // Count this use of the shared part and supply its bounds only for a nonpositive instance radius.
     int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
-        if (!VMeshHandleValid(handle))
+        if (!IsValidHandle(handle))
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->IncrementUseCount();
@@ -152,7 +142,7 @@ public:
     // The last use of this part releases the group's buffers. Other parts can rebuild them on demand.
     int DACOM_API DestroyMeshInstance(InstanceIndex /*instID*/, void* handle) override
     {
-        if (!VMeshHandleValid(handle))
+        if (!IsValidHandle(handle))
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->DecrementUseCount();
@@ -188,7 +178,7 @@ public:
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
                                 void* /*param5*/, int* outCount, void* /*param7*/) override
     {
-        if (!VMeshHandleValid(handle))
+        if (!IsValidHandle(handle))
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         if (part->GetData() == nullptr)
@@ -211,7 +201,7 @@ public:
     // Retail: 0x06c2d8f0
     int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
     {
-        if (!VMeshHandleValid(handle))
+        if (!IsValidHandle(handle))
             return 0;
         std::memcpy(out, static_cast<CFVMeshPart*>(handle)->GetRef()->Bounds, sizeof(VmeshRef::Bounds));
         return 1;
@@ -221,7 +211,7 @@ public:
     // Retail: 0x06c2da70
     int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
     {
-        if (!VMeshHandleValid(handle))
+        if (!IsValidHandle(handle))
             return 0;
         std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->Center, sizeof(VmeshRef::Center));
         return 1;
@@ -257,7 +247,7 @@ public:
     // Retail: 0x06c2dac0
     int DACOM_API BindMeshInstance(InstanceIndex /*Inst*/, void* handle) override
     {
-        if (!VMeshHandleValid(handle))
+        if (!IsValidHandle(handle))
             return -1;
         m_Bound = static_cast<CFVMeshPart*>(handle);
         return 0;

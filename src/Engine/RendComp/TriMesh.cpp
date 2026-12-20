@@ -34,10 +34,6 @@ class CTriMeshAnim;
 // Helpers local to this file.
 namespace
 {
-    // The archetype's texcoord-0 stream, saved while a TriMesh instance with a UV0 track
-    // draws.
-    RpVertexStream s_TriMeshSavedUV0;
-
     Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
 
     // The buffer TriMeshPluginReadProfile reads the "Tristrips" value into.
@@ -307,9 +303,11 @@ public:
         CTriMeshArch* arch = m_MeshLive;
         RpVertexSrcDesc* desc = &arch->Vertices;
         unsigned long drawFlags = flags | MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES;
+        // The archetype's texcoord-0 stream, saved while the instance's UV0 track is drawn.
+        RpVertexStream savedUV0 = {};
         if (m_UVTrack != nullptr)
         {
-            s_TriMeshSavedUV0 = desc->Tex[0];
+            savedUV0 = desc->Tex[0];
             desc->Tex[0] = *m_UVTrack;
             drawFlags &= ~(unsigned long)MATERIAL_SUBMIT_KEEP_VERTICES;
         }
@@ -359,7 +357,7 @@ public:
         }
 
         if (m_UVTrack != nullptr)
-            desc->Tex[0] = s_TriMeshSavedUV0;
+            desc->Tex[0] = savedUV0;
         return 1;
     }
 
@@ -422,12 +420,12 @@ public:
     // Retail: 0x06c29880
     int DACOM_API RejectOperation(void*) override
     {
-        return -7;
+        return GR_NOT_IMPLEMENTED;
     }
     // Retail: 0x06c29890
     int DACOM_API RejectOperation() override
     {
-        return -7;
+        return GR_NOT_IMPLEMENTED;
     }
     int DACOM_API GetFaceGroupCount(int* out) override
     {
@@ -545,25 +543,22 @@ int CTriMeshArch::CreateInstance(InstanceIndex instID, CTriMeshAnim** out)
 // A miss leaves the previous successful lookup cached.
 CTriMeshAnim* CRenderPlugin::FindInstance(void* instID)
 {
-    if (m_LastHit != 0 && m_LastHitKey == instID)
-    {
-        m_HitCount += 1;
+    if (m_LastHit && m_LastHitKey == instID)
         return m_LastHitAnim;
-    }
     std::map<long, CTriMeshAnim*>::iterator found = m_InstanceMap.find(reinterpret_cast<long>(instID));
     if (found == m_InstanceMap.end())
         return nullptr;
     m_LastHitKey = instID;
     m_LastHitAnim = found->second;
-    m_LastHit = 1;
+    m_LastHit = true;
     return m_LastHitAnim;
 }
 
 void CRenderPlugin::ClearLastHit(void* instID)
 {
-    if (m_LastHit != 0 && m_LastHitKey == instID)
+    if (m_LastHit && m_LastHitKey == instID)
     {
-        m_LastHit = 0;
+        m_LastHit = false;
         m_LastHitKey = nullptr;
         m_LastHitAnim = nullptr;
     }
@@ -571,7 +566,6 @@ void CRenderPlugin::ClearLastHit(void* instID)
 
 void CRenderPlugin::DropInstance(void* instID)
 {
-    m_LookupCount += 1;
     CTriMeshAnim* anim = FindInstance(instID);
     if (anim == nullptr)
         return;
@@ -584,7 +578,6 @@ void CRenderPlugin::DropInstance(void* instID)
 // The IRenderComponent tick argument deltaBits carries the bits of a float.
 void CRenderPlugin::TickInstance(void* instID, void* deltaBits)
 {
-    m_LookupCount += 1;
     CTriMeshAnim* anim = FindInstance(instID);
     if (anim == nullptr)
         return;
@@ -619,9 +612,8 @@ CRenderPlugin::~CRenderPlugin()
 // Retail: 0x06c21a00
 int DACOM_API CRenderPlugin::BindMeshInstance(InstanceIndex instID, void* handle)
 {
-    if (handle == (void*)((intptr_t)-1) || handle == nullptr)
+    if (!IsValidHandle(handle))
         return -1;
-    m_LookupCount += 1;
     CTriMeshAnim* anim = FindInstance((void*)instID);
     if (anim == nullptr)
         return -1;
@@ -633,7 +625,6 @@ int DACOM_API CRenderPlugin::BindMeshInstance(InstanceIndex instID, void* handle
 
 int DACOM_API CRenderPlugin::QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out)
 {
-    m_LookupCount += 1;
     CTriMeshAnim* anim = FindInstance((void*)instID);
     if (anim == nullptr)
         return -1;
@@ -675,7 +666,7 @@ public:
     // Retail: 0x06c214d0
     int DACOM_API CloneHandle(void* handle) override
     {
-        if (handle == (void*)HANDLE_FAIL || handle == nullptr)
+        if (!IsValidHandle(handle))
             return (int)HANDLE_FAIL;
         CTriMeshArch* clone = nullptr;
         if (static_cast<CTriMeshArch*>(handle)->Clone(&clone) < 0 || clone == nullptr)
@@ -686,9 +677,8 @@ public:
     // All TriMesh levels of an instance share the animation and extent created by the first level.
     int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
-        m_LookupCount += 1;
         if (FindInstance((void*)instID) != nullptr)
             return 1;
         CTriMeshArch* arch = static_cast<CTriMeshArch*>(handle);
@@ -698,7 +688,7 @@ public:
         m_InstanceMap[instID] = anim;
         m_LastHitKey = (void*)instID;
         m_LastHitAnim = anim;
-        m_LastHit = 1;
+        m_LastHit = true;
         Vector center = {0.0f, 0.0f, 0.0f};
         float radius = 0.0f;
         arch->GetSphere(&center, &radius);
@@ -734,7 +724,7 @@ public:
     // Retail: 0x06c21510
     int DACOM_API DestroyHandle(void* handle) override
     {
-        if (handle == (void*)HANDLE_FAIL || handle == nullptr)
+        if (!IsValidHandle(handle))
             return 0;
         delete static_cast<CTriMeshArch*>(handle);
         return 0;
@@ -745,11 +735,11 @@ public:
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
                                 void* /*param5*/, int* out, void* /*param7*/) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         const int mode = (int)((intptr_t)queryMode);
         const unsigned long flagBits = (unsigned long)((uintptr_t)flags);
-        if (QueryGeometryCanWrite(mode, flagBits, out) == 0)
+        if (!QueryGeometryCanWrite(mode, flagBits, out))
             return 0;
         CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
         int* countOut = out;
@@ -764,7 +754,7 @@ public:
     // Retail: 0x06c21620
     int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         static_cast<CTriMeshArch*>(handle)->GetBox(out);
         return 1;
@@ -774,7 +764,7 @@ public:
     // Retail: 0x06c219a0
     int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         static_cast<CTriMeshArch*>(handle)->GetCenter(static_cast<Vector*>(out));
         return 1;
@@ -784,7 +774,7 @@ public:
     int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits, void** outFront,
                                void** outBack, void* flags, void* /*param7*/) override
     {
-        if (IrcHandleOk(handle) == 0)
+        if (!IsValidHandle(handle))
             return 0;
         CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
         float planeD;
@@ -809,7 +799,6 @@ public:
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
                          const Transform* xform, void* extra) override
     {
-        m_LookupCount += 1;
         CTriMeshAnim* anim = FindInstance((void*)inst);
         if (anim == nullptr)
             return 0;

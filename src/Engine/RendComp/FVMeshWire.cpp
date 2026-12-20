@@ -77,7 +77,7 @@ public:
         key.CRC = m_Blob->CRC;
         VmeshData* data = VMeshDataFind(&key);
         if (data == nullptr)
-            return (int)0xFFFFFFF8;
+            return GR_NOT_FOUND;
         VmeshGroup* group = data->Group;
         if (group == nullptr)
             return -1;
