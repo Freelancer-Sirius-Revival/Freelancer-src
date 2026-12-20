@@ -10,7 +10,6 @@
 // EquipDesc::IsInternal and MakeInternal are the hardpoint gate on both sides of the wire.
 #include "Common/CmnMisc.h"
 #include "PacketClasses.h"
-#include "Decomp/BitCast.h"
 
 #include <cstddef>
 #include <cstring>
@@ -58,8 +57,6 @@ RPCEquipWireListHeader* RPCEquipWireHandle::BuildList()
                                                              std::nothrow));
     if (header != nullptr)
     {
-        // Allocator is the list's (empty) allocator object, one byte that holds no value.
-        header->Allocator = 0;
         RPCEquipWireNode* dummy =
             static_cast<RPCEquipWireNode*>(::operator new(sizeof(RPCEquipWireNode),
                                                            std::nothrow));
@@ -418,11 +415,7 @@ bool RPCCollisionGroupList::Init()
     }
     dummy->Next = dummy;
     dummy->Prev = dummy;
-    // The dummy's value is never read.
-    dummy->Value.ID = 0;
-    dummy->Value.Pad02 = 0;
-    dummy->Value.Health = 0.0f;
-    Allocator = 0;
+    dummy->Value = CollisionGroupDesc();   // the dummy's value is never read
     Head = dummy;
     Size = 0;
     return true;
@@ -465,12 +458,7 @@ void CServerCreateLootPacket::InitLootList()
     }
     dummy->Next = dummy;
     dummy->Prev = dummy;
-    unsigned char* value = reinterpret_cast<unsigned char*>(&dummy->Value);
-    for (unsigned int i = 0; i < (unsigned int)sizeof(RPCLootWireRecord); ++i)
-    {
-        value[i] = 0;   // the dummy's value is never read
-    }
-    list->Allocator = 0;
+    dummy->Value = RPCLootWireRecord();   // the dummy's value is never read
     list->Head = dummy;
     list->Size = 0;
 }
@@ -513,18 +501,17 @@ bool CServerCreateLootPacket::PushBackLoot(const RPCLootWireRecord& record)
 // The reputation relation list (ch2 0x29, 0x2b)
 // ===========================================================================
 
-bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value)
+bool RPCRelationListPushBack(RPCRelationList* list, const ::Reputation::Relation& value)
 {
     // The value lives in its own new(8) block. A block or node that cannot be allocated
     // (memory exhausted) gives false and links nothing.
-    RPCRelation* block =
-        static_cast<RPCRelation*>(::operator new(sizeof(RPCRelation), std::nothrow));
+    ::Reputation::Relation* block = static_cast< ::Reputation::Relation*>(
+        ::operator new(sizeof(::Reputation::Relation), std::nothrow));
     if (block == nullptr)
     {
         return false;
     }
-    block->GroupID = value.GroupID;
-    block->FeelingBits = value.FeelingBits;
+    *block = value;
     if (!list->Link(block))
     {
         ::operator delete(block);
@@ -535,7 +522,7 @@ bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value)
 
 // Takes ownership of the relation only on success.
 // Retail: 0x06d8cad0
-bool RPCRelationList::Link(RPCRelation* block)
+bool RPCRelationList::Link(::Reputation::Relation* block)
 {
     // Every list this reaches was built by its packet's constructor, so the dummy exists. False
     // when the node cannot be allocated (memory exhausted).
@@ -979,7 +966,6 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     wire->ComCostume = nullptr;
     wire->BaseCostume = nullptr;
     wire->Equipment.ClearList();
-    wire->CollisionGroups.Allocator = 0;
     wire->CollisionGroups.Head = nullptr;
     wire->CollisionGroups.Size = 0;
     // The record constructor builds the CollisionGroups list (the dummy node). Without it
@@ -1008,8 +994,7 @@ bool RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     // This zero is the ONLY write to Field_0x24c. It still travels -- see the note on the
     // struct.
     wire->Field_0x24c = 0;
-    // HullStatus is a float; the sender moves its four bytes as a dword.
-    wire->HullStatusBits = BitCast<unsigned int>(source->HullStatus);
+    wire->HullStatus = source->HullStatus;
     wire->NumKills = (unsigned int)source->NumKills;
     wire->NumMissionFailures = (unsigned int)source->NumMissionFailures;
     wire->NumMissionSuccesses = (unsigned int)source->NumMissionSuccesses;
@@ -1069,7 +1054,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
     dest->BaseID = wire->BaseID;
     dest->LocationID = wire->LocationID;
     dest->SystemID = wire->SystemID;
-    std::memcpy(&dest->HullStatus, &wire->HullStatusBits, sizeof(dest->HullStatus));
+    dest->HullStatus = wire->HullStatus;
     dest->NumKills = (int)wire->NumKills;
     dest->NumMissionFailures = (int)wire->NumMissionFailures;
     dest->NumMissionSuccesses = (int)wire->NumMissionSuccesses;
@@ -1312,7 +1297,7 @@ void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source)
         to->VoiceID = from->VoiceID;
         to->Rank = from->Rank;
         to->Field_0x24c = from->Field_0x24c;
-        to->HullStatusBits = from->HullStatusBits;
+        to->HullStatus = from->HullStatus;
         to->NumKills = from->NumKills;
         to->NumMissionFailures = from->NumMissionFailures;
         to->NumMissionSuccesses = from->NumMissionSuccesses;

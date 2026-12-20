@@ -87,20 +87,14 @@ void CServerLaunchPacket::Dump(std::ostream& out) const
 
 // ---------------------------------------------------------------------------
 // ch2 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED
-//
-// The second value is the double that ServerTimeLo and ServerTimeHi hold together. The
-// payload struct keeps it as two dwords because sender and receiver move it that way; this
-// is the only place that treats the pair as one scalar.
 // ---------------------------------------------------------------------------
 // Retail: 0x06dac020
 void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const
 {
-    double time = 0.0;
-    ::memcpy(&time, &Wire.ServerTimeLo, sizeof(time));
     out << "   RepInstance: ";
     out << Wire.VibeHandle;
     out << " time: ";
-    out << time;
+    out << Wire.ServerTime;
     out << RPC_DUMP_EOL;
 }
 
@@ -165,7 +159,7 @@ void CClientRequestLaunchPacket::Dump(std::ostream& out) const
 // Retail: 0x06dafab0
 void CRPCCharacterIDPacket::Dump(std::ostream& out) const
 {
-    const void* character = static_cast<const void*>(CharacterID);
+    const void* character = static_cast<const void*>(&CharID);
     out << "   Character: ";
     out << character;                                         // the ADDRESS
     out << RPC_DUMP_EOL;

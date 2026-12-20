@@ -49,7 +49,6 @@ struct RPCEmbeddedListNode
 // node sizes 0x0c, 0x10, 0x14 and 0x50 alike.
 struct RPCEmbeddedListHeader
 {
-    unsigned char Allocator;
     RPCEmbeddedListNode* Head;     // the sentinel node
     unsigned int Size;
 };
@@ -59,7 +58,6 @@ struct RPCEmbeddedListHeader
 void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize)
 {
     RPCEmbeddedListHeader* header = static_cast<RPCEmbeddedListHeader*>(listHeader);
-    header->Allocator = 0;
     RPCEmbeddedListNode* sentinel =
         static_cast<RPCEmbeddedListNode*>(::operator new(nodeSize));
     sentinel->Next = sentinel;

@@ -119,11 +119,11 @@ namespace
 // ===========================================================================
 // ch3 0x03 FLPACKET_CLIENT_MUNCOLLISION --
 // IServer::SPMunitionCollision(SPMunitionCollisionInfo const&, uint).
-// Identity mapping; the only narrow field is SubObjID, a word on both sides.
+// The payload is the argument record; its pad stays zero.
 // ===========================================================================
 bool Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info)
 {
-    PayloadClientMunCollision& wire = packet.Wire;
+    SPMunitionCollisionInfo& wire = packet.Wire;
     wire.ProjectileArchID = info.ProjectileArchID;
     wire.AttackerID = info.AttackerID;
     wire.ObjectID = info.ObjectID;
@@ -140,17 +140,7 @@ namespace
     bool DeliverMunCollision(const CClientMunitionCollisionPacket& packet, IServer* server,
                              unsigned int sessionID)
     {
-        const PayloadClientMunCollision& wire = packet.Wire;
-        SPMunitionCollisionInfo info;
-        info.ProjectileArchID = wire.ProjectileArchID;
-        info.AttackerID = wire.AttackerID;
-        info.ObjectID = wire.ObjectID;
-        info.SubObjID = wire.SubObjID;
-        info.Pad_0x0e = 0;
-        info.HitPosX = wire.HitPosX;
-        info.HitPosY = wire.HitPosY;
-        info.HitPosZ = wire.HitPosZ;
-        server->SPMunitionCollision(info, sessionID);
+        server->SPMunitionCollision(packet.Wire, sessionID);
         return true;
     }
 } // namespace
@@ -330,15 +320,12 @@ namespace
 } // namespace
 
 // ===========================================================================
-// ch3 0x06 SELECTCHARACTER / 0x3a DESTROYCHAR -- the payload IS the CharacterID, and
-// the receiver hands the payload straight to the method.
-//
-// The senders (and SAVEGAME's) call Common's CharacterID::operator= into the payload, no
-// size test in front.
+// ch3 0x06 SELECTCHARACTER / 0x3a DESTROYCHAR -- the payload is the CharacterID, and the
+// receiver hands it straight to the method.
 // ===========================================================================
 bool Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
 {
-    *reinterpret_cast<CharacterID*>(packet.CharacterID) = charID;
+    packet.CharID = charID;
     return true;
 }
 
@@ -348,14 +335,14 @@ namespace
     bool DeliverCharacterSelect(const CClientSelectCharacterPacket& packet,
                                 IServer* server, unsigned int sessionID)
     {
-        server->CharacterSelect(*reinterpret_cast<const CharacterID*>(packet.CharacterID), sessionID);
+        server->CharacterSelect(packet.CharID, sessionID);
         return true;
     }
 
     bool DeliverDestroyCharacter(const CClientDestroyCharacterPacket& packet,
                                  IServer* server, unsigned int sessionID)
     {
-        server->DestroyCharacter(*reinterpret_cast<const CharacterID*>(packet.CharacterID), sessionID);
+        server->DestroyCharacter(packet.CharID, sessionID);
         return true;
     }
 } // namespace
@@ -399,16 +386,15 @@ namespace
 } // namespace
 
 // ===========================================================================
-// ch3 0x0c OBJCOLLISION -- the wire carries the target's pair of SPObjCollisionInfo
-// first.
+// ch3 0x0c OBJCOLLISION -- the payload is the argument record; its pads stay zero.
 // ===========================================================================
 bool Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
 {
-    PayloadClientObjCollision& wire = packet.Wire;
-    wire.TargetID = info.TargetID;
-    wire.TargetSubObjID = info.TargetSubObjID;
+    SPObjCollisionInfo& wire = packet.Wire;
     wire.SourceID = info.SourceID;
     wire.SourceSubObjID = info.SourceSubObjID;
+    wire.TargetID = info.TargetID;
+    wire.TargetSubObjID = info.TargetSubObjID;
     wire.DamageBits = info.DamageBits;
     return true;
 }
@@ -419,16 +405,7 @@ namespace
     bool DeliverObjCollision(const CClientObjectCollisionPacket& packet, IServer* server,
                              unsigned int sessionID)
     {
-        const PayloadClientObjCollision& wire = packet.Wire;
-        SPObjCollisionInfo info;
-        info.SourceID = wire.SourceID;
-        info.SourceSubObjID = wire.SourceSubObjID;
-        info.Pad_0x06 = 0;
-        info.TargetID = wire.TargetID;
-        info.TargetSubObjID = wire.TargetSubObjID;
-        info.Pad_0x0e = 0;
-        info.DamageBits = wire.DamageBits;
-        server->SPObjCollision(info, sessionID);
+        server->SPObjCollision(packet.Wire, sessionID);
         return true;
     }
 } // namespace
@@ -452,11 +429,10 @@ namespace
                                      IServer* server, unsigned int sessionID)
     {
         const PayloadClientBadLandsObjCollision& wire = packet.Wire;
-        SPBadLandsObjCollisionInfo info;
+        SPBadLandsObjCollisionInfo info = {};
         info.BadLandsObjID = wire.BadLandsObjID;
         info.ObjectID = wire.ObjectID;
         info.SubObjID = wire.SubObjID;
-        info.Pad_0x0a = 0;
         server->SPBadLandsObjCollision(info, sessionID);
         return true;
     }
@@ -647,7 +623,7 @@ namespace
 // its terminator; description must not be null.
 bool Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description)
 {
-    *reinterpret_cast<CharacterID*>(packet.Wire.CharID) = charID;
+    packet.Wire.CharID = charID;
     const unsigned int count = RPCWideLength(description) + 1;
     wchar_t* const block =
         static_cast<wchar_t*>(RPCCopyBlock(description, count * (unsigned int)sizeof(wchar_t)));
@@ -668,23 +644,20 @@ namespace
                          unsigned int sessionID)
     {
         const wchar_t* description = packet.Wire.Description;
-        server->SaveGame(*reinterpret_cast<const CharacterID*>(packet.Wire.CharID), description, sessionID);
+        server->SaveGame(packet.Wire.CharID, description, sessionID);
         return true;
     }
 } // namespace
 
 // ===========================================================================
-// ch3 0x20 MINEASTEROID -- IServer::MineAsteroid. The receiver rebuilds the Vector on its
-// own stack between the first and the last three dwords.
+// ch3 0x20 MINEASTEROID -- IServer::MineAsteroid.
 // ===========================================================================
 bool Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
           unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity)
 {
     PayloadClientMineAsteroid& wire = packet.Wire;
     wire.SystemID = systemID;
-    wire.PositionX = position.x;
-    wire.PositionY = position.y;
-    wire.PositionZ = position.z;
+    wire.Position = position;
     wire.LootID = lootID;
     wire.SecondaryLoot = secondaryLoot;
     wire.Quantity = quantity;
@@ -698,8 +671,7 @@ namespace
                              unsigned int sessionID)
     {
         const PayloadClientMineAsteroid& wire = packet.Wire;
-        const Vector position = {wire.PositionX, wire.PositionY, wire.PositionZ};
-        server->MineAsteroid(wire.SystemID, position, wire.LootID, wire.SecondaryLoot,
+        server->MineAsteroid(wire.SystemID, wire.Position, wire.LootID, wire.SecondaryLoot,
                              wire.Quantity, sessionID);
         return true;
     }

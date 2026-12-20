@@ -31,10 +31,10 @@
 // ===========================================================================
 // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
 // ===========================================================================
-// The IClient sender's record (CommonUpdateObjectInfo).
+// The payload is the IClient sender's record (CommonUpdateObjectInfo); its pad stays zero.
 bool Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 {
-    PayloadCommonUpdateObject& wire = packet.Wire;
+    CommonUpdateObjectInfo& wire = packet.Wire;
     wire.State = info.State;
     wire.ObjectID = info.ObjectID;
     wire.Position = info.Position;
@@ -45,10 +45,10 @@ bool Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 }
 
 // The IServer sender's record (IServerImpl::SPObjUpdate): the fields copy across by name, the
-// double Timestamp narrowed to float and ThrottleBits copied bit for bit into Throttle.
+// double Timestamp narrowed to float. SPObjUpdateInfo holds the throttle as float bits.
 bool Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
 {
-    PayloadCommonUpdateObject& wire = packet.Wire;
+    CommonUpdateObjectInfo& wire = packet.Wire;
     wire.State = info.State;
     wire.ObjectID = info.ObjectID;
     wire.Position = info.Position;
@@ -64,24 +64,16 @@ namespace
     bool DeliverUpdateObject(const CCommonUpdateObjectPacket& packet, IClient* client,
                              IChatClient*)
     {
-        const PayloadCommonUpdateObject& wire = packet.Wire;
-        CommonUpdateObjectInfo info = {};
-        info.ObjectID = wire.ObjectID;
-        info.Orientation = wire.Orientation;
-        info.Position = wire.Position;
-        info.Timestamp = wire.Timestamp;
-        info.Throttle = wire.Throttle;
-        info.State = wire.State;
-        client->SendCommonUpdateObject(LOCAL_CLIENT_ID, info);
+        client->SendCommonUpdateObject(LOCAL_CLIENT_ID, packet.Wire);
         return true;
     }
 
-    // SPObjUpdate: the wire float Timestamp is widened into the record's double, and Throttle
-    // is copied bit for bit into ThrottleBits.
+    // SPObjUpdate: the float Timestamp is widened into the record's double, and Throttle is
+    // stored as float bits in ThrottleBits.
     bool DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
                                      unsigned int sessionID)
     {
-        const PayloadCommonUpdateObject& wire = packet.Wire;
+        const CommonUpdateObjectInfo& wire = packet.Wire;
         SPObjUpdateInfo info = {};
         info.ObjectID = wire.ObjectID;
         info.Orientation = wire.Orientation;
@@ -98,60 +90,27 @@ namespace
 // ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
 // The argument struct is FireWeaponInfo (see IServerTypes.h).
 // ===========================================================================
-// The hardpoint ids are copied into a block the packet owns; an empty list leaves the
-// constructor's null triple.
+// The payload is the argument record; the packet holds its own copy of the hardpoint ids.
 bool Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info)
 {
-    PayloadCommonFireWeapon& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    wire.TargetPos = info.TargetPos;
-    const unsigned int count = (unsigned int)info.Hardpoints.size();
-    if (count != 0)
-    {
-        unsigned short* block = static_cast<unsigned short*>(
-            RPCCopyBlock(info.Hardpoints.data(), count * 2));
-        if (block == nullptr)
-        {
-            return false;
-        }
-        wire.Hardpoints.Begin = block;
-        wire.Hardpoints.End = block + count;
-        wire.Hardpoints.Cap = block + count;
-    }
+    packet.Wire = info;
     return true;
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The FIREWEAPON record of both directions: the object id and target position copied from
-    // the payload, then the hardpoint list assigned as a vector (an empty source leaves it
-    // empty, otherwise one block of count*2 bytes holds a COPY, never the packet's block). The
-    // record's destructor frees the copy after the call.
-    FireWeaponInfo ToInfo(const PayloadCommonFireWeapon& wire)
-    {
-        FireWeaponInfo info;
-        info.ObjectID = wire.ObjectID;
-        info.TargetPos = wire.TargetPos;
-        const unsigned int count = wire.Hardpoints.Count();
-        if (count != 0)
-        {
-            info.Hardpoints.assign(wire.Hardpoints.Begin, wire.Hardpoints.Begin + count);
-        }
-        return info;
-    }
-
     bool DeliverFireWeapon(const CCommonFireWeaponPacket& packet, IClient* client,
                            IChatClient*)
     {
-        client->SendCommonFireWeapon(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
+        client->SendCommonFireWeapon(LOCAL_CLIENT_ID, packet.Wire);
         return true;
     }
 
     bool DeliverFireWeaponToServer(const CCommonFireWeaponPacket& packet, IServer* server,
                                    unsigned int sessionID)
     {
-        server->FireWeapon(sessionID, ToInfo(packet.Wire));
+        server->FireWeapon(sessionID, packet.Wire);
         return true;
     }
 } // namespace
@@ -159,12 +118,13 @@ namespace
 // ===========================================================================
 // ch1 op 0x04 FLPACKET_COMMON_SETTARGET
 // ===========================================================================
+// The payload is the argument record; its pads stay zero.
 bool Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
 {
-    PayloadCommonSetTarget& wire = packet.Wire;
+    SetTargetInfo& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
-    wire.TargetObjectID = info.TargetObjectID;
     wire.SubObjID = info.SubObjID;
+    wire.TargetObjectID = info.TargetObjectID;
     wire.TargetSubObjID = info.TargetSubObjID;
     return true;
 }
@@ -172,29 +132,17 @@ bool Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
 // Helpers local to this file.
 namespace
 {
-    // The SETTARGET record of both directions. The wire packs both ids first, SetTargetInfo
-    // interleaves them.
-    SetTargetInfo ToInfo(const PayloadCommonSetTarget& wire)
-    {
-        SetTargetInfo info = {};
-        info.ObjectID = wire.ObjectID;
-        info.SubObjID = wire.SubObjID;
-        info.TargetObjectID = wire.TargetObjectID;
-        info.TargetSubObjID = wire.TargetSubObjID;
-        return info;
-    }
-
     bool DeliverSetTarget(const CCommonSetTargetPacket& packet, IClient* client,
                           IChatClient*)
     {
-        client->SendCommonSetTarget(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
+        client->SendCommonSetTarget(LOCAL_CLIENT_ID, packet.Wire);
         return true;
     }
 
     bool DeliverSetTargetToServer(const CCommonSetTargetPacket& packet, IServer* server,
                                   unsigned int sessionID)
     {
-        server->SetTarget(sessionID, ToInfo(packet.Wire));
+        server->SetTarget(sessionID, packet.Wire);
         return true;
     }
 
@@ -202,8 +150,8 @@ namespace
     // ch1 op 0x05 FLPACKET_COMMON_CHATMSG
     // The only channel-1 type that goes to the chat client rather than to IClient.
     // ===========================================================================
-    // Only a non-null body with a non-zero size is copied; otherwise Size and Buffer keep the
-    // constructor's zeros.
+    // Only a non-null body with a non-zero size is copied; otherwise Size and Buffer stay
+    // zero.
     bool FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
     {
         if (data != nullptr && size != 0)
@@ -796,8 +744,7 @@ bool Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, co
     return true;
 }
 
-// IServerImpl::PopUpDialog sends the clicked button only; the FmtStr fields keep the
-// constructor's zeros.
+// IServerImpl::PopUpDialog sends the clicked button only; the FmtStr fields stay zero.
 bool Fill(CCommonPopUpDialogPacket& packet, ServerBound, PopUpButton buttons)
 {
     packet.Wire.Buttons = (unsigned int)buttons;
@@ -832,60 +779,31 @@ namespace
 // ===========================================================================
 // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
 // ===========================================================================
-// The packet owns a copy of the target IDs until delivery completes; an empty list leaves the
-// constructor's null triple.
+// The payload is the argument record; its pad stays zero, and the packet holds its own copy
+// of the target ids.
 bool Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
 {
-    PayloadCommonTractorObjects& wire = packet.Wire;
+    TractorObjectsInfo& wire = packet.Wire;
     wire.ObjectID = info.ObjectID;
     wire.TractorEquipID = info.TractorEquipID;
-    const unsigned int count = (unsigned int)info.TargetIDs.size();
-    if (count != 0)
-    {
-        unsigned int* block = static_cast<unsigned int*>(
-            RPCCopyBlock(info.TargetIDs.data(), count * 4));
-        if (block == nullptr)
-        {
-            return false;
-        }
-        wire.TargetIDs.Begin = block;
-        wire.TargetIDs.End = block + count;
-        wire.TargetIDs.Cap = block + count;
-    }
+    wire.TargetIDs = info.TargetIDs;
     return true;
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The TRACTOROBJECTS record of both directions: the object id and the tractor equip id
-    // from the payload, then the target list assigned as a vector<uint> (an empty source leaves
-    // it empty, otherwise one block of count*4 bytes holds a COPY). The record's destructor
-    // frees the copy after the call.
-    TractorObjectsInfo ToInfo(const PayloadCommonTractorObjects& wire)
-    {
-        TractorObjectsInfo info = {};
-        info.ObjectID = wire.ObjectID;
-        info.TractorEquipID = wire.TractorEquipID;
-        const unsigned int count = wire.TargetIDs.Count();
-        if (count != 0)
-        {
-            info.TargetIDs.assign(wire.TargetIDs.Begin, wire.TargetIDs.End);
-        }
-        return info;
-    }
-
     bool DeliverTractorObjects(const CCommonTractorObjectsPacket& packet,
                                IClient* client, IChatClient*)
     {
-        client->SendCommonTractorObjects(LOCAL_CLIENT_ID, ToInfo(packet.Wire));
+        client->SendCommonTractorObjects(LOCAL_CLIENT_ID, packet.Wire);
         return true;
     }
 
     bool DeliverTractorObjectsToServer(const CCommonTractorObjectsPacket& packet,
                                        IServer* server, unsigned int sessionID)
     {
-        server->TractorObjects(sessionID, ToInfo(packet.Wire));
+        server->TractorObjects(sessionID, packet.Wire);
         return true;
     }
 } // namespace

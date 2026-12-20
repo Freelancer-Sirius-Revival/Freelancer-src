@@ -28,10 +28,9 @@
 // 1. The VC6 std::list layout
 // ===========================================================================
 //
-//   header = { allocator (1 byte, padded to 4), Node* Head, size_t Size }
+//   header = { Node* Head, size_t Size }
 //   node   = { Node* Next, Node* Prev, T Value }
 //
-// The allocator byte is a copy of an uninitialised temporary; nothing reads it back.
 // SETCOLLISIONGROUPS / REQCOLLISIONGROUPS carry exactly one header as their payload: the
 // list header IS the payload.
 //
@@ -48,7 +47,7 @@
 //
 //   ArchID        <- EquipDesc::ArchID
 //   Count         <- EquipDesc::Count
-//   Health        <- EquipDesc::Health (a float, x87)
+//   Health        <- EquipDesc::Health (a float)
 //   ID            <- EquipDesc::ID, 16 bits
 //   Equipped      <- EquipDesc::Equipped, 8 bits
 //   Mission       <- EquipDesc::Mission -- only the CHARACTERINFO sender fills it;
@@ -77,7 +76,7 @@ class CRPCEquipListPacket;
 // ===========================================================================
 
 // One node of a VC6 list whose value is a CollisionGroupDesc. The value is copied as a
-// whole 8-byte record, so its pad and the health's bit pattern travel unchanged.
+// whole record.
 struct RPCCollisionGroupNode
 {
     RPCCollisionGroupNode* Next;
@@ -88,7 +87,6 @@ struct RPCCollisionGroupNode
 // The list header. For the two COLLISIONGROUPS types this struct IS the payload.
 struct RPCCollisionGroupList
 {
-    unsigned char Allocator;        // VC6 allocator<T>: one byte, never read back
     RPCCollisionGroupNode* Head;   // dummy node; next == prev == itself when empty
     unsigned int Size;
 
@@ -120,7 +118,6 @@ struct RPCEquipWireNode
 // The header of the equipment list. Same shape as the collision-group one.
 struct RPCEquipWireListHeader
 {
-    unsigned char Allocator;
     RPCEquipWireNode* Head;
     unsigned int Size;
 };
@@ -273,8 +270,8 @@ __declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* 
 // ===========================================================================
 // The reputation relation list (ch2 0x29 SETREPUTATION, 0x2b SETGROUPFEELINGS)
 //
-// std::list<RPCRelation*>: each node's value is a POINTER to a separately allocated
-// pair. The sender makes one push_back per element, each allocating a FRESH value.
+// std::list<Reputation::Relation*>: each node's value is a POINTER to a separately
+// allocated relation. The sender makes one push_back per element, each allocating a FRESH value.
 //
 // The list header sits INSIDE the payload, so these take the header, not the packet.
 // ===========================================================================
@@ -284,7 +281,7 @@ __declspec(dllexport) const RPCLootWireList* RPCPacketLootList(const CDAPacket* 
 
 // One new block for the value, one for the node, link at the tail, ++size. False when either
 // cannot be allocated (memory exhausted); nothing is linked then.
-bool RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value);
+bool RPCRelationListPushBack(RPCRelationList* list, const ::Reputation::Relation& value);
 
 // ===========================================================================
 // The mission-objective record list (ch2 0x35 SETMISSIONOBJECTIVES)
@@ -518,15 +515,9 @@ struct PayloadServerCreateShip
 {
     RPCCreateObjectWire Header;    // the shared head; the tail follows it
     unsigned char UsingTradelane;
-    unsigned int VelXBits;        // <- Velocity.x
-    float VelY;               // <- Velocity.y
-    float VelZ;               // <- Velocity.z
-    unsigned int AngVelXBits;        // <- AngularVelocity.x
-    float AngVelY;               // <- AngularVelocity.y
-    float AngVelZ;               // <- AngularVelocity.z
-    // A FLOAT: the encoder quantizes it with the 127.0 scale and the decoder sign-extends
-    // the byte back through 1/127. Sender and receiver only ever move it as a dword.
-    float Throttle;               // [-1,+1], one quantized byte
+    Vector Velocity;
+    Vector AngularVelocity;
+    float Throttle;               // [-1,+1]
     // OwnerPlayer is the wire's own discriminator as well as a value: the encoder sets flag
     // bit 0x04 from `ownerPlayer != 0` and only then ships its LOW BYTE plus groupID --
     // and the display name instead of the two FmtStrs.
@@ -618,9 +609,7 @@ struct RPCCharacterInfoWireRecord
     // packet-bound copy carry it like any other dword. Same class as
     // PayloadServerSendComm::ReceiverIsOwnShip.
     unsigned int Field_0x24c;
-    // The encoder reads it as a float (x87) but the decoder and sender move it as a raw
-    // dword, so the decomp keeps the bit pattern.
-    unsigned int HullStatusBits;
+    float HullStatus;
     unsigned int NumKills;
     unsigned int NumMissionFailures;
     unsigned int NumMissionSuccesses;
@@ -651,7 +640,6 @@ struct RPCCharacterInfoWireNode
 };
 struct RPCCharacterInfoWireList
 {
-    unsigned char Allocator;
     RPCCharacterInfoWireNode* Head;
     unsigned int Size;
 

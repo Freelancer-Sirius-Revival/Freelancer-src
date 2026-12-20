@@ -342,7 +342,6 @@ public:
         SendToClient<CServerSetShipArchPacket>(clientID, FLPACKET_SERVER_SETSHIPARCH, shipArchID);
     }
 
-    // The float's bits are copied.
     // Retail: 0x06d88420
     void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override
     {
