@@ -275,6 +275,60 @@ def build_guard_test(force: bool = False) -> Path:
     return exe_path
 
 
+TEST_PLUGIN_DIR = PACKAGE_DIR / "test_plugins"
+
+
+def build_test_plugin(name: str, force: bool = False) -> Path:
+    """fl_probe_<name>.dll from test_plugins/<name>.cpp: a DLL of the probe's tests (a plugin of
+    the plugin interface, or a DLL a plugin loader must refuse). Every test_plugins/<lib>.def
+    becomes the import library <lib>.lib the source may link with (#pragma comment(lib))."""
+    if not re.fullmatch(r"[A-Za-z0-9_]+", name):
+        raise ValueError(f"test_plugin name must be letters, digits and _: {name!r}")
+    cpp_path = TEST_PLUGIN_DIR / f"{name}.cpp"
+    if not cpp_path.is_file():
+        raise FileNotFoundError(f"test_plugin source not found: {cpp_path}")
+    out_dir = BUILD_DIR / "test_plugins"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dll_path = out_dir / f"fl_probe_{name}.dll"
+    defs = sorted(TEST_PLUGIN_DIR.glob("*.def"))
+    sources = [cpp_path, *defs, *REPO_ROOT.glob("src/include/Decomp/*.h")]
+    if not force and dll_path.is_file() and dll_path.stat().st_mtime >= max(p.stat().st_mtime for p in sources):
+        return dll_path
+    lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1']
+    for def_path in defs:
+        lines.append(f'lib /nologo /machine:x86 /def:"{def_path}" /out:"{out_dir / (def_path.stem + ".lib")}" '
+                     "|| exit /b 1")
+    lines.append(
+        "cl /nologo /LD /std:c++17 /arch:IA32 /MD /O2 /W4 /EHsc /DWIN32 /D_CRT_SECURE_NO_WARNINGS "
+        f'/I"{REPO_ROOT / "src/include"}" /Fo"{out_dir / (name + ".obj")}" "{cpp_path}" '
+        f'/Fe"{dll_path}" /link /LIBPATH:"{out_dir}"')
+    build_cmd = out_dir / f"_build_{name}.cmd"
+    build_cmd.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
+    res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
+                         capture_output=True, text=True, check=False, timeout=120)
+    if res.returncode != 0 or not dll_path.is_file():
+        raise RuntimeError(f"Building {dll_path.name} failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+    return dll_path
+
+
+def resolve_test_plugins(entries: list[str], force: bool = False) -> list[tuple[Path, Path]]:
+    """`test_plugin = <name>` (fl_probe_<name>.dll beside the staged EXE) or `test_plugin =
+    <name> -> <path>` (a path below the staged bin folder, such as plugins/x.dll): builds the
+    DLL (build_test_plugin) and returns (built file, staged place)."""
+    resolved: list[tuple[Path, Path]] = []
+    staging_bin = (STAGING_DIR / "bin").resolve()
+    for entry in entries:
+        name, _, dst_raw = (p.strip() for p in entry.partition("->"))
+        dll = build_test_plugin(name, force)
+        dst_rel = Path((dst_raw or dll.name).replace("\\", "/"))
+        parts = [p.lower() for p in dst_rel.parts]
+        if dst_rel.is_absolute() or not parts or ".." in parts or not parts[-1].endswith(".dll") or \
+                not parts[-1].startswith("fl_probe_"):
+            raise ValueError(f"test_plugin place must be a relative path to a fl_probe_*.dll: {entry!r}")
+        resolved.append((dll, staging_bin / dst_rel))
+    return resolved
+
+
 def build_idle_connect(force: bool = False) -> Path:
     """idle_connect.exe: DirectPlay 8 connections to the run's FLServer that never log in."""
     cpp_path = PACKAGE_DIR / "idle_connect.cpp"
@@ -368,6 +422,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
     stage_files: list[str] = []
     exe_files: list[str] = []
+    test_plugins: list[str] = []
     settings_lines: list[str] = []
     data_files: list[tuple[str, str]] = []
     ini_lines: list[tuple[str, str]] = []
@@ -401,6 +456,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 stage_files.append(val)
             elif key_l == "exe_file":
                 exe_files.append(val)
+            elif key_l == "test_plugin":
+                test_plugins.append(val)
             elif key_l == "decomp_extended":
                 settings_lines.append(val)
             elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace"):
@@ -424,6 +481,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         "probe": probe_meta,
         "stage_files": stage_files,
         "exe_files": exe_files,
+        "test_plugins": test_plugins,
         "settings_lines": settings_lines,
         "data_files": data_files,
         "ini_lines": ini_lines,
@@ -1198,6 +1256,7 @@ _HOST_KEY_RE = re.compile(r"^[\s;]*(hostname|host|server|listserver|address|url|
 _DOMAIN_RE = re.compile(
     r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|info|biz|io|de|uk|ru|fr|us|eu|co|gg|tv|cc|edu|gov)\b", re.I)
 _URL_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://", re.I)
+_SECTION_RE = re.compile(r"^\s*\[([^\]]*)\]")
 
 
 def is_loopback_name(name: str) -> bool:
@@ -1216,15 +1275,20 @@ def is_local_name(name: str, own: set[str]) -> bool:
 def find_outside_hosts(text: str, own: set[str] | None = None) -> list[str]:
     """Everything in a configuration text that can name a host other than loopback and this
     machine's own addresses: IPv4 literals, values of host-like keys (commented ones included),
-    domain names and URLs."""
+    domain names and URLs. The keys of a [Plugins] section (decomp_extended.ini) name plugins,
+    not hosts."""
     own = own or set()
     found: list[str] = []
+    section = ""
     for number, line in enumerate(text.splitlines(), 1):
+        header = _SECTION_RE.match(line)
+        if header:
+            section = header.group(1).strip().lower()
         for match in _IPV4_RE.finditer(line):
             if all(int(g) <= 255 for g in match.groups()) and not is_local_name(match.group(0), own):
                 found.append(f"line {number}: {match.group(0)}")
         key = _HOST_KEY_RE.match(line)
-        if key and not is_local_name(key.group(2), own):
+        if key and section != "plugins" and not is_local_name(key.group(2), own):
             found.append(f"line {number}: {key.group(1)} = {key.group(2)}")
         found.extend(f"line {number}: {m.group(0)}" for m in _DOMAIN_RE.finditer(line))
         found.extend(f"line {number}: URL {line.strip()[:80]!r}" for _ in _URL_RE.finditer(line))
@@ -1413,6 +1477,24 @@ def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
             time.sleep(pause)
 
 
+def stage_plugin_folder(repo_bin: Path, staging_bin: Path) -> None:
+    """The DLLs and PDBs of bin/plugins (FLHook's own plugins) into the staged bin/plugins; a
+    staged DLL or PDB that bin/plugins no longer has is removed. Other files of the staged folder
+    (a test's DLL is removed after its run) stay."""
+    source = repo_bin / "plugins"
+    target = staging_bin / "plugins"
+    wanted = {entry.name.lower(): entry for entry in source.iterdir()
+              if entry.is_file() and entry.suffix.lower() in (".dll", ".pdb")} if source.is_dir() else {}
+    if target.is_dir():
+        for entry in target.iterdir():
+            if entry.is_file() and entry.suffix.lower() in (".dll", ".pdb") and entry.name.lower() not in wanted:
+                entry.unlink()
+    if wanted:
+        target.mkdir(parents=True, exist_ok=True)
+        for entry in wanted.values():
+            copy_if_newer(entry, target / entry.name)
+
+
 def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool | str = False,
                     lockable: bool = True) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
@@ -1439,6 +1521,7 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
     if not same_source:
         source_marker.unlink(missing_ok=True)
     stage_bin_files(repo_bin, staging_bin, same_source)
+    stage_plugin_folder(repo_bin, staging_bin)
     source_marker.write_text(source_text, encoding="utf-8")
 
     shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
@@ -2214,7 +2297,13 @@ def summarize_mp_server(server: MultiplayerServer, checks: list[tuple[str, str]]
     events = read_probe_events_partial(server.log_path)
     server_allow, checks = split_net_allow(checks)
     guard = net_guard_result(events, allow + server_allow)
+    # server.spew.contains / lacks / once: lines of FLServer's console log (the server's log
+    # lines, plugin lines included).
+    spew_checks = [(k, v) for k, v in checks if k in SPEW_KEYS]
+    checks = [(k, v) for k, v in checks if k not in SPEW_KEYS]
     expect_results = check_expectations(events, checks)
+    expect_results += [dict(result, key="server." + result["key"])
+                       for result in check_spew(server.console_path, spew_checks)]
     kinds = {ev.get("event") for ev in events}
     missing = [name for name in ("dll_attach", "net_guard", "dplay_host", "server_first_frame")
                if name not in kinds]
@@ -2551,6 +2640,7 @@ def _run_scenario(
     mp_admin = parse_mp_admin(probe_meta, multiplayer)
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
+    stage_files += resolve_test_plugins(parsed["test_plugins"], force_build)
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
     # data_prepend / data_insert / data_replace of the scenario), for a comparison with the stock data.
     data_entries = parsed["data_files"]
@@ -2860,7 +2950,9 @@ def _run_scenario(
             disturbance = disturber.stop()
         if muter is not None:
             audio_sessions_muted = muter.stop()
-        remove_staged_files(staged_extra)
+        # FLServer may hold a staged file (a plugin DLL) until it has stopped.
+        if server is None:
+            remove_staged_files(staged_extra)
         if server_ini is not None and server_ini.exists():
             shutil.copy2(server_ini, log_dir / f"{file_stem}.server_freelancer.ini")
             server_ini.unlink()
@@ -2879,6 +2971,7 @@ def _run_scenario(
         if server is not None:
             firewall_prompts = security_alert_windows()
             server.stop()
+            remove_staged_files(staged_extra)
             remove_mp_user_dirs(log_dir)
         elif perf_backup is not None:
             perf_path.parent.mkdir(parents=True, exist_ok=True)
