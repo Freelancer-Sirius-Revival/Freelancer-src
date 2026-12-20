@@ -34,6 +34,7 @@ namespace
                         int* outCount);
 
     void RebaseFaceIndices(FaceGroup* group);
+    void ReadGroupIndices(FaceGroup* group, IFileSystem* child);
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
     void DropFileSystem(IFileSystem** slot);
     void NegateVec3(const Vector* source, Vector* dest);
@@ -68,6 +69,14 @@ namespace
             return false;
         }
 
+        ReadGroupIndices(group, child);
+        return true;
+    }
+
+    // The group's triangle list: Tristrip_indices expanded, or else Face_indices, rebased to the
+    // group's lowest index.
+    void ReadGroupIndices(FaceGroup* group, IFileSystem* child)
+    {
         UtfNodeView indexNode(child, "Tristrip_indices");
         if (indexNode.Size() != 0)
         {
@@ -87,7 +96,15 @@ namespace
         group->Kind = D3DPT_TRIANGLELIST;
         if (group->IndexCount != 0)
             RebaseFaceIndices(group);
-        return true;
+    }
+
+    // The Count node of Face_groups; a missing or negative count counts as none.
+    int ReadGroupCount(IFileSystem* fs)
+    {
+        int value = 0;
+        if (ReadUtfNode(fs, "Count", &value, sizeof(value)) && value > 0)
+            return value;
+        return 0;
     }
 } // namespace
 
@@ -101,11 +118,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     if (fs->OpenNode("Face_groups") == 0)
         return false;
 
-    // A negative count counts as none.
-    int count = 0;
-    int value = 0;
-    if (ReadUtfNode(fs, "Count", &value, sizeof(value)) && value > 0)
-        count = value;
+    const int count = ReadGroupCount(fs);
     m_FaceGroups.resize((size_t)count);
 
     WIN32_FIND_DATAA findData;

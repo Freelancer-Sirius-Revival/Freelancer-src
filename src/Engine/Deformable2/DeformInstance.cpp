@@ -514,6 +514,30 @@ void CDeformInstance::LinkListNode(IkListNode* node)
     m_ListCount += 1;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The turn about Y a playback starts with: twist radians, or for a negative twist the
+    // heading of the root bone's Z axis in rotation.
+    void ComputeStartHeading(Quaternion* quat, const Matrix& rotation, float twist)
+    {
+        const Vector upAxis = {0.0f, 1.0f, 0.0f};
+        if (twist < 0.0f)
+        {
+            // The bone's Z axis, turned about Y.
+            const float angle = X87Atan2F((double)rotation.e[0][2], (double)rotation.e[2][2]);
+            AxisAngleToQuat(quat, upAxis, angle);
+            return;
+        }
+        const double half = (double)twist * 0.5;
+        quat->w = X87CosF(half);
+        const float scale = (float)(X87Sin(half) / std::sqrt(1.0));
+        quat->x = upAxis.x * scale;
+        quat->y = upAxis.y * scale;
+        quat->z = upAxis.z * scale;
+    }
+} // namespace
+
 // Start playback on the root bone. A negative twist takes the heading from the current pose.
 // Retail: 0x065f41d0
 int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* blendDuration,
@@ -569,24 +593,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     pos.z = bonePos->z + vec.z;
 
     Quaternion quat;
-    const Vector upAxis = {0.0f, 1.0f, 0.0f};
-    const float twist = FloatFromOpaqueDword(heading);
-    if (twist < 0.0f)
-    {
-        // The bone's Z axis, turned about Y.
-        const float angle = X87Atan2F((double)bone->LocalTransform.rotation.e[0][2],
-                                      (double)bone->LocalTransform.rotation.e[2][2]);
-        AxisAngleToQuat(&quat, upAxis, angle);
-    }
-    else
-    {
-        const double half = (double)twist * 0.5;
-        quat.w = X87CosF(half);
-        const float scale = (float)(X87Sin(half) / std::sqrt(1.0));
-        quat.x = upAxis.x * scale;
-        quat.y = upAxis.y * scale;
-        quat.z = upAxis.z * scale;
-    }
+    ComputeStartHeading(&quat, bone->LocalTransform.rotation, FloatFromOpaqueDword(heading));
 
     Transform xform;
     CI3DMathEngine* math = AcquireMathEngine();
