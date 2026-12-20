@@ -462,6 +462,7 @@ Guards of this kind, one row per fix:
 | EngBase.dll, `IChannel::CreateTyped` | After the report of an unknown channel type, the caller's channel owner is used and freed as a channel. | The call fails with -1 after the report. |
 | EngBase.dll, `AnimPlayback::CloneTypedChannels` | An animation track whose map is neither a joint nor an object map, whose `Channel` node fails to load, or whose channel type is unknown crashes `IAnimation2::PlayScript`. | The track gets no playback channel and is reported as not mapped. |
 | EngBase.dll, `IAnimation2::GetNamedDuration`, `GetScriptDuration` | The duration of an animation that has no loaded channel is read through a null pointer. | The duration is -1. |
+| Deformable2.dll, `CMeshArchetype::LoadFaceGroups`, `LoadGeometry` | A `.dfm` index or UV node whose size is not a whole number of entries is read past the end of its buffer. | Only whole entries are read. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

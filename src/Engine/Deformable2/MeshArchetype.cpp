@@ -196,7 +196,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                                 unsigned short* buffer = (unsigned short*)new unsigned char[(size_t)faceCount * 2];
                                 unsigned long got = 0;
                                 if (child->Read((unsigned long)faceHandle, buffer,
-                                                faceBytes, &got, 0) != 0)
+                                                faceCount * 2, &got, 0) != 0)
                                 {
                                     group->IndexCount = faceCount;
                                     group->Indices = buffer;
@@ -345,7 +345,7 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
         const unsigned long indexCount = indexBytes >> 2;
         unsigned char* indices = new unsigned char[(size_t)indexCount * 4];
         unsigned long got = 0;
-        if (fs->Read((unsigned long)indexHandle, indices, indexBytes, &got, 0) != 0)
+        if (fs->Read((unsigned long)indexHandle, indices, indexCount * 4, &got, 0) != 0)
         {
             m_PointIndexCount = (int)indexCount;
             m_PointIndices = (unsigned long*)indices;
@@ -397,9 +397,10 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     const int uvIndexHandle = fs->OpenByDesc(&desc);
     if (uvIndexHandle != -1)
     {
+        // Whole indices only.
         const unsigned long uvIndexBytes =
-            fs->GetSize((unsigned long)uvIndexHandle, 0);
-        unsigned char* uvIndices = new unsigned char[(size_t)((uvIndexBytes >> 2) << 2)];
+            (fs->GetSize((unsigned long)uvIndexHandle, 0) >> 2) << 2;
+        unsigned char* uvIndices = new unsigned char[(size_t)uvIndexBytes];
         unsigned long got = 0;
         if (fs->Read((unsigned long)uvIndexHandle, uvIndices, uvIndexBytes, &got,
                      0) != 0)
@@ -417,7 +418,7 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
         const unsigned long uvCount = uvBytes >> 3;
         unsigned char* uvData = new unsigned char[(size_t)uvCount * 8];
         unsigned long got = 0;
-        if (fs->Read((unsigned long)uvHandle, uvData, uvBytes, &got, 0) != 0)
+        if (fs->Read((unsigned long)uvHandle, uvData, uvCount * 8, &got, 0) != 0)
         {
             this->m_UVCount = (int)uvCount;
             this->m_UVData = uvData;
