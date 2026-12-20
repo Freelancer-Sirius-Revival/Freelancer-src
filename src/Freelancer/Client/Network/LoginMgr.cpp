@@ -77,6 +77,12 @@ namespace
     // The size ReadRegHexString treats as a failed read.
     constexpr DWORD REG_READ_FAILED = 0xffffffff;
 
+    // The login history's text buffers: the decoded text in wide characters and the hex text in
+    // bytes, terminator included. WideToHex writes four hex characters per wide character.
+    constexpr size_t LOGIN_TEXT_CAPACITY = 0x400;
+    constexpr size_t LOGIN_HEX_CAPACITY = 0x400;
+    constexpr size_t HEX_CHARS_PER_WIDE_CHAR = 4;
+
     // The WaitForServerResponse timeouts of every request: the multiplayer dialog opens after
     // the first, the wait ends after the second.
     constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
@@ -106,20 +112,21 @@ namespace
 namespace
 {
     // A REG_SZ value of the top key, decoded by HexToWide into out.
-    // False when the value is missing, not REG_SZ, its size is -1, or the second read does
-    // not return exactly the size the first one reported.
+    // False when the value is missing, not REG_SZ, its size is -1 or too large for the decoded
+    // text, or the second read does not return exactly the size the first one reported.
     // Retail: 0x005b6640
     bool ReadRegHexString(RegKeyStack& keys, std::wstring& out, char const* name)
     {
         DWORD size = 0;
         DWORD type = 0;
         if (RegQueryValueExA(keys.Top(), name, nullptr, &type, nullptr, &size) != ERROR_SUCCESS ||
-            type != REG_SZ || size == REG_READ_FAILED)
+            type != REG_SZ || size == REG_READ_FAILED || size >= LOGIN_TEXT_CAPACITY)
         {
             return false;
         }
 
-        BYTE* const buffer = static_cast<BYTE*>(_alloca((size + 3) & ~3u));
+        // One byte more for a terminator the stored value may lack.
+        BYTE* const buffer = static_cast<BYTE*>(_alloca(size + 1));
         DWORD length = size;
         DWORD type2 = 0;
         LONG const result = RegQueryValueExA(keys.Top(), name, nullptr, &type2, buffer, &length);
@@ -128,11 +135,18 @@ namespace
         {
             return false;
         }
+        buffer[size] = '\0';
 
-        wchar_t wide[0x400];
+        wchar_t wide[LOGIN_TEXT_CAPACITY];
         HexToWide(reinterpret_cast<char const*>(buffer), wide);
         out = wide;
         return true;
+    }
+
+    // The part of text whose hex form fits a LOGIN_HEX_CAPACITY buffer.
+    std::wstring FitHexText(std::wstring const& text)
+    {
+        return text.substr(0, (LOGIN_HEX_CAPACITY - 1) / HEX_CHARS_PER_WIDE_CHAR);
     }
 
     // ForEachFaction's callback; the walk always goes on.
@@ -356,12 +370,13 @@ bool FLoginHistory::Save()
         RegSetValueExA(keys.Top(), "id", 0, REG_DWORD, reinterpret_cast<BYTE const*>(&idValue),
                        sizeof(idValue));
 
-        char accountHex[0x400];
-        WideToHex(it->second.Account.c_str(), accountHex);
+        // A text longer than the hex buffer takes is cut.
+        char accountHex[LOGIN_HEX_CAPACITY];
+        WideToHex(FitHexText(it->second.Account).c_str(), accountHex);
         keys.SetString("account", accountHex);
 
-        char passwordHex[0x400];
-        WideToHex(it->second.Password.c_str(), passwordHex);
+        char passwordHex[LOGIN_HEX_CAPACITY];
+        WideToHex(FitHexText(it->second.Password).c_str(), passwordHex);
         keys.SetString("password", passwordHex);
 
         DWORD timeValue = it->second.Time;
