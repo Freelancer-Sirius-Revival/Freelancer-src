@@ -10,7 +10,7 @@ The implementation is in `src/Engine/Thorn/`. Function comments document origina
 | Script engine and its facets | `ScriptEngine.cpp` |
 | Lua/native boundary and descriptors | `ThornLuaLoadParser.cpp`, `lua32/` |
 | Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp` (event descriptors), `ThornEventPlayback.cpp` (event playback), `ThornEventMath.cpp` (the math helpers of the event playback), `ThornEntity.cpp`, `ThornLight.cpp` (light defaults and conversion), `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
-| Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp` (quaternion and look-at helpers of the paths), `SplineMath.h` |
+| Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp` (quaternion helpers of the paths), `SplineMath.h` |
 
 ## Components
 

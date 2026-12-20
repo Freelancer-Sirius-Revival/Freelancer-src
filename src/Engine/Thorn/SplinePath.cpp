@@ -779,8 +779,8 @@ namespace
             return GR_OK;
         }
 
-        // Position-only paths use the caller's existing X and Y columns to build
-        // the look-at frame. Orientation paths replace the whole rotation.
+        // Position-only paths take the rotation GetOrientationAt gives for the tangent.
+        // Orientation paths take the rotation of the orientation spline.
         Genresult EvaluateTransform(const float* t, float* outXform)
         {
             if (!m_InnerAllocated)
@@ -811,7 +811,9 @@ namespace
             Vector tangent;
             if (!EvalTangent(t, &tangent.x))
                 return GR_GENERIC;
-            BuildLookAtFromTangent(tangent, outXform);
+            Matrix rotation;
+            BuildTangentMatrix(tangent, &rotation);
+            std::memcpy(outXform, &rotation, sizeof(rotation));
             return GR_OK;
         }
 

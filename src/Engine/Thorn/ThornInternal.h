@@ -54,11 +54,10 @@ IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, I
 CI3DMathEngine* AcquireThornMathEngine();
 
 // The quaternion core of the spline paths (SplinePath.cpp): the slerp of quaternion
-// interpolation. The look-at and orientation evaluators built on it are in SplineQuaternion.cpp.
+// interpolation. The orientation evaluator built on it is in SplineQuaternion.cpp.
 void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
     const Quaternion& a, const Quaternion& b, const float* t);
 void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t);
-void BuildLookAtFromTangent(const Vector& tangent, float* outXform);
 // Catmull-Rom quaternion between q1 and q2 at u. No inner math result is tested and
 // the function always succeeds.
 bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,

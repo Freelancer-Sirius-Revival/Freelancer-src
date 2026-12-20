@@ -790,7 +790,6 @@ What the tests do not reach:
 - Scenes run with `SetComContext` only in the `extended` profile; the loader's `SetLoadParser` and `SetSaveParser`, `LoadFromPath`, `SaveToPath` and the editing calls (`AddEntity`, `AddEvent`, `UpdateEntity`, `RemoveEvent`) are not called.
 
 Bugs in `Thorn.dll` the tests show (the logs keep them, so a fix changes the hashes):
-- `GetTransformAt` of a position path (`CV_CRSplinePath`) writes NaN into six of the nine rotation entries.
 - The saved scene text writes `ain` and `aout` of audio animations as a `double` made of the value and a pointer (it prints `0.000000`), and a sub-scene's `start_time` as the low half of a `double`.
 
 The decomp guards five other bugs, and the logs show the guarded results (docs/deviations.md): a path's `Save` stops at the end of the buffer when the point text is longer than `EstimateSize` predicts; `WrapEvaluate` with period 0 or with `INT_MIN` and period -1 returns a value instead of a division fault; `AddKey` and `ReplaceKey` refuse a NaN time; the Hermite curves stay inside their knot array for a NaN time; an orientation path with one point fails `GetTransformAt` and `GetOrientationAt`. The numeric test still gives `Save` a larger buffer and logs how many bytes it wrote, writes only `nan` for a NaN result, and fills the stack with zeros before each Thorn call.
