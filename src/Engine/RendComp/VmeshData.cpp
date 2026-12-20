@@ -25,9 +25,23 @@ namespace
 // VMeshData.
 // ---------------------------------------------------------------------------------------
 
+namespace
+{
+    // The leaf holds its header and the facegroups, indices and vertices the header counts.
+    bool VMeshDataLeafFits(const unsigned char* bytes, unsigned long size)
+    {
+        if (size < sizeof(VmeshDataHeader))
+            return false;
+        const VmeshDataHeader* header = reinterpret_cast<const VmeshDataHeader*>(bytes);
+        const unsigned long needed = (unsigned long)(header->VertexArray() - bytes) +
+                                     (unsigned long)header->Vertices * FvfStride(header->Fvf);
+        return size >= needed;
+    }
+} // namespace
+
 // A CRC hit is AddRef'd and returned. Otherwise the "VMeshData" leaf of the given (per-.vms)
-// file system is read whole; a failed open or read is an ERROR and 0. Old-format leaves (flag
-// bit 0 clear) are refused with a WARNING.
+// file system is read whole; a failed open or read, or a leaf too short for what its header
+// counts, is an ERROR and 0. Old-format leaves (flag bit 0 clear) are refused with a WARNING.
 // Retail: 0x06c2dd20
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 {
@@ -53,6 +67,8 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         unsigned char* buffer = new unsigned char[leafSize];
         unsigned long readCount = 0;
         read = file->Read((unsigned long)handle, buffer, leafSize, &readCount, 0);
+        if (read != 0 && !VMeshDataLeafFits(buffer, leafSize))
+            read = 0;
         if (read != 0)
         {
             size = leafSize;

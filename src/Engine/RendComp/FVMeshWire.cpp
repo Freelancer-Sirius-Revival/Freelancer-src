@@ -277,7 +277,8 @@ unsigned long DACOM_API CFVMeshWire::CInner::Release()
     return 0;
 }
 
-// The wrapper owns the entire VWireData leaf. A failed read leaves the VMeshWire node open.
+// The wrapper owns the entire VWireData leaf. A failed read, or a leaf shorter than its header
+// and the indices it counts, leaves the VMeshWire node open.
 int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
     IFileSystem* file = fileSystem;
@@ -296,6 +297,12 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
         unsigned char* buffer = new unsigned char[size];
         unsigned long readCount = 0;
         read = file->Read((unsigned long)handle, buffer, size, &readCount, 0);
+        if (read != 0 &&
+            (size < sizeof(VwireDataHeader) ||
+             size < sizeof(VwireDataHeader) +
+                        (unsigned long)reinterpret_cast<const VwireDataHeader*>(buffer)->Count *
+                            sizeof(unsigned short)))
+            read = 0;
         if (read != 0)
             blob = buffer;
         else
