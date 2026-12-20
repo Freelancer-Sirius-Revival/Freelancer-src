@@ -123,6 +123,7 @@ struct IRenderableMesh : IDAComponent
 
 struct VmeshRef;
 struct VmeshDataHeader;
+struct VmeshFacegroup;
 
 // VMesh archetype facet queried as IID_IVMeshLibrary.
 // The library component exposes a different facet for the same IID.
@@ -182,6 +183,14 @@ struct VmeshDataHeader
     unsigned short Indices;     // +0x0A
     unsigned short Fvf;         // +0x0C
     unsigned short Vertices;    // +0x0E
+
+    // The arrays that follow the header in the leaf.
+    const VmeshFacegroup* Facegroups() const;
+    VmeshFacegroup* Facegroups();
+    const unsigned short* IndexArray() const;
+    unsigned short* IndexArray();
+    const unsigned char* VertexArray() const;
+    unsigned char* VertexArray();
 };
 
 // VMeshRef record 0x3C. +0x00 unread. +0x04 is the VMeshData CRC.
@@ -228,3 +237,33 @@ static_assert(sizeof(VmeshDataHeader) == 0x10, "VMeshData header 0x10");
 static_assert(sizeof(VmeshRef) == 0x3C, "VMeshRef 0x3C");
 static_assert(sizeof(VmeshFacegroup) == 0xC, "facegroup 0xC");
 static_assert(sizeof(VwireDataHeader) == 0x10, "VWireData header 0x10");
+
+inline const VmeshFacegroup* VmeshDataHeader::Facegroups() const
+{
+    return reinterpret_cast<const VmeshFacegroup*>(this + 1);
+}
+
+inline VmeshFacegroup* VmeshDataHeader::Facegroups()
+{
+    return reinterpret_cast<VmeshFacegroup*>(this + 1);
+}
+
+inline const unsigned short* VmeshDataHeader::IndexArray() const
+{
+    return reinterpret_cast<const unsigned short*>(Facegroups() + FaceGroups);
+}
+
+inline unsigned short* VmeshDataHeader::IndexArray()
+{
+    return reinterpret_cast<unsigned short*>(Facegroups() + FaceGroups);
+}
+
+inline const unsigned char* VmeshDataHeader::VertexArray() const
+{
+    return reinterpret_cast<const unsigned char*>(IndexArray() + Indices);
+}
+
+inline unsigned char* VmeshDataHeader::VertexArray()
+{
+    return reinterpret_cast<unsigned char*>(IndexArray() + Indices);
+}

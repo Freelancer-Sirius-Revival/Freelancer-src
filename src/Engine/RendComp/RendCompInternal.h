@@ -152,15 +152,11 @@ struct VmeshData
     VmeshDataHeader* Header;   // the whole VMeshData leaf, owned
 
     // Defined in VmeshData.cpp.
+    VmeshData(const char* name, unsigned long size);
+    ~VmeshData();
+
     int AddRef();
-
     int Release();
-
-    // Defined in VmeshData.cpp.
-    VmeshData* Construct(const char* name, unsigned long size);
-
-    // Defined in VmeshData.cpp.
-    void Destruct();
 };
 
 // VmeshDataHeader::Flags bit shared by the loader and the index buffer builder.

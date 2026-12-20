@@ -69,14 +69,13 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return nullptr;
     }
 
-    VmeshData* data = (new VmeshData)->Construct(name, size);
+    VmeshData* data = new VmeshData(name, size);
     data->Header = reinterpret_cast<VmeshDataHeader*>(bytes);
     if ((data->Header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
     {
         char message[0x2000];
         std::sprintf(message, "mesh in old format: %s", name);
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
-        data->Destruct();
         delete data;
         return nullptr;
     }
@@ -93,7 +92,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 // Map entry, group membership, name, leaf bytes and the material array go (the materials
 // themselves are released by the parts' destructors), then the negative event.
 // Retail: 0x06c2df00
-void VmeshData::Destruct()
+VmeshData::~VmeshData()
 {
     VMeshDataMapErase(this);
     if (Group != nullptr)
@@ -107,7 +106,7 @@ void VmeshData::Destruct()
 
 // SizeKib = (int)size * (double)1/1024, stored as float.
 // Retail: 0x06c2df60
-VmeshData* VmeshData::Construct(const char* meshName, unsigned long size)
+VmeshData::VmeshData(const char* meshName, unsigned long size)
 {
     SizeKib = (float)((double)((int)size) * 0.0009765625);
     CRC = 0;
@@ -126,7 +125,6 @@ VmeshData* VmeshData::Construct(const char* meshName, unsigned long size)
     CRC = DACOM_CRC::GetCRC32(this->Name);
     VMeshDataMapInsert(this);
     LogStream::LogEvent("Memory_VMeshData", SizeKib, 0x610);
-    return this;
 }
 
 // Retail: 0x06c2dfe0
@@ -144,7 +142,6 @@ int VmeshData::Release()
     const int count = RefCount;
     if (count <= 0)
     {
-        Destruct();
         delete this;
     }
     return count;
@@ -228,8 +225,8 @@ namespace
     }
 } // namespace
 
-// Vertices start after the facegroups and the index array:
-// header + 0x10 + 12 * FaceGroups + 2 * Indices; a VmeshRef's range adds VertexStart * stride.
+// Vertices start after the facegroups and the index array (VmeshDataHeader::VertexArray); a
+// VmeshRef's range adds VertexStart * stride.
 // The record's IndexArray is never written.
 // Retail: 0x06c2e020
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
@@ -240,9 +237,7 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
     if (!VMeshChannelPresent(fvf, channelID))
         return false;
     const unsigned int stride = FvfStride(fvf);
-    const unsigned char* vertices = (const unsigned char*)header + sizeof(VmeshDataHeader) +
-                                    (unsigned long)header->FaceGroups * sizeof(VmeshFacegroup) +
-                                    (unsigned long)header->Indices * 2;
+    const unsigned char* vertices = header->VertexArray();
     out->Pointer = (unsigned char*)(vertices + vertexStart * stride +
                                               VMeshChannelByteOffset(fvf, channelID));
     out->ElemBytes = VMeshChannelElemBytes(channelID);

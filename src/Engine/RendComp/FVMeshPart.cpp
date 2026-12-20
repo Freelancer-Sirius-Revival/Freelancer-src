@@ -149,8 +149,7 @@ VmeshDataHeader* DACOM_API CFVMeshPart::GetHeader()
 
 const VmeshFacegroup* CFVMeshPart::Facegroups() const
 {
-    return reinterpret_cast<const VmeshFacegroup*>(
-        m_Data->Header + 1);
+    return m_Data->Header->Facegroups();
 }
 
 // The channel test on the VMeshData header FVF.
@@ -357,7 +356,7 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
     }
     flags |= MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES | MATERIAL_SUBMIT_USE_BUFFERS;
 
-    const VmeshDataHeader* header = m_Data->Header;
+    VmeshDataHeader* header = m_Data->Header;
     VBListing listing;
     IBScratch scratch;
     MaterialSubmitContext context;
@@ -365,10 +364,7 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
     context.World = world;
     context.View = view;
     context.SourceVertices = &m_VertexDesc;
-    context.Indices = (unsigned short*)(
-        (unsigned char*)((const unsigned char*)header) + sizeof(VmeshDataHeader) +
-        (unsigned long)header->FaceGroups * sizeof(VmeshFacegroup) +
-        (unsigned long)m_Ref->IndexStart * 2);
+    context.Indices = header->IndexArray() + m_Ref->IndexStart;
     context.VertexListing = &listing;
     context.IndexScratch = &scratch;
     context.MaterialContext = 0;
@@ -610,8 +606,8 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
     return ReportNotImplemented("VMPartArch set_facegroup_data: not implemented");
 }
 
-// Return the selected group's index count. The index pointer advances six bytes per facegroup
-// from the start of the index array, regardless of preceding groups' index counts.
+// Return the selected group's index count. The index pointer advances three indices per
+// facegroup from the start of the index array, regardless of preceding groups' index counts.
 // Retail: 0x06c30d90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIndices,
                                                    void** outCount)
@@ -620,13 +616,8 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIn
         return -1;
     const unsigned int groupIndex =
         m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor;
-    const VmeshDataHeader* header = m_Owner->m_Data->Header;
     *outCount = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].IndexCount));
-    const unsigned int scaled =
-        m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2 +
-        (unsigned int)m_Owner->m_Cursor;
-    *outIndices = (unsigned char*)((const unsigned char*)header) + sizeof(VmeshDataHeader) +
-         scaled * 6;
+    *outIndices = m_Owner->m_Data->Header->IndexArray() + 3 * groupIndex;
     return 0;
 }
 
@@ -744,8 +735,8 @@ int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
     return 0;
 }
 
-// As in GetFaceGroupIndices, the first index is located by advancing six bytes per facegroup.
-// Draw uses the part's IndexStart instead.
+// As in GetFaceGroupIndices, the first index is located by advancing three indices per
+// facegroup. Draw uses the part's IndexStart instead.
 // Retail: 0x06c30f10
 int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {
@@ -757,10 +748,8 @@ int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int coun
         ReportMissingMeshData(m_Owner->m_Ref);
         return -1;
     }
-    const VmeshDataHeader* header = m_Owner->m_Data->Header;
-    const unsigned int scaled =
-        m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2;
-    const unsigned char* source = (const unsigned char*)header + sizeof(VmeshDataHeader) + scaled * 6;
+    const unsigned short* source =
+        m_Owner->m_Data->Header->IndexArray() + 3 * (unsigned int)m_Owner->m_Ref->FacegroupStart;
     std::memcpy(*dest, source, (size_t)expected * 2);
     return 0;
 }

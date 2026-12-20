@@ -152,11 +152,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     unsigned short* remap = new unsigned short[headerVerts];
     memset(remap, 0xFF, headerVerts * sizeof(*remap));
 
-    unsigned short faceGroups = meshHeader->FaceGroups;
-    unsigned short meshIndices = meshHeader->Indices;
-    unsigned char const* vertexPool =
-        headerBytes + sizeof(VmeshDataHeader)
-        + ((unsigned)meshIndices + (unsigned)faceGroups * 6) * 2U;
+    unsigned char const* vertexPool = meshHeader->VertexArray();
 
     unsigned short compacted = 0;
     unsigned indexIter = 0;

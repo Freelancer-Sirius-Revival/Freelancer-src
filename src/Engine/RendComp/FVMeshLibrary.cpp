@@ -184,10 +184,8 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
             if (data == nullptr)
                 break;
             const VmeshDataHeader* header = data->Header;
-            const VmeshFacegroup* facegroups = reinterpret_cast<const VmeshFacegroup*>(
-                header + 1);
-            const unsigned short* source = (const unsigned short*)(
-                facegroups + header->FaceGroups);
+            const VmeshFacegroup* facegroups = header->Facegroups();
+            const unsigned short* source = header->IndexArray();
             if ((header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) != 0)
             {
                 for (int groupIndex = 0; groupIndex < (int)header->FaceGroups;
