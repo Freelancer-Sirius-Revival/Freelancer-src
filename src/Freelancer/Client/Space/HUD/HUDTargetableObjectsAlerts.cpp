@@ -51,6 +51,32 @@ namespace
     constexpr int LAG_ALERT_PING_MS = 600;
     constexpr int LAG_ALERT_SEVERE_PING_MS = 1200;
 
+    // A lead mark's size unit, one 640th of the surface width; the target's cross is
+    // TARGET_LEAD_MARK_UNITS of them, other ships' two.
+    constexpr float LEAD_MARK_UNIT = 0.0015625f;
+    constexpr double TARGET_LEAD_MARK_UNITS = 6.0;
+
+    // A ray-hit object slower than 5 m/s (squared) is a lead mark of its own.
+    constexpr double SLOW_RAY_TARGET_SPEED_SQ = 25.0;
+
+    // A lead mark is near the cursor within these squared screen fractions: wider for the target.
+    constexpr float TARGET_LEAD_MARK_PICK_SQ = 0.003f;
+    constexpr float LEAD_MARK_PICK_SQ = 0.002f;
+    // A lead mark within this squared screen fraction of the cursor puts the aim point on it.
+    constexpr float LEAD_MARK_SNAP_SQ = 0.001f;
+
+    // The aim reach of a ship with no active gun.
+    constexpr float NO_GUN_RANGE = 1.0e10f;
+
+    // The squared distance a missile must be under to count as the nearest one.
+    constexpr float NO_MISSILE_DISTANCE_SQ = 1.0e12f;
+
+    // The missile alert's blink period per metre of distance to the nearest missile.
+    constexpr double MISSILE_BLINK_SECONDS_PER_METRE = 0.001;
+
+    // The trailing-ship alert shows while the closest trailing ship is nearer than this.
+    constexpr float TRAIL_ALERT_RANGE = 500.0f;
+
     // The width of both strokes of a lead mark's cross ([LeadMarks] line_width).
     float s_LeadMarkLineWidth = 2.0f;
     // The colour of a lead mark's cross, bytes R, G, B, A as the NeuroNet palette ([LeadMarks]
@@ -176,9 +202,9 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         float size = 0.0f;
         // Decomp-only Hor+: marker size follows the height-scaled interface; the original uses the
         // surface width.
-        double const unit = WidescreenEquivalentSurfaceWidth() * (double)0.0015625f;
+        double const unit = WidescreenEquivalentSurfaceWidth() * (double)LEAD_MARK_UNIT;
         if (object == playerTarget)
-            size = (float)(unit * 6.0);
+            size = (float)(unit * TARGET_LEAD_MARK_UNITS);
         else if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT | OBJ_CRUISER | OBJ_TRANSPORT | OBJ_MINING | OBJ_GUIDED | OBJ_MINE)) != 0)
             size = (float)(unit + unit);
         else
@@ -225,7 +251,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
                                (double)velocity.y * velocity.y +
                                (double)velocity.z * velocity.z;
         CSimple const* const simple = static_cast<CSimple const*>(rayTarget);
-        if (speedSq < 25.0 && (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
+        if (speedSq < SLOW_RAY_TARGET_SPEED_SQ && (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
         {
             rayUsed = true;
             CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);
@@ -268,7 +294,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
     {
         HUDLeadMarker const& marker = *it;
         IObjRW* const object = WatchedObject(marker.Target);
-        float const screenLimitSq = (object->GetID() == playerTargetID) ? 0.003f : 0.002f;
+        float const screenLimitSq = (object->GetID() == playerTargetID) ? TARGET_LEAD_MARK_PICK_SQ
+                                                                           : LEAD_MARK_PICK_SQ;
         double const dx = (double)cursorFracX -
                           ((double)marker.LeadScreen.x - (double)halfWidth) / width;
         double const dy = (double)cursorFracY -
@@ -303,7 +330,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
         m_FireAttitude = bestAttitude;
         bool const autoAim5 =
             GetGameOption(GAME_OPT_PLAYER_GROUP) > 0 && GetGameOption(GAME_OPT_AUTO_AIM) == 5;
-        if (!autoAim5 && bestScreenDistSq < 0.001f)
+        if (!autoAim5 && bestScreenDistSq < LEAD_MARK_SNAP_SQ)
         {
             m_AimPoint = best->LeadWorld;
             return;
@@ -348,7 +375,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     float gunRange = 0.0f;
     CShip* const playerShip = HUDShipOfObjRw(player);
     if (!playerShip->GetFarthestActiveGunRange(gunRange))
-        gunRange = 1.0e10f;
+        gunRange = NO_GUN_RANGE;
 
     // A counted ray hit nearer than that range (ordered <) sets the
     // reach instead.
@@ -375,7 +402,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     double const timer =
         GetClientFrameTimeCapped() + (double)m_MissileBlinkTimer;
     m_MissileBlinkTimer = (float)timer;
-    if (!NotBelow(timer, 0.1f))
+    if (!NotBelow(timer, MISSILE_BLINK_MIN_PERIOD))
         return;
     if (!(timer < (double)m_MissileBlinkPeriod))   // NaN also flips the phase
     {
@@ -388,7 +415,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // (summed z, y, x; ordered <). The first one found since the alert went dark queues the
     // voice line: "incoming_torpedo" for a munition of HP_TYPE_TORPEDO, else
     // "incoming_missile".
-    float nearestSq = 1.0e12f;
+    float nearestSq = NO_MISSILE_DISTANCE_SQ;
     bool any = false;
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
@@ -443,15 +470,15 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     m_MissileWarned = any ? 1 : 0;
     if (!any)
     {
-        m_MissileBlinkPeriod = 0.1f;
+        m_MissileBlinkPeriod = MISSILE_BLINK_MIN_PERIOD;
         return;
     }
     if (toggled)
         PlayOrRewindUISoundSlot(UI_SOUND_INCOMING_MISSILE);
-    double const period = std::sqrt((double)nearestSq) * 0.001;
+    double const period = std::sqrt((double)nearestSq) * MISSILE_BLINK_SECONDS_PER_METRE;
     m_MissileBlinkPeriod = (float)period;
-    if (period < (double)0.1f)
-        m_MissileBlinkPeriod = 0.1f;
+    if (period < (double)MISSILE_BLINK_MIN_PERIOD)
+        m_MissileBlinkPeriod = MISSILE_BLINK_MIN_PERIOD;
 }
 
 // Blink while the closest trailing ship is within 500 metres.
@@ -463,12 +490,12 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     double const timer =
         GetClientFrameTimeCapped() + (double)m_TrailBlinkTimer;
     m_TrailBlinkTimer = (float)timer;
-    if (!NotBelow(timer, 0.5f))
+    if (!NotBelow(timer, TRAIL_BLINK_PERIOD))
         return;
     if (!(timer < (double)m_TrailBlinkPeriod))
     {
         m_TrailBlinkTimer = 0.0f;
-        m_TrailBlinkPeriod = 0.5f;
+        m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;
         m_TrailBlinkOn = (m_TrailBlinkOn == 0) ? 1 : 0;
     }
 
@@ -479,7 +506,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     if (playerShip != nullptr)
     {
         IBehaviorManager* const behavior = playerShip->GetBehaviorInterface();
-        if (behavior != nullptr && behavior->GetClosestTrailingShip() < 500.0f &&
+        if (behavior != nullptr && behavior->GetClosestTrailingShip() < TRAIL_ALERT_RANGE &&
             m_TrailBlinkOn == 0)
         {
             hide = 0;
@@ -498,9 +525,9 @@ void CHUDTargetableObjects::UpdateLagAlert()
     double const timer =
         GetClientFrameTimeCapped() + (double)m_LagTimer;
     m_LagTimer = (float)timer;
-    if (!NotBelow(timer, 1.0f))
+    if (!NotBelow(timer, LAG_CHECK_SECONDS))
         return;
-    m_LagTimer = (float)(timer - 1.0);
+    m_LagTimer = (float)(timer - (double)LAG_CHECK_SECONDS);
 
     // Lit above 600 ms; above 1200 ms red and blinking, otherwise amber and steady.
     bool const slow = CDPClient::GetPingDelay() > LAG_ALERT_PING_MS;

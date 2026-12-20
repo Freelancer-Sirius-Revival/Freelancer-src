@@ -21,6 +21,7 @@
 #include "Common/Audio/ClientSoundArch.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/Environment/StarSys.h"
+#include "HUDTargetBase.h"
 #include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
@@ -33,6 +34,19 @@
 #include <string>
 #include <tuple>
 #include <utility>
+
+// Constants local to this file.
+namespace
+{
+    // FindPickableNearCursor's best distance before the first ring, and the distance a ring
+    // must be under to be picked.
+    constexpr float NO_PICKABLE_DISTANCE = 1.0e20f;
+    constexpr float PICKABLE_RING_RANGE = 11000.0f;
+
+    // A hostile fighter's bracket circle is widened by this squared screen fraction for the
+    // hostile pick.
+    constexpr float HOSTILE_PICK_SLACK_SQ = 0.003f;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -77,7 +91,7 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
 {
     CameraRayHit result;
     result.Object = nullptr;
-    result.Instance = -1;
+    result.Instance = INVALID_INSTANCE_INDEX;
     result.Point = {0.0f, 0.0f, 0.0f};
     result.Distance = 0.0f;
 
@@ -102,14 +116,14 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
             continue;
         if (skipCloaked && hitRoot != nullptr &&
             IsObjectClass(hitRoot, CObject::CLASS_SHIP) &&
-            static_cast<CEqObj const*>(hitRoot)->GetCloakPercentage() >= 1.0f)
+            static_cast<CEqObj const*>(hitRoot)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
         {
             continue;
         }
 
-        // -1 (and an unmapped part) falls back to the object's own instance.
+        // INVALID_INSTANCE_INDEX (an unmapped part) falls back to the object's own instance.
         long instance = hit.Object->PartToInst(hit.PartID);
-        if (instance == -1)
+        if (instance == INVALID_INSTANCE_INDEX)
             instance = hit.Object->GetIndex();
 
         // The camera position is fetched again; the distance is summed z, y, x.
@@ -388,7 +402,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
                                   (double)playerShip->GetPosition().z;
                 double const ratio =
                     std::sqrt(dz * dz + dy * dy + dx * dx) / (double)radius;
-                if (ratio < 45.0)
+                if (ratio < RAY_PICK_MAX_RADII)
                     *outID = simple->GetID();
             }
         }
@@ -432,7 +446,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 {
     // Bucket 2 of the client ObjDB.
     CClientGameobj* best = nullptr;
-    float bestDistance = 1.0e20f;
+    float bestDistance = NO_PICKABLE_DISTANCE;
     int const kind = (int)ClientGameobjKind::SOLAR;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
@@ -473,8 +487,8 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
         }
     }
 
-    // Only under 11000 (ordered <).
-    if (bestDistance < 11000.0f)
+    // Only under PICKABLE_RING_RANGE (ordered <).
+    if (bestDistance < PICKABLE_RING_RANGE)
         return best;
     return nullptr;
 }
@@ -529,7 +543,7 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
         double const dy = (double)cursorFracY -
                           ((double)record.Screen.y - (double)halfHeight) / height;
         double const r = (double)record.ScreenRadius / width;
-        if (!(r * r + (double)0.003f > dy * dy + dx * dx))
+        if (!(r * r + (double)HOSTILE_PICK_SLACK_SQ > dy * dy + dx * dx))
             continue;
 
         // The nearest (ordered <).

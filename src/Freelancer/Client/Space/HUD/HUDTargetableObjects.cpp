@@ -79,6 +79,91 @@
 #include <tuple>
 #include <utility>
 
+// Constants local to this file.
+namespace
+{
+    // The capacity in characters of a label caption fetched from the string table.
+    constexpr int LABEL_CAPACITY = 0x80;
+
+    // A waypoint without an object is projected with this radius; a waypoint's bracket is at
+    // least WAYPOINT_MIN_SCREEN_RADIUS pixels.
+    constexpr float WAYPOINT_RADIUS = 40.0f;
+    constexpr float WAYPOINT_MIN_SCREEN_RADIUS = 30.0f;
+
+    // m_HotIndex and m_HotScreenRadius before a contact is under the cursor.
+    constexpr int NO_HOT_CONTACT = -1;
+    constexpr float NO_HOT_SCREEN_RADIUS = 1.0e8f;
+
+    // The radiation alert blinks once per this many seconds.
+    constexpr float RADIATION_BLINK_SECONDS = 0.7f;
+
+    // Every bracket line's width.
+    constexpr float BRACKET_LINE_WIDTH = 2.0f;
+
+    // A bracket's arm as a fraction of its radius: BRACKET_ARM_FRACTION at the smallest radius,
+    // falling by BRACKET_ARM_FRACTION_DROP up to PROJECT_RADIUS_MAX.
+    constexpr float BRACKET_ARM_FRACTION = 0.2f;
+    constexpr float BRACKET_ARM_FRACTION_DROP = 0.15f;
+
+    // The blue of a watch-listed player ship's side marks, as A:R:G:B without the alpha.
+    constexpr unsigned long WATCH_LISTED_BLUE = 0x000000ff;
+
+    // The width of a name, range or toughness label.
+    constexpr float LABEL_WIDTH = 0.171f;
+
+    // A waypoint's label sits this many bracket radii above the bracket's centre; a player
+    // ship's name this many pixels above its bracket.
+    constexpr double WAYPOINT_LABEL_RADII = 1.1;
+    constexpr float PLAYER_NAME_GAP = 2.0f;
+
+    // The waypoint arrow sits at this fraction of the screen edge.
+    constexpr float WAYPOINT_ARROW_EDGE_FRACTION = 0.945f;
+    // The waypoint arrow's tile size.
+    constexpr float WAYPOINT_ARROW_TILE_SIZE = 0.06f;
+
+    // The range read-out's units: metres per kilometre and per tenth of a kilometre.
+    constexpr int METRES_PER_KILOMETRE = 1000;
+    constexpr int METRES_PER_TENTH_KILOMETRE = 100;
+
+    // A target bracket of radius 0 shrinks the reticle by this fraction, one of
+    // PROJECT_RADIUS_MAX keeps it whole; the select pulse grows the reticle from
+    // SELECT_PULSE_START_SCALE.
+    constexpr double RETICLE_SHRINK = 0.25;
+    constexpr float SELECT_PULSE_START_SCALE = 0.25f;
+
+    // The reticle's corner and hat tile offsets from its centre at rest.
+    constexpr float RETICLE_CORNER_X = 0.08f;
+    constexpr float RETICLE_CORNER_Y = 0.05f;
+    constexpr float RETICLE_HAT_X = 0.091f;
+
+    // The reticle tile sizes before the reticle scale.
+    constexpr float RETICLE_CORNER_TILE_SIZE = 0.04f;
+    constexpr float RETICLE_HAT_TILE_SIZE = 0.04f;
+    constexpr float WAYPOINT_TILE_SIZE = 0.25f;
+
+    // The waypoint tile's fade with the centre distance d: (d * d * FACTOR - START) * RATE
+    // clamped to [0, 1], from WAYPOINT_TILE_CENTRE_ALPHA to opaque.
+    constexpr float WAYPOINT_FADE_FACTOR = 4.0f;
+    constexpr float WAYPOINT_FADE_START = 0.01f;
+    constexpr float WAYPOINT_FADE_RATE = 3.44828f;
+    constexpr double WAYPOINT_TILE_CENTRE_ALPHA = 150.0;
+
+    // A waypoint's bars sit this much right of and below the reticle centre.
+    constexpr float WAYPOINT_BARS_OFFSET_X = 0.003f;
+    constexpr float WAYPOINT_BARS_OFFSET_Y = 0.04f;
+
+    // A trade lane ring's cached caption expires after this many seconds.
+    constexpr float TRADELANE_CAPTION_SECONDS = 10.0f;
+
+    // m_NameCacheLootUnits and m_NameCacheVisited while no caption is cached.
+    constexpr int NAME_CACHE_NONE = -1;
+
+    // m_CachedToughness before a toughness was formatted; only toughness below
+    // TOUGHNESS_DISPLAY_LIMIT is shown.
+    constexpr int TOUGHNESS_NONE = -1;
+    constexpr int TOUGHNESS_DISPLAY_LIMIT = 10000;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -245,11 +330,11 @@ namespace
             MouseUseTargetCursorVariant(TARGET_CURSOR_GROUP_MEMBER, g_NNPalettePink);
     }
 
-    // The constructor's IDS fetch into a 0x80-wchar buffer; a zero result leaves the buffer as
-    // the empty string.
+    // The constructor's IDS fetch into a LABEL_CAPACITY buffer; a zero result leaves the
+    // buffer as the empty string.
     void LoadLabelIDs(unsigned ids, wchar_t* buffer)
     {
-        if (GetIDsStringWWithRawFallback(ids, buffer, 0x80) == 0)
+        if (GetIDsStringWWithRawFallback(ids, buffer, LABEL_CAPACITY) == 0)
             buffer[0] = L'\0';
     }
 
@@ -290,19 +375,19 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_HotIndex = 0;
     m_HotScreenRadius = 0.0f;
     m_RayHit.Object = nullptr;
-    m_RayHit.Instance = -1;
+    m_RayHit.Instance = INVALID_INSTANCE_INDEX;
     m_RayHit.Point = {0.0f, 0.0f, 0.0f};
     m_RayHit.Distance = 0.0f;
 
     // The 19 holders.
-    CClientMeshHolder* const holders[19] = {
+    CClientMeshHolder* const holders[] = {
         &m_TargetArrow, &m_TargetArrowHat, &m_TargetArrowPlayer, &m_TargetHealth, &m_TargetShields,
         &m_TargetArrowQuotes, &m_NonselectedArrow, &m_NonselectedArrowHat, &m_NonselectedArrowQuotes,
         &m_NonselectedPlayerArrow, &m_LootArrow, &m_Reticle, &m_ReticleQuotes, &m_ReticleArrows,
         &m_ReticleHealth, &m_ReticleShields, &m_WaypointReticle, &m_SelectedWaypoint,
         &m_NonselectedWaypoint,
     };
-    for (int index = 0; index < 19; ++index)
+    for (int index = 0; index < (int)_countof(holders); ++index)
         holders[index]->Construct();
 
     // Create's body; CWin3D::Create(0, 0) is called directly, not through the virtual.
@@ -321,15 +406,15 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_RayObject = nullptr;
     m_WaypointRecord.TypeFlags = OBJ_WAYPOINT;
     m_BestPathRecord.TypeFlags = OBJ_WAYPOINT;
-    m_MissileBlinkTimer = 0.1f;
-    m_MissileBlinkPeriod = 0.1f;
+    m_MissileBlinkTimer = MISSILE_BLINK_MIN_PERIOD;
+    m_MissileBlinkPeriod = MISSILE_BLINK_MIN_PERIOD;
     m_MissileBlinkOn = 1;
-    m_TrailBlinkTimer = 0.5f;
-    m_TrailBlinkPeriod = 0.5f;
+    m_TrailBlinkTimer = TRAIL_BLINK_PERIOD;
+    m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;
     m_TrailBlinkOn = 1;
-    m_RadiationBlinkTimer = 0.7f;
+    m_RadiationBlinkTimer = RADIATION_BLINK_SECONDS;
     m_RadiationBlinkOn = 1;
-    m_LagTimer = 1.0f;
+    m_LagTimer = LAG_CHECK_SECONDS;
     m_LagBlinkOn = 0;
     m_PickSubObjID = SUBOBJ_ID_NONE;
     m_PickID = 0;
@@ -337,7 +422,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     // The range read-out under the reticle.
     Vector const rangePos = {0.003f, 0.0f, 0.0f};
     m_ReticleRangeText = CreateTextControl("ReticleRangeText", "HudSmall", &rangePos, nullptr,
-                                           0.171f /* width */, 0.03f, 1.0f, IDS_TARGET_RANGE,
+                                           LABEL_WIDTH, 0.03f, 1.0f, IDS_TARGET_RANGE,
                                            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_ReticleRangeText->Hide();
     unsigned char const white[4] = {0xff, 0xff, 0xff, 0xff};
@@ -357,20 +442,20 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_LagAlert = CreateAlert(this, "LagAlert", "Interface\\multiplayer\\MULTI_lag.3db", &lagPos, 0);
 
     // The meshes.
-    m_TargetArrow.LoadFromPath("interface\\hud\\hud_targetarrow.3db", 0, true);
-    m_TargetArrowHat.LoadFromPath("interface\\hud\\hud_targetarrowhat.3db", 0, true);
-    m_TargetArrowPlayer.LoadFromPath("interface\\hud\\hud_targetarrowplayer.3db", 0,
+    m_TargetArrow.LoadFromPath("interface\\hud\\hud_targetarrow.3db", nullptr, true);
+    m_TargetArrowHat.LoadFromPath("interface\\hud\\hud_targetarrowhat.3db", nullptr, true);
+    m_TargetArrowPlayer.LoadFromPath("interface\\hud\\hud_targetarrowplayer.3db", nullptr,
                                    true);
-    m_TargetHealth.LoadFromPath("interface\\hud\\hud_targethealth.3db", 0, true);
-    m_TargetShields.LoadFromPath("interface\\hud\\hud_targetshields.3db", 0, true);
-    m_TargetArrowQuotes.LoadFromPath("interface\\hud\\hud_targetarrowquotes.3db", 0,
+    m_TargetHealth.LoadFromPath("interface\\hud\\hud_targethealth.3db", nullptr, true);
+    m_TargetShields.LoadFromPath("interface\\hud\\hud_targetshields.3db", nullptr, true);
+    m_TargetArrowQuotes.LoadFromPath("interface\\hud\\hud_targetarrowquotes.3db", nullptr,
                                    true);
-    m_NonselectedArrow.LoadFromPath("interface\\hud\\hud_nonselectedarrow.3db", 0, true);
-    m_NonselectedArrowHat.LoadFromPath("interface\\hud\\hud_nonselectedarrowhat.3db", 0,
+    m_NonselectedArrow.LoadFromPath("interface\\hud\\hud_nonselectedarrow.3db", nullptr, true);
+    m_NonselectedArrowHat.LoadFromPath("interface\\hud\\hud_nonselectedarrowhat.3db", nullptr,
                                      true);
-    m_NonselectedPlayerArrow.LoadFromPath("interface\\hud\\hud_nonselectedplayerarrow.3db", 0, true);
-    m_LootArrow.LoadFromPath("interface\\hud\\hud_lootarrow.3db", 0, true);
-    m_NonselectedArrowQuotes.LoadFromPath("interface\\hud\\hud_nonselectedarrowquotes.3db", 0, true);
+    m_NonselectedPlayerArrow.LoadFromPath("interface\\hud\\hud_nonselectedplayerarrow.3db", nullptr, true);
+    m_LootArrow.LoadFromPath("interface\\hud\\hud_lootarrow.3db", nullptr, true);
+    m_NonselectedArrowQuotes.LoadFromPath("interface\\hud\\hud_nonselectedarrowquotes.3db", nullptr, true);
 
     // The bar extents. QueryAABB fills {maxX, minX, maxY, minY,
     // maxZ, minZ} into one buffer that every query below reuses; a query on a holder with
@@ -387,14 +472,14 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_ShieldBarRect.Left = extents.Values[1];
     m_ShieldBarRect.Top = extents.Values[4];
 
-    m_Reticle.LoadFromPath("interface\\hud\\hud_reticle.3db", 0, true);
-    m_ReticleQuotes.LoadFromPath("interface\\hud\\hud_reticle_quotes.3db", 0, true);
-    m_ReticleArrows.LoadFromPath("interface\\hud\\hud_reticle_arrows.3db", 0, true);
-    m_ReticleHealth.LoadFromPath("interface\\hud\\hud_reticle_health.3db", 0, true);
-    m_ReticleShields.LoadFromPath("interface\\hud\\hud_reticle_shields.3db", 0, true);
-    m_WaypointReticle.LoadFromPath("interface\\hud\\hud_waypointreticle.3db", 0, true);
-    m_SelectedWaypoint.LoadFromPath("interface\\hud\\hud_selectedwaypoint.3db", 0, true);
-    m_NonselectedWaypoint.LoadFromPath("interface\\hud\\hud_nonselectedwaypoint.3db", 0,
+    m_Reticle.LoadFromPath("interface\\hud\\hud_reticle.3db", nullptr, true);
+    m_ReticleQuotes.LoadFromPath("interface\\hud\\hud_reticle_quotes.3db", nullptr, true);
+    m_ReticleArrows.LoadFromPath("interface\\hud\\hud_reticle_arrows.3db", nullptr, true);
+    m_ReticleHealth.LoadFromPath("interface\\hud\\hud_reticle_health.3db", nullptr, true);
+    m_ReticleShields.LoadFromPath("interface\\hud\\hud_reticle_shields.3db", nullptr, true);
+    m_WaypointReticle.LoadFromPath("interface\\hud\\hud_waypointreticle.3db", nullptr, true);
+    m_SelectedWaypoint.LoadFromPath("interface\\hud\\hud_selectedwaypoint.3db", nullptr, true);
+    m_NonselectedWaypoint.LoadFromPath("interface\\hud\\hud_nonselectedwaypoint.3db", nullptr,
                                      true);
 
     m_WaypointReticle.QueryAABB(&extents);
@@ -438,20 +523,20 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
     // The two waypoint captions, scaled to twice the reticle width.
-    wchar_t caption[0x80];
+    wchar_t caption[LABEL_CAPACITY];
     LoadLabelIDs(IDS_WAYPOINT, caption);
     m_WaypointLabel.SetFont(m_SmallFont);
-    m_WaypointLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, -1.0f);
+    m_WaypointLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, HUD_PLANE_DEPTH);
     m_WaypointLabel.SetText(caption);
     LoadLabelIDs(IDS_MISSION_WAYPOINT, caption);
     m_BestPathLabel.SetFont(m_SmallFont);
-    m_BestPathLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, -1.0f);
+    m_BestPathLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, HUD_PLANE_DEPTH);
     m_BestPathLabel.SetText(caption);
 
     m_NameCacheSimpleID = 0;
-    m_NameCacheLootUnits = -1;
-    m_NameCacheVisited = -1;
-    m_CachedToughness = -1;
+    m_NameCacheLootUnits = NAME_CACHE_NONE;
+    m_NameCacheVisited = NAME_CACHE_NONE;
+    m_CachedToughness = TOUGHNESS_NONE;
     m_NameCacheTimer = 0.0f;
     m_AimPoint.z = 0.0f;
     m_AimPoint.y = 0.0f;
@@ -689,7 +774,7 @@ void CHUDTargetableObjects::UpdateNavWaypointRecord()
         return;
 
     Vector pos = waypoint->Pos;
-    float radius = 40.0f;
+    float radius = WAYPOINT_RADIUS;
     if (waypoint->ObjectID != 0)
     {
         CClientGameobj* const gameobj = ClientObjDB_FindObject(waypoint->ObjectID, 0);
@@ -706,9 +791,9 @@ void CHUDTargetableObjects::UpdateNavWaypointRecord()
     m_WaypointRecord.OnScreen =
         ProjectContact(&pos, radius, &m_WaypointRecord.Screen, &m_WaypointRecord.ScreenRadius,
                        &m_WaypointRecord.Distance) ? 1 : 0;
-    // Only an ordered < 30.0f is raised; NaN stays.
-    if (m_WaypointRecord.ScreenRadius < 30.0f)
-        m_WaypointRecord.ScreenRadius = 30.0f;
+    // Only an ordered < WAYPOINT_MIN_SCREEN_RADIUS is raised; NaN stays.
+    if (m_WaypointRecord.ScreenRadius < WAYPOINT_MIN_SCREEN_RADIUS)
+        m_WaypointRecord.ScreenRadius = WAYPOINT_MIN_SCREEN_RADIUS;
 }
 
 // m_BestPathRecord: the best-path waypoint -- the first waypoint of the first route, when it
@@ -733,10 +818,10 @@ void CHUDTargetableObjects::UpdateBestPathRecord()
     IObjRW* const object = waypoint->ResolveObject();
     m_BestPathRecord.ObjectID = (object != nullptr) ? object->GetID() : 0;
     m_BestPathRecord.OnScreen =
-        ProjectContact(&pos, 40.0f, &m_BestPathRecord.Screen, &m_BestPathRecord.ScreenRadius,
+        ProjectContact(&pos, WAYPOINT_RADIUS, &m_BestPathRecord.Screen, &m_BestPathRecord.ScreenRadius,
                        &m_BestPathRecord.Distance) ? 1 : 0;
-    if (m_BestPathRecord.ScreenRadius < 30.0f)
-        m_BestPathRecord.ScreenRadius = 30.0f;
+    if (m_BestPathRecord.ScreenRadius < WAYPOINT_MIN_SCREEN_RADIUS)
+        m_BestPathRecord.ScreenRadius = WAYPOINT_MIN_SCREEN_RADIUS;
 }
 
 // Keep contact indices aligned with the scan list. Use the camera ray only when no
@@ -758,8 +843,8 @@ void CHUDTargetableObjects::RebuildContacts()
 
     IObjRW* hotObject = nullptr;
     float hotDistance = 0.0f;
-    m_HotScreenRadius = 1.0e8f;
-    m_HotIndex = -1;
+    m_HotScreenRadius = NO_HOT_SCREEN_RADIUS;
+    m_HotIndex = NO_HOT_CONTACT;
     m_RayObject = nullptr;
     GetClientSoundListenerObject();   // the result is not used
 
@@ -818,14 +903,14 @@ void CHUDTargetableObjects::RebuildContacts()
 
         // The client gameobj's watch-listed byte, looked up in the bucket of the type (ships,
         // solars, loot).
-        int kind = 0;
+        int kind = (int)ClientGameobjKind::NONE;
         if ((type & OBJ_SHIP_MASK) != 0)
             kind = (int)ClientGameobjKind::SHIP;
         else if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
             kind = (int)ClientGameobjKind::SOLAR;
         else if ((type & OBJ_LOOT) != 0)
             kind = (int)ClientGameobjKind::LOOT;
-        if (kind != 0)
+        if (kind != (int)ClientGameobjKind::NONE)
         {
             CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), kind);
             if (gameobj != nullptr)
@@ -916,8 +1001,8 @@ void CHUDTargetableObjects::RebuildContacts()
     double const dy = (double)rayCenter.y - (double)playerPos.y;
     double const dz = (double)rayCenter.z - (double)playerPos.z;
     double const ratio = std::sqrt(dx * dx + dz * dz + dy * dy) / (double)rayRadius;
-    // Only an ordered ratio < 45.0f goes on; NaN stops.
-    if (!(ratio < 45.0))
+    // Only an ordered ratio < RAY_PICK_MAX_RADII goes on; NaN stops.
+    if (!(ratio < RAY_PICK_MAX_RADII))
         return;
 
     // A solar with a parent picks the parent, when the parent's client object is known; a known
@@ -1078,9 +1163,9 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
     double const radiationTimer =
         GetClientFrameTimeCapped() + (double)m_RadiationBlinkTimer;
     m_RadiationBlinkTimer = (float)radiationTimer;
-    if (NotBelow(radiationTimer, 0.7f))
+    if (NotBelow(radiationTimer, RADIATION_BLINK_SECONDS))
     {
-        m_RadiationBlinkTimer = (float)(radiationTimer - (double)0.7f);
+        m_RadiationBlinkTimer = (float)(radiationTimer - (double)RADIATION_BLINK_SECONDS);
         m_RadiationBlinkOn = (m_RadiationBlinkOn == 0) ? 1 : 0;
         uintptr_t const hide =
             (IsHUDRadiationZoneWarningOn() && m_RadiationBlinkOn == 0) ? 0u : 1u;
@@ -1151,7 +1236,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
             // A fully cloaked equipped object (>= 1.0, ordered) shows no attitude.
             bool const fullyCloaked =
                 IsObjectClass(ray, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= 1.0f;
+                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
             if (!fullyCloaked && !noAttitude)
                 useAttitude = true;
         }
@@ -1184,7 +1269,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
             CObject const* const target = contact->Cobject();
             bool const fullyCloaked =
                 target != nullptr && IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= 1.0f;
+                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
             if (!fullyCloaked)
                 useAttitude = true;
         }
@@ -1284,7 +1369,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 
             bool const fullyCloaked =
                 IsObjectClass(ray, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= 1.0f;
+                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
             if (!fullyCloaked)
                 FeedObjectToolTip(&info, ray, (int)(~ray->GetID()));
         }
@@ -1323,7 +1408,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
         {
             bool const fullyCloaked =
                 IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= 1.0f;
+                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
             if (!fullyCloaked)
             {
                 CSimple const* const simple = static_cast<CSimple const*>(target);
@@ -1377,11 +1462,11 @@ namespace
         return out;
     }
 
-    // Every bracket line is 2.0f wide.
+    // Every bracket line is BRACKET_LINE_WIDTH wide.
     void DrawBracketLine(Vector const& a, Vector const& b, unsigned long color,
                          unsigned long edgeColor)
     {
-        Win3DImmedDrawLine(&a, &b, color, edgeColor, 2.0f);
+        Win3DImmedDrawLine(&a, &b, color, edgeColor, BRACKET_LINE_WIDTH);
     }
 } // namespace
 
@@ -1406,9 +1491,9 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
 
     // The arm fraction, 0.2 at the smallest radius falling by 0.15 up to 100.
     double const falloff = ((double)radius - (double)s_BracketRadiusMin) *
-                           (double)0.15f /
-                           ((double)100.0f - (double)s_BracketRadiusMin);
-    float scale = (float)((double)0.2f - falloff);
+                           (double)BRACKET_ARM_FRACTION_DROP /
+                           ((double)PROJECT_RADIUS_MAX - (double)s_BracketRadiusMin);
+    float scale = (float)((double)BRACKET_ARM_FRACTION - falloff);
 
     // The colour as A:R:G:B and the same with alpha 0.
     unsigned long edgeColor = ((unsigned long)colour.r << 16) |
@@ -1466,8 +1551,8 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
         // Watch-listed, they are blue.
         if (watchListed)
         {
-            lineColor = ((unsigned long)colour.a << 24) | 0xff;
-            edgeColor = 0xff;
+            lineColor = ((unsigned long)colour.a << 24) | WATCH_LISTED_BLUE;
+            edgeColor = WATCH_LISTED_BLUE;
         }
 
         // arm = scale * radius; the mark is 2 * arm wide and its inner ends close in by a quarter
@@ -1691,7 +1776,7 @@ namespace
             (screenY - (double)ui->ScreenCenterY) *
             ((double)ui->ZNear / (double)ui->YScale));
         float const z = -ui->ZNear;
-        double const scale = -1.0 / (double)z;
+        double const scale = (double)HUD_PLANE_DEPTH / (double)z;
         Vector out;
         out.x = (float)((double)x * scale);
         out.y = (float)((double)y * scale);
@@ -1770,7 +1855,7 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
             shortNameIDs != IDS_SHORT_NAME_BLANK_2)
         {
             wchar_t faction[0x80];
-            if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
+            if (GetIDsStringWWithRawFallback(shortNameIDs, faction, _countof(faction)) == 0)
                 faction[0] = 0;
             if (wcslen(faction) > 1 || faction[0] != L' ')
             {
@@ -1781,7 +1866,7 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
         wcscat(text, ship->GetPilotName());
 
         label->SetFont(m_PlayerNameFont);
-        label->SetScale(0.171f, -1.0f);
+        label->SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
         label->SetText(text);
     }
 
@@ -1855,7 +1940,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         {
             DrawWaypointMarker(&m_WaypointRecord, g_NNPaletteViolet, 0);
             double const labelY = (double)m_WaypointRecord.Screen.y -
-                                  (double)m_WaypointRecord.ScreenRadius * 1.1;
+                                  (double)m_WaypointRecord.ScreenRadius * WAYPOINT_LABEL_RADII;
             Vector const point =
                 ReticleLabelPoint((double)m_WaypointRecord.Screen.x, labelY);
             DrawReticleLabel(m_ReticleRangeText, &m_WaypointLabel, point);
@@ -1873,7 +1958,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         {
             DrawWaypointMarker(&m_BestPathRecord, g_NNPaletteViolet, 1);
             double const labelY = (double)m_BestPathRecord.Screen.y -
-                                  (double)m_BestPathRecord.ScreenRadius * 1.1;
+                                  (double)m_BestPathRecord.ScreenRadius * WAYPOINT_LABEL_RADII;
             Vector const point =
                 ReticleLabelPoint((double)m_BestPathRecord.Screen.x, labelY);
             DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel, point);
@@ -1919,7 +2004,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         double const labelY = (double)record.Screen.y -
                               (double)record.ScreenRadius -
-                              (double)2.0f;
+                              (double)PLAYER_NAME_GAP;
         Vector const point = ReticleLabelPoint((double)record.Screen.x, labelY);
         CObject const* const object = contact->Cobject();
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
@@ -2027,12 +2112,12 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     double const absYAspect =
         std::fabs((double)local.y) * (double)ui->Aspect;
     Vector arrowPos;
-    arrowPos.z = -1.3f;
+    arrowPos.z = EDGE_ARROW_DEPTH;
     if (absYAspect < absX)
     {
         double edge = std::tan((double)ui->HalfFovXDeg *
-                               (double)0.0174533f) *
-                      (double)(-(-1.3f)) * (double)0.945f;
+                               (double)HUD_DEGREES_TO_RADIANS) *
+                      (double)(-EDGE_ARROW_DEPTH) * (double)WAYPOINT_ARROW_EDGE_FRACTION;
         // Decomp-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
         edge *= SpaceCameraHorPlusScale(ui);
         if (!(local.x > 0.0f))
@@ -2044,8 +2129,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     else
     {
         double edge = std::tan((double)ui->FovYDeg *
-                               (double)0.0174533f) *
-                      (double)(-(-1.3f)) * (double)0.945f;
+                               (double)HUD_DEGREES_TO_RADIANS) *
+                      (double)(-EDGE_ARROW_DEPTH) * (double)WAYPOINT_ARROW_EDGE_FRACTION;
         if (!(local.y > 0.0f))
             edge = -edge;
         arrowPos.y = (float)edge;
@@ -2058,8 +2143,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
     {
         ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, 0xff};
-        NNMontageDrawTileAt(m_WaypointArrowBackground, &arrowPos.x, background, 0.06f, MONTAGE_MIRROR_NONE, 0.0f);
-        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos.x, g_NNPaletteViolet, 0.06f, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_WaypointArrowBackground, &arrowPos.x, background, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos.x, g_NNPaletteViolet, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
     // The arrow's point through the Win3D camera; when the cursor lies within the pick radius of
@@ -2081,8 +2166,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     double const cursorDistance =
         std::sqrt(deltaZ * deltaZ + deltaY * deltaY +
                   (double)deltaX * (double)deltaX);
-    double const pickRadius = (double)(-1.0f) / (double)(-1.3f) *
-                              (double)0.02733f / (double)ui->ZNear *
+    double const pickRadius = (double)HUD_PLANE_DEPTH / (double)EDGE_ARROW_DEPTH *
+                              (double)WAYPOINT_ARROW_PICK_SCALE / (double)ui->ZNear *
                               (double)ui->ZNear * (double)ui->XScale;
     if (!(pickRadius >= cursorDistance))
         return;
@@ -2159,7 +2244,8 @@ void CHUDTargetableObjects::DrawRangeLabel(void const* /*param1*/, float radius,
     if (range <= s_RangeMetresLimit)
         sprintf(text, "%d M", range);
     else
-        sprintf(text, "%d.%d K", range / 1000, (range % 1000) / 100);
+        sprintf(text, "%d.%d K", range / METRES_PER_KILOMETRE,
+                (range % METRES_PER_KILOMETRE) / METRES_PER_TENTH_KILOMETRE);
 
     // SetNumberText: the text goes through a number string as a printf format.
     m_ReticleRangeText->SetNumberText(text);
@@ -2222,11 +2308,11 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 
     // The reticle scale from the bracket size; the corner and hat offsets at rest.
     float scale = (float)(
-        1.0 - (1.0 - (double)record->ScreenRadius / (double)100.0f) * 0.25);
-    float cornerX = 0.08f;
-    float cornerY = 0.05f;
+        1.0 - (1.0 - (double)record->ScreenRadius / (double)PROJECT_RADIUS_MAX) * RETICLE_SHRINK);
+    float cornerX = RETICLE_CORNER_X;
+    float cornerY = RETICLE_CORNER_Y;
     float cornerZ = 0.0f;
-    float hatX = 0.091f;
+    float hatX = RETICLE_HAT_X;
     float hatY = 0.0f;
     float hatZ = 0.0f;
 
@@ -2243,15 +2329,15 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         double const fraction = pulse / (double)s_SelectPulseSeconds;
         if (fraction < 1.0)
         {
-            if (scale > 0.25f)
-                scale = (float)(((double)scale - (double)0.25f) *
+            if (scale > SELECT_PULSE_START_SCALE)
+                scale = (float)(((double)scale - (double)SELECT_PULSE_START_SCALE) *
                                                fraction +
-                                           (double)0.25f);
-            cornerX = (float)((double)0.08f * fraction);
-            cornerY = (float)((double)0.05f * fraction);
+                                           (double)SELECT_PULSE_START_SCALE);
+            cornerX = (float)((double)RETICLE_CORNER_X * fraction);
+            cornerY = (float)((double)RETICLE_CORNER_Y * fraction);
             float const zero = (float)((double)0.0f * fraction);
             cornerZ = zero;
-            hatX = (float)(fraction * (double)0.091f);
+            hatX = (float)(fraction * (double)RETICLE_HAT_X);
             hatY = zero;
             hatZ = zero;
         }
@@ -2293,7 +2379,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         // vertically, -x+y plain, +x-y both.
         if (m_CurrentTargetCorner != nullptr)
         {
-            float const size = (float)((double)scale * (double)0.04f);
+            float const size = (float)((double)scale * (double)RETICLE_CORNER_TILE_SIZE);
             float const negCornerX = -cornerX;
             Vector const topRight = MakeVector(cornerX + p.x, cornerY + p.y, cornerZ + p.z);
             if (s_ShowTopRightCorner)
@@ -2313,17 +2399,17 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     {
         // The waypoint tile at scale * 0.25, its alpha from the centre distance; the fade is
         // clamped to [0, 1] with NaN left as is, and the alpha truncated.
-        float const size = (float)((double)scale * (double)0.25f);
+        float const size = (float)((double)scale * (double)WAYPOINT_TILE_SIZE);
         double fade = ((double)p.y * (double)p.y +
                        (double)p.x * (double)p.x) *
-                          (double)4.0f -
-                      (double)0.01f;
-        fade = fade * (double)3.44828f;
+                          (double)WAYPOINT_FADE_FACTOR -
+                      (double)WAYPOINT_FADE_START;
+        fade = fade * (double)WAYPOINT_FADE_RATE;
         if (fade > 1.0)
             fade = 1.0;
         else if (fade < 0.0)
             fade = 0.0;
-        int const alpha = (int)((1.0 - fade) * 150.0 + fade * (double)255.0f);
+        int const alpha = (int)((1.0 - fade) * WAYPOINT_TILE_CENTRE_ALPHA + fade * (double)255.0f);
         ColorRGBA8 waypointColor = color;
         waypointColor.a = (unsigned char)alpha;
         NNMontageDrawTileAt(m_WaypointTarget, &p.x, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
@@ -2334,9 +2420,9 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     if (hat && !waypoint)
     {
         Vector const hatLeft = MakeVector(p.x - hatX, p.y - hatY, p.z - hatZ);
-        NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft.x, color, 0.04f, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft.x, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
         Vector const hatRight = MakeVector(hatX + p.x, hatY + p.y, hatZ + p.z);
-        NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight.x, color, 0.04f, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
+        NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight.x, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
     }
 
     bool const healthBar = ShowsHealthBar(object->Cobject());
@@ -2368,9 +2454,9 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     if (waypoint)
     {
         reticle.translation.x = (float)((double)reticle.translation.x +
-                                                   (double)0.003f);
+                                                   (double)WAYPOINT_BARS_OFFSET_X);
         reticle.translation.y = (float)((double)reticle.translation.y -
-                                                   (double)0.04f);
+                                                   (double)WAYPOINT_BARS_OFFSET_Y);
     }
 
     DrawReticleBars(reticle, healthBar, shieldActive, health, shieldFraction);
@@ -2537,7 +2623,8 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                 if (visited == 0)
                 {
                     wchar_t typeText[0x80];
-                    if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), typeText, 0x80) == 0)
+                    if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), typeText,
+                                                     _countof(typeText)) == 0)
                         typeText[0] = 0;
                     wcscpy(text, typeText);
                 }
@@ -2557,7 +2644,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                         shortNameIDs != IDS_SHORT_NAME_BLANK && shortNameIDs != IDS_SHORT_NAME_BLANK_2)
                     {
                         wchar_t faction[0x80];
-                        if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
+                        if (GetIDsStringWWithRawFallback(shortNameIDs, faction, _countof(faction)) == 0)
                             faction[0] = 0;
                         if (wcslen(faction) > 1 || faction[0] != L' ')
                         {
@@ -2575,14 +2662,14 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             m_NameCacheLootUnits = lootUnits;
             m_NameCacheTimer = 0.0f;
             captionText->SetFont(playerOwned ? m_PlayerNameFont : m_SmallFont);
-            captionText->SetScale(0.171f, -1.0f);
+            captionText->SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
             captionText->SetText(text);
         }
         else
         {
             // No caption -- the keys invalidated, the string emptied.
-            m_NameCacheLootUnits = -1;
-            m_NameCacheVisited = -1;
+            m_NameCacheLootUnits = NAME_CACHE_NONE;
+            m_NameCacheVisited = NAME_CACHE_NONE;
             m_NameCacheSimpleID = 0;
             m_NameCacheTimer = 0.0f;
             captionText->ClearContents();
@@ -2597,7 +2684,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         {
             double const timer = GetClientFrameTimeCapped() + (double)m_NameCacheTimer;
             m_NameCacheTimer = (float)timer;
-            if (timer > (double)10.0f)
+            if (timer > (double)TRADELANE_CAPTION_SECONDS)
                 m_NameCacheSimpleID = 0;
         }
     }
@@ -2637,13 +2724,13 @@ void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, f
     {
         wchar_t toughnessText[0x80];
         toughnessText[0] = 0;
-        if (toughness >= 0 && toughness < 10000)
+        if (toughness >= 0 && toughness < TOUGHNESS_DISPLAY_LIMIT)
         {
-            swprintf(toughnessText, 0x80, L"%d", toughness);
+            swprintf(toughnessText, _countof(toughnessText), L"%d", toughness);
             m_CachedToughness = toughness;
         }
         m_ToughnessText.SetFont(m_SmallFont);
-        m_ToughnessText.SetScale(0.171f, -1.0f);
+        m_ToughnessText.SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
         m_ToughnessText.SetText(toughnessText);
     }
     float const toughnessY = (float)(

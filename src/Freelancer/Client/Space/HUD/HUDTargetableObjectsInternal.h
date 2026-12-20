@@ -9,6 +9,29 @@ struct CObject;
 struct HUDContactRecord;
 struct IObjRW;
 
+// The depth of the HUD plane the labels and tiles are drawn on.
+constexpr float HUD_PLANE_DEPTH = -1.0f;
+
+// The depth of the waypoint and off-screen arrows, slightly behind the HUD plane.
+constexpr float EDGE_ARROW_DEPTH = -1.3f;
+
+// The pick radius of the waypoint arrows (DrawWaypointArrow and the off-screen waypoint pair),
+// in arrow-plane units before the scale to screen pixels.
+constexpr float WAYPOINT_ARROW_PICK_SCALE = 0.02733f;
+
+// A ray-picked object counts only while the player is closer than this many of its radii
+// (RebuildContacts and PickUnderCursor).
+constexpr double RAY_PICK_MAX_RADII = 45.0;
+
+// The shortest blink period of the incoming-missile alert, its value before the first missile.
+constexpr float MISSILE_BLINK_MIN_PERIOD = 0.1f;
+
+// The blink period of the trailing-ship alert.
+constexpr float TRAIL_BLINK_PERIOD = 0.5f;
+
+// The lag alert is checked once per this many seconds.
+constexpr float LAG_CHECK_SECONDS = 1.0f;
+
 // Return the object behind a handle, or null if the handle is empty.
 CObject* CObjectOfObjRW(IObjRW* objRW);
 

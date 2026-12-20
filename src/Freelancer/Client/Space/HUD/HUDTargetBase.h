@@ -115,9 +115,33 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
 // object.
 bool HUDIsMousePickBlocked();
 
-// The ids_name of a collision-group type from a table of 0x15 pairs (0 and 1 -> 0x708, then
-// GROUP_TYPE_ bit n (n = 1..19) -> 0x708 + n); 0 for any other value.
+// The ids_name of a collision-group type from a table of 0x15 pairs (0 and 1 -> 0x708
+// "Component", then GROUP_TYPE_ bit n (n = 1..19) -> 0x708 + n); 0 for any other value.
 unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType);
+
+// The attitude band edges of HUDReputationColor, HUDReputationBand and the off-screen arrows:
+// at or below REP_HOSTILE_THRESHOLD hostile, at or above REP_FRIEND_THRESHOLD friendly.
+constexpr float REP_HOSTILE_THRESHOLD = -0.6f;
+constexpr float REP_LEANING_HOSTILE_THRESHOLD = -0.2f;
+constexpr float REP_LEANING_FRIEND_THRESHOLD = 0.2f;
+constexpr float REP_FRIEND_THRESHOLD = 0.6f;
+
+// HUDReputationBand's result.
+enum HUDReputationBandValue : int
+{
+    REPUTATION_BAND_HOSTILE = 0,          // <= REP_HOSTILE_THRESHOLD
+    REPUTATION_BAND_LEANING_HOSTILE = 1,  // <= REP_LEANING_HOSTILE_THRESHOLD
+    REPUTATION_BAND_NEUTRAL = 2,
+    REPUTATION_BAND_LEANING_FRIEND = 3,   // > REP_LEANING_FRIEND_THRESHOLD
+    REPUTATION_BAND_FRIEND = 4,           // >= REP_FRIEND_THRESHOLD
+};
+
+// The cloak percentage of a fully cloaked ship (CEqObj::GetCloakPercentage).
+constexpr float FULLY_CLOAKED_PERCENTAGE = 1.0f;
+
+// The degree-to-radian factor rounded to six digits that the HUD's angle code uses
+// (DEGREES_TO_RADIANS_FLOAT is a different float).
+constexpr float HUD_DEGREES_TO_RADIANS = 0.0174533f;
 
 // The damage colour of a part into *outColour, damage = 1 - relative health: < 0.25 the HUD
 // chrome (g_HUDChromeColorRGBA); < 0.5 {ff, 80, 40, ff}; <= 0.75 {ff, 40, 40, ff};
@@ -144,8 +168,9 @@ CShip* HUDShipOfObjRw(IObjRW* objRw);
 // >= 0.6 green, otherwise -- or when the query fails -- white.
 void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other);
 
-// The band of a reputation attitude: 0 at or below -0.6, 1 at or below -0.2, 4 at or above
-// 0.6, 3 above 0.2, otherwise 2.
+// The band of a reputation attitude (HUDReputationBandValue): REPUTATION_BAND_HOSTILE at or
+// below -0.6, REPUTATION_BAND_LEANING_HOSTILE at or below -0.2, REPUTATION_BAND_FRIEND at or
+// above 0.6, REPUTATION_BAND_LEANING_FRIEND above 0.2, otherwise REPUTATION_BAND_NEUTRAL.
 int HUDReputationBand(float attitude);
 
 // True for a solar the player has not visited. False when the object's client gameobj is
@@ -166,8 +191,8 @@ unsigned HUDWaypointNameIDs(CObject const* object, unsigned name);
 // CSolar::GetVisitValue | the visit-map flags of its id (0 without an entry).
 unsigned char HUDObjectVisitFlags(CObject const* object);
 
-// The type caption ids of a CSimple for the first matching OBJ_ bit of its GetType(), 0x4a7
-// for none.
+// The type caption ids of a CSimple for the first matching OBJ_ bit of its GetType(),
+// IDS_UNKNOWN_OBJECT for none.
 unsigned HUDObjectTypeIDs(CSimple const* object);
 
 // HUDWideText (the two-word heap wide string) is declared in FontString.h.

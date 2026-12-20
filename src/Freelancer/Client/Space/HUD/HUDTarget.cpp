@@ -50,6 +50,7 @@
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
+#include "Server/GroupChat.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -156,14 +157,42 @@ namespace
     wchar_t* const RANK_LINE = g_NNTextScratchB;
     wchar_t* const RANK_SUFFIX = g_NNTextScratchA;
 
-    float const ONE = 1.0f;
-    float const SCALE_SMALL = 0.1f;
+    // UpdateButtons refreshes the labels and buttons once per this many seconds; setting
+    // m_LabelRefreshTimer to it makes the next update refresh.
+    float const LABEL_REFRESH_SECONDS = 1.0f;
+    // The view panel's scale while open and at the start / end of the open / close animation.
+    float const PANEL_FULL_SCALE = 1.0f;
+    float const PANEL_COLLAPSED_SCALE = 0.1f;
     float const SCAN_DEFAULT_DISTANCE = 999999.0f;
     float const RANK_MAX = 10000.0f;
     float const SWEEP_STEP = 0.3f;
     float const SWEEP_RATE = 3.3333333f;
     float const SWEEP_ROUND = 0.49999f;
     float const FLASH_EXPONENT = 7.0f;
+
+    // The two wide brackets of the sub-target flash: their size and colour factors.
+    constexpr double FLASH_OUTER_BRACKET_SCALE = 1.4;
+    constexpr double FLASH_OUTER_BRACKET_DIM = 0.25;
+    constexpr double FLASH_MIDDLE_BRACKET_SCALE = 1.2;
+    constexpr double FLASH_MIDDLE_BRACKET_DIM = 0.5;
+
+    // The milliseconds per character of the name labels' typewriter (TEXT_PROP_TYPEWRITER's
+    // third argument).
+    constexpr int NAME_TYPEWRITER_MS = 0x14;
+
+    // The view camera's shift, in screen widths, for the target view (SetupViewCamera).
+    constexpr float VIEW_SCREEN_SHIFT = -0.0125f;
+
+    // A moon, planet or sun is drawn as a wire sphere of this many columns and rows, seen with
+    // this vertical field of view.
+    constexpr int WIRE_SPHERE_SEGMENTS = 0x10;
+    constexpr float WIRE_SPHERE_FOV_Y = 45.0f;
+
+    // CClientGameobj flag bit 0: the game object is dead (CClientGameobj::IsDead).
+    constexpr unsigned char GAMEOBJ_FLAG_DEAD = 0x01;
+
+    // The scan sweep's alpha: the crosshair's, and the start of the trail's fade.
+    constexpr int SWEEP_ALPHA = 0x80;
 
     // The slide targets: the toggle button's expanded spot and the y every bottom-row button
     // drops to while the panel animates.
@@ -188,10 +217,10 @@ namespace
         return base->Cobject();
     }
 
-    // IsGameobjDead: bit 0 of the client gameobj's flags.
+    // IsGameobjDead: GAMEOBJ_FLAG_DEAD of the client gameobj's flags.
     bool IsGameobjDead(CClientGameobj const* gameobj)
     {
-        return (gameobj->GetFlags() & 1) != 0;
+        return (gameobj->GetFlags() & GAMEOBJ_FLAG_DEAD) != 0;
     }
 
     void SetPos(CWinControl* control, float x, float y, float z)
@@ -419,7 +448,7 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
         unsigned char dim[3];
         for (int index = 0; index < 3; ++index)
         {
-            int value = (int)((double)m_Color[index] * 0.25);
+            int value = (int)((double)m_Color[index] * FLASH_OUTER_BRACKET_DIM);
             if (value < 0)
             {
                 value = 0;
@@ -431,12 +460,12 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
             dim[index] = (unsigned char)value;
         }
         Win3DColor3Ub(dim[0], dim[1], dim[2]);
-        DrawBracket(screenPos, (float)((double)size * 1.4));
+        DrawBracket(screenPos, (float)((double)size * FLASH_OUTER_BRACKET_SCALE));
 
         // m_Color * 0.5.
         for (int index = 0; index < 3; ++index)
         {
-            int value = (int)((double)m_Color[index] * 0.5);
+            int value = (int)((double)m_Color[index] * FLASH_MIDDLE_BRACKET_DIM);
             if (value < 0)
             {
                 value = 0;
@@ -448,7 +477,7 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
             dim[index] = (unsigned char)value;
         }
         Win3DColor3Ub(dim[0], dim[1], dim[2]);
-        DrawBracket(screenPos, (float)((double)size * 1.2));
+        DrawBracket(screenPos, (float)((double)size * FLASH_MIDDLE_BRACKET_SCALE));
     }
 
     // The full colour (three bytes, alpha 0xff).
@@ -532,12 +561,12 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
     // RegisterEvent for each id, on the handler face.
-    unsigned const EVENTS[0x10] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, USER_TARGET_CHANGED,
+    unsigned const EVENTS[] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, USER_TARGET_CHANGED,
                                     USER_CONTACT_LIST, USER_SWITCH_TO_TARGET, USER_FORMATION_LIST,
                                     USER_TRACTOR_BEAM, USER_NEXT_ENEMY, USER_PREV_ENEMY,
                                     USER_CLOSEST_ENEMY, USER_FIRE_FORWARD, USER_GROUP_INVITE,
                                     USER_TRADE_REQUEST, USER_CLEAR_TARGET, USER_SCAN_CARGO};
-    for (unsigned index = 0; index < 0x10; ++index)
+    for (unsigned index = 0; index < _countof(EVENTS); ++index)
     {
         RegisterEvent(EVENTS[index]);
     }
@@ -582,14 +611,14 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
                                    0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_TOP_LEFT);
-    m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+    m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
     m_ShipName->SetHomeOffset(shipNamePos);
 
     Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
                                         0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
-    m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+    m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
     m_SubtargetName->SetHomeOffset(subNamePos);
 
     Vector const smallHalf = {0.014f, 0.014f, 0.0f};
@@ -725,9 +754,9 @@ void CHUDTarget::ToggleExpanded()
             CButtonMover::AddButton(row[index], &fromPos, &toPos);
         }
 
-        m_LabelRefreshTimer = ONE;
-        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
+        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
         return;
     }
 
@@ -735,7 +764,7 @@ void CHUDTarget::ToggleExpanded()
     // button's flags.
     HideExpandedControls(true);
     CButtonScaler::Start(s_PanelAnimationSeconds);
-    CButtonScaler::AddButton(m_ViewPanel, ONE, SCALE_SMALL);
+    CButtonScaler::AddButton(m_ViewPanel, PANEL_FULL_SCALE, PANEL_COLLAPSED_SCALE);
     m_FormationButton->HideAndDeactivate();
 }
 
@@ -781,7 +810,7 @@ void CHUDTarget::DrawViewObject()
     // The GL viewport saved, the view camera pointed at the object.
     int savedViewport[4];
     Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
-    SetupViewCamera(GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK) != 0, -0.0125f);
+    SetupViewCamera(GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK) != 0, VIEW_SCREEN_SHIFT);
 
     // A CSimple is drawn -- as a wire sphere for a moon, planet or sun, else as its coloured
     // part cache -- and the scan sweep over it; anything else draws nothing.
@@ -795,7 +824,7 @@ void CHUDTarget::DrawViewObject()
             // The chrome colour at 80 % per byte as the current colour, and a 16 x 16 sphere of
             // the object's radius in the object's transform.
             Win3DDisable(WIN3D_DEPTH_TEST);
-            m_ViewCamera.SetFovY(45.0f);
+            m_ViewCamera.SetFovY(WIRE_SPHERE_FOV_Y);
             Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
             ColorRGBA8 const& chrome = g_HUDChromeColorRGBA;
             ColorRGBA8 const colour = {DimChromeByte80(chrome.r), DimChromeByte80(chrome.g),
@@ -804,7 +833,8 @@ void CHUDTarget::DrawViewObject()
             Vector center;
             float const radius = simple->GetPhysicalRadiusR(center);
             IObjRW* const viewed = WatchedObject(m_ViewObject);
-            Win3DDrawWireSphere(&m_ViewCamera, &viewed->GetTransform(), radius, 0x10, 0x10);
+            Win3DDrawWireSphere(&m_ViewCamera, &viewed->GetTransform(), radius, WIRE_SPHERE_SEGMENTS,
+                                WIRE_SPHERE_SEGMENTS);
         }
         else
         {
@@ -878,7 +908,7 @@ void CHUDTarget::UpdateLabels()
     if (HUDIsUnknownTarget(simple))
     {
         subName[0] = 0;
-        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, 0x80) == 0)
+        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
         {
             idsText[0] = 0;
         }
@@ -947,7 +977,7 @@ void CHUDTarget::UpdateLabels()
         subText[0] = 0;
         if (HUDIsUnknownTarget(simple))
         {
-            if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, 0x80) == 0)
+            if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
             {
                 idsText[0] = 0;
             }
@@ -978,7 +1008,7 @@ void CHUDTarget::UpdateLabels()
                 unsigned const group = ship->GetGroupName();
                 if (group != 0)
                 {
-                    if (GetIDsStringWWithRawFallback(group, idsText, 0x80) == 0)
+                    if (GetIDsStringWWithRawFallback(group, idsText, _countof(idsText)) == 0)
                     {
                         idsText[0] = 0;
                     }
@@ -988,7 +1018,7 @@ void CHUDTarget::UpdateLabels()
             if (!havePilot)
             {
                 wchar_t archName[0x80];
-                if (GetIDsStringWWithRawFallback(GetObjectIDsName(object), archName, 0x80) == 0)
+                if (GetIDsStringWWithRawFallback(GetObjectIDsName(object), archName, _countof(archName)) == 0)
                 {
                     archName[0] = 0;
                 }
@@ -1042,8 +1072,8 @@ void CHUDTarget::OnViewObjectChanged()
             m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
             m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
         }
-        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+        m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
 
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
 
@@ -1122,7 +1152,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
                     SelectPreviousSubTarget();
                 }
                 UpdateLabels();
-                m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+                m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
                 return 1;
             }
             if (control == reinterpret_cast<uintptr_t>(m_RequestGroupButton))
@@ -1234,7 +1264,7 @@ void CHUDTarget::Update()
             bool clear = false;
             // A NaN cloak counts as cloaked.
             if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-                !(static_cast<CEqObj const*>(object)->GetCloakPercentage() < ONE))
+                !(static_cast<CEqObj const*>(object)->GetCloakPercentage() < FULLY_CLOAKED_PERCENTAGE))
             {
                 clear = true;
             }
@@ -1383,7 +1413,7 @@ void CHUDTarget::Update()
             m_NextEnemyButton->ShowAndActivate();
             m_TargetButton->ShowAndActivate();
             m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable == 0 ? 1 : 0, 0);
-            m_LabelRefreshTimer = ONE;
+            m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         }
         m_ShownMode = m_Mode;
         CWin3D::Update();
@@ -1428,7 +1458,7 @@ void CHUDTarget::Update()
         if (m_Expanded != 0 && changed)
         {
             UpdateLabels();
-            m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+            m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
         }
         UpdateButtons(true);
         return;
@@ -1477,7 +1507,7 @@ void CHUDTarget::OnMoveFinished()
         m_ToggleButton->HideAndDeactivate();
         m_MinimizedFrame->HideAndDeactivate();
         CButtonScaler::Start(s_PanelAnimationSeconds);
-        CButtonScaler::AddButton(m_ViewPanel, SCALE_SMALL, ONE);
+        CButtonScaler::AddButton(m_ViewPanel, PANEL_COLLAPSED_SCALE, PANEL_FULL_SCALE);
         CButtonScaler::Update();
         return;
     }
@@ -1490,7 +1520,7 @@ void CHUDTarget::OnMoveFinished()
     m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
     HalfExtents = {0.109f, 0.02f, 0.0f};
     m_HitOffset = {-0.402f, -0.371f, 0.0f};
-    m_LabelRefreshTimer = ONE;
+    m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
 }
 
 // Finish opening the panel or start sliding the collapsed controls home.
@@ -1536,7 +1566,7 @@ void CHUDTarget::OnScaleFinished()
             m_TradeButton->ShowAndActivate();
         }
 
-        m_LabelRefreshTimer = ONE;
+        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         m_ContactListButton->ShowAndActivate();
         m_TargetButton->ShowAndActivate();
         m_NextEnemyButton->ShowAndActivate();
@@ -1658,7 +1688,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_SCAN_CARGO:
     {
-        m_LabelRefreshTimer = ONE;
+        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         CWin3D* const scanner = Win3DFindByName("NN_Scanner");
         if (scanner == nullptr)
         {
@@ -1670,7 +1700,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     }
 
     case USER_TARGET_CHANGED:
-        m_LabelRefreshTimer = ONE;
+        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         if (m_Expanded == 0)
         {
             return false;
@@ -1679,7 +1709,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         {
             UpdateLabels();
         }
-        m_LabelRefreshTimer = ONE;
+        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         return false;
 
     case USER_NEXT_SUBTARGET:
@@ -1689,7 +1719,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
             return true;
         SelectNextSubTarget();
         UpdateLabels();
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
         return true;
 
     case USER_PREV_SUBTARGET:
@@ -1697,7 +1727,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
             return true;
         SelectPreviousSubTarget();
         UpdateLabels();
-        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
+        m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
         return true;
 
     case USER_CONTACT_LIST:
@@ -1741,7 +1771,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         {
             ToggleExpanded();
         }
-        m_LabelRefreshTimer = ONE;
+        m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         return true;
 
     case USER_GROUP_INVITE:
@@ -1758,10 +1788,10 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
             static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != 0)
         {
-            // The group invite (opcode 0) to the target's owner.
+            // The group invite to the target's owner, by the player id in its low 16 bits.
             unsigned const owner =
                 (unsigned)static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
-            NNGroupSendWireMessage(0, ChatID(owner & 0xffff));
+            NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatID(owner & 0xffff));
         }
         return true;
     }
@@ -1891,11 +1921,11 @@ void CHUDTarget::UpdateButtons(bool full)
 {
     m_LabelRefreshTimer = (float)(GetClientFrameTimeCapped() +
                                            (double)m_LabelRefreshTimer);
-    if (!(m_LabelRefreshTimer > ONE))
+    if (!(m_LabelRefreshTimer > LABEL_REFRESH_SECONDS))
     {
         return;
     }
-    m_LabelRefreshTimer = m_LabelRefreshTimer - ONE;
+    m_LabelRefreshTimer = m_LabelRefreshTimer - LABEL_REFRESH_SECONDS;
 
     if (m_Expanded != 0 && WatchedObject(m_ViewObject) != nullptr && full)
     {
@@ -2221,7 +2251,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     if (group != nullptr)
     {
         length = GetIDsStringWWithRawFallback(
-            HUDCollisionGroupTypeIDs(group->GetCollisionGroupType()), name, 0x80);
+            HUDCollisionGroupTypeIDs(group->GetCollisionGroupType()), name, _countof(name));
     }
     else
     {
@@ -2232,7 +2262,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
             return;
         }
         length = GetIDsStringWWithRawFallback(
-            (unsigned)attached->EquipArch()->IDsName, name, 0x80);
+            (unsigned)attached->EquipArch()->IDsName, name, _countof(name));
     }
     if (length == 0)
     {
@@ -2259,13 +2289,13 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     char const* const name = m_HardpointNames[(size_t)index].c_str();
 
     IObjRW* const view = WatchedObject(m_ViewObject);
-    long instance = -1;
+    long instance = INVALID_INSTANCE_INDEX;
     HardpointInfo info;
     if (!FindHardpointOS(view->GetIndex(), name, instance, info))
     {
         return;
     }
-    if (instance == -1)
+    if (instance == INVALID_INSTANCE_INDEX)
     {
         return;
     }
@@ -2333,7 +2363,7 @@ void CHUDTarget::DrawScanSweep()
     Win3DSetOrtho2DForCamera(&m_ViewCamera);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-    ColorRGBA8 const red = {0xff, 0, 0, 0x80};
+    ColorRGBA8 const red = {0xff, 0, 0, SWEEP_ALPHA};
     Win3DColor4Ubv(red);
     Win3DBegin(WIN3D_LINES);
 
@@ -2346,9 +2376,9 @@ void CHUDTarget::DrawScanSweep()
     Win3DVertex3f(width, y, 0.0f);
 
     // The trail, newest first, alpha 128 - step, 128 - 2 step, ... (step = 128 / (count + 1)).
-    int const step = 0x80 / (m_SweepTrailCount + 1);
+    int const step = SWEEP_ALPHA / (m_SweepTrailCount + 1);
     float const stepF = (float)step;
-    float alpha = 128.0f;
+    float alpha = (float)SWEEP_ALPHA;
     for (int index = m_SweepTrailCount - 1; index >= 0; --index)
     {
         alpha = alpha - stepF;

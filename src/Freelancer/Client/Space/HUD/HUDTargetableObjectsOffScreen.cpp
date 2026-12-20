@@ -20,6 +20,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
+#include "HUDTargetBase.h"
 #include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
@@ -32,6 +33,29 @@
 #include <string>
 #include <tuple>
 #include <utility>
+
+// Constants local to this file.
+namespace
+{
+    // The off-screen arrows sit at this fraction of the side edge or of the top / bottom edge.
+    constexpr float SIDE_EDGE_FRACTION = 0.89f;
+    constexpr float TOP_EDGE_FRACTION = 0.855f;
+
+    // Loot's off-screen arrow starts to fade beyond this distance; every fading arrow loses
+    // this much alpha per metre.
+    constexpr float LOOT_ARROW_FADE_START = 500.0f;
+    constexpr double ARROW_FADE_PER_METRE = 0.001;
+
+    // The arrow tiles' artwork points 45 degrees (pi/4) off the arrow's direction.
+    constexpr float ARROW_TILE_ANGLE_OFFSET = 0.7853982f;
+
+    // The arrow tile sizes: the target's and the other contacts'.
+    constexpr float TARGET_ARROW_TILE_SIZE = 0.1f;
+    constexpr float CONTACT_ARROW_TILE_SIZE = 0.05f;
+
+    // The pick radius of a contact's off-screen arrow (see WAYPOINT_ARROW_PICK_SCALE).
+    constexpr float CONTACT_ARROW_PICK_SCALE = 0.03f;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -74,7 +98,7 @@ namespace
             std::sqrt(deltaZ * deltaZ + deltaY * deltaY +
                       (double)deltaX * (double)deltaX);
         CSpaceCamera const* const ui = Win3DGetCamera();
-        double const pickRadius = (double)(-1.0f) / (double)(-1.3f) *
+        double const pickRadius = (double)HUD_PLANE_DEPTH / (double)EDGE_ARROW_DEPTH *
                                   (double)scale / (double)ui->ZNear *
                                   (double)ui->ZNear * (double)ui->XScale;
         return pickRadius >= cursorDistance;
@@ -116,12 +140,12 @@ namespace
         double const absYAspect =
             std::fabs((double)local.y) * (double)ui->Aspect;
         Vector arrowPos;
-        arrowPos.z = -1.3f;
+        arrowPos.z = EDGE_ARROW_DEPTH;
         if (absYAspect < absX)
         {
             double edge = std::tan((double)ui->HalfFovXDeg *
-                                   (double)0.0174533f) *
-                          (double)(-(-1.3f)) * (double)0.89f;
+                                   (double)HUD_DEGREES_TO_RADIANS) *
+                          (double)(-EDGE_ARROW_DEPTH) * (double)SIDE_EDGE_FRACTION;
             // Decomp-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
             edge *= SpaceCameraHorPlusScale(ui);
             if (!(local.x > 0.0f))
@@ -133,8 +157,8 @@ namespace
         else
         {
             double edge = std::tan((double)ui->FovYDeg *
-                                   (double)0.0174533f) *
-                          (double)(-(-1.3f)) * (double)0.855f;
+                                   (double)HUD_DEGREES_TO_RADIANS) *
+                          (double)(-EDGE_ARROW_DEPTH) * (double)TOP_EDGE_FRACTION;
             if (!(local.y > 0.0f))
                 edge = -edge;
             arrowPos.y = (float)edge;
@@ -186,7 +210,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     {
         // Without the hat or a player ship, only a hostile (attitude <= -0.6; NaN leaves) is
         // shown.
-        if (!hat && !playerShip && !(attitude <= -0.6f))
+        if (!hat && !playerShip && !(attitude <= REP_HOSTILE_THRESHOLD))
             return;
         // Planets, docking rings, jump gates and waypoint records never.
         if (planet || dockingRing || jumpGate || record->IsBestPath != 0 ||
@@ -209,9 +233,9 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     double fade = 1.0;
     if (!isTarget)
     {
-        float const start = loot ? 500.0f : s_OffScreenFadeStart;
+        float const start = loot ? LOOT_ARROW_FADE_START : s_OffScreenFadeStart;
         if (record->Distance > start)
-            fade = 1.0 - ((double)record->Distance - (double)start) * 0.001;
+            fade = 1.0 - ((double)record->Distance - (double)start) * ARROW_FADE_PER_METRE;
     }
     if (fade < 0.0)
         fade = 0.0;
@@ -271,7 +295,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     float roll = 0.0f;
     if (!waypoint)
         roll = HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
-    float const angle = (float)((double)roll + (double)PI_FLOAT - (double)0.7853982f);
+    float const angle = (float)((double)roll + (double)PI_FLOAT - (double)ARROW_TILE_ANGLE_OFFSET);
     float const* const point = &arrowPos.x;
 
     // A non-target's arrow at 0.05, unmirrored: the background then the arrow in color -- loot tiles
@@ -284,8 +308,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         {
             if (m_LootArrowTile != nullptr && m_LootArrowBackground != nullptr)
             {
-                NNMontageDrawTileAt(m_LootArrowBackground, point, background, 0.05f, MONTAGE_MIRROR_NONE, angle);
-                NNMontageDrawTileAt(m_LootArrowTile, point, color, 0.05f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_LootArrowBackground, point, background, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_LootArrowTile, point, color, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
             }
             playerTiles = playerShip;
         }
@@ -299,13 +323,13 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         }
         else if (m_NSTargetArrow != nullptr && m_NSArrowBackground != nullptr)
         {
-            NNMontageDrawTileAt(m_NSArrowBackground, point, background, 0.05f, MONTAGE_MIRROR_NONE, angle);
-            NNMontageDrawTileAt(m_NSTargetArrow, point, color, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_NSArrowBackground, point, background, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_NSTargetArrow, point, color, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
         }
         if (playerTiles && m_PlayerArrow != nullptr && m_PlayerArrowBackground != nullptr)
         {
-            NNMontageDrawTileAt(m_PlayerArrowBackground, point, background, 0.05f, MONTAGE_MIRROR_NONE, angle);
-            NNMontageDrawTileAt(m_PlayerArrow, point, color, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_PlayerArrowBackground, point, background, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_PlayerArrow, point, color, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
         }
     }
 
@@ -315,10 +339,10 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         // the record the hover pick. The target stops here.
         if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
         {
-            float const size = isTarget ? 0.1f : 0.05f;
+            float const size = isTarget ? TARGET_ARROW_TILE_SIZE : CONTACT_ARROW_TILE_SIZE;
             NNMontageDrawTileAt(m_WaypointArrowBackground, point, background, size, MONTAGE_MIRROR_NONE, 0.0f);
             NNMontageDrawTileAt(m_WaypointArrow, point, color, size, MONTAGE_MIRROR_NONE, 0.0f);
-            if (IsCursorOverEdgeArrow(arrowPos, 0.02733f))
+            if (IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
             {
                 g_HUDHoverRecord = record;
                 g_HUDPickOverrideID = 0;
@@ -339,21 +363,21 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
             {
                 ColorRGBA8 hatColor = color;
                 hatColor.a = (unsigned char)alpha;
-                NNMontageDrawTileAt(m_CurrentTargetArrowHat, point, hatColor, 0.1f, MONTAGE_MIRROR_NONE,
+                NNMontageDrawTileAt(m_CurrentTargetArrowHat, point, hatColor, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE,
                                     angle);
             }
             ButtonMontageTile const* second;
             if (playerShip)
             {
-                NNMontageDrawTileAt(m_PlayerArrow, point, background, 0.1f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_PlayerArrow, point, background, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
                 second = m_PlayerArrow;
             }
             else
             {
-                NNMontageDrawTileAt(m_CurrentTargetArrow, point, background, 0.1f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_CurrentTargetArrow, point, background, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
                 second = m_CurrentTargetArrowOutline;
             }
-            NNMontageDrawTileAt(second, point, color, 0.1f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(second, point, color, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
         }
 
         DrawOffScreenTargetBars(object, arrowXform);
@@ -364,11 +388,11 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         // A watch-listed / best-path non-target's hat at 0.05.
         ColorRGBA8 hatColor = color;
         hatColor.a = (unsigned char)alpha;
-        NNMontageDrawTileAt(m_NSTargetHat, point, hatColor, 0.05f, MONTAGE_MIRROR_NONE, angle);
+        NNMontageDrawTileAt(m_NSTargetHat, point, hatColor, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
     }
 
     // The cursor over the arrow makes the object the forced pick and clears the hover record.
-    if (IsCursorOverEdgeArrow(arrowPos, 0.03f))
+    if (IsCursorOverEdgeArrow(arrowPos, CONTACT_ARROW_PICK_SCALE))
     {
         g_HUDPickOverrideID = record->ObjectID;
         g_HUDHoverRecord = nullptr;

@@ -139,7 +139,31 @@ namespace
     // The chrome dimming factor of SetViewObject's wireframe colour.
     float const VIEW_WIRE_DIM = 0.7f;
 
-    // HUDCollisionGroupTypeIDs's 0x15 {type, ids_name} pairs.
+    // HUDDamageColor's bands of the fraction of health lost: below DAMAGE_LIGHT the chrome
+    // colour, below DAMAGE_MEDIUM orange, up to DAMAGE_HEAVY red, above it the pulsing red.
+    constexpr float DAMAGE_LIGHT = 0.25f;
+    constexpr float DAMAGE_MEDIUM = 0.5f;
+    constexpr float DAMAGE_HEAVY = 0.75f;
+
+    // A part sphere counts in HUDSpherePick::Test only when the ray's cosine to its centre is
+    // above this (60 degrees).
+    constexpr double PICK_MIN_COSINE = 0.5;
+
+    // The nav-map sector rows and columns (A..H, 1..8).
+    constexpr int NAV_MAP_SECTOR_COUNT = 8;
+
+    // The length of the "->" between the two names of a trade lane caption.
+    constexpr int TRADELANE_ARROW_LENGTH = 2;
+
+    // The level of detail SetViewObject binds while it builds the wireframe.
+    constexpr int VIEW_WIREFRAME_LOD = 3;
+
+    // The view camera stands this many view radii (over tan of the half fov) from the object;
+    // loot this many times farther.
+    constexpr float VIEW_DISTANCE_MARGIN = 1.1f;
+    constexpr float LOOT_VIEW_DISTANCE_FACTOR = 4.0f;
+
+    // HUDCollisionGroupTypeIDs's {type, ids_name} pairs.
     struct CollisionTypeIDs
     {
         unsigned Type;
@@ -148,7 +172,7 @@ namespace
 
     typedef Archetype::CollisionGroup CollisionGroup;
 
-    CollisionTypeIDs const COLLISION_TYPE_IDS[0x15] = {
+    CollisionTypeIDs const COLLISION_TYPE_IDS[] = {
         {0x00000000u, 0x708u}, {0x00000001u, 0x708u},
         {CollisionGroup::GROUP_TYPE_FIN, 0x709u}, {CollisionGroup::GROUP_TYPE_TOP_FIN, 0x70au},
         {CollisionGroup::GROUP_TYPE_PORT_FIN, 0x70bu}, {CollisionGroup::GROUP_TYPE_STARBOARD_FIN, 0x70cu},
@@ -439,8 +463,8 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
     float const cosine = HUDRaySphereClosest(&Origin, &Dir, &center, radius, &rayPoint,
                                              &surfacePoint, xform);
 
-    // Compared against a double 0.5; only a cosine strictly above goes on (NaN stops).
-    if (!(cosine > 0.5))
+    // Compared against a double; only a cosine strictly above goes on (NaN stops).
+    if (!(cosine > PICK_MIN_COSINE))
     {
         return hit;
     }
@@ -501,7 +525,7 @@ bool HUDIsMousePickBlocked()
 // Retail: 0x0045a7c0
 unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 {
-    for (int index = 0; index < 0x15; ++index)
+    for (int index = 0; index < (int)_countof(COLLISION_TYPE_IDS); ++index)
     {
         if (COLLISION_TYPE_IDS[index].Type == collisionGroupType)
         {
@@ -516,17 +540,17 @@ unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage)
 {
     // A NaN damage skips the first two bands and takes the third.
-    if (damage < 0.25f)
+    if (damage < DAMAGE_LIGHT)
     {
         *outColour = g_HUDChromeColorRGBA;
         return outColour;
     }
-    if (damage < 0.5f)
+    if (damage < DAMAGE_MEDIUM)
     {
         *outColour = {0xff, 0x80, 0x40, 0xff};
         return outColour;
     }
-    if (!(damage > 0.75f))
+    if (!(damage > DAMAGE_HEAVY))
     {
         *outColour = {0xff, 0x40, 0x40, 0xff};
         return outColour;
@@ -750,7 +774,7 @@ namespace
             return;
         }
         wchar_t count[0x80];
-        swprintf(count, 0x80, L" (%d)", (int)units);
+        swprintf(count, _countof(count), L" (%d)", (int)units);
         wcscat(g_NNTextScratchB, count);
     }
 
@@ -870,13 +894,13 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
     float const rowCoord = scale * pos->z + s_SectorRowOffset;
     float const columnCoord = scale * pos->x;
     wchar_t format[0x40];
-    GetIDsStringWWithRawFallback(IDS_SECTOR_FORMAT, format, 0x40);
+    GetIDsStringWWithRawFallback(IDS_SECTOR_FORMAT, format, _countof(format));
 
     // The first band (from s_SectorStart, step s_SectorSize) the coordinate lies below, capped
-    // at 8; equal and NaN step on.
+    // at NAV_MAP_SECTOR_COUNT; equal and NaN step on.
     int row = 0;
     float bound = s_SectorStart;
-    for (row = 0; row < 8; ++row)
+    for (row = 0; row < NAV_MAP_SECTOR_COUNT; ++row)
     {
         if (rowCoord < bound)
         {
@@ -886,7 +910,7 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
     }
     int column = 0;
     bound = s_SectorStart;
-    for (column = 0; column < 8; ++column)
+    for (column = 0; column < NAV_MAP_SECTOR_COUNT; ++column)
     {
         if (columnCoord < bound)
         {
@@ -898,8 +922,8 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
     // The legacy unbounded swprintf of msvcrt (no bound on out).
     wchar_t rowText[0x10];
     wchar_t columnText[0x10];
-    GetIDsStringWWithRawFallback(IDS_SECTOR_ROW_1 + row, rowText, 0x10);
-    GetIDsStringWWithRawFallback(IDS_SECTOR_COLUMN_A + column, columnText, 0x10);
+    GetIDsStringWWithRawFallback(IDS_SECTOR_ROW_1 + row, rowText, _countof(rowText));
+    GetIDsStringWWithRawFallback(IDS_SECTOR_COLUMN_A + column, columnText, _countof(columnText));
     _swprintf(out, format, rowText, columnText);
 }
 
@@ -1008,18 +1032,18 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
         second = swap;
     }
 
-    // first "->" second, refused when the running length (+2 for the arrow) reaches capacity
-    // (signed compare).
+    // first "->" second, refused when the running length (with the arrow) reaches capacity
+    // (signed compare). The name fetches leave the last element of text unused.
     wchar_t text[0x100];
-    GetIDsStringWWithRawFallback(first, text, 0xff);
-    int const firstLength = (int)wcslen(text) + 2;
+    GetIDsStringWWithRawFallback(first, text, _countof(text) - 1);
+    int const firstLength = (int)wcslen(text) + TRADELANE_ARROW_LENGTH;
     if (firstLength >= capacity)
     {
         return false;
     }
     wcscpy(out, text);
     wcscat(out, L"->");
-    GetIDsStringWWithRawFallback(second, text, 0xff);
+    GetIDsStringWWithRawFallback(second, text, _countof(text) - 1);
     if ((int)wcslen(text) + firstLength >= capacity)
     {
         return false;
@@ -1132,7 +1156,8 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
                         factionShortName)
                     {
                         wchar_t shortObject[0x80];
-                        if (GetIDsStringWWithRawFallback(shortName, shortObject, 0x80) == 0)
+                        if (GetIDsStringWWithRawFallback(shortName, shortObject,
+                                                         _countof(shortObject)) == 0)
                         {
                             shortObject[0] = 0;
                         }
@@ -1319,18 +1344,18 @@ void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
         *outColour = g_NNPaletteWhite;
         return;
     }
-    if (attitude <= -0.6f)
+    if (attitude <= REP_HOSTILE_THRESHOLD)
     {
         *outColour = g_NNPaletteRed;
         return;
     }
     // NaN ends white.
-    if (attitude <= -0.2f)
+    if (attitude <= REP_LEANING_HOSTILE_THRESHOLD)
     {
         *outColour = g_NNPaletteWhite;
         return;
     }
-    if (!(attitude >= 0.6f))
+    if (!(attitude >= REP_FRIEND_THRESHOLD))
     {
         *outColour = g_NNPaletteWhite;
         return;
@@ -1341,16 +1366,16 @@ void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
 // Retail: 0x0045a6e0
 int HUDReputationBand(float attitude)
 {
-    // NaN falls through to 2.
-    if (attitude <= -0.6f)
-        return 0;
-    if (attitude <= -0.2f)
-        return 1;
-    if (attitude >= 0.6f)
-        return 4;
-    if (attitude > 0.2f)
-        return 3;
-    return 2;
+    // NaN falls through to REPUTATION_BAND_NEUTRAL.
+    if (attitude <= REP_HOSTILE_THRESHOLD)
+        return REPUTATION_BAND_HOSTILE;
+    if (attitude <= REP_LEANING_HOSTILE_THRESHOLD)
+        return REPUTATION_BAND_LEANING_HOSTILE;
+    if (attitude >= REP_FRIEND_THRESHOLD)
+        return REPUTATION_BAND_FRIEND;
+    if (attitude > REP_LEANING_FRIEND_THRESHOLD)
+        return REPUTATION_BAND_LEANING_FRIEND;
+    return REPUTATION_BAND_NEUTRAL;
 }
 
 // =============================================================================================
@@ -1446,7 +1471,7 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     // Build the wireframe at a fixed detail level regardless of the target distance.
     const InstanceIndex buildInstance = viewed->GetIndex();
     RendererLODMap savedLods;
-    BindRendererLods(buildInstance, 3, &savedLods);
+    BindRendererLods(buildInstance, VIEW_WIREFRAME_LOD, &savedLods);
     m_PartCache.Build(buildInstance, tag);
     RestoreRendererLods(savedLods);
     HideGroupAndEquipParts();
@@ -1506,14 +1531,14 @@ void CHUDTargetBase::HideGroupAndEquipParts()
         group = eqObj->GetArchGroups().Traverse(groupWalk);
     }
 
-    // Every attached equipment root other than -1, with recursion.
+    // Every attached equipment root other than INVALID_INSTANCE_INDEX, with recursion.
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
     CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
     while (equip != nullptr)
     {
         // CAttachedEquip::GetRootIndex, called on every traversed item.
         long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
-        if (root != -1)
+        if (root != INVALID_INSTANCE_INDEX)
         {
             m_PartCache.MarkHidden(root, true);
         }
@@ -1576,7 +1601,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 
     // 1 / tan(35 degrees), computed once.
     static float const invTanHalfFov = (float)(
-        1.0 / tan((double)VIEW_HALF_FOV_X * (double)0.0174533f));
+        1.0 / tan((double)VIEW_HALF_FOV_X * (double)HUD_DEGREES_TO_RADIANS));
     m_ViewCamera.SetHalfFovX(VIEW_HALF_FOV_X);
 
     IObjRW* const viewed = WatchedObject(m_ViewObject);
@@ -1586,7 +1611,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         // m_ViewRadius * 1.1 / tan(35) away from the object's centre.
         float const distance = (float)((double)invTanHalfFov *
                                                   (double)m_ViewRadius *
-                                                  (double)1.1f);
+                                                  (double)VIEW_DISTANCE_MARGIN);
         TransformSetIdentity(xform);
 
         // The CHUDItem target when it is a ship, else null. A null ship is dereferenced below.
@@ -1610,9 +1635,9 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         if (viewedObject != nullptr &&
             IsObjectClass(viewedObject, CObject::CLASS_LOOT))
         {
-            offset.x = offset.x * 4.0f;
-            offset.y = offset.y * 4.0f;
-            offset.z = offset.z * 4.0f;
+            offset.x = offset.x * LOOT_VIEW_DISTANCE_FACTOR;
+            offset.y = offset.y * LOOT_VIEW_DISTANCE_FACTOR;
+            offset.z = offset.z * LOOT_VIEW_DISTANCE_FACTOR;
         }
         xform.translation.x = center.x + offset.x;
         xform.translation.y = center.y + offset.y;
@@ -1639,7 +1664,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 
         float const distance = (float)((double)invTanHalfFov *
                                                   (double)m_ViewRadius *
-                                                  (double)1.1f);
+                                                  (double)VIEW_DISTANCE_MARGIN);
         // The same transform as HUDTransformPoint, written out.
         Transform const* const viewXform = &viewed->GetTransform();
         Vector center;
@@ -1787,7 +1812,7 @@ void CHUDTargetBase::ColourEquipParts()
 
         // Re-activated with recursion.
         long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
-        if (root != -1)
+        if (root != INVALID_INSTANCE_INDEX)
         {
             m_PartCache.ActivatePart(root, true, PackPartTag(colour));
         }
@@ -1822,12 +1847,12 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
     if (pickedCount > 1)
     {
         wchar_t name[0x40];
-        if (GetIDsStringWWithRawFallback(ids, name, 0x40) == 0)
+        if (GetIDsStringWWithRawFallback(ids, name, _countof(name)) == 0)
         {
             name[0] = 0;
         }
         wchar_t text[0x80];
-        swprintf(text, 0x80, L"(%d) %s", pickedCount, name);
+        swprintf(text, _countof(text), L"(%d) %s", pickedCount, name);
 
         // The hover record: key = m_SubTargetID, no tooltip id, caption = text. The rest of the
         // record starts at zero (as in CWinControl::ShowToolTip).
@@ -1948,12 +1973,13 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
         equip = eqObj->GetEquipManager().Traverse(equipWalk);
     }
 
-    // Collision groups: root != -1 (GetRootIndex asked twice), then the group's type name.
+    // Collision groups: root != INVALID_INSTANCE_INDEX (GetRootIndex asked twice), then the
+    // group's type name.
     ArchGrpTraverser groupWalk;
     ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk);
     while (group != nullptr)
     {
-        if (group->GetRootIndex() != -1 &&
+        if (group->GetRootIndex() != INVALID_INSTANCE_INDEX &&
             pick.Test(group->GetRootIndex(), SUB_TARGET_PICK_SLACK))
         {
             *outSubID = group->GetID();
