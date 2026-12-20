@@ -12,14 +12,30 @@
 #include <map>
 #include <utility>
 
-// Modes 0 and 2 request triangle counts. Mode 3 requests the vertex count.
+enum GeometryQueryMode : int
+{
+    GEOMETRY_QUERY_TRIANGLES = 0,
+    GEOMETRY_QUERY_TRIANGLES_ALT = 2,
+    GEOMETRY_QUERY_VERTICES = 3
+};
+
+// Only this combination of query flags lets the plugin write a count.
+constexpr int GEOMETRY_QUERY_FORMAT_MASK = 0xFFF;
+constexpr int GEOMETRY_QUERY_COUNT_FORMAT = 3;
+constexpr int GEOMETRY_QUERY_COUNT_REQUIRED = 0x4000;
+
+// VMesh and TriMesh translate renderer flags into material submission flags.
+constexpr int DRAW_SKIP_DEPTH_COMPUTATION = 0x4000;
+constexpr int MESH_SUBMIT_NO_VERTEX_COPY = 0x80;
+
 inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
 {
-    if (queryMode != 0 && queryMode != 2 && queryMode != 3)
+    if (queryMode != GEOMETRY_QUERY_TRIANGLES && queryMode != GEOMETRY_QUERY_TRIANGLES_ALT &&
+        queryMode != GEOMETRY_QUERY_VERTICES)
         return false;
-    if ((flags & 0xFFF) != 3)
+    if ((flags & GEOMETRY_QUERY_FORMAT_MASK) != GEOMETRY_QUERY_COUNT_FORMAT)
         return false;
-    if ((flags & 0x4000) == 0)
+    if ((flags & GEOMETRY_QUERY_COUNT_REQUIRED) == 0)
         return false;
     if (out == nullptr)
         return false;

@@ -17,6 +17,12 @@
 #include <new>
 #include <set>
 
+// Constants local to this file.
+namespace
+{
+    constexpr int VMESH_KEEP_TRANSFORMS = 0x200;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -48,7 +54,7 @@ namespace
 // The vertex descriptor is left as allocated.
 // Retail: 0x06c30920
 CFVMeshPart::CFVMeshPart()
-    : m_Cursor(-1)
+    : m_Cursor(NO_FACE_GROUP)
     , m_UseCount(0)
     , m_Data(nullptr)
     , m_Ref(nullptr)
@@ -89,29 +95,29 @@ Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
     if (std::strcmp(iid, IID_IVMeshLibrary) == 0)
     {
         *out = static_cast<IVMeshPart*>(this);
-        return 0;
+        return GR_OK;
     }
     if (std::strcmp(iid, IID_IMesh) == 0)
     {
         *out = static_cast<IMesh*>(&m_Mesh);
-        return 0;
+        return GR_OK;
     }
     if (std::strcmp(iid, IID_IMatHookUp) == 0)
     {
         *out = static_cast<IMatHookUp*>(&m_Hook);
-        return 0;
+        return GR_OK;
     }
     if (std::strcmp(iid, IID_IRenderableMesh) == 0)
     {
         *out = static_cast<IRenderableMesh*>(&m_Renderable);
-        return 0;
+        return GR_OK;
     }
     if (std::strcmp(iid, IID_IDAComponent) == 0)
     {
         *out = static_cast<IMesh*>(&m_Mesh);
-        return 0;
+        return GR_OK;
     }
-    return -1;
+    return GR_GENERIC;
 }
 
 // The part is not reference counted.
@@ -210,7 +216,7 @@ int CFVMeshPart::Claim(IFileSystem* file)
     FileSystemDesc desc;
     desc.Init("VMeshRef", "FileSystem");
     const int handle = file->OpenByDesc(&desc);
-    if (handle != -1)
+    if (handle != (int)NO_FILE_HANDLE)
     {
         // A VMeshRef shorter than one record is not read. The buffer is rounded up to whole
         // records, so it holds every byte the read writes.
@@ -345,7 +351,7 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
         return false;
     const Transform* view = (camera->GetViewTransform());
     const Transform* world = static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(inst));
-    if ((flags & 0x200) == 0)
+    if ((flags & VMESH_KEEP_TRANSFORMS) == 0)
     {
         int state = 1;
         g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
@@ -642,7 +648,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
 {
     if (!m_Owner->HasSelection())
         return -1;
-    if (selector != 1)
+    if (selector != MESH_INDICES_FACE)
         return -1;
     *out = (void*)((uintptr_t)m_Owner->SelectedFacegroup().IndexCount);
     return 0;
@@ -758,6 +764,6 @@ int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int coun
     }
     const unsigned short* source =
         m_Owner->GetHeader()->IndexArray() + 3 * (unsigned int)ref->FacegroupStart;
-    std::memcpy(*dest, source, (size_t)expected * 2);
+    std::memcpy(*dest, source, (size_t)expected * sizeof(*source));
     return 0;
 }

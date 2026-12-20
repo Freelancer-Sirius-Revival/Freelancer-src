@@ -14,6 +14,13 @@
 // Vertex compaction (private / shared descriptors)
 // ---------------------------------------------------------------------------------------
 
+// Constants local to this file.
+namespace
+{
+    constexpr long MAP_UNUSED = -1L;
+    constexpr int MAP_REFERENCED = -2;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -36,7 +43,7 @@ namespace
     std::unique_ptr<long[]> TriMeshNewMap(unsigned long count)
     {
         std::unique_ptr<long[]> map(new long[count]);
-        std::fill(map.get(), map.get() + count, -1L);
+        std::fill(map.get(), map.get() + count, MAP_UNUSED);
         return map;
     }
 
@@ -91,19 +98,19 @@ namespace
             for (unsigned long corner = 0; corner < group->IndexCount; ++corner)
             {
                 const unsigned short vertex = group->Indices[corner];
-                if (vertexMap[vertex] != -1)
+                if (vertexMap[vertex] != MAP_UNUSED)
                     continue;
                 verticesUsed += 1;
-                vertexMap[vertex] = -2;
+                vertexMap[vertex] = MAP_REFERENCED;
                 for (int kind = 0; kind < STREAM_COUNT; ++kind)
                 {
                     long* map = elementMaps[kind].get();
                     if (map == nullptr)
                         continue;
                     const unsigned long element = StreamOf(*source, (VertexStreamKind)kind).IndexArray[vertex];
-                    if (map[element] == -1)
+                    if (map[element] == MAP_UNUSED)
                     {
-                        map[element] = -2;
+                        map[element] = MAP_REFERENCED;
                         elementsUsed[kind] += 1;
                     }
                 }
@@ -122,9 +129,9 @@ namespace
 
         dest->Flags = source->Flags;
         dest->SrcFvf = source->SrcFvf;
-        TriMeshDenseMap(vertexMap.get(), (long)source->SrcCount, -2);
+        TriMeshDenseMap(vertexMap.get(), (long)source->SrcCount, MAP_REFERENCED);
         for (int kind = 0; kind < STREAM_COUNT; ++kind)
-            TriMeshDenseMap(elementMaps[kind].get(), (long)StreamOf(*source, (VertexStreamKind)kind).Count, -2);
+            TriMeshDenseMap(elementMaps[kind].get(), (long)StreamOf(*source, (VertexStreamKind)kind).Count, MAP_REFERENCED);
         const long* positionMap = elementMaps[STREAM_POSITION].get();
         for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
         {

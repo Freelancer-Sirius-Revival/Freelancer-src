@@ -28,6 +28,23 @@
 // The archetype map.
 typedef std::map<int, FLODSet> ArchetypeMap;
 
+// Constants local to this file.
+namespace
+{
+    enum ViewportEdge : int
+    {
+        VIEWPORT_LEFT = 0,
+        VIEWPORT_TOP = 1,
+        VIEWPORT_RIGHT = 2,
+        VIEWPORT_BOTTOM = 3
+    };
+
+    constexpr double WIDE_VIEW_TANGENT_FACTOR = 1.01;
+    constexpr double MIN_CULL_RADIUS = 0.001;
+    constexpr float FALLBACK_CULL_RADIUS = 1.0f;
+    constexpr int LOD_SELECT_ROOT = 1;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -43,12 +60,12 @@ namespace
     // viewport wider than 4:3 and with a tangent above the stored angle's by more than rounding.
     double LodViewTangent(const int* viewport, double viewTangent, float halfFovXDeg)
     {
-        const long long width = (long long)viewport[2] - viewport[0] + 1;
-        const long long height = (long long)viewport[3] - viewport[1] + 1;
+        const long long width = (long long)viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1;
+        const long long height = (long long)viewport[VIEWPORT_BOTTOM] - viewport[VIEWPORT_TOP] + 1;
         if (height <= 0 || width * 3 <= height * 4)
             return viewTangent;
         const double storedTangent = tan((double)halfFovXDeg * DEGREES_TO_RADIANS_DOUBLE);
-        if (storedTangent > 0.0 && viewTangent > storedTangent * 1.01)
+        if (storedTangent > 0.0 && viewTangent > storedTangent * WIDE_VIEW_TANGENT_FACTOR)
             return storedTangent;
         return viewTangent;
     }
@@ -119,8 +136,8 @@ namespace
         float radius = 0.0f;
         Vector center;
         g_Services.Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
-        if (radius < 0.001)
-            radius = 1.0f;
+        if (radius < MIN_CULL_RADIUS)
+            radius = FALLBACK_CULL_RADIUS;
         Vector worldCenter;
         RendCompMath()->TransformXform(worldCenter, *world, center);
         const Transform* view = (camera->GetViewTransform());
@@ -539,7 +556,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     switchDesc.Init("Switch2", "FileSystem");
     std::vector<float> switchData;
     const int switchHandle = child->OpenByDesc(&switchDesc);
-    if (switchHandle != -1)
+    if (switchHandle != (int)NO_FILE_HANDLE)
     {
         // Whole floats are read; a leaf whose size is no multiple of 4 (damaged model) has its
         // trailing bytes left unread.
@@ -568,7 +585,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     bool failed = false;
     for (; index < levelCount; ++index)
     {
-        _itoa(index, levelName + 5, 10);
+        _itoa(index, levelName + (sizeof("Level") - 1), 10);
         FileSystemDesc levelDesc;
         levelDesc.Init(levelName, "FileSystem");
         bool claimedFlag = false;
@@ -888,7 +905,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
             g_Services.Engine->GetInstanceRoot(inst);
         const float halfFovXDeg = camera->GetHalfFovXDeg();
         const int* viewport = camera->GetViewport();
-        const float halfWidth = (float)((viewport[2] - viewport[0] + 1) / 2);
+        const float halfWidth = (float)((viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1) / 2);
         const float xScale = (float)(camera->GetXScaleOverNear()); // rounded to float
         const double zNear = camera->GetZNear();
         const double viewTangent = LodViewTangent(
@@ -1075,7 +1092,7 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
     FLODSet* set = FindSet(id);
     if (set == nullptr)
         return -1;
-    set->RootLODSelection = (flags & 1) != 0;
+    set->RootLODSelection = (flags & LOD_SELECT_ROOT) != 0;
     return 0;
 }
 
@@ -1098,7 +1115,7 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
     if (set == nullptr)
         return -1;
     if (set->RootLODSelection)
-        *out |= 1;
+        *out |= LOD_SELECT_ROOT;
     return 0;
 }
 
@@ -1127,7 +1144,7 @@ int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
 // Retail: 0x06c34b90
 Genresult DACOM_API CRenderManagerFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    if (desc->Size != 0x18 || std::strcmp(desc->InterfaceName, Name) != 0)
+    if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

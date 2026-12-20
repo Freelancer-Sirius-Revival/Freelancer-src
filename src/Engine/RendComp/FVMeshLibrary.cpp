@@ -202,7 +202,7 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
             }
             else
             {
-                std::memcpy(dest, source, (size_t)header->Indices * 2);
+                std::memcpy(dest, source, (size_t)header->Indices * sizeof(*source));
                 dest += header->Indices;
             }
             data->IndexBuffer = m_IndexBuffer;
@@ -279,7 +279,7 @@ public:
     // Retail: 0x06c2f5e0
     Genresult DACOM_API Initialize() override
     {
-        return 0;
+        return GR_OK;
     }
 
     void* DACOM_API Load(IFileSystem* file, int lodFilter) override;
@@ -339,7 +339,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
 
     WIN32_FIND_DATAA findData;
     const int find = file->FindFirst("*.*", &findData);
-    if (find != -1)
+    if (find != (int)NO_FILE_HANDLE)
     {
         IFileSystem* child = nullptr;
         do
@@ -439,7 +439,7 @@ void DACOM_API CFVMeshLibrary::Unload(void* handle)
 // Retail: 0x06c2ed50
 Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    if (desc->Size != 0x14 || std::strcmp(desc->InterfaceName, Name) != 0)
+    if (desc->Size != sizeof(AggregatedComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

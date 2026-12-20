@@ -57,11 +57,11 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsig
 }
 
 const VertexStreamInfo VERTEX_STREAMS[STREAM_COUNT] = {
-    {MESH_CHANNEL_POSITION, "Points", "Point_indices", 0xC, 0, D3DFVF_XYZ, 0},
-    {MESH_CHANNEL_NORMAL, "Vertex_normals", "Vertex_normal_indices", 0xC, 0, D3DFVF_NORMAL, 0},
-    {MESH_CHANNEL_TEX0, "UV0", "UV0_indices", 0x8, D3DFVF_TEXCOUNT_MASK, D3DFVF_TEX1, 0},
-    {MESH_CHANNEL_TEX1, "UV1", "UV1_indices", 0x8, D3DFVF_TEXCOUNT_MASK, D3DFVF_TEX2, D3DFVF_TEX1},
-    {MESH_CHANNEL_DIFFUSE, "Color0", "Color0_indices", 0x4, 0, D3DFVF_DIFFUSE, 0},
+    {MESH_CHANNEL_POSITION, "Points", "Point_indices", sizeof(Vector), 0, D3DFVF_XYZ, 0},
+    {MESH_CHANNEL_NORMAL, "Vertex_normals", "Vertex_normal_indices", sizeof(Vector), 0, D3DFVF_NORMAL, 0},
+    {MESH_CHANNEL_TEX0, "UV0", "UV0_indices", 2 * sizeof(float), D3DFVF_TEXCOUNT_MASK, D3DFVF_TEX1, 0},
+    {MESH_CHANNEL_TEX1, "UV1", "UV1_indices", 2 * sizeof(float), D3DFVF_TEXCOUNT_MASK, D3DFVF_TEX2, D3DFVF_TEX1},
+    {MESH_CHANNEL_DIFFUSE, "Color0", "Color0_indices", sizeof(D3DCOLOR), 0, D3DFVF_DIFFUSE, 0},
 };
 
 const RpVertexStream& StreamOf(const RpVertexSrcDesc& desc, VertexStreamKind kind)
@@ -176,7 +176,7 @@ void TriMeshGroup::Initialize()
     EdgeIndices = nullptr;
     EdgeAngles = nullptr;
     EdgeCount = 0;
-    Bucket = 4;
+    Bucket = TRI_BUCKET_UNBOUND;
     Vertices = nullptr;
     SharedVertices = nullptr;
     ExtraIndexCounts = nullptr;

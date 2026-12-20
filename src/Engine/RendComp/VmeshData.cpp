@@ -61,7 +61,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     FileSystemDesc desc;
     desc.Init("VMeshData", "FileSystem");
     const int handle = file->OpenByDesc(&desc);
-    if (handle != -1)
+    if (handle != (int)NO_FILE_HANDLE)
     {
         const unsigned long leafSize = file->GetSize((unsigned long)handle, 0);
         unsigned char* buffer = new unsigned char[leafSize];
@@ -174,13 +174,15 @@ struct VmeshFvfChannel
 // Constants local to this file.
 namespace
 {
+    // The VMesh position mask only includes the three low position bits.
+    constexpr int VMESH_POSITION_MASK = 0xE;
     const VmeshFvfChannel FVF_CHANNEL_TABLE[] = {
-        {MESH_CHANNEL_POSITION, 0xE, 0xC},
+        {MESH_CHANNEL_POSITION, VMESH_POSITION_MASK, sizeof(Vector)},
         {0x800, 0xC, 0x30},
-        {MESH_CHANNEL_NORMAL, D3DFVF_NORMAL, 0xC},
-        {MESH_CHANNEL_TEX0, D3DFVF_TEX1, 8},
-        {MESH_CHANNEL_TEX1, D3DFVF_TEX2, 8},
-        {MESH_CHANNEL_DIFFUSE, D3DFVF_DIFFUSE, 4},
+        {MESH_CHANNEL_NORMAL, D3DFVF_NORMAL, sizeof(Vector)},
+        {MESH_CHANNEL_TEX0, D3DFVF_TEX1, 2 * sizeof(float)},
+        {MESH_CHANNEL_TEX1, D3DFVF_TEX2, 2 * sizeof(float)},
+        {MESH_CHANNEL_DIFFUSE, D3DFVF_DIFFUSE, sizeof(D3DCOLOR)},
     };
 
     const unsigned int FVF_CHANNEL_COUNT =
@@ -201,7 +203,7 @@ bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
         else if ((fvf & D3DFVF_TEXCOUNT_MASK) == 0)
             present = false;
         else
-            present = ((fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT) >= (channelID - 2);
+            present = ((fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT) >= (channelID - MESH_CHANNEL_TEX0);
         if (present)
             return true;
     }

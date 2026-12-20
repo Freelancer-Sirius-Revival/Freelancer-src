@@ -105,7 +105,8 @@ public:
     // The facegroup selection of the IMesh face.
     bool HasSelection() const { return m_Cursor >= 0; }
     int SelectFacegroup(int index);
-    void ClearSelection() { m_Cursor = -1; }
+    static constexpr int NO_FACE_GROUP = -1;
+    void ClearSelection() { m_Cursor = NO_FACE_GROUP; }
     // The selected facegroup's index in the mesh data, its record and its material.
     unsigned int SelectedGroupIndex() const;
     const VmeshFacegroup& SelectedFacegroup() const;

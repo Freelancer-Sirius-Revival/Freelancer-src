@@ -30,6 +30,12 @@
 
 class CTriMeshAnim;
 
+// Constants local to this file.
+namespace
+{
+    constexpr int UV_SKIP_VERTEX = -1;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -199,7 +205,7 @@ public:
                 for (unsigned long index = 0; index < count; ++index)
                 {
                     const long slot = uv->Lookup[index];
-                    if (slot == -1)
+                    if (slot == UV_SKIP_VERTEX)
                         continue;
                     const float u = (float)(
                         ((double)b[index * 2] - a[index * 2]) * t + a[index * 2]);
@@ -218,7 +224,7 @@ public:
             for (unsigned long index = 0; index < count; ++index)
             {
                 const long slot = uv->Lookup[index];
-                if (slot == -1)
+                if (slot == UV_SKIP_VERTEX)
                     continue;
                 dest[slot * 2] = a[index * 2];
                 dest[slot * 2 + 1] = a[index * 2 + 1];
@@ -313,7 +319,7 @@ public:
 
         VertexMemoryLock lock;
         std::memset(&lock, 0, sizeof(lock));
-        if (desc->Flags != 0 && (drawFlags & 0x80) == 0 && !arch->GetPrebuiltListing(&lock.Listing.VertexBuffer))
+        if (desc->Flags != 0 && (drawFlags & MESH_SUBMIT_NO_VERTEX_COPY) == 0 && !arch->GetPrebuiltListing(&lock.Listing.VertexBuffer))
         {
             IVertexBufferManager* manager = g_Services.VBManager;
             if (manager->LockVertexMemory(desc->SrcFvf, desc->SrcCount, &lock) >= 0)
@@ -351,7 +357,7 @@ public:
             material->Submit(&context, group->Type, group->MinIndex, group->MaxIndex - group->MinIndex + 1, 0,
                              group->IndexCount, drawFlags);
             material->Teardown(&context);
-            if ((long)group->Bucket >= 2)
+            if ((long)group->Bucket >= TRI_BUCKET_NO_REUSE)
                 context.VertexListing = nullptr;
         }
 
@@ -388,7 +394,7 @@ public:
             *out = static_cast<ITriMeshAnim*>(&m_AnimFacet);
             return GR_OK;
         }
-        return (Genresult)-1;
+        return GR_GENERIC;
     }
 
     // Returns 1.
@@ -669,7 +675,7 @@ public:
         if (!QueryGeometryCanWrite(query, flags, out))
             return false;
         CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
-        if (query == 3)
+        if (query == GEOMETRY_QUERY_VERTICES)
             *out = mesh->VertexCount();
         else
             *out = mesh->TriangleCount();
@@ -704,12 +710,12 @@ public:
         if (anim == nullptr)
             return false;
         unsigned long remapped = 0;
-        if ((flags & 0x4000) == 0)
+        if ((flags & DRAW_SKIP_DEPTH_COMPUTATION) == 0)
             remapped = MATERIAL_SUBMIT_COMPUTE_DEPTH;
         if ((flags & 0x1000) != 0)
             remapped |= 0x2;
         if ((flags & DRAW_NO_VERTEX_COPY) != 0)
-            remapped |= 0x80;
+            remapped |= MESH_SUBMIT_NO_VERTEX_COPY;
         return anim->Draw(camera, remapped, xform, override) != 0;
     }
 };
@@ -719,7 +725,7 @@ public:
 // Retail: 0x06c22210
 Genresult DACOM_API CTriMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)
+    if (desc->Size != sizeof(RenderPluginDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

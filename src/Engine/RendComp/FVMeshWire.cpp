@@ -291,7 +291,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
     unsigned char* blob = nullptr;
     int read = 0;
     const int handle = file->OpenByDesc(&desc);
-    if (handle != -1)
+    if (handle != (int)NO_FILE_HANDLE)
     {
         const unsigned long size = file->GetSize((unsigned long)handle, 0);
         unsigned char* buffer = new unsigned char[size];
@@ -408,7 +408,7 @@ int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid
 // Retail: 0x06c2f4e0
 Genresult DACOM_API CVMeshWireFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    if (desc->Size != 0x18 || std::strcmp(desc->InterfaceName, Name) != 0)
+    if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

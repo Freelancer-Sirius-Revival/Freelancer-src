@@ -77,7 +77,19 @@ enum TriMeshArchFlag : unsigned long
     TRI_MESH_ARCH_CENTER_CACHED = 0x8
 };
 
-// One face group: Initialize sets Type 4, Bucket 4 and everything else 0.
+// Draw can reuse a vertex listing through the first two buckets.
+// After each later bucket's submission it discards the listing.
+enum TriMeshBucket : int
+{
+    TRI_BUCKET_OPAQUE = 0,
+    TRI_BUCKET_TRANSLUCENT_OR_BATCHED = 1,
+    TRI_BUCKET_NO_REUSE = 2,
+    TRI_BUCKET_OTHER = 3,
+    TRI_BUCKET_UNBOUND = 4,
+    TRI_BUCKET_COUNT = 5
+};
+
+// One face group starts as an unbound triangle list.
 struct TriMeshGroup
 {
     static constexpr unsigned long EXTRA_STREAM_COUNT = 4;

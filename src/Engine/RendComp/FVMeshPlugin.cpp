@@ -119,7 +119,7 @@ public:
             return false;
         if (!QueryGeometryCanWrite(query, flags, outCount))
             return false;
-        if (query == 3)
+        if (query == GEOMETRY_QUERY_VERTICES)
             *outCount = part->GetRef()->VertexCount;
         else
             *outCount = part->TriangleCount();
@@ -153,12 +153,12 @@ public:
                                   const Transform* xform, IMaterial* override) override
     {
         unsigned long partFlags = 0;
-        if ((flags & 0x4000) == 0)
+        if ((flags & DRAW_SKIP_DEPTH_COMPUTATION) == 0)
             partFlags = MATERIAL_SUBMIT_COMPUTE_DEPTH;
         if ((flags & 0x1000) != 0)
             partFlags |= 2;
         if ((flags & DRAW_NO_VERTEX_COPY) != 0)
-            partFlags |= 0x80;
+            partFlags |= MESH_SUBMIT_NO_VERTEX_COPY;
         return m_Bound->Draw(camera, inst, partFlags, xform, override);
     }
 
@@ -178,7 +178,7 @@ public:
 // Retail: 0x06c2db50
 Genresult DACOM_API CVMeshPluginFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)
+    if (desc->Size != sizeof(RenderPluginDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

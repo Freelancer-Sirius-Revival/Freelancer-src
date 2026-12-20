@@ -31,6 +31,27 @@
 // SphereMesh (FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
 // ---------------------------------------------------------------------------------------
 
+// Constants local to this file.
+namespace
+{
+    constexpr int ATMOSPHERE_MATERIAL_SLOT = 6;
+    constexpr int ATMOSPHERE_SCALE_PARAMETER = 8;
+    constexpr float NO_SPHERE_RADIUS = -1.0f;
+    constexpr double SPHERE_CORNER_LIMIT = 0.57735026918962573;
+
+    // Face order in SPHERE_FACE_NORMALS.
+    enum SphereFace : int
+    {
+        SPHERE_FACE_POSITIVE_Z = 0,
+        SPHERE_FACE_POSITIVE_X = 1,
+        SPHERE_FACE_NEGATIVE_Z = 2,
+        SPHERE_FACE_NEGATIVE_X = 3,
+        SPHERE_FACE_POSITIVE_Y = 4,
+        SPHERE_FACE_NEGATIVE_Y = 5,
+        SPHERE_FACE_COUNT = 6
+    };
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -42,12 +63,13 @@ namespace
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
         const int handle = file->OpenByDesc(&desc);
-        if (handle == -1)
+        if (handle == (int)NO_FILE_HANDLE)
             return false;
         ValueType value = ValueType();
         unsigned long readCount = 0;
         const bool read =
-            file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4;
+            file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
+            readCount == sizeof(value);
         if (read)
             *out = value;
         file->CloseFile((unsigned long)handle);
@@ -60,12 +82,12 @@ namespace
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
         const int handle = file->OpenByDesc(&desc);
-        if (handle == -1)
+        if (handle == (int)NO_FILE_HANDLE)
             return false;
         char buffer[0x40];
         unsigned long size = file->GetSize((unsigned long)handle, 0);
-        if (size >= 0x3F)
-            size = 0x3F;
+        if (size >= sizeof(buffer) - 1)
+            size = sizeof(buffer) - 1;
         unsigned long readCount = 0;
         const bool read =
             file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0 && readCount == size;
@@ -96,7 +118,7 @@ private:
 public:
     // Retail: 0x06c2a950
     CSphereHandle()
-        : m_Radius(-1.0f)
+        : m_Radius(NO_SPHERE_RADIUS)
         , m_Scale(1.0f)
         , m_Library(nullptr)
     {
@@ -119,7 +141,7 @@ public:
     // Retail: 0x06c2a9b0
     void Reset()
     {
-        m_Radius = -1.0f;
+        m_Radius = NO_SPHERE_RADIUS;
         for (IMaterial* material : m_Materials)
         {
             if (material != nullptr)
@@ -174,21 +196,21 @@ public:
     // in parameter 8.
     void ReadAtmosphereScale()
     {
-        if (m_Materials.size() <= 6 || m_Materials[6] == nullptr)
+        if (m_Materials.size() <= ATMOSPHERE_MATERIAL_SLOT || m_Materials[ATMOSPHERE_MATERIAL_SLOT] == nullptr)
             return;
-        IMaterial* candidate = m_Materials[6];
+        IMaterial* candidate = m_Materials[ATMOSPHERE_MATERIAL_SLOT];
         char className[0x80];
         candidate->CopyClassName(className, sizeof(className));
         if (std::strcmp(className, "AtmosphereMaterial") != 0)
             return;
         unsigned long count = 0;
         candidate->GetParameterCount(&count);
-        if (count <= 8)
+        if (count <= ATMOSPHERE_SCALE_PARAMETER)
             return;
         ShadingPropertyValue value;
-        value.Type = 0;
+        value.Type = MATERIAL_PARAM_NONE;
         value.Integer = 0;
-        candidate->GetParameterValue(8, &value);
+        candidate->GetParameterValue(ATMOSPHERE_SCALE_PARAMETER, &value);
         BitCopy(m_Scale, value.Floats[0]); // a pointer for types 5-7
         if (value.Type == MATERIAL_PARAM_STRING || value.Type == MATERIAL_PARAM_TEXTURE_NAME)
         {
@@ -213,7 +235,7 @@ public:
             *out = static_cast<IMatHookUp*>(this);
             return GR_OK;
         }
-        return (Genresult)-1;
+        return GR_GENERIC;
     }
 
     // Returns 1.
@@ -254,7 +276,6 @@ public:
 // Helpers local to this file.
 namespace
 {
-    int const SPHERE_FACE_COUNT = 6;
     int const SPHERE_CORNER_COUNT = 8;
     // 1/sqrt(3): the cube corners lie at +-k on each axis.
     float const SPHERE_CORNER = 0.57735026f;
@@ -282,24 +303,24 @@ namespace
         bool aboutX = false;
         switch (face)
         {
-        case 1:
+        case SPHERE_FACE_POSITIVE_X:
             cosValue = std::cos((double)halfPi);
             sinValue = std::sin((double)halfPi);
             break;
-        case 2:
+        case SPHERE_FACE_NEGATIVE_Z:
             cosValue = std::cos(PI_DOUBLE);
             sinValue = std::sin((double)PI_FLOAT);
             break;
-        case 3:
+        case SPHERE_FACE_NEGATIVE_X:
             cosValue = std::cos((double)-halfPi);
             sinValue = std::sin((double)-halfPi);
             break;
-        case 4:
+        case SPHERE_FACE_POSITIVE_Y:
             cosValue = std::cos((double)-halfPi);
             sinValue = std::sin((double)-halfPi);
             aboutX = true;
             break;
-        case 5:
+        case SPHERE_FACE_NEGATIVE_Y:
             cosValue = std::cos((double)halfPi);
             sinValue = std::sin((double)halfPi);
             aboutX = true;
@@ -537,7 +558,7 @@ private:
     // The original has a dword here that Init zeroes; nothing reads it.
     int m_CachedLevel;              // -1, level of the current tessellation (UpdateLevel)
     // References to the archetype's materials: face f draws with m_Materials[f % size], the
-    // atmosphere with m_Materials[6].
+    // atmosphere with m_Materials[ATMOSPHERE_MATERIAL_SLOT].
     std::vector<IMaterial*> m_Materials;
     // The original has a second list here that only the constructor and destructor touch.
     SphereGeometry m_Geometry;      // the face patch every face draws
@@ -557,7 +578,7 @@ public:
         , m_CachedLevel(-1)
     {
         std::memset(&m_Desc, 0, sizeof(m_Desc));
-        Init(nullptr, (intptr_t)-1);
+        Init(nullptr, INVALID_INSTANCE_INDEX);
     }
 
     // Retail: 0x06c2b190
@@ -631,7 +652,7 @@ public:
     // A seventh material is the atmosphere.
     bool HasAtmosphere() const
     {
-        return m_Materials.size() > 6;
+        return m_Materials.size() > ATMOSPHERE_MATERIAL_SLOT;
     }
 
     // Always use the finest subdivision level (the original lowers it with distance). Rebuild
@@ -705,7 +726,7 @@ public:
     static void MarkVisibleCorners(const FaceView& view, double limit, bool visible[SPHERE_CORNER_COUNT])
     {
         Real threshold = (Real)limit;
-        if (limit > 0.57735026918962573)
+        if (limit > SPHERE_CORNER_LIMIT)
             threshold = SPHERE_CORNER;
         for (int index = 0; index < 4; ++index)
         {
@@ -783,7 +804,7 @@ public:
     // scaled radius) passes. The face transform reaches the material only through the context.
     void SubmitAtmosphere(const FaceView& view, const Transform* world, MaterialSubmitContext& context)
     {
-        IMaterial* atmosphere = m_Materials[6];
+        IMaterial* atmosphere = m_Materials[ATMOSPHERE_MATERIAL_SLOT];
         if (atmosphere == nullptr)
             return;
         const float scaledRadius = m_Arch->Scale() * m_Arch->Radius();
@@ -859,7 +880,7 @@ public:
             *out = static_cast<IMatHookUp*>(&m_Hook);
             return GR_OK;
         }
-        return (Genresult)-1;
+        return GR_GENERIC;
     }
 
     // Returns 1 -- the plugin's instance map owns the object.
@@ -1101,7 +1122,7 @@ public:
 // Retail: 0x06c2a3d0
 Genresult DACOM_API CSphereMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)
+    if (desc->Size != sizeof(RenderPluginDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

@@ -31,6 +31,13 @@ enum MeshBoxIndex : int
     MESH_BOX_COUNT = 6,
 };
 
+// The index array selected by IMesh::GetFaceGroupIndexCount.
+enum MeshIndexSelector : int
+{
+    MESH_INDICES_FACE = 1,
+    MESH_INDICES_EDGE = 2
+};
+
 static const unsigned long REGISTER_PRIORITY = 0x80000000;
 
 // A plugin's LOD handle is valid unless it is null.

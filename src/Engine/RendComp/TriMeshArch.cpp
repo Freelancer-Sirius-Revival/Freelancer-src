@@ -15,10 +15,19 @@
 
 // UTF readers.
 
+// Constants local to this file.
+namespace
+{
+    // Render flags used to group materials by vertex listing reuse.
+    constexpr int MATERIAL_FORBIDS_LISTING_REUSE = 0x1;
+    constexpr int MATERIAL_ALLOWS_LISTING_REUSE = 0x8;
+    constexpr float NO_BOUNDING_SPHERE = -1.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
-    const Genresult TRI_MESH_READ_FAILED = (Genresult)0x80004005;
+    const Genresult TRI_MESH_READ_FAILED = (Genresult)E_FAIL;
 
     // At most size - 1 bytes; success needs the read to report exactly that many, and then
     // terminates the string.
@@ -29,7 +38,7 @@ namespace
         desc.Init(name, "FileSystem");
         int ok = 0;
         const int handle = file->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != (int)NO_FILE_HANDLE)
         {
             unsigned long length = file->GetSize((unsigned long)handle, 0);
             if (length >= size - 1)
@@ -54,11 +63,12 @@ namespace
         desc.Init(name, "FileSystem");
         int ok = 0;
         const int handle = file->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != (int)NO_FILE_HANDLE)
         {
             unsigned long value = 0;
             unsigned long readCount = 0;
-            if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
+            if (file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
+                readCount == sizeof(value))
             {
                 ok = 1;
                 *out = value;
@@ -76,11 +86,12 @@ namespace
         desc.Init(name, "FileSystem");
         int ok = 0;
         const int handle = file->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != (int)NO_FILE_HANDLE)
         {
             float value = 0.0f;
             unsigned long readCount = 0;
-            if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
+            if (file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
+                readCount == sizeof(value))
             {
                 *out = value;
                 ok = 1;
@@ -101,7 +112,7 @@ namespace
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
         const int handle = file->OpenByDesc(&desc);
-        if (handle == -1)
+        if (handle == (int)NO_FILE_HANDLE)
             return false;
         const unsigned long count = file->GetSize((unsigned long)handle, 0) / elementBytes;
         const unsigned long length = count * (elementBytes / sizeof(ElementType));
@@ -190,7 +201,7 @@ int CTriMeshArch::Reset()
     for (int index = 0; index < MESH_BOX_COUNT; ++index)
         m_Box[index] = 0.0f;
     m_SphereCenter = {0.0f, 0.0f, 0.0f};
-    m_SphereRadius = -1.0f;
+    m_SphereRadius = NO_BOUNDING_SPHERE;
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
         TriMeshGroup* group = m_Groups[index];
@@ -238,7 +249,7 @@ Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
         *out = static_cast<IMesh*>(this);
         return GR_OK;
     }
-    return (Genresult)-1;
+    return GR_GENERIC;
 }
 
 // Returns 1. The archetype is not reference counted.
@@ -296,7 +307,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
     if (arch->m_MaterialLibrary == nullptr)
         return -1;
     bool failed = false;
-    std::vector<TriMeshGroup*> buckets[5];
+    std::vector<TriMeshGroup*> buckets[TRI_BUCKET_COUNT];
     for (size_t index = 0; index < arch->m_Groups.size(); ++index)
     {
         TriMeshGroup* group = arch->m_Groups[index];
@@ -326,27 +337,27 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
             }
             failed = true;
         }
-        group->Bucket = 4;
+        group->Bucket = TRI_BUCKET_UNBOUND;
         if (group->Material != nullptr)
         {
             unsigned long renderFlags = 0;
             group->Material->GetRenderFlags(&renderFlags);
             const unsigned char low = (unsigned char)renderFlags;
-            if ((low & 0x1) != 0)
-                group->Bucket = 2;
-            else if ((low & 0x8) == 0)
-                group->Bucket = 3;
+            if ((low & MATERIAL_FORBIDS_LISTING_REUSE) != 0)
+                group->Bucket = TRI_BUCKET_NO_REUSE;
+            else if ((low & MATERIAL_ALLOWS_LISTING_REUSE) == 0)
+                group->Bucket = TRI_BUCKET_OTHER;
             else if ((low & (MATERIAL_RENDER_TRANSLUCENT | MATERIAL_RENDER_BATCHED)) != 0)
-                group->Bucket = 1;
+                group->Bucket = TRI_BUCKET_TRANSLUCENT_OR_BATCHED;
             else
-                group->Bucket = 0;
+                group->Bucket = TRI_BUCKET_OPAQUE;
         }
         buckets[group->Bucket].push_back(group);
         if (previous != nullptr)
             previous->Release();
     }
     arch->m_Groups.clear();
-    for (int bucket = 0; bucket < 5; ++bucket)
+    for (int bucket = 0; bucket < TRI_BUCKET_COUNT; ++bucket)
     {
         for (size_t index = 0; index < buckets[bucket].size(); ++index)
             arch->m_Groups.push_back(buckets[bucket][index]);
@@ -393,7 +404,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
     TriMeshGroup* first = m_Owner->m_Groups.data()[0];
     if ((unsigned long)count != first->IndexCount)
         return -1;
-    std::memcpy(*dest, first->Indices, (unsigned long)count * 2);
+    std::memcpy(*dest, first->Indices, (unsigned long)count * sizeof(unsigned short));
     return 0;
 }
 
@@ -688,9 +699,9 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void**
     if (bits == MESH_CHANNEL_EDGE_ANGLES)
     {
         *outData = group->EdgeAngles;
-        *outStride = (void*)(4);
+        *outStride = (void*)sizeof(float);
         *outCount = (void*)((uintptr_t)(group->EdgeCount >> 1));
-        *outElementSize = (void*)(4);
+        *outElementSize = (void*)sizeof(float);
         return 0;
     }
     const RpVertexStream* stream = (bits == MESH_CHANNEL_EDGE_INDICES)
@@ -827,7 +838,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndices(int channel, void* src, int coun
     const int slot = TriMeshLockedSlot(bits);
     if (slot < 0)
         return -1;
-    std::memcpy(m_Locked[slot], src, (unsigned long)count * 2);
+    std::memcpy(m_Locked[slot], src, (unsigned long)count * sizeof(unsigned short));
     return 0;
 }
 
@@ -838,12 +849,12 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(int selector, void** out)
     if (CursorAtEnd())
         return -1;
     TriMeshGroup* group = m_Groups[m_Cursor];
-    if (selector == 1)
+    if (selector == MESH_INDICES_FACE)
     {
         *(unsigned long*)out = group->IndexCount;
         return 0;
     }
-    if (selector == 2)
+    if (selector == MESH_INDICES_EDGE)
     {
         *(unsigned long*)out = group->EdgeCount;
         return 0;
@@ -861,7 +872,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
         return -1;
     if (m_LockedMask != 0)
         return -1;
-    if (selector != 1)
+    if (selector != MESH_INDICES_FACE)
         return -1;
     PrivatizeCursorGroup();
     m_Groups[m_Cursor]->SetEdges(0, nullptr, nullptr);
