@@ -11,6 +11,12 @@
 class DPNetCodec
 {
 public:
+    // Compress refuses a message shorter than this; it is sent raw.
+    static const unsigned int MIN_COMPRESS_SIZE = 0x20;
+    // The client inflates every received block into a buffer of this many bytes
+    // (CDPClient::DispatchMsgs), so a larger message is sent raw.
+    static const unsigned int MAX_DECOMPRESSED_SIZE = 0x7fff;
+
     DPNetCodec();
     ~DPNetCodec();
 

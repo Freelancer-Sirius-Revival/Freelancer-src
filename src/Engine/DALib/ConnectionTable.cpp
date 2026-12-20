@@ -13,12 +13,19 @@ namespace
     // Login timeouts count toward a block for this many milliseconds.
     const unsigned long TIMEOUT_WINDOW = 60000;
     const unsigned long LOG_SECOND = 1000;
+    // A difference on the wrapping clock above half its range means now lies before then.
+    const unsigned long MAX_ELAPSED = 0x7fffffffUL;
+    // An IPv6 address has eight 16-bit words; its /64 prefix is the first four.
+    const size_t IPV6_WORDS = 8;
+    const size_t IPV6_PREFIX_WORDS = 4;
+    // The sixth word of an IPv4-mapped IPv6 address (::ffff:a.b.c.d).
+    const unsigned long IPV4_MAPPED_WORD = 0xffff;
 
     // Milliseconds from then to now on the wrapping clock; 0 when now lies before then.
     unsigned long Elapsed(unsigned long now, unsigned long then)
     {
         const unsigned long elapsed = now - then;
-        return elapsed > 0x7fffffffUL ? 0 : elapsed;
+        return elapsed > MAX_ELAPSED ? 0 : elapsed;
     }
 
     unsigned long Milliseconds(int seconds)
@@ -119,14 +126,14 @@ namespace
 
     // Reads an IPv6 address without a zone into its eight 16-bit words. "::" stands for one or
     // more zero words and appears once at most.
-    bool ParseIpv6(const std::string& text, unsigned long (&words)[8])
+    bool ParseIpv6(const std::string& text, unsigned long (&words)[IPV6_WORDS])
     {
         std::vector<unsigned long> head;
         std::vector<unsigned long> tail;
         const size_t gap = text.find("::");
         if (gap == std::string::npos)
         {
-            if (!ParseGroups(text, true, head) || head.size() != 8)
+            if (!ParseGroups(text, true, head) || head.size() != IPV6_WORDS)
                 return false;
         }
         else
@@ -135,16 +142,18 @@ namespace
             const std::string after = text.substr(gap + 2);
             if (after.find("::") != std::string::npos)
                 return false;
-            if (!ParseGroups(before, false, head) || !ParseGroups(after, true, tail) || head.size() + tail.size() > 7)
+            // "::" stands for at least one zero word.
+            if (!ParseGroups(before, false, head) || !ParseGroups(after, true, tail) ||
+                head.size() + tail.size() > IPV6_WORDS - 1)
                 return false;
         }
 
-        for (size_t index = 0; index < 8; ++index)
+        for (size_t index = 0; index < IPV6_WORDS; ++index)
             words[index] = 0;
         for (size_t index = 0; index < head.size(); ++index)
             words[index] = head[index];
         for (size_t index = 0; index < tail.size(); ++index)
-            words[8 - tail.size() + index] = tail[index];
+            words[IPV6_WORDS - tail.size() + index] = tail[index];
         return true;
     }
 } // namespace
@@ -162,13 +171,13 @@ std::string ConnectionAddressKey(const std::string& address)
     if (percent != std::string::npos && (zone.empty() || zone.find_first_not_of("0123456789") != std::string::npos))
         return address;
 
-    unsigned long words[8];
+    unsigned long words[IPV6_WORDS];
     if (!ParseIpv6(text, words))
         return address;
 
     char buffer[32];
     const bool mapped = words[0] == 0 && words[1] == 0 && words[2] == 0 && words[3] == 0 && words[4] == 0 &&
-                        words[5] == 0xffff;
+                        words[5] == IPV4_MAPPED_WORD;
     if (mapped)
     {
         snprintf(buffer, sizeof(buffer), "%lu.%lu.%lu.%lu", words[6] >> 8, words[6] & 0xff, words[7] >> 8,
@@ -177,7 +186,7 @@ std::string ConnectionAddressKey(const std::string& address)
     }
 
     // The prefix in its short form: the groups up to the last one that is not zero, then "::".
-    size_t groups = 4;
+    size_t groups = IPV6_PREFIX_WORDS;
     while (groups > 0 && words[groups - 1] == 0)
         --groups;
     std::string key;

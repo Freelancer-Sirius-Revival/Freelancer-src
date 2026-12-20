@@ -24,7 +24,7 @@ DPNetCodec::~DPNetCodec()
 // Retail: 0x065c10b0
 bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {
-    if (inputSize < 0x20)
+    if (inputSize < MIN_COMPRESS_SIZE)
         return false;
 
     m_DeflateStream.next_in = static_cast<Bytef*>((void*)input);

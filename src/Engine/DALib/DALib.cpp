@@ -47,6 +47,9 @@ namespace
 
     // DALib's own module handle, stored by DllMain and passed to GetModuleFileNameA by Startup.
     HMODULE s_Module = nullptr;
+
+    // The _access mode that tests for read permission.
+    constexpr int ACCESS_READ = 4;
 } // namespace
 
 // Both start null; the host installs its handlers before DALib::Startup (freelancer.exe does
@@ -112,7 +115,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     {
         iniResult = g_Dacom->SetINIConfig(iniPath, 0);
     }
-    else if (_access("DACOM.INI", 4) == 0)
+    else if (_access("DACOM.INI", ACCESS_READ) == 0)
     {
         iniResult = g_Dacom->SetINIConfig("DACOM.INI", 0);
     }
@@ -138,7 +141,8 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     bool result = true;
     ISystemContainer* container = nullptr;
     {
-        AggregatedComponentDesc desc = {0x14, "SystemContainer", nullptr, nullptr, nullptr};
+        AggregatedComponentDesc desc = {sizeof(AggregatedComponentDesc), "SystemContainer", nullptr, nullptr,
+                                        nullptr};
         IDAComponent* system = nullptr;
         if (g_Dacom->CreateInstance(&desc, (void**)(&system)) ==
             GR_OK)
@@ -198,7 +202,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
                 g_Sound->GetDirectSound(&directSound);
 
             StreamerInitDesc desc = {};
-            desc.Size = 0x18;
+            desc.Size = sizeof(StreamerInitDesc);
             desc.DirectSound = directSound;
             desc.Window = hwnd;
             if (g_Streamer->InitializeDevice(&desc) == 0)
@@ -216,7 +220,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 
     // container is NULL here when the SystemContainer failed.
     {
-        AggregatedComponentDesc desc = {8, "Engine", nullptr, nullptr, nullptr};
+        AggregatedComponentDesc desc = {sizeof(ComponentDesc), "Engine", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(&desc, (void**)(&g_Engine)) ==
             GR_OK)
         {
@@ -232,7 +236,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 
     // No g_Alchemy check -- a NULL g_Alchemy is passed through.
     {
-        AggregatedComponentDesc desc = {8, "FxEffectLibrary", nullptr, nullptr, nullptr};
+        AggregatedComponentDesc desc = {sizeof(ComponentDesc), "FxEffectLibrary", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(&desc,
                                   (void**)(&g_FxEffectLibrary)) == GR_OK)
         {

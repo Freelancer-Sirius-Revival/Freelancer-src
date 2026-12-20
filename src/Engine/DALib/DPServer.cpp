@@ -38,9 +38,6 @@ namespace
         MSG_PLAYER_DESTROYED = 3,
     };
 
-    // DPN_APPLICATION_DESC::dwFlags bit SetPassword toggles (DPNSESSION_REQUIREPASSWORD).
-    const unsigned long FLAG_REQUIRE_PASSWORD = 0x80;
-
     // Module-wide registry; critical section is destroyed before the list.
     std::list<CDPClientProxy*> s_ClientProxies;
     CRITICAL_SECTION s_ClientProxiesCs;
@@ -259,7 +256,7 @@ CDPServer::CDPServer()
     // The password and the password flag are cleared, both already clear, and the description
     // is set a second time.
     m_AppDesc.pwszPassword = nullptr;
-    m_AppDesc.dwFlags &= ~FLAG_REQUIRE_PASSWORD;
+    m_AppDesc.dwFlags &= ~DPNSESSION_REQUIREPASSWORD;
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
 
     // The default guidApplication.
@@ -331,13 +328,13 @@ void CDPServer::SetPassword(const wchar_t* newPassword)
     if (newPassword[0] == L'\0')
     {
         m_AppDesc.pwszPassword = nullptr;
-        m_AppDesc.dwFlags &= ~FLAG_REQUIRE_PASSWORD;
+        m_AppDesc.dwFlags &= ~DPNSESSION_REQUIREPASSWORD;
     }
     else
     {
         wcscpy(m_Password, newPassword);
         m_AppDesc.pwszPassword = m_Password;
-        m_AppDesc.dwFlags |= FLAG_REQUIRE_PASSWORD;
+        m_AppDesc.dwFlags |= DPNSESSION_REQUIREPASSWORD;
     }
     UpdateDescription();
 }
@@ -690,7 +687,7 @@ void CDPServer::DispatchMsgs()
                     saturation = 1.0;
                 const unsigned char quality =
                     (unsigned char)(0xff - (long)(saturation * 255.0));
-                DPN_BUFFER_DESC bufferDesc{1, (unsigned char*)(&quality)};
+                DPN_BUFFER_DESC bufferDesc{sizeof(quality), (unsigned char*)(&quality)};
                 DPNHANDLE asyncHandle = 0;
                 if (m_Server != nullptr && proxy != nullptr)
                     m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);

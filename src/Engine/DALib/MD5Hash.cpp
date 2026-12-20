@@ -8,9 +8,13 @@
 #include <stdio.h>
 #include <string.h>
 
-// Helpers local to this file.
+// Constants and helpers local to this file.
 namespace
 {
+    // MD5 works on blocks of 64 bytes; the last block ends in the 8-byte bit count.
+    constexpr unsigned long MD5_BLOCK_SIZE = 64;
+    constexpr unsigned long MD5_LENGTH_FIELD_SIZE = 8;
+
     inline unsigned long RotateLeft(unsigned long value, unsigned long bits)
     {
         return (value << bits) | (value >> (32 - bits));
@@ -89,7 +93,7 @@ void CMD5Hash::Transform(unsigned char* block)
     unsigned long c = m_State[2];
     unsigned long d = m_State[3];
     unsigned long x[16];
-    Decode(x, block, 64);
+    Decode(x, block, MD5_BLOCK_SIZE);
 
 #define STEP(Func, ARef, BRef, CRef, DRef, XIndex, Sin, Shift) \
     ARef += Func(BRef, CRef, DRef) + x[XIndex] + Sin;         \
@@ -183,15 +187,15 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
         m_BitCountHigh += 1;
     m_BitCountHigh += length >> 29;
 
-    unsigned long bufferIndex = (previousBitCountLow >> 3) & 0x3F;
-    const unsigned long partLength = 64 - bufferIndex;
+    unsigned long bufferIndex = (previousBitCountLow >> 3) & (MD5_BLOCK_SIZE - 1);
+    const unsigned long partLength = MD5_BLOCK_SIZE - bufferIndex;
     // Bytes already consumed from input.
     unsigned long index = 0;
     if (length >= partLength)
     {
         memcpy(m_Buffer + bufferIndex, input, partLength);
         Transform(m_Buffer);
-        for (index = partLength; index + 63 < length; index += 64)
+        for (index = partLength; index + MD5_BLOCK_SIZE - 1 < length; index += MD5_BLOCK_SIZE)
             Transform(input + index);
         bufferIndex = 0;
     }
@@ -205,20 +209,23 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
 namespace
 {
     // 0x80 then zeros (the only reader is CalcValue).
-    unsigned char s_Md5Padding[64] = {0x80};
+    unsigned char s_Md5Padding[MD5_BLOCK_SIZE] = {0x80};
 } // namespace
 
 // Append padding and the original 64-bit bit count.
 // Retail: 0x065c6930
 bool CMD5Hash::CalcValue()
 {
-    unsigned char bits[8];
-    Encode(bits, &m_BitCountLow, 8);
+    unsigned char bits[MD5_LENGTH_FIELD_SIZE];
+    Encode(bits, &m_BitCountLow, sizeof(bits));
 
-    const unsigned long bufferIndex = (m_BitCountLow >> 3) & 0x3F;
-    const unsigned long padLength = (bufferIndex < 56) ? (56 - bufferIndex) : (120 - bufferIndex);
+    // The padding ends the data MD5_LENGTH_FIELD_SIZE bytes before a block boundary.
+    constexpr unsigned long PAD_END = MD5_BLOCK_SIZE - MD5_LENGTH_FIELD_SIZE;
+    const unsigned long bufferIndex = (m_BitCountLow >> 3) & (MD5_BLOCK_SIZE - 1);
+    const unsigned long padLength =
+        (bufferIndex < PAD_END) ? (PAD_END - bufferIndex) : (MD5_BLOCK_SIZE + PAD_END - bufferIndex);
     AddData(s_Md5Padding, padLength);
-    AddData(bits, 8);
+    AddData(bits, sizeof(bits));
     return true;
 }
 

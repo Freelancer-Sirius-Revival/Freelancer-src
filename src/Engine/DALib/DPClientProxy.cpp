@@ -15,9 +15,10 @@ namespace
     const unsigned long BATCH_SIZE = 0x400;
     // Deflate output buffer for one batch.
     const unsigned long COMPRESSED_BATCH_SIZE = 0x800;
-    // From this size on a message is sent raw: the client inflates every block into 0x7fff bytes
-    // (CDPClient::DispatchMsgs).
-    const unsigned long MAX_COMPRESSED_MSG_SIZE = 0x7fff;
+    // UpdateQueueHistory samples the queues at most once in this many milliseconds.
+    constexpr DWORD QUEUE_HISTORY_INTERVAL_MS = 1000;
+    // The link saturation of one queued byte.
+    constexpr double LINK_SATURATION_PER_BYTE = 0.0005;
 } // namespace
 
 // Retail: 0x065c36b0
@@ -125,7 +126,7 @@ bool CDPClientProxy::SendMsgs()
                 m_QueuedBytes -= (int)msg->Size;
                 m_QueuedCount--;
 
-                if (msg->Size < MAX_COMPRESSED_MSG_SIZE)
+                if (msg->Size < DPNetCodec::MAX_DECOMPRESSED_SIZE)
                 {
                     // zlib asks for 0.1% + 12 bytes more than the input; 1% + 13 are allowed.
                     const unsigned long compressedMsgCapacity = msg->Size * 101 / 100 + 13;
@@ -136,7 +137,7 @@ bool CDPClientProxy::SendMsgs()
                     // made even when the malloc failed, whose result the next send overwrites.
                     if (codec.Compress(batch, 0, compressedBatch, sizeof(compressedBatch)) &&
                         codec.GetLastCompressedSize() == 0)
-                        // Not reached: Compress refuses fewer than 0x20 bytes.
+                        // Not reached: Compress refuses fewer than MIN_COMPRESS_SIZE bytes.
                         m_Connected = m_Owner->SendTo(this, compressedBatch, codec.GetLastCompressedSize());
                     else
                         m_Connected = m_Owner->SendTo(this, batch, 0);
@@ -159,7 +160,7 @@ bool CDPClientProxy::SendMsgs()
                 }
                 else
                 {
-                    // 0x7fff bytes or more: raw, without the empty batch.
+                    // MAX_DECOMPRESSED_SIZE bytes or more: raw, without the empty batch.
                     m_Connected = m_Owner->SendTo(this, msg->Data, msg->Size);
                 }
             }
@@ -219,7 +220,7 @@ void CDPClientProxy::OnMsgSent(unsigned long sendTime)
 void CDPClientProxy::UpdateQueueHistory()
 {
     const DWORD now = timeGetTime();
-    if (now - m_LastHistoryUpdateTime <= 1000)
+    if (now - m_LastHistoryUpdateTime <= QUEUE_HISTORY_INTERVAL_MS)
         return;
     m_LastHistoryUpdateTime = now;
 
@@ -231,7 +232,7 @@ void CDPClientProxy::UpdateQueueHistory()
     m_QueueHistory[0] = currentBytes;
 
     const unsigned long sum = m_QueueHistory[0] + m_QueueHistory[1] + m_QueueHistory[2];
-    m_LinkSaturation = (double)(sum / 3) * 0.0005;
+    m_LinkSaturation = (double)(sum / _countof(m_QueueHistory)) * LINK_SATURATION_PER_BYTE;
 }
 
 // Count messages still in this proxy and those already queued in DirectPlay.

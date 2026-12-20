@@ -39,6 +39,13 @@ namespace
 
     // The live CDPClient (set by the constructor, read by GetSendQueueSize).
     CDPClient* s_ActiveClient = nullptr;
+
+    // Zero bytes appended to the copy of a host enumeration answer (see HandleClientMsg).
+    constexpr unsigned long RESPONSE_TERMINATOR_BYTES = 3;
+    // A ping goes out once more than this many milliseconds have passed since the last one.
+    constexpr DWORD PING_WAIT_MS = 999;
+    // The single byte of the ping the client sends.
+    constexpr unsigned char PING_REQUEST_BYTE = 1;
 } // namespace
 
 // Retail: 0x065c2090
@@ -291,7 +298,7 @@ bool CDPClient::EnumerateHosts()
     // The user context of the broadcast enumeration is 0; the directed EnumerateHost passes the
     // CDPClient. DALib copies the context into the queued answer, and CLoginMgr::OnAddHost marks
     // an answer as a LAN server only when it is 0.
-    const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, 0xffffffff, 0, 0,
+    const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, INFINITE, 0, 0,
                                           nullptr, &m_EnumHostsHandle, 0);
     deviceAddr->Release();
     hostAddr->Release();
@@ -475,10 +482,10 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
             // CLoginMgr::OnAddHost parses the copy with strchr and as a wide string. Three zero
             // bytes follow it, enough to end both parses inside it at any alignment; the size
             // stays the same.
-            copy->pvResponseData = malloc(msg->dwResponseDataSize + 3);
+            copy->pvResponseData = malloc(msg->dwResponseDataSize + RESPONSE_TERMINATOR_BYTES);
             copy->dwResponseDataSize = msg->dwResponseDataSize;
             memcpy(copy->pvResponseData, msg->pvResponseData, copy->dwResponseDataSize);
-            memset(static_cast<char*>(copy->pvResponseData) + copy->dwResponseDataSize, 0, 3);
+            memset(static_cast<char*>(copy->pvResponseData) + copy->dwResponseDataSize, 0, RESPONSE_TERMINATOR_BYTES);
         }
         else
         {
@@ -571,7 +578,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
     if (m_Connected && s_PingSendCount == s_PingReceiveCount)
     {
         const DWORD now = timeGetTime();
-        if (now - s_PingSendTime > 999)
+        if (now - s_PingSendTime > PING_WAIT_MS)
         {
             // The time is read again for the stored send time and the connected flag is tested
             // a second time.
@@ -579,9 +586,8 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             s_PingSendCount++;
             if (m_Connected)
             {
-                // The ping payload is the single byte 1.
-                unsigned char pingByte = 1;
-                DPN_BUFFER_DESC bufferDesc{1, &pingByte};
+                unsigned char pingByte = PING_REQUEST_BYTE;
+                DPN_BUFFER_DESC bufferDesc{sizeof(pingByte), &pingByte};
                 DPNHANDLE asyncHandle = 0;
                 m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
             }
@@ -596,9 +602,8 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         {
         case MSG_RECEIVE:
         {
-            // Decompresses into a 0x8000-byte stack buffer.
-            unsigned char decompressBuffer[0x8000];
-            if (codec.Decompress(msg->Data, msg->Size, decompressBuffer, 0x7fff))
+            unsigned char decompressBuffer[DPNetCodec::MAX_DECOMPRESSED_SIZE + 1];
+            if (codec.Decompress(msg->Data, msg->Size, decompressBuffer, DPNetCodec::MAX_DECOMPRESSED_SIZE))
                 OnReceive(decompressBuffer, codec.GetLastDecompressedSize());
             else
                 OnReceive(msg->Data, msg->Size);
@@ -608,7 +613,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         }
         case MSG_CONNECT_COMPLETE:
         {
-            if (msg->ConnectResult == 0)
+            if (msg->ConnectResult == S_OK)
             {
                 m_Connected = true;
                 m_PendingConnectAttempts.clear();

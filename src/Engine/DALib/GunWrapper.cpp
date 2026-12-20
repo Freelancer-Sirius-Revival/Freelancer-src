@@ -27,6 +27,9 @@ namespace
     const wchar_t CD_KEY_NAME[] = L"CD-KEY";
 
     typedef HRESULT(__stdcall* DllGetClassObjectFn)(REFCLSID, REFIID, void**);
+
+    // A failed reconnect waits this many milliseconds before the next attempt.
+    constexpr unsigned long RECONNECT_DELAY_MS = 10000;
 } // namespace
 
 // Load the connection object and start connecting. Early failures leave a partially
@@ -146,7 +149,7 @@ void CGunWrapper::Update()
     m_Connection->Connect(m_ServerName, (unsigned short)m_Port);
     m_Connection->GetStatus(&current);
     if ((int)current == IGunConnection::STATUS_FAILED)
-        m_RetryTime = timeGetTime() + 10000;
+        m_RetryTime = timeGetTime() + RECONNECT_DELAY_MS;
     else
         m_RetryTime = 0;
 }
