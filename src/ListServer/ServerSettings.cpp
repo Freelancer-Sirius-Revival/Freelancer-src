@@ -55,6 +55,11 @@ namespace
 
 #undef SETTING_ROW
 
+    // The row of the port in SETTING_TABLE.
+    const size_t PORT_SETTING = 0;
+    // A number of the ini file or the command line has at most this many digits.
+    const size_t MAX_COUNT_DIGITS = 9;
+
     unsigned long* FieldOf(ServerSettings* settings, const SettingDesc& desc)
     {
         return reinterpret_cast<unsigned long*>(reinterpret_cast<char*>(settings) + desc.Offset);
@@ -64,7 +69,7 @@ namespace
     bool ParseCount(const char* text, unsigned long* value)
     {
         const size_t length = strlen(text);
-        if (length == 0 || length > 9)
+        if (length == 0 || length > MAX_COUNT_DIGITS)
             return false;
         for (size_t index = 0; index < length; ++index)
         {
@@ -184,7 +189,7 @@ bool LoadSettings(int argCount, char** args, ServerSettings* settings)
         strncpy_s(settings->LogFile, value, _TRUNCATE);
 
     if (portArgument != nullptr)
-        SetNumber(settings, SETTING_TABLE[0], portArgument, "command line");
+        SetNumber(settings, SETTING_TABLE[PORT_SETTING], portArgument, "command line");
     return true;
 }
 

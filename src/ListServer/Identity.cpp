@@ -10,6 +10,16 @@
 
 #include <iterator>
 
+// Constants local to this file.
+namespace
+{
+    // The ':' of gameOpts that start the server signature and the server id.
+    constexpr int SIGNATURE_COLON = 5;
+    constexpr int SERVER_ID_COLON = 6;
+    // A server id of -1: the client drops the row.
+    constexpr unsigned int DROPPED_SERVER_ID = 0xffffffff;
+} // namespace
+
 bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity)
 {
     // CLoginMgr::Read cuts the text at its first six ':': ports, max players, password, PvP, new
@@ -17,20 +27,20 @@ bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity)
     size_t fifth = 0;
     size_t sixth = 0;
     int colons = 0;
-    for (size_t index = 0; index < gameOpts.size() && colons < 6; ++index)
+    for (size_t index = 0; index < gameOpts.size() && colons < SERVER_ID_COLON; ++index)
     {
         if (gameOpts[index] != ':')
             continue;
         ++colons;
-        if (colons == 5)
+        if (colons == SIGNATURE_COLON)
             fifth = index;
-        else if (colons == 6)
+        else if (colons == SERVER_ID_COLON)
             sixth = index;
     }
-    if (colons < 6)
+    if (colons < SERVER_ID_COLON)
         return false;
     const unsigned int id = (unsigned int)MsvcrtAtoi(gameOpts.c_str() + sixth + 1);
-    if (id == 0xffffffff)
+    if (id == DROPPED_SERVER_ID)
         return false;
     identity->Signature = gameOpts.substr(fifth + 1, sixth - fifth - 1);
     identity->ID = id;

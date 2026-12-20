@@ -5,6 +5,8 @@
 
 #include "Log.h"
 
+#include "Text.h"
+
 #include <windows.h>
 
 #include <stdarg.h>
@@ -18,6 +20,8 @@
 namespace
 {
     const size_t MAX_EARLY_LINES = 64;
+    // Appended to an event line that is cut.
+    const char CUT_MARK[] = "...";
 
     CRITICAL_SECTION s_LogLock;
     bool s_LogLockReady = false;
@@ -125,10 +129,10 @@ namespace
     {
         if (strlen(text) <= maxBytes)
             return;
-        size_t length = maxBytes - 3;
-        while (length > 0 && ((unsigned char)text[length] & 0xc0) == 0x80)
+        size_t length = maxBytes - (sizeof(CUT_MARK) - 1);
+        while (length > 0 && ((unsigned char)text[length] & UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION_BITS)
             --length;
-        strcpy_s(text + length, 4, "...");
+        strcpy_s(text + length, sizeof(CUT_MARK), CUT_MARK);
     }
 } // namespace
 

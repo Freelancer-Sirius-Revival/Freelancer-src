@@ -6,6 +6,37 @@
 
 #include "GunDll/Protocol.h"
 
+#include <limits.h>
+
+// Constants local to this file.
+namespace
+{
+    // The positions in GUN_TEXT_ALPHABET after the lower-case letters.
+    constexpr int ALPHABET_UPPER_FIRST = 26;
+    constexpr int ALPHABET_DIGIT_FIRST = 52;
+    constexpr int ALPHABET_EXCLAMATION = 62;
+    constexpr int ALPHABET_DOT = 63;
+
+    // The 64-character coding: a character carries six bits, a group three bytes.
+    constexpr int CODING_BITS_PER_CHARACTER = 6;
+    constexpr unsigned long CODING_CHARACTER_MASK = 0x3f;
+    constexpr size_t CODING_GROUP_BYTES = 3;
+
+    // The lead byte of a four-byte UTF-8 sequence starts at 0xf0: a character above U+FFFF.
+    constexpr unsigned char UTF8_FOUR_BYTE_LEAD = 0xf0;
+
+    // The longest decimal number of the protocol (32 bits) and the hexadecimal form: "0x" and at
+    // most eight digits.
+    constexpr size_t MAX_DECIMAL_DIGITS = 10;
+    constexpr size_t HEX_PREFIX_CHARS = 2;
+    constexpr size_t MAX_HEX_DIGITS = 8;
+
+    // A dotted IPv4 address: four numbers of at most three digits, each at most 255.
+    constexpr int IPV4_PARTS = 4;
+    constexpr int IPV4_MAX_PART_DIGITS = 3;
+    constexpr int IPV4_MAX_PART = 255;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -14,19 +45,19 @@ namespace
         if (character >= 'a' && character <= 'z')
             return character - 'a';
         if (character >= 'A' && character <= 'Z')
-            return character - 'A' + 26;
+            return character - 'A' + ALPHABET_UPPER_FIRST;
         if (character >= '0' && character <= '9')
-            return character - '0' + 52;
+            return character - '0' + ALPHABET_DIGIT_FIRST;
         if (character == '!')
-            return 62;
+            return ALPHABET_EXCLAMATION;
         if (character == '.')
-            return 63;
+            return ALPHABET_DOT;
         return -1;
     }
 
     bool IsContinuation(unsigned char byte)
     {
-        return (byte & 0xc0) == 0x80;
+        return (byte & UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION_BITS;
     }
 } // namespace
 
@@ -102,7 +133,7 @@ size_t UTF16Length(const std::string& text)
     for (unsigned char byte : text)
     {
         if (!IsContinuation(byte))
-            count += byte >= 0xf0 ? 2 : 1;
+            count += byte >= UTF8_FOUR_BYTE_LEAD ? 2 : 1;
     }
     return count;
 }
@@ -192,7 +223,7 @@ bool ParseInt(const std::string& text, long* value)
 {
     const size_t start = !text.empty() && text[0] == '-' ? 1 : 0;
     const size_t digits = text.size() - start;
-    if (digits == 0 || digits > 10)
+    if (digits == 0 || digits > MAX_DECIMAL_DIGITS)
         return false;
     long long number = 0;
     for (size_t index = start; index < text.size(); ++index)
@@ -203,7 +234,7 @@ bool ParseInt(const std::string& text, long* value)
     }
     if (start != 0)
         number = -number;
-    if (number < -2147483647LL - 1 || number > 2147483647LL)
+    if (number < LONG_MIN || number > LONG_MAX)
         return false;
     *value = (long)number;
     return true;
@@ -211,10 +242,11 @@ bool ParseInt(const std::string& text, long* value)
 
 bool ParseHex(const std::string& text, unsigned long* value)
 {
-    if (text.size() < 3 || text.size() > 10 || text[0] != '0' || (text[1] != 'x' && text[1] != 'X'))
+    if (text.size() < HEX_PREFIX_CHARS + 1 || text.size() > HEX_PREFIX_CHARS + MAX_HEX_DIGITS || text[0] != '0' ||
+        (text[1] != 'x' && text[1] != 'X'))
         return false;
     unsigned long number = 0;
-    for (size_t index = 2; index < text.size(); ++index)
+    for (size_t index = HEX_PREFIX_CHARS; index < text.size(); ++index)
     {
         const char character = text[index];
         unsigned long digit;
@@ -240,18 +272,19 @@ bool IsIPv4(const char* text)
     {
         int digits = 0;
         int number = 0;
-        while (*cursor >= '0' && *cursor <= '9' && digits < 4)
+        // One digit more than a part may have is read, so that a longer number is refused.
+        while (*cursor >= '0' && *cursor <= '9' && digits < IPV4_MAX_PART_DIGITS + 1)
         {
             number = number * 10 + (*cursor - '0');
             ++digits;
             ++cursor;
         }
-        if (digits == 0 || digits > 3 || number > 255)
+        if (digits == 0 || digits > IPV4_MAX_PART_DIGITS || number > IPV4_MAX_PART)
             return false;
         ++parts;
         if (*cursor == 0)
-            return parts == 4;
-        if (*cursor != '.' || parts == 4)
+            return parts == IPV4_PARTS;
+        if (*cursor != '.' || parts == IPV4_PARTS)
             return false;
         ++cursor;
     }
@@ -259,19 +292,19 @@ bool IsIPv4(const char* text)
 
 void Encode64(const unsigned char* data, size_t length, std::string* out)
 {
-    for (size_t index = 0; index < length; index += 3)
+    for (size_t index = 0; index < length; index += CODING_GROUP_BYTES)
     {
         size_t count = length - index;
         unsigned long bits = data[index];
         if (count >= 2)
             bits |= (unsigned long)data[index + 1] << 8;
-        if (count >= 3)
+        if (count >= CODING_GROUP_BYTES)
         {
             bits |= (unsigned long)data[index + 2] << 16;
-            count = 3;
+            count = CODING_GROUP_BYTES;
         }
         for (size_t digit = 0; digit <= count; ++digit)
-            *out += GUN_TEXT_ALPHABET[(bits >> (6 * digit)) & 0x3f];
+            *out += GUN_TEXT_ALPHABET[(bits >> (CODING_BITS_PER_CHARACTER * digit)) & CODING_CHARACTER_MASK];
     }
 }
 
@@ -286,7 +319,7 @@ bool Decode64(const std::string& text, size_t maxBytes, std::vector<unsigned cha
         if (value < 0)
             return false;
         bits |= (unsigned long)value << count;
-        count += 6;
+        count += CODING_BITS_PER_CHARACTER;
         if (count < 8)
             continue;
 

@@ -19,6 +19,12 @@ namespace
 {
     const unsigned char KEY_NAME[] = "CD-KEY";      // with its NUL: 7 bytes
 
+    // CryptGenKey takes the key length in the upper 16 bits of its flags.
+    const DWORD GEN_KEY_LENGTH_SHIFT = 16;
+    // 2^32 divided by the golden ratio (Knuth's multiplicative hash): spreads the tick count when
+    // CryptGenRandom fails.
+    const unsigned long RANDOM_FALLBACK_MULTIPLIER = 2654435761u;
+
     std::string Failure(const char* step)
     {
         char text[128];
@@ -40,7 +46,7 @@ bool KeyExchange::Start(std::string* error)
         *error = Failure("CryptAcquireContext");
         return false;
     }
-    if (!CryptGenKey(m_Provider, AT_KEYEXCHANGE, RSA_KEY_BITS << 16, &m_KeyPair))
+    if (!CryptGenKey(m_Provider, AT_KEYEXCHANGE, RSA_KEY_BITS << GEN_KEY_LENGTH_SHIFT, &m_KeyPair))
     {
         m_KeyPair = 0;
         *error = Failure("CryptGenKey");
@@ -87,7 +93,7 @@ long KeyExchange::GetRandom() const
 {
     unsigned long value = 0;
     if (!CryptGenRandom(m_Provider, sizeof(value), reinterpret_cast<BYTE*>(&value)))
-        value = GetTickCount() * 2654435761u;
+        value = GetTickCount() * RANDOM_FALLBACK_MULTIPLIER;
     return (long)value;
 }
 

@@ -14,9 +14,9 @@
 
 // The key length the clients' Base provider imports on every Windows version (384 to 1024 bits).
 const unsigned long RSA_KEY_BITS = 1024;
-// The sizes of ConInfo's binary values: the SIMPLEBLOB (12-byte head and the RSA cipher text) and
-// the encrypted key name.
-const size_t WRAPPED_KEY_BYTES = 12 + RSA_KEY_BITS / 8;
+// The sizes of ConInfo's binary values: the SIMPLEBLOB (its header, the ALG_ID of the wrapping key
+// and the RSA cipher text) and the encrypted key name.
+const size_t WRAPPED_KEY_BYTES = sizeof(BLOBHEADER) + sizeof(ALG_ID) + RSA_KEY_BITS / 8;
 const size_t MAX_CD_KEY_BYTES = 64;
 
 class KeyExchange

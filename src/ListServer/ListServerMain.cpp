@@ -15,6 +15,21 @@
 #include <string>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    // The exit codes.
+    constexpr int EXIT_STOPPED = 0;
+    constexpr int EXIT_CANNOT_START = 1;
+    constexpr int EXIT_BAD_COMMAND_LINE = 2;
+
+    // How long the console handler waits for the shutdown when the console closes.
+    constexpr DWORD CLOSE_WAIT_MILLISECONDS = 4000;
+    // The main loop wakes at least this often, and runs the deadlines once a second.
+    constexpr DWORD WAKE_MILLISECONDS = 250;
+    constexpr DWORD TICK_MILLISECONDS = 1000;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -27,7 +42,7 @@ namespace
         SetEvent(s_StopEvent);
         // Windows ends the process when the handler returns from these.
         if (type == CTRL_CLOSE_EVENT || type == CTRL_LOGOFF_EVENT || type == CTRL_SHUTDOWN_EVENT)
-            WaitForSingleObject(s_StoppedEvent, 4000);
+            WaitForSingleObject(s_StoppedEvent, CLOSE_WAIT_MILLISECONDS);
         return TRUE;
     }
 
@@ -56,7 +71,7 @@ int main(int argCount, char** args)
 {
     ServerSettings settings;
     if (!LoadSettings(argCount, args, &settings))
-        return 2;
+        return EXIT_BAD_COMMAND_LINE;
     SetConsoleQuickEditOff();
     if (!OpenLog(settings.LogFile, (unsigned long long)settings.MaxLogMegabytes * 1024 * 1024))
         LogLine("the log file %s cannot be opened; logging to the console only", settings.LogFile);
@@ -66,7 +81,7 @@ int main(int argCount, char** args)
     s_StopEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
     s_StoppedEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    int exitCode = 0;
+    int exitCode = EXIT_STOPPED;
     {
         std::string error;
         KeyExchange keys;
@@ -74,7 +89,7 @@ int main(int argCount, char** args)
         if (!keys.Start(&error) || !transport.Start(settings, &error))
         {
             LogLine("cannot start: %s", error.c_str());
-            exitCode = 1;
+            exitCode = EXIT_CANNOT_START;
         }
         else
         {
@@ -84,13 +99,13 @@ int main(int argCount, char** args)
             const HANDLE handles[2] = {s_StopEvent, transport.GetWakeEvent()};
             std::vector<TransportEvent> events;
             DWORD lastTick = GetTickCount();
-            while (WaitForMultipleObjects(2, handles, FALSE, 250) != WAIT_OBJECT_0)
+            while (WaitForMultipleObjects(_countof(handles), handles, FALSE, WAKE_MILLISECONDS) != WAIT_OBJECT_0)
             {
                 transport.TakeEvents(&events);
                 for (const TransportEvent& event : events)
                     server.HandleEvent(event);
                 const DWORD now = GetTickCount();
-                if (now - lastTick < 1000)
+                if (now - lastTick < TICK_MILLISECONDS)
                     continue;
 
                 lastTick = now;

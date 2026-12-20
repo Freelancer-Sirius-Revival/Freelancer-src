@@ -10,6 +10,10 @@
 #include <string>
 #include <vector>
 
+// A UTF-8 continuation byte: its top two bits are 10.
+const unsigned char UTF8_CONTINUATION_MASK = 0xc0;
+const unsigned char UTF8_CONTINUATION_BITS = 0x80;
+
 // True when length bytes of text are well-formed UTF-8: no overlong forms, no surrogates, nothing
 // above U+10FFFF, no sequence cut at the end.
 bool IsUTF8(const char* text, size_t length);

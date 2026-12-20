@@ -150,7 +150,7 @@ int FindChild(const XMLMessage& document, int parent, const char* name)
         if (document.Elements[index].Parent == parent && NameEquals(document.Elements[index].Name, name))
             return (int)index;
     }
-    return -1;
+    return XML_NO_ELEMENT;
 }
 
 const std::string* FindAttribute(const XMLMessage& document, int element, const char* name)
@@ -227,7 +227,7 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
             return false;
         }
         XMLElement element;
-        element.Parent = depth > 0 ? open[depth - 1] : -1;
+        element.Parent = depth > 0 ? open[depth - 1] : XML_NO_ELEMENT;
         if (!cursor.ReadName(XML_MAX_ELEMENT_NAME, &element.Name))
         {
             *error = "bad element name";

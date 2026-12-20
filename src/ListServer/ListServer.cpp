@@ -43,9 +43,11 @@ namespace
     constexpr const char* ELEMENT_HOST_DATA_RES = ElementName(GUN_TYPE_HOST_DATA_RES);   // HostDataRes
     constexpr const char* ELEMENT_PAGE_RES = ElementName(GUN_TYPE_PAGE_RES);             // PageRes
 
-    const HRESULT HOSTDATA_INVALID = (HRESULT)0x80070057;     // E_INVALIDARG
-    const HRESULT HOSTDATA_LIMIT = (HRESULT)0x80070005;       // E_ACCESSDENIED
+    const HRESULT HOSTDATA_INVALID = E_INVALIDARG;
+    const HRESULT HOSTDATA_LIMIT = E_ACCESSDENIED;
     const size_t PAGE_HEAD_RESERVE = 160;   // bytes kept for the PageRes start and end tags
+    // The shortest message: one character and the NUL.
+    const size_t MIN_MESSAGE_BYTES = 2;
 
     std::string Format(const char* format, ...)
     {
@@ -182,7 +184,7 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
     const size_t size = data.size();
     XMLMessage document;
     const char* error = nullptr;
-    if (size < 2 || data[size - 1] != 0 || memchr(data.data(), 0, size - 1) != nullptr || !IsUTF8(data.data(), size - 1) ||
+    if (size < MIN_MESSAGE_BYTES || data[size - 1] != 0 || memchr(data.data(), 0, size - 1) != nullptr || !IsUTF8(data.data(), size - 1) ||
         !ParseXML(data.data(), size - 1, &document, &error))
     {
         ++connection.Malformed;

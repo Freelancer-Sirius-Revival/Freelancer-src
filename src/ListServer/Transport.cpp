@@ -30,10 +30,14 @@ namespace
     const DWORD SESSION_FAST_SIGNED = 0x0200;   // DPNSESSION_FAST_SIGNED (DirectPlay 9)
     const HRESULT INVALID_DEVICE_ADDRESS = (HRESULT)0x80158320;   // DPNERR_INVALIDDEVICEADDRESS
     const DWORD UNSIGNED_CONNECT_RETRIES = 2;
-    const DWORD CLOSE_IMMEDIATE = 0x0001;       // DPNCLOSE_IMMEDIATE (DirectPlay 9)
-    const DWORD SEND_GUARANTEED = 0x0008;       // DPNSEND_GUARANTEED
     const DWORD TRAVERSAL_NONE = 0;             // DPNA_TRAVERSALMODE_NONE
     const size_t EVENT_OVERHEAD = 64;           // bytes counted per queued event
+    // Refused connects are logged at most once in this time.
+    const DWORD REFUSAL_LOG_INTERVAL_MILLISECONDS = 1000;
+    // The most local addresses LogListening asks DirectPlay for.
+    const DWORD MAX_LOCAL_ADDRESSES = 64;
+    // The largest message, its NUL included: the client reads the size as 16 bits.
+    const size_t MAX_SEND_BYTES = 0xffff;
 
     // DPN_CAPS_EX of DirectPlay 9: with MaxRecvMsgSize DirectPlay discards a larger message as it
     // arrives, without assembling it, and never hands it to the handler; the connection stays.
@@ -56,6 +60,7 @@ namespace
     // The IPv4 adapter GUIDs of DirectPlay's TCP/IP provider carry the adapter's address in bytes
     // 4 to 7, each XORed with these bytes; the other bytes are the same for every IPv4 adapter.
     // The GUID of an address that is not listed (the loopback address) is made the same way.
+    const size_t ADDRESS_OFFSET = 4;
     const unsigned char ADDRESS_MASK[4] = {0x00, 0x7b, 0x97, 0x43};
     // The common bytes as DirectPlay 9's provider has them, for a machine that lists no IPv4
     // adapter.
@@ -66,7 +71,7 @@ namespace
         GUID guid = base;
         unsigned char* const bytes = reinterpret_cast<unsigned char*>(&guid);
         for (int index = 0; index < 4; ++index)
-            bytes[4 + index] = address[index] ^ ADDRESS_MASK[index];
+            bytes[ADDRESS_OFFSET + index] = address[index] ^ ADDRESS_MASK[index];
         return guid;
     }
 
@@ -74,8 +79,9 @@ namespace
     {
         const unsigned char* const bytes = reinterpret_cast<const unsigned char*>(&guid);
         char text[32];
-        _snprintf_s(text, _TRUNCATE, "%u.%u.%u.%u", bytes[4] ^ ADDRESS_MASK[0], bytes[5] ^ ADDRESS_MASK[1], bytes[6] ^ ADDRESS_MASK[2],
-                    bytes[7] ^ ADDRESS_MASK[3]);
+        const unsigned char* const address = bytes + ADDRESS_OFFSET;
+        _snprintf_s(text, _TRUNCATE, "%u.%u.%u.%u", address[0] ^ ADDRESS_MASK[0], address[1] ^ ADDRESS_MASK[1], address[2] ^ ADDRESS_MASK[2],
+                    address[3] ^ ADDRESS_MASK[3]);
         return text;
     }
 
@@ -149,7 +155,7 @@ void Transport::NoteRefusal(const std::string& address, const char* limit)
     unsigned long notLogged = 0;
     EnterCriticalSection(&m_Lock);
     ++m_Counts.Refused;
-    if (now - m_LastRefusalLog >= 1000)
+    if (now - m_LastRefusalLog >= REFUSAL_LOG_INTERVAL_MILLISECONDS)
     {
         log = true;
         notLogged = m_RefusalsNotLogged;
@@ -332,7 +338,7 @@ void Transport::LogListening()
 {
     DWORD count = 0;
     m_Server->GetLocalHostAddresses(nullptr, &count, 0);
-    if (count == 0 || count > 64)
+    if (count == 0 || count > MAX_LOCAL_ADDRESSES)
         return;
     std::vector<IDirectPlay8Address*> addresses(count, nullptr);
     if (m_Server->GetLocalHostAddresses(addresses.data(), &count, 0) < 0)
@@ -467,7 +473,7 @@ void Transport::Stop()
         LogLine("%lu more connects refused", notLogged);
     // At once, with DirectPlay's hard disconnect frames to the clients: a graceful close waits for
     // links whose peer no longer answers.
-    m_Server->Close(CLOSE_IMMEDIATE);
+    m_Server->Close(DPNCLOSE_IMMEDIATE);
     m_Server->Release();
     m_Server = nullptr;
 }
@@ -484,15 +490,14 @@ void Transport::TakeEvents(std::vector<TransportEvent>* events)
 
 void Transport::Send(DPNID player, const std::string& text)
 {
-    // The client reads the size of a message as 16 bits.
-    if (text.size() + 1 > 0xffff)
+    if (text.size() + 1 > MAX_SEND_BYTES)
     {
         LogLine("internal: a message of %u bytes was not sent", (unsigned)(text.size() + 1));
         return;
     }
     DPN_BUFFER_DESC buffer = {(DWORD)(text.size() + 1), reinterpret_cast<BYTE*>(const_cast<char*>(text.c_str()))};
     DPNHANDLE handle = 0;
-    m_Server->SendTo(player, &buffer, 1, 0, nullptr, &handle, SEND_GUARANTEED);
+    m_Server->SendTo(player, &buffer, 1, 0, nullptr, &handle, DPNSEND_GUARANTEED);
 }
 
 void Transport::RemoveClient(DPNID player)
@@ -514,7 +519,7 @@ void Transport::Tick()
     const DWORD now = GetTickCount();
     unsigned long notLogged = 0;
     EnterCriticalSection(&m_Lock);
-    if (m_RefusalsNotLogged != 0 && now - m_LastRefusalLog >= 1000)
+    if (m_RefusalsNotLogged != 0 && now - m_LastRefusalLog >= REFUSAL_LOG_INTERVAL_MILLISECONDS)
     {
         notLogged = m_RefusalsNotLogged;
         m_RefusalsNotLogged = 0;
