@@ -399,7 +399,7 @@ namespace AlchemyImpl
             PooledParticle* fieldParticle = m_InstanceListHead;
             while (fieldParticle != nullptr)
             {
-                AsFXNode(*field)->ApplyFieldToVel(&fieldParticle->Pos.x, &fieldParticle->Age);
+                AsFXNode(*field)->ApplyFieldToVel(&fieldParticle->Pos, &fieldParticle->Vel, &fieldParticle->Age);
                 fieldParticle = fieldParticle->Next;
             }
             AsFXNode(*field)->EndField();

@@ -533,7 +533,7 @@ namespace AlchemyImpl
         float ageCopy = age;
         for (unsigned long fieldIndex = 0; fieldIndex < m_FieldCount; ++fieldIndex)
         {
-            AsFXNode(m_AssociatedFields[fieldIndex])->ApplyFieldToVel(&spawnCopy.Pos.x, &ageCopy);
+            AsFXNode(m_AssociatedFields[fieldIndex])->ApplyFieldToVel(&spawnCopy.Pos, &spawnCopy.Vel, &ageCopy);
             if (ageCopy != age && ageCopy > duration)
                 return GR_GENERIC;
         }

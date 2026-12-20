@@ -335,12 +335,11 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06224160
-    void DACOM_API CFXGravityField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
+    void DACOM_API CFXGravityField::ApplyFieldToVel(Vector* /*pos*/, Vector* vel, float* /*age*/)
     {
-        float* vel = posVel6 + 3;
-        vel[0] += m_GravityStep.x;
-        vel[1] += m_GravityStep.y;
-        vel[2] += m_GravityStep.z;
+        vel->x += m_GravityStep.x;
+        vel->y += m_GravityStep.y;
+        vel->z += m_GravityStep.z;
     }
 
     // ---- CFXAirField -------------------------------------------------------
@@ -425,10 +424,9 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06214b80
-    void DACOM_API CFXAirField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
+    void DACOM_API CFXAirField::ApplyFieldToVel(Vector* /*pos*/, Vector* vel, float* /*age*/)
     {
-        float* vel = posVel6 + 3;
-        LerpVel3(vel, m_WindVelocity, m_Blend);
+        LerpVel3(*vel, m_WindVelocity, m_Blend);
     }
 
     // ---- CFXRadialField ------------------------------------------------------
@@ -530,14 +528,13 @@ namespace AlchemyImpl
 
     // Blend toward a radial velocity. The attenuation ramp takes the distance in units of radius.
     // Retail: 0x06236d90
-    void DACOM_API CFXRadialField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
+    void DACOM_API CFXRadialField::ApplyFieldToVel(Vector* pos, Vector* vel, float* /*age*/)
     {
-        float* vel = posVel6 + 3;
         // dx, dy are stored as float; dz is stored too, but the unrounded difference stays
         // in double and multiplies the stored float.
-        const float dx = m_FieldOrigin.x - posVel6[0];
-        const float dy = m_FieldOrigin.y - posVel6[1];
-        const double dzExt = (double)m_FieldOrigin.z - posVel6[2];
+        const float dx = m_FieldOrigin.x - pos->x;
+        const float dy = m_FieldOrigin.y - pos->y;
+        const double dzExt = (double)m_FieldOrigin.z - pos->z;
         const float dz = (float)dzExt;
         // Summed in the order z, x, y, all in the FPU.
         const double distExt =
@@ -555,7 +552,7 @@ namespace AlchemyImpl
         const float targetY = (float)((double)dy * scale);
         const float targetZ = (float)((double)dz * scale);
         // m_Blend: min(dt * approach * APPROACH_BLEND_RATE, 1.0f) from UpdateNode.
-        LerpVel3(vel, targetX, targetY, targetZ, m_Blend);
+        LerpVel3(*vel, targetX, targetY, targetZ, m_Blend);
     }
 
     // ---- CFXTurbulenceField --------------------------------------------------
@@ -626,9 +623,8 @@ namespace AlchemyImpl
     // first is y -- scaled by rand * m_Magnitude and blended into the velocity. No
     // zero-length guard.
     // Retail: 0x0623e370
-    void DACOM_API CFXTurbulenceField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
+    void DACOM_API CFXTurbulenceField::ApplyFieldToVel(Vector* /*pos*/, Vector* vel, float* /*age*/)
     {
-        float* vel = posVel6 + 3;
         // Each draw stays in double; r1 and r2 are stored as float, r3 stays in double.
         const float r1 = (float)((AlchemyRand01() - 0.5) * 2.0);
         const float r2 = (float)((AlchemyRand01() - 0.5) * 2.0);
@@ -649,7 +645,7 @@ namespace AlchemyImpl
         const double targetX = (double)dir[0] * push;
         const float targetY = (float)((double)dir[1] * push);
         const float targetZ = (float)((double)dir[2] * push);
-        LerpVel3(vel, targetX, targetY, targetZ, m_Blend);
+        LerpVel3(*vel, targetX, targetY, targetZ, m_Blend);
     }
 
     // ---- CFXCollideField -----------------------------------------------------
@@ -764,16 +760,14 @@ namespace AlchemyImpl
     // Sweep from a point five units along the normal to the particle's predicted position.
     // On impact move to the plane before testing whether to reflect the velocity.
     // Retail: 0x0621a0e0
-    void DACOM_API CFXCollideField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
+    void DACOM_API CFXCollideField::ApplyFieldToVel(Vector* pos, Vector* vel, float* /*age*/)
     {
         // Every 3-vector temporary is stored as float per component; dot products and
         // scalars stay in double and are summed in z, y, x order.
-        float* pos = posVel6;
-        float* vel = posVel6 + 3;
         const Vector& n = m_Normal;
 
-        const float start[3] = { pos[0] + m_ScaledNormal.x, pos[1] + m_ScaledNormal.y,
-                                 pos[2] + m_ScaledNormal.z };
+        const float start[3] = { pos->x + m_ScaledNormal.x, pos->y + m_ScaledNormal.y,
+                                 pos->z + m_ScaledNormal.z };
         const float startOffset[3] = { start[0] - m_Corner.x, start[1] - m_Corner.y,
                                        start[2] - m_Corner.z };
         // An ordered startDistance < 0 exits; equal and unordered go on.
@@ -784,7 +778,7 @@ namespace AlchemyImpl
         const float roundedStart = (float)startDistance;
 
         const float dt = m_UpdateDt;
-        const float step[3] = { dt * vel[0], dt * vel[1], dt * vel[2] };
+        const float step[3] = { dt * vel->x, dt * vel->y, dt * vel->z };
         const double normalStep = ((double)step[2] * n.z + (double)step[1] * n.y) +
                                   (double)step[0] * n.x;
         if (normalStep < 0.0)
@@ -805,21 +799,21 @@ namespace AlchemyImpl
         const float t = (float)((double)roundedStart /
                                ((double)roundedStart - endDistance));
         const float toImpact[3] = { sweep[0] * t, sweep[1] * t, sweep[2] * t };
-        pos[0] = toImpact[0] + start[0];
-        pos[1] = toImpact[1] + start[1];
-        pos[2] = toImpact[2] + start[2];
+        pos->x = toImpact[0] + start[0];
+        pos->y = toImpact[1] + start[1];
+        pos->z = toImpact[2] + start[2];
 
         // Speed <= 0.001 or unordered returns with the position already written.
         const float speed = (float)(
-            std::sqrt((double)vel[0] * vel[0] + (double)vel[1] * vel[1] +
-                      (double)vel[2] * vel[2]));
+            std::sqrt((double)vel->x * vel->x + (double)vel->y * vel->y +
+                      (double)vel->z * vel->z));
         if (!((double)speed > COLLIDE_SPEED_EPSILON))
             return;
 
         const double invSpeed = 1.0 / (double)speed;
-        const float dir[3] = { (float)(invSpeed * vel[0]),
-                               (float)(invSpeed * vel[1]),
-                               (float)(invSpeed * vel[2]) };
+        const float dir[3] = { (float)(invSpeed * vel->x),
+                               (float)(invSpeed * vel->y),
+                               (float)(invSpeed * vel->z) };
         // Reflection: a copy of n scaled by k, minus dir.
         const double dotDirN =
             ((double)dir[2] * n.z + (double)dir[1] * n.y) +
@@ -830,18 +824,18 @@ namespace AlchemyImpl
         reflected[1] = reflected[1] - dir[1];
         reflected[2] = reflected[2] - dir[2];
         const double velScale = -((double)speed * m_Reflect);
-        vel[0] = (float)(velScale * reflected[0]);
-        vel[1] = (float)(velScale * reflected[1]);
-        vel[2] = (float)(velScale * reflected[2]);
+        vel->x = (float)(velScale * reflected[0]);
+        vel->y = (float)(velScale * reflected[1]);
+        vel->z = (float)(velScale * reflected[2]);
 
         // Back up along the reflected velocity for the remaining fraction of the step.
         const double residual = (1.0 - (double)t) * dt;
-        const float remainingStep[3] = { (float)(residual * vel[0]),
-                                         (float)(residual * vel[1]),
-                                         (float)(residual * vel[2]) };
-        pos[0] = pos[0] - remainingStep[0];
-        pos[1] = pos[1] - remainingStep[1];
-        pos[2] = pos[2] - remainingStep[2];
+        const float remainingStep[3] = { (float)(residual * vel->x),
+                                         (float)(residual * vel->y),
+                                         (float)(residual * vel->z) };
+        pos->x = pos->x - remainingStep[0];
+        pos->y = pos->y - remainingStep[1];
+        pos->z = pos->z - remainingStep[2];
     }
 
     // ---- CFLBeamField --------------------------------------------------------
@@ -909,13 +903,11 @@ namespace AlchemyImpl
     // FLT_MAX and the function returns (<= or unordered goes on). Otherwise the age is
     // rewritten from the height and a bottom fade band.
     // Retail: 0x06212c90
-    void DACOM_API CFLDustField::ApplyFieldToVel(float* posVel6, float* age)
+    void DACOM_API CFLDustField::ApplyFieldToVel(Vector* pos, Vector* /*vel*/, float* age)
     {
         CI3DMathEngine* math = Shared3DMath();
         Vector local = { 0.0f, 0.0f, 0.0f };
-        math->InverseTransform(local,
-                                          m_NodeWorldXform,
-                                          *reinterpret_cast<const Vector*>(posVel6));
+        math->InverseTransform(local, m_NodeWorldXform, *pos);
         const double distSqExt = ((double)local.y * local.y +
                                   (double)local.x * local.x) +
                                  (double)local.z * local.z;

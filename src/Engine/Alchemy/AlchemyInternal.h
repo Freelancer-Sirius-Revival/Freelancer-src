@@ -481,9 +481,9 @@ namespace AlchemyImpl
         // bodies that need a transform (gravity, air, radial, collide) take this field's
         // transform relative to it through CGenericFXObjectBase::ComputeRelativeTransform.
         virtual void DACOM_API BeginField(IDAComponent* appearance) = 0;
-        // The per-particle apply of a field pass, with the particle's position and velocity
-        // (six floats) and its age.
-        virtual void DACOM_API ApplyFieldToVel(float* posVel6, float* age) = 0;
+        // The per-particle apply of a field pass, with the particle's position, velocity and
+        // age.
+        virtual void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) = 0;
         virtual IDAComponent* DACOM_API GetAssociatedField() = 0;
         // The billboard property set the draws read, the node's shared
         // CAppearanceRampDescriptor. Only the six billboard appearances have one; every other

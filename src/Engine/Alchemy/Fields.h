@@ -129,7 +129,7 @@ namespace AlchemyImpl
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
         void DACOM_API BeginField(IDAComponent* appearance) override;
-        void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
+        void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) override;
 
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
@@ -164,7 +164,7 @@ namespace AlchemyImpl
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
         void DACOM_API BeginField(IDAComponent* appearance) override;
-        void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
+        void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) override;
 
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
@@ -202,7 +202,7 @@ namespace AlchemyImpl
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
         void DACOM_API BeginField(IDAComponent* appearance) override;
-        void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
+        void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) override;
 
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
@@ -240,7 +240,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
-        void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
+        void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) override;
 
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
@@ -281,7 +281,7 @@ namespace AlchemyImpl
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
         void DACOM_API BeginField(IDAComponent* appearance) override;
-        void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
+        void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) override;
 
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
@@ -337,7 +337,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
-        void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
+        void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) override;
 
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override

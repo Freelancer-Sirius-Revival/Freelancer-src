@@ -361,7 +361,7 @@ namespace AlchemyImpl
         // The field leaves (Fields.h) override these; CFLBeamField keeps the
         // no-op.
         void DACOM_API BeginField(IDAComponent* /*Appearance*/) override {}
-        void DACOM_API ApplyFieldToVel(float* /*PosVel6*/, float* /*Age*/) override {}
+        void DACOM_API ApplyFieldToVel(Vector* /*pos*/, Vector* /*vel*/, float* /*age*/) override {}
 
         // Read-only head of this instance's particle list.
         const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }

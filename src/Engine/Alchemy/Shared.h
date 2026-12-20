@@ -122,8 +122,8 @@ namespace AlchemyImpl
     }
 
     void FillIdentity3X3(Matrix* out);
-    void LerpVel3(float* vel, const Vector& target, float alpha);
-    void LerpVel3(float* vel, double targetX, float targetY, float targetZ, float alpha);
+    void LerpVel3(Vector& vel, const Vector& target, float alpha);
+    void LerpVel3(Vector& vel, double targetX, float targetY, float targetZ, float alpha);
     // ---- 3D-math / mesh-pose helpers ---------------------------------------
     // The module's one lazily created engine.
     CI3DMathEngine* Shared3DMath();

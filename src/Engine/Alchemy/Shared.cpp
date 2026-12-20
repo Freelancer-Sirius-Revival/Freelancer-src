@@ -197,18 +197,18 @@ namespace AlchemyImpl
 
     // The lerp every field's ApplyFieldToVel repeats in place: one rounding per axis, at
     // the float store.
-    void LerpVel3(float* vel, const Vector& target, float alpha)
+    void LerpVel3(Vector& vel, const Vector& target, float alpha)
     {
         LerpVel3(vel, (double)target.x, target.y, target.z, alpha);
     }
 
     // The same lerp when the x target never left the x87 stack (the radial and turbulence
     // fields): x stays double; y and z were rounded to float.
-    void LerpVel3(float* vel, double targetX, float targetY, float targetZ, float alpha)
+    void LerpVel3(Vector& vel, double targetX, float targetY, float targetZ, float alpha)
     {
-        vel[0] = (float)((targetX - vel[0]) * alpha + vel[0]);
-        vel[1] = (float)(((double)targetY - vel[1]) * alpha + vel[1]);
-        vel[2] = (float)(((double)targetZ - vel[2]) * alpha + vel[2]);
+        vel.x = (float)((targetX - vel.x) * alpha + vel.x);
+        vel.y = (float)(((double)targetY - vel.y) * alpha + vel.y);
+        vel.z = (float)(((double)targetZ - vel.z) * alpha + vel.z);
     }
 
 

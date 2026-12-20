@@ -563,7 +563,7 @@ namespace AlchemyImpl
                 while (particle != nullptr)
                 {
                     if (!liveItemsOnly || particle->Age < particle->Duration)
-                        AsFXNode(*position)->ApplyFieldToVel(&particle->Pos.x, &particle->Age);
+                        AsFXNode(*position)->ApplyFieldToVel(&particle->Pos, &particle->Vel, &particle->Age);
                     particle = particle->Next;
                 }
                 AsFXNode(*position)->EndField();
