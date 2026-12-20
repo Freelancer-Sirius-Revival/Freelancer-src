@@ -17,6 +17,8 @@ namespace
 {
     // Usage flags of the pooled vertex buffers.
     static const unsigned long VB_POOL_USAGE = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
+    // A pooled vertex buffer holds a multiple of this many vertices.
+    constexpr unsigned int VB_POOL_GROWTH_VERTICES = 0x400;
 } // namespace
 
 // Retail: 0x06d1bc60
@@ -44,7 +46,7 @@ Rp9VB* CDirectX9::FindOrInsertPoolVB(unsigned int fvf)
     return &inserted.first->second;
 }
 
-// Grow the pooled buffer in blocks of 0x400 vertices.
+// Grow the pooled buffer in blocks of VB_POOL_GROWTH_VERTICES.
 void CDirectX9::GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count)
 {
     if (wrapper->GPU != nullptr && wrapper->Count >= count)
@@ -52,10 +54,10 @@ void CDirectX9::GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count)
     m_VBPoolBytes -= FvfStride(wrapper->Fvf) * wrapper->Count;
     unsigned int newCount = wrapper->Count;
     if (newCount == 0)
-        newCount = 0x400;
+        newCount = VB_POOL_GROWTH_VERTICES;
     if (newCount < count)
-        newCount = count + 0x3FF;
-    newCount = (newCount >> 10) << 10;
+        newCount = count + VB_POOL_GROWTH_VERTICES - 1;
+    newCount &= ~(VB_POOL_GROWTH_VERTICES - 1);
     wrapper->ReleaseGPU();
     wrapper->Fvf = fvf;
     wrapper->Count = newCount;
@@ -100,7 +102,8 @@ HRESULT Rp9IB::LockRange(unsigned int start, unsigned int count, void** outBits,
             start = Cursor;
         }
     }
-    const HRESULT hr = GPU->Lock(start * 2, count * 2, &LockedBits, lockFlags);
+    const HRESULT hr = GPU->Lock(start * sizeof(unsigned short), count * sizeof(unsigned short),
+                                 &LockedBits, lockFlags);
     if (hr < 0)
         return hr;
 
@@ -215,7 +218,7 @@ Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
     ReleaseIBGPU(wrapper);
     wrapper->Capacity = count;
     wrapper->Cursor = 0;
-    const unsigned int bytes = count * 2;
+    const unsigned int bytes = count * sizeof(unsigned short);
     const HRESULT hr = device->CreateIndexBuffer(bytes, wrapper->Flags, D3DFMT_INDEX16,
                                                  D3DPOOL_DEFAULT, &wrapper->GPU, nullptr);
     if (hr < 0)
@@ -246,7 +249,7 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
                                    (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
     if (hr >= 0)
     {
-        memcpy(lockedBits, srcData, count * 2);
+        memcpy(lockedBits, srcData, count * sizeof(unsigned short));
         wrapper->LockedBits = nullptr;
         wrapper->GPU->Unlock();
     }
@@ -497,7 +500,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "copy_vertices() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    HRESULT hr = (HRESULT)0xFFFFFFFF;
+    HRESULT hr = (HRESULT)GR_GENERIC;
     if (wrapper == nullptr)
         return (Genresult)hr;
 
@@ -520,7 +523,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     if (wasLocked)
     {
         bits = (unsigned char*)((uintptr_t)wrapper->Locked) + stride * offset;
-        hr = 0;
+        hr = D3D_OK;
     }
     else
     {
@@ -634,7 +637,7 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
 // Retail: 0x06d12b30
 Genresult DACOM_API CDirectX9::UnsupportedVertexBufferOperation(void* /*Handle*/)
 {
-    return (Genresult)0xFFFFFFF9;
+    return GR_NOT_IMPLEMENTED;
 }
 
 // Clearing the vertex stream also clears the cached index buffer and returns E_FAIL.
@@ -656,7 +659,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
         cache.Fvf = 0;
         cache.VertexBuffer = nullptr;
         cache.IndexBuffer = nullptr;
-        cache.BaseVertex = 0xFFFFFFFF;
+        cache.BaseVertex = NO_BASE_VERTEX;
         cache.Flags.Dirty = 0;
         return (Genresult)E_FAIL;
     }

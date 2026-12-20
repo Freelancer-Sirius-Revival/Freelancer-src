@@ -50,7 +50,20 @@ namespace
     const uint32_t DDSD_PIXEL_FORMAT = 0x00001000;
     const uint32_t DDS_CAPS_TEXTURE  = 0x00001000;
 
-    // TGA header: image type (byte 2) and image descriptor bits (byte 17).
+    // TGA header: the byte offsets of its fields (little-endian words) and its size.
+    const int TGA_ID_LENGTH = 0;
+    const int TGA_COLOR_MAP_TYPE = 1;
+    const int TGA_IMAGE_TYPE = 2;
+    const int TGA_COLOR_MAP_LENGTH = 5;
+    const int TGA_COLOR_MAP_DEPTH = 7;
+    const int TGA_WIDTH = 12;
+    const int TGA_HEIGHT = 14;
+    const int TGA_PIXEL_DEPTH = 16;
+    const int TGA_DESCRIPTOR = 17;
+    const int TGA_HEADER_SIZE = 18;
+    // The colour map type of a file with a colour map.
+    const int TGA_HAS_COLOR_MAP = 1;
+    // The image types and the image descriptor bits.
     const int TGA_COLOR_MAPPED    = 1;
     const int TGA_TRUE_COLOR      = 2;
     const int TGA_GRAYSCALE      = 3;
@@ -58,6 +71,37 @@ namespace
     const int TGA_RLE_TRUE_COLOR   = 10;
     const int TGA_RLE_GRAYSCALE   = 11;
     const uint32_t TGA_DESC_TOP_ORIGIN = 0x20;
+    const uint32_t TGA_DESC_ALPHA_BITS_8 = 0x08;
+    // The first byte of an RLE packet: the repeat flag and the pixel count minus one.
+    const uint32_t TGA_RLE_REPEAT = 0x80;
+    const uint32_t TGA_RLE_COUNT_MASK = 0x7F;
+    // The alpha bit of a 16-bit pixel.
+    const uint32_t TGA_ALPHA_BIT_16 = 0x8000;
+
+    // BMP: the file type ("BM"), the bytes of a 24-bit pixel and the row alignment.
+    const WORD BMP_FILE_TYPE = 0x4D42;
+    const UINT BMP_PIXEL_BYTES = 3;
+    const UINT BMP_ROW_ALIGNMENT = 4;
+
+    // DXT: blocks of 4 by 4 texels; a DXT1 block holds the colour block alone, the other
+    // formats put an alpha block of the same size in front of it.
+    const UINT DXT_BLOCK_SIZE = 4;
+    const UINT DXT_BLOCK_TEXELS = DXT_BLOCK_SIZE * DXT_BLOCK_SIZE;
+    const UINT DXT_HALF_BLOCK_BYTES = 8;
+    const UINT DXT1_BLOCK_BYTES = DXT_HALF_BLOCK_BYTES;
+    const UINT DXT_BLOCK_BYTES = 2 * DXT_HALF_BLOCK_BYTES;
+
+    // The canonical 0xAARRGGBB pixel: its alpha and colour bits.
+    const uint32_t ARGB_ALPHA_MASK = 0xFF000000;
+    const uint32_t ARGB_COLOR_MASK = 0x00FFFFFF;
+
+    // Luminance weights of red, green and blue (ITU-R BT.601) in 256ths.
+    const uint32_t LUMA_RED_WEIGHT = 77;
+    const uint32_t LUMA_GREEN_WEIGHT = 150;
+    const uint32_t LUMA_BLUE_WEIGHT = 29;
+
+    // The faces of a cube texture (D3DCUBEMAP_FACES).
+    const int CUBE_FACE_COUNT = 6;
 
     struct DDSPixelFormat
     {
@@ -99,7 +143,7 @@ namespace
 
     UINT DxtBlockBytes(D3DFORMAT fmt)
     {
-        return (fmt == D3DFMT_DXT1) ? 8u : 16u;
+        return (fmt == D3DFMT_DXT1) ? DXT1_BLOCK_BYTES : DXT_BLOCK_BYTES;
     }
 
     UINT UncompressedBytesPerPixel(D3DFORMAT fmt)
@@ -134,18 +178,18 @@ namespace
         }
     }
 
-    // DXT pitch counts bytes per row of 4 by 4 blocks, including partial blocks.
+    // DXT pitch counts bytes per row of blocks, including partial blocks.
     UINT ComputeSurfacePitch(D3DFORMAT fmt, UINT width)
     {
         if (IsDxtFormat(fmt))
-            return std::max<UINT>(1u, (width + 3) / 4u) * DxtBlockBytes(fmt);
+            return std::max<UINT>(1u, (width + DXT_BLOCK_SIZE - 1) / DXT_BLOCK_SIZE) * DxtBlockBytes(fmt);
         return width * UncompressedBytesPerPixel(fmt);
     }
 
     UINT ComputeSurfaceRows(D3DFORMAT fmt, UINT height)
     {
         if (IsDxtFormat(fmt))
-            return std::max<UINT>(1u, (height + 3) / 4u);
+            return std::max<UINT>(1u, (height + DXT_BLOCK_SIZE - 1) / DXT_BLOCK_SIZE);
         return height;
     }
 
@@ -238,7 +282,7 @@ namespace
         {
             uint32_t v;
             std::memcpy(&v, ptr, sizeof(v));
-            return v | 0xFF000000;
+            return v | ARGB_ALPHA_MASK;
         }
         case D3DFMT_A8B8G8R8:
         {
@@ -317,7 +361,7 @@ namespace
             return PackARGB(ptr[1], ptr[0], ptr[0], ptr[0]);
         }
         default:
-            return 0xFF000000;
+            return ARGB_ALPHA_MASK;
         }
     }
 
@@ -334,7 +378,7 @@ namespace
             break;
         case D3DFMT_X8R8G8B8:
         {
-            uint32_t v = argb | 0xFF000000;
+            uint32_t v = argb | ARGB_ALPHA_MASK;
             std::memcpy(ptr, &v, sizeof(v));
             break;
         }
@@ -389,15 +433,15 @@ namespace
             ptr[0] = a;
             break;
         case D3DFMT_L8:
-            ptr[0] = (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
+            ptr[0] = (uint8_t)((LUMA_RED_WEIGHT * r + LUMA_GREEN_WEIGHT * g + LUMA_BLUE_WEIGHT * b) >> 8);
             break;
         case D3DFMT_A8L8:
-            ptr[0] = (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
+            ptr[0] = (uint8_t)((LUMA_RED_WEIGHT * r + LUMA_GREEN_WEIGHT * g + LUMA_BLUE_WEIGHT * b) >> 8);
             ptr[1] = a;
             break;
         case D3DFMT_A4L4:
         {
-            uint8_t l = (uint8_t)((77u * r + 150u * g + 29u * b) >> 12);
+            uint8_t l = (uint8_t)((LUMA_RED_WEIGHT * r + LUMA_GREEN_WEIGHT * g + LUMA_BLUE_WEIGHT * b) >> 12);
             ptr[0] = (uint8_t)(((a >> 4) << 4) | (l & 0xFu));
             break;
         }
@@ -410,7 +454,7 @@ namespace
     // Software DXT1 / DXT3 / DXT5 decompressor (for DXT -> uncompressed fallback)
     // =========================================================================
     // Only DXT1 uses the endpoint order to select a transparent fourth colour.
-    void DecodeDxtColorBlock(const uint8_t* block, bool dxt1Alpha, uint32_t outColors[16])
+    void DecodeDxtColorBlock(const uint8_t* block, bool dxt1Alpha, uint32_t outColors[DXT_BLOCK_TEXELS])
     {
         uint16_t c0, c1;
         uint32_t bits;
@@ -451,7 +495,7 @@ namespace
             r[3] = g[3] = b[3] = a[3] = 0;
         }
 
-        for (int i = 0; i < 16; ++i)
+        for (int i = 0; i < (int)DXT_BLOCK_TEXELS; ++i)
         {
             const uint32_t idx = (bits >> (i * 2)) & 3;
             outColors[i] = PackARGB(a[idx], r[idx], g[idx], b[idx]);
@@ -462,8 +506,8 @@ namespace
                              UINT width, UINT height, std::vector<uint32_t>& outARGB)
     {
         outARGB.assign((size_t)width * (size_t)height, 0u);
-        const UINT blocksX = std::max<UINT>(1u, (width + 3) / 4u);
-        const UINT blocksY = std::max<UINT>(1u, (height + 3) / 4u);
+        const UINT blocksX = std::max<UINT>(1u, (width + DXT_BLOCK_SIZE - 1) / DXT_BLOCK_SIZE);
+        const UINT blocksY = std::max<UINT>(1u, (height + DXT_BLOCK_SIZE - 1) / DXT_BLOCK_SIZE);
         const UINT stride = DxtBlockBytes(fmt);
 
         for (UINT by = 0; by < blocksY; ++by)
@@ -472,8 +516,8 @@ namespace
             for (UINT bx = 0; bx < blocksX; ++bx)
             {
                 const uint8_t* blk = row + (size_t)bx * stride;
-                uint32_t colors[16];
-                uint8_t alphas[16];
+                uint32_t colors[DXT_BLOCK_TEXELS];
+                uint8_t alphas[DXT_BLOCK_TEXELS];
                 bool hasExplicitAlpha = false;
 
                 if (fmt == D3DFMT_DXT1)
@@ -483,12 +527,12 @@ namespace
                 else if (fmt == D3DFMT_DXT2 || fmt == D3DFMT_DXT3)
                 {
                     hasExplicitAlpha = true;
-                    for (int i = 0; i < 8; ++i)
+                    for (int i = 0; i < (int)DXT_HALF_BLOCK_BYTES; ++i)
                     {
                         alphas[i * 2]     = Expand4(blk[i] & 0xF);
                         alphas[i * 2 + 1] = Expand4((blk[i] >> 4) & 0xF);
                     }
-                    DecodeDxtColorBlock(blk + 8, false, colors);
+                    DecodeDxtColorBlock(blk + DXT_HALF_BLOCK_BYTES, false, colors);
                 }
                 else // DXT4 / DXT5
                 {
@@ -511,24 +555,24 @@ namespace
                     uint64_t alphaBits = 0;
                     for (int i = 0; i < 6; ++i)
                         alphaBits |= ((uint64_t)blk[2 + i]) << (i * 8);
-                    for (int i = 0; i < 16; ++i)
+                    for (int i = 0; i < (int)DXT_BLOCK_TEXELS; ++i)
                         alphas[i] = pal[(alphaBits >> (i * 3)) & 7];
-                    DecodeDxtColorBlock(blk + 8, false, colors);
+                    DecodeDxtColorBlock(blk + DXT_HALF_BLOCK_BYTES, false, colors);
                 }
 
-                for (UINT py = 0; py < 4; ++py)
+                for (UINT py = 0; py < DXT_BLOCK_SIZE; ++py)
                 {
-                    const UINT y = by * 4 + py;
+                    const UINT y = by * DXT_BLOCK_SIZE + py;
                     if (y >= height)
                         break;
-                    for (UINT px = 0; px < 4; ++px)
+                    for (UINT px = 0; px < DXT_BLOCK_SIZE; ++px)
                     {
-                        const UINT x = bx * 4 + px;
+                        const UINT x = bx * DXT_BLOCK_SIZE + px;
                         if (x >= width)
                             break;
-                        uint32_t c = colors[py * 4 + px];
+                        uint32_t c = colors[py * DXT_BLOCK_SIZE + px];
                         if (hasExplicitAlpha)
-                            c = (c & 0x00FFFFFF) | ((uint32_t)alphas[py * 4 + px] << 24);
+                            c = (c & ARGB_COLOR_MASK) | ((uint32_t)alphas[py * DXT_BLOCK_SIZE + px] << 24);
                         outARGB[(size_t)y * width + x] = c;
                     }
                 }
@@ -554,7 +598,7 @@ namespace
                 uint32_t* dstRow = dst.data() + (size_t)y * dstW;
                 if (srcW == dstW)
                 {
-                    std::memcpy(dstRow, srcRow, (size_t)dstW * 4);
+                    std::memcpy(dstRow, srcRow, (size_t)dstW * sizeof(uint32_t));
                 }
                 else
                 {
@@ -617,19 +661,20 @@ namespace
                         uint8_t& outDescriptor, UINT& outPixelOffset,
                         const uint8_t*& outColorMap, UINT& outColorMapEntries, uint8_t& outColorMapBpp)
     {
-        if (size < 18)
+        if (size < TGA_HEADER_SIZE)
             return false;
-        const uint8_t idLen = data[0];
-        const uint8_t colorMapType = data[1];
-        const uint8_t imgType = data[2];
-        const uint16_t cmLen = (uint16_t)(data[5] | (data[6] << 8));
-        const uint8_t cmBpp = data[7];
-        const uint16_t w = (uint16_t)(data[12] | (data[13] << 8));
-        const uint16_t h = (uint16_t)(data[14] | (data[15] << 8));
-        const uint8_t bpp = data[16];
-        const uint8_t desc = data[17];
+        const uint8_t idLen = data[TGA_ID_LENGTH];
+        const uint8_t colorMapType = data[TGA_COLOR_MAP_TYPE];
+        const uint8_t imgType = data[TGA_IMAGE_TYPE];
+        const uint16_t cmLen =
+            (uint16_t)(data[TGA_COLOR_MAP_LENGTH] | (data[TGA_COLOR_MAP_LENGTH + 1] << 8));
+        const uint8_t cmBpp = data[TGA_COLOR_MAP_DEPTH];
+        const uint16_t w = (uint16_t)(data[TGA_WIDTH] | (data[TGA_WIDTH + 1] << 8));
+        const uint16_t h = (uint16_t)(data[TGA_HEIGHT] | (data[TGA_HEIGHT + 1] << 8));
+        const uint8_t bpp = data[TGA_PIXEL_DEPTH];
+        const uint8_t desc = data[TGA_DESCRIPTOR];
 
-        if (colorMapType > 1)
+        if (colorMapType > TGA_HAS_COLOR_MAP)
             return false;
         if (imgType != TGA_COLOR_MAPPED && imgType != TGA_TRUE_COLOR && imgType != TGA_GRAYSCALE &&
             imgType != TGA_RLE_COLOR_MAPPED && imgType != TGA_RLE_TRUE_COLOR && imgType != TGA_RLE_GRAYSCALE)
@@ -639,8 +684,9 @@ namespace
         if (bpp != 8 && bpp != 15 && bpp != 16 && bpp != 24 && bpp != 32)
             return false;
 
-        const UINT cmBytes = (colorMapType == 1) ? (UINT)cmLen * ((cmBpp + 7u) / 8u) : 0u;
-        const UINT pixOff = 18 + (UINT)idLen + cmBytes;
+        const UINT cmBytes =
+            (colorMapType == TGA_HAS_COLOR_MAP) ? (UINT)cmLen * ((cmBpp + 7u) / 8u) : 0u;
+        const UINT pixOff = TGA_HEADER_SIZE + (UINT)idLen + cmBytes;
         if (pixOff >= size)
             return false;
 
@@ -650,7 +696,7 @@ namespace
         outBpp = bpp;
         outDescriptor = desc;
         outPixelOffset = pixOff;
-        outColorMap = (colorMapType == 1) ? (data + 18 + idLen) : nullptr;
+        outColorMap = (colorMapType == TGA_HAS_COLOR_MAP) ? (data + TGA_HEADER_SIZE + idLen) : nullptr;
         outColorMapEntries = cmLen;
         outColorMapBpp = cmBpp;
 
@@ -687,7 +733,7 @@ namespace
         if (bpp == 16 || bpp == 15)
         {
             const uint16_t v = (uint16_t)(p[0] | (p[1] << 8));
-            const uint8_t a = (bpp == 16 && (v & 0x8000) == 0) ? 0u : 255u;
+            const uint8_t a = (bpp == 16 && (v & TGA_ALPHA_BIT_16) == 0) ? 0u : 255u;
             return PackARGB(a, Expand5((v >> 10) & 0x1F), Expand5((v >> 5) & 0x1F), Expand5(v & 0x1F));
         }
         return PackARGB(255, p[0], p[0], p[0]);
@@ -729,8 +775,8 @@ namespace
             while (written < totalPixels && cur < end)
             {
                 const uint8_t header = *cur++;
-                const UINT count = (header & 0x7Fu) + 1u;
-                if ((header & 0x80) != 0)
+                const UINT count = (header & TGA_RLE_COUNT_MASK) + 1u;
+                if ((header & TGA_RLE_REPEAT) != 0)
                 {
                     if ((size_t)(end - cur) < pixelBytes)
                         break;
@@ -757,7 +803,8 @@ namespace
         for (UINT y = 0; y < outH; ++y)
         {
             const UINT srcY = topOrigin ? y : (outH - 1 - y);
-            std::memcpy(outARGB.data() + (size_t)y * outW, linear.data() + (size_t)srcY * outW, (size_t)outW * 4);
+            std::memcpy(outARGB.data() + (size_t)y * outW, linear.data() + (size_t)srcY * outW,
+                        (size_t)outW * sizeof(uint32_t));
         }
         return true;
     }
@@ -862,7 +909,8 @@ namespace
             outW = w;
             outH = h;
             outARGB.resize((size_t)w * (size_t)h);
-            hr = conv->CopyPixels(nullptr, w * 4, w * h * 4, (BYTE*)outARGB.data());
+            hr = conv->CopyPixels(nullptr, w * sizeof(uint32_t), w * h * sizeof(uint32_t),
+                                  (BYTE*)outARGB.data());
             if (SUCCEEDED(hr) && outIff != nullptr)
             {
                 GUID container = {};
@@ -879,14 +927,14 @@ namespace
 
     bool IsDDSBuffer(const void* srcData, UINT srcSize)
     {
-        if (srcData == nullptr || srcSize < 4 + sizeof(DDSHeader))
+        if (srcData == nullptr || srcSize < sizeof(DDS_MAGIC) + sizeof(DDSHeader))
             return false;
         uint32_t magic = 0;
         std::memcpy(&magic, srcData, sizeof(magic));
         if (magic != DDS_MAGIC)
             return false;
         DDSHeader hdr;
-        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        std::memcpy(&hdr, (const uint8_t*)srcData + sizeof(DDS_MAGIC), sizeof(hdr));
         return hdr.Size == sizeof(DDSHeader) && hdr.Width > 0 && hdr.Height > 0;
     }
 
@@ -941,7 +989,8 @@ namespace
         if (SUCCEEDED(hr))
             hr = frame->SetPixelFormat(&pixFmt);
         if (SUCCEEDED(hr))
-            hr = frame->WritePixels(height, width * 4, width * height * 4, (BYTE*)bgra);
+            hr = frame->WritePixels(height, width * sizeof(uint32_t),
+                                    width * height * sizeof(uint32_t), (BYTE*)bgra);
         if (SUCCEEDED(hr))
             hr = frame->Commit();
         if (SUCCEEDED(hr))
@@ -959,11 +1008,12 @@ namespace
         FILE* fp = std::fopen(fileName, "wb");
         if (fp == nullptr)
             return E_FAIL;
-        const UINT rowBytes = ((width * 3 + 3u) & ~3u);
+        const UINT rowBytes =
+            (width * BMP_PIXEL_BYTES + BMP_ROW_ALIGNMENT - 1) & ~(BMP_ROW_ALIGNMENT - 1);
         const UINT pixelBytes = rowBytes * height;
 
         BITMAPFILEHEADER bfh = {};
-        bfh.bfType = 0x4D42; // "BM"
+        bfh.bfType = BMP_FILE_TYPE;
         bfh.bfOffBits = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
         bfh.bfSize = bfh.bfOffBits + pixelBytes;
 
@@ -972,7 +1022,7 @@ namespace
         bih.biWidth = (LONG)width;
         bih.biHeight = (LONG)height; // bottom-up
         bih.biPlanes = 1;
-        bih.biBitCount = 24;
+        bih.biBitCount = BMP_PIXEL_BYTES * 8;
         bih.biCompression = BI_RGB;
         bih.biSizeImage = pixelBytes;
 
@@ -986,9 +1036,9 @@ namespace
             for (UINT x = 0; x < width; ++x)
             {
                 const uint32_t c = src[x];
-                row[x * 3 + 0] = (uint8_t)c;
-                row[x * 3 + 1] = (uint8_t)(c >> 8);
-                row[x * 3 + 2] = (uint8_t)(c >> 16);
+                row[x * BMP_PIXEL_BYTES + 0] = (uint8_t)c;
+                row[x * BMP_PIXEL_BYTES + 1] = (uint8_t)(c >> 8);
+                row[x * BMP_PIXEL_BYTES + 2] = (uint8_t)(c >> 16);
             }
             std::fwrite(row.data(), 1, rowBytes, fp);
         }
@@ -1001,16 +1051,16 @@ namespace
         FILE* fp = std::fopen(fileName, "wb");
         if (fp == nullptr)
             return E_FAIL;
-        uint8_t header[18] = {};
-        header[2] = TGA_TRUE_COLOR;
-        header[12] = (uint8_t)(width & 0xFF);
-        header[13] = (uint8_t)((width >> 8) & 0xFF);
-        header[14] = (uint8_t)(height & 0xFF);
-        header[15] = (uint8_t)((height >> 8) & 0xFF);
-        header[16] = 32;
-        header[17] = 0x28; // top-left origin + 8 alpha bits
+        uint8_t header[TGA_HEADER_SIZE] = {};
+        header[TGA_IMAGE_TYPE] = TGA_TRUE_COLOR;
+        header[TGA_WIDTH] = (uint8_t)(width & 0xFF);
+        header[TGA_WIDTH + 1] = (uint8_t)((width >> 8) & 0xFF);
+        header[TGA_HEIGHT] = (uint8_t)(height & 0xFF);
+        header[TGA_HEIGHT + 1] = (uint8_t)((height >> 8) & 0xFF);
+        header[TGA_PIXEL_DEPTH] = 32;
+        header[TGA_DESCRIPTOR] = TGA_DESC_TOP_ORIGIN | TGA_DESC_ALPHA_BITS_8;
         std::fwrite(header, 1, sizeof(header), fp);
-        std::fwrite(bgra, 4, (size_t)width * (size_t)height, fp);
+        std::fwrite(bgra, sizeof(uint32_t), (size_t)width * (size_t)height, fp);
         std::fclose(fp);
         return S_OK;
     }
@@ -1025,7 +1075,7 @@ namespace
         hdr.Flags = RP9_DDSD_CAPS | RP9_DDSD_HEIGHT | RP9_DDSD_WIDTH | RP9_DDSD_PITCH | DDSD_PIXEL_FORMAT;
         hdr.Height = height;
         hdr.Width = width;
-        hdr.PitchOrLinearSize = width * 4;
+        hdr.PitchOrLinearSize = width * sizeof(uint32_t);
         hdr.PixelFormat.Size = sizeof(DDSPixelFormat);
         hdr.PixelFormat.Flags = RP9_DDPF_RGB | DDPF_ALPHA_PIXELS;
         hdr.PixelFormat.RGBBitCount = 32;
@@ -1034,9 +1084,9 @@ namespace
         hdr.PixelFormat.BBitMask = 0x000000FF;
         hdr.PixelFormat.ABitMask = 0xFF000000;
         hdr.Caps = DDS_CAPS_TEXTURE;
-        std::fwrite(&DDS_MAGIC, 4, 1, fp);
+        std::fwrite(&DDS_MAGIC, sizeof(DDS_MAGIC), 1, fp);
         std::fwrite(&hdr, sizeof(hdr), 1, fp);
-        std::fwrite(bgra, 4, (size_t)width * (size_t)height, fp);
+        std::fwrite(bgra, sizeof(uint32_t), (size_t)width * (size_t)height, fp);
         std::fclose(fp);
         return S_OK;
     }
@@ -1134,8 +1184,8 @@ HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
         {
             const UINT rowBytes = ComputeSurfacePitch(srcFormat, srcW);
             const UINT rows = ComputeSurfaceRows(srcFormat, srcH);
-            const uint8_t* s = srcBase + ((size_t)(srcRect->top / 4) * srcPitch) +
-                               ((size_t)(srcRect->left / 4) * DxtBlockBytes(srcFormat));
+            const uint8_t* s = srcBase + ((size_t)(srcRect->top / (LONG)DXT_BLOCK_SIZE) * srcPitch) +
+                               ((size_t)(srcRect->left / (LONG)DXT_BLOCK_SIZE) * DxtBlockBytes(srcFormat));
             for (UINT r = 0; r < rows; ++r)
                 std::memcpy(dstBase + (size_t)r * locked.Pitch, s + (size_t)r * srcPitch, rowBytes);
         }
@@ -1174,8 +1224,8 @@ HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
     std::vector<uint32_t> srcARGB;
     if (IsDxtFormat(srcFormat))
     {
-        const uint8_t* s = srcBase + ((size_t)(srcRect->top / 4) * srcPitch) +
-                           ((size_t)(srcRect->left / 4) * DxtBlockBytes(srcFormat));
+        const uint8_t* s = srcBase + ((size_t)(srcRect->top / (LONG)DXT_BLOCK_SIZE) * srcPitch) +
+                           ((size_t)(srcRect->left / (LONG)DXT_BLOCK_SIZE) * DxtBlockBytes(srcFormat));
         DecompressDxtToARGB(s, srcPitch, srcFormat, srcW, srcH, srcARGB);
     }
     else
@@ -1195,7 +1245,7 @@ HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
             for (UINT x = 0; x < srcW; ++x)
             {
                 uint32_t c = ReadPixelARGB(row + (size_t)x * srcBpp, srcFormat, srcPalette);
-                if (colorKey != 0 && (c & 0x00FFFFFF) == (colorKey & 0x00FFFFFF))
+                if (colorKey != 0 && (c & ARGB_COLOR_MASK) == (colorKey & ARGB_COLOR_MASK))
                     c = 0;
                 out[x] = c;
             }
@@ -1265,7 +1315,7 @@ HRESULT Rp9GetImageInfoFromMemory(LPCVOID srcData, UINT srcDataSize, _D3DXIMAGE_
     if (IsDDSBuffer(srcData, srcDataSize))
     {
         DDSHeader hdr;
-        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        std::memcpy(&hdr, (const uint8_t*)srcData + sizeof(DDS_MAGIC), sizeof(hdr));
         const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.PixelFormat);
         if (fmt == D3DFMT_UNKNOWN)
             return E_FAIL;
@@ -1325,13 +1375,13 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
     if (IsDDSBuffer(srcData, srcDataSize))
     {
         DDSHeader hdr;
-        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        std::memcpy(&hdr, (const uint8_t*)srcData + sizeof(DDS_MAGIC), sizeof(hdr));
         const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.PixelFormat);
         if (fmt == D3DFMT_UNKNOWN)
             return E_FAIL;
         const UINT pitch = ComputeSurfacePitch(fmt, hdr.Width);
         const UINT needed = ComputeSurfaceByteSize(fmt, hdr.Width, hdr.Height);
-        if (4 + sizeof(DDSHeader) + needed > srcDataSize)
+        if (sizeof(DDS_MAGIC) + sizeof(DDSHeader) + needed > srcDataSize)
             return E_FAIL;
 
         if (srcInfo != nullptr)
@@ -1339,7 +1389,7 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
 
         RECT fullRect = { 0, 0, (LONG)hdr.Width, (LONG)hdr.Height };
         return Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
-                                        (const uint8_t*)srcData + 4 + sizeof(DDSHeader),
+                                        (const uint8_t*)srcData + sizeof(DDS_MAGIC) + sizeof(DDSHeader),
                                         fmt, pitch, nullptr,
                                         (srcRect != nullptr) ? srcRect : &fullRect,
                                         filter, colorKey);
@@ -1370,7 +1420,7 @@ HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
 
     RECT fullRect = { 0, 0, (LONG)w, (LONG)h };
     return Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
-                                    argb.data(), D3DFMT_A8R8G8B8, w * 4, nullptr,
+                                    argb.data(), D3DFMT_A8R8G8B8, w * sizeof(uint32_t), nullptr,
                                     (srcRect != nullptr) ? srcRect : &fullRect,
                                     filter, colorKey);
 }
@@ -1389,7 +1439,7 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
     if (IsDDSBuffer(srcData, srcDataSize))
     {
         DDSHeader hdr;
-        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        std::memcpy(&hdr, (const uint8_t*)srcData + sizeof(DDS_MAGIC), sizeof(hdr));
         const D3DFORMAT srcFmt = DDSPixelFormatToD3d(hdr.PixelFormat);
         if (srcFmt == D3DFMT_UNKNOWN)
             return E_FAIL;
@@ -1405,7 +1455,7 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
         if (FAILED(hr))
             return hr;
 
-        const uint8_t* cur = (const uint8_t*)srcData + 4 + sizeof(DDSHeader);
+        const uint8_t* cur = (const uint8_t*)srcData + sizeof(DDS_MAGIC) + sizeof(DDSHeader);
         const uint8_t* end = (const uint8_t*)srcData + srcDataSize;
         UINT w = hdr.Width;
         UINT h = hdr.Height;
@@ -1458,7 +1508,8 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
     {
         RECT r = { 0, 0, (LONG)w, (LONG)h };
         hr = Rp9LoadSurfaceFromMemory(surf, nullptr, nullptr, argb.data(),
-                                      D3DFMT_A8R8G8B8, w * 4, nullptr, &r, D3DX_FILTER_NONE, 0);
+                                      D3DFMT_A8R8G8B8, w * sizeof(uint32_t), nullptr, &r,
+                                      D3DX_FILTER_NONE, 0);
         surf->Release();
     }
     if (FAILED(hr))
@@ -1486,7 +1537,7 @@ HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
         return E_FAIL;
 
     DDSHeader hdr;
-    std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+    std::memcpy(&hdr, (const uint8_t*)srcData + sizeof(DDS_MAGIC), sizeof(hdr));
     if ((hdr.Caps2 & DDS_CAPS2_CUBEMAP) == 0 || hdr.Width != hdr.Height)
         return E_FAIL;
 
@@ -1504,22 +1555,22 @@ HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
     if (FAILED(hr))
         return hr;
 
-    static const uint32_t FACE_FLAGS[6] = {
+    static const uint32_t FACE_FLAGS[CUBE_FACE_COUNT] = {
         DDS_CAPS2_CUBEMAP_POS_X, DDS_CAPS2_CUBEMAP_NEG_X,
         DDS_CAPS2_CUBEMAP_POS_Y, DDS_CAPS2_CUBEMAP_NEG_Y,
         DDS_CAPS2_CUBEMAP_POS_Z, DDS_CAPS2_CUBEMAP_NEG_Z
     };
-    static const D3DCUBEMAP_FACES D3D_FACES[6] = {
+    static const D3DCUBEMAP_FACES D3D_FACES[CUBE_FACE_COUNT] = {
         D3DCUBEMAP_FACE_POSITIVE_X, D3DCUBEMAP_FACE_NEGATIVE_X,
         D3DCUBEMAP_FACE_POSITIVE_Y, D3DCUBEMAP_FACE_NEGATIVE_Y,
         D3DCUBEMAP_FACE_POSITIVE_Z, D3DCUBEMAP_FACE_NEGATIVE_Z
     };
 
-    const uint8_t* cur = (const uint8_t*)srcData + 4 + sizeof(DDSHeader);
+    const uint8_t* cur = (const uint8_t*)srcData + sizeof(DDS_MAGIC) + sizeof(DDSHeader);
     const uint8_t* end = (const uint8_t*)srcData + srcDataSize;
     const UINT createdLevels = cube->GetLevelCount();
 
-    for (int f = 0; f < 6; ++f)
+    for (int f = 0; f < CUBE_FACE_COUNT; ++f)
     {
         if ((hdr.Caps2 & FACE_FLAGS[f]) == 0)
             continue;

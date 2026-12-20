@@ -10,6 +10,22 @@
 
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // The bytes of a ramp entry, in D3DFMT_A8R8G8B8 memory order.
+    constexpr int RAMP_BLUE = 0;
+    constexpr int RAMP_GREEN = 1;
+    constexpr int RAMP_RED = 2;
+    constexpr int RAMP_ALPHA = 3;
+    constexpr unsigned char OPAQUE_ALPHA = 0xFF;
+
+    // The samplers of WindowGamma.hlsl: s_Picture and s_Ramp.
+    constexpr DWORD PICTURE_SAMPLER = 0;
+    constexpr DWORD RAMP_SAMPLER = 1;
+    constexpr DWORD SAMPLER_COUNT = 2;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -44,12 +60,12 @@ CRp9WindowGamma::CRp9WindowGamma()
     , m_PictureCopy(nullptr)
     , m_SavedState(nullptr)
 {
-    for (int index = 0; index < 256; ++index)
+    for (int index = 0; index < RAMP_SIZE; ++index)
     {
-        m_Ramp[index][0] = (unsigned char)index;
-        m_Ramp[index][1] = (unsigned char)index;
-        m_Ramp[index][2] = (unsigned char)index;
-        m_Ramp[index][3] = 0xff;
+        m_Ramp[index][RAMP_BLUE] = (unsigned char)index;
+        m_Ramp[index][RAMP_GREEN] = (unsigned char)index;
+        m_Ramp[index][RAMP_RED] = (unsigned char)index;
+        m_Ramp[index][RAMP_ALPHA] = OPAQUE_ALPHA;
     }
 }
 
@@ -57,16 +73,16 @@ CRp9WindowGamma::CRp9WindowGamma()
 void CRp9WindowGamma::SetRamp(const D3DGAMMARAMP& ramp, unsigned int channelMask)
 {
     bool identity = true;
-    for (int index = 0; index < 256; ++index)
+    for (int index = 0; index < RAMP_SIZE; ++index)
     {
         unsigned char* const entry = m_Ramp[index];
         if ((channelMask & RP_GAMMA_BLUE) != 0)
-            entry[0] = (unsigned char)(ramp.blue[index] >> 8);
+            entry[RAMP_BLUE] = (unsigned char)(ramp.blue[index] >> 8);
         if ((channelMask & RP_GAMMA_GREEN) != 0)
-            entry[1] = (unsigned char)(ramp.green[index] >> 8);
+            entry[RAMP_GREEN] = (unsigned char)(ramp.green[index] >> 8);
         if ((channelMask & RP_GAMMA_RED) != 0)
-            entry[2] = (unsigned char)(ramp.red[index] >> 8);
-        if (entry[0] != index || entry[1] != index || entry[2] != index)
+            entry[RAMP_RED] = (unsigned char)(ramp.red[index] >> 8);
+        if (entry[RAMP_BLUE] != index || entry[RAMP_GREEN] != index || entry[RAMP_RED] != index)
             identity = false;
     }
     m_Identity = identity;
@@ -171,8 +187,8 @@ bool CRp9WindowGamma::CreateDeviceObjects(IDirect3DDevice9* device)
     }
     if (m_RampTexture == nullptr)
     {
-        const HRESULT hr = device->CreateTexture(256, 1, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED,
-                                                 &m_RampTexture, nullptr);
+        const HRESULT hr = device->CreateTexture(RAMP_SIZE, 1, 1, 0, D3DFMT_A8R8G8B8,
+                                                 D3DPOOL_MANAGED, &m_RampTexture, nullptr);
         if (hr < 0)
         {
             Disable("no ramp texture", hr);
@@ -226,9 +242,9 @@ void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DES
     device->SetVertexShader(nullptr);
     device->SetPixelShader(m_Shader);
     device->SetFVF(PICTURE_VERTEX_FORMAT);
-    device->SetTexture(0, m_PictureCopy);
-    device->SetTexture(1, m_RampTexture);
-    for (DWORD sampler = 0; sampler < 2; ++sampler)
+    device->SetTexture(PICTURE_SAMPLER, m_PictureCopy);
+    device->SetTexture(RAMP_SAMPLER, m_RampTexture);
+    for (DWORD sampler = 0; sampler < SAMPLER_COUNT; ++sampler)
     {
         device->SetSamplerState(sampler, D3DSAMP_MINFILTER, D3DTEXF_POINT);
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
@@ -246,7 +262,9 @@ void CRp9WindowGamma::DrawPicture(IDirect3DDevice9* device, const D3DSURFACE_DES
     device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     device->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
     device->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
-    device->SetRenderState(D3DRS_COLORWRITEENABLE, 0xf);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE,
+                           D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN |
+                               D3DCOLORWRITEENABLE_BLUE | D3DCOLORWRITEENABLE_ALPHA);
     device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
 
     // Pixel centres sit half a pixel inside the corners in Direct3D 9.

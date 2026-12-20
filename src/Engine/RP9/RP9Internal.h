@@ -31,6 +31,8 @@ static const unsigned int RP9_ABILITY_COUNT = 20;
 static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
 // RP8's default INI section, shared.
 static const char* const RP9_DEFAULT_SECTION = RP8_DEFAULT_SECTION;
+// The size of the section names and the MGSDB path Startup reads from the INI.
+static const unsigned int RP9_PROFILE_TEXT_SIZE = 0x80;
 
 // Profile property metadata and the value read at startup.
 struct Rp9Property
@@ -158,6 +160,10 @@ struct Rp9StreamDirtyFlags
 {
     unsigned char Dirty;
 };
+
+// Rp9StreamCache::BaseVertex while no index buffer selection was made, so that the next one
+// counts as a change.
+static const unsigned int NO_BASE_VERTEX = 0xFFFFFFFF;
 
 struct Rp9StreamCache
 {
@@ -564,10 +570,10 @@ private:
     IProfileParser* m_Parser;
     // The section name of the AggregatedComponentDesc (or "RenderPipeline") is strcpy'd here;
     // Startup(nullptr) reads this.
-    char m_SectionName[0x80];
+    char m_SectionName[RP9_PROFILE_TEXT_SIZE];
     // The section startup last read DeviceId/DeviceType/DeviceTypeFallback from; a startup with
     // the same name skips that block. The ability map is read from this section too.
-    char m_LastSection[0x80];
+    char m_LastSection[RP9_PROFILE_TEXT_SIZE];
     unsigned long m_CreateFlags;
     // Rp9SwapFlag bits.
     unsigned long m_SwapFlags;
@@ -592,7 +598,7 @@ private:
     std::vector<Rp9Adapter> m_Adapters;
     unsigned long m_AdapterIndex;
     unsigned long m_DeviceType;
-    char m_MgsdbPath[0x80];
+    char m_MgsdbPath[RP9_PROFILE_TEXT_SIZE];
     unsigned long m_DisplayPfIndex; // display pfenum, the adapter format of format checks
     unsigned long m_BbPfIndex;
     // Saved for recovery. ColorBpp reflects the selected format and SwapFlip keeps the request.
@@ -645,6 +651,12 @@ const unsigned int D3D8_RS_EDGE_ANTIALIAS = 40;             // D3DRS_EDGEANTIALI
 const unsigned int D3D8_RS_Z_BIAS = 47;                     // D3DRS_ZBIAS
 const unsigned int D3D8_RS_SOFTWARE_VERTEX_PROCESSING = 153; // D3DRS_SOFTWAREVERTEXPROCESSING
 const unsigned int D3D8_RS_PATCH_SEGMENTS = 164;            // D3DRS_PATCHSEGMENTS
+
+// The two-bit size code of texture coordinate set n of an FVF (D3DFVF_TEXTUREFORMAT1..4) is at
+// bit FVF_TEXCOORD_SIZE_SHIFT + n * FVF_TEXCOORD_SIZE_BITS (the D3DFVF_TEXCOORDSIZEn macros).
+const unsigned int FVF_TEXCOORD_SIZE_SHIFT = 16;
+const unsigned int FVF_TEXCOORD_SIZE_BITS = 2;
+const unsigned int FVF_TEXCOORD_SIZE_MASK = 3;
 
 // D3D8 TSS number -> D3D9 sampler state; false when the state stays a texture-stage state.
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out);

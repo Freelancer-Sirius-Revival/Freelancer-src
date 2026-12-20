@@ -15,6 +15,21 @@
 #include <utility>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    // The D3D light indices the pool holds at start, and the indices it grows by when all are
+    // handed out.
+    constexpr unsigned int LIGHT_INDEX_POOL_INITIAL_SIZE = 0x40;
+    constexpr unsigned int LIGHT_INDEX_POOL_GROWTH = 0x10;
+    // Rp9LightRecord::D3DIndex of a record without a D3D light index.
+    constexpr int NO_LIGHT_INDEX = -1;
+    // Rp9LightRecord::Generation of a record that was never queued.
+    constexpr long LIGHT_NEVER_QUEUED = -1;
+    // Rp9RenderStateEntry::Generation of a state that was never queued.
+    constexpr unsigned long RENDER_STATE_NEVER_QUEUED = 0xFFFFFFFF;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -85,7 +100,7 @@ namespace
         unsigned char WantEnabled; // state asked for by SetLightEnable
         unsigned char DataDirty;   // Data must be resent with SetLight at the next flush
         long Generation;            // manager generation the record was queued in
-        int D3DIndex;               // D3D light index from the pool, -1 = none
+        int D3DIndex;               // D3D light index from the pool, or NO_LIGHT_INDEX
         const D3DLIGHT8* Data;      // light data (AddLight passes the handle itself)
         ~Rp9LightRecord();
     };
@@ -94,7 +109,7 @@ namespace
     // first (its records hand their indices back to the still-live pool), then the dirty list,
     // then the pool.
     // The free-index pool.
-    std::vector<int> s_LightIndexPool(0x40, 0);
+    std::vector<int> s_LightIndexPool(LIGHT_INDEX_POOL_INITIAL_SIZE, 0);
     // Pool entries handed out, and the next never-used D3D index.
     unsigned int s_LightIndexUsed = 0;
     unsigned int s_LightIndexNext = 0;
@@ -103,14 +118,15 @@ namespace
     // map<handle, record> (keys compared unsigned).
     std::map<unsigned long, Rp9LightRecord> s_LightRecords;
 
-    // Take an index from the pool, growing it by 0x10 (with a warning) when full.
+    // Take an index from the pool, growing it by LIGHT_INDEX_POOL_GROWTH (with a warning) when
+    // full.
     // Retail: 0x06d2c553
     int LightIndexAlloc()
     {
         const unsigned int size = (unsigned int)(s_LightIndexPool.size());
         if (s_LightIndexUsed >= size)
         {
-            const unsigned int newSize = size + 0x10;
+            const unsigned int newSize = size + LIGHT_INDEX_POOL_GROWTH;
             s_LightIndexPool.resize(newSize, 0);
             char text[0x2000];
             _snprintf(text, sizeof(text), " exceeded 64 allocated lights. now at: %d",
@@ -137,7 +153,7 @@ namespace
 
     Rp9LightRecord::~Rp9LightRecord()
     {
-        if (D3DIndex != -1)
+        if (D3DIndex != NO_LIGHT_INDEX)
             LightIndexFree(D3DIndex);
     }
 
@@ -175,7 +191,7 @@ void Rp9LightManager::Initialize()
 {
     m_Generation = 0;
     m_EnabledCount = 0;
-    s_DirtyLights.reserve(0x40);
+    s_DirtyLights.reserve(LIGHT_INDEX_POOL_INITIAL_SIZE);
 }
 
 // Only a new record borrows the caller's light data. Reusing a handle keeps its existing data.
@@ -185,8 +201,8 @@ int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
     record.Enabled = 0;
     record.WantEnabled = 0;
     record.DataDirty = 0;
-    record.Generation = -1;
-    record.D3DIndex = -1;
+    record.Generation = LIGHT_NEVER_QUEUED;
+    record.D3DIndex = NO_LIGHT_INDEX;
     record.Data = data;
     std::pair<std::map<unsigned long, Rp9LightRecord>::iterator, bool> result =
         s_LightRecords.insert(std::pair<unsigned long, Rp9LightRecord>(handle, record));
@@ -284,7 +300,7 @@ void Rp9LightManager::Reset()
 // Send changed data before enabling each light. The first failure discards the rest of the queue.
 HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
 {
-    HRESULT result = 0;
+    HRESULT result = D3D_OK;
     const int count = (int)(s_DirtyLights.size());
     for (int index = 0; index < count; ++index)
     {
@@ -292,7 +308,7 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
         if (record == nullptr)
             continue;
         const unsigned char wasEnabled = record->Enabled;
-        HRESULT hr = 0;
+        HRESULT hr = D3D_OK;
         if (record->DataDirty != 0 && record->WantEnabled != 0)
         {
             record->DataDirty = 0;
@@ -329,7 +345,7 @@ void Rp9RenderStateCache::Initialize()
         Rp9RenderStateEntry& entry = m_Entries[index];
         entry.Cached = 0;
         entry.Pending = 0;
-        entry.Generation = 0xFFFFFFFF;
+        entry.Generation = RENDER_STATE_NEVER_QUEUED;
         entry.Enabled = 1;
     }
     m_Generation = 0;
@@ -438,7 +454,7 @@ void Rp9StreamCache::Reset()
     Fvf = 0;
     VertexBuffer = nullptr;
     IndexBuffer = nullptr;
-    BaseVertex = 0xFFFFFFFF;
+    BaseVertex = NO_BASE_VERTEX;
     memset(&Flags, 0, sizeof(Flags));
 }
 

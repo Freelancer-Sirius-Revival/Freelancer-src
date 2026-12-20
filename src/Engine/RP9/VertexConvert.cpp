@@ -5,12 +5,70 @@
 
 #include "RP9Internal.h"
 
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
+
+// Constants local to this file.
+namespace
+{
+    // The bytes of the vertex parts the fixed-layout converters copy; they are also the source
+    // strides of those converters.
+    constexpr unsigned int POSITION_BYTES = 3 * sizeof(float);  // D3DFVF_XYZ
+    constexpr unsigned int NORMAL_BYTES = 3 * sizeof(float);    // D3DFVF_NORMAL
+    constexpr unsigned int DIFFUSE_BYTES = sizeof(D3DCOLOR);    // D3DFVF_DIFFUSE
+    constexpr unsigned int TEXCOORD_BYTES = 2 * sizeof(float);  // one two-float texture set
+
+    // The texture set counts below this one have their own entries in the jump tables; the
+    // others use JUMP_TABLE_FALLBACK.
+    constexpr unsigned int JUMP_TABLE_TEX_SET_LIMIT = 3;
+    constexpr unsigned int JUMP_TABLE_FALLBACK = 0x40;
+    constexpr unsigned int JUMP_TABLE_SIZE = JUMP_TABLE_FALLBACK + 1;
+} // namespace
 
 // Types and helpers local to this file.
 namespace
 {
+    // The destination vertex layouts of the fixed-layout converters, in FVF order. A converter
+    // writes only the parts it has a source for; the other bytes keep their content.
+    struct VertexPosNorm  // FVF_POS_NORM
+    {
+        float Position[3];
+        float Normal[3];
+    };
+
+    struct VertexPosNormTex1  // FVF_POS_NORM_TEX1
+    {
+        float Position[3];
+        float Normal[3];
+        float Tex0[2];
+    };
+
+    struct VertexPosNormDiffTex1  // FVF_POS_NORM_DIFF_TEX1
+    {
+        float Position[3];
+        float Normal[3];
+        D3DCOLOR Diffuse;
+        float Tex0[2];
+    };
+
+    struct VertexPosNormTex2  // FVF_POS_NORM_TEX2
+    {
+        float Position[3];
+        float Normal[3];
+        float Tex0[2];
+        float Tex1[2];
+    };
+
+    struct VertexPosNormDiffTex2  // FVF_POS_NORM_DIFF_TEX2
+    {
+        float Position[3];
+        float Normal[3];
+        D3DCOLOR Diffuse;
+        float Tex0[2];
+        float Tex1[2];
+    };
+
     // Conversion callbacks read the canonical source-stream descriptor.
 
     typedef void (*RpVertexConvFn)(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
@@ -18,12 +76,12 @@ namespace
 
     unsigned int Rp9TexelByteSize(unsigned int code)
     {
-        switch (code & 3)
+        switch (code & FVF_TEXCOORD_SIZE_MASK)
         {
-        case D3DFVF_TEXTUREFORMAT2: return 8;
-        case D3DFVF_TEXTUREFORMAT3: return 0xC;
-        case D3DFVF_TEXTUREFORMAT4: return 0x10;
-        default: return 4;
+        case D3DFVF_TEXTUREFORMAT2: return 2 * sizeof(float);
+        case D3DFVF_TEXTUREFORMAT3: return 3 * sizeof(float);
+        case D3DFVF_TEXTUREFORMAT4: return 4 * sizeof(float);
+        default: return sizeof(float);  // D3DFVF_TEXTUREFORMAT1
         }
     }
 
@@ -46,19 +104,19 @@ namespace
     void ConvSeqPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
-        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
-        const unsigned char* texPtr = src->Tex[0].Base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x20;
+        const unsigned char* posPtr = src->Position.Base + startVertex * POSITION_BYTES;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * NORMAL_BYTES;
+        const unsigned char* texPtr = src->Tex[0].Base + startVertex * TEXCOORD_BYTES;
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex1);
         for (unsigned int index = 0; index < count; ++index)
         {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x18, texPtr, 8);
-            out += 0x20;
-            posPtr += 0xC;
-            normPtr += 0xC;
-            texPtr += 8;
+            std::memcpy(out + offsetof(VertexPosNormTex1, Position), posPtr, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex1, Normal), normPtr, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex1, Tex0), texPtr, TEXCOORD_BYTES);
+            out += sizeof(VertexPosNormTex1);
+            posPtr += POSITION_BYTES;
+            normPtr += NORMAL_BYTES;
+            texPtr += TEXCOORD_BYTES;
         }
     }
 
@@ -68,14 +126,16 @@ namespace
     void ConvIndexedPosNorm_S18(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x18 (pos+normal, exact fit, no gap).
+        // VertexPosNorm, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x18;
-        for (unsigned int i = 0; i < count; ++i, out += 0x18, ++posIdx, ++normIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNorm);
+        for (unsigned int i = 0; i < count; ++i, out += sizeof(VertexPosNorm), ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + offsetof(VertexPosNorm, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNorm, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
         }
     }
 
@@ -83,15 +143,16 @@ namespace
     void ConvIndexedPosNorm_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x28; only pos+normal (0x18 bytes) populated, bytes
-        // [0x18,0x28) of every record are left untouched.
+        // VertexPosNormTex2: position and normal written, the texture sets left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex2);
+        for (unsigned int i = 0; i < count; ++i, out += sizeof(VertexPosNormTex2), ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
         }
     }
 
@@ -99,14 +160,16 @@ namespace
     void ConvIndexedPosNorm_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x2C; pos+normal populated, rest left untouched.
+        // VertexPosNormDiffTex2: position and normal written, the rest left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex2);
+        for (unsigned int i = 0; i < count; ++i, out += sizeof(VertexPosNormDiffTex2), ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
         }
     }
 
@@ -114,14 +177,16 @@ namespace
     void ConvIndexedPosNorm_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                  unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x20; pos+normal populated, rest left untouched.
+        // VertexPosNormTex1: position and normal written, the texture set left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x20;
-        for (unsigned int i = 0; i < count; ++i, out += 0x20, ++posIdx, ++normIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex1);
+        for (unsigned int i = 0; i < count; ++i, out += sizeof(VertexPosNormTex1), ++posIdx, ++normIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
+            std::memcpy(out + offsetof(VertexPosNormTex1, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex1, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
         }
     }
 
@@ -129,16 +194,20 @@ namespace
     void ConvIndexedPosNormTex1_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18] (no gap).
+        // VertexPosNormTex2: position, normal and the first texture set written.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx, ++texIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex2);
+        for (unsigned int i = 0; i < count;
+             ++i, out += sizeof(VertexPosNormTex2), ++posIdx, ++normIdx, ++texIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->Tex[0].Base + (*texIdx) * 8, 8);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Tex0),
+                        src->Tex[0].Base + (*texIdx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
         }
     }
 
@@ -146,17 +215,21 @@ namespace
     void ConvIndexedPosNormTex1_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C]. Bytes [0x24,0x2C) left untouched.
+        // VertexPosNormDiffTex2: position, normal and the first texture set written; the
+        // diffuse colour and the second texture set left untouched.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++texIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex2);
+        for (unsigned int i = 0; i < count;
+             ++i, out += sizeof(VertexPosNormDiffTex2), ++posIdx, ++normIdx, ++texIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x1C, src->Tex[0].Base + (*texIdx) * 8, 8);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Tex0),
+                        src->Tex[0].Base + (*texIdx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
         }
     }
 
@@ -164,19 +237,23 @@ namespace
     void ConvIndexedPosNormDiffTex1S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                         unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x2C: pos[0x0], normal[0xC], diffuse[0x18] (1 dword),
-        // tex0[0x1C]. Bytes [0x24,0x2C) left untouched.
+        // VertexPosNormDiffTex2: everything but the second texture set written.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex2);
+        for (unsigned int i = 0; i < count;
+             ++i, out += sizeof(VertexPosNormDiffTex2), ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->Diffuse.Base + (*diffIdx) * 4, 4);
-            std::memcpy(out + 0x1C, src->Tex[0].Base + (*texIdx) * 8, 8);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Diffuse),
+                        src->Diffuse.Base + (*diffIdx) * DIFFUSE_BYTES, DIFFUSE_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Tex0),
+                        src->Tex[0].Base + (*texIdx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
         }
     }
 
@@ -184,19 +261,23 @@ namespace
     void ConvIndexedPosNormTex2S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C], tex1[0x24].
+        // VertexPosNormDiffTex2: everything but the diffuse colour written.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* tex0Idx = src->Tex[0].IndexArray + startVertex;
         const unsigned long* tex1Idx = src->Tex[1].IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex2);
+        for (unsigned int i = 0; i < count;
+             ++i, out += sizeof(VertexPosNormDiffTex2), ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x1C, src->Tex[0].Base + (*tex0Idx) * 8, 8);
-            std::memcpy(out + 0x24, src->Tex[1].Base + (*tex1Idx) * 8, 8);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Tex0),
+                        src->Tex[0].Base + (*tex0Idx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Tex1),
+                        src->Tex[1].Base + (*tex1Idx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
         }
     }
 
@@ -204,16 +285,20 @@ namespace
     void ConvIndexedPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x20: pos[0x0], normal[0xC], tex0[0x18] (exact fit).
+        // VertexPosNormTex1, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x20;
-        for (unsigned int i = 0; i < count; ++i, out += 0x20, ++posIdx, ++normIdx, ++texIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex1);
+        for (unsigned int i = 0; i < count;
+             ++i, out += sizeof(VertexPosNormTex1), ++posIdx, ++normIdx, ++texIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->Tex[0].Base + (*texIdx) * 8, 8);
+            std::memcpy(out + offsetof(VertexPosNormTex1, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex1, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex1, Tex0),
+                        src->Tex[0].Base + (*texIdx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
         }
     }
 
@@ -221,19 +306,23 @@ namespace
     void ConvIndexedPosNormDiffTex1S24(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                         unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x24: pos[0x0], normal[0xC], diffuse[0x18], tex0[0x1C]
-        // (exact fit, no gap).
+        // VertexPosNormDiffTex1, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
         const unsigned long* texIdx = src->Tex[0].IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x24;
-        for (unsigned int i = 0; i < count; ++i, out += 0x24, ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex1);
+        for (unsigned int i = 0; i < count;
+             ++i, out += sizeof(VertexPosNormDiffTex1), ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->Diffuse.Base + (*diffIdx) * 4, 4);
-            std::memcpy(out + 0x1C, src->Tex[0].Base + (*texIdx) * 8, 8);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex1, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex1, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex1, Diffuse),
+                        src->Diffuse.Base + (*diffIdx) * DIFFUSE_BYTES, DIFFUSE_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex1, Tex0),
+                        src->Tex[0].Base + (*texIdx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
         }
     }
 
@@ -241,44 +330,48 @@ namespace
     void ConvIndexedPosNormTex2S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                     unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18], tex1[0x20]
-        // (exact fit, no gap).
+        // VertexPosNormTex2, written whole.
         const unsigned long* posIdx = src->Position.IndexArray + startVertex;
         const unsigned long* normIdx = src->Normal.IndexArray + startVertex;
         const unsigned long* tex0Idx = src->Tex[0].IndexArray + startVertex;
         const unsigned long* tex1Idx = src->Tex[1].IndexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex2);
+        for (unsigned int i = 0; i < count;
+             ++i, out += sizeof(VertexPosNormTex2), ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
         {
-            std::memcpy(out, src->Position.Base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->Normal.Base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->Tex[0].Base + (*tex0Idx) * 8, 8);
-            std::memcpy(out + 0x20, src->Tex[1].Base + (*tex1Idx) * 8, 8);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Position),
+                        src->Position.Base + (*posIdx) * POSITION_BYTES, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Normal),
+                        src->Normal.Base + (*normIdx) * NORMAL_BYTES, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Tex0),
+                        src->Tex[0].Base + (*tex0Idx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Tex1),
+                        src->Tex[1].Base + (*tex1Idx) * TEXCOORD_BYTES, TEXCOORD_BYTES);
         }
     }
 
     // ---- Fixed-shape sequential (family-A) converters: source streams are already in
-    // vertex order (no per-channel index arrays); source strides are again literal constants
-    // (0xC pos/normal, 8 per texcoord), advanced directly by startVertex / vertex.
+    // vertex order (no per-channel index arrays); the source strides are the part sizes,
+    // advanced directly by startVertex / vertex.
 
     // Retail: 0x06d21be9
     void ConvSeqPosNormTex2S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C], tex1[0x24].
-        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
-        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
-        const unsigned char* tex0Ptr = src->Tex[0].Base + startVertex * 8;
-        const unsigned char* tex1Ptr = src->Tex[1].Base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, posPtr += 0xC, normPtr += 0xC,
-                                 tex0Ptr += 8, tex1Ptr += 8)
+        // VertexPosNormDiffTex2: everything but the diffuse colour written.
+        const unsigned char* posPtr = src->Position.Base + startVertex * POSITION_BYTES;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * NORMAL_BYTES;
+        const unsigned char* tex0Ptr = src->Tex[0].Base + startVertex * TEXCOORD_BYTES;
+        const unsigned char* tex1Ptr = src->Tex[1].Base + startVertex * TEXCOORD_BYTES;
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex2);
+        for (unsigned int i = 0; i < count; ++i, out += sizeof(VertexPosNormDiffTex2),
+                                 posPtr += POSITION_BYTES, normPtr += NORMAL_BYTES,
+                                 tex0Ptr += TEXCOORD_BYTES, tex1Ptr += TEXCOORD_BYTES)
         {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x1C, tex0Ptr, 8);
-            std::memcpy(out + 0x24, tex1Ptr, 8);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Position), posPtr, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Normal), normPtr, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Tex0), tex0Ptr, TEXCOORD_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Tex1), tex1Ptr, TEXCOORD_BYTES);
         }
     }
 
@@ -286,18 +379,19 @@ namespace
     void ConvSeqPosNormTex1_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C]. Bytes [0x24,0x2C) left untouched (only 1 of 2 possible texcoord slots
-        // populated here).
-        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
-        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
-        const unsigned char* texPtr = src->Tex[0].Base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, posPtr += 0xC, normPtr += 0xC, texPtr += 8)
+        // VertexPosNormDiffTex2: position, normal and the first texture set written; the
+        // diffuse colour and the second texture set left untouched.
+        const unsigned char* posPtr = src->Position.Base + startVertex * POSITION_BYTES;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * NORMAL_BYTES;
+        const unsigned char* texPtr = src->Tex[0].Base + startVertex * TEXCOORD_BYTES;
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormDiffTex2);
+        for (unsigned int i = 0; i < count; ++i, out += sizeof(VertexPosNormDiffTex2),
+                                 posPtr += POSITION_BYTES, normPtr += NORMAL_BYTES,
+                                 texPtr += TEXCOORD_BYTES)
         {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x1C, texPtr, 8);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Position), posPtr, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Normal), normPtr, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormDiffTex2, Tex0), texPtr, TEXCOORD_BYTES);
         }
     }
 
@@ -305,17 +399,19 @@ namespace
     void ConvSeqPosNormTex1_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
                                 unsigned int startVertex, unsigned int count)
     {
-        // Dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18] (no gap). Bytes
-        // [0x20,0x28) left untouched.
-        const unsigned char* posPtr = src->Position.Base + startVertex * 0xC;
-        const unsigned char* normPtr = src->Normal.Base + startVertex * 0xC;
-        const unsigned char* texPtr = src->Tex[0].Base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, posPtr += 0xC, normPtr += 0xC, texPtr += 8)
+        // VertexPosNormTex2: position, normal and the first texture set written; the second
+        // texture set left untouched.
+        const unsigned char* posPtr = src->Position.Base + startVertex * POSITION_BYTES;
+        const unsigned char* normPtr = src->Normal.Base + startVertex * NORMAL_BYTES;
+        const unsigned char* texPtr = src->Tex[0].Base + startVertex * TEXCOORD_BYTES;
+        unsigned char* out = dst + startVertex * sizeof(VertexPosNormTex2);
+        for (unsigned int i = 0; i < count; ++i, out += sizeof(VertexPosNormTex2),
+                                 posPtr += POSITION_BYTES, normPtr += NORMAL_BYTES,
+                                 texPtr += TEXCOORD_BYTES)
         {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x18, texPtr, 8);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Position), posPtr, POSITION_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Normal), normPtr, NORMAL_BYTES);
+            std::memcpy(out + offsetof(VertexPosNormTex2, Tex0), texPtr, TEXCOORD_BYTES);
         }
     }
 
@@ -352,10 +448,10 @@ namespace
         const unsigned long* diffIdx = src->Diffuse.IndexArray + startVertex;
 
         const unsigned int srcTexCount = SourceTexSetCount(srcFvf);
-        const unsigned char* texBase[8] = {};
-        unsigned int texStride[8] = {};
-        unsigned int texByteSize[8] = {};
-        const unsigned long* texIdx[8] = {};
+        const unsigned char* texBase[D3DDP_MAXTEXCOORD] = {};
+        unsigned int texStride[D3DDP_MAXTEXCOORD] = {};
+        unsigned int texByteSize[D3DDP_MAXTEXCOORD] = {};
+        const unsigned long* texIdx[D3DDP_MAXTEXCOORD] = {};
         for (unsigned int index = 0; index < srcTexCount; ++index)
         {
             const RpVertexStream* set = &src->Tex[index];
@@ -368,9 +464,10 @@ namespace
         const bool dstHasNormal = (dstFvf & D3DFVF_NORMAL) != 0;
         const bool dstHasDiffuse = (dstFvf & D3DFVF_DIFFUSE) != 0;
         const unsigned int dstTexCount = (dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        unsigned int dstTexByteSize[8] = {};
-        for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
-            dstTexByteSize[index] = Rp9TexelByteSize(dstFvf >> (index * 2 + 0x10));
+        unsigned int dstTexByteSize[D3DDP_MAXTEXCOORD] = {};
+        for (unsigned int index = 0; index < dstTexCount && index < D3DDP_MAXTEXCOORD; ++index)
+            dstTexByteSize[index] = Rp9TexelByteSize(
+                dstFvf >> (index * FVF_TEXCOORD_SIZE_BITS + FVF_TEXCOORD_SIZE_SHIFT));
 
         const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
 
@@ -378,29 +475,29 @@ namespace
         {
             unsigned char* out = dst + (startVertex + vertexIndex) * dstStride;
 
-            std::memcpy(out, src->Position.Base + (*posIdx) * posStride, 0xC);
+            std::memcpy(out, src->Position.Base + (*posIdx) * posStride, POSITION_BYTES);
             ++posIdx;
-            unsigned char* cursor = out + 0xC;
+            unsigned char* cursor = out + POSITION_BYTES;
 
             if (dstHasNormal)
             {
                 if (srcHasNormal)
                 {
-                    std::memcpy(cursor, src->Normal.Base + (*normIdx) * normStride, 0xC);
+                    std::memcpy(cursor, src->Normal.Base + (*normIdx) * normStride, NORMAL_BYTES);
                     ++normIdx;
                 }
-                cursor += 0xC;
+                cursor += NORMAL_BYTES;
             }
             if (dstHasDiffuse)
             {
                 if (srcHasDiffuse)
                 {
-                    std::memcpy(cursor, src->Diffuse.Base + (*diffIdx) * diffStride, 4);
+                    std::memcpy(cursor, src->Diffuse.Base + (*diffIdx) * diffStride, DIFFUSE_BYTES);
                     ++diffIdx;
                 }
-                cursor += 4;
+                cursor += DIFFUSE_BYTES;
             }
-            for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
+            for (unsigned int index = 0; index < dstTexCount && index < D3DDP_MAXTEXCOORD; ++index)
             {
                 if (index < srcTexCount)
                 {
@@ -437,9 +534,9 @@ namespace
         const unsigned char* diffPtr = src->Diffuse.Base + startVertex * diffStride;
 
         const unsigned int srcTexCount = SourceTexSetCount(srcFvf);
-        const unsigned char* texPtr[8] = {};
-        unsigned int texStride[8] = {};
-        unsigned int texByteSize[8] = {};
+        const unsigned char* texPtr[D3DDP_MAXTEXCOORD] = {};
+        unsigned int texStride[D3DDP_MAXTEXCOORD] = {};
+        unsigned int texByteSize[D3DDP_MAXTEXCOORD] = {};
         for (unsigned int index = 0; index < srcTexCount; ++index)
         {
             const RpVertexStream* set = &src->Tex[index];
@@ -452,9 +549,10 @@ namespace
         const bool dstHasNormal = (dstFvf & D3DFVF_NORMAL) != 0;
         const bool dstHasDiffuse = (dstFvf & D3DFVF_DIFFUSE) != 0;
         const unsigned int dstTexCount = (dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        unsigned int dstTexByteSize[8] = {};
-        for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
-            dstTexByteSize[index] = Rp9TexelByteSize(dstFvf >> (index * 2 + 0x10));
+        unsigned int dstTexByteSize[D3DDP_MAXTEXCOORD] = {};
+        for (unsigned int index = 0; index < dstTexCount && index < D3DDP_MAXTEXCOORD; ++index)
+            dstTexByteSize[index] = Rp9TexelByteSize(
+                dstFvf >> (index * FVF_TEXCOORD_SIZE_BITS + FVF_TEXCOORD_SIZE_SHIFT));
 
         const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
 
@@ -462,29 +560,29 @@ namespace
         {
             unsigned char* out = dst + (startVertex + vertexIndex) * dstStride;
 
-            std::memcpy(out, posPtr, 0xC);
+            std::memcpy(out, posPtr, POSITION_BYTES);
             posPtr += posStride;
-            unsigned char* cursor = out + 0xC;
+            unsigned char* cursor = out + POSITION_BYTES;
 
             if (dstHasNormal)
             {
                 if (srcHasNormal)
                 {
-                    std::memcpy(cursor, normPtr, 0xC);
+                    std::memcpy(cursor, normPtr, NORMAL_BYTES);
                     normPtr += normStride;
                 }
-                cursor += 0xC;
+                cursor += NORMAL_BYTES;
             }
             if (dstHasDiffuse)
             {
                 if (srcHasDiffuse)
                 {
-                    std::memcpy(cursor, diffPtr, 4);
+                    std::memcpy(cursor, diffPtr, DIFFUSE_BYTES);
                     diffPtr += diffStride;
                 }
-                cursor += 4;
+                cursor += DIFFUSE_BYTES;
             }
-            for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
+            for (unsigned int index = 0; index < dstTexCount && index < D3DDP_MAXTEXCOORD; ++index)
             {
                 if (index < srcTexCount)
                 {
@@ -496,9 +594,9 @@ namespace
         }
     }
 
-    // The two 0x41-entry jump tables. Index 0x40 in each is the "3+ texcoords, non-direct"
+    // The two jump tables. JUMP_TABLE_FALLBACK in each is the "3+ texcoords, non-direct"
     // fallback slot.
-    const RpVertexConvFn FAMILY_A_SEQ_JUMP_TABLE[0x41] = {
+    const RpVertexConvFn FAMILY_A_SEQ_JUMP_TABLE[JUMP_TABLE_SIZE] = {
         ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
         ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
         ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
@@ -518,7 +616,7 @@ namespace
         ConvSeqGeneric,
     };
 
-    const RpVertexConvFn FAMILY_B_INDEXED_JUMP_TABLE[0x41] = {
+    const RpVertexConvFn FAMILY_B_INDEXED_JUMP_TABLE[JUMP_TABLE_SIZE] = {
         ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNorm_S18, ConvNoOp,
         ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
         ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
@@ -541,19 +639,23 @@ namespace
     // The two-coordinate layout shares the last block of entries with three coordinates.
     unsigned int Rp9FvfJumpIndex(unsigned int fvf)
     {
-        // The index formula is the same for both jump tables.
-        unsigned int texBucket = (fvf >> 8) & 3;
+        // The index formula is the same for both jump tables. Index bits: 0 D3DFVF_XYZRHW,
+        // 1 D3DFVF_NORMAL, 2-3 D3DFVF_DIFFUSE and D3DFVF_SPECULAR, 4-5 the low two bits of the
+        // texture set count, with 2 moved to 3.
+        unsigned int texBucket = (fvf >> D3DFVF_TEXCOUNT_SHIFT) & 3;
         unsigned int high = texBucket << 4;
         if (texBucket == 2)
-            high = 0x30;
-        return high | (((fvf >> 6) & 3) << 2) | (((fvf >> 4) & 1) << 1) | ((fvf >> 2) & 1);
+            high = 3 << 4;
+        return high | ((fvf & (D3DFVF_DIFFUSE | D3DFVF_SPECULAR)) >> 4) |
+               ((fvf & D3DFVF_NORMAL) >> 3) | ((fvf & D3DFVF_XYZRHW) >> 2);
     }
 
     unsigned int Rp9JumpTableIndex(unsigned int dstFvf)
     {
-        if (((dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT) < 3 || (dstFvf & D3DFVF_XYZRHW) != 0)
+        if (((dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT) < JUMP_TABLE_TEX_SET_LIMIT ||
+            (dstFvf & D3DFVF_XYZRHW) != 0)
             return Rp9FvfJumpIndex(dstFvf);
-        return 0x40;
+        return JUMP_TABLE_FALLBACK;
     }
 
     // The layouts the hard-coded converters below are specialised for (Pos = XYZ, Norm = NORMAL,

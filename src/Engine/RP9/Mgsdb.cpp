@@ -17,11 +17,42 @@
 
 #pragma comment(lib, "version.lib")
 
+// Constants local to this file.
+namespace
+{
+    // ReadHexDigit's answer for a character that is no hex digit.
+    constexpr int NO_HEX_DIGIT = -1;
+    // The answer of ReadNumber, ReadGUIDWord and ReadGUIDWordSwapped on a syntax error.
+    constexpr unsigned long BAD_NUMBER = 0xFFFFFFFF;
+    // ReadNumber's limit for a 0x number.
+    constexpr unsigned long MAX_HEX_DIGITS = 8;
+    // ReadVendorDevice's vendor and device before a line matches the adapter.
+    constexpr unsigned long NO_MATCHING_ID = 0xFFFFFFFF;
+
+    // The bytes after the file text in the scanner buffer; the first holds the CR sentinel.
+    constexpr DWORD BUFFER_SLACK = 0x10;
+    // The characters of the line SetError quotes; a longer line gets "..." after them.
+    constexpr int ERROR_SNIPPET_CHARS = 0x24;
+    // The size of the quoted-string buffer and of ReadFlag's name and value buffers.
+    constexpr int TEXT_SIZE = 0x100;
+    // The characters ReadFlag accepts in a name or a value: two fewer than the buffer.
+    constexpr int FLAG_TEXT_LIMIT = TEXT_SIZE - 2;
+    // The "if" nesting ReadBlock accepts, below this depth.
+    constexpr int MAX_IF_DEPTH = 0x10;
+
+    // Windows builds that tell the versions apart.
+    constexpr DWORD NT5_MAJOR_VERSION = 5;   // Windows 2000 and Windows XP
+    constexpr DWORD WIN_XP_BUILD = 2600;
+    constexpr DWORD WIN95_BUILD = 950;
+    constexpr DWORD WIN98_BUILD = 1998;
+    constexpr DWORD WIN98_SE_BUILD = 2222;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
     // The buffer ReadQuoted copies a quoted string into.
-    char s_MgsdbQuoted[0x100];
+    char s_MgsdbQuoted[TEXT_SIZE];
 
     // The "true" result of EvaluateIf; null is "false", anything else is a message.
     const char* const MGSDB_TRUE = (const char*)1;
@@ -240,10 +271,10 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
                 ok = VerQueryValueA(block, "\\", &fixed, &fixedSize);
                 if (ok != 0)
                 {
-                    unsigned long info[13];
-                    memcpy(info, fixed, sizeof(info));
-                    m_Ident.DriverVersion.HighPart = (LONG)info[2];
-                    m_Ident.DriverVersion.LowPart = info[3];
+                    VS_FIXEDFILEINFO info;
+                    memcpy(&info, fixed, sizeof(info));
+                    m_Ident.DriverVersion.HighPart = (LONG)info.dwFileVersionMS;
+                    m_Ident.DriverVersion.LowPart = info.dwFileVersionLS;
                 }
             }
             delete[] block;
@@ -258,7 +289,7 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
         return false;
     }
     const DWORD size = GetFileSize(file, nullptr);
-    m_Buffer = new char[size + 0x10];
+    m_Buffer = new char[size + BUFFER_SLACK];
     DWORD read = 0;
     ReadFile(file, m_Buffer, size, &read, nullptr);
     CloseHandle(file);
@@ -303,18 +334,20 @@ void MgsdbDatabase::SkipWhite()
         ++m_Cursor;
 }
 
-// Only the first error is kept: "<message> on line <n> - '<first 0x24 chars of the line>'".
+// Only the first error is kept: "<message> on line <n> - '<first ERROR_SNIPPET_CHARS chars of
+// the line>'".
 // Retail: 0x06d22f85
 void MgsdbDatabase::SetError(const char* message)
 {
     if (m_ErrorFlag)
         return;
-    char snippet[0x28];
+    // The quoted characters, "..." and the null.
+    char snippet[ERROR_SNIPPET_CHARS + 4];
     const char* source = m_LineStart;
     char* dest = snippet;
-    while (*source != '\r' && dest != snippet + 0x24)
+    while (*source != '\r' && dest != snippet + ERROR_SNIPPET_CHARS)
         *dest++ = *source++;
-    if (dest == snippet + 0x24)
+    if (dest == snippet + ERROR_SNIPPET_CHARS)
     {
         *dest++ = '.';
         *dest++ = '.';
@@ -322,7 +355,7 @@ void MgsdbDatabase::SetError(const char* message)
     }
     *dest = '\0';
     char text[0x100];
-    _snprintf(text, 0x100, "%s on line %d - '%s'", message, (int)m_Line, snippet);
+    _snprintf(text, sizeof(text), "%s on line %d - '%s'", message, (int)m_Line, snippet);
     m_Error = text;
     m_ErrorFlag = true;
 }
@@ -339,17 +372,18 @@ int MgsdbDatabase::ReadHexDigit()
     if (c >= 'a' && c <= 'f')
     {
         ++m_Cursor;
-        return c - 0x57;
+        return c - 'a' + 10;
     }
     if (c > '@' && c < 'G')
     {
         ++m_Cursor;
-        return c - 0x37;
+        return c - 'A' + 10;
     }
-    return -1;
+    return NO_HEX_DIGIT;
 }
 
-// Read decimal or a lowercase 0x prefix and up to eight hex digits. Errors return 0xFFFFFFFF.
+// Read decimal or a lowercase 0x prefix and up to MAX_HEX_DIGITS hex digits. Errors return
+// BAD_NUMBER.
 // Retail: 0x06d234a6
 unsigned long MgsdbDatabase::ReadNumber()
 {
@@ -358,44 +392,44 @@ unsigned long MgsdbDatabase::ReadNumber()
     {
         m_Cursor += 2;
         int digit = ReadHexDigit();
-        if (digit == -1)
+        if (digit == NO_HEX_DIGIT)
         {
             SetError("Number expected");
-            return 0xFFFFFFFF;
+            return BAD_NUMBER;
         }
         unsigned long value = 0;
         unsigned long count = 0;
         do
         {
-            if (count > 7)
+            if (count > MAX_HEX_DIGITS - 1)
             {
                 SetError("Number too large");
-                return 0xFFFFFFFF;
+                return BAD_NUMBER;
             }
             value = value * 0x10 + (unsigned long)digit;
             ++count;
             digit = ReadHexDigit();
-        } while (digit != -1);
+        } while (digit != NO_HEX_DIGIT);
         SkipWhite();
         return value;
     }
     if (*m_Cursor < '0' || *m_Cursor > '9')
     {
         SetError("Number expected");
-        return 0xFFFFFFFF;
+        return BAD_NUMBER;
     }
     unsigned long value = (unsigned long)ReadHexDigit();
-    if (value == 0xFFFFFFFF)
+    if (value == (unsigned long)NO_HEX_DIGIT)
     {
         SetError("Number expected");
-        return 0xFFFFFFFF;
+        return BAD_NUMBER;
     }
     for (;;)
     {
         if (!(*m_Cursor > '/' && *m_Cursor < ':'))
             break;
         const int digit = ReadHexDigit();
-        if (digit == -1)
+        if (digit == NO_HEX_DIGIT)
             break;
         value = value * 10 + (unsigned long)digit;
     }
@@ -403,7 +437,7 @@ unsigned long MgsdbDatabase::ReadNumber()
     return value;
 }
 
-// No end-of-line stop: up to 0xFF characters until the closing quote.
+// No end-of-line stop: up to TEXT_SIZE - 1 characters until the closing quote.
 // Retail: 0x06d23639
 const char* MgsdbDatabase::ReadQuoted()
 {
@@ -425,7 +459,7 @@ const char* MgsdbDatabase::ReadQuoted()
             return s_MgsdbQuoted;
         }
         *out++ = *m_Cursor++;
-    } while (out <= s_MgsdbQuoted + 0xFF);
+    } while (out <= s_MgsdbQuoted + TEXT_SIZE - 1);
     SetError("String too long");
     return nullptr;
 }
@@ -435,7 +469,7 @@ const char* MgsdbDatabase::ReadQuoted()
 // Retail: 0x06d236f4
 const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
 {
-    char name[0x100];
+    char name[TEXT_SIZE];
     char* pos = name;
     while (*m_Cursor != ' ' && *m_Cursor != '=' && *m_Cursor != '\r')
     {
@@ -443,13 +477,13 @@ const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
         if (c > '@' && c < '[')
             c = (char)(c + ' ');
         *pos++ = c;
-        if (pos == name + 0xFE)
+        if (pos == name + FLAG_TEXT_LIMIT)
             return "Flag too long";
     }
     *pos = '\0';
     SkipWhite();
 
-    char value[0x100];
+    char value[TEXT_SIZE];
     pos = value;
     if (*m_Cursor != '\r')
     {
@@ -462,13 +496,13 @@ const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
             do
             {
                 *pos++ = *m_Cursor++;
-                if (pos == value + 0xFE)
+                if (pos == value + FLAG_TEXT_LIMIT)
                     return "Flag too long";
             } while (*m_Cursor != '"' && *m_Cursor != '\r');
             if (*m_Cursor != '"')
                 return "Missing Quote";
             *pos++ = '"';
-            if (pos == value + 0xFE)
+            if (pos == value + FLAG_TEXT_LIMIT)
                 return "Flag too long";
         }
         else
@@ -479,7 +513,7 @@ const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
                 if (c > '@' && c < '[')
                     c = (char)(c + ' ');
                 *pos++ = c;
-                if (pos == value + 0xFE)
+                if (pos == value + FLAG_TEXT_LIMIT)
                     return "Flag too long";
             }
         }
@@ -495,17 +529,17 @@ const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
 unsigned long MgsdbDatabase::ReadGUIDWord()
 {
     const int a = ReadHexDigit();
-    if (a == -1)
-        return 0xFFFFFFFF;
+    if (a == NO_HEX_DIGIT)
+        return BAD_NUMBER;
     const int b = ReadHexDigit();
-    if (b == -1)
-        return 0xFFFFFFFF;
+    if (b == NO_HEX_DIGIT)
+        return BAD_NUMBER;
     const int c = ReadHexDigit();
-    if (c == -1)
-        return 0xFFFFFFFF;
+    if (c == NO_HEX_DIGIT)
+        return BAD_NUMBER;
     const unsigned long d = (unsigned long)ReadHexDigit();
-    if (d == 0xFFFFFFFF)
-        return 0xFFFFFFFF;
+    if (d == (unsigned long)NO_HEX_DIGIT)
+        return BAD_NUMBER;
     return ((unsigned long)a << 12) | ((unsigned long)b << 8) |
            ((unsigned long)c << 4) | d;
 }
@@ -514,8 +548,8 @@ unsigned long MgsdbDatabase::ReadGUIDWord()
 unsigned long MgsdbDatabase::ReadGUIDWordSwapped()
 {
     const unsigned long word = ReadGUIDWord();
-    if (word == 0xFFFFFFFF)
-        return 0xFFFFFFFF;
+    if (word == BAD_NUMBER)
+        return BAD_NUMBER;
     return ((word & 0xFF00) >> 8) + (word & 0xFF) * 0x100;
 }
 
@@ -559,27 +593,27 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
             if (Match("videoram"))
             {
                 *current = m_VideoRam;
-                m_Cursor += 8;
+                m_Cursor += strlen("videoram");
             }
             else if (Match("subsysid"))
             {
                 *current = m_Ident.SubSysId;
-                m_Cursor += 8;
+                m_Cursor += strlen("subsysid");
             }
             else if (Match("revision"))
             {
                 *current = m_Ident.Revision;
-                m_Cursor += 8;
+                m_Cursor += strlen("revision");
             }
             else if (Match("guid"))
             {
                 *kind = MGSDB_KIND_GUID;
-                m_Cursor += 4;
+                m_Cursor += strlen("guid");
             }
             else if (Match("driver"))
             {
                 *kind = MGSDB_KIND_DRIVER;
-                m_Cursor += 6;
+                m_Cursor += strlen("driver");
             }
             else if (Match("os"))
             {
@@ -592,21 +626,23 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
                 if (version.dwPlatformId == VER_PLATFORM_WIN32_NT)
                 {
                     *current = MGSDB_OS_WIN_XP;
-                    if (version.dwMajorVersion == 5 && version.dwBuildNumber < 0xA28)
+                    if (version.dwMajorVersion == NT5_MAJOR_VERSION &&
+                        version.dwBuildNumber < WIN_XP_BUILD)
                         *current = MGSDB_OS_WIN2K;
                 }
                 else
                 {
+                    // Windows 95, 98 and Me keep the build number in the low word.
                     *current = MGSDB_OS_WIN_ME;
-                    if ((version.dwBuildNumber & 0xFFFF) < 0x8AF)
+                    if ((version.dwBuildNumber & 0xFFFF) < WIN98_SE_BUILD + 1)
                         *current = MGSDB_OS_WIN98_SE;
-                    if ((version.dwBuildNumber & 0xFFFF) < 1999)
+                    if ((version.dwBuildNumber & 0xFFFF) < WIN98_BUILD + 1)
                         *current = MGSDB_OS_WIN98;
-                    if ((version.dwBuildNumber & 0xFFFF) < 0x3B7)
+                    if ((version.dwBuildNumber & 0xFFFF) < WIN95_BUILD + 1)
                         *current = MGSDB_OS_WIN95;
                 }
                 *kind = MGSDB_KIND_OS;
-                m_Cursor += 2;
+                m_Cursor += strlen("os");
             }
             else
             {
@@ -688,42 +724,42 @@ const char* MgsdbDatabase::CompareGuid(unsigned long op)
         return "Only == or != allowed";
     unsigned long guid[4];
     const unsigned long w1 = ReadGUIDWord();
-    if (w1 == 0xFFFFFFFF)
+    if (w1 == BAD_NUMBER)
         return "Invalid GUID";
     unsigned long w2 = ReadGUIDWord();
-    if (w2 == 0xFFFFFFFF)
+    if (w2 == BAD_NUMBER)
         return "Invalid GUID";
     guid[0] = w1 * 0x10000 + w2;
     if (*m_Cursor++ != '-')
         return "Invalid GUID";
     const unsigned long w3 = ReadGUIDWord();
-    if (w3 == 0xFFFFFFFF)
+    if (w3 == BAD_NUMBER)
         return "Invalid GUID";
     if (*m_Cursor++ != '-')
         return "Invalid GUID";
     const unsigned long w4 = ReadGUIDWord();
-    if (w4 == 0xFFFFFFFF)
+    if (w4 == BAD_NUMBER)
         return "Invalid GUID";
     guid[1] = w4 * 0x10000 + w3;
     if (*m_Cursor++ != '-')
         return "Invalid GUID";
     const unsigned long b1 = ReadGUIDWordSwapped();
-    if (b1 == 0xFFFFFFFF)
+    if (b1 == BAD_NUMBER)
         return "Invalid GUID";
     if (*m_Cursor++ != '-')
         return "Invalid GUID";
     const unsigned long b2 = ReadGUIDWordSwapped();
-    if (b2 == 0xFFFFFFFF)
+    if (b2 == BAD_NUMBER)
         return "Invalid GUID";
     guid[2] = b2 * 0x10000 + b1;
     const unsigned long b3 = ReadGUIDWordSwapped();
-    if (b3 == 0xFFFFFFFF)
+    if (b3 == BAD_NUMBER)
         return "Invalid GUID";
     const unsigned long b4 = ReadGUIDWordSwapped();
-    if (b4 == 0xFFFFFFFF)
+    if (b4 == BAD_NUMBER)
         return "Invalid GUID";
     guid[3] = b4 * 0x10000 + b3;
-    const bool equal = memcmp(guid, &m_Ident.DeviceIdentifier, 0x10) == 0;
+    const bool equal = memcmp(guid, &m_Ident.DeviceIdentifier, sizeof(guid)) == 0;
     if (op == MGSDB_OP_EQ)
         return equal ? MGSDB_TRUE : nullptr;
     return equal ? nullptr : MGSDB_TRUE;
@@ -735,18 +771,18 @@ const char* MgsdbDatabase::CompareDriverVersion(unsigned long op)
     // A.B.C.D against DriverVersion: HighPart = A<<16 + B (signed), LowPart = C<<16 + D.
     // The second and fourth checks test A and C again, not B and D.
     const unsigned long a = ReadNumber();
-    if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
+    if (a == BAD_NUMBER || *m_Cursor++ != '.')
         return "Invalid driver number";
     const unsigned long b = ReadNumber();
     const long rhsHi = (long)(a * 0x10000 + b);
-    if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
+    if (a == BAD_NUMBER || *m_Cursor++ != '.')
         return "Invalid driver number";
     const unsigned long c = ReadNumber();
-    if (c == 0xFFFFFFFF || *m_Cursor++ != '.')
+    if (c == BAD_NUMBER || *m_Cursor++ != '.')
         return "Invalid driver number";
     const unsigned long d = ReadNumber();
     const unsigned long rhsLo = c * 0x10000 + d;
-    if (c == 0xFFFFFFFF)
+    if (c == BAD_NUMBER)
         return "Invalid driver number";
     const unsigned long lo = m_Ident.DriverVersion.LowPart;
     const long hi = m_Ident.DriverVersion.HighPart;
@@ -778,32 +814,32 @@ const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsig
         if (Match("win95"))
         {
             rhs = MGSDB_OS_WIN95;
-            m_Cursor += 5;
+            m_Cursor += strlen("win95");
         }
         else if (Match("win98"))
         {
             rhs = MGSDB_OS_WIN98;
-            m_Cursor += 5;
+            m_Cursor += strlen("win98");
         }
         else if (Match("win98se"))
         {
             rhs = MGSDB_OS_WIN98_SE;
-            m_Cursor += 7;
+            m_Cursor += strlen("win98se");
         }
         else if (Match("winme"))
         {
             rhs = MGSDB_OS_WIN_ME;
-            m_Cursor += 5;
+            m_Cursor += strlen("winme");
         }
         else if (Match("win2k"))
         {
             rhs = MGSDB_OS_WIN2K;
-            m_Cursor += 5;
+            m_Cursor += strlen("win2k");
         }
         else if (Match("winxp"))
         {
             rhs = MGSDB_OS_WIN_XP;
-            m_Cursor += 5;
+            m_Cursor += strlen("winxp");
         }
         else
         {
@@ -813,7 +849,7 @@ const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsig
     else
     {
         rhs = ReadNumber();
-        if (rhs == 0xFFFFFFFF)
+        if (rhs == BAD_NUMBER)
             return "Number expected";
     }
     switch (op)
@@ -871,7 +907,7 @@ bool MgsdbDatabase::ReadPropertySets()
     {
         if (Match("propertyset"))
         {
-            m_Cursor += 11;
+            m_Cursor += strlen("propertyset");
             SkipWhite();
             if (*m_Cursor != '=')
             {
@@ -933,12 +969,12 @@ bool MgsdbDatabase::ReadLeadingApplyToAll()
 // Retail: 0x06d26b14
 bool MgsdbDatabase::ReadVendorDevice()
 {
-    unsigned long vendor = 0xFFFFFFFF;
+    unsigned long vendor = NO_MATCHING_ID;
     do
     {
         if (Match("vendor"))
         {
-            m_Cursor += 6;
+            m_Cursor += strlen("vendor");
             SkipWhite();
             if (*m_Cursor == '=')
             {
@@ -963,7 +999,7 @@ bool MgsdbDatabase::ReadVendorDevice()
         }
         SkipLine();
     } while (m_Cursor < m_End);
-    if (vendor == 0xFFFFFFFF)
+    if (vendor == NO_MATCHING_ID)
         return true;
 
     const char* quoted = ReadQuoted();
@@ -987,7 +1023,7 @@ bool MgsdbDatabase::ReadVendorDevice()
         }
     } while (m_Cursor < m_End);
 
-    unsigned long device = 0xFFFFFFFF;
+    unsigned long device = NO_MATCHING_ID;
     do
     {
         if (Match("vendor"))
@@ -1011,7 +1047,7 @@ bool MgsdbDatabase::ReadVendorDevice()
         }
         SkipLine();
     } while (m_Cursor < m_End);
-    if (device == 0xFFFFFFFF)
+    if (device == NO_MATCHING_ID)
         return true;
 
     if (*m_Cursor != '=')
@@ -1083,7 +1119,7 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             ++m_Cursor;
             SkipWhite();
             const unsigned long maximum = ReadNumber();
-            if (maximum == 0xFFFFFFFF)
+            if (maximum == BAD_NUMBER)
             {
                 SetError("MaxOverallGraphicDetail did not specify a number!");
                 return false;
@@ -1093,7 +1129,7 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             detail[0] = '0';
             char maxText[0x10];
             sprintf(maxText, "%d", (int)maximum);
-            if (!m_Records->Find("OverallGraphicDetail", detail, 0x10) ||
+            if (!m_Records->Find("OverallGraphicDetail", detail, sizeof(detail)) ||
                 (unsigned long)MsvcrtAtoi(detail) <= maximum)
                 continue;
 
@@ -1109,11 +1145,11 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
         }
         if (Match("if"))
         {
-            m_Cursor += 2;
+            m_Cursor += strlen("if");
             const char* result = EvaluateIf();
             stack[depth] = state;
             ++depth;
-            if (depth == 0x10)
+            if (depth == MAX_IF_DEPTH)
             {
                 SetError("IF's nested too deep");
                 return false;
@@ -1149,7 +1185,7 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             continue;
         if (Match("propertyset"))
         {
-            m_Cursor += 11;
+            m_Cursor += strlen("propertyset");
             SkipWhite();
             if (*m_Cursor != '=')
             {

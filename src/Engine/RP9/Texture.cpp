@@ -28,6 +28,20 @@ static_assert(offsetof(_D3DXIMAGE_INFO, ImageFileFormat) == 0x18, "D3DXIMAGE_INF
 
 static_assert(D3DXIFF_DDS == 4 && D3DXIFF_DIB == 6, "D3DXIMAGE_FILEFORMAT ids 0..6 match D3DX8");
 
+// Constants local to this file.
+namespace
+{
+    // The faces of a cube texture (D3DCUBEMAP_FACES).
+    constexpr int CUBE_FACE_COUNT = 6;
+    // A palette SetTextureLevelData takes: 256 entries of red, green and blue bytes. The
+    // converted entries are opaque (peFlags is the entry's alpha).
+    constexpr int PALETTE_ENTRY_COUNT = 0x100;
+    constexpr int PALETTE_ENTRY_BYTES = 3;
+    constexpr unsigned char PALETTE_OPAQUE_ALPHA = 0xFF;
+    // OpenTextureFileMap's result when the file mapping cannot be created.
+    constexpr HRESULT FILE_MAPPING_FAILED = (HRESULT)-6;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -328,7 +342,7 @@ Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, u
     if (wrapper->Kind == TEXTURE_KIND_2D)
         *outLevels = (int)(wrapper->Texture->GetLevelCount());
     else if (wrapper->Kind == TEXTURE_KIND_CUBE)
-        *outLevels = 6;
+        *outLevels = CUBE_FACE_COUNT;
     return GR_OK;
 }
 
@@ -341,7 +355,7 @@ Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*handle*/, void* /*par
                  "get_texture_interface() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    return (Genresult)(0xFFFFFFF9);
+    return GR_NOT_IMPLEMENTED;
 }
 
 // Unbind the texture even when the LOD setting skips this level. pitch counts source bytes per row.
@@ -407,19 +421,20 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
     // A size mismatch switches the filter to D3DX_FILTER_TRIANGLE.
     if (desc.Width != (UINT)srcW || desc.Height != (UINT)srcH)
         filter = D3DX_FILTER_TRIANGLE;
-    // An RGB palette (3 bytes/entry) becomes 256 PALETTEENTRY with flags 0xff.
-    PALETTEENTRY paletteEntries[256];
+    // An RGB palette becomes PALETTE_ENTRY_COUNT opaque PALETTEENTRY.
+    PALETTEENTRY paletteEntries[PALETTE_ENTRY_COUNT];
     const PALETTEENTRY* srcPalette = nullptr;
     if (palette != nullptr)
     {
         srcPalette = paletteEntries;
         const unsigned char* paletteBytes = static_cast<const unsigned char*>(palette);
-        for (int index = 0; index < 0x100; ++index)
+        for (int index = 0; index < PALETTE_ENTRY_COUNT; ++index)
         {
-            paletteEntries[index].peRed = paletteBytes[index * 3];
-            paletteEntries[index].peGreen = paletteBytes[index * 3 + 1];
-            paletteEntries[index].peBlue = paletteBytes[index * 3 + 2];
-            paletteEntries[index].peFlags = 0xFF;
+            const unsigned char* entry = paletteBytes + index * PALETTE_ENTRY_BYTES;
+            paletteEntries[index].peRed = entry[0];
+            paletteEntries[index].peGreen = entry[1];
+            paletteEntries[index].peBlue = entry[2];
+            paletteEntries[index].peFlags = PALETTE_OPAQUE_ALPHA;
         }
     }
     // Stands in for D3DXLoadSurfaceFromMemory.
@@ -501,7 +516,7 @@ Genresult DACOM_API CDirectX9::SetRenderTarget(void* /*handle*/, void* /*param2*
                  "set_render_target() called outside of create_buffers/destroy_buffers", __FILE__);
         return GR_GENERIC;
     }
-    return (Genresult)(0xFFFFFFF9);
+    return GR_NOT_IMPLEMENTED;
 }
 
 Genresult DACOM_API CDirectX9::GetRenderTarget(void* /*handle*/)
@@ -512,7 +527,7 @@ Genresult DACOM_API CDirectX9::GetRenderTarget(void* /*handle*/)
                  "get_render_target() called outside of create_buffers/destroy_buffers", __FILE__);
         return GR_GENERIC;
     }
-    return (Genresult)(0xFFFFFFF9);
+    return GR_NOT_IMPLEMENTED;
 }
 
 // type is a D3D8 D3DTSS_* number; the D3D8 states D3D9 moved to sampler states go through
@@ -776,34 +791,34 @@ namespace
         int View;
     };
 
-    // -8 when the open fails, -6 when the mapping fails, 0 for a non-zero view (a zero view
-    // keeps -1).
+    // GR_NOT_FOUND when the open fails, FILE_MAPPING_FAILED when the mapping fails, S_OK for a
+    // non-zero view (a zero view keeps GR_GENERIC).
     HRESULT OpenTextureFileMap(Rp9TextureFileMap* map, const char* name)
     {
-        map->Handle = -1;
+        map->Handle = (int)NO_FILE_HANDLE;
         map->Size = 0;
         map->View = 0;
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
-        HRESULT hr = (HRESULT)(-1);
+        HRESULT hr = (HRESULT)GR_GENERIC;
         map->Handle = map->FileSystem->OpenByDesc(&desc);
-        if (map->Handle == -1)
-            return (HRESULT)(-8);
+        if (map->Handle == (int)NO_FILE_HANDLE)
+            return (HRESULT)GR_NOT_FOUND;
         map->Size = map->FileSystem->GetSize((unsigned long)map->Handle, 0);
         map->Mapping = map->FileSystem->CreateMapping((unsigned long)map->Handle, 0, PAGE_READONLY, 0, 0, 0);
-        if (map->Mapping == -1)
-            return (HRESULT)(-6);
+        if (map->Mapping == (int)NO_FILE_HANDLE)
+            return FILE_MAPPING_FAILED;
         map->View = map->FileSystem->MapFileView((unsigned long)map->Mapping, FILE_MAP_READ, 0, 0, 0);
         if (map->View != 0)
-            hr = 0;
+            hr = S_OK;
         return hr;
     }
 
     void CloseTextureFileMap(Rp9TextureFileMap* map)
     {
-        if (map->Handle == -1)
+        if (map->Handle == (int)NO_FILE_HANDLE)
             return;
-        if (map->Mapping != -1)
+        if (map->Mapping != (int)NO_FILE_HANDLE)
         {
             if (map->View != 0)
             {
@@ -813,10 +828,10 @@ namespace
             map->FileSystem->CloseFile((unsigned long)map->Mapping);
         }
         map->FileSystem->CloseFile((unsigned long)map->Handle);
-        map->Handle = -1;
+        map->Handle = (int)NO_FILE_HANDLE;
     }
 
-    // Only for hr == -6; "<null>" stands in for a null name.
+    // Only for FILE_MAPPING_FAILED; "<null>" stands in for a null name.
     void FdumpTextureMapping(const char* format, IFileSystem* fileSystem, const char* name, int line)
     {
         char text[0x2000];
@@ -848,7 +863,7 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
     if (hr < 0)
     {
         // Only the mapping failure is reported.
-        if (hr == (HRESULT)(-6))
+        if (hr == FILE_MAPPING_FAILED)
             FdumpTextureMapping("load_texture: couldnt create file mapping %x %s", fileSystem,
                                 fileName, __LINE__);
     }
@@ -953,8 +968,8 @@ Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* 
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "load_cubemap() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // TEXTURE_CUBEMAPS off -> -7 before fileSystem is touched.
-    HRESULT hr = (HRESULT)(-7);
+    // TEXTURE_CUBEMAPS off -> GR_NOT_IMPLEMENTED before fileSystem is touched.
+    HRESULT hr = (HRESULT)GR_NOT_IMPLEMENTED;
     if (m_Ability[Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS] == 0)
         return (Genresult)(hr);
     Rp9TextureFileMap map;
@@ -965,7 +980,7 @@ Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* 
     if (hr < 0)
     {
         // The text for the cube path is spelled "maopping".
-        if (hr == (HRESULT)(-6))
+        if (hr == FILE_MAPPING_FAILED)
             FdumpTextureMapping("load_texture: couldnt create file maopping %x %s", fileSystem,
                                 fileName, __LINE__);
     }
