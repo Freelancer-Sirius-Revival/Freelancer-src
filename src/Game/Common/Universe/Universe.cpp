@@ -43,6 +43,15 @@ using CmnUniverse::g_SystemObjectPoolOwner;
 using CmnUniverse::LoadSystemObjectPool;
 using CmnUniverse::CSystem;
 
+// Constants local to this file.
+namespace
+{
+    // LoadSystemObjectPool: the object pool's capacity before a system file is read.
+    constexpr size_t SYSTEM_OBJECT_POOL_RESERVE = 300;
+    // ReadSystemFileObject: each coordinate of an [Object] without a pos key.
+    constexpr float NO_POS_COORDINATE = -0.1f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -672,8 +681,8 @@ namespace CmnUniverse
         if (!reader.Open(fullPath, false))
             return false;
 
-        if (g_SystemObjectPool.capacity() < 300)
-            g_SystemObjectPool.reserve(300);
+        if (g_SystemObjectPool.capacity() < SYSTEM_OBJECT_POOL_RESERVE)
+            g_SystemObjectPool.reserve(SYSTEM_OBJECT_POOL_RESERVE);
 
         while (reader.ReadHeader())
         {
@@ -700,7 +709,7 @@ namespace
         unsigned gotoID = 0;
         unsigned char visit = 0;
         bool sawGoto = false;
-        Vector pos = {-0.1f, -0.1f, -0.1f};
+        Vector pos = {NO_POS_COORDINATE, NO_POS_COORDINATE, NO_POS_COORDINATE};
 
         // No value at all: the carried nickname is not written back.
         if (!reader.ReadValue())

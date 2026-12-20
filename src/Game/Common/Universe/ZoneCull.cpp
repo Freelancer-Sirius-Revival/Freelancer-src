@@ -379,8 +379,8 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
     return value;
 }
 
-// point's distance outside the surface. dy is rounded to float, dx / dz are not. Within 1e-4
-// of the centre the result is -(smallest radius).
+// point's distance outside the surface. dy is rounded to float, dx / dz are not. Within
+// NEAR_CENTRE_LENGTH of the centre the result is -(smallest radius).
 // Retail: 0x0633dd10
 double ZoneEllipsoid::SignedDistance(Vector const& point) const
 {
@@ -389,7 +389,7 @@ double ZoneEllipsoid::SignedDistance(Vector const& point) const
     double const dz = (double)point.z - m_Pos.z;
     double const length = sqrt((dx * dx + dz * dz) + (double)dy * dy);
     float const lengthF = (float)length;
-    if (length < 1.0e-4)
+    if (length < NEAR_CENTRE_LENGTH)
         return -MinRadius();
 
     double const inverse = 1.0 / lengthF;

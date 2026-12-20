@@ -19,6 +19,27 @@
 #include "ZoneInternal.h"
 #include "EngBase/EngBase.h"
 
+// Constants local to this file.
+namespace
+{
+    // The clip parameter before any hit: past the segment's end (1).
+    constexpr float NO_HIT_T = 2.0f;
+    // GetImmersion: an edge fraction below this gives full immersion inside the zone.
+    constexpr double MIN_EDGE_FRACTION = 1.0e-4;
+    // InZone, InZoneXZ: a point whose squared distance to the centre is below this is inside.
+    constexpr float NEAR_CENTRE_DIST_SQ = 1.0e-4f;
+    // A delta shorter than this is not normalised: it has no direction.
+    constexpr float MIN_DIRECTION_LENGTH = 1.0e-4f;
+    // GetRadiusAlong, box: a direction component at most this does not limit the radius.
+    constexpr float MIN_AXIS_COMPONENT = 1.0e-4f;
+    // GetRadiusAlong, box: the radius along an axis the direction does not limit.
+    constexpr float NO_LIMIT_RADIUS = 1.0e10f;
+    // ClassifyPoint: a surface radius at most this classifies the point as 0.
+    constexpr float MIN_CLASSIFY_RADIUS = 1.0e-4f;
+    // The lower of the two ZONE_PROP_EXCLUSION_ZONE bits.
+    constexpr unsigned EXCLUSION_ZONE_LOW_BIT = 0x10000;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -128,7 +149,7 @@ namespace
 
     // One side-wall pass of the cylinder and ring clips: the roots of the circle equation in
     // the local XZ plane, kept only when inside the height band. tBest is the best parameter
-    // so far (2.0f on entry to the first pass) and is also the upper limit here. dy is kept on
+    // so far (NO_HIT_T on entry to the first pass) and is also the upper limit here. dy is kept on
     // the stack for the t1 height test and rounded to float for the following t2 test; when
     // t1 does not count, the t2 test recomputes it unrounded.
     void ClipSideWall(float a, double b, double disc, Vector const& localStart, Vector const& localEnd,
@@ -204,7 +225,7 @@ namespace
         Vector const localEnd = EngineTransposeTransform(cylinder.xform.rotation, endRel);
 
         float const halfH = (float)((double)(cylinder.dim[1]) * 0.5);
-        float tBest = 2.0f;
+        float tBest = NO_HIT_T;
         double const dx = (double)localEnd.x - localStart.x;
         float const dxF = (float)dx;
         double const dz = (double)localEnd.z - localStart.z;
@@ -256,7 +277,7 @@ namespace
 
         // The outer wall, as in the cylinder.
         float const halfH = (float)((double)(ring.dim[2]) * 0.5);
-        float tBest = 2.0f;
+        float tBest = NO_HIT_T;
         double const dx = (double)localEnd.x - localStart.x;
         float const dxF = (float)dx;
         double const dz = (double)localEnd.z - localStart.z;
@@ -337,7 +358,7 @@ namespace
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
         Vector const localDir = EngineTransposeTransform(box.xform.rotation, along);
-        float tBest = 2.0f;
+        float tBest = NO_HIT_T;
 
         // X faces. t is not compared with tBest.
         {
@@ -448,7 +469,7 @@ CZone::CZone()
     m_Shape = Universe::ZONE_SHAPE_INVALID;
     m_PropertyFlags = 0;
     m_Size = MakeVector(0.0f, 0.0f, 0.0f);
-    m_MeshHandle = -1;
+    m_MeshHandle = INVALID_ARCHETYPE_INDEX;
     m_EdgeFraction = 0.0f;
     m_PhysicalEffect = -1;
     m_DragModifier = 1.0f;
@@ -474,17 +495,17 @@ CZone::CZone(CZone const& other) = default;
 CZone::CZone(CZone&& other)
     : CZone(static_cast<CZone const&>(other))
 {
-    other.m_MeshHandle = -1;
+    other.m_MeshHandle = INVALID_ARCHETYPE_INDEX;
     other.m_OwnedLootEntry = nullptr;
 }
 
 // Retail: 0x06339010
 CZone::~CZone()
 {
-    if (m_MeshHandle != -1)
+    if (m_MeshHandle != INVALID_ARCHETYPE_INDEX)
     {
         DALib::g_Engine->ReleaseHandle(m_MeshHandle);
-        m_MeshHandle = -1;
+        m_MeshHandle = INVALID_ARCHETYPE_INDEX;
     }
     if (m_OwnedLootEntry != nullptr)
         free(m_OwnedLootEntry);
@@ -511,7 +532,7 @@ double CZone::GetImmersion(Vector const& point) const
 
     if ((1.0 - m_EdgeFraction) > valueF)
         return 1.0;
-    if (m_EdgeFraction < 1.0e-4)
+    if (m_EdgeFraction < MIN_EDGE_FRACTION)
         return 1.0;
     return (1.0 - valueF) / m_EdgeFraction; // left on the stack
 }
@@ -564,7 +585,7 @@ unsigned long CZone::GetProperties() const
 // Retail: 0x063390b0
 bool CZone::Slot20() const
 {
-    return (m_PropertyFlags & 0x18000) != 0;
+    return (m_PropertyFlags & (Universe::ZONE_PROP_NEBULA | EXCLUSION_ZONE_LOW_BIT)) != 0;
 }
 
 // Retail: 0x063390c0
@@ -644,7 +665,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     float const dz = (float)dzExact;
     double const distSq = (dzExact * dz + (double)dx * dx) + (double)dy * dy;
     float const distSqF = (float)distSq;
-    if (distSq < 1.0e-4f)
+    if (distSq < NEAR_CENTRE_DIST_SQ)
         return true;
 
     // The bounding-sphere test uses the float-rounded distance.
@@ -743,7 +764,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     float const dz = point.z - m_Pos.z;
     double const distSq = (double)dx * dx + (double)dz * dz;
     float const distSqF = (float)distSq;
-    if (distSq < 1.0e-4f)
+    if (distSq < NEAR_CENTRE_DIST_SQ)
         return true;
 
     double const reach = (double)(GetRadius()) + margin;
@@ -897,7 +918,7 @@ double CZone::GetDistance(Vector const& point) const
         Vector delta = Vec3Sub(point, ellipsoid.GetPos());
         double const length = VecLength(delta);
         float const lengthF = (float)length;
-        if (length < 1.0e-4)
+        if (length < NEAR_CENTRE_LENGTH)
             return -ellipsoid.MinRadius();
         VecScaleInPlace(delta, (float)(1.0 / lengthF));
         Vector const local = MathTransposeTransform(ellipsoid.GetOrientation(), delta);
@@ -943,11 +964,11 @@ double CZone::GetRadiusAlong(Vector const& direction) const
         // x and z are stored as floats, y stays on the stack.
         Vector const local = EngineTransposeTransform(m_Orientation, direction);
         double const absX = fabs((double)local.x);
-        float const alongX = (absX > 1.0e-4f) ? (float)(m_Size.x / absX) : 1.0e10f;
+        float const alongX = (absX > MIN_AXIS_COMPONENT) ? (float)(m_Size.x / absX) : NO_LIMIT_RADIUS;
         double const absY = fabs((double)local.y);
-        double const alongY = (absY > 1.0e-4f) ? (m_Size.y / absY) : (double)(1.0e10f);
+        double const alongY = (absY > MIN_AXIS_COMPONENT) ? (m_Size.y / absY) : (double)NO_LIMIT_RADIUS;
         double const absZ = fabs((double)local.z);
-        float const alongZ = (absZ > 1.0e-4f) ? (float)(m_Size.z / absZ) : 1.0e10f;
+        float const alongZ = (absZ > MIN_AXIS_COMPONENT) ? (float)(m_Size.z / absZ) : NO_LIMIT_RADIUS;
         double smallest = (alongX < alongY) ? (double)alongX : alongY;
         if (!(smallest < alongZ))
             smallest = alongZ;
@@ -1003,7 +1024,7 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
                          (float)(rim.z * scale));
         Vector tube = Vec3Sub(local, rim);
         double const tubeLength = VecLength(tube);
-        if (!(tubeLength < 1.0e-4f))
+        if (!(tubeLength < MIN_DIRECTION_LENGTH))
         {
             double const inv = 1.0 / tubeLength;
             tube = MakeVector((float)(tube.x * inv), (float)(tube.y * inv),
@@ -1017,10 +1038,10 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
         return Vec3Add(m_Pos, world);
     }
 
-    // Every other shape: the centre when the point is within 1e-4f of it.
+    // Every other shape: the centre when the point is within MIN_DIRECTION_LENGTH of it.
     Vector delta = MakeVector(point.x - m_Pos.x, point.y - m_Pos.y, point.z - m_Pos.z);
     double const length = VecLength(delta);
-    if (length < 1.0e-4f)
+    if (length < MIN_DIRECTION_LENGTH)
         return m_Pos;
     double const inv = 1.0 / length;
     delta = MakeVector((float)(delta.x * inv), (float)(delta.y * inv),
@@ -1056,7 +1077,7 @@ double CZone::ClassifyPoint(Vector const& point) const
         double const tubeLength = sqrt(((double)tube.y * tube.y + (double)tube.z * tube.z) +
                                        (double)tube.x * tube.x);
         lengthF = (float)tubeLength;
-        if (!(tubeLength < 1.0e-4f))
+        if (!(tubeLength < MIN_DIRECTION_LENGTH))
             VecScaleInPlace(tube, (float)(1.0 / tubeLength));
         radius = RingSurfaceScale(m_Size, tube);
     }
@@ -1066,7 +1087,7 @@ double CZone::ClassifyPoint(Vector const& point) const
         double const length = sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                    (double)delta.x * delta.x);
         lengthF = (float)length;
-        if (length < 1.0e-4f)
+        if (length < MIN_DIRECTION_LENGTH)
             return 0.0;
         double const inv = 1.0 / lengthF;
         delta = MakeVector((float)(delta.x * inv), (float)(delta.y * inv),
@@ -1074,7 +1095,7 @@ double CZone::ClassifyPoint(Vector const& point) const
         radius = GetRadiusAlong(delta);
     }
 
-    if (!(radius > 1.0e-4f))
+    if (!(radius > MIN_CLASSIFY_RADIUS))
         return 0.0;
     return lengthF / radius;
 }

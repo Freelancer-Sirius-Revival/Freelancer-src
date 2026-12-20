@@ -29,6 +29,12 @@ inline CI3DMathEngine* g_ZoneMathEngine = nullptr;
 
 char const ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
 
+// A point closer than this to an ellipsoid's centre has no direction; its distance is the
+// negative smallest radius (CZone::GetDistance, ZoneEllipsoid::SignedDistance).
+constexpr double NEAR_CENTRE_LENGTH = 1.0e-4;
+// ZoneEllipsoid::RadiusAlong: a radius product at most this gives the radius 0.
+constexpr double MIN_ELLIPSOID_PRODUCT = 1.0e-4;
+
 // The segment every clip function takes: {start, end}.
 struct ZoneSegment
 {
@@ -110,7 +116,7 @@ public:
         double const z = dir.z;
         double const sum = ((((x * x) * c) * b) + (((z * z) * b) * a)) + (((y * y) * c) * a);
         double const product = (a * (c * b)) * sum;
-        if (!(product > 1.0e-4))
+        if (!(product > MIN_ELLIPSOID_PRODUCT))
             return 0.0;
         return sqrt(product) / sum;
     }

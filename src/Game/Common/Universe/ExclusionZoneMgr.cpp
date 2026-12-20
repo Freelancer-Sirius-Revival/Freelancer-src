@@ -18,6 +18,24 @@
 #include <cstring>
 #include <new>
 
+// Constants local to this file.
+namespace
+{
+    // A zone's squared distance until the first UpdateDist call: far away.
+    constexpr float FAR_AWAY_DIST_SQ = 10000000.0f;
+    // EmptyCubeFrequency, BillboardCount and FogFar before a value is set, and the frequency
+    // reported when no zone overrides it.
+    constexpr float NO_VALUE = -1.0f;
+    // The default client asteroid exclusion distance, squared (2000 m).
+    constexpr float DEFAULT_MAX_CLI_DIST_SQ = 2000.0f * 2000.0f;
+    // The default dynamic asteroid exclusion distance, squared (500 m).
+    constexpr float DEFAULT_MAX_DYN_DIST_SQ = 500.0f * 500.0f;
+    // IsInExclusionZone with nearOnly: zones farther than this squared distance end the search.
+    constexpr float NEAR_ONLY_DIST_SQ = 10.0f;
+    // IsInExclusionZone: the immersion a zone must exceed to count.
+    constexpr float MIN_IMMERSION = 1.0e-5f;
+} // namespace
+
 // ===========================================================================
 // Exclusion namespace
 // ===========================================================================
@@ -29,12 +47,11 @@ namespace Exclusion
 // Retail: 0x062bc480
 AsteroidExclusionZone::AsteroidExclusionZone()
     : ZonePtr(nullptr)
-    // "Far away" until the first UpdateDist call.
-    , MaxDistSq(10000000.0f)
+    , MaxDistSq(FAR_AWAY_DIST_SQ)
     , ExcludeBillboards(0)
     , ExcludeDynamicAsteroids(0)
-    , EmptyCubeFrequency(-1.0f)
-    , BillboardCount(-1.0f)
+    , EmptyCubeFrequency(NO_VALUE)
+    , BillboardCount(NO_VALUE)
 {
 }
 
@@ -112,9 +129,8 @@ bool AsteroidExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone
 // Retail: 0x062bcbc0
 NebulaExclusionZone::NebulaExclusionZone()
     : ZonePtr(nullptr)
-    // The same "far away" value as AsteroidExclusionZone's.
-    , MaxDistSq(10000000.0f)
-    , FogFar(-1.0f)
+    , MaxDistSq(FAR_AWAY_DIST_SQ)
+    , FogFar(NO_VALUE)
 {
     // ZoneShellName is cleared twice (before and after the stores).
     ZoneShellName.Clear();
@@ -338,9 +354,9 @@ CAsteroidExclusionZoneMgr::CAsteroidExclusionZoneMgr()
     , m_Begin(nullptr)
     , m_End(nullptr)
     , m_CapacityEnd(nullptr)
-    // Squared distances (2000^2, 500^2); the setters square their argument.
-    , m_MaxCliDist(4000000.0f)
-    , m_MaxDynDist(250000.0f)
+    // Squared distances; the setters square their argument.
+    , m_MaxCliDist(DEFAULT_MAX_CLI_DIST_SQ)
+    , m_MaxDynDist(DEFAULT_MAX_DYN_DIST_SQ)
 {
 }
 
@@ -464,7 +480,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
     // The zones are sorted by distance, so the scan stops at the first one
     // beyond m_MaxCliDist. A negative or unordered EmptyCubeFrequency excludes
     // outright; otherwise the last containing zone's value is reported.
-    *outFrequency = -1.0f;
+    *outFrequency = NO_VALUE;
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
         AsteroidExclusionZone* const zone = *it;
@@ -484,7 +500,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
 // Retail: 0x062bc270
 bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* outFrequency)
 {
-    *outFrequency = -1.0f;
+    *outFrequency = NO_VALUE;
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
         AsteroidExclusionZone* const zone = *it;
@@ -645,8 +661,8 @@ NebulaExclusionZone* CNebulaExclusionZoneMgr::back()
     return *(m_End - 1);
 }
 
-// Return the first zone above the immersion threshold. The nearOnly cutoff is a fixed
-// squared distance of 10, independent of SetMaxDistance.
+// Return the first zone above the immersion threshold. The nearOnly cutoff is the fixed
+// NEAR_ONLY_DIST_SQ, independent of SetMaxDistance.
 // Retail: 0x062bcb40
 bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
                                                 NebulaExclusionZone** outZone,
@@ -657,11 +673,11 @@ bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
     for (NebulaExclusionZone** it = m_Begin; it != m_End; ++it)
     {
         NebulaExclusionZone* const zone = *it;
-        if (nearOnly && zone->MaxDistSq > 10.0f)
+        if (nearOnly && zone->MaxDistSq > NEAR_ONLY_DIST_SQ)
             return false;
         // Compared unrounded.
         double const inside = zone->ZonePtr->GetImmersion(pos);
-        if (inside > 9.99999975e-06f)
+        if (inside > MIN_IMMERSION)
         {
             *outZone = zone;
             *outImmersion = (float)inside;

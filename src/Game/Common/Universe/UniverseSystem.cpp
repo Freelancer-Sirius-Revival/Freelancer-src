@@ -40,6 +40,11 @@ namespace CmnUniverse
 
     // The starting "best radius" of the smallest-zone queries.
     float const NO_ZONE_RADIUS = 1.0e20f;
+    // The radius of the query sphere around the point of GetSmallestZoneAt and
+    // GetSmallestPhysicalZoneAt.
+    constexpr float POINT_QUERY_RADIUS = 0.1f;
+    // The radius of the query sphere around the point of GetSmallestZoneWithPropertiesAt.
+    constexpr float PROPERTY_QUERY_RADIUS = 1.0f;
 
     CSystem::CSystem()
         : m_Spatial(nullptr)
@@ -209,7 +214,7 @@ namespace CmnUniverse
 
         Geometry::Sphere query;
         query.center = *point;
-        query.radius = 0.1f;
+        query.radius = POINT_QUERY_RADIUS;
         SpatialQueryResult result;
         result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
@@ -247,7 +252,7 @@ namespace CmnUniverse
 
         Geometry::Sphere query;
         query.center = *point;
-        query.radius = 0.1f;
+        query.radius = POINT_QUERY_RADIUS;
         SpatialQueryResult result;
         result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
@@ -272,7 +277,8 @@ namespace CmnUniverse
         return best;
     }
 
-    // As GetSmallestPhysicalZoneAt with a property filter and a query radius of 1.0f.
+    // As GetSmallestPhysicalZoneAt with a property filter and a query radius of
+    // PROPERTY_QUERY_RADIUS.
     // Retail: 0x0633b620
     Universe::IZone const* CSystem::GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const
     {
@@ -284,7 +290,7 @@ namespace CmnUniverse
 
         Geometry::Sphere query;
         query.center = *point;
-        query.radius = 1.0f;
+        query.radius = PROPERTY_QUERY_RADIUS;
         SpatialQueryResult result;
         result.Capacity = sizeof(result.Items) / sizeof(result.Items[0]);
         result.Count = 0;
