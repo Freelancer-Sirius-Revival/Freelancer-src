@@ -537,13 +537,6 @@ namespace AlchemyImpl
         return m_Keys.Count();
     }
 
-    // A flat ramp has no key objects to create; Out is not written.
-    // Retail: 0x06209130
-    Genresult DACOM_API CRampSingle::GetKeyFactoryName(const char** /*Out*/)
-    {
-        return GR_NOT_IMPLEMENTED;
-    }
-
     // Called only by the factory.
     // Retail: 0x06209210
     Genresult DACOM_API CRampSingle::Initialize(ComponentDesc* /*Desc*/)

@@ -230,7 +230,6 @@ namespace AlchemyImpl
         unsigned long DACOM_API GetMode() override;
         Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
-        Genresult DACOM_API GetKeyFactoryName(const char** out) override;
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
