@@ -747,7 +747,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** outData, void**
 // Helpers local to this file.
 namespace
 {
-    // Pack elements contiguously but keep the caller's stride in the descriptor.
+    // Pack the elements contiguously; the stream's stride is the element size.
     void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
                             unsigned long size, unsigned long count)
     {
@@ -770,7 +770,7 @@ namespace
                 offset += size;
             }
         }
-        stream->Stride = srcStride;
+        stream->Stride = size;
         stream->Count = count;
         stream->ByteSize = size;
     }
