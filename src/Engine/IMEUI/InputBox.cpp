@@ -241,12 +241,8 @@ bool CInputBox::HandleMultiByteChar(char character)
     {
         char bytes[2] = { s_DBCSLeadByte, character };
         s_DBCSLeadByte = 0;
-        MultiByteToWideChar(CP_ACP, 0, bytes, 2, &wideCharacter, 1);
-        wchar_t* errorText;
-        FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
-                           FORMAT_MESSAGE_IGNORE_INSERTS,
-                       NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                       reinterpret_cast<wchar_t*>(&errorText), 0, NULL);
+        if (MultiByteToWideChar(CP_ACP, 0, bytes, 2, &wideCharacter, 1) == 0)
+            return false;
     }
     else
     {
@@ -255,7 +251,8 @@ bool CInputBox::HandleMultiByteChar(char character)
             s_DBCSLeadByte = character;
             return false;
         }
-        MultiByteToWideChar(CP_ACP, 0, &character, 1, &wideCharacter, 1);
+        if (MultiByteToWideChar(CP_ACP, 0, &character, 1, &wideCharacter, 1) == 0)
+            return false;
     }
     return HandleWideChar(wideCharacter);
 }
