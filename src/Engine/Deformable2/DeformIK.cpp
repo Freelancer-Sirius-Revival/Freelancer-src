@@ -168,10 +168,8 @@ namespace
         frame->JointStep = {0.0f, 0.0f, 0.0f};
     }
 
-    // Shared scratch used by the SVD scalar operations.
-    float s_SvdSqrArg = 0.0f;
-
-    // Scale by the larger magnitude before squaring the ratio to compute the hypotenuse.
+    // Scale by the larger magnitude before squaring the ratio to compute the hypotenuse. The
+    // ratio is rounded to float once.
     // Retail: 0x065f9e00
     double SvdPythag(float left, float right)
     {
@@ -179,21 +177,13 @@ namespace
         const float absRight = std::fabs(right);
         if (absLeft > (double)absRight)
         {
-            const double ratio = (double)absRight / absLeft;
-            s_SvdSqrArg = (float)ratio;
-            if (ratio == 0.0)
-                return absLeft * std::sqrt(0.0 + 1.0);
-            const double ratioF = (double)s_SvdSqrArg;
-            return absLeft * std::sqrt(ratioF * ratioF + 1.0);
+            const double ratio = (double)(float)((double)absRight / absLeft);
+            return absLeft * std::sqrt(ratio * ratio + 1.0);
         }
         if ((double)absRight == 0.0)
             return 0.0;
-        const double ratio = absLeft / (double)absRight;
-        s_SvdSqrArg = (float)ratio;
-        if (ratio == 0.0)
-            return std::sqrt(0.0 + 1.0) * (double)absRight;
-        const double ratioF = (double)s_SvdSqrArg;
-        return std::sqrt(ratioF * ratioF + 1.0) * (double)absRight;
+        const double ratio = (double)(float)(absLeft / (double)absRight);
+        return std::sqrt(ratio * ratio + 1.0) * (double)absRight;
     }
 
     // The sum is rounded to float once before the compare.
@@ -207,11 +197,6 @@ namespace
     {
         return (value < 0.0f) ? -value : value;
     }
-
-    float s_SvdMaxArg1 = 0.0f;
-    float s_SvdMaxArg2 = 0.0f;
-    int s_SvdMinArg1 = 0;
-    int s_SvdMinArg2 = 0;
 
     float& SvdCell(float* base, int row, int col)
     {
@@ -353,10 +338,9 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
                 }
             }
         }
-        s_SvdMaxArg1 = anorm;
-        s_SvdMaxArg2 = (float)(std::fabs((double)w[i]) + std::fabs((double)rv1[i]));
-        if (!(anorm > s_SvdMaxArg2))
-            anorm = s_SvdMaxArg2;
+        const float rowNorm = (float)(std::fabs((double)w[i]) + std::fabs((double)rv1[i]));
+        if (!(anorm > rowNorm))
+            anorm = rowNorm;
         i = l;
     }
 
@@ -413,9 +397,7 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
     }
 
     // Left-hand transforms into A, i from min(m, n)-1 down.
-    s_SvdMinArg1 = m_RowCount;
-    s_SvdMinArg2 = m_ColCount;
-    const int minDim = (s_SvdMinArg1 < s_SvdMinArg2) ? s_SvdMinArg1 : s_SvdMinArg2;
+    const int minDim = (m_RowCount < m_ColCount) ? m_RowCount : m_ColCount;
     i = minDim - 1;
     while (i >= 0)
     {
@@ -1497,7 +1479,7 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
         joint += 1;
     }
 
-    // A position-only SolveDls leaves the last joint's rotation out, but its trial end position
+    // A chain whose last joint does not turn leaves its rotation out, but its trial end position
     // is still needed: the last joint moves with the step of the joint above it. The original
     // reads that row as an earlier solve left it.
     if (jointIters < m_JointCount)
