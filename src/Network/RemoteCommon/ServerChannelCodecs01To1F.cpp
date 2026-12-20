@@ -220,9 +220,10 @@ CServerCreateShipPacket::CServerCreateShipPacket()
 // Retail: 0x06bf0c10
 CServerCreateShipPacket::~CServerCreateShipPacket()
 {
-    // The original also cleared DisplayName after the delete, a store the destroyed packet
-    // never read.
-    if (DisplayName != nullptr) ::operator delete(DisplayName);
+    if (DisplayName != nullptr)
+    {
+        ::operator delete(DisplayName);
+    }
     if (NameB != nullptr) ::operator delete(NameB);
     if (NameA != nullptr) ::operator delete(NameA);
 }
@@ -384,8 +385,6 @@ RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source)
         ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
     if (block == nullptr)
         return nullptr;
-    // The original also zeroed Count and the four part ids here; the stores below overwrite
-    // them before any read.
     block->IDs = nullptr;
     block->Body = source.PartIDs[COSTUME_BODY];
     block->Head = source.PartIDs[COSTUME_HEAD];
@@ -425,8 +424,6 @@ void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
         ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
     if (block == nullptr)
         return;
-    // The original also zeroed Count and the four part ids here; the stores below overwrite
-    // them before any read.
     block->IDs = nullptr;
     *out = block;
     block->Body = source->Body;

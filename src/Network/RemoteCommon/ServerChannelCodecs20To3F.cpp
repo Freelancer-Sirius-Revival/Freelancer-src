@@ -565,7 +565,6 @@ CServerSetMissionObjectivesPacket::~CServerSetMissionObjectivesPacket()
             ::operator delete(record);
         }
     }
-    // The original also cleared Objectives here; the list's own destructor frees the nodes.
 }
 
 // The packet takes ownership of the record and its flattened text.
@@ -840,7 +839,6 @@ CServerSetReputationPacket::~CServerSetReputationPacket()
         if (*it != nullptr) ::operator delete(*it);
     }
     if (DisplayName != nullptr) ::operator delete(DisplayName);
-    // The original also cleared Relations here; the list's own destructor frees the nodes.
 }
 
 // The count includes the terminator. Four bytes are allocated per wide character.
@@ -1068,7 +1066,6 @@ CServerSetGroupFeelingsPacket::~CServerSetGroupFeelingsPacket()
         if (*it != nullptr) ::operator delete(*it);
     }
     if (Name != nullptr) ::operator delete(Name);
-    // The original also cleared Relations here; the list's own destructor frees the nodes.
 }
 
 // Retail: 0x06b43920

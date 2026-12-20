@@ -102,7 +102,6 @@ CTradeResponsePacket::CTradeResponsePacket()
 // Retail: 0x06be35f0
 CTradeResponsePacket::~CTradeResponsePacket()
 {
-    // The original also cleared Data after the delete, a store the destroyed packet never read.
     ::operator delete(Data);
 }
 

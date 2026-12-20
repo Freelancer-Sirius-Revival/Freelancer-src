@@ -236,8 +236,10 @@ CCommonBufferPacketBase::CCommonBufferPacketBase(unsigned int id,
 
 CCommonBufferPacketBase::~CCommonBufferPacketBase()
 {
-    // The original also cleared Data after the delete, a store the destroyed packet never read.
-    if (OwnsData && Data != nullptr) ::operator delete(Data);
+    if (OwnsData && Data != nullptr)
+    {
+        ::operator delete(Data);
+    }
 }
 
 void CCommonBufferPacketBase::BorrowData(unsigned char* data, unsigned int size)
