@@ -480,9 +480,6 @@ namespace
             ApplyHermiteTangents(m_Knots, m_Spec->HermiteMode);
         }
 
-        int DACOM_API Slot15PersistStub(void* /*param1*/) override { return 0; }
-        int DACOM_API Slot16PersistStub(void* /*param1*/) override { return 0; }
-
     private:
         // Inserts one Hermite knot into the time-ordered knots, before the first knot whose time
         // is equal or greater.

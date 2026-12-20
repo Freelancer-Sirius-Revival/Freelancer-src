@@ -303,8 +303,6 @@ struct IParamCurve : IDAComponent
     virtual float DACOM_API WrapEvaluate(int elapsed, int period) = 0;
     virtual void DACOM_API Rebuild() = 0;
     virtual ~IParamCurve() {}
-    virtual int DACOM_API Slot15PersistStub(void* param1) = 0;
-    virtual int DACOM_API Slot16PersistStub(void* param1) = 0;
 };
 
 // Event flags for START_SOUND and START_MOTION. The motion key loop uses the

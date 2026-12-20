@@ -454,7 +454,7 @@ namespace abi
         virtual unsigned long __stdcall EstimateSize() = 0;
     };
 
-    // Only the first slots; the slots after Rebuild are not called by the tests.
+    // The tests use Release and never call the virtual destructor after Rebuild.
     struct IParamCurve : IDAComponent
     {
         virtual float __stdcall Evaluate(float t) = 0;
