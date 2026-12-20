@@ -277,7 +277,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621f880
-    Genresult DACOM_API CFXEffectObject::GetBoundingSphere(void* outSphere)
+    Genresult DACOM_API CFXEffectObject::GetBoundingSphere(BoundingSphere* outSphere)
     {
         return MergeNodeBoundsSphere(outSphere);
     }
@@ -429,9 +429,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult CFXEffectObject::MergeNodeBoundsSphere(void* outSphere)
+    Genresult CFXEffectObject::MergeNodeBoundsSphere(BoundingSphere* sphere)
     {
-        float* sphere = static_cast<float*>(outSphere);
         unsigned long sphereCount = 0;
         FXEffectNodeRec* record = m_Nodes;
         FXEffectNodeRec* const end = m_NodeCount == 0 ? m_Nodes : m_Nodes + m_NodeCount;
@@ -445,15 +444,15 @@ namespace AlchemyImpl
                 continue;
             }
 
-            float nodeSphere[4];
-            if (fx->GetBoundingSphere(nodeSphere) != GR_OK)
+            BoundingSphere nodeSphere;
+            if (fx->GetBoundingSphere(&nodeSphere) != GR_OK)
                 continue;
             ++sphereCount;
 
             // Volatile float stores keep the float rounding points.
-            const volatile float dx = (float)((double)nodeSphere[0] - sphere[0]);
-            const volatile float dy = (float)((double)nodeSphere[1] - sphere[1]);
-            const double dzWide = (double)nodeSphere[2] - sphere[2];
+            const volatile float dx = (float)((double)nodeSphere.Center.x - sphere->Center.x);
+            const volatile float dy = (float)((double)nodeSphere.Center.y - sphere->Center.y);
+            const double dzWide = (double)nodeSphere.Center.z - sphere->Center.z;
             const volatile float dz = (float)dzWide;
             const double dot = (dzWide * dz + (double)dy * dy) + (double)dx * dx;
             const volatile float dotStored = (float)dot;
@@ -465,16 +464,14 @@ namespace AlchemyImpl
             const double correction = 1.5 - (seedSquared * dot) * 0.5;
             const volatile float distance = (float)((correction * seed) * dot);
 
-            if ((double)distance + sphere[3] < nodeSphere[3])
+            if ((double)distance + sphere->Radius < nodeSphere.Radius)
             {
-                sphere[0] = nodeSphere[0];
-                sphere[1] = nodeSphere[1];
-                sphere[2] = nodeSphere[2];
-                sphere[3] = nodeSphere[3];
+                *sphere = nodeSphere;
             }
-            else if (!((double)nodeSphere[3] + distance < sphere[3]))
+            else if (!((double)nodeSphere.Radius + distance < sphere->Radius))
             {
-                const double newRadius = (((double)nodeSphere[3] + sphere[3]) + distance) * 0.5;
+                const double newRadius =
+                    (((double)nodeSphere.Radius + sphere->Radius) + distance) * 0.5;
                 // An ordered <= epsilon skips; unordered continues.
                 if (!((double)distance <= 1e-6))
                 {
@@ -482,16 +479,16 @@ namespace AlchemyImpl
                     const double normalX = (double)dx * reciprocal;
                     const volatile float normalY = (float)(reciprocal * dy);
                     const volatile float normalZ = (float)((double)dz * reciprocal);
-                    const double offset = newRadius - sphere[3];
+                    const double offset = newRadius - sphere->Radius;
                     const volatile float offsetStored = (float)offset;
                     const double shiftX = offset * normalX;
                     const double shiftY = (double)normalY * offsetStored;
                     const volatile float shiftZ = (float)((double)normalZ * offsetStored);
-                    sphere[0] = (float)(shiftX + sphere[0]);
-                    sphere[1] = (float)(shiftY + sphere[1]);
-                    sphere[2] = (float)((double)shiftZ + sphere[2]);
+                    sphere->Center.x = (float)(shiftX + sphere->Center.x);
+                    sphere->Center.y = (float)(shiftY + sphere->Center.y);
+                    sphere->Center.z = (float)((double)shiftZ + sphere->Center.z);
                 }
-                sphere[3] = (float)newRadius;
+                sphere->Radius = (float)newRadius;
             }
         }
         return sphereCount != 0 ? GR_OK : GR_GENERIC;

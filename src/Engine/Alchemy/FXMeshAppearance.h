@@ -37,7 +37,7 @@ namespace AlchemyImpl
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
 
         // Raw center/radius output.
-        Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
 
     protected:
         // The set is a CFXMeshAppearancePropertySet (AlchemyInternal.h).

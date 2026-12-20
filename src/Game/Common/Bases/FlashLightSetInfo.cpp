@@ -44,9 +44,9 @@ void FlashLightSetInfo::Destroy()
 // Retail: 0x06273c30
 void FlashLightSetInfo::Clear()
 {
-    m_ColorR = 1.0f;
-    m_ColorG = 1.0f;
-    m_ColorB = 1.0f;
+    m_Color.x = 1.0f;
+    m_Color.y = 1.0f;
+    m_Color.z = 1.0f;
     m_Scale = 2.0f;
     m_Gap = 0.1f;
     m_Blink = 0.2f;

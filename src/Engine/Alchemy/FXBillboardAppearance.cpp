@@ -34,12 +34,12 @@ namespace AlchemyImpl
 
     // Perp's distance keeps the XYZ sum in double; Rect's inline YZX sum is rounded to
     // float.
-    __declspec(noinline) void MergePerpRectBoundsSphere(float* sphere, const float* center,
-        const float& radius, PerpRectBoundsDistance distanceKind)
+    __declspec(noinline) void MergePerpRectBoundsSphere(BoundingSphere* sphere,
+        const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind)
     {
-        const double differenceZ = (double)center[2] - sphere[2];
-        const double differenceY = (double)center[1] - sphere[1];
-        const double differenceX = (double)center[0] - sphere[0];
+        const double differenceZ = (double)center.z - sphere->Center.z;
+        const double differenceY = (double)center.y - sphere->Center.y;
+        const double differenceX = (double)center.x - sphere->Center.x;
         float difference[3];
         difference[0] = (float)differenceX;
         difference[1] = (float)differenceY;
@@ -68,23 +68,23 @@ namespace AlchemyImpl
         const double distance = inverseLength * lengthSquared;
         const float roundedDistance = (float)distance;
         // Each test below takes its branch only for an ordered result.
-        if (distance + sphere[3] < radius)
+        if (distance + sphere->Radius < radius)
         {
-            std::memcpy(sphere, center, sizeof(float) * 3);
-            sphere[3] = radius;
+            sphere->Center = center;
+            sphere->Radius = radius;
             return;
         }
-        if ((double)radius + roundedDistance < sphere[3])
+        if ((double)radius + roundedDistance < sphere->Radius)
             return;
         const float newRadius = (float)(
-            (((double)radius + sphere[3]) + roundedDistance) * 0.5);
+            (((double)radius + sphere->Radius) + roundedDistance) * 0.5);
         if (!((double)roundedDistance <= 1e-6))
         {
             const double inverseDistance = 1.0 / roundedDistance;
             difference[0] = (float)(inverseDistance * difference[0]);
             difference[1] = (float)(inverseDistance * difference[1]);
             difference[2] = (float)(inverseDistance * difference[2]);
-            const float step = (float)((double)newRadius - sphere[3]);
+            const float step = (float)((double)newRadius - sphere->Radius);
             const double stepZ = (double)step * difference[2];
             const double stepY = (double)step * difference[1];
             const double stepX = (double)step * difference[0];
@@ -92,11 +92,11 @@ namespace AlchemyImpl
             offset[0] = (float)stepX;
             offset[1] = (float)stepY;
             offset[2] = (float)stepZ;
-            sphere[0] = (float)((double)offset[0] + sphere[0]);
-            sphere[1] = (float)((double)offset[1] + sphere[1]);
-            sphere[2] = (float)((double)offset[2] + sphere[2]);
+            sphere->Center.x = (float)((double)offset[0] + sphere->Center.x);
+            sphere->Center.y = (float)((double)offset[1] + sphere->Center.y);
+            sphere->Center.z = (float)((double)offset[2] + sphere->Center.z);
         }
-        sphere[3] = newRadius;
+        sphere->Radius = newRadius;
     }
 #pragma float_control(pop)
 #pragma optimize("", on)

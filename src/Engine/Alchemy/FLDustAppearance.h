@@ -17,7 +17,7 @@ namespace AlchemyImpl
         CFLDustAppearance(const char* primaryIID, const char* factoryName);
 
         Genresult DACOM_API UpdateNode(float dt) override;
-        Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
         // Draws every particle at once, in view space (no batcher branch).
         Genresult DACOM_API DrawOrEnqueue() override;

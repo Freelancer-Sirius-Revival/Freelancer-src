@@ -24,7 +24,7 @@ namespace AlchemyImpl
         // branch; only basic, rect, perp and beam queue).
         Genresult DACOM_API DrawOrEnqueue() override;
         Genresult DACOM_API UpdateNode(float dt) override;
-        Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
 
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
 

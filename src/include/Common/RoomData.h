@@ -323,8 +323,7 @@ public:
     // The [FlashlightSet] / [FlashlightLine] keys of one block (RoomData's two block readers).
     void ReadFlashLightKeys(INIReader& reader, bool acceptNumLights);
 
-    // The three colour floats read as one Vector.
-    Vector const* GetColor() const { return reinterpret_cast<Vector const*>(&m_ColorR); }
+    Vector const* GetColor() const { return &m_Color; }
     float GetScale() const { return m_Scale; }
     float GetGap() const { return m_Gap; }
     float GetBlink() const { return m_Blink; }
@@ -338,9 +337,7 @@ private:
     // The floats are the [FlashlightSet] / [FlashlightLine] keys color (or icolor / 255),
     // scale, gap, blink, endpause (ReadFlashLightKeys); only m_Mode is read by Fixup(), the
     // rest by the client's room flashlights.
-    float m_ColorR;   // 1.0f
-    float m_ColorG;   // 1.0f
-    float m_ColorB;   // 1.0f
+    Vector m_Color;   // 1.0f each
     float m_Scale;    // 2.0f
     float m_Gap;      // 0.1f
     float m_Blink;    // 0.2f

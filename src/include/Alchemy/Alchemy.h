@@ -36,6 +36,13 @@ struct ALERec8
 };
 static_assert(sizeof(ALERec8) == 8, "ALE node association");
 
+// A bounding sphere as IFxEffect::GetBoundingSphere writes it.
+struct BoundingSphere
+{
+    Vector Center;
+    float Radius;
+};
+
 struct IFxEffectArchetype : IDAComponent
 {
     virtual Genresult DACOM_API ResetRecords() = 0;
@@ -216,7 +223,7 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API DestroyNodes(unsigned long nodeClasses) = 0;
     // Forwards to every node's SetNodeLODInput.
     virtual Genresult DACOM_API SetLODInput(float lodInput) = 0;
-    virtual Genresult DACOM_API GetBoundingSphere(void* outSphere) = 0;
+    virtual Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) = 0;
     virtual Genresult DACOM_API GetBoundComponent(void** out) = 0;
     // The scalar deleting destructor's slot.
     virtual Genresult DACOM_API DestructorSlot() = 0;

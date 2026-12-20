@@ -308,13 +308,14 @@ namespace AlchemyImpl
         // otherwise the same.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-        __declspec(noinline) void MergeParticleSphere(float* out, const float* child,
+        __declspec(noinline) void MergeParticleSphere(BoundingSphere* out,
+                                                       const BoundingSphere* child,
                                                        bool inlineLength)
         {
             // Z/Y/X are calculated before the three X/Y/Z float stores.
-            const double differenceZ = (double)child[2] - out[2];
-            const double differenceY = (double)child[1] - out[1];
-            const double differenceX = (double)child[0] - out[0];
+            const double differenceZ = (double)child->Center.z - out->Center.z;
+            const double differenceY = (double)child->Center.y - out->Center.y;
+            const double differenceX = (double)child->Center.x - out->Center.x;
             float d[3];
             StoreAlchemyFpuFloat(d[0], differenceX);
             StoreAlchemyFpuFloat(d[1], differenceY);
@@ -343,16 +344,16 @@ namespace AlchemyImpl
             const double dist = ParticleInverseSqrt(lenSq) * lenSq;
             const volatile float roundedDist = (float)dist;
             // Containment only for an ordered less on the unrounded sum.
-            if (dist + out[3] < child[3])
+            if (dist + out->Radius < child->Radius)
             {
-                std::memcpy(out, child, 4 * sizeof(float));
+                *out = *child;
                 return;
             }
             // Returns only for an ordered less, using the stored distance.
-            if ((double)child[3] + roundedDist < out[3])
+            if ((double)child->Radius + roundedDist < out->Radius)
                 return;
             const float newRadius = (float)(
-                (((double)child[3] + roundedDist) + out[3]) * 0.5);
+                (((double)child->Radius + roundedDist) + out->Radius) * 0.5);
             // An ordered less-or-equal skips the shift; unordered shifts.
             if (!((double)roundedDist <= 1e-06))
             {
@@ -360,7 +361,7 @@ namespace AlchemyImpl
                 StoreAlchemyFpuFloat(d[0], inv * d[0]);
                 StoreAlchemyFpuFloat(d[1], inv * d[1]);
                 StoreAlchemyFpuFloat(d[2], inv * d[2]);
-                const float step = (float)((double)newRadius - out[3]);
+                const float step = (float)((double)newRadius - out->Radius);
                 const double productZ = (double)step * d[2];
                 const double productY = (double)step * d[1];
                 const double productX = (double)step * d[0];
@@ -368,11 +369,11 @@ namespace AlchemyImpl
                 StoreAlchemyFpuFloat(offset[0], productX);
                 StoreAlchemyFpuFloat(offset[1], productY);
                 StoreAlchemyFpuFloat(offset[2], productZ);
-                StoreAlchemyFpuFloat(out[0], (double)offset[0] + out[0]);
-                StoreAlchemyFpuFloat(out[1], (double)offset[1] + out[1]);
-                StoreAlchemyFpuFloat(out[2], (double)offset[2] + out[2]);
+                StoreAlchemyFpuFloat(out->Center.x, (double)offset[0] + out->Center.x);
+                StoreAlchemyFpuFloat(out->Center.y, (double)offset[1] + out->Center.y);
+                StoreAlchemyFpuFloat(out->Center.z, (double)offset[2] + out->Center.z);
             }
-            out[3] = newRadius;
+            out->Radius = newRadius;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -403,16 +404,15 @@ namespace AlchemyImpl
         const unsigned long flags = ParticleProps()->GetFlags();
         if ((flags & PARTICLE_FLAG_USE_DYNAMIC_ROTATION) != 0)
         {
-            float n[3];
-            std::memcpy(n, &record->Vel.x, sizeof(n));
+            Vector n = record->Vel;
             const float lenSqA = (float)(
-                ((double)n[2] * n[2] + (double)n[0] * n[0]) +
-                (double)n[1] * n[1]);
+                ((double)n.z * n.z + (double)n.x * n.x) +
+                (double)n.y * n.y);
             const double roundedNormalLength = lenSqA;
             const double invLen = ParticleInverseSqrt(roundedNormalLength);
-            StoreAlchemyFpuFloat(n[0], (double)n[0] * invLen);
-            StoreAlchemyFpuFloat(n[1], (double)n[1] * invLen);
-            const double nz = invLen * n[2];
+            StoreAlchemyFpuFloat(n.x, (double)n.x * invLen);
+            StoreAlchemyFpuFloat(n.y, (double)n.y * invLen);
+            const double nz = invLen * n.z;
             const volatile double speedZ = record->Vel.z;
             const volatile double speedY = record->Vel.y;
             const volatile double speedX = record->Vel.x;
@@ -425,10 +425,10 @@ namespace AlchemyImpl
 
             Quaternion q;
             // >= 0.99 or unordered takes the other axis.
-            if (std::fabs((double)n[1]) < 0.9900000095367432)
+            if (std::fabs((double)n.y) < 0.9900000095367432)
             {
-                const float axis[3] = {(float)nz, 0.0f, -n[0]};
-                const double half = std::acos((double)n[1]) * 0.5;
+                const float axis[3] = {(float)nz, 0.0f, -n.x};
+                const double half = std::acos((double)n.y) * 0.5;
                 const volatile float storedHalf = (float)half;
                 const float sine = (float)ComputeAlchemyFpuSine(half);
                 const float scale = (float)((double)sine / ParticleAxisLength(axis));
@@ -439,8 +439,8 @@ namespace AlchemyImpl
             }
             else
             {
-                const float axis[3] = {0.0f, (float)(-nz), n[1]};
-                const double half = std::acos((double)n[0]) * 0.5;
+                const float axis[3] = {0.0f, (float)(-nz), n.y};
+                const double half = std::acos((double)n.x) * 0.5;
                 const volatile float storedHalf = (float)half;
                 const float sine = (float)ComputeAlchemyFpuSine(half);
                 const float scale = (float)((double)sine / ParticleAxisLength(axis));
@@ -704,35 +704,35 @@ namespace AlchemyImpl
     // Every child effect's sphere (GetBoundingSphere) that answers 0 is
     // merged (MergeParticleSphere); none at all -> -1.
     // Retail: 0x0622fa10
-    Genresult DACOM_API CFXParticleAppearance::GetBoundingSphere(float* outSphere)
+    Genresult DACOM_API CFXParticleAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
         unsigned long merged = 0;
         PooledParticle* record = m_InstanceListHead;
         while (record != nullptr)
         {
             ParticleAppRecord* const r = AsParticleRecord(record);
-            float child[4];
-            if (r->LifeEffect != nullptr && r->LifeEffect->GetBoundingSphere(child) == GR_OK)
+            BoundingSphere child;
+            if (r->LifeEffect != nullptr && r->LifeEffect->GetBoundingSphere(&child) == GR_OK)
             {
                 if (merged == 0)
                 {
-                    std::memcpy(outSphere, child, sizeof(child));
+                    *outSphere = child;
                 }
                 else
                 {
-                    MergeParticleSphere(outSphere, child, false);
+                    MergeParticleSphere(outSphere, &child, false);
                 }
                 ++merged;
             }
-            if (r->DeathEffect != nullptr && r->DeathEffect->GetBoundingSphere(child) == GR_OK)
+            if (r->DeathEffect != nullptr && r->DeathEffect->GetBoundingSphere(&child) == GR_OK)
             {
                 if (merged == 0)
                 {
-                    std::memcpy(outSphere, child, sizeof(child));
+                    *outSphere = child;
                 }
                 else
                 {
-                    MergeParticleSphere(outSphere, child, true);
+                    MergeParticleSphere(outSphere, &child, true);
                 }
                 ++merged;
             }

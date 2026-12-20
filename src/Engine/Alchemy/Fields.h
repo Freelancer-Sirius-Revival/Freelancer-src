@@ -147,7 +147,7 @@ namespace AlchemyImpl
 
         CFXGravityFieldPropertySet* m_GravityPropertySet; // non-owning cache of the adopted set
         float m_Gravity;  // Eval(GravityField_Gravity) * dt
-        float m_GravityStep[3]; // the down vector in the appearance's space, from BeginField
+        Vector m_GravityStep;   // the down vector in the appearance's space, from BeginField
     };
 
     // Air field: blends every particle velocity toward a constant wind along the field's
@@ -185,7 +185,7 @@ namespace AlchemyImpl
         float m_Approach;
         float m_Magnitude;
         float m_Blend;     // min(dt * approach * 4, 1)
-        float m_WindVelocity[3];  // the wind vector in the appearance's space, from BeginField
+        Vector m_WindVelocity;    // the wind vector in the appearance's space, from BeginField
     };
 
     // Radial field: blends velocity toward a radial vector from the field origin,
@@ -221,7 +221,7 @@ namespace AlchemyImpl
         }
 
         CFXRadialFieldPropertySet* m_RadialPropertySet; // non-owning cache of the adopted set
-        float m_FieldOrigin[3];
+        Vector m_FieldOrigin;
         // Values UpdateNode stores for ApplyFieldToVel: the magnitude, the approach rate, the
         // blend and 1 / radius.
         float m_Magnitude;
@@ -306,9 +306,9 @@ namespace AlchemyImpl
         CFXCollideFieldPropertySet* m_CollidePropertySet; // non-owning cache of the adopted set
         float m_Reflect;  // Eval(CollideField_Reflectivity), this frame
         float m_UpdateDt; // the dt of the last update (ApplyFieldToVel's sweep time)
-        float m_Normal[3];       // unit plane normal
-        float m_Corner[3];       // TransformXform(m_BeginXform, (1, 0, 1))
-        float m_ScaledNormal[3]; // m_Normal * COLLIDE_NORMAL_SCALE
+        Vector m_Normal;         // unit plane normal
+        Vector m_Corner;         // TransformXform(m_BeginXform, (1, 0, 1))
+        Vector m_ScaledNormal;   // m_Normal * COLLIDE_NORMAL_SCALE
         Transform m_BeginXform;  // the field in the appearance's space; only BeginField reads it
     };
 

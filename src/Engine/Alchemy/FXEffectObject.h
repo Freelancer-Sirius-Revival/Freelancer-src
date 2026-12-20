@@ -50,7 +50,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetLODInput(float lodInput) override;
         // Combined bounding-sphere merge over the nodes' GetBoundingSphere spheres (Ritter
         // two-sphere merge). See MergeNodeBoundsSphere.
-        Genresult DACOM_API GetBoundingSphere(void* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         Genresult DACOM_API GetBoundComponent(void** out) override;
         // Only unbinds, whatever the flag; the lifetime stays with Release (factory fail
         // path).
@@ -77,11 +77,11 @@ namespace AlchemyImpl
         // nonzero or the list is exhausted. Always returns GR_OK.
         Genresult WalkNodesEnumerate(void* callback, void* context);
 
-        // Merge the captured node range's float[4] spheres.
+        // Merge the captured node range's spheres.
         // Distance uses the fast inverse square root and one Newton refinement. The float
         // stores, strict containment tests and unordered epsilon branch
         // are retained; no contributing sphere returns GR_GENERIC.
-        Genresult MergeNodeBoundsSphere(void* outSphere);
+        Genresult MergeNodeBoundsSphere(BoundingSphere* sphere);
 
         // Recursive max-duration walk over a sibling chain.
         // Per sibling: read its own duration (GetSubtreeDuration), recurse into its first

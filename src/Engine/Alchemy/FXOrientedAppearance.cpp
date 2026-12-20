@@ -79,7 +79,7 @@ namespace AlchemyImpl
     // Use the larger dimension, choosing height on an unordered comparison.
     // The tail uses the head's age and duration.
     // Retail: 0x0622bed0
-    Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(float* outSphere)
+    Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
         const PooledParticle* const head = m_InstanceListHead;
         if (head == nullptr)
@@ -97,10 +97,10 @@ namespace AlchemyImpl
             m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, firstInnerTime);
         const double firstSide = firstWidth > (double)firstHeight ? firstWidth : firstHeight;
         const double firstRadius = firstSide * firstPrimary;
-        outSphere[0] = head->Pos.x;
-        outSphere[1] = head->Pos.y;
-        outSphere[3] = (float)firstRadius;
-        outSphere[2] = head->Pos.z;
+        outSphere->Center.x = head->Pos.x;
+        outSphere->Center.y = head->Pos.y;
+        outSphere->Radius = (float)firstRadius;
+        outSphere->Center.z = head->Pos.z;
         const PooledParticle* const tail = m_InstanceListTail;
         if (head != tail)
         {
@@ -113,12 +113,12 @@ namespace AlchemyImpl
                 m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, tailInnerTime);
             const double tailSide = tailWidth > (double)tailHeight ? tailWidth : tailHeight;
             const double tailRadius = tailSide * tailPrimary;
-            float tailSphere[4];
-            tailSphere[0] = tail->Pos.x;
-            tailSphere[1] = tail->Pos.y;
-            tailSphere[3] = (float)tailRadius;
-            tailSphere[2] = tail->Pos.z;
-            MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
+            BoundingSphere tailSphere;
+            tailSphere.Center.x = tail->Pos.x;
+            tailSphere.Center.y = tail->Pos.y;
+            tailSphere.Radius = (float)tailRadius;
+            tailSphere.Center.z = tail->Pos.z;
+            MergePerpRectBoundsSphere(outSphere, tailSphere.Center, tailSphere.Radius,
                 PerpRectBoundsDistance::RECT_ROUNDED_YZX);
             const PooledParticle* particle = head->Next;
             for (; particle != tail; particle = particle->Next)
@@ -132,22 +132,18 @@ namespace AlchemyImpl
                     m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
                 const double side = width > (double)height ? width : height;
                 const double radius = side * primary;
-                float sphere[4];
-                sphere[0] = particle->Pos.x;
-                sphere[1] = particle->Pos.y;
-                sphere[3] = (float)radius;
-                sphere[2] = particle->Pos.z;
-                MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
+                BoundingSphere sphere;
+                sphere.Center.x = particle->Pos.x;
+                sphere.Center.y = particle->Pos.y;
+                sphere.Radius = (float)radius;
+                sphere.Center.z = particle->Pos.z;
+                MergePerpRectBoundsSphere(outSphere, sphere.Center, sphere.Radius,
                     PerpRectBoundsDistance::RECT_ROUNDED_YZX);
             }
         }
-        const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
-        TransformOrientedBoundsCenter(m_NodeWorldXform, worldCenter, localCenter);
-        float worldSphere[4];
-        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
-        worldSphere[3] = outSphere[3];
-        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
+        TransformOrientedBoundsCenter(m_NodeWorldXform, worldCenter, outSphere->Center);
+        outSphere->Center = worldCenter;
         return GR_OK;
     }
 

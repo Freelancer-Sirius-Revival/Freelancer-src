@@ -332,9 +332,7 @@ namespace AlchemyImpl
         IDAComponent* start = startNode;
         if (start == nullptr)
             start = g_RootNode;
-        static const float IDENTITY_XFORM12[12] = {1.f, 0.f, 0.f, 0.f, 1.f, 0.f,
-                                                   0.f, 0.f, 1.f, 0.f, 0.f, 0.f};
-        std::memcpy(&s_NodeWalkXform, IDENTITY_XFORM12, sizeof(s_NodeWalkXform));
+        TransformSetIdentity(s_NodeWalkXform);
         IGenericFx* const startFX = AsFXNode(start);
         startFX->ComposeNodeTransform(deltaBits, &s_NodeWalkXform);
         Transform* world = nullptr;

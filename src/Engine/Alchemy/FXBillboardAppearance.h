@@ -126,8 +126,8 @@ namespace AlchemyImpl
         PERP_UNROUNDED_XYZ,
         RECT_ROUNDED_YZX
     };
-    __declspec(noinline) void MergePerpRectBoundsSphere(float* sphere, const float* center,
-        const float& radius, PerpRectBoundsDistance distanceKind);
+    __declspec(noinline) void MergePerpRectBoundsSphere(BoundingSphere* sphere,
+        const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind);
     void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, int handle);
     void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform);
     void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,

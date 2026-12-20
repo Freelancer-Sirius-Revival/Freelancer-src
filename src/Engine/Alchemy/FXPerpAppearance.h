@@ -25,7 +25,7 @@ namespace AlchemyImpl
         Genresult DACOM_API FillBatchedGeometry() override;
 
         Genresult DACOM_API UpdateNode(float dt) override;
-        Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
 
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
         Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) override;

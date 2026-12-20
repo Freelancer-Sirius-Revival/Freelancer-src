@@ -41,11 +41,11 @@ namespace AlchemyImpl
         }
 
         // GetBoundingSphere merges zero-radius mesh points; each x87 float store is kept.
-        __declspec(noinline) void MergeMeshBoundsPoint(float* sphere, const float* center)
+        __declspec(noinline) void MergeMeshBoundsPoint(BoundingSphere* sphere, const Vector& center)
         {
-            const double differenceZ = (double)center[2] - sphere[2];
-            const double differenceY = (double)center[1] - sphere[1];
-            const double differenceX = (double)center[0] - sphere[0];
+            const double differenceZ = (double)center.z - sphere->Center.z;
+            const double differenceY = (double)center.y - sphere->Center.y;
+            const double differenceX = (double)center.x - sphere->Center.x;
             float difference[3];
             difference[0] = (float)differenceX;
             difference[1] = (float)differenceY;
@@ -59,23 +59,23 @@ namespace AlchemyImpl
             const double distance = inverseLength * lengthSquared;
             const float roundedDistance = (float)distance;
             // Each test below takes its branch only for an ordered result.
-            if (distance + sphere[3] < 0.0)
+            if (distance + sphere->Radius < 0.0)
             {
-                std::memcpy(sphere, center, sizeof(float) * 3);
-                sphere[3] = 0.0f;
+                sphere->Center = center;
+                sphere->Radius = 0.0f;
                 return;
             }
-            if ((double)roundedDistance + 0.0 < sphere[3])
+            if ((double)roundedDistance + 0.0 < sphere->Radius)
                 return;
             const float newRadius = (float)(
-                ((0.0 + (double)sphere[3]) + roundedDistance) * 0.5);
+                ((0.0 + (double)sphere->Radius) + roundedDistance) * 0.5);
             if (!((double)roundedDistance <= 1e-6))
             {
                 const double inverseDistance = 1.0 / roundedDistance;
                 difference[0] = (float)(inverseDistance * difference[0]);
                 difference[1] = (float)(inverseDistance * difference[1]);
                 difference[2] = (float)(inverseDistance * difference[2]);
-                const float step = (float)((double)newRadius - sphere[3]);
+                const float step = (float)((double)newRadius - sphere->Radius);
                 const double stepZ = (double)step * difference[2];
                 const double stepY = (double)step * difference[1];
                 const double stepX = (double)step * difference[0];
@@ -83,11 +83,11 @@ namespace AlchemyImpl
                 offset[0] = (float)stepX;
                 offset[1] = (float)stepY;
                 offset[2] = (float)stepZ;
-                sphere[0] = (float)((double)offset[0] + sphere[0]);
-                sphere[1] = (float)((double)offset[1] + sphere[1]);
-                sphere[2] = (float)((double)offset[2] + sphere[2]);
+                sphere->Center.x = (float)((double)offset[0] + sphere->Center.x);
+                sphere->Center.y = (float)((double)offset[1] + sphere->Center.y);
+                sphere->Center.z = (float)((double)offset[2] + sphere->Center.z);
             }
-            sphere[3] = newRadius;
+            sphere->Radius = newRadius;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -155,7 +155,7 @@ namespace AlchemyImpl
 
     // List order, point spheres, then the node transform even if empty.
     // Retail: 0x06225000
-    Genresult DACOM_API CFXMeshAppearance::GetBoundingSphere(float* outSphere)
+    Genresult DACOM_API CFXMeshAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
         unsigned long count = 0;
         PooledParticle* particle = m_InstanceListHead;
@@ -164,26 +164,23 @@ namespace AlchemyImpl
             if (count == 0)
             {
                 // The radius is written before the Z word is read.
-                outSphere[0] = particle->Pos.x;
-                outSphere[1] = particle->Pos.y;
-                outSphere[3] = 0.0f;
-                outSphere[2] = particle->Pos.z;
+                outSphere->Center.x = particle->Pos.x;
+                outSphere->Center.y = particle->Pos.y;
+                outSphere->Radius = 0.0f;
+                outSphere->Center.z = particle->Pos.z;
             }
             else
             {
-                float center[3];
-                std::memcpy(center, &particle->Pos.x, sizeof(center));
-                MergeMeshBoundsPoint(outSphere, center);
+                MergeMeshBoundsPoint(outSphere, particle->Pos);
             }
             particle = particle->Next;
             ++count;
         }
         if (g_G3DMath == nullptr)
             g_G3DMath = Create3DMathEngine();
-        const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
-        g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform, localCenter);
-        std::memcpy(outSphere, &worldCenter, sizeof(worldCenter));
+        g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform, outSphere->Center);
+        outSphere->Center = worldCenter;
         return count == 0 ? GR_GENERIC : GR_OK;
     }
 
@@ -449,8 +446,8 @@ namespace AlchemyImpl
                 particle = next;
             }
         }
-        float bounds[4];
-        GetBoundingSphere(bounds);
+        BoundingSphere bounds;
+        GetBoundingSphere(&bounds);
         return GR_OK;
     }
 

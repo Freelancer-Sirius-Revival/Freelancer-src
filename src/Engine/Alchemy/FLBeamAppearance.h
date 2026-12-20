@@ -21,7 +21,7 @@ namespace AlchemyImpl
         // The per-node update, run every frame by the IAlchemy UpdateNodes walk:
         // m_Age += dt.
         Genresult DACOM_API UpdateNode(float dt) override;
-        Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
 
         // Draw now, or queue on batch list 3 when the material batcher is on.
         Genresult DACOM_API DrawOrEnqueue() override;

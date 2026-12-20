@@ -42,7 +42,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetNodeOuterTime(float outerTime) override;
         Genresult DACOM_API SetNodeLODInput(float lodInput) override;
         // The children's bounds merged.
-        Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         // Spawn one record + life effect.
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 

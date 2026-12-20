@@ -2264,9 +2264,7 @@ namespace AlchemyImpl
     void DACOM_API CFXAnimatedTransform::Evaluate(float timeA, float timeB,
                                                   Transform* out)
     {
-        const unsigned long identityBits[12] = {
-            0x3F800000, 0, 0, 0, 0x3F800000, 0, 0, 0, 0x3F800000, 0, 0, 0};
-        std::memcpy(out, identityBits, sizeof(identityBits));
+        TransformSetIdentity(*out);
 
         if (m_ChannelFlags == CHANNEL_ALL_IDENTITY)
             return;
@@ -2290,7 +2288,7 @@ namespace AlchemyImpl
         if ((m_ChannelFlags & CHANNEL_SCALE_MASK) != CHANNEL_SCALE_MASK)
         {
             Transform scaleXform;
-            std::memcpy(&scaleXform, identityBits, sizeof(identityBits));
+            TransformSetIdentity(scaleXform);
             StoreAlchemyFpuFloat(scaleXform.rotation.e[0][0],
                                  ForwardAppearanceSingleEval(m_Children[6], timeA, timeB));
             StoreAlchemyFpuFloat(scaleXform.rotation.e[1][1],

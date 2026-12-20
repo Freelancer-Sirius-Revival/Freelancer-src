@@ -436,8 +436,9 @@ void CRoomCamera::SetTransform(Transform const* transform)
 
 // Build both planes from the viewport, then recompute them from the rounded half-angles.
 // Retail: 0x00556280
-CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
-                                 float halfFovXDeg, float zNear, float zFar)
+CRoomCamera* CRoomCamera::Create(Vector const& position, Matrix const& orientation,
+                                 Rect const& viewport, float halfFovXDeg, float zNear,
+                                 float zFar)
 {
     const ViewRect edges = RectToViewRect(viewport);
     CRoomCamera* cam = new CRoomCamera(edges);
@@ -485,23 +486,20 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
     cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
     cam->m_ZFar = zFar;
 
-    cam->SetPosition(reinterpret_cast<Vector const*>(posOrient12));
-    cam->SetOrientation(reinterpret_cast<Matrix const*>(posOrient12 + 3));
+    cam->SetPosition(&position);
+    cam->SetOrientation(&orientation);
     return cam;
 }
 
 // Retail: 0x00556be0
 CRoomCamera* RoomCameraCreate()
 {
-    float posOrient[12];
-    for (int index = 0; index < 12; ++index)
-        posOrient[index] = 0.0f;
-    posOrient[3] = 1.0f;
-    posOrient[7] = 1.0f;
-    posOrient[11] = 1.0f;
+    const Vector position = {0.0f, 0.0f, 0.0f};
+    Matrix orientation;
+    MatrixSetIdentity(orientation);
     const Rect viewport(0, 0, (int)g_RenderSurfaceWidth,
                         (int)g_RenderSurfaceHeight);
-    return CRoomCamera::Create(posOrient, viewport, 35.0f, 0.25f, 1000000.0f);
+    return CRoomCamera::Create(position, orientation, viewport, 35.0f, 0.25f, 1000000.0f);
 }
 
 // Retail: 0x00556ca0

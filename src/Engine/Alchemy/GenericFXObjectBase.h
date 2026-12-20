@@ -240,7 +240,7 @@ namespace AlchemyImpl
         }
         // For every node that has no sphere: GR_NOT_IMPLEMENTED, nothing written. Every
         // appearance overrides it.
-        Genresult DACOM_API GetBoundingSphere(float* /*OutSphere*/) override
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* /*outSphere*/) override
         {
             return GR_NOT_IMPLEMENTED;
         }

@@ -14,17 +14,6 @@
 #include "Common/MiscUtil.h"
 #include "Common/Graphics/VisEffectArch.h"
 
-// Types and helpers local to this file.
-namespace
-{
-    // What the effect's GetBoundingSphere writes: the centre, then the radius.
-    struct BoundingSphere
-    {
-        Vector Center;
-        float Radius;
-    };
-} // namespace
-
 // Attach the effect under the Alchemy root and retain its visual archetype until Destroy.
 // Retail: 0x00557360
 bool FLightsCameraParticles::Create(VisEffectArch* vis)

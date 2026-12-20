@@ -28,7 +28,7 @@ namespace AlchemyImpl
         Genresult DACOM_API FillBatchedGeometry() override;
 
         Genresult DACOM_API UpdateNode(float dt) override;
-        Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
+        Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         // Fixed unsupported result, no side effects.
         Genresult DACOM_API Pad42() override { return GR_NOT_IMPLEMENTED; }
 

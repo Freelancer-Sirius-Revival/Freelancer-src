@@ -422,9 +422,9 @@ namespace AlchemyImpl
         // value), hence the name. The setter is reached from IFxEffect::SetLODInput.
         virtual Genresult DACOM_API GetNodeLODInput(float* out) = 0;
         virtual Genresult DACOM_API SetNodeLODInput(float lodInput) = 0;
-        // Writes the sphere as four floats: centre x, y, z, then the radius. Every appearance
-        // body writes all four; CFXEffectObject merges the spheres of its nodes.
-        virtual Genresult DACOM_API GetBoundingSphere(float* outSphere) = 0;
+        // Writes the node's sphere. Every appearance body writes centre and radius;
+        // CFXEffectObject merges the spheres of its nodes.
+        virtual Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) = 0;
         // "Is an appearance / emitter / field": three bytes of the node block. The node-base
         // initialisation zeroes all three; the shared appearance init, the three emitter
         // constructors and the seven field constructors each set one. IFxEffect::IsFinished

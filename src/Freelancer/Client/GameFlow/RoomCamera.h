@@ -64,9 +64,9 @@ public:
     // One edge of m_Viewport (GetViewport is the ICamera slot).
     int GetViewportEdge(int index) const { return m_Viewport[index]; }
 
-    // posOrient12 is position (3) then orientation (9), as RoomCameraCreate lays it out.
-    static CRoomCamera* Create(float const* posOrient12, Rect const& viewport,
-                               float halfFovXDeg, float zNear, float zFar);
+    static CRoomCamera* Create(Vector const& position, Matrix const& orientation,
+                               Rect const& viewport, float halfFovXDeg, float zNear,
+                               float zFar);
     // Setters for the Thorn control callbacks: the horizontal half-angle (the aspect comes
     // from the live viewport), zNear (then both planes rebuilt from the stored half-angles),
     // zFar.

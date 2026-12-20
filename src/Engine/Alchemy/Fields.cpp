@@ -252,9 +252,9 @@ namespace AlchemyImpl
     CFXGravityField::CFXGravityField(const char* primaryIID, const char* factoryName)
         : CGenericFXObjectBase(primaryIID, factoryName), m_GravityPropertySet(nullptr), m_Gravity(0.0f)
     {
-        m_GravityStep[0] = 0.0f;
-        m_GravityStep[1] = 0.0f;
-        m_GravityStep[2] = 0.0f;
+        m_GravityStep.x = 0.0f;
+        m_GravityStep.y = 0.0f;
+        m_GravityStep.z = 0.0f;
     }
 
     CFXGravityField::~CFXGravityField()
@@ -321,16 +321,16 @@ namespace AlchemyImpl
         CI3DMathEngine* math = Shared3DMath();
         Vector result;
         math->Rotate(result, xform, source);
-        std::memcpy(m_GravityStep, &result, sizeof(result));
+        m_GravityStep = result;
     }
 
     // Retail: 0x06224160
     void DACOM_API CFXGravityField::ApplyFieldToVel(float* posVel6, float* /*Age*/)
     {
         float* vel = posVel6 + 3;
-        vel[0] += m_GravityStep[0];
-        vel[1] += m_GravityStep[1];
-        vel[2] += m_GravityStep[2];
+        vel[0] += m_GravityStep.x;
+        vel[1] += m_GravityStep.y;
+        vel[2] += m_GravityStep.z;
     }
 
     // ---- CFXAirField -------------------------------------------------------
@@ -340,9 +340,9 @@ namespace AlchemyImpl
           m_Approach(0.0f), m_Magnitude(0.0f),
           m_Blend(0.0f)
     {
-        m_WindVelocity[0] = 0.0f;
-        m_WindVelocity[1] = 0.0f;
-        m_WindVelocity[2] = 0.0f;
+        m_WindVelocity.x = 0.0f;
+        m_WindVelocity.y = 0.0f;
+        m_WindVelocity.z = 0.0f;
     }
 
     CFXAirField::~CFXAirField()
@@ -365,7 +365,7 @@ namespace AlchemyImpl
         CFXAirField* const node = new CFXAirField(m_PrimaryIID, m_FactoryName);
         node->InitNodeFromArchetype(this);
         node->m_AirPropertySet = m_AirPropertySet;
-        std::memcpy(node->m_WindVelocity, m_WindVelocity, sizeof(m_WindVelocity));
+        node->m_WindVelocity = m_WindVelocity;
         *out = node;
         return GR_OK;
     }
@@ -416,7 +416,7 @@ namespace AlchemyImpl
         CI3DMathEngine* math = Shared3DMath();
         Vector result;
         math->Rotate(result, xform, source);
-        std::memcpy(m_WindVelocity, &result, sizeof(result));
+        m_WindVelocity = result;
     }
 
     // Retail: 0x06214b80
@@ -433,9 +433,9 @@ namespace AlchemyImpl
           m_Magnitude(0.0f), m_Approach(0.0f),
           m_Blend(0.0f), m_DistScale(0.0f)
     {
-        m_FieldOrigin[0] = 0.0f;
-        m_FieldOrigin[1] = 0.0f;
-        m_FieldOrigin[2] = 0.0f;
+        m_FieldOrigin.x = 0.0f;
+        m_FieldOrigin.y = 0.0f;
+        m_FieldOrigin.z = 0.0f;
     }
 
     CFXRadialField::~CFXRadialField()
@@ -526,7 +526,7 @@ namespace AlchemyImpl
         Vector transformedOrigin;
         math->TransformXform(transformedOrigin,
             xform, origin);
-        std::memcpy(m_FieldOrigin, &transformedOrigin, sizeof(transformedOrigin));
+        m_FieldOrigin = transformedOrigin;
     }
 
     // Blend toward a radial velocity. The attenuation ramp takes the distance in units of radius.
@@ -536,9 +536,9 @@ namespace AlchemyImpl
         float* vel = posVel6 + 3;
         // dx, dy are stored as float; dz is stored too, but the unrounded difference stays
         // in double and multiplies the stored float.
-        const float dx = m_FieldOrigin[0] - posVel6[0];
-        const float dy = m_FieldOrigin[1] - posVel6[1];
-        const double dzExt = (double)m_FieldOrigin[2] - posVel6[2];
+        const float dx = m_FieldOrigin.x - posVel6[0];
+        const float dy = m_FieldOrigin.y - posVel6[1];
+        const double dzExt = (double)m_FieldOrigin.z - posVel6[2];
         const float dz = (float)dzExt;
         // Summed in the order z, x, y, all in the FPU.
         const double distExt =
@@ -672,12 +672,9 @@ namespace AlchemyImpl
         : CGenericFXObjectBase(primaryIID, factoryName), m_CollidePropertySet(nullptr),
           m_Reflect(0.0f), m_UpdateDt(0.0f)
     {
-        for (unsigned long index = 0; index < 3; ++index)
-        {
-            m_Normal[index] = 0.0f;
-            m_Corner[index] = 0.0f;
-            m_ScaledNormal[index] = 0.0f;
-        }
+        m_Normal = {0.0f, 0.0f, 0.0f};
+        m_Corner = {0.0f, 0.0f, 0.0f};
+        m_ScaledNormal = {0.0f, 0.0f, 0.0f};
         TransformSetIdentity(m_BeginXform);
     }
 
@@ -764,24 +761,24 @@ namespace AlchemyImpl
         Vector rotatedNormal;
         math->Rotate(rotatedNormal, m_BeginXform,
                      normalSource);
-        std::memcpy(m_Normal, &rotatedNormal, sizeof(rotatedNormal));
+        m_Normal = rotatedNormal;
         // The length stays in the FPU. No zero-length guard.
-        const double lengthSq = (double)m_Normal[0] * m_Normal[0] +
-                                (double)m_Normal[1] * m_Normal[1] +
-                                (double)m_Normal[2] * m_Normal[2];
+        const double lengthSq = (double)m_Normal.x * m_Normal.x +
+                                (double)m_Normal.y * m_Normal.y +
+                                (double)m_Normal.z * m_Normal.z;
         const double invLength = 1.0 / ComputeAlchemyFpuSquareRoot(lengthSq);
-        StoreAlchemyFpuFloat(m_Normal[0], invLength * m_Normal[0]);
-        StoreAlchemyFpuFloat(m_Normal[1], invLength * m_Normal[1]);
-        StoreAlchemyFpuFloat(m_Normal[2], invLength * m_Normal[2]);
+        StoreAlchemyFpuFloat(m_Normal.x, invLength * m_Normal.x);
+        StoreAlchemyFpuFloat(m_Normal.y, invLength * m_Normal.y);
+        StoreAlchemyFpuFloat(m_Normal.z, invLength * m_Normal.z);
         const Vector cornerSource = { 1.0f, 0.0f, 1.0f };
         math = Shared3DMath();
         Vector transformedCorner;
         math->TransformXform(transformedCorner, m_BeginXform,
                              cornerSource);
-        std::memcpy(m_Corner, &transformedCorner, sizeof(transformedCorner));
-        m_ScaledNormal[0] = m_Normal[0] * COLLIDE_NORMAL_SCALE;
-        m_ScaledNormal[1] = m_Normal[1] * COLLIDE_NORMAL_SCALE;
-        m_ScaledNormal[2] = m_Normal[2] * COLLIDE_NORMAL_SCALE;
+        m_Corner = transformedCorner;
+        m_ScaledNormal.x = m_Normal.x * COLLIDE_NORMAL_SCALE;
+        m_ScaledNormal.y = m_Normal.y * COLLIDE_NORMAL_SCALE;
+        m_ScaledNormal.z = m_Normal.z * COLLIDE_NORMAL_SCALE;
     }
 
     // Sweep from a point five units along the normal to the particle's predicted position.
@@ -793,34 +790,34 @@ namespace AlchemyImpl
         // scalars stay in double and are summed in z, y, x order.
         float* pos = posVel6;
         float* vel = posVel6 + 3;
-        const float* n = m_Normal;
+        const Vector& n = m_Normal;
 
-        const float start[3] = { pos[0] + m_ScaledNormal[0], pos[1] + m_ScaledNormal[1],
-                                 pos[2] + m_ScaledNormal[2] };
-        const float startOffset[3] = { start[0] - m_Corner[0], start[1] - m_Corner[1],
-                                       start[2] - m_Corner[2] };
+        const float start[3] = { pos[0] + m_ScaledNormal.x, pos[1] + m_ScaledNormal.y,
+                                 pos[2] + m_ScaledNormal.z };
+        const float startOffset[3] = { start[0] - m_Corner.x, start[1] - m_Corner.y,
+                                       start[2] - m_Corner.z };
         // An ordered startDistance < 0 exits; equal and unordered go on.
-        const double startDistance = ((double)startOffset[2] * n[2] + (double)startOffset[1] * n[1]) +
-                                     (double)startOffset[0] * n[0];
+        const double startDistance = ((double)startOffset[2] * n.z + (double)startOffset[1] * n.y) +
+                                     (double)startOffset[0] * n.x;
         if (startDistance < 0.0)
             return;
         const float roundedStart = (float)startDistance;
 
         const float dt = m_UpdateDt;
         const float step[3] = { dt * vel[0], dt * vel[1], dt * vel[2] };
-        const double normalStep = ((double)step[2] * n[2] + (double)step[1] * n[1]) +
-                                  (double)step[0] * n[0];
+        const double normalStep = ((double)step[2] * n.z + (double)step[1] * n.y) +
+                                  (double)step[0] * n.x;
         if (normalStep < 0.0)
             return;
 
-        const float sweep[3] = { step[0] - m_ScaledNormal[0], step[1] - m_ScaledNormal[1],
-                                 step[2] - m_ScaledNormal[2] };
+        const float sweep[3] = { step[0] - m_ScaledNormal.x, step[1] - m_ScaledNormal.y,
+                                 step[2] - m_ScaledNormal.z };
         const float end[3] = { sweep[0] + start[0], sweep[1] + start[1], sweep[2] + start[2] };
-        const float endOffset[3] = { end[0] - m_Corner[0], end[1] - m_Corner[1],
-                                     end[2] - m_Corner[2] };
+        const float endOffset[3] = { end[0] - m_Corner.x, end[1] - m_Corner.y,
+                                     end[2] - m_Corner.z };
         // <= 0 or unordered goes on.
-        const double endDistance = ((double)endOffset[2] * n[2] + (double)endOffset[1] * n[1]) +
-                                   (double)endOffset[0] * n[0];
+        const double endDistance = ((double)endOffset[2] * n.z + (double)endOffset[1] * n.y) +
+                                   (double)endOffset[0] * n.x;
         if (endDistance > 0.0)
             return;
 
@@ -845,10 +842,10 @@ namespace AlchemyImpl
                                (float)(invSpeed * vel[2]) };
         // Reflection: a copy of n scaled by k, minus dir.
         const double dotDirN =
-            ((double)dir[2] * n[2] + (double)dir[1] * n[1]) +
-            (double)dir[0] * n[0];
+            ((double)dir[2] * n.z + (double)dir[1] * n.y) +
+            (double)dir[0] * n.x;
         const float k = (float)(dotDirN + dotDirN);
-        float reflected[3] = { k * n[0], k * n[1], k * n[2] };
+        float reflected[3] = { k * n.x, k * n.y, k * n.z };
         reflected[0] = reflected[0] - dir[0];
         reflected[1] = reflected[1] - dir[1];
         reflected[2] = reflected[2] - dir[2];

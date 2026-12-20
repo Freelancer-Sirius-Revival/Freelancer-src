@@ -117,24 +117,24 @@ namespace AlchemyImpl
         // squared distance to float before the distance is taken.
         #pragma optimize("", off)
         #pragma float_control(except, on, push)
-        __declspec(noinline) void StoreBeamBoundsSphere(float* sphere,
+        __declspec(noinline) void StoreBeamBoundsSphere(BoundingSphere* sphere,
             const PooledParticle* particle, const double& frame, const float& primary)
         {
             const double product = frame * primary;
-            sphere[0] = particle->Pos.x;
-            sphere[1] = particle->Pos.y;
+            sphere->Center.x = particle->Pos.x;
+            sphere->Center.y = particle->Pos.y;
             const double radius = product * 0.5;
-            sphere[2] = particle->Pos.z;
-            StoreAlchemyFpuFloat(sphere[3], radius);
+            sphere->Center.z = particle->Pos.z;
+            StoreAlchemyFpuFloat(sphere->Radius, radius);
         }
 
         // Only the tail uses the unrounded squared distance in the inverse square root step.
-        __declspec(noinline) void MergeBeamBoundsSphere(float* sphere, const float* center,
-            const float& radius, PerpRectBoundsDistance distanceKind)
+        __declspec(noinline) void MergeBeamBoundsSphere(BoundingSphere* sphere,
+            const Vector& center, const float& radius, PerpRectBoundsDistance distanceKind)
         {
-            const double differenceZ = (double)center[2] - sphere[2];
-            const double differenceY = (double)center[1] - sphere[1];
-            const double differenceX = (double)center[0] - sphere[0];
+            const double differenceZ = (double)center.z - sphere->Center.z;
+            const double differenceY = (double)center.y - sphere->Center.y;
+            const double differenceX = (double)center.x - sphere->Center.x;
             float difference[3];
             StoreAlchemyFpuFloat(difference[0], differenceX);
             StoreAlchemyFpuFloat(difference[1], differenceY);
@@ -167,23 +167,23 @@ namespace AlchemyImpl
             float roundedDistance;
             StoreAlchemyFpuFloat(roundedDistance, distance);
             // Each test below takes its branch only for an ordered result.
-            if (distance + sphere[3] < radius)
+            if (distance + sphere->Radius < radius)
             {
-                std::memcpy(sphere, center, sizeof(float) * 3);
-                sphere[3] = radius;
+                sphere->Center = center;
+                sphere->Radius = radius;
                 return;
             }
-            if ((double)radius + roundedDistance < sphere[3])
+            if ((double)radius + roundedDistance < sphere->Radius)
                 return;
             const float newRadius = (float)(
-                (((double)radius + sphere[3]) + roundedDistance) * 0.5);
+                (((double)radius + sphere->Radius) + roundedDistance) * 0.5);
             if (!((double)roundedDistance <= 1e-6))
             {
                 const double inverseDistance = 1.0 / roundedDistance;
                 StoreAlchemyFpuFloat(difference[0], inverseDistance * difference[0]);
                 StoreAlchemyFpuFloat(difference[1], inverseDistance * difference[1]);
                 StoreAlchemyFpuFloat(difference[2], inverseDistance * difference[2]);
-                const float step = (float)((double)newRadius - sphere[3]);
+                const float step = (float)((double)newRadius - sphere->Radius);
                 const double stepZ = (double)step * difference[2];
                 const double stepY = (double)step * difference[1];
                 const double stepX = (double)step * difference[0];
@@ -191,11 +191,11 @@ namespace AlchemyImpl
                 StoreAlchemyFpuFloat(offset[0], stepX);
                 StoreAlchemyFpuFloat(offset[1], stepY);
                 StoreAlchemyFpuFloat(offset[2], stepZ);
-                StoreAlchemyFpuFloat(sphere[0], (double)offset[0] + sphere[0]);
-                StoreAlchemyFpuFloat(sphere[1], (double)offset[1] + sphere[1]);
-                StoreAlchemyFpuFloat(sphere[2], (double)offset[2] + sphere[2]);
+                StoreAlchemyFpuFloat(sphere->Center.x, (double)offset[0] + sphere->Center.x);
+                StoreAlchemyFpuFloat(sphere->Center.y, (double)offset[1] + sphere->Center.y);
+                StoreAlchemyFpuFloat(sphere->Center.z, (double)offset[2] + sphere->Center.z);
             }
-            sphere[3] = newRadius;
+            sphere->Radius = newRadius;
         }
         #pragma float_control(pop)
         #pragma optimize("", on)
@@ -205,7 +205,7 @@ namespace AlchemyImpl
     // particle list with the beam radius, and the peeled tail pass at the first particle's t.
     #pragma float_control(except, on, push)
     // Retail: 0x062050c0
-    Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(float* outSphere)
+    Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
         const PooledParticle* const head = m_InstanceListHead;
         if (head == nullptr)
@@ -227,9 +227,9 @@ namespace AlchemyImpl
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailTime));
             const double tailFrame = ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, tailTime);
-            float tailSphere[4];
-            StoreBeamBoundsSphere(tailSphere, tail, tailFrame, tailPrimary);
-            MergeBeamBoundsSphere(outSphere, tailSphere, tailSphere[3],
+            BoundingSphere tailSphere;
+            StoreBeamBoundsSphere(&tailSphere, tail, tailFrame, tailPrimary);
+            MergeBeamBoundsSphere(outSphere, tailSphere.Center, tailSphere.Radius,
                 PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
             const PooledParticle* particle = head->Next;
             for (; particle != tail; particle = particle->Next)
@@ -239,19 +239,15 @@ namespace AlchemyImpl
                     m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, time));
                 const double particleFrame = ForwardAppearanceSingleEval(
                     m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, time);
-                float sphere[4];
-                StoreBeamBoundsSphere(sphere, particle, particleFrame, particlePrimary);
-                MergeBeamBoundsSphere(outSphere, sphere, sphere[3],
+                BoundingSphere sphere;
+                StoreBeamBoundsSphere(&sphere, particle, particleFrame, particlePrimary);
+                MergeBeamBoundsSphere(outSphere, sphere.Center, sphere.Radius,
                     PerpRectBoundsDistance::RECT_ROUNDED_YZX);
             }
         }
-        const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
-        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, localCenter);
-        float worldSphere[4];
-        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
-        worldSphere[3] = outSphere[3];
-        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
+        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, outSphere->Center);
+        outSphere->Center = worldCenter;
         return GR_OK;
     }
     #pragma float_control(pop)
