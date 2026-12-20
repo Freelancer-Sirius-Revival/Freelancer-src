@@ -185,8 +185,6 @@ void ArchGroup::Destroy()
     if (m_Arch->Separable && m_RootIndex != INVALID_INSTANCE_INDEX)
     {
         AttachDamageObjs(m_Owner, ParentDamageObjs());
-        // The result is not used.
-        (void)DALib::g_Engine->GetInstanceParent(m_RootIndex);
 
         if (m_Fate == DamageEntry::SubObjFate::SEPARATED)
         {
@@ -602,13 +600,11 @@ ArchGroupManager::ArchGroupManager()
     : m_Owner(nullptr)
     , m_TreeAllocator(0)
     , m_TreeCompare(0)
-    , m_Groups(nullptr)
+    , m_Groups(new std::map<unsigned short, ArchGroup*>())
     , m_TreeNilSlot(0)
     , m_TreeMulti(false)
     , m_Count(0)
 {
-    // m_TreeAllocator and m_TreeCompare start at zero.
-    m_Groups = new std::map<unsigned short, ArchGroup*>();
 }
 
 // Retail: 0x062a1230
@@ -624,8 +620,6 @@ ArchGroupManager::~ArchGroupManager()
               __FILE__, __LINE__, "CArchGroupList: Destructing with ArchGroups still present");
     }
     delete m_Groups;
-    m_Groups = nullptr;
-    m_Count = 0;
 }
 
 // The ArchGroup* values are copied shallowly.

@@ -56,7 +56,6 @@ namespace
     std::list<CObject*> s_ClassLists[LIST_COUNT];
     std::list<CObject*>* s_FindList = nullptr;
     std::list<CObject*>::iterator s_FindNextIt;
-    bool s_FindActive = false;
 
     // The class -> list switch at the head of Count / Find / FindFirst: exactly the
     // eleven concrete classes own a list; any other value (0, CLASS_SIMPLE, CLASS_EQ_OBJ, ...) has
@@ -101,7 +100,7 @@ namespace
             if (*it != object)
                 continue;
 
-            if (s_FindActive && s_FindList == list && s_FindNextIt == it)
+            if (s_FindList == list && s_FindNextIt == it)
                 ++s_FindNextIt;
             list->erase(it);
             return;
@@ -429,16 +428,11 @@ CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
 // Retail: 0x062aec90
 CObject* __cdecl CObject::FindFirst(Class objectClass)
 {
-    // The list and the cursor are remembered for FindNext. s_FindActive mirrors "list
-    // non-null" for RemoveFromClassList.
+    // The list and the cursor are remembered for FindNext.
     s_FindList = ListForClass(objectClass);
     if (s_FindList == nullptr)
-    {
-        s_FindActive = false;
         return nullptr;
-    }
     s_FindNextIt = s_FindList->begin();
-    s_FindActive = true;
     if (s_FindNextIt == s_FindList->end())
         return nullptr;
     CObject* obj = *s_FindNextIt;
@@ -449,7 +443,7 @@ CObject* __cdecl CObject::FindFirst(Class objectClass)
 // Retail: 0x062aee20
 CObject* __cdecl CObject::FindNext()
 {
-    if (!s_FindActive || s_FindList == nullptr)
+    if (s_FindList == nullptr)
         return nullptr;
     if (s_FindNextIt == s_FindList->end())
         return nullptr;

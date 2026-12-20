@@ -105,7 +105,6 @@ namespace
 // Retail: 0x062afda0
 CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* baseObj, int dockPortIndex)
     : m_BaseObj(baseObj)
-    , m_BaseType(0)
     , m_DockPortIndex(dockPortIndex)
     , m_LaunchElapsed(0.0f)
     , m_NoDockingCamera(false)
@@ -248,7 +247,6 @@ bool CLaunchAction::Update(float /*dt*/)
 
     if (ship == nullptr)
     {
-        m_UpdateComplete = true;
         return false;
     }
 
@@ -410,26 +408,16 @@ Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix co
 
 CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration)
     : m_JumpElapsed(0.0f)
-    , m_JumpDuration(0.0f)
-    , m_JumpApproachDistance(0.0f)
-    , m_JumpOrient(1.0f, 0.0f, 0.0f,
-                 0.0f, 1.0f, 0.0f,
-                 0.0f, 0.0f, 1.0f)
+    , m_JumpDuration(duration)
+    , m_JumpApproachDistance(duration * s_ArrivalGlidePerSecond)
+    , m_JumpOrient(orient)
+    , m_JumpPos(pos)
     , m_JumpComplete(false)
 {
-    m_JumpPos.x = 0.0f;
-    m_JumpPos.y = 0.0f;
-    m_JumpPos.z = 0.0f;
-
     m_ShipWatcher.Set(jumpObj);
 
     IObjRW* const watched = WatchedObject(m_ShipWatcher);
     CObject* target = const_cast<CObject*>(watched->Cobject());
-
-    m_JumpPos = pos;
-    m_JumpOrient = orient;
-    m_JumpDuration = duration;
-    m_JumpApproachDistance = duration * s_ArrivalGlidePerSecond;
 
     CShip* targetShip = ObjectCast<CShip>(target, CObject::CLASS_SHIP);
     targetShip->EnableCollisionsR(false);

@@ -671,10 +671,6 @@ namespace
 // Retail: 0x062b7ff0
 bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& parms)
 {
-    // The reader state is saved and not restored.
-    INIReader::State savedState;
-    reader.GetState(savedState);
-
     outArch = nullptr;
     IDString loadoutID;
     loadoutID.Clear();
@@ -907,7 +903,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
     // Default: the archetype's loadout.
     if (loadoutID.IsEmpty())
         loadoutID.ID = outArch->Loadout.ID;
-    if (!loadoutID.IsEmpty() && loadoutID.ID != 0)
+    if (!loadoutID.IsEmpty())
     {
         Loadout::Map const* const loadoutMap = Loadout::Get(loadoutID.ID);
         if (loadoutMap != nullptr)

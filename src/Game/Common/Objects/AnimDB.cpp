@@ -86,7 +86,8 @@ static int s_FreeCount = 0;
 // Internal helpers
 // ============================================================================
 
-// Reuse a live entry from the pool when possible. Its member list has already been cleared.
+// Reuse a live entry from the pool when possible. Its member list has already been cleared;
+// Add sets every other field.
 // Retail: 0x0627f210
 static AnimEntry* AllocEntry()
 {
@@ -101,11 +102,6 @@ static AnimEntry* AllocEntry()
     {
         entry = new AnimEntry();
     }
-    entry->Next = nullptr;
-    entry->Prev = nullptr;
-    entry->Channel = nullptr;
-    entry->Sub.Root = nullptr;
-    entry->Sub.Members.clear();
     return entry;
 }
 
@@ -114,8 +110,6 @@ static void FreeEntry(AnimEntry* entry)
     // entry must be a live node. The embedded sub-list is emptied before the node is
     // recycled.
     entry->Sub.Members.clear();
-    entry->Channel = nullptr;
-    entry->Sub.Root = nullptr;
     if (s_FreeCount < INT_MAX)
     {
         entry->Next = s_FreeList;

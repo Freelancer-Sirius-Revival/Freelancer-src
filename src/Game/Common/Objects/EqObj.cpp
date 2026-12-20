@@ -40,7 +40,6 @@ namespace
     const int ATTACHED_NO_SHIELD_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
                                       EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
                                       EQUIP_TYPE_CLOAK;
-    static_assert(ATTACHED_NO_SHIELD_MASK == 0x1ee0, "the 0x1ee0 traverser mask");
 
     // The GetTotal* walks count the cloaking device.
     bool s_CloakCountsInTotalHitPoints = true;
@@ -736,8 +735,6 @@ ObjActivateResult CEqObj::Activate(bool on, unsigned dockIndex)
 {
     // dockIndex is bounded by the archetype's docking spheres, from which InitDockingPoints
     // builds m_DockingPoints 1:1.
-    if (dockIndex == 0xffffffff)
-        return OBJ_ACTIVATE_FAILED;
     Archetype::CEqObjArchetype const* arch = Eqobjarch();
     if (dockIndex >= arch->DockingSpheres.size())
         return OBJ_ACTIVATE_FAILED;
@@ -938,7 +935,7 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
     // hardpointIndex selects one of the archetype's docking spheres; an invalid index, or a
     // hardpoint the model does not have, takes the fallback below.
     Archetype::CEqObjArchetype* arch = Eqobjarch();
-    if (hardpointIndex != -1 && (unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
+    if ((unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
     {
         char const* hpName = arch->DockingSpheres[(unsigned)hardpointIndex].HardpointName.c_str();
         if (HardpointPosition(this->m_EngineInstanceID, hpName, &outPos, &outOrient))

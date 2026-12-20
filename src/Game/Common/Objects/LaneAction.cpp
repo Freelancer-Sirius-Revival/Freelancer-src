@@ -90,11 +90,6 @@ CLaneAction::CLaneAction(IObjInspect const* entranceRing, IObjInspect const* sec
 {
     m_EntryPathPos = Vector{ 0.0f, 0.0f, 0.0f };
     memset(&m_EntryOrient, 0, sizeof(m_EntryOrient));
-
-    MatrixSetIdentity(m_LegStartXform.Orient);
-    m_LegStartXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
-    MatrixSetIdentity(m_LegEndXform.Orient);
-    m_LegEndXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
     TransformSetIdentity(m_LanePose);
 
     m_TradelaneObjWatcher.Set(traveller);
@@ -107,11 +102,8 @@ CLaneAction::CLaneAction(IObjInspect const* entranceRing, IObjInspect const* sec
     BuildRingTransform(entranceRing, m_LegStartXform);
     BuildRingTransform(secondRing, m_LegEndXform);
 
-    m_LaneState = LANE_STOPPED;
     m_TurnOnExit = false;
     m_SecondsInLane = 0.0f;
-    m_SpeedFraction = 0.0f;
-    m_ExitTargetFraction = 0.0f;
     m_ExitStartFraction = 0.0f;
 
     InitializeApproach(midLane);
@@ -160,7 +152,6 @@ void CLaneAction::Stop(bool skipStopTradelane)
             if (!skipStopTradelane)
                 rw->StopTradelane();
 
-            (void)rw->Cobject();               // result dropped
             rw->SetThrottle(1.0f);
         }
     }
@@ -171,9 +162,6 @@ void CLaneAction::Stop(bool skipStopTradelane)
 // Retail: 0x062c1880
 void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform)
 {
-    // The traveller's GetOrientation is called and its result dropped.
-    (void)TradelaneObj()->GetOrientation();
-
     outXform.Ring = ring;
 
     Vector hpPos;

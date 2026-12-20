@@ -145,11 +145,6 @@ namespace
         return (seed >> LCG_OUTPUT_SHIFT) & RAND_MAX;
     }
 
-    // Flag that starts true and is never written; gates AsteroidSystem::Update's observer scan
-    // (re-read per candidate). Its siblings s_AsteroidGridSearch / s_AsteroidAheadSearch are in
-    // AsteroidField.cpp.
-    bool s_AsteroidObserverScan = true;
-
     // The system registry, keyed by system id.
     std::map<unsigned, AsteroidSystem> s_AsteroidSystems;
 } // namespace
@@ -322,9 +317,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         // The record is reset every iteration through CreateParms' default member
         // initialisers; the CAsteroid-specific fields are set below.
         CAsteroid::CreateParms parms;
-        parms.MarkedByPlayerID = 0;
         // CAsteroid::Init copies CubeID to m_CubeID.
-        parms.AsteroidID = 0;
         parms.CubeID = CubeID;
 
         // The rock's offset from the cube centre.
@@ -444,7 +437,6 @@ AsteroidSystem::AsteroidSystem()
 // Retail: 0x062a42b0
 AsteroidSystem::~AsteroidSystem()
 {
-    SystemID = 0;
     for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
         (*it)->Release();
 }
@@ -467,12 +459,12 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
     for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
         (*it)->FlushChanges();
 
-    // Observer scan, re-tested against s_AsteroidObserverScan before every candidate.
+    // Observer scan.
     {
         // The IObjDB::GetNext cursor, built once.
         ObjDBCursor cursor(OBJ_SHIP_MASK);
 
-        while (s_AsteroidObserverScan)
+        for (;;)
         {
             IObjRW* candidate = objDB->GetNext(&cursor);
             if (candidate == nullptr)

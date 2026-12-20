@@ -62,11 +62,6 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // Flags that start true and are never written; they gate PopulateAsteroids' grid and
-    // look-ahead candidates. s_AsteroidObserverScan is in AsteroidSystem.cpp.
-    bool s_AsteroidGridSearch = true;
-    bool s_AsteroidAheadSearch = true;
-
     // NearField widens the zone's radius by (cube size + fill distance) times this.
     float s_NearFieldMarginScale = 1.74f;
 
@@ -231,12 +226,9 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         angleZ = reader.GetValueFloat(6);
                     }
 
-                    // Identity, then three row rotations. cos is rounded to float, sin
-                    // and r stay unrounded.
+                    // Three row rotations of the identity the entry starts with. cos is
+                    // rounded to float, sin and r stay unrounded.
                     Matrix& entryOrient = entry.Orient;
-                    for (int row = 0; row < 3; ++row)
-                        for (int col = 0; col < 3; ++col)
-                            entryOrient.e[row][col] = (row == col) ? 1.0f : 0.0f;
                     {
                         // Rows 1 and 2 by angleX.
                         double const r = (double)angleX * DEGREES_TO_RADIANS_FLOAT;
@@ -277,8 +269,6 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         }
                     }
 
-                    entry.Mine = false;
-                    entry.InstantKill = false;
                     if (!reader.IsValueEmpty(7))
                     {
                         char const* flag = reader.GetValueString(7);
@@ -766,53 +756,47 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
     double const scaledSize = (double)m_CubeSize * GRID_CUBE_REACH;
     float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
 
-    if (s_AsteroidGridSearch)
-    {
-        // Unordered gives -m_CubeSize.
-        int const offsetX = (pos.x > grid.x) ? m_CubeSize : -m_CubeSize;
-        int const offsetY = (pos.y > grid.y) ? m_CubeSize : -m_CubeSize;
-        int const offsetZ = (pos.z > grid.z) ? m_CubeSize : -m_CubeSize;
+    // Unordered gives -m_CubeSize.
+    int const offsetX = (pos.x > grid.x) ? m_CubeSize : -m_CubeSize;
+    int const offsetY = (pos.y > grid.y) ? m_CubeSize : -m_CubeSize;
+    int const offsetZ = (pos.z > grid.z) ? m_CubeSize : -m_CubeSize;
 
-        // z outer, y middle, x inner.
-        for (int cz = 0; cz < 2; ++cz)
+    // z outer, y middle, x inner.
+    for (int cz = 0; cz < 2; ++cz)
+    {
+        for (int cy = 0; cy < 2; ++cy)
         {
-            for (int cy = 0; cy < 2; ++cy)
+            for (int cx = 0; cx < 2; ++cx)
             {
-                for (int cx = 0; cx < 2; ++cx)
-                {
-                    Vector candidate;
-                    candidate.x = (cx != 0) ? (float)((double)offsetX + grid.x) : grid.x;
-                    candidate.y = (cy != 0) ? (float)((double)offsetY + grid.y) : grid.y;
-                    candidate.z = (cz != 0) ? (float)((double)offsetZ + grid.z) : grid.z;
-                    PopulateAsteroidsInternal(pos, candidate, distSqThresholdGrid);
-                }
+                Vector candidate;
+                candidate.x = (cx != 0) ? (float)((double)offsetX + grid.x) : grid.x;
+                candidate.y = (cy != 0) ? (float)((double)offsetY + grid.y) : grid.y;
+                candidate.z = (cz != 0) ? (float)((double)offsetZ + grid.z) : grid.z;
+                PopulateAsteroidsInternal(pos, candidate, distSqThresholdGrid);
             }
         }
     }
 
-    if (s_AsteroidAheadSearch)
-    {
-        // x87 rounding differs per axis: x rounds once, y keeps the final sum unrounded, z
-        // rounds every step.
-        double const c = (double)m_CubeSize;
-        float const aheadX = (float)(c * dir.x * AHEAD_CUBE_DISTANCE + pos.x);
-        float const scaledY = (float)(c * dir.y);
-        double const aheadYWide = (double)scaledY * AHEAD_CUBE_DISTANCE + pos.y;
-        float const scaledZ = (float)(c * dir.z);
-        float const scaledZ125 = (float)((double)scaledZ * AHEAD_CUBE_DISTANCE);
-        float const aheadZ = (float)((double)scaledZ125 + pos.z);
+    // x87 rounding differs per axis: x rounds once, y keeps the final sum unrounded, z
+    // rounds every step.
+    double const c = (double)m_CubeSize;
+    float const aheadX = (float)(c * dir.x * AHEAD_CUBE_DISTANCE + pos.x);
+    float const scaledY = (float)(c * dir.y);
+    double const aheadYWide = (double)scaledY * AHEAD_CUBE_DISTANCE + pos.y;
+    float const scaledZ = (float)(c * dir.z);
+    float const scaledZ125 = (float)((double)scaledZ * AHEAD_CUBE_DISTANCE);
+    float const aheadZ = (float)((double)scaledZ125 + pos.z);
 
-        int const snapX = TruncWithEpsilon(aheadX);
-        int const snapY = TruncWithEpsilon(aheadYWide);
-        int const snapZ = TruncWithEpsilon(aheadZ);
-        int const halfSize = (int)(long long)((c + 1.0) * 0.5);
-        Vector candidate;
-        candidate.x = (float)ClosestCubeCoord(snapX, m_CubeSize, halfSize);
-        candidate.y = (float)ClosestCubeCoord(snapY, m_CubeSize, halfSize);
-        candidate.z = (float)ClosestCubeCoord(snapZ, m_CubeSize, halfSize);
+    int const snapX = TruncWithEpsilon(aheadX);
+    int const snapY = TruncWithEpsilon(aheadYWide);
+    int const snapZ = TruncWithEpsilon(aheadZ);
+    int const halfSize = (int)(long long)((c + 1.0) * 0.5);
+    Vector candidate;
+    candidate.x = (float)ClosestCubeCoord(snapX, m_CubeSize, halfSize);
+    candidate.y = (float)ClosestCubeCoord(snapY, m_CubeSize, halfSize);
+    candidate.z = (float)ClosestCubeCoord(snapZ, m_CubeSize, halfSize);
 
-        PopulateAsteroidsInternal(pos, candidate, AHEAD_CUBE_RANGE_SQUARED);
-    }
+    PopulateAsteroidsInternal(pos, candidate, AHEAD_CUBE_RANGE_SQUARED);
 }
 
 // Retail: 0x062a33b0

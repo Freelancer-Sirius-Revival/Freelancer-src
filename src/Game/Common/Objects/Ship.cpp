@@ -48,7 +48,6 @@ namespace
     const int INTERNAL_EQUIP_MASK = EQUIP_TYPE_CARGO | EQUIP_TYPE_ENGINE | EQUIP_TYPE_POWER |
                                    EQUIP_TYPE_SCANNER | EQUIP_TYPE_TRACTOR | EQUIP_TYPE_REPAIR_DROID |
                                    EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE | EQUIP_TYPE_ARMOR;
-    static_assert(INTERNAL_EQUIP_MASK == 0x1ff0000, "the 0x1ff0000 traverser mask");
 
     // INTERNAL_EQUIP_MASK and the external classes: every mounted item, the hold walk with
     // g_ExternalEquipmentUsesHold set.
@@ -56,7 +55,6 @@ namespace
                                     EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
                                     EQUIP_TYPE_SHIELD | EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER |
                                     EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
-    static_assert(HOLD_ALL_EQUIP_MASK == 0x1ff1fe3, "the widened hold traverser mask");
 
     // An attitude at or below this makes the other object an enemy.
     float s_HostileAttitude = -0.6f;
@@ -667,8 +665,7 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         spaceForType = (int)std::floor(remaining / itemVolume);
     }
 
-    // The smaller of the hold space and the class limit; the limit is computed again for the
-    // return.
+    // The smaller of the hold space and the class limit.
     switch (cargoArch->GetClassType())
     {
     case Archetype::A_CLASS_REPAIR_KIT:
@@ -676,21 +673,24 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         int const kitRemaining = GetRepairKitCapacityRemaining();
         if (spaceForType < kitRemaining)
             return spaceForType;
-        return GetRepairKitCapacityRemaining();
+        return kitRemaining;
     }
     case Archetype::A_CLASS_SHIELD_BATTERY:
     {
         int const batteryRemaining = GetShieldBatteryCapacityRemaining();
         if (spaceForType < batteryRemaining)
             return spaceForType;
-        return GetShieldBatteryCapacityRemaining();
+        return batteryRemaining;
     }
     case Archetype::A_CLASS_MUNITION:
     case Archetype::A_CLASS_MINE:
     case Archetype::A_CLASS_COUNTER_MEASURE:
-        if (spaceForType >= GetAmmoCapacityRemaining(cargoArch->Nickname.ID))
-            spaceForType = GetAmmoCapacityRemaining(cargoArch->Nickname.ID);
+    {
+        int const ammoRemaining = GetAmmoCapacityRemaining(cargoArch->Nickname.ID);
+        if (spaceForType >= ammoRemaining)
+            spaceForType = ammoRemaining;
         return spaceForType;
+    }
     default:
         return spaceForType;
     }
@@ -885,9 +885,6 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 {
     if (inspect == nullptr)
         return false;
-
-    // GetID() is called once up front and the result dropped.
-    (void)inspect->GetID();
 
     // Index counts every slot, cleared ones included, from 1.
     int index = 1;
@@ -1130,15 +1127,12 @@ void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
     // Any other axis leaves outAngularDrag untouched.
     outTorque = m_Steering.GetAxisSteeringTorque(axis, throttleVal);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const dragX = m_AngularDragFactor * shipArch->AngularDragX;
-    float const dragY = m_AngularDragFactor * shipArch->AngularDragY;
-    float const dragZ = m_AngularDragFactor * shipArch->AngularDragZ;
     if (axis == PITCH_AXIS)
-        outAngularDrag = dragX;
+        outAngularDrag = m_AngularDragFactor * shipArch->AngularDragX;
     else if (axis == YAW_AXIS)
-        outAngularDrag = dragY;
+        outAngularDrag = m_AngularDragFactor * shipArch->AngularDragY;
     else if (axis == ROLL_AXIS)
-        outAngularDrag = dragZ;
+        outAngularDrag = m_AngularDragFactor * shipArch->AngularDragZ;
 }
 
 // Combine hull and active engine drag, optionally applying the full zone modifier.
@@ -1362,16 +1356,13 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     // The private GetDistanceTravelled's steps, but the decay exponent's factor order and the
     // final sum order differ.
     float const accel = force / mass;
-    if (time < 0.0f)
-        return 0.0f;
     if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
-    float const startSpeed = (fromSpeed < 0.0f) ? 0.0f : fromSpeed;
     double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
     double const terminal = (double)mass / drag * accel;
     double const decay = std::exp(-1.0 / mass * t * drag);
-    return (float)(((1.0 - decay) * ((startSpeed - terminal) * mass)) / drag + terminal * t);
+    return (float)(((1.0 - decay) * ((fromSpeed - terminal) * mass)) / drag + terminal * t);
 }
 
 // The stop flag includes engine drag in the coasting calculation.
@@ -1390,11 +1381,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
     float drag = 0.0f;
     CollectForceComponents(0.0f, stop ? THRUST_EQUIP_ENGINE : THRUST_EQUIP_NORMAL, force, drag);
 
-    if (speed <= 0.0f)
-        return 0.0f;
     if (drag < MIN_ESTIMATE_DRAG)
-        return 0.0f;
-    if (mass < 0.0f)
         return 0.0f;
     return (float)((double)drag / mass * speed);
 }
@@ -1575,17 +1562,12 @@ void CShip::VerifyTarget()
     if (m_SubTargetIndex == SUBOBJ_ID_NONE)
         return;
 
-    // Cobject() is fetched twice.
     long subInst = INVALID_INSTANCE_INDEX;
     CObject const* const obj = targetObj->Cobject();
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-    {
-        CObject const* const eqObj = m_Target.Get()->Cobject();
-        CEqObj const* const eq = ObjectCast<CEqObj>(eqObj, CObject::CLASS_EQ_OBJ);
-        subInst = eq->SubObjIDToInst(m_SubTargetIndex);
-    }
+        subInst = static_cast<CEqObj const*>(obj)->SubObjIDToInst(m_SubTargetIndex);
 
-    if (!IsDescendant(m_Target.Get()->GetIndex(), subInst))
+    if (!IsDescendant(targetObj->GetIndex(), subInst))
         m_SubTargetIndex = SUBOBJ_ID_NONE;
 }
 
@@ -1835,13 +1817,10 @@ int CShip::Update(float dt, unsigned flags)
     if (m_Target.Get() == nullptr || m_Target.Get()->IsTargetable())
         return 0;
 
-    if (m_Target.Get() != nullptr)
-    {
-        CObject* const targetObj = const_cast<CObject*>(m_Target.Get()->Cobject());
-        if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_SHIP))
-            static_cast<CShip*>(targetObj)->NotifySetTarget(this, false);
-        m_Target.Set(nullptr);
-    }
+    CObject* const targetObj = const_cast<CObject*>(m_Target.Get()->Cobject());
+    if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_SHIP))
+        static_cast<CShip*>(targetObj)->NotifySetTarget(this, false);
+    m_Target.Set(nullptr);
     m_SubTargetIndex = SUBOBJ_ID_NONE;
 
     return 0;
@@ -2417,14 +2396,11 @@ float const CShip::JETTISON_CLEARANCE_TIME = 4.0f;
 // Retail: 0x062b2310
 long CShip::GetRenderableSubtarget() const
 {
-    // Cobject() is fetched twice.
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj == nullptr || m_SubTargetIndex == SUBOBJ_ID_NONE)
         return INVALID_INSTANCE_INDEX;
     CObject const* const obj = targetObj->Cobject();
     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         return INVALID_INSTANCE_INDEX;
-    CObject const* const eqObj = m_Target.Get()->Cobject();
-    CEqObj const* const eq = ObjectCast<CEqObj>(eqObj, CObject::CLASS_EQ_OBJ);
-    return eq->SubObjIDToInst(m_SubTargetIndex);
+    return static_cast<CEqObj const*>(obj)->SubObjIDToInst(m_SubTargetIndex);
 }

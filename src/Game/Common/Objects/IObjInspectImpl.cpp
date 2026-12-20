@@ -879,13 +879,12 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
     {
     case EQUIP_TYPE_POWER:
     {
-        // EQUIP_VAL_POWER_DRAW -> ChargeRate, EQUIP_VAL_CAPACITY -> Capacity; 0.0f once
-        // destroyed.
+        // EQUIP_VAL_POWER_DRAW -> ChargeRate, EQUIP_VAL_CAPACITY -> Capacity.
         Archetype::CPowerArchetype const* const arch = static_cast<Archetype::CPowerArchetype const*>(found->EquipArch());
         if (kind == EQUIP_VAL_POWER_DRAW)
-            floatVal = found->IsDestroyed() ? 0.0f : arch->ChargeRate;
+            floatVal = arch->ChargeRate;
         else if (kind == EQUIP_VAL_CAPACITY)
-            floatVal = found->IsDestroyed() ? 0.0f : arch->Capacity;
+            floatVal = arch->Capacity;
         else
             return OBJ_RESULT_NOT_SUPPORTED;
         outVal.Value = floatVal;
@@ -1184,7 +1183,7 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
 
     std::vector<Archetype::CEqObjArchetype::DockingSphere> const& spheres =
         static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->DockingSpheres;
-    if (index == -1 || spheres.data() == nullptr || (unsigned)index >= spheres.size())
+    if ((unsigned)index >= spheres.size())
         return -4;
     Archetype::CEqObjArchetype::DockingSphere const& sphere = spheres[(unsigned)index];
 
@@ -1430,9 +1429,6 @@ namespace
     {
         if (owner == nullptr || ring == nullptr)
             return -4;
-
-        // GetOrientation is called and its result dropped.
-        (void)ring->GetOrientation();
 
         // GetLaneDirection: from the given next ring against the ring's frame, else from the
         // ring against the owner's frame.

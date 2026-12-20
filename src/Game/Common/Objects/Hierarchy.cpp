@@ -411,23 +411,22 @@ struct JointInfo;
 // Types and helpers local to this file.
 namespace
 {
-    // JointEnumCallback is push_back on a VC6 std::list of {Parent, Child, JointInfo copy}
-    // records that HardpointPositionLocal builds on its stack. The JointInfo is the engine's
-    // joint block; it is copied as bytes (zeroes for a null joint) and never read.
+    // JointEnumCallback is push_back on a circular list of child handles that
+    // HardpointPositionLocal builds on its stack.
     struct JointEnumNode
     {
         JointEnumNode* Next;
         JointEnumNode* Prev;
-        long Parent;                    // the parent handle the engine passed
+        // The original also kept the parent handle here.
         long Child;                     // the child handle
-        EngineJointBlock JointCopy;
+        // The original also kept a copy of the engine's joint block here.
     };
 
     struct JointEnumContext
     {
-        unsigned char Allocator;        // the list's allocator byte
+        // The original also kept the list's allocator byte here.
         JointEnumNode* Head;            // sentinel
-        int Count;
+        // The original also kept the node count here.
     };
 } // namespace
 
@@ -435,11 +434,8 @@ namespace
 // Retail: 0x0630e7f0
 COMMON_API bool __cdecl JointEnumCallback(long parent, long child, struct JointInfo const* joint, void* context)
 {
-    EngineJointBlock jointCopy;
-    if (joint != nullptr)
-        memcpy(&jointCopy, joint, sizeof(jointCopy));
-    else
-        memset(&jointCopy, 0, sizeof(jointCopy));
+    (void)parent;
+    (void)joint;
 
     JointEnumContext* const ctx = static_cast<JointEnumContext*>(context);
     JointEnumNode* const headNode = ctx->Head;
@@ -449,11 +445,7 @@ COMMON_API bool __cdecl JointEnumCallback(long parent, long child, struct JointI
     newNode->Prev = (oldPrev != nullptr) ? oldPrev : newNode;
     headNode->Prev = newNode;
     newNode->Prev->Next = newNode;
-    newNode->Parent = parent;
     newNode->Child = child;
-    memcpy(&newNode->JointCopy, &jointCopy, sizeof(jointCopy));
-
-    ++ctx->Count;
     return true;
 }
 
@@ -465,11 +457,9 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
     if (DALib::g_Engine->IsCompoundArchetype(instance) != 0)
     {
         JointEnumContext children;
-        children.Allocator = (unsigned char)instance;
         children.Head = new JointEnumNode;
         children.Head->Next = children.Head;
         children.Head->Prev = children.Head;
-        children.Count = 0;
         // JointEnumCallback's exported signature differs from the engine's callback type only
         // in parameter and return types of the same width, so the cast is safe.
         DALib::g_Engine->EnumerateArchetypeChildren(
@@ -491,7 +481,6 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
             node->Prev->Next = node->Next;
             node->Next->Prev = node->Prev;
             delete node;
-            --children.Count;
             node = nextNode;
         }
         delete children.Head;
