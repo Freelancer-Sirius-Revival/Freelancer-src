@@ -368,7 +368,8 @@ void TriMeshGroup::ConvertStripToList()
 {
     if (Type != D3DPT_TRIANGLESTRIP)
         return;
-    const unsigned long triangleSlots = IndexCount - 2;
+    // A strip of fewer than three indices (damaged model) becomes an empty list.
+    const unsigned long triangleSlots = (IndexCount > 2) ? IndexCount - 2 : 0;
     unsigned short* list = (unsigned short*)new unsigned char[triangleSlots * 3 * 2];
     const unsigned short* strip = Indices;
     unsigned long written = 0;
