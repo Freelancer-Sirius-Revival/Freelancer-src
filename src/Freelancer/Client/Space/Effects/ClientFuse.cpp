@@ -381,9 +381,7 @@ CStartEffectAction::CStartEffectAction()
 // Retail: 0x0052b510
 CStartEffectAction::~CStartEffectAction()
 {
-    // The companion is released twice. The second release finds everything null. Then the
-    // hardpoint vector and ~CFuseAction.
-    m_Companion.Clear();
+    // The companion is released, then the hardpoint vector and ~CFuseAction.
     m_Companion.Clear();
 }
 

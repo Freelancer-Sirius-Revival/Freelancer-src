@@ -40,8 +40,8 @@ namespace
     // The most lights FlashLightSet::Draw hands to DrawFlashlightFlares.
     constexpr int FLASHLIGHT_DRAW_MAX = 32;
 
-    // Set by FlashLightSet::Draw when a set holds more than FLASHLIGHT_DRAW_MAX lights.
-    bool s_FlashlightBatchOverflow = false;
+    // The original has a flag here that FlashLightSet::Draw sets when a set holds more than
+    // FLASHLIGHT_DRAW_MAX lights; nothing reads it.
 
     // 1/(RAND_MAX + 1), the rand() scale.
     float const RAND_SCALE = 1.0f / (RAND_MAX + 1);
@@ -331,12 +331,8 @@ void FlashLightSet::Clear()
 void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
 {
     FlashLightEntry* entry = new FlashLightEntry;
+    // The constructor leaves the light on an identity frame.
     FlashLight* light = new FlashLight(companion);
-    // An identity frame copied in again (the constructor already left the same values there).
-    Matrix identity;
-    MatrixSetIdentity(identity);
-    light->SetOrient(identity);
-    light->SetPos({0.0f, 0.0f, 0.0f});
     entry->Light = light;
     entry->HardpointIndex = hardpointIndex;
     m_Entries.push_back(entry);
@@ -350,10 +346,10 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
     {
         FlashLightEntry* entry = *it;
         Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(entry->HardpointIndex));
-        // GetInfo is read twice.
+        HardpointInfo const& info = hardpoints->GetInfo(entry->HardpointIndex);
         Csys local;
-        local.Pos = hardpoints->GetInfo(entry->HardpointIndex).Position;
-        local.Orient = hardpoints->GetInfo(entry->HardpointIndex).Orient;
+        local.Pos = info.Position;
+        local.Orient = info.Orient;
         Csys const placed = world.TransFromFrame(local);
         entry->Light->SetOrient(placed.Orient);
         entry->Light->SetPos(placed.Pos);
@@ -364,18 +360,14 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
 // Retail: 0x00558580
 void FlashLightSet::Draw(ICamera* camera)
 {
-    // At most FLASHLIGHT_DRAW_MAX lights in a local array; one more raises
-    // s_FlashlightBatchOverflow.
+    // At most FLASHLIGHT_DRAW_MAX lights in a local array; the rest are not drawn.
     FlashLight* batch[FLASHLIGHT_DRAW_MAX];
     int count = 0;
     std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
     for (; it != m_Entries.end(); ++it)
     {
         if (count >= FLASHLIGHT_DRAW_MAX)
-        {
-            s_FlashlightBatchOverflow = true;
             break;
-        }
         batch[count] = (*it)->Light;
         ++count;
     }

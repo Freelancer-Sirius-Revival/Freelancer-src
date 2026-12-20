@@ -663,20 +663,11 @@ namespace
         unsigned char const ok = light->Init(lightArch);
         if (ok != 0)
         {
-            // A local companion {0, 0, light, 0} (its copy takes a reference), assigned into
-            // m_Companion (the old contents released), then the local destroyed.
-            EffectCompanion const local = {nullptr, nullptr, light, nullptr};
-            if (light != nullptr)
-                light->AddRef();
+            // m_Companion (the old contents released) becomes {0, 0, light, 0} with a reference
+            // of its own.
             m_Companion.Clear();
-            m_Companion.EffectArchetype = local.EffectArchetype;
-            m_Companion.Effect = local.Effect;
-            if (light != nullptr)
-                light->AddRef();
-            m_Companion.Sound = local.Sound;
-            m_Companion.Light = local.Light;
-            if (light != nullptr)
-                light->Release();
+            m_Companion.Effect = light;
+            light->AddRef();
 
             m_Host->InsertEffect(&m_Companion);
         }
@@ -1861,27 +1852,15 @@ namespace
         unsigned char const ok = beam->Init(this);
         if (ok != 0)
         {
-            // A local companion {0, 0, beam, 0} (its copy takes a reference) into the host's
-            // list, then destroyed.
+            // {0, 0, beam, 0} into the host's list, whose copy takes a reference.
             EffectCompanion local = {nullptr, nullptr, beam, nullptr};
-            if (beam != nullptr)
-                beam->AddRef();
             m_Host->InsertEffect(&local);
-            if (local.Effect != nullptr)
-                local.Effect->Release();
 
-            // A second local {0, 0, beam, 0} assigned into m_BeamCompanion (the old contents released),
-            // then the local released.
-            if (beam != nullptr)
-                beam->AddRef();
+            // m_BeamCompanion (the old contents released) becomes {0, 0, beam, 0} with a
+            // reference of its own.
             m_BeamCompanion.Clear();
             m_BeamCompanion.Effect = beam;
-            if (beam != nullptr)
-                beam->AddRef();
-            m_BeamCompanion.Sound = nullptr;
-            m_BeamCompanion.Light = nullptr;
-            if (beam != nullptr)
-                beam->Release();
+            beam->AddRef();
         }
         // The allocation's own reference, no test.
         beam->Release();
@@ -2017,9 +1996,6 @@ namespace
         Transform xform;
         xform.rotation = hpInfo.Orient;
         xform.translation = hpInfo.Position;
-        // Particles tested again.
-        if (particles->IsEmpty())
-            return wrapper;
         // The hardpoint handle is passed as the part index.
         CliCreateEffectOneShot(FindEffectArch(&particles->ID), host, (int)hpHandle,
                                &xform, &wrapper->Companion);
@@ -2091,7 +2067,9 @@ namespace
         // The CliEQAttachedFX is null without an equipment, and the particles are then read off
         // null.
         Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
-        if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->GetParticles().IsEmpty())
+        Archetype::CCliEQAttachedFXArchetype const* const view =
+            static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp);
+        if (view->GetParticles().IsEmpty())
             return;
 
         CExternalEquip const* const external = static_cast<CExternalEquip const*>(m_Equip);
@@ -2101,14 +2079,7 @@ namespace
         local.rotation = hardpoint.Orient;
         local.translation = hardpoint.Position;
 
-        // The companion read again, and a second IsEmpty on the same "particles".
-        Archetype::ICliObj* const comp2 = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
         long const part = external->GetParentConnector(false);
-        Archetype::CCliEQAttachedFXArchetype const* const view =
-            static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp2);
-        if (view->GetParticles().IsEmpty())
-            return;
-
         CliCreateEffectOneShot(FindEffectArch(&view->GetParticles().ID), m_Host, (int)part,
                                &local, &m_Companion);
     }
@@ -2585,11 +2556,8 @@ namespace
                 if (slot->FlameFX != nullptr)
                 {
                     slot->FlameFX->Kill();
-                    if (slot->FlameFX != nullptr)
-                    {
-                        slot->FlameFX->Release();
-                        slot->FlameFX = nullptr;
-                    }
+                    slot->FlameFX->Release();
+                    slot->FlameFX = nullptr;
                 }
                 if (slot->TrailFX != nullptr)
                 {
@@ -2621,21 +2589,15 @@ namespace
                 if (slot->FlameFX != nullptr)
                 {
                     slot->FlameFX->Kill();
-                    if (slot->FlameFX != nullptr)
-                    {
-                        slot->FlameFX->Release();
-                        slot->FlameFX = nullptr;
-                    }
+                    slot->FlameFX->Release();
+                    slot->FlameFX = nullptr;
                 }
                 if (slot->TrailFX == nullptr)
                     continue;
 
                 slot->TrailFX->Kill();
-                if (slot->TrailFX != nullptr)
-                {
-                    slot->TrailFX->Release();
-                    slot->TrailFX = nullptr;
-                }
+                slot->TrailFX->Release();
+                slot->TrailFX = nullptr;
             }
             RepositionSounds();
             break;
@@ -2652,27 +2614,21 @@ namespace
     // Retail: 0x00527d10
     CCliEngineEquipFX::~CCliEngineEquipFX()
     {
-        // Per nozzle, flame then trail: kill, then -- re-read -- release.
+        // Per nozzle, flame then trail: kill, then release.
         for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
         {
             if (slot->FlameFX != nullptr)
             {
                 slot->FlameFX->Kill();
-                if (slot->FlameFX != nullptr)
-                {
-                    slot->FlameFX->Release();
-                    slot->FlameFX = nullptr;
-                }
+                slot->FlameFX->Release();
+                slot->FlameFX = nullptr;
             }
             if (slot->TrailFX == nullptr)
                 continue;
 
             slot->TrailFX->Kill();
-            if (slot->TrailFX != nullptr)
-            {
-                slot->TrailFX->Release();
-                slot->TrailFX = nullptr;
-            }
+            slot->TrailFX->Release();
+            slot->TrailFX = nullptr;
         }
         // erase(begin, end).
         ClearNozzles();
@@ -2867,15 +2823,13 @@ namespace
 
             // The attenuation offset. Before THROTTLE_STEADY_TIME (NaN counts as steady) it
             // climbs by dt * DELTA_THROTTLE_ATTEN_MOD_CHANGING, capped at 0; once steady it moves
-            // by dt * DELTA_THROTTLE_ATTEN_MOD_STEADY, floored at -THROTTLE_ATTEN_MOD_RANGE. The
-            // stored value is rounded twice.
+            // by dt * DELTA_THROTTLE_ATTEN_MOD_STEADY, floored at -THROTTLE_ATTEN_MOD_RANGE.
             double mod = 0.0;
             if (m_ThrottleSteadyTime < EngineEquipConsts::g_ThrottleSteadyTime)
             {
                 mod = (double)dt *
                           (double)EngineEquipConsts::g_DeltaThrottleAttenModChanging +
                       (double)m_AttenMod;
-                m_AttenMod = (float)mod;
                 if (0.0 < mod)
                     mod = 0.0;
             }
@@ -2884,7 +2838,6 @@ namespace
                 mod = (double)dt *
                           (double)EngineEquipConsts::g_DeltaThrottleAttenModSteady +
                       (double)m_AttenMod;
-                m_AttenMod = (float)mod;
                 double const floorValue = -(double)EngineEquipConsts::g_ThrottleAttenModRange;
                 if (floorValue > mod)
                     mod = floorValue;

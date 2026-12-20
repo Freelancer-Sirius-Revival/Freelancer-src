@@ -27,7 +27,7 @@ private:
     CClientEquip* m_Owner;   // the tractor's equipment-FX wrapper (Init)
     ColorRGB m_Color;        // the tractor companion's colour bytes / 255
     TexShape* m_LineShape;  // g_EffectShapeDB "line" record
-    TexShape* m_BulbShape;  // g_EffectShapeDB "bulb" record
+    // The original stores the g_EffectShapeDB "bulb" record here; nothing reads it.
 
 public:
     // Owner, colour, "line" / "bulb" shapes (each a ShapeDB find, FDUMP on a miss, false when

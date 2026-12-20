@@ -261,7 +261,6 @@ CCliTractorBeam::CCliTractorBeam() : CEffectBase(TRACTOR_BEAM_EFFECT_TYPE)
     m_Color.g = 0.0f;
     m_Color.b = 0.0f;
     m_LineShape = nullptr;
-    m_BulbShape = nullptr;
 }
 
 CCliTractorBeam* CliTractorBeamCreate()
@@ -291,8 +290,8 @@ unsigned char CCliTractorBeam::Init(CClientEquip* owner)
     if (m_LineShape == nullptr)
         return 0;
 
-    m_BulbShape = g_EffectShapeDB.Find("bulb");
-    if (m_BulbShape == nullptr)
+    // The "bulb" record is only required.
+    if (g_EffectShapeDB.Find("bulb") == nullptr)
         return 0;
 
     LinkToTypeList();

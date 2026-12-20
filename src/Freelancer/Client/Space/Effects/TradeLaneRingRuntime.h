@@ -33,16 +33,15 @@ struct TradeLaneRingRuntime
     unsigned char Forward;  // next_ring when set, prev_ring otherwise
     // A disruption prevents the ring from restarting tl_ring_active.
     unsigned char Active;
-    // The glow fade block InitGlow / SetGlowRange / UpdateGlow run on.
+    // The glow fade block SetGlowRange / UpdateGlow run on.
     float GlowMax;                   // the larger of ActivationStart / ActivationEnd
     float GlowMin;                   // the smaller
-    float GlowScale;                 // the current value; InitGlow sets 1.0f, FindOrCreate 0
+    float GlowScale;                 // the current value; FindOrCreate sets 0
     float GlowRate;                 // the fade rate (per second)
     // The ring's tl_ring_active effect.
     EffectCompanion Companion;
 
 private:
-    void InitGlow();
     void SetGlowRange(float rate, float a, float b);
     // Fade towards full intensity inside GlowMin and zero beyond GlowMax.
     float UpdateGlow(float dt, Vector const* ringPosition, Vector const* shipPosition);

@@ -24,20 +24,20 @@ namespace Archetype
 
 struct EquipVisualSet
 {
-    // The four head fields zeroed, the vector and the flashlight set empty.
+    // The three head fields zeroed, the vector and the flashlight set empty.
     EquipVisualSet();
     // Clear(), then the flashlight set and the vector buffer.
     ~EquipVisualSet();
 
-    // Zero the four head fields and nothing else (no release).
+    // Zero the three head fields and nothing else (no release).
     void ResetFields();
     // Release every material entry and empty the vector, destroy every item
-    // instance, empty the flashlight set, free both arrays and delete the summary.
+    // instance, empty the flashlight set, free the instance array and delete the summary.
     void Clear();
     // m_Instances[index], no range check.
     long GetInstance(int index) const;
-    // A new CHardpointSummary analysed on rootInstance, and both
-    // per-hardpoint arrays sized to its count (INVALID_INSTANCE_INDEX / 0).
+    // A new CHardpointSummary analysed on rootInstance, and the instance array sized to its
+    // count (INVALID_INSTANCE_INDEX each).
     void Populate(long rootInstance);
     // The equipment archetype of archID; null, logged once per id, when there is none.
     // hardpoint names the item's hardpoint in the log line.
@@ -47,8 +47,7 @@ struct EquipVisualSet
     // hardpoint's frame (IEngine::CreateJoint). False when equip is null, the hardpoint is
     // taken, the good is unknown or has no visual attachment.
     bool Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip);
-    // Destroy the instance on hpIndex (when there is one) and clear
-    // its archetype id.
+    // Destroy the instance on hpIndex when there is one.
     void Detach(int hpIndex);
     // Attach every non-internal item of list whose hardpoint the
     // summary knows.
@@ -69,7 +68,8 @@ private:
     int m_Count;                 // hardpoint count
     // The engine instance of the item on each hardpoint, INVALID_INSTANCE_INDEX when empty.
     long* m_Instances;
-    unsigned* m_ArchIDs;         // archetype id of that item, 0 when empty
+    // The original keeps the archetype id of each hardpoint's item here; nothing reads it.
+
     // The material-library entries loaded for the attached meshes.
     std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries;
     FlashLightSet m_FlashLights;

@@ -29,7 +29,7 @@ namespace
 
 // Retail: 0x00457d60
 EquipVisualSet::EquipVisualSet()
-    : m_Summary(nullptr), m_Count(0), m_Instances(nullptr), m_ArchIDs(nullptr)
+    : m_Summary(nullptr), m_Count(0), m_Instances(nullptr)
 {
 }
 
@@ -47,7 +47,6 @@ void EquipVisualSet::ResetFields()
     m_Summary = nullptr;
     m_Count = 0;
     m_Instances = nullptr;
-    m_ArchIDs = nullptr;
 }
 
 // Retail: 0x00457e30
@@ -64,19 +63,16 @@ void EquipVisualSet::Clear()
             DALib::g_Engine->DestroyInstance(m_Instances[index]);
             m_Instances[index] = INVALID_INSTANCE_INDEX;
         }
-        m_ArchIDs[index] = 0;
     }
 
     m_FlashLights.Clear();
 
     operator delete(m_Instances);
-    operator delete(m_ArchIDs);
     delete m_Summary;
 
     m_Summary = nullptr;
     m_Count = 0;
     m_Instances = nullptr;
-    m_ArchIDs = nullptr;
 }
 
 // Retail: 0x00457f00
@@ -92,12 +88,8 @@ void EquipVisualSet::Populate(long rootInstance)
     m_Summary->AnalyzeInstance(rootInstance);
     m_Count = m_Summary->GetCount();
     m_Instances = static_cast<long*>(operator new((size_t)m_Count * sizeof(long)));
-    m_ArchIDs = static_cast<unsigned*>(operator new((size_t)m_Count * sizeof(unsigned)));
     for (int index = 0; index < m_Count; ++index)
-    {
         m_Instances[index] = INVALID_INSTANCE_INDEX;
-        m_ArchIDs[index] = 0;
-    }
 }
 
 Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
@@ -116,7 +108,7 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
     return nullptr;
 }
 
-// Record the equipment ID even when the good has no visual to mount.
+// Mount the good of the equipment on the hardpoint when it has a visual.
 // Retail: 0x00457fe0
 bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
 {
@@ -127,9 +119,7 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     if (equip == nullptr)
         return false;
 
-    // The archetype id is recorded before the good is even looked up.
     unsigned const archID = equip->Nickname.ID;
-    m_ArchIDs[hpIndex] = archID;
     Archetype::ICliObj* const companion = equip->Companion;
 
     CGoodInfo const* const good = GoodList::FindByArchetype(archID);
@@ -163,10 +153,9 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     // the orientation are written, the parent position and the tail are zeroed.
     EngineJointBlock joint;
     memset(&joint, 0, sizeof(joint));
-    HardpointInfo const& posInfo = m_Summary->GetInfo(hpIndex);
-    joint.ChildPos = posInfo.Position;
-    HardpointInfo const& orientInfo = m_Summary->GetInfo(hpIndex);
-    joint.Orient = orientInfo.Orient;
+    HardpointInfo const& info = m_Summary->GetInfo(hpIndex);
+    joint.ChildPos = info.Position;
+    joint.Orient = info.Orient;
     const InstanceIndex child = m_Instances[hpIndex];
     const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
     DALib::g_Engine->CreateJoint(parent, child, reinterpret_cast<const unsigned long*>(&joint));
@@ -181,7 +170,6 @@ void EquipVisualSet::Detach(int hpIndex)
         DALib::g_Engine->DestroyInstance(m_Instances[hpIndex]);
         m_Instances[hpIndex] = INVALID_INSTANCE_INDEX;
     }
-    m_ArchIDs[hpIndex] = 0;
 }
 
 // Retail: 0x004581b0

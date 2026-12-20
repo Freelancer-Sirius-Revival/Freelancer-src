@@ -501,7 +501,6 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* ga
     CSolar const* const solarObj = AsSolar(gateSolar->Cobject());
     long const instance = solarObj->GetIndex();
     Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
-    TransformSetIdentity(GateHardpointFrame);
     HardpointInfo info;
     long hpHandle = 0;
     if (FindHardpointPS(instance, arch->JumpOutHP.Value, hpHandle, info))
@@ -514,7 +513,6 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* ga
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Hardpoint (%s) not found on jumpgate",
               __FILE__, __LINE__, arch->JumpOutHP.Value);
-        TransformSetIdentity(GateHardpointFrame);
     }
 
     // For the player's ship, the gate descriptor's jump_tunnel.
@@ -712,11 +710,10 @@ void JumpShipEffect::FinishJump()
     if (doneEffect.IsEmpty())
         return;
 
-    // The name is tested a second time; the ship is the list owner.
+    // The ship is the list owner.
     Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
     int const index = (int)Ship->GetIndex();
-    if (!doneEffect.IsEmpty() &&
-        CliCreateEffectOneShot(FindEffectArch(&doneEffect.ID), Ship, index, &local, &JumpDoneFX) != 0)
+    if (CliCreateEffectOneShot(FindEffectArch(&doneEffect.ID), Ship, index, &local, &JumpDoneFX) != 0)
         return;
 
     if (player)

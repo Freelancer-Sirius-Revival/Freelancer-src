@@ -27,7 +27,6 @@ bool FLightsCameraParticles::Create(VisEffectArch* vis)
 
     IDAComponent* node = nullptr;
     ComponentDesc desc = {sizeof(ComponentDesc), "FxNode"};
-    bool failed = true;
     if (DALib::g_Dacom->CreateInstance(&desc, reinterpret_cast<void**>(&node)) == GR_OK)
     {
         if (DALib::g_FxEffectLibrary->CreateEffect(node, reinterpret_cast<void*>(m_Vis->EffectCRC),
@@ -38,10 +37,9 @@ bool FLightsCameraParticles::Create(VisEffectArch* vis)
             DALib::g_Alchemy->AttachNode(root, node);
             root->Release();
             created = true;
-            failed = false;
         }
     }
-    if (failed)
+    if (!created)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ParticleEffect could not create Alchemy effect (%s)\n",
               __FILE__, __LINE__, m_Vis->Nickname);

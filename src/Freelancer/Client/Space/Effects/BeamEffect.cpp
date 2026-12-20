@@ -119,9 +119,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
     // The beam bucket is always EFT_CODE_PROJ_EFFECT.
     constexpr unsigned BEAM_EFFECT_TYPE_ID = EFT_CODE_PROJ_EFFECT;
     EffectTypeID = BEAM_EFFECT_TYPE_ID;
-    EffectTypeInfo* typeInfo = EffectTypeInfoByIndex((int)BEAM_EFFECT_TYPE_ID);
-    if (typeInfo != nullptr)
-        Priority = typeInfo->Priority;
+    Priority = EffectTypeInfoByIndex((int)BEAM_EFFECT_TYPE_ID)->Priority;
 
     EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
     LinkToTypeList();
@@ -140,8 +138,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
           __FILE__, __LINE__,
           "texture ( code_beam ) for BeamEffect not found");
 
-    // Texture miss: frozen and marked dead.
-    LinkToTypeList();
+    // Texture miss: frozen and marked dead (the effect is already linked).
     FreezeToWorld();
     EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     return 0;
@@ -171,21 +168,9 @@ void CBeamEffect::Kill()
         return;
     }
 
+    // Frozen; marked dead only when the owner is gone (FreezeToWorld does that).
     LinkToTypeList();
-    if (EngineIndex != INVALID_INSTANCE_INDEX)
-    {
-        if (WatchedObject() == nullptr)
-        {
-            LinkToTypeList();
-            FreezeToWorld();
-            EffectFlags |= EFFECT_FLAG_DEACTIVATED;
-        }
-        else
-        {
-            // Frozen but not marked dead.
-            FreezeToWorld();
-        }
-    }
+    FreezeToWorld();
 
     // Below 0.0 or above the cap becomes the cap; exactly 0.0 and NaN are left
     // alone.
@@ -275,9 +260,8 @@ unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
     if (!(m_FadeTimeLeft <= 0.0f))
         return 1;
 
-    // The base kill, then the deactivated bit set again (the kill already set it).
+    // The base kill, which marks the beam dead.
     CEffectBase::Kill();
-    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     return 0;
 }
 

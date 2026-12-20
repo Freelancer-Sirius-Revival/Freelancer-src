@@ -77,9 +77,9 @@ namespace
     Vector s_TlHPRight = {};
     Vector s_TlHPLeft = {};
 
-    // Read by UpdateShips and never written, so the travel effect is only ever started by
-    // AssignShipToRing / TradeLaneStartCommand.
-    unsigned char s_TlStartTravelOnEnter = 0;
+    // The original has a flag here, always 0, that would start the travel effect with the
+    // enter effect; the travel effect is only started by AssignShipToRing /
+    // TradeLaneStartCommand.
 
     // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* s_TlMath = nullptr;
@@ -255,13 +255,6 @@ namespace
         return (1.5 - estimate * estimate * sqr * 0.5) * estimate * sqr;
     }
 } // namespace
-
-// The current glow to 1.0f.
-// Retail: 0x004fcbe0
-void TradeLaneRingRuntime::InitGlow()
-{
-    GlowScale = 1.0f;
-}
 
 // Sort the activation distances and keep only a positive fade rate. FindOrCreate passes zero.
 // Retail: 0x004fcbf0
@@ -695,8 +688,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         if (!riding)
         {
             Vector const velocity = ship->GetVelocity();
-            Vector v = velocity;
-            speed = TlVecLength(&v);
+            speed = TlVecLength(&velocity);
         }
         float secondsToRing = TRADE_LANE_IDLE_ETA;
         if (speed > TRADE_LANE_MIN_ETA_SPEED)
@@ -708,8 +700,6 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
             (riding || ship != TlPlayerGameobj()))
         {
             PlayEnterEffect(ship);
-            if (s_TlStartTravelOnEnter != 0)
-                PlayTravelEffect(ship);
         }
 
         if (!riding)
@@ -787,10 +777,8 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
         if (CreateEffectCompanionAlive(&Companion) == 0 && Active != 0)
         {
             Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
-            Vector hp;
-            TradeLaneRingLaneHardpoint(&hp, GetRingGameobj(), Forward);
             Transform xform;
-            TradeLaneRingMakeTranslationXform(&xform, &hp);
+            TradeLaneRingMakeTranslationXform(&xform, &hpLocal);
             CClientGameobj* const owner = GetRingGameobj();
             long const index = GetRingGameobj()->GetIndex();
             CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&companion->RingActive,
@@ -853,17 +841,9 @@ void TradeLaneRingRuntime::Destruct()
         }
     }
     Companion.StopAndClear();
-    Companion.Clear(); // the member's own release
     RingWatcher.Set(nullptr);
-    TlShipListNode* const head = ShipListSentinel;
-    TlShipListNode* node = head->Next;
-    while (node != head)
-    {
-        TlShipListNode* const next = node->Next;
-        EraseShipNode(node);
-        node = next;
-    }
-    operator delete(head);
+    // The list is empty now.
+    operator delete(ShipListSentinel);
     ShipListSentinel = nullptr;
     ShipListCount = 0;
 }
@@ -984,8 +964,6 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
         ring->ShipListSentinel = TlNewShipListNode(nullptr, nullptr);
         ring->ShipListCount = 0;
         ring->RingWatcher.Set(nullptr);
-        ring->Active = 1;
-        ring->InitGlow();
         ring->Companion.Init(nullptr, nullptr, nullptr, nullptr);
     }
     else
@@ -1049,22 +1027,17 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
     TradeLaneRingRuntime* old = shipGameobj->TradeLaneRing;
     if (old != nullptr && old != newRing)
     {
-        TradeLaneRingRuntime::FindOrCreate(anchor, forward, true); // result unused
-        old = shipGameobj->TradeLaneRing;
-        if (old != nullptr)
+        TlShipListNode* const node = old->FindShipNode(ship->GetID());
+        if (node == nullptr)
         {
-            TlShipListNode* const node = old->FindShipNode(ship->GetID());
-            if (node == nullptr)
-            {
-                ReportShipNotOnRingList();
-            }
-            else
-            {
-                if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                    old->PlayLeaveEffects(ship);
-                old->ShipLeaveRingEffects(ship);
-                old->EraseShipNode(node);
-            }
+            ReportShipNotOnRingList();
+        }
+        else
+        {
+            if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
+                old->PlayLeaveEffects(ship);
+            old->ShipLeaveRingEffects(ship);
+            old->EraseShipNode(node);
         }
     }
 
@@ -1139,8 +1112,7 @@ void TradeLaneDetachTick(float dt)
                 }
                 else
                 {
-                    if ((player->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                        ring->PlayLeaveEffects(player);
+                    ring->PlayLeaveEffects(player);
                     ring->ShipLeaveRingEffects(player);
                     ring->EraseShipNode(node);
                 }
@@ -1251,21 +1223,18 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "tradelane activate: server activating a tradelane twice for the same ship. ignoring. ");
         TradeLaneRingRuntime* const old = ship->TradeLaneRing;
-        if (old != nullptr)
+        TlShipListNode* const node = old->FindShipNode(ship->GetID());
+        if (node == nullptr)
         {
-            TlShipListNode* const node = old->FindShipNode(ship->GetID());
-            if (node == nullptr)
-            {
-                ReportShipNotOnRingList();
-            }
-            else
-            {
-                if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
-                    old->PlayLeaveEffects(ship);
-                old->ShipLeaveRingEffects(ship);
-                old->EraseShipNode(node);
-                old->KeepAlive(0.0f); // the answer is not used
-            }
+            ReportShipNotOnRingList();
+        }
+        else
+        {
+            if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
+                old->PlayLeaveEffects(ship);
+            old->ShipLeaveRingEffects(ship);
+            old->EraseShipNode(node);
+            old->KeepAlive(0.0f); // the answer is not used
         }
     }
 

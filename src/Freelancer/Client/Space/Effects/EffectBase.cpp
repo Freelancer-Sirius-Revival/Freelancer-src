@@ -34,8 +34,8 @@
 // Constants local to this file.
 namespace
 {
-    // The block size of the effect pool: a particle effect (a beam and a tractor beam have the
-    // same size). Every other size goes to malloc.
+    // The block size of the effect pool: a particle effect (a beam has the same size). Every
+    // other size goes to malloc.
     constexpr unsigned EFFECT_POOL_BLOCK_SIZE = sizeof(CParticleEffect);
     // Heap's maxFreeCount: a negative count keeps every freed block for reuse.
     constexpr int HEAP_NO_FREE_LIMIT = -1;
@@ -48,9 +48,8 @@ namespace
     // EffectAlloc and EffectFree allocate and free through it, EffectSystemShutdown shrinks it.
     Heap s_EffectHeap(EFFECT_POOL_BLOCK_SIZE, HEAP_NO_FREE_LIMIT);
 
-    // A second Heap of the same kind. Nothing in the exe allocates from it; kept because
-    // EffectSystemShutdown shrinks it.
-    Heap s_EffectHeapSecond(EFFECT_POOL_BLOCK_SIZE, HEAP_NO_FREE_LIMIT);
+    // The original has a second Heap of the same kind here that nothing allocates from;
+    // EffectSystemShutdown only shrank it.
 } // namespace
 
 // Retail: 0x004f7140
@@ -70,7 +69,6 @@ void EffectSystemShutdown()
     g_EffectShapeDB.Clear();
 
     s_EffectHeap.Shrink();
-    s_EffectHeapSecond.Shrink();
 }
 
 // Retail: 0x004f79a0
@@ -143,10 +141,7 @@ unsigned char CEffectBase::Start(EffectArch* arch)
     // A signed test on the type id.
     if ((int)EffectTypeID <= 0)
         EffectTypeID = (unsigned)arch->EffectType;
-    EffectTypeInfo const* const info =
-        EffectTypeInfoByIndex((int)EffectTypeID);
-    if (info != nullptr)
-        Priority = info->Priority;
+    Priority = EffectTypeInfoByIndex((int)EffectTypeID)->Priority;
     return 1;
 }
 
@@ -214,19 +209,14 @@ void CEffectBase::BakeInstance()
 
     // The watcher and the index are tested again (the object may have been the one the
     // velocity call just touched); only then is the instance transform multiplied in.
-    Transform product;
-    Transform const* source = &LocalXform;
     if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
+        Transform product;
         EffectMathEngine()->MulTransform(product, *instanceXform, LocalXform);
-        source = &product;
+        LocalXform = product;
     }
-
-    // Two copies through a temporary: source -> temp -> LocalXform.
-    Transform const temp = *source;
-    LocalXform = temp;
     EngineIndex = INVALID_INSTANCE_INDEX;
 }
 

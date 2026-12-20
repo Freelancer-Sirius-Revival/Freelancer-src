@@ -217,7 +217,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
     rootRaw->Release();
 
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_FX_CREATED);
-    return (unsigned char)((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0);
+    return 1;
 }
 
 // Choose the full or generic visual and link the effect. The first eligible tick builds its nodes.
@@ -252,21 +252,8 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     if ((int)EffectTypeID <= 0)
         EffectTypeID = (unsigned)effectArch->EffectType;
 
-    // EffectTypeInfoByIndex is called twice; the first result only seeds the priority.
-    EffectTypeInfo const* const firstInfo =
-        EffectTypeInfoByIndex((int)EffectTypeID);
-    if (firstInfo != nullptr)
-        Priority = firstInfo->Priority;
-
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
-    if (typeInfo == nullptr)
-    {
-        // The name comes from the Vis already set, not from the arch.
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no type info specified for %s", __FILE__, __LINE__, Vis->Nickname);
-        Kill();
-        return 0;
-    }
 
     // The full effect unless the priority is strictly (ordered) below the perf level and the
     // generic priority reaches it (ordered); the generic one only if the arch has one.
@@ -492,12 +479,6 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
 
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
-    if (typeInfo == nullptr)
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-              "effect shouldnt have gotten created w/o type info");
-        return 0;
-    }
 
     // Neither UPDATE_OFFSCREEN nor visible (the flags re-read) -> 0.
     if (typeInfo->UpdateOffscreen == 0 && (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0)

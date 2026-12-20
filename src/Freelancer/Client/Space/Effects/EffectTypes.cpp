@@ -127,7 +127,7 @@ int EffectTypeIndexFromName(char const* nickname)
 {
     // EFFECT_TYPE_COUNT when nothing matched.
     int index = 0;
-    for (index = 0; index < EFFECT_TYPE_COUNT; ++index)
+    for (; index < EFFECT_TYPE_COUNT; ++index)
     {
         if (strcmp(g_EffectTypeTable[index].Nickname, nickname) == 0)
             break;
@@ -185,8 +185,7 @@ bool LoadEffectTypeSection(INIReader* reader)
             else if (reader->IsValue("lod_type"))
             {
                 // GetValueString() is re-read every pass.
-                int lod = EFT_LOD_TRAIL;
-                for (lod = EFT_LOD_TRAIL; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
+                for (int lod = EFT_LOD_TRAIL; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
                 {
                     if (_stricmp(reader->GetValueString(), EFFECT_LOD_TYPE_NAMES[lod]) == 0)
                     {
@@ -258,7 +257,7 @@ bool LoadEffectLODSection(INIReader* reader)
 
     char const* typeName = reader->GetValueString();
     unsigned lod = EFT_LOD_TRAIL;
-    for (lod = EFT_LOD_TRAIL; lod < (unsigned)EFFECT_LOD_TYPE_COUNT; ++lod)
+    for (; lod < (unsigned)EFFECT_LOD_TYPE_COUNT; ++lod)
     {
         if (_stricmp(typeName, EFFECT_LOD_INI_NAMES[lod]) == 0)
             break;
@@ -331,7 +330,7 @@ bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outB
 {
     // lod_type must be 1..6 (signed).
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
-    if (info != nullptr && info->LODType > EFT_LOD_NONE && info->LODType < EFFECT_LOD_TYPE_COUNT)
+    if (info->LODType > EFT_LOD_NONE && info->LODType < EFFECT_LOD_TYPE_COUNT)
         return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,
                                                         outBlend);
     *outBlend = 1.0f;

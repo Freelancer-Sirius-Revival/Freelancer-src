@@ -397,11 +397,8 @@ void EffectVertexBatch::Flush(ICamera* cam)
         batch->m_Pipeline->DrawIndexedPrimitiveUp(
             D3DPT_TRIANGLELIST, batch->m_Fvf, batch->m_Vertices, (unsigned)batch->m_VertCount,
             batch->m_Indices, (unsigned)batch->m_IndexCount, 0);
-        if (batch->m_Pipeline != nullptr)
-        {
-            batch->m_Pipeline->Release();
-            batch->m_Pipeline = nullptr;
-        }
+        batch->m_Pipeline->Release();
+        batch->m_Pipeline = nullptr;
     }
 
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, savedLighting);

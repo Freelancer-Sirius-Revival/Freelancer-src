@@ -456,9 +456,7 @@ void CAction_Explode::SpawnInnardsDebris()
         return;
     }
 
-    if (!(0.0f < m_Arch->InnardsDebrisNum))
-        return;
-
+    // The caller has tested InnardsDebrisNum > 0, so at least one piece spawns.
     int spawned = 0;
     do
     {

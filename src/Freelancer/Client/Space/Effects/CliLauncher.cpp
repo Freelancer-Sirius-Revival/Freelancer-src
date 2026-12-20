@@ -270,9 +270,8 @@ unsigned char CCliLauncherFX::FireBarrelAim()
 // Retail: 0x0052cf80
 IDString CCliLauncherFX::OneShotSoundID() const
 {
-    IDString cleared;
-    cleared.Clear();
-    IDString result = cleared;
+    IDString result;
+    result.Clear();
     // With a one-shot sound, its lod link's nickname id; else the cleared one.
     if (m_OneShotSoundArch != nullptr)
     {
@@ -774,17 +773,14 @@ void CCliGunFX::Notify(Event code, void* param)
             NNVoiceEnqueue(msgID, 0);
         }
 
-        // The turret voice stopped and re-posed on no attachment.
+        // The turret voice stopped and re-posed on no attachment, and the gun companion's turret
+        // sound archetype unloaded.
         ISoundSource* const voice = TurretVoice;
         if (voice != nullptr)
         {
             voice->Stop();
             Transform const identity = IdentityTransform();
             voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
-        }
-        // With a voice, the gun companion's turret sound archetype is unloaded.
-        if (TurretVoice != nullptr)
-        {
             IDString const* const motionSound =
                 &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
             if (!motionSound->IsEmpty())
@@ -802,27 +798,20 @@ bool CCliGunFX::Update(float dt)
     if (m_Equip != nullptr && TurretVoice != nullptr)
     {
         CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
+        ISoundSource* const voice = TurretVoice;
         if (gun->IsJointInMotion())
         {
-            // The voice (tested again) starts the companion's turret sound.
-            ISoundSource* const voice = TurretVoice;
-            if (voice != nullptr)
-            {
-                IDString const* const motionSound =
-                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
-                voice->Start(LookupClientSoundArch(motionSound), 0);
-            }
+            // The voice starts the companion's turret sound.
+            IDString const* const motionSound =
+                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+            voice->Start(LookupClientSoundArch(motionSound), 0);
         }
-        else if (!gun->IsJointInMotion())
+        else
         {
-            // IsJointInMotion is asked again; at rest the voice is stopped and re-posed.
-            ISoundSource* const voice = TurretVoice;
-            if (voice != nullptr)
-            {
-                voice->Stop();
-                Transform const identity = IdentityTransform();
-                voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
-            }
+            // At rest the voice is stopped and re-posed.
+            voice->Stop();
+            Transform const identity = IdentityTransform();
+            voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
         }
     }
     return CCliLauncherFX::Update(dt);

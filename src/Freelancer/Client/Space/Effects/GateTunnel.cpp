@@ -65,8 +65,6 @@ namespace
     float const LAYER_WINDOW_AHEAD = -0.01f;
     // The light direction's jitter weight (6.0).
     float const LIGHT_DIR_WEIGHT = 6.0f;
-    // Whether Update moves the ship along the path.
-    bool const MOVE_ALONG_PATH = true;
     // How far ahead of the ship Update samples the path for its heading.
     float const SHIP_LOOK_AHEAD = 0.02f;
     // EmitLayer's per-strip growth of the path step.
@@ -74,10 +72,8 @@ namespace
     // EmitLayer's alpha ramp bias.
     float const ALPHA_BIAS = 0.05f;
 
-    // Draw's call counter (written, never read).
-    unsigned s_GateTunnelDrawCount = 0;
-    // EmitLayer's ring-step counter (written, never read).
-    unsigned s_GateTunnelRingVertCount = 0;
+    // The original has a Draw call counter and an EmitLayer ring-step counter here; nothing
+    // reads them.
     // EmitLayer's 3DMathEngine, acquired on first use at both Rotate sites.
     CI3DMathEngine* s_GateTunnelMath = nullptr;
 
@@ -320,7 +316,6 @@ CGateTunnel::~CGateTunnel()
 void CGateTunnel::EnterIdleState()
 {
     m_State = GATE_TUNNEL_STATE_IDLE;
-    m_SegmentIndex = 0;
     m_Phase = 0.0f;
     m_SpeedClock = 0.0f;
     m_Ship = nullptr;
@@ -490,122 +485,103 @@ void CGateTunnel::Update(float dt)
         if (1.0 < ratio)
             ratio = 1.0;
 
-        if (MOVE_ALONG_PATH)
-        {
-            // The segment index truncates the unrounded
-            // phase times (Count - 1).
-            double const newPhase =
-                (ratio * ((double)m_MaxSpeed - m_MinSpeed) + m_MinSpeed) * dt + m_Phase;
-            m_Phase = (float)newPhase;
-            m_SegmentIndex =
-                (int)((double)(m_NumSplineControlPoints - 1) * newPhase);
-        }
+        // The segment index truncates the unrounded phase times (Count - 1).
+        double const newPhase =
+            (ratio * ((double)m_MaxSpeed - m_MinSpeed) + m_MinSpeed) * dt + m_Phase;
+        m_Phase = (float)newPhase;
+        int const segmentIndex = (int)((double)(m_NumSplineControlPoints - 1) * newPhase);
 
         // Near the end of the path everything scrolls and the ship moves back three segments.
         int const limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
-        if (m_SegmentIndex >= limit)
+        if (segmentIndex >= limit)
         {
-            int const scrollShift = SCROLL_SHIFT;
-            RebuildPath(scrollShift);
-            if (scrollShift > 0)
-                m_Rotation.Scroll(scrollShift);
-            else
-                m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
-            if (scrollShift > 0)
-                m_Radius.Scroll(scrollShift);
-            else
-                m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
-            RebuildColorOffsets(scrollShift);
-            if (scrollShift > 0)
-                m_Brightness.Scroll(scrollShift);
-            else
-                m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
+            RebuildPath(SCROLL_SHIFT);
+            m_Rotation.Scroll(SCROLL_SHIFT);
+            m_Radius.Scroll(SCROLL_SHIFT);
+            RebuildColorOffsets(SCROLL_SHIFT);
+            m_Brightness.Scroll(SCROLL_SHIFT);
 
             double const segments = (double)(m_NumSplineControlPoints - 1);
-            m_SegmentIndex = 3;
             m_Phase = (float)(m_Phase - (double)limit / segments +
                                        3.0 / segments);
         }
 
-        if (MOVE_ALONG_PATH)
+        Transform const* const world = &m_Frame;
+
+        // The ship's point on the path (sampled Z, Y, X).
+        float const ahead = (float)((double)SHIP_LOOK_AHEAD + m_Phase);
+        float const here = m_Phase;
+        Vector local;
+        local.z = (float)m_PathZ.Sample(here);
+        local.y = (float)m_PathY.Sample(here);
+        local.x = (float)m_PathX.Sample(here);
+        Vector point;
+        HUDTransformPoint(world, &point, &local);
+        m_ShipPosition = point;
+
+        local.z = (float)m_PathZ.Sample(ahead);
+        local.y = (float)m_PathY.Sample(ahead);
+        local.x = (float)m_PathX.Sample(ahead);
+        Vector aheadPoint;
+        HUDTransformPoint(world, &aheadPoint, &local);
+
+        Vector dir;
+        dir.x = aheadPoint.x - m_ShipPosition.x;
+        dir.y = aheadPoint.y - m_ShipPosition.y;
+        dir.z = aheadPoint.z - m_ShipPosition.z;
+        double const invDirLength = 1.0 / LengthX87(dir);
+        dir.x = (float)(dir.x * invDirLength);
+        dir.y = (float)(dir.y * invDirLength);
+        dir.z = (float)(dir.z * invDirLength);
+
+        // The back axis n = -dir.
+        Vector back;
+        back.x = -dir.x;
+        back.y = -dir.y;
+        back.z = -dir.z;
+
+        // n x (0, 1, 0), negated -- the right axis (the zero products are kept).
+        Vector cross;
+        cross.x = (float)((double)back.y * 0.0 - back.z);
+        cross.y = (float)((double)back.z * 0.0 -
+                                     (double)back.x * 0.0);
+        cross.z = (float)(back.x - (double)back.y * 0.0);
+        Vector right;
+        right.x = -cross.x;
+        right.y = -cross.y;
+        right.z = -cross.z;
+
+        // up = n x right.
+        Vector up;
+        up.x = (float)((double)right.z * back.y -
+                                  (double)right.y * back.z);
+        up.y = (float)((double)back.z * right.x -
+                                  (double)right.z * back.x);
+        up.z = (float)((double)right.y * back.x -
+                                  (double)back.y * right.x);
+
+        // The columns of m_ShipOrientation, each normalised.
+        double const invRight = 1.0 / LengthX87(right);
+        m_ShipOrientation.e[0][0] = (float)(right.x * invRight);
+        m_ShipOrientation.e[1][0] = (float)(right.y * invRight);
+        m_ShipOrientation.e[2][0] = (float)(right.z * invRight);
+        double const invUp = 1.0 / LengthX87(up);
+        m_ShipOrientation.e[0][1] = (float)(up.x * invUp);
+        m_ShipOrientation.e[1][1] = (float)(up.y * invUp);
+        m_ShipOrientation.e[2][1] = (float)(up.z * invUp);
+        double const invBack = 1.0 / LengthX87(back);
+        m_ShipOrientation.e[0][2] = (float)(back.x * invBack);
+        m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
+        m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
+
+        // The ship's CObject narrowed to CLASS_SHIP (null otherwise, and then called anyway)
+        // is beamed there.
+        if (m_Ship != nullptr)
         {
-            Transform const* const world = &m_Frame;
-
-            // The ship's point on the path (sampled Z, Y, X).
-            float const ahead = (float)((double)SHIP_LOOK_AHEAD + m_Phase);
-            float const here = m_Phase;
-            Vector local;
-            local.z = (float)m_PathZ.Sample(here);
-            local.y = (float)m_PathY.Sample(here);
-            local.x = (float)m_PathX.Sample(here);
-            Vector point;
-            HUDTransformPoint(world, &point, &local);
-            m_ShipPosition = point;
-
-            local.z = (float)m_PathZ.Sample(ahead);
-            local.y = (float)m_PathY.Sample(ahead);
-            local.x = (float)m_PathX.Sample(ahead);
-            Vector aheadPoint;
-            HUDTransformPoint(world, &aheadPoint, &local);
-
-            Vector dir;
-            dir.x = aheadPoint.x - m_ShipPosition.x;
-            dir.y = aheadPoint.y - m_ShipPosition.y;
-            dir.z = aheadPoint.z - m_ShipPosition.z;
-            double const invDirLength = 1.0 / LengthX87(dir);
-            dir.x = (float)(dir.x * invDirLength);
-            dir.y = (float)(dir.y * invDirLength);
-            dir.z = (float)(dir.z * invDirLength);
-
-            // The back axis n = -dir.
-            Vector back;
-            back.x = -dir.x;
-            back.y = -dir.y;
-            back.z = -dir.z;
-
-            // n x (0, 1, 0), negated -- the right axis (the zero products are kept).
-            Vector cross;
-            cross.x = (float)((double)back.y * 0.0 - back.z);
-            cross.y = (float)((double)back.z * 0.0 -
-                                         (double)back.x * 0.0);
-            cross.z = (float)(back.x - (double)back.y * 0.0);
-            Vector right;
-            right.x = -cross.x;
-            right.y = -cross.y;
-            right.z = -cross.z;
-
-            // up = n x right.
-            Vector up;
-            up.x = (float)((double)right.z * back.y -
-                                      (double)right.y * back.z);
-            up.y = (float)((double)back.z * right.x -
-                                      (double)right.z * back.x);
-            up.z = (float)((double)right.y * back.x -
-                                      (double)back.y * right.x);
-
-            // The columns of m_ShipOrientation, each normalised.
-            double const invRight = 1.0 / LengthX87(right);
-            m_ShipOrientation.e[0][0] = (float)(right.x * invRight);
-            m_ShipOrientation.e[1][0] = (float)(right.y * invRight);
-            m_ShipOrientation.e[2][0] = (float)(right.z * invRight);
-            double const invUp = 1.0 / LengthX87(up);
-            m_ShipOrientation.e[0][1] = (float)(up.x * invUp);
-            m_ShipOrientation.e[1][1] = (float)(up.y * invUp);
-            m_ShipOrientation.e[2][1] = (float)(up.z * invUp);
-            double const invBack = 1.0 / LengthX87(back);
-            m_ShipOrientation.e[0][2] = (float)(back.x * invBack);
-            m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
-            m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
-
-            // The ship's CObject narrowed to CLASS_SHIP (null otherwise, and then called anyway)
-            // is beamed there.
-            if (m_Ship != nullptr)
-            {
-                CObject* obj = m_Ship->GetObject();
-                if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
-                    obj = nullptr;
-                obj->BeamObject(m_ShipPosition, m_ShipOrientation, false);
-            }
+            CObject* obj = m_Ship->GetObject();
+            if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
+                obj = nullptr;
+            obj->BeamObject(m_ShipPosition, m_ShipOrientation, false);
         }
     }
 
@@ -676,7 +652,6 @@ void CGateTunnel::Update(float dt)
 // Retail: 0x004ffab0
 void CGateTunnel::Draw(CSpaceCamera* camera)
 {
-    ++s_GateTunnelDrawCount;
     if (m_State == GATE_TUNNEL_STATE_IDLE)
         return;
 
@@ -964,7 +939,6 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
                           (float)((double)frame1.translation.z + rotated1.z));
 
             double const angleSum = (double)angle + ringStep;
-            ++s_GateTunnelRingVertCount;
             angle = (float)angleSum;
             if (!(angleSum <= 1.0))
                 break;
