@@ -139,15 +139,6 @@ namespace
     const char INT_CHARSET[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
     const char FLOAT_CHARSET[] = "0123456789eE.+-";
 
-    // The last four bytes differ from the DirectSound SDK's DS3DALG_* GUIDs.
-    const GUID DS3D_ALG_HRTF_FULL = {
-        0xC2413340, 0x1C1B, 0x11D2, {0x94, 0xF5, 0x00, 0xC0, 0x4F, 0xC2, 0x8A, 0xCA}};
-    const GUID DS3D_ALG_HRTF_LIGHT = {
-        0xC2413342, 0x1C1B, 0x11D2, {0x94, 0xF5, 0x00, 0xC0, 0x4F, 0xC2, 0x8A, 0xCA}};
-    const GUID DS3D_ALG_NO_VIRTUAL = {
-        0xC241333F, 0x1C1B, 0x11D2, {0x94, 0xF5, 0x00, 0xC0, 0x4F, 0xC2, 0x8A, 0xCA}};
-    const GUID DS3D_ALG_GUID_NULL = {0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}};
-
     const unsigned long SPEAKER_TABLE[] = {
         DSSPEAKER_MONO,                             // 0 rejected by SetSpeakerConfig
         DSSPEAKER_HEADPHONE,                        // 1
@@ -351,11 +342,6 @@ namespace
         return value;
     }
 
-    void CopyAlgGUID(unsigned long* dest, const GUID* src)
-    {
-        memcpy(dest, src, sizeof(GUID));
-    }
-
     // Retail: 0x06ee54e0
     void StoreVec3(Vector* dest, float x, float y, float z)
     {
@@ -378,13 +364,6 @@ namespace
             return;
         char text[0x2000];
         Fdump(FDUMP_NOTICE, line, FormatFdumpText(text, fmt, playKey->GetArchID()));
-    }
-
-    // Factory Initialize hook, always 0.
-    // Retail: 0x06ee56e0
-    unsigned long SoundManagerFactoryInitialize(void* /*object*/)
-    {
-        return 0;
     }
 
     // Retail: 0x06ee7d80
@@ -565,7 +544,6 @@ namespace
             --s_InstanceCount;
             node = next;
         }
-        s_InstanceCount = 0;
     }
 
     // Retain the source interfaces but copy the notification handle without duplicating it.
@@ -860,7 +838,6 @@ unsigned long DACOM_API CSoundArchetype::Release()
     const unsigned long remaining = m_RefCount;
     if (remaining == 0)
     {
-        m_RefCount = 1;
         delete this;
         return 0;
     }
@@ -1116,8 +1093,6 @@ Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, vo
     CSoundManager* object = new (memory) CSoundManager();
 
     object->BindOuter(soundDesc);
-    // SoundManagerFactoryInitialize always returns 0.
-    SoundManagerFactoryInitialize(object);
     *instance = static_cast<ISoundManager*>(object);
     return GR_OK;
 }
@@ -1126,12 +1101,11 @@ Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, vo
 CSoundManager::CSoundManager()
     : m_ParserBound(0), m_MasterGain(0.0f), m_CurrentTickMs(0), m_FreeHwMixingBuffers(0), m_MaxChannels(0), m_EaxEnv(0),
       m_EaxVol(0.0f), m_EaxDecay(0.0f), m_EaxDamp(0.0f), m_SavedEaxEnv(0), m_SavedEaxVol(0.0f), m_SavedEaxDecay(0.0f), m_SavedEaxDamp(0.0f),
-      m_ReverbMix(0), m_Ds3DAlgGUID0(0), m_Ds3DAlgGUID1(0), m_Ds3DAlgGUID2(0), m_Ds3DAlgGUID3(0), m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
+      m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
       m_FreeHw3DBuffers(0), m_SampleRate(22050), m_Channels(2), m_BitsPerSample(16), m_CoordScale(1),
       m_DistanceFactor(1.0f), m_DopplerFactor(1.0f), m_RolloffFactor(1.0f), m_Max3DPan((float)DSBPAN_RIGHT),
-      m_Window(nullptr), m_ArchEntries(nullptr), m_ArchCount(0), m_ArchCap(0), m_ArchEmpty(1), m_ArchMapSize(0),
-      m_AttachedListAllocator(nullptr), m_AttachedSentinel(nullptr), m_AttachedCount(0),
-      m_InstanceListAllocator(nullptr), m_InstanceSentinel(nullptr), m_InstanceEmbeddedCount(0), m_NextArchID(1),
+      m_Window(nullptr), m_ArchEntries(nullptr), m_ArchCount(0), m_ArchCap(0),
+      m_AttachedSentinel(nullptr), m_AttachedCount(0), m_InstanceSentinel(nullptr), m_InstanceEmbeddedCount(0), m_NextArchID(1),
       m_Listener(nullptr), m_DirectSound(nullptr), m_Primary(nullptr), m_Parser(nullptr),
       m_CoInitialized(0), m_Controlling(nullptr)
 {
@@ -1221,7 +1195,6 @@ void CSoundManager::ReleaseCom()
     m_ArchEntries = nullptr;
     m_ArchCount = 0;
     m_ArchCap = 0;
-    m_ArchEmpty = 1;
 }
 
 // QueryInterface, AddRef and Release forward to the controlling unknown.
@@ -1765,7 +1738,6 @@ int CSoundManager::InsertArchetype(CSoundArchetype* archetype)
     m_ArchEntries[m_ArchCount].ID = id;
     m_ArchEntries[m_ArchCount].Archetype = archetype;
     ++m_ArchCount;
-    m_ArchEmpty = 0;
     return id;
 }
 
@@ -1802,7 +1774,6 @@ void CSoundManager::DestroyAllArchetypes()
     m_ArchEntries = nullptr;
     m_ArchCount = 0;
     m_ArchCap = 0;
-    m_ArchEmpty = 1;
 }
 
 void CSoundManager::ClearAttached()
@@ -2477,8 +2448,6 @@ Genresult DACOM_API CSoundManager::DestroyArchetype(int id)
     memmove(&m_ArchEntries[index], &m_ArchEntries[index + 1],
             (m_ArchCount - index - 1) * sizeof(ArchMapEntry));
     --m_ArchCount;
-    if (m_ArchCount == 0)
-        m_ArchEmpty = 1;
     if (archetype == nullptr)
         return GR_GENERIC;
     StopInstancesForArch(id);
@@ -2710,11 +2679,8 @@ Genresult CSoundManager::CreateDirectSound()
         return GR_GENERIC;
     m_CoInitialized = 1;
 
-    if (m_DirectSound == nullptr)
-    {
-        CoCreateInstance(CLSID_DIRECT_SOUND, nullptr, CLSCTX_INPROC_SERVER, IID_DIRECT_SOUND_RETAIL,
-                         reinterpret_cast<void**>(&m_DirectSound));
-    }
+    CoCreateInstance(CLSID_DIRECT_SOUND, nullptr, CLSCTX_INPROC_SERVER, IID_DIRECT_SOUND_RETAIL,
+                     reinterpret_cast<void**>(&m_DirectSound));
     if (m_DirectSound == nullptr)
         return GR_GENERIC;
 
@@ -2804,8 +2770,7 @@ Genresult CSoundManager::CreateDirectSound()
         }
     }
 
-    if ((primaryDesc.dwFlags & DSBCAPS_CTRL3D) != 0)
-        m_Primary->QueryInterface(IID_DIRECT_SOUND3D_LISTENER_RETAIL, reinterpret_cast<void**>(&m_Listener));
+    m_Primary->QueryInterface(IID_DIRECT_SOUND3D_LISTENER_RETAIL, reinterpret_cast<void**>(&m_Listener));
 
     unsigned long blockAlign = (m_Channels * m_BitsPerSample) >> 3;
     unsigned long avgBytes = m_SampleRate * blockAlign;
@@ -2935,22 +2900,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     }
     ReleaseComPtr(&local);
     m_EaxDamp = floatValue;
-
-    // reverbMix (default 0.0f) -> m_ReverbMix, truncated to an integer.
-    if (AcquireParserLocal(dacom, m_Parser, &local))
-    {
-        IProfileParser* ini = static_cast<IProfileParser*>(local);
-        floatValue = 0.0f;
-        void* audio = ini->OpenSection("AudioProperties", IProfileParser::OPEN_SECTION_FLAGS);
-        if (audio != nullptr)
-        {
-            if (ini->GetString(audio, "reverbMix", s_INIFloatBuffer, INI_VALUE_CAPACITY) != 0)
-                floatValue = ParseINIFloat(s_INIFloatBuffer);
-            ini->CloseSection(audio);
-        }
-    }
-    ReleaseComPtr(&local);
-    m_ReverbMix = (int)floatValue;
+    // The original also reads reverbMix here; nothing uses the value.
 
     // deviceID: the default is copied into m_DeviceIDString only once a parser was obtained;
     // without one it keeps the constructor's zeros. Neither strncpy forces a terminator.
@@ -3000,30 +2950,25 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         m_Flags |= SOUND_FLAG_ALG_FULL;
         m_CapsFlags |= SOUND_FLAG_ALG_FULL;
-        CopyAlgGUID(&m_Ds3DAlgGUID0, &DS3D_ALG_HRTF_FULL);
     }
     else if (_stricmp(algBuf, "LIGHT") == 0)
     {
         m_Flags |= SOUND_FLAG_ALG_LIGHT;
         m_CapsFlags |= SOUND_FLAG_ALG_LIGHT;
-        CopyAlgGUID(&m_Ds3DAlgGUID0, &DS3D_ALG_HRTF_LIGHT);
     }
     else if (_stricmp(algBuf, "BASIC") == 0)
     {
         m_Flags |= SOUND_FLAG_ALG_BASIC;
         m_CapsFlags |= SOUND_FLAG_ALG_BASIC;
-        CopyAlgGUID(&m_Ds3DAlgGUID0, &DS3D_ALG_NO_VIRTUAL);
     }
     else if (_stricmp(algBuf, "USER") == 0)
     {
         m_Flags |= SOUND_FLAG_ALG_USER;
         m_CapsFlags |= SOUND_FLAG_ALG_USER;
-        CopyAlgGUID(&m_Ds3DAlgGUID0, &DS3D_ALG_GUID_NULL);
     }
     else if (_stricmp(algBuf, "NONE") == 0)
     {
         s_Ds3DCreateFlags = (s_Ds3DCreateFlags & ~DSBCAPS_CTRL3D) | DSBCAPS_CTRLPAN;
-        CopyAlgGUID(&m_Ds3DAlgGUID0, &DS3D_ALG_GUID_NULL);
     }
 
     // useNoHW (default = current SOUND_FLAG_NO_HW): a non-zero value clears SOUND_FLAG_HW2D and

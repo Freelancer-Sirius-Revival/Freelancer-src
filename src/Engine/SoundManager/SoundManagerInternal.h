@@ -337,11 +337,9 @@ private:
     float m_SavedEaxVol;           // cached EAX volume for restore
     float m_SavedEaxDecay;         // cached EAX decay for restore
     float m_SavedEaxDamp;          // cached EAX damping for restore
-    int m_ReverbMix;               // reverbMix from the ini, truncated; nothing reads it
-    unsigned long m_Ds3DAlgGUID0;  // DS3DALG GUID dword 0
-    unsigned long m_Ds3DAlgGUID1;
-    unsigned long m_Ds3DAlgGUID2;
-    unsigned long m_Ds3DAlgGUID3;
+    // The original has reverbMix from the ini here (an int), which nothing reads; it is left out.
+    // The original has the DS3DALG GUID of 3D_SW_Algorithm here, which nothing reads; it is left
+    // out.
     unsigned long m_Flags;
     unsigned long m_CapsFlags;
     unsigned long m_FreeHw3DBuffers; // DSCAPS::dwFreeHw3DAllBuffers
@@ -363,13 +361,12 @@ private:
     ArchMapEntry* m_ArchEntries;
     unsigned long m_ArchCount;
     unsigned long m_ArchCap;
-    unsigned char m_ArchEmpty;
-    // Not used: the array above keeps its own count in m_ArchCount.
-    unsigned long m_ArchMapSize;
-    AttachedNode* m_AttachedListAllocator; // std::list allocator slot
+    // The original has an "archetype array is empty" byte and an unused map size here, which
+    // nothing reads; they are left out.
+    // The original has the attached list's std::list allocator slot here; it is left out.
     AttachedNode* m_AttachedSentinel;
     unsigned long m_AttachedCount;
-    SoundInstanceNode* m_InstanceListAllocator; // std::list allocator slot
+    // The original has the instance list's std::list allocator slot here; it is left out.
     SoundInstanceNode* m_InstanceSentinel;
     unsigned long m_InstanceEmbeddedCount; // the play count is s_InstanceCount
     unsigned long m_NextArchID;
