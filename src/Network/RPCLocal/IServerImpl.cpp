@@ -418,13 +418,18 @@ void IServerImpl::Shutdown()
 // (which releases each packet), COMMON.DLL WaitForClientRunPermission, then the client pump
 // RPCClientPump; returns 1.
 //
-// Update before Connect faults: the session has no connection then.
+// Without a connection (before Connect, after Shutdown) Update does nothing.
 // freelancer.exe connects in the synchronous sequence after Startup (RunConnectFlow ->
 // RunPostConnectGate -> InvokeServerBeginLogin) before the frame tick reaches Update. The
 // pointer is re-read for every pop.
 // Retail: 0x06d8f400
 void IServerImpl::Update()
 {
+    if (RPCSession().Connection == nullptr)
+    {
+        return;
+    }
+
     GiveServerRunPermission();
 
     CDAPacket* packet = RPCSession().Connection->PopClientBound();
