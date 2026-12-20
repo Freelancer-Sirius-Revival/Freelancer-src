@@ -25,12 +25,9 @@ const GUID FREELANCER_APP_GUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec,
 // Types and helpers local to this file.
 namespace
 {
-    const DWORD SESSION_NO_DPNSVR = 0x0040;     // DPNSESSION_NODPNSVR
-    const DWORD SESSION_NO_ENUMS = 0x0100;      // DPNSESSION_NOENUMS (DirectPlay 9)
-    const DWORD SESSION_FAST_SIGNED = 0x0200;   // DPNSESSION_FAST_SIGNED (DirectPlay 9)
-    const HRESULT INVALID_DEVICE_ADDRESS = (HRESULT)0x80158320;   // DPNERR_INVALIDDEVICEADDRESS
     const DWORD UNSIGNED_CONNECT_RETRIES = 2;
-    const DWORD TRAVERSAL_NONE = 0;             // DPNA_TRAVERSALMODE_NONE
+    // AddComponent takes the value's address.
+    const DWORD TRAVERSAL_NONE = DPNA_TRAVERSALMODE_NONE;
     const size_t EVENT_OVERHEAD = 64;           // bytes counted per queued event
     // Refused connects are logged at most once in this time.
     const DWORD REFUSAL_LOG_INTERVAL_MILLISECONDS = 1000;
@@ -433,7 +430,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     // No enumeration answers (the library never enumerates); signing makes DirectPlay answer a
     // connect once and keep no state until the client proves it got the answer, and signs every
     // frame of a link.
-    desc.dwFlags = DPNSESSION_CLIENT_SERVER | SESSION_NO_DPNSVR | SESSION_NO_ENUMS | (settings.SignedSession != 0 ? SESSION_FAST_SIGNED : 0);
+    desc.dwFlags = DPNSESSION_CLIENT_SERVER | DPNSESSION_NODPNSVR | DPNSESSION_NOENUMS | (settings.SignedSession != 0 ? DPNSESSION_FAST_SIGNED : 0);
     desc.guidApplication = FREELANCER_APP_GUID;
     wchar_t sessionName[] = L"Freelancer list server";
     desc.pwszSessionName = sessionName;
@@ -452,7 +449,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
             wanted += (wanted.empty() ? "" : ", ") + AdapterAddress(device);
         _snprintf_s(text, _TRUNCATE, "IDirectPlay8Server::Host failed (0x%08lx) on ", result);
         *error = text + wanted;
-        if (result == INVALID_DEVICE_ADDRESS)
+        if (result == DPNERR_INVALIDDEVICEADDRESS)
             *error += ": the port is in use or the address is not one of this machine's";
         return false;
     }

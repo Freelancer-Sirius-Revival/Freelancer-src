@@ -434,7 +434,7 @@ namespace
 
         char foundPath[MAX_PATH];
         char fileName[MAX_PATH];
-        char message[0x2000];
+        char message[FDUMP_TEXT_SIZE];
         if (SearchPathA(m_DllPath, dllName, nullptr, MAX_PATH, foundPath, nullptr) == 0)
         {
             g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
@@ -554,7 +554,7 @@ namespace
         return GR_OK;
     }
 
-    // Flag 2: iniFile is the INI text itself; flag 1: refused by the parser; both:
+    // INI_CONFIG_FROM_TEXT: iniFile is the INI text itself; flag 1: refused by the parser; both:
     // GR_INVALID_PARMS. The parser result is returned, LoadConfiguration's is not.
     // Retail: 0x065b2a30
     Genresult DACOM_API CFCOManager::SetINIConfig(const char* iniFile, unsigned int flags)
@@ -565,11 +565,11 @@ namespace
         DACOM_GetVersion(&major, &minor, &build);
 
         Genresult result = GR_INVALID_PARMS;
-        if ((flags & 3) == 3)
+        if ((flags & (INI_CONFIG_FROM_TEXT | 1)) == (INI_CONFIG_FROM_TEXT | 1))
             return result;
 
         bool parsed = true;
-        if ((flags & 2) != 0)
+        if ((flags & INI_CONFIG_FROM_TEXT) != 0)
         {
             IProfileParser2* parser2 = nullptr;
             if (m_Parser->QueryInterface(IID_IProfileParser2, reinterpret_cast<void**>(&parser2)) < 0)
@@ -609,7 +609,7 @@ namespace
         char value[0x400];
         char modulePath[MAX_PATH];
         char directory[MAX_PATH];
-        char message[0x2000];
+        char message[FDUMP_TEXT_SIZE];
 
         bool useEnvironment = true;
         void* section = m_Parser->OpenSection("DACOM", IProfileParser::OPEN_SECTION_FLAGS);

@@ -24,7 +24,7 @@ unsigned long CDPClient::s_PingReceiveCount = 0;
 unsigned long CDPClient::s_PingLastTime = 0;
 unsigned long CDPClient::s_RoundTripTime = 0;
 unsigned long CDPClient::s_SourcePort = 0;
-unsigned long CDPClient::s_LinkQuality = 0xFF;
+unsigned long CDPClient::s_LinkQuality = LINK_QUALITY_FULL;
 // Types and helpers local to this file.
 namespace
 {
@@ -333,7 +333,7 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
         return false;
 
     const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, enumCount, retryInterval,
-                                          timeOut, this, &asyncHandle, 2);
+                                          timeOut, this, &asyncHandle, DPNENUMHOSTS_NOBROADCASTFALLBACK);
     if (hr != S_OK && hr != DPNSUCCESS_PENDING)
         return false;
     hostAddr->Release();
@@ -521,7 +521,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         s_LastMsgReceivedTime = now;
 
         const DPNMSG_RECEIVE* const msg = static_cast<DPNMSG_RECEIVE*>(msgData);
-        if (msg->dwReceiveDataSize > 1)
+        if (msg->dwReceiveDataSize > PING_MESSAGE_SIZE)
         {
             CDPMessage* const message = new CDPMessage();
             message->SenderID = msg->dpnidSender;

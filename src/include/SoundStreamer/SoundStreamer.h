@@ -24,19 +24,26 @@ struct StreamerInitDesc
 // IStreamer2::QueryStatus results: CSoundStreamer::QueryStatus maps the handle's state onto them.
 enum StreamStatus
 {
-    STREAM_STATUS_INVALID = 0,    // no handle or no worker thread
+    STREAM_STATUS_INVALID = 0,    // no handle, no worker thread, or no buffer (STREAM_IDLE)
     STREAM_STATUS_PLAYING = 1,    // playing, or draining its tail
     STREAM_STATUS_NOT_PLAYING = 2, // ready, waiting to start, or stopped
     STREAM_STATUS_UNUSED3 = 3,    // only for a stream state that is never set
     STREAM_STATUS_FINISHED = 4,   // ran to the end; the client's IsFinished treats it like 0
 };
 
+// IStreamer2::CreateStream flags.
+constexpr unsigned long STREAM_CREATE_PLAY = 0x1; // start playback
+constexpr unsigned long STREAM_CREATE_LOOP = 0x2; // loop at the end
+
+// The handle CreateStream returns for a missing path or a directory (with a file system).
+constexpr uintptr_t STREAM_HANDLE_NOT_FOUND = 0xFFFFFFFF;
+
 struct IStreamer2 : IDAComponent
 {
     // Retain the supplied device or open one, then start the streaming worker.
     virtual int DACOM_API InitializeDevice(StreamerInitDesc* desc) = 0; // a BOOL
-    // Bit 0 starts playback and bit 1 enables looping. With a file system, a missing path
-    // or directory returns the handle -1. Other failures return null.
+    // flags: STREAM_CREATE_PLAY, STREAM_CREATE_LOOP. With a file system, a missing path or
+    // directory returns STREAM_HANDLE_NOT_FOUND. Other failures return null.
     virtual void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
                                          unsigned long flags) = 0;
     // Stop the stream and free it if found in the active or pending list.

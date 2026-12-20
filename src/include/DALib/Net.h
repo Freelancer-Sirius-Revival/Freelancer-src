@@ -25,6 +25,12 @@
 // The limits on connections that have not logged in yet (CDPServer::SetConnectionSettings).
 #include "ConnectionSettings.h"
 
+// A message of this size is a ping: the client's request, and the server's answer that carries
+// the link quality byte.
+constexpr unsigned long PING_MESSAGE_SIZE = 1;
+// The link quality byte of a link without saturation.
+constexpr unsigned char LINK_QUALITY_FULL = 0xFF;
+
 #include <list>
 #include <cstddef>
 #include <string>

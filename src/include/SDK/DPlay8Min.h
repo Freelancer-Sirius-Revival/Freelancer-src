@@ -115,6 +115,28 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNSEND_COALESCE           0x0100UL
 #endif
 
+// DPN_APPLICATION_DESC::dwFlags bits beyond the two above. NOENUMS and FAST_SIGNED are DirectPlay 9's.
+#ifndef DPNSESSION_NODPNSVR
+#define DPNSESSION_NODPNSVR        0x0040UL
+#define DPNSESSION_NOENUMS         0x0100UL
+#define DPNSESSION_FAST_SIGNED     0x0200UL
+#endif
+
+// EnumHosts flag: no broadcast when the host address has no host name.
+#ifndef DPNENUMHOSTS_NOBROADCASTFALLBACK
+#define DPNENUMHOSTS_NOBROADCASTFALLBACK 0x0002UL
+#endif
+
+// The device address that Host was given is not valid.
+#ifndef DPNERR_INVALIDDEVICEADDRESS
+#define DPNERR_INVALIDDEVICEADDRESS ((HRESULT)0x80158320L)
+#endif
+
+// Value of an address's "traversalmode" component: no NAT traversal.
+#ifndef DPNA_TRAVERSALMODE_NONE
+#define DPNA_TRAVERSALMODE_NONE    0UL
+#endif
+
 // DPNMSG_DESTROY_PLAYER::dwReason
 #ifndef DPNDESTROYPLAYERREASON_NORMAL
 #define DPNDESTROYPLAYERREASON_NORMAL              0x0001UL

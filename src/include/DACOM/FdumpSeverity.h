@@ -39,14 +39,17 @@ inline const char* FdumpFormat(int severity)
     }
 }
 
-// _vsnprintf(buffer, 0x2000, format, ...) and return buffer: the message text a module hands to
-// FDUMP. buffer must hold at least 0x2000 bytes. No terminator is forced, so the text is left
-// unterminated when it fills all 0x2000 bytes.
+// The size of the message buffer that FormatFdumpText fills.
+constexpr unsigned int FDUMP_TEXT_SIZE = 0x2000;
+
+// _vsnprintf(buffer, FDUMP_TEXT_SIZE, format, ...) and return buffer: the message text a module
+// hands to FDUMP. buffer must hold at least FDUMP_TEXT_SIZE bytes. No terminator is forced, so the
+// text is left unterminated when it fills the whole buffer.
 inline char* FormatFdumpText(char* buffer, const char* format, ...)
 {
     va_list args;
     va_start(args, format);
-    _vsnprintf(buffer, 0x2000, format, args);
+    _vsnprintf(buffer, FDUMP_TEXT_SIZE, format, args);
     va_end(args);
     return buffer;
 }

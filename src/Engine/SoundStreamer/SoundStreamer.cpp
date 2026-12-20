@@ -68,7 +68,7 @@ namespace
     // The file and line go into the message and again into the FDUMP.
     void FdumpDsound(int line, HRESULT hr)
     {
-        char inner[0x2000];
+        char inner[FDUMP_TEXT_SIZE];
         FdumpStreamer(FDUMP_ERROR, line,
                       FormatFdumpText(inner, "%s(%d) : DSound error #%08X", __FILE__,
                                             line, (unsigned int)hr));
@@ -559,7 +559,7 @@ unsigned long CSoundStreamer::PumpStreams()
     return 1;
 }
 
-// Queue the stream for the worker. Flag 1 requests playback and flag 2 enables looping.
+// Queue the stream for the worker.
 // Retail: 0x06ef3060
 void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fileSystem,
                                              unsigned long flags)
@@ -589,20 +589,20 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     }
     else
     {
-        // A missing path or a directory returns -1, not null.
+        // A missing path or a directory returns STREAM_HANDLE_NOT_FOUND, not null.
         name = path;
         const unsigned long attrs = FileSystemAttributes(fileSystem, path);
         if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
-            return reinterpret_cast<void*>((uintptr_t)0xFFFFFFFF);
+            return reinterpret_cast<void*>(STREAM_HANDLE_NOT_FOUND);
     }
 
     // A null allocation is dereferenced.
     StreamingSound* stream = static_cast<StreamingSound*>(calloc(1, sizeof(StreamingSound)));
     stream->Construct(name, fileSystem);
-    stream->SetLoop((unsigned char)((flags >> 1) & 1));
+    stream->SetLoop((unsigned char)((flags & STREAM_CREATE_LOOP) != 0));
     if (!stream->LoadWav(m_DirectSound, m_Gain))
     {
-        char readMsg[0x2000];
+        char readMsg[FDUMP_TEXT_SIZE];
         FdumpStreamer(FDUMP_ERROR, __LINE__,
                       FormatFdumpText(readMsg, "StreamingSound: Error reading WAV file  '%s'\n",
                                             name));
@@ -613,7 +613,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
         return nullptr;
     }
 
-    if ((flags & 1) != 0)
+    if ((flags & STREAM_CREATE_PLAY) != 0)
         stream->Start();
 
     EnterCriticalSection(&m_Lock);
@@ -747,7 +747,7 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
     case STREAM_ENDED:
         return STREAM_STATUS_FINISHED;
     default:
-        return 0;
+        return STREAM_STATUS_INVALID;
     }
 }
 

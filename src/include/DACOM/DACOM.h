@@ -141,8 +141,11 @@ struct ICOManager : IDAComponent
     virtual Genresult DACOM_API AddLibrary(const char* dllName) = 0;
     virtual Genresult DACOM_API RemoveLibrary(const char* dllName) = 0;
     virtual Genresult DACOM_API Shutdown() = 0;
-    // With flag 2 the input contains the INI text itself. The result reports parsing only.
+    // With INI_CONFIG_FROM_TEXT the input contains the INI text itself. The result reports
+    // parsing only.
     virtual Genresult DACOM_API SetINIConfig(const char* iniPath, unsigned int flags) = 0;
+    // SetINIConfig flag: iniPath is the INI text, not a file name.
+    static constexpr unsigned int INI_CONFIG_FROM_TEXT = 2;
 };
 
 struct IComponentFactory : IDAComponent

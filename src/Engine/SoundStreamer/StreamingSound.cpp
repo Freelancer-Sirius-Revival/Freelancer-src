@@ -940,7 +940,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     m_AlignedSize = AlignUp(avg, blockAlign);
 
     unsigned long requestBytes = 0;
-    char msg[0x2000];
+    char msg[FDUMP_TEXT_SIZE];
     if (tag == WAVE_FORMAT_PCM)
     {
         // Low dword of the int64 truncation.

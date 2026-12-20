@@ -142,7 +142,7 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 				// The target id is the low word of the account's ClientID with bytes 2
 				// and 3 zero.
 				const ChatID target(account != nullptr ? (unsigned short)account->ClientID : 0u);
-				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, s_ChatAccountBuffer, target, -1);
+				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, s_ChatAccountBuffer, target, NO_CHAT_SYSTEM_ID);
 			}
 			// The server lock is released before the list is destroyed.
 			UnlockServer();

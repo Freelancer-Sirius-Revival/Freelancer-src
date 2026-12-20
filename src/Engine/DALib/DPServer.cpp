@@ -47,10 +47,6 @@ namespace
         ~ClientProxyRegistryInit() { DeleteCriticalSection(&s_ClientProxiesCs); }
     } s_ClientProxyRegistryInit;
 
-    // DPN_APPLICATION_DESC::dwFlags bit of DirectPlay 9's fast-signed session
-    // (DPNSESSION_FAST_SIGNED).
-    const unsigned long FLAG_FAST_SIGNED = 0x200;
-
     // The address the limits count a connect under (ConnectionAddressKey: an IPv6 address by
     // its /64 prefix), from the remote address of the connect (the "hostname" component, an IP
     // address as text), or "(unknown)" when DirectPlay gives none that reads as one. DirectPlay
@@ -340,9 +336,9 @@ void CDPServer::SetConnectionSettings(const CConnectionSettings& settings)
 {
     s_ConnectionGate.SetSettings(settings);
     if (settings.m_SignedSession)
-        m_AppDesc.dwFlags |= FLAG_FAST_SIGNED;
+        m_AppDesc.dwFlags |= DPNSESSION_FAST_SIGNED;
     else
-        m_AppDesc.dwFlags &= ~FLAG_FAST_SIGNED;
+        m_AppDesc.dwFlags &= ~DPNSESSION_FAST_SIGNED;
 }
 
 void CDPServer::NoteLoginAccepted(CDPClientProxy* proxy)
@@ -671,17 +667,17 @@ void CDPServer::DispatchMsgs()
         {
         case MSG_RECEIVE:
         {
-            if (msg->Size == 1)
+            if (msg->Size == PING_MESSAGE_SIZE)
             {
                 // Ping-quality response: echo back a byte derived from the proxy's link
                 // saturation.
                 // The saturation clamped to 1.0, scaled to 0..255, and
-                // 0xff minus that.
+                // LINK_QUALITY_FULL minus that.
                 double saturation = proxy->GetLinkSaturation();
                 if (saturation > 1.0)
                     saturation = 1.0;
                 const unsigned char quality =
-                    (unsigned char)(0xff - (long)(saturation * 255.0));
+                    (unsigned char)(LINK_QUALITY_FULL - (long)(saturation * 255.0));
                 DPN_BUFFER_DESC bufferDesc{sizeof(quality), (unsigned char*)(&quality)};
                 DPNHANDLE asyncHandle = 0;
                 if (m_Server != nullptr)
