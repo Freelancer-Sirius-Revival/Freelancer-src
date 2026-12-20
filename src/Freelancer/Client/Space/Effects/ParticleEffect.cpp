@@ -156,7 +156,6 @@ void CParticleEffect::CleanupAlchemy()
 // Retail: 0x004f8360
 unsigned char CParticleEffect::CreateAlchemyNodes()
 {
-    // No null tests on `this`, the DALib globals or the VisEffect.
     // Already created -> 1; not started (bit 4 clear) -> 0.
     if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
         return 1;
@@ -204,7 +203,6 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
         return 0;
     }
 
-    // No null test on the root.
     IDAComponent* rootRaw = nullptr;
     DALib::g_Alchemy->GetRootNode(&rootRaw);
     DALib::g_Alchemy->AttachNode(rootRaw, m_FXNode);
@@ -218,7 +216,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
 // Retail: 0x004f8160
 unsigned char CParticleEffect::Start(EffectArch* effectArch)
 {
-    // No null test on `this`. Every failure calls the virtual Kill.
+    // Every failure calls the virtual Kill.
     EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
 
@@ -409,8 +407,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     if (!(camIface->GetZNear() < farEdge))
         return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 
-    // No null test on the type info here. The pbubble threshold, unrounded, must be strictly
-    // greater than the near distance.
+    // The pbubble threshold, unrounded, must be strictly greater than the near distance.
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
     double const nearDistance = (double)negZ - radius;
@@ -621,8 +618,8 @@ CParticleEffect* ParticleEffectCreate()
 
 CParticleEffect* ParticleEffectCreateCruise()
 {
-    // The original builds it inline in the NPC cruise code. The 0x90 bytes go to malloc; the
-    // sized delete passes sizeof (not the particle's size), so it goes to free.
+    // The 0x90 bytes go to malloc; the sized delete passes sizeof (not the particle's size), so
+    // it goes to free.
     static_assert(sizeof(CParticleEffectCruise) <= 0x90 && sizeof(CParticleEffectCruise) != 0x84,
                   "the cruise effect fits the retail allocation and is freed with free()");
     void* const mem = EffectAlloc(0x90);
@@ -796,7 +793,7 @@ CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 // Retail: 0x00503330
 unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion)
 {
-    // No null test of companion; every caller passes an embedded companion's address.
+    // companion must not be null.
     CEffectBase* particle = companion->Effect;
     if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
         return 1;

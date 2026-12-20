@@ -40,16 +40,14 @@ namespace
     // The path step BuildFrame looks ahead by (a double).
     double const FRAME_EPS = 5e-6;
 
-    // Fixed values 3, 3, 1 in the original, never changed. Update and RebuildColorOffsets add
-    // them (+1) into the scroll shift (8); Update subtracts the first and third (+1) from the
-    // control-point count for the scroll limit.
+    // Update and RebuildColorOffsets add them (+1) into the scroll shift (8); Update subtracts
+    // the first and third (+1) from the control-point count for the scroll limit.
     int const SCROLL_HEAD = 3;
     int const SCROLL_TAIL = 3;
     int const SCROLL_PAD = 1;
     // The light direction's jitter weight (6.0).
     float const LIGHT_DIR_WEIGHT = 6.0f;
-    // A fixed true in the original, never changed: whether Update moves the ship along the
-    // path.
+    // Whether Update moves the ship along the path.
     bool const MOVE_ALONG_PATH = true;
     // How far ahead of the ship Update samples the path for its heading.
     float const SHIP_LOOK_AHEAD = 0.02f;
@@ -162,8 +160,6 @@ GateTunnelCurve::GateTunnelCurve()
     : m_Minimum(0.0f)
     , m_Maximum(1.0f)
 {
-    // The original builds the two empty vectors here; the tunnel constructor then sets the
-    // range [0, 1] on each of the nine curves.
 }
 
 // Retail: 0x00501810
@@ -406,8 +402,7 @@ void CGateTunnel::RebuildPath(int shift)
 {
     if (shift > 0)
     {
-        // GateTunnelCurve::Scroll on X and Y (the original writes it out and does not compute
-        // the return value); Z is not scrolled.
+        // GateTunnelCurve::Scroll on X and Y; Z is not scrolled.
         m_PathX.Scroll(shift);
         m_PathY.Scroll(shift);
         return;
@@ -549,8 +544,7 @@ void CGateTunnel::Update(float dt)
             back.y = -dir.y;
             back.z = -dir.z;
 
-            // n x (0, 1, 0), negated -- the right axis (the zero products are kept, as in the
-            // original).
+            // n x (0, 1, 0), negated -- the right axis (the zero products are kept).
             Vector cross;
             cross.x = (float)((double)back.y * 0.0 - back.z);
             cross.y = (float)((double)back.z * 0.0 -
@@ -1127,7 +1121,7 @@ void CGateTunnel::LoadINI(char const* path)
 
             while (reader.ReadValue())
             {
-                // "color" is its own test, not part of the else-if chain, as in the original.
+                // "color" is its own test, not part of the else-if chain.
                 if (reader.IsValue("color"))
                 {
                     float const blue = (float)(

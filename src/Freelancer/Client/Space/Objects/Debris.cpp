@@ -93,9 +93,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
         else if (reader->IsValue("death_method"))
         {
-            // The original compares a 15-character copy; the cut cannot turn a longer value into
-            // either name, so comparing the value itself decides the same. Any other value
-            // leaves the method as it was.
+            // Any other value leaves the method as it was.
             char const* const method = reader->GetValueString();
             if (method != nullptr)
             {
@@ -210,7 +208,7 @@ int CClientDebrisGameobj::GetType(Uint& outType) const
 // Retail: 0x005304b0
 void CClientDebrisGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // No narrowing, no null test on the new object.
+    // No narrowing.
     CreateOfClass(CObject::CLASS_OBJECT, arch);
     m_Object->Open(arch);
 }
@@ -233,7 +231,7 @@ void CClientDebrisGameobj::Update(float dt)
         return;
     m_Remaining = m_Remaining - dt;
 
-    // The original measures from the maximum lifetime, even for a shorter random lifetime.
+    // The time is measured from the maximum lifetime, even for a shorter random lifetime.
     int const method = m_DeathMethod;
     if (method == DEBRIS_VANISHING && m_NeverCulled == 0)
     {
@@ -293,7 +291,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     // GetType, and OBJ_DEBRIS has none of the bits it tests.
     CClientGameobj::PostCreateInit();
 
-    // The original's store of the death method overwrites the m_WatchListed byte too.
+    // The death method's low byte goes into the m_WatchListed byte too.
     m_DeathMethod = arch->DeathMethod;
     m_WatchListed = (unsigned char)(m_DeathMethod & 0xff);
     m_LifetimeMin = arch->LifetimeMin;
@@ -348,7 +346,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         Transform local;
         MathEngineCached(s_DebrisMathEngine)->MulTransform(local, inverse, world);
 
-        // The trail id is tested again, as in the original.
+        // The trail id is tested again.
         int const index = (int)GetIndex();
         if (!arch->Trail.IsEmpty())
             CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);

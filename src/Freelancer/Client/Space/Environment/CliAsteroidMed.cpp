@@ -63,7 +63,6 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
                                                    void const* subObjID, CClientGameobj* other,
                                                    void const* otherSubObjID)
 {
-    // The original also tests other's CBase, never null for a live object.
     if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
         IsObjectClass(other->GetObject(), CObject::CLASS_SHIP))
     {
@@ -102,8 +101,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
             return;
     }
 
-    // With the server connection shut down there is no one to tell. The original leaves
-    // Pad_0x0a uninitialised; here it is zero.
+    // With the server connection shut down there is no one to tell.
     IServer* const server = GetLocalServerInterface();
     if (server == nullptr)
         return;
@@ -198,7 +196,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
             event->AsteroidID, med));
         med->Find(event->ObjID);
         med->PostCreateInit();
-        // The instant-kill byte is stored after PostCreateInit, as in the original.
+        // The instant-kill byte is stored after PostCreateInit.
         med->SetWatchListed(event->InstantKill ? 1 : 0);
         ClientObjDB_RegisterGameobj(med, false);
         return;
@@ -229,8 +227,7 @@ void CliAsteroid::CubeMapConstruct()
     new (m_CubeMapStorage) CliAsteroidCubeMap();
 }
 
-// Inline in the original's CliAsteroid destructor: the map's range erase over all pairs,
-// then the head node freed.
+// The map's range erase over all pairs, then the head node freed.
 void CliAsteroid::CubeMapDestruct()
 {
     // Each pair's destructor runs ~CliAsteroidCube.

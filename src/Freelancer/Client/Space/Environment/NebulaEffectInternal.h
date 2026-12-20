@@ -18,6 +18,5 @@ void ReadColor255(INIReader& reader, float* out);
 unsigned char TextureFormatHasAlpha(int formatID);
 
 // Defined in TexturePanels.cpp.
-// The colour sum the original computes with Vector::operator+= on a colour it holds as a
-// Vector; here the colour is a float[3]. The operand order is the original's.
+// color += other per channel, summed as other + color; returns color.
 float* Vec3AddInPlace(float* color, float const* other);

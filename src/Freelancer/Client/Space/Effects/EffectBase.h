@@ -51,7 +51,7 @@ struct CEffectBase
     // unrounded; the z product is stored to a float first.
     void ApplyFrozenVelocity(float dt);
 
-    // The unlink-and-release the original repeats at three sites: linked only;
+    // The unlink-and-release: linked only;
     // TypeLink.Owner = null, node out of the bucket, count--, then RefCount-- and, at <= 0,
     // the deleting destructor. Defined in EffectTypeBucket.cpp.
     void UnlinkFromTypeListAndRelease();
@@ -95,7 +95,7 @@ public:
     // transform) copied into *out.
     void GetWorldTransform(Transform* out) const;
 
-    // The object the watcher holds, or null. The original spells this out inline everywhere.
+    // The object the watcher holds, or null.
     IObjRW* WatchedObject() const;
 
     // Link the effect into g_EffectTypeBuckets[EffectTypeID] unless it is linked

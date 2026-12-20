@@ -128,9 +128,7 @@ struct CGateTunnel
     // m_State = newState, then the state hook for newState 0..3. Called by the
     // JumpShipEffect methods.
     void SetState(GateTunnelState newState);
-    // Caller: JumpShipEffect::Update.
     void Update(float dt);
-    // Caller: the JumpShipEffect's tunnel draw.
     void Draw(CSpaceCamera* camera);
     // The path frame at t -- columns (left, up, forward), the point on the path as
     // translation.
@@ -169,12 +167,13 @@ private:
     GateTunnelCurve m_Brightness;   // [0.5, 1.0], scales the layer colour
     GateTunnelCurve m_ColorOffsetR;
     GateTunnelCurve m_ColorOffsetG;
-    // [min_rgb.z, max_rgb.z]; EmitLayer samples it for blue (CB-016; retail samples m_ColorOffsetR).
+    // [min_rgb.z, max_rgb.z]; EmitLayer samples it for blue (CB-016; the original samples
+    // m_ColorOffsetR).
     GateTunnelCurve m_ColorOffsetB;
     Transform m_Frame;               // the path's world frame (the JumpShipEffect sets it)
     CClientShipGameobj* m_Ship;
     float m_SpeedClock;
-    // The original has an int here that nothing writes or reads.
+    // Nothing writes or reads it.
     int m_SegmentIndex;
     float m_Phase;                   // the path position (0..1) the ship is at
     Vector m_ShipPosition;
@@ -184,11 +183,10 @@ private:
     Vector m_LightDirection;
 
 public:
-    // m_Ship = ship. Caller: the JumpShipEffect gate constructor.
+    // m_Ship = ship.
     void SetShip(CClientShipGameobj* ship);
 
-    // [gate_tunnel] / [layer] sections of the resolved path into g_GateTunnels. Caller: the
-    // space init.
+    // [gate_tunnel] / [layer] sections of the resolved path into g_GateTunnels.
     static void LoadINI(char const* path);
 
     IDString const& GetID() const { return m_ID; }
@@ -207,9 +205,8 @@ struct GateTunnelList : std::vector<CGateTunnel*>
 };
 extern GateTunnelList g_GateTunnels;
 
-// The tunnel whose m_ID equals *id, else an FDUMP warning and null. Caller: the
-// JumpShipEffect gate constructor.
+// The tunnel whose m_ID equals *id, else an FDUMP warning and null.
 CGateTunnel* GateTunnelFind(IDString const* id);
 
-// Every tunnel deleted, the list emptied. Caller: the space teardown.
+// Every tunnel deleted, the list emptied.
 void GateTunnelsClear();

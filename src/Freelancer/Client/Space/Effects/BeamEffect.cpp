@@ -103,13 +103,12 @@ CBeamEffect::~CBeamEffect()
 // Retail: 0x004f9600
 unsigned char CBeamEffect::Start(EffectArch* effectArch)
 {
-    // No null test on the arch.
     BeamEffectArch* const beamArch = effectArch->VisBeam;
     m_Arch = beamArch;
     if (beamArch == nullptr)
         return 0;
 
-    // The original hardcodes EFT_CODE_PROJ_EFFECT for the beam bucket.
+    // The beam bucket is always EFT_CODE_PROJ_EFFECT.
     constexpr unsigned BEAM_EFFECT_TYPE_ID = EFT_CODE_PROJ_EFFECT;
     EffectTypeID = BEAM_EFFECT_TYPE_ID;
     EffectTypeInfo* typeInfo = EffectTypeInfoByIndex((int)BEAM_EFFECT_TYPE_ID);
@@ -142,8 +141,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
 
 // Beams are created by the launcher code in CliLauncher.cpp.
 
-// The world translation out, m_CullRadius back. The original shares this body with the
-// particle effect.
+// The world translation out, m_CullRadius back.
 // Retail: 0x004f9480
 float CBeamEffect::GetWorldPos(Vector* out)
 {
@@ -269,8 +267,7 @@ unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
     if (!(m_FadeTimeLeft <= 0.0f))
         return 1;
 
-    // The base kill, then the deactivated bit set again as in the original (the kill already
-    // set it).
+    // The base kill, then the deactivated bit set again (the kill already set it).
     CEffectBase::Kill();
     EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     return 0;
@@ -679,7 +676,7 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     batch->SetV(uvV0);
     unsigned short const i1 = (unsigned short)(
         batch->Append(xfTipPosX.x, xfTipPosX.y, xfTipPosX.z));
-    // V stays uvV0 here, as in the original.
+    // V stays uvV0 here.
     batch->SetU(ONE);
     batch->SetV(uvV0);
     unsigned short const i2 = (unsigned short)(

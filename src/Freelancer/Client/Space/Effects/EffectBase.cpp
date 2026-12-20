@@ -132,7 +132,6 @@ unsigned char CEffectBase::Start(EffectArch* arch)
     // A signed test on the type id.
     if ((int)EffectTypeID <= 0)
         EffectTypeID = (unsigned)arch->EffectType;
-    // The original's own null test.
     EffectTypeInfo const* const info =
         EffectTypeInfoByIndex((int)EffectTypeID);
     if (info != nullptr)
@@ -157,7 +156,7 @@ void CEffectBase::SetIntensity(float /*Intensity*/)
 // Retail: 0x004f7d20
 void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localXform)
 {
-    // No null test on the transform. The owner's CWatchable; null stays null.
+    // The owner's CWatchable; null stays null.
     CWatchable const* const watchablePtr = owner;
     if (watchablePtr != Watcher.Target())
         Watcher.Set(watchablePtr);
@@ -197,7 +196,7 @@ void CEffectBase::BakeInstance()
     }
     else
     {
-        velocity->z = 0.0f;   // the original's store order: z, y, x
+        velocity->z = 0.0f;
         velocity->y = 0.0f;
         velocity->x = 0.0f;
     }
@@ -249,9 +248,8 @@ void CEffectBase::FreezeToWorld()
     if (WatchedObject() == nullptr)
     {
         LinkToTypeList();
-        // The original calls itself here with the index still set and the watcher still empty,
-        // and recurses until the stack runs out. Here the code goes straight on to what
-        // follows that call: the effect is marked dead.
+        // The effect is marked dead. The original calls itself here with the index still set
+        // and the watcher still empty, and recurses until the stack runs out.
         EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
         return;
     }
@@ -269,8 +267,8 @@ void CEffectBase::Kill()
     {
         if (WatchedObject() == nullptr)
         {
-            // The original calls itself here with nothing changed and recurses until the stack
-            // runs out. Here the code goes straight on to what follows that call.
+            // The effect is marked dead. The original calls itself here with nothing changed and
+            // recurses until the stack runs out.
             EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
             return;
         }

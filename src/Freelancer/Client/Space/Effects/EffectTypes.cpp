@@ -56,8 +56,7 @@ namespace
 
 float g_EffectDistanceScale = 15.0f;
 
-// An initialised table, no run-time seeding; [EffectType] sections overlay it in place. The
-// rows are the original's values.
+// An initialised table, no run-time seeding; [EffectType] sections overlay it in place.
 EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_NONE", 0.f, 0.f, 0, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
         {"EFT_EXPLOSION_SMALL", 1.f, 0.5f, 3, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
@@ -117,7 +116,7 @@ EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
 // Retail: 0x004fd500
 int EffectTypeIndexFromName(char const* nickname)
 {
-    // EFFECT_TYPE_COUNT when nothing matched. No null test on either string.
+    // EFFECT_TYPE_COUNT when nothing matched.
     int index = 0;
     for (index = 0; index < EFFECT_TYPE_COUNT; ++index)
     {
@@ -321,7 +320,7 @@ bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float*
 // Retail: 0x0042dcd0
 bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend)
 {
-    // The original's own null test; lod_type must be 1..6 (signed).
+    // lod_type must be 1..6 (signed).
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
     if (info != nullptr && info->LODType > 0 && info->LODType < EFFECT_LOD_TYPE_COUNT)
         return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,

@@ -187,9 +187,7 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
     } while (reader.ReadValue());
 }
 
-// Free the band's particles and pieces; both pointers and both counts
-// cleared. No null test of the band, as in the original: the callers (the field destructor and
-// ClearExclusionBands after a null test, and the embedded m_Band) never pass null.
+// Free the band's particles and pieces; both pointers and both counts cleared.
 // Retail: 0x0054c600
 void AsteroidBand::FreeRingMesh()
 {
@@ -216,7 +214,7 @@ float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
     return outXYZ;
 }
 
-// A piece's radius, same index clamp, no null test.
+// A piece's radius, same index clamp.
 // Retail: 0x0054d950
 float AsteroidBand::GetPieceRadius(int pieceIndex)
 {
@@ -228,12 +226,12 @@ float AsteroidBand::GetPieceRadius(int pieceIndex)
 
 // Bake each particle's two lit colours from up to four directional lights near the zone.
 // Nothing but the zone is tested for null (below); with no light at all m_Lit stays clear.
-// x87 intermediates are kept as doubles where the original keeps them unrounded.
+// Some x87 intermediates are kept unrounded as doubles.
 // Retail: 0x0054cfb0
 void AsteroidBand::BakeLighting()
 {
-    // The original has no test: an exclusion band whose zone was not found (logged at load)
-    // has no ring and nothing to light; here it returns.
+    // An exclusion band whose zone was not found (logged at load) has no ring and nothing to
+    // light, and returns here.
     if (m_Zone == nullptr)
         return;
 
@@ -410,9 +408,7 @@ void AsteroidBand::Update(Vector const* camPos)
         particles[index].UpdateFade(camPos, innerSq, nearSq, farSq, outerSq);
 }
 
-// Win3D triangle-pair quads for one piece index. The original also takes the camera position
-// from CliAsteroid::DrawFarPiece and never reads it; that argument is dropped. Nothing is
-// tested for null.
+// Win3D triangle-pair quads for one piece index.
 // Retail: 0x0054d4e0
 void AsteroidBand::DrawPiece(int pieceIndex)
 {
@@ -567,10 +563,10 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 
 // Builds the particle ring around the zone: the count from zone size * pi / (texture_aspect *
 // height), positions on an ellipse in the zone's XZ plane rotated by its orientation,
-// per-particle normals, then render_parts pieces. The original tests nothing for null; here
-// the zone and the particle allocation are tested (below). x87 intermediates are kept as
-// doubles where the original keeps them unrounded. Both allocations use the nothrow form:
-// VC6's operator new returns null on failure (a negative count) instead of throwing.
+// per-particle normals, then render_parts pieces. The zone and the particle allocation are
+// tested (below). Some x87 intermediates are kept unrounded as doubles. Both allocations use
+// the nothrow form: VC6's operator new returns null on failure (a negative count) instead of
+// throwing.
 // Retail: 0x0054c8b0
 void AsteroidBand::BuildExclusionRings()
 {
@@ -580,8 +576,8 @@ void AsteroidBand::BuildExclusionRings()
     m_Lit = 0;
     m_UpdateCount = 0;
 
-    // The original has no test (it faults at GetSize()): an exclusion band whose zone was
-    // not found (logged at load) gets no ring: no particles and no pieces.
+    // An exclusion band whose zone was not found (logged at load) gets no ring: no particles
+    // and no pieces. The original faults at GetSize() here.
     if (this->m_Zone == nullptr)
     {
         this->m_Particles = nullptr;
@@ -623,8 +619,8 @@ void AsteroidBand::BuildExclusionRings()
     }
     this->m_Particles = particles;
 
-    // The original has no test (it writes Pos through the null pointer below): a failed
-    // allocation (an absurd count from the band's data) leaves the band without a ring.
+    // A failed allocation (an absurd count from the band's data) leaves the band without a
+    // ring.
     if (particles == nullptr)
     {
         m_ParticleCount = 0;
@@ -652,8 +648,7 @@ void AsteroidBand::BuildExclusionRings()
     if (size.z < 0.1f)
         size.z = size.x;
 
-    // The ring radii, each rounded to float. The original also computes the y radius and
-    // never reads it.
+    // The ring radii, each rounded to float.
     float const offset = this->m_Offset;
     float radiusX = 0.0f;
     float radiusZ = 0.0f;
@@ -679,8 +674,7 @@ void AsteroidBand::BuildExclusionRings()
         local.y = 0.0f;
         local.z = (float)(sin(angle) * radiusZ);
         part->Pos = local;
-        // g_CloudsMath is tested inside the loop and acquired when still null, as in the
-        // original.
+        // g_CloudsMath is tested inside the loop and acquired when still null.
         Vector world;
         MathEngineCached(g_CloudsMath)->TransformMatrix(world, mathOrient, local);
         part->Pos.x = world.x + zonePos.x;
@@ -690,8 +684,8 @@ void AsteroidBand::BuildExclusionRings()
     }
 
     // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
-    // sum normalised (no zero guards). The products with 0.0 are kept, as in the original,
-    // so a NaN offset stays NaN; the roundings follow the original's stores.
+    // sum normalised (no zero guards). The products with 0.0 are kept, so a NaN offset stays
+    // NaN.
     for (int i = 1; i <= m_ParticleCount; ++i)
     {
         int const count = m_ParticleCount;

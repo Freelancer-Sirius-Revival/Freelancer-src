@@ -15,6 +15,5 @@
 // Connect a ship or solar to an existing object. A failed lookup returns false.
 bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id);
 
-// The create tail the solar and ship Create share. No null test on the narrowed object.
-// Defined in GameObj.cpp, one function for both callers.
+// The create tail the solar and ship Create share. Defined in GameObj.cpp.
 void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass, Archetype::CRootArchetype* arch);

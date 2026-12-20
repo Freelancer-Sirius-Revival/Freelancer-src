@@ -94,13 +94,11 @@ struct GameobjEffectListStorage
     // stopped and cleared; 1 when found. The node is not unlinked.
     unsigned char Remove(EffectCompanion* payload);
     // Stop and release every node's companion (or, with a non-zero effectType, only the nodes
-    // whose arch is non-null and has that EFT_* type), then erase every node. Callers: the
-    // CClientGameobj destructor, the GameobjEffectList destructor and CClientGameobj::Explode.
+    // whose arch is non-null and has that EFT_* type), then erase every node.
     void Clear(int effectType);
     // Every node whose engine instance is partIndex or a descendant leaves the list: with
     // newOwner, a still-alive one is moved to the end of newOwner's list; the rest are stopped
-    // and released. Callers: the part events of CClientEquippedObj::Notify and
-    // CClientEquippedObj::SpawnPartDebris.
+    // and released.
     void DetachPart(long partIndex, CClientGameobj* newOwner);
 
 private:
@@ -124,7 +122,7 @@ struct GameobjEffectList : public GameobjEffectListStorage
     ~GameobjEffectList();
 
     // Sweep the effect list: dead companions are cleared and their nodes freed, live particles
-    // re-armed. Callers: CClientGameobj::SubmitDraw and the dynamic asteroid draw.
+    // re-armed.
     void Sweep();
 };
 
@@ -173,7 +171,7 @@ public:
     // Bit 1 of m_Flags = value.
     virtual void Slot164(bool value);
     // CreateOfClass(CLASS_OBJECT, arch). CClientSimpleGameobj, CClientEquippedObj and the
-    // projectile classes make it pure again. No caller reads a result.
+    // projectile classes make it pure again.
     virtual void Create(Archetype::CRootArchetype* arch);
     // Pure here: attach to the CObject with this id (the ship and solar classes:
     // CObject::Find(id, class), Advise(true), Connect).
@@ -235,7 +233,7 @@ public:
     // MarkForRemoval(true) when there is no explosion.
     virtual void Explode(Vector const* pos);
     // The hit sound. sourceID keys the per-source voice pool (m_SoundsBegin); soundArch is an
-    // EffectArch's SndEffect (its linked archetype tested first). Caller: SpawnSurfaceHitEffect.
+    // EffectArch's SndEffect (its linked archetype tested first).
     virtual void PlayHitSound(unsigned sourceID, Archetype::ISound* soundArch, Vector const* pos);
     // Empty.
     virtual void UpdateNebula(float dt);
@@ -287,9 +285,8 @@ public:
     void ClearEffects(int effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
-    // The object narrowed to a CSimple ((class & 3) == 3, else null, used with
-    // no test), then CSimple::SetOwnerPlayer(playerID). Callers: the IClient system-switch-out
-    // and land handlers.
+    // The object narrowed to a CSimple ((class & 3) == 3, else null), then
+    // CSimple::SetOwnerPlayer(playerID).
     void SetOwnerPlayer(unsigned playerID);
 
     // IObjAffect: CClientGameobj's own entries. Every one is an error stub with the same return
@@ -358,11 +355,10 @@ protected:
     int m_AttitudeCountdown;             // constructor -1
     unsigned char m_FactionChecked;
 
-    // In the original the base class ends here and this is the first field of each
-    // derived class: CClientSimpleGameobj's watch-list flag, the medium asteroid's instant-kill
-    // flag, the dynamic asteroid's owner and the debris death method. PostCreateInit tests the
-    // object type before reading it, which excludes the asteroids and the debris, so `this` is
-    // a CClientSimpleGameobj there.
+    // The first field of each derived class: CClientSimpleGameobj's watch-list flag, the medium
+    // asteroid's instant-kill flag, the dynamic asteroid's owner and the debris death method.
+    // PostCreateInit tests the object type before reading it, which excludes the asteroids and
+    // the debris, so `this` is a CClientSimpleGameobj there.
     union
     {
         // CClientSimpleGameobj and its derived classes: the object is on the client watch
@@ -375,7 +371,7 @@ protected:
 
 public:
     // Called on a CClientEquippedObj: the equipment equipID of the host's CEqObj (narrowed by
-    // 0x103, EquipManager::FindByID with no test of the object), then the first wrapper on the
+    // 0x103, EquipManager::FindByID), then the first wrapper on the
     // host's EquipFX list whose Equip is it; null when none is.
     CClientEquip* FindEquipFX(unsigned short equipID);
 
@@ -395,9 +391,7 @@ public:
     void TradeLaneSolarActivate(bool activate, unsigned shipID);
 
     // CObject::Alloc(objectClass) into m_Object, arch->CreateInstance, DALib::g_Engine
-    // UpdateInstance(the instance, 0, 0), CBase::Advise(true). The caller opens the object
-    // afterwards. Callers: Create, the ship and solar create tails, the beam and the debris
-    // create.
+    // UpdateInstance(the instance, 0, 0), CBase::Advise(true). The object is not opened here.
     void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
 
 private:
@@ -434,8 +428,7 @@ public:
 };
 
 // Before the docking camera takes the view, close the HUD's rear view (command 0x39 when it is
-// open) and turret view (command 0xbf when it is open). Callers: the ship's land and launch
-// paths.
+// open) and turret view (command 0xbf when it is open).
 void CloseRearAndTurretViewsForDocking();
 
 // Take a reference on everything an explosion archetype will spawn: each effect's EffectArch

@@ -36,8 +36,8 @@ namespace Archetype
     class CCliLauncherArchetype; // Common/CliArch.h
 }
 
-// The fire host of the launcher family: a CClientEquip whose m_Equip is the CELauncher. The
-// original never builds a plain launcher; only the mine, countermeasure and gun factories do.
+// The fire host of the launcher family: a CClientEquip whose m_Equip is the CELauncher. Only
+// the mine, countermeasure and gun factories build one.
 //
 // The use-animation handle and the effect companion are member objects with destructors,
 // constructed in that order after the CClientEquip base and destroyed in reverse after the
@@ -85,10 +85,9 @@ public:
     CCliLauncherFX();
     ~CCliLauncherFX() override;
 
-    // The original constructor's work after the allocation (the default constructor has
-    // cleared the members and set the animation handle to -1): the CClientEquip fill, the use
-    // animation, the sounds, the effect and explosion archs. Called by the mine,
-    // countermeasure and gun factories.
+    // The constructor's work after the allocation (the default constructor has cleared the
+    // members and set the animation handle to -1): the CClientEquip fill, the use animation,
+    // the sounds, the effect and explosion archs.
     void Fill(CEquip* equip, CClientGameobj* host);
 
     // EQUIP_DESTROYING: the use animation dropped, the companion out of the host's effect
@@ -96,8 +95,7 @@ public:
     void Notify(Event code, void* param) override;
     bool Update(float dt) override;
 
-    // The three fire hooks every launcher-family class adds after Update. The original names
-    // are not known; these names say what each does.
+    // The three fire hooks every launcher-family class adds after Update.
     // CELauncher::Fire at target; FIRE_OK plays the muzzle, consumes, updates the player's
     // ammo and battle music (true); the refusals play the dry-fire sound or notify the
     // player's ship (false).

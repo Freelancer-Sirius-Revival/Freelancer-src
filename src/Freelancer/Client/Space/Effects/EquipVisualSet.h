@@ -1,8 +1,7 @@
 // The equipment-visual set: the engine instances that show the equipment mounted on a ship's
 // hardpoints (guns, thrusters, lights), plus the blinking lights of the light items.
 //
-// The original class name is not known; the name here is descriptive. ShipViewControl and
-// two other owners create one.
+// ShipViewControl and two other owners create one.
 //
 // Retail: freelancer.exe (class name unknown).
 

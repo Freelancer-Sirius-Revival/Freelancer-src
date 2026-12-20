@@ -73,7 +73,7 @@ public:
 };
 
 // NPC cruise exhaust: a particle effect with a scale of its own. ParticleEffectCreateCruise
-// allocates 0x90 bytes, as in the original, so the delete goes to free(). The radius,
+// allocates 0x90 bytes, so the delete goes to free(). The radius,
 // intensity and visibility overrides use the scale.
 struct CParticleEffectCruise : CParticleEffect
 {
@@ -144,9 +144,8 @@ CEffectBase* CameraParticlesCreate();
 // without animation keys.
 unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion);
 
-// The createeffect one-shot (particle, sound and light) on CLI_EFFECT_FACTORY_STANDARD, the factory
-// almost every caller passes. A non-null listOwner gets the companion inserted into its effect
-// list.
+// The createeffect one-shot (particle, sound and light) on CLI_EFFECT_FACTORY_STANDARD. A
+// non-null listOwner gets the companion inserted into its effect list.
 unsigned char CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
                                      int engineIndex, Transform const* localXform,
                                      EffectCompanion* companionOut);
@@ -154,9 +153,8 @@ unsigned char CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* lis
 struct CCliEffectFactory;
 
 // The effect factories the one-shot creators are called on: objects holding only a vtable,
-// whose three slots make the particle, the sound and the light. The original has a fifth
-// factory that nothing but its own static initializer touches (its sound slot returns null);
-// it is left out here. The particle slot is the generic CEffectBase* slot: the one-shot
+// whose three slots make the particle, the sound and the light. The particle slot is the
+// generic CEffectBase* slot: the one-shot
 // creators touch the object only through the shared head, so a CCameraParticles goes through
 // it as well.
 struct ISoundSource;
@@ -167,9 +165,7 @@ struct CCliEffectFactory
     virtual ISoundSource* CreateSound() const = 0;
     virtual CGameLight* CreateLight() const = 0;
 
-    // CliCreateEffectOneShot with its factory explicit. Callers on another factory: the
-    // tradelane code (CLI_EFFECT_FACTORY_TUNNEL) and CreateEffectFromID, which forwards its own
-    // factory (CLI_EFFECT_FACTORY_TUNNEL or CLI_EFFECT_FACTORY_STANDARD).
+    // CliCreateEffectOneShot with its factory explicit.
     unsigned char CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner, int engineIndex,
                                         Transform const* localXform, EffectCompanion* companionOut) const;
 
@@ -225,7 +221,7 @@ extern CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
 extern CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 
 // CreateEffectWorldOneShotOn on CLI_EFFECT_FACTORY_STANDARD (the explosion's factory, among others).
-// The camera-particles callers go through CCliEffectFactory::CreateEffectWorldOneShotOn with
+// Camera particles go through CCliEffectFactory::CreateEffectWorldOneShotOn with
 // CLI_EFFECT_FACTORY_CAMERA_PARTICLES.
 unsigned char CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
                                           Vector const* velocity, EffectCompanion* companionOut);

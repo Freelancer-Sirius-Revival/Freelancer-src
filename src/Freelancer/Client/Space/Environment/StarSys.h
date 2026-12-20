@@ -133,10 +133,9 @@ void StarSysNoteTargetChange(unsigned shipID);
 // Suppress player collision reporting for seconds from now.
 void StarSysSuppressPlayerCollisions(double seconds);
 
-// Leave the current system (StarSysLeaveWithoutPlayer passes a null player). Callers: the
-// system-switch step and the space teardown (SpaceApp::Destroy), both in SpaceApp.cpp.
+// Leave the current system (StarSysLeaveWithoutPlayer passes a null player).
 void StarSysLeave(IObjRW* player);
-// StarSysLeave(nullptr). Retail caller: SpaceApp::Shutdown (SpaceApp.cpp).
+// StarSysLeave(nullptr).
 void StarSysLeaveWithoutPlayer();
 
 enum AttitudeClass

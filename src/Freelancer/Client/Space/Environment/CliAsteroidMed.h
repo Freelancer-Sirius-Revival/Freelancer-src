@@ -37,8 +37,7 @@ public:
     // Explode once (no action pending) with the explosion archetype, whose process must be
     // PROCESS_NONE; FDUMP warnings otherwise.
     void Explode(Vector const* pos) override;
-    // out[0] = 0, out[1] = 0xffff; returns out. The four arguments after out are not read. No
-    // freelancer.exe call site reaches it through an asteroid (the callers are Solar's).
+    // out[0] = 0, out[1] = 0xffff; returns out. The four arguments after out are not read.
     virtual unsigned short* Slot1bc(unsigned short* out, unsigned a, unsigned b, unsigned c,
                                     unsigned d);
 };
@@ -75,6 +74,6 @@ struct CliAsteroidCube
 };
 
 // CliAsteroid::m_CubeMapStorage: the cubes by cube id. A std::map constructed in place in
-// the 0x14 bytes the original's map takes.
+// the 0x14 bytes of m_CubeMapStorage.
 typedef std::map<unsigned long, CliAsteroidCube> CliAsteroidCubeMap;
 

@@ -76,8 +76,7 @@ namespace
     std::list<CNebulaEffect*> s_Nebulae;
 
     // The scripted music override (StarSysSetMusicOverride / StarSysClearMusicOverride).
-    // Nothing initialises them statically in the original; StarSysEnter stores 1 / -1.0f /
-    // 1000.0f on every system enter.
+    // StarSysEnter stores 1 / -1.0f / 1000.0f on every system enter.
     unsigned char s_MusicOverrideNoFade = 0;
     float s_MusicOverrideFade = 0.0f;
     unsigned s_MusicOverrideTrack = 0;
@@ -147,10 +146,9 @@ namespace
     // Retail: 0x00553100
     void PreloadObjectArchetype(char const* name, int kind, char const* fileName)
     {
-        // The original goes on with the name pointer as the archetype after a miss on a solar
-        // or asteroid lookup (an error is logged) and for an unknown kind, and preloads and
-        // AddRefs through it. Here the entry is skipped then (and when GetSimple finds
-        // nothing), so nothing is pinned for it.
+        // An entry is skipped after a miss on a solar or asteroid lookup (an error is logged),
+        // for an unknown kind and when GetSimple finds nothing, so nothing is pinned for it. The
+        // original goes on with the name pointer as the archetype.
         Archetype::CRootArchetype* arch = nullptr;
         if (kind == PRELOAD_ARCH_SIMPLE)
         {
@@ -260,7 +258,7 @@ namespace
         return (unsigned char)(int)value;
     }
 
-    // Load the system INI. Retail parses the file in one pass, section by section.
+    // Load the system INI in one pass, section by section.
     // Retail: 0x00553740
     void StarSysLoadINI(char const* path)
     {
@@ -460,7 +458,7 @@ namespace
                     if (reader.IsValue("file"))
                     {
                         // Every file= creates a new nebula; an earlier one of the same block is
-                        // dropped without being freed, as in the original.
+                        // dropped without being freed.
                         CopyTruncated(file, sizeof(file), reader.GetValueString());
                         nebula = NebulaCreate();
                     }
@@ -711,8 +709,7 @@ StarSphereBackground::StarSphereBackground()
 // Retail: 0x00552c70
 StarSphereBackground::~StarSphereBackground()
 {
-    // The original runs the holders' base destructor on the layers, last first. It only resets
-    // the helper's vtable pointer; the instance is not destroyed here.
+    // The layers' instances are not destroyed here.
 }
 
 // Retail: 0x00552e70
@@ -850,7 +847,7 @@ void StarSysEnter(unsigned systemID)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Player trying to ENTER invalid system");
 
-    // Retail continues without a test: a null system faults on the next line.
+    // A null system faults on the next line.
     char path[MAX_PATH];
     Universe::GetFilename(path, s_System->GetFile());
 
@@ -1165,7 +1162,6 @@ void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned
 // Retail: 0x00553380
 void StarSysClearMusicOverride()
 {
-    // The original inlines the same six stores in StarSysUpdate.
     s_MusicOverrideTrack = 0;
     s_MusicOverrideBattle = 0;
     s_MusicOverrideDanger = 0;

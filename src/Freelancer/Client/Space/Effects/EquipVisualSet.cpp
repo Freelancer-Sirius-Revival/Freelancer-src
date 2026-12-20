@@ -31,7 +31,6 @@ namespace
 EquipVisualSet::EquipVisualSet()
     : m_Summary(nullptr), m_Count(0), m_Instances(nullptr), m_ArchIDs(nullptr)
 {
-    // The original builds the vector and the flashlight set first, then the four head fields.
 }
 
 // Retail: 0x00457dc0
@@ -89,8 +88,6 @@ long EquipVisualSet::GetInstance(int index) const
 // Retail: 0x00457f10
 void EquipVisualSet::Populate(long rootInstance)
 {
-    // The original tests the allocation and stores null on failure, which the throwing new
-    // here never returns.
     m_Summary = new CHardpointSummary();
     m_Summary->AnalyzeInstance(rootInstance);
     m_Count = m_Summary->GetCount();
@@ -162,9 +159,8 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     }
 
     // A fixed joint (type 0) at the hardpoint's position and orientation. The payload is the
-    // engine's full joint block (EngBase copies all of it); the original writes only the type,
-    // the child position and the orientation and leaves the rest unset. Here the parent
-    // position and the tail are zeroed.
+    // engine's full joint block (EngBase copies all of it): the type, the child position and
+    // the orientation are written, the parent position and the tail are zeroed.
     EngineJointBlock joint;
     memset(&joint, 0, sizeof(joint));
     HardpointInfo const& posInfo = m_Summary->GetInfo(hpIndex);

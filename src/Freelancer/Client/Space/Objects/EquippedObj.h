@@ -88,16 +88,15 @@ public:
 
     // Re-aim the gun at subObj on the target m_SubTargets holds for it (inserting the
     // {0, SUBOBJ_ID_NONE} default when there is none), through IObjAffect::SetGunTarget when the
-    // gun's -- or, for SUBOBJ_ID_NONE, this object's -- target differs. Caller: the multiplayer
-    // arm of FireWeapons.
+    // gun's -- or, for SUBOBJ_ID_NONE, this object's -- target differs.
     void ApplySubTarget(unsigned short subObj);
     void Explode(Vector const* pos) override;
 
     // Ignite the fuse fuseID on this object -- the first burning fuse of that name on the
     // Fuses list gets IgniteAt(sourceID, subObjID, atT); otherwise a copy of the ClientFuseDB
     // prototype is appended, bound to this object, randomised, given lifetime unless it is -1,
-    // and ignited. False only when the fuse is not in the database (FDUMP). Callers:
-    // RebuildEquipFX, the BURNFUSE handler, the ship's override. Defined in ClientEquipFX.cpp.
+    // and ignited. False only when the fuse is not in the database (FDUMP). Defined in
+    // ClientEquipFX.cpp.
     virtual bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID,
                          float atT, float lifetime);
     // The first fuse named fuseID on the Fuses list gets UnBurn(subObjID, atT); true when one
@@ -110,8 +109,7 @@ public:
 
     // A part that came off becomes a debris game object (its [Debris] record by debrisType,
     // the default with a warning when there is none), the part's effects move to it, and a
-    // named explosion (null = none) starts on it at this game object's position. Callers:
-    // Notify for EQUIP_SEPARATED and ARCH_GROUP_SEPARATED.
+    // named explosion (null = none) starts on it at this game object's position.
     void SpawnPartDebris(CObject* partObject, IDString const* debrisType,
                          IDString const* explosion);
 

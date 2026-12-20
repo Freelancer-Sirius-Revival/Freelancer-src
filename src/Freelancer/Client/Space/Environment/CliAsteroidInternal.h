@@ -12,5 +12,5 @@ float ClampTintUpper(float v);
 // (int)v: truncation toward zero.
 int FloatToIntTrunc(float v);
 
-// The MSVCRT _ftol conversion: truncation toward zero; the callers keep the low 32 bits.
+// The MSVCRT _ftol conversion: truncation toward zero; only the low 32 bits are kept.
 int AsteroidFtol(double x);

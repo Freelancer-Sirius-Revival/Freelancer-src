@@ -50,9 +50,9 @@ void CEffectBase::LinkToTypeList()
 
 void CEffectBase::UnlinkFromTypeListAndRelease()
 {
-    // Written out in the original's bucket walk, EffectSystemShutdown and
-    // EffectTypeListKillAll: only a linked effect is touched; the link's owner is cleared FIRST, the node is unlinked from its type's bucket,
-    // the bucket count drops, then the link's reference is released (signed; below 1 deletes).
+    // Only a linked effect is touched; the link's owner is cleared FIRST, the node is unlinked
+    // from its type's bucket, the bucket count drops, then the link's reference is released
+    // (signed; below 1 deletes).
     if (TypeLink.Owner == nullptr)
         return;
 

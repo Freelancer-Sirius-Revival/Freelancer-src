@@ -82,13 +82,12 @@
 #include <string>
 #include <windows.h>
 
-// Allocate and bind the engine instance. The caller opens the object afterwards.
+// Allocate and bind the engine instance. The object is not opened here.
 // Retail: 0x00539bc0
 void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
     // CreateInstance's return value is dropped (the engine stores the id in the CObject
-    // through IEngineInstance::InitializeInstance). No null tests. Open is not part of it --
-    // the caller does that afterwards.
+    // through IEngineInstance::InitializeInstance). Open is not part of it.
     m_Object = CObject::Alloc(objectClass);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0,
@@ -96,7 +95,7 @@ void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     Advise(true);
 }
 
-// The create tail the solar and ship Create share. No null test on the narrowed object.
+// The create tail the solar and ship Create share.
 void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass,
                        Archetype::CRootArchetype* arch)
 {
@@ -131,8 +130,7 @@ namespace
                   "m_HitEffects must match HIT_EFFECT_SLOT_COUNT");
 
     // The companion of the object's archetype, or null -- CObject::GetArchetype called twice
-    // with a null test on the object and on the archetype, as OnSurfaceCollisionHit and
-    // OnMunitionHit do.
+    // with a null test on the object and on the archetype.
     Archetype::ICliObj* CompanionOfObjectArchetype(CObject* obj)
     {
         if (obj == nullptr || obj->GetArchetype() == nullptr)
@@ -143,7 +141,7 @@ namespace
     // The hit-effect placement SpawnSurfaceHitEffect and SpawnSplashHitEffect share:
     // GetDirectionMatrix on {the object's orientation, zero translation} and the object-space
     // direction; the result's columns taken in the order 0, -2, 1; the object-space point as the
-    // translation. No null test on the object.
+    // translation.
     void BuildHitEffectTransform(Transform* out, CObject* obj, Vector const& direction,
                                  Vector const& localPos)
     {
@@ -242,12 +240,11 @@ CClientGameobj::~CClientGameobj()
     m_SoundsEnd = nullptr;
     m_SoundsCap = nullptr;
 
-    // The font string's own destructor, called explicitly to keep the original's order against
-    // the hand-written teardowns around it; ~FontString then runs on an empty string.
+    // The font string's own destructor, called explicitly to keep its order against the
+    // hand-written teardowns around it; ~FontString then runs on an empty string.
     m_HUDLabel.Destroy();
 
-    // ~GameobjEffectList then runs as a member, after ~FontString and before ~ActionDB, as in
-    // the original.
+    // ~GameobjEffectList then runs as a member, after ~FontString and before ~ActionDB.
 }
 
 // Retail: 0x00524e70
@@ -307,7 +304,6 @@ void CClientGameobj::Create(Archetype::CRootArchetype* arch)
 // Retail: 0x00539740
 void CClientGameobj::PostCreateInit()
 {
-    // No null tests on the object or its archetype.
     Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
     IDString const* const explosionID = &arch->ExplosionArch;
 
@@ -328,7 +324,6 @@ void CClientGameobj::PostCreateInit()
         }
     }
 
-    // GetType's result is not tested.
     Uint type = 0;
     GetType(type);
     if ((type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0 && m_WatchListed != 0)
@@ -345,7 +340,6 @@ void CClientGameobj::Update(float dt)
 // Retail: 0x00539810
 float CClientGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 {
-    // No null test.
     return m_Object->GetPhysicalRadiusR(center);
 }
 
@@ -535,7 +529,6 @@ void CClientGameobj::ResetNebula()
 void CClientGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                                  CClientGameobj* other, void const* otherSubObjID)
 {
-    // No null test on other.
     other->OnSurfaceCollisionHit(contact, otherSubObjID, this, subObjID);
     ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
 }
@@ -563,7 +556,7 @@ void CClientGameobj::Destroy(int destroyType)
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Invalid DestroyType!");
 }
 
-// The original uses the length of the hit position as the speed for this effect.
+// The length of the hit position is used as the speed for this effect.
 // Retail: 0x00539cd0
 void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
                                            void const* subObjID, CClientGameobj* other,
@@ -590,7 +583,6 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void co
                                    CClientGameobj* munition)
 {
     // contact holds the hit point and the surface normal; subObjID is not read.
-    // None of the narrowed munition objects below is tested for null.
     (void)subObjID;
     Vector const* const hit = &contact->Point;
     Archetype::CMunitionArchetype const* const munArch =
@@ -650,7 +642,7 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contac
     float const speed =
         sqrtf(relative.x * relative.x + relative.z * relative.z + relative.y * relative.y);
     float const damage = Collision::CalcCollisionDamage(speed, otherMass, myMass);
-    // The original leaves Pad_0x0e unset; here it is zero.
+    // Pad_0x0e is zero.
     SPObjCollisionInfo info;
     info.SourceID = GetID();
     info.SourceSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
@@ -659,7 +651,6 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contac
     info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0e = 0;
     info.DamageBits = BitCast<unsigned>(damage);
-    // No null test on the server interface.
     GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }
 
@@ -785,7 +776,6 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
     // No VisEffect -> straight to the sound.
     if (effectArch->VisEffect != nullptr)
     {
-        // No null test on the allocation.
         CParticleEffect* const effect = ParticleEffectCreate();
         if (effect->Start(effectArch) == 0)
         {
@@ -822,7 +812,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
             }
             m_HitEffects[chosen] = effect;
 
-            // Into object space (the game object math engine); no null test on the object.
+            // Into object space (the game object math engine).
             Transform const& objXform = m_Object->GetTransform();
             Vector localPos;
             GameobjMathEngine()->InverseTransform(localPos, objXform,
@@ -840,7 +830,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         PlayHitSound(sourceID, effectArch->SndEffect, pos);
 }
 
-// Reflect the world velocity against the local normal, preserving the original mix of frames.
+// Reflect the world velocity against the local normal, with world and object frames mixed.
 // Retail: 0x0053a230
 void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos,
                                           Vector const* normal, Vector const* velocity,
@@ -867,7 +857,7 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
                                        *velocity);
 
     // The negated world velocity is reflected off the object-space normal (the two spaces are
-    // mixed as in the original).
+    // mixed).
     Vector incoming;
     incoming.x = -velocity->x;
     incoming.y = -velocity->y;
@@ -1038,7 +1028,7 @@ CClientSimpleGameobj::~CClientSimpleGameobj()
 void CClientSimpleGameobj::ApplyDamageList(DamageList const& damage)
 {
     // Multiplayer only. Every entry of the list whose sub-object is the root
-    // sets the CSimple's hit points; no null test on the narrowed object.
+    // sets the CSimple's hit points.
     if (SinglePlayer())
         return;
     for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
@@ -1053,7 +1043,6 @@ void CClientSimpleGameobj::ApplyDamageList(DamageList const& damage)
 // Retail: 0x00547500
 void CClientSimpleGameobj::Destroy(int destroyType)
 {
-    // No null test on the narrowed object.
     ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(0.0f);
     CClientGameobj::Destroy(destroyType);
 }
@@ -1061,7 +1050,7 @@ void CClientSimpleGameobj::Destroy(int destroyType)
 // Retail: 0x00547530
 unsigned CClientSimpleGameobj::GetTypeBits() const
 {
-    // The CSimple's m_TypeBits, no null test.
+    // The CSimple's m_TypeBits.
     return ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->GetType();
 }
 
@@ -1082,7 +1071,6 @@ void CClientSimpleGameobj::SetWatchListed(int unused, int watch)
 // Retail: 0x00536100
 void ExplosionArchAddRef(Archetype::Explosion const* expl)
 {
-    // The effect entries are a std::list in the original; here a vector.
     if (expl == nullptr)
         return;
     for (size_t index = 0; index < expl->Effects.size(); ++index)

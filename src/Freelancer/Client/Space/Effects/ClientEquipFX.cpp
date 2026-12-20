@@ -309,7 +309,7 @@ namespace
         m_BlinkBrightness = 1.0f;
         m_BlinkPhase = (float)((double)rand() * RAND_UNIT);
 
-        // The ShapeDB lookup FDUMPs a miss; the record is not tested before use.
+        // The ShapeDB lookup FDUMPs a miss.
         TexShape* const shine = g_EffectShapeDB.Find("shine");
         DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, m_TexFrame);
 
@@ -919,9 +919,8 @@ namespace
     }
 
     // The play key both shield sounds are played with: the flag byte with its low three bits
-    // cleared and bit 1 set (positional; the upper bits are whatever the stack held in the
-    // original, zero here), the position, everything else zero. pos is the position of the
-    // shield's world frame, copied as it is.
+    // cleared and bit 1 set (positional; the upper bits are zero), the position, everything else
+    // zero. pos is the position of the shield's world frame, copied as it is.
     void CliShieldPlayAt(Archetype::ISound* sound, Vector const& pos)
     {
         SoundPlayKey key = {};
@@ -930,7 +929,7 @@ namespace
         PlayClientSoundArch(sound, &key, nullptr, 0);
     }
 
-    // The shield's world frame: its root part's engine transform (no test of the cast).
+    // The shield's world frame: its root part's engine transform.
     Transform const* CliShieldWorldFrame(CEquip* equip)
     {
         CEShield* const shield = CEShield::Cast(equip);
@@ -1037,8 +1036,8 @@ namespace
         EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
         EffectCompanion companion = {nullptr, nullptr, nullptr, nullptr};
         m_Host->SpawnSurfaceHitEffect(other->GetID(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal, &companion);
-        // Never runs, as in the original: SpawnSurfaceHitEffect never writes its companion
-        // argument, so the effect stays null.
+        // Never runs: SpawnSurfaceHitEffect never writes its companion argument, so the effect
+        // stays null.
         CEffectBase* const effect = companion.Effect;
         if (effect != nullptr)
         {
@@ -1054,8 +1053,7 @@ namespace
         Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
         if (comp == nullptr)
             return;
-        // The munition's CObject::CLASS_PROJECTILE object (no null test before the archetype
-        // read).
+        // The munition's CObject::CLASS_PROJECTILE object.
         CObject* const munObject = munition->GetObject();
         CObject* const projectile = ObjectCast<CObject>(munObject, CObject::CLASS_PROJECTILE);
         Archetype::CMunitionArchetype const* const munArch =
@@ -1063,7 +1061,7 @@ namespace
         float const damage =
             munArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor + munArch->EnergyDamage;
         EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
-        // Keyed by the shot's owner (the object as a munition, no test before the read).
+        // Keyed by the shot's owner (the object as a munition).
         EffectCompanion companion = {nullptr, nullptr, nullptr, nullptr};
         CProjectile const* const shot = ObjectCast<CProjectile>(munObject, CObject::CLASS_MUNITION);
         m_Host->SpawnSurfaceHitEffect(shot->GetOwner(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal, &companion);
@@ -1164,12 +1162,10 @@ namespace
         void Destruct();
     };
 
-    // The engine wrapper's nozzle slots. The original's element copy on a reallocation (id,
-    // AddRef on both effects) paired with the destroy of the old buffer (release both) leaves
-    // every reference count as it was, which is what a bitwise relocation of these plain
-    // slots does too. The destructor releases every slot, when the engine constructor unwinds
-    // and at the end of the engine destructor. A member with its own destructor, so every exit
-    // runs it.
+    // The engine wrapper's nozzle slots. A reallocation relocates the plain slots bitwise, which
+    // leaves every reference count as it was. The destructor releases every slot, when the
+    // engine constructor unwinds and at the end of the engine destructor. A member with its own
+    // destructor, so every exit runs it.
     struct CliEngineNozzleVector
     {
         CliEngineNozzleVector()
@@ -1179,7 +1175,7 @@ namespace
         CliEngineNozzleVector(CliEngineNozzleVector const&) = delete;
         CliEngineNozzleVector& operator=(CliEngineNozzleVector const&) = delete;
 
-        // [first, last) of the slots, as retail's loops walk them.
+        // [first, last) of the slots.
         CliEngineNozzleSlot* First()
         {
             return Slots.data();
@@ -1244,7 +1240,7 @@ namespace
         void SetCruiseState(CruiseState state);
         // ARCH_GROUP_DESTROYED: every emitter re-seated on the nozzles that are left.
         void RepositionSounds();
-        // push_back of an empty slot; returns the new slot (the caller overwrites it).
+        // push_back of an empty slot; returns the new slot.
         CliEngineNozzleSlot* PushNozzle();
         // erase(begin, end) on m_Nozzles.
         void ClearNozzles();
@@ -1255,13 +1251,12 @@ namespace
     // AvgNozzleLocalPos's lazily acquired 3DMathEngine.
     CI3DMathEngine* s_EngineNozzleMath = nullptr;
 
-    // The average nozzle position in the HOST's frame. Adds into *outPos (the callers zero it)
-    // and returns how many nozzles resolved.
+    // The average nozzle position in the HOST's frame. Adds into *outPos, which must start at
+    // zero, and returns how many nozzles resolved.
     // Retail: 0x00528d70
     int CCliEngineEquipFX::AvgNozzleLocalPos(Vector* outPos)
     {
-        // The equipment's nozzle vector (read with no class test): no element returns 0 with
-        // *outPos untouched.
+        // The equipment's nozzle vector: no element returns 0 with *outPos untouched.
         std::vector<ExhaustNozzleInfo> const& nozzles =
             static_cast<CEEngine*>(m_Equip)->NozzleInfos();
         if (nozzles.empty())
@@ -1277,7 +1272,7 @@ namespace
         {
             if (!cur->GetHardpointOffsetNS(hpXform))
                 continue;
-            // World = instance frame of the nozzle's part (no test) * hardpoint.
+            // World = instance frame of the nozzle's part * hardpoint.
             Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
                 cur->ParentInstance);
             Transform combined;
@@ -1313,9 +1308,9 @@ namespace
                                            (double)outPos->z);
         }
 
-        // The original has no test for 0 before 1.0 / count: with nozzles but none resolved the
-        // zero sums are multiplied by +inf and NaN goes on to the sound emitters. Here the
-        // result is 0 with *outPos untouched (zero), as for an engine without nozzles above.
+        // With nozzles but none resolved the result is 0 with *outPos untouched (zero), as for an
+        // engine without nozzles above. The original divides by the zero count here and passes
+        // NaN on to the sound emitters.
         if (count == 0)
             return 0;
         double const inv = 1.0 / (double)count;
@@ -1429,12 +1424,9 @@ namespace
             CliEngineStartEmitter(m_SoundEmitters[ENGINE_SOUND_CHARACTER_LOOP]);
     }
 
-    // push_back of an empty slot on the nozzle vector. On a reallocation the original
-    // copy-constructs the old slots across (id, AddRef on both effects) and destroys the
-    // originals (release both), which leaves every count as it was -- std::vector relocates
-    // the plain slots as they are.
-    // The new slot is the empty value: both effects null (its id is a stray stack word the
-    // caller overwrites; 0 here).
+    // push_back of an empty slot on the nozzle vector. On a reallocation std::vector relocates
+    // the plain slots as they are, which leaves every reference count as it was.
+    // The new slot is the empty value: id 0, both effects null.
     CliEngineNozzleSlot* CCliEngineEquipFX::PushNozzle()
     {
         CliEngineNozzleSlot empty;
@@ -1551,7 +1543,6 @@ namespace
         // The owner's spin angle in radians as joint parameter 0 of GetID()'s instance. dt is
         // not read.
         void Tick(float dt) override;
-        // The original shares this body with other channels.
         int GetID() const override;
 
         int ChildIndex;
@@ -1936,8 +1927,8 @@ namespace
             break;
         case EQUIP_DEACTIVATING:
         {
-            // The complete sound at the tractor's source (no cast), positional (the key's upper
-            // flag bits are stack garbage in the original, zero here); no test of the archetype.
+            // The complete sound at the tractor's source, positional (the key's upper flag bits
+            // are zero).
             Vector const source = static_cast<CETractor*>(m_Equip)->GetSourcePos();
             SoundPlayKey key = {};
             key.Flags = 2;
@@ -2020,7 +2011,7 @@ namespace
         Transform xform;
         xform.rotation = hpInfo.Orient;
         xform.translation = hpInfo.Position;
-        // Particles tested again, as in the original.
+        // Particles tested again.
         if (particles->IsEmpty())
             return wrapper;
         // The hardpoint handle is passed as the part index.
@@ -2091,13 +2082,12 @@ namespace
         m_Companion.Effect = nullptr;
         m_Companion.Light = nullptr;
 
-        // The CliEQAttachedFX is null without an equipment -- the original then reads particles
-        // off null.
+        // The CliEQAttachedFX is null without an equipment, and the particles are then read off
+        // null.
         Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
         if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->GetParticles().IsEmpty())
             return;
 
-        // GetHardPointInfo's result is not tested.
         CExternalEquip const* const external = static_cast<CExternalEquip const*>(m_Equip);
         HardpointInfo hardpoint;
         external->GetHardPointInfo(hardpoint);
@@ -2201,8 +2191,6 @@ namespace
         // An exception unwinds the nozzle vector and then the base, as for any constructor.
         CCliEngineEquipFX* const wrapper = this;
         wrapper->BaseFill(inEquip, inHost);
-        // The original copies a stray stack byte into the nozzle vector's allocator; nothing
-        // reads it.
         wrapper->m_FXThrottle = 0.0f;
         wrapper->m_ThrottleSteadyTime = 0.0f;
         wrapper->m_CruiseTime = 0.0f;
@@ -2230,7 +2218,7 @@ namespace
         }
 
         // The companion's cruise disrupt effect (a null equipment gives a null companion, read
-        // anyway); the found arch is referenced with no null test.
+        // anyway).
         Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
             wrapper->m_Equip != nullptr ? wrapper->m_Equip->EquipArch()->Companion : nullptr);
         IDString const* const cruiseDisruptID = &comp->GetCruiseDisruptEffect();
@@ -2559,7 +2547,7 @@ namespace
         {
             ReleaseSoundEmitters();
         }
-        // The original goes on after the release; every emitter is null by then.
+        // After the release every emitter is null, and the loop below sets no pose.
         Transform pose;
         TransformSetIdentity(pose);
         pose.translation = avg;
@@ -2927,8 +2915,7 @@ namespace
     // Retail: 0x00516bb0
     CCliTradeLaneEquipFX::~CCliTradeLaneEquipFX()
     {
-        // The release matching the constructor's CliTradeLaneAddEffectRef. No null tests, as
-        // in the original.
+        // The release matching the constructor's CliTradeLaneAddEffectRef.
         Archetype::CliTradeLaneReleaseEffectRef(m_Equip->EquipArch()->Companion);
     }
 
@@ -3103,10 +3090,9 @@ void CClientGameobj::RebuildEquipFX()
 
 // ---- CClientEquip --------------------------------------------------------------------------
 
-// The original has no out-of-line default constructor: BaseFill (the base constructor proper,
-// with its CEquip::ConnectClientEquip and separation-explosion reference) is what the wrappers
-// run; the derived constructors here still do that part themselves (BaseFill,
-// CCliLauncherFX::Fill, CCliLightEquipFX's constructor), so this one only nulls the fields.
+// Only nulls the fields. BaseFill (the base constructor proper, with its
+// CEquip::ConnectClientEquip and separation-explosion reference) is run by the derived
+// constructors themselves (BaseFill, CCliLauncherFX::Fill, CCliLightEquipFX's constructor).
 CClientEquip::CClientEquip()
     : m_Equip(nullptr)
     , m_Host(nullptr)
@@ -3132,7 +3118,7 @@ bool CClientEquip::Update(float /*Dt*/)
 // Retail: 0x00531b20
 void CClientEquip::Notify(Event code, void* /*Param*/)
 {
-    // Only EQUIP_DESTROYING, and no test of m_Equip before the call.
+    // Only EQUIP_DESTROYING.
     if (code == EQUIP_DESTROYING)
     {
         m_Equip->NotifyDisconnecting(this);
@@ -3144,13 +3130,11 @@ void CClientEquip::Notify(Event code, void* /*Param*/)
 
 int CliTradeLaneEquipFXDisruptionCount(CClientEquip* wrapper)
 {
-    // The original lane switch reads the count directly.
     return static_cast<CCliTradeLaneEquipFX*>(wrapper)->GetDisruptionCount();
 }
 
 void CliTradeLaneEquipFXStepDisruptionCount(CClientEquip* wrapper, bool shieldOnline)
 {
-    // The original lane switch writes the count directly.
     if (shieldOnline)
         static_cast<CCliTradeLaneEquipFX*>(wrapper)->RemoveDisruption();
     else
@@ -3166,8 +3150,7 @@ void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper)
 // Retail: 0x00531a30
 void CClientEquip::BaseFill(CEquip* equip, CClientGameobj* host)
 {
-    // No test of equip; an attached
-    // equipment's separation_explosion is resolved and referenced when found.
+    // An attached equipment's separation_explosion is resolved and referenced when found.
     m_Equip = equip;
     m_Host = host;
     m_SeparationExplosion = nullptr;
@@ -3204,8 +3187,8 @@ bool RemoveAppearanceInstanceValue(int key)
 // Retail: 0x00533100
 CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
 {
-    // The original uses the narrowed object untested and then the equipped object's wrapper
-    // list, which only ships and solars have; here any other gameobj gets no wrapper.
+    // Only ships and solars have an equipped object and its wrapper list. Any other gameobj
+    // gets no wrapper, where the original reads through the null object.
     CEqObj* const eq = GetEqObject();
     if (eq == nullptr)
         return nullptr;
@@ -3222,9 +3205,8 @@ CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
 
 void CliTractorEquipFXDropLoot(CClientEquip* wrapper, unsigned lootID, int units)
 {
-    // The caller picks the wrapper with FindEquipFX by the tractor's equipment id. The
-    // original runs DropLoot on the wrapper of whatever equipment the id names
-    // (CETractor::GetTractorArm with no type test); here a loot is dropped only for a tractor.
+    // A loot is dropped only when the wrapper's equipment is a tractor. The original runs
+    // DropLoot on the wrapper of whatever equipment the id names.
     if (CETractor::Cast(wrapper->GetEquip()) == nullptr)
         return;
     static_cast<CCliTractorEquipFX*>(wrapper)->DropLoot(lootID, units);

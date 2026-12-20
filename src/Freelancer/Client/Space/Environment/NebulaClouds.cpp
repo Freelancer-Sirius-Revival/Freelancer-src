@@ -180,7 +180,6 @@ void NebulaClouds::RebuildBits()
     if (m_PuffTable != nullptr)
         FreePuffTable();
 
-    // The new table is not tested for null.
     int const count = (int)(
         (double)m_PuffCountINI * m_DetailCountScale +
         0.5f);
@@ -261,9 +260,8 @@ namespace
 
 } // namespace
 
-// Callers: the nebula update (visibility = the nebula's m_InsideFade, manager = the nebula's
-// exclusion manager) and the TexturePanels update (visibility = the panels' visibility,
-// manager = null).
+// visibility is the owner's fade (the nebula's m_InsideFade or the panels' visibility);
+// manager is the nebula's exclusion manager, or null for the panels.
 // Each puff drifts by its velocity; its lightning timer runs while lightning_duration is
 // positive (NebulaCloudPuff).
 // Retail: 0x00550d40
@@ -901,8 +899,7 @@ namespace
         return (1.5f - (double)y * y * x * 0.5f) * y;
     }
 
-    // The MSVCRT _ftol conversion: truncation toward zero; the callers here keep the low 32
-    // bits.
+    // The MSVCRT _ftol conversion: truncation toward zero; only the low 32 bits are kept.
     unsigned CloudsFtol(double x)
     {
         return (unsigned)(long long)x;
@@ -969,8 +966,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     BillboardVertexCursor uvCursor(8);
     unsigned char locked = 0;
 
-    // The first shape's alpha probe, cached in its AlphaCache while negative (the format
-    // query's result is untested).
+    // The first shape's alpha probe, cached in its AlphaCache while negative.
     TexShape* const shape0 = m_PuffShapes[0];
     if (shape0->AlphaCache < 0)
     {
@@ -1001,7 +997,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         Win3DBindModelview(nullptr, &ident);
     }
 
-    // As in the original, without alpha both stores name SRCBLEND; DESTBLEND is never set.
+    // Without alpha both stores name SRCBLEND; DESTBLEND is never set.
     if (alphaFlag != 0)
     {
         pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -1047,7 +1043,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     q[1] = static_cast<float>(pzZero - p[0]);
     q[2] = static_cast<float>((double)p[0] * 0.0f - (double)p[1] * 0.0f);
 
-    // q normalised, in the original's summation order.
+    // q normalised.
     {
         float const lenSq = static_cast<float>(
             ((double)q[1] * q[1] + (double)q[2] * q[2]) +
@@ -1081,7 +1077,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         double const depth = -(double)vp.z;
         puff->ViewDepth = (float)depth;
 
-        // The ordered/unordered outcome of every compare below is the original's.
         if (depth < nearLo)
             continue;
         if (depth > aheadThreshold)
@@ -1386,7 +1381,6 @@ namespace
         cross.y *= k;
         cross.z *= k;
 
-        // The UV block is read without a null test.
         float const* const uvBase = seg->UVs;
 
         Win3DTexCoord2f(uvBase[2], uvBase[3]);
@@ -1406,10 +1400,10 @@ namespace
 void NebulaLightning::Draw(ICamera* camera)
 {
     // Nothing unless Active and the countdown Timer is not below zero (only an ordered "less"
-    // returns). The original tests only these two. Nothing in Freelancer.exe loads Texture
-    // (zeroed by the load), builds the segments or advances the countdown, so with gap <= 0,
-    // NaN or no gap key the original goes on and faults reading the null texture. Here it
-    // also returns while Texture is null, before any render state is touched.
+    // returns), and nothing while Texture is null, before any render state is touched. Nothing
+    // in Freelancer.exe loads Texture (zeroed by the load), builds the segments or advances the
+    // countdown, so with gap <= 0, NaN or no gap key the original goes on and faults reading the
+    // null texture.
     if (Active == 0 || Timer < 0.0f || Texture == nullptr)
         return;
 

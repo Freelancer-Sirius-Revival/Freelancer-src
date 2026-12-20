@@ -67,7 +67,7 @@ public:
     void SetU(float u) { m_U = u; }
     void SetV(float v) { m_V = v; }
 
-    // One index appended without a capacity check (the caller has made room).
+    // One index appended without a capacity check; room must have been made.
     void PushIndex(unsigned short index)
     {
         m_Indices[m_IndexCount] = index;
@@ -98,11 +98,7 @@ public:
     // the modelview, DrawIndexedPrimitiveUp of g_EffectVertexBatch, restore.
     static void Flush(ICamera* cam);
 
-    // The batch's destructor: release m_Pipeline and free both buffers. Callers: the texture
-    // panels' exit cleanup (PanelVertexBatcher in TexturePanels.cpp, whose m_Vertices,
-    // m_Indices and m_Pipeline are asserted to line up; s_PanelBatcherAtExit calls this on it)
-    // and the chat background draw's unwinding (FChatBgBatch's destructor in
-    // ChatTextInputDisplay.cpp). The effect batch's own StaticShutdown repeats the same body.
+    // The batch's destructor: release m_Pipeline and free both buffers.
     void Destroy();
 
     // Grow m_Vertices when m_VertCapacity <= m_VertCount (step m_Growth, stride 0x18).

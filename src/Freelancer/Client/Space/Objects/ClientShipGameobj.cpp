@@ -113,8 +113,7 @@ CClientShipGameobj::CClientShipGameobj()
     TradeLaneTunnelCompanion.Effect = nullptr;
     TradeLaneTunnelCompanion.Light = nullptr;
     m_TradeLaneFlags = 0;
-    // As in the original, bits 0..1 are cleared and then 0 is stored; the original's store is
-    // a dword that also covers the three padding bytes behind the flags.
+    // Bits 0..1 are cleared and then 0 is stored.
     m_ShipFlags = (unsigned char)(m_ShipFlags & ~(SHIP_FLAG_HULL_HIT | SHIP_FLAG_SHIELD_HIT));
     m_JumpEffect = nullptr;
     m_ShipFlags = 0;
@@ -157,7 +156,7 @@ CClientShipGameobj::~CClientShipGameobj()
     }
     // The ObjDB disconnect happens in single player only for a ship the local player owns (a
     // failed narrow compares the player's own id and so passes), in multiplayer always; the
-    // INotify disconnect always. No null test on the narrowed CEqObj.
+    // INotify disconnect always.
     if (m_Object != nullptr)
     {
         bool disconnectDB = true;
@@ -313,8 +312,8 @@ namespace
 
 // The createeffect.h sequence the notify handlers share (the ship's Notify once, the solar's
 // three times). Only with EFFECTS on. The archetype is not AddRef'd; on success the companion
-// is copied into go's effect list -- its arch entry keeps the address of the caller's stack
-// archetype, as in the original. The local companion is cleared either way.
+// is copied into go's effect list -- its arch entry keeps the address of the stack archetype
+// passed in. The local companion is cleared either way.
 void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineIndex,
                            Transform const* pose)
 {
@@ -473,7 +472,7 @@ void CClientShipGameobj::PostCreateInit()
     m_ShipFlags = (unsigned char)(m_ShipFlags & ~(SHIP_FLAG_HULL_HIT | SHIP_FLAG_SHIELD_HIT));
     SetJumpState(JUMP_STATE_NONE);
 
-    // The ship companion's pilot_mesh. No null test on the narrowed CShip.
+    // The ship companion's pilot_mesh.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->Companion)->PilotMesh);
 
@@ -509,8 +508,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
         return;
     m_PilotMeshHolder.EngineInstance = instance;
 
-    // The result is not tested. The original reads its HardpointInfo whether or not the lookup
-    // filled it; here it starts zeroed, so a miss reads zeros.
+    // The HardpointInfo starts zeroed, so a miss reads zeros.
     HardpointInfo connectInfo = {};
     FindHardpointPS(instance, "HpConnect", handle, connectInfo);
 
@@ -524,7 +522,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
 // Retail: 0x005449f0
 IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
 {
-    // connectionID is passed by the caller and never read.
+    // connectionID is never read.
     (void)connectionID;
     // Two bests: all candidates and the watch-listed ones.
     IObjRW* nearest = nullptr;
@@ -532,7 +530,6 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
     float nearestDist = 1.0e9f;
     float nearestListedDist = 1.0e9f;
 
-    // No null test on the narrowed CShip.
     CObject* obj = const_cast<CObject*>(Cobject());
     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
         obj = nullptr;
@@ -597,7 +594,7 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
     static_cast<IObjAffect*>(this)->SetTarget(target, subTarget,
                                                (int)GetPlayerConnectionID());
 
-    // The CShip is narrowed again on each pass and used with no null test.
+    // The CShip is narrowed again on each pass.
     EquipTraverser walk(EQUIP_TYPE_GUN);
     for (;;)
     {
@@ -655,7 +652,7 @@ void CClientShipGameobj::Update(float dt)
     if (IsDead())
         return;
 
-    // Kept for the whole function with no null test anywhere below.
+    // Kept for the whole function.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
 
     // The player's ship follows the GAME_OPT_DISABLE_COLLIDE option, latched on first use.
@@ -668,10 +665,10 @@ void CClientShipGameobj::Update(float dt)
             ship->EnableCollisionsR(s_DisableCollide == 0);
         }
 
-        // Not in the original; for `option = DISABLE_COLLIDE` of freelancer.ini [Developer]: the latch
-        // above acts only on a change after the first update, so a value set at start-up never
-        // reaches it. While the option is non-zero, collisions of the player's current ship
-        // are switched off whenever they are on. The shield is tested as well:
+        // For `option = DISABLE_COLLIDE` of freelancer.ini [Developer]: the latch above acts
+        // only on a change after the first update, so a value set at start-up never reaches it.
+        // While the option is non-zero, collisions of the player's current ship are switched off
+        // whenever they are on. The shield is tested as well:
         // CEShield::ActivateInternal switches the collisions of the shield's attachment alone
         // back on when the shield comes online again.
         if (GetGameOption(GAME_OPT_DISABLE_COLLIDE) != 0)
@@ -921,20 +918,17 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         return outLOD;
     }
 
-    // The pilot mesh. The signed high word is tested against 2 and then 1, as in the original.
+    // The pilot mesh. The signed high word is tested against 2 and then 1.
     unsigned short const lodLow = (unsigned short)(cachedLOD & 0xffff);
     short const lodHigh = (short)(cachedLOD >> 16);
     if (GetGameOption(GAME_OPT_SHIPS) > 0 && lodLow >= SPHERE_STRADDLING && lodHigh < 2 && lodHigh < 1 &&
         m_PilotMeshHolder.HasInstance())
     {
-        // A cloaking ship passes its appearance value on to the pilot. No null test on the
-        // narrowed object.
+        // A cloaking ship passes its appearance value on to the pilot.
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
         if (eqObj->GetCloakPercentage() > 0.0f)
         {
             GetAppearanceOverrideMaterial(3, &extra);
-            // The original leaves this local unwritten when the query fails; here it starts
-            // zeroed.
             void* value = nullptr;
             GetAppearanceInstanceValue((int)GetIndex(), &value);
             SetAppearanceInstanceValue(m_PilotMeshHolder.EngineInstance, value);
@@ -981,8 +975,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
 // Retail: 0x00545f50
 void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
 {
-    // CRUISE_DISRUPTER damage on the player's ship drops cruise. No null test on the narrowed
-    // object.
+    // CRUISE_DISRUPTER damage on the player's ship drops cruise.
     if (damage.Cause == DamageCause::CRUISE_DISRUPTER && this == GetPlayerObjRW())
     {
         static_cast<IObjAffect*>(this)->ToggleCruise(false, true,
@@ -1118,11 +1111,10 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     if (fuseID->ID != g_DeathCommFuse.ID)
         return lit;
 
-    // No null test on the narrowed ship.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
 
     // The formation followers: a follower that is the player's ship hears EVENT_OBJECT_DYING
-    // with this ship's id. Its narrowed object is used without a null test.
+    // with this ship's id.
     for (std::vector<ObjRWWatcher>::const_iterator it = ship->GetFormationFollowerSlots().begin();
          it != ship->GetFormationFollowerSlots().end(); ++it)
     {
@@ -1189,8 +1181,7 @@ unsigned char CClientShipGameobj::HandleEquipMsg(SpaceCommand const* command)
 void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
 {
     // USER_NEXT_ITEM / USER_PREV_ITEM -> USER_ACTIVATE_ITEM with the next launcher. `this` and
-    // the object are tested; the command is not. The original has one more test of the command
-    // that can never be true; it is left out.
+    // the object are tested; the command is not.
     if (this == nullptr)
         return;
 
@@ -1258,8 +1249,6 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
 // Retail: 0x00544880
 void CClientEquippedObj::ShipLeadAimFire()
 {
-    // Nothing is null-tested except the CShip narrowing's own chain, whose result
-    // is used untested.
     IObjInspect const* const inspect = static_cast<IObjInspect const*>(this);
 
     // The nose (minus column 2).
@@ -1276,7 +1265,7 @@ void CClientEquippedObj::ShipLeadAimFire()
     dirY = static_cast<float>(dirY * invLen);
     dirZ = static_cast<float>(dirZ * invLen);
 
-    // GetTgtLeadFirePos on the CShip narrowing, untested.
+    // GetTgtLeadFirePos on the CShip narrowing.
     CObject* const obj = m_Object;
     CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
     Vector lead;
@@ -1401,7 +1390,7 @@ void CClientShipGameobj::PlayFireFailedSound()
 // Retail: 0x00546640
 int CClientShipGameobj::SetThrottle(float throttle)
 {
-    // CShip::SetThrottle on the object narrowed by 0x503, no null test.
+    // CShip::SetThrottle on the object narrowed by 0x503.
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetThrottle(throttle);
     return 0;
 }
@@ -1425,7 +1414,6 @@ int CClientShipGameobj::SetNudgeVec(Vector const& nudgeVec)
 // Retail: 0x00546700
 int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
 {
-    // No null test on the narrowed object.
     if (ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->GetStrafeDir() == dir)
         return 0;
 
@@ -1507,8 +1495,6 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
 // Retail: 0x005468e0
 int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    // Nothing is null-tested except the CShip
-    // narrowing's own chain, whose result is used untested.
     int const localID = (int)GetPlayerConnectionID();
     unsigned char local = 0;
     if (sourceClient == -1 || sourceClient == localID)
@@ -1694,7 +1680,6 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
 // Retail: 0x00546f80
 int CClientShipGameobj::StopTradelane()
 {
-    // No null test on the narrowed CShip.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     ship->StopTradelane();
 
@@ -1899,7 +1884,6 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
 // Retail: 0x005397f0
 void CClientGameobj::SetOwnerPlayer(unsigned playerID)
 {
-    // No null test on the narrowed object.
     ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetOwnerPlayer(playerID);
 }
 
@@ -1907,8 +1891,7 @@ void CClientGameobj::SetOwnerPlayer(unsigned playerID)
 // Retail: 0x005437d0
 void CClientShipGameobj::SetJumpState(int state)
 {
-    // The player test is made afresh at every use, as in the original. No null test on the
-    // narrowed CShip anywhere.
+    // The player test is made afresh at every use.
     switch (state)
     {
     case JUMP_STATE_NONE:
@@ -2010,7 +1993,7 @@ void CClientShipGameobj::SetJumpState(int state)
     }
     case JUMP_STATE_ARRIVED:
     {
-        // FinishJump with no null test; the player's character gets the arrival caption.
+        // FinishJump; the player's character gets the arrival caption.
         m_JumpEffect->FinishJump();
         if (GetID() == GetPlayerCharacterID())
             NNArrivalTextShow();
@@ -2057,8 +2040,8 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
     m_JumpInReady = 1;
 
     // The player's ship: its effect takes the exit frame and the active camera's cut flag is
-    // raised. The original writes through the effect with no test; a switch-in through a gate
-    // that no jump out started has none, and here the ship is then left alone.
+    // raised. A switch-in through a gate that no jump out started has no effect, and the ship
+    // is then left alone (the original writes through the null effect).
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
     {
         JumpShipEffect* const effect = m_JumpEffect;
@@ -2086,7 +2069,6 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
 // Retail: 0x00543750
 void CClientShipGameobj::RequestSystemSwitch(CClientGameobj* gate)
 {
-    // No null test on the narrowed gate.
     CSolar const* const solar = ObjectCast<CSolar>(gate->GetObject(), CObject::CLASS_SOLAR);
     unsigned const destSystem = solar->GetDestSystem();
     SetPendingJumpSystem(&destSystem, false);
@@ -2095,7 +2077,6 @@ void CClientShipGameobj::RequestSystemSwitch(CClientGameobj* gate)
 // Retail: 0x005437a0
 void CClientShipGameobj::AirlockIn(Vector const& pos, Matrix const& orient)
 {
-    // No null test on the narrowed object.
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->AirlockIn(pos, orient);
 }
 
@@ -2114,7 +2095,6 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
                                   ? ObjectCast<CEqObj>(dockGo->GetObject(), CObject::CLASS_EQ_OBJ)
                                   : nullptr;
 
-    // No null test on the narrowed CShip.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     ship->Launch(this, dockEqObj, launchIndex);
 
@@ -2133,7 +2113,7 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
     int const suffix = launchIndex + 'A';
     sprintf(hardpointName, "%s%c", "HPLaunchCam", suffix);
 
-    // 0 is success. No null test on the dock here.
+    // 0 is success.
     bool found = dockGo->GetHardpoint(hardpointName, &csys.translation, &csys.rotation) == 0;
     if (!found)
     {
@@ -2155,7 +2135,7 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 // Retail: 0x00549e30
 void CloseRearAndTurretViewsForDocking()
 {
-    // The HUD status is read twice with no null test; each byte is compared with 1.
+    // The HUD status is read twice; each byte is compared with 1.
     if (GetHUDStatus()->RearView == 1)
         HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
     if (GetHUDStatus()->TurretView == 1)

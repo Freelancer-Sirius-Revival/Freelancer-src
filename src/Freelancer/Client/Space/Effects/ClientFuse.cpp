@@ -108,11 +108,11 @@ bool CClientFuse::Read(INIReader& reader)
         else if (reader.IsHeader("ignite_fuse"))
             action = new CClientIgniteFuseAction();
         else if (reader.IsHeader("fuse"))
-            return true; // the next fuse starts here; the caller reads it
+            return true; // the next fuse starts here
 
         if (action != nullptr)
         {
-            // A failed read returns false and leaks the action (retail).
+            // A failed read returns false and leaks the action.
             if (!action->Read(reader))
                 return false;
             // Keyed by trigger time.
@@ -381,9 +381,8 @@ CStartEffectAction::CStartEffectAction()
 // Retail: 0x0052b510
 CStartEffectAction::~CStartEffectAction()
 {
-    // The original runs the companion release twice -- the class body's, then the companion
-    // member's destructor, which finds everything null. Then the hardpoint vector and
-    // ~CFuseAction.
+    // The companion is released twice. The second release finds everything null. Then the
+    // hardpoint vector and ~CFuseAction.
     m_Companion.Clear();
     m_Companion.Clear();
 }
@@ -712,8 +711,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
                 while (go != nullptr)
                 {
-                    // Null unless its class has CObject::CLASS_OBJECT -- and read without a
-                    // null test, as in the original.
+                    // Null unless its class has CObject::CLASS_OBJECT.
                     CObject* obj = go->GetObject();
                     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_OBJECT))
                         obj = nullptr;
@@ -764,8 +762,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 // Retail: 0x0052c080
 void CClientImpulseAction::CopyArchProperties(CClientImpulseAction const& other)
 {
-    // m_Hardpoint is NOT copied, so a clone keeps the cleared CacheString of its constructor,
-    // as in the original.
+    // m_Hardpoint is NOT copied, so a clone keeps the cleared CacheString of its constructor.
     CFuseAction::CopyArchProperties(other);
     m_Force = other.m_Force;
     m_Radius = other.m_Radius;
@@ -892,8 +889,7 @@ void ClientFuseDB::LoadFile(char const* path)
         if (reader.IsHeader("fuse"))
         {
             CClientFuse* newFuse = new CClientFuse(IDString{CreateID("")}, -1.0f);
-            // A failed Read, or a nickname already in the map, leaks newFuse, as in the
-            // original.
+            // A failed Read, or a nickname already in the map, leaks newFuse.
             if (newFuse->Read(reader))
                 s_Fuses.insert(std::map<unsigned, CClientFuse*>::value_type(newFuse->Name().ID, newFuse));
         }

@@ -147,7 +147,6 @@ namespace
 
 // Sets the fog colour and the linear fog range. Each colour channel * 255.0f, truncated and
 // clamped to [0,0xff]; the float*float product is exact in double, as in the x87 register.
-// No null tests on rgb3 or DALib::g_Pipeline.
 // Retail: 0x00422440
 void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
 {
@@ -195,7 +194,6 @@ void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
 // Helpers local to this file.
 namespace
 {
-    // No null test on DALib::g_MaterialBatcher.
     void SetMaterialBatchBinOrder(unsigned long index, long key)
     {
         DALib::g_MaterialBatcher->SetBinOrder(index, key);
@@ -729,7 +727,6 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
         float const period = m_DynLightningDuration;
         if (period > 0.0f)
         {
-            // The result is used with no null test.
             void* mem = GameLightHeapAlloc(sizeof(CGameLight));
             CGameLight* light = nullptr;
             if (mem != nullptr)
@@ -747,7 +744,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             if (!light->Enable())
             {
                 light->Release();
-                // The double 500000.0 goes to a "%d", as in the original.
+                // The double 500000.0 goes to a "%d".
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Could not create nebula light of range %d",
                       __FILE__, __LINE__, 500000.0);
@@ -809,7 +806,6 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DBegin(WIN3D_QUADS);
         ColorRGB const* rgb = &m_FogColor;
         Win3DColor4f(rgb->r, rgb->g, rgb->b, alpha);
-        // The viewport rect is used with no null test.
         int const* const vp = cam->GetViewport();
         Win3DVertex3f(0.0f, 0.0f, 0.0f);
         Win3DVertex3f((float)(vp[2] - vp[0]), 0.0f, 0.0f);
@@ -861,8 +857,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 }
 
 // Fog render states + CNebulaEffect::DrawExteriorBits under the g_MaterialBatcher / depth gate.
-// No null tests on `this`, the Pipeline or the g_MaterialBatcher, and no guard on a zero
-// m_FogDistance (it divides straight through).
+// No guard on a zero m_FogDistance (it divides straight through).
 // Retail: 0x00508e00
 void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 {
@@ -1083,8 +1078,7 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
     double const scale = (double)rand2 * m_BackLightningIntensity * u0 *
                          3.0517578125e-05f;
     // The green and blue products are stored as float before the base is added; the red
-    // product stays on the FPU. (The original compares green's unrounded sum, which clamps
-    // to the same value.)
+    // product stays on the FPU.
     float const greenProduct = (float)(scale * m_BackLightningColor.g);
     float const blueProduct = (float)(scale * m_BackLightningColor.b);
     float r = (float)(scale * m_BackLightningColor.r + m_FogColor.r);
@@ -1249,7 +1243,7 @@ CNebulaEffect::CNebulaEffect()
     m_FillShape = nullptr;
     m_ExclusionMgr = nullptr;
 
-    // The (empty) zone_shell map is cleared here, as in the original.
+    // The (empty) zone_shell map is cleared here.
     m_ZoneShells.clear();
 
     m_BackLightningFlash = 0;
@@ -1396,8 +1390,8 @@ namespace
 
 } // namespace
 
-// Rebuild's pull-in step: the factor on the FPU, no zero test. len is the caller's
-// sqrt; the sites differ in their summation order.
+// Rebuild's pull-in step: the factor on the FPU, no zero test. len is the sqrt Rebuild
+// computes; its sites differ in their summation order.
 void CNebulaEffect::BitShrink(NebulaExteriorBit* bit, double len)
 {
     double const margin = (double)m_MoveBitPercent * m_BitRadius;
@@ -2034,9 +2028,8 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     // Back-to-front bubble sort while m_ExteriorSortTimer is above 1.15f, by squared distance
     // to the camera. A pair swaps only when the later one is farther by more than 10. The
     // previous distance is cached only right after a swap -- the swapped-down record keeps its
-    // value; a pair left alone inside the 10 band keeps the flag as it was (kept as in the
-    // original). m_ExteriorSortTimer is zeroed after the sort, including when there is only
-    // one bit.
+    // value; a pair left alone inside the 10 band keeps the flag as it was.
+    // m_ExteriorSortTimer is zeroed after the sort, including when there is only one bit.
     if (m_ExteriorSortTimer > 1.15f)
     {
         int swapped = 0;
@@ -2107,7 +2100,6 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     else
         Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
 
-    // No null test on the Pipeline.
     int savedAlphaRef = 0;
     DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 4);
@@ -2339,8 +2331,7 @@ namespace
     int s_NebulaCloudsLockBackBuffer = 0;
 } // namespace
 
-// Draws the clouds list (m_Clouds) through NebulaClouds::DrawClouds. No null tests on
-// `this`, the list, a node's clouds, the Pipeline or the g_MaterialBatcher.
+// Draws the clouds list (m_Clouds) through NebulaClouds::DrawClouds.
 // Retail: 0x005091a0
 void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
 {

@@ -31,7 +31,7 @@ struct TexturePanelsListNode
     NebulaClouds* Clouds;
 };
 
-// Retail IPlanetRing : Universe::IZoneImmersion (single primary base).
+// IPlanetRing : Universe::IZoneImmersion (single primary base).
 class IPlanetRing : public Universe::IZoneImmersion
 {
 public:
@@ -50,7 +50,7 @@ public:
     virtual ~IPlanetRing();
 };
 
-// The planetary ring (PlanetaryRings::PlanetRing in the original).
+// The planetary ring.
 struct CTexturePanels : IPlanetRing
 {
     CTexturePanels();
@@ -102,7 +102,7 @@ private:
     // A clouds node at the tail of the clouds list (inlined in Load).
     void PushCloudsNode(NebulaClouds* clouds);
     // The list erase Clear and the destructor run: every node after sentinel unlinked and
-    // freed, m_ListCount stepped down per node. No null test.
+    // freed, m_ListCount stepped down per node.
     void UnlinkAndDeleteList(TexturePanelsListNode* sentinel);
 };
 
@@ -122,8 +122,7 @@ struct TexturePanelsGlobalNode
     CTexturePanels* Panels;
 };
 
-// The original hands out the list root and its callers read the sentinel node from it. This
-// returns that sentinel.
+// The sentinel node of the live TexturePanels list.
 TexturePanelsGlobalNode* TexturePanelsListSentinel();
 
 // The StarSys tick's walk: Update(camera, dt) on every live TexturePanels.

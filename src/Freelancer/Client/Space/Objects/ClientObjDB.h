@@ -21,7 +21,7 @@ namespace Universe
     struct ISystem;
 }
 
-// Draw contract: the original does not draw FSpaceSceneObject proxies. After the spawn /
+// Draw contract: FSpaceSceneObject proxies are not drawn. After the spawn /
 // CClientGameobj::Create:
 //   visual handle = IObjInspect::GetIndex()  (the CObject's engine instance id)
 //   world pose    = IObjInspect::GetPosition() / GetOrientation()  (the CObject's world position)
@@ -70,7 +70,7 @@ void ClientObjDB_RebuildSpatial();
 // or an empty bucket. The rest of the chain follows CClientGameobj::GetListNext.
 CClientGameobj* ClientObjDB_GetKindHead(int const* kind);
 // The draw pass and HUD walk the large solars, excluding trade lane rings. *it is
-// a slot index standing in for the original's element pointer. ClientObjDB_LargeSolarFirst
+// a slot index. ClientObjDB_LargeSolarFirst
 // starts at the first slot; ClientObjDB_LargeSolarNext advances one. Each returns the entry at
 // the new slot, or null at the end.
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it);

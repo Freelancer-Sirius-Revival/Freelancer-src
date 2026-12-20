@@ -40,8 +40,7 @@ struct AsteroidBillboardRock
 };
 
 // The field's billboard rocks (CliAsteroid::m_Billboard): a sphere of sprite rocks ahead of the
-// camera, drawn beyond the real asteroid cubes. Original source: Client\Space\
-// SpaceTerrainRenderComp.cpp.
+// camera, drawn beyond the real asteroid cubes.
 struct AsteroidBillboardBlock
 {
 private:
@@ -217,8 +216,7 @@ public:
     float GetPieceRadius(int pieceIndex);
     // The tinted colours from the field's diffuse and ambient.
     void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
-    // Copies the three floats; the caller has divided the field's
-    // ambient_increase by 255.
+    // Copies the three floats; rgb is the field's ambient_increase divided by 255.
     void SetAmbientIncrease(ColorRGB const* rgb);
 };
 
@@ -346,7 +344,7 @@ private:
     void PushDynamicAsteroid(CliDynamicAsteroid* dyn);
     // Every non-null dynamic asteroid manager destroyed and freed, then the vector erased.
     void ClearDynamicAsteroids();
-    // The [Field] section. lod is a local of the caller.
+    // The [Field] section. lod is a local of LoadFieldINI.
     void ParseFieldSection(INIReader& reader, int& lod);
     // The tail: the archetype mesh merge into +0xa0..+0xac and the vertex source.
     void MergeCubeMesh(int lod, char const* fieldINIRel);
@@ -463,8 +461,7 @@ public:
     CliDynamicAsteroid* Construct(CmnAsteroid::AsteroidField* cmnField);
 
     // Release the archetype, the slots (MarkForRemoval(true)), the slot array,
-    // the material and the mesh copy. The record itself is freed by the caller
-    // (CliAsteroid::Destruct, CliAsteroid::LoadFieldINI).
+    // the material and the mesh copy. The record itself is not freed here.
     void Destroy();
 
     // The [DynamicAsteroids] keys, the slot array rebuilt, the archetype's mesh

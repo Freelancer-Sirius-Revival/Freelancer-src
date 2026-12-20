@@ -141,8 +141,7 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
 bool CAction_Explode::LifetimeEndedThisTick() const
 {
     // The lifetime is now <= 0 and either this is the first tick or it was still above 0
-    // before it. Retail spells this out inline for a negative effect delay, a negative innards
-    // start time and the death. Comparisons are ordered (NaN fails).
+    // before it. Comparisons are ordered (NaN fails).
     if (!(m_Lifetime <= 0.0f))
         return false;
     // The first tick (m_PrevElapsed is still -1.0f).
@@ -153,8 +152,7 @@ bool CAction_Explode::LifetimeEndedThisTick() const
 
 bool CAction_Explode::DelayReachedThisTick(float delay) const
 {
-    // Inlined in retail for each effect and for the innards. A delay below 0 or NaN takes the
-    // lifetime test.
+    // A delay below 0 or NaN takes the lifetime test.
     if (!(delay >= 0.0f))
         return LifetimeEndedThisTick();
     if (!(m_PrevElapsed < delay))
@@ -517,8 +515,7 @@ DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> 
         if ((double)roll < sum)
             break;
     }
-    // Past the end: the default record. (Retail's Index == -1 test after this can never be
-    // taken.)
+    // Past the end: the default record.
     if (index >= count)
         return GetDefaultDebrisArch();
 

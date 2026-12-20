@@ -25,7 +25,6 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail constants.
     float const DUST_DETAIL_THRESHOLD = 0.75f;
     float const DUST_INTENSITY_PER_PARTICLE = 0.002f;
     float const ONE_F = 1.0f;
@@ -204,8 +203,8 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
             }
         }
 
-        // A different zone dust name (pointer compare, as retail) moves the current zone effect
-        // to the fading slot and starts the new one.
+        // A different zone dust name (pointer compare) moves the current zone effect to the
+        // fading slot and starts the new one.
         if (name.Value != s_ZoneDust.Value)
         {
             s_ZoneDust.Value = name.Value;

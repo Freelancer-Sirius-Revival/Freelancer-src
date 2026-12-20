@@ -64,7 +64,6 @@ bool FLightsCameraParticles::Create(VisEffectArch* inVis)
     return created;
 }
 
-// No null test of m_Vis.
 // Retail: 0x005574a0
 void FLightsCameraParticles::Destroy()
 {

@@ -165,7 +165,7 @@ struct NebulaCloudsListStorage
 {
     NebulaCloudsListStorage();
     ~NebulaCloudsListStorage();
-    unsigned Allocator; // Never written, as in the original's list constructor.
+    unsigned Allocator; // Never written.
     NebulaCloudsListNode* Sentinel;
     unsigned Count;
 };

@@ -8,8 +8,7 @@
 
 #pragma once
 
-// The [EffectType] rows, in the order of g_EffectTypeTable; the names are the original's
-// strings.
+// The [EffectType] rows, in the order of g_EffectTypeTable.
 enum EffectType
 {
     EFT_NONE = 0x0,
@@ -108,12 +107,10 @@ extern EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS];
 // Name → index; returns EFFECT_TYPE_COUNT if unknown.
 int EffectTypeIndexFromName(char const* nickname);
 
-// Index → row, no range test. It never returns null; the null tests at its call sites are the
-// original's.
+// Index → row, no range test. It never returns null.
 EffectTypeInfo* EffectTypeInfoByIndex(int index);
 
-// The perf level is at or below the type's Priority. No range test on index, as in the
-// original. Caller: the splash-hit one-shot.
+// The perf level is at or below the type's Priority. No range test on index.
 bool EffectTypeWithinPerf(int index);
 
 // Parse one [EffectType] section into g_EffectTypeTable.
@@ -123,7 +120,6 @@ bool LoadEffectTypeSection(class INIReader* reader);
 bool LoadEffectLODSection(class INIReader* reader);
 
 // The type's lod_type 1..6 selects the g_EffectLODTable row for RowBlend with the type's
-// radius; any other type (or no row) gives *outBlend = 1.0, true. Caller: the particle
-// visibility test under ALCHEMY_LOD.
+// radius; any other type (or no row) gives *outBlend = 1.0, true.
 bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend);
 

@@ -83,7 +83,7 @@ public:
     CClientBeamGameobj();
     ~CClientBeamGameobj() override;
 
-    // CreateOfClass(CLASS_BEAM, arch), then the CBeam's Open(arch) with no null test.
+    // CreateOfClass(CLASS_BEAM, arch), then the CBeam's Open(arch).
     void Create(Archetype::CRootArchetype* arch) override;
     // Returns false.
     bool Find(unsigned const& id) override;
@@ -110,12 +110,11 @@ private:
 
 public:
     // The beam's activate: beam effect + light into m_Companion, insert it into the effect
-    // list, then CClientProjectileGameobj::PostCreateInit called directly. Caller: the
-    // CliLauncher fire.
+    // list, then CClientProjectileGameobj::PostCreateInit called directly.
     void ActivateEffects(Vector const* lookDir, unsigned char useLookDir);
 };
 
-// A mine (the original's Mine.cpp has no string of its own; the bodies sit beside Loot.cpp's).
+// A mine.
 class CClientMineGameobj : public CClientProjectileGameobj
 {
 public:
@@ -128,7 +127,7 @@ public:
     // IObjInspectImpl::GetVelocity.
     Vector GetVelocity() const override;
 
-    // CreateOfClass(CLASS_MINE, arch), then Open(arch) on the narrowed object (no null test).
+    // CreateOfClass(CLASS_MINE, arch), then Open(arch) on the narrowed object.
     void Create(Archetype::CRootArchetype* arch) override;
     // CObject::Find(id, CLASS_MINE), Advise(true), m_Object != 0.
     bool Find(unsigned const& id) override;
@@ -165,7 +164,7 @@ public:
     void UpdateNebula(float dt) override;
 };
 
-// The guided missile (the original's Munition.cpp).
+// The guided missile.
 class CClientGuidedGameobj : public CClientMunitionGameobj
 {
 public:
@@ -202,7 +201,7 @@ public:
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
 };
 
-// A loot crate (the original's Client\Space\Loot.cpp).
+// A loot crate.
 class CClientLootGameobj : public CClientSimpleGameobj
 {
 public:

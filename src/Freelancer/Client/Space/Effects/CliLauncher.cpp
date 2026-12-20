@@ -77,7 +77,6 @@ namespace
 // Retail: 0x0052dde0
 void CCliLauncherFX::FireProjectiles(Vector const* target)
 {
-    // No null test on the launcher equipment.
     CELauncher* const launch = LaunchEquip();
     std::vector<ProjLaunchInfo> infos;
     launch->ComputeLaunchInfo(infos, *target);
@@ -181,7 +180,7 @@ unsigned char CCliGunFX::TryFire(Vector const* target)
     unsigned char const fired = CCliLauncherFX::TryFire(target);
     if (fired != 0)
     {
-        // The Seeker is read without a null test on the munition; unguided -> launch.
+        // The munition's Seeker: unguided -> launch.
         CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
         if (gun->MunitionArch()->Seeker == 0)
             FireProjectiles(target);
@@ -287,7 +286,7 @@ void CCliLauncherFX::PlayFireSound(Vector const* pos, int shotCount)
     // Nothing without a one-shot sound.
     if (m_OneShotSoundArch == nullptr)
         return;
-    // The fire voice (a Source3D) is made on first use, not tested afterwards.
+    // The fire voice (a Source3D) is made on first use.
     if (m_FireVoice == nullptr)
         m_FireVoice = CreateClientSoundSource3D();
     m_FireVoice->SetPosition(const_cast<Vector*>(pos));
@@ -371,7 +370,6 @@ namespace
 // Retail: 0x0052cfd0
 void CCliLauncherFX::PlayMuzzleFX()
 {
-    // Callers: CCliLauncherFX::TryFire and both FireDirect.
     CELauncher* const launch = LaunchEquip();
 
     // Zero when the launcher or its archetype is null.
@@ -814,8 +812,7 @@ bool CCliGunFX::Update(float dt)
         }
         else if (!gun->IsJointInMotion())
         {
-            // IsJointInMotion is asked again, as in the original; at rest the voice is stopped
-            // and re-posed.
+            // IsJointInMotion is asked again; at rest the voice is stopped and re-posed.
             ISoundSource* const voice = TurretVoice;
             if (voice != nullptr)
             {
@@ -835,16 +832,15 @@ namespace
 
 } // namespace
 
-// The original constructor's work after the object's allocation; the default constructor
-// has already cleared the members and set the animation handle to -1.
+// The constructor's work after the object's allocation; the default constructor has already
+// cleared the members and set the animation handle to -1.
 // Retail: 0x0052c830
 void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
 {
     // Connect, separation explosion.
     BaseFill(equip, host);
 
-    // A non-empty use_animation (no null test of the arch) plays on the equipment's root into
-    // m_AnimJointIndex.
+    // A non-empty use_animation plays on the equipment's root into m_AnimJointIndex.
     CELauncher* const launch = LaunchEquip();
     Archetype::CLauncherArchetype const* const launchArch =
         static_cast<Archetype::CLauncherArchetype const*>(launch->EquipArch());
@@ -859,8 +855,6 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
     }
 
     // The launcher companion's dry_fire_sound into m_DryFireSoundArch, acquired when found.
-    // The original's companion accessor null-tests the equipment and its arch, but both were
-    // already dereferenced above.
     Archetype::CCliLauncherArchetype const* const launcherComp =
         static_cast<Archetype::CCliLauncherArchetype const*>(launch->EquipArch()->Companion);
     IDString const* const dryFireSound = &launcherComp->DryFireSound;
@@ -871,8 +865,7 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
             AcquireClientSoundArch(m_DryFireSoundArch);
     }
 
-    // The munition companion's one_shot_sound the same way into m_OneShotSoundArch. The
-    // munition and its companion are not tested.
+    // The munition companion's one_shot_sound the same way into m_OneShotSoundArch.
     Archetype::CEquipmentArchetype* const munition = launch->GetProjectile();
     Archetype::CCliProjArchetype const* const munitionComp =
         static_cast<Archetype::CCliProjArchetype const*>(munition->Companion);
@@ -939,8 +932,7 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     CCliGunFX* const wrapper = new CCliGunFX();
     wrapper->Fill(equip, host);
     wrapper->TurretVoice = nullptr;
-    // The gun companion's turret sound (companion not tested) must be non-empty and
-    // DALib::g_Sound live.
+    // The gun companion's turret sound must be non-empty and DALib::g_Sound live.
     IDString const* const turretSound =
         &static_cast<Archetype::CCliGunArchetype const*>(wrapper->GetEquip()->EquipArch()->Companion)->GetTurretSound();
     if (turretSound->IsEmpty() || DALib::g_Sound == nullptr)
@@ -948,7 +940,7 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
 
     // Look up and Acquire; the result is not read.
     PreloadClientSoundArch(turretSound);
-    // A Source3D, not tested afterwards.
+    // A Source3D.
     wrapper->TurretVoice = CreateClientSoundSource3D();
     // Looping, posed on the equipment's root with an identity frame.
     wrapper->TurretVoice->SetLooping(1);

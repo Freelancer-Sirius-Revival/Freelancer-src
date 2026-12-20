@@ -23,7 +23,7 @@
 // Retail: 0x004fcea0
 void GameobjEffectListStorage::Insert(void const* payload)
 {
-    // No null tests: the owner's constructor allocates the head (GameobjEffectListStorage).
+    // The owner's constructor allocates the head (GameobjEffectListStorage).
     int& countRef = m_Count;
 
     EffectListNode* head = m_Head;
@@ -45,8 +45,7 @@ void GameobjEffectListStorage::Insert(void const* payload)
 // Retail: 0x004fcef0
 unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 {
-    // No test of the list, its head or the companion. The node is cleared but not unlinked;
-    // the original does the same.
+    // The node is cleared but not unlinked.
     EffectListNode* const head = m_Head;
 
     for (EffectListNode* cursor = head->Next; cursor != head; cursor = cursor->Next)
@@ -125,7 +124,7 @@ void GameobjEffectList::Sweep()
 // Retail: 0x004fd0d0
 void GameobjEffectListStorage::Clear(int effectType)
 {
-    // No null tests: the owner's constructor allocates the head.
+    // The owner's constructor allocates the head.
     EffectListNode* const head = m_Head;
     int& countRef = m_Count;
 
@@ -177,9 +176,9 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         ISoundSource* const sound = companion->Sound;
 
         // The node's engine instance: the particle's EngineIndex, else the sound's attach
-        // handle. A node with neither, or with instance -1, stays. The original reads the
-        // particle's EngineIndex through null for a node that holds only a light and faults;
-        // here such a node stays where it is, as one with nothing.
+        // handle. A node with neither, or with instance -1, stays. A node that holds only a
+        // light stays where it is, as one with nothing (the original reads the particle's
+        // EngineIndex through null there and faults).
         long instIndex = 0;
         if (particle != nullptr)
             instIndex = particle->EngineIndex;
@@ -256,8 +255,7 @@ EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
 // Retail: 0x004fd480
 void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* srcSlots)
 {
-    // The companion copy constructor run as a placement new. Only the destination
-    // is tested (the placement-new null test); the source is read unconditionally.
+    // The companion copy constructor run as a placement new. A null destination does nothing.
     if (dstSlots == nullptr)
         return;
 
@@ -282,7 +280,6 @@ void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* 
 // Retail: 0x00502d90
 void EffectCompanion::Clear()
 {
-    // No test of the companion pointer; every caller passes an embedded member.
     if (Effect != nullptr)
     {
         Effect->Release();
@@ -319,7 +316,7 @@ void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource
         newLight->AddRef();
 }
 
-// The stop sequence, then Clear. The original also writes it out at five other sites.
+// The stop sequence, then Clear.
 // Retail: 0x00515640
 void EffectCompanion::StopAndClear()
 {
@@ -362,9 +359,6 @@ EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
 
 void CliEffectCompanionArmStop(EffectCompanion* companion)
 {
-    // The prelude GameobjEffectListStorage::Remove and two other callers run before a clear;
-    // the jump-ship effect's destructor repeats it three times. No copy tests the companion
-    // pointer itself.
     // The effect's own Kill (dispatched): the slot holds a particle, a beam or a
     // CCliEquipLight.
     if (companion->Effect != nullptr)

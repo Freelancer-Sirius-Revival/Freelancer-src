@@ -113,8 +113,7 @@ namespace
         ++m_Count;
     }
 
-    // The three shapes are the original's own branches. A null game object skips the unlink
-    // but still decrements the count; no caller passes one.
+    // A null game object skips the unlink but still decrements the count.
     // Retail: 0x00542390
     void GameobjList::UnlinkGameobj(CClientGameobj* go)
     {
@@ -160,11 +159,10 @@ namespace
         return *cursorInOut;
     }
 
-    // One arm of GetNext (the original has an out-of-line copy for the last three arms). A walk
-    // already parked in another list yields nothing for this arm. Otherwise the saved cursor
-    // advances until a game object whose CSimple has a m_TypeBits bit in mask; the narrowed
-    // pointer is dereferenced without a test. The list's end clears the iterator and yields
-    // nothing. The cursor's node is a CClientGameobj, its list a GameobjList.
+    // One arm of GetNext. A walk already parked in another list yields nothing for this arm.
+    // Otherwise the saved cursor advances until a game object whose CSimple has a m_TypeBits
+    // bit in mask. The list's end clears the iterator and yields nothing. The cursor's node is a
+    // CClientGameobj, its list a GameobjList.
     // Retail: 0x005420a0
     CClientGameobj* WalkListArm(ObjDBCursor* iter, GameobjList* list, unsigned mask)
     {
@@ -196,7 +194,7 @@ namespace
     IObjRW* __thiscall CFIObjDB::GetNext(ObjDBCursor* iter)
     {
         // The mask is re-read before every arm, and an arm runs only while nothing has been
-        // found. No null test on the iterator.
+        // found.
         CClientGameobj* hit = nullptr;
 
         if ((iter->Mask & OBJ_SHIP_MASK) != 0)
@@ -264,8 +262,6 @@ namespace
         // sends it as SPObjUpdateInfo::Timestamp.
         double ElapsedTime;
         CShip* Ship;                           // ClientObjDB_Unregister matches blocks on it
-        // The original has an alignment dword here, before the 8-aligned simulation, that
-        // nothing writes or reads.
         CRemotePhysicsSimulation Simulation;
 
         // The pacing of the ship's position updates (PaceShipUpdate): the time since the
@@ -336,7 +332,7 @@ namespace
 
     // Unlink (and, with deleteFlag, delete) every game object that is not in keep (a null keep
     // keeps nothing). Unlike Reap it does not go through ClientObjDB_Unregister: the
-    // remote-physics blocks and the large-solar vector are cleared by the caller.
+    // remote-physics blocks and the large-solar vector are not cleared here.
     // Retail: 0x00542410
     void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag)
     {
@@ -417,7 +413,6 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
-        // GetType's result is not tested.
         if (go->Cobject()->GetRadius() > g_LargeSolarRadius)
         {
             Uint type = 0;
@@ -663,7 +658,6 @@ bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
 // Retail: 0x00540bd0
 void ClientObjDB_MoveBeams(float dt)
 {
-    // Called from the space frame; no null test on the narrowed CBeam.
     int kind = (int)ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
@@ -741,8 +735,7 @@ namespace
 // Retail: 0x0052fc20
 void ClientObjDB_ProcessCollisions()
 {
-    // Called from the space frame. Each beam's life is read with no null test on the narrowed
-    // CBeam; a life below 0 or NaN skips.
+    // A beam whose life is below 0 or NaN is skipped.
     int count = 0;
     int kind = (int)ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
@@ -892,7 +885,6 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         CShip* const ship = block->Ship;
         block->Simulation.Doit((double)dt);
 
-        // No null test on the ship anywhere below.
         Quaternion orientation;
         MathEngineCached(s_RemotePhysMathEngine)->MatrixToQuaternion(orientation,
                                                                       ship->GetOrientation());
@@ -904,8 +896,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
             continue;
 
         // The throttle is the ship's, 0 under engine kill; the server passes it on to the other
-        // players. The original never writes ThrottleBits (stack contents) and the three pad
-        // bytes after State; here the pad bytes are 0.
+        // players. The three pad bytes after State are 0.
         float const throttle = IsEngineKillOn(ship) ? 0.0f : ship->GetThrottle();
         SPObjUpdateInfo info;
         info.ObjectID = ship->GetID();

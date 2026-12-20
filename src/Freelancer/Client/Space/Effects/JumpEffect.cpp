@@ -109,8 +109,8 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     Clock = 0.0f;
     Firing = 0;
 
-    // The jumpOutHP lookup's result is not tested, the position is copied either way. The
-    // archetype read has no test (a non-solar crashes).
+    // The position is copied whether or not the jumpOutHP lookup succeeds. A non-solar crashes
+    // at the archetype read.
     CSolar const* const solarObj = AsSolar(Solar != nullptr ? Solar->GetObject() : nullptr);
     Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
     HardpointInfo info;
@@ -216,8 +216,8 @@ void JumpEffectINILoad()
 
     // The three per-ring key counts are zeroed ONCE, and the record lives for the whole
     // function: a later [JumpGateEffect] section that omits a key inherits the previous
-    // section's value, as in the original. Only the ids are re-cleared per section. The
-    // original leaves the first section's unset fields unset; here they start at zero.
+    // section's value. Only the ids are re-cleared per section. The first section's unset
+    // fields start at zero.
     int effectCount = 0;
     int hpCount = 0;
     int timeCount = 0;
@@ -522,9 +522,9 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
             found = GateTunnelFind(&gateDesc->JumpTunnel);
             if (found == nullptr)
             {
-                // The original passes the id's hash for this %s, so the formatter reads the hash
-                // as a pointer. Here IDString::GetString ("0x" + hex) is passed, as the sound
-                // archetype warnings do.
+                // IDString::GetString ("0x" + hex) is passed for this %s, as the sound archetype
+                // warnings do. The original passes the id's hash, which the formatter reads as a
+                // pointer.
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: gate tunnel '%s' not found.",
                       __FILE__, __LINE__, gateDesc->JumpTunnel.GetLogString());
             }
@@ -658,7 +658,7 @@ void JumpShipEffect::EnterTunnel()
         return;
     }
 
-    // As in the original, the warning names the tunnel effect, not the one that failed.
+    // The warning names the tunnel effect, not the one that failed.
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
           __FILE__, __LINE__, TunnelEffect.GetLogString());
 }
@@ -708,7 +708,7 @@ void JumpShipEffect::FinishJump()
     if (doneEffect.IsEmpty())
         return;
 
-    // The name is tested a second time, as in the original; the ship is the list owner.
+    // The name is tested a second time; the ship is the list owner.
     Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
     int const index = (int)Ship->GetIndex();
     if (!doneEffect.IsEmpty() &&

@@ -184,8 +184,7 @@ public:
     StarSpine* GetSpineBegin() const { return m_SpineBegin; }
     StarSpine* GetSpineEnd() const { return m_SpineEnd; }
 
-    // The lens-flare / spines child, inlined twice in the StarSphere ctor. The original takes
-    // the allocator byte from a stack byte; the inline name past its first byte is not written.
+    // The lens-flare / spines child. The inline name past its first byte is not written.
     static StarFXChild40* Create(float minRadius, float maxRadius);
 
 private:
@@ -200,8 +199,7 @@ struct IObjInspect;
 struct CSpaceCamera;
 struct CStarSphere;
 
-// The star a star solar carries (StarEffects::Star in the original): glow, corona, lens flare
-// and spines.
+// The star a star solar carries: glow, corona, lens flare and spines.
 struct CStarSphere
 {
     explicit CStarSphere(IObjInspect* inOwner);
@@ -249,12 +247,10 @@ public:
     float GetScreenZFlat() const { return m_ScreenZFlat; }
     float GetPixelScale() const { return m_PixelScale; }
 
-    // The owner's GetPosition copied into *out; returns out. No tests. Callers: the ship draw
-    // and the solar's radius query.
+    // The owner's GetPosition copied into *out; returns out.
     Vector* GetOwnerPosition(Vector* out) const;
 
-    // max(glow scale, centre scale or 0) * m_Radius; the glow is read with no test.
-    // Caller: the solar's radius query.
+    // max(glow scale, centre scale or 0) * m_Radius.
     float MaxGlowScale() const;
 
 private:
@@ -294,10 +290,8 @@ struct StarSphereList
 // The live star list. Walked by the cockpit env-fx passes and the field draw
 // (SceneObjDraw.cpp), and by the SunEffect perf apply.
 StarSphereList* GetStarSphereList();
-// A new CStarSphere for owner, appended to the list; returns the list's last element. Caller:
-// the solar ini reader ("star").
+// A new CStarSphere for owner, appended to the list; returns the list's last element.
 CStarSphere* StarSphereCreateListed(IObjInspect* owner);
-// The deleting destructor on every non-null element, then every node erased. Caller:
-// StarSysLeave.
+// The deleting destructor on every non-null element, then every node erased.
 void StarSphereDestroyAll();
 class Vector;

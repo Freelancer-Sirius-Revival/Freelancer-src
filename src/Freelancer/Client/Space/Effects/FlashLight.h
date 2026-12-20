@@ -94,7 +94,7 @@ private:
 // The flashlight flares: the GAME_OPT_EFFECTS_GROUP and GAME_OPT_FLASHLIGHTS options and a
 // non-empty list, then two quad passes over it (DrawShine with the "shine" texture, then
 // DrawBulb with the "bulb" texture) between the viewport, camera and state setup and the state
-// restore. Callers: FlashLightSet::Draw and the room draw.
+// restore.
 void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera);
 
 // The flare textures ("bulb" and "shine" in fx\efx.txm), texture records from

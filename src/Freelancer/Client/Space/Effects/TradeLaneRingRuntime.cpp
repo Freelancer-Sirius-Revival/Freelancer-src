@@ -66,14 +66,13 @@ namespace
     TlRingList s_TlFreeRings = {nullptr, nullptr, 0};
 
     // TradeLaneRingLaneHardpoint's cache: the HpRightLane and HpLeftLane positions, looked up
-    // once. The original also registers the two vectors' (empty) destructors at exit; there is
-    // nothing to register here.
+    // once.
     bool s_TlHPCached = false;
     Vector s_TlHPRight = {};
     Vector s_TlHPLeft = {};
 
-    // Read by UpdateShips and never written, as in the original, so the travel effect is only
-    // ever started by AssignShipToRing / TradeLaneStartCommand.
+    // Read by UpdateShips and never written, so the travel effect is only ever started by
+    // AssignShipToRing / TradeLaneStartCommand.
     unsigned char s_TlStartTravelOnEnter = 0;
 
     // This file's 3DMathEngine, acquired on first use.
@@ -193,7 +192,7 @@ namespace
     }
 
     // The ring solar's TradeLane equipment (EQUIP_TYPE_TRADE_LANE) companion: the
-    // CCliTradeLaneArchetype. FindFirst runs on the narrowed solar with no null test.
+    // CCliTradeLaneArchetype.
     // Retail: 0x005140c0
     Archetype::CCliTradeLaneArchetype* TlTradeLaneCompanion(CClientGameobj* ringGameobj)
     {
@@ -236,8 +235,7 @@ namespace
 
     // |v| through the fast inverse square root (magic 0x5f3759df): (1.5 - y*y*s*0.5) * y * s
     // with s = v.v. s stays unrounded (only its float copy feeds the bit trick) and so does the
-    // result: callers that round it get a float (the distance), the speed keeps the full
-    // precision, so the result is a double.
+    // result, a double: the distance rounds it to float, the speed keeps the full precision.
     // Retail: 0x00513fb0
     double TlVecLength(Vector const* v)
     {
@@ -306,8 +304,7 @@ float TradeLaneRingRuntime::UpdateGlow(float dt, Vector const* ringPosition, Vec
     float const dy = ringPosition->y - shipPosition->y;
     float const dz = ringPosition->z - shipPosition->z;
     float const distSqr = dx * dx + dy * dy + dz * dz;
-    // The squared radii and the ramp target keep the full precision of the original, so they
-    // are doubles here.
+    // The squared radii and the ramp target keep the full precision, so they are doubles.
     double const maxR = GlowMax;
     if ((double)distSqr < maxR * maxR)
     {
@@ -568,10 +565,9 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_EXIT) != 0)
         return;
-    // The original reads the TradeLane equipment of the node's ring through a null pointer
-    // when the ring's gameobj is gone (a DESTROYOBJECT before the next detach tick recycles
-    // the node); here the effect is left out, as that tick does for the ships of such a node.
-    // Every caller takes the ship off the node right after.
+    // When the ring's gameobj is gone (a DESTROYOBJECT before the next detach tick recycles the
+    // node) the effect is left out, as that tick does for the ships of such a node. The original
+    // reads the TradeLane equipment of the ring through a null pointer here.
     if (GetRingGameobj() == nullptr)
         return;
     bool const player = ship == TlPlayerGameobj();
@@ -893,8 +889,7 @@ namespace
     }
 
     // The trade lane event (EVENT_TRADELANE) to the player's CEqObj behavior manager, when the
-    // player has one. The player's object is narrowed to a CEqObj with no null test on the
-    // result.
+    // player has one.
     void TlNotifyPlayerBehavior(BehaviorTradelaneEvent* block)
     {
         CClientGameobj* const player = TlPlayerGameobj();
@@ -932,8 +927,7 @@ void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation
 // Retail: 0x00514110
 void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, unsigned char forward)
 {
-    // The hardpoints are looked up once for the process, on the ring's engine index;
-    // FindHardpointPS's result is not tested.
+    // The hardpoints are looked up once for the process, on the ring's engine index.
     if (!s_TlHPCached)
     {
         s_TlHPCached = true;
@@ -956,7 +950,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
                                                          unsigned char forward,
                                                          bool create)
 {
-    // IsLaneRing on the narrowed solar, with no null test.
+    // IsLaneRing on the narrowed solar.
     if (!TlNarrowSolar(ringGameobj)->IsLaneRing())
         return nullptr;
 
@@ -968,9 +962,9 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     if (!create)
         return nullptr;
 
-    // The original makes the node for any lane ring and then reads the companion of the ring's
-    // TradeLane equipment with no null test; here a lane ring without that equipment gets no
-    // node and the answer is as for a solar that is no lane ring.
+    // A lane ring without TradeLane equipment gets no node, and the answer is as for a solar
+    // that is no lane ring. The original reads the missing equipment's companion through a
+    // null pointer.
     if (TlTradeLaneCompanion(ringGameobj) == nullptr)
         return nullptr;
 
@@ -1173,7 +1167,7 @@ void TradeLaneDetachTick(float dt)
 // Retail: 0x00515500
 void TradeLaneShutdown()
 {
-    // Both walks keep the original's cursor: after a node
+    // Both walks use the same cursor: after a node
     // is handled the next one looked at is the successor of the handled node's successor (the
     // head again once that successor is null), so they stop as soon as that lookup is null.
     TradeLaneRingRuntime* after = nullptr;
@@ -1286,8 +1280,6 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
 // Retail: 0x005484c0
 void CClientGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
 {
-    // The object is narrowed with a null test only on the pointer; IsLaneRing then reads the
-    // solar with no test.
     CObject* const obj = GetObject();
     CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
     if (solar->IsLaneRing())
@@ -1333,9 +1325,9 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
         }
     }
 
-    // The original reads the disruption count through the null wrapper of a ring without TradeLane
-    // equipment; here the lane and its count are left as they are and the ring's current flag
-    // is returned.
+    // A ring without TradeLane equipment has no wrapper: the lane and its count are left as they
+    // are and the ring's current flag is returned. The original reads the disruption count
+    // through the null wrapper.
     if (wrapper == nullptr)
         return static_cast<CClientSolarGameobj*>(solarGo)->TradeLaneActive;
 
@@ -1343,7 +1335,8 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     CliTradeLaneEquipFXStepDisruptionCount(wrapper, shieldOnline != 0);
 
     // Switch the ring's lights off while the lane is disrupted and on again when restored
-    // (CB-140; retail calls ClearEffects(EFT_LANE_TUBE) which removes the lights permanently).
+    // (CB-140; the original calls ClearEffects(EFT_LANE_TUBE), which removes the lights
+    // permanently).
     SetLaneRingLights(solarGo, CliTradeLaneEquipFXDisruptionCount(wrapper) == 0);
 
     // Check existing forward and reverse nodes without creating either.

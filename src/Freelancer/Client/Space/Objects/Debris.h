@@ -41,7 +41,7 @@ struct DebrisArch
 // unless quiet, FDUMPs the duplicate warning. True only when the section was added.
 bool ReadDebrisArch(INIReader* reader, bool quiet);
 // Read every [Debris] section of path. Returns how many entries the table
-// gained. Caller: DataConfig's debris= (quiet = false).
+// gained.
 int LoadDebrisArchFile(char const* path, bool quiet);
 // Empty the table (Main.cpp's shutdown).
 void ShutdownDebrisArchDB();
@@ -79,10 +79,9 @@ public:
     void Init(DebrisArch const* arch);
 
 private:
-    // The original keeps the death method in the base class's m_WatchListed slot; here
-    // CClientGameobj owns that byte, so the death method is a field of its own and Init also
-    // stores its low byte into m_WatchListed, as the original's store does (the HUD's contact
-    // lists read that byte through GetWatchListed).
+    // CClientGameobj owns the m_WatchListed byte, so the death method is a field of its own.
+    // Init also stores its low byte into m_WatchListed (the HUD's contact lists read that byte
+    // through GetWatchListed).
     int m_DeathMethod;                     // DebrisArch::DeathMethod
     float m_LifetimeMin;                   // DebrisArch::LifetimeMin
     float m_LifetimeMax;                   // DebrisArch::LifetimeMax
@@ -92,11 +91,9 @@ private:
     unsigned char m_NeverCulled;
 };
 
-// A debris game object around an existing object. Callers: the explosion shatter and
-// CClientEquippedObj::SpawnPartDebris.
+// A debris game object around an existing object.
 CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch const* arch);
 // A debris game object built from a simple archetype at pos, with its own physics body.
-// Caller: the explosion innards.
 CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arch,
                                                   DebrisArch const* debrisArch,
                                                   Vector const* pos);

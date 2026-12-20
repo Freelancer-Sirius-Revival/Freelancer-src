@@ -32,7 +32,7 @@ private:
 
 // The createeffect.h sequence the notify handlers share (the ship's Notify once, the solar's
 // three times). Only with EFFECTS on. The archetype is not AddRef'd; on success the companion
-// is copied into go's effect list -- its arch entry keeps the address of the caller's stack
-// archetype, as in the original. The local companion is cleared either way.
+// is copied into go's effect list -- its arch entry keeps the address of the stack archetype
+// passed in. The local companion is cleared either way.
 void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineIndex,
                            Transform const* pose);

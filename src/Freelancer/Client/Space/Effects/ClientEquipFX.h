@@ -42,8 +42,8 @@ public:
     void BaseFill(CEquip* equip, CClientGameobj* host);
 };
 
-// One node of the equipped object's EquipFX list: a std::list node in the original, whose
-// sentinel is EquipFX.Head and whose size is EquipFX.Count.
+// One node of the equipped object's EquipFX list, whose sentinel is EquipFX.Head and whose size
+// is EquipFX.Count.
 struct EquipFXListNode
 {
     EquipFXListNode* Next;
@@ -52,8 +52,7 @@ struct EquipFXListNode
 };
 
 // IFLAppearance from DALib::g_Engine, RemoveInstanceValue(key) when the query succeeded,
-// released either way; answers whether the removal succeeded. Callers: the cloak notify, the
-// equipped object's LOD pick; the cloak destructor does the same.
+// released either way; answers whether the removal succeeded.
 bool RemoveAppearanceInstanceValue(int key);
 
 // The ITEMTRACTORED handler's second step. wrapper must be the tractor's (looked up by the
@@ -84,5 +83,4 @@ void CliTradeLaneEquipFXStepDisruptionCount(CClientEquip* wrapper, bool shieldOn
 void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper);
 
 // The CCliEquipLight flares have no entry point of their own: the lights run through the
-// EFT_FLASHLIGHT effect type bucket (the owner's effect list sweep, then the bucket walk), as
-// in the original.
+// EFT_FLASHLIGHT effect type bucket (the owner's effect list sweep, then the bucket walk).

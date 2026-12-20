@@ -91,8 +91,8 @@ namespace
     // walked forward.
     //
     // LIFETIME. The list is a namespace-scope static on purpose, not a function-local one: it
-    // is constructed during CRT start-up, like the original's initializer, so its destructor is
-    // registered with atexit before WinMain registers ClientAtExitTeardown.
+    // is constructed during CRT start-up, so its destructor is registered with atexit before
+    // WinMain registers ClientAtExitTeardown.
     // atexit runs in reverse order, so the teardown's SpaceApp::Shutdown -> StarSysLeave ->
     // CliAsteroidDestroyAll still sees a live list. A function-local static would be
     // constructed in game, after that registration, and so destroyed before the teardown.
@@ -221,8 +221,7 @@ namespace
     }
 } // namespace
 
-// Always writes m_FillDetailScale; the rest only for a loaded field (m_Loaded). No null
-// test of `this`, as in the original.
+// Always writes m_FillDetailScale; the rest only for a loaded field (m_Loaded).
 // Retail: 0x00524880
 void CliAsteroid::ApplyDetail(float detail)
 {
@@ -292,11 +291,10 @@ void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
         m_SlotPtrs[i] = nullptr;
 }
 
-// No null test of `this`: its one caller (CliAsteroidCreateAndLoad) tests operator new's
-// result. m_TestPlacement, m_MeshDesc, m_PrimitiveType and the padding bytes are not written
-// here. The three members are written before they are read: m_TestPlacement by the field-ini
-// load (= 0 before the section loop), m_MeshDesc and m_PrimitiveType by the mesh build inside
-// the same load.
+// m_TestPlacement, m_MeshDesc, m_PrimitiveType and the padding bytes are not written here. The
+// three members are written before they are read: m_TestPlacement by the field-ini load (= 0
+// before the section loop), m_MeshDesc and m_PrimitiveType by the mesh build inside the same
+// load.
 // Retail: 0x005201e0
 CliAsteroid::CliAsteroid()
 {
@@ -400,7 +398,7 @@ CliAsteroid::CliAsteroid()
     m_NebulaLookupPending = 1;
 }
 
-// LoadFieldINI's [Field] section. lod is a local of the caller.
+// LoadFieldINI's [Field] section. lod is a local of LoadFieldINI.
 void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
 {
     if (!reader.ReadValue())
@@ -556,7 +554,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                     band->Init();
                 PushExclusionBand(band);
 
-                // The vector's last element, no null test, as in the original.
+                // The vector's last element.
                 AsteroidBand* const last = m_ExclusionBands.End[-1];
                 last->ParseINI(reader, ShapeDBAt(m_ShapeDBStorage));
 
@@ -692,8 +690,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         pieceCursor = this->m_Band.GetRenderParts();
     }
     // Every exclusion band gets the tints, the ambient increase, its rings and its first piece
-    // index, and adds its piece count to m_ExclusionPieceCount. No null test of the band, as in
-    // the original.
+    // index, and adds its piece count to m_ExclusionPieceCount.
     m_ExclusionPieceCount = 0;
     if (m_ExclusionBands.Begin != nullptr && m_ExclusionBands.End != m_ExclusionBands.Begin)
     {
@@ -798,7 +795,6 @@ unsigned CliAsteroidRegistryCount()
 // Retail: 0x00520130
 void CliAsteroidUpdateFields(CSpaceCamera* camera, float dt)
 {
-    // No null test of the field, as in the original.
     if (GetGameOption(GAME_OPT_ASTEROIDS) == 0)
         return;
     std::list<CliAsteroid*>& list = Registry();
@@ -809,7 +805,6 @@ void CliAsteroidUpdateFields(CSpaceCamera* camera, float dt)
 // Retail: 0x005200b0
 void CliAsteroidDestroyAll()
 {
-    // The original returns 1, which no caller reads.
     std::list<CliAsteroid*>& list = Registry();
     for (std::list<CliAsteroid*>::iterator it = list.begin(); it != list.end(); ++it)
     {
@@ -922,7 +917,6 @@ void CliAsteroidApplyGlobalDetail(float detail)
 // Retail: 0x00524730
 int CliAsteroid::PieceCount()
 {
-    // No null test, as in the original.
     return m_Band.GetRenderParts() + (int)m_ExclusionPieceCount;
 }
 
@@ -1079,8 +1073,7 @@ float CliAsteroid::GetPieceRadius(int pieceIndex)
 
 void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx)
 {
-    // Both callers read the entry unchecked. Entries come only from CliAsteroidCreateAndLoad's
-    // operator new.
+    // Entries come only from CliAsteroidCreateAndLoad's operator new.
     std::list<CliAsteroid*>& list = Registry();
     for (std::list<CliAsteroid*>::iterator it = list.begin(); it != list.end(); ++it)
         fn(*it, ctx);
@@ -1102,9 +1095,6 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     if (m_DrawFarBands == 0)
         return;
 
-    // The original also fetches the camera orientation and position and the zone position;
-    // they are const getters whose results nothing reads (the position is only the original
-    // DrawPiece's unread argument), so the calls are left out.
     // The near plane kept, the far plane pushed out to g_DistantFarPlane.
     ICamera* const camera = AsCamera(cam);
     float const savedNear = camera->GetZNear();
@@ -1228,7 +1218,6 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
 // Types and helpers local to this file.
 namespace
 {
-    // No null test of desc or verts, as in the original.
     // Retail: 0x0051feb0
     void CliAsteroidFillMeshDesc(RpVertexSrcDesc* desc, void* verts, unsigned short vertCount)
     {
@@ -1309,7 +1298,7 @@ namespace
     };
 } // namespace
 
-// The tail of LoadFieldINI. lod is the caller's local (the [Field] "LOD" key, 0 when absent);
+// The tail of LoadFieldINI. lod is its local (the [Field] "LOD" key, 0 when absent);
 // fieldINIRel is its file argument, named by the WARNING FDUMP.
 void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
 {
@@ -1425,7 +1414,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
               __FILE__, __LINE__, fieldINIRel);
     }
 
-    // Whatever the two pointers held before is not freed, as in the original.
+    // Whatever the two pointers held before is not freed.
     m_MeshVerts = operator new((unsigned)totalVerts * CUBE_VERT_STRIDE);
     m_MeshIndices = operator new((unsigned)totalIdx * 2);
 
@@ -1495,7 +1484,7 @@ namespace
         return AsteroidFtol((double)v - 0.1f);
     }
 
-    // The bound update after every later seed: else-if, as in the original.
+    // The bound update after every later seed: else-if.
     void AsteroidExtend(int v, int* minimum, int* maximum)
     {
         if (v < *minimum)
@@ -1528,7 +1517,7 @@ namespace
         return AsteroidVec(a.x - b.x, a.y - b.y, a.z - b.z);
     }
 
-    // The side-plane dot product in the original's order: (d.x*v.x + d.z*v.z) + d.y*v.y.
+    // The side-plane dot product in this order: (d.x*v.x + d.z*v.z) + d.y*v.y.
     double AsteroidPlaneDot(Vector const& d, Vector const& v)
     {
         return ((double)d.x * v.x + (double)d.z * v.z) +
@@ -1536,16 +1525,15 @@ namespace
     }
 } // namespace
 
-// The MSVCRT _ftol conversion: truncation toward zero; the callers keep the low 32 bits.
+// The MSVCRT _ftol conversion: truncation toward zero; only the low 32 bits are kept.
 int AsteroidFtol(double x)
 {
     return (int)(long long)x;
 }
 
 // The one upload of the field mesh, used twice in the near-field draw (first cube, and the
-// camera's own cube). A lock failure logs the caller's line and the
-// caller returns without the render-state restore. max_alpha below 1.0 (NaN not) picks the
-// blend states.
+// camera's own cube). A lock failure logs line, and the near-field draw then returns without
+// the render-state restore. max_alpha below 1.0 (NaN not) picks the blend states.
 bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
 {
     IVertexBufferManager* const vbMgr = DALib::g_VertexBuffer;
@@ -1657,9 +1645,9 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     // The two angles in radians, stored as floats; sine and cosine of pi/2 minus each.
     float const fovY = (float)((double)camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
-    // Hor+ (the original has none): GetHalfFovXDeg keeps the 4:3 angle, but the side planes of
-    // this cull cone must match the frustum, whose horizontal tangent is tan(fovy) * aspect
-    // (the original: GetHalfFovXDeg in degrees times 0.017453292f).
+    // Hor+: GetHalfFovXDeg keeps the 4:3 angle, but the side planes of this cull cone must
+    // match the frustum, whose horizontal tangent is tan(fovy) * aspect (the original uses
+    // GetHalfFovXDeg in degrees times 0.017453292f).
     float const halfFovX = (float)(
         atan(tan((double)fovY) * (double)camera->GetAspect()));
     double const angleX = (double)HALF_PI_FLOAT - halfFovX;
@@ -1669,7 +1657,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     float const sinY = (float)sin(angleY);
     float const cosY = (float)cos(angleY);
 
-    // GetHalfFovXDeg once more, the result dropped, as in the original.
+    // GetHalfFovXDeg once more, the result dropped.
     Matrix orient9 = *camera->GetOrientation();
     Vector const camPos = *camera->GetPosition();
     camera->GetHalfFovXDeg();
@@ -1736,7 +1724,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     Vector const latX = AsteroidScale(col0, extX);
     Vector const latY = AsteroidScale(col1, extY);
 
-    // Four more seeds at the far corners, in the original's order.
+    // Four more seeds at the far corners.
     {
         Vector const farXp = AsteroidAdd(farCentre, latX);
         Vector const farXm = AsteroidSub(farCentre, latX);
@@ -2018,7 +2006,6 @@ void CliAsteroidFillVertexSource(RpVertexSrcDesc* desc, void* verts, unsigned sh
 // Retail: 0x00520170
 void CliAsteroidTickFields(CSpaceCamera* cam)
 {
-    // No null test of the camera.
     if (GetGameOption(GAME_OPT_ASTEROIDS) == 0)
         return;
     s_AsteroidTrianglesDrawn = 0;

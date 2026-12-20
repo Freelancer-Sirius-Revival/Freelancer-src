@@ -25,7 +25,7 @@ public:
     // outType = OBJ_ASTEROID, returns 0.
     int GetType(Uint& outType) const override;
 
-    // The CLASS_DYNAMIC_ASTEROID object opened on arch (no narrowing, no null test), m_Nickname = the
+    // The CLASS_DYNAMIC_ASTEROID object opened on arch (no narrowing), m_Nickname = the
     // archetype's nickname.
     void Create(Archetype::CRootArchetype* arch) override;
     // Returns false (the same body as the beam's and the debris's).

@@ -59,8 +59,7 @@ namespace
     constexpr float SPAWN_IMMERSION = 0.001f;
     // The recycle radius factor on the squared placement radius.
     constexpr float FAR_FACTOR = 1.05f;
-    // The fade band on the squared placement radius (a variable in the original that nothing
-    // writes).
+    // The fade band on the squared placement radius.
     constexpr float FADE_FACTOR = 0.35f;
 
     // The render-state table loop CliDynamicAsteroid::Draw runs over RS_ASTEROID_OPAQUE /
@@ -167,7 +166,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
     if (owner == nullptr)
         return;
 
-    // The manager's common field (no null test) at the camera position the draw last stored.
+    // The manager's common field at the camera position the draw last stored.
     Universe::IZone const* const zone = owner->GetCmnField()->GetLootableZone(owner->GetCameraPos());
     if (zone == nullptr)
         return;
@@ -190,7 +189,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
     unsigned const quantity = (unsigned)(int)scaled;
 
-    // GetPosition runs before StarSysGetActiveSystemID, as in the original.
+    // GetPosition runs before StarSysGetActiveSystemID.
     Vector const& pos = GetPosition();
     unsigned const systemID = StarSysGetActiveSystemID();
     // With the server connection shut down there is no one to tell.
@@ -238,10 +237,9 @@ unsigned short* CCliDynamicAsteroidGameobj::Slot1bc(unsigned short* out, unsigne
 void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
                                        float maxAngularVelocity)
 {
-    // _control87(0, 0) only reads the control word, as in the original.
+    // _control87(0, 0) only reads the control word.
     Matrix const identity(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     _control87(0, 0);
-    // No null test of m_Object.
     PhySys::BeamR(m_Object, *pos, identity, true);
 
     // Each stored as a float.
@@ -284,7 +282,7 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     angDelta.y = angY - angCurrent.y;
     angDelta.z = angZ - angCurrent.z;
     PhySys::AddToAngularVelocityOS(m_Object, angDelta);
-    // GetAngularVelocityOS once more, the result dropped, as in the original.
+    // GetAngularVelocityOS once more, the result dropped.
     (void)PhySys::GetAngularVelocityOS(m_Object);
 
     if (m_Companion.Effect != nullptr)
@@ -372,7 +370,7 @@ void CliDynamicAsteroid::Destroy()
         m_Material->Release();
         m_Material = nullptr;
     }
-    // m_Mesh is not cleared, as in the original.
+    // m_Mesh is not cleared.
     CliDynamicAsteroidMesh* const mesh = this->m_Mesh;
     if (mesh == nullptr)
         return;
@@ -482,7 +480,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
         mesh->GetFaceGroupPrimitiveType(&m_PrimitiveType);
         mesh->CloseFaceGroup();
         DALib::g_Renderer->SetArchetypeLOD((intptr_t)engineIndex, 0);
-        // The result is not tested, as in the original.
+        // The result is not tested.
         DALib::g_Engine->QueryEngineComponent(engineIndex,
                                             IID_IRenderableMesh,
                                             reinterpret_cast<void**>(&rMesh));
@@ -510,7 +508,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
             mesh->Release();
     }
 
-    // With no archetype too, through whatever m_Mesh holds (no null test, as in the original).
+    // With no archetype too, through whatever m_Mesh holds.
     CliAsteroidFillVertexSource(&m_MeshDesc, this->m_Mesh->Verts,
                                 (unsigned short)m_MeshVertTotal);
 }
@@ -521,7 +519,7 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
 {
     CCliDynamicAsteroidGameobj* const go = new CCliDynamicAsteroidGameobj(this);
     go->Create(m_Arch);
-    // The object narrowed to CDynamicAsteroid (null otherwise, not tested).
+    // The object narrowed to CDynamicAsteroid (null otherwise).
     CObject* const obj = go->GetObject();
     CDynamicAsteroid* const dynamic =
         ObjectCast<CDynamicAsteroid>(obj, CObject::CLASS_DYNAMIC_ASTEROID);

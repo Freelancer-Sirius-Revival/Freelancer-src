@@ -71,8 +71,7 @@ struct JumpShipEffectDesc
 {
     IDString IDs[JUMP_EFFECT_SLOT_COUNT];
 
-    // The original's lazy default construction clears all 5 ids explicitly rather than
-    // relying on IDString's (trivial) default state.
+    // Clears all 5 ids explicitly rather than relying on IDString's (trivial) default state.
     JumpShipEffectDesc()
     {
         for (int index = 0; index < JUMP_EFFECT_SLOT_COUNT; ++index)
@@ -117,15 +116,13 @@ struct JumpGateEffect
     // Looks up its descriptor by the solar's jump effect id (default "jump_effect_default") in
     // the list JumpEffectINILoad builds, then resolves the hardpoints via FindHardpointPS.
     explicit JumpGateEffect(CClientSolarGameobj* solar);
-    // Callers: the solar destructor and notify, and the JumpShipEffect gate constructor.
     ~JumpGateEffect();
 
     JumpGateEffect(JumpGateEffect const&) = delete;
     JumpGateEffect& operator=(JumpGateEffect const&) = delete;
 
-    // The per-frame update. Caller: the solar update when the solar has one. The clock runs
-    // until fire; each ring whose create time the clock has passed starts its effect once, at
-    // its hardpoint.
+    // The per-frame update. The clock runs until fire; each ring whose create time the clock
+    // has passed starts its effect once, at its hardpoint.
     void Update(float dt);
 
     JumpEffectDesc* Desc;             // the s_JumpEffectDescs record, or null
@@ -145,15 +142,13 @@ struct JumpShipEffect
     // The no-gate constructor.
     explicit JumpShipEffect(CClientShipGameobj* ship);
     // The constructor for a jump through gateSolar (a jump gate / hole solar gameobj).
-    // Caller: the ship's jump code (GameObj.cpp).
     JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* gateSolar);
     ~JumpShipEffect();
 
     JumpShipEffect(JumpShipEffect const&) = delete;
     JumpShipEffect& operator=(JumpShipEffect const&) = delete;
 
-    // The camera-shake amplitude for the ship's jump state, unrounded. Caller:
-    // CHUDCamera::UpdateShake.
+    // The camera-shake amplitude for the ship's jump state, unrounded.
     double ShakeAmplitude() const;
 
     // The four state hooks CClientShipGameobj::SetJumpState calls. Its case 3 has nothing to
@@ -171,8 +166,8 @@ struct JumpShipEffect
     // effect (player or non-player) started on the ship into JumpDoneFX.
     void FinishJump();
 
-    // The per-frame update. Caller: the ship update (CClientShipGameobj::Update), with its
-    // clamped step. States 2/3 advance the tunnel; in state 4, once the clock passes
+    // The per-frame update; dt is the ship update's clamped step. States 2/3 advance the
+    // tunnel; in state 4, once the clock passes
     // JumpInTime - KillTimeBeforeDone, the tunnel effect TunnelFX is stopped and released and
     // TunnelEffectKilled latches.
     void Update(float dt);
@@ -214,11 +209,10 @@ struct JumpShipEffect
 // cleared ids).
 JumpShipEffectDesc* JumpShipEffectDescGet();
 
-// Reads the [Data] m_JumpEffect INI (caller: the space init): every [JumpGateEffect] section
+// Reads the [Data] m_JumpEffect INI: every [JumpGateEffect] section
 // is appended to the s_JumpEffectDescs record list, a [JumpShipEffect] section replaces the
 // JumpShipEffectDesc.
 void JumpEffectINILoad();
 
-// Empties the s_JumpEffectDescs list and frees the JumpShipEffectDesc (caller: the space
-// teardown).
+// Empties the s_JumpEffectDescs list and frees the JumpShipEffectDesc.
 void JumpEffectDescsClear();

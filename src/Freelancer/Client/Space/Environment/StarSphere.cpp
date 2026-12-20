@@ -223,9 +223,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     void ResolveGlowDescShape(StarGlowDesc* desc)
     {
         // UpdateIntensity's lookup, once per descriptor: when Shape is still null, look
-        // ShapeName up, store the shape in Shape and the alpha probe in ShapeAlpha. The caller
-        // decides which descriptors get here (m_StarGlow untested, m_StarCenter behind a null
-        // test).
+        // ShapeName up, store the shape in Shape and the alpha probe in ShapeAlpha.
         ResolveNamedShape(desc->ShapeName, &desc->Shape, &desc->ShapeAlpha);
     }
 
@@ -261,10 +259,10 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
             Alpha = 1.0f;
     }
 
-    // The Draw's inlined corona-slot fade toward 0 (twice in the Draw): the centre and 12 rim slots, then
-    // the 12 interior slots. Per slot Touched is set, the alpha steps toward 0 (stepUp while
-    // below, stepDown while above) and snaps to 0 on overshoot; otherwise it is clamped to
-    // [0, 1]. The steps stay in double except where the caller rounded one to a float.
+    // The Draw's corona-slot fade toward 0 (twice in the Draw): the centre and 12 rim slots,
+    // then the 12 interior slots. Per slot Touched is set, the alpha steps toward 0 (stepUp
+    // while below, stepDown while above) and snaps to 0 on overshoot; otherwise it is clamped
+    // to [0, 1]. The steps stay in double except where the Draw rounds one to a float.
     void CoronaSlotFadeToZero(SunCoronaSlot* slot, double stepUp, double stepDown)
     {
         slot->Touched = 1;
@@ -343,7 +341,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
 
 // Zone occlusion factor for the Draw, 0 or 1. The player's tradelane state first, then the
 // segment camera -> sun against every nebula zone and every asteroid field zone; the first hit
-// gives 1. The original tests nothing for null but the player object.
+// gives 1.
 // Retail: 0x00511b90
 float CStarSphere::ZoneOcclusionFactor(void* cam)
 {
@@ -415,7 +413,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     float const* OwnerGetWorldPos(IObjInspect* owner)
     {
-        // The owner's GetPosition. The original tests neither the owner nor the result.
+        // The owner's GetPosition.
         return (float const*)&owner->GetPosition();
     }
 
@@ -427,8 +425,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return static_cast<IObjInspectImpl*>(record)->GetCObject();
     }
 
-    // Is the ray from -> to blocked by something big enough on screen? Three callers, all in
-    // UpdateOcclusion.
+    // Is the ray from -> to blocked by something big enough on screen?
     // Retail: 0x0050c750
     unsigned char SunRayIsOccluded(CStarSphere* sphere, Vector const* from, Vector const* to,
                                    ICamera* cam)
@@ -464,8 +461,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             PhySys::RayHit const& hit = s_SunRayHits[index];
             CObject* const obj = hit.Object;
 
-            // Skip a hit on a shield part (the original inlines CObject::IsShieldPart's scan
-            // here).
+            // Skip a hit on a shield part (CObject::IsShieldPart's scan).
             unsigned const partID = hit.PartID;
             if (obj->IsShieldPart(partID))
                 continue;
@@ -549,9 +545,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return (float)(neighbour * 0.7 + own * 0.3);
     }
 
-    // Per-frame occlusion of the corona samples; the only caller is the Draw. The original
-    // tests nothing for null. The centre slot 0 and the rim ring 1..12 are m_Slots, the
-    // interior ring 0..11 m_InteriorSlots.
+    // Per-frame occlusion of the corona samples. The centre slot 0 and the rim ring 1..12 are
+    // m_Slots, the interior ring 0..11 m_InteriorSlots.
     // Retail: 0x0050da20
     void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere* sphere, float dt)
     {
@@ -767,7 +762,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
 
         // LOD 2 -- interior[2j] = float((rim[2j+1] + main) * 0.5) for
-        // j = 0..5. (Retail's wrap test on 2j+1 > 12 cannot fire: 2j+1 <= 11.)
+        // j = 0..5.
         if (*lodSlot == 2)
         {
             for (int j = 0; j < CORONA_SAMPLES_PER_RING; j += 2)
@@ -811,8 +806,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return 0;
     }
 
-    // One corona vertex at the slot's offset and UV (the original's flag byte argument is never
-    // read). Each product and sum stays in extended precision and is rounded once. DrawCorona
+    // One corona vertex at the slot's offset and UV (the flag byte argument is never read).
+    // Each product and sum stays in extended precision and is rounded once. DrawCorona
     // inlines the same sequence for every other corona vertex, so it uses this too.
     // Retail: 0x0050f230
     void SunCoronaSlot::EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb,
@@ -830,7 +825,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // Retail: 0x0050e6f0
     void SunEffectBody::DrawCorona(CStarSphere* sphere, float intensityMul)
     {
-        // Retail tests neither `this` nor the sphere.
         TexShape const** shapeSlot = &m_Shape;
         unsigned char* alphaFlag = &m_ShapeAlpha;
         char const* shapeName = m_ShapeName;
@@ -1067,8 +1061,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // The spine's intensity (the third argument is never read): a weighted average of the
     // SunEffect body's slots around the spine, returned as a double. Counts other than 2, 4, 6
-    // and 12 give 0. The wrap tests are the original's own, including the ones that let an index
-    // reach 12. No argument is tested.
+    // and 12 give 0. Some of the wrap tests let an index reach 12.
     // Retail: 0x00510990
     double SpineIntensityFromCorona(int spineIndex, int spineCount, float /*Unused*/,
                                     CStarSphere* sphere)
@@ -1291,8 +1284,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             float const uOuter = static_cast<float>((double)t1 * shape->u1 +
                                                     (double)shape->u0 * oneMinusT1);
 
-            // The colour lerps inner -> outer at the two fractions, with
-            // retail's float roundings.
+            // The colour lerps inner -> outer at the two fractions, with some products rounded
+            // to float.
             double const t0Outer0 = (double)t0 * elem->OuterColor.r;
             double const t0Outer1 = (double)t0 * elem->OuterColor.g;
             double const t0Outer2F = static_cast<double>(static_cast<float>(
@@ -1366,8 +1359,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     void StarGlowDesc::DrawBillboard(Vector const* pos, float drawScale, Vector const* right,
                                      Vector const* up, float drawAlpha)
     {
-        // The only test is the shape; no null tests on the arguments and no shape lookup here
-        // (UpdateIntensity resolves it).
+        // The only test is the shape; no shape lookup here (UpdateIntensity resolves it).
         TexShape const* glowShape = Shape;
         if (glowShape == nullptr)
             return;
@@ -1599,7 +1591,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const target = 1.0f - m_CoronaOcclusion;
         m_Intensity = ApproachFloat(m_Intensity, target, dt / m_IntensityFadeIn,
                                         dt / m_IntensityFadeOut);
-        // m_StarGlow, read without a null test.
         ResolveGlowDescShape(m_StarGlow);
         // Then m_StarCenter, only when it exists (the same find on the same DB, inlined).
         if (m_StarCenter != nullptr)
@@ -1610,7 +1601,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // Retail: 0x005118d0
     void CStarSphere::DrawBillboard(CSpaceCamera* cam, float alpha, float radiusScale)
     {
-        // No option gates and no null tests: only s_StarBillboardEnabled.
+        // No option gates: only s_StarBillboardEnabled.
         if (s_StarBillboardEnabled == 0)
             return;
 
@@ -1672,7 +1663,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // The quad scale is m_Radius * radiusScale.
         float const scale = (float)((double)m_Radius * radiusScale);
 
-        // The star_glow's billboard with R as right and U as up. No null test on the star_glow.
+        // The star_glow's billboard with R as right and U as up.
         m_StarGlow->DrawBillboard(&pos, scale, &right, &up, alpha);
         // The star_center when present, with squared alpha.
         if (m_StarCenter != nullptr)
@@ -1698,8 +1689,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         DrawBillboard(cam, 1.0f, 1.0f);
     }
 
-    // The original tests neither the sphere, the camera, the owner, m_SunBody nor m_Spines. The
-    // step it uses is the m_Dt UpdateIntensity stores; its own dt argument is never read.
+    // The step it uses is the m_Dt UpdateIntensity stores; its own dt argument is never read.
     // Retail: 0x00511ca0
     void CStarSphere::Draw(CSpaceCamera* cam, float dt)
     {
@@ -1757,8 +1747,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         MathEngineCached(s_SunRayMath)->TransformXform(viewPos, *view, localPos);
         m_ViewPos = viewPos;
 
-        // 1.0 is a double. The original calls ComputeCoronaFactor on the body untested; here a
-        // null body gives 0.
+        // 1.0 is a double. A null body gives 0.
         float const coronaFactor = m_SunBody != nullptr ? m_SunBody->ComputeCoronaFactor() : 0.0f;
         m_CoronaOcclusion = (float)(1.0 - (double)coronaFactor);
 
@@ -2282,7 +2271,7 @@ void StarFXChild40::SpinesFree()
     }
 
 
-// Replace the existing beads and sort them by allocation address, as in the original.
+// Replace the existing beads and sort them by allocation address.
 // Retail: 0x0050f3a0
 int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nickname)
 {
@@ -2340,7 +2329,6 @@ int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nicknam
                 }
                 else
                 {
-                    // The original inlines the bounded copy here.
                     unsigned const len =
                         CopyBoundedString(m_ShapeName, sizeof(m_ShapeName), shape);
                     m_ShapeLen = len;
@@ -2350,7 +2338,7 @@ int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nicknam
         break;
     }
     reader.Close();
-    // Sort the bead pointer vector by pointer address, as the original's std::sort does.
+    // Sort the bead pointer vector by pointer address.
     {
         float** begin = m_BeadBegin;
         float** end = m_BeadEnd;
@@ -2531,7 +2519,6 @@ void LoadSolarStarArchINI()
 // Retail: 0x00511010
 void ClearSolarStarArchShapes()
 {
-    // Its one caller is the space teardown.
     g_StarSphereShapeDB.Clear();
 }
 
@@ -2539,14 +2526,13 @@ void ClearSolarStarArchShapes()
 // Retail: 0x00510d10
 CStarSphere::CStarSphere(IObjInspect* inOwner)
 {
-    // No test of `this` (its callers construct only a non-null block). Only the fields below are
-    // written; m_Dt and m_ViewPos..m_ScreenY stay as operator new left them. The readers: m_Dt
-    // is read by Draw and written only by UpdateIntensity (the solar's update), so it depends
-    // on the frame running an update first; m_ViewPos and m_ScreenDepth..m_ScreenY are written
-    // by Draw (m_ViewPos always, the screen values by the camera's Project) before DrawFlare
-    // reads m_ViewPos.z. m_ScreenZFlat and m_PixelScale start at 0: when the very first Draw's
-    // Project fails with the star in front (m_ViewPos.z < 0), DrawFlare's LensFlareDraw reads
-    // them before a successful Project path writes them.
+    // Only the fields below are written; m_Dt and m_ViewPos..m_ScreenY stay as operator new left
+    // them. The readers: m_Dt is read by Draw and written only by UpdateIntensity (the solar's
+    // update), so it depends on the frame running an update first; m_ViewPos and
+    // m_ScreenDepth..m_ScreenY are written by Draw (m_ViewPos always, the screen values by the
+    // camera's Project) before DrawFlare reads m_ViewPos.z. m_ScreenZFlat and m_PixelScale start
+    // at 0: when the very first Draw's Project fails with the star in front (m_ViewPos.z < 0),
+    // DrawFlare's LensFlareDraw reads them before a successful Project path writes them.
     m_Owner = inOwner;
     m_Radius = 1000.0f;
     m_ScreenZFlat = 0.0f;
@@ -2569,7 +2555,6 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     StarGlowDesc* glow = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
     if (glow != nullptr)
         glow->InitDefaults(0);
-    // In retail's order.
     m_StarGlow = glow;
     m_StarCenter = nullptr;
     m_CoronaOcclusion = 0.0f;
@@ -2577,7 +2562,6 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     m_Intensity = 1.0f;
 
     // The body's LOD reduction = int((1 - g_SunEffectQuality) * max LOD + 0.5), all unrounded.
-    // m_SunBody is read back with no null check.
     {
         int const maxLOD = m_SunBody->GetMaxLOD();
         double const scaled =
@@ -2589,9 +2573,8 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
 // Retail: 0x00510f10
 CStarSphere::~CStarSphere()
 {
-    // No test of `this`; every owned pointer is tested, freed and zeroed in the original's
-    // order (star glow, star center, sun body, lens flare via LensFlareFree, spines via
-    // SpinesFree).
+    // Every owned pointer is tested, freed and zeroed in this order: star glow, star center,
+    // sun body, lens flare via LensFlareFree, spines via SpinesFree.
     if (m_StarGlow != nullptr)
     {
         operator delete(m_StarGlow);

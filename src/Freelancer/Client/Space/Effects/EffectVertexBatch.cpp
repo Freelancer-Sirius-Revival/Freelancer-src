@@ -187,7 +187,6 @@ void EffectVertexBatch::StaticShutdown()
 // Retail: 0x0046e9c0
 void EffectVertexBatch::Destroy()
 {
-    // The buffers are freed without a null test.
     if (m_Pipeline != nullptr)
     {
         m_Pipeline->Release();
@@ -350,8 +349,7 @@ void EffectVertexBatch::DrawPrimitive()
     }
 }
 
-// Its sole caller is the beam branch of the effect draw. It works on g_EffectVertexBatch
-// directly; DALib::g_Pipeline is re-read for every call and never tested.
+// Works on g_EffectVertexBatch directly; DALib::g_Pipeline is re-read for every call.
 // Retail: 0x004f9de0
 void EffectVertexBatch::Flush(ICamera* cam)
 {
@@ -380,8 +378,7 @@ void EffectVertexBatch::Flush(ICamera* cam)
     IRenderPipeline* const modelviewPipe = DALib::g_Pipeline;
     modelviewPipe->SetModelview(cam->GetViewTransform());
 
-    // The batch's pipeline reference is replaced; the original's own null test on the
-    // smart-pointer assignment.
+    // The batch's pipeline reference is replaced.
     if (batch->m_Pipeline != nullptr)
     {
         batch->m_Pipeline->Release();

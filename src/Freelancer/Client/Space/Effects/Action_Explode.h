@@ -6,8 +6,7 @@
 
 #pragma once
 
-// ExplosionArchAddRef / ExplosionArchRelease, from the same original source file, live in
-// GameObj.cpp.
+// ExplosionArchAddRef / ExplosionArchRelease live in GameObj.cpp.
 
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
@@ -67,6 +66,5 @@ private:
 
 // A debris_type drawn by weight (rand()/32768 against the running sum of the counts), looked
 // up in the [Debris] table; the default record (GetDefaultDebrisArch) when the draw falls past
-// the end or the name is not in the table (FDUMP warning). Callers: Shatter() and
-// SpawnInnardsDebris().
+// the end or the name is not in the table (FDUMP warning).
 DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types);

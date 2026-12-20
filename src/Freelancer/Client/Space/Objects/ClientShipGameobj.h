@@ -111,46 +111,43 @@ public:
     void SetJumpState(int state);
     // The jump out through gate (the gate / hole solar game object): a fresh JumpShipEffect for
     // it in m_JumpEffect, JUMP_STATE_JUMP_OUT, and a CAction_JumpOut over the effect's
-    // JumpOutTime. Caller: the IClient system-switch-out handler.
+    // JumpOutTime.
     void BeginJumpOut(CClientGameobj* gate);
     // The jump in at pos / orient: m_JumpInReady = 1; the player's ship stores them in its
     // effect and raises the camera cut, any other ship gets a fresh no-gate JumpShipEffect with
-    // them and goes to JUMP_STATE_JUMP_IN. Caller: the IClient system-switch-in handler.
+    // them and goes to JUMP_STATE_JUMP_IN.
     void BeginJumpIn(Vector const* pos, Matrix const* orient);
     // `this` is never read: gate narrowed to a CSolar ((class & 0x303) == 0x303), its
-    // destination system stored as the pending jump system (flag 0). Caller: the
-    // system-switch-out handler for a gate type with neither bit 0x40 nor 0x800.
+    // destination system stored as the pending jump system (flag 0).
     void RequestSystemSwitch(CClientGameobj* gate);
     // The object narrowed to a CShip ((class & 0x503) == 0x503), then
-    // CShip::AirlockIn(pos, orient). Caller: the system-switch-in handler.
+    // CShip::AirlockIn(pos, orient).
     void AirlockIn(Vector const& pos, Matrix const& orient);
     // The pilot mesh: with a non-empty pilotMesh and an "HpPilot" hardpoint on the ship, the
     // simple archetype pilotMesh names goes to m_PilotMeshArch (load, companion Load(0),
     // CreateInstance -> m_PilotMeshHolder), and m_PilotTransform becomes {HpPilot's
-    // orientation, HpPilot's position minus the pilot mesh's "HpConnect" position}. Caller:
-    // PostCreateInit with the ship companion's pilot_mesh.
+    // orientation, HpPilot's position minus the pilot mesh's "HpConnect" position}.
     void AttachPilotMesh(IDString const* pilotMesh);
     // The connection id is never read. The next target: every object in the ship's scanner
     // list (EquipManager::FindFirst(EQUIP_TYPE_SCANNER)) that the CShip calls an enemy and that
     // is not dying; a CSimple also needs a type bit of OBJ_SHIP_MASK or a watch-listed game
     // object. The nearest watch-listed one wins, else the nearest of all; null without a
-    // scanner. Caller: HUD_Target.
+    // scanner.
     IObjRW* PickNextTarget(int connectionID);
     // The player's target: IObjAffect SetTarget with the player's connection, then every gun
     // (EquipTraverser(EQUIP_TYPE_GUN)) re-aimed at it through
-    // CClientEquippedObj::SetGunTarget. Caller: HUD_Target.
+    // CClientEquippedObj::SetGunTarget.
     void SetTargetWithGuns(IObjRW* target, unsigned short subTarget);
     // The tractor: false without a tractor (FindFirst(EQUIP_TYPE_TRACTOR)); with a target and
     // a tractor that is not destroyed, a CLoot target ((class & 0x803) == 0x803) gets
     // IObjAffect TractorSingle; otherwise ToggleItem with false. True whenever there is a
-    // tractor. Caller: HUD_Target.
+    // tractor.
     bool RequestTractor(IObjRW* target);
     // Keep the callback while OnResult returns true. The player's docking and trade lane
     // responses can also queue a voice line. Ignore replies without a pending callback.
     void RequestReturned(int requestType, int response, int extra);
     // g_SndCargoJettisoned at the hull's hpBaySurface hardpoint (the bay-door sequence of
-    // Notify's BAY_STATE_CHANGED, with that sound). Caller: the CREATELOOT handler for a
-    // jettison request, on the owner's game object.
+    // Notify's BAY_STATE_CHANGED, with that sound).
     void PlayCargoJettisonSound();
 
     int GetJumpState() const { return m_JumpState; }

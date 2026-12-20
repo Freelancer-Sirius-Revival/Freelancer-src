@@ -62,9 +62,8 @@ namespace
         v->z = (float)(scale * v->z);
     }
 
-    // The quad both flare passes emit (the original writes it out in both DrawShine and
-    // DrawBulb). Corners center - r + u, center + r + u, center + r - u, center - r - u at
-    // texture (0,0), (1,0), (1,1), (0,1), rounded as the original rounds them.
+    // The quad both flare passes emit. Corners center - r + u, center + r + u, center + r - u,
+    // center - r - u at texture (0,0), (1,0), (1,1), (0,1).
     void EmitFlareQuad(Vector const* center, Vector const* r, Vector const* u)
     {
         Win3DTexCoord2f(0.0f, 0.0f);
@@ -216,7 +215,6 @@ void FlashLight::Update(float delta)
 // Retail: 0x005579b0
 void FlashLight::DrawShine(ICamera* camera)
 {
-    // (The original also copies the orientation and never reads the copy.)
     Vector const center = {m_Pos.x, m_Pos.y, m_Pos.z};
 
     // Nothing for a black m_GlowColor (any NaN component draws).
@@ -268,7 +266,6 @@ void FlashLight::DrawShine(ICamera* camera)
 // Retail: 0x00557d70
 void FlashLight::DrawBulb(ICamera* camera)
 {
-    // (The original also copies the orientation and never reads the copy.)
     Vector const center = {m_Pos.x, m_Pos.y, m_Pos.z};
 
     // Nothing for a black m_BlendColor.
@@ -349,7 +346,7 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
     {
         FlashLightEntry* entry = *it;
         Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(entry->HardpointIndex));
-        // GetInfo is read twice, as in the original.
+        // GetInfo is read twice.
         Csys local;
         local.Pos = hardpoints->GetInfo(entry->HardpointIndex).Position;
         local.Orient = hardpoints->GetInfo(entry->HardpointIndex).Orient;
@@ -403,8 +400,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
     Win3DDisable(WIN3D_FOG);
 
-    // The "shine" frame is bound without testing the result. The original leaves the out
-    // buffer unset; here it is zeroed.
+    // The "shine" frame is bound without testing the result; its out buffer starts zeroed.
     unsigned long shineFrame[TEXTURE_FRAME_WORDS] = {0, 0, 0, 0, 0};
     DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, shineFrame);
     Win3DBindTexture(reinterpret_cast<void*>(shineFrame[TEXTURE_FRAME_HANDLE]));

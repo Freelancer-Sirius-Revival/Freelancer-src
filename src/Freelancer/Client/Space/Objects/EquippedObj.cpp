@@ -138,8 +138,6 @@ CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
     , EquipFX((unsigned char)(int)kind)
     , Fuses((unsigned char)(int)kind)
 {
-    // The original stores the flag before the two lists are built; nobody reads the byte while
-    // they are built.
     m_EquipFlags = (unsigned char)(m_EquipFlags & 0xfe);
 
     // m_SubTargets is built by its own constructor.
@@ -193,8 +191,7 @@ CClientEquippedObj::~CClientEquippedObj()
         group = eqObj->GetArchGroups().Traverse(groupCursor);
     }
 
-    // Emptied here, in the original's order; m_SubTargets' own destructor frees the rest after
-    // the body.
+    // Emptied here; m_SubTargets' own destructor frees the rest after the body.
     m_SubTargets.clear();
 
     // ~EquippedFuseList and ~EquipFXList then run as members after m_SubTargets' destructor,
@@ -333,8 +330,8 @@ void CClientEquippedObj::Update(float dt)
 // Retail: 0x00533710
 unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
-    // The narrowed CEqObj is read with no null test. A fully cloaked object
-    // (>= 1.0f; below and unordered draw) gets LOD {1, 0xffff}, i.e. not drawn.
+    // A fully cloaked object (>= 1.0f; below and unordered draw) gets LOD {1, 0xffff}, i.e.
+    // not drawn.
     CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj->GetCloakPercentage() >= 1.0f)
     {
@@ -406,8 +403,7 @@ void CClientEquippedObj::PreSubmitDraw()
 // Retail: 0x005339e0
 void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 {
-    // Multiplayer only. Each arm narrows the object by 0x103 again and uses it
-    // with no null test.
+    // Multiplayer only. Each arm narrows the object by 0x103 again.
     if (!SinglePlayer())
     {
         for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
@@ -431,8 +427,8 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
                     continue;
                 if (damage.Cause == DamageCause::SHIELD_BATTERY)
                 {
-                    // The original casts to CEShield with no type test; here an entry that
-                    // names no shield is skipped.
+                    // An entry that names no shield is skipped (the original casts to CEShield
+                    // with no type test).
                     CEShield* const shield = CEShield::Cast(equip);
                     if (shield == nullptr)
                         continue;
@@ -548,8 +544,8 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
     }
     else
     {
-        // The gun at subObj (no null test on the narrowed object); unchanged when it already
-        // targets the game object's object on the same sub-object.
+        // The gun at subObj; unchanged when it already targets the game object's object on the
+        // same sub-object.
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
         CEquip* const equip = eqObj->GetEquipManager().FindByID(subObj);
         if (equip == nullptr)
@@ -578,7 +574,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 void CClientEquippedObj::Explode(Vector const* pos)
 {
     // The explosion of an equipped object. Every attached piece that is not a shield
-    // separates; every piece is then destroyed. No null test on the narrowed object.
+    // separates; every piece is then destroyed.
     EquipTraverser walk;
     for (;;)
     {
@@ -793,8 +789,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
 {
     // The limit applies only to sound playback.
     EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
-    // The original narrows the host object to a CEqObj (class & 0x103); a null result would
-    // fault in EquipManager::FindByID, and an equipped object's object always is one.
+    // An equipped object's object always is a CEqObj.
     CEqObj* const ship = static_cast<CEqObj*>(m_Object);
 
     constexpr unsigned MAX_SOUND_LAUNCHERS = 10;
@@ -827,9 +822,9 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 if (launcher == nullptr || launcher->GetEquip() == nullptr)
                     continue;
                 CELauncher* const launch = CELauncher::Cast(launcher->GetEquip());
-                // The original reads the cast's result untested and calls TryFire /
-                // FireBarrelAim on any wrapper; a FIREWEAPON from the server takes this branch
-                // while the connection id is 0. Here only launchers fire.
+                // Only launchers fire (the original calls TryFire / FireBarrelAim on any
+                // wrapper). A FIREWEAPON from the server takes this branch while the connection
+                // id is 0.
                 if (launch == nullptr)
                     continue;
                 unsigned char firedFlag = 0;
@@ -908,8 +903,8 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
             if (launcher == nullptr || launcher->GetEquip() == nullptr)
                 continue;
-            // The original calls FireDirect on the wrapper of whatever equipment the id names;
-            // here only launchers fire.
+            // Only launchers fire (the original calls FireDirect on the wrapper of whatever
+            // equipment the id names).
             if (CELauncher::Cast(launcher->GetEquip()) == nullptr)
                 continue;
             if (SinglePlayer())
@@ -1027,15 +1022,13 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     if (SinglePlayer() && !local)
         return OBJ_RESULT_REFUSED;
 
-    // No null test on the narrowed object.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     CEquip* const equip = eqObj->GetEquipManager().FindByID(*equipID);
     if (equip == nullptr)
         return OBJ_RESULT_NOT_FOUND;
 
-    // The targets are not null-tested; no destroyed test. The original calls
-    // CETractor::AddTarget on whatever equipment the id names; here an id that names no tractor
-    // counts as a missing one.
+    // No destroyed test. An id that names no tractor counts as a missing one (the original
+    // calls CETractor::AddTarget on whatever equipment the id names).
     CETractor* const tractor = CETractor::Cast(equip);
     if (tractor == nullptr)
         return OBJ_RESULT_NOT_FOUND;
@@ -1078,8 +1071,8 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
     if (equip == nullptr)
         return OBJ_RESULT_NOT_FOUND;
 
-    // The equipment is used as found, with no tractor test, as in the original; any failure
-    // code -> OBJ_RESULT_REFUSED.
+    // The equipment is used as found, with no tractor test; any failure code ->
+    // OBJ_RESULT_REFUSED.
     if (static_cast<CETractor*>(equip)->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
         return OBJ_RESULT_REFUSED;
 
@@ -1100,8 +1093,6 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
 int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
                                      unsigned short subTarget, int sourceClient)
 {
-    // Neither `this` nor the hardpoint pointer is
-    // tested; FindByID runs on the class & 0x103 narrowing's result untested.
     int const localID = (int)GetPlayerConnectionID();
     unsigned char local = 0;
     if (sourceClient == -1 || sourceClient == localID)
@@ -1152,8 +1143,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
     if (SinglePlayer() && local == 0)
         return 0;
 
-    // The object narrowed by 0x103, null when the narrow fails -- read through below with no
-    // test, as in the original.
+    // The object narrowed by 0x103, null when the narrow fails.
     CObject* const obj = m_Object;
     CEqObj* const eqObj = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
 
@@ -1162,7 +1152,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
         return 0;
 
     // Switching an engine off is refused while the ship strafes or has a thruster on (the
-    // object narrowed by 0x503, no null test).
+    // object narrowed by 0x503).
     if (!activate && equip->GetType() == (unsigned)EQUIP_TYPE_ENGINE)
     {
         CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
@@ -1178,8 +1168,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
         return 0;
     equip->Activate(activate);
 
-    // A local request goes to the server (no null test). The original leaves Pad_0x07 unset;
-    // here it is zero.
+    // A local request goes to the server.
     if (local == 0)
         return 0;
 
@@ -1200,7 +1189,6 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     if (!IsLocalRequest(sourceClient))
         return OBJ_RESULT_REFUSED;
 
-    // No null test on the narrowed object.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     CECargo* const cargo = CECargo::Cast(eqObj->GetEquipManager().FindByID(equipID));
     if (cargo == nullptr)
@@ -1224,7 +1212,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     else if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
     {
         // A shield battery only while some shield is below full and has hit points at all.
-        // The object is re-narrowed on every step, as in the original.
+        // The object is re-narrowed on every step.
         EquipTraverser walk((int)EQUIP_TYPE_SHIELD);
         for (;;)
         {
@@ -1243,7 +1231,6 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
         return 0;
     }
 
-    // No null test on the server interface.
     SPUseItem info;
     info.ObjectID = GetID();
     info.ItemID = equipID;

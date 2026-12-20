@@ -30,8 +30,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The length of the side offset added to forward, and the wrap term of the light weight
-    // (variables in the original that nothing writes).
+    // The length of the side offset added to forward, and the wrap term of the light weight.
     float const LIGHT_SIDE_OFFSET = 1.0f;
     float const LIGHT_WRAP = 0.5f;
 
@@ -311,7 +310,7 @@ AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned inFvf)
     , ColorCursor(4)
     , UVCursor(8)
 {
-    // The original does not write Lock and Saved; the static object starts zeroed.
+    // Lock and Saved start zeroed.
     memset(&Lock, 0, sizeof(Lock));
     memset(Saved, 0, sizeof(Saved));
 }
@@ -507,9 +506,8 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
         outCenter[axis] = outCorner0[axis];
     }
 
-    // The original leaves the direction and colour locals uninitialised, so a light that
-    // CEngineLight::Sample rejects (not enabled) leaves the previous light's values -- or stack
-    // garbage for the first one -- in them. They start at zero here.
+    // The direction and colour locals start at zero. A light that CEngineLight::Sample rejects
+    // (not enabled) leaves the previous light's values -- or zeros for the first one -- in them.
     Vector lightDir = {0.0f, 0.0f, 0.0f};
     ColorRGB lightColor = {0.0f, 0.0f, 0.0f};
     float const zero[3] = {0.0f, 0.0f, 0.0f};
@@ -774,8 +772,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                     continue;
                 }
 
-                // As in the original, the corner colour uses rock 0's FlipU and this rock's
-                // FlipV.
+                // The corner colour uses rock 0's FlipU and this rock's FlipV.
                 int const index =
                     (int)m_Rocks[0].FlipU + (int)rock->FlipV * 2;
                 float const* const pick = PickCorner(index, corner0, corner1, corner2, corner3);
@@ -879,7 +876,7 @@ Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)
 }
 
 // A camera cut scatters the whole field. Otherwise replace only rocks outside the sphere.
-// A false result skips this rock for the frame. The caller also checks Visible.
+// A false result skips this rock for the frame.
 bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, unsigned char scatterAll,
                                        double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl,
                                        int excludeType, double& distSq)
@@ -1055,8 +1052,7 @@ void AsteroidBillboardBlock::SetQuality(float detail)
     EnsureRocks();
 }
 
-// m_NearFadeEnd = max(a, b), m_NearFadeStart = min(a, b). Both callers (the field-ini load
-// and CliAsteroid::ApplyDetail) pass a = m_FillDist*m_FillDetailScale, b = m_CubeSize*1.25 + a.
+// m_NearFadeEnd = max(a, b), m_NearFadeStart = min(a, b).
 // Retail: 0x0054feb0
 void AsteroidBillboardBlock::SetFadePlanes(float a, float b)
 {
@@ -1150,8 +1146,8 @@ void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
 // Retail: 0x0054de10
 void AsteroidBillboardBlock::EnsureRocks()
 {
-    // The pointer is not cleared, as in the original (it is overwritten below, or left alone
-    // when m_Parsed is clear).
+    // The pointer is not cleared (it is overwritten below, or left alone when m_Parsed is
+    // clear).
     if (m_Rocks != nullptr)
         operator delete(m_Rocks);
 

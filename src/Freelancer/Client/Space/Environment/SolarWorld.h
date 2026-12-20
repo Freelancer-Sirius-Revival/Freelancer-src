@@ -14,5 +14,4 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader);
 // Apply sphere detail to the ISphereMesh of each moon, planet and sun.
 // t = clamp(2 * detail - 1, 0, 1); SetMaxTessellationLevel(int(3t + 7)) and
 // SetLODDistanceScale(float(int(3.5 - 2t))).
-// Caller: the level_of_detail option apply (PerfOptions.cpp).
 void SolarSpheresApplyDetail(float detail);

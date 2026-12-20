@@ -57,7 +57,6 @@ namespace
         return StarSysGetActiveSystemID();
     }
 
-    // The {state, value} tables below are the original's, terminator included.
     // Render states of both texture paths.
     unsigned long const RS_PANEL_BOTH[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                           D3DRS_ALPHABLENDENABLE, 1,
@@ -154,16 +153,15 @@ namespace
         void GrowVerts();
     };
 
-    // The static initializer sets the batch up with a vertex growth of 0x80; the original then
-    // registers its exit cleanup with atexit (s_PanelBatcherAtExit below).
+    // The static initializer sets the batch up with a vertex growth of 0x80. Its exit cleanup
+    // is s_PanelBatcherAtExit below.
     PanelVertexBatcher s_PanelBatcher = {
         D3DPT_POINTLIST, nullptr, 0, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2,
         nullptr, 0, nullptr, 128, 0u, 0u, 0, 0, 0,
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
-    // The destructor the original runs on this batch is the effect batch's
-    // EffectVertexBatch::Destroy (the linker folded both into one body): it touches only +0x04,
-    // +0x10 and +0x18, which sit at the same offsets in both types.
+    // The exit cleanup runs the effect batch's EffectVertexBatch::Destroy on this batch: it
+    // touches only +0x04, +0x10 and +0x18, which sit at the same offsets in both types.
     // EffectVertexBatch::LayoutCheck asserts the same offsets on the effect batch.
     static_assert(offsetof(PanelVertexBatcher, Verts) == 0x04,
                   "EffectVertexBatch::Destroy frees the vertex array");
@@ -175,8 +173,8 @@ namespace
     // Once-flag of the batch's exit cleanup.
     unsigned char s_PanelBatcherDtorOnce = 0;
 
-    // The exit cleanup, once-guarded by s_PanelBatcherDtorOnce. A file-scope object's destructor
-    // stands in for the original's atexit registration, as for the effect batch.
+    // The exit cleanup, once-guarded by s_PanelBatcherDtorOnce: a file-scope object's
+    // destructor, as for the effect batch.
     struct PanelBatcherAtExit
     {
         // Retail: 0x0050a020
@@ -291,8 +289,7 @@ namespace
 
 } // namespace
 
-// The colour sum the original computes with Vector::operator+= on a colour it holds as a
-// Vector; here the colour is a float[3]. The operand order is the original's.
+// color += other per channel, summed as other + color; returns color.
 float* Vec3AddInPlace(float* color, float const* other)
 {
     color[0] = other[0] + color[0];
@@ -375,11 +372,9 @@ namespace
 // Retail: 0x0050a040
 CTexturePanels::CTexturePanels()
 {
-    // No test of `this` (TexturePanelsCreate constructs only a non-null block). The shape
-    // padding and the allocator byte are zeroed here; the original leaves them as they were (it
-    // copies the allocator byte from an uninitialised stack byte). Every other field is stored
-    // below as the original stores it. The padding after the allocator byte and after m_Loaded
-    // is left as operator new returns it, as in the original.
+    // The shape padding and the allocator byte are zeroed here. Every other field is stored
+    // below. The padding after the allocator byte and after m_Loaded is left as operator new
+    // returns it.
     memset(m_ShapePadding, 0, sizeof(m_ShapePadding));
     m_TreeFlag = 0;
     // List sentinel (Next/Prev self).
@@ -437,9 +432,9 @@ void CTexturePanels::Clear()
     }
     UnlinkAndDeleteList(sentinel);
 
-    // As in the original, the ring mesh and the pieces are freed but neither pointer is cleared, and
-    // their counts keep their values. Clear runs from Load (which reassigns all four unless
-    // the zone is missing) and from the destructor.
+    // The ring mesh and the pieces are freed but neither pointer is cleared, and their counts
+    // keep their values. Clear runs from Load (which reassigns all four unless the zone is
+    // missing) and from the destructor.
     operator delete(m_MeshBuffer);
     operator delete(m_Pieces);
 
@@ -489,8 +484,7 @@ void TexturePanelsUpdateAll(ICamera* camera, float dt)
         n->Panels->Update(camera, dt);
 }
 
-// Store the panels detail and hand it to ApplyDetail of every live TexturePanels. Caller: the
-// Nebula perf option.
+// Store the panels detail and hand it to ApplyDetail of every live TexturePanels.
 // Retail: 0x00509f60
 void TexturePanelsApplyDetailAll(float detail)
 {
@@ -500,8 +494,7 @@ void TexturePanelsApplyDetailAll(float detail)
         n->Panels->ApplyDetail(s_PanelsDetail);
 }
 
-// DrawPanels with the camera on every live TexturePanels. Caller: the space draw pass, after
-// bucket 0.
+// DrawPanels with the camera on every live TexturePanels.
 // Retail: 0x00509f30
 void TexturePanelsDrawAll(CSpaceCamera* camera)
 {
@@ -510,7 +503,7 @@ void TexturePanelsDrawAll(CSpaceCamera* camera)
         n->Panels->DrawPanels(camera);
 }
 
-// The original hands out the list root and its callers read the sentinel from it.
+// The sentinel node of the live TexturePanels list.
 // Retail: 0x00509f20
 TexturePanelsGlobalNode* TexturePanelsListSentinel()
 {
@@ -618,7 +611,7 @@ namespace
         return MathEngineCached(s_PanelsMath);
     }
 
-    // The zone's transform (orientation, then position), as the original reads it.
+    // The zone's transform (orientation, then position).
     void ZoneToTransform(Universe::IZone const& zone, Transform& out)
     {
         out = zone.GetTransform();
@@ -691,9 +684,8 @@ void CTexturePanels::Update(ICamera* camera, float dt)
     Vector camPos;
     CameraReadPos(camera, &camPos);
 
-    // The original computes the zone-local camera position and, outside the zone, the surface
-    // point -- both into the same local, which nothing reads afterwards. GetImmersion below gets
-    // the camera's world position.
+    // The zone-local camera position and, outside the zone, the surface point are computed,
+    // and nothing reads them afterwards. GetImmersion below gets the camera's world position.
     {
         Vector camV = camPos;
         Transform zoneXf;
@@ -735,7 +727,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     RenderStateRestorer saveZFunc(D3DRS_ZFUNC);
     saveZFunc.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZFunc.State, D3DCMP_LESSEQUAL);
 
-    // The original restores wrapping immediately after clamping both axes.
+    // Wrapping is restored immediately after clamping both axes.
     Win3DClampTextureCoordinates(nullptr);
     Win3DWrapTextureCoordinates();
 
@@ -810,7 +802,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         int const detailUInt = ((i & 1) != 0) ? m_DetailTileV : 0;
         float const detailU = (float)detailUInt;
 
-        // Vertex a (the original inlines PushVert here).
+        // Vertex a.
         s_PanelBatcher.StageV = shape->v0;
         s_PanelBatcher.StageU = u;
         s_PanelBatcher.StageV1 = 0.0f;
@@ -882,7 +874,7 @@ void CTexturePanels::Load(char const* iniPath,
     if (m_Loaded != 0)
         Clear();
 
-    // GetShape's result is dropped. Retail dereferences the zone here with no null test.
+    // GetShape's result is dropped. A missing zone faults here.
     m_Zone = Universe::GetZone(QueryActiveSystemIDStarSys(), nickname);
     m_Zone->GetShape();
 
@@ -1021,7 +1013,6 @@ void CTexturePanels::Load(char const* iniPath,
         if (innerIndex >= m_MeshVertexCount)
             innerIndex -= m_MeshVertexCount;
 
-        // Retail's operand order.
         Vector innerPoint;
         innerPoint.x = (float)(sinValue * innerRadius);
         innerPoint.y = 0.0f;

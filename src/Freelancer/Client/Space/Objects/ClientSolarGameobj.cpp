@@ -74,7 +74,7 @@ CClientSolarGameobj::~CClientSolarGameobj()
 {
     // GateEffect is not cleared after the delete.
     delete GateEffect;
-    // Disconnect from the ObjDB and from this INotify; no null test on the narrowed object.
+    // Disconnect from the ObjDB and from this INotify.
     if (m_Object != nullptr)
     {
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
@@ -109,7 +109,7 @@ void CClientSolarGameobj::PostCreateInit()
 // Retail: 0x00547880
 void CClientSolarGameobj::Update(float dt)
 {
-    // In multiplayer the CSolar (no null test) runs the dumb update.
+    // In multiplayer the CSolar runs the dumb update.
     if (!SinglePlayer())
         ObjectCast<CObject>(m_Object, CObject::CLASS_SOLAR)->Update(dt, CObject::UPDATE_DUMB);
 
@@ -137,8 +137,7 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         return StarSphere->MaxGlowScale();
     }
 
-    // A planet / star / moon type (no null test on the narrowed object) -> the engine
-    // instance's extent, center taken to world space.
+    // A planet / star / moon type -> the engine instance's extent, center taken to world space.
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
     if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
@@ -290,7 +289,7 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
                                                 void const* subObjID, CClientGameobj* other,
                                                 void const* otherSubObjID)
 {
-    // A moon, planet, sun or black hole ignores the hit (no null test on the narrowed object).
+    // A moon, planet, sun or black hole ignores the hit.
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     CClientEquippedObj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
@@ -341,8 +340,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
         else if (reader.IsValue("burn_color"))
         {
-            // The original tests "burn_color" a second time (always true); the values are read
-            // in the order 1, 0, 2.
+            // The values are read in the order 1, 0, 2.
             float const green = reader.GetValueFloat(1);
             float const red = reader.GetValueFloat(0);
             float const blue = reader.GetValueFloat(2);
@@ -357,7 +355,6 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
         else if (reader.IsValue("voice"))
         {
-            // No null test on the narrowed object.
             char const* const voice = reader.GetValueString();
             CSolar* const solar = ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
             solar->VoiceID = CreateID(voice);
@@ -394,7 +391,7 @@ namespace
     // the same createeffect.h sequence as the ship's bay doors.
     void SolarDoorSound(CClientSolarGameobj* go, bool open)
     {
-        // The archetype is read through the 0x303 narrowing without a null test.
+        // The archetype is read through the 0x303 narrowing.
         CObject* const obj = go->GetObject();
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         ScopedEffectArch scoped;
@@ -418,7 +415,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     int const kind = (int)code;
     if (kind == INotify::DOCK_ANIM_STARTED)
     {
-        // The archetype is read through the narrowing without a null test.
+        // The archetype is read through the narrowing.
         CObject* const obj = m_Object;
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         Archetype::CEqObjArchetype const* const solarArch =
@@ -429,7 +426,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     else if (kind == INotify::SOLAR_GATE_STATE_CHANGED)
     {
         // A sub-code in the first dword of param -- 0, 2 and 3 (1 does nothing). The "has a
-        // jump gate effect" test calls GetTypeBits twice, as in the original.
+        // jump gate effect" test calls GetTypeBits twice.
         int const sub = *static_cast<int const*>(param);
         if (sub == 0)
         {

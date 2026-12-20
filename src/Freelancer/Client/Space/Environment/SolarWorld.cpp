@@ -26,8 +26,7 @@
 #include <windows.h>
 
 // The anim-name list CSolar::ReadObj fills ("anim" keys) is CSolar::CreateParms::ContinualAnims,
-// a std::list member: Parms' destructor frees it, as retail's inlined ~CreateParms does on both
-// exits.
+// a std::list member: Parms' destructor frees it on both exits.
 // Retail: 0x00548a20
 bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 {
@@ -40,7 +39,7 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     reader.GetState(sectionStart);
 
     // The CSimple head holds its defaults and the costume is reset next. Value-initialisation
-    // zeroes the fields the original leaves unwritten; ReadObj fills the rest.
+    // zeroes the other fields; ReadObj fills the rest.
     CSolar::CreateParms parms{};
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
@@ -75,18 +74,17 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 
     outArch->Load();
 
-    // Retail has no failure path after the allocation.
+    // There is no failure path after the allocation.
     CClientGameobj* const go = ClientGameobjCreateSolar();
 
-    // Create returns nothing; the original goes on without a check.
+    // Create returns nothing.
     go->Create(outArch);
 
-    // Narrowed to a CSolar, then CSolar::Init with no null test.
+    // Narrowed to a CSolar, then CSolar::Init.
     CObject* const obj = go->GetObject();
     CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
     solar->Init(parms);
 
-    // No null test on the companion.
     outArch->Companion->Load(1);
 
     Archetype::LoadMountedEquipmentCompanions(&parms.Equipment, 1);

@@ -77,7 +77,7 @@ protected:
 
 // Every action subclass below adds a virtual CopyArchProperties overload that copies the
 // archetype part of another instance of the same class (CFuseAction::CopyArchProperties + the
-// subclass fields); Clone calls it on the fresh object. Its original name is not known.
+// subclass fields); Clone calls it on the fresh object.
 
 // ---------------------------------------------------------------------------
 // CStartExplosionAction: the [start_explosion] action.
@@ -207,7 +207,7 @@ protected:
     virtual void CopyArchProperties(CClientImpulseAction const& other);
 
 private:
-    // "hardpoint" (NOT copied by CopyArchProperties, as in the original)
+    // "hardpoint" (NOT copied by CopyArchProperties)
     CacheString m_Hardpoint;
     float m_Force;           // "force"
     float m_Radius;          // "radius"
@@ -247,9 +247,8 @@ public:
     static void Clear();
     static void LoadAll();
 
-    // The `find` + `->second` every caller needs. On a miss the original reads the
-    // value slot of the tree's head node, which is never initialised; here a miss returns
-    // nullptr, and every caller tests the pointer for null before use.
+    // The `find` + `->second` lookup. A miss returns nullptr (the original reads the
+    // uninitialised value slot of the tree's head node).
     static CClientFuse* Find(unsigned fuseID);
 
 private:
@@ -258,8 +257,7 @@ private:
     static std::map<unsigned, CClientFuse*> s_Fuses;
 };
 
-// One node of the host game object's burning-fuse list (CClientEquippedObj::Fuses, a std::list
-// of CClientFuse in the original).
+// One node of the host game object's burning-fuse list (CClientEquippedObj::Fuses).
 struct FuseBurnNode
 {
     FuseBurnNode* Next;

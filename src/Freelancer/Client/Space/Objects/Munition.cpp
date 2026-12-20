@@ -93,7 +93,7 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
 CClientProjectileGameobj::~CClientProjectileGameobj()
 {
     // The companion is released in the destructor body and again in the member's own
-    // destructor, as in the original.
+    // destructor.
     m_OneShotCompanion.Clear();
     m_OneShotCompanion.Clear();
 }
@@ -113,7 +113,6 @@ void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long eng
 void CClientProjectileGameobj::PostCreateInit()
 {
     CClientGameobj::PostCreateInit();
-    // No null test on the narrowed object.
     Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
     IDString const* const effect = Archetype::CliProjConstEffect(companion);
     if (effect->IsEmpty())
@@ -146,7 +145,6 @@ void CClientProjectileGameobj::Update(float dt)
     m_ConstEffectDelay = -1.0f;
     Transform xform;
     GetConstEffectTransform(&xform);
-    // No null test on the narrowed object.
     Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
     long const engineIndex = GetIndex();
     StartConstEffect(Archetype::CliProjConstEffect(companion), engineIndex, xform);
@@ -232,7 +230,6 @@ CClientBeamGameobj::~CClientBeamGameobj()
 // Retail: 0x0053f2f0
 void CClientBeamGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // No null test on the narrowed object.
     CreateOfClass(CObject::CLASS_BEAM, arch);
     ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM)->Open(arch);
 }
@@ -248,7 +245,7 @@ bool CClientBeamGameobj::Find(unsigned const& id)
 void CClientBeamGameobj::Update(float dt)
 {
     CClientProjectileGameobj::Update(dt);
-    // No null test; result dropped.
+    // Result dropped.
     ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->Update(dt, CObject::UPDATE_DEFAULT);
     if (IsExploding())
         return;
@@ -309,13 +306,12 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* co
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ObjectID = other->GetID();
-    // Only the low word of otherSubObjID identifies the part. The original leaves the pad unset.
+    // Only the low word of otherSubObjID identifies the part.
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     info.Pad_0x0e = 0;
     info.HitPosX = BitCast<unsigned>(hitPos->x);
     info.HitPosY = BitCast<unsigned>(hitPos->y);
     info.HitPosZ = BitCast<unsigned>(hitPos->z);
-    // No null test on the server interface.
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
@@ -376,7 +372,7 @@ namespace
 // Retail: 0x0053f340
 void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char useLookDir)
 {
-    // The projectile object's archetype companion (no null test on the object); a null
+    // The projectile object's archetype companion; a null
     // companion goes straight to CClientProjectileGameobj::PostCreateInit.
     Archetype::CRootArchetype const* const projectileArch =
         ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype();
@@ -390,7 +386,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
         }
         else
         {
-            // transpose(CBeam orientation, no null test) x LookMatrix(*lookDir).
+            // transpose(CBeam orientation) x LookMatrix(*lookDir).
             Matrix const look = LookMatrix(*lookDir);
             Matrix ownerOri;
             CopyOwnerOrientation(&ownerOri, ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
@@ -424,7 +420,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                 if (mem != nullptr)
                     beam = ::new (mem) CBeamEffect(0);
                 m_BeamAlloc = beam;
-                // The beam's use-look-direction flag; no null test on the allocation.
+                // The beam's use-look-direction flag.
                 beam->SetUseLookDir(useLookDir);
                 this->m_Companion.Effect = m_BeamAlloc;
                 m_BeamAlloc->AddRef();
@@ -440,8 +436,8 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
             if (this->m_Companion.Light != nullptr)
                 this->m_Companion.Light->AttachLocalXform(engineIndex, &localXform);
 
-            // Start the beam; on success its progress from the CBeam's speed (no null test); on
-            // failure release it and clear m_Companion.Effect.
+            // Start the beam; on success its progress from the CBeam's speed; on failure release
+            // it and clear m_Companion.Effect.
             if (this->m_Companion.Effect != nullptr)
             {
                 CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.Effect);
@@ -478,7 +474,6 @@ namespace
     // The object-update tail of the loot's, mine's, guided missile's and countermeasure's
     // Update. This connection's own object runs UPDATE_DEFAULT; anyone else's runs
     // UPDATE_DUMB, and only in multiplayer. A failed owner narrow counts as this connection's.
-    // The mask-narrowed object is used with no null test.
     void GameobjOwnerUpdate(CClientGameobj* self, CObject::Class mask, float dt)
     {
         CObject* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
@@ -690,7 +685,6 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
         if (owner != GetPlayerConnectionID())
             return;
     }
-    // No null test on the narrowed object.
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     Vector const* const hitPos = &contact->Point;
     SPMunitionCollisionInfo info;
@@ -698,7 +692,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.ObjectID = other->GetID();
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
-    info.Pad_0x0e = 0; // the original never writes the pad
+    info.Pad_0x0e = 0;
     info.HitPosX = BitCast<unsigned>(hitPos->x);
     info.HitPosY = BitCast<unsigned>(hitPos->y);
     info.HitPosZ = BitCast<unsigned>(hitPos->z);
@@ -710,7 +704,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
 void CClientGuidedGameobj::Explode(Vector const* pos)
 {
     // The const_effect particle is let go (no owner, no part) at this game object's frame: the
-    // object's whole Transform, as the original's GetOrientation call hands over.
+    // object's whole Transform.
     CEffectBase* const particle = GetOneShotCompanion().Effect;
     if (particle != nullptr)
     {
@@ -740,7 +734,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     Transform local;
     TransformSetIdentity(local);
 
-    // The CliMunition companion's HP_trail_parent; no null test on the narrowed object.
+    // The CliMunition companion's HP_trail_parent.
     char const* const trailParent =
         Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     if (trailParent[0] != '\0')
@@ -787,7 +781,6 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 // Retail: 0x0053eed0
 int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    // The narrowed object is used with no null test.
     CGuided* const guided = ObjectCast<CGuided>(m_Object, CObject::CLASS_GUIDED);
     // A munition with no seeker answers OBJ_RESULT_NOT_SUPPORTED.
     Archetype::CMunitionArchetype const* const munArch =
@@ -814,7 +807,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->Seeker != 0)
         guided->StoreSubTarget(subTarget);
 
-    // This connection's request goes to the server. The original never writes the pad words.
+    // This connection's request goes to the server.
     if (!ownRequest)
         return 0;
 
@@ -865,7 +858,7 @@ bool CClientLootGameobj::Find(unsigned const& id)
 void CClientLootGameobj::PostCreateInit()
 {
     CClientGameobj::PostCreateInit();
-    // The crate's tractored_explosion; no null test on the narrowed object.
+    // The crate's tractored_explosion.
     Archetype::CEquipmentArchetype const* const crate =
         static_cast<Archetype::CEquipmentArchetype const*>(ObjectCast<CObject>(m_Object, CObject::CLASS_LOOT)->GetArchetype());
     IDString const* const explosionID = &crate->TractoredExplosion;
@@ -952,8 +945,7 @@ namespace
     // The watched game objects; a static std::list destroys every node's watcher at exit.
     std::list<BaseWatcher> s_GameobjWatchList;
 
-    // The first node whose watched object equals obj. Comparing against obj itself is the same
-    // test as the original's temporary watcher on obj for every node.
+    // The first node whose watched object equals obj.
     // Retail: 0x0045aa10
     std::list<BaseWatcher>::iterator FindWatchedGameobj(IObjRW const* obj)
     {

@@ -37,6 +37,5 @@ public:
     CClientEquip* GetOwner() const { return m_Owner; }
 };
 
-// Allocation and construction, written out inside the tractor's equipment FX in the
-// original. Null when the allocation failed.
+// Allocation and construction. Null when the allocation failed.
 CCliTractorBeam* CliTractorBeamCreate();

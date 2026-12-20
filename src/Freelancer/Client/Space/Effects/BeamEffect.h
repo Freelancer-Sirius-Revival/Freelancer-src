@@ -26,7 +26,7 @@ struct BeamEffectArch
         SEGMENT_BOLT = 1,      // [BeamBolt]: several segments
     };
 
-    char* Nickname;            // StringAlloc'd (a CacheString in the original)
+    char* Nickname;            // StringAlloc'd
     SegmentModeType SegmentMode;
     int UVModeV;               // head_texture: ball=1 → head V∈{0,.5}, else {.5,1}
     int UVModeU;               // trail_texture: thin=1 → trail V∈{0,.45}, else {.55,1}
@@ -107,12 +107,10 @@ public:
 
     void SetProgressFromSpeed(float speed);
 
-    // m_BeamFlags bit 1 = hit, bit 2 = hitPlayer (the other bits kept). Caller: the beam
-    // munition's hit handler with (true, other == player).
+    // m_BeamFlags bit 1 = hit, bit 2 = hitPlayer (the other bits kept).
     void SetHitFlags(bool hit, bool hitPlayer);
 
-    // m_BeamFlags bit 3 = useLookDir (the other bits kept). Caller: the beam munition's
-    // ActivateEffects.
+    // m_BeamFlags bit 3 = useLookDir (the other bits kept).
     void SetUseLookDir(unsigned char useLookDir)
     {
         m_BeamFlags = (unsigned char)(

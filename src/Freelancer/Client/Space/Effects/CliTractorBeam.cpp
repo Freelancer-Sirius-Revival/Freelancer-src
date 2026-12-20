@@ -50,7 +50,7 @@ namespace
     // The beam draw's 3DMathEngine, acquired on first use.
     CI3DMathEngine* s_TractorBeamMath = nullptr;
 
-    // `rand() * scale * RAND_UNIT`, unrounded. Its only callers are in the beam draw.
+    // `rand() * scale * RAND_UNIT`, unrounded.
     // Retail: 0x0053ebe0
     double RandomScaled(float scale)
     {
@@ -91,9 +91,8 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     if (!tractor->IsFunctioning())
         return 0;
 
-    // The line record's fixed fields (the "line" texture without a null test). The original
-    // leaves the rest of its record unwritten until each draw fills it; here it is
-    // value-initialised (no field is read before it is written).
+    // The line record's fixed fields. The rest of the record is value-initialised; each draw
+    // fills it.
     Vector const source = tractor->GetSourcePos();
     Win3DFuzzyLine line = {};
     line.Color.r = self->m_Color.r;
