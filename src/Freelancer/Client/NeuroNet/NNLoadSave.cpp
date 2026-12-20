@@ -532,8 +532,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             // Delete the selected save.
             if (param2 == 1 && m_NameList.SelectedIndex != -1)
             {
-                CharacterID id;
-                memcpy(&id, &m_Entries[m_NameList.SelectedIndex].Info->ID, sizeof(CharacterID));
+                CharacterID const id = m_Entries[m_NameList.SelectedIndex].Info->ID;
                 m_Entries.clear();
                 ClearListsAndSelection();
                 if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
@@ -555,8 +554,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             // Overwrite: the save SaveGame would have made, with m_OverwriteID as the character.
             if (param2 == 1)
             {
-                CharacterID id;
-                memcpy(&id, &m_OverwriteID, sizeof(CharacterID));
+                CharacterID const id = m_OverwriteID;
                 m_Entries.clear();
                 ClearListsAndSelection();
                 m_SaveAllowed = 0;
@@ -744,8 +742,7 @@ void CNNLoadSave::SaveGame()
         return;
     }
 
-    CharacterID id;
-    memcpy(&id, &m_OverwriteID, sizeof(CharacterID));
+    CharacterID const id = m_OverwriteID;
     m_Entries.clear();
     ClearListsAndSelection();
     m_SaveAllowed = 0;

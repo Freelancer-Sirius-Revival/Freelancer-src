@@ -519,11 +519,10 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
                 if (m_CharSelDesc->SelectedIndex == -1)
                     return true;
 
-                // The id is copied raw before the rows that point into the roster are dropped.
+                // The id is copied before the rows that point into the roster are dropped.
                 CharacterSet::CharacterInfo const* const victim =
                     ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
-                CharacterID victimID;
-                memcpy(victimID.Buffer, victim->ID.Buffer, sizeof(victimID.Buffer));
+                CharacterID const victimID = victim->ID;
                 m_Entries.clear();
                 m_CharSelDesc->ItemCount = 0;
                 m_CharSelTime->ItemCount = 0;
@@ -816,9 +815,7 @@ void CPageCharacterSelectSingle::Update()
     if (chosen == nullptr)
         return;
     m_CharacterChosen = 1;
-    CharacterID local; // raw copy, then CharacterID::operator=
-    memcpy(local.Buffer, chosen->ID.Buffer, sizeof(local.Buffer));
-    m_SelectedCharacter = local;
+    m_SelectedCharacter = chosen->ID;
     m_Result = MENU_STATE_ENTER_GAME;
 }
 
