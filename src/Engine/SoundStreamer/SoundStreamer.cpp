@@ -23,6 +23,36 @@
 #pragma comment(lib, "winmm.lib")
 #pragma comment(lib, "msacm32.lib")
 
+// Constants local to this file.
+namespace
+{
+    // The first allocation of a stream list, in entries; a full list doubles.
+    constexpr size_t STREAM_LIST_FIRST_CAPACITY = 4;
+
+    // The worker thread's stack size.
+    constexpr SIZE_T WORKER_STACK_BYTES = 0x1000;
+
+    // InitializeDevice polls for the worker's start this often and this many times (5 seconds).
+    constexpr DWORD WORKER_START_POLL_MS = 10;
+    constexpr int WORKER_START_POLLS = 500;
+
+    // ShutdownDevice waits this long for the worker to exit.
+    constexpr DWORD WORKER_EXIT_TIMEOUT_MS = 2000;
+
+    // The worker's pass period, in milliseconds and in seconds.
+    constexpr DWORD PUMP_PERIOD_MS = 40;
+    constexpr float PUMP_PERIOD_SECONDS = 0.04f;
+
+    // A stream with less than this many pump periods of PCM buffered is refilled.
+    constexpr float LOW_BUFFER_PERIODS = 3.0f;
+
+    // The extra fill of a pass goes to the least buffered stream below this many seconds.
+    constexpr float EXTRA_FILL_MAX_BUFFERED_SECONDS = 60.0f;
+
+    // The extra fill is this many pump periods of PCM per active stream.
+    constexpr double EXTRA_FILL_PERIODS_PER_STREAM = 4.0;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -98,7 +128,7 @@ namespace
         if (*end == *cap)
         {
             const size_t count = (size_t)(*end - *begin);
-            const size_t newCap = count == 0 ? 4 : count * 2;
+            const size_t newCap = count == 0 ? STREAM_LIST_FIRST_CAPACITY : count * 2;
             StreamingSound** grown =
                 static_cast<StreamingSound**>(realloc(*begin, newCap * sizeof(StreamingSound*)));
             *begin = grown;
@@ -329,7 +359,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
         m_Gain = 1.0f;
 
     DWORD threadID = 0;
-    m_WorkerThread = CreateThread(nullptr, 0x1000, WorkerThreadProc, this, 0, &threadID);
+    m_WorkerThread = CreateThread(nullptr, WORKER_STACK_BYTES, WorkerThreadProc, this, 0, &threadID);
     if (m_WorkerThread == nullptr)
     {
         FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - failed to Create thread.");
@@ -342,10 +372,10 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
     }
     SetThreadPriority(m_WorkerThread, THREAD_PRIORITY_HIGHEST);
 
-    int wait = 500;
+    int wait = WORKER_START_POLLS;
     while ((m_ThreadFlags & (STREAMER_THREAD_STARTED | STREAMER_THREAD_EXITED)) == 0)
     {
-        Sleep(10);
+        Sleep(WORKER_START_POLL_MS);
         --wait;
         if (wait != 0)
             continue;
@@ -383,7 +413,7 @@ void CSoundStreamer::ShutdownDevice()
     if (m_WorkerThread != nullptr)
     {
         m_ThreadFlags |= STREAMER_THREAD_STOP;
-        WaitForSingleObject(m_WorkerThread, 2000);
+        WaitForSingleObject(m_WorkerThread, WORKER_EXIT_TIMEOUT_MS);
         CloseHandle(m_WorkerThread);
         m_WorkerThread = nullptr;
     }
@@ -477,8 +507,8 @@ unsigned long CSoundStreamer::PumpStreams()
             // once.
             EnterCriticalSection(&m_Lock);
             StreamingSound* emptiest = nullptr;
-            float bestBuffered = 60.0f;
-            const float threshold = 3.0f * 0.04f;
+            float bestBuffered = EXTRA_FILL_MAX_BUFFERED_SECONDS;
+            const float threshold = LOW_BUFFER_PERIODS * PUMP_PERIOD_SECONDS;
             StreamingSound** scan = m_ActiveBegin;
             while (scan != m_ActiveEnd)
             {
@@ -522,8 +552,8 @@ unsigned long CSoundStreamer::PumpStreams()
                 if (block != 0)
                 {
                     // The rate is multiplied as a signed int.
-                    const double raw = (double)(int)count * 4.0 *
-                                       (double)0.04f *
+                    const double raw = (double)(int)count * EXTRA_FILL_PERIODS_PER_STREAM *
+                                       (double)PUMP_PERIOD_SECONDS *
                                        (double)(int)emptiest->GetBytesPerSec();
                     const unsigned long bytes =
                         (unsigned long)(long long)raw;
@@ -534,7 +564,7 @@ unsigned long CSoundStreamer::PumpStreams()
             LeaveCriticalSection(&m_Lock);
         }
         MovePendingActive();
-        Sleep(40);
+        Sleep(PUMP_PERIOD_MS);
     }
     m_ThreadFlags |= STREAMER_THREAD_EXITED;
     return 1;
@@ -573,7 +603,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
         // A missing path or a directory returns -1, not null.
         name = path;
         const unsigned long attrs = FileSystemAttributes(fileSystem, path);
-        if (attrs == (unsigned long)(-1) || (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
             return reinterpret_cast<void*>((uintptr_t)0xFFFFFFFF);
     }
 

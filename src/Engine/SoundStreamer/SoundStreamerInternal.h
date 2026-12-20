@@ -18,7 +18,7 @@
 #include <aviriff.h>
 #include <stddef.h>
 
-static const unsigned long AGG_DESC_SIZE = 0x14;
+static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
 static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
 static const char COMPONENT_NAME[] = "SoundStreamer";
@@ -140,7 +140,7 @@ private:
     unsigned long m_AlignedSize;
     unsigned long m_BytesPerSec;
     unsigned long m_DrainStartCursor;  // play cursor at EOF
-    unsigned long m_DrainEndCursor;    // write cursor at EOF; -1 = not armed
+    unsigned long m_DrainEndCursor;    // write cursor at EOF, or DRAIN_END_NOT_ARMED
     unsigned long m_SilenceBytes;      // silence still to write (SilenceLocked)
     void* m_LockPtr1;
     unsigned long m_LockBytes1;

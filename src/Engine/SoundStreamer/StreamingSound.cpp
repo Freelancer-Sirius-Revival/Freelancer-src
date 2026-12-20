@@ -13,6 +13,37 @@
 #include <cstring>
 #include <mmsystem.h>
 
+// Constants local to this file.
+namespace
+{
+    // m_FactSamples without a 'fact' chunk: the output is not limited.
+    constexpr unsigned long NO_FACT_SAMPLES = 0xFFFFFFFF;
+
+    // m_EncoderDelayBytes before the first conversion from the start of the data computes it.
+    constexpr long ENCODER_DELAY_UNSET = -1;
+
+    // m_DrainEndCursor while the decode heap still holds PCM: Pump sets it when the heap is
+    // empty.
+    constexpr unsigned long DRAIN_END_NOT_ARMED = 0xFFFFFFFF;
+
+    // AcmConvertBlock's destination size that asks for source without a limit.
+    constexpr unsigned long UNLIMITED_BYTES = 0xFFFFFFFF;
+
+    // The silence written after the end of the data: a quarter second (bytes per second / 4).
+    constexpr unsigned long TAIL_SILENCE_DIVISOR = 4;
+
+    // PrefillAndPlay requests at most this many seconds of PCM, and starts the buffer once
+    // this many seconds are buffered.
+    constexpr float PREFILL_MAX_SECONDS = 1.0f;
+    constexpr float START_BUFFERED_SECONDS = 0.25f;
+
+    // The PCM bytes of one source block when acmStreamSize cannot tell.
+    constexpr DWORD DEFAULT_PCM_BLOCK_BYTES = 0x1000;
+
+    // The decode heap holds this many PCM blocks.
+    constexpr unsigned long DECODE_HEAP_BLOCKS = 3;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -129,8 +160,8 @@ void StreamingSound::Construct(const char* name, IDAComponent* fs)
         fs->AddRef();
     m_FileHandle = NO_FILE_HANDLE;
     m_MapHandle = NO_FILE_HANDLE;
-    m_FactSamples = 0xFFFFFFFF;
-    m_EncoderDelayBytes = -1;
+    m_FactSamples = NO_FACT_SAMPLES;
+    m_EncoderDelayBytes = ENCODER_DELAY_UNSET;
 }
 
 unsigned long StreamingSound::PcmFrameBytes()
@@ -284,7 +315,7 @@ unsigned long StreamingSound::TrimEncoderDelay(unsigned char* dest, unsigned lon
             count = 0;
         }
     }
-    if (m_FactSamples != 0xFFFFFFFF)
+    if (m_FactSamples != NO_FACT_SAMPLES)
     {
         const unsigned long limit = PcmFrameBytes() * m_FactSamples;
         if ((long)(m_EmittedPcm + count) >= (long)limit)
@@ -295,7 +326,7 @@ unsigned long StreamingSound::TrimEncoderDelay(unsigned char* dest, unsigned lon
                 ReopenAcmStream();
             m_DecodeRead = 0;
             m_DecodeFilled = 0;
-            m_EncoderDelayBytes = -1;
+            m_EncoderDelayBytes = ENCODER_DELAY_UNSET;
         }
     }
     m_EmittedPcm += count;
@@ -314,7 +345,7 @@ unsigned long StreamingSound::UnlockAdvance(unsigned long used1, unsigned long u
         trimmed1 = TrimEncoderDelay(static_cast<unsigned char*>(m_LockPtr1), used1);
     if (used2 != 0)
     {
-        if (m_EncoderDelayBytes != -1)
+        if (m_EncoderDelayBytes != ENCODER_DELAY_UNSET)
             trimmed2 = TrimEncoderDelay(static_cast<unsigned char*>(m_LockPtr2), used2);
     }
     // No buffer test.
@@ -362,10 +393,10 @@ unsigned char StreamingSound::AcmConvertBlock(void* dest, unsigned long destByte
     m_AcmHeader.cbDstLengthUsed = 0;
     if (m_AcmStream == nullptr)
         return 0;
-    // -1 passes through; both divisions are unguarded.
+    // UNLIMITED_BYTES passes through; both divisions are unguarded.
     unsigned long srcWant = 0;
-    if (destBytes == 0xFFFFFFFF)
-        srcWant = 0xFFFFFFFF;
+    if (destBytes == UNLIMITED_BYTES)
+        srcWant = UNLIMITED_BYTES;
     else
     {
         srcWant = m_AlignedSize * destBytes / m_BytesPerSec;
@@ -376,7 +407,7 @@ unsigned char StreamingSound::AcmConvertBlock(void* dest, unsigned long destByte
         return 0;
     WAVEFORMATEX* fmt = m_FmtBlob;
     if (fmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 &&
-        m_AcmHeader.pbSrc == m_DataPtr && m_EncoderDelayBytes == -1)
+        m_AcmHeader.pbSrc == m_DataPtr && m_EncoderDelayBytes == ENCODER_DELAY_UNSET)
         m_EncoderDelayBytes = (long)(PcmFrameBytes() * m_TrimSamples);
     m_AcmHeader.cbDstLength = destBytes;
     m_AcmHeader.pbDst = static_cast<LPBYTE>(dest);
@@ -451,23 +482,23 @@ void StreamingSound::AdvanceSourceOrDrain(unsigned long used)
         ReopenAcmStream();
         if (DecodeHeapExhausted() == 0)
             return;
-        if (m_EncoderDelayBytes != -1)
-            m_EncoderDelayBytes = -1;
+        if (m_EncoderDelayBytes != ENCODER_DELAY_UNSET)
+            m_EncoderDelayBytes = ENCODER_DELAY_UNSET;
         m_DataCursor = 0;
         m_EmittedPcm = 0;
         return;
     }
     if (DecodeHeapExhausted() == 0)
     {
-        m_DrainEndCursor = 0xFFFFFFFF;
+        m_DrainEndCursor = DRAIN_END_NOT_ARMED;
         return;
     }
     m_State = STREAM_DRAINING;
     m_DrainStartCursor = GetPlayCursor();
     m_DrainEndCursor = m_WriteCursor;
-    m_SilenceBytes = m_BytesPerSec >> 2;
+    m_SilenceBytes = m_BytesPerSec / TAIL_SILENCE_DIVISOR;
     SilenceLocked();
-    m_EncoderDelayBytes = -1;
+    m_EncoderDelayBytes = ENCODER_DELAY_UNSET;
 }
 
 // Replace the two lock lengths with the byte counts actually copied.
@@ -654,8 +685,8 @@ void StreamingSound::PrefillAndPlay()
     m_WantPlay = 1;
     // m_BufferSeconds clamped to 1.0, compared as a double.
     float thresh = m_BufferSeconds;
-    if (thresh > 1.0)
-        thresh = 1.0f;
+    if (thresh > (double)PREFILL_MAX_SECONDS)
+        thresh = PREFILL_MAX_SECONDS;
     unsigned long buffered = GetBufferedBytes();
     // The rate is rounded to float first. No zero-rate guard: buffered/0 is inf or NaN, and
     // both go on to Play.
@@ -676,8 +707,8 @@ void StreamingSound::PrefillAndPlay()
         Fill(want);
         // Clamped to 0.25 and kept on the FPU.
         float waitThresh = m_BufferSeconds;
-        if (waitThresh > 0.25)
-            waitThresh = 0.25f;
+        if (waitThresh > (double)START_BUFFERED_SECONDS)
+            waitThresh = START_BUFFERED_SECONDS;
         buffered = GetBufferedBytes();
         // This division is by the signed rate. Equal or unordered plays.
         const double seconds2 = (double)(unsigned long long)buffered /
@@ -722,7 +753,7 @@ unsigned char StreamingSound::Pump()
             m_State = STREAM_ENDED;
             return 0;
         }
-        if (m_DrainEndCursor == 0xFFFFFFFF && DecodeHeapExhausted() != 0)
+        if (m_DrainEndCursor == DRAIN_END_NOT_ARMED && DecodeHeapExhausted() != 0)
             m_DrainEndCursor = m_WriteCursor;
         DWORD play = 0;
         const HRESULT hr = m_Buffer->GetCurrentPosition(&play, nullptr);
@@ -821,7 +852,8 @@ bool StreamingSound::OpenAcmStream()
     WAVEFORMATEX* src = m_FmtBlob;
     WAVEFORMATEX* dst = &m_PcmFormat;
     dst->wFormatTag = WAVE_FORMAT_PCM;
-    if (acmFormatSuggest(g_FraunhoferDriver, src, dst, 0x12, ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
+    if (acmFormatSuggest(g_FraunhoferDriver, src, dst, sizeof(WAVEFORMATEX),
+                         ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
         return false;
     if (acmStreamOpen(&m_AcmStream, g_FraunhoferDriver, src, dst, nullptr, 0, 0,
                       ACM_STREAMOPENF_NONREALTIME) != 0)
@@ -843,9 +875,9 @@ bool StreamingSound::OpenAcmStream()
     DWORD block = 0;
     const unsigned short srcAlign = m_FmtBlob->nBlockAlign;
     if (acmStreamSize(m_AcmStream, srcAlign, &block, ACM_STREAMSIZEF_SOURCE) != 0)
-        block = 0x1000;
+        block = DEFAULT_PCM_BLOCK_BYTES;
     m_PcmBlockBytes = block;
-    m_DecodeCap = block * 3;
+    m_DecodeCap = block * DECODE_HEAP_BLOCKS;
     m_DecodeHeap = static_cast<unsigned char*>(malloc(m_DecodeCap));
     m_DecodeRead = 0;
     m_DecodeFilled = 0;
@@ -877,10 +909,10 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     if (MapFileView() == 0)
         return false;
 
-    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(PeekMapped(m_ReadCursor, 0xC));
+    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(PeekMapped(m_ReadCursor, sizeof(RIFFLIST)));
     if (riff == nullptr)
         return false;
-    m_ReadCursor += 0xC;
+    m_ReadCursor += sizeof(RIFFLIST);
     if (riff->fcc != mmioFOURCC('R', 'I', 'F', 'F'))
         return false;
     if (riff->fccListType != mmioFOURCC('W', 'A', 'V', 'E'))
@@ -892,10 +924,10 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     const RiffDwordChunk* trimHdr = nullptr;
     for (;;)
     {
-        RIFFCHUNK* chunk = reinterpret_cast<RIFFCHUNK*>(PeekMapped(m_ReadCursor, 8));
+        RIFFCHUNK* chunk = reinterpret_cast<RIFFCHUNK*>(PeekMapped(m_ReadCursor, sizeof(RIFFCHUNK)));
         if (chunk == nullptr)
             break;
-        m_ReadCursor += 8;
+        m_ReadCursor += sizeof(RIFFCHUNK);
         const unsigned long id = chunk->fcc;
         const unsigned long size = chunk->cb;
         if (id == mmioFOURCC('t', 'r', 'i', 'm'))
@@ -919,23 +951,23 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     if (fmtHdr == nullptr || dataHdr == nullptr)
         return false;
 
-    if (factHdr != nullptr && factHdr->Header.cb >= 4)
+    if (factHdr != nullptr && factHdr->Header.cb >= sizeof(factHdr->Value))
         m_FactSamples = factHdr->Value;
     else
-        m_FactSamples = 0xFFFFFFFF;
+        m_FactSamples = NO_FACT_SAMPLES;
 
     m_FmtBlob = reinterpret_cast<WAVEFORMATEX*>(fmtHdr + 1);
     const unsigned short tag = m_FmtBlob->wFormatTag;
     const unsigned long fmtSize = fmtHdr->cb;
     if (tag == WAVE_FORMAT_PCM)
     {
-        if (fmtSize < 0x10)
+        if (fmtSize < sizeof(PCMWAVEFORMAT))
             return false;
     }
-    else if (fmtSize < 0x12)
+    else if (fmtSize < sizeof(WAVEFORMATEX))
         return false;
 
-    if (trimHdr != nullptr && trimHdr->Header.cb == 4)
+    if (trimHdr != nullptr && trimHdr->Header.cb == sizeof(trimHdr->Value))
         m_TrimSamples = trimHdr->Value;
     else
         m_TrimSamples = 0;
