@@ -2379,8 +2379,12 @@ int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCou
                                                 unsigned long loopStart, unsigned long loopEnd,
                                                 void* samples, unsigned long archFlags)
 {
-    // Construct, FillFromPcm, insert into the map. A null operator new result is dereferenced.
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
+    if (archetype == nullptr)
+    {
+        FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
+        return NO_ARCHETYPE_ID;
+    }
     if (m_DirectSound == nullptr ||
         archetype->FillFromPcm(static_cast<unsigned short*>(fmt), byteCount, loopStart, loopEnd,
                                samples, m_DirectSound, archFlags) != GR_OK)
@@ -2396,9 +2400,13 @@ int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCou
 int DACOM_API CSoundManager::CreateArchetypeFromSource(void* source, unsigned long archFlags)
 {
     // CreateArchetypePcm's sequence with the arguments read from a PCM descriptor
-    // (SoundPcmSource), read only once the device is known to exist. A null operator new
-    // result is dereferenced unchecked.
+    // (SoundPcmSource), read only once the device is known to exist.
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
+    if (archetype == nullptr)
+    {
+        FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
+        return NO_ARCHETYPE_ID;
+    }
     const SoundPcmSource* desc = static_cast<const SoundPcmSource*>(source);
     if (m_DirectSound == nullptr ||
         archetype->FillFromPcm(desc->Format,
@@ -2419,8 +2427,12 @@ int DACOM_API CSoundManager::CreateArchetypeFromSource(void* source, unsigned lo
 int DACOM_API CSoundManager::CreateArchetypeFromWav(IDAComponent* fileSystem,
                                                     unsigned long archFlags)
 {
-    // A null operator new result is dereferenced.
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
+    if (archetype == nullptr)
+    {
+        FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
+        return NO_ARCHETYPE_ID;
+    }
     if (m_DirectSound == nullptr || archetype->FillFromWav(fileSystem, m_DirectSound, archFlags) != GR_OK)
     {
         archetype->Release();

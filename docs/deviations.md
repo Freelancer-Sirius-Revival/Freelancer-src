@@ -520,6 +520,7 @@ Guards of this kind, one row per fix:
 | IMEUI.dll, `LoadAppearanceString` | `LoadStringW` gets a capacity of 2048 for a buffer of 1024 wide characters. A long appearance string overruns it. | The call gets the capacity in wide characters. |
 | IMEUI.dll, `Caret::UpdateCaret` | A visible caret updated before `SetBlink` reads an uninitialised flag. | Blinking starts off. |
 | XImage.dll, `RegisterBigImage` | A failed allocation passes a null factory to the component manager and calls `Release` on it. | The factory stays unregistered. |
+| SoundManager.dll, `CreateArchetypePcm`, `CreateArchetypeFromSource`, `CreateArchetypeFromWav` | On allocation failure the loader fills or releases a null archetype. | It logs the failure and returns `NO_ARCHETYPE_ID`. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 
