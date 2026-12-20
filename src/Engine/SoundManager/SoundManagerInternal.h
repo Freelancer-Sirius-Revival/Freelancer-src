@@ -18,7 +18,7 @@
 #include <aviriff.h>
 #include <stddef.h>
 
-static const unsigned long AGG_DESC_SIZE = 0x14;
+static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
 static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
 static const char COMPONENT_NAME[] = "SoundManager";
@@ -46,12 +46,23 @@ static const GUID DS_PROP_SET_EAX20_LISTENER = {
 static const GUID DS_PROP_SET_EAX20_BUFFER = {
     0x4A4E6FC1, 0xC341, 0x11D1, {0xB7, 0x3A, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
+// The four words of a PCM format as the archetypes, WavLib and ISoundManager's format calls
+// pass it (fmt8).
+enum Fmt8Word
+{
+    FMT8_CHANNELS = 0,
+    FMT8_BYTES_PER_SAMPLE = 1,
+    FMT8_SAMPLES_PER_SEC = 2,
+    FMT8_BLOCK_ALIGN = 3,
+    FMT8_WORDS = 4,
+};
+
 // The PCM descriptor ISoundManager::CreateArchetypeFromSource reads and hands to
 // CSoundArchetype::FillFromPcm. Field_0x10 is not read; nothing past Samples is.
 struct SoundPcmSource
 {
     // FillFromPcm's fmt8: channels, bytes per sample, rate, block align.
-    unsigned short Format[4];
+    unsigned short Format[FMT8_WORDS];
     unsigned long LoopStart;
     unsigned long LoopEnd;
     unsigned long Field_0x10;   // not read by CreateArchetypeFromSource

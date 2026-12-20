@@ -27,6 +27,62 @@
 #pragma comment(lib, "dsound.lib")
 #pragma comment(lib, "winmm.lib")
 
+// Constants local to this file.
+namespace
+{
+    // IProfileParser::GetString's capacity for every INI value read here.
+    constexpr unsigned int INI_VALUE_CAPACITY = 0x400;
+    // The archetype id of no archetype: the answer of a failed CreateArchetype* call, never a key
+    // of the archetype map.
+    constexpr int NO_ARCHETYPE_ID = -1;
+    // The first capacity of the archetype array; it doubles when full.
+    constexpr unsigned long ARCH_MAP_INITIAL_CAPACITY = 8;
+    // GetSpeakerConfig's answer without a device or for a configuration not in SPEAKER_TABLE.
+    constexpr unsigned long SPEAKER_CONFIG_UNKNOWN = 0xC;
+    // speakerConfiguration's default: SPEAKER_TABLE entry 2, DSSPEAKER_STEREO.
+    constexpr unsigned long DEFAULT_SPEAKER_CONFIG = 2;
+    // max3DPan is a percentage of DSBPAN_RIGHT.
+    constexpr unsigned long DEFAULT_MAX_3D_PAN_PERCENT = 100;
+    constexpr unsigned long PAN_UNITS_PER_PERCENT = DSBPAN_RIGHT / 100;
+    // The fewest channels when the hardware has free buffers and maxSoundChannels set none.
+    constexpr unsigned long MIN_HW_MAX_CHANNELS = 8;
+    // The distances a source has until its play key answers GetMinDistance / GetMaxDistance.
+    constexpr float DEFAULT_MIN_DISTANCE = 10.0f;
+    constexpr float DEFAULT_MAX_DISTANCE = 500.0f;
+    // An archetype's gain is clamped to [ARCHETYPE_GAIN_MIN, 0] dB.
+    constexpr float ARCHETYPE_GAIN_MIN = -100.0f;
+    // DirectSound volumes are in hundredths of a decibel.
+    constexpr float MILLIBELS_PER_DECIBEL = 100.0f;
+    // A pitch is clamped to [-PITCH_LIMIT, PITCH_LIMIT]; PITCH_LIMIT is one octave.
+    constexpr float PITCH_LIMIT = 100.0f;
+    constexpr float OCTAVES_PER_PITCH_UNIT = 0.01f;
+    constexpr unsigned long MILLISECONDS_PER_SECOND = 1000;
+    constexpr float SECONDS_PER_MILLISECOND = 0.001f;
+    // The magic number of the fast inverse square root.
+    constexpr long INVERSE_SQRT_MAGIC = 0x5F3759DF;
+    // MaybeMigrateHwSw: INSTANCE_WANT_HARDWARE shifted down by this is INSTANCE_HARDWARE.
+    constexpr unsigned long WANT_HARDWARE_TO_HARDWARE_SHIFT = 3;
+
+    // ISoundSource::GetApplyMode answers.
+    constexpr unsigned long APPLY_MODE_DEFERRED = 0;
+    constexpr unsigned long APPLY_MODE_IMMEDIATE = 1;
+    // ISoundSource::GetSoundMode answers.
+    constexpr unsigned long SOUND_MODE_NORMAL = 0;
+    constexpr unsigned long SOUND_MODE_HEAD_RELATIVE = 1;
+
+    // The EAX reverb: the number of standard environments, the ranges SetEaxPreview clamps the
+    // volume, decay time (seconds) and damping to, and the property that takes all four values in
+    // one call.
+    constexpr unsigned int EAX_ENVIRONMENT_COUNT = 26;
+    constexpr double EAX_REVERB_VOLUME_MIN = 0.0;
+    constexpr double EAX_REVERB_VOLUME_MAX = 1.0;
+    constexpr double EAX_REVERB_DECAY_MIN = 0.1;
+    constexpr double EAX_REVERB_DECAY_MAX = 100.0;
+    constexpr double EAX_REVERB_DAMPING_MIN = 0.0;
+    constexpr double EAX_REVERB_DAMPING_MAX = 2.0;
+    constexpr unsigned long EAX_REVERB_ALL_PROPERTIES = 0;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -182,7 +238,8 @@ namespace
     }
 
     // StartupDevice and ReadProfileInt read every INI value through IProfileParser::GetString
-    // (section, key, buffer, 0x400) into one of four global scratch buffers, never cleared first:
+    // (section, key, buffer, INI_VALUE_CAPACITY) into one of four global scratch buffers, never
+    // cleared first:
     // integers (also ReadProfileInt), reverb floats, deviceID and 3D_SW_Algorithm, and the
     // speakerConfiguration presence probe.
     char s_INIIntBuffer[0x420];
@@ -262,8 +319,8 @@ namespace
     // out may be null (then a local holds the value). Parser acquisition as above; when no parser
     // is obtained *out is NOT written and its previous content is returned - StartupDevice passes
     // one stack variable to every call and reads it back, so a failed acquisition keeps the
-    // previous key's value. Otherwise *out = default, OpenSection(section, 3) (0 -> skip),
-    // GetString(key, s_INIIntBuffer, 0x400) (0 -> keep default), parse, CloseSection; release the
+    // previous key's value. Otherwise *out = default, OpenSection (0 -> skip),
+    // GetString(key, s_INIIntBuffer) (0 -> keep default), parse, CloseSection; release the
     // parser; return *out.
     // Retail: 0x06ee72f0
     unsigned long ReadProfileInt(ICOManager* dacom, IProfileParser* cached, const char* section,
@@ -282,10 +339,10 @@ namespace
             return *out;
         IProfileParser* parser = static_cast<IProfileParser*>(local);
         *out = defaultValue;
-        void* handle = parser->OpenSection(section, 3);
+        void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
         if (handle != nullptr)
         {
-            if (parser->GetString(handle, key, s_INIIntBuffer, 0x400) != 0)
+            if (parser->GetString(handle, key, s_INIIntBuffer, INI_VALUE_CAPACITY) != 0)
                 *out = ParseINIUnsigned(s_INIIntBuffer);
             parser->CloseSection(handle);
         }
@@ -361,19 +418,19 @@ namespace
         unsigned char Consume(const unsigned short* fmt8, const void* samples,
                               unsigned long byteCount) override
         {
-            const unsigned long frames = byteCount / fmt8[3];
+            const unsigned long frames = byteCount / fmt8[FMT8_BLOCK_ALIGN];
             const Genresult hr =
                 m_Archetype->FillFromPcm(fmt8, byteCount, 0, frames, samples, m_DirectSound, m_Flags);
             return hr == GR_OK ? 1 : 0;
         }
     };
 
-    // Used by MixerApplyInstance: the 0x5F3759DF inverse square root, times x. The products are
+    // Used by MixerApplyInstance: the fast inverse square root, times x. The products are
     // kept in double (x87, /arch:IA32) and rounded to float once at the end.
     float QuakeDistance(float distSq)
     {
         long bits = *reinterpret_cast<long*>(&distSq);
-        bits = 0x5F3759DF - (bits >> 1);
+        bits = INVERSE_SQRT_MAGIC - (bits >> 1);
         const float y = *reinterpret_cast<float*>(&bits);
         const double inverseDistance = y;
         const double squaredDistance = distSq;
@@ -416,11 +473,11 @@ namespace
     // Retail: 0x06ee1670
     double PitchToMultiplier(float pitch)
     {
-        if (pitch < -100.0f)
-            pitch = -100.0f;
-        else if (pitch > 100.0f)
-            pitch = 100.0f;
-        return pow(2.0, (double)pitch * (double)0.01f);
+        if (pitch < -PITCH_LIMIT)
+            pitch = -PITCH_LIMIT;
+        else if (pitch > PITCH_LIMIT)
+            pitch = PITCH_LIMIT;
+        return pow(2.0, (double)pitch * (double)OCTAVES_PER_PITCH_UNIT);
     }
 
     // MSVCRT ftol: truncate toward zero into a 64-bit integer and return the low 32 bits.
@@ -642,12 +699,13 @@ namespace
         return 0;
     }
 
+    // DirectSound's default minimum and maximum distances bound the distance.
     float ClampDsDistance(float value)
     {
-        if (value < 1.0f)
-            return 1.0f;
-        if (value > 1.0e9f)
-            return 1.0e9f;
+        if (value < DS3D_DEFAULTMINDISTANCE)
+            return DS3D_DEFAULTMINDISTANCE;
+        if (value > DS3D_DEFAULTMAXDISTANCE)
+            return DS3D_DEFAULTMAXDISTANCE;
         return value;
     }
 
@@ -663,7 +721,7 @@ namespace
             Desc.dwSize = sizeof(Desc);
             Desc.lpwfxFormat = format;
             Desc.dwFlags = DSBCAPS_CTRL3D;
-            Desc.dwBufferBytes = 4;
+            Desc.dwBufferBytes = DSBSIZE_MIN;
         }
 
         // Retail: 0x06ee7600
@@ -739,7 +797,8 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
         node->StatusFlags |= INSTANCE_WANT_HARDWARE;
     }
     flags = node->StatusFlags;
-    const unsigned char needsRestart = (unsigned char)(((flags >> 3) ^ flags) & 1);
+    const unsigned char needsRestart =
+        (unsigned char)(((flags >> WANT_HARDWARE_TO_HARDWARE_SHIFT) ^ flags) & INSTANCE_HARDWARE);
     if (needsRestart == 0)
         return 0;
     flags &= ~INSTANCE_HARDWARE;
@@ -813,10 +872,10 @@ Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
 {
     // The four format words. Returns the sample rate and block align as one dword.
     unsigned short* format = static_cast<unsigned short*>(out);
-    format[0] = m_ChannelCount;
-    format[1] = m_BytesPerSample;
-    format[2] = m_SamplesPerSec;
-    format[3] = m_BlockAlign;
+    format[FMT8_CHANNELS] = m_ChannelCount;
+    format[FMT8_BYTES_PER_SAMPLE] = m_BytesPerSample;
+    format[FMT8_SAMPLES_PER_SEC] = m_SamplesPerSec;
+    format[FMT8_BLOCK_ALIGN] = m_BlockAlign;
     return (Genresult)((unsigned long)m_SamplesPerSec | ((unsigned long)m_BlockAlign << 16));
 }
 
@@ -860,12 +919,12 @@ Genresult DACOM_API CSoundArchetype::SetSamples(void* /*param1*/, void* /*param2
 // Retail: 0x06ee1620
 Genresult DACOM_API CSoundArchetype::SetGain(float gain)
 {
-    // Clamp to [-100, 0].
+    // Clamp to [ARCHETYPE_GAIN_MIN, 0].
     m_Gain = gain;
     if (m_Gain > 0.0f)
         m_Gain = 0.0f;
-    else if (m_Gain < -100.0f)
-        m_Gain = -100.0f;
+    else if (m_Gain < ARCHETYPE_GAIN_MIN)
+        m_Gain = ARCHETYPE_GAIN_MIN;
     m_SamplesReady = 1;
     return GR_OK;
 }
@@ -898,15 +957,15 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
         m_Buffer = nullptr;
     }
     m_Flags = flags;
-    m_ChannelCount = fmt8[0];
-    m_BytesPerSample = fmt8[1];
-    m_SamplesPerSec = fmt8[2];
-    m_BlockAlign = fmt8[3];
+    m_ChannelCount = fmt8[FMT8_CHANNELS];
+    m_BytesPerSample = fmt8[FMT8_BYTES_PER_SAMPLE];
+    m_SamplesPerSec = fmt8[FMT8_SAMPLES_PER_SEC];
+    m_BlockAlign = fmt8[FMT8_BLOCK_ALIGN];
     m_LoopStart = loopStart;
     m_LoopEnd = loopEnd;
     // Unsigned divisions with no zero guards.
     m_NumFrames = byteCount / m_BlockAlign;
-    m_DurationMs = (m_NumFrames * 1000) / m_SamplesPerSec;
+    m_DurationMs = (m_NumFrames * MILLISECONDS_PER_SECOND) / m_SamplesPerSec;
 
     // The format's block align is NOT the input align but bits * channels * 0.125 through ftol,
     // truncated to a word.
@@ -975,7 +1034,7 @@ Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* d
     if (WavLibLoad(fs, &sink) != 0)
         return GR_OK;
     char named[0x80];
-    fs->GetFileSysPath(named, 0x80);
+    fs->GetFileSysPath(named, sizeof(named));
     char message[0x2000];
     Fdump(FDUMP_WARNING, __LINE__,
           FormatFdumpText(message, "SoundMgr:Couldn't load wav file <%s>.\n", named));
@@ -1069,7 +1128,7 @@ CSoundManager::CSoundManager()
       m_EaxVol(0.0f), m_EaxDecay(0.0f), m_EaxDamp(0.0f), m_SavedEaxEnv(0), m_SavedEaxVol(0.0f), m_SavedEaxDecay(0.0f), m_SavedEaxDamp(0.0f),
       m_ReverbMix(0), m_Ds3DAlgGUID0(0), m_Ds3DAlgGUID1(0), m_Ds3DAlgGUID2(0), m_Ds3DAlgGUID3(0), m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
       m_FreeHw3DBuffers(0), m_SampleRate(22050), m_Channels(2), m_BitsPerSample(16), m_CoordScale(1),
-      m_DistanceFactor(1.0f), m_DopplerFactor(1.0f), m_RolloffFactor(1.0f), m_Max3DPan(10000.0f),
+      m_DistanceFactor(1.0f), m_DopplerFactor(1.0f), m_RolloffFactor(1.0f), m_Max3DPan((float)DSBPAN_RIGHT),
       m_Window(nullptr), m_ArchEntries(nullptr), m_ArchCount(0), m_ArchCap(0), m_ArchEmpty(1), m_ArchMapSize(0),
       m_AttachedListAllocator(nullptr), m_AttachedSentinel(nullptr), m_AttachedCount(0),
       m_InstanceListAllocator(nullptr), m_InstanceSentinel(nullptr), m_InstanceEmbeddedCount(0), m_NextArchID(1),
@@ -1187,19 +1246,19 @@ unsigned long DACOM_API CSoundManager::Release()
 // The manager takes its bit count from the fourth word and ignores the second.
 Genresult DACOM_API CSoundManager::SetPcmFormat(unsigned short* fmt)
 {
-    m_SampleRate = fmt[2];
-    m_Channels = fmt[0];
-    m_BitsPerSample = (unsigned long)fmt[3] << 3;
+    m_SampleRate = fmt[FMT8_SAMPLES_PER_SEC];
+    m_Channels = fmt[FMT8_CHANNELS];
+    m_BitsPerSample = (unsigned long)fmt[FMT8_BLOCK_ALIGN] << 3;
     return GR_OK;
 }
 
 // Retail: 0x06ee1ff0
 Genresult DACOM_API CSoundManager::GetPcmFormat(unsigned short* fmt)
 {
-    fmt[2] = (unsigned short)m_SampleRate;
-    fmt[0] = (unsigned short)m_Channels;
-    fmt[3] = (unsigned short)(m_BitsPerSample >> 3);
-    fmt[1] = (unsigned short)((unsigned long)fmt[3] / m_Channels);
+    fmt[FMT8_SAMPLES_PER_SEC] = (unsigned short)m_SampleRate;
+    fmt[FMT8_CHANNELS] = (unsigned short)m_Channels;
+    fmt[FMT8_BLOCK_ALIGN] = (unsigned short)(m_BitsPerSample >> 3);
+    fmt[FMT8_BYTES_PER_SAMPLE] = (unsigned short)((unsigned long)fmt[FMT8_BLOCK_ALIGN] / m_Channels);
     return GR_OK;
 }
 
@@ -1233,14 +1292,15 @@ unsigned long DACOM_API CSoundManager::GetMaxChannels()
     return m_MaxChannels;
 }
 
-// Return the table index, or 12 for an unavailable or unrecognised configuration.
+// Return the table index, or SPEAKER_CONFIG_UNKNOWN for an unavailable or unrecognised
+// configuration.
 unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
 {
     if (m_DirectSound == nullptr)
-        return 0xC;
+        return SPEAKER_CONFIG_UNKNOWN;
     DWORD config = 0;
     if (m_DirectSound->GetSpeakerConfig(&config) < 0)
-        return 0xC;
+        return SPEAKER_CONFIG_UNKNOWN;
     unsigned long index = 0;
     while (index < _countof(SPEAKER_TABLE))
     {
@@ -1248,36 +1308,36 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
             return index;
         ++index;
     }
-    return 0xC;
+    return SPEAKER_CONFIG_UNKNOWN;
 }
 
 // Save the previous EAX settings on first use so ShutdownDevice can restore them.
 // Retail: 0x06ee2100
 Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay, float damp)
 {
-    // An out-of-range env becomes 0 (not clamped to 0x19). The values are stored before the
+    // An out-of-range env becomes 0 (not clamped to the last one). The values are stored before the
     // SOUND_FLAG_EAX test. The probe buffer comes from DsBufferDescWrapper.
     if (m_DirectSound == nullptr)
         return GR_GENERIC;
 
-    m_EaxEnv = ((unsigned int)env < 0x1A) ? env : 0;
+    m_EaxEnv = ((unsigned int)env < EAX_ENVIRONMENT_COUNT) ? env : 0;
     // Each clamp compares the float against a double constant; NaN is stored unchanged.
-    if ((double)vol < 0.0)
-        m_EaxVol = (float)0.0;
-    else if ((double)vol > 1.0)
-        m_EaxVol = (float)1.0;
+    if ((double)vol < EAX_REVERB_VOLUME_MIN)
+        m_EaxVol = (float)EAX_REVERB_VOLUME_MIN;
+    else if ((double)vol > EAX_REVERB_VOLUME_MAX)
+        m_EaxVol = (float)EAX_REVERB_VOLUME_MAX;
     else
         m_EaxVol = vol;
-    if ((double)decay < 0.1)
-        m_EaxDecay = (float)0.1;
-    else if ((double)decay > 100.0)
-        m_EaxDecay = (float)100.0;
+    if ((double)decay < EAX_REVERB_DECAY_MIN)
+        m_EaxDecay = (float)EAX_REVERB_DECAY_MIN;
+    else if ((double)decay > EAX_REVERB_DECAY_MAX)
+        m_EaxDecay = (float)EAX_REVERB_DECAY_MAX;
     else
         m_EaxDecay = decay;
-    if ((double)damp < 0.0)
-        m_EaxDamp = (float)0.0;
-    else if ((double)damp > 2.0)
-        m_EaxDamp = (float)2.0;
+    if ((double)damp < EAX_REVERB_DAMPING_MIN)
+        m_EaxDamp = (float)EAX_REVERB_DAMPING_MIN;
+    else if ((double)damp > EAX_REVERB_DAMPING_MAX)
+        m_EaxDamp = (float)EAX_REVERB_DAMPING_MAX;
     else
         m_EaxDamp = damp;
 
@@ -1303,7 +1363,7 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
     }
 
     ULONG support = 0;
-    if (propertySet->QuerySupport(DS_PROP_SET_EAX20_BUFFER, 0, &support) != 0 || (support & (KS_PROPERTY_SUPPORT_GET | KS_PROPERTY_SUPPORT_SET)) == 0)
+    if (propertySet->QuerySupport(DS_PROP_SET_EAX20_BUFFER, EAX_REVERB_ALL_PROPERTIES, &support) != 0 || (support & (KS_PROPERTY_SUPPORT_GET | KS_PROPERTY_SUPPORT_SET)) == 0)
     {
         propertySet->Release();
         wrapper.ReleaseBuffer();
@@ -1315,7 +1375,8 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
         // The buffer is not pre-zeroed and the Get result is ignored; whatever is there lands
         // in the m_SavedEax* fields.
         unsigned long cached[4];
-        propertySet->Get(DS_PROP_SET_EAX20_BUFFER, 0, nullptr, 0, cached, 0x10, nullptr);
+        propertySet->Get(DS_PROP_SET_EAX20_BUFFER, EAX_REVERB_ALL_PROPERTIES, nullptr, 0, cached,
+                         sizeof(cached), nullptr);
         m_SavedEaxEnv = cached[0];
         BitCopy(m_SavedEaxVol, cached[1]);
         BitCopy(m_SavedEaxDecay, cached[2]);
@@ -1335,7 +1396,7 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
     blob.Vol = m_EaxVol;
     blob.Decay = m_EaxDecay;
     blob.Damp = m_EaxDamp;
-    propertySet->Set(DS_PROP_SET_EAX20_BUFFER, 0, nullptr, 0, &blob, 0x10);
+    propertySet->Set(DS_PROP_SET_EAX20_BUFFER, EAX_REVERB_ALL_PROPERTIES, nullptr, 0, &blob, sizeof(blob));
     // The property set is released as on the failure paths.
     propertySet->Release();
     wrapper.ReleaseBuffer();
@@ -1671,7 +1732,7 @@ Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID* set, unsigned long prop, 
 // Retail: 0x06ee31d0
 CSoundArchetype* CSoundManager::LookupArchetype(int id)
 {
-    if (id == -1)
+    if (id == NO_ARCHETYPE_ID)
         return nullptr;
     for (unsigned long index = 0; index < m_ArchCount; ++index)
     {
@@ -1688,14 +1749,14 @@ CSoundArchetype* CSoundManager::LookupArchetype(int id)
 int CSoundManager::InsertArchetype(CSoundArchetype* archetype)
 {
     if (archetype == nullptr)
-        return -1;
+        return NO_ARCHETYPE_ID;
     if (m_ArchCount == m_ArchCap)
     {
-        const unsigned long newCap = m_ArchCap == 0 ? 8 : m_ArchCap * 2;
+        const unsigned long newCap = m_ArchCap == 0 ? ARCH_MAP_INITIAL_CAPACITY : m_ArchCap * 2;
         ArchMapEntry* grown =
             static_cast<ArchMapEntry*>(realloc(m_ArchEntries, newCap * sizeof(ArchMapEntry)));
         if (grown == nullptr)
-            return -1;
+            return NO_ARCHETYPE_ID;
         m_ArchEntries = grown;
         m_ArchCap = newCap;
     }
@@ -1809,8 +1870,8 @@ void CSoundManager::RefreshInstancePose(SoundInstanceNode* node)
     if (node->PlayKey->Is3d() == 0)
         return;
     node->Position = m_Position;
-    node->MinDistance = 10.0f;
-    node->MaxDistance = 500.0f;
+    node->MinDistance = DEFAULT_MIN_DISTANCE;
+    node->MaxDistance = DEFAULT_MAX_DISTANCE;
     node->PlayKey->GetPosition(&node->Position);
     node->PlayKey->GetMaxDistance(&node->MaxDistance);
     node->PlayKey->GetMinDistance(&node->MinDistance);
@@ -1923,9 +1984,9 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     const int applyHr = playKey->GetApplyMode(&applyMode);
     if (applyHr >= 0)
     {
-        if (applyMode == 0)
+        if (applyMode == APPLY_MODE_DEFERRED)
             apply = DS3D_DEFERRED;
-        else if (applyMode == 1)
+        else if (applyMode == APPLY_MODE_IMMEDIATE)
             apply = DS3D_IMMEDIATE;
         else
         {
@@ -1959,9 +2020,9 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
             if (playKey->GetSoundMode(&soundMode) >= 0)
             {
                 unsigned long dsMode = DS3DMODE_NORMAL;
-                if (soundMode == 1)
+                if (soundMode == SOUND_MODE_HEAD_RELATIVE)
                     dsMode = DS3DMODE_HEADRELATIVE;
-                else if (soundMode != 0)
+                else if (soundMode != SOUND_MODE_NORMAL)
                 {
                     Fdump(FDUMP_WARNING, __LINE__, "Invalid sound mode specified.\n");
                     dsMode = DS3DMODE_NORMAL;
@@ -1969,14 +2030,14 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
                 buffer3d->SetMode(dsMode, apply);
             }
 
-            unsigned long inside = 360;
-            unsigned long outside = 360;
+            unsigned long inside = DS3D_DEFAULTCONEANGLE;
+            unsigned long outside = DS3D_DEFAULTCONEANGLE;
             if (playKey->GetConeAngles(&inside, &outside) >= 0)
             {
-                if (inside > 360)
-                    inside = 360;
-                if (outside > 360)
-                    outside = 360;
+                if (inside > DS3D_MAXCONEANGLE)
+                    inside = DS3D_MAXCONEANGLE;
+                if (outside > DS3D_MAXCONEANGLE)
+                    outside = DS3D_MAXCONEANGLE;
                 buffer3d->SetConeAngles(inside, outside, apply);
 
                 // Zeroed vector, result ignored.
@@ -1989,11 +2050,11 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
                 // Zeroed, result ignored; NaN passes both clamps.
                 float outsideVol = 0.0f;
                 playKey->GetConeOutsideVolume(&outsideVol);
-                float scaledVol = outsideVol * 100.0f;
-                if (scaledVol < -10000.0f)
-                    scaledVol = -10000.0f;
-                else if (scaledVol > 0.0f)
-                    scaledVol = 0.0f;
+                float scaledVol = outsideVol * MILLIBELS_PER_DECIBEL;
+                if (scaledVol < (float)DSBVOLUME_MIN)
+                    scaledVol = (float)DSBVOLUME_MIN;
+                else if (scaledVol > (float)DSBVOLUME_MAX)
+                    scaledVol = (float)DSBVOLUME_MAX;
                 buffer3d->SetConeOutsideVolume((LONG)scaledVol, apply);
             }
 
@@ -2079,16 +2140,16 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     CSoundArchetype* archetype = LookupArchetype(playKey->GetArchID());
     if ((node->StatusFlags & INSTANCE_FREQUENCY) != 0)
     {
-        // Unsigned clamp to [100, 100000].
+        // Unsigned clamp to [DSBFREQUENCY_MIN, DSBFREQUENCY_MAX].
         const int rate = (int)archetype->GetSamplesPerSec();
         float pitch;
         if (playKey->GetPitch(&pitch) >= 0)
         {
             unsigned long frequency = Ftol32(PitchToMultiplier(pitch) * (double)rate);
-            if (frequency > 100000)
-                frequency = 100000;
-            else if (frequency < 100)
-                frequency = 100;
+            if (frequency > DSBFREQUENCY_MAX)
+                frequency = DSBFREQUENCY_MAX;
+            else if (frequency < DSBFREQUENCY_MIN)
+                frequency = DSBFREQUENCY_MIN;
             if (node->Buffer->SetFrequency(frequency) < 0)
             {
                 char message[0x2000];
@@ -2102,11 +2163,11 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     archetype->Release();
 
     // Computed on the FPU; NaN passes both clamps.
-    double volume = (((double)archGain + m_MasterGain) + clientAtten) * 100.0;
-    if (volume > 0.0)
-        volume = 0.0;
-    else if (volume < -10000.0)
-        volume = -10000.0;
+    double volume = (((double)archGain + m_MasterGain) + clientAtten) * MILLIBELS_PER_DECIBEL;
+    if (volume > DSBVOLUME_MAX)
+        volume = DSBVOLUME_MAX;
+    else if (volume < DSBVOLUME_MIN)
+        volume = DSBVOLUME_MIN;
     node->ForegroundVolume = (long)Ftol32(volume);
     const long wantVolume = BufferVolume(node->ForegroundVolume);
     long currentVolume = 0;
@@ -2202,7 +2263,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     }
     unsigned long samples =
         Ftol32(((double)(unsigned long long)delta *
-                (double)0.001f) *
+                (double)SECONDS_PER_MILLISECOND) *
                (double)(int)archetype->GetSamplesPerSec());
     // No zero-length loop guard.
     if (playKey->IsLooping() != 0 && samples > archetype->GetLoopEnd())
@@ -2231,7 +2292,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
         return 1;
     DWORD status = 0;
     node->Buffer->GetStatus(&status);
-    return (unsigned char)((~(unsigned char)status) & 1);
+    return (unsigned char)((~(unsigned char)status) & DSBSTATUS_PLAYING);
 }
 
 // Duplicate the shared buffer and retain the play key for the new instance.
@@ -2244,7 +2305,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     CSoundArchetype* archetype = LookupArchetype(archID);
     if (archetype == nullptr)
     {
-        if (archID != -1)
+        if (archID != NO_ARCHETYPE_ID)
             Fdump(FDUMP_WARNING, __LINE__,
                   FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n",
                                     archID));
@@ -2322,8 +2383,8 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         return node;
 
     node->Position = m_Position;
-    node->MinDistance = 10.0f;
-    node->MaxDistance = 500.0f;
+    node->MinDistance = DEFAULT_MIN_DISTANCE;
+    node->MaxDistance = DEFAULT_MAX_DISTANCE;
     playKey->GetPosition(&node->Position);
     playKey->GetMaxDistance(&node->MaxDistance);
     playKey->GetMinDistance(&node->MinDistance);
@@ -2358,7 +2419,7 @@ int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCou
     {
         archetype->Release();
         FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
-        return -1;
+        return NO_ARCHETYPE_ID;
     }
     return InsertArchetype(archetype);
 }
@@ -2381,7 +2442,7 @@ int DACOM_API CSoundManager::CreateArchetypeFromSource(void* source, unsigned lo
     {
         archetype->Release();
         FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
-        return -1;
+        return NO_ARCHETYPE_ID;
     }
     return InsertArchetype(archetype);
 }
@@ -2396,7 +2457,7 @@ int DACOM_API CSoundManager::CreateArchetypeFromWav(IDAComponent* fileSystem,
     {
         archetype->Release();
         FdumpCouldntCreateArchetype(__LINE__, (int)m_NextArchID);
-        return -1;
+        return NO_ARCHETYPE_ID;
     }
     return InsertArchetype(archetype);
 }
@@ -2404,7 +2465,8 @@ int DACOM_API CSoundManager::CreateArchetypeFromWav(IDAComponent* fileSystem,
 // Retail: 0x06ee3150
 Genresult DACOM_API CSoundManager::DestroyArchetype(int id)
 {
-    // Map find, then erase. A null value fails only after the erase. No lookup AddRef/Release pair; the id -1 is never a key.
+    // Map find, then erase. A null value fails only after the erase. No lookup AddRef/Release
+    // pair; NO_ARCHETYPE_ID is never a key.
     unsigned long index = 0;
     while (index < m_ArchCount && m_ArchEntries[index].ID != id)
         ++index;
@@ -2686,8 +2748,8 @@ Genresult CSoundManager::CreateDirectSound()
         if (mix < caps.dwFreeHwMixingAllBuffers)
             mix = caps.dwFreeHwMixingAllBuffers;
         m_MaxChannels = mix;
-        if (m_MaxChannels < 8)
-            m_MaxChannels = 8;
+        if (m_MaxChannels < MIN_HW_MAX_CHANNELS)
+            m_MaxChannels = MIN_HW_MAX_CHANNELS;
     }
 
     DSBUFFERDESC primaryDesc = {};
@@ -2719,7 +2781,7 @@ Genresult CSoundManager::CreateDirectSound()
             DSBUFFERDESC probe = {};
             probe.dwSize = sizeof(probe);
             probe.dwFlags = DSBCAPS_LOCHARDWARE;
-            probe.dwBufferBytes = 4;
+            probe.dwBufferBytes = DSBSIZE_MIN;
             probe.lpwfxFormat = &fmt;
             IDirectSoundBuffer* probeBuf = nullptr;
             if (m_DirectSound->CreateSoundBuffer(&probe, &probeBuf, nullptr) >= 0)
@@ -2732,7 +2794,7 @@ Genresult CSoundManager::CreateDirectSound()
             DSBUFFERDESC probe = {};
             probe.dwSize = sizeof(probe);
             probe.dwFlags = DSBCAPS_LOCHARDWARE | DSBCAPS_CTRL3D;
-            probe.dwBufferBytes = 4;
+            probe.dwBufferBytes = DSBSIZE_MIN;
             probe.lpwfxFormat = &fmt;
             IDirectSoundBuffer* probeBuf = nullptr;
             if (m_DirectSound->CreateSoundBuffer(&probe, &probeBuf, nullptr) >= 0)
@@ -2795,10 +2857,10 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
         value = m_Flags & SOUND_FLAG_EAX;
-        void* audio = ini->OpenSection("AudioProperties", 3);
+        void* audio = ini->OpenSection("AudioProperties", IProfileParser::OPEN_SECTION_FLAGS);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "useEAX", s_INIIntBuffer, 0x400) != 0)
+            if (ini->GetString(audio, "useEAX", s_INIIntBuffer, INI_VALUE_CAPACITY) != 0)
                 value = ParseINIUnsigned(s_INIIntBuffer);
             ini->CloseSection(audio);
         }
@@ -2815,10 +2877,10 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
         value = 0;
-        void* audio = ini->OpenSection("AudioProperties", 3);
+        void* audio = ini->OpenSection("AudioProperties", IProfileParser::OPEN_SECTION_FLAGS);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbBaseEnvironment", s_INIIntBuffer, 0x400) != 0)
+            if (ini->GetString(audio, "reverbBaseEnvironment", s_INIIntBuffer, INI_VALUE_CAPACITY) != 0)
                 value = ParseINIUnsigned(s_INIIntBuffer);
             ini->CloseSection(audio);
         }
@@ -2831,10 +2893,10 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
         floatValue = 0.0f;
-        void* audio = ini->OpenSection("AudioProperties", 3);
+        void* audio = ini->OpenSection("AudioProperties", IProfileParser::OPEN_SECTION_FLAGS);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbMasterVolume", s_INIFloatBuffer, 0x400) != 0)
+            if (ini->GetString(audio, "reverbMasterVolume", s_INIFloatBuffer, INI_VALUE_CAPACITY) != 0)
                 floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
@@ -2847,10 +2909,10 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
         floatValue = 0.1f;
-        void* audio = ini->OpenSection("AudioProperties", 3);
+        void* audio = ini->OpenSection("AudioProperties", IProfileParser::OPEN_SECTION_FLAGS);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbDecayTime", s_INIFloatBuffer, 0x400) != 0)
+            if (ini->GetString(audio, "reverbDecayTime", s_INIFloatBuffer, INI_VALUE_CAPACITY) != 0)
                 floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
@@ -2863,10 +2925,10 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
         floatValue = 1.0f;
-        void* audio = ini->OpenSection("AudioProperties", 3);
+        void* audio = ini->OpenSection("AudioProperties", IProfileParser::OPEN_SECTION_FLAGS);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbDamping", s_INIFloatBuffer, 0x400) != 0)
+            if (ini->GetString(audio, "reverbDamping", s_INIFloatBuffer, INI_VALUE_CAPACITY) != 0)
                 floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
@@ -2879,10 +2941,10 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
         floatValue = 0.0f;
-        void* audio = ini->OpenSection("AudioProperties", 3);
+        void* audio = ini->OpenSection("AudioProperties", IProfileParser::OPEN_SECTION_FLAGS);
         if (audio != nullptr)
         {
-            if (ini->GetString(audio, "reverbMix", s_INIFloatBuffer, 0x400) != 0)
+            if (ini->GetString(audio, "reverbMix", s_INIFloatBuffer, INI_VALUE_CAPACITY) != 0)
                 floatValue = ParseINIFloat(s_INIFloatBuffer);
             ini->CloseSection(audio);
         }
@@ -2895,12 +2957,12 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
-        strncpy(m_DeviceIDString, DEFAULT_DEVICE_ID, 0x28);
-        void* section = ini->OpenSection("SoundManager", 3);
+        strncpy(m_DeviceIDString, DEFAULT_DEVICE_ID, sizeof(m_DeviceIDString));
+        void* section = ini->OpenSection("SoundManager", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "deviceID", s_INIStringBuffer, 0x400) != 0)
-                strncpy(m_DeviceIDString, s_INIStringBuffer, 0x28);
+            if (ini->GetString(section, "deviceID", s_INIStringBuffer, INI_VALUE_CAPACITY) != 0)
+                strncpy(m_DeviceIDString, s_INIStringBuffer, sizeof(m_DeviceIDString));
             ini->CloseSection(section);
         }
     }
@@ -2920,15 +2982,15 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     // The buffer is filled with the default name up front, so it is defined when no parser is
     // obtained.
     char algBuf[0x20];
-    strncpy(algBuf, algName, 0x20);
+    strncpy(algBuf, algName, sizeof(algBuf));
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
-        void* section = ini->OpenSection("SoundManager", 3);
+        void* section = ini->OpenSection("SoundManager", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "3D_SW_Algorithm", s_INIStringBuffer, 0x400) != 0)
-                strncpy(algBuf, s_INIStringBuffer, 0x20);
+            if (ini->GetString(section, "3D_SW_Algorithm", s_INIStringBuffer, INI_VALUE_CAPACITY) != 0)
+                strncpy(algBuf, s_INIStringBuffer, sizeof(algBuf));
             ini->CloseSection(section);
         }
     }
@@ -2970,10 +3032,10 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
         value = m_Flags & SOUND_FLAG_NO_HW;
-        void* section = ini->OpenSection("SoundManager", 3);
+        void* section = ini->OpenSection("SoundManager", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "useNoHW", s_INIIntBuffer, 0x400) != 0)
+            if (ini->GetString(section, "useNoHW", s_INIIntBuffer, INI_VALUE_CAPACITY) != 0)
                 value = ParseINIUnsigned(s_INIIntBuffer);
             ini->CloseSection(section);
         }
@@ -3009,17 +3071,18 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     }
 
     // Presence probe of speakerConfiguration into s_INISpeakerBuffer; only when the key exists is
-    // it read through ReadProfileInt (default 2) and applied after the device is up.
+    // it read through ReadProfileInt (default DEFAULT_SPEAKER_CONFIG) and applied after the device
+    // is up.
     unsigned char speakerKey = 0;
     unsigned long speakerValue = 0;
     int speakerFound = -1;
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
-        void* section = ini->OpenSection("SoundManager", 3);
+        void* section = ini->OpenSection("SoundManager", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
-            if (ini->GetString(section, "speakerConfiguration", s_INISpeakerBuffer, 0x400) != 0)
+            if (ini->GetString(section, "speakerConfiguration", s_INISpeakerBuffer, INI_VALUE_CAPACITY) != 0)
                 speakerFound = 0;
             ini->CloseSection(section);
         }
@@ -3027,7 +3090,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     ReleaseComPtr(&local);
     if (speakerFound >= 0)
     {
-        ReadProfileInt(dacom, cached, "SoundManager", "speakerConfiguration", 2, &value);
+        ReadProfileInt(dacom, cached, "SoundManager", "speakerConfiguration", DEFAULT_SPEAKER_CONFIG, &value);
         speakerKey = 1;
         speakerValue = value;
     }
@@ -3068,8 +3131,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     s_DisplayExtraDebug = value;
 
     // The 32-bit product is converted as unsigned.
-    ReadProfileInt(dacom, cached, "SoundManager", "max3DPan", 100, &value);
-    m_Max3DPan = (float)(unsigned long long)(value * 100);
+    ReadProfileInt(dacom, cached, "SoundManager", "max3DPan", DEFAULT_MAX_3D_PAN_PERCENT, &value);
+    m_Max3DPan = (float)(unsigned long long)(value * PAN_UNITS_PER_PERCENT);
 
     if (CreateDirectSound() < 0)
         return GR_GENERIC;
@@ -3552,10 +3615,17 @@ unsigned long DACOM_API CSoundManager::GetArchetypeReady(void* id)
     return ready;
 }
 
+// The record GetInstanceStatus fills; ISoundManagerStatus::GetInstanceStatus passes it as void*.
+struct SoundInstanceStatus
+{
+    unsigned long PlayKey;
+    unsigned long StatusFlags;
+    unsigned long DsCapsFlags;
+};
+
 // Retail: 0x06ee3620
 Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, void* out)
 {
-    // out receives the play key, StatusFlags and DsCapsFlags.
     if (index < 0 || (unsigned long)index >= s_InstanceCount)
         return GR_GENERIC;
     SoundInstanceNode* node = s_InstanceSentinel.Next;
@@ -3565,10 +3635,10 @@ Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, void* out)
         --remain;
         node = node->Next;
     }
-    unsigned long* dwords = static_cast<unsigned long*>(out);
-    dwords[0] = reinterpret_cast<unsigned long>(node->PlayKey);
-    dwords[1] = node->StatusFlags;
-    dwords[2] = node->DsCapsFlags;
+    SoundInstanceStatus* status = static_cast<SoundInstanceStatus*>(out);
+    status->PlayKey = reinterpret_cast<unsigned long>(node->PlayKey);
+    status->StatusFlags = node->StatusFlags;
+    status->DsCapsFlags = node->DsCapsFlags;
     return GR_OK;
 }
 

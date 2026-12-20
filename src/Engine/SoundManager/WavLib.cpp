@@ -26,6 +26,11 @@ namespace
     // WavLibLoad loads files (SoundManagerSetLoadWaves).
     bool s_LoadWaves = true;
 
+    // The output buffer of an ACM decode is this much larger than acmStreamSize's estimate.
+    constexpr DWORD ACM_DECODE_SLACK_BYTES = 0x2000;
+    // A sample count of a 'fact' or 'trim' chunk that is absent.
+    constexpr unsigned long NO_SAMPLE_COUNT = 0xFFFFFFFF;
+
     void FdumpWavLib(unsigned int flags, int line, const char* message)
     {
         FdumpAt((int)flags, __FILE__, line, message);
@@ -63,7 +68,7 @@ namespace
     struct WavLibMap
     {
         IFileSystem* FileSystem;
-        int Handle;
+        unsigned int Handle;
         const unsigned char* View;
         unsigned long Size;
         unsigned long Cursor;
@@ -71,17 +76,17 @@ namespace
         // Retail: 0x06ee8c00
         ~WavLibMap()
         {
-            if (Handle != -1 && FileSystem != nullptr)
+            if (Handle != NO_FILE_HANDLE && FileSystem != nullptr)
             {
                 FileSystem->CloseFile((unsigned long)Handle);
-                Handle = -1;
+                Handle = NO_FILE_HANDLE;
             }
         }
 
         // Retail: 0x06ee8c30
         const unsigned char* Range(unsigned long offset, unsigned long length) const
         {
-            if (Handle == -1)
+            if (Handle == NO_FILE_HANDLE)
                 return nullptr;
             if (offset + length > Size)
                 return nullptr;
@@ -104,7 +109,7 @@ namespace
         dst.wFormatTag = WAVE_FORMAT_PCM;
         unsigned char ok = 0;
         HACMSTREAM acm = nullptr;
-        if (acmFormatSuggest(s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, 0x12,
+        if (acmFormatSuggest(s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, sizeof(dst),
                              ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
             return 0;
         if (acmStreamOpen(&acm, s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, nullptr, 0, 0,
@@ -118,7 +123,7 @@ namespace
         header.cbDstLength = 0;
         if (acmStreamSize(acm, header.cbSrcLength, &header.cbDstLength, ACM_STREAMSIZEF_SOURCE) == 0)
         {
-            header.cbDstLength += 0x2000;
+            header.cbDstLength += ACM_DECODE_SLACK_BYTES;
             header.cbDstLengthUsed = 0;
             header.pbSrc = const_cast<unsigned char*>(data);
             header.pbDst = static_cast<unsigned char*>(malloc(header.cbDstLength));
@@ -155,11 +160,11 @@ namespace
                         if (used > cap)
                             used = cap;
                     }
-                    unsigned short fmt8[4];
-                    fmt8[0] = dst.nChannels;
-                    fmt8[1] = (unsigned short)(dst.wBitsPerSample >> 3);
-                    fmt8[2] = (unsigned short)dst.nSamplesPerSec;
-                    fmt8[3] = (unsigned short)(fmt8[1] * fmt8[0]);
+                    unsigned short fmt8[FMT8_WORDS];
+                    fmt8[FMT8_CHANNELS] = dst.nChannels;
+                    fmt8[FMT8_BYTES_PER_SAMPLE] = (unsigned short)(dst.wBitsPerSample >> 3);
+                    fmt8[FMT8_SAMPLES_PER_SEC] = (unsigned short)dst.nSamplesPerSec;
+                    fmt8[FMT8_BLOCK_ALIGN] = (unsigned short)(fmt8[FMT8_BYTES_PER_SAMPLE] * fmt8[FMT8_CHANNELS]);
                     ok = sink->Consume(fmt8, pcm, used);
                 }
             }
@@ -194,14 +199,14 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
 {
     WavLibMap map;
     map.FileSystem = fileSystem;
-    map.Handle = -1;
+    map.Handle = NO_FILE_HANDLE;
     map.View = nullptr;
     map.Size = 0;
     map.Cursor = 0;
     if (fileSystem == nullptr || !s_LoadWaves)
         return 0;
-    map.Handle = fileSystem->CreateMapping(0, 0, PAGE_READONLY, 0, 0, 0);
-    if (map.Handle == -1)
+    map.Handle = (unsigned int)fileSystem->CreateMapping(0, 0, PAGE_READONLY, 0, 0, 0);
+    if (map.Handle == NO_FILE_HANDLE)
         return 0;
     map.View = reinterpret_cast<const unsigned char*>((uintptr_t)(unsigned int)(
         fileSystem->MapFileView((unsigned long)map.Handle, FILE_MAP_READ, 0, 0, 0)));
@@ -209,10 +214,10 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     map.Cursor = 0;
     if (map.View == nullptr)
         return 0;
-    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(map.Range(0, 0xC));
+    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(map.Range(0, sizeof(RIFFLIST)));
     if (riff == nullptr)
         return 0;
-    map.Cursor += 0xC;
+    map.Cursor += sizeof(RIFFLIST);
     if (riff->fcc != mmioFOURCC('R', 'I', 'F', 'F') ||
         riff->fccListType != mmioFOURCC('W', 'A', 'V', 'E'))
         return 0;
@@ -223,10 +228,10 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
     const RIFFCHUNK* dataChunk = nullptr;
     for (;;)
     {
-        const RIFFCHUNK* chunk = reinterpret_cast<const RIFFCHUNK*>(map.Range(map.Cursor, 8));
+        const RIFFCHUNK* chunk = reinterpret_cast<const RIFFCHUNK*>(map.Range(map.Cursor, sizeof(RIFFCHUNK)));
         if (chunk == nullptr)
             break;
-        map.Cursor += 8;
+        map.Cursor += sizeof(RIFFCHUNK);
         const unsigned long id = chunk->fcc;
         if (id == mmioFOURCC('f', 'a', 'c', 't'))
             factChunk = reinterpret_cast<const RiffDwordChunk*>(chunk);
@@ -248,21 +253,22 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
         return 0;
     const WAVEFORMATEX* format = reinterpret_cast<const WAVEFORMATEX*>(fmtChunk + 1);
     const unsigned short tag = format->wFormatTag;
-    if (fmtChunk->cb < (tag == WAVE_FORMAT_PCM ? 0xEu : 0x12u))
+    // A PCM 'fmt ' chunk holds at least a WAVEFORMAT, any other at least a WAVEFORMATEX.
+    if (fmtChunk->cb < (tag == WAVE_FORMAT_PCM ? sizeof(WAVEFORMAT) : sizeof(WAVEFORMATEX)))
         return 0;
-    unsigned long factSamples = 0xFFFFFFFF;
-    if (factChunk != nullptr && factChunk->Header.cb >= 4)
+    unsigned long factSamples = NO_SAMPLE_COUNT;
+    if (factChunk != nullptr && factChunk->Header.cb >= sizeof(factChunk->Value))
         factSamples = factChunk->Value;
-    unsigned long trimSamples = 0xFFFFFFFF;
-    if (trimChunk != nullptr && trimChunk->Header.cb == 4)
+    unsigned long trimSamples = NO_SAMPLE_COUNT;
+    if (trimChunk != nullptr && trimChunk->Header.cb == sizeof(trimChunk->Value))
         trimSamples = trimChunk->Value;
     const unsigned char* samples = reinterpret_cast<const unsigned char*>(dataChunk + 1);
     if (tag != WAVE_FORMAT_PCM)
         return WavLibAcmDecode(format, samples, dataChunk->cb, trimSamples, factSamples, sink);
-    unsigned short fmt8[4];
-    fmt8[0] = format->nChannels;
-    fmt8[1] = (unsigned short)(format->wBitsPerSample >> 3);
-    fmt8[2] = (unsigned short)format->nSamplesPerSec;
-    fmt8[3] = (unsigned short)(fmt8[1] * fmt8[0]);
+    unsigned short fmt8[FMT8_WORDS];
+    fmt8[FMT8_CHANNELS] = format->nChannels;
+    fmt8[FMT8_BYTES_PER_SAMPLE] = (unsigned short)(format->wBitsPerSample >> 3);
+    fmt8[FMT8_SAMPLES_PER_SEC] = (unsigned short)format->nSamplesPerSec;
+    fmt8[FMT8_BLOCK_ALIGN] = (unsigned short)(fmt8[FMT8_BYTES_PER_SAMPLE] * fmt8[FMT8_CHANNELS]);
     return sink->Consume(fmt8, samples, dataChunk->cb);
 }
