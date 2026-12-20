@@ -101,9 +101,10 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     if (fs->OpenNode("Face_groups") == 0)
         return false;
 
+    // A negative count counts as none.
     int count = 0;
     int value = 0;
-    if (ReadUtfNode(fs, "Count", &value, sizeof(value)))
+    if (ReadUtfNode(fs, "Count", &value, sizeof(value)) && value > 0)
         count = value;
     m_FaceGroups.resize((size_t)count);
 
