@@ -1515,6 +1515,19 @@ void CIkEvent::StepJoints(int jointIters, const float* delta, Vector* jointStep)
         s_IkNewPos[joint + 1].z = (float)((double)arm.z + (double)s_IkNewPos[joint].z);
         joint += 1;
     }
+
+    // A position-only SolveDls leaves the last joint's rotation out, but its trial end position
+    // is still needed: the last joint moves with the step of the joint above it. The original
+    // reads s_IkNewPos[m_JointCount] here as an earlier solve left it.
+    if (jointIters < m_JointCount)
+    {
+        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[jointIters]);
+        Vector arm;
+        IkMathTransform(&arm, &s_IkNewRot[jointIters], &bone->ParentPos);
+        s_IkNewPos[jointIters + 1].x = (float)((double)arm.x + (double)s_IkNewPos[jointIters].x);
+        s_IkNewPos[jointIters + 1].y = (float)((double)arm.y + (double)s_IkNewPos[jointIters].y);
+        s_IkNewPos[jointIters + 1].z = (float)((double)arm.z + (double)s_IkNewPos[jointIters].z);
+    }
 }
 
 // Helpers local to this file.
