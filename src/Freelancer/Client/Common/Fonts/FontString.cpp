@@ -44,6 +44,15 @@ namespace
 // The 800-pixel reference width: a wider surface draws shadows and number glyphs at scale 2.
 int const REFERENCE_SURFACE_WIDTH = 800;
 
+// The offset that puts texel centres on pixel centres (Direct3D 9).
+double const HALF_PIXEL_OFFSET = 0.5;
+
+// SetScale treats a nearer view depth as 1.
+float const MIN_VIEW_DEPTH = 0.001f;
+
+// CNumberStringChild::Printf formats into this many bytes.
+int const NUMBER_TEXT_CAPACITY = 0x20;
+
 // Text and numbers share the same screen-quad colour conversion.
 unsigned NumberPackColor(unsigned char alpha, unsigned source);
 
@@ -345,7 +354,7 @@ CFontStringChild::CFontStringChild()
     , m_CachedW(0)
     , m_CachedH(0)
     , m_LayoutGen(0)
-    , m_Color(0xff080808)
+    , m_Color(FONT_SHADOW_COLOR)
     , m_Shadow(1)
 {
 }
@@ -463,7 +472,7 @@ int* CFontStringChild::GetSize(int* outWH)
         {
             // The text pointer goes as it is (CFontImp measures a null string as 0 x 0).
             int measure[2];
-            m_Font->MeasureString(measure, m_Text, -1);
+            m_Font->MeasureString(measure, m_Text, FONT_LENGTH_TO_NUL);
             if (measure[0] != m_CachedW || measure[1] != m_CachedH)
             {
                 FreeGlyphList();
@@ -550,9 +559,9 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
         {
             // The offsets are read unsigned.
             float const x0 = (float)(
-                (double)(unsigned)col->SrcX + originX - 0.5);
+                (double)(unsigned)col->SrcX + originX - HALF_PIXEL_OFFSET);
             float const y0 = (float)(
-                (double)(unsigned)col->SrcY + originY - 0.5);
+                (double)(unsigned)col->SrcY + originY - HALF_PIXEL_OFFSET);
             // Divided by the signed page size.
             float u0 = 0.0f;
             float v0 = 0.0f;
@@ -652,7 +661,7 @@ void FontString::Construct()
 {
     m_Text = nullptr;
     m_Capacity = 0;
-    m_MaxLines = 0x7fff;
+    m_MaxLines = FONT_NO_LINE_LIMIT;
     m_ChildBegin = nullptr;
     m_ChildEnd = nullptr;
     m_ChildCap = nullptr;
@@ -660,7 +669,7 @@ void FontString::Construct()
     m_ExtentW = 0;
     m_ExtentH = 0;
     m_LayoutGen = 0;
-    m_ScaleKey = 0x7fff;
+    m_ScaleKey = FONT_NO_SCALE_KEY;
     m_MultiLine = 0;
 }
 
@@ -817,7 +826,7 @@ void FontString::SetScale(float worldSize, float viewDepth)
     // XScale and ZNear come from the Win3D scene camera.
     CSpaceCamera const* const cam = Win3DGetCamera();
     float depth = std::fabs(viewDepth);
-    if (depth < 0.001f)
+    if (depth < MIN_VIEW_DEPTH)
     {
         depth = 1.0f;
     }
@@ -947,7 +956,7 @@ void FontString::Rebuild()
     else
     {
         // IFont::ProbeString: anything that fits gives one line with the whole text.
-        if (FontIface->ProbeString(m_ScaleKey, text, -1) > 0)
+        if (FontIface->ProbeString(m_ScaleKey, text, FONT_LENGTH_TO_NUL) > 0)
         {
             lineCount = 1;
             EnsureChild(0, FONT_CHILD_TEXT)->SetText(this->m_Text);
@@ -1198,7 +1207,7 @@ void AssignWideCount(wchar_t*& text, unsigned& capacity, wchar_t const* source, 
         }
         return;
     }
-    if (len == 0xffffffff)
+    if (len == WIDE_LENGTH_TO_NUL)
     {
         len = (unsigned)wcslen(source);
     }
@@ -1391,7 +1400,7 @@ CNumberStringChild::CNumberStringChild()
     , m_GlyphEnd(nullptr)
     , m_Font(nullptr)
     , m_RefCount(1)
-    , m_Color(0xff080808)
+    , m_Color(FONT_SHADOW_COLOR)
     , m_Shadow(0)
     , m_LayoutGen(0)
     , m_Width(0)
@@ -1560,14 +1569,14 @@ void CNumberStringChild::FormatInt(int value, char suffix)
 // Retail: 0x00414db0
 void CNumberStringChild::Printf(char const* format, ...)
 {
-    // _vsnprintf into a 0x20-byte local, with one more byte kept for a NUL, so output that does
+    // _vsnprintf into the capacity, with one more byte kept for a NUL, so output that does
     // not fit stays terminated (the original read past the buffer then).
-    char buffer[0x21];
+    char buffer[NUMBER_TEXT_CAPACITY + 1];
     va_list args;
     va_start(args, format);
-    int const count = MsvcrtNumericVsnprintf(buffer, 0x20, format, args);
+    int const count = MsvcrtNumericVsnprintf(buffer, NUMBER_TEXT_CAPACITY, format, args);
     va_end(args);
-    buffer[0x20] = '\0';
+    buffer[NUMBER_TEXT_CAPACITY] = '\0';
 
     // reserve(count); the old bytes are copied one by one.
     unsigned const capacity =
@@ -1657,8 +1666,8 @@ void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
     float const scale = (float)scaleInt;
     // The half-pixel offset is a double.
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
-    float const x0 = (float)(std::floor((double)org->x) - 0.5);
-    float const y0 = (float)(std::floor((double)org->y) - 0.5);
+    float const x0 = (float)(std::floor((double)org->x) - HALF_PIXEL_OFFSET);
+    float const y0 = (float)(std::floor((double)org->y) - HALF_PIXEL_OFFSET);
     // The records below carry their own UVs, so the frame's rectangle is zero.
     TextureFrame const frame = {(unsigned long)reinterpret_cast<uintptr_t>(page->Texture), 0.0f,
                                 0.0f, 0.0f, 0.0f};

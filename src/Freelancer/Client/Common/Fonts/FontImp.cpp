@@ -38,6 +38,14 @@ float const PANGRAM_WIDTH_SCALE = 0.00125f;
 int const REFERENCE_SURFACE_WIDTH = 800;
 double const REFERENCE_SURFACE_HEIGHT = 600.0;
 
+// The autoscale searches stop once the pangram ratio is this close to the target.
+double const PANGRAM_RATIO_TOLERANCE = 0.001;
+// The shrinking search stops at this pixel height.
+int const MIN_SEARCH_HEIGHT = 4;
+
+// Windows NT 4.0's major version; later versions measure the whole string in one call.
+DWORD const NT4_MAJOR_VERSION = 4;
+
 // The font list. At exit every font left in it is destroyed.
 std::list<CFontImp> s_FontList;
 
@@ -140,7 +148,7 @@ double CFontImp::MeasurePangramRatio(int height, int width)
     // The measured width is read unsigned.
     Realize(height);
     int extent[2];
-    MeasureString(extent, PANGRAM, -1);
+    MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
     return (double)(unsigned)extent[0] / (double)width;
 }
 
@@ -154,7 +162,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
     int delta = 0;
     Realize(startHeight);
     int extent[2];
-    MeasureString(extent, PANGRAM, -1);
+    MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
     // The width becomes a float once, every ratio divides by it.
     float const widthF = (float)screenW;
     double ratio = (double)(unsigned)extent[0] / widthF;
@@ -165,7 +173,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
         step = 1;
     }
     // The tolerance is a double.
-    if (!(std::fabs(ratio - target) > 0.001))
+    if (!(std::fabs(ratio - target) > PANGRAM_RATIO_TOLERANCE))
         return delta;
 
     for (;;)
@@ -176,7 +184,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
             break;
         }
         Realize(startHeight + step + delta);
-        MeasureString(extent, PANGRAM, -1);
+        MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
         ratio = (double)(unsigned)extent[0] / widthF;
         if (step > 0)
         {
@@ -189,18 +197,19 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
         }
         else
         {
-            // Shrinking -- take the step, then stop at or below the target or height 4.
+            // Shrinking -- take the step, then stop at or below the target or the minimum
+            // height.
             delta += step;
             if (ratio <= target)
             {
                 break;
             }
-            if (startHeight + delta <= 4)
+            if (startHeight + delta <= MIN_SEARCH_HEIGHT)
             {
                 break;
             }
         }
-        if (!(std::fabs(ratio - target) > 0.001))
+        if (!(std::fabs(ratio - target) > PANGRAM_RATIO_TOLERANCE))
         {
             break;
         }
@@ -268,7 +277,7 @@ int CFontImp::ComputeScaleDelta()
     int const oldHeight = m_RealizedHeight;
     Realize((int)std::floor((double)m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5));
     int extent[2];
-    MeasureString(extent, PANGRAM, -1);
+    MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
     float const target = (float)((double)(unsigned)extent[0] *
                                             (double)PANGRAM_WIDTH_SCALE);
     int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
@@ -445,7 +454,7 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
     {
         HDC const selectedDc = m_Dc;
         HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
-        if (len == -1)
+        if (len == FONT_LENGTH_TO_NUL)
         {
             len = (int)wcslen(text);
         }
@@ -462,7 +471,7 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
 #pragma warning(pop)
             if (versionFlag)
             {
-                s_FontWholeStringExtent = version.dwMajorVersion > 4;
+                s_FontWholeStringExtent = version.dwMajorVersion > NT4_MAJOR_VERSION;
             }
             else
             {
@@ -516,7 +525,7 @@ int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
     int count = 0;
     unsigned sum = 0;
     unsigned index = 0;
-    if (len == -1)
+    if (len == FONT_LENGTH_TO_NUL)
     {
         len = (int)wcslen(text);
     }
@@ -557,7 +566,7 @@ int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
 
     HDC const selectedDc = m_Dc;
     HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
-    if (len == -1)
+    if (len == FONT_LENGTH_TO_NUL)
     {
         len = (int)wcslen(text);
     }

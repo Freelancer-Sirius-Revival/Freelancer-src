@@ -13,6 +13,13 @@
 #include <string.h>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // The number of standard fonts SetStandardFont takes.
+    const unsigned int STANDARD_FONT_COUNT = 0x20;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -101,7 +108,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
                 desc.Italic = 0;
                 desc.Underline = 0;
                 // The index compare is unsigned.
-                if (index < 0x20)
+                if (index < STANDARD_FONT_COUNT)
                     SetStandardFont((int)index, desc);
             } while (reader.ReadValue());
             (void)faceLength;
@@ -125,7 +132,8 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
                     unsigned char const font = (unsigned char)reader.GetValueInt(0);
                     unsigned char const flags = (unsigned char)packed;
                     unsigned char const newFlags =
-                        (unsigned char)((font << 3) ^ (flags & TEXT_ATTR_STYLE_MASK));
+                        (unsigned char)((font << TEXT_ATTR_FONT_SHIFT) ^
+                                        (flags & TEXT_ATTR_STYLE_MASK));
                     packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
                     mask |= TEXT_ATTR_FONT_MASK;
                 }
@@ -161,7 +169,9 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
                     unsigned int const red = (unsigned char)reader.GetValueInt(0);
                     unsigned int const green = (unsigned char)reader.GetValueInt(1);
                     unsigned int const blue = (unsigned char)reader.GetValueInt(2);
-                    packed = (packed & 0xff) | (red << 8) | (green << 16) | (blue << 24);
+                    packed = (packed & (TEXT_ATTR_STYLE_MASK | TEXT_ATTR_FONT_MASK)) |
+                             (red << TEXT_ATTR_RED_SHIFT) | (green << TEXT_ATTR_GREEN_SHIFT) |
+                             (blue << TEXT_ATTR_BLUE_SHIFT);
                     mask |= TEXT_ATTR_COLOR_MASK;
                 }
                 else if (reader.IsValue("justify"))

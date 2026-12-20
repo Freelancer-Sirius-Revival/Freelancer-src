@@ -23,6 +23,9 @@ enum FontAlign : unsigned
     FONT_ALIGN_END = 2,    // right, or bottom
 };
 
+// The len of MeasureString, ProbeString and GetCharWidths that measures up to the terminator.
+const int FONT_LENGTH_TO_NUL = -1;
+
 class IFont
 {
 public:
@@ -51,10 +54,10 @@ public:
     // Measure a string: outWH[0] = width, outWH[1] = height.
     virtual void MeasureString(int* outWH, wchar_t const* text, int len) = 0;
     // The ratio-target autoscale prelude, then the number of leading characters whose summed
-    // GetCharWidthW stays within maxWidth (len == -1: wcslen).
+    // GetCharWidthW stays within maxWidth (len == FONT_LENGTH_TO_NUL: wcslen).
     virtual int ProbeString(int maxWidth, wchar_t const* text, int len) = 0;
     // The ratio-target autoscale prelude, then GetCharWidthW for each of len characters
-    // (len == -1: wcslen) into outWidths[i]; returns the sum.
+    // (len == FONT_LENGTH_TO_NUL: wcslen) into outWidths[i]; returns the sum.
     virtual int GetCharWidths(wchar_t const* text, int len, int* outWidths) = 0;
 };
 

@@ -27,6 +27,9 @@ namespace
 {
 // Shared GDI scratch for glyph upload.
 int const ATLAS_SIDE = 256;
+
+// The alpha bit of a 16-bit 5/5/5/1 pixel.
+unsigned const PIXEL_1555_ALPHA = 0x8000u;
 HBITMAP s_AtlasBitmap = nullptr;
 HGDIOBJ s_AtlasPrevObj = nullptr;
 unsigned short* s_AtlasBits = nullptr;
@@ -434,9 +437,9 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 SelectObject(s_AtlasDc, s_AtlasBitmap);
                 unsigned short const* source = s_AtlasBits;
 
-                // Only the format is seeded, with PixelFormatFromD3D(0).
+                // Only the format is seeded, with PixelFormatFromD3D(D3DFMT_UNKNOWN).
                 RpLockedSurface lockOut;
-                lockOut.Format = PixelFormatFromD3D(0);
+                lockOut.Format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
                 IRenderPipeline* const pipeline =
                     DALib::g_Pipeline;
                 if (pipeline->LockTexture(page->Texture, 0, &lockOut) != GR_OK)
@@ -448,7 +451,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 }
                 else
                 {
-                    // Bit 15 (alpha) set on every non-zero pixel.
+                    // The alpha bit set on every non-zero pixel.
                     unsigned long const pitch = (unsigned long)lockOut.Pitch;
                     unsigned char* destRow = static_cast<unsigned char*>(lockOut.Bits);
                     for (unsigned rowsLeft = tileH; rowsLeft != 0; --rowsLeft)
@@ -458,7 +461,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                         {
                             unsigned short const pixel = source[col];
                             dest[col] = (unsigned short)(
-                                ((pixel != 0) ? 0x8000u : 0u) | pixel);
+                                ((pixel != 0) ? PIXEL_1555_ALPHA : 0u) | pixel);
                         }
                         source += s_AtlasMaxW;
                         destRow += pitch;

@@ -15,6 +15,16 @@
 
 #include <stddef.h>
 
+// The len of HUDWideText::Assign that copies up to the terminator.
+const unsigned WIDE_LENGTH_TO_NUL = 0xffffffff;
+
+// The shadow colour of both child kinds (opaque, dark grey).
+const unsigned FONT_SHADOW_COLOR = 0xff080808;
+
+// FontString::m_MaxLines without a line limit and m_ScaleKey before the first SetScale.
+const int FONT_NO_LINE_LIMIT = 0x7fff;
+const int FONT_NO_SCALE_KEY = 0x7fff;
+
 // The two-word heap wide string the caption builders fill: text and capacity in wide chars
 // (terminator included), the head FontString and the HUD_Status caption share, and the
 // low-machine warning text of InitializeEngine. The owner frees Text; the builders only grow it
@@ -36,7 +46,7 @@ struct HUDWideText
     void Free();
 
     // A null source clears a non-empty Text; otherwise len
-    // (0xffffffff: wcslen) characters copied after growing the buffer to len + 1, and [len] = 0.
+    // (WIDE_LENGTH_TO_NUL: wcslen) characters copied after growing the buffer to len + 1, and [len] = 0.
     void Assign(wchar_t const* source, unsigned len);
 };
 
@@ -126,7 +136,7 @@ private:
     int m_CachedW;
     int m_CachedH;
     int m_LayoutGen;     // vs g_FontLayoutGeneration
-    unsigned m_Color;    // shadow colour, 0xff080808
+    unsigned m_Color;    // shadow colour, FONT_SHADOW_COLOR
     unsigned char m_Shadow; // draw the shadow quad
 
 public:
@@ -185,7 +195,7 @@ private:
     unsigned char* m_GlyphEnd;    // capacity end
     IFont* m_Font;                // the face key
     int m_RefCount;
-    unsigned m_Color;             // shadow colour, 0xff080808
+    unsigned m_Color;             // shadow colour, FONT_SHADOW_COLOR
     unsigned char m_Shadow;      // draw the shadow quad
     int m_LayoutGen;              // vs g_FontLayoutGeneration (GetSize cache)
     int m_Width;                  // sum of advances
@@ -240,7 +250,7 @@ struct FontString
 private:
     wchar_t* m_Text;
     unsigned m_Capacity;
-    int m_MaxLines;                // sentinel 0x7fff
+    int m_MaxLines;                // FONT_NO_LINE_LIMIT by default
     // The original's child vector also holds an allocator byte that nothing reads; it is left
     // out.
     FontStringChildSlot* m_ChildBegin;

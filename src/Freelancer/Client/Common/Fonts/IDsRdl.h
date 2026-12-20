@@ -24,6 +24,13 @@
 
 #include "Common/RenderDisplayList.h"
 
+// The bit positions in TextRenderAttributes::Packed of the font index and the three colour
+// bytes (TEXT_ATTR_FONT_MASK, TEXT_ATTR_COLOR_MASK).
+const unsigned int TEXT_ATTR_FONT_SHIFT = 3;
+const unsigned int TEXT_ATTR_RED_SHIFT = 8;
+const unsigned int TEXT_ATTR_GREEN_SHIFT = 16;
+const unsigned int TEXT_ATTR_BLUE_SHIFT = 24;
+
 // The exe-side list append (std::list::push_back). The list takes the node.
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node);
 

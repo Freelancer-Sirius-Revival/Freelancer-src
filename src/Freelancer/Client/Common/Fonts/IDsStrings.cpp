@@ -31,14 +31,14 @@ namespace
     // Retail: 0x0057d980
     HMODULE TakeIDsModule(unsigned int* ids)
     {
-        unsigned int const index = *ids >> 16;
+        unsigned int const index = *ids >> IDS_MODULE_SHIFT;
         if (index >= s_IDsModules.size())
             return nullptr;
-        *ids &= 0xffff;
+        *ids &= IDS_STRING_MASK;
         return s_IDsModules[index];
     }
 
-    // The resource of type 0x17 named by the numeric id.
+    // The RT_HTML resource (type 0x17) named by the numeric id.
     // Retail: 0x0057d9c0
     bool LoadRawTextResource(HMODULE module, unsigned int id, wchar_t const** outData,
                               unsigned int* outWordCount)
@@ -46,7 +46,8 @@ namespace
         *outData = nullptr;
         *outWordCount = 0;
 
-        HRSRC resourceInfo = FindResourceExA(module, MAKEINTRESOURCEA(0x17), MAKEINTRESOURCEA(id), 0);
+        HRSRC resourceInfo = FindResourceExA(module, RT_HTML, MAKEINTRESOURCEA(id),
+                                                IDS_RESOURCE_LANGUAGE);
         if (resourceInfo == nullptr)
             return false;
 
@@ -69,7 +70,7 @@ namespace
 unsigned int RegisterIDsResourceModule(HMODULE module)
 {
     // Returns the ids base of this DLL. A module already in the list is added again.
-    unsigned int const base = (unsigned int)s_IDsModules.size() << 16;
+    unsigned int const base = (unsigned int)s_IDsModules.size() << IDS_MODULE_SHIFT;
     s_IDsModules.push_back(module);
     return base;
 }
@@ -93,10 +94,10 @@ unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
         return 0;
 
     // The block is a WORD.
-    unsigned short const block = (unsigned short)((ids >> 4) + 1);
-    unsigned int entry = ids & 0xf;
-    HRSRC const resourceInfo =
-        FindResourceExA(module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA(block), 0);
+    unsigned short const block = (unsigned short)((ids >> STRING_TABLE_BLOCK_SHIFT) + 1);
+    unsigned int entry = ids & STRING_TABLE_ENTRY_MASK;
+    HRSRC const resourceInfo = FindResourceExA(module, RT_STRING, MAKEINTRESOURCEA(block),
+                                               IDS_RESOURCE_LANGUAGE);
     unsigned short const* cursor = nullptr;
     if (resourceInfo != nullptr)
         cursor = static_cast<unsigned short const*>(
@@ -146,7 +147,7 @@ unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int d
     HMODULE const module = TakeIDsModule(&ids);
     wchar_t const* rawData = nullptr;
     unsigned int rawWordCount = 0;
-    if (!LoadRawTextResource(module, ids & 0xffff, &rawData, &rawWordCount))
+    if (!LoadRawTextResource(module, ids & IDS_STRING_MASK, &rawData, &rawWordCount))
         return 0;
 
     // Unsigned min; the text starts one word into the resource. dest is written without a null

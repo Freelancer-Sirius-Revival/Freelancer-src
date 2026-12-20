@@ -233,14 +233,13 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
 // Helpers local to this file.
 namespace
 {
-    // LoadIDsIntoRdl's two resource lookups. The custom RDL type is 23.
-    const int RDL_RESOURCE_TYPE = 23;
-    const int STRING_TABLE_RESOURCE_TYPE = 6;
+    // The UTF-16 byte-order mark a raw text resource may start with.
+    const unsigned short UTF16_BOM = 0xfeff;
 
     const wchar_t* LockRdlResource(HMODULE module, unsigned int lowID, unsigned int& outCount)
     {
-        HRSRC const info = FindResourceExA(module, MAKEINTRESOURCEA(RDL_RESOURCE_TYPE),
-                                           MAKEINTRESOURCEA(lowID), 0);
+        HRSRC const info = FindResourceExA(module, RT_HTML, MAKEINTRESOURCEA(lowID),
+                                           IDS_RESOURCE_LANGUAGE);
         if (info == nullptr)
             return nullptr;
 
@@ -254,7 +253,7 @@ namespace
 
         // The count is in characters, and a leading BOM is not part of the text.
         outCount = bytes / sizeof(wchar_t);
-        if (outCount != 0 && *reinterpret_cast<const unsigned short*>(cursor) == 0xfeff)
+        if (outCount != 0 && *reinterpret_cast<const unsigned short*>(cursor) == UTF16_BOM)
         {
             outCount -= 1;
             cursor += 1;
@@ -266,11 +265,11 @@ namespace
                                         unsigned int& outCount)
     {
         // The same block/entry arithmetic GetIDsStringW uses.
-        const unsigned int blockIndex = (lowID >> 4) + 1;
-        const unsigned int entryIndex = lowID & 0xf;
+        const unsigned int blockIndex = (lowID >> STRING_TABLE_BLOCK_SHIFT) + 1;
+        const unsigned int entryIndex = lowID & STRING_TABLE_ENTRY_MASK;
 
-        HRSRC const info = FindResourceExA(module, MAKEINTRESOURCEA(STRING_TABLE_RESOURCE_TYPE),
-                                           MAKEINTRESOURCEA(blockIndex), 0);
+        HRSRC const info = FindResourceExA(module, RT_STRING, MAKEINTRESOURCEA(blockIndex),
+                                           IDS_RESOURCE_LANGUAGE);
         if (info == nullptr)
             return nullptr;
         HGLOBAL const data = LoadResource(module, info);
@@ -288,7 +287,7 @@ namespace
     }
 } // namespace
 
-// Prefer the type-23 resource to the string table. Plain text nodes borrow the resource.
+// Prefer the RT_HTML resource (type 23) to the string table. Plain text nodes borrow the resource.
 // Retail: 0x0057da40
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 {
@@ -296,7 +295,7 @@ bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
     if (module == nullptr)
         return false;
 
-    const unsigned int lowID = ids & 0xffff;
+    const unsigned int lowID = ids & IDS_STRING_MASK;
 
     unsigned int count = 0;
     const wchar_t* text = LockRdlResource(module, lowID, count);
@@ -366,8 +365,9 @@ TextRenderAttributes PackTextAttributes(unsigned char bold, unsigned char italic
 {
     unsigned char const flags = (unsigned char)(
         (bold & 1u) | ((italic & 1u) << 1) | ((underline & 1u) << 2) |
-        ((fontIndex << 3) & TEXT_ATTR_FONT_MASK));
+        ((fontIndex << TEXT_ATTR_FONT_SHIFT) & TEXT_ATTR_FONT_MASK));
     TextRenderAttributes attrs;
-    attrs.Packed = (unsigned long)flags | ((rgb & 0xffffff) << 8);
+    attrs.Packed = (unsigned long)flags |
+                   ((rgb & (TEXT_ATTR_COLOR_MASK >> TEXT_ATTR_RED_SHIFT)) << TEXT_ATTR_RED_SHIFT);
     return attrs;
 }
