@@ -327,7 +327,8 @@ A packet record with its offsets, its float fields typed as `Vector` and its ass
 (`src/include/RPC/IClientArgs.h`):
 
 ```cpp
-struct PayloadServerSetDirective {
+struct PayloadServerSetDirective
+{
     unsigned int DirectiveKind;        // +0x00  ServerDirectiveKind (see above); never seeded
     ...
     Vector SplineP1;                 // +0x54  goto op+0x20 (SplineP1)
