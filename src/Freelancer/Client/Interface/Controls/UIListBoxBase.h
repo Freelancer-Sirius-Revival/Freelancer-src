@@ -26,13 +26,15 @@ public:
 
     // Replace the text of an existing row. index must not be negative.
     bool SetItemText(int index, wchar_t const* text);
-    // Return zero for the no-selection index (-1) and indices past the last item.
+    // Return zero for the no-selection index (NO_ITEM) and indices past the last item.
     int GetItemData(int index);
-    // Append a row; its index, or -1 when full.
+    // Append a row; its index, or NO_ITEM when full.
     int AddItem(wchar_t const* text, int data);
 
+    // The row index of no row: no selection, no hover, AddItem on a full list.
+    static int const NO_ITEM = -1;
 
-    int HoverIndex;                         // -1 = none, rebuilt by Update from the cursor
+    int HoverIndex;                         // NO_ITEM = none, rebuilt by Update from the cursor
     // Drawn with the pulse colour; this class never sets it (CNNLoadSave copies the hovered row
     // into it).
     int HighlightIndex;

@@ -38,12 +38,18 @@ namespace
     // The viewport calls' source-file argument.
 
     // Update's "already at the start angle" threshold.
-    float const ANGLE_EPSILON_SQUARED = 9.99999975e-05f;
+    float const ANGLE_EPSILON_SQUARED = 0.0001f;
     float const INV255 = 1.0f / 255.0f;
     // The render-to-window camera's vertical field of view.
     float const WINDOW_FOV_Y = 35.0f;
     // Where a render-to-window instance sits while it is drawn.
     float const WINDOW_DEPTH = -87.0f;
+    // How far each side of the render-to-window viewport lies inside the projected box, in
+    // pixels.
+    int const WINDOW_INSET_PIXELS = 2;
+    // The two 16-bit words of a WIN_PROP_RENDER_FLAGS argument.
+    uintptr_t const RENDER_FLAGS_LOW_WORD = 0xffff;
+    int const RENDER_FLAGS_HIGH_WORD_SHIFT = 16;
 
     // The 3DMathEngine this class acquires on first use.
     CI3DMathEngine* s_StaticMathEngine = nullptr;
@@ -457,10 +463,10 @@ void CNNStaticControl::Draw()
             left = 0;
         }
         int rect[4];
-        rect[0] = left + 2;
-        rect[1] = top + 2;
-        rect[2] = right - 2;
-        rect[3] = bottom - 2;
+        rect[0] = left + WINDOW_INSET_PIXELS;
+        rect[1] = top + WINDOW_INSET_PIXELS;
+        rect[2] = right - WINDOW_INSET_PIXELS;
+        rect[3] = bottom - WINDOW_INSET_PIXELS;
         int const height = (int)g_RenderSurfaceHeight;
         if (rect[1] >= height || rect[3] >= height)
             return;
@@ -652,10 +658,10 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
     case WIN_PROP_RENDER_FLAGS:
         // Two flags per word: param2 = (no_mesh_render, no_wire_render), param3 = (no_z_enable,
         // no_coloring), low word first.
-        m_NoMeshRender = ((param2 & 0xffff) != 0) ? 1 : 0;
-        m_NoWireRender = ((param2 >> 16) != 0) ? 1 : 0;
-        m_NoZEnable = ((param3 & 0xffff) != 0) ? 1 : 0;
-        m_NoColoring = ((param3 >> 16) != 0) ? 1 : 0;
+        m_NoMeshRender = ((param2 & RENDER_FLAGS_LOW_WORD) != 0) ? 1 : 0;
+        m_NoWireRender = ((param2 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0) ? 1 : 0;
+        m_NoZEnable = ((param3 & RENDER_FLAGS_LOW_WORD) != 0) ? 1 : 0;
+        m_NoColoring = ((param3 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0) ? 1 : 0;
         return 0;
     case STATIC_PROP_ENABLE_ROTATION:
     {

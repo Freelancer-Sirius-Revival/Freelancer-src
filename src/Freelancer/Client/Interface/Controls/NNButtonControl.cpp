@@ -74,7 +74,17 @@ namespace
         return MathEngineCached(s_ButtonMathEngine);
     }
 
-    float const ONE = 1.0f;
+    // The phase of a blinking button flips once per this many seconds.
+    float const BUTTON_BLINK_SECONDS = 1.0f;
+    // A spin winding back to rest stops at 0 below the low angle or above the high one, in
+    // degrees.
+    float const SPIN_REST_LOW_DEGREES = 1.0f;
+    double const SPIN_REST_HIGH_DEGREES = 359.0;
+    // The bit numbers of BUTTON_ACTION, BUTTON_NO_COLOR_CHANGE and BUTTON_SELECTED in
+    // m_ButtonBits, for a 0 / 1 value shifted into place.
+    int const BUTTON_ACTION_BIT = 3;
+    int const BUTTON_NO_COLOR_CHANGE_BIT = 5;
+    int const BUTTON_SELECTED_BIT = 6;
     float const INV255 = 1.0f / 255.0f;
     // The body draw's icon size without a montage tile
     float const DEFAULT_ICON_SIZE = 0.022f;
@@ -466,20 +476,20 @@ void CNNButtonControl::Update()
         }
     }
 
-    // The blink. The timer gains the frame time; every whole second past 1.0 flips
+    // The blink. The timer gains the frame time; every whole BUTTON_BLINK_SECONDS flips
     // m_BlinkPhase (x87: "not above", unordered included, stops).
     if (m_Blink == 0)
         return;
     double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
-    if (!(timer > ONE))
+    if (!(timer > BUTTON_BLINK_SECONDS))
         return;
     unsigned char phase = m_BlinkPhase;
     do
     {
-        timer = timer - ONE;
+        timer = timer - BUTTON_BLINK_SECONDS;
         phase = (phase == 0) ? 1 : 0;
-    } while (timer > ONE);
+    } while (timer > BUTTON_BLINK_SECONDS);
     m_BlinkTimer = (float)timer;
     m_BlinkPhase = phase;
 }
@@ -525,14 +535,14 @@ void CNNButtonControl::Draw()
             {
                 double const angle = step + step + m_SpinAngle;
                 m_SpinAngle = (float)angle;
-                if (angle > 359.0)
+                if (angle > SPIN_REST_HIGH_DEGREES)
                     m_SpinAngle = 0.0f;
             }
             else
             {
                 double const angle = m_SpinAngle - (step + step);
                 m_SpinAngle = (float)angle;
-                if (angle < ONE)
+                if (angle < SPIN_REST_LOW_DEGREES)
                     m_SpinAngle = 0.0f;
             }
         }
@@ -619,7 +629,7 @@ void CNNButtonControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
 
     // BUTTON_SELECTED goes back to what it was before the inactive arm could clear it.
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected << 6));
+    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected << BUTTON_SELECTED_BIT));
     PostDraw();
 }
 
@@ -879,8 +889,8 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
 
     HalfExtents = *newHalfExtents;
     m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | (noMeshRender & BUTTON_NO_MESH_RENDER));
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_ACTION) | ((actionButton << 3) & BUTTON_ACTION));
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_NO_COLOR_CHANGE) | ((noColorChange << 5) & BUTTON_NO_COLOR_CHANGE));
+    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_ACTION) | ((actionButton << BUTTON_ACTION_BIT) & BUTTON_ACTION));
+    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_NO_COLOR_CHANGE) | ((noColorChange << BUTTON_NO_COLOR_CHANGE_BIT) & BUTTON_NO_COLOR_CHANGE));
     m_NoZEnable = newNoZEnable;
     m_ToolTipIDs = newToolTipIDs;
     m_ToolTip2IDs = newToolTip2IDs;
@@ -1143,14 +1153,14 @@ void CNNToggleButtonControl::Update()
         return;
     double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
-    if (!(timer > ONE))
+    if (!(timer > BUTTON_BLINK_SECONDS))
         return;
     unsigned char phase = m_BlinkPhase;
     do
     {
-        timer = timer - ONE;
+        timer = timer - BUTTON_BLINK_SECONDS;
         phase = (phase == 0) ? 1 : 0;
-    } while (timer > ONE);
+    } while (timer > BUTTON_BLINK_SECONDS);
     m_BlinkTimer = (float)timer;
     m_BlinkPhase = phase;
 }

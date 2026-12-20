@@ -15,6 +15,13 @@
 #include <math.h>
 #include <string.h>
 
+// Constants local to this file.
+namespace
+{
+    // TextWinProjectExtent projects a box nearer than this at a depth of one.
+    constexpr double MIN_PROJECTION_DEPTH = 0.001;
+} // namespace
+
 CTextWin::CTextWin()
 {
     m_ColorIdle = {0, 0, 0, 0};
@@ -153,7 +160,7 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
 {
     CSpaceCamera const* const cam = Win3DGetCamera();
     double depth = fabs((double)z);
-    if (depth < 0.001)
+    if (depth < MIN_PROJECTION_DEPTH)
         depth = 1.0;
     double const nearOverDepth = (double)cam->ZNear / depth;
     double const invNear = 1.0 / (double)cam->ZNear;

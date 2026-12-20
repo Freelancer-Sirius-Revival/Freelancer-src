@@ -28,6 +28,9 @@ namespace
     // SetOrientation's lazily acquired 3DMathEngine.
     CI3DMathEngine* s_CargoBarMath = nullptr;
 
+    // The high 16-bit word of WIN_PROP_RENDER_FLAGS's param2 (no_wire_render): no border.
+    uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
+
     void SetIdentity9(Matrix* m)
     {
         MatrixSetIdentity(*m);
@@ -407,9 +410,9 @@ void CCargoBarControl::Update()
             int const usedCount = (int)m_Used;
             int const capacityCount = (int)m_Capacity;
             wchar_t name[0x100];
-            GetIDsStringWWithRawFallback((unsigned)m_ToolTip2IDs, name, 0xff);
+            GetIDsStringWWithRawFallback((unsigned)m_ToolTip2IDs, name, _countof(name) - 1);
             wchar_t text[0x100];
-            swprintf(text, 0x100, L"%s %d/%d", name, usedCount, capacityCount);
+            swprintf(text, _countof(text), L"%s %d/%d", name, usedCount, capacityCount);
             ToolTipHoverInfo info;
             ToolTipHoverInit(&info);
             ToolTipHoverSetCaption(&info, text);
@@ -432,7 +435,7 @@ void CCargoBarControl::Update()
             int const usedCount = (int)m_Used;
             int const capacityCount = (int)m_Capacity;
             wchar_t text[0x100];
-            swprintf(text, 0x100, L"%d/%d", usedCount, capacityCount);
+            swprintf(text, _countof(text), L"%d/%d", usedCount, capacityCount);
             ToolTipHoverInfo info;
             ToolTipHoverInit(&info);
             ToolTipHoverSetCaption(&info, text);
@@ -505,7 +508,7 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         m_ToolTip = (param2 != 0) ? 1 : 0;
         break;
     case WIN_PROP_RENDER_FLAGS:
-        m_Border = ((param2 & 0xffff0000) != 0) ? 0 : 1;
+        m_Border = ((param2 & RENDER_FLAGS_HIGH_WORD) != 0) ? 0 : 1;
         break;
     case WIN_NOTIFY_HIGHLIGHT:
         m_Highlighted = 1;

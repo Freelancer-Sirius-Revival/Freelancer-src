@@ -80,6 +80,23 @@ namespace
 
     DecompExtended::Registration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
 
+    // Constants local to this file.
+
+    // The vertical field of view of the preview camera, in degrees.
+    float const PREVIEW_FOV_Y_DEGREES = 25.0f;
+    // The near and far planes of the preview camera.
+    float const PREVIEW_Z_NEAR = 0.1f;
+    float const PREVIEW_Z_FAR = 10000.0f;
+    // The closest camera distance PlaceCamera chooses for a framed radius of 1 or more.
+    double const MIN_FRAMED_REACH = 2.0;
+    // How far along the mouse ray the point lies that HitTest and DragRotate project.
+    float const MOUSE_RAY_PROJECT_DISTANCE = 1000.0f;
+    // Update re-centres the hull on its longest axis while the other two extents together
+    // are less than this share of the sum of all three.
+    float const MINOR_EXTENTS_MAX_SHARE = 0.5f;
+    // The rank FindHardpointForGood starts with: above any index into m_HPList.
+    int const NO_LIST_RANK = 9999;
+
     // This file's lazily acquired math engine.
     CI3DMathEngine* s_ShipViewMath = nullptr;
 
@@ -325,7 +342,7 @@ CShipViewControl::CShipViewControl()
     m_Ambient[1] = 0;
     m_Ambient[2] = 0;
     m_Ambient[3] = 0xff;
-    m_FovY = 25.0f;
+    m_FovY = PREVIEW_FOV_Y_DEGREES;
     m_RotAccum.z = 0.0f;
 
     // Three directional lights.
@@ -555,7 +572,7 @@ void CShipViewControl::Draw()
     clearRect[1] = 0;
     clearRect[2] = view[2] - view[0] - 1;
     clearRect[3] = view[3] - view[1] - 1;
-    pipe->ClearBuffers(2, clearRect);
+    pipe->ClearBuffers(D3DCLEAR_ZBUFFER, clearRect);
     Win3DApplyCameraPerspective(viewCamera);
 
     // z on, draw the framed instance, then back.
@@ -658,15 +675,15 @@ void CShipViewControl::Update()
             float const dx = box[0] - box[1];
             float const dy = box[2] - box[3];
             float const dz = box[4] - box[5];
-            if (dx > dy && dx > dz && (dz + dy) / (dx + (dz + dy)) < 0.5f)
+            if (dx > dy && dx > dz && (dz + dy) / (dx + (dz + dy)) < MINOR_EXTENTS_MAX_SHARE)
             {
                 axis.x = 1.0f;
             }
-            else if (dy > dx && dy > dz && (dz + dx) / ((dz + dy) + dx) < 0.5f)
+            else if (dy > dx && dy > dz && (dz + dx) / ((dz + dy) + dx) < MINOR_EXTENTS_MAX_SHARE)
             {
                 axis.y = 1.0f;
             }
-            else if (dz > dx && dz > dy && (dy + dx) / ((dz + dy) + dx) < 0.5f)
+            else if (dz > dx && dz > dy && (dy + dx) / ((dz + dy) + dx) < MINOR_EXTENTS_MAX_SHARE)
             {
                 axis.z = 1.0f;
             }
@@ -708,12 +725,12 @@ void CShipViewControl::Update()
 // Retail: 0x00584bd0
 bool CShipViewControl::HitTest(Vector const* ray)
 {
-    // The ray's point at 1000 projected by the Win3D camera, strictly
+    // The ray's point at MOUSE_RAY_PROJECT_DISTANCE projected by the Win3D camera, strictly
     // inside the screen rect.
     Vector world;
-    world.x = ray->x * 1000.0f;
-    world.y = ray->y * 1000.0f;
-    world.z = ray->z * 1000.0f;
+    world.x = ray->x * MOUSE_RAY_PROJECT_DISTANCE;
+    world.y = ray->y * MOUSE_RAY_PROJECT_DISTANCE;
+    world.z = ray->z * MOUSE_RAY_PROJECT_DISTANCE;
     float x;
     float y;
     float z;
@@ -730,9 +747,9 @@ void CShipViewControl::DragRotate(bool start)
     Vector ray;
     Win3DGetMouseRay(&ray);
     Vector world;
-    world.x = ray.x * 1000.0f;
-    world.y = ray.y * 1000.0f;
-    world.z = ray.z * 1000.0f;
+    world.x = ray.x * MOUSE_RAY_PROJECT_DISTANCE;
+    world.y = ray.y * MOUSE_RAY_PROJECT_DISTANCE;
+    world.z = ray.z * MOUSE_RAY_PROJECT_DISTANCE;
     float x;
     float y;
     float z;
@@ -950,7 +967,7 @@ void CShipViewControl::PlaceCamera(int placeMode)
         return;
 
     // The distance that fits the framed radius into the FOV: cot(fov * pi / 180) * radius, at
-    // least 2; twice the radius below 1.
+    // least MIN_FRAMED_REACH; twice the radius below 1.
     double const cot = 1.0 / tan((double)m_FovY * (double)PI_FLOAT * (1.0 / 180.0));
     float reach;
     if (m_FramingRadius < 1.0f)
@@ -960,7 +977,7 @@ void CShipViewControl::PlaceCamera(int placeMode)
     else
     {
         double const scaled = cot * m_FramingRadius;
-        reach = (scaled < 2.0) ? 2.0f : (float)scaled;
+        reach = (scaled < MIN_FRAMED_REACH) ? (float)MIN_FRAMED_REACH : (float)scaled;
     }
     m_FramedReach = reach;
 
@@ -1081,7 +1098,7 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
     // The ship's material libraries stay referenced while the mesh loads.
     Archetype::CliMaterialEntry* entries[4];
     int const entryCount = Archetype::ResolveMaterialEntryList(
-        Archetype::CliObjMaterialPaths(ship->Companion), entries, 4);
+        Archetype::CliObjMaterialPaths(ship->Companion), entries, _countof(entries));
     LoadMesh(ship->DAArchetype.Value, 0, fixedDistance, dpConnect);
     for (int index = 0; index < entryCount; ++index)
         Archetype::ReleaseMaterialEntrySlot(&entries[index]);
@@ -1306,7 +1323,7 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
     if (nameCount == 1)
         return names[0];
     int best = 0;
-    int bestRank = 9999;
+    int bestRank = NO_LIST_RANK;
     int const listCount = (int)m_HPList.size();
     for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
     {
@@ -1370,8 +1387,8 @@ void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
 
     m_Camera.SetViewportEx(m_ScreenRect, 1);
     // CSpaceCamera::SetNearFar's two stores, inlined.
-    m_Camera.ZNear = 0.1f;
-    m_Camera.ZFar = 10000.0f;
+    m_Camera.ZNear = PREVIEW_Z_NEAR;
+    m_Camera.ZFar = PREVIEW_Z_FAR;
 }
 
 // Retail: 0x005864c0

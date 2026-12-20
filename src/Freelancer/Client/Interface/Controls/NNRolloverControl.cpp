@@ -33,6 +33,14 @@ namespace
     int s_RolloverCursorX = 0;
     int s_RolloverCursorY = 0;
 
+    // How long a hidden rollover lets the next hover skip the cursor rest, in seconds.
+    constexpr float ROLLOVER_GRACE_SECONDS = 0.5f;
+    // How long the cursor must rest on a new hover before the rollover shows, in seconds.
+    constexpr float ROLLOVER_CURSOR_REST_SECONDS = 0.25f;
+    // The anchor's height and depth; its x depends on the environment.
+    constexpr float ROLLOVER_ANCHOR_Y = 0.385f;
+    constexpr float ROLLOVER_ANCHOR_Z = -1.0f;
+
     // The applied value of "enable_rollover" against 0.999 (a double): only a value below it
     // bails (equal and unordered go on).
     bool IsRolloverEnabled()
@@ -116,8 +124,8 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
 
     // In the intro menu m_AnchorXIntro, else m_AnchorXSpace.
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
-    m_Anchor.y = 0.385f;
-    m_Anchor.z = -1.0f;
+    m_Anchor.y = ROLLOVER_ANCHOR_Y;
+    m_Anchor.z = ROLLOVER_ANCHOR_Z;
 
     LoadRolloverTable();
     return true;
@@ -189,7 +197,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     }
     else
     {
-        m_HiddenGrace = 0.5f;
+        m_HiddenGrace = ROLLOVER_GRACE_SECONDS;
     }
 
     m_WasVisible = (unsigned char)HasFlag(WIN3D_VISIBLE);
@@ -240,10 +248,10 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     if (m_HoldSeconds > 0.0f)
         return;
     // The same record while it was visible goes straight on; otherwise, once the grace time is
-    // over, the cursor must have rested for 0.25s.
+    // over, the cursor must have rested for ROLLOVER_CURSOR_REST_SECONDS.
     if (m_Entry.IDs != info->IDs || m_WasVisible == 0)
     {
-        if (!(m_HiddenGrace > 0.0f) && m_CursorStillSeconds < 0.25f)
+        if (!(m_HiddenGrace > 0.0f) && m_CursorStillSeconds < ROLLOVER_CURSOR_REST_SECONDS)
             return;
     }
 
@@ -273,8 +281,8 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     }
 
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
-    m_Anchor.y = 0.385f;
-    m_Anchor.z = -1.0f;
+    m_Anchor.y = ROLLOVER_ANCHOR_Y;
+    m_Anchor.z = ROLLOVER_ANCHOR_Z;
     m_Entry.IDs = record.IDs;
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDsAlt = record.IDsAlt;
@@ -315,8 +323,8 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float holdSecon
     }
 
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
-    m_Anchor.y = 0.385f;
-    m_Anchor.z = -1.0f;
+    m_Anchor.y = ROLLOVER_ANCHOR_Y;
+    m_Anchor.z = ROLLOVER_ANCHOR_Z;
     m_HoldSeconds = holdSeconds;
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;
@@ -355,7 +363,7 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSec
         return;
     }
 
-    m_Anchor = {anchorX, 0.385f, -1.0f};
+    m_Anchor = {anchorX, ROLLOVER_ANCHOR_Y, ROLLOVER_ANCHOR_Z};
     m_HoldSeconds = holdSeconds;
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;

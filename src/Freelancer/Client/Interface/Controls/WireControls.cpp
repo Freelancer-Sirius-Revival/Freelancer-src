@@ -47,7 +47,12 @@ namespace
         return MathEngineCached(s_WireMathEngine);
     }
 
-    float const ONE = 1.0f;
+    // The phase of a blinking wire box flips once per this many seconds.
+    float const WIRE_BLINK_SECONDS = 1.0f;
+    // The bit numbers of WIRE_ALWAYS_WHITE and WIRE_LIT in m_WireState, for a 0 / 1 value
+    // shifted into place.
+    int const WIRE_ALWAYS_WHITE_BIT = 3;
+    int const WIRE_LIT_BIT = 4;
 
     // The width of each edge of a wire box ([Interface] wire_line_width).
     float s_WireLineWidth = 0.003f;
@@ -212,20 +217,20 @@ bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 
 void CWireStaticControl::UpdateBlink()
 {
-    // Every whole second past 1.0 flips the phase. The compares are on the double sum; an
+    // Every whole WIRE_BLINK_SECONDS flips the phase. The compares are on the double sum; an
     // unordered result stops.
     if (m_Blink == 0)
         return;
     double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
-    if (!(timer > ONE))
+    if (!(timer > WIRE_BLINK_SECONDS))
         return;
     unsigned char phase = m_BlinkPhase;
     do
     {
-        timer = timer - ONE;
+        timer = timer - WIRE_BLINK_SECONDS;
         phase = (phase == 0) ? 1 : 0;
-    } while (timer > ONE);
+    } while (timer > WIRE_BLINK_SECONDS);
     m_BlinkTimer = (float)timer;
     m_BlinkPhase = phase;
 }
@@ -340,8 +345,8 @@ void CWireStaticControl::Draw()
         WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
-    // Bit 4 goes back to what it was before the inactive branch could clear it.
-    m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit << 4));
+    // WIRE_LIT goes back to what it was before the inactive branch could clear it.
+    m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit << WIRE_LIT_BIT));
     PostDraw();
 
     // Flush both line batchers.
@@ -404,7 +409,7 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
     m_WireCenter.y = Offset.y + Placement.translation.y;
     m_WireCenter.z = Offset.z + Placement.translation.z;
     HalfExtents = *newHalfExtents;
-    m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | ((alwaysWhite << 3) & WIRE_ALWAYS_WHITE));
+    m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | ((alwaysWhite << WIRE_ALWAYS_WHITE_BIT) & WIRE_ALWAYS_WHITE));
     m_NoZEnable = newNoZEnable;
     m_ToolTipIDs = newToolTipIDs;
 }
@@ -692,7 +697,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
                                             ? static_cast<CWireStaticControl*>(controls[index + 1])
                                             : nullptr;
 
-        // Highlighted (hovered or focused) with no lit (bit 4) neighbour on either side.
+        // Highlighted (hovered or focused) with no lit neighbour on either side.
         unsigned char const state = cur->m_WireState;
         unsigned char const focused = (unsigned char)((state & WIRE_FOCUSED) != 0);
         unsigned char alone = 0;

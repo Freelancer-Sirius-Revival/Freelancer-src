@@ -22,12 +22,16 @@ class CCargoBarControl : public CWinControl  // retail: CargoBarControl
 public:
     CCargoBarControl();
 
+    // The lowest health percentages HealthColour draws green and yellow.
+    static constexpr int HEALTH_GREEN_PERCENT = 70;
+    static constexpr int HEALTH_YELLOW_PERCENT = 30;
+
     // Inventory and repair both show remaining health as a percentage.
     static ColorRGBA8 HealthColour(int percent)
     {
-        if (percent >= 70)
+        if (percent >= HEALTH_GREEN_PERCENT)
             return {0x4b, 0xc2, 0x30, 0xff}; // green
-        if (percent >= 30)
+        if (percent >= HEALTH_YELLOW_PERCENT)
             return {0xf5, 0xea, 0x26, 0xff}; // yellow
         return {0xff, 0x26, 0x26, 0xff}; // red
     }

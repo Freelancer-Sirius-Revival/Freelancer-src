@@ -38,6 +38,11 @@ namespace
     // This file's math engine, acquired on first use.
     CI3DMathEngine* s_ScrollControlMath = nullptr;
 
+    // The bit pattern the fast reciprocal square root subtracts half the float's bits from.
+    constexpr int FAST_INV_SQRT_MAGIC = 0x5f3759df;
+    // A held button or back plate repeats its step after this many seconds.
+    constexpr double SCROLL_REPEAT_SECONDS = 0.3;
+
     CI3DMathEngine* ScrollControlMath()
     {
         return MathEngineCached(s_ScrollControlMath);
@@ -102,7 +107,7 @@ namespace
     double FastInvSqrt(float x)
     {
         int bits = BitCast<int>(x);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
         float y = BitCast<float>(bits);
         return (1.5 - (double)y * y * x * 0.5) * y;
     }
@@ -113,7 +118,7 @@ namespace
     {
         float const len2Float = (float)len2;
         int bits = BitCast<int>(len2Float);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
         float y = BitCast<float>(bits);
         return static_cast<float>((1.5 - (double)y * y * len2 * 0.5) * y * len2);
     }
@@ -881,10 +886,10 @@ void CScrollControl::Update()
         return;
     }
 
-    // Auto-repeat every 0.3 s; only strictly later goes on.
+    // Auto-repeat every SCROLL_REPEAT_SECONDS; only strictly later goes on.
     if (m_Paging != 0)
     {
-        if (GetClientElapsedTime() - (double)m_RepeatTime > 0.3)
+        if (GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS)
         {
             PageStep();
             m_RepeatTime = (float)GetClientElapsedTime();
@@ -894,7 +899,7 @@ void CScrollControl::Update()
 
     if (m_NextPressed != 0)
     {
-        if (!(GetClientElapsedTime() - (double)m_RepeatTime > 0.3))
+        if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
             return;
         if (m_Value < MaxRange)
         {
@@ -911,7 +916,7 @@ void CScrollControl::Update()
     if (m_PrevPressed == 0)
         return;
 
-    if (!(GetClientElapsedTime() - (double)m_RepeatTime > 0.3))
+    if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
         return;
     if (m_Value > MinRange)
     {

@@ -37,6 +37,35 @@ namespace
     // (KeyMap.h) and the bit above it, which the key records never set.
     constexpr unsigned CONTROL_MODIFIER_MASK = 0xc;
 
+    // Constants local to this file.
+
+    // The size a control gets from Create, in normalised units, until the owner sets its own.
+    float const DEFAULT_NORM_WIDTH = 0.4f;
+    float const DEFAULT_NORM_HEIGHT = 0.3f;
+    // The surface is a 16-bit A1R5G5B5 DIB; a drawn pixel gets the alpha bit, and DIB rows are
+    // padded to a multiple of four bytes.
+    int const SURFACE_BITS_PER_PIXEL = 0x10;
+    int const SURFACE_BYTES_PER_PIXEL = 2;
+    int const DIB_ROW_ALIGNMENT = 4;
+    unsigned short const PIXEL_ALPHA_BIT = 0x8000;
+    // The vertical scrollbar steps a tenth of a page.
+    int const SCROLL_STEPS_PER_PAGE = 10;
+    // A control that keeps scrolled to the end follows a grown layout while the view is within
+    // this many pixels of the end.
+    double const KEEP_AT_END_SLACK_PIXELS = 60.0;
+    // CRichTextWin lays its text out this many pixels in from the left and the right edge.
+    int const TEXT_MARGIN_PIXELS = 2;
+    // The caret line is shortened by this many pixels at each end.
+    double const CARET_INSET_PIXELS = 2.0;
+    // The seconds the caret stays shown, then hidden.
+    float const CARET_BLINK_SECONDS = 0.5f;
+    // The IME input size while the edit box has no maximum length.
+    int const IME_DEFAULT_INPUT_CHARS = 0x50;
+    // One step of the font style index in TEXT_ATTR_FONT_MASK (bits 3..7).
+    unsigned const FONT_STYLE_STEP = 8;
+    // The CTRANode mask that applies every attribute of the node.
+    unsigned int const TRA_MASK_ALL = 0xffffffff;
+
     // The lazily acquired math engine every function in this file tests and fills in place.
     CI3DMathEngine* s_RichTextMathEngine = nullptr;
 
@@ -232,8 +261,8 @@ bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_AttachOffset.x = 0.0f;
     m_LayoutDirty = 1;
     m_SurfaceDirty = 1;
-    m_NormWidth = 0.4f;
-    m_NormHeight = 0.3f;
+    m_NormWidth = DEFAULT_NORM_WIDTH;
+    m_NormHeight = DEFAULT_NORM_HEIGHT;
     EnsureSurface();
     return result;
 }
@@ -299,7 +328,7 @@ void CBaseRichTextWin::Draw()
         if (m_ScrollBarV != nullptr)
         {
             m_ScrollBarV->SetPage((float)m_PixelHeight);
-            m_ScrollBarV->SetStep((float)(m_PixelHeight / 10));
+            m_ScrollBarV->SetStep((float)(m_PixelHeight / SCROLL_STEPS_PER_PAGE));
         }
 
         RebuildLayoutIfDirty();
@@ -341,7 +370,7 @@ void CBaseRichTextWin::Draw()
         info.Header.biWidth = m_Surface.Width;
         info.Header.biHeight = -m_Surface.Height;
         info.Header.biPlanes = 1;
-        info.Header.biBitCount = 0x10;
+        info.Header.biBitCount = SURFACE_BITS_PER_PIXEL;
         info.Header.biSizeImage = bufferBytes;
         SelectObject(m_Surface.Dc, m_Surface.PreviousObject);
         int const lines = GetDIBits(m_Surface.Dc, m_Surface.Bitmap, 0,
@@ -359,7 +388,7 @@ void CBaseRichTextWin::Draw()
                 for (int x = 0; x < m_Surface.Width; ++x)
                 {
                     if (pixels[x] != 0)
-                        pixels[x] = (unsigned short)(pixels[x] | 0x8000);
+                        pixels[x] = (unsigned short)(pixels[x] | PIXEL_ALPHA_BIT);
                 }
                 row += m_Pitch;
             }
@@ -369,7 +398,7 @@ void CBaseRichTextWin::Draw()
         {
             // A1R5G5B5; the lookup's result is not tested.
             unsigned long format = (unsigned long)PixelFormatFromD3D(0);
-            PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
+            PixelFormatFind(&format, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
             Genresult const result = m_Image->SetFromBuffer(
                 buffer, &format, (unsigned long)m_Surface.Width,
                 (unsigned long)m_Surface.Height, (unsigned long)m_Pitch);
@@ -623,7 +652,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     int const range = m_LayoutHeight > m_PixelHeight ? m_LayoutHeight : m_PixelHeight;
     payload.RangeMax = (float)range;
     payload.Page = (float)m_PixelHeight;
-    payload.Step = (float)(m_PixelHeight / 10);
+    payload.Step = (float)(m_PixelHeight / SCROLL_STEPS_PER_PAGE);
     payload.Horizontal = 0;
 
     char name[0x2000];
@@ -829,10 +858,10 @@ void CBaseRichTextWin::EnsureSurface()
             ReleaseDC(nullptr, screenDc);
         }
 
-        m_Pitch = m_Surface.Width * 2;
+        m_Pitch = m_Surface.Width * SURFACE_BYTES_PER_PIXEL;
         m_SurfaceDirty = 1;
-        if ((m_Pitch & 3) != 0)
-            m_Pitch = m_Pitch - (m_Pitch & 3) + 4;
+        if ((m_Pitch & (DIB_ROW_ALIGNMENT - 1)) != 0)
+            m_Pitch = m_Pitch - (m_Pitch & (DIB_ROW_ALIGNMENT - 1)) + DIB_ROW_ALIGNMENT;
 
         unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
         unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
@@ -841,8 +870,8 @@ void CBaseRichTextWin::EnsureSurface()
         // Both A1R5G5B5; results not tested.
         unsigned long dstFormat = (unsigned long)PixelFormatFromD3D(0);
         unsigned long srcFormat = (unsigned long)PixelFormatFromD3D(0);
-        PixelFormatFind(&dstFormat, 0x10, 5, 5, 5, 1);
-        PixelFormatFind(&srcFormat, 0x10, 5, 5, 5, 1);
+        PixelFormatFind(&dstFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+        PixelFormatFind(&srcFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
         BigImageDesc desc;
         desc.Size = sizeof(desc);
         desc.InterfaceName = "BigImage";
@@ -951,9 +980,9 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
 
     if (m_KeepScrolledToEnd != 0)
     {
-        // Follow the end while the view is within 60 pixels of it.
+        // Follow the end while the view is within KEEP_AT_END_SLACK_PIXELS of it.
         int const overflow = m_LayoutHeight - m_PixelHeight;
-        if ((double)overflow - m_ScrollY <= 60.0)
+        if ((double)overflow - m_ScrollY <= KEEP_AT_END_SLACK_PIXELS)
         {
             if (m_LayoutHeight > m_PixelHeight)
                 SetScrollOrigin(m_ScrollX, overflow);
@@ -1003,8 +1032,8 @@ bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_AttachOffset.x = 0.0f;
     m_LayoutDirty = 1;
     m_SurfaceDirty = 1;
-    m_NormWidth = 0.4f;
-    m_NormHeight = 0.3f;
+    m_NormWidth = DEFAULT_NORM_WIDTH;
+    m_NormHeight = DEFAULT_NORM_HEIGHT;
     EnsureSurface();
     RdlClear(m_Content);
     return result;
@@ -1019,12 +1048,13 @@ void CRichTextWin::Update()
     CWin3D::Update();
 }
 
-// Reserve two pixels on either side of the text. The return value ignores whether the layout
+// Reserve TEXT_MARGIN_PIXELS on either side of the text. The return value ignores whether the layout
 // split any nodes.
 // Retail: 0x0057b320
 bool CRichTextWin::Relayout()
 {
-    LayoutRichText(m_Trc, m_Content, m_PixelWidth - 4, m_LayoutList, 2, 0, false, &m_LayoutHeight,
+    LayoutRichText(m_Trc, m_Content, m_PixelWidth - 2 * TEXT_MARGIN_PIXELS, m_LayoutList,
+                   TEXT_MARGIN_PIXELS, 0, false, &m_LayoutHeight,
                    m_WordWrap != 0);
     return true;
 }
@@ -1104,8 +1134,8 @@ CRichTextEditWin::CRichTextEditWin()
     , m_SelectionStart(0)
     , m_SelectionEnd(0)
     , m_CaretVisible(1)
-    , m_CaretTimer(0.5f)
-    , m_CaretPeriod(0.5f)
+    , m_CaretTimer(CARET_BLINK_SECONDS)
+    , m_CaretPeriod(CARET_BLINK_SECONDS)
     , m_CaretHeightScale(1.0f)
     , m_Editable(1)
     , m_CurrentAttr(RICH_EDIT_DEFAULT_ATTR)
@@ -1164,8 +1194,8 @@ void CRichTextEditWin::Draw()
 {
     CBaseRichTextWin::Draw();
 
-    // The IME box gets the input size (the max length, or 0x50 when it is not positive) and the
-    // screen rectangle.
+    // The IME box gets the input size (the max length, or IME_DEFAULT_INPUT_CHARS when it is not
+    // positive) and the screen rectangle.
     if (m_IMEBox != nullptr)
     {
         RECT rect;
@@ -1175,7 +1205,7 @@ void CRichTextEditWin::Draw()
         rect.bottom = m_ScreenRect[3];
         int bufferSize = m_MaxLength;
         if (!(bufferSize > 0))
-            bufferSize = 0x50;
+            bufferSize = IME_DEFAULT_INPUT_CHARS;
         m_IMEBox->SetInputBufferSize((DWORD)bufferSize);
         m_IMEBox->Resize(&rect);
     }
@@ -1225,11 +1255,11 @@ void CRichTextEditWin::Draw()
             break;
         }
 
-        // Inset the caret by two pixels at each end.
+        // Inset the caret by CARET_INSET_PIXELS at each end.
         posH = (float)((double)posH - (double)m_ScrollX);
         caretHeight = (float)((double)caretHeight * (double)m_CaretHeightScale -
-                                   (2.0 + 2.0));
-        posV = (float)((double)posV - (double)offsetV + 2.0);
+                                   (CARET_INSET_PIXELS + CARET_INSET_PIXELS));
+        posV = (float)((double)posV - (double)offsetV + CARET_INSET_PIXELS);
 
         // Inside the window; every unordered compare skips.
         float const heightPixels = (float)m_PixelHeight;
@@ -1402,7 +1432,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
                 if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
                 {
                     unsigned char const newLow =
-                        (unsigned char)((((low & TEXT_ATTR_FONT_MASK) + 8) & 0xffu) ^ (low & TEXT_ATTR_STYLE_MASK));
+                        (unsigned char)((((low & TEXT_ATTR_FONT_MASK) + FONT_STYLE_STEP) & 0xffu) ^ (low & TEXT_ATTR_STYLE_MASK));
                     m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
                 }
             }
@@ -1889,7 +1919,7 @@ void CRichTextEditWin::RebuildDisplay()
     }
     else
     {
-        CTRANode const node(runAttr, 0xffffffff, 0);
+        CTRANode const node(runAttr, TRA_MASK_ALL, 0);
         RdlAppendClone(m_TextDisplay, node);
     }
 
@@ -1905,7 +1935,7 @@ void CRichTextEditWin::RebuildDisplay()
             {
                 AppendTextRun(start, index - start);
                 runAttr = m_Cells[index].Attr;
-                CTRANode const node(runAttr, 0xffffffff, 0);
+                CTRANode const node(runAttr, TRA_MASK_ALL, 0);
                 RdlAppendClone(m_TextDisplay, node);
                 start = index;
             }

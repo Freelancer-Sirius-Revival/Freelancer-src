@@ -69,6 +69,17 @@ namespace
     // CNNTextControl's cached 3D math engine, acquired on first use.
     CI3DMathEngine* s_TextControlMath = nullptr;
 
+    // The most characters a typewriter run shows; a longer text is shown whole.
+    constexpr int MAX_TYPED_CHARACTERS = 0x3ff;
+    // TEXT_PROP_TYPEWRITER's param3 is in milliseconds.
+    constexpr float SECONDS_PER_MILLISECOND = 0.001f;
+    // The colour phase of a blinking text flips once per this many seconds.
+    constexpr double TEXT_BLINK_SECONDS = 1.0;
+    // A text nearer than this (the negated depth) is not drawn.
+    constexpr double MIN_TEXT_DEPTH = 0.001;
+    // The colour of an inactive text: bytes 80 80 80 ff.
+    constexpr unsigned INACTIVE_TEXT_COLOUR = 0xff808080;
+
     // The second argument every FontString scale call of this class gets.
     float TextDepth(CNNTextControl const* self)
     {
@@ -496,8 +507,8 @@ void CNNTextControl::Update()
         }
     }
 
-    // The colour blink. The sum is stored as a float but compared (with 1.0) at full
-    // precision.
+    // The colour blink. The sum is stored as a float but compared (with TEXT_BLINK_SECONDS) at
+    // full precision.
     if (m_Blink == 0)
         return;
     if (s_SmoothTextBlink)
@@ -508,15 +519,15 @@ void CNNTextControl::Update()
     }
     double sum = GetClientFrameTimeCapped() + (double)m_BlinkElapsed;
     m_BlinkElapsed = (float)sum;
-    if (sum > 1.0)
+    if (sum > TEXT_BLINK_SECONDS)
     {
-        // Whole seconds subtracted, the phase toggling each time.
+        // Whole periods subtracted, the phase toggling each time.
         unsigned char phase = m_BlinkPhase;
         do
         {
-            sum = sum - 1.0;
+            sum = sum - TEXT_BLINK_SECONDS;
             phase = (unsigned char)(phase == 0);
-        } while (sum > 1.0);
+        } while (sum > TEXT_BLINK_SECONDS);
         m_BlinkElapsed = (float)sum;
         m_BlinkPhase = phase;
     }
@@ -532,7 +543,7 @@ void CNNTextControl::SetIDs(unsigned ids)
     if (ids != 0)
     {
         wchar_t buffer[0x1000];
-        unsigned const count = GetIDsStringWWithRawFallback(ids, buffer, 0x1000);
+        unsigned const count = GetIDsStringWWithRawFallback(ids, buffer, _countof(buffer));
         // "IDS?" when the lookup copied nothing.
         std::wstring temp;
         if (count == 0)
@@ -651,11 +662,11 @@ void CNNTextControl::Draw()
         }
         if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
         {
-            // Past 0x3ff characters (unsigned) the run is cut there: the typewriter goes off
+            // Past MAX_TYPED_CHARACTERS (unsigned) the run is cut there: the typewriter goes off
             // and a live run shows the whole text.
-            if ((unsigned)m_TypedCount > 0x3ff)
+            if ((unsigned)m_TypedCount > MAX_TYPED_CHARACTERS)
             {
-                m_TypedCount = 0x3ff;
+                m_TypedCount = MAX_TYPED_CHARACTERS;
                 m_Typewriter = 0;            // before the m_Typing test
                 if (m_Typing != 0)
                 {
@@ -671,7 +682,7 @@ void CNNTextControl::Draw()
                 }
             }
             // The first m_TypedCount characters become the text shown.
-            wchar_t typed[0x400];
+            wchar_t typed[MAX_TYPED_CHARACTERS + 1];
             wcsncpy(typed, m_PendingText, (size_t)m_TypedCount);
             typed[m_TypedCount] = L'\0';
             float const typedDepth = Placement.translation.z + Offset.z;
@@ -695,9 +706,9 @@ void CNNTextControl::Draw()
         Win3DDisable(WIN3D_DEPTH_TEST);
         return;
     }
-    // -z against 0.001 (a double): below returns without the depth-test call; equal or
+    // -z against MIN_TEXT_DEPTH (a double): below returns without the depth-test call; equal or
     // unordered go on.
-    if (-(double)world.z < 0.001)
+    if (-(double)world.z < MIN_TEXT_DEPTH)
         return;
 
     // The colour.
@@ -711,7 +722,7 @@ void CNNTextControl::Draw()
     }
     else if (!HasFlag(WIN3D_ACTIVE))
     {
-        FontAtlasSetDrawColor(0xff808080); // bytes 80 80 80 ff
+        FontAtlasSetDrawColor(INACTIVE_TEXT_COLOUR);
     }
     else
     {
@@ -867,7 +878,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         {
             m_Typewriter = 1;
             m_TypeInterval = (float)((double)(unsigned)param3 *
-                                              (double)0.001f);
+                                              (double)SECONDS_PER_MILLISECOND);
         }
         return 0;
     }
@@ -900,12 +911,14 @@ namespace
 {
     wchar_t const EDIT_CURSOR[] = L"|";
     float const EDIT_BLINK_SECONDS = 0.5f;
+    // m_MaxLength of an edit control without a maximum length.
+    int const EDIT_NO_MAX_LENGTH = -1;
 } // namespace
 
 CNNEditControl::CNNEditControl()
     : m_CursorTimer(0.0f)
     , m_CursorShown(0)
-    , m_MaxLength(-1)
+    , m_MaxLength(EDIT_NO_MAX_LENGTH)
     , m_Editable(1)
     , m_DigitsOnly(0)
 {
@@ -949,7 +962,7 @@ void CNNEditControl::Update()
     m_CursorTimer = (float)sum;
     if (sum >= (double)EDIT_BLINK_SECONDS)
     {
-        // One toggle per 0.5 s owed.
+        // One toggle per EDIT_BLINK_SECONDS owed.
         do
         {
             m_CursorTimer = (float)((double)m_CursorTimer -
@@ -1040,7 +1053,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     // The numeric keypad types '0'..'9'. Enter without WIN3D_KEY_RELEASED comes here too, as
     // the character 0x0d.
     if (key != VK_RETURN && key >= VK_NUMPAD0 && key <= VK_NUMPAD9)
-        key -= 0x30;
+        key -= VK_NUMPAD0 - '0';
 
     if (m_DigitsOnly != 0 && (key < '0' || key > '9'))
         return false;
@@ -1062,7 +1075,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     // The key's low byte as a one-byte UTF-8 string, widened by MultiByteToWideChar.
     char narrow[2] = {(char)(key & 0xff), '\0'};
     wchar_t wide[2] = {L'\0', L'\0'};
-    if (MultiByteToWideChar(CP_UTF8, 0, narrow, (int)strlen(narrow), wide, 2) <= 0)
+    if (MultiByteToWideChar(CP_UTF8, 0, narrow, (int)strlen(narrow), wide, _countof(wide)) <= 0)
         return true;
 
     RemoveCursor();

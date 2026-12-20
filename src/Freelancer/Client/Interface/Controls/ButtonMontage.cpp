@@ -24,6 +24,22 @@ ShapeDB g_ButtonShapeDB;
 unsigned long g_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons");
 bool g_ButtonMontageLoaded = false;
 
+// Constants local to this file.
+namespace
+{
+    // The side of a montage texture in pixels; a [Montage] "size" gives the tile side.
+    constexpr int MONTAGE_TEXTURE_PIXELS = 0x100;
+    // The tiles per row of a section without a positive "size".
+    constexpr int DEFAULT_TILES_PER_ROW = 4;
+    // The "texture" values of the two HUD element shapes; other sections pick their shape by size.
+    constexpr int MONTAGE_TEXTURE_TARGETING_ELEMENT = 2;
+    constexpr int MONTAGE_TEXTURE_TALK_ELEMENT = 3;
+    // The talk element's tiles are half the texture wide.
+    constexpr float TALK_ELEMENT_TILE_STEP = 0.5f;
+    // A tile origin past this u (or v) starts the next row (or the first page row).
+    constexpr float MONTAGE_ROW_END = 0.99f;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -85,9 +101,9 @@ void LoadButtonMontage()
             if (reader.IsValue("size"))
             {
                 size = reader.GetValueInt(0);
-                int tilesPerRow = 4;
+                int tilesPerRow = DEFAULT_TILES_PER_ROW;
                 if (size > 0)
-                    tilesPerRow = 0x100 / size;
+                    tilesPerRow = MONTAGE_TEXTURE_PIXELS / size;
                 step = (float)(1.0 / (double)tilesPerRow);
                 u = 0.0f;
                 v = 0.0f;
@@ -103,14 +119,14 @@ void LoadButtonMontage()
             else
             {
                 TexShape* shape = nullptr;
-                if (textureIndex == 2)
+                if (textureIndex == MONTAGE_TEXTURE_TARGETING_ELEMENT)
                 {
                     shape = s_ButtonShapeTargetingElement;
                 }
-                else if (textureIndex == 3)
+                else if (textureIndex == MONTAGE_TEXTURE_TALK_ELEMENT)
                 {
                     shape = s_ButtonShapeTalkElement;
-                    step = 0.5f;
+                    step = TALK_ELEMENT_TILE_STEP;
                 }
                 else if (size == 32)
                 {
@@ -134,16 +150,16 @@ void LoadButtonMontage()
                 tile.Scale = scale;
                 g_ButtonMontageTiles.push_back(tile);
 
-                // The rounded sum is stored, the unrounded one tested against 0.99f; only an
-                // ordered > moves to the next row.
+                // The rounded sum is stored, the unrounded one tested against MONTAGE_ROW_END;
+                // only an ordered > moves to the next row.
                 double const nextU = (double)step + (double)u;
                 u = (float)nextU;
-                if (nextU > (double)0.99f)
+                if (nextU > (double)MONTAGE_ROW_END)
                 {
                     u = 0.0f;
                     double const nextV = (double)step + (double)v;
                     v = (float)nextV;
-                    if (nextV > (double)0.99f)
+                    if (nextV > (double)MONTAGE_ROW_END)
                         v = 0.0f;
                 }
             }

@@ -38,6 +38,11 @@ namespace
     int s_TipCursorX = 0;
     int s_TipCursorY = 0;
 
+    // The font scale of the caption, at the tool tip's depth.
+    constexpr float TOOLTIP_FONT_SCALE = 0.35f;
+    // How far right of a live hover's box, or of the left viewport edge, the tool tip starts.
+    constexpr float TOOLTIP_MARGIN_X = 0.004f;
+
     // The background colour ApplyHover gives the tool tip.
     ColorRGBA8 s_TooltipBackgroundColour = {0x43, 0x61, 0x70, 0xff};
     // The text colour ApplyHover gives the tool tip.
@@ -200,12 +205,12 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
         posX = (float)(((double)info->WorldPos[0] - info->HalfExtents[0]) * scale);
         posY = (float)(((double)info->WorldPos[1] - info->HalfExtents[1]) * storedScale);
         posZ = (float)((double)info->WorldPos[2] * storedScale);
-        posX = (float)((double)posX + 0.004f);
+        posX = (float)((double)posX + TOOLTIP_MARGIN_X);
         posY = (float)((double)posY - 0.03f);
     }
 
     // The caption's font scale at the current depth, then its extent.
-    m_Text.SetScale(0.35f, Placement.translation.z);
+    m_Text.SetScale(TOOLTIP_FONT_SCALE, Placement.translation.z);
     int extent[2] = {0, 0};
     m_Text.GetExtent(extent);
 
@@ -216,7 +221,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     if (posX + width > boundRight)
         posX = (float)(boundRight - width);
     if (posX < boundLeft)
-        posX = (float)((double)boundLeft + 0.004f);
+        posX = (float)((double)boundLeft + TOOLTIP_MARGIN_X);
 
     double const vertBias = (double)m_OffsetY * m_TextScale;
     if (posY + vertBias < boundBottom)
@@ -254,7 +259,7 @@ void CNNToolTipControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
 
-    m_Text.SetScale(0.35f, Placement.translation.z);
+    m_Text.SetScale(TOOLTIP_FONT_SCALE, Placement.translation.z);
     m_Bounds[3] = -m_Height;
     m_Bounds[2] = m_Width;
     m_Bounds[0] = 0.0f;
@@ -368,7 +373,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         if (KeyMapFindActiveBinding((unsigned)info->AuxField, &lookup)
             && lookup.VirtualKey != 0)
         {
-            KeyMapFormatBindingName(&lookup, scratch, 0x100);
+            KeyMapFormatBindingName(&lookup, scratch, _countof(scratch));
             wcscat(resolved, L" (");
             wcscat(resolved, scratch);
             wcscat(resolved, L")");

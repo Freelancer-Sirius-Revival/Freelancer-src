@@ -19,17 +19,24 @@
 ColorRGBA8 g_ListBoxShadeRGBA = {0x37, 0x49, 0x5a, 0xff};
 ColorRGBA8 g_ListBoxLightRGBA = {0x9b, 0xcd, 0xff, 0xff};
 
+// Constants local to this file.
+namespace
+{
+    // The rows a new or re-created list shows.
+    constexpr int DEFAULT_VISIBLE_ROWS = 0x10;
+} // namespace
+
 // Retail: 0x005a2100
 CUIListBoxBase::CUIListBoxBase()
 {
     // ItemData, Width and Height are not written.
     for (unsigned index = 0; index < (unsigned)ROW_CAPACITY; ++index)
         Items[index] = nullptr;
-    SelectedIndex = -1;
-    HoverIndex = -1;
-    HighlightIndex = -1;
+    SelectedIndex = NO_ITEM;
+    HoverIndex = NO_ITEM;
+    HighlightIndex = NO_ITEM;
     ItemCount = 0;
-    VisibleRows = 0x10;
+    VisibleRows = DEFAULT_VISIBLE_ROWS;
     FirstVisible = 0;
     DrawFrame = 1;
     DrawRowRules = 0;
@@ -77,13 +84,13 @@ bool CUIListBoxBase::HitTest(Vector const* ray)
 // Retail: 0x005a2070
 bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
 {
-    SelectedIndex = -1;
-    HoverIndex = -1;
-    HighlightIndex = -1;
+    SelectedIndex = NO_ITEM;
+    HoverIndex = NO_ITEM;
+    HighlightIndex = NO_ITEM;
     ItemCount = 0;
     FirstVisible = 0;
     DrawRowRules = 0;
-    VisibleRows = 0x10;
+    VisibleRows = DEFAULT_VISIBLE_ROWS;
     DrawFrame = 1;
     Selectable = 1;
     CWin3D::Reparent(this, newParent);
@@ -105,7 +112,7 @@ void CUIListBoxBase::Update()
     float screenHeight = 0.0f;
     TextWinProjectExtent(Width, Height, Placement.translation.z, &screenWidth, &screenHeight);
 
-    HoverIndex = -1;
+    HoverIndex = NO_ITEM;
 
     int cursorX = 0;
     int cursorY = 0;
@@ -272,7 +279,7 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 
     SelectedIndex = HoverIndex;
     if (HoverIndex >= ItemCount)
-        SelectedIndex = -1;
+        SelectedIndex = NO_ITEM;
     if (m_Parent == nullptr)
         return false;
 
@@ -320,7 +327,7 @@ bool CUIListBoxBase::SetItemText(int index, wchar_t const* text)
 // Retail: 0x005a1f20
 int CUIListBoxBase::GetItemData(int index)
 {
-    if (index == -1)
+    if (index == NO_ITEM)
         return 0;
     if (index >= ItemCount)
         return 0;
@@ -334,7 +341,7 @@ int CUIListBoxBase::AddItem(wchar_t const* text, int data)
 {
     int const index = ItemCount;
     if (index >= ROW_CAPACITY)
-        return -1;
+        return NO_ITEM;
     ItemCount = index + 1;
     if (index < ItemCount && index < ROW_CAPACITY)
         SetRowText(index, text);
