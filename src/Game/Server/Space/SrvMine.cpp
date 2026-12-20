@@ -17,7 +17,6 @@
 #include "IVP/ivp_controller.h"
 #include "Common/Projectile.h"
 
-#include <cfloat>
 #include <cmath>
 
 // Constants local to this file.
@@ -31,15 +30,11 @@ namespace
         OBJ_SHIP_MASK | (OBJ_SOLAR_NO_WAYPOINT_MASK & ~(OBJ_MOON | OBJ_PLANET | OBJ_SUN));
 } // namespace
 
-// ---------------------------------------------------------------------------
-// The seek timer starts at FLT_MAX, everything else at zero.
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3330
 CSrvMine::CSrvMine()
     : m_Phantom(nullptr)
     , m_IntruderCount(0)
     , m_Seeking(false)
-    , m_SeekTimer(FLT_MAX)
     , m_Triggered(false)
     , m_TriggerObjID(0)
 {
@@ -50,7 +45,6 @@ CSrvMine::CSrvMine()
 CSrvMine::~CSrvMine()
 {
     PhySys::DestroyPhantom(m_Phantom);
-    m_Phantom = nullptr;
 }
 
 // Retail: 0x06cf3400
@@ -83,8 +77,6 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
         narrowed = nullptr;
     narrowed->Open(arch);
-
-    Advise(true);
 
     return GetIndex() != INVALID_INSTANCE_INDEX;
 }
@@ -189,14 +181,8 @@ bool CSrvMine::Update(float dt)
                 }
                 else
                 {
-                    // The compare reads the unrounded double timer sum.
                     Wakeup();
                     m_Seeking = true;
-                    double const newTimer =
-                        (double)dt + (double)m_SeekTimer;
-                    m_SeekTimer = (float)newTimer;
-                    if (newTimer > 1.0)
-                        m_SeekTimer = 0.0f;
                 }
             }
             else

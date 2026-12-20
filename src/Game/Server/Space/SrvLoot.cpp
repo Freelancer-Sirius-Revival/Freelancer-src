@@ -48,11 +48,7 @@ bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
     }
     narrowed->Open(arch);
 
-    Advise(true);
-
-    // Unlike CSrvShip and CSrvSolar, CSrvLoot makes the engine instance after Open and
-    // Advise; the engine stores the id in the CObject through
-    // IEngineInstance::InitializeInstance.
+    // Loot creates its engine instance after Open.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
@@ -328,7 +324,6 @@ void CSrvLoot::SplitStack()
         // and Mission clear; the rest is written below.
         FLootRecord templateObject = {};
         templateObject.CanAITractor = true;
-        templateObject.Mission = false;
         records.push_back(templateObject);
         FLootRecord& record = records.back();
 

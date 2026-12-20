@@ -310,11 +310,6 @@ void CSrvShip::TickJettison(float dt)
     EquipDesc& desc = m_Jettison.Front();
 
     FLootRecord record;
-    record.Arch = nullptr;
-    record.HitPts = 0.0f;
-    record.ContentsArch = nullptr;
-    record.ContentsHitPts = 0.0f;
-    record.Count = 0;
     record.MarkForPlayer = 0;
     record.NameID = 0;
     record.CanAITractor = true;
@@ -587,8 +582,6 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
     m_LaunchInvincible = false;
     Invincibility cmd = {};
     cmd.Type = INVINCIBILITY_LAUNCH;
-    cmd.Protect = false;
-    cmd.FromPlayers = false;
     cmd.MaxHPLoss = 1.0f;
     SetInvincible(cmd);
     pub::Controller::LaunchCompleteMessage msg;
@@ -609,8 +602,6 @@ int CSrvShip::JumpInComplete(unsigned systemID)
     Server_ControllerDispatch(0, pub::Controller::Message::JUMP_IN_COMPLETE, &msg);
     Invincibility cmd = {};
     cmd.Type = INVINCIBILITY_DOCKING;
-    cmd.Protect = false;
-    cmd.FromPlayers = false;
     cmd.MaxHPLoss = 1.0f;
     SetInvincible(cmd);
     return 0;
@@ -652,7 +643,6 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     {
         // InflictorOwner is read through the unguarded CSimple cast.
         DamageList damage;
-        damage.Destroyed = false;
         damage.Cause = DamageCause::CARGO_POD_JETTISON;
         damage.InflictorID = GetID();
         damage.InflictorOwner = Csimple()->GetOwnerPlayer();
@@ -878,8 +868,6 @@ int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* target
 
     Invincibility cmd = {};
     cmd.Type = INVINCIBILITY_DOCKING;
-    cmd.Protect = false;
-    cmd.FromPlayers = false;
     cmd.MaxHPLoss = 1.0f;
     SetInvincible(cmd);
     return 0;

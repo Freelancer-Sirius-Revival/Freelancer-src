@@ -630,16 +630,9 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                 {
                     // BuildEquipLoot on the pod.
                     FLootRecord record;
-                    record.ID = 0;
-                    record.Arch = nullptr;
-                    record.HitPts = 0.0f;
-                    record.ContentsArch = nullptr;
-                    record.ContentsHitPts = 0.0f;
-                    record.Count = 0;
                     record.MarkForPlayer = 0;
                     record.NameID = 0;
                     record.CanAITractor = true;
-                    record.Mission = false;
                     if (BuildEquipLoot(static_cast<CAttachedEquip const*>(equip), record))
                     {
                         record.ContentsHitPts = desc.Health * record.ContentsArch->HitPts;
@@ -733,16 +726,9 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     {
                         // One record for the attached equip itself.
                         FLootRecord record;
-                        record.ID = 0;
-                        record.Arch = nullptr;
-                        record.HitPts = 0.0f;
-                        record.ContentsArch = nullptr;
-                        record.ContentsHitPts = 0.0f;
-                        record.Count = 0;
                         record.MarkForPlayer = 0;
                         record.NameID = 0;
                         record.CanAITractor = true;
-                        record.Mission = false;
                         if (BuildEquipLoot(attached, record))
                         {
                             // Both hit-point fields take Health * ContentsArch
@@ -1343,8 +1329,6 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
     ObjectDamagedMessage ev;
     ev.DamagedEquipType = EQUIP_TYPE_NONE;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.RelativeDamage = 0.0f;
-    ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     ev.InflictorID = damage.InflictorID;
     ev.ObjID = GetID();
@@ -1379,27 +1363,22 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     if (equip == nullptr || equip->IsDestroyed())
         return;
 
-    // A live launcher stamps the time on its CServerEquip, found by a second
-    // FindByID and a walk of m_ServerEquips.
+    // A live launcher stamps the time on its CServerEquip.
     if (equip->GetRelativeHealth() > 0.0 && CELauncher::Cast(equip) != nullptr)
     {
-        CEquip* const again = Ceqobj()->GetEquipManager().FindByID(entry.SubObjID);
         for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
              it != m_ServerEquips.end(); ++it)
         {
-            if ((*it)->GetEquip() != again)
+            if ((*it)->GetEquip() != equip)
                 continue;
             CSrvLauncher* const launcher = static_cast<CSrvLauncher*>(*it);
-            if (launcher != nullptr)
-                launcher->LastDamageTime = Timing::Read();
+            launcher->LastDamageTime = Timing::Read();
             break;
         }
     }
 
     ObjectDamagedMessage ev;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.RelativeDamage = 0.0f;
-    ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     ev.InflictorID = damage.InflictorID;
     ev.ObjID = GetID();
@@ -1409,13 +1388,15 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     float const maximum = equip->GetMaxHitPoints();
     // A zero max gives 0 for both ratios.
     if (maximum != 0.0f)
+    {
         ev.RelativeDamage = ev.Damage / maximum;
-    else
-        ev.RelativeDamage = 0.0f;
-    if (maximum != 0.0f)
         ev.RelativeHealth = entry.HitPts / maximum;
+    }
     else
+    {
+        ev.RelativeDamage = 0.0f;
         ev.RelativeHealth = 0.0f;
+    }
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
     EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, ev.DamagedEquipType,
@@ -1431,18 +1412,11 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
 
     // A cargo stack with a count above 1 (unsigned) loses one unit when its
     // entry reaches 0, otherwise takes the hit points.
-    if (equip->GetType() == EQUIP_TYPE_CARGO && static_cast<CECargo*>(equip)->GetCount() > 1)
-    {
-        if (entry.HitPts == 0.0f)
-        {
-            static_cast<CECargo*>(equip)->RemoveFromStack(1);
-            return;
-        }
+    if (equip->GetType() == EQUIP_TYPE_CARGO && static_cast<CECargo*>(equip)->GetCount() > 1 &&
+        entry.HitPts == 0.0f)
+        static_cast<CECargo*>(equip)->RemoveFromStack(1);
+    else
         equip->SetHitPoints(entry.HitPts);
-        return;
-    }
-
-    equip->SetHitPoints(entry.HitPts);
 }
 
 // Clears the dock queue for a lost group even if a death fuse later clears its fate.
@@ -1480,8 +1454,6 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 
     ObjectDamagedMessage ev;
     ev.DamagedEquipType = EQUIP_TYPE_NONE;
-    ev.RelativeDamage = 0.0f;
-    ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     ev.InflictorID = damage.InflictorID;
     ev.ObjID = GetID();
@@ -1489,17 +1461,18 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     ev.CollisionGroupType = (Archetype::CollisionGroup::GroupType)group->GetCollisionGroupType();
     ev.Cause = damage.Cause;
     ev.Damage = group->GetHitPoints() - entry.HitPts;
-    // GetMaxHitPoints stays unrounded on the x87 stack for both zero tests and
-    // both divisions; only the two quotients are rounded to float.
+    // Only the two quotients are rounded to float.
     double const maximum = group->GetMaxHitPoints();
     if (maximum != 0.0)
+    {
         ev.RelativeDamage = (float)(ev.Damage / maximum);
-    else
-        ev.RelativeDamage = 0.0f;
-    if (maximum != 0.0)
         ev.RelativeHealth = (float)(entry.HitPts / maximum);
+    }
     else
+    {
+        ev.RelativeDamage = 0.0f;
         ev.RelativeHealth = 0.0f;
+    }
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
     EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, EQUIP_TYPE_NONE, ev.CollisionGroupType);
@@ -1530,8 +1503,6 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
     // CEqObj::m_MaxPower with no zero test.
     ObjectDamagedMessage ev;
     ev.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    ev.RelativeDamage = 0.0f;
-    ev.RelativeHealth = 0.0f;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     ev.InflictorID = damage.InflictorID;
     ev.ObjID = GetID();

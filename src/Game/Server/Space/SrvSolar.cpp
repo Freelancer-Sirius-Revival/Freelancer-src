@@ -63,7 +63,6 @@ bool CSrvSolar::AttachExisting(CObject* obj)
 {
     m_Object = obj;
     obj->AddRef();
-    Advise(true);
     return m_Object != nullptr;
 }
 
@@ -74,14 +73,7 @@ CSrvSolar::CSrvSolar()
 // Retail: 0x06d02c50
 bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
 {
-    // Same steps as CSrvShip::Create (CreateOfClass) except that CObject::Open
-    // runs before Advise(true).
-    m_Object = CObject::Alloc(CObject::CLASS_SOLAR);
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
-    m_Object->Open(arch);
-    Advise(true);
-    return m_Object != nullptr;
+    return CreateOfClass(CObject::CLASS_SOLAR, arch);
 }
 
 // Retail: 0x06d02cb0

@@ -277,11 +277,9 @@ unsigned short CSrvRepairDroid::PickTarget() const
     return best;
 }
 
-// The launcher wrappers' shared base. The fire count and the last damage time start at
-// zero.
+// The launcher wrappers share the last damage time.
 CSrvLauncher::CSrvLauncher(CEquip* equip, CSrvEqObj* owner)
     : CServerEquip(equip, owner)
-    , m_FireCount(0)
     , LastDamageTime(0.0)
 {
 }
@@ -308,7 +306,6 @@ bool CSrvLauncher::FireForward(int sourceClient)
     return Fire(target);
 }
 
-// Counts the attempt before checking multiplayer ammunition. The target is unused.
 // Retail: 0x06ced840
 bool CSrvLauncher::UseAmmo(Vector const& target)
 {
@@ -319,7 +316,6 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
     if (GetOwner()->IsDestroyed())
         return false;
 
-    ++m_FireCount;
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
 
     // Outside single player the ammunition must be there and is paid for.
@@ -367,7 +363,6 @@ bool CSrvMineDropper::Fire(Vector const& target)
     if (launcher->Fire(target) != FIRE_OK)
         return false;
     launcher->ConsumeFireResources();
-    ++m_FireCount;
     Launch(target);
     return true;
 }
@@ -454,7 +449,6 @@ bool CSrvCounterMeasureDropper::Fire(Vector const& target)
     if (launcher->Fire(target) != FIRE_OK)
         return false;
     launcher->ConsumeFireResources();
-    ++m_FireCount;
     Launch(target);
     return true;
 }
@@ -509,7 +503,6 @@ bool CSrvGun::Fire(Vector const& target)
     if (launcher->Fire(target) != FIRE_OK)
         return false;
     launcher->ConsumeFireResources();
-    ++m_FireCount;
 
     // A seeking munition goes out as guided missiles; anything else as
     // bullets, and only outside single player.
@@ -616,8 +609,6 @@ void CSrvGun::LaunchGuided(Vector const& target)
         return;
 
     ServerLaunchRecord record = {};
-    record.TargetID = 0;
-    record.TargetSubID = SUBOBJ_ID_NONE;
     record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     record.OwnerID = GetOwner()->GetID();
     record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();

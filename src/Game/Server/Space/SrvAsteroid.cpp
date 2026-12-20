@@ -85,19 +85,16 @@ void SrvAsteroid_UnloadSystem(unsigned int systemID)
 // objects standing in for its live asteroids and mines.
 struct SrvAsteroidCube
 {
-    CmnAsteroid::AsteroidCube* Cube;
+    // The original stored a cube pointer here that the server never read.
     unsigned int SystemID;                         // ApplyMarker looks it up in g_SysMap
-    unsigned long CubeID;
-    int CubeSize;
+    // The original also stored the cube ID here, already known from the map key.
+    // The original copied the cube size here without using it.
     // AsteroidMarker::AsteroidID -> the server object. SrvAsteroidField::Update erases the
     // cubes whose map is empty.
     std::map<unsigned long, CSrvGameObject*> Objects;
 
     SrvAsteroidCube()
-        : Cube(nullptr)
-        , SystemID(0)
-        , CubeID(0)
-        , CubeSize(DEFAULT_CUBE_SIZE)
+        : SystemID(0)
     {
     }
 
@@ -197,11 +194,7 @@ SrvAsteroidSystem::~SrvAsteroidSystem()
     if (m_CmnSystem != nullptr)
         m_CmnSystem->Release();
     for (std::list<SrvAsteroidField*>::iterator it = m_Fields.begin(); it != m_Fields.end(); ++it)
-    {
-        if (*it != nullptr)
-            delete *it;
-    }
-    m_Fields.clear();
+        delete *it;
 }
 
 // m_CmnSystem copied without AddRef.
@@ -313,8 +306,6 @@ void SrvAsteroidSystem::Load(const char* path)
         }
         entry->SystemID = m_SystemID;
 
-        // The shape type is read and discarded.
-        (void)zone->GetShapeType();
         field->SetZone(zone);
         entry->Load(fileName);
     }
@@ -432,14 +423,8 @@ void SrvAsteroidField::Update()
         {
             it = Cubes.insert(std::make_pair(marker->CubeID, SrvAsteroidCube())).first;
             record = &it->second;
-            CmnAsteroid::AsteroidCube* cube = Field->FindCube(marker->CubeID);
-            if (cube != nullptr)
-            {
-                record->Cube = cube;
-                record->CubeID = cube->GetID();
-                record->CubeSize = CubeSize;
+            if (Field->FindCube(marker->CubeID) != nullptr)
                 record->SystemID = SystemID;
-            }
         }
         else
         {
@@ -473,8 +458,7 @@ void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* field)
 
 // An inactive cube destroys the marker's object; an active one with no object creates a
 // CSrvMedMine (armed with the archetype's detect radius, read through Cobject() with no class
-// narrowing) or a CSrvMedAsteroid, with no end check on the g_SysMap lookup. An active one
-// with an object calls GetPosition and drops the result.
+// narrowing) or a CSrvMedAsteroid, with no end check on the g_SysMap lookup.
 // Retail: 0x06d04ab0
 void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker)
 {
@@ -505,9 +489,7 @@ void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker)
             obj = system.CreateMedAsteroid(marker->ObjID);
         }
         Objects.insert(std::map<unsigned long, CSrvGameObject*>::value_type(marker->AsteroidID, obj));
-        return;
     }
-    it->second->GetPosition();
 }
 
 // ---------------------------------------------------------------------------
@@ -517,15 +499,12 @@ void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker)
 
 // Retail: 0x06d04ba0
 CSrvMedAsteroid::CSrvMedAsteroid()
-    : Field_0x64(nullptr)
 {
 }
 
 // Retail: 0x06d04c00
 CSrvMedAsteroid::~CSrvMedAsteroid()
 {
-    if (Field_0x64 != nullptr)
-        operator delete(Field_0x64);
 }
 
 // Always false.
@@ -544,14 +523,10 @@ bool CSrvMedMine::Create(Archetype::CRootArchetype* arch)
     return false;
 }
 
-// Shared by CSrvMedAsteroid and CSrvMedMine. Unlike CSrvShip::Find
-// (CSrvGameObject::FindOfClass), Advise runs only on a hit.
 // Retail: 0x06d04c30
 bool CSrvMedAsteroid::Find(unsigned int const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
-    if (m_Object != nullptr)
-        Advise(true);
     return m_Object != nullptr;
 }
 
@@ -560,8 +535,6 @@ bool CSrvMedAsteroid::Find(unsigned int const& id)
 bool CSrvMedMine::Find(unsigned int const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
-    if (m_Object != nullptr)
-        Advise(true);
     return m_Object != nullptr;
 }
 
@@ -612,7 +585,6 @@ CSrvMedMine::CSrvMedMine()
 CSrvMedMine::~CSrvMedMine()
 {
     PhySys::DestroyPhantom(m_Phantom);
-    m_Phantom = nullptr;
 }
 
 // Empty.
@@ -637,14 +609,6 @@ void CSrvMedMine::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& da
 {
     (void)blast;
     (void)damage;
-}
-
-// Empty. Its purpose is not known.
-// Retail: 0x06d28880
-void CSrvMedMine::Slot111(unsigned int param1, unsigned int param2)
-{
-    (void)param1;
-    (void)param2;
 }
 
 // A phantom of the detect radius at the mine's position, listening through

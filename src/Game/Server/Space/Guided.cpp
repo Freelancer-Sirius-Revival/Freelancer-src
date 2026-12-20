@@ -39,8 +39,7 @@ namespace
     {
         Vector tmp;
         Server_MathEngine()->TransformMatrix(tmp, m, v);
-        Vector out = tmp;
-        return out;
+        return tmp;
     }
 } // namespace
 
@@ -64,7 +63,6 @@ CSrvGuided::~CSrvGuided()
     CSrvGameObject::DestroyNotify();
 
     PhySys::DestroyPhantom(m_Phantom);
-    m_Phantom = nullptr;
 }
 
 // Retail: 0x06cf3d70
@@ -97,8 +95,6 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
         narrowed = nullptr;
     narrowed->Open(arch);
 
-    Advise(true);
-
     return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
@@ -106,7 +102,6 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 bool CSrvGuided::Find(unsigned int const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
-    Advise(true);
     return m_Object != nullptr;
 }
 
@@ -127,13 +122,8 @@ void CSrvGuided::Arm()
         return;
 
     PhySys::PhantomParms parms;
-    parms.SystemID = 0;
     parms.PhysicalUnmoveable = 0;
-    parms.ResolveCompoundMindists = 0;
-    parms.Name[0] = '\0';
-    parms.Position = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(parms.Orientation);
-    parms.Listener = nullptr;
 
     parms.SystemID = systemID;
 
@@ -180,20 +170,17 @@ bool CSrvGuided::Update(float dt)
     // Only a lock-on seeker (SEEKER_LOCK) steers.
     Archetype::CMunitionArchetype const* const arch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-    if (arch->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
-        return !IsDestroyed();
     if (arch->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return !IsDestroyed();
 
     // ... and only with a target.
-    if (Cguided()->GetTarget() == nullptr)
+    IObjRW* const posTarget = Cguided()->GetTarget();
+    if (posTarget == nullptr)
         return !IsDestroyed();
 
     // Aim point: a sub-targeted CEqObj gives its sub-object's centre of mass; otherwise, or
     // when that fails, the target's centre of mass. The position starts at zero.
     Vector targetPos = {0.0f, 0.0f, 0.0f};
-    IObjRW* const posTarget = Cguided()->GetTarget();
-    if (posTarget != nullptr)
     {
         bool havePos = false;
         CObject const* const targetObj = posTarget->Cobject();
@@ -203,7 +190,7 @@ bool CSrvGuided::Update(float dt)
             if (SUBOBJ_ID_ROOT != subTarget)
             {
                 havePos = static_cast<CEqObj const*>(targetObj)->GetSubObjCenterOfMass(
-                    Cguided()->GetSubTarget(), targetPos);
+                    subTarget, targetPos);
             }
         }
         if (!havePos)
@@ -225,7 +212,7 @@ bool CSrvGuided::Update(float dt)
                 if (SUBOBJ_ID_ROOT != subTarget)
                 {
                     haveVel = static_cast<CEqObj const*>(targetObj)->GetSubObjVelocity(
-                        Cguided()->GetSubTarget(), targetVel);
+                        subTarget, targetVel);
                 }
             }
             if (!haveVel)
@@ -610,8 +597,6 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
         narrowed = nullptr;
     narrowed->Open(arch);
 
-    Advise(true);
-
     return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
@@ -662,14 +647,6 @@ void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dam
 {
     (void)blast;
     (void)damage;
-}
-
-// Nothing. Its purpose is not known.
-// Retail: 0x06d28880
-void CSrvBullet::Slot111(unsigned int param1, unsigned int param2)
-{
-    (void)param1;
-    (void)param2;
 }
 
 // Reports the impact before destroying the round.

@@ -42,14 +42,11 @@ CSrvGameObject::CSrvGameObject()
     m_PendingDamage.Cause = DamageCause::PENDING;
 }
 
-// Advise(false), then CObject::Release on m_Object. The reference
-// released is the one the wrapper took when bound: CObject::Alloc returns a count of 1 and
-// CObject::Find adds one, so Create() and Find() both leave the wrapper owning exactly one
-// reference that only this destructor gives back.
+// Release the reference owned by this wrapper. Alloc returns one reference,
+// and Find adds one.
 // Retail: 0x06cee4a0
 CSrvGameObject::~CSrvGameObject()
 {
-    Advise(false);
     m_Object->Release();
 }
 
@@ -641,9 +638,7 @@ int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, fl
 // Retail: 0x06cef390
 int CSrvGameObject::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 
-// CSrvShip's create sequence. Only CSrvShip uses it: CSrvSolar::Create opens before it
-// advises and CSrvLoot::Create has a different order and return value, so those two spell
-// their own sequence out.
+// Ship creation opens the object after creating its engine instance.
 bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(objectClass);
@@ -652,8 +647,6 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
 
     // As in CSrvLoot::Create and CSrvMine::Create.
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
-
-    Advise(true);
 
     m_Object->Open(arch);
 
@@ -665,7 +658,6 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
 bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const& id)
 {
     m_Object = CObject::Find(id, objectClass);
-    Advise(true);
     return m_Object != nullptr;
 }
 

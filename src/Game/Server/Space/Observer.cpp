@@ -161,15 +161,7 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
     {
         CLoot* const loot = static_cast<CLoot*>(raw);
         ServerLootDesc desc;
-        desc.LootID = 0;
-        desc.ContentsNickname = 0;
-        desc.ContentsHitPts = 0.0f;
-        desc.Units = 0;
-        desc.ContainerNickname = 0;
-        desc.HitPts = 0.0f;
         desc.NameOverride = 0;
-        desc.Temporary = false;
-        desc.MarkedBy = false;
         ServerLootDescFill(&desc, loot);
         desc.MarkedBy = obj->IsMarkedBy(playerID);
 
@@ -201,15 +193,8 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
     else if (isCounter || IsObjectClass(raw, CObject::CLASS_MINE))
     {
         ServerCreateProjectileInfo info;
-        info.ObjID = 0;
-        info.ArchetypeNickname = 0;
-        info.OwnerID = 0;
-        info.SubObjID = SUBOBJ_ID_NONE;
         info.Pad0e = 0;
-        info.Position = {0.0f, 0.0f, 0.0f};
-        info.Velocity = {0.0f, 0.0f, 0.0f};
         info.AngularVelocity = {0.0f, 0.0f, 0.0f};
-        info.OwnerPlayer = 0;
         ServerCreateProjectileInfoFill(&info, static_cast<CProjectile*>(raw));
         if (isCounter)
             g_ClientInterface->SendServerCreateCounter(m_PlayerID, info);
@@ -326,10 +311,7 @@ void CObserver::RetryPendingDamage(unsigned int playerID)
             return;
 
         DamageList damage;
-        damage.SetDestroyed(false);
         damage.SetCause(DamageCause::INITIAL_SYNC);
-        damage.SetInflictorID(0);
-        damage.SetInflictorOwnerPlayer(0);
 
         obj->GetDamageList(damage, FULL_DAMAGE_LIST_CEILING);
         if (!damage.Entries.empty())
@@ -589,7 +571,6 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
             // The caller's second record is already populated, so send that one instead of
             // remembering the id.
             record = deferredRecord;
-            send = true;
         }
         else
         {
@@ -602,9 +583,7 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
     g_ClientInterface->SendServerDamageObject(m_PlayerID, objID, *record);
 }
 
-// Outside single player both sender and receiver must be visible (SinglePlayer() is called
-// twice). The marshaller reads only the low byte of the own-ship flag, so a bool is passed
-// here.
+// Outside single player both sender and receiver must be visible.
 // Retail: 0x06cf6ac0
 void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
                          Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
@@ -612,20 +591,9 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
 {
     if (!SinglePlayer())
     {
-        CSrvGameObject* senderObj = nullptr;
-        CStarSystem* senderSystem = nullptr;
-        if (!Server_FindObject(senderID, senderObj, senderSystem))
-            senderObj = nullptr;
-        if (!IsObjectVisible(senderObj))
+        if (!IsObjectVisible(Server_LookupGameObject(senderID)))
             return;
-    }
-    if (!SinglePlayer())
-    {
-        CSrvGameObject* receiverObj = nullptr;
-        CStarSystem* receiverSystem = nullptr;
-        if (!Server_FindObject(receiverID, receiverObj, receiverSystem))
-            receiverObj = nullptr;
-        if (!IsObjectVisible(receiverObj))
+        if (!IsObjectVisible(Server_LookupGameObject(receiverID)))
             return;
     }
 
@@ -869,9 +837,6 @@ void CObserver::SendGroupChange(unsigned int objID)
 SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 {
     SystemTrackedObject* const record = new SystemTrackedObject;
-    record->Object = nullptr;
-    record->CreatedOnClient = false;
-
     record->Object = obj;
 
     // Seeded from SinglePlayer(): in single player the client already has everything, so
@@ -881,9 +846,7 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
     m_Tracked.push_back(record);
 
     // Outside single player, prime the simulation with the object's current state.
-    // SinglePlayer() is called a SECOND time, not reused from the flag above. The math
-    // engine (shared with the observer update) is never null-checked.
-    if (SinglePlayer())
+    if (record->CreatedOnClient)
         return record;
 
     Vector const& position = obj->GetPosition();

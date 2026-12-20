@@ -100,14 +100,11 @@ public:
     // The m_Destroyed latch; CStarSystem::RemovePlayer skips objects that have it set.
     virtual bool IsDestroyed() const;
 
-    // Allocates the subclass's CObject into m_Object, creates its engine instance, opens it
-    // on arch and calls Advise(true). The order differs per subclass (CSrvShip advises
-    // before Open, CSrvSolar opens first, CSrvLoot opens first and creates the instance
-    // last) and so does the result (CSrvShip and CSrvSolar: m_Object != nullptr; CSrvLoot
-    // and CSrvCounterMeasure: GetIndex() != INVALID_INSTANCE_INDEX).
+    // Allocates a CObject, opens it and creates its engine instance. Loot opens first.
+    // Ships and solars test m_Object, loot and countermeasures test GetIndex().
     virtual bool Create(Archetype::CRootArchetype* arch) = 0;
 
-    // CObject::Find(id, class) instead of Alloc, then the same Advise(true).
+    // Uses CObject::Find(id, class) instead of Alloc.
     virtual bool Find(unsigned int const& id) = 0;
 
     // Called every physics tick by the star system. The base returns !IsDestroyed().
@@ -575,15 +572,14 @@ private:
     unsigned short m_TargetID;       // SUBOBJ_ID_NONE from the factory
 };
 
-// The base of the three launcher wrappers: a fire count, the last damage time and three
-// fire functions.
+// The three launcher wrappers share the last damage time and three fire functions.
 class CSrvLauncher : public CServerEquip  // retail: SrvLauncher
 {
 public:
     CSrvLauncher(CEquip* equip, CSrvEqObj* owner);
 
     // CELauncher::Fire(target) must answer FIRE_OK, then the shot is paid for
-    // (ConsumeFireResources), counted and launched.
+    // (ConsumeFireResources) and launched.
     virtual bool Fire(Vector const& target) = 0;
     // Fires straight along the barrels -- Fire at GetAvgBarrelPosWS + GetAvgBarrelDirWS *
     // (1e10 / |dir|). The mine and countermeasure droppers do not read the argument; the
@@ -592,17 +588,14 @@ public:
     // The shot without CELauncher::Fire -- UseAmmo and, when it succeeds, the launch.
     virtual bool FireUnchecked(Vector const& target) = 0;
 
-    // The vector is not read. Refuses a destroyed equip or owner; bumps m_FireCount;
-    // outside single player needs CELauncher::AmmoNeedsMet and calls ConsumeFireResources;
+    // The vector is not read. Refuses a destroyed equip or owner.
+    // Outside single player it needs CELauncher::AmmoNeedsMet and calls ConsumeFireResources,
     // and when the owner is a player's current ship and the projectile needs ammo, removes
     // one round per shot from cargo, or one per projectile with ammo_per_barrel.
     bool UseAmmo(Vector const& target);
 
+    // The original counted firing attempts here without using the count.
 
-protected:
-    int m_FireCount;               // the factory stores 0
-
-public:
     // The time of the last damage, written by CSrvEqObj::ApplyEquipEntry and read by
     // CSrvEqObj::Update's weapons-offline repair. It starts at zero.
     double LastDamageTime;
@@ -847,8 +840,7 @@ public:
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned int const& id) override;
 
-    // Wraps a CObject that already exists: m_Object = obj, CObject::AddRef(obj),
-    // Advise(true), return m_Object != nullptr.
+    // Wraps an existing CObject and takes a reference to it.
     bool AttachExisting(CObject* obj);
 
     // -- CSrvSolar's overrides ---------------------------------------------------
@@ -956,7 +948,7 @@ private:
     // The original has a dword here that nothing writes or reads.
     bool m_Seeking;                  // Update sets it while a target is in range
     Vector m_Target;                  // closest intruder position (GetClosestPhantomIntruderPos)
-    float m_SeekTimer;                // constructor FLT_MAX; Update adds dt, zeroed past 1.0
+    // The original cycled a seek timer here without using its value.
     bool m_Triggered;                // Added() latch: a CSimple root triggered the mine
     unsigned int m_TriggerObjID;      // that root's id
     // The original has a dword here that nothing writes or reads.
@@ -964,8 +956,7 @@ private:
 
 // ---------------------------------------------------------------------------
 // CSrvMunition -- the shared base of CSrvGuided and CSrvBullet. Like CSrvProjectile it
-// adds nothing. CSrvGuided::Arm and CSrvBullet::Slot111 take different arguments, so
-// neither is a CSrvMunition virtual.
+// adds nothing.
 // ---------------------------------------------------------------------------
 class CSrvMunition : public CSrvProjectile  // retail: Munition
 {
@@ -1036,9 +1027,6 @@ public:
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
     void OnCollision(CollisionEvent const& hit) override;
 
-    // An empty two-argument function that nothing calls.
-    virtual void Slot111(unsigned int param1, unsigned int param2);
-
     // CBeam narrowing: null unless m_Object is a CBeam.
     CBeam* Cbeam() const;
 };
@@ -1086,7 +1074,6 @@ class CSrvMedAsteroid : public CSrvGameObject  // retail: MedAsteroid
 {
 public:
     CSrvMedAsteroid();
-    // Frees Field_0x64 when it is set.
     virtual ~CSrvMedAsteroid();
 
     bool Create(Archetype::CRootArchetype* arch) override;
@@ -1098,10 +1085,7 @@ public:
 
     // The decomp leaves out the unused members noted below.
     // The original has a byte here that the constructor zeroes; nothing reads it.
-    // The constructor clears it, the destructor frees it (operator delete) when it is
-    // non-null, and nothing else writes it. Its meaning is not known; the type is the one
-    // the constructor and destructor use (a heap pointer).
-    void* Field_0x64;
+    // The original kept a heap pointer here that stayed null.
 };
 
 // A second base, PhySys::CObjectCB, holds the two phantom callbacks.
@@ -1111,7 +1095,7 @@ public:
     // m_RechargeTimer and m_RechargeTime start at 1.0f, m_Explosion at null. The other
     // members start at zero. Arm sets the offset and Added records the direction.
     CSrvMedMine();
-    // PhySys::DestroyPhantom(m_Phantom), then m_Phantom = nullptr.
+    // Destroys the proximity phantom.
     virtual ~CSrvMedMine();
 
     bool Create(Archetype::CRootArchetype* arch) override;
@@ -1120,9 +1104,6 @@ public:
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
-
-    // An empty two-argument function that nothing calls, like CSrvBullet's.
-    virtual void Slot111(unsigned int param1, unsigned int param2);
 
     // PhySys::CObjectCB: a ship entered or left the phantom.
     void Added(CObject* obj) override;

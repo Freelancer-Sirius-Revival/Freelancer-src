@@ -59,8 +59,6 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
         narrowed = nullptr;
     narrowed->Open(arch);
 
-    Advise(true);
-
     return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 

@@ -145,21 +145,15 @@ namespace
 
     DecompExtended::Registration s_DamageKeysRegistration(DAMAGE_KEYS);
 
-    // The CServerEquip listening to equip, found by a walk of serverEquips. End of
-    // list -> nullptr and the "not found" flag.
-    bool EqObj_FindServerEquip(std::list<CServerEquip*>& serverEquips, CEquip const* equip,
-                               CServerEquip*& out)
+    // Find the wrapper listening to this piece of equipment.
+    CServerEquip* EqObj_FindServerEquip(std::list<CServerEquip*> const& serverEquips, CEquip const* equip)
     {
-        for (std::list<CServerEquip*>::iterator it = serverEquips.begin(); it != serverEquips.end(); ++it)
+        for (CServerEquip* listener : serverEquips)
         {
-            if ((*it)->GetEquip() == equip)
-            {
-                out = *it;
-                return true;
-            }
+            if (listener->GetEquip() == equip)
+                return listener;
         }
-        out = nullptr;
-        return false;
+        return nullptr;
     }
 } // namespace
 
@@ -181,21 +175,21 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 
     for (unsigned index = 0; index < count; ++index)
     {
-        CEquip* const found = Ceqobj()->GetEquipManager().FindByID(equipIDs[index]);
+        CEquip* const equip = Ceqobj()->GetEquipManager().FindByID(equipIDs[index]);
 
-        CServerEquip* listener = nullptr;
-        if (!EqObj_FindServerEquip(m_ServerEquips, found, listener) || listener == nullptr)
+        CServerEquip* const listener = EqObj_FindServerEquip(m_ServerEquips, equip);
+        if (listener == nullptr)
         {
             result = OBJ_RESULT_NOT_FOUND;
             continue;
         }
 
-        CEquip* const equip = listener->GetEquip();
         if (equip == nullptr)
             continue;
         // A non-launcher is answered like an id that is not found. The original fires any
         // listener as a CSrvLauncher, which a tractor, thruster or repair droid is not.
-        if (CELauncher::Cast(equip) == nullptr)
+        CELauncher* const cast = CELauncher::Cast(equip);
+        if (cast == nullptr)
         {
             result = OBJ_RESULT_NOT_FOUND;
             continue;
@@ -210,11 +204,8 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         }
         else
         {
-            // CELauncher::Cast is not null-tested. With an aim point and a
-            // projectile without ForceGunOri, fire at it.
-            CELauncher* const cast = CELauncher::Cast(equip);
-            if (targetPos != nullptr &&
-                !cast->ProjectileArch()->ForceGunOri)
+            // Fire at the aim point unless the projectile forces gun orientation.
+            if (targetPos != nullptr && !cast->ProjectileArch()->ForceGunOri)
             {
                 firedFlag = launcher->Fire(*targetPos);
             }
@@ -545,53 +536,27 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
 {
     (void)equipID;
 
-    // A DamageList (DamageCause::REPAIR_KIT) that nothing ever fills and that is only
-    // destroyed on the way out.
+    // Keep the empty list's allocation and release around the repair.
     DamageList unused;
-    unused.Count = 0;
-    unused.Destroyed = false;
-    unused.Cause = DamageCause::REPAIR_KIT;
-    unused.InflictorID = 0;
-    unused.InflictorOwner = 0;
-    (void)unused;
-
-    int taken = 0;
 
     // Only a hull below full health is mended.
-    unsigned short subID = SUBOBJ_ID_NONE;
-    if (Ceqobj()->GetRelativeHealth() < 1.0f)
-        subID = SUBOBJ_ID_ROOT;
-    if (subID == SUBOBJ_ID_NONE)
-        return taken;
+    if (!(Ceqobj()->GetRelativeHealth() < 1.0f))
+        return 0;
 
     // The list that is applied: DamageCause::REPAIR_KIT, this object as inflictor,
     // its owner player (through Csimple()) as the owner.
     DamageList damage;
-    damage.Count = 0;
-    damage.Destroyed = false;
     damage.Cause = DamageCause::REPAIR_KIT;
     damage.InflictorID = GetID();
     damage.InflictorOwner = Csimple()->GetOwnerPlayer();
 
-    // The hull's own points through CSimple, any other sub-object through
-    // GetSubObjHitPts / GetSubObjMaxHitPts.
-    float hitPts;
-    float maxHitPts;
-    if (subID == SUBOBJ_ID_ROOT)
-    {
-        hitPts = Ceqobj()->GetHitPts();
-        maxHitPts = Ceqobj()->GetMaxHitPts();
-    }
-    else
-    {
-        Ceqobj()->GetSubObjHitPts(subID, hitPts);
-        Ceqobj()->GetSubObjMaxHitPts(subID, maxHitPts);
-    }
+    float const hitPts = Ceqobj()->GetHitPts();
+    float const maxHitPts = Ceqobj()->GetMaxHitPts();
 
     // Kits needed = (max - hp) / kit->HitPts in double on the x87 stack,
     // truncated, rounded up when the remainder is above s_HealItemRoundUpFraction.
     double const needed = ((double)maxHitPts - hitPts) / kit->HitPts;
-    taken = (int)needed;
+    int taken = (int)needed;
     if (needed - (double)taken > s_HealItemRoundUpFraction)
         ++taken;
 
@@ -609,7 +574,7 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
         newHitPts = (float)mended;
     else
         newHitPts = maxHitPts;
-    damage.AddDamageEntry(subID, newHitPts, DamageEntry::SubObjFate::NONE);
+    damage.AddDamageEntry(SUBOBJ_ID_ROOT, newHitPts, DamageEntry::SubObjFate::NONE);
     ApplyDamageList(damage);
 
     return taken;
@@ -648,8 +613,6 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
 
     // DamageCause::SHIELD_BATTERY, this object as inflictor, its owner player as the owner.
     DamageList damage;
-    damage.Count = 0;
-    damage.Destroyed = false;
     damage.Cause = DamageCause::SHIELD_BATTERY;
     damage.InflictorID = GetID();
     damage.InflictorOwner = Csimple()->GetOwnerPlayer();
@@ -800,13 +763,11 @@ bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 
     Transform mounted;
     Server_MathEngine()->MulTransform(mounted, *shipXform, hpXform);
-    // A plain copy of the transform.
-    Transform const copy = mounted;
 
     // The mount point relative to the launch position.
-    Vector const delta = { copy.translation.x - launchPos.x,
-                           copy.translation.y - launchPos.y,
-                           copy.translation.z - launchPos.z };
+    Vector const delta = { mounted.translation.x - launchPos.x,
+                           mounted.translation.y - launchPos.y,
+                           mounted.translation.z - launchPos.z };
 
     // Both sides stay on the x87 stack, so both are doubles here; <= and unordered are
     // outside.
@@ -1150,11 +1111,7 @@ void CSrvEqObj::RebuildServerEquip()
 void CSrvEqObj::ClearServerEquip()
 {
     for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin(); it != m_ServerEquips.end(); ++it)
-    {
-        if (*it != nullptr)
-            delete *it;
-        *it = nullptr;
-    }
+        delete *it;
     m_ServerEquips.clear();
 }
 
@@ -1203,14 +1160,9 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     // The contents are the equip itself at Health * its hit points; the loot
     // object is GetLootAppearance() at its own hit points.
     FLootRecord record;
-    record.ID = 0;
-    record.Arch = nullptr;
-    record.HitPts = 0.0f;
-    record.Count = 0;
     record.MarkForPlayer = 0;
     record.NameID = 0;
     record.CanAITractor = true;
-    record.Mission = false;
     record.ContentsArch = arch;
     record.ContentsHitPts = desc.Health * arch->HitPts;
     Archetype::CEquipmentArchetype* const appearance = arch->GetLootAppearance();
@@ -1395,17 +1347,14 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
     bool foundFlag = false;
     bool ignited = false;
 
-    // A copy of this fuse is already burning: re-ignite it. Lifetime is not
-    // applied here; it is only rewritten to -1.0f, and that is what the
-    // broadcast below carries.
+    // Re-ignition keeps the lifetime of the burning copy.
     for (std::list<CServerFuse>::iterator it = m_Fuses.begin(); it != m_Fuses.end() && !foundFlag; ++it)
     {
         if (it->Name().ID != fuseID.ID)
             continue;
         foundFlag = true;
         ignited = it->IgniteAt(sourceID, subObjID, atT);
-        if (lifetime != FUSE_KEEP_LIFETIME)
-            lifetime = FUSE_KEEP_LIFETIME;
+        lifetime = FUSE_KEEP_LIFETIME;
     }
 
     if (!foundFlag)

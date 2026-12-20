@@ -55,14 +55,12 @@ float RandomBetween(int roll, float low, float high)
 
 CServerFuse::CServerFuse(IDString const& nickname, float lifetime)
     : CFuse(nickname, lifetime)
-    , m_Owner(nullptr)
     , m_HasDestroyRoot(false)
 {
 }
 
 CServerFuse::CServerFuse(CServerFuse const& other)
     : CFuse(other)
-    , m_Owner(other.m_Owner)
     , m_HasDestroyRoot(other.m_HasDestroyRoot)
 {
 }
@@ -157,11 +155,10 @@ bool CServerFuse::Read(INIReader& reader)
     }
 }
 
-// The fuse and every action get the owner.
+// Every action gets the owner.
 // Retail: 0x06cfd1e0
 void CServerFuse::SetOwner(CSrvEqObj* newOwner)
 {
-    m_Owner = newOwner;
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
         static_cast<CServerFuseAction*>(it->second)->SetOwner(newOwner);
 }
@@ -798,13 +795,7 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 blast.Impulse = m_Force;
                 blast.HullDamage = m_Damage;
 
-                // The constructor's defaults (DamageCause::EXPLOSION), then GetID once more
-                // and DamageCause::FUSE over it.
                 ExplosionDamageEvent event;
-                event.ExplodingObjID = 0;
-                event.InflictorID = 0;
-                event.Cause = DamageCause::EXPLOSION;
-                event.ExplosionArch = nullptr;
                 event.SkipCollisionGroup = nullptr;
                 unsigned int const blastOwnerID = GetOwner()->GetID();
                 event.ExplodingObjID = blastOwnerID;
@@ -925,15 +916,12 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     Vector rotated;
                     Server_MathEngine()->Rotate(rotated, ownerXform, axis);
 
-                    // Results unused.
-                    Vector axisThrottle = rotated;
-                    static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(axisThrottle);
+                    static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(rotated);
 
                     float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
                     static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
 
-                    // Deactivate the first engine; its id goes by address from a zero-extended
-                    // dword local. A ship with no engine has nothing to deactivate.
+                    // Deactivate the first engine if present.
                     if (m_EngineKill)
                     {
                         CEquip* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
@@ -948,10 +936,8 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                         }
                         else
                         {
-                            unsigned int engineID = engine->GetID();
-                            unsigned short const* engineIDPtr =
-                                reinterpret_cast<unsigned short const*>(&engineID);
-                            static_cast<IObjAffect*>(GetOwner())->ToggleItem(engineIDPtr, false, 0);
+                            unsigned short const engineID = engine->GetID();
+                            static_cast<IObjAffect*>(GetOwner())->ToggleItem(&engineID, false, 0);
                         }
                     }
                 }

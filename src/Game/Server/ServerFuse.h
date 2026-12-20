@@ -5,7 +5,7 @@
 // Common.dll owns only the CFuse and CFuseAction base classes and the list of fuse ini paths
 // (FuseDB::s_FuseINIFiles). Server.dll reads those files itself into its own map of
 // CServerFuse prototypes, creating one subclass per action section. A CSrvEqObj ignites a fuse
-// by copy-constructing the prototype into its own burn list and binding itself as the owner.
+// by copying the prototype into its own burn list and binding itself to the actions.
 // The freelancer.exe counterpart of this file is
 // src/Freelancer/Client/Space/Effects/ClientFuse.h.
 //
@@ -37,23 +37,22 @@ constexpr float FUSE_KEEP_LIFETIME = -1.0f;
 class CServerFuse : public CFuse  // retail: ServerFuse
 {
 public:
-    // No owner and no [destroy_root] section yet.
+    // No [destroy_root] section yet.
     CServerFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
-    // The CFuse copy constructor (which clones every action), then the owner and
-    // m_HasDestroyRoot copied. CSrvEqObj::LightFuse uses it.
+    // Clones every action and copies m_HasDestroyRoot.
     CServerFuse(CServerFuse const& other);
     // CFuse's destructor only.
     ~CServerFuse() override;
 
     // Reads through the action sections and leaves the next [fuse] header for the caller.
     bool Read(INIReader& reader);
-    // Stores the owning object in the fuse and in every action.
+    // Stores the owning object in every action.
     void SetOwner(CSrvEqObj* newOwner);
 
     bool HasDestroyRoot() const { return m_HasDestroyRoot; }
 
 private:
-    CSrvEqObj* m_Owner;
+    // The original also stored the owner here. Only the actions use it.
     // Set by Read when a [destroy_root] section is met; read by CSrvEqObj::LightFuse to
     // decide whether igniting this fuse kills the object.
     bool m_HasDestroyRoot;
