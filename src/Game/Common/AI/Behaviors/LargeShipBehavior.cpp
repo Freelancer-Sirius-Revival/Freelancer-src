@@ -255,7 +255,6 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* 
         candidate->RefreshPos();
         float const limit = candidate->CachedRadius + OBSTACLE_CLEARANCE;
         float hit = 0.0f;
-        candidate->RefreshPos();  // a second, redundant refresh
 
         double const dx = (double)selfPos.x - candidate->CachedPos.x;
         double const dy = (double)selfPos.y - candidate->CachedPos.y;
@@ -266,7 +265,6 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, AITargetVector* 
             continue;
         }
 
-        candidate->RefreshPos();  // a third refresh
         if (!RaySphereIntersect(selfPos, rayDir, candidate->CachedPos, limit, &hit))
             continue;
         if (bestHit == 0.0f || hit < bestHit)

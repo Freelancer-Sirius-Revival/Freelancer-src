@@ -26,7 +26,7 @@ public:
     // Run as OnEngage: CBehavior::OnEngage, then m_DelayElapsed = 0.
     void ResetTickState();
 
-    // Run as OnDisengage: m_Idle.Commit(), then CBehavior::OnDisengage.
+    // Run as OnDisengage: CBehavior::OnDisengage (CIdleIdea::Commit does nothing).
     void Disengage();
 
     // Run as OnEvaluateReadiness: BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else

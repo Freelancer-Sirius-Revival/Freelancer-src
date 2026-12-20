@@ -129,15 +129,9 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         (void)object->GetShieldStatus(shieldCur, shieldMax, shieldActive);
     }
 
-    // GetStatus is called twice; the ratio reads the hit points from the first call and the
-    // maximum from the second.
     float hull = 0.0f;
-    float unusedMaxHull = 0.0f;
-    float unusedHull = 0.0f;
     float maxHull = 0.0f;
-    IObjInspect const* const self = sys->SelfTarget.Iface;
-    (void)self->GetStatus(hull, unusedMaxHull);
-    (void)self->GetStatus(unusedHull, maxHull);
+    (void)sys->SelfTarget.Iface->GetStatus(hull, maxHull);
 
     // Strictly below FleeWhenHullDamagedPercent; unordered does not flee.
     bool flee = false;

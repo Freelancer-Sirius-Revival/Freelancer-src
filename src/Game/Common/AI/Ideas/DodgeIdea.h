@@ -91,9 +91,8 @@ private:
     // The engine throttle Update sets. CEvadeBehavior passes the ship's own throttle,
     // CBuzzBehavior its buzzHeadTowardEngineThrottle key.
     float m_Throttle;
-    // Only the constructor writes it; nothing reads it.
-    unsigned char Field_0x98;
-    unsigned char m_Opaque99[0xb4 - 0x99];  // no code touches these bytes
+    // The original has a byte here that only the constructor writes, then 27 bytes no code
+    // touches.
     // A DodgeStyle; DODGE_STYLE_WAGGLE_RANDOM at first. CEvadeBehavior::PickDodgeStyle draws
     // it from the EvadeDodgeStyleWeight* keys. CBuzzBehavior sets DODGE_STYLE_SLIDE with the
     // BuzzSlide* keys, DODGE_STYLE_WAGGLE, or DODGE_STYLE_CORKSCREW when
@@ -108,8 +107,7 @@ private:
     Vector m_CorkscrewThrottle;
     // Set: each interval of DODGE_STYLE_CORKSCREW reverses the roll (m_CorkscrewThrottle.z).
     unsigned char m_RollFlipDirection;
-    // Only the constructor writes it.
-    unsigned char Field_0xd9;
+    // The original has a byte here that only the constructor writes.
     // Set while the afterburner-damage timer forces the thrusters on; once it runs out, Update
     // switches them off and clears this.
     unsigned char m_DamageAfterburner;

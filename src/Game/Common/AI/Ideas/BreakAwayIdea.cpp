@@ -85,9 +85,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_Picker()
     , m_BreakStyle(BREAK_STYLE_OUTRUN)
     , m_BreakAwayRange(350.0f)
-    , Field_0x3c(1)
     , m_Throttle(1.0f)
-    , Field_0x44(0)
     , m_AttemptReverseElapsed(0.0f)
     , m_AttemptReverseTime(4.0f)
     , m_ReverseHoldElapsed(0.0f)
@@ -333,9 +331,6 @@ int CBreakAwayIdea::Update(float deltaTime)
         m_Handle->SelfTarget.Iface->GetTransform().rotation,
         Vector{ 0.0f, 0.0f, m_RollThrottle });
 
-    // The transform is read a second time and the result dropped.
-    (void)m_Handle->SelfTarget.Iface->GetTransform();
-
     m_Handle->Thrust.SetAxisThrottle(drive);
     m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
@@ -392,19 +387,13 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     {
         // NaN counts as not less.
         if (!(clearance < m_ReverseDistance))
-        {
-            m_Reversing = 0;
             return REVERSE_NOT_READY;
-        }
 
         bool const astern = IsPointOutsideHeadingCone(ObjInspectOf(watched)->GetPosition(),
                                                        ObjInspectOf(m_Object),
                                                        ASTERN_COSINE);
         if (!astern || nearlyAstern)
-        {
-            m_Reversing = 0;
             return REVERSE_NOT_READY;
-        }
     }
     // Once m_Reversing is set, the clearance is computed and not used.
 

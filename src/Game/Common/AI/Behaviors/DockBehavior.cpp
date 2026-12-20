@@ -359,20 +359,17 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     SystemManager* const sys = m_SysMgr;
     sys->SelfTarget.RefreshPos();
 
-    // Hardpoint minus cached centre, stored in m_HPMountOffset and kept in a local.
-    Vector delta;
-    delta.x = hpPos.x - sys->SelfTarget.CachedPos.x;
-    delta.y = hpPos.y - sys->SelfTarget.CachedPos.y;
-    delta.z = hpPos.z - sys->SelfTarget.CachedPos.z;
-    m_HPMountOffset = delta;
+    // Hardpoint minus cached centre, turned into the own ship's local frame.
+    Vector source;
+    source.x = hpPos.x - sys->SelfTarget.CachedPos.x;
+    source.y = hpPos.y - sys->SelfTarget.CachedPos.y;
+    source.z = hpPos.z - sys->SelfTarget.CachedPos.z;
 
-    // Into the own ship's local frame: the math engine's TransposeTransform with
-    // m_HPMountOffset as source and the local as destination, then copied back.
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
     CI3DMathEngine* const math = Acquire3DMathEngine();
-    Vector source = m_HPMountOffset;
-    math->TransposeTransform(delta, ownerXform.rotation, source);
-    m_HPMountOffset = delta;
+    Vector local;
+    math->TransposeTransform(local, ownerXform.rotation, source);
+    m_HPMountOffset = local;
     return ok;
 }
 

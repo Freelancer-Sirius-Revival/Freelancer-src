@@ -30,7 +30,6 @@ CBaseIdea::CBaseIdea()
     : m_Object(nullptr)
     , m_Handle(nullptr)
     , m_Context(nullptr)
-    , m_Attached(0)
 {
 }
 
@@ -48,7 +47,6 @@ bool CBaseIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
     m_Handle = handle;
     m_Context = context;
     m_Object = object;
-    m_Attached = 1;
     return true;
 }
 
@@ -128,7 +126,7 @@ CIdleIdea::CIdleIdea()
 }
 
 // Brings the ship to rest: both throttles, the axis throttle and the nudge at zero, no strafe,
-// afterburner off. The zero vector is filled again before the second call.
+// afterburner off.
 // Retail: 0x062d9b30
 int CIdleIdea::Update(float /*deltaTime*/)
 {
@@ -138,9 +136,8 @@ int CIdleIdea::Update(float /*deltaTime*/)
     ThrustManager* const thrust = &m_Handle->Thrust;
     thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-    Vector zero = {0.0f, 0.0f, 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
     thrust->SetAxisThrottle(zero);
-    zero = {0.0f, 0.0f, 0.0f};
     thrust->SetNudgeDirection(zero);
     thrust->SetStrafeDir(STRAFE_NONE);
     thrust->SetThrustersActive(false);

@@ -442,9 +442,6 @@ int CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW* handle)
 // otherwise RUNNING. Farther away the buzz turns to head toward the target (RUNNING).
 int CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
 {
-    // The follower count is not used; the call is made anyway.
-    (void)ObjAffectOf(m_OwnerContext)->GetFormationFollowerCount();
-
     if (!IsWithinInterceptRange(self, &target, m_MinDistanceToHeadToward))
     {
         StartHeadToward();
@@ -639,10 +636,7 @@ void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     ConfigureDodge(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
 
-    // Both records are fresh already; the refreshes change nothing.
-    self->RefreshPos();
-    target.RefreshPos();
-
+    // IsTargetWithinAngle has refreshed both records.
     Vector guide;
     guide.x = target.CachedPos.x - self->CachedPos.x;
     guide.y = target.CachedPos.y - self->CachedPos.y;

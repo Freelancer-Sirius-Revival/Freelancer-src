@@ -25,7 +25,7 @@ public:
     // Only runs CBehavior::OnEngage.
     void ResetTickState();
 
-    // m_Idle.Commit(), then CBehavior::OnDisengage.
+    // CBehavior::OnDisengage (CIdleIdea::Commit does nothing).
     void Disengage();
 
     // m_Readiness = BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else

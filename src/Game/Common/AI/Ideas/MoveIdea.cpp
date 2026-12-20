@@ -82,7 +82,6 @@ bool CMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
     m_Handle = handle;
     m_Object = object;
     m_Context = context;
-    m_Attached = 1;
 
     // The ship's turn rate and its top engine speed.
     IObjInspect const* const inspect = object;

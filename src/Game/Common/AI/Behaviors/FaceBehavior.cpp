@@ -69,10 +69,6 @@ bool CFaceBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     m_Face.SetContext(owner, sys, manager);
 
     m_Afterburner.SetContext(owner, sys, manager);
-
-    // The result is unused; the call queries the owner's turn rate through a virtual call.
-    Behavior_GetAngularSpeedXY(m_OwnerContext, 0.0f, 1.0f);
-
     return true;
 }
 
@@ -317,9 +313,6 @@ int CFaceBehavior::Update()
     {
         if (m_FaceAxisSet != 0)
         {
-            // GetTransform() is called and the result discarded.
-            (void)sys->SelfTarget.Iface->GetTransform();
-
             // Face the axis m_FaceAxisX/Y/Z.
             Vector axis;
             Vec3Assign(&axis, m_FaceAxisX, m_FaceAxisY, m_FaceAxisZ);

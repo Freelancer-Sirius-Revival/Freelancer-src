@@ -133,7 +133,6 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* handle,
     m_Handle = handle;
     m_Object = object;
     m_Context = context;
-    m_Attached = 1;
 
     IObjInspect const* const owner = m_Object;
 
@@ -358,18 +357,15 @@ int CMatchThrottle2Idea::Update(float deltaTime)
                                         (double)aim.y * aim.y);
         float const closing = (float)(aimLen * cos);
 
-        // The top speed is asked for and dropped; m_ReferenceSpeed takes the matching value
-        // from SetContext.
+        // m_ReferenceSpeed takes the matching top speed from SetContext.
         ThrustEquipType equipment;
         if (watchedCruise)
         {
-            (void)Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_CRUISE);
             m_ReferenceSpeed = m_CruiseSpeed;
             equipment = THRUST_EQUIP_CRUISE;
         }
         else
         {
-            (void)Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
             m_ReferenceSpeed = m_EngineSpeed;
             equipment = THRUST_EQUIP_ENGINE;
         }

@@ -450,14 +450,10 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
 
         if (subtargetID != SUBOBJ_ID_NONE)
         {
-            // Asks a second time and uses the second answer.
-            unsigned short subtargetIDAgain = 0;
-            selfExternal->GetSubtarget(subtargetIDAgain);
-
             // Non-zero skips.
             Vector subCenter{ 0.0f, 0.0f, 0.0f };
             int const subCenterFailed =
-                sys->OwnerObject()->GetSubObjCenterOfMass(subtargetIDAgain, subCenter);
+                sys->OwnerObject()->GetSubObjCenterOfMass(subtargetID, subCenter);
 
             if (subCenterFailed == 0)
             {

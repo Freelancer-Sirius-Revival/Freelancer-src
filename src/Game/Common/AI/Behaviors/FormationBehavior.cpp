@@ -333,17 +333,6 @@ void CFormationBehavior::UpdateFollowerSteering()
         {
             m_SysMgr->SelfTarget.RefreshPos();
 
-            // These are computed and never read again (GetTransform is still called).
-            Vector const fromCentre{ slotPoint.x - m_SysMgr->SelfTarget.CachedPos.x,
-                                     slotPoint.y - m_SysMgr->SelfTarget.CachedPos.y,
-                                     slotPoint.z - m_SysMgr->SelfTarget.CachedPos.z };
-            Matrix const& ownBasis2 = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
-            Vector const ownBackward2{ -ownBasis2.e[0][2], -ownBasis2.e[1][2], -ownBasis2.e[2][2] };
-            (void)fromCentre;
-            (void)ownBackward2;
-
-            m_SysMgr->SelfTarget.RefreshPos();
-
             // Radius + Standoff stays unrounded; kept when >= 0 or unordered.
             double const reach = (double)m_SysMgr->SelfTarget.CachedRadius + standoff;
             if (!(reach < 0.0))

@@ -38,7 +38,6 @@ void CIdleBehavior::ResetTickState()
 // Retail: 0x062cd5e0
 void CIdleBehavior::Disengage()
 {
-    m_Idle.Commit();     // CIdleIdea::Commit does nothing
     CBehavior::OnDisengage();
 }
 

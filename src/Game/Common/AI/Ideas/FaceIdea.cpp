@@ -43,17 +43,13 @@ CFaceIdea::CFaceIdea()
     , m_Direction{}
     , m_Basis{}
     , m_Axis{}
-    , m_UseUpHint(0)
-    , m_UpBasis{}
     , m_FacingTolerance(PI_FLOAT / 32.0f)
     , m_TurnThrottle(1.0f)
     , m_AngularDistanceTravelled(0.61f)
-    , m_AngleWeight9c(PI_FLOAT / 16.0f)
     , m_TargetKind(FACE_TARGET_NONE)
     , m_RemainingAngle(PI_FLOAT)
     , m_UpValid(0)
     , m_UpVector{}
-    , m_ThresholdBc(0.98f)
 {
 }
 
@@ -71,10 +67,6 @@ bool CFaceIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
 
     m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, 1000.0f);
 
-    // The query's result is dropped.
-    (void)Behavior_GetAngularSpeedZ(obj, 1.0f);
-
-    m_AngleWeight9c = PI_FLOAT / 16.0f;
     m_UpValid = 0;
     return true;
 }
@@ -180,10 +172,18 @@ int CFaceIdea::Update(float /*deltaTime*/)
     Matrix workingFrame;
     Vector steerVector{ 0.0f, 0.0f, 0.0f };
 
-    // The fallback frame toward the watched object: with the steering gate open it is built
-    // around the ship's up direction, else without an up hint.
-    auto faceWithoutTargetUp = [&]()
+    switch (m_TargetKind)
     {
+    case FACE_TARGET_NONE:
+        return IDEA_RESULT_NO_TARGET;
+
+    case FACE_TARGET_OBJECT:
+    {
+        if (WatchedObject(m_Watcher) == nullptr)
+            return IDEA_RESULT_FAILED;
+
+        // The frame toward the watched object: with the steering gate open it is built around
+        // the ship's up direction, else without an up hint.
         bool const gate = sys->Thrust.CheckSteeringGate();
         sys->SelfTarget.RefreshPos();
 
@@ -201,71 +201,19 @@ int CFaceIdea::Update(float /*deltaTime*/)
         {
             BuildOrientationBasis(workingFrame, *reference, relDir, nullptr);
         }
-    };
-
-    switch (m_TargetKind)
-    {
-    case FACE_TARGET_NONE:
-        return IDEA_RESULT_NO_TARGET;
-
-    case FACE_TARGET_OBJECT:
-    {
-        IObjRW* const target = WatchedObject(m_Watcher);
-        if (target == nullptr)
-            return IDEA_RESULT_FAILED;
-
-        Vector const angularVelocity = target->GetAngularVelocity();
-
-        // Aiming with the target's own up axis needs m_UseUpHint and a target that hardly
-        // rotates: squared angular speed below 0.01, summed y, z, x in double. Otherwise, and
-        // for NaN, the fallback runs.
-        double const angularSq = ((double)angularVelocity.y * angularVelocity.y +
-                                  (double)angularVelocity.z * angularVelocity.z) +
-                                 (double)angularVelocity.x * angularVelocity.x;
-        if (m_UseUpHint == 0 || !(angularSq < 0.01))
-        {
-            faceWithoutTargetUp();
-            break;
-        }
-
-        // Aim at the target with its own up axis, column 1 of its transform.
-        Transform const* const targetTransform = Behavior_GetTransform(target);
-        Vector targetUp;
-        targetUp.x = targetTransform->rotation.e[0][1];
-        targetUp.y = targetTransform->rotation.e[1][1];
-        targetUp.z = targetTransform->rotation.e[2][1];
-
-        sys->SelfTarget.RefreshPos();
-
-        Vector targetPos;
-        GetIfacePositionOrZero(&targetPos, target);
-        Vector const relDir = Sub(targetPos, CachedIfacePosition(sys));
-
-        BuildOrientationBasis(workingFrame, *IfaceOrientation(sys), relDir, &targetUp);
         break;
     }
 
     case FACE_TARGET_POINT:
     {
-        // All three paths aim at m_Position; m_UseUpHint and the steering gate pick the frame
-        // builder and its up hint.
-        bool const useRawUpHint = m_UseUpHint != 0;
-        bool gate = false;
-        if (!useRawUpHint)
-        {
-            gate = sys->Thrust.CheckSteeringGate();
-        }
+        // Both paths aim at m_Position; the steering gate picks the frame builder.
+        bool const gate = sys->Thrust.CheckSteeringGate();
 
         sys->SelfTarget.RefreshPos();
         Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
 
         Matrix const* const reference = IfaceOrientation(sys);
-        if (useRawUpHint)
-        {
-            Vector const upHint{ m_UpBasis.e[0][1], m_UpBasis.e[1][1], m_UpBasis.e[2][1] };
-            BuildOrientationBasis(workingFrame, *reference, relDir, &upHint);
-        }
-        else if (gate)
+        if (gate)
         {
             Vector const up = manager->GetShipUpDirection();
             SteeringFrameFromRelativeDir(workingFrame, *reference, relDir, up);
@@ -408,9 +356,6 @@ int CFaceIdea::Update(float /*deltaTime*/)
         VecNormalize3(&directDelta, &directDir);
         VecNormalize3(&leadDelta, &leadDir);
         float const leadAngle = std::acos(ClampedDot3(directDir, leadDir));
-
-        // The query's result is dropped.
-        (void)Behavior_GetProjectedAxisThrottleXY(boundObject, leadAngle);
 
         LimitAxisThrottleForTurn(limitedSteer, boundObject, steerVector, &throttleFrame,
                                  leadAngle, LEAD_REFERENCE_ANGLE, true);

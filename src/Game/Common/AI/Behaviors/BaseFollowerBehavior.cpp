@@ -21,7 +21,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // Constants local to this file.
@@ -259,8 +258,8 @@ int CBaseFollowerBehavior::OnUpdate()
         m_DockDelegate->OnDisengage();
     }
 
+    // GetDirectiveOrder writes every field.
     FollowerDirectiveOrder order;
-    std::memset(&order, 0, sizeof(order));
     rec->GetDirectiveOrder(&order);
 
     if (m_InTradeLane != 0)

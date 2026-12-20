@@ -29,8 +29,7 @@ public:
     // Clears the watchers of m_Face, m_Move and m_TargetWatcher.
     ~CFaceBehavior() override;
 
-    // Binds the context; on success binds m_Face and m_Afterburner (not m_Move), then
-    // queries the owner's turn rate through Behavior_GetAngularSpeedXY and drops the result.
+    // Binds the context; on success binds m_Face and m_Afterburner (not m_Move).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
     // CBehavior::OnEngage, zeroes m_LockedOn, m_EngineKillStateElapsed, m_FaceAxisSet,

@@ -75,7 +75,6 @@ bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* handle, IBehavio
         return false;
     }
 
-    m_Attached = 1;
     m_Object = object;
     m_Handle = handle;
     m_Context = context;
@@ -157,8 +156,6 @@ void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 // Retail: 0x062d9d00
 int CSplineMoveIdea::Update(float deltaTime)
 {
-    if (m_Attached == 0)
-        return IDEA_RESULT_NO_TARGET;
     if (m_Spline == nullptr)
         return IDEA_RESULT_NO_TARGET;
     if (m_Object == nullptr)
@@ -182,8 +179,6 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     float const shipT = m_Spline->GetTFromPoint(shipPos, m_PersistedT, m_StepNumerator / m_SplineLength);
     m_PersistedT = shipT;
-    // The ship's current spline point is sampled and discarded.
-    (void)m_Spline->CalculateSplineVector(shipT);
 
     // Unrounded |v| against STOPPED_SPEED; not less (and NaN) normalises the velocity.
     Vector const velocity = m_Object->GetVelocity();

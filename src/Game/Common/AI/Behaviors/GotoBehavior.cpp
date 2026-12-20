@@ -249,12 +249,7 @@ int CGotoBehavior::RunTick()
     if (m_OwnerContext == nullptr || (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0)
         return BEHAVIOR_UPDATE_ABORTED;
 
-    IObjInspect const* const owner = m_OwnerContext;
     AITarget* const self = &m_SysMgr->SelfTarget;
-
-    // Nothing reads ownerCruise.
-    bool ownerCruise = false;
-    owner->IsCruiseActive(ownerCruise);
 
     self->RefreshPos();
 

@@ -159,7 +159,6 @@ CLootBehavior::CLootBehavior(int typeID)
     , m_Face()
     , m_HasTractor(0)
     , m_TractorReach(0.0f)
-    , Field_0x16c(1)
     , m_Target{}
 {
 }
@@ -427,6 +426,5 @@ bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         return true;
     }
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    Field_0x16c = op->Field_0x10;
     return false;
 }

@@ -55,8 +55,7 @@ public:
     // Ends the manoeuvre, usually by zeroing what Update set on the ThrustManager.
     virtual void Commit() = 0;
 
-    // Returns false. Nothing calls it.
-    virtual bool Slot5(void* param1, void* param2) { (void)param1; (void)param2; return false; }
+    // The original has a sixth virtual here that returns false; nothing calls it.
 
     // Gives the PathfindManager the id of the object its avoidance leaves out. Nothing is
     // tested for null.
@@ -70,7 +69,7 @@ protected:
     SystemManager* m_Handle;
     // Set by SetContext; null until then.
     IBehaviorManager* m_Context;
-    unsigned char m_Attached;         // 1 once SetContext has succeeded
+    // The original has a byte here that SetContext sets to 1; m_Object is set with it.
 };
 
 // The idea that does nothing; CMoveIdea runs one for MOVE_STOP_IDEA.

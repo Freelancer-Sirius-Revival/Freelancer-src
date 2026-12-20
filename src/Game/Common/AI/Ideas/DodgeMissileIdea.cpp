@@ -224,13 +224,11 @@ void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
     m_MissileWatcher.Set(object);
 }
 
-// The zero vector is cleared again before the second call.
 // Retail: 0x062d9a70
 void CDodgeMissileIdea::Commit()
 {
-    Vector zeroVector{ 0.0f, 0.0f, 0.0f };
+    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
     m_Handle->Thrust.SetNudgeDirection(zeroVector);
-    zeroVector = {0.0f, 0.0f, 0.0f};
     m_Handle->Thrust.SetAxisThrottle(zeroVector);
     m_Handle->Thrust.SetThrustersActive(false);
 }

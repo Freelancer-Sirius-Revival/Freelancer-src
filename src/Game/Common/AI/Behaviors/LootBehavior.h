@@ -57,10 +57,9 @@ private:
     CMoveIdea m_Move;
     CFaceIdea m_Face;
     unsigned char m_HasTractor;   // SetContext: the owner carries tractor equipment
-    float m_TractorReach;          // SetContext: tractor range * 0.75
-    // 1 at first; a refused OnApplyDirective copies CDirectiveTractorBeamOp::Field_0x10 into it.
-    // Nothing reads it.
-    unsigned char Field_0x16c;
+    float m_TractorReach;          // SetContext: tractor range * TRACTOR_REACH_FRACTION
+    // The original has a byte here, 1 at first, that a refused OnApplyDirective sets from the
+    // op; nothing reads it.
     // The original has a float here that the constructor sets to 13; nothing reads it.
     FLootTarget m_Target;
 };

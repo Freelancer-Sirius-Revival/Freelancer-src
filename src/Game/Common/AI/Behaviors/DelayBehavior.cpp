@@ -53,7 +53,6 @@ void CDelayBehavior::ResetTickState()
 // Retail: 0x062cd5e0
 void CDelayBehavior::Disengage()
 {
-    m_Idle.Commit();     // does nothing
     CBehavior::OnDisengage();
 }
 

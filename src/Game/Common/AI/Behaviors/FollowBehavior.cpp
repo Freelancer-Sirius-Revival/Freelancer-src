@@ -193,10 +193,6 @@ void CFollowBehavior::UpdateFollowerSteering()
     if (WatchedObject(m_LeadWatcher) == nullptr)
         return;
 
-    // Nothing reads the result.
-    bool cruiseActive = false;
-    (void)m_OwnerContext->IsCruiseActive(cruiseActive);
-
     // Only the 3x3 of the leader's transform is copied (nine dwords).
     Matrix leaderBasis = Behavior_GetTransform(WatchedObject(m_LeadWatcher))->rotation;
     float const followDistance = m_FollowDistance;
@@ -290,8 +286,6 @@ void CFollowBehavior::UpdateFollowerSteering()
             float projectedDistance = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
             if (projectedDistance < 0.0f)
                 projectedDistance = 0.0f;
-
-            m_SysMgr->SelfTarget.RefreshPos();
 
             // Only x and y round to float before adding the target point.
             double const lookAhead =

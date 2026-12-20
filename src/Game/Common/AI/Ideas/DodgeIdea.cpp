@@ -75,14 +75,11 @@ CDodgeIdea::CDodgeIdea()
     , m_IntervalTimeLeft(0.0f)
     , m_TurnThrottle(1.0f)
     , m_Throttle(0.0f)
-    , Field_0x98(0)
-    , m_Opaque99{}
     , m_DodgeStyle(DODGE_STYLE_WAGGLE_RANDOM)
     , m_SlideDirection{}
     , m_SlideThrottle(1.0f)
     , m_CorkscrewThrottle{ 0.1f, 0.0f, 1.0f }
     , m_RollFlipDirection(0)
-    , Field_0xd9(0)
     , m_DamageAfterburner(0)
     , m_ChaseSpeedScale(1.0f)
 {
@@ -103,11 +100,8 @@ void CDodgeIdea::Commit()
 {
     m_IntervalTimeLeft = 0.0f;
 
-    // The zero vector is cleared again before the second call.
-    Vector zeroVector{ 0.0f, 0.0f, 0.0f };
+    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
     m_Handle->Thrust.SetNudgeDirection(zeroVector);
-
-    zeroVector = {0.0f, 0.0f, 0.0f};
     m_Handle->Thrust.SetAxisThrottle(zeroVector);
 
     m_Handle->Thrust.SetThrustersActive(false);

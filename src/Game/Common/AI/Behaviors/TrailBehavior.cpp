@@ -446,9 +446,6 @@ int CTrailBehavior::OnUpdate()
     m_TrailExtent = static_cast<float>(
         (double)Behavior_GetObjectExtent(leader) + m_TrailOffset);
 
-    bool ownCruise = false;                                        // never read again
-    m_OwnerContext->IsCruiseActive(ownCruise);
-
     Matrix const leaderRotation = leader->GetTransform().rotation; // the 3x3 only
     Vector leaderCenter;
     GetIfacePositionOrZero(&leaderCenter, leader);
