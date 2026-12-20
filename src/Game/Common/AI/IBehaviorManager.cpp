@@ -99,18 +99,13 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 {
     // The fields the stores below do not write are zeroed first, so the state is deterministic.
     memset(m_BehaviorScores, 0, sizeof(m_BehaviorScores));
-    m_ElapsedTime = 0.0f;
-    m_ScanState = 0;
     for (int index = 0; index < BEHAVIOR_REGISTRY_SIZE; ++index)
         m_BehaviorDispatchTable[index] = nullptr;
-    m_CombatAIFlags = 0;
 
-    // The current-directive storage (two zero dwords and a -1), the attack-override timer pair.
+    // The current-directive storage (two zero dwords and a -1).
     m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
     m_DirectiveStorage.Priority = pub::AI::DIR_PRI_NONE;
     m_DirectiveStorage.BehaviorID = (unsigned int)BEHAVIOR_NONE;
-    m_AttackOverrideTimer = 0.0f;
-    m_AttackOverridePeriod = ATTACK_OVERRIDE_PERIOD;
 
     // The notification queue. The allocator byte, which nothing reads, starts at zero. Then the
     // self-linked sentinel node and a zero count.
@@ -126,12 +121,10 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     // Bind m_OwnerWatcher to the owner.
     m_OwnerWatcher.Set(owner != nullptr ? static_cast<CWatchable const*>(owner) : nullptr);
 
-    // Bit 0 is ORed into a byte zeroed above, so the result is 1.
     m_ObjectDB = nullptr;
-    m_Pathfind = nullptr;
     m_BehaviorDirty = 0;
     m_ScanState = 1;
-    m_CombatAIFlags = (unsigned char)(m_CombatAIFlags | COMBAT_AI_FLAG_TARGETING);
+    m_CombatAIFlags = COMBAT_AI_FLAG_TARGETING;
     for (int index = 0; index < DIRECTIVE_CALLBACK_CAPACITY; ++index)
         m_DirectiveCallbacks[index] = nullptr;
     m_ContentCbPtr = nullptr;
@@ -1139,8 +1132,7 @@ void IBehaviorManager::UpdateTargeting(float dt)
     if (target == nullptr)
         return;
 
-    // The subtarget is fetched and discarded. The fire-control tick reads only the target.
-    (void)m_Sys->Targeting.GetSubTarget();
+    // The fire-control tick reads only the target.
     m_Sys->GunGroups.RunFireControlTick(target);
 
     ReportTargetInSights(target);
@@ -1477,8 +1469,6 @@ bool IBehaviorManager::RequestFleeDestination(Uint objectID,
     if (m_ContentCbPtr != nullptr)
         return m_ContentCbPtr->RequestFleeDestination(objectID, reason, outType, outPosition,
                                                       outParam, outRadius);
-    // IsPlayer for effect, result discarded.
-    (void)m_Sys->SelfTarget.Iface->IsPlayer();
     return false;
 }
 
@@ -1494,8 +1484,6 @@ bool IBehaviorManager::NotifyFollowEvent(Uint objectID1, Uint objectID2,
         m_ContentCbPtr->FollowEvent(objectID1, objectID2, status, distance);
         return true;
     }
-    // IsPlayer for effect.
-    (void)m_Sys->SelfTarget.Iface->IsPlayer();
     return false;
 }
 
@@ -1513,8 +1501,6 @@ bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
         m_ContentCbPtr->TetherObjectEvent(objectID1, objectID2, status, position);
         return true;
     }
-    // IsPlayer for effect.
-    (void)m_Sys->SelfTarget.Iface->IsPlayer();
     return false;
 }
 
@@ -1534,8 +1520,6 @@ bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int
         return true;
     }
 
-    // IsPlayer is still called for effect before returning false.
-    (void)m_Sys->SelfTarget.Iface->IsPlayer();
     return false;
 }
 

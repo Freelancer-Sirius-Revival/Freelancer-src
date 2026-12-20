@@ -273,10 +273,8 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
         float radius = 0.0f;
         if (iface->GetPhysicalRadius(radius, centre) != 0)
         {
-            // A non-zero return calls GetID(), discards it, and uses the
-            // origin as the centre, as for a null Iface. Only a zero return uses the
-            // filled centre.
-            (void)iface->GetID();
+            // A non-zero return uses the origin as the centre, as for a null Iface. Only a
+            // zero return uses the filled centre.
             centre = Vector{ 0.0f, 0.0f, 0.0f };
         }
     }
@@ -338,7 +336,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     float const headingAlignment = (float)DotZyx(targetHeading, ownerHeading);
 
     // Same quirk as IsPointOutsideHeadingCone: only a zero return uses the filled
-    // centre; a non-zero return calls GetID() and keeps the origin.
+    // centre; a non-zero return keeps the origin.
     Vector targetCentre{ 0.0f, 0.0f, 0.0f };
     if (target != nullptr)
     {
@@ -347,10 +345,6 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
         if (target->GetPhysicalRadius(radius, centre) == 0)
         {
             targetCentre = centre;
-        }
-        else
-        {
-            (void)target->GetID();
         }
     }
 
@@ -606,10 +600,8 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed)
 {
-    // 1.0f is the early-exit result. The throttle is written and never read.
+    // 1.0f is the early-exit result.
     float const defaultResult = 1.0f;
-    float throttle = 1.0f;
-    iface->GetThrottle(throttle);
 
     float radius = 0.0f;
     Vector center;
@@ -724,12 +716,11 @@ void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
     if (iface != nullptr)
     {
         // Writes the object's physical centre (GetPhysicalRadius), not its position;
-        // the radius is discarded. A non-zero status calls GetID() and returns zero.
+        // the radius is discarded. A non-zero status returns zero.
         float unusedRadius = 0.0f;
         int const status = iface->GetPhysicalRadius(unusedRadius, *outPos);
         if (status == 0)
             return;
-        (void)iface->GetID();
     }
     *outPos = Vector{ 0.0f, 0.0f, 0.0f };
 }

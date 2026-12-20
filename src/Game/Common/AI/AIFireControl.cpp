@@ -243,9 +243,6 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
 
     unsigned const targetID = target->GetID();
 
-    // The own ship's Cobject() is fetched and discarded.
-    (void)m_Owner->OwnerObject()->Cobject();
-
     // A hit on the target itself is not a blocker.
     CObject const* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
 
@@ -485,12 +482,9 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     if (!IsWatcherLive(m_TargetWatcher))
         return 0;
 
-    // The own ship's GetTarget is queried into a local nobody reads.
     int count = 0;
     unsigned char ignoreBurstTiming = 0;
     float spreadAngle = m_GunFireAccuracyConeAngle;
-    IObjRW* unusedTarget = nullptr;
-    (void)m_Owner->OwnerObject()->GetTarget(unusedTarget);
 
     if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
     {

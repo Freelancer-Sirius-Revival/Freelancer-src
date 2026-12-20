@@ -443,8 +443,7 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 // kept unrounded, and commits it to m_MinMissileImpactTime only when strictly less than
 // the previous value and strictly greater than zero (unordered fails both).
 // SystemManagerTimerTable::HasMissileReactionTarget compares that against three
-// MissileReaction time thresholds. The owner's GetVelocity is called twice in the tail; the
-// values are identical.
+// MissileReaction time thresholds.
 // ============================================================================
 // Retail: 0x062e6d40
 void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
@@ -542,16 +541,13 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*deltaTime*/)
     }
 
     // ---- the x87 tail (see the header comment) ----
-    Vector ownerVelocity = this->m_Owner->SelfTarget.Iface->GetVelocity();
+    Vector const ownerVelocity = this->m_Owner->SelfTarget.Iface->GetVelocity();
 
     Vector ownerDirection;
     Vector candidateDirection;
     (void)VecNormalize3(&ownerVelocity, &ownerDirection);
     (void)VecNormalize3(&bestCandidateVelocity, &candidateDirection);
     float const dot = ClampedDot3(ownerDirection, candidateDirection);
-
-    // GetVelocity() is called a second time.
-    ownerVelocity = this->m_Owner->SelfTarget.Iface->GetVelocity();
 
     // Everything below stays on the x87 stack until the final store.
     double const candidateSpeed = std::sqrt(

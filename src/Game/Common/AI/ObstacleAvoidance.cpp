@@ -57,10 +57,6 @@ namespace
     constexpr float MIN_AVOID_SPEED = 1.0f;
     // A steering target whose squared length is at most this is not set.
     constexpr double MIN_TARGET_LENGTH_SQUARED = 1.0;
-    // SteerTowardTarget: above this cosine the target direction is taken as is; the avoid point
-    // lies this far along the heading.
-    constexpr double TARGET_PARALLEL_COSINE = 0.98;
-    constexpr float TARGET_AVOID_POINT_DISTANCE = 1000.0f;
     // ChooseSlot's start value for the lowest timer.
     constexpr float LOWEST_SLOT_TIMER_START = 100000000.0f;
     // CastConeRays casts this many rays per tick; a slot it fills holds for this long.
@@ -120,10 +116,8 @@ namespace
     int const MAX_SPIRAL_HITS = 8;
     unsigned const CELESTIAL_BODY_MASK = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
 
-    // A 25-entry all-zero table that ObstacleAvoidance::Update shuffles once and nothing ever
-    // reads; the only observable effect is the 50 rand() calls of the first tick.
-    unsigned s_AvoidIndexTable[ObstacleAvoidance::SLOT_COUNT] = {};
-    unsigned s_AvoidIndexTableShuffled = 0;
+    // Set once the first tick has made DrawFirstTickRandoms' rand() calls.
+    bool s_FirstTickRandomsDrawn = false;
 
     // The largest avoidance radius of an obstacle that is still flown around, and the part of
     // the radius added as margin.
@@ -152,9 +146,6 @@ namespace
     unsigned const OBSTACLE_SOLAR_TYPE_MASK = OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION |
                                             OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_WEAPONS_PLATFORM |
                                             OBJ_DESTROYABLE_DEPOT | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE;
-
-    // A writable global (2.0f) that SteerTowardTarget reads.
-    float s_AvoidTurnGain = 2.0f;
 } // namespace
 
 // ============================================================================
@@ -323,21 +314,20 @@ namespace
         return PhySys::FindRayCollisions(avoidance.PhysSystemID, frame.Nose, probeEnd, hits, MAX_SPIRAL_HITS);
     }
 
-    // One-time XOR shuffle of the all-zero, never-read table: 50 rand() calls on the first tick.
-    void ShuffleIndexTableOnce()
+    // The first tick of the process draws 2 * SLOT_COUNT random numbers. The original
+    // shuffled a table with them that nothing reads; the draws stay because they move the
+    // random sequence.
+    void DrawFirstTickRandoms()
     {
-        if (s_AvoidIndexTableShuffled != 0)
+        if (s_FirstTickRandomsDrawn)
             return;
 
         for (int round = 0; round < ObstacleAvoidance::SLOT_COUNT; ++round)
         {
-            int const a = (std::rand() * ObstacleAvoidance::SLOT_COUNT) >> 15;
-            int const b = (std::rand() * ObstacleAvoidance::SLOT_COUNT) >> 15;
-            s_AvoidIndexTable[a] ^= s_AvoidIndexTable[b];
-            s_AvoidIndexTable[b] ^= s_AvoidIndexTable[a];
-            s_AvoidIndexTable[a] ^= s_AvoidIndexTable[b];
+            (void)std::rand();
+            (void)std::rand();
         }
-        s_AvoidIndexTableShuffled = 1;
+        s_FirstTickRandomsDrawn = true;
     }
 
     // Walks the probe hits. A hit counts when it is a satellite, gate, station, non-targetable,
@@ -416,65 +406,6 @@ namespace
         return heading;
     }
 
-    // No obstacle within the look-ahead. Only with ContactTimer below 0, which AgeTimers never
-    // leaves, and a steering target that a ray from the nose hits on the way, Forward is turned
-    // toward the target by (1 - dot) * s_AvoidTurnGain, or the target direction is taken when
-    // the two are nearly parallel; AvoidDirection and an AvoidPoint TARGET_AVOID_POINT_DISTANCE
-    // along it are set and
-    // Active is left as it is. Otherwise Active is cleared. The branch is kept although it is
-    // never taken.
-    void SteerTowardTarget(ObstacleAvoidance& avoidance, ProbeFrame const& frame, Vector const& target,
-                           bool haveTarget)
-    {
-        if (!(avoidance.ContactTimer < 0.0f) || !haveTarget)
-        {
-            avoidance.Active = 0;
-            return;
-        }
-
-        Vector const& nose = frame.Nose;
-        PhySys::RayHit targetHit[1];
-        if (PhySys::FindRayCollisions(avoidance.PhysSystemID, nose, target, targetHit, 1) <= 0)
-        {
-            avoidance.Active = 0;
-            return;
-        }
-
-        Vector toTarget{ target.x - nose.x, target.y - nose.y, target.z - nose.z };
-        double const invLength = 1.0f / std::sqrt((double)toTarget.z * toTarget.z
-                                                  + (double)toTarget.y * toTarget.y
-                                                  + (double)toTarget.x * toTarget.x);
-        toTarget.x = (float)(toTarget.x * invLength);
-        toTarget.y = (float)(toTarget.y * invLength);
-        toTarget.z = (float)(toTarget.z * invLength);
-
-        // axis = forward x toTarget; dot stays unrounded.
-        Vector const& forward = frame.Forward;
-        Vector const axis{
-            (float)((double)toTarget.z * forward.y - (double)forward.z * toTarget.y),
-            (float)((double)forward.z * toTarget.x - (double)toTarget.z * forward.x),
-            (float)((double)toTarget.y * forward.x - (double)forward.y * toTarget.x) };
-        double const dot = (double)toTarget.z * forward.z + (double)forward.y * toTarget.y
-                           + (double)forward.x * toTarget.x;
-
-        // Otherwise (unordered too) Forward is turned about Axis.
-        Vector heading;
-        if (std::fabs(dot) > TARGET_PARALLEL_COSINE)
-        {
-            heading = toTarget;
-        }
-        else
-        {
-            double const halfAngle = (1.0 - dot) * s_AvoidTurnGain * 0.5f;
-            heading = TurnAboutAxis(frame.Math, axis, halfAngle, forward);
-        }
-
-        avoidance.AvoidDirection = heading;
-        Vector const reach{ heading.x * TARGET_AVOID_POINT_DISTANCE, heading.y * TARGET_AVOID_POINT_DISTANCE,
-                            heading.z * TARGET_AVOID_POINT_DISTANCE };
-        avoidance.AvoidPoint = Vector{ reach.x + nose.x, reach.y + nose.y, reach.z + nose.z };
-    }
-
     // Picks the slot for a cone hit, walking (CursorIndex + K) % 25 for K = 0..24. An expired
     // slot is taken at once and CursorIndex becomes K, the step count, not the slot index.
     // Otherwise the lowest timer below LOWEST_SLOT_TIMER_START is tracked by K, and Slots[K] is
@@ -521,15 +452,6 @@ namespace
             Vector coneOffset;
             frame.Math->TransformMatrix(coneOffset, frame.Rotation, coneLocal);
             Vector const coneEnd{ coneOffset.x + nose.x, coneOffset.y + nose.y, coneOffset.z + nose.z };
-            Vector coneDirection{ coneEnd.x - nose.x, coneEnd.y - nose.y, coneEnd.z - nose.z };
-
-            // Normalised and never read again.
-            double const invConeLength = 1.0f / std::sqrt((double)coneDirection.y * coneDirection.y
-                                                          + (double)coneDirection.z * coneDirection.z
-                                                          + (double)coneDirection.x * coneDirection.x);
-            coneDirection.x = (float)(coneDirection.x * invConeLength);
-            coneDirection.y = (float)(coneDirection.y * invConeLength);
-            coneDirection.z = (float)(coneDirection.z * invConeLength);
 
             PhySys::RayHit coneHit[1];
             if (PhySys::FindRayCollisions(avoidance.PhysSystemID, nose, coneEnd, coneHit, 1) <= 0)
@@ -687,7 +609,7 @@ void ObstacleAvoidance::Update(float dt)
     unsigned ownType = 0;
     ship->GetType(ownType);
 
-    ShuffleIndexTableOnce();
+    DrawFirstTickRandoms();
 
     // The steering target cached in the PathfindManager.
     Vector const target = Owner->GetPathfind()->CachedTargetPosition;
@@ -700,9 +622,10 @@ void ObstacleAvoidance::Update(float dt)
         ResetContact();
         return;
     }
+    // No obstacle within the look-ahead.
     if (probe == PROBE_CLEAR)
     {
-        SteerTowardTarget(*this, frame, target, haveTarget);
+        Active = 0;
         return;
     }
 
@@ -968,10 +891,6 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     localCentre.x = sum.x * 0.5f;
     localCentre.y = sum.y * 0.5f;
     localCentre.z = sum.z * 0.5f;
-
-    // The result is never read again.
-    Vector worldCentre;
-    Acquire3DMathEngine()->TransformXform(worldCentre, candXform, localCentre);
 
     // Ey and Ez are rounded to float, Ex stays unrounded.
     double const extentX = (double)maximum.x - minimum.x;

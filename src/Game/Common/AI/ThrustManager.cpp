@@ -239,9 +239,6 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
     if (Owner->OwnerObject() == nullptr)
         return false;
 
-    // IsPlayer is asked and the answer discarded.
-    (void)Owner->OwnerObject()->IsPlayer();
-
     float clamped = (throttle > MaxThrottle) ? MaxThrottle : throttle;
     int const effectiveMode = (CruiseUnobstructed == 0 && mode == THROTTLE_MODE_CRUISE) ? THROTTLE_MODE_ENGINE : mode;
 

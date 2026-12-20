@@ -27,7 +27,7 @@ namespace
     // divided by these for the blend, in cruise and out of it.
     constexpr float CRUISE_PROJECTION_DIVISOR = 1000.0f;
     constexpr float PROJECTION_DIVISOR = 300.0f;
-    // The start of the running maxima of projection and distance.
+    // The start of the running maximum of the projection.
     constexpr float FOLLOWER_EXTENT_START = -10000.0f;
     // With the largest lag at or below this, every follower is well ahead of its station.
     constexpr float MIN_FOLLOWER_LAG = -20.0f;
@@ -306,7 +306,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     GetNegatedIfaceDirection(&ownerFacing, sys->OwnerObject());
 
     float maxProjection = FOLLOWER_EXTENT_START;
-    float maxDistance = FOLLOWER_EXTENT_START;
     float minAlignCos = 1.0f;
 
     for (unsigned index = 0; index < count; ++index)
@@ -355,20 +354,15 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         VecNormalize3(&delta, &deltaDir);
         double const cosine = ClampedDot3(deltaDir, ownerForward);
 
-        // The distance is stored rounded; the projection uses the unrounded one.
         double const distance = std::sqrt(((double)delta.z * delta.z +
                                            (double)delta.y * delta.y) +
                                           (double)delta.x * delta.x);
-        float const distanceRounded = (float)distance;
         double const projection = cosine * distance;
 
         // Running maximum of the signed longitudinal offset (positive == the follower is
         // behind its station).
         if (projection > (double)maxProjection)
             maxProjection = (float)projection;
-
-        if (distanceRounded > maxDistance)
-            maxDistance = distanceRounded;
 
         // Running minimum of how well the formation is aligned (compared unrounded).
         Vector followerFacing;
@@ -377,9 +371,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         if (alignCos < (double)minAlignCos)
             minAlignCos = (float)alignCos;
     }
-
-    // The widest follower distance is computed and never read.
-    (void)maxDistance;
 
     // Uses the cruise flag sampled at the top, not re-queried.
     float const projectionDivisor = cruise ? CRUISE_PROJECTION_DIVISOR : PROJECTION_DIVISOR;

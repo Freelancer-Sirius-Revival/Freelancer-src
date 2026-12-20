@@ -492,8 +492,7 @@ double CTargetManager::GetHostilePowerRatio()
 // Retail: 0x062eeb70
 pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
 {
-    // type is looked up as an object id and the result dropped.
-    m_Owner->ObjectDB->FindByID(&type);
+    (void)type;
 
     // Drop the cached AI target list.
     GetAITargetList(m_Owner)->ResetAITargetList();

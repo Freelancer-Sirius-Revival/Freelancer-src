@@ -75,8 +75,8 @@ void PathfindManager::ObstacleReaction::ResetState()
 
 // Retail: 0x062db3b0
 PathfindManager::PathfindManager(IBehaviorManager* newOwner)
-    // Members are built in declaration order: m_Zone, m_DeflectionSlots, m_Watcher1C8,
-    // m_AvoidObstacleWatcher (with a null object), m_Avoidance.
+    // Members are built in declaration order: m_Zone, m_DeflectionSlots, m_Watcher1C8 and
+    // m_AvoidObstacleWatcher (both empty), m_Avoidance.
 {
     m_UserZoneActive = false;
     for (int index = 0; index < 8; ++index)
@@ -86,16 +86,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_NextDeflectionSlot = 0;
     m_Reaction.ResetState();
 
-    m_Watcher1C8.Set(nullptr);
-    m_ZoneProbeTimer = 0.0f;
-    m_ZoneProbePeriod = ZONE_PROBE_PERIOD;
-    m_AvoidanceTickTimer = 0.0f;
-    m_AvoidanceTickPeriod = 1.0f;
-    m_AvoidRecordTimer = 0.0f;
-    m_AvoidRecordPeriod = 1.0f;
-
     m_AvoidRecordKind = AVOID_RECORD_NONE;
-    m_AvoidObstacleWatcher.Set(nullptr);
     m_AvoidNudgeDirection.z = 0.0f;
     m_AvoidNudgeDirection.y = 0.0f;
     m_AvoidNudgeDirection.x = 0.0f;
@@ -115,11 +106,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_ObstacleNudgeAllowed = 1;
     m_AvoidPointAllowed = 1;
     m_AvoidExcludeID = 0;
-    m_Watcher1C8.Set(nullptr);
     m_ZoneStatusFlags = 0;
-    m_MaxEngineSpeed = 80.0f;
-    m_MaxSpeedCoastDistance = 0.0f;
-    m_CoastDistanceFrom300 = 0.0f;
 
     m_Owner->OwnerObject()->GetType(m_OwnerType);
 
@@ -174,13 +161,9 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
         return;
     }
 
-    // The GetZoneDB()->GetID() pair runs twice; only the second result is stored.
     // The zone database is the system's Universe::ISystem (the same chain
     // SystemManagerGunGroupManager::IsLineOfFireBlocked walks).
-    Universe::ISystem const* zoneDB = objectDB->GetZoneDB();
-    (void)zoneDB->GetID();
-    zoneDB = objectDB->GetZoneDB();
-    m_Avoidance.PhysSystemID = zoneDB->GetID();
+    m_Avoidance.PhysSystemID = objectDB->GetZoneDB()->GetID();
 }
 
 // Retail: 0x062db820
@@ -341,9 +324,6 @@ void PathfindManager::Update(float dt)
             m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_IDLE;
         }
     }
-
-    // IsPlayer is called and its result dropped.
-    (void)m_Owner->OwnerObject()->IsPlayer();
 }
 
 // A point to steer towards takes priority over a lateral nudge.
@@ -365,11 +345,8 @@ void PathfindManager::RefreshAvoidance()
     {
         // A point record.
         m_AvoidPointContact = m_Avoidance.HasContact;
-        m_AvoidObstacleWatcher.Set(nullptr);
         m_AvoidRecordKind = AVOID_RECORD_POINT;
         m_AvoidRecordSource = kind;
-        // GetCenterOfMass is read and discarded.
-        (void)m_Owner->OwnerObject()->GetCenterOfMass();
         return;
     }
 

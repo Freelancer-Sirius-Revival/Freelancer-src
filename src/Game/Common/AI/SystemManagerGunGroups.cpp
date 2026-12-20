@@ -355,13 +355,6 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 
     m_TargetWatcher.Set(newTarget);
 
-    // GetType is asked on a live watch and the result discarded.
-    if (IsWatcherLive(m_TargetWatcher))
-    {
-        unsigned scratch = 0;
-        (void)CurrentTarget()->GetType(scratch);
-    }
-
     m_Owner->OwnerObject()->SetTarget(CurrentTarget(), SUBOBJ_ID_NONE, -1);
 
     // A player ship stops here.

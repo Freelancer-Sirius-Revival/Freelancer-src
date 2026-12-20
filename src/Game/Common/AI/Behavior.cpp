@@ -241,7 +241,6 @@ CBehavior::CBehavior(int typeID)
     m_ObjectDB = nullptr;
     m_DeltaTime = 0.0f;
     m_Disabled = 0;
-    m_StateFlags = (unsigned char)(m_StateFlags & ~(BEHAVIOR_FLAG_DISENGAGE_REQUESTED | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED));
     m_Readiness = BEHAVIOR_READINESS_NOT_READY;
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
 }

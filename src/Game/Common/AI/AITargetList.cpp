@@ -173,16 +173,13 @@ void DestroyAITargetRange(AITargetVector* self, AITarget* first, AITarget* last)
     (void)last;
 }
 
-// The `erase(begin(), end())` at the start of BuildAITargetList: the destroy-range call and
-// `End = Begin`.
+// The `erase(begin(), end())` at the start of BuildAITargetList: `End = Begin`.
 void ClearAITargetVector(AITargetVector* self)
 {
-    AITarget* const first = self->Begin;
-    DestroyAITargetRange(self, first, self->End);
-    self->End = first;
+    self->End = self->Begin;
 }
 
-// Empties the list like ClearAITargetVector, but without the DestroyAITargetRange call.
+// Empties the list like ClearAITargetVector.
 // Retail: 0x062e77e0
 void SystemManagerTimerTable::ResetAITargetList()
 {
@@ -382,7 +379,6 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
             ::operator new((std::size_t)allocCount * sizeof(AITarget)));
 
         CopyElemRange(vec->Begin, vec->End, newBuf);
-        DestroyAITargetRange(vec, vec->Begin, vec->End);
         ::operator delete(vec->Begin);
 
         vec->Cap = newBuf + wanted;
@@ -401,15 +397,11 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
             continue;
         }
 
-        // The record is zero-filled before the six fields below are set.
+        // The record is zero-filled before the two interfaces are set.
         AITarget local;
         std::memset(&local, 0, sizeof(local));
         local.AttitudeRefIface = RecoverObjInspect(m_Owner->Watcher.Target());
         local.Iface = candidate;
-        local.AttitudeValid = 0;
-        local.FlagsValid = 0;
-        local.PosValid = 0;
-        local.CornersValid = 0;
 
         candidate->GetType(local.CachedFlags);
         local.FlagsValid = 1;   // set before the filter test
