@@ -747,10 +747,11 @@ namespace
             if (result != nullptr)
             {
                 const MaterialInstanceColor* data = static_cast<const MaterialInstanceColor*>(result);
-                material->Diffuse.a = data->DiffuseAlpha;
-                material->Ambient.r = data->Ambient.r;
-                material->Ambient.g = data->Ambient.g;
-                material->Ambient.b = data->Ambient.b;
+                // Copied as bits, like the HUDIcon material's structure copy.
+                BitCopy(material->Diffuse.a, data->DiffuseAlpha);
+                BitCopy(material->Ambient.r, data->Ambient.r);
+                BitCopy(material->Ambient.g, data->Ambient.g);
+                BitCopy(material->Ambient.b, data->Ambient.b);
             }
         }
 
