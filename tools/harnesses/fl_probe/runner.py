@@ -1433,10 +1433,6 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
             raise FileNotFoundError(f"Required root file missing: {src}")
         copy_if_newer(src, STAGING_DIR / root_file)
 
-    exe_gundll = REPO_ROOT / "EXE" / "gundll.dll"
-    if exe_gundll.is_file():
-        copy_if_newer(exe_gundll, STAGING_DIR / "EXE" / "gundll.dll")
-
     staging_bin = STAGING_DIR / "bin"
     staging_bin.mkdir(parents=True, exist_ok=True)
 

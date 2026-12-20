@@ -49,6 +49,7 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [Initial values for packet and save fields](#initial-values-for-packet-and-save-fields) | Fields the original leaves uninitialised start at zero. | No one | Always | None |
 | [Sound archetype cleanup at shutdown](#sound-archetype-cleanup-at-shutdown) | Sound archetypes are freed at shutdown. | No one | Always | None |
 | [FLServer dependencies and `DebugLib.dll`](#flserver-dependencies-and-debuglibdll) | `DebugLib.dll` is not built and not loaded. | No one | Always | None |
+| [`gundll.dll` loaded from the program's folder](#gundlldll-loaded-from-the-programs-folder) | The client and the server load `gundll.dll` by name, not by the path `..\exe\gundll.dll`. | No one | Always | None |
 | [Unused list server interfaces and messages](#unused-list-server-interfaces-and-messages) | gundll.dll methods and message classes that Freelancer does not call return `E_NOTIMPL` or use a generic message. | No one | Always | None |
 | [Local RPC packet encoding](#local-rpc-packet-encoding) | Local packet classes have header-only `Encode` and `Decode`. | No one | Always | None |
 | [Lens flare allocation and draw order](#lens-flare-allocation-and-draw-order) | Overlapping lens flare beads can be drawn in another order. | Players, barely visible | Always | None |
@@ -541,6 +542,14 @@ The decomp does not build `DebugLib.dll` and has no `[Libraries]` entry for it i
 The original server loads `DebugLib.dll` between `Thorn.dll` and `RP9.dll` in `dacomsrv.ini`. The client omits it. The library provides a TCP debug channel (`DebugServer`, `DebugClient`, `GenericDebugMessage`) and an HTTP server (`HTTPServer`) with an HTML builder. Its version resource reads "Digital Anvil Component Libraries" 1.11.173.
 
 `DllMain` calls `WSAStartup` and registers seven factories (`0x065D2350`). It calls `WSACleanup` on unload (`0x065D24AE`). Loading the library opens no sockets and starts no threads. No game module creates these components, and no setting enables them.
+
+### `gundll.dll` loaded from the program's folder
+
+The client and the dedicated server load the list server library by the name `gundll.dll`, so Windows takes the file beside the program. The original loads `..\exe\gundll.dll` relative to the current folder, which requires the program folder to be named `EXE`.
+
+In a game installation the binaries are in `EXE\`, and both forms load the same file. The decomp's `bin\` folder runs without a separate `EXE\` folder.
+
+Module: `freelancer.exe` (`CLoginMgr::CreateGun`, `src/Freelancer/Client/Network/LoginMgr.cpp`), `FLServer.exe` (`GunThreadProc`, `src/FLServer/FLServerApp.cpp`).
 
 ### Unused list server interfaces and messages
 

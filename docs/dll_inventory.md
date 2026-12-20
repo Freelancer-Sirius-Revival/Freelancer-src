@@ -10,10 +10,7 @@ from `bin\`. The game also needs the original [resource DLLs](#resource-dlls) an
 dialog. The repository does not contain the original `FL_DevOnlyLibs.ini`.
 
 The client and the dedicated server load the rebuilt `gundll.dll` (`src/Network/GunDll`) from
-`..\exe\gundll.dll`. The original DLL is not used. Each configuration builds a copy in its own
-output folder, but only Release copies it to the repository's `EXE\` folder, so Debug and
-DebugASan also load the Release copy. In a game installation the copy from `bin\` replaces the
-original file in the `EXE\` folder.
+their own folder. The original DLL is not used.
 
 ## Engine (the DACOM chain, order as in `[Libraries]`)
 
@@ -52,7 +49,7 @@ original file in the `EXE\` folder.
 | `Server.dll` | server side of the world (SP and dedicated) | `src/Game/Server` | built from source |
 | `FLServer.exe` | dedicated server | `src/FLServer` | built from source |
 | `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/Network/RemoteServer`, `src/Network/RemoteClient`, `src/Network/RemoteCommon` | built from source |
-| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/Network/GunDll` | built from source into `bin\`; the Release build copies it to `EXE\` |
+| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from the program's folder. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/Network/GunDll` | built from source into `bin\` |
 | `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/ListServer` | new program, built from source into `bin\` |
 
 ## Resource DLLs

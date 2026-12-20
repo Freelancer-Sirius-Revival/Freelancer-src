@@ -27,7 +27,7 @@ Both Freelancer message readers inspect only the type code of a generic message.
 
 ## Structure of the decomp
 
-`src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. Each build writes `gundll.dll` to its configuration's output folder. The Release build also copies the DLL to the folder in the build property `FlGunDllGameDir`, the repository's `EXE\` folder, so the same relative path works from any output folder.
+`src/include/GunDll/GunDll.h` declares the public interfaces. `src/include/GunDll/Protocol.h` defines message types, element and attribute names and result codes. Both programs load the library by the name `gundll.dll` from their own folder; the original uses the path `..\exe\gundll.dll`. Each build writes `gundll.dll` to its configuration's output folder.
 
 The table maps source files to address ranges in the original DLL.
 
@@ -83,7 +83,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 
 `FLServer.exe` runs a list thread (`GunThreadProc`, `0x0040afc0`) only when the server is published on the Internet. Once a second, under the application lock `g_AppMutex`, it:
 
-1. creates the wrapper when there is none, with the library path `..\exe\gundll.dll`, the `AppGUID` of `freelancer.ini`, the `[ListServer]` host and port, and the server version as decimal text;
+1. creates the wrapper when there is none, with the library name `gundll.dll`, the `AppGUID` of `freelancer.ini`, the `[ListServer]` host and port, and the server version as decimal text;
 2. calls `Update` and `DispatchQueue` (DALib's wrapper is the reader);
 3. on a change of status: status 3 deletes the wrapper (a new one is made a second later); status 2 calls `UpdateGunReport` (`0x0040c6f0`): `CreateSession(server name)`, `SetProperty(0, "GameOpts", text)`, `SetProperty(0, "GameDesc", description)`; the results of the two `SetProperty` calls are not tested;
 4. deletes the wrapper after 46,800 s (13 hours) in status 2, which makes a new connection and a new registration.

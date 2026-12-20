@@ -61,7 +61,7 @@ In the table, "import" means the PE import table, so Windows loads the DLL befor
 | `resources.dll` and the six DLLs of `[Resources]` | `LoadLibrary` | `LoadLibrary` | Strings, infocards, names, menus |
 | `ServerResources.dll` | - | `LoadLibrary` | The server window's menus, dialogs and strings |
 | `DecompResources.dll` | `LoadLibraryEx` as data file | `LoadLibraryEx` as data file | The decomp's own texts. Without the file the built-in English texts are used. |
-| `gundll.dll` | `..\exe\gundll.dll` | `..\exe\gundll.dll` | The list server connection. Built from `src/Network/GunDll`; the original DLL is not used. |
+| `gundll.dll` | `LoadLibrary` | `LoadLibrary` | The list server connection. Built from `src/Network/GunDll`; the original DLL is not used. |
 
 The import columns come from the PE headers in `bin\`. `Server.dll` imports only `Common.dll`, `dacom.dll` and `DALib.dll` of these modules and loads `rpclocal.dll`, `RemoteClient.dll` and `Content.dll` by names it reads at runtime. `freelancer.exe` has no import for `Server.dll`. `remoteserver.dll` imports the client object exported by `freelancer.exe`. `Content.dll` and `RemoteClient.dll` import `Server.dll`. [dll_inventory.md](../dll_inventory.md) lists the source folder of each module.
 

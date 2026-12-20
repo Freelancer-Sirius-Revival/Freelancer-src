@@ -14,7 +14,7 @@ and the [behavioural differences](deviations.md) the observed effects.
 | Lua | `.thn` scene scripts (Thorn); the unused `"ILua"` component (luaprofile) | built into `thorn.dll` and `luaprofile.dll` | `src/Engine/Thorn/lua32` in `Thorn.dll`, `src/Engine/LuaProfile/lua32` in `luaprofile.dll` | `Lua 3.2` | Lua 3.2.2 with local changes |
 | Ipion Virtual Physics (IVP) | physics simulation and collision | built into `common.dll` | `src/ThirdParty/IVP`, compiled into `Common.dll` | no version string | rebuilt from the original |
 | D3DX 8.1 with IJG libjpeg | texture and image file loading | built into `rp8.dll` | none; `src/Engine/RP9/Image.cpp` replaces it | libjpeg `6a  7-Feb-96` | - |
-| Microsoft "GUN Dll" (MSN Gaming Zone list server library) | registration of dedicated servers with a list server, server list of the client | own DLL `gundll.dll`, loaded from `..\exe\gundll.dll` | `src/Network/GunDll`, builds `bin\gundll.dll`; the original DLL is not used. See [re/gundll.md](re/gundll.md) | 0.50.142.1 | rebuilt from the original, only the interfaces the game calls |
+| Microsoft "GUN Dll" (MSN Gaming Zone list server library) | registration of dedicated servers with a list server, server list of the client | own DLL `gundll.dll`, loaded from the program's folder | `src/Network/GunDll`, builds `bin\gundll.dll`; the original DLL is not used. See [re/gundll.md](re/gundll.md) | 0.50.142.1 | rebuilt from the original, only the interfaces the game calls |
 
 ## zlib
 

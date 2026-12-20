@@ -311,7 +311,7 @@ namespace
     		{
     			_swprintf(versionText, L"%d", g_ServerVersion);
     			ServerControl& control = g_App->GetServerControl();
-    			wrapper = new CGunWrapper("..\\exe\\gundll.dll", control.AppGUID,
+    			wrapper = new CGunWrapper("gundll.dll", control.AppGUID,
     				control.ListServerHost.c_str(), control.ListServerPort, versionText);
     			g_App->SetGunWrapper(wrapper);
     		}

@@ -120,7 +120,7 @@ When you select multiple areas, the runner runs `quick` once, then each area in 
 
 1. **Staging.** `runner.py` prepares a separate game directory under `tools/harnesses/.staging/`.
      - `DATA` directory junction pointing to `<repo_root>/DATA`
-     - `EBUEula.dll`, `EULA.RTF`, and `EXE/gundll.dll` copied from the repo root / `EXE/`
+     - `EBUEula.dll` and `EULA.RTF` copied from the repo root
      - Runtime executables, DLLs, PDBs, and config templates copied from `bin/` alongside the compiled `fl_probe.dll`
    - The runner registers `fl_probe.dll` in the staged `[Libraries]` lists. By default it also sets `[RenderPipeline] LOCKABLE_BACKBUFFER = true` so the probe can read pixels for screenshots, videos and frame dissections. RP9 disables multisampling in this mode, so captured edges can look rougher than in normal play. Use `lockable_backbuffer = false` to measure the game's usual presentation settings without pixel capture.
    - The runner changes only the staged `freelancer.ini`.

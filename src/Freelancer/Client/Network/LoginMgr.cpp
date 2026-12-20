@@ -1041,7 +1041,7 @@ bool CLoginMgr::CreateGun()
     // The same application GUID CDPServer hosts with.
     GUID guid = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
     // No cd-key.
-    m_Gun = new CGunWrapper("..\\exe\\gundll.dll", guid, m_ListServerHost.c_str(),
+    m_Gun = new CGunWrapper("gundll.dll", guid, m_ListServerHost.c_str(),
                           m_ListServerPort, nullptr);
     m_ServerListPage = 0;
     return true;

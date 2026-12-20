@@ -13,7 +13,6 @@ read online, together with the source code and the guides, at
 ```
 src\          the Visual Studio solution (Freelancer.sln) and all source code
 bin\          Release binaries, configuration files and resource DLLs
-EXE\          the rebuilt gundll.dll, copied here by the Release build
 docs\         documentation
 tools\        the code explorer, the settings file generator and the test harness
 EBUEula.dll   the license dialog of the original game
@@ -73,10 +72,8 @@ They also load `EBUEula.dll` from the repository or installation root for the li
 The solution builds [DecompResources.dll](docs/re/resources.md) for new interface text.
 If the DLL is missing, the programs display the built-in English text.
 
-The solution builds the list server library `gundll.dll` from `src\Network\GunDll`. The
-original `gundll.dll` is not used. The client and the dedicated server load the DLL from
-`..\EXE\gundll.dll`. In the repository the Release build copies it to `EXE\`. In a game
-installation the copy from `bin\` replaces the original file in the `EXE` folder.
+The solution builds the list server library `gundll.dll` from `src\Network\GunDll` into
+`bin\`. The original `gundll.dll` is not used.
 
 The solution builds the optional [list server](docs/listserver.md) `listserver.exe` from
 `src\ListServer`. Dedicated servers register with it so players can find them in the

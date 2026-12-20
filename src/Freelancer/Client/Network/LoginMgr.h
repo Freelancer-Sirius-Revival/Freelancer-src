@@ -163,7 +163,7 @@ public:
     // m_CurrentServer = server, true.
     bool SetCurrentServer(ServerInfo const& server);
     // With the internet list picked (g_InternetServerList) and no Gun yet: a CGunWrapper on
-    // "..\exe\gundll.dll" for m_ListServerHost:m_ListServerPort, request count 0. Always true.
+    // "gundll.dll" for m_ListServerHost:m_ListServerPort, request count 0. Always true.
     bool CreateGun();
     // Without a connected browser: m_ServerListRequestPending = 1 and false. With one:
     // m_ServerListRequestPending = 0 and, the first time only (m_ServerListPage == 0),
