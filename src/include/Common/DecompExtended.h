@@ -338,6 +338,20 @@ namespace DecompExtended
     // Removes the table that starts at keys (a module that is unloaded).
     COMMON_API void Unregister(Key const* keys);
 
+    // The value of a registered key as the file writes it, into buffer (cut to fit capacity and
+    // zero-terminated). Returns the length of the whole text, or -1 when no registered table
+    // declares the key.
+    COMMON_API int GetText(char const* section, char const* name, char* buffer,
+                           unsigned int capacity);
+
+    // Sets a key as a line of the file would: the text is checked with the file's rules for the
+    // key's type, written into the variable of every registered table that declares the key
+    // (each table's changed function is called) and kept for tables registered later. origin
+    // names the source in the error line about a refused value. A SIDE_MUST_MATCH key is refused
+    // unless mustMatchAllowed. False when the key is unknown or refuses the text.
+    COMMON_API bool SetText(char const* section, char const* name, char const* text,
+                            char const* origin, bool mustMatchAllowed);
+
     // Reads decomp_extended.ini from dataPath, the data folder (null: the data file system's
     // folder), and from beside the EXE; when both exist the data folder's is read first and the
     // EXE's values take precedence for a key both set. The last [Data] decomp_extended line of

@@ -244,6 +244,9 @@ class StagedPathTest(unittest.TestCase):
                                  [((folder / "src.txt").resolve(), (staging / "sub" / "a.ini").resolve())])
                 self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> notes.txt"]),
                                  [((folder / "src.txt").resolve(), staging.resolve() / "bin" / "notes.txt")])
+                self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> fl_probe_x_client.dll"]),
+                                 [((folder / "src.txt").resolve(),
+                                   staging.resolve() / "bin" / "fl_probe_x_client.dll")])
                 for entry in ("src.txt", "src.txt -> ../a.ini", "src.txt -> DATA/a.ini", "src.txt -> bin/a.ini",
                               "src.txt -> EXE/a.ini"):
                     with self.subTest(entry=entry), self.assertRaises(ValueError):

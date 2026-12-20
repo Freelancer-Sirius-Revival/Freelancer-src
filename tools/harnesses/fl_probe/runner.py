@@ -542,8 +542,8 @@ STAGED_EXE_NAMES = {"freelancer.ini", "dacom.ini", "dacomsrv.ini", SERVER_FREELA
 
 def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Path, Path]]:
     """Resolve `exe_file = <src> -> <name>` entries: src relative to the scenario folder, name a
-    plain file name beside the staged executables, other than an executable, a library, a PDB or
-    a configuration file the staging writes."""
+    plain file name beside the staged executables, other than an executable, a library (except one
+    named fl_probe_*), a PDB or a configuration file the staging writes."""
     resolved: list[tuple[Path, Path]] = []
     staging_bin = (STAGING_DIR / "bin").resolve()
     for entry in entries:
@@ -555,8 +555,10 @@ def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Pat
         if not src.is_file():
             raise FileNotFoundError(f"exe_file source not found: {src}")
         low = name.lower()
+        # A library named fl_probe_* (a plugin of a test) cannot be one the staging writes.
+        library_ok = Path(low).suffix == ".dll" and low.startswith("fl_probe_")
         if not name or "/" in name or "\\" in name or name in (".", "..") or low in STAGED_EXE_NAMES or \
-                Path(low).suffix in (".exe", ".dll", ".pdb"):
+                (Path(low).suffix in (".exe", ".dll", ".pdb") and not library_ok):
             raise ValueError(f"exe_file name must be a plain file name the staging does not write: {name!r}")
         resolved.append((src, staging_bin / name))
     return resolved
@@ -583,8 +585,9 @@ def settings_file_name(ini_lines: list[tuple[str, str]]) -> str:
 # decomp_extended.ini lines of every run, before the scenario's own lines. The virtual clock stands
 # still while the game polls the time, so the frame-rate cap has to sleep ([Graphics]
 # frame_cap_sleep, false by default). A scenario that stages its own settings file with exe_file
-# gets none of these lines.
-PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true"]
+# gets none of these lines. The plugins of the game are off unless a scenario names them with its
+# own [Plugins] game line.
+PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true", "[Plugins] game ="]
 # The game's log of this working copy's runs, in the owner's local application data folder, so a
 # run of another working copy does not write the same file.
 SPEW_FILE = f"fl_probe_spew_{hashlib.sha1(str(REPO_ROOT).lower().encode()).hexdigest()[:8]}.txt"

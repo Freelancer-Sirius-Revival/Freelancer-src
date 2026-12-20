@@ -282,7 +282,11 @@ bool MenuNavState::StartSinglePlayer()
 {
     SetMultiPlayer(false);
     FromMultiplayer = 0;
-    ChatDestroyMsgWin();
+    // Decomp-only: with chat in single player the message window stays.
+    if (ChatWindowAllowed())
+        ChatCreateMsgWin();
+    else
+        ChatDestroyMsgWin();
     g_LoginMgr.SetLoginName(L"SinglePlayer");
     g_LoginMgr.SetLoginPassword(L"");
     g_LoginMgr.SetServerPassword(L"");
@@ -341,7 +345,8 @@ void MenuNavState::EnterState(int state)
         // The chat window is hidden in multiplayer.
         ReleaseActivePage();
         SetClientMouseCursorDrawFlag(1);
-        if (!SinglePlayer())
+        // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+        if (ChatWindowAllowed())
             ChatShowMsgWin(false);
         // Unless the server page is already active: lists reset, the Gun made, the page loaded.
         // A failed load goes back to MENU_STATE_MAIN_MENU.
@@ -367,7 +372,8 @@ void MenuNavState::EnterState(int state)
         // As MENU_STATE_SERVER_SELECT, for the account page.
         ReleaseActivePage();
         SetClientMouseCursorDrawFlag(1);
-        if (!SinglePlayer())
+        // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+        if (ChatWindowAllowed())
             ChatShowMsgWin(false);
         CPageAccountSelect& accountPage = GetPageAccountSelect();
         if (ActivePage == &accountPage)
@@ -398,7 +404,8 @@ void MenuNavState::EnterState(int state)
         // A failed load goes back to MENU_STATE_MAIN_MENU.
         PreConnectReset();
         ReleaseActivePage();
-        if (!SinglePlayer())
+        // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+        if (ChatWindowAllowed())
             ChatShowMsgWin(false);
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
         if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_CHARACTER_SELECT)))

@@ -782,6 +782,22 @@ void ChatPostNewAffiliation(wchar_t const* name)
 // ---------------------------------------------------------------------------------------------
 // Windows
 
+// Decomp-only: chat in single player for plugins (ChatInit.h).
+namespace
+{
+    bool s_ChatInSinglePlayer = false;
+} // namespace
+
+void ChatSetInSinglePlayer(bool enabled)
+{
+    s_ChatInSinglePlayer = enabled;
+}
+
+bool ChatWindowAllowed()
+{
+    return !SinglePlayer() || s_ChatInSinglePlayer;
+}
+
 // Retail: 0x0046a480
 bool ChatIsInputOpen()
 {
@@ -846,13 +862,14 @@ namespace
     {
     }
 
-    // The chat key only opens the line in multiplayer while the message window is wanted.
+    // The chat key only opens the line in multiplayer (or single player with chat on, decomp
+    // only) while the message window is wanted.
     // Retail: 0x0046a110
     bool CChatCommandHandler::OnEvent(unsigned msgID)
     {
         if (msgID != USER_CHAT)
             return false;
-        if (SinglePlayer())
+        if (!ChatWindowAllowed())
             return false;
         if (!g_ChatMsgWinWanted)
             return false;

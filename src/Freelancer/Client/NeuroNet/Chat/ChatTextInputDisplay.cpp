@@ -6,6 +6,7 @@
 #include "ChatTextInputDisplay.h"
 
 #include "ChatInit.h"
+#include "Core/ClientPlugins.h"
 #include "Space/Effects/EffectVertexBatch.h"
 #include "Interface/EventHandler.h"
 #include "Interface/KeyMap.h"
@@ -613,14 +614,27 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
                     GetText(sent, (int)(sizeof(sent) / sizeof(sent[0])));
                     RememberSentLine(sent);
                 }
+                // Decomp-only: a plugin may take the line or send it to another target
+                // (ClientPlugins.h).
+                ChatID target = m_Target;
+                bool send = true;
+                if (ClientPluginsHaveHook(DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE))
+                {
+                    wchar_t line[0x200];
+                    GetText(line, (int)(sizeof(line) / sizeof(line[0])));
+                    DecompChatSubmitArgs args = {sizeof(args), line, target.ID};
+                    send = !ClientPluginsRun(DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE, &args);
+                    target = ChatID(args.Target);
+                }
                 unsigned outSize = 0;
-                if (m_Writer.WriteBuffer(m_TextDisplay, s_ChatSendBuffer, sizeof(s_ChatSendBuffer), outSize))
+                if (send &&
+                    m_Writer.WriteBuffer(m_TextDisplay, s_ChatSendBuffer, sizeof(s_ChatSendBuffer), outSize))
                 {
                     IChatServer* const chatServer = g_ChatServer;
                     if (chatServer != nullptr)
                     {
                         chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff), outSize,
-                                               s_ChatSendBuffer, m_Target, -1);
+                                               s_ChatSendBuffer, target, -1);
                     }
                 }
             }

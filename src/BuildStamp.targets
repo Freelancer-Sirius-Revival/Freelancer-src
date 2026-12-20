@@ -1,0 +1,34 @@
+<Project>
+  <!-- The build stamp of the plugin interface (src/include/Decomp/Plugin.h): a hash of every
+       header under src/include, written as DECOMP_BUILD_STAMP into DecompBuildStamp.h in the
+       project's intermediate folder. Common.dll compiles it in as the host's stamp; a plugin that
+       includes the decomp's C++ headers compiles it into its DecompPluginInfoData, and the host
+       refuses a plugin whose stamp differs. The header is rewritten only when the stamp
+       changes. -->
+  <PropertyGroup>
+    <DecompStampDir>$(IntDir)BuildStamp\</DecompStampDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(DecompStampDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <Target Name="DecompBuildStamp" BeforeTargets="ClCompile">
+    <ItemGroup>
+      <DecompStampHeader Include="$(MSBuildThisFileDirectory)include\**\*.h" />
+    </ItemGroup>
+    <GetFileHash Files="@(DecompStampHeader)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="DecompStampHeaderHash" />
+    </GetFileHash>
+    <MakeDir Directories="$(DecompStampDir)" />
+    <WriteLinesToFile File="$(DecompStampDir)headers.txt"
+                      Lines="@(DecompStampHeaderHash->'%(FileHash)')" Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+    <GetFileHash Files="$(DecompStampDir)headers.txt" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="DecompStampValue" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(DecompStampDir)DecompBuildStamp.h"
+                      Lines="#define DECOMP_BUILD_STAMP &quot;$(DecompStampValue.Substring(0, 40))&quot;"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>

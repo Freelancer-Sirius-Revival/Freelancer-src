@@ -927,10 +927,10 @@ bool CSpaceApp::Init(int param)
             g_ServerDisconnected = true;
     }
 
-    // Outside single player (the next state being CLIENT_STATE_STAY, which it always is here)
-    // the chat window is shown.
+    // Outside single player, or with chat in single player (Decomp-only; the next state being
+    // CLIENT_STATE_STAY, which it always is here), the chat window is shown.
     s_SpaceNextState = CLIENT_STATE_STAY;
-    if (!SinglePlayer() && s_SpaceNextState == CLIENT_STATE_STAY)
+    if (ChatWindowAllowed() && s_SpaceNextState == CLIENT_STATE_STAY)
         ChatShowMsgWin(true);
 
     RefreshLoadingProgress();

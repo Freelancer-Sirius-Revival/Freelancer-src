@@ -552,7 +552,8 @@ namespace
                 EnterGameflowBase(base, location, state->m_FromIntro != 0);
             RefreshLoadingProgress();
             state->m_BaseEntered = 1;
-            if (!SinglePlayer() && !ClientQuitRequested())
+            // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+            if (ChatWindowAllowed() && !ClientQuitRequested())
             {
                 ChatShowMsgWin(true);
             }

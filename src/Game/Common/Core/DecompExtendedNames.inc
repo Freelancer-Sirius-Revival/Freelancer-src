@@ -374,6 +374,8 @@
 {"Player", "auto_level"},
 {"Player", "level_camera"},
 {"PlayerInfo", "always_listed_factions"},
+{"Plugins", "game"},
+{"Plugins", "server"},
 {"PopUpDialog", "pause_in_space"},
 {"PopUpDialog", "lock_controls"},
 {"RandomMission", "zone_range_scale"},

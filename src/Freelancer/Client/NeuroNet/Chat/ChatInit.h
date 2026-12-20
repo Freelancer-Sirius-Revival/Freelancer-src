@@ -263,6 +263,12 @@ RenderDisplayList* ChatFindPlayerName(unsigned playerID);
 void ChatPostLostAffiliation(wchar_t const* name);
 void ChatPostNewAffiliation(wchar_t const* name);
 
+// Decomp-only: chat in single player (a plugin's SetChatInSinglePlayer). On, the chat key opens
+// the input line and the message window shows in single player as in multiplayer.
+void ChatSetInSinglePlayer(bool enabled);
+// The message window and the input line are used: multiplayer, or single player with chat on.
+bool ChatWindowAllowed();
+
 // True when the chat input window "CTID" exists.
 bool ChatIsInputOpen();
 // Remember show in g_ChatMsgWinWanted and show / hide the MsgWin.

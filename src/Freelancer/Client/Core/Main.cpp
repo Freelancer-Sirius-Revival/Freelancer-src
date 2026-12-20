@@ -11,6 +11,7 @@
 #include "FrameTick.h"
 #include "Interface/ClientIMEFocus.h"
 #include "ClientState.h"
+#include "ClientPlugins.h"
 #include "Interface/Pages/MenuNavState.h"
 #include "DeveloperSwitches.h"
 #include "Network/IntroConnect.h"
@@ -884,6 +885,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         if (InitializeEngine(&commandLine))
         {
             ClientNoteEngineReady(); // a close that came early raises the quit dialog now
+            // Decomp-only: the plugins of [Plugins] game (ClientPlugins.h).
+            ClientPluginsAttach();
 
             g_ClientGlobals.CurrentState = EnterClientState(ComputeInitialEnvironment(), nullptr);
 
@@ -898,6 +901,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
                 if (ClientPresentAllowed())
                     TickClientFrame(deltaSeconds);
             }
+            ClientPluginsDetach();
         }
     }
     __except (ClientWinMainFilter())

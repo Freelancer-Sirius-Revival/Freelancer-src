@@ -101,6 +101,8 @@
     <ClInclude Include="..\..\include\Common\Loadout.h" />
     <ClInclude Include="..\..\include\Common\Constants.h" />
     <ClInclude Include="..\..\include\Common\DecompExtended.h" />
+    <ClInclude Include="..\..\include\Common\PluginHost.h" />
+    <ClInclude Include="..\..\include\Decomp\Plugin.h" />
     <ClInclude Include="..\..\include\Common\Reputation.h" />
     <ClInclude Include="..\..\include\Common\FixedString.h" />
     <ClInclude Include="..\..\include\Common\Costume.h" />
@@ -213,6 +215,7 @@
     <ClCompile Include="Core\DataConfig.cpp" />
     <ClCompile Include="Core\DecompExtended.cpp" />
     <ClCompile Include="Core\DecompStrings.cpp" />
+    <ClCompile Include="Core\PluginHost.cpp" />
     <ClCompile Include="Archetypes\ArchetypeLoader.cpp" />
     <ClCompile Include="AI\TargetManager.cpp" />
     <ClCompile Include="AI\PathfindManager.cpp" />
@@ -493,4 +496,5 @@
     <ResourceCompile Include="Common.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="..\..\BuildStamp.targets" />
 </Project>

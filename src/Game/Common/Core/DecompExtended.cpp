@@ -1018,6 +1018,168 @@ namespace DecompExtended
         }
     }
 
+    // Helpers of GetText and SetText.
+    namespace
+    {
+        // The first registered declaration of the key; null when none declares it. The caller
+        // holds the registry's lock.
+        Key const* FindRegistered(Registry const& registry, char const* section, char const* name)
+        {
+            for (Table const& table : registry.Tables)
+            {
+                for (unsigned int index = 0; index < table.Count; ++index)
+                {
+                    Key const& key = table.Keys[index];
+                    if (_stricmp(key.Section, section) == 0 && _stricmp(key.Name, name) == 0)
+                        return &key;
+                }
+            }
+            return nullptr;
+        }
+
+        // The colour a variable holds, red in the low byte (the reverse of ColourInLayout).
+        unsigned int HeldColour(Key const& key)
+        {
+            unsigned int const bytes = ReadColourBytes(key);
+            unsigned int const alpha = key.AlphaInFile ? bytes >> 24 & 0xff : 0xff;
+            if (key.Form == COLOUR_BGRA)
+                return (bytes >> 16 & 0xff) | (bytes & 0xff00) | (bytes & 0xff) << 16 | alpha << 24;
+            if (key.Form == COLOUR_XRGB)
+                return (bytes >> 8 & 0xff) | (bytes >> 16 & 0xff) << 8 | (bytes >> 24) << 16 |
+                       0xffu << 24;
+            return (bytes & 0x00ffffffu) | alpha << 24;
+        }
+
+        // The value a variable holds as the file writes it.
+        std::string HeldValue(Key const& key)
+        {
+            switch (key.Type)
+            {
+            case TYPE_FLOAT:
+            {
+                double value = *static_cast<float*>(key.Variable);
+                if (key.ValueConversion == CONVERSION_SQUARE)
+                    value = std::sqrt(value);
+                return FormatNumber("%.7g", value);
+            }
+            case TYPE_DOUBLE:
+            {
+                double value = *static_cast<double*>(key.Variable);
+                if (key.ValueConversion == CONVERSION_SQUARE)
+                    value = std::sqrt(value);
+                return FormatNumber("%.15g", value);
+            }
+            case TYPE_INT:
+                return FormatNumber("%.0f", *static_cast<int*>(key.Variable));
+            case TYPE_BOOL:
+                return *static_cast<bool*>(key.Variable) ? "true" : "false";
+            case TYPE_TEXT:
+            {
+                std::string text = static_cast<char const*>(key.Variable);
+                if (key.Form != TEXT_LIST)
+                    return text;
+                std::string spaced;
+                for (char const character : text)
+                    spaced += character == ',' ? std::string(", ") : std::string(1, character);
+                return spaced;
+            }
+            case TYPE_COLOUR:
+                return FormatColour(key, HeldColour(key));
+            case TYPE_ENUM:
+            {
+                int const value = *static_cast<int*>(key.Variable);
+                EnumName const* const name = FindValue(key, value);
+                return name != nullptr ? name->Name : FormatNumber("%.0f", value);
+            }
+            case TYPE_FLAGS:
+                return FlagNames(key, *static_cast<unsigned int*>(key.Variable));
+            case TYPE_INT_LIST:
+            {
+                int const* const array = static_cast<int const*>(key.Variable);
+                unsigned int const count = key.Count != nullptr ? *key.Count : key.Capacity;
+                std::string list;
+                for (unsigned int index = 0; index < count && index < key.Capacity; ++index)
+                {
+                    if (index != 0)
+                        list += ", ";
+                    list += FormatNumber("%.0f", array[index]);
+                }
+                return list;
+            }
+            }
+            return "";
+        }
+    } // namespace
+
+    int GetText(char const* section, char const* name, char* buffer, unsigned int capacity)
+    {
+        Registry& registry = GetRegistry();
+        std::lock_guard<std::mutex> guard(registry.Lock);
+        Key const* const key = FindRegistered(registry, section, name);
+        if (key == nullptr)
+        {
+            if (buffer != nullptr && capacity > 0)
+                buffer[0] = '\0';
+            return -1;
+        }
+        DoublePrecision precision;
+        std::string const value = HeldValue(*key);
+        if (buffer != nullptr && capacity > 0)
+            strncpy_s(buffer, capacity, value.c_str(), _TRUNCATE);
+        return (int)value.size();
+    }
+
+    // Every table that declares the key gets the value; the entry stays for later tables.
+    bool SetText(char const* section, char const* name, char const* text, char const* origin,
+                 bool mustMatchAllowed)
+    {
+        Registry& registry = GetRegistry();
+        std::lock_guard<std::mutex> guard(registry.Lock);
+        DoublePrecision precision;
+
+        Entry entry = {origin, section, name, text, false};
+        Key const* const first = FindRegistered(registry, section, name);
+        if (first == nullptr)
+        {
+            ReportEntry(entry, "unknown key, or its module is not loaded");
+            return false;
+        }
+        if (first->Side == SIDE_MUST_MATCH && !mustMatchAllowed)
+        {
+            ReportEntry(entry, "client and server must agree on this key; it is set at start only");
+            return false;
+        }
+        // The text is checked on the first declaration; a refused text changes no variable.
+        if (!ApplyEntry(*first, entry, nullptr))
+            return false;
+
+        for (Table const& table : registry.Tables)
+        {
+            bool written = false;
+            for (unsigned int index = 0; index < table.Count; ++index)
+            {
+                Key const& key = table.Keys[index];
+                if (_stricmp(key.Section, section) != 0 || _stricmp(key.Name, name) != 0)
+                    continue;
+                if (&key == first || ApplyEntry(key, entry, nullptr))
+                    written = true;
+            }
+            if (written && table.Changed != nullptr)
+                table.Changed();
+        }
+
+        // The latest value of this origin replaces the earlier one of the same key.
+        std::vector<Entry>& entries = registry.Entries;
+        for (std::vector<Entry>::iterator it = entries.begin(); it != entries.end();)
+        {
+            bool const same = it->File == entry.File && _stricmp(it->Section.c_str(), section) == 0 &&
+                              _stricmp(it->Name.c_str(), name) == 0;
+            it = same ? entries.erase(it) : it + 1;
+        }
+        entries.push_back(entry);
+        return true;
+    }
+
     // Switches to live FDUMP output and flushes messages from early registration.
     void ReportCollected()
     {

@@ -72,6 +72,10 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "gundll", "Network\GunDll\gu
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ListServer", "ListServer\ListServer.vcxproj", "{C7397326-6E81-433E-A851-2E8CC901A2D2}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Plugins", "Plugins", "{6D1F0B32-4CA5-4E70-9B23-D1B6F2A8E412}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ConsoleClient", "..\plugins\console\client\ConsoleClient.vcxproj", "{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Win32 = Debug|Win32
@@ -271,6 +275,12 @@ Global
 		{C7397326-6E81-433E-A851-2E8CC901A2D2}.DebugASan|Win32.Build.0 = DebugASan|Win32
 		{C7397326-6E81-433E-A851-2E8CC901A2D2}.Release|Win32.ActiveCfg = Release|Win32
 		{C7397326-6E81-433E-A851-2E8CC901A2D2}.Release|Win32.Build.0 = Release|Win32
+		{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301}.Debug|Win32.ActiveCfg = Debug|Win32
+		{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301}.Debug|Win32.Build.0 = Debug|Win32
+		{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301}.DebugASan|Win32.ActiveCfg = DebugASan|Win32
+		{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301}.DebugASan|Win32.Build.0 = DebugASan|Win32
+		{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301}.Release|Win32.ActiveCfg = Release|Win32
+		{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -305,6 +315,7 @@ Global
 		{D3E4F5A6-B7C8-4D90-8E12-3F4A5B6C7D8E} = {A95BA376-B21A-74C0-40F1-EB19CFA13FFF}
 		{C1111111-2222-3333-4444-555555555555} = {A95BA376-B21A-74C0-40F1-EB19CFA13FFF}
 		{0B9A089A-5127-2C6A-4051-21826893A6A0} = {A95BA376-B21A-74C0-40F1-EB19CFA13FFF}
+		{5C0E7A21-3B94-4D6F-8A12-C0A5E1F7D301} = {6D1F0B32-4CA5-4E70-9B23-D1B6F2A8E412}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {249152F6-4A0C-460C-AC79-C027346663BA}
