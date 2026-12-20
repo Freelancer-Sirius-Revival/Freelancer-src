@@ -128,7 +128,8 @@ struct IObjAffect
     // sourceClient: the methods from FireWeapons to UseItem end in a client id that CSrvShip
     // first normalises (-1 -> 0) and then hands to the system notifier, which skips the
     // player whose id equals it. In single player a non-zero value also skips the local
-    // simulation step.
+    // simulation step. SOURCE_CLIENT_LOCAL (-1) is a request of the local client.
+    static constexpr int SOURCE_CLIENT_LOCAL = -1;
 
     virtual int SetThrottle(float throttle) = 0;
     // Ship: CShip::SetThrottle(throttle); returns 0.

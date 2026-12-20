@@ -150,7 +150,7 @@ namespace
     // CLASS_EQ_OBJ.
     CObject* CommObjectOf(unsigned objectID)
     {
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(objectID, 0);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
         if (gameobj == nullptr)
         {
             return nullptr;

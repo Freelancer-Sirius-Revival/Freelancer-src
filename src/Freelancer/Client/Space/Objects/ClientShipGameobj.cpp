@@ -584,7 +584,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
         CObject const* const otherObj = other->Cobject();
         if (otherObj != nullptr && IsObjectClass(otherObj, CObject::CLASS_SIMPLE))
         {
-            CClientGameobj* const otherGo = ClientObjDB_FindObject(other->GetID(), 0);
+            CClientGameobj* const otherGo = ClientObjDB_FindObject(other->GetID(), ANY_GAMEOBJ_KIND);
             if (otherGo != nullptr)
                 listed = otherGo->GetWatchListed() != 0;
             if ((static_cast<CSimple const*>(otherObj)->GetType() & OBJ_SHIP_MASK) == 0 && !listed)
@@ -1347,7 +1347,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
         // The target and its sub-object id.
         unsigned const targetID = local.ObjectID;
         unsigned short const subID = (unsigned short)local.SubObjectID;
-        CClientGameobj* targetGo = ClientObjDB_FindObject(targetID, 0);
+        CClientGameobj* targetGo = ClientObjDB_FindObject(targetID, ANY_GAMEOBJ_KIND);
         if (targetGo != nullptr)
         {
             IObjRW* targetRw = static_cast<IObjRW*>(targetGo);
@@ -1495,7 +1495,7 @@ int CClientShipGameobj::RemoveFormationFollower(IObjRW* follower)
 // Retail: 0x005467e0
 int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 {
-    if (sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID())
+    if (sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL || (unsigned)sourceClient == GetPlayerConnectionID())
     {
         JettisonCargoInfo info;
         info.ObjectID = GetID();
@@ -1526,7 +1526,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
 {
     int const localID = (int)GetPlayerConnectionID();
     unsigned char local = 0;
-    if (sourceClient == -1 || sourceClient == localID)
+    if (sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL || sourceClient == localID)
         local = 1;
 
     CEqObj* eqObj = GetEqObject();
@@ -1570,7 +1570,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
 int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient)
 {
     bool const local =
-        sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID();
+        sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL || (unsigned)sourceClient == GetPlayerConnectionID();
     bool changed = false;
     if (SinglePlayer() && !local)
         return OBJ_RESULT_REFUSED;
@@ -1606,7 +1606,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
 int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
 {
     bool const local =
-        sourceClient == -1 || (unsigned)sourceClient == GetPlayerConnectionID();
+        sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL || (unsigned)sourceClient == GetPlayerConnectionID();
     bool changed = false;
     if (SinglePlayer() && !local)
         return OBJ_RESULT_REFUSED;

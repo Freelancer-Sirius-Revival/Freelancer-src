@@ -2103,7 +2103,7 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     if (view != nullptr)
     {
         // The view's client object gone or dead: clear the player's target.
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(view->GetID(), 0);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(view->GetID(), ANY_GAMEOBJ_KIND);
         if (gameobj == nullptr || IsGameobjDead(gameobj))
         {
             ClearTargetOf(WatchedObject(CHUDItem::m_Target));

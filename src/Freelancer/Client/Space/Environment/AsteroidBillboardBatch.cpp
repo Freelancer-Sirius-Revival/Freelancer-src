@@ -150,7 +150,7 @@ namespace
         return sum + (double)a->x * b[0];
     }
 
-    // The reciprocal square root UpdateBasis uses twice: magic 0x5f3759df minus the bits
+    // The reciprocal square root UpdateBasis uses twice: FAST_INV_SQRT_SEED minus the bits
     // shifted right (arithmetic), one Newton step y * (1.5 - y*y*lenSq*0.5). The first site
     // rounds the result to float before using it, the second multiplies with the unrounded
     // value -- hence the double, and a name distinct from CmnMisc.h's FastInvSqrt, which rounds
@@ -158,7 +158,7 @@ namespace
     double BillboardInvSqrt(float lenSq)
     {
         int bits = BitCast<int>(lenSq);
-        int const guess = 0x5f3759df - (bits >> 1);
+        int const guess = FAST_INV_SQRT_SEED - (bits >> 1);
         float y = BitCast<float>(guess);
         double const step = 1.5 - (double)y * y * lenSq * 0.5;
         return step * y;

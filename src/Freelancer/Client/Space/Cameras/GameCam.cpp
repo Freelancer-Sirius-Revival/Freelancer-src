@@ -63,9 +63,6 @@ namespace
     constexpr double STEER_CHANGE_RESET_LENGTH = 0.5;
     constexpr double STEER_IDLE_LENGTH_SQUARED = 0.01;
 
-    // The seed of the fast inverse square root (one Newton step follows).
-    constexpr int INV_SQRT_SEED = 0x5f3759df;
-
     // The bit of GetKeyState's result that is set while the key is down.
     constexpr int KEY_STATE_DOWN = 0x8000;
 
@@ -844,7 +841,7 @@ void CHUDCamera::Update(float deltaSeconds)
     steer.y = s_HUDKeySteerNegY + s_HUDKeySteerPosY;
     steer.z = s_HUDKeySteerNegZ + s_HUDKeySteerPosZ;
 
-    // The change since last frame; its length (the INV_SQRT_SEED estimate with one Newton step,
+    // The change since last frame; its length (the FAST_INV_SQRT_SEED estimate with one Newton step,
     // times the squared length) over STEER_CHANGE_RESET_LENGTH drops the ramp.
     {
         Vector delta;
@@ -856,7 +853,7 @@ void CHUDCamera::Update(float deltaSeconds)
                              (double)delta.x * delta.x;
         const float lenSqF = (float)lenSq;
         int bits = BitCast<int>(lenSqF);
-        bits = INV_SQRT_SEED - (bits >> 1);
+        bits = FAST_INV_SQRT_SEED - (bits >> 1);
         const float seed = BitCast<float>(bits);
         const double length =
             ((1.5 - (double)seed * seed * lenSq * 0.5) * seed) * lenSq;

@@ -73,9 +73,6 @@
 // Constants local to this file.
 namespace
 {
-    // ClientObjDB_FindObject's kind that searches every bucket.
-    constexpr int ANY_GAMEOBJ_KIND = (int)ClientGameobjKind::NONE;
-
     // ServerCreateLootRequest::Kind of loot a ship jettisoned (CSrvShip::TickJettison).
     constexpr unsigned LOOT_KIND_JETTISON = 1;
 

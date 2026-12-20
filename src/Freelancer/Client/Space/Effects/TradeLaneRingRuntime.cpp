@@ -239,7 +239,7 @@ namespace
                                                                     nullptr);
     }
 
-    // |v| through the fast inverse square root (magic 0x5f3759df): (1.5 - y*y*s*0.5) * y * s
+    // |v| through the fast inverse square root (FAST_INV_SQRT_SEED): (1.5 - y*y*s*0.5) * y * s
     // with s = v.v. s stays unrounded (only its float copy feeds the bit trick) and so does the
     // result, a double: the distance rounds it to float, the speed keeps the full precision.
     // Retail: 0x00513fb0
@@ -249,7 +249,7 @@ namespace
                            (double)v->z * v->z;
         float const sqrFloat = (float)sqr;
         int bits = BitCast<int>(sqrFloat);
-        int const guess = 0x5f3759df - (bits >> 1);
+        int const guess = FAST_INV_SQRT_SEED - (bits >> 1);
         float y = BitCast<float>(guess);
         double const estimate = y;
         return (1.5 - estimate * estimate * sqr * 0.5) * estimate * sqr;

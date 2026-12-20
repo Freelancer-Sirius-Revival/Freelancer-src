@@ -517,7 +517,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 
     if (entry.TargetID == 0)
         return;
-    CClientGameobj* const target = ClientObjDB_FindObject(entry.TargetID, 0);
+    CClientGameobj* const target = ClientObjDB_FindObject(entry.TargetID, ANY_GAMEOBJ_KIND);
     if (target == nullptr)
         return;
 
@@ -790,7 +790,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
     CCliLauncherFX* fired[MAX_SOUND_LAUNCHERS];
     unsigned firedCount = 0;
 
-    if (sourceClient == -1 || sourceClient == (int)GetPlayerConnectionID())
+    if (sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL || sourceClient == (int)GetPlayerConnectionID())
     {
         // The shot record (id 0, target FLT_MAX x3, empty vector), the host id, the target when
         // one is given; the ids that fire go straight into the record's own vector.
@@ -998,11 +998,11 @@ namespace
         return static_cast<CLoot*>(obj);
     }
 
-    // The IObjAffect functions' "local request" test: sourceClient -1, or the player's own
+    // The IObjAffect functions' "local request" test: SOURCE_CLIENT_LOCAL, or the player's own
     // connection.
     bool IsLocalRequest(int sourceClient)
     {
-        return sourceClient == -1 ||
+        return sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL ||
                (unsigned)sourceClient == GetPlayerConnectionID();
     }
 } // namespace
@@ -1089,7 +1089,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 {
     int const localID = (int)GetPlayerConnectionID();
     unsigned char local = 0;
-    if (sourceClient == -1 || sourceClient == localID)
+    if (sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL || sourceClient == localID)
         local = 1;
 
     if (SinglePlayer() && local == 0)

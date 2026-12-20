@@ -98,9 +98,6 @@ namespace
     constexpr int DRAW_CATEGORY_SOLAR = 1;
     constexpr int DRAW_CATEGORY_OTHER = 2;
 
-    // The seed of the fast inverse square root estimate.
-    constexpr int INV_SQRT_SEED = 0x5f3759df;
-
     // The solar types of the celestial bodies: with option PLANETS off they are not drawn, and
     // without a star sphere their distance is taken from the surface.
     constexpr unsigned CELESTIAL_BODY_TYPES = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
@@ -388,7 +385,7 @@ void CGameCamera::SelectFieldControllers()
         const double sumSq = dx * dx + dy * dy + dz * dz;
         const float sumSqF = (float)sumSq;
         int sumBits = BitCast<int>(sumSqF);
-        const int estimateBits = INV_SQRT_SEED - (sumBits >> 1);
+        const int estimateBits = FAST_INV_SQRT_SEED - (sumBits >> 1);
         float estimate = BitCast<float>(estimateBits);
         const double newton =
             (1.5f - (double)estimate * estimate * sumSq * 0.5f) * estimate;
@@ -886,7 +883,7 @@ namespace
 
             if ((unsigned short)lod < SPHERE_STRADDLING)
                 return;
-            if ((short)(lod >> 16) >= 2)
+            if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
                 return;
 
             // GetNebula must give null.
@@ -961,7 +958,7 @@ namespace
         go->PickLOD(&lod, cam, nullptr);
         if ((unsigned short)lod < SPHERE_STRADDLING)
             return;
-        if ((short)(lod >> 16) >= 2)
+        if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
             return;
 
         // >= and unordered keep the bucket.
@@ -1579,7 +1576,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                                      (double)dx * dx;
                 float const sumSqF = (float)sumSq;
                 int bits = BitCast<int>(sumSqF);
-                bits = INV_SQRT_SEED - (bits >> 1);
+                bits = FAST_INV_SQRT_SEED - (bits >> 1);
                 float estimate = BitCast<float>(bits);
                 float const length = (float)(
                     (1.5 - (double)estimate * estimate * sumSq * 0.5) *
@@ -1699,7 +1696,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
                                  (double)dx * dx;
             float const sumSqF = (float)sumSq;
             int bits = BitCast<int>(sumSqF);
-            bits = INV_SQRT_SEED - (bits >> 1);
+            bits = FAST_INV_SQRT_SEED - (bits >> 1);
             float estimate = BitCast<float>(bits);
             float const length = (float)(
                 (1.5 - (double)estimate * estimate * sumSq * 0.5) * estimate *
@@ -1865,7 +1862,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
             JumpShipEffectDrawTunnel(ship->GetJumpEffect(), cam);
 
             // The player's own draw -- the Ship's SubmitDraw override.
-            unsigned lod = 0xffff0000;
+            unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
             ship->SubmitDraw(&lod, cam, lod, nullptr, nullptr);
 
             // The frame time is read afresh for each call.

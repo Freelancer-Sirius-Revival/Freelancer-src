@@ -794,7 +794,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
         return 0;
 
     bool const ownRequest =
-        (sourceClient == -1) || ((unsigned)sourceClient == GetPlayerConnectionID());
+        (sourceClient == IObjAffect::SOURCE_CLIENT_LOCAL) || ((unsigned)sourceClient == GetPlayerConnectionID());
     // In single player a foreign request changes nothing.
     if (SinglePlayer() && !ownRequest)
         return 0;

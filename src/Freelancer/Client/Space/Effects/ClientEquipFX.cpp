@@ -397,7 +397,7 @@ namespace
                 (double)dir.z * dir.z + (double)dir.y * dir.y +
                 (double)dir.x * dir.x);
             int bits = BitCast<int>(lengthSq);
-            bits = 0x5f3759df - (bits >> 1);
+            bits = FAST_INV_SQRT_SEED - (bits >> 1);
             float guess = BitCast<float>(bits);
             double const invLength =
                 (FAST_INV_SQRT_THREE_HALVES - (double)guess * guess * lengthSq *

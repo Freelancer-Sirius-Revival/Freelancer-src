@@ -776,7 +776,7 @@ void CHUDTargetableObjects::UpdateNavWaypointRecord()
     float radius = WAYPOINT_RADIUS;
     if (waypoint->ObjectID != 0)
     {
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(waypoint->ObjectID, 0);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(waypoint->ObjectID, ANY_GAMEOBJ_KIND);
         if (gameobj != nullptr)
         {
             m_WaypointRecord.ObjectID = waypoint->ObjectID;
@@ -1187,7 +1187,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
         if (ray != nullptr)
         {
             bool noAttitude = true;
-            CClientGameobj* const rayGameobj = ClientObjDB_FindObject(ray->GetID(), 0);
+            CClientGameobj* const rayGameobj = ClientObjDB_FindObject(ray->GetID(), ANY_GAMEOBJ_KIND);
             if (rayGameobj != nullptr)
             {
                 // GetAttitudeClass: the object's attitude towards the player, the player passed
@@ -1286,7 +1286,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
                 MouseSetCursor("fire_friendly", false);
         }
         if (fireCursor)
-            ApplyPlayerCursorColour(player, ClientObjDB_FindObject(m_FireAttitudeID, 0));
+            ApplyPlayerCursorColour(player, ClientObjDB_FindObject(m_FireAttitudeID, ANY_GAMEOBJ_KIND));
         else if (useAttitude)
             ApplyPlayerCursorColour(player, attitudeObject);
     }
@@ -2015,7 +2015,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     targetRecord.World = shipTarget->GetPosition();
     if ((targetRecord.TypeFlags & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0)
     {
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(shipTarget->GetID(), 0);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(shipTarget->GetID(), ANY_GAMEOBJ_KIND);
         if (gameobj != nullptr)
             targetRecord.WatchListed = gameobj->GetWatchListed();
     }

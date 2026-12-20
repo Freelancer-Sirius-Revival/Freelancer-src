@@ -173,17 +173,27 @@ namespace
     typedef Archetype::CollisionGroup CollisionGroup;
 
     CollisionTypeIDs const COLLISION_TYPE_IDS[] = {
-        {0x00000000u, 0x708u}, {0x00000001u, 0x708u},
-        {CollisionGroup::GROUP_TYPE_FIN, 0x709u}, {CollisionGroup::GROUP_TYPE_TOP_FIN, 0x70au},
-        {CollisionGroup::GROUP_TYPE_PORT_FIN, 0x70bu}, {CollisionGroup::GROUP_TYPE_STARBOARD_FIN, 0x70cu},
-        {CollisionGroup::GROUP_TYPE_PORT_WING, 0x70du}, {CollisionGroup::GROUP_TYPE_STARBOARD_WING, 0x70eu},
-        {CollisionGroup::GROUP_TYPE_MIDDLE_WING, 0x70fu}, {CollisionGroup::GROUP_TYPE_ENGINE, 0x710u},
-        {CollisionGroup::GROUP_TYPE_PORT_ENGINE, 0x711u}, {CollisionGroup::GROUP_TYPE_MIDDLE_ENGINE, 0x712u},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_ENGINE, 0x713u}, {CollisionGroup::GROUP_TYPE_TOP_ENGINE, 0x714u},
-        {CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE, 0x715u}, {CollisionGroup::GROUP_TYPE_SPOILER, 0x716u},
-        {CollisionGroup::GROUP_TYPE_TAIL, 0x717u}, {CollisionGroup::GROUP_TYPE_PORT_SIDE_PANEL, 0x718u},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_SIDE_PANEL, 0x719u}, {CollisionGroup::GROUP_TYPE_PORT_ARM, 0x71au},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_ARM, 0x71bu},
+        {0x00000000u, IDS_PART_COMPONENT},
+        {0x00000001u, IDS_PART_COMPONENT},
+        {CollisionGroup::GROUP_TYPE_FIN, IDS_PART_FIN},
+        {CollisionGroup::GROUP_TYPE_TOP_FIN, IDS_PART_TOP_FIN},
+        {CollisionGroup::GROUP_TYPE_PORT_FIN, IDS_PART_PORT_FIN},
+        {CollisionGroup::GROUP_TYPE_STARBOARD_FIN, IDS_PART_STARBOARD_FIN},
+        {CollisionGroup::GROUP_TYPE_PORT_WING, IDS_PART_PORT_WING},
+        {CollisionGroup::GROUP_TYPE_STARBOARD_WING, IDS_PART_STARBOARD_WING},
+        {CollisionGroup::GROUP_TYPE_MIDDLE_WING, IDS_PART_MIDDLE_WING},
+        {CollisionGroup::GROUP_TYPE_ENGINE, IDS_PART_ENGINE},
+        {CollisionGroup::GROUP_TYPE_PORT_ENGINE, IDS_PART_PORT_ENGINE},
+        {CollisionGroup::GROUP_TYPE_MIDDLE_ENGINE, IDS_PART_MIDDLE_ENGINE},
+        {CollisionGroup::GROUP_TYPE_STARBOARD_ENGINE, IDS_PART_STARBOARD_ENGINE},
+        {CollisionGroup::GROUP_TYPE_TOP_ENGINE, IDS_PART_TOP_ENGINE},
+        {CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE, IDS_PART_BOTTOM_ENGINE},
+        {CollisionGroup::GROUP_TYPE_SPOILER, IDS_PART_SPOILER},
+        {CollisionGroup::GROUP_TYPE_TAIL, IDS_PART_TAIL},
+        {CollisionGroup::GROUP_TYPE_PORT_SIDE_PANEL, IDS_PART_PORT_SIDE_PANEL},
+        {CollisionGroup::GROUP_TYPE_STARBOARD_SIDE_PANEL, IDS_PART_STARBOARD_SIDE_PANEL},
+        {CollisionGroup::GROUP_TYPE_PORT_ARM, IDS_PART_PORT_ARM},
+        {CollisionGroup::GROUP_TYPE_STARBOARD_ARM, IDS_PART_STARBOARD_ARM},
     };
 
     // The CObject behind a watcher: watched -> IObjRW -> IObjInspectImpl's CBase ->
@@ -647,7 +657,7 @@ namespace
 bool HUDIsUnvisitedSolar(CSimple const* object)
 {
     // A watch-listed client object of a matching type is known.
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0);
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr)
     {
         unsigned type = 0;
@@ -1000,7 +1010,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     CSolar const* head = ring;
     while (head->GetPrevTradeRing() != 0)
     {
-        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(head->GetPrevTradeRing(), 0));
+        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(head->GetPrevTradeRing(), ANY_GAMEOBJ_KIND));
         if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
         {
             return false;
@@ -1013,7 +1023,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     CSolar const* tail = ring;
     while (tail->GetNextTradeRing() != 0)
     {
-        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(tail->GetNextTradeRing(), 0));
+        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(tail->GetNextTradeRing(), ANY_GAMEOBJ_KIND));
         if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
         {
             return false;
@@ -1065,7 +1075,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
     line[0] = 0;
     unsigned char watched = 0;
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0);
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
         watched = gameobj->GetWatchListed();
@@ -1412,7 +1422,7 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     IObjRW* found = nullptr;
     if (target != nullptr)
     {
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(target->GetID(), 0);
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(target->GetID(), ANY_GAMEOBJ_KIND);
         found = gameobj;
         if (gameobj != nullptr)
         {

@@ -1868,7 +1868,7 @@ namespace
     double NebulaInvSqrt(float x)
     {
         int xBits = BitCast<int>(x);
-        int const yBits = FAST_INV_SQRT_MAGIC - (xBits >> 1);
+        int const yBits = FAST_INV_SQRT_SEED - (xBits >> 1);
         float y = BitCast<float>(yBits);
         return (1.5f - (double)y * y * x * 0.5f) * y;
     }

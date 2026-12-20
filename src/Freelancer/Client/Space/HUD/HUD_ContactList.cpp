@@ -487,7 +487,7 @@ HUDContactEntry::HUDContactEntry(int kind, IObjRW* obj, float distance, unsigned
             {
                 // On an object -- the distance truncated and the object's physical radius taken
                 // off.
-                CClientGameobj* const gameobj = ClientObjDB_FindObject(record->ObjectID, 0);
+                CClientGameobj* const gameobj = ClientObjDB_FindObject(record->ObjectID, ANY_GAMEOBJ_KIND);
                 if (gameobj != nullptr)
                 {
                     Distance = (float)(int)Distance;
@@ -1190,7 +1190,7 @@ void CHUD_ContactList::RebuildContacts()
             int const kind = ClassifyContact(simple);
             if (kind >= 0)
             {
-                CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);
+                CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
                 if (gameobj != nullptr)
                 {
                     m_Contacts.push_back(HUDContactEntry(kind, gameobj, 0.0f, 0, 0));

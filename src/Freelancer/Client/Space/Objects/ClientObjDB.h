@@ -90,6 +90,10 @@ void ClientObjDB_UpdateRemotePhysics(float dt);
 // with no value bit set (FLIDMaker::ID_VALUE_MASK).
 CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind);
 
+// The kind of ClientObjDB_FindObject and ClientObjDB_FindEqObjByVibeID that searches every
+// bucket (ClientGameobjKind::NONE).
+constexpr int ANY_GAMEOBJ_KIND = 0;
+
 // Kind 0: the ship (bucket 1) or else solar (bucket 2) whose CEqObj vibe equals vibeID; any
 // other kind: the GetID match in that bucket, as ClientObjDB_FindObject does.
 CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind);

@@ -48,8 +48,8 @@ namespace
     double const JITTER_SPAN = 0.20000004768371582;
     double const JITTER_BASE = 0.8999999761581421;
 
-    // Normalise in place with the 0x5f3759df inverse square root and one Newton step; lenSq is
-    // rounded to float, the factor kept double.
+    // Normalise in place with the fast inverse square root (FAST_INV_SQRT_SEED) and one Newton
+    // step; lenSq is rounded to float, the factor kept double.
     // Retail: 0x00557d00
     void FlashLightNormalizeFast(Vector* v)
     {
@@ -57,7 +57,7 @@ namespace
             ((double)v->x * v->x + (double)v->y * v->y) +
             (double)v->z * v->z);
         int bits = BitCast<int>(lenSq);
-        int const guessBits = 0x5f3759df - (bits >> 1);
+        int const guessBits = FAST_INV_SQRT_SEED - (bits >> 1);
         float guess = BitCast<float>(guessBits);
         double const scale =
             (1.5 - (double)guess * guess * lenSq * 0.5) * (double)guess;

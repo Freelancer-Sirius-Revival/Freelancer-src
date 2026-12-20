@@ -252,7 +252,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
         if (speedSq < SLOW_RAY_TARGET_SPEED_SQ && (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
         {
             rayUsed = true;
-            CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);
+            CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
             if (gameobj != nullptr)
             {
                 m_FireAttitude = GetAttitudeClass(player, gameobj);

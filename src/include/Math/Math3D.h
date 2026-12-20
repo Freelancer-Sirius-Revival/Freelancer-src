@@ -22,6 +22,10 @@ constexpr double TWO_PI_DOUBLE = 6.283185307179586;
 constexpr double HALF_PI_DOUBLE = 1.5707963267948966;
 constexpr double DEGREES_TO_RADIANS_DOUBLE = 0.017453292519943295;
 
+// The seed of the fast inverse square root: the bits of x shifted right by one, subtracted
+// from it, give the bits of a first estimate of 1/sqrt(x).
+constexpr int FAST_INV_SQRT_SEED = 0x5f3759df;
+
 // An aggregate (no constructor): `Vector V = {1, 2, 3};` and `= {}` are used everywhere. The
 // three-float initialisation is Vec3Assign in INIReader.h for that reason.
 class Vector

@@ -229,8 +229,8 @@ namespace
     // Retail: 0x00542130
     IObjRW* __thiscall CFIObjDB::FindByID(unsigned const* objectID)
     {
-        // ClientObjDB_FindObject(*objectID, 0). The id is dereferenced unconditionally.
-        return ClientObjDB_FindObject(*objectID, 0);
+        // ClientObjDB_FindObject over every bucket. The id is dereferenced unconditionally.
+        return ClientObjDB_FindObject(*objectID, ANY_GAMEOBJ_KIND);
     }
 
     // Retail: 0x005422c0
@@ -950,7 +950,7 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
 {
     if ((objectID & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
-    if (kind != 0)
+    if (kind != ANY_GAMEOBJ_KIND)
         return FindObjectInKind(kind, objectID);
 
     int const ORDER[6] = {(int)ClientGameobjKind::SHIP, (int)ClientGameobjKind::GUIDED,
@@ -971,7 +971,7 @@ CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind)
 {
     if ((vibeID & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
-    if (kind != 0)
+    if (kind != ANY_GAMEOBJ_KIND)
         return FindObjectInKind(kind, vibeID);
 
     CClientGameobj* const ship = FindEqObjInKind((int)ClientGameobjKind::SHIP, vibeID);

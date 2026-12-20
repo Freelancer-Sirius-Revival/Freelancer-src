@@ -151,7 +151,7 @@ namespace
     // The client ObjDB lookup.
     IObjRW* FindClientObject(unsigned id)
     {
-        return ClientObjDB_FindObject(id, 0);
+        return ClientObjDB_FindObject(id, ANY_GAMEOBJ_KIND);
     }
 
     // Pin one [Object] archetype of the system file: resolve it by kind (0 simple, 2 solar,
