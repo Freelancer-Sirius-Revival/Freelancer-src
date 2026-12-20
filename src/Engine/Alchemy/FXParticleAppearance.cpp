@@ -22,7 +22,7 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+        // The compare raises INVALID for quiet NaNs and still treats unordered as
         // unequal. Plain != compiles to a quiet compare, so keep ordered relational
         // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
         // without this scope.
@@ -100,8 +100,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
         CFXParticleAppearance* const node = new (std::nothrow) CFXParticleAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted; the caller reports the node as
-        // not created.
+        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
@@ -297,8 +296,7 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-        // About -pi/4 (-0.7853981573134661), exactly as the original's double constant holds
-        // it; the value is slightly off the true -pi/4.
+        // About -pi/4 (-0.7853981573134661); the value is slightly off the true -pi/4.
         double ParticleTwistAngle()
         {
             return BitCast<double>(0xbfe921fb51000000ull);
@@ -380,7 +378,7 @@ namespace AlchemyImpl
 #pragma optimize("", on)
     } // namespace
 
-    // Moves the record and poses its life effect (SetTransform, no null test).
+    // Moves the record and poses its life effect (SetTransform).
     //   UseDynamicRotation: orient along the velocity (fast rsqrt; |N.y| < 0.99f picks the
     //     axis, otherwise a -pi/4 twist about z is applied).
     //   SmoothRotation: speed < 0.5f slerps towards identity by (dt + Blend) + 0.01f,
@@ -466,7 +464,7 @@ namespace AlchemyImpl
             r->Blend = 0.0f;
 
             Matrix rotation;
-            // The class cache is reloaded after the MulQuat callback, as in the original.
+            // The class cache is reloaded after the MulQuat callback.
             if ((ParticleProps()->GetFlags() & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
             {
                 // Speed >= 0.5 (or unordered) takes Speed * Dt.

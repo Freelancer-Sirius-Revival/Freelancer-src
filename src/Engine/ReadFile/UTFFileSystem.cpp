@@ -27,7 +27,7 @@ namespace
         unsigned long Version;
         unsigned long TreeOffset;
         unsigned long TreeSize; // bytes of the node tree (a multiple of NodeSize)
-        // Never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest.
+        // Never read.
         unsigned long Unk10;
         unsigned long NodeSize;       // 0x0C or 0x2C
         unsigned long StringOffset;
@@ -35,8 +35,8 @@ namespace
         unsigned long StringSize;
         unsigned long StringUsedSize; // bytes of the name block in use (ends at the last name's NUL)
         unsigned long DataOffset;     // start of the file data; Read adds it to the view
-        unsigned long Unk28; // never read; 0 in 3034 of 3072 retail UTF files
-        unsigned long Unk2C; // never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long Unk28; // never read
+        unsigned long Unk2C; // never read
         unsigned long FileTimeLow; // low dword of the FILETIME the exporter stamped
         unsigned long FileTimeHigh; // high dword of that FILETIME
     };
@@ -166,8 +166,8 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
     // The root test is m_OwnPath == "\" (the registered factory; an archive or a clone holds
     // the desc->Path it was made from).
     const bool atRoot = m_OwnPath[0] == '\\' && m_OwnPath[1] == '\0';
-    // Named UB: _fullpath's result is not checked; on failure the original hands
-    // uninitialised stack bytes to _access/CreateFileA. Zero-filled here.
+    // Named UB: _fullpath's result is not checked. Zero-filled, so a failure hands an empty
+    // path to _access/CreateFileA.
     char fullPath[MAX_PATH] = {};
 
     if (fsDesc->Parent != nullptr)

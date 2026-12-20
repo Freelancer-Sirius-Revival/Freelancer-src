@@ -109,7 +109,7 @@ namespace
         return result != 0 && bytesRead == size;
     }
 
-    // fileSystem is not tested for null; only a successful four-byte read writes *outValue.
+    // Only a successful four-byte read writes *outValue.
     // The property decoder is a separate function.
     // Retail: 0x066f30a0
     Genresult FlmReadPackedWord(IFileSystem* fileSystem, const char* path,
@@ -284,7 +284,7 @@ void FlmReleaseTypedValue(unsigned long* slot)
         slot[1] = 0;
         if (old != nullptr)
             old->Release();
-        slot[1] = 0; // Cleared again after Release, as in the original.
+        slot[1] = 0; // Cleared again after Release.
         return;
     }
     slot[1] = 0;
@@ -307,8 +307,7 @@ void FlmAssignStringRaw(void** slot, const unsigned long* value)
     if (copy == nullptr)
         throw std::bad_alloc();
     *slot = copy;
-    // value[1] is read again after *slot is set, as in the original; this matters when value
-    // aliases slot.
+    // value[1] is read again after *slot is set; this matters when value aliases slot.
     source = (const char*)(value[1]);
     char* dest = (char*)(copy);
     char character;
@@ -842,8 +841,7 @@ Genresult DACOM_API CMaterialImpl::ApplyVerify(void* /*Context*/, float /*Extra*
     return verify;
 }
 
-// m_TextureBlock and m_TextureLibrary are not tested for null; the count is read again on
-// every iteration.
+// The count is read again on every iteration.
 // Retail: 0x066f1610
 Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
 {
@@ -890,7 +888,7 @@ Genresult DACOM_API CMaterialImpl::SetName(const char* name)
         nameBytes = 64;
     m_InstanceName = (char*)(std::malloc(nameBytes));
     if (m_InstanceName == nullptr)
-        throw std::bad_alloc(); // Fails as operator new does in the original.
+        throw std::bad_alloc(); // Fails as operator new does.
     std::strncpy(m_InstanceName, name, nameBytes);
     m_InstanceName[nameBytes - 1] = '\0';
     _strlwr(m_InstanceName);
@@ -908,7 +906,7 @@ Genresult DACOM_API CMaterialImpl::GetName(char* out, unsigned long size)
     return GR_OK;
 }
 
-// Calls ClassName twice; out and size are not tested.
+// Calls ClassName twice.
 // Retail: 0x066f1720
 Genresult DACOM_API CMaterialImpl::CopyClassName(char* out, unsigned long size)
 {
@@ -933,7 +931,6 @@ Genresult DACOM_API CMaterialImpl::GetRenderFlags(unsigned long* out)
     return GR_OK;
 }
 
-// outCount is not tested for null.
 // Retail: 0x066f1770
 Genresult DACOM_API CMaterialImpl::GetParameterCount(unsigned long* outCount)
 {
@@ -1029,7 +1026,7 @@ Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index, void* 
     if (!ValueWithinDeclaredRange(index, entry, value))
         return (Genresult)-1;
     StoreParameterValue(index, entry, value);
-    return GR_OK; // Whatever StoreParameterValue returns, as in the original.
+    return GR_OK; // Whatever StoreParameterValue returns.
 }
 
 // Retail: 0x066fad90
@@ -1048,7 +1045,7 @@ Genresult __thiscall CMaterialImpl::ApplyInitialRenderStates(void* /*Arg*/)
 // Retail: 0x066f1da0
 Genresult __thiscall CMaterialImpl::Setup()
 {
-    void* resolvedRecord; // Not cleared before FindTextureByCRC, as in the original.
+    void* resolvedRecord; // Not cleared before FindTextureByCRC.
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
@@ -1172,7 +1169,6 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
         }
     }
 
-    // entry and its ShortTag are not tested for null.
     const char* shortTag = *(const char* const*)(
         (const unsigned char*)(entry) + 4);
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
@@ -1232,8 +1228,7 @@ void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const FlmTextu
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, record->AddressV + 1);
 }
 
-// The texture handle of a texture entry; callers hand it to SetTextureStageTexture right
-// before the stage setup above.
+// The texture handle of a texture entry.
 unsigned long CMaterialImpl::TextureHandleAt(const FlmTextureRecord* record) const
 {
     return record->Handle;

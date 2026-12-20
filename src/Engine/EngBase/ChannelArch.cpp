@@ -24,7 +24,7 @@ namespace
     unsigned long s_ChannelArchetypeLive = 0;
 } // namespace
 
-// Clears the frames, stride and duration and counts the archetype. No null check.
+// Clears the frames, stride and duration and counts the archetype.
 // Retail: 0x0661d730
 void CChannelArchetypeObject::InnerCtor()
 {
@@ -531,8 +531,8 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     if (time0 == time1)
         return GR_INVALID_PARMS;
 
-    // As in the original, start and stop begin as the bits of time0 and durEps; when no frame
-    // matches, those bits are used as frame indices.
+    // Start and stop begin as the bits of time0 and durEps; when no frame matches, those bits
+    // are used as frame indices.
     long start = BitCast<long>(time0);
     long stop = BitCast<long>(durEps);
     long step = 1;
@@ -617,7 +617,6 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
     return GR_OK;
 }
 
-// No null checks of Desc / Out.
 // Retail: 0x0661e800
 Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
@@ -671,7 +670,7 @@ unsigned long DACOM_API CChannelArchetypeObject::AddRef()
     return m_RefCount;
 }
 
-// At zero the count is reset to 1 before teardown. No null check.
+// At zero the count is reset to 1 before teardown.
 // Retail: 0x0661e9a0
 unsigned long DACOM_API CChannelArchetypeObject::Release()
 {

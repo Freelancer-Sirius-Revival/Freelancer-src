@@ -31,7 +31,7 @@ namespace
     // Four zero bytes; MCIWndCreateA reads them as an empty C string.
     const char APPROACH2_EMPTY_FILE[4] = { 0, 0, 0, 0 };
 
-    // Every CApproach2Base method after the destructor aborts the runtime, as in the original.
+    // Every CApproach2Base method after the destructor aborts the runtime.
     void Approach2BaseAbort()
     {
         MovieAbortRuntime();
@@ -124,7 +124,7 @@ void __cdecl Approach2UnregisterParentClass()
 // Retail: 0x06ac10d0
 CApproach2Player::CApproach2Player()
 {
-    // The allocator byte is the high byte of this, as in the original.
+    // The allocator byte is the high byte of this.
     uint8_t allocator = (uint8_t)((uintptr_t)this >> 24);
     m_Path.Allocator = allocator;
     m_Path.Ptr = nullptr;
@@ -386,7 +386,7 @@ bool CApproach2Player::ReturnFalse()
     return false;
 }
 
-// Returns m_Error. UpdateMovie is the only caller.
+// Returns m_Error.
 // Retail: 0x06ac14f0
 uint8_t CApproach2Player::GetError()
 {

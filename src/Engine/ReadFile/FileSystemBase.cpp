@@ -310,8 +310,7 @@ int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offL
     }
     else if (origin == FILE_END)
     {
-        // The original reads the high dword from an uninitialised stack slot that only a
-        // successful GetFileSize writes; this version starts it at 0.
+        // Only a successful GetFileSize writes the high dword.
         unsigned long sizeHigh = 0;
         const unsigned long sizeLow =
             GetSize(handle, &sizeHigh);

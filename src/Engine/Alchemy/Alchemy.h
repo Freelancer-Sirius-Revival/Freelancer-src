@@ -16,8 +16,7 @@
 namespace AlchemyImpl
 {
     // The fixed particle-draw render-state and texture-stage block, applied to
-    // g_RenderPipeline. Callers: CAlchemy::BeginDraw and the Bind of CFALMaterial and
-    // CFALBatchedMaterialFacet.
+    // g_RenderPipeline.
     void ApplyParticleDrawRenderState();
 
     class CAlchemy final : public IAlchemy

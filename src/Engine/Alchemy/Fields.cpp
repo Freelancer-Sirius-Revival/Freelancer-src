@@ -495,8 +495,7 @@ namespace AlchemyImpl
     }
 
     // An ordered radius < 0.001 (compared in double) becomes float 0.001 before 1 / R.
-    // The original stores the magnitude negated; here ApplyFieldToVel negates it at its
-    // one use, with the same result. The original also stores dt, which nothing reads.
+    // ApplyFieldToVel negates the magnitude at its one use.
     // Retail: 0x06236450
     Genresult DACOM_API CFXRadialField::UpdateNode(float dt)
     {
@@ -679,7 +678,6 @@ namespace AlchemyImpl
             m_Corner[index] = 0.0f;
             m_ScaledNormal[index] = 0.0f;
         }
-        // Retail calls the 3x3 identity constructor, then clears translation.
         TransformSetIdentity(m_BeginXform);
     }
 
@@ -701,7 +699,7 @@ namespace AlchemyImpl
     {
         CFXCollideField* const node = new CFXCollideField(m_PrimaryIID, m_FactoryName);
         node->InitNodeFromArchetype(this);
-        // Retail reloads the source's non-owning cache after the helper returns.
+        // The source's non-owning cache is reloaded after the helper returns.
         node->m_CollidePropertySet = m_CollidePropertySet;
         *out = node;
         return GR_OK;
@@ -712,8 +710,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamField::CloneNode(IDAComponent** out)
     {
         CFLBeamField* const node = new (std::nothrow) CFLBeamField(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted; the caller reports the node as
-        // not created.
+        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitNodeFromArchetype(this);
@@ -945,10 +942,8 @@ namespace AlchemyImpl
     }
 
     // The particle position in the field's space; outside the radius the age becomes
-    // FLT_MAX and the original returns -1 (<= or unordered goes on). Otherwise the age is
-    // rewritten from the height and a bottom fade band. The original also subtracts
-    // m_UpdateDt from the new age when a module flag is set; nothing sets that flag, so the
-    // branch is left out.
+    // FLT_MAX and the function returns (<= or unordered goes on). Otherwise the age is
+    // rewritten from the height and a bottom fade band.
     // Retail: 0x06212c90
     void DACOM_API CFLDustField::ApplyFieldToVel(float* posVel6, float* age)
     {

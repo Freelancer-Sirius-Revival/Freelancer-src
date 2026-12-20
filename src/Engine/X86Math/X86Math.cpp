@@ -2,7 +2,7 @@
 // CI3DMathEngine, with a fast reciprocal square root table.
 //
 // One object serves both CI3DMathEngine and the component factory (two vtables). Results follow
-// retail's x87 arithmetic, so several functions use inline assembly. The ABI is
+// fixed x87 operation orders, so several functions use inline assembly. The ABI is
 // src/include/X86Math/X86Math.h and Math3D.h; docs/re/x86math.md describes how callers obtain the engine.
 //
 // Retail: x86math.dll.
@@ -50,7 +50,7 @@ namespace
             s_InvSqrtTable[index] = (unsigned char)((recipBits + 0x2000) >> 15);
         }
         // Index 0x200 is the mantissa-1.0 slot (X = 1.0, 4.0, ...): its computed byte wraps
-        // to 0x00, and retail patches it to 0xFF.
+        // to 0x00 and is patched to 0xFF.
         s_InvSqrtTable[0x200] = 0xFF;
     }
 
@@ -735,7 +735,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
     // Retail: 0x06f716f0
     Genresult DACOM_API MulTransform(Transform& dst, const Transform& a, const Transform& b) override
     {
-        // Rows and translation interleave in the original order, with its x87 sum order.
+        // Rows and translation interleave in a fixed order, with a fixed x87 sum order.
         // Input words are read after each output store, also when the arguments alias.
         float* resultTransform = &dst.rotation.e[0][0];
         const float* leftTransform = &a.rotation.e[0][0];
@@ -864,8 +864,8 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
     // Retail: 0x06f71670
     Genresult DACOM_API MulMatrix(Matrix& dst, const Matrix& a, const Matrix& b) override
     {
-        // x87 loop in the original product, add and store order; when the arguments alias,
-        // each result write is visible to the reads after it.
+        // x87 loop in a fixed product, add and store order; when the arguments alias, each
+        // result write is visible to the reads after it.
         float* resultMatrix = &dst.e[0][0];
         const float* leftMatrix = &a.e[0][0];
         const float* rightMatrix = &b.e[0][0];
@@ -1267,10 +1267,9 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
     // Retail: 0x06f724d0
     Genresult DACOM_API QuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, float t) override
     {
-        // Normalized linear interpolation with the original x87 terms, component store order
-        // and NaN hemisphere selection. Inputs may alias dst. t is read from its own stack
-        // slot at each multiply, as in the original, so the word the caller pushed reaches the
-        // multiplies unchanged.
+        // Normalized linear interpolation with fixed x87 terms, component store order and NaN
+        // hemisphere selection. Inputs may alias dst. t is read from its own stack slot at each
+        // multiply, so the word the caller pushed reaches the multiplies unchanged.
         static const float zero = 0.0f;
         static const float one = 1.0f;
         __asm
@@ -1444,7 +1443,7 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
     }
     g_Engine = new (memory) CMathEngine();
     BuildInvSqrtTable();
-    // A null DACOM_Acquire skips registration silently (no log in retail).
+    // A null DACOM_Acquire skips registration silently.
     ICOManager* dacom = DACOM_Acquire();
     if (dacom != nullptr)
     {

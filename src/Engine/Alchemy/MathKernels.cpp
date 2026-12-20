@@ -1,5 +1,5 @@
 // Private numeric kernels (sine, cosine, square root, integer conversion) compiled so that they
-// run on the x87 stack with the caller's control word, as retail's code does.
+// run on the x87 stack with the caller's control word.
 //
 // Retail: alchemy.dll.
 
@@ -52,7 +52,7 @@ namespace AlchemyImpl
         out = value;
     }
 
-    // The original's _ftol converts to int64 with the x87 rounding set to chop and
+    // Like MSVCRT's _ftol, converts to int64 with the x87 rounding set to chop and
     // restores the rounding only after a successful conversion. The null SSE output leaves
     // MXCSR untouched. __ftol2 alone would keep the old rounding on its unmasked exception
     // path.

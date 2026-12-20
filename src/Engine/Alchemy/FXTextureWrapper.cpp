@@ -61,7 +61,6 @@ namespace AlchemyImpl
         m_TexCRC = key->CRC;
     }
 
-    // Unlike ReleaseHandle, the library is not tested for null here, as in the original.
     // Retail: 0x06244df0
     void FXTextureWrapper::Resolve()
     {

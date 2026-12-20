@@ -18,7 +18,7 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+        // The compare raises INVALID for quiet NaNs and still treats unordered as
         // unequal. Plain != compiles to a quiet compare, so keep ordered relational
         // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
         // without this scope.
@@ -311,7 +311,7 @@ namespace AlchemyImpl
         GetNodeTransform(0, &world);
 
         // Both halves of spawn are transformed as points -- the velocity picks up the
-        // translation too, as in the original.
+        // translation too.
         CI3DMathEngine* const math = Acquire3DMath();
         ParticleSpawn worldSpawn;
         math->TransformXform(worldSpawn.Pos,
@@ -340,7 +340,7 @@ namespace AlchemyImpl
         // MeshApp_UseParticleTransform: World * (the caller's LOCAL position) * the
         // animated transform at age / duration, into SetTransform. The transform is always
         // present (built by the set's constructor, filled in place by the .ale reader), so
-        // only the byte is tested, as in the original.
+        // only the byte is tested.
         if (set->UseParticleTransform != 0)
         {
             Transform anim;
@@ -382,7 +382,6 @@ namespace AlchemyImpl
             AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->Mesh), localMesh);
             particle->InvDuration = 1.0f / particle->Duration;
 
-            // The original keeps no m_LiveInstanceCount here.
             AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
             ++m_LiveInstanceCount;
         }
@@ -396,9 +395,8 @@ namespace AlchemyImpl
     }
 
     // Dead fields are erased from the array. Live particles (Age <= Duration or unordered)
-    // move and tick their IFxMesh (Update, dt); dead ones are unlinked and released. The
-    // original keeps no count on this list; m_LiveInstanceCount is added here. Last, the
-    // bounds are computed into an unused local, kept for their math-engine side effects.
+    // move and tick their IFxMesh (Update, dt); dead ones are unlinked and released. Last,
+    // the bounds are computed into an unused local, kept for their math-engine side effects.
     // Retail: 0x06225470
     Genresult DACOM_API CFXMeshAppearance::UpdateNode(float dt)
     {
@@ -514,8 +512,8 @@ namespace AlchemyImpl
         return result;
     }
 
-    // Render per instance with g_DrawCookie, the draw walk's camera cookie; no null check
-    // on the mesh (an item is linked only after the factory handed one out).
+    // Render per instance with g_DrawCookie, the draw walk's camera cookie. Every item has a
+    // mesh (an item is linked only after the factory handed one out).
     // Retail: 0x062256a0
     Genresult DACOM_API CFXMeshAppearance::DrawOrEnqueue()
     {

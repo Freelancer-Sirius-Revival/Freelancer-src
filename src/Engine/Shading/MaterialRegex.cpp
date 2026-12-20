@@ -255,7 +255,7 @@ namespace
             return IsRegexQuantifier(*m_Parse) ? NULL_NODE : result;
         }
 
-        // This is the retail dialect, including its class-only escapes.
+        // The dialect includes class-only escapes.
         // Retail: 0x06ecff60
         int CompileAtom(unsigned int& flags)
         {
@@ -317,7 +317,7 @@ namespace
                             for (unsigned char digit = '0'; digit <= '9'; ++digit)
                                 EmitByte(digit);
                             break;
-                        default: break; // Retail consumes unknown escapes without emitting.
+                        default: break; // Unknown escapes are consumed without emitting.
                         }
                     }
                     else

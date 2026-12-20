@@ -51,12 +51,11 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXOrientedAppearance::CloneNode(IDAComponent** out)
     {
         CFXOrientedAppearance* const node = new (std::nothrow) CFXOrientedAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted; the caller reports the node as
-        // not created.
+        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
-        // Retail reloads the prototype cache after initialization callbacks.
+        // The prototype cache is reloaded after initialization callbacks.
         node->m_Descriptor = m_Descriptor;
         *out = node;
         return GR_OK;
@@ -160,9 +159,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The draw and fill in one, with no batcher branch; g_DrawCounters[DRAW_COUNTER_ORIENTED] is bumped before
-    // the empty test. Particles with alpha == 0 or an ordered size < 1e-11 are skipped.
-    // The per-particle frame comes from LocalTransform (unchecked, as in the original).
+    // The draw and fill in one, with no batcher branch; g_DrawCounters[DRAW_COUNTER_ORIENTED]
+    // is bumped before the empty test. Particles with alpha == 0 or an ordered size < 1e-11
+    // are skipped. The per-particle frame comes from LocalTransform (unchecked).
     // Camera fade (APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE): F = 1 - |N . D| with
     // N = col0 x col1 of the frame and D the unit vector to the camera (length summed x,
     // z, y; |D| <= 1e-6 gives (0,1,0)); F > 0.98481 skips, F > 0.866025 scales alpha by

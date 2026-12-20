@@ -17,8 +17,7 @@ namespace AlchemyImpl
         KIND_FX_EFFECT_LIBRARY,
         KIND_FX_EFFECT,
         KIND_FX_EFFECT_ARCHETYPE,
-        // One kind per keyed-ramp class: each name has its own factory CreateInstance in
-        // the original and its own class (Ramp.h).
+        // One kind per keyed-ramp class (Ramp.h).
         KIND_FX_RAMP_SINGLE,
         KIND_FX_RAMP_COLOR,
         KIND_FX_RAMP_SINGLE_RAMP,

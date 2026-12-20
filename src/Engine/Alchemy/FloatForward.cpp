@@ -1,7 +1,7 @@
 // Forwarding functions for float arguments, kept in their own translation unit with different
 // float code generation: ramp evaluation and sin/cos for appearances, emitter spawn calls,
-// effect age and time setters, and the texture wrapper advance. They pass the original
-// argument on as retail does, as a raw DWORD.
+// effect age and time setters, and the texture wrapper advance. They pass the caller's
+// argument on as a raw DWORD.
 //
 // Retail: alchemy.dll.
 
@@ -13,8 +13,8 @@
 #include "Shared.h"
 
 // Per-file SSE2 is used only for argument copies, without arithmetic or /RTC.
-// This translation unit has per-file optimization. Retail forwards
-// these float arguments as DWORDs; arithmetic and primitive field stores stay in
+// This translation unit has per-file optimization. These float arguments are forwarded
+// as DWORDs; arithmetic and primitive field stores stay in
 // their /fp:precise translation units.
 #pragma float_control(precise, off, push)
 namespace AlchemyImpl

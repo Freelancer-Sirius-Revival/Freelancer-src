@@ -10,7 +10,7 @@
 #include "AppearancePool.h"
 #include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 // CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in AppearancePool.h to avoid an include cycle.
@@ -55,7 +55,7 @@ namespace AlchemyImpl
                                   DEFAULT_POOL_SIZE,
                                   DEFAULT_POOL_SIZE,
                                   DEFAULT_POOL_SIZE,
-                                  0}; // retail: off; SpaceEffectsDrawFrame sets it from BATCH_PARTICLES
+                                  0}; // off; SpaceEffectsDrawFrame sets it from BATCH_PARTICLES
 
     AppearancePool g_PoolBasic = {};
     AppearancePool g_PoolParticle = {};
@@ -157,10 +157,9 @@ namespace AlchemyImpl
     // Retail: 0x0623eb40
     void AppearancePool::Free()
     {
-        // The original (like the start of AllocateAppearancePool) first unlinks every node of
-        // the used and free chains one by one; here the chains are not walked: the item and
-        // node buffers are freed (the nodes live in the latter), stride and capacity are
-        // zeroed, and ResetLists zeroes the free count and the four chain ends.
+        // The chains are not walked: the item and node buffers are freed (the nodes live in
+        // the latter), stride and capacity are zeroed, and ResetLists zeroes the free count
+        // and the four chain ends.
         // No COM release of any live item: the per-item teardown (IFxMesh::Destroy, the
         // particle record's child effects) belongs to the erasers. On the perp and dust pools
         // the member after PooledParticle is a float triple, not a COM pointer.
@@ -293,8 +292,7 @@ namespace AlchemyImpl
     // unordered) integrates pos += vel * dt, greater erases: unlink, decrement the owning
     // appearance's live count (only when the particle has an appearance), free the slot.
     // No dt, pool or count guards. Only the billboard and beam pools come here; the
-    // particle appearance has its own. The original has one copy per appearance class
-    // (basic, perp, rect, oriented, beam); the address is the basic one.
+    // particle appearance has its own. The Retail line names the basic appearance's copy.
     // Retail: 0x062188c0
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
@@ -318,8 +316,7 @@ namespace AlchemyImpl
             }
             else
             {
-                // As in the original, only the z product is rounded to float before the
-                // three additions.
+                // Only the z product is rounded to float before the three additions.
                 const double deltaX = (double)dt * particle->Vel.x;
                 const double deltaY = (double)dt * particle->Vel.y;
                 const float deltaZ = (float)((double)dt * particle->Vel.z);
@@ -536,17 +533,17 @@ namespace AlchemyImpl
         if (got != 0)
             *out = ParseAlchemyINIValue(g_AlchemyINIBuffer, defaultValue);
         owned.Parser->CloseSection(section);
-        // The value is read before owned releases the parser, as in the original.
+        // The value is read before owned releases the parser.
         return *out;
     }
 
-    // RTC stack poisoning would otherwise seed the two stack words the original leaves
-    // untouched with a compiler-defined value before either parser QI.
+    // RTC stack poisoning would otherwise seed the two stack words with a compiler-defined
+    // value before either parser QI.
 #pragma runtime_checks("", off)
     void ApplyAlchemyINIAndPools(ICOManager* manager)
     {
-        // As in the original, the two inline reads seed their defaults only after the parser
-        // QI; a QI failure leaves these stack words untouched, with no fallback.
+        // The two inline reads seed their defaults only after the parser QI; a QI failure
+        // leaves these stack words untouched, with no fallback.
         unsigned long basicPoolSize;
         unsigned long particlePoolSize;
         ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "FxBasicAppearance.poolSize",
@@ -567,7 +564,7 @@ namespace AlchemyImpl
             manager, nullptr, ALCHEMY_SECTION, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.BeamPoolSize = ReadAlchemyINIValue(
             manager, nullptr, ALCHEMY_SECTION, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        // As in the original, this key is read and its value discarded.
+        // This key is read and its value discarded.
         ReadAlchemyINIValue(manager, nullptr, ALCHEMY_SECTION, "Alchemy.useMaterialBatcher",
                             DEFAULT_USE_MATERIAL_BATCHER, nullptr);
 

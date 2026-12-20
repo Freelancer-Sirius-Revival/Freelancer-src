@@ -4,7 +4,7 @@
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "FXEffectLibrary.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Shared.h"
 #include "FXEffectArchetype.h"
@@ -317,8 +317,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // A miss returns GR_GENERIC with *out untouched. A hit sets *out to the archetype -- no
-    // null test on out -- then AddRefs it and returns GR_OK.
+    // A miss returns GR_GENERIC with *out untouched. A hit sets *out to the archetype, then
+    // AddRefs it and returns GR_OK.
     // Retail: 0x06220760
     Genresult DACOM_API CFXEffectLibrary::FindByHash(unsigned long hash, IFxEffectArchetype** out)
     {
@@ -356,7 +356,7 @@ namespace AlchemyImpl
                 else
                     ext[0] = '\0';
             }
-            // The original's counter wraps at 32 bits; unsigned avoids signed overflow.
+            // The counter wraps at 32 bits; unsigned avoids signed overflow.
             unsigned int suffixBits;
             suffixBits = (unsigned int)suffix;
             ++suffixBits;

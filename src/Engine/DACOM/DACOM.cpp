@@ -116,7 +116,6 @@ namespace
     // DllMain installs this handler in g_Fdump. Every message goes to the debugger.
     // Fatal errors, errors and warnings also open a dialog. Ignoring a warning disables
     // later warning dialogs. Retry breaks into the debugger and Abort ends the process.
-    // The void callback discards the original's return value (1 on Retry, 0 otherwise).
     // Retail: 0x065b30e0
     void __cdecl DefaultDump(int flags, const char* format, ...)
     {
@@ -509,7 +508,7 @@ namespace
     }
 
     // The parser's inner unknown is released (which deletes the parser)
-    // but m_Parser keeps its stale pointer, as in the original.
+    // but m_Parser keeps its stale pointer.
     // Retail: 0x065b2940
     Genresult DACOM_API CFCOManager::Shutdown()
     {
@@ -623,7 +622,7 @@ namespace
                 {
                     // Relative to the exe directory: drop its trailing separator, climb one
                     // directory per leading "..\", skip ".\". A value like ".x" never advances
-                    // the cursor and loops forever, as in the original.
+                    // the cursor and loops forever.
                     char* tail = basePath + std::strlen(basePath) - 1;
                     if (*tail == '/' || *tail == '\\')
                         *tail = '\0';
@@ -647,8 +646,7 @@ namespace
                                 }
                                 if (tail == nullptr)
                                 {
-                                    // The original keeps this branch although tail
-                                    // always points into basePath.
+                                    // Never taken: tail always points into basePath.
                                     g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
                                           "DllPath key in ini file specifies invalid path");
                                     std::strcpy(basePath, "\\");
@@ -669,7 +667,7 @@ namespace
                     }
                     std::strcat(basePath, "\\");
                     std::strcat(basePath, cursor);
-                    // The previous m_DllPath is not freed here, as in the original.
+                    // The previous m_DllPath is not freed here.
                     m_DllPath = DuplicateString(basePath);
                 }
             }
@@ -745,8 +743,8 @@ namespace
 
             if (ch == '"')
             {
-                // The closing-quote test comes before the advance, as in the original, so it
-                // stops on the opening one and the name becomes the single character '"'.
+                // The closing-quote test comes before the advance, so it stops on the opening one
+                // and the name becomes the single character '"'.
                 for (;;)
                 {
                     if (ch == '"')
@@ -826,9 +824,8 @@ unsigned long __cdecl DACOM_CRC::GetCRC32(const char* str)
     return ~crc;
 }
 
-// An empty range gives 0. The original loop has no end test, so a non-empty range runs until it
-// faults; here the loop stops at end and returns the complemented CRC like the string overload.
-// No module calls it.
+// An empty range gives 0. Otherwise the loop stops at end and returns the complemented CRC like
+// the string overload.
 // Retail: 0x065b60b0
 unsigned long __cdecl DACOM_CRC::GetCRC32(const char* begin, const char* end)
 {
@@ -924,7 +921,7 @@ extern "C" ICOManager* DACOM_Acquire()
 }
 
 // The outputs are zeroed first; the version reported is the product version
-// (dwProductVersionMS/LS). A failed VerQueryValueA leaks the block, as in the original.
+// (dwProductVersionMS/LS). A failed VerQueryValueA leaks the block.
 // Retail: 0x065b3320
 extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned int* major,
                                                  unsigned int* minor, unsigned int* build)

@@ -115,7 +115,7 @@ bool CInputBox::CharFilter(unsigned short character) const
     return (characterType & C1_CNTRL) == 0;
 }
 
-// Does nothing, as in the original.
+// Does nothing.
 // Retail: 0x06711110
 void CInputBox::UpdatedText(const unsigned short* text)
 {
@@ -200,7 +200,7 @@ void CInputBox::SetMargins(DWORD marginX, DWORD marginY)
     m_MarginY = marginY;
 }
 
-// The size excludes the terminator. The original clamps the caret to the old capacity.
+// The size excludes the terminator. The caret is clamped to the old capacity.
 void CInputBox::SetInputBufferSize(DWORD size)
 {
     if (size == m_BufferSize) return;

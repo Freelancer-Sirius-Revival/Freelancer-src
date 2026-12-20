@@ -141,7 +141,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                     child->CloseFile((unsigned long)handle);
                 }
                 const Genresult result = read ? 0 : (Genresult)0x80004005;
-                // As in the original, the ".." goes to the parent file system, not to the child.
+                // The ".." goes to the parent file system, not to the child.
                 if (skeletonNode != 0)
                     fs->OpenNode(PARENT_NODE);
                 if (result >= 0)
@@ -260,7 +260,7 @@ CBoneRuntime::CBoneRuntime()
     Flags = 0;
     std::memset(FlagPadding, 0, sizeof(FlagPadding));
     TransformSetIdentity(WorldMatrix);
-    // The original leaves the local transform as allocated; here it starts at zero.
+    // The local transform starts at zero.
     LocalTransform = Transform();
 }
 
@@ -342,8 +342,7 @@ void DACOM_API CBoneRuntime::InitializeInstance(long inst)
 // Every callback takes the engine instance as its first argument; only InitializeInstance
 // uses it. None of them tests `this` or a pointer argument.
 
-// Does nothing. The original shares this empty body with DestroyInstance and with
-// CDeformable::DestroyArchetype, DestroyInstance and Notify.
+// Does nothing.
 // Retail: 0x065f16a0
 void DACOM_API CBoneRuntime::CreateInstance(long /*Inst*/)
 {
@@ -420,8 +419,7 @@ void DACOM_API CBoneRuntime::SetCenteredRadius(long /*Inst*/, float /*Radius*/,
 {
 }
 
-// Does nothing. The original shares this empty body with CDeformable::DuplicateArchetype and
-// UpdateInstance.
+// Does nothing.
 // Retail: 0x065f1790
 void DACOM_API CBoneRuntime::SetInstanceFlags(long /*Inst*/, unsigned long /*InstFlags*/)
 {
@@ -551,8 +549,7 @@ Genresult DACOM_API CDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*
     return GR_GENERIC;
 }
 
-// The unused methods answer GR_GENERIC. The original shares one body among the unused methods
-// with the same argument count.
+// The unused methods answer GR_GENERIC.
 // Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused21(void* /*A*/, void* /*B*/)
 {
@@ -726,8 +723,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
         if (parser == nullptr &&
             dacom->QueryInterface(IID_IProfileParser, (void**)(&parser)) != 0)
         {
-            // The original takes the failed query's out pointer as the rate here; here the rate
-            // stays 0 (no rate).
+            // The rate stays 0 (no rate).
             parse = false;
         }
         if (parse)
@@ -833,7 +829,7 @@ int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex
 // Helpers local to this file.
 namespace
 {
-    // Only these four, in retail order.
+    // Only these four.
     // Retail: 0x065f1df0
     void ReleaseRenderCaches()
     {
@@ -848,8 +844,7 @@ namespace
 Genresult DACOM_API CDeformable::Destroy(void* inInstance)
 {
     CDeformInstance* instance = static_cast<CDeformInstance*>(inInstance);
-    // As in the original, Teardown runs a second time, where the original's destructor runs it
-    // (a no-op on the emptied instance).
+    // Teardown runs twice; the second run is a no-op on the emptied instance.
     if (instance == nullptr)
         return GR_GENERIC;
     instance->Teardown();
@@ -932,7 +927,6 @@ Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     IkListNode* aimNode = static_cast<IkListNode*>(node);
-    // Both null tests are as in the original.
     if (deformInstance == nullptr || aimNode == nullptr)
         return GR_GENERIC;
     deformInstance->StopAimNode(aimNode);
@@ -1077,7 +1071,6 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
 Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // out is not tested.
     if (deformInstance == nullptr)
         return GR_GENERIC;
     *out = deformInstance->BaseHeight;
@@ -1155,7 +1148,6 @@ Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
 Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // Both null tests are as in the original.
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
     IkListNode* node = deformInstance->ListHead;
@@ -1183,7 +1175,6 @@ Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, void* userFn, vo
 Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // Both null tests are as in the original.
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
     if (deformInstance->PartCount <= 0)
@@ -1210,8 +1201,8 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
         {
             out[2] += (unsigned int)(mesh->GetVertexCapacity());
             out[3] += (unsigned int)(mesh->GetIndexCount());
-            // Every mesh is read as a CMeshArchetype; as in the original, for a CVmeshWrapper
-            // these reads go past its end.
+            // Every mesh is read as a CMeshArchetype; for a CVmeshWrapper these reads go past its
+            // end.
             const CMeshArchetype* archetype = static_cast<const CMeshArchetype*>(mesh);
             out[4] += (unsigned int)archetype->m_VertexCount;
             out[5] += archetype->m_SkinnedVertexCount;
@@ -1286,10 +1277,7 @@ int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem*
     return GR_OK;
 }
 
-// The empty IEngineComponent methods. The original shares their bodies with other empty methods
-// of the module (CBoneRuntime::SetInstanceFlags, CreateInstance and DestroyInstance, and
-// Unused33). It leaves the result of DestroyArchetype, DestroyInstance and Notify undefined;
-// here they return 0.
+// The empty IEngineComponent methods. DestroyArchetype, DestroyInstance and Notify return 0.
 
 // Retail: 0x065f1790
 int DACOM_API CDeformable::DuplicateArchetype(ArchetypeIndex /*Arg1*/, ArchetypeIndex /*Arg2*/)
@@ -1338,7 +1326,6 @@ int DACOM_API CDeformable::Notify(void* /*Arg1*/)
 // Retail: 0x065f22f0
 Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    // As in the original, a failed allocation is tested. No test of desc, out or either name.
     if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
@@ -1362,7 +1349,6 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* d
         object->m_Controlling = innerUnknown;
     else
     {
-        // innerOut is not tested here (only the failure path tests it).
         object->m_Controlling = extended->Outer;
         *extended->InnerOut = innerUnknown;
     }

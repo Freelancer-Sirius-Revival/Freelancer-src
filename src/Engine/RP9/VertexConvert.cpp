@@ -249,9 +249,8 @@ namespace
     }
 
     // ---- Fixed-shape sequential (family-A) converters: source streams are already in
-    // vertex order (no per-channel index arrays); source strides are again the original's
-    // literal constants (0xC pos/normal, 8 per texcoord), advanced directly by startVertex /
-    // vertex.
+    // vertex order (no per-channel index arrays); source strides are again literal constants
+    // (0xC pos/normal, 8 per texcoord), advanced directly by startVertex / vertex.
 
     // Retail: 0x06d21be9
     void ConvSeqPosNormTex2S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
@@ -317,7 +316,7 @@ namespace
     char s_ConvIndexedMessage[0x100];
 
     // Both generic paths follow the FVF count up to eight, even though the descriptor declares
-    // only two texture streams. Keep the original byte walk.
+    // only two texture streams.
 
     // Each channel has its own indices. Copy the source byte count and advance by the destination size.
     // Retail: 0x06d21450
@@ -537,7 +536,7 @@ namespace
     // The two-coordinate layout shares the last block of entries with three coordinates.
     unsigned int Rp9FvfJumpIndex(unsigned int fvf)
     {
-        // The original's index formula (the same for both jump tables).
+        // The index formula is the same for both jump tables.
         unsigned int texBucket = (fvf >> 8) & 3;
         unsigned int high = texBucket << 4;
         if (texBucket == 2)
@@ -560,8 +559,7 @@ namespace
     const unsigned int FVF_POS_NORM_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2;
     const unsigned int FVF_POS_NORM_DIFF_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2;
 
-    // The RP_VERTEX_SRC_INDEXED case of the dispatch, a nested if/goto chain in the original,
-    // flattened into an equivalent truth table.
+    // The RP_VERTEX_SRC_INDEXED case of the dispatch, as a truth table.
     void DispatchFamilyBHardcoded(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
                                   unsigned int startVertex, unsigned int count, unsigned int srcFvf)
     {
@@ -650,8 +648,7 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);
         break;
     default:
-        // Indexed and interleaved with another FVF: the original's switch has no case for this value,
-        // so nothing is copied.
+        // Indexed and interleaved with another FVF: nothing is copied.
         break;
     }
     return GR_OK;

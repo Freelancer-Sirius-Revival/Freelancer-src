@@ -67,8 +67,6 @@ namespace
                 *cursor = '\0';
                 rest = cursor + 1;
             }
-            // The original releases the created object here when set; it is always null at
-            // this point.
         }
 
         if (factory->CreateInstance(&desc, reinterpret_cast<void**>(&created)) == GR_OK)

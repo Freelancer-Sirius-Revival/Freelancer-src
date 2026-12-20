@@ -19,7 +19,6 @@ namespace
     static const unsigned long VB_POOL_USAGE = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
 } // namespace
 
-// Every caller passes a live node.
 // Retail: 0x06d1bc60
 void Rp9VB::ReleaseGPU()
 {
@@ -35,8 +34,7 @@ void Rp9VB::ReleaseGPU()
 }
 
 // The pool entry for fvf; a fresh node with VB_POOL_USAGE and everything else zero when there
-// is none. (The original leaves LockStartVertex unset in the fresh node; every grow zeroes it
-// before use.)
+// is none.
 Rp9VB* CDirectX9::FindOrInsertPoolVB(unsigned int fvf)
 {
     Rp9VB fresh = {};
@@ -270,8 +268,8 @@ Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void**
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_ib() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // A null node returns E_FAIL with no dump; out is not tested. Any lock failure, including a
-    // missing GPU buffer and count > Capacity, dumps "ib_lock".
+    // A null node returns E_FAIL with no dump. Any lock failure, including a missing GPU buffer
+    // and count > Capacity, dumps "ib_lock".
     Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper == nullptr)
         return (Genresult)E_FAIL;
@@ -294,7 +292,6 @@ Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "unlock_ib() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // GPU is not tested.
     if (handle == nullptr)
         return (Genresult)E_FAIL;
     Rp9IB* wrapper = ResolveIBHandle(handle);
@@ -419,8 +416,8 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, un
     return hr;
 }
 
-// The argument points at the caller's handle variable: retail reads it, clears
-// it, and only then tears the buffer down.
+// The argument points at the caller's handle variable: it is read and cleared before the buffer
+// is torn down.
 // Retail: 0x06d11db3
 Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
 {
@@ -463,7 +460,7 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
 Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned int count)
 {
     IDirect3DDevice9* device = m_Device;
-    // The text keeps the original's "ressize_vb" spelling.
+    // The text is spelled "ressize_vb".
     if (device == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "ressize_vb() called outside of device lifetime", __FILE__);
@@ -627,7 +624,6 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "unlock_vb() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // The buffer pointer is not tested.
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper == nullptr || wrapper == SHARED_VB)
         return (Genresult)E_FAIL;

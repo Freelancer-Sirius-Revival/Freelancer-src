@@ -13,7 +13,7 @@
 #include "Decomp/BitCast.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 
@@ -730,8 +730,7 @@ public:
         return (int)HANDLE_FAIL;
     }
 
-    // Deletes the archetype; there is no reference count. The original leaves the result
-    // unset; here it is 0.
+    // Deletes the archetype; there is no reference count. Returns 0.
     // Retail: 0x06c21510
     int DACOM_API DestroyHandle(void* handle) override
     {

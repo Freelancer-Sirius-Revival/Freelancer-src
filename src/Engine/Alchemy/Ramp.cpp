@@ -54,7 +54,7 @@ namespace AlchemyImpl
     // CPUID leaf 1, feature bit 25: SSE.
     static const int CPUID_FEATURE_SSE = 0x2000000;
 
-    // SetMode's CPUID test for SSE, run on every SetMode call, as in the original.
+    // SetMode's CPUID test for SSE, run on every SetMode call.
     static bool RampCPUHasSse()
     {
         int registers[4] = {0, 0, 0, 0};
@@ -108,8 +108,8 @@ namespace AlchemyImpl
     }
 
     // Entry 5: ease-in when the value rises (a < b), so a flat ramp's mode 5 is the
-    // opposite of the nested ramps' RAMP_MODE_EASE_IN_WHEN_FALLING; the original's tables
-    // have the same order. Equal and unordered take the ease-out body.
+    // opposite of the nested ramps' RAMP_MODE_EASE_IN_WHEN_FALLING. Equal and unordered take
+    // the ease-out body.
     // Retail: 0x06242a20
     static double RampSingleEaseByRise(float a, float b, float t)
     {
@@ -137,8 +137,8 @@ namespace AlchemyImpl
     }
 
     // SetMode picks from two seven-entry tables, x87 and SSE, and stores table[mode]. The
-    // original's tables are adjacent in memory, so they are one array here: x87 entries
-    // 0..6, SSE entries 7..13. SetMode refuses a mode above 6.
+    // tables are one array: x87 entries 0..6, SSE entries 7..13. SetMode refuses a mode
+    // above 6.
     typedef double (*RampSingleInterpolatorFn)(float a, float b, float t);
     static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[14] = {
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
@@ -226,10 +226,9 @@ namespace AlchemyImpl
     }
 
     // SSE entry 4: weight = (t * -2 + 3) * t * t * 255, converted to an integer rounded to
-    // nearest, not truncated. As in the original's MMX code, per channel (b * weight) and
-    // (a * (255 - weight)) keep their low 16 bits and shift right 8, add with signed 16-bit
-    // saturation and pack with unsigned 8-bit saturation. The alpha channel has both
-    // weights 0, so the top byte comes out 0.
+    // nearest, not truncated. Per channel (b * weight) and (a * (255 - weight)) keep their low
+    // 16 bits and shift right 8, add with signed 16-bit saturation and pack with unsigned 8-bit
+    // saturation. The alpha channel has both weights 0, so the top byte comes out 0.
     // Retail: 0x06242230
     static unsigned long RampColorSmoothMmx(unsigned long a, unsigned long b, float t)
     {
@@ -268,7 +267,7 @@ namespace AlchemyImpl
 
     // The float-to-packed conversion AddKey and SetKeyRGB inline: G, R, B each
     // ftol(c * 255), combined as ((R << 8 | G) << 8) | B with no masking, so an
-    // out-of-range channel bleeds into its neighbours, as in the original.
+    // out-of-range channel bleeds into its neighbours.
     static unsigned long RampPackRGB(const float* rgb)
     {
         const unsigned long green =
@@ -292,9 +291,9 @@ namespace AlchemyImpl
 
     // ---- CRampSingle ---------------------------------------------------------------------
 
-    // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference. The original leaves m_InvSpan,
-    // the cached segment and the interpolator uninitialised until SetMode / AddKey write
-    // them; every construction runs both before any Eval.
+    // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference. m_InvSpan, the cached segment
+    // and the interpolator start at zero; every construction runs SetMode and AddKey before
+    // any Eval.
     CRampSingle::CRampSingle()
         : m_Mode(RAMP_MODE_EASE_IN_OUT), m_InvSpan(0.0f), m_CachedSegment(0),
           m_Interpolator(nullptr), m_RefCount(1)
@@ -392,7 +391,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // No guard for an empty ramp: retail reads key 0 unconditionally. Every
+    // No guard for an empty ramp: key 0 is read unconditionally. Every
     // compare is ordered: an unordered time falls through to the cached segment.
     // Retail: 0x06242b10
     double DACOM_API CRampSingle::Eval(float time)
@@ -567,7 +566,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The packed value round-trips through RGB floats, as in retail.
+    // The packed value round-trips through RGB floats.
     // Retail: 0x06241ae0
     Genresult DACOM_API CRampColor::CopyFrom(IRampColor* other)
     {
@@ -855,9 +854,7 @@ namespace AlchemyImpl
     }
 
     // The mode is written directly (not through SetMode); each key is deep-copied through a
-    // fresh child from CreateKeyValue. The original's two smart-pointer locals are plain
-    // pointers here, released in the same order. As in the original, CreateKeyValue's
-    // result is not checked.
+    // fresh child from CreateKeyValue.
     // Retail: 0x06207530
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::CopyFrom(INestedSingleRamp* other)
@@ -987,7 +984,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // AddRef with no null check.
     // Retail: 0x062078a0
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyValue(int index, IDAComponent** out)
@@ -998,8 +994,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The original holds the moved child in a refcounted temporary across the erase and
-    // the insert; the count ends where it started, so here the pointer is moved.
+    // The child pointer is moved across the erase and the insert; its reference count does
+    // not change.
     // Retail: 0x062078c0
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyTime(int index, float time,
@@ -1519,7 +1515,6 @@ namespace AlchemyImpl
         *out = ramp;
     }
 
-    // The original's descriptor builders repeat this in place.
     void MakeRampSingleRamp(float value, INestedSingleRamp** out)
     {
         IRampSingle* child = nullptr;
@@ -1941,7 +1936,7 @@ namespace AlchemyImpl
     // LOOP_BEFORE_OSCILLATE / LOOP_AFTER_OSCILLATE ping-pong, LOOP_BEFORE_LINEAR /
     // LOOP_AFTER_LINEAR extrapolate along the end slope.
     //   One key: only LOOP_BEFORE_LINEAR (before) or LOOP_AFTER_LINEAR (after) goes on to
-    //   the general path. The caller never passes a track without keys. rel = time - t0 is
+    //   the general path. The track must have keys. rel = time - t0 is
     //   kept on the x87 stack for fmod but rounded to float for q. The lookup guesses
     //   ftol((time - t0) / span * last) and steps from there.
     // Retail: 0x062469f0
@@ -2066,7 +2061,7 @@ namespace AlchemyImpl
     };
 
     // Each channel gets a CAnimatedSingleRamp holding one default key, then Reset rebuilds
-    // them all again, as the original does.
+    // them all again.
     // Retail: 0x062434c0
     CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(0x435), m_ChannelFlags(0)
     {
@@ -2128,7 +2123,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // No null test on other.
     // Retail: 0x06243770
     Genresult DACOM_API CFXAnimatedTransform::CopyFrom(IAnimatedTransform* other)
     {
@@ -2149,7 +2143,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // No bounds or null tests.
+    // No bounds test.
     // Retail: 0x06243830
     Genresult DACOM_API CFXAnimatedTransform::GetChild(unsigned long index, IDAComponent** out)
     {
@@ -2276,9 +2270,6 @@ namespace AlchemyImpl
 
         if (m_ChannelFlags == CHANNEL_ALL_IDENTITY)
             return;
-
-        // The two times are float parameters; the original passes them to the child calls as
-        // raw dwords.
 
         if ((m_ChannelFlags & CHANNEL_ROTATE_MASK) != CHANNEL_ROTATE_MASK)
         {

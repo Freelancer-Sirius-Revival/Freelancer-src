@@ -32,7 +32,7 @@ namespace AlchemyImpl
         // (0 composed, 1 raw), xform the source; ScriptPsys Tick passes (1, Xform).
         Genresult DACOM_API SetTransform(unsigned long slot, const Transform* xform) override;
         // m_TransformExtra's node GetNodeTransform(slot, out) when set, else the first list
-        // node's; no count or null test.
+        // node's; no count test.
         Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
         Genresult DACOM_API SetAge(float age) override;
         Genresult DACOM_API SetOuterTime(float outerTime) override;
@@ -52,8 +52,7 @@ namespace AlchemyImpl
         // two-sphere merge). See MergeNodeBoundsSphere.
         Genresult DACOM_API GetBoundingSphere(void* arg) override;
         Genresult DACOM_API GetBoundComponent(void** out) override;
-        // The original releases the archetype and deletes the object when the flag's bit 0
-        // is set; here it only unbinds, and the lifetime stays with Release (factory fail
+        // Only unbinds, whatever the flag; the lifetime stays with Release (factory fail
         // path).
         Genresult DACOM_API DestructorSlot() override;
 
@@ -92,7 +91,7 @@ namespace AlchemyImpl
 
         // The per-node class query of IsFinished and DestroyNodes: calls the query with the
         // out flag zeroed first and returns whatever the callee set. The call's own
-        // Genresult is ignored, as in the original.
+        // Genresult is ignored.
         static unsigned char CallNodeFlagSlot(
             IDAComponent* node, Genresult (DACOM_API IGenericFx::*query)(unsigned char*));
 

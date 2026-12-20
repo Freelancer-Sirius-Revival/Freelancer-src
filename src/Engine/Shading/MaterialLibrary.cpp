@@ -87,7 +87,7 @@ Genresult DACOM_API CFLibraryAggregate::Initialize()
 // Retail: 0x06ecbfb0
 Genresult CMaterialLibrary::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
-    // desc is not tested for null; its Outer becomes m_Outer.
+    // desc's Outer becomes m_Outer.
     m_Outer = desc->Outer;
     return GR_OK;
 }
@@ -127,7 +127,7 @@ CMaterialLibrary::CMaterialLibrary()
     m_RemapScratch[0] = '\0';
 }
 
-// Discard groups and rules but leave the CRC map intact. The original returns failure.
+// Discard groups and rules but leave the CRC map intact. Returns failure.
 // Retail: 0x06ecc270
 Genresult CMaterialLibrary::ClearRuntime()
 {
@@ -575,7 +575,7 @@ Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* re
         group = FindGroup((unsigned long)groupID);
         if (group == nullptr)
             return (Genresult)-1;
-        // The retail group append precedes the master lookup and its error path.
+        // The group append precedes the master lookup and its error path.
         group->Members.push_back(crc);
     }
     CRCSlot* slot = FindByCRC(crc);
@@ -637,8 +637,7 @@ Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, cons
         slot->Material->Release();
         slot->Material = nullptr;
     }
-    // The original reads the slot's count also when the CRC is not registered; here the slot
-    // is tested first (erasing an absent key would change nothing).
+    // The slot is tested first (erasing an absent key would change nothing).
     if (slot != nullptr && (int)slot->RefCount <= 1)
         m_CRCMap.erase(crc);
     return result;
@@ -749,9 +748,9 @@ public:
         return reinterpret_cast<GlobalMaterialRecord*>(((uintptr_t)m_Data + index * 8UL));
     }
 
-    // The vector operations the original calls on the record buffer.
+    // The vector operations on the record buffer.
     void Reserve(unsigned long capacity);
-    // The insert retail only calls at the end.
+    // Inserts at the end.
     void Append(unsigned long count, const GlobalMaterialRecord& value);
     void Resize(unsigned long size);
 
@@ -865,7 +864,6 @@ void GlobalMaterialRecordBuffer::Reserve(unsigned long capacity)
 // Retail: 0x06ecdf00
 void GlobalMaterialRecordBuffer::Append(unsigned long count, const GlobalMaterialRecord& value)
 {
-    // The original insert is only ever called at the end.
     const unsigned long available = (unsigned long)((long)(m_CapacityBytes - m_SizeBytes) >> 3);
     if (available >= count)
     {
@@ -898,15 +896,14 @@ void GlobalMaterialRecordBuffer::Resize(unsigned long size)
     }
     else if (m_Data != nullptr && size < oldSize)
     {
-        // The original erase always runs to the end, so only the size changes.
+        // The erase always runs to the end, so only the size changes.
         m_SizeBytes = size * 8UL;
     }
 }
 
 void ActivateMaterialGlobalRecord(unsigned long index)
 {
-    // Inline in RegisterMaterialComponents() in the original; the buffer is fetched again on
-    // every call.
+    // The buffer is fetched again on every call.
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
     if (records.Size() <= index)
     {

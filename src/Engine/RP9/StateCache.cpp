@@ -90,9 +90,9 @@ namespace
         ~Rp9LightRecord();
     };
 
-    // The three globals in the original's static-initializer order, so they are destroyed in
-    // reverse: the map first (its records hand their indices back to the still-live pool), then
-    // the dirty list, then the pool.
+    // The three globals in static-initializer order, so they are destroyed in reverse: the map
+    // first (its records hand their indices back to the still-live pool), then the dirty list,
+    // then the pool.
     // The free-index pool.
     std::vector<int> s_LightIndexPool(0x40, 0);
     // Pool entries handed out, and the next never-used D3D index.

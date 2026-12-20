@@ -66,7 +66,7 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
         part->AddRef();
 }
 
-// The original keeps one lazily filled math engine cache per call site; here all share one.
+// One lazily filled math engine cache, shared by every call site.
 CI3DMathEngine* AcquireMathEngine()
 {
     if (s_MathEngine != nullptr)

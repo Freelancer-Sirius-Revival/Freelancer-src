@@ -283,8 +283,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
         mask = lastSeparator + 1;
         if (lastSeparator != pattern)
         {
-            // Named UB: the original copies the directory part without a bound into a fixed
-            // buffer; this version cuts it at the buffer's end.
+            // Named UB: the directory part is cut at the buffer's end.
             char directory[MAX_PATH];
             size_t length = (size_t)(lastSeparator - pattern);
             if (length > sizeof(directory) - 1)
@@ -419,7 +418,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
         out->dwReserved0 = 0;
         out->dwReserved1 = 0;
     }
-    // Named UB: the original strcpy's the name without a bound; this version stops at MAX_PATH.
+    // Named UB: the name copy stops at MAX_PATH.
     const char* name = RecordName(record);
     unsigned long length = 0;
     while (name[length] != '\0' && length < MAX_PATH - 1)

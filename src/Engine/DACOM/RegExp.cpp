@@ -70,7 +70,7 @@ namespace
         char Program[1];
     };
 
-    // Compiler / matcher globals (not reentrant, as in the original).
+    // Compiler / matcher globals (not reentrant).
     const char* s_RegParse = nullptr; // borrowed pattern cursor
     int s_RegNpar = 0;
     char s_RegDummy = 0;
@@ -508,8 +508,7 @@ namespace
     }
 
     // Two passes (size, then emit). Unlike Spencer's original there is
-    // no regerror; every failure just returns null (the second-pass failure leaks the block,
-    // as in the original).
+    // no regerror; every failure just returns null (the second-pass failure leaks the block).
     // Retail: 0x065b4a10
     RegexpProgram* RegComp(const char* expression)
     {
@@ -615,8 +614,7 @@ namespace
         return count;
     }
 
-    // The original passes isalnum the sign-extended char; here it gets the byte value so the
-    // modern CRT's range assertion cannot fire. Same result for ASCII.
+    // isalnum gets the byte value so the CRT's range assertion cannot fire.
     bool RegIsWordChar(char ch) { return isalnum((unsigned char)ch) != 0 || ch == '_'; }
 
     // Try alternatives in order and shorten greedy repetitions on failure.
@@ -969,7 +967,7 @@ namespace
 
         char* m_CaptureBuffer;
         RegexpProgram* m_Program;
-        int m_MatchResult;         // left unset by the constructor, as in the original
+        int m_MatchResult;         // left unset by the constructor
         const char* m_Subject;
         unsigned long m_RefCount;
     };

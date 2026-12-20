@@ -25,7 +25,7 @@ static const char COMPONENT_NAME[] = "SoundManager";
 
 
 
-// The original's values: the IIDs end in E5 60 where the DirectSound SDK has A7 70.
+// The IIDs end in E5 60 where the DirectSound SDK has A7 70.
 static const GUID CLSID_DIRECT_SOUND = {
     0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 static const GUID IID_DIRECT_SOUND_RETAIL = {
@@ -199,7 +199,7 @@ private:
     CSoundManager* m_Self;
 };
 
-// QueryInterface (no null checks), AddRef and Release are CDacomComponentFactory's.
+// QueryInterface, AddRef and Release are CDacomComponentFactory's.
 class CSoundManagerFactory final : public CDacomComponentFactory
 {
 public:
@@ -349,12 +349,11 @@ private:
     float m_RolloffFactor;
     float m_Max3DPan;
     HWND m_Window;                // set by StartupDevice
-    ArchMapEntry* m_ArchEntries;  // the original keeps a std::map here
+    ArchMapEntry* m_ArchEntries;
     unsigned long m_ArchCount;
     unsigned long m_ArchCap;
     unsigned char m_ArchEmpty;
-    // The size field of the original's map; the array above keeps its own count in
-    // m_ArchCount and does not use it.
+    // Not used: the array above keeps its own count in m_ArchCount.
     unsigned long m_ArchMapSize;
     AttachedNode* m_AttachedListAllocator; // std::list allocator slot
     AttachedNode* m_AttachedSentinel;

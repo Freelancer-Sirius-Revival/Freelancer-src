@@ -59,7 +59,7 @@ namespace AlchemyImpl
         // Half width, {R, G, B, A} and the ring's V for particle p.
         void EvalRingParams(const BeamRingState& state, const PooledParticle* p, float* outHalfWidth,
                             float* outRGBA, float* outV);
-        // The callers' packing of that {R, G, B, A} into a diffuse colour.
+        // Packs that {R, G, B, A} into a diffuse colour.
         static unsigned long PackRingColor(const float* rgba);
         // One ring of four vertices at pos, joined to the previous ring.
         void EmitRing(BeamRingState& state, const PooledParticle* p, const float* pos);

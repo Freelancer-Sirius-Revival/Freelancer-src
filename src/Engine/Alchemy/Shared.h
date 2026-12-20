@@ -119,7 +119,7 @@ namespace AlchemyImpl
     void LerpVel3(float* vel, const float* target, float alpha);
     void LerpVel3(float* vel, double targetX, float targetY, float targetZ, float alpha);
     // ---- 3D-math / mesh-pose helpers ---------------------------------------
-    // The module's one lazily created engine (a deviation: retail has one per source file).
+    // The module's one lazily created engine.
     CI3DMathEngine* Shared3DMath();
     CI3DMathEngine* Acquire3DMath();
     // The node-transform cache (flags, local and world transforms, Node_Transform) lives in

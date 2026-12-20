@@ -326,10 +326,9 @@ namespace AlchemyImpl
     // Retail: 0x062016c0
     Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* unused, IDAComponent* startNode)
     {
-        // The start node is startNode, or g_RootNode when it is null, and is dereferenced
-        // without a null test. Its world transform replaces s_NodeWalkXform and is not
-        // restored; the child loop is PropagateNodeChainTransform. The start node's own
-        // siblings are not visited.
+        // The start node is startNode, or g_RootNode when it is null. Its world transform
+        // replaces s_NodeWalkXform and is not restored; the child loop is
+        // PropagateNodeChainTransform. The start node's own siblings are not visited.
         IDAComponent* start = startNode;
         if (start == nullptr)
             start = g_RootNode;
@@ -413,8 +412,8 @@ namespace AlchemyImpl
     // Retail: 0x06201d60
     Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*Unused*/)
     {
-        // Creates a CFXNode and names it. As in the original, the node keeps its creation
-        // reference, the second argument is ignored and nothing is handed back.
+        // Creates a CFXNode and names it. The node keeps its creation reference, the second
+        // argument is ignored and nothing is handed back.
         CFXNode* const node = new (std::nothrow) CFXNode(IID_IFxNode, FX_NODE_FACTORY);
         node->InitializeFromFactory(nullptr);
         node->SetInstanceName(name);
@@ -443,9 +442,8 @@ namespace AlchemyImpl
         IDAComponent* filterResult = nullptr;
         if (g_FilterCallback != nullptr)
             filterResult = g_FilterCallback(filterArgument, child);
-        // The original attaches to whatever the filter gave; with no callback (or one
-        // answering null) the parent is null and LinkNodeTree dereferences it. Here the
-        // attach fails then, as AttachNode fails for a child that already has a parent.
+        // With no callback, or one answering null, the attach fails, as AttachNode fails for a
+        // child that already has a parent. The original dereferences the null parent.
         if (filterResult == nullptr)
             return GR_GENERIC;
         return AttachNode(filterResult, child);
@@ -483,7 +481,7 @@ namespace AlchemyImpl
         AsFXNode(child)->SetNextSibling(nullptr);
         AsFXNode(child)->SetPrevSibling(nullptr);
 
-        // Retail releases the original node-reported parent, including directly linked roots.
+        // Releases the node-reported parent, including directly linked roots.
         originalParent->Release();
         child->Release();
         return GR_OK;

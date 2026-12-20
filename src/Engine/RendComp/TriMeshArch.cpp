@@ -92,7 +92,7 @@ namespace
 
     // count = size / element, a count * element buffer, one read of the whole leaf size. A
     // non-zero read result stores the count and the buffer (the read length is not checked); a
-    // zero result deletes the buffer. The original has one copy per element size (2, 4, 8).
+    // zero result deletes the buffer.
     template<typename ElementType>
     Genresult TriMeshReadArray(IFileSystem* file, const char* name, unsigned int shift,
                                unsigned long* outCount, ElementType** outData)
@@ -408,7 +408,7 @@ int DACOM_API CTriMeshArch::NoOp()
     return 0;
 }
 
-// The hook-up result is dropped; the original's call for flag bit 2 does nothing.
+// The hook-up result is dropped.
 // Retail: 0x06c22620
 int DACOM_API CTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
 {
@@ -484,9 +484,7 @@ int DACOM_API CTriMeshArch::AddFaceGroup(void* primitiveType)
     return 0;
 }
 
-// The original erases the pointer without freeing the group (its indices, vertices and
-// material reference leak) and without a range test on index; here an index outside the list
-// fails (-1) and the group is freed as Reset does.
+// An index outside the list fails (-1). The removed group is freed as Reset does.
 // Retail: 0x06c227a0
 int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
 {
@@ -534,10 +532,8 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
     return 0;
 }
 
-// The original releases the old material twice (the second time through the re-read group
-// pointer) and AddRefs the new one twice (on assignment, then unconditionally), although the
-// group holds one reference (ReleaseResources releases once); here it is released once and
-// AddRef'd once.
+// The old material is released once and the new one AddRef'd once: the group holds one
+// reference (ReleaseResources releases once).
 // Retail: 0x06c22880
 int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
 {
@@ -1454,8 +1450,8 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
             slot = &m_Locked[TriMeshLockedSlot(channel)];
         }
     }
-    // The original goes on with a null slot for an unmapped channel (or an extra one without
-    // streams) and dereferences it; LockChannel answers -1 there, and so does this code.
+    // A null slot (an unmapped channel, or an extra one without streams) answers -1, as
+    // LockChannel does.
     if (slot == nullptr)
         return -1;
     if (m_EditMode == MESH_OPEN_EDIT)
@@ -1587,9 +1583,8 @@ int CTriMeshArch::GetBox(float* out)
     return 0;
 }
 
-// The original never advances the point pointer in the summing loop (the result is the first
-// vertex) and tests TRI_MESH_ARCH_SPHERE_CACHED while recording TRI_MESH_ARCH_CENTER_CACHED;
-// here every vertex is summed and TRI_MESH_ARCH_CENTER_CACHED is tested.
+// Every vertex is summed and TRI_MESH_ARCH_CENTER_CACHED is tested. The original returns the
+// first vertex and tests TRI_MESH_ARCH_SPHERE_CACHED.
 // Retail: 0x06c25d40
 int CTriMeshArch::GetCenter(Vector* out)
 {

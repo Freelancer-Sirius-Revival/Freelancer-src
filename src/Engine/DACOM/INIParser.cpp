@@ -74,7 +74,7 @@ namespace
         INISection(const INISection&) = delete;
         INISection& operator=(const INISection&) = delete;
 
-        // A failed allocation stores a null record, as in the original.
+        // A failed allocation stores a null record.
         // Retail: 0x065b11c0
         bool AddKey(const char* key, const char* value)
         {
@@ -84,7 +84,7 @@ namespace
         }
 
         // lineNumber is 1-based. "key = value", or the bare key when the
-        // line had no '='. The "key = value" path is an unbounded sprintf, as in the original.
+        // line had no '='. The "key = value" path is an unbounded sprintf.
         // Retail: 0x065b1230
         bool GetLine(int lineNumber, unsigned int bufferSize, char* buffer) const
         {
@@ -274,8 +274,8 @@ namespace
         int GetLength() const { return m_Length; }
 
     private:
-        // A word longer than 0x400 chars runs past it into m_Length, as in the original (the
-        // word loop has no bound).
+        // A word longer than 0x400 chars runs past it into m_Length (the word loop has no
+        // bound).
         char m_Text[0x400];
         int m_Length;
 
@@ -523,8 +523,8 @@ namespace
         }
 
         // An included file shares the current section and can change it for subsequent keys.
-        // Unexpected input hits a debug break where the original has one. A key before the
-        // first section dereferences the null m_CurrentSection, as in the original (no check).
+        // Unexpected input hits a debug break. A key before the first section dereferences the
+        // null m_CurrentSection.
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
@@ -789,9 +789,8 @@ namespace
         CProfileParserInner m_Inner;
     };
 
-    // The inner unknown's interface table: each interface id with the face that answers it.
-    // The original stores the face's byte offset; here the face is named, since the object
-    // layout is the compiler's.
+    // The inner unknown's interface table: each interface id with the face that answers it. The
+    // face is named, since the object layout is the compiler's.
     enum class ParserFace
     {
         PROFILE_PARSER,

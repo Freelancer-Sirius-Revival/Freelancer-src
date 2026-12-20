@@ -112,7 +112,7 @@ private:
     unsigned char m_BufferReady;      // +0x84
     unsigned char m_Loop;             // +0x85
     unsigned char m_WantPlay;         // +0x86
-    unsigned char m_OwnedMap;         // +0x87 the original's owned-map flag; here the file system's view is used
+    unsigned char m_OwnedMap;         // +0x87 not used: the file system's view is used
     long m_Volume;                     // +0x88
     long m_Pan;                        // +0x8C
     unsigned long m_FactSamples;       // +0x90

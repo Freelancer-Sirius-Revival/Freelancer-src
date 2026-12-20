@@ -3,9 +3,8 @@
 //
 // CThornLuaLoadParser (created by ThornCreateLuaLoadParser) reads the file, calls the script,
 // walks the global "entities" and "events" tables with Lua's foreach and fills ThornEntitySnap
-// and ThornEventDesc records, with the number conversions of the original. The scene that receives
-// them is in ThornScene.cpp, ThornEvent.cpp and ThornEntity.cpp; the .thn layout is in
-// docs/re/thorn_thn_format.md.
+// and ThornEventDesc records. The scene that receives them is in ThornScene.cpp, ThornEvent.cpp
+// and ThornEntity.cpp; the .thn layout is in docs/re/thorn_thn_format.md.
 //
 // Retail: Thorn.dll, Src\THORN\LuaScriptParser.cpp.
 
@@ -205,8 +204,8 @@ namespace
                     const lua_Object field4 = GetIndexOrNil(row, 4.0);
                     float tangentOut;
                     StoreLuaNumberFloat(field4, &tangentOut);
-                    // As in the original, both nil tests are on field1, including the
-                    // repeated call; field2 is not tested.
+                    // Both nil tests are on field1, including the repeated call; field2 is not
+                    // tested.
                     if (lua_isnil(field1) == 0 && lua_isnil(field1) == 0)
                     {
                         float value;
@@ -510,7 +509,7 @@ namespace
     void StoreSceneAmbientIntegers(const float* source, void* output);
 
     // Zero gives 0; any other value, NaN included, gives 1. The relational operators
-    // raise the invalid-operation flag for a NaN as the original's x87 compare does.
+    // raise the invalid-operation flag for a NaN.
     unsigned char ReadFogByte(lua_Object object)
     {
         const double number = lua_getnumber(object);
@@ -599,7 +598,7 @@ namespace
     }
 
     // Shared by the LIGHT and entity readers. The index comes by pointer so that it is
-    // loaded only after lua_pushobject, as in the original.
+    // loaded only after lua_pushobject.
     // Retail: 0x06f27c10
     lua_Object GetLightFloatIndex(lua_Object table, const float* index)
     {
@@ -607,7 +606,6 @@ namespace
             return s_ThornLuaNil;
         lua_pushobject(table);
         // The float is widened only after lua_pushobject.
-        // Every caller passes a local float index.
         lua_pushnumber((double)(*index));
         return lua_gettable();
     }
@@ -670,7 +668,7 @@ namespace
         }
         else
             std::memset(coordinates, 0, sizeof(coordinates));
-        // Raw bit copies, as in the original.
+        // Raw bit copies.
         for (int index = 0; index < 3; ++index)
             BitCopy(orientation->e[index][column], coordinates[index]);
     }
@@ -779,7 +777,7 @@ namespace
     }
 
     // The case continues with target_part/target_type even when spatialprops
-    // is absent. These are nil gates; the original accepts numeric strings too.
+    // is absent. These are nil gates, so numeric strings pass them too.
     void LoadSpatialPropAnim(lua_Object props, CThornEvent* event,
                              ThornSpatialEventDesc* descriptor)
     {
@@ -927,8 +925,7 @@ namespace
             const float COLOR_SCALE = 1.0f / 255.0f;
             const int* colors = props->Color;
             float* diffuse = props->D3d.Diffuse;
-            // Each integer is widened to double, so it enters the product unrounded as with
-            // the original's x87 integer load.
+            // Each integer is widened to double, so it enters the product unrounded.
             const float red = (float)(colors[0] * (double)COLOR_SCALE);
             const float green = (float)(colors[1] * (double)COLOR_SCALE);
             const float blue = (float)(colors[2] * (double)COLOR_SCALE);
@@ -991,7 +988,7 @@ namespace
     }
 
     // Zero gives false; any other value, NaN included, gives true. The relational operators
-    // raise the invalid-operation flag for a NaN as the original's x87 compare does.
+    // raise the invalid-operation flag for a NaN.
     bool IsIkLuaNumberNonzero(lua_Object object)
     {
         const double number = lua_getnumber(object);
@@ -1060,7 +1057,6 @@ namespace
         if (templateName == nullptr && lua_istable(audio) != 0)
             templateName = lua_getstring(GetFieldOrNil(audio, "archetype"));
         // Value-init defines the modern packet's unwritten tail/padding.
-        // The original initializes only attenuation and pan here, after archetype conversion.
         ThornEntitySnap* descriptor = new ThornEntitySnap{};
         std::memset(&descriptor->Audio[THORN_AUDIO_SLOT_ATTENUATION], 0, 2 * sizeof(float));
         if (lua_istable(audio) == 0)
@@ -1216,7 +1212,7 @@ namespace
             return;
         }
         const lua_Object typeObject = GetFieldOrNil(table, "type");
-        // As in the original, a missing type returns without lua_endblock.
+        // A missing type returns without lua_endblock.
         if (lua_isnil(typeObject) != 0)
             return;
         const unsigned int identity[9] = {
@@ -1384,14 +1380,11 @@ void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
             // Changes only the temporary packet after the published copy.
             temporary->m_UserEventDesc.UniqueID = resultID;
             const char* string = lua_getstring(stringObject);
-            // The original leaves this context null, so the call never happens there; here
-            // it is kept for modern context providers.
             s_LoadComContext->SetUserEventString(descriptor, string);
         }
     }
     // Normal temporary delete, then the common curve Release.
-    // As in the original, exceptions from Lua or COM after construction skip both
-    // cleanup steps.
+    // Exceptions from Lua or COM after construction skip both cleanup steps.
     DestroyNative(temporary);
     if (common.ParamCurve != nullptr)
         static_cast<IParamCurve*>(common.ParamCurve)->Release();
@@ -2032,7 +2025,7 @@ namespace
         s_TableEntryCount = 0;
         lua_beginblock();
         const lua_Object entities = lua_getglobal("entities");
-        // As in the original, this block stays open on the invalid-entities return.
+        // This block stays open on the invalid-entities return.
         if (lua_isnil(entities) != 0 || lua_istable(entities) == 0)
             return GR_GENERIC;
         lua_pushobject(entities);

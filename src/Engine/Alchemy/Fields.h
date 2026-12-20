@@ -222,8 +222,8 @@ namespace AlchemyImpl
 
         CFXRadialFieldPropertySet* m_RadialPropertySet; // non-owning cache of the adopted set
         float m_FieldOrigin[3];
-        // Values UpdateNode stores for ApplyFieldToVel: the magnitude (the original stores
-        // it negated), the approach rate, the blend and 1 / radius.
+        // Values UpdateNode stores for ApplyFieldToVel: the magnitude, the approach rate, the
+        // blend and 1 / radius.
         float m_Magnitude;
         float m_Approach;
         float m_Blend;

@@ -53,7 +53,7 @@ CMD5Hash::CMD5Hash()
 CMD5Hash::~CMD5Hash() = default;
 
 // length is a byte count. A length that is not a multiple of 4 still writes the
-// whole last word, as in the original.
+// whole last word.
 // Retail: 0x065c67d0
 void CMD5Hash::Encode(unsigned char* output, unsigned long* input, unsigned long length)
 {
@@ -171,8 +171,8 @@ void CMD5Hash::Transform(unsigned char* block)
     m_State[3] += d;
 }
 
-// No null/zero-length early-out, as in the original: length 0 runs the counter update and a
-// zero-byte copy, and a null data would fault.
+// No null or zero-length early-out: length 0 runs the counter update and a zero-byte copy, and
+// a null data faults.
 // Retail: 0x065c6870
 bool CMD5Hash::AddData(void* const data, unsigned long length)
 {

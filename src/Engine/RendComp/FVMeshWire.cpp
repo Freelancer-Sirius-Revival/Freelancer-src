@@ -211,14 +211,14 @@ public:
         return 0;
     }
 
-    // Empty. The original leaves the result unset; here it is 0.
+    // Empty. Returns 0.
     // Retail: 0x06c2fb50
     int DACOM_API DestroyInstance(InstanceIndex /*Instance*/) override
     {
         return 0;
     }
 
-    // Empty. The original leaves the result unset; here it is 0.
+    // Empty. Returns 0.
     // Retail: 0x06c2da60
     int DACOM_API UpdateInstance(InstanceIndex /*Instance*/, void* /*Arg*/) override
     {
@@ -334,8 +334,8 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
 }
 
 // Look up the OLD archetype; on a hit the NEW key shares its wrapper
-// (the previous value released, the shared one AddRef'd). The blob is not copied. The
-// original leaves the result unset on either path; here it is 0.
+// (the previous value released, the shared one AddRef'd). The blob is not copied. Returns 0 on
+// either path.
 // Retail: 0x06c2fa20
 int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
@@ -359,8 +359,7 @@ int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, Arche
     return 0;
 }
 
-// A present key is erased (its wrapper released). The original leaves the result unset;
-// here it is 0.
+// A present key is erased (its wrapper released). Returns 0.
 // Retail: 0x06c2f900
 int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
 {

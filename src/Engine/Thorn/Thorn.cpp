@@ -59,9 +59,7 @@ namespace
 
         // The spline paths and the script engine are created the same way: allocate and
         // construct the object, set its controlling unknown, and with an outer object write the
-        // inner unknown to the descriptor's InnerOut without a null test. The original's
-        // post-construction init calls always return 0 and have no counterpart here. The name
-        // compare is case-sensitive.
+        // inner unknown to the descriptor's InnerOut. The name compare is case-sensitive.
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             if (desc->Size != AGG_DESC_SIZE_THORN)

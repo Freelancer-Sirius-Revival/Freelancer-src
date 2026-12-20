@@ -63,7 +63,7 @@ namespace AlchemyImpl
 
     void FXHashedName::ReleaseBuffer()
     {
-        // Retail name teardown leaves its pointer and scalar fields untouched before
+        // The name teardown leaves its pointer and scalar fields untouched before
         // Transform::Release. Only disarm the later automatic member destructor.
         if (!m_BufferReleased)
         {
@@ -72,8 +72,7 @@ namespace AlchemyImpl
         }
     }
 
-    // The buffer is always owned once allocated, so the original's owned flag is implied
-    // by Buffer.
+    // The buffer is always owned once allocated.
     // Retail: 0x06209c50
     void FXHashedName::Assign(const char* text)
     {
@@ -139,7 +138,7 @@ namespace AlchemyImpl
     {
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-        // Retail frees storage only after the virtual destructor returns successfully.
+        // Frees storage only after the virtual destructor returns successfully.
         this->~CFXNodePropertySet();
         ::operator delete(this);
         return 0;
@@ -216,8 +215,7 @@ namespace AlchemyImpl
         BlendInfo[1] = D3DBLEND_ONE;
     }
 
-    // The ramps and the transform are smart-pointer members in the original; their
-    // teardown releases each one.
+    // Releases each ramp and the transform.
     CAppearanceRampDescriptor::~CAppearanceRampDescriptor()
     {
         ReleaseDescriptorSlot(AlphaRamp);

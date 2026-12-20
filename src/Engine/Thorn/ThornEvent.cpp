@@ -52,8 +52,7 @@ namespace
 bool ThornConnectString::Assign(const char* source)
 {
     const size_t sourceLength = std::strlen(source);
-    // The original's inline length limit check. Allocation is plain new[], not
-    // a reference-counted string buffer.
+    // Length limit check. Allocation is plain new[].
     if (sourceLength > 0xfffffffd)
         throw std::length_error("Thorn descriptor string too long");
     if (sourceLength == 0)
@@ -64,8 +63,7 @@ bool ThornConnectString::Assign(const char* source)
 
     if (Capacity > 31 || Capacity < sourceLength)
     {
-        // The original frees the old buffer before growing, leaving an aliased
-        // source dangling; here it stays alive until copied.
+        // An aliased source stays alive until copied.
         std::unique_ptr<char[]> aliasedData;
         const UINT_PTR sourceAddress = reinterpret_cast<UINT_PTR>(source);
         const UINT_PTR dataAddress = reinterpret_cast<UINT_PTR>(Data.get());
@@ -91,8 +89,7 @@ bool ThornConnectString::Assign(const char* source)
     }
     else
     {
-        // Own-buffer substrings move toward the start, like the original's
-        // forward copy.
+        // Own-buffer substrings move toward the start.
         std::memmove(Data.get(), source, sourceLength);
     }
     Length = sourceLength;
@@ -102,7 +99,7 @@ bool ThornConnectString::Assign(const char* source)
 
 char* ThornConnectString::GetPublishedData()
 {
-    // Owner data, or a static empty string (the original uses the CRT's shared empty byte).
+    // Owner data, or a static empty string.
     static char empty[1] = {'\0'};
     return Data ? Data.get() : empty;
 }
@@ -207,7 +204,7 @@ void CThornEvent::ReleaseFloorOwnedState()
     }
     catch (...)
     {
-        // As in the original, the string is also freed if the curve Release throws.
+        // The string is also freed if the curve Release throws.
         m_FloorTargetPartStorage.Reset();
         throw;
     }
@@ -309,8 +306,7 @@ CThornEvent::CThornEvent(int descriptorStorageType)
 }
 
 // Descriptor callbacks run inside construction, before the event joins MASTER.
-// If they throw, C++ unwinds the delegated constructor and the storage; the
-// original's per-type constructor unwind paths are not reproduced exactly.
+// If they throw, C++ unwinds the delegated constructor and the storage.
 CThornEvent::CThornEvent(int type, const void* desc)
     : CThornEvent(type)
 {
@@ -323,7 +319,7 @@ CThornEvent::CThornEvent(int type, const void* desc)
 
         ~ConstructorUnwindStage()
         {
-            // The original's typed constructor unwind destroys only the common base.
+            // A failed construction clears m_ParamCurve for the types below.
             // This runs before the delegated destructor.
             if (!Completed && ClearCurveOnFailure)
                 Event->m_ParamCurve = nullptr;
@@ -448,14 +444,13 @@ void CThornEvent::DestroyNative(CThornEvent*& event)
 {
     if (event == nullptr)
         return;
-    // The original's per-type deleting destructors map to the one destructor,
-    // which picks the type-specific string cleanup.
+    // The one destructor picks the type-specific string cleanup.
     delete event;
     event = nullptr;
 }
 
-// The original event classes differ in which strings and curve references they
-// release. The construction type and active string owners select that cleanup.
+// Event types differ in which strings and curve references they release. The construction
+// type and active string owners select that cleanup.
 CThornEvent::~CThornEvent() noexcept(false)
 {
     struct CommonCleanupStage
@@ -622,9 +617,9 @@ void CThornEvent::FinalizeDesc()
     m_StartTimeMs = m_Desc.StartMs;
     m_PrimaryIndex = m_Desc.PrimaryIndex;
     m_SecondaryIndex = m_Desc.SecondaryIndex;
-    // Every per-type tail in the original sets m_EndTimeMs = DurationMs +
-    // StartMs unconditionally. THORN_FLAG_USE_SCRIPT_DURATION -> -1 is the
-    // Start prologue's job (ApplyEndTime), which THORN_TYPE_START_PSYS alone lacks.
+    // Every type sets m_EndTimeMs = DurationMs + StartMs unconditionally.
+    // THORN_FLAG_USE_SCRIPT_DURATION -> -1 is the Start prologue's job (ApplyEndTime), which
+    // THORN_TYPE_START_PSYS alone lacks.
     const unsigned int endBits = (unsigned int)m_StartTimeMs +
                                  (unsigned int)m_Desc.DurationMs;
     m_EndTimeMs = (int)endBits;
@@ -889,7 +884,7 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
         m_SpatialTargetPartStorage.Assign(targetPartName);
         m_TargetPart = m_SpatialTargetPartStorage.GetPublishedData();
     }
-    // Read only after the string call, as in the original.
+    // Read only after the string call.
     m_TargetType = in->TargetType;
     m_AxisRotAngle = in->AxisRotAngle;
     m_AxisRotAxis = in->AxisRotAxis;
@@ -951,7 +946,7 @@ void CThornEvent::ApplyPsysPropAnimDesc(const void* descIn)
     if (in->Type == THORN_TYPE_PSYS_PROP_ANIM)
     {
         m_PsysMask = in->Mask;
-        // A raw word move, as in the original.
+        // A raw word move.
         BitCopy(m_SparamTarget, in->Sparam);
     }
     else
@@ -1071,12 +1066,12 @@ void CThornEvent::ReleaseSpatialOwnedState()
     }
     catch (...)
     {
-        // As in the original, the string is also freed if the curve Release throws.
+        // The string is also freed if the curve Release throws.
         m_SpatialTargetPartStorage.Reset();
         throw;
     }
     m_SpatialTargetPartStorage.Reset();
-    // As in the original, m_TargetPart is left stale; nothing reads it afterwards.
+    // m_TargetPart is left stale; nothing reads it afterwards.
 }
 
 void CThornEvent::ReleaseAttachOwnedState()
@@ -1088,7 +1083,7 @@ void CThornEvent::ReleaseAttachOwnedState()
     }
     catch (...)
     {
-        // As in the original, the string is also freed if the curve Release throws.
+        // The string is also freed if the curve Release throws.
         m_AttachTargetPartStorage.Reset();
         throw;
     }
@@ -1270,7 +1265,7 @@ void* CThornEvent::GetDesc()
         PackSoundDesc();
         return &m_SoundDesc;
     }
-    // For START_MOTION the original's descriptor continues past the common eleven words
+    // For START_MOTION the descriptor continues past the common eleven words
     // (the ApplyMotionDesc layout); hand out the packed copy.
     if (m_Type == THORN_TYPE_START_MOTION)
     {

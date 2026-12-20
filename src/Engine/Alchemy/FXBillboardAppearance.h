@@ -22,8 +22,7 @@
 // their per-type pools g_PoolBasic, g_PoolRect, g_PoolOriented and g_PoolPerp. Mesh and
 // particle use a different 3-word {link, ?, pool} child pool with no count word.
 //
-// None of the eight overrides Release: the original's per-leaf copies are identical to
-// CGenericFXObjectBase::Release. The six billboard classes compose their node transform
+// None of the eight overrides Release. The six billboard classes compose their node transform
 // with CGenericFXObjectBase::ComposeNodeTransform. Dust and beam have their own spawns.
 namespace AlchemyImpl
 {
@@ -65,10 +64,9 @@ namespace AlchemyImpl
         const NodePropertyRow* Rows;
     };
 
-    // The six billboard set classes (CAppearanceRampDescriptor's layout): the original has
-    // one copy of every getter per class, the same body over its own tables; the Retail
-    // lines in the .cpp name basic's copy. The int getters fail and the float getters are
-    // the base set's in all six.
+    // The six billboard set classes (CAppearanceRampDescriptor's layout). The Retail lines in
+    // the .cpp name basic's copy of each getter. The int getters fail and the float getters
+    // are the base set's in all six.
     class CFXBillboardPropertySet final : public CAppearanceRampDescriptor
     {
     public:

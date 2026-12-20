@@ -80,8 +80,8 @@ struct HardpointRecord
     HardpointRecord& operator=(HardpointRecord const& other) = delete;
 };
 
-// One list of records per archetype handle, in a map keyed by the handle as a signed int, as in
-// the original (the destructor prints it with %d).
+// One list of records per archetype handle, in a map keyed by the handle as a signed int (the
+// destructor prints it with %d).
 typedef std::list<HardpointRecord> HardpointList;
 typedef std::map<long, HardpointList> HardpointMap;
 
@@ -172,19 +172,19 @@ EngineInstance* const INVALID_INSTANCE = reinterpret_cast<EngineInstance*>(INVAL
 struct CEngineObject : IEngine
 {
 private:
-    IDAComponent* m_SearchPath;                       // retail +0x04
-    unsigned long m_InstanceLookupCount;              // retail +0x08
-    unsigned long m_InstanceCacheHits;                // retail +0x0C
-    EngineInstanceMap m_Instances;                   // retail +0x10
-    EngineInstanceMap::iterator m_CachedInstance;    // retail +0x28
-    unsigned char m_InstanceCacheValid;              // retail +0x2C
-    ArchetypeMap m_Archetypes;                       // retail +0x30
-    unsigned char m_Initialized;                     // retail +0x44
-    EngineChildNode* m_ComponentList;                // retail +0x4C (list +0x48)
-    unsigned long m_ComponentCount;                   // retail +0x50
-    EngineChildNode* m_EngineComponentList;          // retail +0x58 (list +0x54)
-    unsigned long m_EngineComponentCount;             // retail +0x5C
-    unsigned long m_RefCount;                         // retail +0x60
+    IDAComponent* m_SearchPath;
+    unsigned long m_InstanceLookupCount;
+    unsigned long m_InstanceCacheHits;
+    EngineInstanceMap m_Instances;
+    EngineInstanceMap::iterator m_CachedInstance;
+    unsigned char m_InstanceCacheValid;
+    ArchetypeMap m_Archetypes;
+    unsigned char m_Initialized;
+    EngineChildNode* m_ComponentList;
+    unsigned long m_ComponentCount;
+    EngineChildNode* m_EngineComponentList;
+    unsigned long m_EngineComponentCount;
+    unsigned long m_RefCount;
 
     struct LayoutCheck;
 

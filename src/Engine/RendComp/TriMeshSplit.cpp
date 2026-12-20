@@ -201,9 +201,8 @@ namespace
     }
 } // namespace
 
-// The original runs the copy fallback on a result of 1, which TriMeshCompactInto never
-// returns: its -1 means every shared vertex is used and nothing was written, and the original
-// then keeps the fresh, empty descriptor. Here the shared descriptor is copied on -1.
+// The shared descriptor is copied when TriMeshCompactInto returns -1 (every shared vertex is
+// used and nothing was written). The original keeps the fresh, empty descriptor there.
 // Retail: 0x06c27aa0
 void TriMeshGroup::PrivatizeVertices()
 {
@@ -514,8 +513,7 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
             stripCount = source->IndexCount;
             stripIndices = source->Indices;
             const unsigned long slots = stripCount - 2;
-            // The original allocates (n - 2) * 2 bytes for up to 3 * slots ushorts written; here
-            // 3 * slots are allocated, as ConvertStripToList does.
+            // 3 * slots ushorts are allocated, as ConvertStripToList does.
             unsigned short* list = (unsigned short*)new unsigned char[slots * 3 * 2];
             source->Indices = list;
             source->IndexCount = 0;
@@ -734,9 +732,8 @@ namespace
 } // namespace
 
 // Split each mixed triangle at the midpoint of one edge and emit one triangle per side.
-// The original averages element [2] of the 2-float UVs for the second tex0 / tex1 midpoint
-// component; here [1] is averaged. The original also gives new clip vertices the position
-// midpoint as their normal, and so does this code.
+// The second tex0 / tex1 midpoint component averages element [1] of the 2-float UVs (the
+// original reads element [2]). New clip vertices get the position midpoint as their normal.
 // Retail: 0x06c27cc0
 void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const unsigned long* classes, int straddleCount) const
 {
@@ -814,8 +811,7 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
         if ((classValue & TRI_MESH_TRIANGLE_STRADDLES) == 0)
             continue;
         const unsigned short* corner = Indices + triangle * 3;
-        // Which corner pair is cut, as retail routes it: 0 = (P0, P2), 1 = (P1, P2),
-        // 2 = (P0, P1).
+        // Which corner pair is cut: 0 = (P0, P2), 1 = (P1, P2), 2 = (P0, P1).
         int cut = 0;
         if ((classValue & TRI_MESH_PATTERN_FRONT_BACK_BACK) != 0 || (classValue & TRI_MESH_PATTERN_BACK_FRONT_FRONT) != 0)
             cut = 2;

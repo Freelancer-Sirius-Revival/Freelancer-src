@@ -1,4 +1,4 @@
-// Declarations of the render pipeline: CDirectX9, the Direct3D 9 translation of retail's
+// Declarations of the render pipeline: CDirectX9, the Direct3D 9 translation of the original
 // Direct3D 8 renderer, with its factory, state caches, buffers and adapter records.
 //
 // Same DACOM interfaces, IIDs and [RenderPipeline] section as rp8.dll; it registers as
@@ -23,8 +23,7 @@
 
 static const unsigned long RP9_REGISTER_PRIORITY = 0x40000000;
 // QueryDeviceAbility accepts 0..0x14. Indices 0..0x13 live here; 0x14 reads render-state entry
-// 0, as in the original, where the 21st ability word overlaps it (see
-// CDirectX9::QueryDeviceAbility).
+// 0 (see CDirectX9::QueryDeviceAbility).
 static const unsigned int RP9_ABILITY_COUNT = 20;
 // Pipeline-state ids 0..0xD (Render::PipelineState). Id 6,
 // BROKEN_MULTITEXTURE in the property map, carries the usable texture-stage count once the caps
@@ -511,8 +510,8 @@ public:
     Genresult NeedStartup(const char* message, const char* file, int line);
     Genresult NeedBuffers(const char* message, const char* file, int line);
     Genresult NeedDeviceLifetime(const char* message, const char* file, int line);
-    // The three words of pipeline-state id; id 0xE addresses m_Ability[0..2], as in the
-    // original. False for any other id (RP9-GAP, see RP9.cpp).
+    // The three words of pipeline-state id; id 0xE addresses m_Ability[0..2]. False for any
+    // other id (RP9-GAP, see RP9.cpp).
     bool PipelineStateWords(int id, unsigned long** outValue, unsigned long** outHasDefault,
                             unsigned long** outOverridden);
     // SCRATCH_IB resolves to the inline scratch index buffer.
@@ -658,7 +657,7 @@ bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out);
 HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
                          DWORD value);
 
-// Retail calls FDUMP unconditionally (no null test).
+// Calls FDUMP unconditionally.
 void Rp9Fdump(int flags, int line, const char* kind, const char* message,
               const char* file);
 

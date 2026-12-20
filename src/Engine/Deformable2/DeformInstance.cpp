@@ -891,7 +891,7 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     ForwardSink->OnLoop(channelKey, xform, context);
 }
 
-// The Euler rebuild that AllocAimEvent and the IK code inline in the original.
+// The Euler rebuild AllocAimEvent and the IK code share.
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
 {
     const double sinY = std::sin((double)yaw);
@@ -1048,12 +1048,11 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
             ((double)relative->PitchMax + (double)relative->PitchMin) * 0.5);
         const float roll = (float)(
             ((double)relative->RollMax + (double)relative->RollMin) * 0.5);
-        // Written into m_BindMats[i], then overwritten whole below before anything reads it;
-        // the original does both.
+        // Written into m_BindMats[i], then overwritten whole below before anything reads it.
         IkEulerRebuild(&event->m_BindMats[index], yaw, pitch, roll);
 
         // A loose joint gets seven floats from EngBase's GetJointParams, so the buffer holds
-        // seven; in the original they run into the matrix that QuaternionToMatrix then rewrites.
+        // seven.
         float jointQuat[7];
         g_Engine->GetJointParams(jointInstance, 0, jointQuat);
         Matrix liveMat;

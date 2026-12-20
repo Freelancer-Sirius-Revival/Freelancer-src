@@ -57,7 +57,7 @@ namespace
         const float one = 1.0f;
         // Plain C++ changes the output bits at 24-bit precision with round-down and spills the
         // reciprocal to a 64-bit slot in Debug. Here it stays in a register through all three
-        // float stores, as in both of the original's normalizations.
+        // float stores.
         __asm
         {
             mov edx, lookAt
@@ -133,7 +133,7 @@ void BuildLookAtFromTangent(const Vector& tangent, float* outXform)
     const float one = 1.0f;
     // The Z product precedes the first store to the caller's output, its float store follows
     // it. Plain C++ in Release writes the output before its unmasked invalid exception; this
-    // block keeps the original's order of arithmetic and stores.
+    // block keeps that order of arithmetic and stores.
     __asm
     {
         lea edx, axisZ
@@ -208,7 +208,7 @@ namespace
         dst.z = s * q.z;
     }
 
-    // Conjugation: W copied as raw bits, as in the original, XYZ negated.
+    // Conjugation: W copied as raw bits, XYZ negated.
     // Retail: 0x06f24070
     void QuatConjugate(Quaternion& dst, const Quaternion& q)
     {
@@ -227,7 +227,7 @@ namespace
     __declspec(noinline) bool IsQuatLogAccepted(const float& w)
     {
         // An inline test lets Release keep W in a register for acos and pop it on the
-        // fallback; that pending pop precedes the original's raw W/XYZ stores.
+        // fallback; that pending pop precedes the raw W/XYZ stores.
         return std::fabs((double)w) < 1.0;
     }
 
@@ -254,7 +254,7 @@ namespace
         float z;
         bool fallback = false;
         // Plain C++ spills Z before storing X and Y: with a denormal Z and unmasked denormal
-        // exceptions, both builds trap before those stores. The original stores X and Y between
+        // exceptions, both builds trap before those stores. This block stores X and Y between
         // the Z product and its float store.
         __asm
         {
@@ -457,7 +457,6 @@ namespace
         QuatExp(dst, q, false);
     }
 
-    // As in the original, the MulQuat result is never tested before its log is taken.
     void QuatLogDiff(Quaternion& dst, const Quaternion& invCenter, const Quaternion& neighbor, bool roundScale)
     {
         Quaternion product;
@@ -478,7 +477,6 @@ namespace
 #pragma float_control(pop)
 
     // Inner squad control: q * exp(-1/4 (log(q^{-1} q_prev) + log(q^{-1} q_next))).
-    // As in the original, none of the three math results is checked.
     void QuatSquadControl(Quaternion& dst, const Quaternion& prev, const Quaternion& center,
                           const Quaternion& next, const Quaternion& invCenter, bool firstControl)
     {
@@ -490,7 +488,7 @@ namespace
         Quaternion sum;
         if (firstControl)
         {
-            // Four rounded sums in Z, Y, X, W order, as the original's inline code does.
+            // Four rounded sums in Z, Y, X, W order.
             AddFirstControlComponent(&sum.z, &logPrev.z, &logNext.z);
             AddFirstControlComponent(&sum.y, &logPrev.y, &logNext.y);
             AddFirstControlComponent(&sum.x, &logPrev.x, &logNext.x);

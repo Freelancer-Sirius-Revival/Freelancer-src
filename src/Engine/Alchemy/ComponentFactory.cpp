@@ -128,8 +128,7 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // As every per-name factory QI of the original: an exact compare with
-    // "1.11_IComponentFactory". No null test on out.
+    // An exact compare with "1.11_IComponentFactory".
     Genresult DACOM_API CComponentFactory::QueryInterface(const char* iid, void** out)
     {
         *out = nullptr;
@@ -142,17 +141,15 @@ namespace AlchemyImpl
 
     unsigned long DACOM_API CComponentFactory::Release()
     {
-        // The same body as all 33 factory Release methods of the original: the decrement
-        // saturates at 0, and the count is set back to 1 before delete.
+        // The decrement saturates at 0, and the count is set back to 1 before delete.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
         delete this;
         return 0;
     }
 
-    // As the per-name CreateInstance bodies of the original: no null test on desc or
-    // instance; a size or name mismatch stores 0 and returns GR_INTERFACE_UNSUPPORTED, and
-    // every failure path leaves *instance = 0.
+    // A size or name mismatch stores 0 and returns GR_INTERFACE_UNSUPPORTED, and every
+    // failure path leaves *instance = 0.
     Genresult DACOM_API CComponentFactory::CreateInstance(ComponentDesc* desc, void** instance)
     {
         const bool aggregation = m_Spec.Kind == KIND_ALCHEMY || m_Spec.Kind == KIND_FX_RUNTIME;
@@ -318,8 +315,7 @@ namespace AlchemyImpl
         {"Alchemy", sizeof(AggregatedComponentDesc), KIND_ALCHEMY, IID_IAlchemy},
         {"FxRuntime", sizeof(AggregatedComponentDesc), KIND_FX_RUNTIME, IID_IFxRuntime},
         {"FxNodeLibrary", sizeof(ComponentDesc), KIND_FX_NODE_LIBRARY, IID_IFxNodeLibrary},
-        // The animated transform and the six ramp-family names: in the original each is
-        // registered by its own function with its own factory and object class.
+        // The animated transform and the six ramp-family names.
         {"FxAnimatedTransform", sizeof(ComponentDesc), KIND_FX_ANIMATED_TRANSFORM, IID_IAnimatedTransform},
         {"FxAnimatedSingle", sizeof(ComponentDesc), KIND_FX_ANIMATED_SINGLE, IID_IAnimatedSingle},
         {"FxRampSingle", sizeof(ComponentDesc), KIND_FX_RAMP_SINGLE, IID_IRampSingle},

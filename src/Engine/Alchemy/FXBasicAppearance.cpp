@@ -21,7 +21,7 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+        // The compare raises INVALID for quiet NaNs and still treats unordered as
         // unequal. Plain != compiles to a quiet compare, so keep ordered relational
         // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
         // without this scope.
@@ -134,12 +134,11 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXBasicAppearance::CloneNode(IDAComponent** out)
     {
         CFXBasicAppearance* const node = new (std::nothrow) CFXBasicAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted; the caller reports the node as
-        // not created.
+        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
-        // Retail reloads the prototype cache after initialization callbacks.
+        // The prototype cache is reloaded after initialization callbacks.
         node->m_Descriptor = m_Descriptor;
         *out = node;
         return GR_OK;
@@ -313,8 +312,6 @@ namespace AlchemyImpl
     //     (V . U) * STREAK_SHIFT_SCALE; corners (B-U-P, C+U-P, B-U+P, C+U+P), UVs (U1,V0)
     //     (U1,V1) (U0,V0) (U0,V1).
     //   Plain: corners C+W+H, C+W-H, C-W+H, C-W-H, UVs (U1,V0) (U0,V0) (U1,V1) (U0,V1).
-    // The ramps are not null-checked, as in the original: BuildBasicDescriptorRamps builds
-    // them all.
     // Retail: 0x06216550
     void CFXBasicAppearance::FillQuadGeometry()
     {
@@ -462,8 +459,7 @@ namespace AlchemyImpl
             StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
     }
-    // Unlike the quad: no scale zero test and no depth test. The original also loads a
-    // fourth UV dword that nothing reads. As in the original, the third corner is offset by
+    // Unlike the quad: no scale zero test and no depth test. The third corner is offset by
     // (sin, cos) * alpha, not by the size, and the stored size2 * sqrt(3)/2 is overwritten
     // by the trig output before it is used.
     // Retail: 0x06216f20
@@ -503,7 +499,7 @@ namespace AlchemyImpl
             const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
             const double doubledSize = (double)size + size;
             const volatile float size2 = (float)doubledSize;
-            // The next trig output overwrites this stored product in the original.
+            // The next trig output overwrites this stored product.
             const volatile float roundedCornerProduct = (float)(doubledSize * TRIANGLE_CORNER_SCALE);
             const float angle = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);

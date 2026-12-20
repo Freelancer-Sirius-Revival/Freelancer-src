@@ -326,7 +326,7 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
     float sortDepth = 0.0f;
     if ((flags & MATERIAL_SUBMIT_COMPUTE_DEPTH) != 0)
     {
-        // Retail captures both pointers before the lazy math-engine creation.
+        // Both pointers are captured before the lazy math-engine creation.
         const Transform* view = context->View;
         const Vector* translation = &context->World->translation;
         static CI3DMathEngine* s_BatchedMathEngine = nullptr;
@@ -335,7 +335,7 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
         MathEngineCached(s_BatchedMathEngine)->TransformXform(transformed, *view, *translation);
         sortDepth = -transformed.z;
     }
-    // Retail re-reads m_Batcher and m_Inner after the math call.
+    // m_Batcher and m_Inner are re-read after the math call.
     return m_Batcher->Submit(m_Inner, context, primType, start, count, ibStart, indexSpan,
                              sortDepth, flags);
 }

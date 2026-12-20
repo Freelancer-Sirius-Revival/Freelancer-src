@@ -5,7 +5,7 @@
 // callbacks (player created or destroyed, data received) and queues them; DispatchMsgs hands
 // them to the server. The per-client state is a CDPClientProxy (DPClientProxy.cpp).
 //
-// Not in the original: the limits on connections that have not logged in yet
+// Added by the decomp: the limits on connections that have not logged in yet
 // (CConnectionSettings, CConnectionTable). The connect handler refuses a connect the limits do
 // not allow; DispatchMsgs closes the connections that run out of login time or make room, and
 // logs these events.
@@ -256,8 +256,8 @@ CDPServer::CDPServer()
     m_AppDesc.pwszSessionName = m_SessionName;
     wcscpy(m_SessionName, L"DPServer Generic");
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
-    // As in the original, the password and the password flag are cleared, both already clear,
-    // and the description is set a second time.
+    // The password and the password flag are cleared, both already clear, and the description
+    // is set a second time.
     m_AppDesc.pwszPassword = nullptr;
     m_AppDesc.dwFlags &= ~FLAG_REQUIRE_PASSWORD;
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
@@ -324,7 +324,7 @@ void CDPServer::SetMaxPlayers(int maxPlayers)
     UpdateDescription();
 }
 
-// No null check on newPassword, unbounded wcscpy into m_Password.
+// Unbounded wcscpy into m_Password.
 // Retail: 0x065c4ec0
 void CDPServer::SetPassword(const wchar_t* newPassword)
 {

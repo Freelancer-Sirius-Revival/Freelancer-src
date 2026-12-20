@@ -181,7 +181,7 @@ private:
     void ScaledFrame(unsigned char last, Vector* out);
 };
 
-// The original's size, on the 32-bit target.
+// The size on the 32-bit target.
 static_assert(sizeof(void*) != 4 || sizeof(CTypedChannel) == 0x3C, "type-8 channel 0x3C");
 
 // Live typed channels keyed by pointer, also shared by playback records.

@@ -149,9 +149,9 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                             ->FindMaterialByCRC(&query, &group->Material) < 0)
                     {
                         char message[0x2000];
-                        // The original logs "???" and an empty string here; here the message
-                        // names the material and the face group's node (the mesh keeps only the
-                        // CRC of its own name).
+                        // The message names the material and the face group's node (the mesh
+                        // keeps only the CRC of its own name). The original logs "???" and an
+                        // empty string.
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                               __FILE__, __LINE__,
                               FormatFdumpText(message, "couldnt find material %s for %s",
@@ -237,8 +237,6 @@ void FaceGroup::Construct()
     UVBoneIndex = 0xFFFFFFFF;
 }
 
-// Also the node's destructor in the original, which repeats the final release (a no-op after
-// the first).
 // Retail: 0x065f7d10
 void MappedFileNode::Close()
 {
@@ -263,7 +261,7 @@ void MappedFileNode::Close()
 namespace
 {
     // Tristrip -> triangle list. stripCount - 2 is tested unsigned, so only 0 skips and a
-    // stripCount below 2 wraps, as in the original; no pointer tests.
+    // stripCount below 2 wraps.
     // Retail: 0x065f7d70
     void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
                         int* outCount)
@@ -700,7 +698,6 @@ CMeshArchetype::CMeshArchetype(const char* name)
     m_RemapAllocator = (unsigned char)((uintptr_t)name);
 }
 
-// The original does not test the mesh or the group array for null.
 // Retail: 0x065f8b40
 int CMeshArchetype::GetIndexCount()
 {
@@ -710,7 +707,6 @@ int CMeshArchetype::GetIndexCount()
     return total;
 }
 
-// The original does not test the mesh for null.
 // Retail: 0x065f8b60
 int CMeshArchetype::GetVertexCapacity()
 {
@@ -910,11 +906,11 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
                 index += 1;
             }
 
-            // As in the original, the passes above step through the 24-byte position and normal
-            // records with a 12-byte stride, so they read the first half of the records, normals
-            // included, as points. The original stops here; here the radius is then enlarged,
-            // center unchanged, until every position lies inside, so that nothing the original
-            // draws is culled by it. A sphere that already holds every position is not touched.
+            // The passes above step through the 24-byte position and normal records with a
+            // 12-byte stride, so they read the first half of the records, normals included, as
+            // points. The radius is then enlarged, center unchanged, until every position lies
+            // inside, so that nothing drawn is culled by it; the original stops before this
+            // step. A sphere that already holds every position is not touched.
             double farthestSq = 0.0;
             for (unsigned int record = 0; record < count; ++record)
             {
@@ -981,7 +977,6 @@ namespace
             fs->AddRef();
     }
 
-    // The original does not test the slot pointer itself for null.
     // Retail: 0x065f9170
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot)
     {
@@ -1003,7 +998,6 @@ namespace
     }
 } // namespace
 
-// The original does not test the list pointer for null.
 // Retail: 0x065f9430
 void BoneVertexList::Destroy()
 {
@@ -1013,7 +1007,7 @@ void BoneVertexList::Destroy()
     CapacityEnd = nullptr;
 }
 
-// Appends one index at the vector's finish, the only way the original's insert is called.
+// Appends one index at the vector's finish.
 // Retail: 0x065f96b0
 void BoneVertexList::PushBack(unsigned short vertexIndex)
 {
@@ -1043,7 +1037,7 @@ void BoneVertexList::PushBack(unsigned short vertexIndex)
     Finish += 1;
 }
 
-// Frees the index storage. The original does not test the list pointer for null.
+// Frees the index storage.
 // Retail: 0x065f9ba0
 void VertexRemapList::Destroy()
 {

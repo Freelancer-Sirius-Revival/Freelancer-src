@@ -165,7 +165,7 @@ namespace
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_ONE, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
 
-    // One texture block, four calls in the original order.
+    // One texture block, four calls.
     // Retail: 0x06eb7120
     void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block,
                            unsigned long stage)
@@ -329,8 +329,7 @@ bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
 // Constants local to this file.
 namespace
 {
-    // The original has an identical copy of each texture-stage table for Atmosphere and for
-    // Nebula.
+    // Atmosphere and Nebula share each texture-stage table.
     const unsigned long ATMOSPHERE_NEBULA_TSS0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
@@ -945,10 +944,6 @@ void InitializeBtDetailPropertySchema()
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
 
-    // The original also writes a fourteenth descriptor, "DetailTexture V Address Mode"
-    // (Bt_flags, address V), one record past this 13-record table: over the Atmosphere schema's
-    // construction guard and its first record, which the next Atmosphere access then rebuilds.
-    // No reader sees it (GetParameterTable lists 13), so it is not written here.
 }
 
 // The one-texture records shared by the Nebula and light-map schemas.
@@ -1498,8 +1493,7 @@ Genresult DACOM_API CMaterial::LoadFromFileSystem(IFileSystem* fileSystem)
 // Helpers local to this file.
 namespace
 {
-    // Writes one property file; serves the word, float-element and byte writers of the
-    // original alike.
+    // Writes one property file; serves the word, float-element and byte writers alike.
     // Retail: 0x06eb3900
     Genresult WriteMaterialPropertyBytes(IFileSystem* fileSystem, const char* name,
                                          const void* buffer, unsigned long size)
@@ -1595,7 +1589,7 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
                                 (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
                 if (!v)
                     packed = (packed & ~3UL) | (value.Payload0 & 3UL);
-                // As in the original, U also writes the V bits.
+                // U also writes the V bits.
                 packed = (packed & ~0xCUL) | ((value.Payload0 << 2) & 0xCUL);
             }
             writeResult = WriteMaterialPropertyBytes(files, record.Name, &packed, 4);
@@ -2234,8 +2228,7 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
 namespace
 {
     // Each two-sided class has its own {-, 1, 3, 2} cull lookup indexed by D3DCULL (1..3). Word
-    // zero is never read; it holds what precedes the table in the original: the "Ec" string,
-    // the tail of another name, or a zero.
+    // zero is never read.
     const unsigned long BT_DETAIL_TWO_CULL_FLIP[4] =
         {0x00006345, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
     const unsigned long EC_ET_TWO_CULL_FLIP[4] = {0x00656d61, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};

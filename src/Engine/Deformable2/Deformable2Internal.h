@@ -101,7 +101,7 @@ struct SkinVertex
     SkinPair* Pairs;
 };
 
-// Per-bone vector of vertex indices, laid out as the original's STL vector.
+// Per-bone vector of vertex indices, laid out as an STL vector.
 struct BoneVertexList
 {
     unsigned char Allocator;    // the STL allocator byte

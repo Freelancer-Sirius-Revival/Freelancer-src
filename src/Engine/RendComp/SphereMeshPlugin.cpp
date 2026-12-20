@@ -12,7 +12,7 @@
 #include "Decomp/EngineSettings.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 
@@ -29,7 +29,7 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------------------
-// SphereMesh (retail FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
+// SphereMesh (FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
 // ---------------------------------------------------------------------------------------
 
 // Sphere archetype and material hooks.
@@ -1014,7 +1014,7 @@ public:
             visible[corner] = (dot > threshold) ? 1 : 0;
         }
 
-        // The modelview origin into a local nothing reads afterwards (as in the original).
+        // The modelview origin into a local nothing reads afterwards.
         Vector origin = {0.0f, 0.0f, 0.0f};
         Vector viewCentre;
         MathEngineCached(g_MathSphere)->TransformXform(viewCentre, pipelined, origin);
@@ -1034,7 +1034,6 @@ public:
             lock.Listing.VertexBuffer = nullptr;
 
         const float halfPi = (float)(PI_DOUBLE * 0.5);
-        // The original never writes IndexScratch (a leftover value); here it is null.
         MaterialSubmitContext context;
         context.Inst = m_InstID;
         context.World = nullptr;
@@ -1307,9 +1306,8 @@ class CSphereMeshPlugin : public CRenderPlugin
 {
 private:
     std::map<void*, CSphereAnim*> m_SphereMap;
-    // The original keeps one last-hit cache per plugin. The base cache here is typed for
-    // CTriMeshAnim, so the sphere plugin keeps its own pointer and shares
-    // m_LastHit / m_LastHitKey / m_LookupCount / m_HitCount with the base.
+    // The base cache is typed for CTriMeshAnim, so the sphere plugin keeps its own pointer and
+    // shares m_LastHit / m_LastHitKey / m_LookupCount / m_HitCount with the base.
     CSphereAnim* m_LastHitSphere;
 
 public:
@@ -1346,9 +1344,9 @@ public:
         return (anim->QueryInterface(iid, out) >= 0) ? 0 : -1;
     }
 
-    // At refcount 0 the original only erases the map nodes and frees the plugin; the instances
-    // in the map are not released or freed, and nothing is reported. m_SphereMap's own
-    // destructor does exactly the node part.
+    // At refcount 0 only the map nodes are erased and the plugin freed; the instances in the
+    // map are not released or freed, and nothing is reported. m_SphereMap's own destructor does
+    // exactly the node part.
     ~CSphereMeshPlugin()
     {
     }
@@ -1359,7 +1357,7 @@ public:
         if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
-        // A failed Init returns without freeing the instance; as in the original, it leaks.
+        // A failed Init returns without freeing the instance, which leaks.
         CSphereAnim* anim = new (std::nothrow) CSphereAnim();
         if (anim == nullptr)
             return 0;
@@ -1371,8 +1369,7 @@ public:
         if (0.0f <= sphere->Radius)
             extent = sphere->Scale * sphere->Radius;
         g_Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
-        // A non-multi insert; the returned iterator is never end(), so the original's == end
-        // branch (Reset on the instance, return 0) cannot run. An instID already mapped (a
+        // A non-multi insert; the returned iterator is never end(). An instID already mapped (a
         // model whose LOD levels name the sphere plugin twice) keeps its old node, and the new
         // instance is freed.
         std::pair<std::map<void*, CSphereAnim*>::iterator, bool> inserted =
@@ -1412,8 +1409,7 @@ public:
         return -1;
     }
 
-    // Deletes the archetype; there is no reference count. The original leaves the result
-    // unset; here it is 0.
+    // Deletes the archetype; there is no reference count. Returns 0.
     // Retail: 0x06c29b90
     int DACOM_API DestroyHandle(void* handle) override
     {

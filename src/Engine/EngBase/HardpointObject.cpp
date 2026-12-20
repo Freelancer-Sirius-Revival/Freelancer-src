@@ -56,7 +56,6 @@ void CHardpointObject::Destroy()
 }
 
 // Queries IEngine through the object's QueryInterface, which goes to the controlling unknown.
-// The original calls it through the IEngineComponent facet, after a null test of that facet.
 // Retail: 0x06625e00
 int DACOM_API CHardpointObject::Initialize()
 {
@@ -90,7 +89,7 @@ namespace
         fs->CloseFile((unsigned long)fileHandle);
     }
 
-    // The map key: the archetype handle as a signed int, as in the original.
+    // The map key: the archetype handle as a signed int.
     long HardpointKeyOf(ArchetypeHandle* handle)
     {
         return (long)((intptr_t)handle);
@@ -455,8 +454,8 @@ int DACOM_API CHardpointObject::QueryInstance(InstanceIndex instance, const char
     return -1;
 }
 
-// Empty, like Notify and UpdateInstance. The original leaves the result unset; here it is
-// GR_GENERIC. Notify shares this address with many other empty methods.
+// Empty, like Notify and UpdateInstance; returns GR_GENERIC. Notify shares this address with
+// many other empty methods.
 // Retail: 0x06612160
 int DACOM_API CHardpointObject::DestroyInstance(InstanceIndex instance)
 {

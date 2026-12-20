@@ -1,8 +1,7 @@
 // Implementation of CImeUiFont: creating the GDI font from a LOGFONT, measuring text, and drawing
 // through the owning input box.
 //
-// IMEUI_GetTextExtent picks the wide or the multi-byte GDI call by Windows platform, as retail
-// does.
+// IMEUI_GetTextExtent picks the wide or the multi-byte GDI call by Windows platform.
 //
 // Retail: imeui.dll, class CImeUiFont.
 
@@ -22,7 +21,7 @@ BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size)
         checked = true;
         OSVERSIONINFOW version;
         version.dwOSVersionInfoSize = sizeof(version);
-        #pragma warning(suppress: 4996) // Retail platform branch uses GetVersionExW.
+        #pragma warning(suppress: 4996) // The platform branch uses GetVersionExW.
         GetVersionExW(&version);
         windowsNt = version.dwPlatformId == VER_PLATFORM_WIN32_NT;
     }
@@ -47,7 +46,7 @@ CImeUiFont::CImeUiFont(IMEInputBox* owner)
     memset(&m_LogFont, 0, sizeof(m_LogFont));
 }
 
-// DeleteObject is called for the DC too, as in the original.
+// DeleteObject is called for the DC too.
 // Retail: 0x06712440
 CImeUiFont::~CImeUiFont()
 {
@@ -59,7 +58,7 @@ CImeUiFont::~CImeUiFont()
         DeleteObject(m_DeviceContext);
 }
 
-// The old DC goes to DeleteObject as well, as in the original.
+// The old DC goes to DeleteObject as well.
 void CImeUiFont::UpdateFont()
 {
     if (!m_Dirty)

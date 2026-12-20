@@ -398,10 +398,10 @@ namespace
                     value = std::strtoul(s_BatcherProfileValue, nullptr, 16);
                 else
                 {
-                    // Retail calls strspn("0123456789+-") but ignores its result.
+                    // strspn("0123456789+-") is called and its result ignored.
                     std::strspn(s_BatcherProfileValue, "0123456789+-");
-                    // MsvcrtAtoi wraps out-of-range values mod 2^32 like the original runtime;
-                    // the UCRT atoi saturates.
+                    // MsvcrtAtoi wraps out-of-range values mod 2^32 like MSVCRT.DLL; the UCRT
+                    // atoi saturates.
                     value = (unsigned long)MsvcrtAtoi(s_BatcherProfileValue);
                 }
             }
@@ -561,7 +561,7 @@ namespace
     // Retail: 0x06eca3a0
     void WarnMalformedBatchSort()
     {
-        // The typo is in the original message.
+        // The message text has the typo.
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
             __FILE__, __LINE__, "MaterialBatcher: sort statte not well implemented, contact stravis\n");
     }
@@ -615,7 +615,7 @@ void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* 
             triangle.PositionIndices[corner] = remap != nullptr ?
                 remap[triangle.Indices[corner]] : triangle.Indices[corner];
         }
-        // Retail triangle path uses packed float3 positions regardless of stride.
+        // The triangle path uses packed float3 positions regardless of stride.
         double depth = ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[1] * 3);
         depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[2] * 3);
         depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[0] * 3);
@@ -770,9 +770,9 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
     m_BinOrder[0] = (unsigned long)-1;
     m_BinOrder[1] = (unsigned long)-1;
 
-    // As in the original, every candidate is compared with the key of the bin just set
-    // (m_Bins[index]), and an insert moves m_BinOrder[slot + 1] down into the slot named by
-    // the entry it displaces without counting the inserted bin.
+    // Every candidate is compared with the key of the bin just set (m_Bins[index]), and an
+    // insert moves m_BinOrder[slot + 1] down into the slot named by the entry it displaces
+    // without counting the inserted bin.
     unsigned long count = 0;
     for (unsigned long candidate = 0; candidate < 2; ++candidate)
     {
@@ -809,7 +809,7 @@ Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned cha
     FlushOne(target, clear);
     if (clear != 0)
     {
-        // Retail re-reads the bin after the callbacks.
+        // The bin is re-read after the callbacks.
         m_Bins[index]->RecordCount = 0;
         ClearBin(m_Bins[index].get());
     }
@@ -845,7 +845,6 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
                                               unsigned long ibStart, unsigned long indexSpan,
                                               float sortDepth, unsigned long flags)
 {
-    // m_SelectedBin, material and context are not tested for null.
     if (m_SelectedBin->OrderKey < 0)
     {
         IBatchedMaterial* batched = nullptr;
@@ -885,7 +884,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     MathEngineCached(s_BatchMathEngine)->MulTransform(combined, *view, *world);
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
-    // Retail re-reads World/View after the math call.
+    // World/View are re-read after the math call.
     record.World = *context->World;
     record.View = *context->View;
     if ((queuedFlags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)

@@ -16,7 +16,7 @@
 
 namespace AlchemyImpl
 {
-    // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+    // The compare raises INVALID for quiet NaNs and still treats unordered as
     // unequal. Plain != compiles to a quiet compare, so keep ordered relational comparisons.
     // Release /O2 reverses constant/field operands and x87 condition flags without this scope.
 #pragma optimize("", off)
@@ -673,7 +673,7 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // Perp's builder; the dust builder of the original builds the same set.
+    // Perp's builder.
     // Retail: 0x062323a0
     void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -685,9 +685,9 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // The rect list, then a fresh CFXAnimatedTransform stored with an AddRef. The original
-    // keeps the construction reference (no Release), so the count ends at 2 and one is never
-    // released; here it is released once after the store, as the beam builder does.
+    // The rect list, then a fresh CFXAnimatedTransform stored with an AddRef and released
+    // once after the store, as the beam builder does. The original never releases the
+    // construction reference.
     // Retail: 0x0622b3e0
     void BuildOrientedDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
@@ -699,8 +699,8 @@ namespace AlchemyImpl
         transform->Release();
     }
 
-    // Unlike the original's oriented builder, the transform is released once after the
-    // store, so the descriptor holds the only reference.
+    // The transform is released once after the store, so the descriptor holds the only
+    // reference.
     // Retail: 0x06204670
     void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {

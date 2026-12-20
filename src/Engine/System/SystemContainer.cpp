@@ -260,9 +260,9 @@ Genresult DACOM_API CSystemContainer::Initialize()
     return result;
 }
 
-// Shuts down every child with a system facet. As in the original, the result is the last
-// child's answer; when the last child has no facet it is that null pointer (GR_OK), and with
-// no children it is the container's own pointer value.
+// Shuts down every child with a system facet. The result is the last child's answer; when the
+// last child has no facet it is that null pointer (GR_OK), and with no children it is the
+// container's own pointer value.
 // Retail: 0x06f115e0
 Genresult DACOM_API CSystemContainer::Shutdown()
 {
@@ -319,8 +319,6 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                     } while (*extra == ' ' || *extra == '\t');
                 }
 
-                // The original has no null path (a null node faults), so the throwing form is
-                // used.
                 ComponentNode* node = new ComponentNode;
                 node->Inner = nullptr;
                 node->Next = nullptr;

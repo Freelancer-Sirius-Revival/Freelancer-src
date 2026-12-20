@@ -392,7 +392,7 @@ void __cdecl Shutdown()
     }
 }
 
-// The original always selects DirectShow regardless of the argument.
+// Always selects DirectShow regardless of the argument.
 void __cdecl SetApproach(Approach)
 {
     g_StateFlag = APPROACH_STANDARD;

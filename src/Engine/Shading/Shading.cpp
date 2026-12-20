@@ -1,6 +1,6 @@
 // DllMain and component registration of the Shading module: the texture library, material
 // library, material batcher, material animation and batched material services, and the sixteen
-// material classes under their registered names, in retail registration order.
+// material classes under their registered names.
 //
 // Retail: Shading.dll.
 
@@ -275,11 +275,10 @@ namespace
         return RegisterComponent<CMaterialFactory<MaterialType>>(name);
     }
 
-    // Activate the global records between registrations in the order used by the original.
+    // Activate the global records between registrations.
     // Retail: 0x06ecf440
     void RegisterMaterialComponents()
     {
-        // In the original registration order.
         RegisterComponent<CMaterialLibraryFactory>("MaterialLibrary");
         RegisterComponent<CMaterialBatcherFactory>("MaterialBatcher");
         RegisterComponent<CMaterialAnimationFactory>("MaterialAnimation");

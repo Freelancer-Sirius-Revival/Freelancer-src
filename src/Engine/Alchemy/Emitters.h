@@ -8,8 +8,7 @@
 
 #include "GenericFXObjectBase.h"
 
-// Each emitter is one CGenericFXObjectBase-derived class; the original splits it into an
-// outer interface object and an embedded node object.
+// Each emitter is one CGenericFXObjectBase-derived class.
 //
 // Per frame: CAlchemy::UpdateNodes calls IGenericFx::UpdateNode on every node. For an
 // emitter that is the per-type update: evaluate the shape properties at (outer time,

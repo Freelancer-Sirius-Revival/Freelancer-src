@@ -468,7 +468,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 &desc, (void**)&childFs);
             if (result >= 0)
             {
-                // ParseMaKeys always succeeds in retail, including missing key files.
+                // ParseMaKeys always succeeds, including for missing key files.
                 ParseMaKeys(childFs, data->KeyBlock());
                 if (group == nullptr)
                     group = new MatAnimLoadGroup();
@@ -486,7 +486,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 childFs->Release();
         } while (fileSystem->FindNext((unsigned long)find, &findData) != 0);
     }
-    // Retail calls OpenNode("..") after enumeration; there is no FindClose call.
+    // OpenNode("..") after enumeration; there is no FindClose call.
     fs->OpenNode("..");
     return group;
 }
@@ -542,7 +542,7 @@ Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*unused*/, 
     if (mapIndex == m_CRCMap.size())
         return GR_GENERIC;
     CImaInstance* inst = new CImaInstance();
-    // Reload map payload after construction, as retail does after linking the instance.
+    // Reload the map payload after construction.
     inst->AttachData(m_CRCMap[mapIndex].Data);
     *outInstance = inst;
     return GR_OK;

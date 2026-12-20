@@ -268,7 +268,6 @@ int __stdcall RngStir(RngState* state, const void* data, unsigned int length)
     return 1;
 }
 
-// The original writes the disposition into the key slot; here it goes to a local.
 // Retail: 0x06ace9f8
 int __stdcall RngOpenKey(unsigned int access, void** key)
 {
@@ -493,7 +492,7 @@ int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsig
     return 1;
 }
 
-// Always returns 0, as in the original. CollectEntropy passes a buffer and a count of 0x40.
+// Always returns 0.
 // Retail: 0x06aced89
 int __stdcall RngTryReadBlock(void*, unsigned int*)
 {

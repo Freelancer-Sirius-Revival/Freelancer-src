@@ -24,7 +24,7 @@
 #include <new>
 #include <utility>
 
-// The archetype map. Every lookup in the original is lower_bound plus a key compare, i.e. find.
+// The archetype map.
 typedef std::map<int, FLODSet> ArchetypeMap;
 
 // Helpers local to this file.
@@ -154,8 +154,7 @@ public:
 };
 
 // Drop both arrays, then CurrentLOD = 0 and LODCount = count; a non-zero count gets count
-// entries seeded {-1, 0} and count + 1 switch floats. The original leaves the switch floats
-// uninitialised; here the vector zero-fills them.
+// entries seeded {-1, 0} and count + 1 switch floats, which the vector zero-fills.
 // Retail: 0x06c31f30
 void FLODSet::Resize(int count)
 {
@@ -329,8 +328,7 @@ unsigned long DACOM_API CRenderManager::CInner::Release()
     return 0;
 }
 
-// Release every plugin (no null test), then unlink and free every node, counting down.
-// Callers: the destructor and a reload in LoadPlugins.
+// Release every plugin, then unlink and free every node, counting down.
 // Retail: 0x06c33bf0
 int CRenderManager::UnloadPlugins()
 {
@@ -363,7 +361,7 @@ int CRenderManager::LoadPlugins()
     IProfileParser* parser = nullptr;
     if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
     {
-        // The retail message ends in "\n" (unlike the section-not-found one below).
+        // The message ends in "\n" (unlike the section-not-found one below).
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
         ReleaseIf(parser);
@@ -526,9 +524,8 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
             failed = true;
             break;
         }
-        // Every plugin is asked and the last claim is kept. The original leaks the earlier
-        // handles; here the handle a later claim replaces is destroyed. WalkPlugins stops at the
-        // first.
+        // Every plugin is asked and the last claim is kept; the handle a later claim replaces
+        // is destroyed. WalkPlugins stops at the first.
         for (PluginNode* walk = m_PluginSentinel.Next; walk != &m_PluginSentinel; walk = walk->Next)
         {
             const int claimed = walk->Plugin->Claim(level);
@@ -634,7 +631,7 @@ int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, Ar
     return 0;
 }
 
-// The original returns whatever the map erase left behind; here it is 0.
+// Returns 0.
 // Retail: 0x06c327a0
 int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex archetype)
 {

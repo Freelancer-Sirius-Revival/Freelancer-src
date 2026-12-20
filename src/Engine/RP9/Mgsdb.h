@@ -2,7 +2,7 @@
 // database that tunes the renderer to an adapter, driver, OS and machine (flconfigdatabase.txt).
 //
 // The adapter identifier and caps keep their D3D8 shape (Rp9D3d8Types.h), so the database sees
-// the same fields as in retail. MgsdbDatabase is the match object.
+// the D3D8 fields. MgsdbDatabase is the match object.
 //
 // Retail: rp8.dll, the MGSDB code.
 
@@ -107,7 +107,7 @@ private:
     unsigned long ReadGUIDWordSwapped();
     bool Match(const char* keyword) const;
     const char* EvaluateIf();
-    // The parts of EvaluateIf, which retail has in one function.
+    // The parts of EvaluateIf.
     bool ReadIfKey(unsigned long* current, int* kind);
     bool ReadIfOperator(unsigned long* op);
     const char* CompareGuid(unsigned long op);

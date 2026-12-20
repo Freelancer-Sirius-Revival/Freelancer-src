@@ -585,8 +585,7 @@ struct FlmMaterialParamDesc
     unsigned long Type2;
     unsigned long Value2[4];
 
-    // The constructor body: only the first payload word of each typed block is cleared. Called
-    // where the original constructs the entry.
+    // The constructor body: only the first payload word of each typed block is cleared.
     FlmMaterialParamDesc* Construct();
     void Set(int type, unsigned long flags, const char* tag, const char* nameText,
              const char* metadataText, const void* currentValue, const void* minimumValue,

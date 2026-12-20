@@ -47,7 +47,7 @@ namespace
 } // namespace
 
 // CEngineObject holds a real std::map (the instance-root map), so only the facet offset is
-// asserted; the retail byte layout is documented on the struct.
+// asserted.
 struct CEngineObject::LayoutCheck
 {
     static_assert(offsetof(CEngineObject, m_SearchPath) == 0x04, "Engine.SearchPath");
@@ -102,7 +102,7 @@ namespace
     EngBaseFreeList s_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};
 
     // A pool block, then Init. A null allocation yields null, which the callers dereference
-    // with no failure branch, as in the original.
+    // with no failure branch.
     EngineInstance* AllocEngineInstance(ArchetypeHandle* handle)
     {
         EngineInstance* instance = static_cast<EngineInstance*>(s_InstancePool.Alloc());
@@ -512,7 +512,7 @@ unsigned long DACOM_API CInstanceTransform::GetInstanceFlags(long inst) const
 // Helpers local to this file.
 namespace
 {
-    // The list sentinel Construct builds for both component lists. No null test.
+    // The list sentinel Construct builds for both component lists.
     EngineChildNode* CreateListSentinel()
     {
         EngineChildNode* sentinel =
@@ -547,7 +547,7 @@ namespace
     EngBaseFreeList s_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0};
 } // namespace
 
-// In retail order (including the repeated erase of the engine-component list).
+// The engine-component list is erased twice.
 // Retail: 0x0661f750
 void CEngineObject::Destruct()
 {
@@ -850,8 +850,7 @@ void CEngineObject::ReplaceSearchPath(IDAComponent* newPath)
         newPath->AddRef();
 }
 
-// The original returns whatever the last AddRef / Release left (or the old pointer); here the
-// result is 0.
+// Returns 0.
 // Retail: 0x0661fee0
 Genresult DACOM_API CEngineObject::SetFilesystem(IDAComponent* newPath)
 {
@@ -891,7 +890,7 @@ Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
 // Helpers local to this file.
 namespace
 {
-    // Only these two forms count, as in the original.
+    // Only these two forms count.
     bool IsAbsoluteFilePath(const char* path)
     {
         if (path[1] == ':')
@@ -1207,8 +1206,8 @@ namespace
                 {
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "Engine: unknown joint type, probably random garbage");
-                    // The original goes on with RecordSize 0 and divides the file size by it;
-                    // here the file is skipped after the warning.
+                    // The file is skipped after the warning. The original goes on with
+                    // RecordSize 0 and divides the file size by it.
                     fs->CloseFile((unsigned long)file);
                     continue;
                 }
@@ -1341,7 +1340,7 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
     return (ArchetypeIndex)newHandle;
 }
 
-// The original leaves the result unset for an invalid handle; here it is 0.
+// An invalid handle returns 0.
 // Retail: 0x066213b0
 unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex inHandle)
 {
@@ -1390,7 +1389,7 @@ ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey* inName)
     return (ArchetypeIndex)handle;
 }
 
-// QueryArchetype on every engine component; the first result >= 0 wins. Out is not tested.
+// QueryArchetype on every engine component; the first result >= 0 wins.
 // Retail: 0x06621560
 Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype,
                                                          const char* iid, void** out)
@@ -1497,7 +1496,6 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
     return GR_OK;
 }
 
-// No null test on Out.
 // Retail: 0x06621850
 NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex inHandle)
 {
@@ -1530,8 +1528,8 @@ namespace
     void CopyTransformState(IEngineInstance* dest, IEngineInstance* source,
                             EngineInstance* instance)
     {
-        // Always through the interface on both sides. No tests. The original leaves the two
-        // locals of the centered radius pair uninitialised; here they start at zero.
+        // Always through the interface on both sides. The two locals of the centered radius
+        // pair start at zero.
         dest->SetTransform((long)instance, source->GetTransform((long)instance));
         float radius = 0.0f;
         Vector center = {0.0f, 0.0f, 0.0f};
@@ -1578,7 +1576,7 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance
     return GR_OK;
 }
 
-// Only INVALID_INSTANCE is tested. The original returns Out; here the result is 0.
+// Only INVALID_INSTANCE is tested. Returns 0.
 // Retail: 0x066219b0
 Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inInstance, IEngineInstance** inOut)
 {
@@ -1589,8 +1587,7 @@ Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inIn
     return GR_OK;
 }
 
-// QueryInstance on every engine component. Out is not tested; only INVALID_INSTANCE is
-// rejected.
+// QueryInstance on every engine component. Only INVALID_INSTANCE is rejected.
 // Retail: 0x066219d0
 Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const char* iid, void** out)
 {
@@ -1608,7 +1605,7 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const
     return (Genresult)(-1);
 }
 
-// The original returns the instance argument; here the result is 0.
+// Returns 0.
 // Retail: 0x06621a40
 Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance, void* value)
 {
@@ -1627,7 +1624,7 @@ void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex inInstance)
     return instance->UserData;
 }
 
-// SetExtentAndInvalidate. The original returns what the callee left; here the result is 0.
+// SetExtentAndInvalidate. Returns 0.
 // Retail: 0x06621a80
 Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex inInstance, unsigned long flags, float extent,
                                                       const Vector* center)
@@ -1930,8 +1927,7 @@ unsigned long DACOM_API CEngineObject::RejectOperation(void* a, void* b)
 // Helpers local to this file.
 namespace
 {
-    // The instance-root map key: the instance pointer as a signed int, compared signed as in the
-    // original.
+    // The instance-root map key: the instance pointer as a signed int, compared signed.
     long EngineInstanceKey(EngineInstance* instance)
     {
         return (long)((intptr_t)instance);
@@ -2335,8 +2331,7 @@ namespace
     }
 } // namespace
 
-// The map insert with the pair {Instance, Instance} and the cache update every caller does
-// after it.
+// The map insert with the pair {Instance, Instance}, then the cache update.
 void CEngineObject::InsertRootInstance(EngineInstance* instance)
 {
     EngineInstanceMap::iterator it =
@@ -2349,7 +2344,7 @@ void CEngineObject::InsertRootInstance(EngineInstance* instance)
     }
 }
 
-// The erase with the cache reset that every caller makes.
+// The erase, then the cache reset.
 void CEngineObject::EraseRootInstance(EngineInstance* instance)
 {
     const long key = EngineInstanceKey(instance);
@@ -2659,8 +2654,7 @@ void EngBaseFreeList::Drain()
     FreeHead = nullptr;
 }
 
-// Empty. The original leaves the result unset; here it is GR_GENERIC. NoOp43 and the
-// hardpoint's UpdateInstance share the address.
+// Empty; returns GR_GENERIC. NoOp43 and the hardpoint's UpdateInstance share the address.
 // Retail: 0x06626ce0
 Genresult DACOM_API CEngineObject::NoOp41(void* a, void* b)
 {

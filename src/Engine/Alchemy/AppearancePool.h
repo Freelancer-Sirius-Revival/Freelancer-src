@@ -51,10 +51,9 @@ namespace AlchemyImpl
         void* AllocItem();
         // Gives the item's node back to the free chain.
         void FreeItem(void* item);
-        // Frees the item and node buffers and zeroes the pool (the
-        // original also unlinks every node first; see the definition).
+        // Frees the item and node buffers and zeroes the pool.
         void Free();
-        // The counters and chain heads zeroed (inline in retail).
+        // The counters and chain heads zeroed.
         void ResetLists();
     };
 
@@ -186,6 +185,6 @@ namespace AlchemyImpl
     void ApplyAlchemyINIAndPools(ICOManager* manager);
 
     // liveItemsOnly: apply only to items with Age < Duration (the particle appearance's
-    // walk); every other copy in the original applies to every listed item.
+    // walk); otherwise to every listed item.
     void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly);
 }

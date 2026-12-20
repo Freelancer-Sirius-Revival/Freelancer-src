@@ -247,9 +247,8 @@ void UnregisterAnimHandle(unsigned long key);
 
 // The IEngine the Animation component queries in CAnimationObject::Initialize.
 extern CEngineObject* g_AnimEngine;
-// Create-on-first-use over Create3DMathEngine. The original caches it per call site; here one
-// cache serves every site except EngineInstance::ComposeWorld and the joint helpers, which have
-// their own.
+// Create-on-first-use over Create3DMathEngine. One cache serves every site except
+// EngineInstance::ComposeWorld and the joint helpers, which have their own.
 CI3DMathEngine* Acquire3DMathEngine();
 
 void MixerFreeNode(CMixerNode* node);

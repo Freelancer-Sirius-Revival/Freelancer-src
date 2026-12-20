@@ -28,10 +28,9 @@ namespace AlchemyImpl
     // "FxNodePropertySet" one). GetPropertySet hands the set out AddRef'd, and the .ale
     // reader / writer call the protocol through it.
     //
-    // The original splits each set into an outer COM object and an inner set; here there
-    // is one C++ object per set (CFXNodePropertySet and its derived classes, one per
-    // original set class): the interface is its IFxNodePropertySet base, the inner bodies
-    // are its virtual overrides, the data its members.
+    // Each set is one C++ object (CFXNodePropertySet and its derived classes): the interface
+    // is its IFxNodePropertySet base, the bodies are its virtual overrides, the data its
+    // members.
 
     // The kind of a node property (NodePropertyRow::Kind), which is also the type word of a
     // property in an ALE node-library stream (ReadNodeLibProperties, WriteNodeLibProperties):
@@ -216,7 +215,7 @@ namespace AlchemyImpl
     // FxNode's own set: created by CFXNode::CreatePropertySet and by the
     // "FxNodePropertySet" factory. Its bodies are the base set's; its QueryInterface
     // answers to "1.11_IFxNode" and "1.11_IDAComponent" -- a set that does not answer to
-    // "1.11_IFxNodePropertySet", as in the original.
+    // "1.11_IFxNodePropertySet".
     class CFXNodeOwnPropertySet final : public CFXNodePropertySet
     {
     protected:

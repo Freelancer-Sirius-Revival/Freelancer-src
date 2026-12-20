@@ -64,7 +64,7 @@ void IMEInputBox::Resize(const RECT* rect)
     UpdateAppearance();
 }
 
-// Does nothing, as in the original.
+// Does nothing.
 // Retail: 0x06711110
 void IMEInputBox::IMEShowToolbar(bool show)
 {

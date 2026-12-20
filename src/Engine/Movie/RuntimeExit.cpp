@@ -269,8 +269,7 @@ void MovieAmsgExit(int runtimeError)
 namespace
 {
     // malloc(0x80). Failure is __amsg_exit(0x18).
-    // Returns 0. The original returns the nonzero g_MovieOnexitEnd, which the UCRT would
-    // treat as a failed .CRT$XI initializer.
+    // Returns 0: the UCRT treats a nonzero result as a failed .CRT$XI initializer.
     // Retail: 0x06acf888
     int __cdecl MovieInitOnexitTable()
     {

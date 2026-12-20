@@ -37,8 +37,7 @@ namespace
         MSG_ENUM_HOSTS_RESPONSE = 4,
     };
 
-    // The live CDPClient (set by the constructor, read by GetSendQueueSize). A module global
-    // rather than a class member, since the original exports no such name.
+    // The live CDPClient (set by the constructor, read by GetSendQueueSize).
     CDPClient* s_ActiveClient = nullptr;
 } // namespace
 
@@ -202,13 +201,12 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     }
 
     m_ConnectResult = DPNSUCCESS_PENDING;
-    // The operation handle is a stack local, as in the original; m_EnumHostsHandle is the
-    // handle of the host enumeration.
+    // The operation handle is a stack local; m_EnumHostsHandle is the handle of the host
+    // enumeration.
     DPNHANDLE connectHandle = 0;
     const HRESULT hr = m_Client->Connect(&appDesc, hostAddr, deviceAddr, nullptr, nullptr, nullptr, 0,
                                         nullptr, &connectHandle, 0);
-    // The original returns false on a failed connect call without releasing the two addresses;
-    // here they are released on every path.
+    // Both addresses are released on every path.
     hostAddr->Release();
     deviceAddr->Release();
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
@@ -450,8 +448,8 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
                 break;
         }
 
-        // The original runs wcslen on the answer's session name with no null test. Here, like the
-        // IPv6 answers above, an answer without a descriptor or session name is not queued.
+        // Like the IPv6 answers above, an answer without a descriptor or session name is not
+        // queued (the original runs wcslen on a null session name).
         {
             const DPNMSG_ENUM_HOSTS_RESPONSE* const answer =
                 static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
@@ -474,9 +472,9 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         copy->pAddressDevice = nullptr;
         if (msg->pvResponseData != nullptr)
         {
-            // The original copies exactly dwResponseDataSize bytes, which CLoginMgr::OnAddHost
-            // parses with strchr and as a wide string. Here three zero bytes follow the copy,
-            // enough to end both parses inside it at any alignment; the size stays the same.
+            // CLoginMgr::OnAddHost parses the copy with strchr and as a wide string. Three zero
+            // bytes follow it, enough to end both parses inside it at any alignment; the size
+            // stays the same.
             copy->pvResponseData = malloc(msg->dwResponseDataSize + 3);
             copy->dwResponseDataSize = msg->dwResponseDataSize;
             memcpy(copy->pvResponseData, msg->pvResponseData, copy->dwResponseDataSize);
@@ -515,7 +513,6 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     }
     case DPN_MSGID_RECEIVE:
     {
-        // self->m_Client is read without a null check, as in the original.
         DPN_CONNECTION_INFO connInfo;
         connInfo.dwSize = sizeof(DPN_CONNECTION_INFO);
         self->m_Client->GetConnectionInfo(&connInfo, 0);
@@ -538,8 +535,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         else
         {
             s_PingReceiveTime = now;
-            // The original reads the first byte for an empty message too; here an empty message
-            // keeps the previous link quality.
+            // An empty message keeps the previous link quality.
             if (msg->dwReceiveDataSize != 0)
                 s_LinkQuality = msg->pReceiveData[0];
             s_PingReceiveCount++;
@@ -577,8 +573,8 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         const DWORD now = timeGetTime();
         if (now - s_PingSendTime > 999)
         {
-            // As in the original, the time is read again for the stored send time and the
-            // connected flag is tested a second time.
+            // The time is read again for the stored send time and the connected flag is tested
+            // a second time.
             s_PingSendTime = timeGetTime();
             s_PingSendCount++;
             if (m_Connected)
@@ -600,13 +596,12 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         {
         case MSG_RECEIVE:
         {
-            // Decompresses into a 0x8000-byte stack buffer, as in the original.
+            // Decompresses into a 0x8000-byte stack buffer.
             unsigned char decompressBuffer[0x8000];
             if (codec.Decompress(msg->Data, msg->Size, decompressBuffer, 0x7fff))
                 OnReceive(decompressBuffer, codec.GetLastDecompressedSize());
             else
                 OnReceive(msg->Data, msg->Size);
-            // No null check on m_Client, as in the original.
             if (msg->ReceiveBufferHandle != 0)
                 m_Client->ReturnBuffer(msg->ReceiveBufferHandle, 0);
             break;
@@ -662,5 +657,5 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
     }
     m_WorkingMsgs.Unlock();
 
-    (void)timeoutMs; // unused, as in the original
+    (void)timeoutMs; // unused
 }

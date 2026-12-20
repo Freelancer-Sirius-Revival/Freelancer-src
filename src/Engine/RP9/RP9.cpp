@@ -1,11 +1,11 @@
-// The render pipeline implementation: the Direct3D 9 translation of retail's Direct3D 8
+// The render pipeline implementation: the Direct3D 9 translation of the original Direct3D 8
 // renderer. Factory and registration, device creation and reset, adapters, caps and formats,
 // modes and frame buffers, transforms, lights, render states, drawing, gamma and DllMain. The
 // state caches are in StateCache.cpp, the texture slots in Texture.cpp, the vertex conversions
 // in VertexConvert.cpp and the vertex and index buffers in Buffers.cpp.
 //
-// Function order follows retail. Where Direct3D 9 cannot reproduce retail exactly the
-// code says "RP9-GAP:"; docs/re/rp9.md lists them with the D3D8 -> D3D9 translation table.
+// Where Direct3D 9 cannot reproduce the original exactly the code says "RP9-GAP:";
+// docs/re/rp9.md lists them with the D3D8 -> D3D9 translation table.
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_index_buffer.h, dx8_shader_inl.h and
 // Src\RenderPipeline\RPUL\Pixel.cpp.
@@ -39,8 +39,7 @@
 // Constants local to this file.
 namespace
 {
-    // The original has one format literal per kind ("%s(%d) : WARNING:General:%s", NOTICE,
-    // ERROR); the %s-substituted kind below yields the same text.
+    // The kind (WARNING, NOTICE or ERROR) fills the third %s.
     const char FDUMP_FMT[] = "%s(%d) : %s:General:%s";
 } // namespace
 
@@ -62,7 +61,6 @@ namespace
     const unsigned long D3D8_TSS_ADDRESS_W = 25;      // D3DTSS_ADDRESSW
 
     // One property-map row: id, name, default value and enabled flag (the value starts at 0).
-    // The tables keep the original insertion order and names.
     struct Rp9PropertyInit
     {
         int ID;
@@ -295,8 +293,7 @@ namespace
     unsigned long ReadProfileNumber(ICOManager* dacom, IProfileParser* held, const char* section,
                                     const char* key, unsigned long defaultValue, unsigned long* out)
     {
-        // When out is null and the IProfileParser QI fails, the original returns this local
-        // unset; here it starts at 0.
+        // When out is null and the IProfileParser QI fails, this local is returned as 0.
         unsigned long local = 0;
         if (out == nullptr)
             out = &local;
@@ -637,7 +634,7 @@ namespace
     }
 
     // The HRESULT's symbolic name from Rp9HrToString (Image.cpp), truncated into a static
-    // 0x80-byte buffer, where the original asks D3DXGetErrorStringA for its text.
+    // 0x80-byte buffer.
     // RP9-GAP: Rp9HrToString prints unknown codes in hex where D3DX 8.1 had its own wording.
     char s_HrText[0x80];
     // Retail: 0x06d2b964
@@ -837,7 +834,6 @@ CDirectX9::~CDirectX9()
     m_FormatCatalogCap = nullptr;
 }
 
-// The same eight IIDs as the original.
 Genresult CDirectX9::QueryLocal(const char* iid, void** out)
 {
     if (out == nullptr)
@@ -887,7 +883,7 @@ unsigned long DACOM_API CDirectX9::Release()
 }
 
 // CreateInstance's last step: a non-empty desc->Value is strcpy'd into the 0x80-byte
-// m_SectionName (unbounded, as in the original), else "RenderPipeline".
+// m_SectionName (unbounded), else "RenderPipeline".
 // Retail: 0x06d01a06
 Genresult CDirectX9::ApplySectionName(const AggregatedComponentDesc* desc)
 {
@@ -926,10 +922,9 @@ Genresult CDirectX9::NeedDeviceLifetime(const char* message, const char* file, i
     return GR_GENERIC;
 }
 
-// RP9 only (no RP8 counterpart). IDirect3D8::GetAdapterIdentifier(adapter, 2 =
-// D3DENUM_NO_WHQL_LEVEL, ..): D3D9 inverted the flag, so 0 (no D3DENUM_WHQL_LEVEL) asks for the
-// same "no WHQL check". The result is converted to the D3D8 record; the HRESULT is ignored as at
-// the original's two call sites.
+// IDirect3D8::GetAdapterIdentifier(adapter, 2 = D3DENUM_NO_WHQL_LEVEL, ..): D3D9 inverted the
+// flag, so 0 (no D3DENUM_WHQL_LEVEL) asks for the same "no WHQL check". The result is converted
+// to the D3D8 record. The HRESULT is ignored.
 void CDirectX9::ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out)
 {
     D3DADAPTER_IDENTIFIER9 ident9;
@@ -992,8 +987,7 @@ void CDirectX9::EnumAdapters()
     }
 }
 
-// The video memory from DirectDraw 7, as in the original but for the rounding of a total above
-// 0xFC000000.
+// The video memory from DirectDraw 7.
 // Retail: 0x06d2b6e0
 unsigned long CDirectX9::QueryVidMem()
 {
@@ -1036,9 +1030,8 @@ unsigned long CDirectX9::QueryVidMem()
         else if (best <= 0xFC000000ul)
             best = (best + 0x3FFFFFFul) & 0xFC000000ul;  // round up to 64MB grain
         else
-            // The original rounds every total above 64 MB as above, which wraps a total above
-            // 0xFC000000 (4032 MB) to 0; here such a total gets 0xFC000000, the largest 64 MB
-            // step.
+            // A total above 0xFC000000 (4032 MB) gets 0xFC000000, the largest 64 MB step. The
+            // original's rounding wraps it to 0.
             best = 0xFC000000;
     }
     if (direct3D7 != nullptr)
@@ -1203,16 +1196,15 @@ void CDirectX9::ApplyAbilityOverrides()
     }
 }
 
-// From Startup and CreateBuffers: the 0x14 abilities from the caps, the texture-stage count
-// into pipeline-state id 6, the MGSDB database and the INI ability overrides. caps is the
-// D3D8-shaped copy of the D3D9 caps (Rp9Caps8FromCaps9), so every bit test below reads what it
-// reads in the original.
+// The 0x14 abilities from the caps, the texture-stage count into pipeline-state id 6, the MGSDB
+// database and the INI ability overrides. caps is the D3D8-shaped copy of the D3D9 caps
+// (Rp9Caps8FromCaps9), so every bit test below uses the D3D8 bit values.
 // Retail: 0x06d020ab
 void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
 {
     memset(m_Ability, 0, sizeof(m_Ability));
     m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY] = m_VidMem;
-    // The gamma caps' bit values, tested in RasterCaps as in the original (see Render/Slots.h).
+    // The gamma caps' bit values, tested in RasterCaps (see Render/Slots.h).
     m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] = (caps->RasterCaps & D3DPRASTERCAPS_ANISOTROPY) != 0;
     m_Ability[Render::DEVICE_ABILITY_CALIBRATE_GAMMA] = (caps->RasterCaps & D3DPRASTERCAPS_WFOG) != 0;
     m_Ability[Render::DEVICE_ABILITY_GEOMETRY] = ((caps->DevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT) != 0 &&
@@ -1419,8 +1411,7 @@ unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigne
                                                        unsigned int gBits, unsigned int bBits,
                                                        unsigned int alphaBits)
 {
-    // The descriptors of ids 1..8; the blue width is compared against the red one, as retail's
-    // PixelFormatFind does.
+    // The descriptors of ids 1..8; the blue width is compared against the red one.
     for (int id = 1; id <= 8; ++id)
     {
         const PixelFormatDesc* const d = PixelFormatGetDesc(id);
@@ -1515,8 +1506,7 @@ void CDirectX9::PopulateFormatCatalog()
         if (section != nullptr)
         {
             // The extra zeroed byte keeps the unconditional step past the '=' search (below)
-            // inside the array for a 0x3FF-character line without '='; the original's 0x400-byte
-            // buffer reads the next stack byte there.
+            // inside the array for a 0x3FF-character line without '='.
             char line[0x400 + 1];
             line[0x400] = '\0';
             int lineIndex = 0;
@@ -1536,7 +1526,7 @@ void CDirectX9::PopulateFormatCatalog()
                     continue;
                 }
                 // The key is the four bytes at the token, little-endian, whatever
-                // they are (bytes past a short token are stale buffer content, as in retail).
+                // they are (bytes past a short token are stale buffer content).
                 unsigned int key = 0;
                 memcpy(&key, tokenStart, sizeof(key));
                 FormatClassNode* overrideNode = FindOrInsertFormatClass(key);
@@ -1649,7 +1639,6 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     m_Transforms.Projection.Commit(device, D3DTS_PROJECTION);
     m_Transforms.View.Commit(device, D3DTS_VIEW);
     m_Transforms.World.Commit(device, D3DTS_WORLD);
-    // The hr is not used by any caller.
     m_LightManager.Flush(device);
 }
 
@@ -1670,8 +1659,7 @@ void ReleaseIBGPU(Rp9IB* wrapper)
 // Retail: 0x06d010cf
 unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int count)
 {
-    // The /2 and /3 are signed divisions, so a negative count stays <= 0 for the
-    // callers' test.
+    // The /2 and /3 are signed divisions, so a negative count stays <= 0.
     switch (prim)
     {
     case 0:
@@ -1693,10 +1681,10 @@ unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int coun
     }
 }
 
-// The original's Get/SetPipelineState take the id unchecked (set) or with 0 <= id <= 0xE
-// (get). Ids 0..0xD are m_PipelineStates; id 0xE lands on the three ability words that follow
-// the slots, m_Ability[0..2], as in the original.
-// RP9-GAP: any other id makes RP8 touch unrelated object memory; RP9 reports "no slot".
+// Ids 0..0xD are m_PipelineStates; id 0xE lands on the three ability words that follow the
+// slots, m_Ability[0..2].
+// RP9-GAP: the original's SetPipelineState takes any id and GetPipelineState any id up to 0xE,
+// so any other id makes RP8 touch unrelated object memory; RP9 reports "no slot".
 bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
                                    unsigned long** outHasDefault, unsigned long** outOverridden)
 {
@@ -1718,7 +1706,7 @@ bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
 
 int CDirectX9::PipelineStateValue(int id)
 {
-    // Callers pass constant ids 0..0xA only.
+    // id must be below RP9_PIPELINE_STATE_COUNT.
     return (int)(m_PipelineStates[id].Value);
 }
 
@@ -1731,8 +1719,7 @@ unsigned long CDirectX9::StageCount()
 // Helpers local to this file.
 namespace
 {
-    // The lazily created 3DMathEngine. Every user creates it when it is missing and then calls
-    // through it without a null check.
+    // The lazily created 3DMathEngine. Every user creates it when it is missing.
     CI3DMathEngine* s_Rp9MathEngine = nullptr;
 
     CI3DMathEngine* Rp9MathEngine()
@@ -1741,8 +1728,7 @@ namespace
     }
 
     // Also the normalise SetLookat does three times. The squared length and sqrt stay in double
-    // (x87); the reciprocal and each component are stored as float. No zero-length check, as in
-    // the original.
+    // (x87); the reciprocal and each component are stored as float. No zero-length check.
     // Retail: 0x06d15d10
     void Rp9NormalizeInPlace(Vector& vec)
     {
@@ -1896,7 +1882,7 @@ void CDirectX9::ApplyDefaultTextureStages()
     s_StageDefaultsOwner = this;
 }
 
-// The tail of CreateBuffers, in the original order.
+// The tail of CreateBuffers.
 void CDirectX9::ApplyPostDeviceHelpers()
 {
     ApplyDefaultRenderStates();
@@ -1947,8 +1933,8 @@ unsigned int CDirectX9::PfIndex(unsigned int format)
 // Retail: 0x06d5cbb0
 unsigned int CDirectX9::PfToD3d(unsigned int format)
 {
-    // A signed negative pf is >= 22 as unsigned, so one unsigned compare covers both of the
-    // original's range tests.
+    // A signed negative pf is >= 22 as unsigned, so one unsigned compare covers both range
+    // tests.
     if (format < 22)
         return (unsigned int)PixelFormatGetD3DFormats()[format];
     {
@@ -2007,8 +1993,8 @@ Genresult DACOM_API CDirectX9::Initialize()
                     sizeof(ABILITY_PROPERTIES) / sizeof(ABILITY_PROPERTIES[0]), true);
     FillPropertyMap(&m_RenderStateMap, RENDER_STATE_PROPERTIES,
                     sizeof(RENDER_STATE_PROPERTIES) / sizeof(RENDER_STATE_PROPERTIES[0]), true);
-    // As in the original, stage 0 is filled as the first stage and then rebuilt with the other
-    // stages, so every stage ends up COLOROP / ALPHAOP DISABLE.
+    // Stage 0 is filled as the first stage and then rebuilt with the other stages, so every
+    // stage ends up COLOROP / ALPHAOP DISABLE.
     FillStageStateMap(&m_StageStateMaps[0], true);
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
         FillStageStateMap(&m_StageStateMaps[stage], false);
@@ -2020,7 +2006,6 @@ Genresult DACOM_API CDirectX9::Initialize()
 Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 {
     ICOManager* dacom = DACOM_Acquire();
-    // The original calls Direct3DCreate8(0x78); D3D9 takes its own SDK version.
     m_D3D = Direct3DCreate9(D3D_SDK_VERSION);
     if (m_D3D == nullptr)
     {
@@ -2151,8 +2136,8 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     }
 
     m_VidMem = QueryVidMem();
-    // GetDeviceCaps(m_AdapterIndex, m_DeviceType), then ApplyDeviceCaps. The original passes
-    // its unset local on when the call fails; here it starts zeroed.
+    // GetDeviceCaps(m_AdapterIndex, m_DeviceType), then ApplyDeviceCaps. When the call fails,
+    // ApplyDeviceCaps gets zeroed caps.
     D3DCAPS9 caps9;
     memset(&caps9, 0, sizeof(caps9));
     m_D3D->GetDeviceCaps(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), &caps9);
@@ -2254,8 +2239,8 @@ Genresult DACOM_API CDirectX9::QueryDeviceAbility(unsigned int index, unsigned l
         return ready;
     if (index > RP9_ABILITY_COUNT || out == nullptr)
         return GR_INVALID_PARMS;
-    // The ability array is 0x14 words; as in the original, index 0x14 reads the Cached value
-    // of render-state entry 0, the word that follows the array there.
+    // The ability array is 0x14 words. Index 0x14 reads the Cached value of render-state
+    // entry 0.
     if (index < RP9_ABILITY_COUNT)
         *out = m_Ability[index];
     else
@@ -2312,9 +2297,7 @@ Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* 
     UINT index = 0;
     for (; index < count; ++index)
     {
-        // The enumeration result is ignored, as in the original; the local starts zeroed here
-        // (the original leaves it unset, which only matters when D3D8 fails, and it does not
-        // for an index below the count).
+        // The enumeration result is ignored. The local starts zeroed.
         D3DDISPLAYMODE display;
         memset(&display, 0, sizeof(display));
         EnumAdapterMode(m_AdapterIndex, index, &display);
@@ -2725,15 +2708,13 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
         dest = &destRect;
         presentHwnd = m_WindowOverride;
     }
-    // The original's no-override branch also fills two rects from the mode size but passes
-    // NULL for both rect pointers; those rects are never read, so they are not kept.
     // A window has no device gamma ramp: the picture goes through the ramp here.
     if (m_Mode.Fullscreen == 0)
         m_WindowGamma.Apply(m_Device);
     HRESULT hr = m_Device->Present(src, dest, presentHwnd, nullptr);
     // D3DERR_DEVICELOST with HANDLE_SWAPLOSS -> TestCooperativeLevel; when that also answers
-    // D3DERR_DEVICELOST (the original tests the same constant twice) -> CreateBuffers with the saved
-    // mode blob. Returns hr of whichever call ran last.
+    // D3DERR_DEVICELOST -> CreateBuffers with the saved mode blob. Returns hr of whichever call
+    // ran last.
     if (hr == D3DERR_DEVICELOST && (m_SwapFlags & SWAP_FLAG_HANDLE_SWAP_LOSS) != 0)
     {
         hr = m_Device->TestCooperativeLevel();
@@ -2806,7 +2787,7 @@ Genresult DACOM_API CDirectX9::VBMgrInit(void* /*A*/, void* /*B*/, void* /*C*/, 
 // Retail: 0x06d098f3
 Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode* outMode)
 {
-    // On success the original returns m_AdapterIndex (it has no return statement there); kept.
+    // On success returns m_AdapterIndex.
     const Genresult ready =
         NeedStartup("create_buffers() called outside of startup/shutdown", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2877,8 +2858,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
     height = area.bottom - area.top;
 
     const unsigned int d3DFormat = PfToD3d(m_BbPfIndex);
-    // Release a surface still in m_LockBufferSurf (already excluded above; kept as in the
-    // original).
+    // Release a surface still in m_LockBufferSurf (already excluded above).
     if (m_LockBufferSurf != nullptr)
     {
         m_LockBufferSurf->Release();
@@ -3067,7 +3047,6 @@ Genresult DACOM_API CDirectX9::GetDepthRange(float* outMinZ, float* outMaxZ)
         "get_depth_range() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // The out pointers are not tested.
     if (m_DepthRangeValid == 0)
     {
         const HRESULT hr = m_Device->GetViewport(&m_ViewportCache);
@@ -3165,7 +3144,7 @@ Genresult DACOM_API CDirectX9::SetView(const Transform* m12)
 // Retail: 0x06d0b939
 Genresult DACOM_API CDirectX9::GetView(Transform* out12)
 {
-    // ZFlip * stored, which undoes SetView. The message says get_modelview, as in the original.
+    // ZFlip * stored, which undoes SetView. The message says get_modelview.
     const Genresult ready =
         NeedDeviceLifetime("get_modelview() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3624,8 +3603,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsign
                                                      const void* indices, unsigned int indexCount,
                                                      unsigned long unused)
 {
-    // The seventh argument is never read, but it belongs to the interface and the Freelancer.exe
-    // callers pass it.
+    // The seventh argument is never read, but it belongs to the interface.
     (void)unused;
     const Genresult ready = NeedBuffers(
         "draw_indexed_primitive() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
@@ -3685,7 +3663,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
         return (Genresult)result;
 
     // LockRange on the scratch IB node (start 0); the Unlock result is ignored and the start
-    // index is the lock start. No null tests on the source or the locked pointer.
+    // index is the lock start.
     Rp9IB* scratch = &m_ScratchIB;
     void* lockedBits = nullptr;
     unsigned int lockOffset = 0;
@@ -3762,7 +3740,7 @@ Genresult DACOM_API CDirectX9::SetWorldN(int worldIndex, const Transform* m12)
         "set_world_n() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // Unpacked into a static matrix and sent at once. The matrix pointer is not tested.
+    // Unpacked into a static matrix and sent at once.
     static D3DMATRIX scratch;
     scratch._11 = m12->rotation.e[0][0];
     scratch._21 = m12->rotation.e[0][1];
@@ -3819,7 +3797,6 @@ Genresult DACOM_API CDirectX9::LockVertexMemory(unsigned int fvf, unsigned int c
 // Retail: 0x06d11877
 Genresult DACOM_API CDirectX9::UnlockVertexMemory(VertexMemoryLock* out)
 {
-    // out itself is not tested.
     Rp9VB* wrapper = static_cast<Rp9VB*>(out->Listing.VertexBuffer);
     if (wrapper == nullptr)
         return GR_INVALID_PARMS;
@@ -3950,7 +3927,7 @@ Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short
     return GR_OK;
 }
 
-// Registers "DirectX9" with the original's priority 0x40000000.
+// Registers "DirectX9" with priority 0x40000000.
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)

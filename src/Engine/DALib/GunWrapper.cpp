@@ -56,7 +56,7 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     IClassFactory* factory = nullptr;
     if (getClassObject(CLSID_GUN_CONNECTION, IID_CLASS_FACTORY, (void**)(&factory)) != S_OK)
         return;
-    // The factory stays unreleased when CreateInstance fails, as in the original.
+    // The factory stays unreleased when CreateInstance fails.
     if (factory->CreateInstance(nullptr, IID_GUN_CONNECTION, (void**)(&m_Connection)) != S_OK)
         return;
     factory->Release();
@@ -64,8 +64,8 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)DEFAULT_CD_KEY, 0,
                                CD_KEY_NAME) != 0)
         return;
-    // The caller's server name (not the _strdup copy). The original pushes the whole port dword;
-    // Connect reads its low 16 bits.
+    // The caller's server name (not the _strdup copy). Connect reads the low 16 bits of the
+    // port.
     m_Connection->Connect(serverNameIn, (unsigned short)portIn);
 }
 

@@ -71,8 +71,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLDustAppearance::CloneNode(IDAComponent** out)
     {
         CFLDustAppearance* const node = new (std::nothrow) CFLDustAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted; the caller reports the node as
-        // not created.
+        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
@@ -87,8 +86,8 @@ namespace AlchemyImpl
     // Retail: 0x0620fb70
     Genresult DACOM_API CFLDustAppearance::UpdateNode(float dt)
     {
-        // The original loads dt before the counter reset. A float is exact in double;
-        // this volatile copy keeps the load and the later float store apart.
+        // dt is loaded before the counter reset. A float is exact in double; this volatile
+        // copy keeps the load and the later float store apart.
         volatile double pendingDt = (double)dt;
         g_DustDrawContext.ResetPrimCounters();
         const double storedDt = pendingDt;
@@ -139,7 +138,7 @@ namespace AlchemyImpl
 
     // The basic bounds body (CFXBasicAppearance::GetBoundingSphere) with no
     // Appearance_LODCurve scale, the radius being PrimarySizeRamp alone. As in perp, the
-    // peeled tail merge evaluates the head's t, as in the original.
+    // peeled tail merge evaluates the head's t.
     // Retail: 0x0620f830
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(float* outSphere)
     {
@@ -225,8 +224,8 @@ namespace AlchemyImpl
     // (ordered) 1 - (1 - v/100)^2, v < 1200 1 - ((v - 100)/1100)^2, else or unordered 0; a
     // change of more than 20 against m_LastCameraStep fades out by 35. Streaks run from the
     // particle's previous camera position (LastViewPos, updated for every particle, drawn
-    // or not); the original has an always-off switch to the camera step instead. The tail
-    // stores m_LastCameraPos and m_LastCameraStep even when nothing was drawn.
+    // or not). The tail stores m_LastCameraPos and m_LastCameraStep even when nothing was
+    // drawn.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
 #pragma intrinsic(sqrt)
@@ -278,8 +277,7 @@ namespace AlchemyImpl
         const double length = ComputeAlchemyFpuSquareRoot(lengthSquared);
         float stepLen;
         StoreAlchemyFpuFloat(stepLen, (length));
-        // Kept unrounded in the original (the length is stored, the quotient never),
-        // hence double here.
+        // Kept unrounded (the length is stored, the quotient never), hence double.
         const double speed = length / m_LastDt;
         float fade = 0.0f;
         if (speed < FADE_NEAR)

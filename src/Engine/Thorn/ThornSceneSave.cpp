@@ -219,8 +219,8 @@ namespace
         if ((unsigned int)m_Len + length > (unsigned int)m_Cap)
             result = Flush();
 
-        // Copies through the NUL even when the flush failed; as in the original,
-        // text longer than m_Cap overruns the buffer.
+        // Copies through the NUL even when the flush failed; text longer than m_Cap overruns the
+        // buffer.
         char* destination = m_Data + (unsigned int)m_Len;
         const char* cursor = text;
         char byte;
@@ -263,7 +263,7 @@ namespace
             va_end(attempt);
             while (written < 0)
             {
-                // Resize result ignored; no retry bound, as in the original.
+                // Resize result ignored; no retry bound.
                 SetCapacity((int)((unsigned int)m_Cap * 2));
                 va_copy(attempt, args);
                 written = _vsnprintf(m_Data + (unsigned int)m_Len,
@@ -286,8 +286,7 @@ namespace
         return AppendVariadic(format, key, promoted);
     }
 
-    // One integer argument, fixed scratch buffer. The original has a second, identical copy
-    // of this function, which other save functions call.
+    // One integer argument, fixed scratch buffer.
     // Retail: 0x06f2ce00
     int ThornSaveBuf::AppendInteger(const char* format, int value)
     {
@@ -357,7 +356,6 @@ namespace
         return AppendText(temporary);
     }
 
-    // The original has the same body here as the float-array overload.
     // Retail: 0x06f2cf10
     int ThornSaveBuf::AppendVector(const char* format, const Vector* values)
     {
@@ -377,7 +375,7 @@ namespace
     }
 
     // Zero skips; any other value, NaN included, is written. The relational operators raise the
-    // invalid-operation flag for a NaN as the original's x87 compare does.
+    // invalid-operation flag for a NaN.
     bool ShouldSaveNonzeroFloat(const float* value)
     {
         return !(*value >= 0.0f && *value <= 0.0f);
@@ -385,9 +383,8 @@ namespace
 
     int ThornSaveBuf::AppendPromotedFloatAsInteger(const char* format, const float* value)
     {
-        // As in the original, the float promoted to double goes to sprintf("%d"),
-        // which prints the double's low dword. That word is passed explicitly
-        // here to avoid variadic UB.
+        // The float promoted to double goes to sprintf("%d"), which prints the double's low
+        // dword. That word is passed explicitly here to avoid variadic UB.
         const double promotedValue = (double)(*value);
         int integerWord;
         static_assert(sizeof(promotedValue) == 8 && sizeof(integerWord) == 4,
@@ -405,9 +402,9 @@ namespace
         double payload;
         std::memcpy(&payload, words, sizeof(payload));
         char temporary[512];
-        // As in the original, "%.6f" reads a double made of integerWord and the next
-        // pushed argument. The va_list points at the bytes directly, since
-        // passing a double by value would add an x87 load/store.
+        // "%.6f" reads a double made of integerWord and the next pushed argument. The va_list
+        // points at the bytes directly, since passing a double by value would add an x87
+        // load/store.
         va_list args = reinterpret_cast<va_list>(&payload);
         std::vsprintf(temporary, "%.6f", args);
         va_end(args);
@@ -460,7 +457,6 @@ namespace
     {
         if (source == nullptr)
             return nullptr;
-        // Decomp-only guard; the one caller passes a 1024-byte stack buffer.
         if (destination == nullptr || capacity <= 0)
             return nullptr;
 
@@ -764,8 +760,7 @@ namespace
     int ThornSaveBuf::SaveMatrixValues(const char* format, const Matrix* orientation)
     {
         char temporary[512];
-        // Read order is the original's: two doubles, then seven float stores before
-        // promotion.
+        // Read order: two doubles, then seven float stores before promotion.
         const double m22 = (double)orientation->e[2][2];
         const double m12 = (double)orientation->e[1][2];
         const volatile float m02 = orientation->e[0][2];
@@ -1040,8 +1035,8 @@ namespace
         buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
             : packet->TargetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
         buf->AppendLiteral(", spatialprops = {");
-        // As in the original, only the position branch sets the comma flag, so
-        // orient followed by axisrot without pos gets no separating comma.
+        // Only the position branch sets the comma flag, so orient followed by axisrot without
+        // pos gets no separating comma.
         const bool wrotePosition = (packet->Mask & THORN_SPATIAL_BIT_POS) != 0;
         if (wrotePosition)
         {
@@ -1057,8 +1052,8 @@ namespace
                 buf->AppendLiteral(", ");
             if ((descriptor->Flags & THORN_FLAG_QUAT_ORIENT) != 0)
             {
-                // As in the original, converts to a matrix and prints its
-                // first four values (column order) as q_orient.
+                // Converts to a matrix and prints its first four values (column order) as
+                // q_orient.
                 CI3DMathEngine* const math = MathEngineCached(s_SpatialWriterMathEngine);
                 Quaternion quat;
                 // Raw W/X/Y/Z, read after the lazy acquire.
@@ -1389,7 +1384,7 @@ namespace
                 buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
         }
 
-        // Two separate appends, as in the original.
+        // Two separate appends.
         buf->AppendLiteral("}");
         buf->AppendLiteral("}");
     }

@@ -77,9 +77,8 @@ namespace
 
     void MergeEvaluationLists(ParamEvaluationList& destination, ParamEvaluationList& source)
     {
-        // Only a strictly lesser source element moves before the current destination element,
-        // as in all of the original's merges. Never std::list::sort: NaNs make the order
-        // dependent on the exact merge schedule.
+        // Only a strictly lesser source element moves before the current destination element.
+        // Never std::list::sort: NaNs make the order dependent on the exact merge schedule.
         if (&destination == &source)
             return;
         ParamEvaluationList::iterator into = destination.begin();
@@ -107,8 +106,7 @@ namespace
     void SortEvaluationList(ParamEvaluationList& values)
     {
         // The carry list is constructed before all sixteen buckets. The saturation branch merges
-        // into bucket 15 without extending fill; the final descending loop visits fill-1..0, as
-        // in the original.
+        // into bucket 15 without extending fill; the final descending loop visits fill-1..0.
         if (values.size() < 2)
             return;
         ParamEvaluationList carry;
@@ -581,8 +579,7 @@ namespace
             m_KnotCapacity = 0;
         }
 
-        // The original has one identical QueryInterface per curve class, each walking a
-        // one-entry IID table; this one method stands for all of them.
+        // One QueryInterface for every curve type, walking a one-entry IID table.
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             // The table compares bytes exactly, including case.
@@ -677,8 +674,7 @@ namespace
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
                 return 0;
-            // Sequential raw reads, one field at a time, so an output that aliases a later
-            // field reads as in the original.
+            // Sequential raw reads, one field at a time (an output may alias a later field).
             BitCopy(*outTime, key->t);
             BitCopy(*outValue, key->Value);
             BitCopy(*outTangentIn, key->TangentIn);
@@ -721,14 +717,13 @@ namespace
 
             const int returnedID = m_NextID;
             ParamKey* record = new ParamKey;
-            // Raw word copies, as in the original.
+            // Raw word copies.
             BitCopy(record->t, time);
             BitCopy(record->Value, value);
             BitCopy(record->TangentIn, tangentIn);
             BitCopy(record->TangentOut, tangentOut);
             record->ID = returnedID;
-            // As in the original, the payload is not freed here if a list or map allocation
-            // throws.
+            // The payload is not freed here if a list or map allocation throws.
             m_EvaluationKeys.push_back(*record);
             // A wrapped collision overwrites the pointer without freeing it.
             m_KeysOwner.Items[returnedID] = record;
@@ -827,8 +822,8 @@ namespace
             {
                 const ParamKey* key = mapped->second;
                 HermiteKnot record;
-                // Packed as raw words, as in the original; the x87 loads of the tangents belong
-                // to ConstructHermiteRecord, not to this temporary record.
+                // Packed as raw words; the x87 loads of the tangents belong to
+                // ConstructHermiteRecord, not to this temporary record.
                 BitCopy(record.Value, key->Value);
                 BitCopy(record.t, key->t);
                 BitCopy(record.MIn, key->TangentIn);
@@ -843,8 +838,7 @@ namespace
 
     private:
         // Inserts one Hermite knot into the sorted contiguous array: before equal t values,
-        // growing 0→1, 1→2, then doubling, and shifting the suffix in place, as the original
-        // does.
+        // growing 0→1, 1→2, then doubling, and shifting the suffix in place.
         // Retail: 0x06f302b0
         int InsertDerivedRecord(const HermiteKnot& record)
         {
@@ -878,7 +872,7 @@ namespace
                     ConstructHermiteRecord(&newKnots[index + 1], &m_Knots[index]);
 
                 // Old records have no destructor; the old storage is deleted before capacity,
-                // begin and end are stored, as in the original.
+                // begin and end are stored.
                 m_KnotsOwner = std::move(grown);
                 m_KnotCapacity = newCapacity;
                 m_Knots = newKnots;

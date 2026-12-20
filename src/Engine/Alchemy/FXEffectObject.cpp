@@ -50,8 +50,7 @@ namespace AlchemyImpl
                 __FILE__, __LINE__, archetype->GetName(), pair.SourceID, pair.TargetID, problem);
     }
 
-    // Every node this object holds is an IGenericFx; the original calls their methods
-    // straight off the stored pointer with no QueryInterface, so this is a cast.
+    // Every node this object holds is an IGenericFx, so this is a cast, not a QueryInterface.
     static IGenericFx* AsFX(IDAComponent* node)
     {
         return static_cast<IGenericFx*>(node);
@@ -183,8 +182,6 @@ namespace AlchemyImpl
         // The decrement saturates at 0.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-        // The original sets the count back to 1 before the deleting destructor, so a
-        // reentrant Release does not reach 0 again.
         this->~CFXEffectObject();
         ::operator delete(this);
         return 0;
@@ -195,10 +192,9 @@ namespace AlchemyImpl
     {
         // See the header. Initialize sets m_TransformExtra as an alias to the
         // override-folder record. On a node, SetNodeTransform takes the slot index
-        // (0 world, 1 local, else -2) and the 12-float source. Callers:
-        // ScriptPsys.cpp (1, Xform), ParticleEffect.cpp (0, &World).
+        // (0 world, 1 local, else -2) and the 12-float source.
 
-        // The override node takes the call alone, with no null test on the node.
+        // The override node takes the call alone.
         const unsigned long slotIndex = slot;
         const Transform* const source = xform;
         if (m_TransformExtra != nullptr)
@@ -207,8 +203,7 @@ namespace AlchemyImpl
             return AsFX(node)->SetNodeTransform(slotIndex, source);
         }
 
-        // Every root-prefix record (m_RootNodeCount), no null test on the node. Only the low
-        // byte of IsNodeDead is tested, as in the original.
+        // Every root-prefix record (m_RootNodeCount). Only the low byte of IsNodeDead is tested.
         FXEffectNodeRec* record = m_Nodes;
         for (long index = 0; index < m_RootNodeCount; ++index, ++record)
         {
@@ -226,8 +221,8 @@ namespace AlchemyImpl
     // Retail: 0x0621f6a0
     Genresult DACOM_API CFXEffectObject::GetTransform(unsigned long slot, Transform** out)
     {
-        // m_TransformExtra takes priority over the node list, no null test. out receives the
-        // node's transform pointer.
+        // m_TransformExtra takes priority over the node list. out receives the node's
+        // transform pointer.
         const unsigned long slotIndex = slot;
         Transform** const outSlot = out;
         if (m_TransformExtra != nullptr)
@@ -235,7 +230,7 @@ namespace AlchemyImpl
             IDAComponent* const node = m_TransformExtra->Node;
             return AsFX(node)->GetNodeTransform(slotIndex, outSlot);
         }
-        // Otherwise the first record's node takes it, with neither a count nor a null test.
+        // Otherwise the first record's node takes it, with no count test.
         return AsFX(m_Nodes[0].Node)->GetNodeTransform(slotIndex, outSlot);
     }
 
@@ -290,7 +285,6 @@ namespace AlchemyImpl
     // Retail: 0x0621fd00
     Genresult DACOM_API CFXEffectObject::GetBoundComponent(void** out)
     {
-        // AddRef with no null test.
         IFxEffectArchetype* const bound = m_Archetype;
         *out = bound;
         bound->AddRef();
@@ -307,8 +301,7 @@ namespace AlchemyImpl
     // Retail: 0x0621eed0
     Genresult DACOM_API CFXEffectObject::Initialize(ComponentDesc* desc)
     {
-        // Reads desc->Archetype unconditionally (no size or null test); CreateEffect
-        // passes {8, "FxEffect", archetype, rootParent}.
+        // Reads desc->Archetype unconditionally (no size test).
         FXEffectCreateDesc* extended = static_cast<FXEffectCreateDesc*>(desc);
         IFxEffectArchetype* const initialArchetype = extended->Archetype;
         BindArchetype(initialArchetype);
@@ -457,7 +450,7 @@ namespace AlchemyImpl
                 continue;
             ++sphereCount;
 
-            // Volatile float stores keep the original's float rounding points.
+            // Volatile float stores keep the float rounding points.
             const volatile float dx = (float)((double)nodeSphere[0] - sphere[0]);
             const volatile float dy = (float)((double)nodeSphere[1] - sphere[1]);
             const double dzWide = (double)nodeSphere[2] - sphere[2];
@@ -520,9 +513,7 @@ namespace AlchemyImpl
             IDAComponent* child = fx->GetFirstChild();
             if (child != nullptr)
             {
-                // The original evaluates the child subtree a second time to take its value;
-                // the walk only reads stored durations and links, so here the first result
-                // is kept.
+                // The first result is reused: the walk only reads stored durations and links.
                 const float subtreeMax = ComputeMaxSubtreeDuration(child);
                 if (!(subtreeMax < maxDuration))
                     maxDuration = subtreeMax;
@@ -539,7 +530,7 @@ namespace AlchemyImpl
     }
 
     // Copy ranges keep captured cursors; container endpoints are reloaded only
-    // where the original reloads them after reference callbacks.
+    // after reference callbacks.
     // Retail: 0x06220ef0
     void CFXEffectObject::InsertNodeRecords(unsigned long insertIndex,
                                            unsigned long insertCount,
@@ -742,9 +733,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Inline in the original's Initialize, which returns the node of the record the loop
-    // stops on, so a miss reads past the array. Here a miss answers null, as the public
-    // FindNodeByID does with GR_GENERIC; its callers skip the record.
+    // A miss answers null, as the public FindNodeByID does with GR_GENERIC.
     IDAComponent* CFXEffectObject::FindNodeByID(unsigned long id) const
     {
         const FXEffectNodeRec* const end = NodeRecordsEnd();

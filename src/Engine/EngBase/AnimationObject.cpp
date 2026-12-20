@@ -515,7 +515,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
     if (!IsTypedChannelType(type))
     {
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
-        // After the fatal report the owner is used as a channel, as in the original.
+        // After the fatal report the owner is used as a channel.
         const unsigned long bound =
             static_cast<CTypedChannel*>(owner)->BindMap(binding, mixerKey);
         if ((bound & 0xFF) == 0)
@@ -578,7 +578,7 @@ unsigned long DACOM_API CAnimationChannelFacet::GetObject(unsigned long key, voi
     return 0;
 }
 
-// The channel is freed before its pointer is erased from the set, as in the original.
+// The channel is freed before its pointer is erased from the set.
 // Retail: 0x06615e10
 unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
 {
@@ -913,7 +913,7 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void*
 
     new (object) CAnimationObject(); // the four facet tables and the inner unknown's table
     object->m_NextPlaybackID = ANIM_FIRST_PLAYBACK_ID;
-    // The original holds the three containers in place; see CAnimationObject.
+    // The three containers are held through pointers; see CAnimationObject.
     object->m_Playbacks = new AnimPlaybackMap;
     object->m_Channels = new TypedChannelSet;
     object->m_Mixers = new MixerKeyMap;
@@ -965,7 +965,6 @@ Genresult DACOM_API CAnimationInner::QueryInterface(const char* iid, void** out)
     return QueryInterfaceTable(m_Object, ANIMATION_INNER_IIDS, iid, out);
 }
 
-// No null check of this.
 // Retail: 0x06627ef0
 unsigned long DACOM_API CAnimationInner::AddRef()
 {

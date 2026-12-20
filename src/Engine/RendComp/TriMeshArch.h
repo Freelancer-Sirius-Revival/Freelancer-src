@@ -62,7 +62,7 @@ enum TriMeshArchFlag : unsigned long
     TRI_MESH_ARCH_LOADED = 0x1,
     TRI_MESH_ARCH_SPHERE_CACHED = 0x2,
     TRI_MESH_ARCH_BOX_CACHED = 0x4,
-    // GetCenter records and tests it; the original tests TRI_MESH_ARCH_SPHERE_CACHED instead.
+    // GetCenter records and tests it.
     TRI_MESH_ARCH_CENTER_CACHED = 0x8
 };
 
@@ -196,8 +196,7 @@ private:
     float m_Box[MESH_BOX_COUNT];
     Vector m_SphereCenter;
     float m_SphereRadius;                    // -1.0f after a reset
-    // Handed to Draw via GetPrebuiltListing as a ready vertex listing; the original only ever
-    // zeroes it.
+    // Handed to Draw via GetPrebuiltListing as a ready vertex listing; it is only ever zeroed.
     void* m_PrebuiltVertexBuffer;
     // The edit cursor, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
     size_t m_Cursor;

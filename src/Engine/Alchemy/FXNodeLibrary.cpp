@@ -4,7 +4,7 @@
 // Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #include "FXNodeLibrary.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
@@ -347,7 +347,7 @@ namespace AlchemyImpl
                 {
                     // The inline loader starts from the fixed literal "unnamed":
                     // every collision retains this base and an empty extension.
-                    // Unsigned increment keeps the original's 32-bit counter wrap.
+                    // Unsigned increment wraps the counter at 32 bits.
                     ++suffix;
                     std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
                     currentName = g_ResolvedName;

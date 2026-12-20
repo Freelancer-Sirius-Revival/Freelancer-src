@@ -193,7 +193,7 @@ namespace
 bool IMEUI_Initialize(HWND window, bool disabled)
 {
     g_MessageWindow = window;
-    #pragma warning(suppress: 4996) // Retail platform branch uses GetVersionExA.
+    #pragma warning(suppress: 4996) // The platform branch uses GetVersionExA.
     GetVersionExA(&s_Version);
     s_UnicodeIME = s_Version.dwPlatformId == VER_PLATFORM_WIN32_NT || s_Version.dwMajorVersion > 4 || (s_Version.dwMajorVersion == 4 && s_Version.dwMinorVersion > 0);
     HMODULE library = LoadLibraryA("imm32.dll");
@@ -1173,7 +1173,7 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
 // Helpers local to this file.
 namespace
 {
-    // The original tests uppercase X twice, so only 0X introduces hexadecimal.
+    // Tests uppercase X twice, so only 0X introduces hexadecimal.
     int ParseUnsigned(const char* text)
     {
         if (!text) return 0;
@@ -1242,7 +1242,7 @@ namespace
                                     s_IMEID[0] = id | language;
                                     s_IMEID[1] = version->dwFileVersionLS;
                                     free(data);
-                                    // The first lookup returns the first id whatever index is, as in the original.
+                                    // The first lookup returns the first id whatever index is.
                                     return s_IMEID[0];
                                 }
                             }

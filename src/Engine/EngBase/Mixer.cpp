@@ -24,7 +24,7 @@ const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 float s_MixerEaseTable[0x100];
 unsigned char s_MixerEaseReady = 0;
 
-// Truncation to a 64-bit integer, of which the callers keep the low 32 bits.
+// Truncation to a 64-bit integer; returns the low 32 bits.
 long MixerFtol(double value)
 {
     return (long)((long long)value);
@@ -149,7 +149,7 @@ void MixerList::InsertBefore(CMixerNode* where, CMixerNode* node)
     Count += 1;
 }
 
-// No bound check, as in the original.
+// No bound check.
 // Retail: 0x0661d0b0
 void MixerStack::Push(CMixerNode* node)
 {
@@ -269,8 +269,8 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
         else if ((axis & LOOP_FLAG_POSE_AXIS_Z) != 0)
             kept = out[2];
 
-        // The float/double split keeps the original's rounding points: float locals are
-        // rounded to float, double ones stay in double.
+        // The float/double split keeps the rounding points: float locals are rounded to
+        // float, double ones stay in double.
         const double inv = (double)InvDuration;
         const double now = (double)Time;
         const double ctrl0 = (double)PoseCtrl.x * 0.5;
@@ -291,8 +291,7 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
         out[1] = (float)(pos1 + PoseStart.y);
         out[2] = (float)((double)pos2 + PoseStart.z);
 
-        // Put the kept axis back. With none of the three bits set it is discarded, as in the
-        // original.
+        // Put the kept axis back. With none of the three bits set it is discarded.
         if ((axis & LOOP_FLAG_POSE_AXIS_X) != 0)
             out[0] = kept;
         else if ((axis & LOOP_FLAG_POSE_AXIS_Y) != 0)
@@ -388,7 +387,7 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
             m_Count = MixerJointValueCount(relative->Type);
             g_AnimEngine->GetJointParams(desc->Instance, 0, m_Values);
         }
-        // A null Relative leaves Count unset, as in the original.
+        // A null Relative leaves Count unset.
         return;
     }
     if (desc->Kind == BIND_KIND_OBJECT)
@@ -550,8 +549,7 @@ MixerDescMap* CAnimationObject::MixerFindOrAddKey(long key)
     return &(*m_Mixers)[key];
 }
 
-// The mixer-map part of DestroyLists: every list is freed, then the map object itself (the
-// original holds the map in place).
+// The mixer-map part of DestroyLists: every list is freed, then the map object itself.
 void CAnimationObject::MixerDestroyAll()
 {
     MixerKeyMap::iterator outer = m_Mixers->begin();
@@ -574,9 +572,8 @@ void CAnimationObject::MixerDestroyAll()
 void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt)
 {
 
-    // The original copies the list into a 0x140-slot stack array with no bound test, so a longer
-    // list overruns the stack. Here a longer list moves to a heap copy; up to 0x140 nodes the
-    // stack array is used.
+    // Up to 0x140 nodes the stack array is used; a longer list moves to a heap copy. The
+    // original has no bound test there, so a longer list overruns the stack.
     const long SNAPSHOT_CAPACITY = 0x140;
     CMixerNode* stackSnapshot[SNAPSHOT_CAPACITY];
     std::vector<CMixerNode*> longSnapshot;
@@ -661,8 +658,7 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
                         back->InitNode(CMixerNode::BLEND_NODE);
                         back->Duration = list->BlendDuration;
                         back->Time = 0.0f;
-                        // The original sets bit 0 and clears bit 1 of an uncleared byte; bits
-                        // 2..7 are never read, so here they start at zero.
+                        // Bit 0 set, bits 1..7 clear (bits 2..7 are never read).
                         back->Flags = MIXER_FLAG_DROP_OUTGOING;
                         back->InvDuration = (float)(1.0 / (double)back->Duration);
                         leaf->Typed->ApplyFromArchetype();
@@ -702,7 +698,7 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
         else
         {
             FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
-            kind = (unsigned long)index;            // the loop counter, as in the original
+            kind = (unsigned long)index;            // the loop counter
         }
 
         float out[7];
@@ -742,15 +738,14 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
 void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags)
 {
     MixerDescMap* inner = MixerFindOrAddKey(typed->MixerKey());
-    if (inner == nullptr)                                        // tested as in the original
+    if (inner == nullptr)
         return;
 
     ChannelBinding* desc = typed->BindDesc();
     MixerDescMap::iterator entry = inner->find(*desc);
     if (entry == inner->end())
     {
-        // The original copies the list's BlendDuration from an uninitialised local; here it
-        // starts at 0.
+        // The list's BlendDuration starts at 0.
         MixerList empty;
         empty.Reset();
         entry = inner->insert(MixerDescMap::value_type(*desc, empty)).first;
@@ -814,8 +809,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     blend->InitNode(CMixerNode::BLEND_NODE);
     blend->Time = 0.0f;
     blend->Duration = duration;
-    // The original sets bit 0 and clears bit 1 of an uncleared byte; bits 2..7 are never read
-    // and start at zero here.
+    // Bit 0 set, bits 1..7 clear (bits 2..7 are never read).
     blend->Flags = MIXER_FLAG_DROP_OUTGOING;
     if ((flags & LOOP_FLAG_KEEP_OUTGOING) != 0)
         blend->Flags &= ~MIXER_FLAG_DROP_OUTGOING;
@@ -878,7 +872,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
                 CMixerOverlay* overlay = new CMixerOverlay(&entry->first);
                 list->InsertBefore(after->Next, overlay);
             }
-            CMixerNode* outer = after->Prev->Prev;               // no null check
+            CMixerNode* outer = after->Prev->Prev;
             if (outer->Type == CMixerNode::BLEND_NODE)
                 list->UnlinkParentBlend(outer, 1);
             else

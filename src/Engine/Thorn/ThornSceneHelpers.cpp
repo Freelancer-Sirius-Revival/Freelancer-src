@@ -120,14 +120,12 @@ void Transpose9(Matrix* out9, const Matrix* in9)
     out9->e[2][2] = e22;
 }
 
-// The math engine's TransposeTransform of the csys position by the csys rotation. As in the
-// original, the result is used without testing the Genresult and there is no fallback that does
-// the math by hand.
+// The math engine's TransposeTransform of the csys position by the csys rotation.
 // Retail: 0x06f3b9a0
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys)
 {
     CI3DMathEngine* math = AcquireSceneCsysMathEngine();
-    // Snapshot the live input only after the math engine is acquired, as the original does.
+    // Snapshot the live input only after the math engine is acquired.
     Matrix orientation;
     Vector position;
     Vector result;
@@ -225,10 +223,9 @@ void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
     PackCsysWords(out12, &transposed, &neg);
 }
 
-// Calls the math engine directly, as the original does; no wrapper guard runs first.
+// Calls the math engine directly; no wrapper guard runs first.
 Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source)
 {
-    // All callers pass a distinct output buffer.
     Transform transformInput;
     Vector sourceInput;
     Vector result;

@@ -162,8 +162,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
                 track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
                 track->LoadChannelNode(mapFs);
             }
-            // Unreachable under the outer "Event map" test, so event maps are never loaded, as in
-            // the original.
+            // Unreachable under the outer "Event map" test, so event maps are never loaded.
             else if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, s_EventMapLength) == 0)
             {
                 track->LoadChannelNode(mapFs);

@@ -2,10 +2,10 @@
 // (position plus orientation), sampled Catmull-Rom splines with the ICRSpline, IMotionPath and
 // IPersistString facets.
 //
-// One class, CSplinePath, serves both component names; m_Orientation selects the variant (the
-// original has one class per name). ThornCreateSplinePath is the entry point the factories in
-// Thorn.cpp call; the arithmetic is in SplineMath.h, the quaternion and look-at helpers in
-// SplineQuaternion.cpp. See docs/re/thorn.md. The comment below describes the evaluators.
+// One class, CSplinePath, serves both component names; m_Orientation selects the variant.
+// ThornCreateSplinePath is the entry point the factories in Thorn.cpp call; the arithmetic is in
+// SplineMath.h, the quaternion and look-at helpers in SplineQuaternion.cpp. See
+// docs/re/thorn.md. The comment below describes the evaluators.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp, CV_CRSplinePath and CV_CROrientationSplinePath.
 
@@ -69,7 +69,7 @@ void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
     Quaternion result;
     inputA = a;
     inputB = b;
-    // QuatSlerp with the weight passed as a raw 32-bit word, as the original does.
+    // QuatSlerp with the weight passed as a raw 32-bit word.
     I3DMathEngineQuatSlerpRaw(math, result, inputA, inputB, t);
     dst = result;
 }
@@ -194,7 +194,7 @@ namespace
             fstp dword ptr [edx + 40h]
             fstp dword ptr [edx + 4ch]
         }
-        // Raw copies, as in the original: the values may be subnormal (see above).
+        // Raw copies: the values may be subnormal (see above).
         BitCopy(scratch[18], scratch[3]);
         BitCopy(scratch[21], scratch[4]);
         BitCopy(scratch[24], scratch[5]);
@@ -289,9 +289,7 @@ namespace
         return true;
     }
 
-    // The ordered index-to-point map LoadPersist fills; std::map keeps the original tree's
-    // ordering. The containers free themselves, so the original's manual teardowns of the point
-    // and quaternion trees have no counterpart.
+    // The ordered index-to-point map LoadPersist fills. The containers free themselves.
     struct PersistPointTree
     {
         std::map<unsigned int, Vector> Entries;
@@ -502,8 +500,8 @@ namespace
             if ((unsigned int)index >= (unsigned int)m_PointCount)
                 return GR_INVALID_PARMS;
             int storageIndex = (int)((unsigned int)index + 1);
-            // As in the original, the closing duplicate itself is redirected to m_FirstLive;
-            // the final real point at m_LastLive-1 remains a separate record.
+            // The closing duplicate itself is redirected to m_FirstLive; the final real point at
+            // m_LastLive-1 remains a separate record.
             if (m_Closed && storageIndex == m_LastLive)
                 storageIndex = m_FirstLive;
 
@@ -665,8 +663,8 @@ namespace
         }
         // The position variant returns -7. The orientation variant accepts index == m_LastLive
         // (as GetOrientation does); the getter results are discarded; the position goes to
-        // floats 9..11 and the matrix (QuaternionToMatrix) to 0..8. As in the original, the
-        // result is -1 even after the record is written.
+        // floats 9..11 and the matrix (QuaternionToMatrix) to 0..8. The result is -1 even after
+        // the record is written.
         // Retail: 0x06f35410
         Genresult DACOM_API GetTransform(unsigned int index, float* outTransform) override
         {
@@ -705,8 +703,8 @@ namespace
             return m_TotalLength;
         }
 
-        // The raw spline accessors. They keep the original's bounds and error values even though
-        // the public interface uses higher-level evaluation methods.
+        // The raw spline accessors. They have their own bounds and error values even though the
+        // public interface uses higher-level evaluation methods.
         Genresult GetKeyPoint(unsigned int index, float* out) const
         {
             if (index >= (unsigned int)m_PointCount)
@@ -743,11 +741,9 @@ namespace
 
         // Frees the spline core, then builds a fresh one from (pts, count) and, for the
         // orientation variant, fills identity orientations.
-        // Deviation: with count 0 the original leaves the vectors empty and the live range
-        // unwritten, and its sample-table rebuild then stores through the null time vector and
-        // faults; here the core stays empty. With count 1 the original grows the point vector
-        // with an uninitialised stack fill that the start ghost reads as P2; here the storage is
-        // zeroed.
+        // Deviation: with count 0 the core stays empty. The original's sample-table rebuild
+        // stores through a null time vector there and faults. With count 1 the point storage is
+        // zeroed, and the start ghost reads it as P2.
         // Retail: 0x06f350d0
         Genresult LoadPointsInternal(const float* pts, int count)
         {
@@ -824,7 +820,7 @@ namespace
             }
 
             // Allocated valid rows cannot fail these evaluations; the guards
-            // cover only the original's missing-row and no-output cases.
+            // cover only the missing-row and no-output cases.
             if (!EvalPosition(t, &position.x))
                 return GR_GENERIC;
             std::memcpy(outXform + 9, &position, sizeof(position));
@@ -849,9 +845,8 @@ namespace
             }
 
             Vector tangent;
-            // A failed inner path has no defined tangent in the original: empty or open
-            // one-point cores, or segment zero, read outside the row or neighbor array. Only the
-            // defined output path below is kept.
+            // A failed inner path has no defined tangent: empty or open one-point cores, or
+            // segment zero, would read outside the row or neighbor array. It returns GR_GENERIC.
             if (!EvalTangent(t, &tangent.x))
                 return GR_GENERIC;
             Matrix mat9;
@@ -889,7 +884,7 @@ namespace
             if (m_Orientation)
                 parsedQuats.emplace();
 
-            // Both containers exist before the CLOSED comparison, as in the original.
+            // Both containers exist before the CLOSED comparison.
             const bool closed = (strncmp(text, PERSIST_CLOSED, sizeof(PERSIST_CLOSED) - 1) == 0);
             unsigned int pointIndex = 0;
             bool readQuaternions = m_Orientation;
@@ -933,8 +928,7 @@ namespace
             if (m_Orientation)
                 packedQuats = new float[count * 4];
 
-            // Enumerates the ordered tree by keys 0..count-1, as the original fills its packed
-            // array.
+            // Enumerates the ordered tree by keys 0..count-1.
             Vector* firstPoint = nullptr;
             tree.Begin(firstPoint);
             unsigned int written = 0;
@@ -966,8 +960,7 @@ namespace
                 delete[] packed;
                 delete[] packedQuats;
             }
-            // Position variant: as in the original, the packed XYZ copy is never freed; the leak
-            // is kept.
+            // Position variant: the packed XYZ copy is never freed.
             return GR_OK;
         }
 
@@ -1138,8 +1131,8 @@ namespace
                 SetOrientationInternal(index, &identity.w);
         }
 
-        // Copies each component before reading the next, so a partly overlapping source and
-        // destination behave as in the original.
+        // Copies each component before reading the next (source and destination may partly
+        // overlap).
         static void CopyQuaternionWords(Quaternion* destination, const float* source)
         {
             destination->w = *source;
@@ -1176,7 +1169,7 @@ namespace
             return GR_OK;
         }
 
-        // The original's subtract helper: X, Y, Z in that order.
+        // Subtracts X, Y, Z in that order.
         static void SubtractGhostVector(Vector& outputVector, const Vector& a, const Vector& b)
         {
             outputVector.x = a.x - b.x;
@@ -1272,7 +1265,7 @@ namespace
                     }
                     m_CoreStorage->SampleRows[rowIndex] = segmentSamples;
                 }
-                // The total is stored before the time entry, as in the original.
+                // The total is stored before the time entry.
                 m_TotalLength += segmentLength;
                 m_Times[segment + 1] = ReadPublishedTotal(m_TotalLength);
             }
@@ -1422,7 +1415,6 @@ namespace
             const float u1 = ThornSplineMath::SampleParameter(sampleIndex + 1, CR_STEP);
             Quaternion sampleA;
             Quaternion sampleB;
-            // As in the original, neither EvalCrOrientation result nor the slerp's is tested.
             EvalCrOrientation(q0, q1, q2, q3, u0, sampleA);
             EvalCrOrientation(q0, q1, q2, q3, u1, sampleB);
             Quaternion result;
@@ -1455,7 +1447,7 @@ namespace
     };
 
 #pragma float_control(except, on, push)
-    // The ratio is rounded to float on store; the caller discards the returned interval start.
+    // The ratio is rounded to float on store.
     __declspec(noinline) float CalculateSampleRatio(const float* t,
         const float* interval, float& ratio)
     {
@@ -1483,8 +1475,7 @@ namespace
             ++tableIndex;
         }
         seg = (int)segment;
-        // The original goes on even for an absent row or point -1. Here that undefined storage
-        // fails; it is never clamped to another row.
+        // An absent row or point -1 fails; it is never clamped to another row.
         return segment >= (unsigned int)m_FirstLive && segment < last;
     }
 
@@ -1516,13 +1507,12 @@ namespace
         // Less, equal and unordered select the preceding interval.
         if (!(*t > table[index]))
             --index;
-        // Divides unconditionally and stores the float ratio before the index, as in the
-        // original.
+        // Divides unconditionally and stores the float ratio before the index.
         const float* interval = table + index;
         float ratio;
         (void)CalculateSampleRatio(t, interval, ratio);
         sampleIndex = index;
-        // The copied row is freed before the rounded ratio is returned, as in the original.
+        // The copied row is freed before the rounded ratio is returned.
         std::vector<float>().swap(sampleCopy);
         fraction = ReadPublishedRatio(ratio);
         return true;

@@ -73,9 +73,9 @@ struct IkDlsJacobian
 
 static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
 
-// The locals both solvers share. Nothing in the frame is cleared: as in the original, the
-// Jacobian, the vectors, TargetPos / TargetMat when their flag is clear and JointStep before the
-// first unlocked joint hold whatever was there.
+// The locals both solvers share. Nothing in the frame is cleared: the Jacobian, the vectors,
+// TargetPos / TargetMat when their flag is clear and JointStep before the first unlocked joint
+// hold whatever was there.
 struct IkDlsFrame
 {
     bool Pos;               // m_AimFlags bit 5
@@ -150,7 +150,7 @@ namespace
         return std::sqrt(ratioF * ratioF + 1.0) * (double)absRight;
     }
 
-    // As in the original, the sum is rounded to float once before the compare.
+    // The sum is rounded to float once before the compare.
     // Retail: 0x065f9ed0
     bool SvdIsNegligible(float value, float anorm)
     {
@@ -172,7 +172,7 @@ namespace
         return base[row * SVD_MAX_DIM + col];
     }
 
-    // The original's sign test: true when below zero or unordered (a NaN counts as negative).
+    // The sign test: true when below zero or unordered (a NaN counts as negative).
     bool SvdSignC0(float value)
     {
         return !((double)value >= 0.0);
@@ -581,8 +581,7 @@ void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
     out->m_RowCount = m_RowCount;
     out->m_ColCount = right->m_RowCount;
     const int rows = m_RowCount;
-    // As in the original, out's column count is right's row count, but the loop bound is right's
-    // column count.
+    // out's column count is right's row count, but the loop bound is right's column count.
     const int outCols = right->m_ColCount;
     const int inner = m_ColCount;
     // The cell is accumulated in place, so each step rounds to float once (the product never

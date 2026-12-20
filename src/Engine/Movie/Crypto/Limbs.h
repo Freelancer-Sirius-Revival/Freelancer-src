@@ -67,7 +67,7 @@ inline unsigned int* AlignOddSlot(unsigned int* slot, unsigned char* reference)
 }
 
 // Forward copy, dwords then bytes. The dword stores do not need aligned pointers. source and
-// dest do not overlap at any caller.
+// dest must not overlap.
 inline void CopyBytes(unsigned char* dest, const unsigned char* source, unsigned int count)
 {
     unsigned int words = count >> 2;

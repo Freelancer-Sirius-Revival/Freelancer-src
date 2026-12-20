@@ -24,7 +24,6 @@ static_assert(sizeof(SYSTEM_EXCEPTION_INFORMATION) == 0x10 && sizeof(SYSTEM_LOOK
 // Variables local to this file.
 namespace
 {
-    // With the original's initial values.
     unsigned int s_PoolCapacity = 0x200;
     unsigned int s_PoolIndex = 0x4000;
     unsigned int s_PlatformNt = 1;

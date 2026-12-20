@@ -105,7 +105,7 @@ struct ThornIkEventDesc
 class CThornEntity;
 
 // Circular list of linked monitor entities. Walkers read Next only after each
-// callback returns, as the original's walkers do.
+// callback returns.
 struct ThornMonitorLinkNode
 {
     ThornMonitorLinkNode* Next;
@@ -133,8 +133,7 @@ public:
     unsigned int Count;
 };
 
-// A scene entity (plain C++, not DACOM). The original has one class per entity type; this
-// class serves them all.
+// A scene entity (plain C++, not DACOM) of any entity type.
 class CThornEntity
 {
 public:
@@ -161,8 +160,7 @@ public:
     void CaptureAudioProps(float* out8);
     // Copies the eight words into the entity, then sets them on the sound control.
     void ApplyAudioProps(const float* props8);
-    // Reads the camera control into the runtime words (inline in the original's camera event
-    // start), then copies them out.
+    // Reads the camera control into the runtime words, then copies them out.
     void CaptureCameraProps(float* out4);
     // The camera runtime words, the camera control, then every monitor link.
     void ApplyCameraProps(const float* fovNearFarAspect);
@@ -185,7 +183,7 @@ public:
     // Copies the 0x24-word descriptor into m_LightEntityDescriptor, then applies it to the D3D
     // and light controls.
     void ApplyLightProps(const ThornLightProps* props);
-    // The normalized light fields, which the original does not keep, from a ThornLightProps.
+    // The normalized light fields from a ThornLightProps.
     void UnpackLightProps(const ThornLightProps* in);
     // Position relative to the parent csys.
     void GetRelativePosition(Vector* position);
@@ -216,7 +214,7 @@ public:
     // The scene's forward frame and axis fields that this entity borrows (not owned).
     void BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink, unsigned int* frontAxisSink);
 
-    // Leaves m_ReverbControl held until destruction, as the original does.
+    // Leaves m_ReverbControl held until destruction.
     void ReleaseSceneBoundControls();
 
     // The motion-path three-control teardown.
@@ -234,7 +232,7 @@ public:
     void SetUserProp(const char* key, const char* value);
 
 private:
-    // Owns the path type string; the original uses a reference-counted string object.
+    // Owns the path type string.
     const char* AssignMotionPathType(const char* source, bool constructionCopy);
     // MOTION_PATH descriptor tail: the path type text and the retained path object.
     void ApplyMotionPathDesc(const ThornMotionPathDesc* desc);
@@ -267,7 +265,6 @@ public:
     // Fov, near, far, aspect.
     const float* GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
     float GetFloorHeight() const { return m_FloorHeight; }
-    // The original takes a const float*.
     void SetFloorHeight(float height) { m_FloorHeight = height; }
     const ThornLightProps& GetLightEntityDescriptor() const { return m_LightEntityDescriptor; }
     // Eight words.
@@ -371,8 +368,7 @@ class ThornScene;
 // CThornEvent take it.
 typedef unsigned int lua_Object;
 
-// Owned event string (a string object in the original); the published descriptor
-// pointers are separate.
+// Owned event string; the published descriptor pointers are separate.
 struct ThornConnectString
 {
     std::unique_ptr<char[]> Data;
@@ -426,8 +422,7 @@ public:
     void EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result,
                                   bool noPeriodWrap) const;
 
-    // The constant type name ("MOTION", "IK", ... "SUBTITLE"); the original's 19 per-type
-    // getters collapse into this switch.
+    // The constant type name ("MOTION", "IK", ... "SUBTITLE").
     const char* TypeName() const;
 
     // Resolve both endpoints, link the monitor, copy camera

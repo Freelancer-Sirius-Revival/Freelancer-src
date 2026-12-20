@@ -9,8 +9,7 @@
 #include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
 
-// The concrete ramp classes the node-lib readers construct with `new`, as the original
-// does.
+// The concrete ramp classes the node-lib readers construct with `new`.
 #include "Ramp.h"
 
 #include <cmath>
@@ -271,8 +270,8 @@ namespace AlchemyImpl
         }
     }
 
-    // ReadNodeLibProperty's FX_PROP_COLOR_RAMP_RAMP case, with the original's grey default
-    // for empty colour tracks.
+    // ReadNodeLibProperty's FX_PROP_COLOR_RAMP_RAMP case, with a grey default for empty
+    // colour tracks.
     static void ReadNestedColorRamp(ALEChunk* chunk, IRampColorRamp* ramp,
                                      unsigned long versionBits)
     {
@@ -323,7 +322,7 @@ namespace AlchemyImpl
 
 
     // The helpers below call IGenericFx (AlchemyInternal.h) on the stored node pointer with
-    // no QueryInterface, as the original does.
+    // no QueryInterface.
     IGenericFx* AsFXNode(void* node)
     {
         return static_cast<IGenericFx*>(node);
@@ -411,7 +410,7 @@ namespace AlchemyImpl
     }
 
 
-    // One property; its caller continues the stream whatever happens here.
+    // One property; the stream continues whatever happens here.
     // Retail: 0x062291a0
     static void ReadNodeLibProperty(ALEChunk* chunk, IFxNodePropertySet* set,
                                     unsigned long hash, unsigned long type,
@@ -720,9 +719,8 @@ namespace AlchemyImpl
         // The save's enumeration callback: Node_ClassName is skipped (the save writes it
         // before the list); the type is the row's kind (low word), with
         // NODE_LIB_TYPE_BOOL_SET when a bool reads non-zero; the type (2 bytes) and hash
-        // (4); then per kind the getter and its bytes. Getter results are not tested and no
-        // ramp is null-checked (every row a set enumerates is one its own getters serve).
-        // Always returns 0, so the walk visits every row.
+        // (4); then per kind the getter and its bytes. Always returns 0, so the walk visits
+        // every row.
         // Retail: 0x06228350
         int WriteNodeProperty(const NodePropertyRow* row, void* contextRaw)
         {

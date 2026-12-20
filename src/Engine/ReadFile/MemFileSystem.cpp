@@ -221,8 +221,8 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
         }
         else
         {
-            // Round-up as in the original: add 0xFFFF and clear the low 12 bits, which leaves up
-            // to 64 KB spare; unsigned, wraps, no clamp.
+            // Round-up: add 0xFFFF and clear the low 12 bits, which leaves up to 64 KB spare;
+            // unsigned, wraps, no clamp.
             const unsigned long newSize = (end + 0xFFFF) & 0xFFFFF000;
             void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
             if (newView == nullptr)
@@ -261,7 +261,7 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
     {
         if ((m_MemFlags & MEM_FILE_FIXED_SIZE) != 0)
             return 0;
-        // Same round-up as Write, as in the original.
+        // Same round-up as Write.
         const unsigned long newSize = (m_MappedPos + 0xFFFF) & 0xFFFFF000;
         void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
         if (newView != nullptr)

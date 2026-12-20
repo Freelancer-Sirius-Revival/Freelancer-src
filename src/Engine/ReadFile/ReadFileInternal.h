@@ -318,7 +318,7 @@ public:
     }
     int DACOM_API FailOperation94(unsigned long, unsigned long) override
     {
-        // Always fails (one body with FailOperation90 in the original).
+        // Always fails.
         return (int)(0xFFFFFFFF);
     }
     int DACOM_API FailOperation98(unsigned long, unsigned long, unsigned long, unsigned long,
@@ -330,7 +330,7 @@ public:
     int DACOM_API FailOperation9C(unsigned long, unsigned long, unsigned long, unsigned long,
                          unsigned long) override
     {
-        // Always fails (one body with FailOperation98 in the original).
+        // Always fails.
         return (int)(0xFFFFFFFF);
     }
     int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override;
@@ -492,7 +492,7 @@ public:
 
     // *out = m_ParentFileSystem (no out check), AddRef it when set, return 0.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
-    // Each UTF child forwards to its parent. The root has no parent and this path has no null check.
+    // Each UTF child forwards to its parent. The root has no parent, so it must not get here.
     int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
     {
         return m_ParentFileSystem->InvokeLockedCallback(arg0, callback, arg1);
@@ -553,7 +553,6 @@ public:
     // "1.11_IFileSystem" resolves to this, "1.11_IDataBuffer" to m_Inner.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
 
-    // No null check of instance.
     Genresult DACOM_API CreateInstance(ComponentDesc*, void** instance) override;
     int DACOM_API GetAccessFlags() override
     {
@@ -562,7 +561,7 @@ public:
     Genresult InitializeFromDescriptor(FileSystemDesc* desc);
 
     // Owned (flags & 1) -> VirtualFree(MEM_RELEASE) when flags & 4, else
-    // free(); the view is released without a null test and cleared in every path.
+    // free(); the view is cleared in every path.
     void ReleaseMemBuffer();
 
     // The stubs below return 0 and leave m_LastError alone.

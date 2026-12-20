@@ -50,8 +50,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamAppearance::CloneNode(IDAComponent** out)
     {
         CFLBeamAppearance* const node = new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
-        // The allocation fails when memory is exhausted; the caller reports the node as
-        // not created.
+        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
@@ -61,8 +60,8 @@ namespace AlchemyImpl
     }
 
     // A full pool evicts its oldest item; the new item is then prepended (unlike the
-    // billboards) and m_RibbonParity toggles. As in the original, the prepend runs even
-    // when the allocation failed.
+    // billboards) and m_RibbonParity toggles. The prepend runs even when the allocation
+    // failed.
     // Retail: 0x0620e430
     Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
@@ -313,8 +312,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 5 per particle plus 5 for the cap (APP_FLAG_BEAM_DUPE_FIRST_PARTICLE). No null check
-    // on out.
+    // 5 per particle plus 5 for the cap (APP_FLAG_BEAM_DUPE_FIRST_PARTICLE).
     // Retail: 0x06206a30
     Genresult DACOM_API CFLBeamAppearance::GetQueuedVertCount(unsigned long* out)
     {
@@ -337,8 +335,8 @@ namespace AlchemyImpl
     }
 
     // APP_FLAG_BEAM_LINE_APPEARANCE draws untextured in wireframe (fill mode 2), else
-    // textured solid (3). As in the original, the fill-mode saver is destroyed at the end
-    // of this function, so the fill mode is restored before the caller's Draw.
+    // textured solid (3). The fill-mode saver is destroyed at the end of this function, so
+    // the fill mode is restored before the caller's Draw.
     // Retail: 0x06206850
     void CFLBeamAppearance::ApplyDrawState()
     {
@@ -508,11 +506,10 @@ namespace AlchemyImpl
     //   APP_FLAG_BEAM_DUPE_FIRST_PARTICLE draws a cap ring at the tip; without it the tip
     //     replaces the lead position.
     //   Rings follow every particle further than 0.1 from the last ring (length summed
-    //     x, z, y). As in the original, lead supplies the ramp time and lag the position,
-    //     one particle apart after an uncapped tip.
+    //     x, z, y). Lead supplies the ramp time and lag the position, one particle apart
+    //     after an uncapped tip.
     // Both rails are always built. The UVs are m_Texture's frame words [1..4], read
-    // without the 0x1000 / 0x2000 flips. The original leaves three ring indices and
-    // PrevPos uninitialised; here they start at zero.
+    // without the 0x1000 / 0x2000 flips. Three ring indices and PrevPos start at zero.
     #pragma float_control(except, on, push)
     // Retail: 0x06205720
     void CFLBeamAppearance::FillRibbon()
@@ -684,8 +681,8 @@ namespace AlchemyImpl
         float rgb[3];
         ForwardAppearanceRGBEval(state.Node->m_Descriptor->ColorRamp, rgb,
             state.Node->m_AppearanceOuterTime, t);
-        // Only red goes through LoadAppearanceScalar; green and blue are raw word copies, as
-        // in the original; alpha is the computed float.
+        // Only red goes through LoadAppearanceScalar; green and blue are raw word copies;
+        // alpha is the computed float.
         const double red = LoadAppearanceScalar(rgb[0]);
         BitCopy(outRGBA[1], rgb[1]);
         BitCopy(outRGBA[2], rgb[2]);
@@ -699,7 +696,7 @@ namespace AlchemyImpl
     }
     #pragma float_control(pop)
 
-    // The callers' packing of EvalRingParams's {R, G, B, A} (also used by EmitRing).
+    // Packs EvalRingParams's {R, G, B, A} (also used by EmitRing).
     // Alpha is not masked; its high bits shift out.
     #pragma optimize("", off)
     #pragma float_control(except, on, push)

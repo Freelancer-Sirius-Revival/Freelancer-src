@@ -1,8 +1,8 @@
 // The shared emitter body and the three generic emitters (cone, cube, sphere): property
 // evaluation, lifetime, and particle spawning. Declared in Emitters.h.
 //
-// Values the original keeps on the x87 stack are double here, and every float store is a cast
-// to float. The properties are the ramps of the emitter's property set (shared with clones).
+// Values kept on the x87 stack are double, and every float store is a cast to float. The
+// properties are the ramps of the emitter's property set (shared with clones).
 //
 // Retail: alchemy.dll.
 
@@ -189,8 +189,7 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(MaxSpreadRamp);
     }
 
-    // Inlined in the original's CFXSphereEmitter::CreatePropertySet: the minimum radius
-    // keyed 0, the maximum keyed 1.
+    // The minimum radius keyed 0, the maximum keyed 1.
     CFXSphereEmitterPropertySet::CFXSphereEmitterPropertySet()
         : m_MinRadiusRamp(nullptr), m_MaxRadiusRamp(nullptr)
     {
@@ -252,7 +251,6 @@ namespace AlchemyImpl
         return HandOutRamp(LODCurveRamp, out);
     }
 
-    // In retail's test order.
     // Retail: 0x06245a20
     Genresult DACOM_API CFXEmitterPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
                                                                          INestedSingleRamp** out)
@@ -359,7 +357,7 @@ namespace AlchemyImpl
         }
 
         // Keyed bursts (EmitCountRamp): every key with m_LastEmitTime <= time <= m_Age adds
-        // its count. No null check on the key object.
+        // its count.
         {
             IDAComponent* keyObject = nullptr;
             set->EmitCountRamp->GetKeyValue(0, &keyObject);
@@ -540,8 +538,7 @@ namespace AlchemyImpl
         AdoptPropertySet(new CFXConeEmitterPropertySet());
     }
 
-    // A new cone emitter set up from this one by InitNodeFromArchetype. The original keeps
-    // two caches of the property set; both are m_PropertySet here.
+    // A new cone emitter set up from this one by InitNodeFromArchetype.
     // Retail: 0x0621b890
     Genresult DACOM_API CFXConeEmitter::CloneNode(IDAComponent** out)
     {

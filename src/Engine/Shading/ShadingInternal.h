@@ -272,8 +272,7 @@ struct MaterialMapRule
 struct MaterialGroup
 {
     unsigned long ID;
-    // Retail duplicates group names into heap storage; keep native ownership
-    // dynamic so SetGroupName does not truncate valid long names.
+    // Owned heap storage, so SetGroupName does not truncate long names.
     std::string Name;
     bool HasName = false;
     std::vector<unsigned long> Members;
@@ -288,7 +287,7 @@ struct BatchRule
 {
     unsigned long Kind = 0;
     std::string Pattern;
-    // Expression is destroyed before Pattern, as in the original.
+    // Expression is destroyed before Pattern.
     std::unique_ptr<MaterialRegex> Expression;
 
     BatchRule() = default;

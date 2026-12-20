@@ -464,7 +464,7 @@ long __stdcall Movie_StoreLowFourLimbs(unsigned int* source, unsigned int* dest,
     unsigned int local[5];
     unsigned int* modulus = *(unsigned int**)holder;
     Movie_CopyOrReduceField(source, local, (unsigned int*)modulus[4]);
-    // The Movie_CopyOrReduceField result is ignored, as in the original.
+    // The Movie_CopyOrReduceField result is ignored.
     dest[0] = local[0];
     dest[1] = local[1];
     dest[2] = local[2];

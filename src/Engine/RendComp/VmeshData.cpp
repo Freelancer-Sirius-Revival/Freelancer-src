@@ -230,8 +230,7 @@ namespace
 
 // Vertices start after the facegroups and the index array:
 // header + 0x10 + 12 * FaceGroups + 2 * Indices; a VmeshRef's range adds VertexStart * stride.
-// The record's IndexArray is never written. The original has one copy for a whole mesh and one
-// for a VmeshRef's range.
+// The record's IndexArray is never written.
 // Retail: 0x06c2e020
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
                             unsigned long vertexCount, unsigned int channelID,
@@ -271,8 +270,7 @@ namespace
 } // namespace
 
 // A zeroed descriptor with the position, normal, two texcoord and diffuse streams that are
-// present, the interleaved flag, the FVF and the vertex count. The original has one copy for a
-// whole mesh and one for a VmeshRef's range.
+// present, the interleaved flag, the FVF and the vertex count.
 // Retail: 0x06c2e510
 void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexStart,
                           unsigned long vertexCount, RpVertexSrcDesc* out)

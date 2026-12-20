@@ -37,7 +37,6 @@ CDosFileSystem::CDosFileSystem()
 // Retail: 0x06b74470
 Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
-    // The original compares 0xB bytes, which equals strcmp.
     if ((desc->Size != offsetof(FileSystemDesc, MemBuffer) && desc->Size != offsetof(FileSystemDesc, FindHandle)) ||
         std::strcmp(desc->InterfaceName, "FileSystem") != 0)
     {
@@ -82,8 +81,7 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
 
     if (fsDesc->Parent != nullptr)
     {
-        // The original uses the child without a null test and writes the path to the
-        // singleton; this version tests the child and gives it the path.
+        // The child is tested and gets the path.
         if (child == nullptr)
             return GR_GENERIC;
         child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->Parent));
@@ -140,12 +138,10 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
         return GR_OK;
     }
 
-    // The original's 4-byte compare equals a case-sensitive strcmp.
     if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "DOS") == 0)
     {
         CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
-        // The original uses the new object untested; this version fails like the
-        // directory branch above.
+        // Fails like the directory branch above.
         if (child == nullptr)
             return GR_GENERIC;
         if (!child->OpenWin32File(resolved, fsDesc))
@@ -178,9 +174,8 @@ int DACOM_API CDosFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
         return -1;
     }
     char resolved[0x105] = {};
-    // The original inverts the join test, so a pattern that joins fails with 0xA1, and tests
-    // FindFirstFileA against 0; this version searches when the join succeeds and treats
-    // INVALID_HANDLE_VALUE as the failure it is.
+    // Searches when the join succeeds and treats INVALID_HANDLE_VALUE as the failure. The
+    // original inverts the join test, so a pattern that joins fails with 0xA1.
     if (JoinRoot(m_RootPath, pattern, resolved, MAX_PATH) == 0)
     {
         m_LastError = ERROR_BAD_PATHNAME;

@@ -81,8 +81,8 @@ namespace
 
     void WriteColumn(Matrix* m9, int col, const Vector* v)
     {
-        // The original's column setters interleave raw word reads and stores.
-        // Floating loads would quiet signalling NaNs in the Debug build.
+        // Raw word reads and stores, interleaved. Floating loads would quiet signalling NaNs in
+        // the Debug build.
         for (int index = 0; index != 3; ++index)
         {
             unsigned int word;
@@ -91,9 +91,8 @@ namespace
         }
     }
 
-    // Column getter; the original moves the words through the x87 stack
-    // (docs/deviations.md, "Float copies through the x87 stack are plain
-    // assignments"). V is never part of M9.
+    // Column getter with plain assignments (docs/deviations.md, "Float copies through the x87
+    // stack are plain assignments"). V is never part of M9.
     void ReadColumn(const Matrix* m9, int col, Vector* v)
     {
         *v = {m9->e[0][col], m9->e[1][col], m9->e[2][col]};
@@ -144,9 +143,8 @@ namespace
         *destination = result;
     }
 
-    // Hardpoint callers invert through InvertParentCsys (csys math cache), then
-    // pass the inverse to MulTransformByPreparedInverse (event math cache); both
-    // caches are kept.
+    // Inverts through InvertParentCsys (csys math cache), then applies the inverse with
+    // MulTransformByPreparedInverse (event math cache).
     void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12)
     {
         Transform inverse;
@@ -154,8 +152,7 @@ namespace
         MulTransformByPreparedInverse(&inverse, xform12, xform12);
     }
 
-    // Csys math cache, Z/Y/X negate, raw transpose (integer moves, as in the original), then the
-    // event math cache.
+    // Csys math cache, Z/Y/X negate, raw transpose (integer moves), then the event math cache.
     void TransformFloorHardpoint(const ThornCsys* parent, Transform* hardpoint)
     {
         Vector negativePosition;
@@ -335,7 +332,7 @@ namespace
             break;
         }
 
-        // As in the original, up in column 0 skips the missing-X handling.
+        // Up in column 0 skips the missing-X handling.
         if (!upColumn0 && !col0)
         {
             Vector colY;
@@ -374,8 +371,8 @@ namespace
         WriteColumn(out9, 1, &colY);
     }
 
-    // AUDIO tick: expects the caller's progress on the x87 stack at entry, as
-    // the original keeps it there. Plain C++ would reorder the add, store and pop.
+    // AUDIO tick: expects the caller's progress on the x87 stack at entry. Plain C++ would
+    // reorder the add, store and pop.
     void AudioLerpFloat(const float* from, const float* to, float* output)
     {
         __asm
@@ -399,7 +396,8 @@ namespace
 #pragma warning(disable: 4716) // The x86 double result is left in ST(0).
     __declspec(noinline) double ComputeAudioLerpInteger(int from, int to)
     {
-        // The original takes this difference unsigned; here it is signed, so a downward animation interpolates.
+        // The difference is signed, so a downward animation interpolates. The original takes it
+        // unsigned.
         const int difference = (int)((unsigned int)to - (unsigned int)from);
         __asm
         {
@@ -488,7 +486,7 @@ namespace
             out->Color[1] = FogLerpInteger(capture->Color[1], target->Color[1], u);
             out->Color[2] = FogLerpInteger(capture->Color[2], target->Color[2], u);
         }
-        mask = *maskOwner; // The original rereads the mask after the color conversions.
+        mask = *maskOwner; // Reread after the color conversions.
         if ((mask & THORN_LIGHT_BIT_INFINITE) != 0 && IsLightInterpolationComplete(u))
             out->Infinite = target->Infinite;
         if ((mask & THORN_LIGHT_BIT_DIRECTION) != 0)
@@ -654,8 +652,8 @@ namespace
         *orient9 = resultMatrix;
     }
 
-    // The original stores the position Z/Y/X and the target X/Y/Z; the child
-    // word is the first x87 operand.
+    // reverseStores stores Z/Y/X (the position), else X/Y/Z (the target). The child word is the
+    // first x87 operand.
     void AddAttachOffset(Vector* result, const Vector* childPosition, const Vector* offsetVector, bool reverseStores)
     {
         if (reverseStores)
@@ -673,7 +671,7 @@ namespace
     }
 
     // Squared-length test with the Y/Z differences unrounded. Zero exits; nonzero or unordered goes
-    // on to the look-at helper. The relational compare signals on NaN as the original's does.
+    // on to the look-at helper. The relational compare signals on NaN.
     bool BuildAttachLookDirection(Vector* directionOut, const Vector* target, const Vector* origin)
     {
         directionOut->x = target->x - origin->x;
@@ -752,7 +750,7 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
     Vector worldPosition;
     SceneMathTransform(math, &worldPosition, parent, &stablePosition);
     *pos = worldPosition;
-    // The original rereads the parent and the math engine after the point transform.
+    // The parent and the math engine are reread after the point transform.
     parent = m_ParentCsys;
     math = AcquireSceneEventMathEngine();
     Matrix worldOrientation;
@@ -799,8 +797,7 @@ namespace
 {
 
     // Stores T as float but subtracts from the extended value;
-    // later compares reload the stored float. The original has this inline in
-    // TickSpatialPropAnim.
+    // later compares reload the stored float.
     void SpatialWrapScale(float* last, const ThornExtendedProgress* progress, float* roundedProgress, float* resultScale)
     {
         static const float zero = 0.0f;
@@ -920,7 +917,7 @@ void CThornEvent::FloorWrapScale(const ThornExtendedProgress* progress, float* s
         fstp st(0)
     FloorScaleDone:
     }
-    // Copied raw, as in the original (no x87 load of a possibly denormal value).
+    // Copied raw (no x87 load of a possibly denormal value).
     BitCopy(*scaleOutput, scale);
 }
 
@@ -967,9 +964,9 @@ namespace
     // decay 1, damping 1.
     const ThornReverb4 REVERB_CAPTURE_DEFAULTS = {0, 0.0f, 1.0f, 1.0f};
 
-    // The original keeps the 80-bit progress in a register; here it is rounded to float first
-    // (docs/deviations.md, "Thorn camera property animation: fields interpolated with the progress
-    // rounded to float"). The mask indexes script slots (fovh, aspect, near, far).
+    // The progress is rounded to float first (docs/deviations.md, "Thorn camera property
+    // animation: fields interpolated with the progress rounded to float"). The mask indexes
+    // script slots (fovh, aspect, near, far).
     // Use those same indices for the runtime arrays (fovh, near, far, aspect).
     void InterpolateCameraProps(float* resultValues, const float* targetValues,
                                 const float* capturedValues,
@@ -990,8 +987,8 @@ namespace
     {
         if (entity == nullptr)
             return nullptr;
-        // The original picks the subtitle facet by entity type; other types get
-        // none even if a stale pointer exists.
+        // The subtitle facet is picked by entity type; other types get none even if a stale
+        // pointer exists.
         const int type = entity->GetType();
         if (type != THORN_ENTITY_DEFORMABLE &&
             type != THORN_ENTITY_CAMERA && type != THORN_ENTITY_MONITOR &&
@@ -1039,10 +1036,9 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
         return;
     if (m_Snap.Type == THORN_ENTITY_LIGHT)
     {
-        // The original GETs in place into m_LightEntityDescriptor and copies the
-        // whole record out; with no control bound it is copied untouched. Seeding
-        // from m_LightEntityDescriptor keeps the ScriptRange/ScriptCutoff and D3d
-        // Position/Direction/Falloff words that have no normalized field.
+        // Seeding from m_LightEntityDescriptor keeps the ScriptRange/ScriptCutoff and D3d
+        // Position/Direction/Falloff words that have no normalized field. With no control bound
+        // the record is copied untouched.
         *out = m_LightEntityDescriptor;
         if (m_D3DLightControl != nullptr)
         {
@@ -1065,10 +1061,8 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
     }
     if (m_Snap.Type == THORN_ENTITY_SCENE)
     {
-        // The original GETs the ambient (ILightControl::GetColor) in place into
-        // m_SceneAmbient and stages only those three words; the rest of its copy
-        // is uninitialized stack. Decomp-only: here the rest is defined. Nothing
-        // reads it: the tick's SCENE sink copies only Color[0..2].
+        // Only the three ambient words (ILightControl::GetColor) are read back. The tick's SCENE
+        // sink copies only Color[0..2].
         PackLightProps(out);
         if (m_LightControl == nullptr)
             return;
@@ -1084,8 +1078,7 @@ void CThornEntity::CaptureLightProps(ThornLightProps* out)
         out->Color[2] = live.Color[2];
         return;
     }
-    // Other entity types: the original copies nothing. Decomp-only: the output
-    // is zeroed so callers stay deterministic.
+    // Other entity types: the output is zeroed.
     std::memset(out, 0, sizeof(*out));
 }
 
@@ -1135,7 +1128,7 @@ void CThornEntity::CaptureCameraProps(float* out4)
         m_CameraControl->GetFar(&m_CameraRuntimeProps[THORN_CAMERA_FAR]);
         m_CameraControl->GetAspect(&m_CameraRuntimeProps[THORN_CAMERA_ASPECT]);
     }
-    // Forward raw copy, one word at a time, as in the original.
+    // Forward raw copy, one word at a time.
     for (int index = 0; index < 4; ++index)
         BitCopy(out4[index], m_CameraRuntimeProps[index]);
 }
@@ -1164,8 +1157,7 @@ void CThornEntity::CapturePsysSparam()
 // Retail: 0x06f454f0
 float CThornEvent::EvaluateControlBackedCurve(float scale, int timeMs)
 {
-    // Only an ordered zero scale gives 1; the relational compares signal on NaN as the
-    // original's compares do.
+    // Only an ordered zero scale gives 1; the relational compares signal on NaN.
     if (scale <= 0.0f && scale >= 0.0f)
         return 1.0f;
     const unsigned int elapsedBits = (unsigned int)timeMs -
@@ -1326,8 +1318,7 @@ void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* re
 
 const char* CThornEvent::TypeName() const
 {
-    // The original has one name getter per event class, each returning a literal.
-    // THORN_TYPE_FLOOR_HEIGHT_ANIM reuses the "SPATIAL PROP ANIM" literal, as in the original.
+    // THORN_TYPE_FLOOR_HEIGHT_ANIM reuses the "SPATIAL PROP ANIM" literal.
     switch (m_NativeEventType != 0 ? m_NativeEventType : m_Type)
     {
     case THORN_TYPE_USER_EVENT:         return "USER_EVENT";
@@ -1350,7 +1341,6 @@ const char* CThornEvent::TypeName() const
     case THORN_TYPE_FLOOR_HEIGHT_ANIM:   return "SPATIAL PROP ANIM";
     case THORN_TYPE_SUBTITLE:          return "SUBTITLE";
     default:
-        // Unreachable in the original: every event class has its own name getter.
         return "";
     }
 }
@@ -1365,8 +1355,7 @@ unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
     CThornEntity* sourceEnt = nullptr;
     if (m_SecondaryIndex >= 0)
         sourceEnt = scene->EntityAt(m_SecondaryIndex);
-    // A failed entity lookup in the original returns the scene sentinel;
-    // here it is nullptr.
+    // A failed entity lookup returns nullptr.
     if (destEnt == nullptr || sourceEnt == nullptr)
         return 0;
     // An event that names one entity as both camera and monitor (modded or damaged .thn)
@@ -1384,8 +1373,7 @@ unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
     sourceEnt->CaptureCameraProps(props);
     destEnt->ApplyCameraProps(props);
 
-    // The original calls the source's live pose getters, not a cached
-    // descriptor copy.
+    // Calls the source's live pose getters, not a cached descriptor copy.
     Vector position;
     Matrix orient;
     sourceEnt->GetLivePose(&position, &orient);
@@ -1442,7 +1430,7 @@ unsigned char CThornEvent::StartSpatialPropAnim(ThornScene* scene)
 // Retail: 0x06f478f0
 unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
 {
-    // The flags test in the original always passes, so the flags gate nothing here.
+    // The flags gate nothing here.
     ApplyEndTime();
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
@@ -1495,8 +1483,8 @@ unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
     negativePosition.z = -transformedPosition.z;
     negativePosition.y = -transformedPosition.y;
     negativePosition.x = -transformedPosition.x;
-    // Raw transpose with integer moves, as in the original; unlike Transpose9 there is no
-    // x87 load/store of the matrix words.
+    // Raw transpose with integer moves; unlike Transpose9 there is no x87 load/store of the
+    // matrix words.
     Transform inverseChild;
     for (int row = 0; row < 3; ++row)
     {
@@ -1521,7 +1509,7 @@ unsigned char CThornEvent::StartFogPropAnim(ThornScene* scene)
         // The SCENE type getter is a plain field read.
         CThornEntity* primary = *primaryEntry;
         primary->CaptureSceneFog();
-        // The original keeps the entity pointer captured before the GET.
+        // The entity pointer captured before the GET is used.
         std::memcpy(&m_FogCapturePacked, &primary->GetLiveSceneBlob()[THORN_SCENE_WORD_FOG],
                     sizeof(m_FogCapturePacked));
     }
@@ -1573,7 +1561,7 @@ unsigned char CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
                     resultFog->Color[1] = FogLerpInteger(capture->Color[1], target.Color[1], &u);
                     resultFog->Color[2] = FogLerpInteger(capture->Color[2], target.Color[2], &u);
                 }
-                // Mask 0; the original pushes a third argument that is unused.
+                // Mask 0.
                 primary->ApplySceneBlob(&out, 0);
                 primary->ApplySceneFog((unsigned char)m_FogMask);
             }
@@ -1711,7 +1699,7 @@ unsigned char CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
                 AudioLerpFloat(&m_AudioCapture.Attenuation, &to.Attenuation, &out.Attenuation);
             if ((mask & THORN_AUDIO_BIT_PAN) != 0)
                 AudioLerpFloat(&m_AudioCapture.Pan, &to.Pan, &out.Pan);
-            // As in the original, these two run twice, FP exception effects included.
+            // These two run twice, FP exception effects included.
             if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
                 AudioLerpFloat(&m_AudioCapture.Attenuation, &to.Attenuation, &out.Attenuation);
             if ((mask & THORN_AUDIO_BIT_PAN) != 0)
@@ -1822,9 +1810,8 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         return StartPsysPropAnim(scene);
     if (&m_Desc == &m_AudioPropDesc)
         return StartAudioPropAnim(scene);
-    // Decomp-only check: the original has no such report. The scene loop rejects event types
-    // outside THORN_EVENT_TYPE_MIN..THORN_EVENT_TYPE_MAX before it calls Start, so it never
-    // reaches this branch.
+    // The scene loop rejects event types outside THORN_EVENT_TYPE_MIN..THORN_EVENT_TYPE_MAX
+    // before it calls Start, so it never reaches this branch.
     if (m_Type < THORN_EVENT_TYPE_MIN || m_Type > THORN_EVENT_TYPE_MAX)
     {
         ThornFdump("Start attempted on event with unknown type\n");
@@ -1837,7 +1824,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         if (primary == nullptr || primary->GetUserEventControl() == nullptr)
             return 0;
         IUserEventControl* control = primary->GetUserEventControl();
-        // As in the original, m_UserEventDesc is passed directly, not through GetDesc.
+        // m_UserEventDesc is passed directly, not through GetDesc.
         return ControlStarted(control->StartUserEvent(&m_UserEventDesc));
     }
     if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
@@ -1928,10 +1915,10 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
 
     if (m_Type == THORN_TYPE_START_PSYS)
     {
-        // The one Start in the original without the end-time prologue:
-        // m_EndTimeMs stays as the descriptor apply left it, StartMs +
-        // DurationMs, so a START_PSYS with THORN_FLAG_USE_SCRIPT_DURATION ends at
-        // its own start time rather than running unbounded. As in the original.
+        // The one Start without the end-time prologue: m_EndTimeMs stays as the descriptor
+        // apply left it, StartMs + DurationMs, so a START_PSYS with
+        // THORN_FLAG_USE_SCRIPT_DURATION ends at its own start time rather than running
+        // unbounded.
         if (primary == nullptr || primary->GetPsysControl() == nullptr)
             return 0;
         return ControlStarted(primary->GetPsysControl()->Start());
@@ -1973,7 +1960,7 @@ void CThornEvent::DispatchSubtitleControl(ThornScene* scene, bool show)
 
 unsigned char CThornEvent::Stop(ThornScene* scene)
 {
-    // Dispatch on the constructed type: in the original the event class, not Type, picks Stop.
+    // Dispatch on the constructed type, not Type.
     switch (m_NativeEventType)
     {
     case THORN_TYPE_START_MOTION:
@@ -2188,8 +2175,6 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
             {
                 CThornEntity* secondary = *secondaryEntry;
                 secondary->RefreshSceneAmbient();
-                // The original keeps color 2 in a register rather than in the
-                // target copy; all three feed the colour interpolation either way.
                 std::memcpy(target.Color, secondary->GetLiveSceneBlob(), sizeof(target.Color));
             }
         }
@@ -2208,8 +2193,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
             output = (*primaryEntry)->GetLightEntityDescriptor();
         else if ((*primaryEntry)->GetType() == THORN_ENTITY_SCENE)
         {
-            // Only the three colour words reach the scene sink; the rest is
-            // zeroed here instead of the original's stack garbage.
+            // Only the three colour words reach the scene sink; the rest is zeroed.
             std::memcpy(output.Color, (*primaryEntry)->GetLiveSceneBlob(), sizeof(output.Color));
         }
         EvalLightProps(&output, &m_LightCapture, &target, &m_LightMask, &u);
@@ -2220,7 +2204,6 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
             unsigned int sceneSnapshot[THORN_SCENE_WORD_COUNT];
             std::memcpy(sceneSnapshot, (*primaryEntry)->GetLiveSceneBlob(), sizeof(sceneSnapshot));
             std::memcpy(sceneSnapshot, output.Color, sizeof(output.Color));
-            // The original passes -1 for both remaining arguments; the third is unused.
             (*primaryEntry)->ApplySceneBlob(sceneSnapshot, 0xff);
         }
     }
@@ -2348,7 +2331,6 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
             ICompoundControl* compound = (*secondaryEntry)->GetCompoundControl();
             if (compound != nullptr)
             {
-                // Unlike SPATIAL there is no second part-name null test.
                 compound->GetHardpointXform(m_TargetType, m_TargetPart, &child);
                 const ThornCsys* parent = m_ParentCsys;
                 if (parent != nullptr)
@@ -2549,7 +2531,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
                 }
             }
         }
-        // The original keeps the primary pointer from before the callbacks.
+        // The primary pointer from before the callbacks is used.
         ICompoundControl* outputControl = primary->GetCompoundControl();
         if (outputControl != nullptr)
         {

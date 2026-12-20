@@ -106,7 +106,7 @@ namespace
 
     unsigned char s_EnvMapGlassGuard = 0;
     unsigned long s_EnvMapGlassCRC = 0;
-    // The original registers an empty exit callback on the first glass lookup.
+    // An empty exit callback, registered on the first glass lookup.
     // Retail: 0x066f6320
     void FlmDestroyEnvMapGlassCRC() {}
 
@@ -302,7 +302,7 @@ namespace
              MATERIAL_PARAM_ADDRESS_MODE, {0, 0, 0, 0},
              MATERIAL_PARAM_ADDRESS_MODE, {0, 0, 0, 0}},
         };
-        // One table per material class, as in the original.
+        // One table per material class.
         static FlmOwnedParameterTable<10> table;
         table.InitializeDefaults(PARAMS);
         return &table.Descriptors[0].Entry;
@@ -370,8 +370,7 @@ namespace
 
     double NomadFadeFromValue(float value)
     {
-        // The difference is rounded to float, but the sign test uses the double, as in the
-        // original.
+        // The difference is rounded to float, but the sign test uses the double.
         const double wideDelta = 1.0 - (double)value;
         const float delta = (float)wideDelta;
         double curve;
@@ -403,7 +402,7 @@ namespace
     {
         Transform combined;
         NomadComposeViewWorld(world, view, &combined);
-        // Tests the cached math engine again after the multiply, as the original does.
+        // Tests the cached math engine again after the multiply.
         if (s_NomadMath == nullptr)
             s_NomadMath = Create3DMathEngine();
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
@@ -732,8 +731,8 @@ namespace
         }
     };
 
-    // context is not tested for null; the source vertices, counts and engine are. The interface
-    // references and saved states are released in reverse order.
+    // The source vertices, counts and engine may be null. The interface references and saved
+    // states are released in reverse order.
     Genresult SubmitWireGeometry(const unsigned long& wireColor, IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                         unsigned long* groupCursor, MaterialSubmitContext* context, unsigned long startArg,
                         unsigned long countArg, unsigned long indexSpanArg)
@@ -762,13 +761,12 @@ namespace
     }
 
     // Forwards to the replaced material, or draws in two passes. The resolved handle is passed
-    // by reference so that it is read after the first pass, as in the original.
+    // by reference so that it is read after the first pass.
     Genresult SubmitEnvMapGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr,
                               unsigned long envMapGlass, const unsigned long& envMapResolvedHandle,
                               MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                               unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
     {
-        // context is not tested for null; the replaced material is.
         if (context->ReplacedMaterial == nullptr)
             return (Genresult)(-1);
         if (envMapGlass == 0)
@@ -779,7 +777,7 @@ namespace
         const Genresult pass1 = FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start,
                                                count, ibStart, indexSpan, flags);
         pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-        // Returns count even when the first pass fails, as in the original.
+        // Returns count even when the first pass fails.
         if (pass1 < 0)
             return (Genresult)(count);
 
@@ -810,7 +808,7 @@ namespace
         return (Genresult)(count);
     }
 
-    // The engine and the user data may be null; context and material are not tested.
+    // The engine and the user data may be null.
     Genresult SubmitExclusionGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                  unsigned long primArg, unsigned long startArg, unsigned long countArg,
                                  unsigned long ibStartArg, unsigned long indexSpanArg, unsigned long flagsArg,
@@ -1068,7 +1066,7 @@ Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
 {
     const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
     m_Backdrop = std::strcmp(agg->InterfaceName, NAME_BACKDROP_MATERIAL) == 0 ? 1 : 0;
-    m_BackdropNameMatchCopy = m_Backdrop; // Stored twice, as in the original.
+    m_BackdropNameMatchCopy = m_Backdrop; // Stored twice.
     return GR_OK;
 }
 
@@ -1357,7 +1355,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
         if (descriptorResult == GR_OK)
         {
             const char* shortTag = descriptor.Entry.ShortTag;
-            // Two characters compared, no length/null test.
+            // Two characters compared, no length test.
             if (shortTag[0] == 'O' && shortTag[1] == 'c')
             {
                 struct ScopedParameterValue
@@ -2011,8 +2009,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_GENERIC;
 
-    // As in the original, which hands GetPassCount the stack slot of context: a pass count that is
-    // not written leaves the pointer's bits.
+    // A pass count that GetPassCount does not write keeps the pointer bits of context.
     int layerCount = (int)((intptr_t)context);
     context->ReplacedMaterial->GetPassCount(&layerCount);
     if ((unsigned long)layerCount != m_ShadowLayerCount)
@@ -2292,7 +2289,7 @@ CHUDAnimMaterial::~CHUDAnimMaterial() noexcept(false)
 }
 
 // Unless the base Initialize fails (a negative result), queries the material library and
-// releases it at once; the query result is not tested. Returns the base result.
+// releases it at once. Returns the base result.
 // Retail: 0x066ffee0
 Genresult DACOM_API CHUDAnimMaterial::Initialize(IDAComponent* outer)
 {
@@ -2326,14 +2323,13 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
             m_HUDAnimEnabled = (outValue >= 1) ? 1 : 0;
     }
 
-    // m_Pipeline is queried with no null test.
     ScopedComponentReference animLib;
     if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, &animLib.Object) < 0)
         return GR_OK;
 
     if (m_HUDAnimEnabled != 0)
     {
-        // Only while m_MatAnim is still empty; the inner release cannot run, as in the original.
+        // Only while m_MatAnim is still empty; the inner release cannot run.
         if (m_MatAnim == nullptr)
         {
             const char* name = m_InstanceName;

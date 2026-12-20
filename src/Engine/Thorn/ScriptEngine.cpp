@@ -222,7 +222,7 @@ namespace
             desc.UniqueID = -1;
             desc.PrimaryIndex = monitorIndex;
             desc.SecondaryIndex = cameraIndex;
-            // As in the original, this heap event is never freed.
+            // This heap event is never freed.
             CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, &desc);
             const void* temporaryDesc = temporary != nullptr
                 ? &temporary->GetMonitorCameraDesc() : nullptr;
@@ -247,8 +247,8 @@ namespace
             const Genresult hr = m_SaveParser->Save(fs, static_cast<IScriptEngine*>(this), m_ComContext);
             if (defaultParser)
             {
-                // As in the original, the member is read again after the callbacks and freed
-                // without a virtual destructor call.
+                // The member is read again after the callbacks and freed without a virtual
+                // destructor call.
                 ::operator delete(m_SaveParser);
                 m_SaveParser = nullptr;
             }
@@ -516,8 +516,7 @@ namespace
         {
             Transform oldInverse = *SceneCsys();
             const float* source = &position->x;
-            // Three raw forward copies, sequential, so overlapping input behaves as in the
-            // original.
+            // Three raw forward copies, sequential (the input may overlap).
             for (int index = 0; index < 3; ++index)
                 BitCopy((&ScenePos()->x)[index], source[index]);
             RebuildSceneCsys();
@@ -531,7 +530,7 @@ namespace
         {
             Transform oldInverse = *SceneCsys();
             const float* source = &orient9->e[0][0];
-            // A forward raw copy, one word at a time, as in the original.
+            // A forward raw copy, one word at a time.
             for (int index = 0; index < 9; ++index)
                 BitCopy((&SceneOrient()->e[0][0])[index], source[index]);
             RebuildSceneCsys();

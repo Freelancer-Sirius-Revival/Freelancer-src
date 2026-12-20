@@ -83,8 +83,6 @@ public:
         int handle = -1;
         if (file->OpenNode("VMeshPart") == 0)
             return handle;
-        // The original calls the claim on a null part when operator new fails; the throwing
-        // new is the C++ form of that (no null test either way).
         CFVMeshPart* part = new CFVMeshPart();
         if (part->Claim(file) < 0)
         {
@@ -110,7 +108,7 @@ public:
         return (int)((intptr_t)clone);
     }
 
-    // A valid handle is destroyed. The original leaves the result unset; here it is 0.
+    // A valid handle is destroyed. Returns 0.
     // Retail: 0x06c2d820
     int DACOM_API DestroyHandle(void* handle) override
     {
@@ -136,8 +134,8 @@ public:
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->IncrementUseCount();
         part->AddRef();
-        // As in the original, the handle argument doubles as the radius out-parameter, so
-        // the start value is the handle's bits.
+        // The handle argument doubles as the radius out-parameter, so the start value is the
+        // handle's bits.
         float radius;
         BitCopy(radius, handle);
         Vector center;
@@ -166,7 +164,7 @@ public:
         return (int)(part->Release());
     }
 
-    // Empty. The original leaves the result unset; here it is 0.
+    // Empty. Returns 0.
     // Retail: 0x06c2da60
     int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*Arg*/) override
     {
@@ -179,7 +177,7 @@ public:
         return QueryHandle(handle, iid, out);
     }
 
-    // Empty. The original leaves the result unset; here it is 0.
+    // Empty. Returns 0.
     // Retail: 0x06c2fb50
     int DACOM_API UpdateMeshInstances(void* /*instID*/) override
     {

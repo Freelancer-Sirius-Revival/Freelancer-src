@@ -34,7 +34,6 @@ private:
 
 // The part every Shading material shares (0x68 bytes). The sixteen material classes derive
 // from it and add their own members after it; CMaterialObject<> appends the aggregation tail.
-// A virtual that a class does not override is a body the original classes share.
 class CMaterial : public IMaterial
 {
 public:
@@ -312,8 +311,7 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// Parameter ids shared by CDetailMap2PassMaterial and CDetailMapMaterial (the original shares
-// their GetParameterAddress and StoreParameterValue).
+// Parameter ids shared by CDetailMap2PassMaterial and CDetailMapMaterial.
 enum DetailMapParam
 {
     DETAIL_MAP_AMBIENT = 0,
@@ -406,8 +404,8 @@ enum TwoDetailMapParam
     TWO_DETAIL_MAP_TILE_RATE1 = 17,
 };
 
-// What CIllumDetailMapMaterial and CMasked2DetailMapMaterial have in common: the original
-// shares GetPassCount, GetRenderFlags, StoreParameterValue and GetParameterAddress between them.
+// What CIllumDetailMapMaterial and CMasked2DetailMapMaterial have in common: GetPassCount,
+// GetRenderFlags, StoreParameterValue and GetParameterAddress.
 class CTwoDetailMapMaterial : public CMaterial
 {
 public:
@@ -462,8 +460,7 @@ protected:
     bool ApplyMaskedDetailPassState(unsigned long pass);
 };
 
-// Parameter ids shared by CNebulaMaterial and CFLightMapMaterial (one texture; the original
-// shares their GetParameterAddress).
+// Parameter ids shared by CNebulaMaterial and CFLightMapMaterial (one texture).
 enum NebulaParam
 {
     NEBULA_TEXTURE_NAME = 0,
@@ -524,8 +521,7 @@ public:
 };
 
 // The complete material object: the material class, then the aggregation tail (the
-// controlling outer and the inner unknown). The tail sits at a different place per class, which
-// is why the original has one QueryInterface / AddRef / Release triple per object size.
+// controlling outer and the inner unknown). The tail sits at a different place per class.
 template <class ImplType>
 class CMaterialObject final : public ImplType
 {
@@ -546,7 +542,6 @@ public:
     unsigned long DACOM_API InnerAddRef() override { return m_Inner.AddRef(); }
     unsigned long DACOM_API InnerRelease() override { return m_Inner.Release(); }
 
-    // Inline in every material factory's CreateInstance in the original.
     void ConfigureAggregation(AggregatedComponentDesc* desc)
     {
         m_Outer = desc->Outer;

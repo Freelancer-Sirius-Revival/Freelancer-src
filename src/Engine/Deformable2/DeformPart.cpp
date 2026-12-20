@@ -52,7 +52,7 @@ void DeformPart::Reset()
     g_IndexBuffer->DestroyIB(&IB.Scratch.IndexBuffer);
     IB.Capacity = 0;
 
-    // Releases the holder; the original has no null test here.
+    // Releases the holder.
     if (LOD != nullptr)
         LOD->Release();
     // The counted mesh array (its count stored in front of it), last to first.
@@ -171,7 +171,6 @@ bool DeformPart::SelectLOD(int lodIndex)
     return old != Current;
 }
 
-// The original takes one argument that it never reads.
 // Retail: 0x065f69c0
 void DeformPart::MarkSkinDirty()
 {
@@ -247,7 +246,7 @@ namespace
     // Retail: 0x065f6b30
     void TransformPoint(float* out, const Transform* xform, const float* point)
     {
-        // As in the original, point is re-read per row (matters only if out aliases it).
+        // point is re-read per row (matters only if out aliases it).
         out[0] = (float)((((double)xform->rotation.e[0][2] * point[2] +
                                       (double)xform->rotation.e[0][1] * point[1]) +
                                      (double)xform->rotation.e[0][0] * point[0]) +
@@ -447,8 +446,8 @@ namespace
         dest->z = -source->z;
     }
 
-    // 3x3 transpose. The original loads every element before the first store,
-    // so an in-place transpose works; the copy keeps that.
+    // 3x3 transpose. Every element is loaded before the first store, so an in-place transpose
+    // works.
     // Retail: 0x065f70d0
     void Transpose3X3(const Matrix* source, Matrix* dest)
     {
@@ -568,7 +567,6 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     context.Indices = nullptr;
     context.VertexListing = &part->VB.Listing;
     context.IndexScratch = &part->IB.Scratch;
-    // The original leaves ReplacedMaterial uninitialized; here it is null.
     context.ReplacedMaterial = nullptr;
     context.MaterialContext = nullptr;
 

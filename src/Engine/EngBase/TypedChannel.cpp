@@ -309,7 +309,7 @@ unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, c
     return (unsigned long)((size_t)out);
 }
 
-// The base class's empty methods return nothing in the original; here they return 0.
+// The base class's empty methods return 0.
 // Retail: 0x0661b810
 unsigned long CTypedChannel::Apply(const float* left, const float* right, double alpha)
 {
@@ -484,7 +484,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
         Archetype->CollectAt(t0, buf, cap, &found);
         *count += found;
     }
-    // Found is not cleared before either of the two calls below, as in the original.
+    // Found is not cleared before either of the two calls below.
     if (span != 0.0f)
     {
         const float endTime = (float)((double)span + t0);
@@ -566,7 +566,7 @@ unsigned long CTypedChannel::Tick(float dt)
             return result;
         ChannelKeyBatch batch;
         batch.Count = keyCount;
-        // Copies (count & 0x1FFFFFFF) * 2 floats, as in the original.
+        // Copies (count & 0x1FFFFFFF) * 2 floats.
         std::memcpy(batch.Keys, keys, (keyCount & 0x1FFFFFFF) * 2 * sizeof(float));
         sink->OnKeys((unsigned long)((size_t)this),
                         BindOut.SinkContext,
@@ -612,7 +612,7 @@ unsigned long CTypedChannel::Tick(float dt)
                     (const float*)frameData,
                     (double)dt);
                 // The applied pose is read as if the channel were a CPosQuatTypedChannel,
-                // whatever its class, as in the original.
+                // whatever its class.
                 CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
                 frame.translation = pose->GetAppliedPos();
                 CI3DMathEngine* math = Acquire3DMathEngine();
@@ -817,7 +817,7 @@ unsigned long CPosQuatTypedChannel::GetType()
     return TYPED_TYPE_POS_QUAT;
 }
 
-// Copies the sampled float and returns its bits. No null checks.
+// Copies the sampled float and returns its bits.
 // Retail: 0x06612190
 unsigned long CScalarTypedChannel::CopySampled(float* out)
 {
@@ -825,7 +825,7 @@ unsigned long CScalarTypedChannel::CopySampled(float* out)
     return BitCast<unsigned long>(m_Sampled[0]);
 }
 
-// The sampled quaternion. No null checks.
+// The sampled quaternion.
 // Retail: 0x066121b0
 unsigned long CQuatTypedChannel::CopySampled(float* out)
 {
@@ -836,7 +836,7 @@ unsigned long CQuatTypedChannel::CopySampled(float* out)
     return (unsigned long)((size_t)out);
 }
 
-// The sampled vector. No null checks.
+// The sampled vector.
 // Retail: 0x066121d0
 unsigned long CVectorTypedChannel::CopySampled(float* out)
 {
@@ -869,7 +869,7 @@ unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
     return (unsigned long)((size_t)add);
 }
 
-// m_AppliedPos. No null check.
+// m_AppliedPos.
 // Retail: 0x06612240
 float* CPosQuatTypedChannel::GetSampled()
 {

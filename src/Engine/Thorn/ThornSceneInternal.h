@@ -55,9 +55,7 @@ void NegateVector3(Vector* result, const Vector* source);
 // Every word is read before the first store, so out9 may be in9.
 void Transpose9(Matrix* out9, const Matrix* in9);
 
-// The math engine's TransposeTransform of the csys position by the csys rotation. As in the
-// original, the result is used without testing the Genresult and there is no fallback that does
-// the math by hand.
+// The math engine's TransposeTransform of the csys position by the csys rotation.
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys);
 
 // Nine then three forward DWORD copies. Reading each word
@@ -89,7 +87,7 @@ void NegateInverseOrientationWords(Vector* words);
 void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
                            EventInverseNegateOrder negateOrder = EventInverseNegateOrder::SHARED);
 
-// Calls the math engine directly, as the original does; no wrapper guard runs first.
+// Calls the math engine directly; no wrapper guard runs first.
 Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source);
 
 Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a, const Matrix* b);

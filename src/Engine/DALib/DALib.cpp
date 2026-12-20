@@ -28,8 +28,7 @@
 namespace
 {
     // Debug print: a null format does nothing; otherwise vsprintf into a 0x100-byte stack
-    // buffer (unbounded, as in the original) and OutputDebugStringA. Only caller:
-    // DALib::Startup's DACOM/INI failure path.
+    // buffer (unbounded) and OutputDebugStringA.
     // Retail: 0x065c15d0
     void DebugPrint(const char* format, ...)
     {
@@ -135,7 +134,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     }
 
     // The SystemContainer instance is released only once ISystemContainer was obtained from it;
-    // it leaks on every earlier failure, as in the original.
+    // it leaks on every earlier failure.
     bool result = true;
     ISystemContainer* container = nullptr;
     {
@@ -325,8 +324,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
         ReleaseGlobal(g_Pipeline);
     }
 
-    // As in the original, the pipeline pointer saved before teardown is released until a
-    // Release returns 0.
+    // The pipeline pointer saved before teardown is released until a Release returns 0.
     while (s_LastReleaseCount != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "******* DA SYSTEM: trailing references *******");

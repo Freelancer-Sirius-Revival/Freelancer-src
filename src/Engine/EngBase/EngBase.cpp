@@ -33,7 +33,7 @@ namespace
     CI3DMathEngine* s_MathEngine = nullptr;
 } // namespace
 
-// Shared with Mixer.cpp; see EngBaseInternal.h for the per-site caches of the original.
+// Shared with Mixer.cpp; see EngBaseInternal.h.
 CI3DMathEngine* Acquire3DMathEngine()
 {
     return MathEngineCached(s_MathEngine);

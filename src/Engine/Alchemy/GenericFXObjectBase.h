@@ -1,6 +1,6 @@
 // CGenericFXObjectBase, the base of every effect node (FxNode, emitters, fields and
 // appearances): the shared COM and tree machinery, and the property set protocol. Each of the
-// 19 retail node types is its own leaf class with only the state it needs.
+// 19 node types is its own leaf class with only the state it needs.
 //
 // The leaves are declared in Emitters.h, Fields.h and one header per appearance leaf.
 //
@@ -26,11 +26,11 @@
 //     CFLDustAppearance/CFLBeamAppearance                — FX*Appearance.h / FL*Appearance.h
 //
 // Construction: ComponentFactory.cpp's CreateComponent constructs the leaf class
-// by retail component name.
+// by component name.
 //
 // Virtual hooks a leaf overrides (no-op by default): BeginField/ApplyFieldToVel
-// (IGenericFx; the 7 field leaves, though CFLBeamField keeps the no-op as the original
-// does). The emitter machinery (the emitter body and the shape samplers) lives on
+// (IGenericFx; the 7 field leaves, though CFLBeamField keeps the no-op). The emitter
+// machinery (the emitter body and the shape samplers) lives on
 // CFXEmitterBase in Emitters.h.
 namespace AlchemyImpl
 {
@@ -272,10 +272,8 @@ namespace AlchemyImpl
             return GR_OK;
         }
         Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
-        // Every original body returns GR_NOT_IMPLEMENTED.
         Genresult DACOM_API Pad42() override { return GR_NOT_IMPLEMENTED; }
-        // Removes field from the field array; the original's erase is broken (see the
-        // definition).
+        // Removes field from the field array (see the definition).
         Genresult DACOM_API RemoveField(IDAComponent* field) override;
         // Begins every associated field.
         Genresult DACOM_API BeginFields() override;
@@ -290,8 +288,7 @@ namespace AlchemyImpl
         }
         // Ends every associated field (EndField).
         Genresult DACOM_API EndFields() override;
-        // Increment / decrement m_EmitterRefCount. In the original only appearances have
-        // these methods.
+        // Increment / decrement m_EmitterRefCount.
         Genresult DACOM_API AddEmitterRef() override
         {
             ++m_EmitterRefCount;
@@ -343,8 +340,7 @@ namespace AlchemyImpl
         // The shift-erase ApplyFieldsToPool uses when a field's IsNodeDead reports it
         // dead. Not part of IGenericFx.
         IDAComponent** EraseAssociatedField(IDAComponent** position);
-        // The field list assignment of InitAppearanceFromArchetype (a vector<ComPtr>
-        // assignment in the original).
+        // The field list assignment of InitAppearanceFromArchetype.
         void CopyAssociatedFieldsFrom(CGenericFXObjectBase* source);
         const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() override
         {
@@ -360,7 +356,7 @@ namespace AlchemyImpl
         }
 
         // The field leaves (Fields.h) override these; CFLBeamField keeps the
-        // no-op, as retail's does.
+        // no-op.
         void DACOM_API BeginField(IDAComponent* /*Appearance*/) override {}
         void DACOM_API ApplyFieldToVel(float* /*PosVel6*/, float* /*Age*/) override {}
 
@@ -388,8 +384,7 @@ namespace AlchemyImpl
 
         // Shared by every node class: *out = GeneralInverse(other's composed transform) *
         // this node's composed transform, i.e. this node expressed in other's space;
-        // other's GetNodeTransform(0) is called. Not part of IGenericFx: every known caller
-        // (the emitter body, the gravity field's Begin, ...) calls it directly.
+        // other's GetNodeTransform(0) is called. Not part of IGenericFx.
         Genresult ComputeRelativeTransform(IDAComponent* other, Transform* out);
 
         // The property set's Node_Transform (the set constructor's default
@@ -411,8 +406,7 @@ namespace AlchemyImpl
 
         // The particle list is m_InstanceListHead / m_InstanceListTail / the leaf's pool /
         // m_LiveInstanceCount. These helpers are the list operations the four billboard
-        // appearances (basic, rect, perp, oriented) share; the original compiles a copy
-        // per class.
+        // appearances (basic, rect, perp, oriented) share.
         //
         // SpawnListParticle returns the new particle (the list tail) so perp can seed its
         // axis.
@@ -470,9 +464,7 @@ namespace AlchemyImpl
         float m_LODInput;
         // The family tags, zero at construction; one of them is set (see
         // IGenericFx::GetIsAppearance). The appearance and field tags are set in this
-        // class's constructor from m_PrimaryIID (the original sets them in the shared
-        // appearance initialisation and in each field constructor); CFXEmitterBase sets
-        // m_IsEmitterNode.
+        // class's constructor from m_PrimaryIID; CFXEmitterBase sets m_IsEmitterNode.
         unsigned char m_IsAppearanceNode;
         unsigned char m_IsEmitterNode;
         unsigned char m_IsFieldNode;
@@ -507,7 +499,7 @@ namespace AlchemyImpl
     };
 
     // FxNode. A plain node has no field/emitter/appearance behaviour, so every inherited
-    // hook is the original's. (The "FxNodePropertySet" component is not a node: its
+    // hook keeps its default. (The "FxNodePropertySet" component is not a node: its
     // factory builds FxNode's own property set, CFXNodeOwnPropertySet; see
     // ComponentFactory.cpp.)
     class CFXNode final : public CGenericFXObjectBase

@@ -768,7 +768,7 @@ namespace
 
     void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob* camera)
     {
-        // The calls run in this order, as in the original, and each result is rounded to float.
+        // The calls run in this order, and each result is rounded to float.
         const float farPlane = camera->GetZFar();
         const float nearPlane = camera->GetZNear();
         const float aspect = camera->GetAspect();
@@ -1164,7 +1164,6 @@ namespace
     {
         if (m_Renderer == nullptr)
             return GR_OK;
-        // m_Pipeline is used with no null test, as in the original.
         AppearanceRenderStateScope savedState(m_Pipeline);
         IDAComponent* const override = s_Overrides[6];
         CCameraBlob* blob = m_Camera;

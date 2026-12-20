@@ -82,7 +82,7 @@ CFVMeshPart::~CFVMeshPart()
 
 // Exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMesh and IDAComponent -> m_Mesh;
 // IMatHookUp -> m_Hook; IRenderableMesh -> m_Renderable. A miss returns -1 and leaves out
-// alone. (The original also writes 0 and returns 0 for a null this, which C++ cannot reach.)
+// alone.
 // Retail: 0x06c31d10
 Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
 {
@@ -615,7 +615,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
     return (int)0xFFFFFFF9;
 }
 
-// Return the selected group's index count. The original advances six bytes per facegroup
+// Return the selected group's index count. The index pointer advances six bytes per facegroup
 // from the start of the index array, regardless of preceding groups' index counts.
 // Retail: 0x06c30d90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIndices,
@@ -757,8 +757,8 @@ int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
     return 0;
 }
 
-// As in GetFaceGroupIndices, the original locates the first index by advancing six bytes
-// per facegroup. Draw uses the part's IndexStart instead.
+// As in GetFaceGroupIndices, the first index is located by advancing six bytes per facegroup.
+// Draw uses the part's IndexStart instead.
 // Retail: 0x06c30f10
 int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {

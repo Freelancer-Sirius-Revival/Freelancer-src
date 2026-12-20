@@ -3,7 +3,7 @@
 // texture creation with the stored mip levels, and the HRESULT name table. Declared in
 // Image.h.
 //
-// Stands in for the D3DX and DxErr calls of the original renderer.
+// Replaces the D3DX and DxErr calls, so RP9 needs no D3DX9.
 
 #include "Image.h"
 

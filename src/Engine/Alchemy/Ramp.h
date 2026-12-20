@@ -1,8 +1,7 @@
 // The keyed ramps: single-value and colour ramps with their key container, the nested ramps,
-// the animated single, and the IAnimatedTransform composer. Each original class has its own
-// class here.
+// the animated single, and the IAnimatedTransform composer.
 //
-// The five retail classes and their interfaces are described under "Keyed ramps" in
+// The five keyed-ramp classes and their interfaces are described under "Keyed ramps" in
 // AlchemyInternal.h.
 //
 // Retail: alchemy.dll.
@@ -20,7 +19,7 @@ namespace AlchemyImpl
     // U*U*(3-2U) (ease-in-out); modes 5 / 6 pick ease-in when the value falls / rises
     // across the segment and ease-out otherwise. The nested ramps blend any other mode
     // linearly. The flat ramps' interpolator tables swap 5 and 6 (entry 5 eases in on a
-    // rise), as the original's do.
+    // rise).
     enum RampMode : unsigned long
     {
         RAMP_MODE_STEP = 0,
@@ -201,9 +200,8 @@ namespace AlchemyImpl
     };
 
     // A keyed single-value ramp. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
-    // reference; the original leaves m_InvSpan, the cached segment and the interpolator
-    // unset until AddKey / SetMode write them, here they start at zero. The factory then
-    // calls Initialize.
+    // reference; m_InvSpan, the cached segment and the interpolator start at zero until
+    // AddKey / SetMode write them. The factory then calls Initialize.
     // Retail: alchemy.dll, class FxRampSingle.
     class CRampSingle final : public IRampSingle
     {
@@ -295,7 +293,7 @@ namespace AlchemyImpl
     class CFXAnimatedSingle final : public IFxAnimatedSingle
     {
     public:
-        // Retail's 16-byte key record. The value triple the key slots take and return is
+        // The 16-byte key record. The value triple the key slots take and return is
         // {Value, InSlope, OutSlope}.
         struct Key
         {
@@ -471,7 +469,7 @@ namespace AlchemyImpl
     Genresult CreateRampKeyValue(const char* name, IDAComponent** out);
 
     // The descriptor / property builders' one-key ramp helpers. Each hands its
-    // construction reference to *out, as the original does.
+    // construction reference to *out.
     void MakeRampSingle(float value, IRampSingle** out);
     void MakeRampColor(const float* rgb, IRampColor** out);
     void MakeAnimatedSingleRamp(float weight, INestedSingleRamp** out);
@@ -542,8 +540,8 @@ namespace AlchemyImpl
             return m_ChannelFlags == CHANNEL_ALL_IDENTITY ? 1 : 0;
         }
 
-        // Packs 3 nibbles, no masking on write: as in the original, a caller value above
-        // 0xF bleeds into the adjacent nibble.
+        // Packs 3 nibbles, no masking on write: a caller value above 0xF bleeds into the
+        // adjacent nibble.
         Genresult DACOM_API SetPackedModes(unsigned long a, unsigned long b,
                                            unsigned long c) override
         {
@@ -551,7 +549,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // Unpacks the same 3 nibbles (top/mid/low), masked 0xF on read; no null tests.
+        // Unpacks the same 3 nibbles (top/mid/low), masked 0xF on read.
         Genresult DACOM_API GetPackedModes(unsigned long* a, unsigned long* b,
                                            unsigned long* c) override
         {

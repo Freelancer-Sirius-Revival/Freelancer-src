@@ -30,9 +30,8 @@ CDPClientProxy::CDPClientProxy()
 // Retail: 0x065c3710
 CDPClientProxy::~CDPClientProxy()
 {
-    // The original leaves the send queue to CDPMsgList's destructor, which frees only the list
-    // nodes; after a failed SendTo the queued copies are never sent and leak. Here they are
-    // freed.
+    // Frees the queued copies, which are never sent after a failed SendTo. CDPMsgList's
+    // destructor frees only the list nodes.
     while (CDPMessage* const msg = m_SendQueue.GetNextMsg())
     {
         free(msg->Data);
@@ -61,7 +60,7 @@ bool CDPClientProxy::Send(void* data, unsigned long size)
     m_SendQueue.Add(message);
     m_SendQueue.Unlock();
 
-    // SendMsgs' result is dropped; Send always returns true, as in the original.
+    // SendMsgs' result is dropped; Send always returns true.
     SendMsgs();
     return true;
 }
@@ -128,15 +127,13 @@ bool CDPClientProxy::SendMsgs()
 
                 if (msg->Size < MAX_COMPRESSED_MSG_SIZE)
                 {
-                    // zlib asks for 0.1% + 12 bytes more than the input; the original allows
-                    // 1% + 13.
+                    // zlib asks for 0.1% + 12 bytes more than the input; 1% + 13 are allowed.
                     const unsigned long compressedMsgCapacity = msg->Size * 101 / 100 + 13;
                     unsigned char* const compressedMsg = (unsigned char*)(malloc(compressedMsgCapacity));
 
-                    // As in the original, the batch is sent here although it is empty (batchSize
-                    // is 0 on this path), with the same deflated-or-raw choice as every batch: a
-                    // zero-length send, made even when the malloc failed, whose result the next
-                    // send overwrites.
+                    // The batch is sent here although it is empty (batchSize is 0 on this path),
+                    // with the same deflated-or-raw choice as every batch: a zero-length send,
+                    // made even when the malloc failed, whose result the next send overwrites.
                     if (codec.Compress(batch, 0, compressedBatch, sizeof(compressedBatch)) &&
                         codec.GetLastCompressedSize() == 0)
                         // Not reached: Compress refuses fewer than 0x20 bytes.

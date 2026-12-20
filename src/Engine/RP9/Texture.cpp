@@ -294,8 +294,8 @@ Genresult DACOM_API CDirectX9::GetTextureFormat(void* handle, int* outFormat)
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "get_texture_format: invalid texture\n", __FILE__);
         return GR_GENERIC;
     }
-    // A handle tagged neither 0 nor 1 reports success with the descriptor untouched: the
-    // original then converts an uninitialized descriptor; this one starts zeroed.
+    // A handle tagged neither 0 nor 1 reports success with the descriptor untouched, which
+    // starts zeroed.
     D3DSURFACE_DESC desc;
     memset(&desc, 0, sizeof(desc));
     if (!TextureGetDesc(wrapper, 0, &desc))
@@ -319,8 +319,7 @@ Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, u
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "set_texture_dim: invalid texture\n", __FILE__);
         return GR_GENERIC;
     }
-    // The original leaves the descriptor uninitialized when TextureGetDesc fails or the tag is
-    // neither 0 nor 1; this one starts zeroed.
+    // The descriptor starts zeroed, for when TextureGetDesc fails or the tag is neither 0 nor 1.
     D3DSURFACE_DESC desc;
     memset(&desc, 0, sizeof(desc));
     TextureGetDesc(wrapper, 0, &desc);
@@ -357,8 +356,8 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
                  "set_texture_level_data() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // The eighth argument is never read. The texts keep the original's leading space and
-    // 'passsed' spelling.
+    // The eighth argument is never read. The texts have a leading space and the 'passsed'
+    // spelling.
     Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
     if (wrapper == nullptr || wrapper->Texture == nullptr)
     {
@@ -366,7 +365,6 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
                  " set_texture_level_data: invalid texture handle passsed", __FILE__);
         return GR_INVALID_PARMS;
     }
-    // The srcFormat pointer is not tested.
     if (*srcFormat == 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
@@ -392,7 +390,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
         }
         return GR_GENERIC;
     }
-    // A GetDesc failure here is reported as 'get_texture_dim', as in the original.
+    // A GetDesc failure here is reported as 'get_texture_dim'.
     RECT srcRect;
     SetRect(&srcRect, 0, 0, srcW, srcH);
     DWORD filter = D3DX_FILTER_NONE;
@@ -435,7 +433,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
 }
 
 // Blit through temporary surfaces; preserve release order on every failure.
-// Rp9LoadSurfaceFromSurface (Image.cpp) stands in for the D3DX 8.1 blit of the original.
+// Rp9LoadSurfaceFromSurface (Image.cpp) replaces the D3DX 8.1 blit.
 Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel)
 {
     if (m_Device == nullptr)
@@ -493,7 +491,7 @@ Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* 
     return (Genresult)(hr);
 }
 
-// Unsupported, as in the original; no device call.
+// Unsupported: no device call.
 Genresult DACOM_API CDirectX9::SetRenderTarget(void* /*a*/, void* /*unusedA*/, void* /*unusedB*/)
 {
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
@@ -542,7 +540,6 @@ Genresult DACOM_API CDirectX9::GetTextureStageState(int stage, int type, int* ou
         "get_texture_stage_state() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // out is not tested.
     *out = (int)m_DeviceStates.ReadTextureStageState(m_Device, (unsigned long)stage,
                                                   (unsigned long)type);
     return GR_OK;
@@ -555,7 +552,7 @@ Genresult DACOM_API CDirectX9::SetTextureStageTransform(int stage, const float* 
         "set_texture_stage_transform() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // m16 is not tested; the transform is committed at once.
+    // The transform is committed at once.
     Rp9TransformCache& cache = m_DeviceStates.TextureTransforms[(unsigned int)stage];
     cache.StoreTransposed(m16);
     cache.Commit(m_Device, (D3DTRANSFORMSTATETYPE)((unsigned long)stage + D3DTS_TEXTURE0));
@@ -569,7 +566,6 @@ Genresult DACOM_API CDirectX9::GetTextureStageTransform(int stage, float* out16)
         "get_texture_stage_transform() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // out16 is not tested.
     m_DeviceStates.TextureTransforms[(unsigned int)stage].LoadTransposed(out16);
     return GR_OK;
 }
@@ -613,7 +609,6 @@ Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, void** out)
         "get_texture_stage_texture() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    // out is not tested.
     void* result = nullptr;
     if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) != 0)
     {
@@ -832,8 +827,7 @@ namespace
     }
 } // namespace
 
-// Rp9CreateTextureFromFileInMemory (Image.cpp) stands in for the D3DX 8.1 loader of the
-// original.
+// Rp9CreateTextureFromFileInMemory (Image.cpp) replaces the D3DX 8.1 loader.
 // RP9-GAP: Image.cpp, not D3DX 8.1, decides the created format and mip chain for a file.
 // Retail: 0x06d148d4
 Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* fileName,
@@ -844,8 +838,7 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "load_texture() called outside of device lifetime", __FILE__);
         return GR_GENERIC;
     }
-    // A reference on fileSystem is held for the whole call. There is no null check before
-    // OpenByDesc.
+    // A reference on fileSystem is held for the whole call.
     Rp9TextureFileMap map;
     map.FileSystem = fileSystem;
     if (fileSystem != nullptr)
@@ -888,8 +881,8 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
     return (Genresult)(hr);
 }
 
-// Rp9LoadSurfaceFromFileInMemory (Image.cpp) stands in for the D3DX 8.1 loader of the
-// original, with the same arguments.
+// Rp9LoadSurfaceFromFileInMemory (Image.cpp) replaces the D3DX 8.1 loader, with the same
+// arguments.
 // Retail: 0x06d1455e
 Genresult DACOM_API CDirectX9::LoadSurfaceData(void* handle, int level, unsigned int srcSize,
                                                const void* srcData)
@@ -947,8 +940,7 @@ Genresult DACOM_API CDirectX9::GetImageInfo(_D3DXIMAGE_INFO* info, unsigned int 
     return (Genresult)(Rp9GetImageInfoFromMemory(srcData, srcSize, info));
 }
 
-// Rp9CreateCubeTextureFromFileInMemory (Image.cpp) stands in for the D3DX 8.1 loader of the
-// original.
+// Rp9CreateCubeTextureFromFileInMemory (Image.cpp) replaces the D3DX 8.1 loader.
 // Retail: 0x06d14dd7
 Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* fileName,
                                            void** outHandle)
@@ -971,7 +963,7 @@ Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* 
     hr = OpenTextureFileMap(&map, fileName);
     if (hr < 0)
     {
-        // The text for the cube path is spelled "maopping", as in the original.
+        // The text for the cube path is spelled "maopping".
         if (hr == (HRESULT)(-6))
             FdumpTextureMapping("load_texture: couldnt create file maopping %x %s", fileSystem,
                                 fileName, __LINE__);

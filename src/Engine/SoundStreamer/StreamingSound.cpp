@@ -114,9 +114,8 @@ long StreamingSound::QueryBufferPan()
     return m_Pan;
 }
 
-// The stream handle constructor. No null test on name. The original leaves m_DecodeCap,
-// m_DecodeRead, m_DecodeFilled and m_FmtPad unwritten (operator new memory); here calloc gives
-// 0, and none of them is read before LoadWav or the decoder writes it.
+// The stream handle constructor. calloc gives m_DecodeCap, m_DecodeRead, m_DecodeFilled and
+// m_FmtPad 0; none of them is read before LoadWav or the decoder writes it.
 // Retail: 0x06ef1200
 void StreamingSound::Construct(const char* name, IDAComponent* fs)
 {
@@ -766,8 +765,7 @@ unsigned char StreamingSound::Pump()
 // Retail: 0x06ef1120
 void StreamingSound::ReleaseResources()
 {
-    // The teardown and destructor sequence every delete site of the original runs; the caller
-    // frees the block. No null test on the handle.
+    // The teardown and destructor sequence; the caller frees the block.
     m_BufferReady = 0;
     if (m_Buffer != nullptr)
     {

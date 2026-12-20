@@ -1,10 +1,9 @@
 // Private vector arithmetic of the Thorn splines.
 //
 // Used by SplinePath.cpp, SplineQuaternion.cpp and ParamCurve.cpp: scale, add, subtract and
-// negate on 3-vectors (the "Stored" variants store Z, Y, X in that order, as the original's
-// inline code does), the Catmull-Rom position and tangent evaluators and the vector lerp. Where
-// the original keeps a value in an x87 register across several operations, the C++ keeps it
-// inside one expression; every assignment to a float rounds as the original's float stores do.
+// negate on 3-vectors (the "Stored" variants store Z, Y, X in that order), the Catmull-Rom
+// position and tangent evaluators and the vector lerp. A value that stays in an x87 register
+// across several operations is kept inside one expression; every assignment to a float rounds.
 //
 // Retail: Thorn.dll, the vector helpers of the spline code.
 
@@ -87,8 +86,6 @@ namespace ThornSplineMath
         float twiceP1[3], minusP0[3], delta[3], linear[3];
         float fourP2[3], fiveP1[3], twiceP0[3], quadratic[3];
         float threeP2[3], threeP1[3], cubic[3], sum[3];
-        // The steps run in the original's order; the Stored variants stand for its inline
-        // operations, the others for its helper calls.
         Scale(twiceP1, p1, 2.0f);
         Negate(minusP0, p0);
         Add(delta, minusP0, p2);
@@ -117,8 +114,8 @@ namespace ThornSplineMath
         resultVector[2] = roundedZ * half;
     }
 
-    // Zero-extends the sample index to 64 bits before the multiply, as the original does at six
-    // places, then stores the float product.
+    // Zero-extends the sample index to 64 bits before the multiply, then stores the float
+    // product.
     inline float SampleParameter(int index, float step)
     {
         const long long unsignedIndex = (unsigned int)index;
@@ -142,7 +139,6 @@ namespace ThornSplineMath
     {
         float minusP0[3], delta[3], fourP2[3], fiveP1[3], twiceP0[3];
         float quadratic[3], threeP2[3], threeP1[3], cubic[3], sum[3];
-        // The steps run in the original's order.
         Negate(minusP0, p0);
         Add(delta, minusP0, p2);
         Scale(fourP2, p2, 4.0f);
@@ -194,7 +190,7 @@ namespace ThornSplineMath
             fstp st(3)
             fstp st(0)
             fstp st(0)
-            // The original divides unconditionally, a zero norm included.
+            // Divides unconditionally, a zero norm included.
             fdivr one
             fld st(0)
             fmul dword ptr [eax]

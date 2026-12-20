@@ -912,7 +912,7 @@ namespace
     // Square of width limbs.
     // Cross terms are a[0]*a[1..] at product[1], then a[k]*a[k+1..] added two limbs higher.
     // Just before a[0]*a[0] every limb matches that walk except limb 0 and the top limb,
-    // which the original has not stored yet. The diagonal replaces both. Clearing the
+    // which are not stored yet. The diagonal replaces both. Clearing the
     // product first is that zero cross term, then the loops double the cross terms and
     // add a[i]*a[i] at limb 2*i.
     void SquareEqualLimbs(unsigned int* value, unsigned int* product, unsigned int width)

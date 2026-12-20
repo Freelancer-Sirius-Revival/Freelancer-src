@@ -59,7 +59,7 @@ namespace AlchemyImpl
     private:
         unsigned short m_IndexCount;
         unsigned char m_InBegin;
-        // The original has a word here that each per-frame update zeroes; nothing reads it.
+        // Zeroed by each per-frame update; nothing reads it.
         unsigned short m_PrimCount;
     public:
         AlchemyVertex* LockedVerts;

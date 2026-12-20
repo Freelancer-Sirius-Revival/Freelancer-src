@@ -85,10 +85,8 @@ namespace AlchemyImpl
         // The raw and the composed transform both start as identity.
         TransformSetIdentity(m_NodeLocalXform);
         TransformSetIdentity(m_NodeWorldXform);
-        // The original sets the appearance tag in the shared appearance initialisation and
-        // the field tag in each of the seven field constructors. Here there is no
-        // appearance or field base class, so the tag follows the primary interface;
-        // CFXEmitterBase sets m_IsEmitterNode.
+        // The appearance and field tags follow the primary interface; CFXEmitterBase sets
+        // m_IsEmitterNode.
         if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxAppearance))
             m_IsAppearanceNode = 1;
         if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxField))
@@ -196,13 +194,12 @@ namespace AlchemyImpl
         {
             m_PropertySet->AssignNodeClassName(desc->InterfaceName);
         }
-        BitCopy(m_Duration, m_PropertySet->GetLifeSpan()); // a bit copy, as in the original
+        BitCopy(m_Duration, m_PropertySet->GetLifeSpan()); // a bit copy
         return GR_OK;
     }
 
     // Every node class's QueryInterface is the same table walk (e.g. the gravity field's
-    // over "1.11_IFxField", "1.11_IFxNode", "1.11_IDAComponent"). As in the original, out
-    // is not tested for null.
+    // over "1.11_IFxField", "1.11_IFxNode", "1.11_IDAComponent").
     Genresult DACOM_API CGenericFXObjectBase::QueryInterface(const char* iid, void** out)
     {
         if (Iids::EqualNoNullTest(iid, m_PrimaryIID) || Iids::EqualNoNullTest(iid, IID_IDAComponent) ||
@@ -282,8 +279,8 @@ namespace AlchemyImpl
     //                                                 world = Mul(parent, local).
     //   NODE_FLAG_LOCAL_XFORM_SET set, skipped     -> world = Mul(parent, local).
     //   NODE_FLAG_LOCAL_XFORM_SET set, animated    -> world = Mul(Mul(parent, local), Evaluate(...)).
-    // Skipped means NODE_FLAG_SKIP_NODE_ANIM is set or the animation is identity; as in the
-    // original, IsIdentity is not called when NODE_FLAG_SKIP_NODE_ANIM is set.
+    // Skipped means NODE_FLAG_SKIP_NODE_ANIM is set or the animation is identity; IsIdentity
+    // is not called when NODE_FLAG_SKIP_NODE_ANIM is set.
     // Retail: 0x062401a0
     Genresult DACOM_API CGenericFXObjectBase::ComposeNodeTransform(void* /*Unused*/,
                                                                    const Transform* parent)
@@ -360,14 +357,14 @@ namespace AlchemyImpl
     // Retail: 0x0623fc30
     void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase* archetype)
     {
-        // Retail copies the float's bits without an x87 load/store.
+        // Copies the float's bits without an x87 load/store.
         BitCopy(m_Duration, archetype->m_PropertySet->GetLifeSpan());
         if (m_PropertySet != nullptr)
         {
             m_PropertySet->Release();
             m_PropertySet = nullptr;
         }
-        // Retail reloads the archetype's reference after the Release callback.
+        // The archetype's reference is reloaded after the Release callback.
         m_PropertySet = archetype->m_PropertySet;
         if (m_PropertySet != nullptr)
             m_PropertySet->AddRef();
@@ -414,8 +411,8 @@ namespace AlchemyImpl
         void* poolItem = EmitOneParticle(pool, this, spawn, age, duration);
         if (poolItem == nullptr)
             return GR_GENERIC;
-        // Link onto this instance's list, which the original does inside the spawn;
-        // EmitOneParticle (AppearancePool.cpp) only sees an opaque owner.
+        // Link onto this instance's list here: EmitOneParticle (AppearancePool.cpp) only sees
+        // an opaque owner.
         PooledParticle* particle = static_cast<PooledParticle*>(poolItem);
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         ++m_LiveInstanceCount;
@@ -428,8 +425,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // In the original, emitters, fields and FxNode have no such methods, and no caller
-    // reaches these bodies. Each of the eight appearances has its own pair.
+    // Each of the eight appearances has its own pair; these bodies are never reached.
     Genresult DACOM_API CGenericFXObjectBase::GetQueuedVertCount(unsigned long* out)
     {
         *out = 0;
@@ -458,8 +454,8 @@ namespace AlchemyImpl
     Genresult DACOM_API CGenericFXObjectBase::AssociateField(IDAComponent* field)
     {
         // The argument is a by-value smart pointer, inserted at the end of the field
-        // array, then the copy is Released. A null field is stored as a null slot; as in
-        // the original, there is no early return. Growth is size + max(size, 1).
+        // array, then the copy is Released. A null field is stored as a null slot; there is
+        // no early return. Growth is size + max(size, 1).
         ScopedFieldReference argument(field);
         IDAComponent** next = nullptr;
         unsigned long capacity = 0;
@@ -644,16 +640,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The original erases at the address of its by-value argument as if it were an
-    // iterator into the field array: it shifts from the caller's stack towards the array's
-    // end, which it never meets. Here the slot that holds field is erased: each later slot
-    // moves down one (Released, then assigned and AddRef'd), the last one is Released, and
-    // the count drops by one. A field that is not associated leaves the array alone. Every
-    // path returns GR_OK. Nothing calls it.
+    // The slot that holds field is erased: each later slot moves down one (Released, then
+    // assigned and AddRef'd), the last one is Released, and the count drops by one. A field
+    // that is not associated leaves the array alone. Every path returns GR_OK. The original
+    // erases at the address of its by-value argument as if it were an iterator into the
+    // field array.
     // Retail: 0x06244430
     Genresult DACOM_API CGenericFXObjectBase::RemoveField(IDAComponent* field)
     {
-        // Keeps field alive across the shift, as the original's by-value smart pointer does.
+        // Keeps field alive across the shift.
         if (field != nullptr)
             field->AddRef();
         IDAComponent** const end = m_AssociatedFields != nullptr ? m_AssociatedFields + m_FieldCount : nullptr;

@@ -97,7 +97,6 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        // desc and instance are used with no null test.
         // Retail: 0x066fd830
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
@@ -116,8 +115,7 @@ namespace
         }
     };
 
-    // Each of retail's nineteen material registration functions is this body with its own
-    // factory class and name.
+    // Registers one of the nineteen materials, with its own factory class and name.
     template <class MaterialType>
     bool RegisterMaterial(const char* name)
     {

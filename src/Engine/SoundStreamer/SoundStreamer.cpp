@@ -35,7 +35,7 @@ namespace
         FdumpAt((int)flags, __FILE__, line, message);
     }
 
-    // As in the original, the file and line go into the message and again into the FDUMP.
+    // The file and line go into the message and again into the FDUMP.
     void FdumpDsound(int line, HRESULT hr)
     {
         char inner[0x2000];
@@ -75,8 +75,7 @@ namespace
         return result;
     }
 
-    // Inline in CreateStream. DACOM_Acquire() unchecked; CreateInstance writes straight into the
-    // caller's out slot.
+    // CreateInstance writes straight into the caller's out slot.
     Genresult CreateFileSystem(const char* path, IDAComponent** out)
     {
         FileSystemDesc desc;
@@ -102,7 +101,6 @@ namespace
             const size_t newCap = count == 0 ? 4 : count * 2;
             StreamingSound** grown =
                 static_cast<StreamingSound**>(realloc(*begin, newCap * sizeof(StreamingSound*)));
-            // The original's vector growth does not test its allocation either.
             *begin = grown;
             *end = grown + count;
             *cap = grown + newCap;
@@ -116,8 +114,7 @@ namespace
 // conversions on it.
 HACMDRIVER g_FraunhoferDriver = nullptr;
 
-// FDUMP is DACOM's statically initialised handler; the original calls through the import with
-// no null test.
+// FDUMP is DACOM's statically initialised handler.
 void Fdump(unsigned int flags, const char* file, int line, const char* message)
 {
     FdumpAt((int)flags, file, line, message);
@@ -129,7 +126,7 @@ CStreamerInner::CStreamerInner() : m_RefCount(1), m_Self(nullptr) {}
 Genresult DACOM_API CStreamerInner::QueryInterface(const char* iid, void** out)
 {
     // IStreamer and IStreamer2 answer with the streamer, IAggregateComponent with its aggregate
-    // facet; no null checks. The hit is AddRef'd through its own interface.
+    // facet. The hit is AddRef'd through its own interface.
     if (Iids::EqualNoNullTest(iid, IID_IStreamer) || Iids::EqualNoNullTest(iid, IID_IStreamer2))
     {
         IStreamer2* facet = m_Self;
@@ -175,7 +172,6 @@ CSoundStreamerFactory::CSoundStreamerFactory() : CDacomComponentFactory(COMPONEN
 // Retail: 0x06ef3bf0
 Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
-    // No null checks on desc, its name or instance.
     *instance = nullptr;
     AggregatedComponentDesc* streamDesc = static_cast<AggregatedComponentDesc*>(desc);
     if (streamDesc->Size != AGG_DESC_SIZE || strcmp(streamDesc->InterfaceName, Name) != 0)
@@ -244,7 +240,7 @@ void CSoundStreamer::BindOuter(AggregatedComponentDesc* desc)
     }
 }
 
-// QueryInterface, AddRef and Release forward to the controlling unknown. No null check.
+// QueryInterface, AddRef and Release forward to the controlling unknown.
 // Retail: 0x06ef3e10
 Genresult DACOM_API CSoundStreamer::QueryInterface(const char* iid, void** out)
 {
@@ -355,7 +351,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
             continue;
 
         FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - failed to Activate thread.");
-        // As in the original, the handle is closed but m_WorkerThread keeps the stale value.
+        // The handle is closed but m_WorkerThread keeps the stale value.
         CloseHandle(m_WorkerThread);
         if (m_DirectSound != nullptr)
         {
@@ -477,8 +473,8 @@ unsigned long CSoundStreamer::PumpStreams()
         if (m_ActiveBegin != nullptr && m_ActiveBegin != m_ActiveEnd)
         {
             // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
-            // threshold, bestBuffered) are rounded to float where the original rounds, and each
-            // multiply / divide rounds once.
+            // threshold, bestBuffered) are rounded to float, and each multiply / divide rounds
+            // once.
             EnterCriticalSection(&m_Lock);
             StreamingSound* emptiest = nullptr;
             float bestBuffered = 60.0f;
@@ -494,7 +490,7 @@ unsigned long CSoundStreamer::PumpStreams()
                 if (stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_PRIMING)
                     continue;
                 const unsigned long buffered = stream->GetBufferedBytes();
-                // A zero rate gives inf/NaN, which fails both '<' tests below, as in retail.
+                // A zero rate gives inf/NaN, which fails both '<' tests below.
                 const float rate = (float)(unsigned long long)stream->GetBytesPerSec();
                 const double seconds =
                     (double)(unsigned long long)buffered / (double)rate;
@@ -558,9 +554,9 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     const char* name = nullptr;
     if (fileSystem == nullptr)
     {
-        // Create a FileSystem on the file itself. The original gives the handle a null name and
-        // its constructor takes the length of it, a fault; here it gets the empty name, for
-        // which OpenNestedWavFile reads the file system's own file (handle 0).
+        // Create a FileSystem on the file itself. The handle gets the empty name, for which
+        // OpenNestedWavFile reads the file system's own file (handle 0). The original gives it
+        // a null name, whose length its constructor takes, a fault.
         if (path == nullptr)
             return nullptr;
         if (CreateFileSystem(path, &ownedFs) != GR_OK)
@@ -581,7 +577,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
             return reinterpret_cast<void*>((uintptr_t)0xFFFFFFFF);
     }
 
-    // A null allocation is dereferenced unchecked, as in the original.
+    // A null allocation is dereferenced.
     StreamingSound* stream = static_cast<StreamingSound*>(calloc(1, sizeof(StreamingSound)));
     stream->Construct(name, fileSystem);
     stream->SetLoop((unsigned char)((flags >> 1) & 1));
@@ -617,8 +613,7 @@ Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
     // The handle is torn down and freed only where it is found (first match in the active
-    // vector, then in the pending vector). A handle in neither vector is left alone (the
-    // original leaks it).
+    // vector, then in the pending vector). A handle in neither vector is left alone.
     StopStream(stream);
     EnterCriticalSection(&m_Lock);
     StreamingSound** scan = m_ActiveBegin;
@@ -773,7 +768,7 @@ BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
-        // DACOM_Acquire has no null check. No DisableThreadLibraryCalls.
+        // No DisableThreadLibraryCalls.
         CSoundStreamerFactory* factory = new (std::nothrow) CSoundStreamerFactory();
         if (factory == nullptr)
             return TRUE;

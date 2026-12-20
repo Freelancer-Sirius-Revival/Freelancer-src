@@ -31,8 +31,8 @@ namespace AlchemyImpl
         "MORE vertices submitted to vertex buffer, than requested at lock";
     const char MSG_MORE_INDICES[] =
         "MORE indices submitted to vertex buffer, than requested at lock";
-    // The dynamic VB and IB capacity checks of AlDrawContext::Begin. As in the original,
-    // the text names both overflow cases "vertices".
+    // The dynamic VB and IB capacity checks of AlDrawContext::Begin. The text names both
+    // overflow cases "vertices".
     const char MSG_MAX_VERTICES_EXCEEDED[] =
         "Max Vertices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
     const char MSG_MAX_INDICES_EXCEEDED[] =
@@ -65,8 +65,7 @@ namespace AlchemyImpl
     BatchList g_BatchLists[BATCH_LIST_COUNT] = {};
 
 
-    // One draw context per billboard class, zero-initialised. The original's static
-    // initializers zero the in-begin flag and two counters once more, which changes nothing.
+    // One draw context per billboard class, zero-initialised.
     AlDrawContext g_BeamDrawContext = {};
     AlDrawContext g_DustDrawContext = {};
     AlDrawContext g_BasicDrawContext = {};
@@ -204,7 +203,7 @@ namespace AlchemyImpl
     }
 
     // MulTransform of the shared math engine (the one Acquire3DMath hands out) into a local,
-    // then a copy to out. Callers: the beam, dust, basic, mesh and oriented draws.
+    // then a copy to out.
     // Retail: 0x06208640
     void ComposeTransform(Transform* out, const Transform* a, const Transform& b)
     {
@@ -215,8 +214,7 @@ namespace AlchemyImpl
 
     // A vertex count above the requested count (signed) returns the requested count and
     // writes nothing; otherwise the vertex is written, the write pointer and the count
-    // advance, and the count before the increment is returned. No null test on the write
-    // pointer.
+    // advance, and the count before the increment is returned.
     // Retail: 0x06208aa0
     unsigned short AlDrawContext::SubmitVertex(float x, float y, float z, unsigned long diffuse,
                                                float u, float v)
@@ -329,10 +327,10 @@ namespace AlchemyImpl
         _mm_store_ss(&out[1], sinValue);
     }
 
-    // Cos to output[0], sin to output[1]. The original uses the x87 cosine and sine;
-    // the CRT functions can differ in the last bit and for |angleRadians| >= 2^63
-    // (docs/deviations.md, "alchemy.dll: sine and cosine of the particle angle on
-    // CPUs without SSE come from the CRT").
+    // Cos to output[0], sin to output[1], from the CRT. They can differ from the x87 cosine
+    // and sine in the last bit and for |angleRadians| >= 2^63 (docs/deviations.md,
+    // "alchemy.dll: sine and cosine of the particle angle on CPUs without SSE come from the
+    // CRT").
     // Retail: 0x0623f6b0
     static void ComputeSinCosFpu(float angleRadians, float* output)
     {
@@ -468,7 +466,7 @@ namespace AlchemyImpl
     } // namespace
 
     // Also the body of IAlchemy::EnqueueAppearance: append to list[listIndex] through the
-    // appearance's own links. No bounds check, no null check, no AddRef.
+    // appearance's own links. No bounds check, no AddRef.
     // Retail: 0x06201c70
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance)
     {

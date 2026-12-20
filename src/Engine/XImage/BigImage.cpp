@@ -2,8 +2,6 @@
 // limits and submits each tile to the caller's draw callback. The drawing itself is done by the
 // caller.
 //
-// Intermediate floating-point conversions keep retail's rounding sites.
-//
 // Retail: ximage.dll, Src\ximage\bigimage.cpp.
 
 #include "DACOM/DACOM.h"
@@ -32,7 +30,7 @@ namespace
     const char SET_LEVEL_FAILED[] = " failed to set texture level data ";
     const char ALLOCATE_FAILED[] = "Failed to allocate %d by %d, %d bpp texture.";
 
-    // Every caller turns the bit count into bytes the same way: (bits + 7) >> 3.
+    // Turns the bit count into bytes: (bits + 7) >> 3.
     // The bit count is the Bpp of the format's descriptor.
     unsigned long FormatBytes(const unsigned long* format)
     {
@@ -238,8 +236,7 @@ namespace
             return 0;
         }
 
-        // Does nothing. The original returns an undefined value; here it returns GR_OK. Its
-        // purpose is not known.
+        // Does nothing; returns GR_OK. Its purpose is not known.
         // Retail: 0x06f82640
         Genresult DACOM_API NoOp(void* a, void* b) override
         {
@@ -348,7 +345,7 @@ namespace
             return (Genresult)(m_TilesX);
         }
 
-        // Returns m_Height, as the original does.
+        // Returns m_Height.
         // Retail: 0x06f82650
         Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) override
         {
@@ -357,7 +354,7 @@ namespace
             return (Genresult)(m_Height);
         }
 
-        // Returns the converted value, as the original does.
+        // Returns the converted value.
         // Retail: 0x06f82670
         Genresult DACOM_API SetAlpha(float alpha) override
         {
@@ -366,8 +363,7 @@ namespace
             return (Genresult)(value);
         }
 
-        // Converts in G, R, B order and packs 0xFFRRGGBB. Returns the interface pointer, as the
-        // original does.
+        // Converts in G, R, B order and packs 0xFFRRGGBB. Returns the interface pointer.
         // Retail: 0x06f82690
         Genresult DACOM_API SetColor(const float* rgb) override
         {
@@ -506,7 +502,6 @@ namespace
                 pipeline->AddRef();
             }
 
-            // Results are not tested, as in retail.
             m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_SQUARE_ONLY, &m_AbilitySquareOnly);
             m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_MAX_WIDTH, &m_AbilityMaxWidth);
             m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_MAX_HEIGHT, &m_AbilityMaxHeight);
@@ -883,7 +878,7 @@ namespace
     };
 
     // Registers the factory under "BigImage" and drops the creation reference. A failed
-    // allocation passes a null factory on, as the original does.
+    // allocation passes a null factory on.
     // Retail: 0x06f82320
     void RegisterBigImage()
     {

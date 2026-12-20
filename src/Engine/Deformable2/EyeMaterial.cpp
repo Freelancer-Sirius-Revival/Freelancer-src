@@ -673,8 +673,8 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
                 }
                 case MATERIAL_PARAM_ADDRESS_MODE:
                 {
-                    // As in the original, pair 0 (U) writes bits 0..1 and then bits 2..3 as well;
-                    // pair 1 writes bits 2..3.
+                    // Pair 0 (U) writes bits 0..1 and then bits 2..3 as well; pair 1 writes bits
+                    // 2..3.
                     unsigned long raw = 0;
                     MaterialFsReadDword(fs, entry->Key, &raw);
                     const int which = MaterialAddressModeWhich(entry->Flags);
@@ -870,7 +870,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetName(char* out, unsigned long size)
 // Retail: 0x065fecc0
 Genresult DACOM_API CEyeMaterialImpl::CopyClassName(char* out, unsigned long size)
 {
-    // ClassName is called twice, as in the original.
+    // ClassName is called twice.
     if (ClassName() == nullptr)
         return GR_GENERIC;
     std::strncpy(out, ClassName(), size);
@@ -969,7 +969,6 @@ Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index, voi
     return GR_OK;
 }
 
-// The original shares this body with ApplyInitialRenderStates and GetParameterAddress.
 // Retail: 0x06600ba0
 Genresult __thiscall CEyeMaterialImpl::InitializeFromDescriptor(void* /*Arg*/)
 {
@@ -1201,7 +1200,6 @@ Genresult DACOM_API CEyeMaterialInner::QueryInterface(const char* iid, void** ou
     return QueryInterfaceTable(m_Owner, EYE_MATERIAL_INTERFACES, iid, out);
 }
 
-// The original shares this body with the factory's AddRef.
 // Retail: 0x065fe060
 unsigned long DACOM_API CEyeMaterialInner::AddRef()
 {
@@ -1454,7 +1452,7 @@ unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
 // Retail: 0x065ffe60
 void* __thiscall CEyeMaterial::GetParameterAddress(unsigned long index)
 {
-    // The texture parameters point into the first texture row (no null test).
+    // The texture parameters point into the first texture row.
     switch (index)
     {
     case EYE_MATERIAL_AMBIENT:

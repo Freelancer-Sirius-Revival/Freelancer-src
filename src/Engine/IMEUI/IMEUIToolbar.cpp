@@ -20,8 +20,8 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
                         int screenWidth, int screenHeight, const IMEState& state,
                         const DWORD& language, const wchar_t* const& symbol)
 {
-    // Retail draws a grey circle beside focused text fields even without an IME.
-    // Keep the phase reset so the next active symbol starts as before.
+    // Nothing is drawn without an IME (the original draws a grey circle beside focused text
+    // fields). The phase reset makes the next active symbol start as before.
     if (state == IME_STATE_OFF)
     {
         s_ToolbarPhase = 0;
@@ -31,7 +31,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     const float diameter = (float)appearance.SymbolHeight;
     const double radius = (double)diameter * 0.5;
     IMEToolbarVertex vertices[16] = {};
-    // The screen dimensions are converted as unsigned, as in the original.
+    // The screen dimensions are converted as unsigned.
     const double width = (unsigned)screenWidth;
     const double height = (unsigned)screenHeight;
     switch (appearance.SymbolPosition)

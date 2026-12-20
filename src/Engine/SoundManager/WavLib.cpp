@@ -2,7 +2,7 @@
 // an IFileSystem, and whole-file ACM decoding of compressed sounds.
 //
 // WavLibLoad hands the PCM to a CWavSink while the mapping is still open. Sink and entry point
-// are declared in SoundManagerInternal.h; CSoundArchetype::FillFromWav is the caller.
+// are declared in SoundManagerInternal.h.
 //
 // Retail: SoundManager.dll, Src\WavLib\wavlib.cpp.
 

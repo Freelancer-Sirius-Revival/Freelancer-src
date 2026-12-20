@@ -34,7 +34,7 @@ namespace
     }
 
     // EvaluateIf's caps keys: offsets of Rp9Caps8 members in the D3DCAPS8 copy m_Caps.
-    // "MaxTextureHeight" has no key, as in the original.
+    // "MaxTextureHeight" has no key.
     struct MgsdbCapsKey
     {
         const char* Name;
@@ -141,8 +141,8 @@ MgsdbDatabase* MgsdbDatabase::Create()
     return new (std::nothrow) MgsdbDatabase();
 }
 
-// The original leaves the scanner fields, the three counters and the two copied structs
-// unwritten (Load writes all of them before anything reads them); they start zeroed here.
+// The scanner fields, the three counters and the two copied structs start zeroed. Load writes
+// all of them before anything reads them.
 // Retail: 0x06d25e9a
 MgsdbDatabase::MgsdbDatabase()
     : m_Buffer(nullptr), m_Cursor(nullptr), m_End(nullptr), m_LineStart(nullptr), m_Line(0),
@@ -733,7 +733,7 @@ const char* MgsdbDatabase::CompareGuid(unsigned long op)
 const char* MgsdbDatabase::CompareDriverVersion(unsigned long op)
 {
     // A.B.C.D against DriverVersion: HighPart = A<<16 + B (signed), LowPart = C<<16 + D.
-    // As in retail, the second and fourth checks test A and C again, not B and D.
+    // The second and fourth checks test A and C again, not B and D.
     const unsigned long a = ReadNumber();
     if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
         return "Invalid driver number";

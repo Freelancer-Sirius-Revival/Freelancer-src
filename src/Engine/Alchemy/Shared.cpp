@@ -136,9 +136,8 @@ namespace AlchemyImpl
     const char FDUMP_ERROR_FMT[] = "%s(%d) : ERROR:General:%s";
     const char FDUMP_WARNING_FMT[] = "%s(%d) : WARNING:General:%s";
 
-    // The original calls through DACOM's FDUMP pointer with no null test; here it is
-    // statically initialised to DefaultFdump (DACOM.cpp), so it is called unconditionally
-    // too.
+    // DACOM's FDUMP pointer is statically initialised to DefaultFdump (DACOM.cpp), so it is
+    // called unconditionally.
     void FdumpAlchemyError(const char* file, int line, const char* message)
     {
         g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
@@ -154,7 +153,7 @@ namespace AlchemyImpl
         g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
     }
 
-    // Callers pass COMPONENT_SPECS[] names and string literals only, so there is no null case.
+    // Neither name may be null.
     bool NameEqual(const char* left, const char* right)
     {
         return std::strcmp(left, right) == 0;
@@ -188,7 +187,7 @@ namespace AlchemyImpl
     }
 
     // The lerp every field's ApplyFieldToVel repeats in place: one rounding per axis, at
-    // the float store. Callers never pass null.
+    // the float store.
     void LerpVel3(float* vel, const float* target, float alpha)
     {
         LerpVel3(vel, (double)target[0], target[1], target[2], alpha);
@@ -204,9 +203,7 @@ namespace AlchemyImpl
     }
 
 
-    // The original keeps one lazily filled engine pointer per source file, each filled by its
-    // own Create3DMathEngine call the first time that file needs it. Here there is one, with the
-    // same result (docs/code_style.md, "Forms that give the same result").
+    // The module's one lazily created engine.
     CI3DMathEngine* Shared3DMath()
     {
         static CI3DMathEngine* engine = nullptr;

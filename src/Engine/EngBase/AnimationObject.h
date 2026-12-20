@@ -59,8 +59,7 @@ using AnimNameMap = std::map<unsigned long, AnimNameEntry>;
 class CAnimScript
 {
 public:
-    // Answers -1. The original shares this body with another function whose name is not
-    // known.
+    // Answers -1.
     virtual unsigned long DACOM_API RejectOperation(void* argA, void* argB);
     virtual unsigned long DACOM_API AddRef();
     // Deletes the script at zero.
@@ -84,7 +83,7 @@ CAnimScript* const INVALID_ANIM_SCRIPT = reinterpret_cast<CAnimScript*>((ptrdiff
 struct CMixerNode;
 
 // The evaluation stack MixerWalkPlayback keeps on its frame: up to 0x100 node pointers and the
-// count. No bound check, as in the original.
+// count. No bound check.
 struct MixerStack
 {
 private:
@@ -253,7 +252,7 @@ struct AnimBindLess
 };
 
 using MixerDescMap = std::map<ChannelBinding, MixerList, AnimBindLess>;
-// The outer key compares as a signed int, as in the original.
+// The outer key compares as a signed int.
 using MixerKeyMap = std::map<long, MixerDescMap>;
 
 // Playback value: track channels, root instance, longest channel and retained script.
@@ -325,7 +324,7 @@ struct AnimPlayback
     void BindTracks(EngineInstance* root, void* sink, void* sinkContext);
 };
 
-// Playback id -> record. The key compares signed, as in the original.
+// Playback id -> record. The key compares signed.
 using AnimPlaybackMap = std::map<long, AnimPlayback>;
 
 // Animation exposes four facets sharing the aggregate's controlling unknown.
@@ -363,10 +362,10 @@ struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChann
 private:
     // The next playback id, starting at ANIM_FIRST_PLAYBACK_ID.
     unsigned long m_NextPlaybackID;
-    // The original holds the three containers below in place, five words each. Here each is
-    // held through a pointer in its first word so the object keeps its 0x60 size under every
-    // iterator-debug level; CAnimationFactory::CreateInstance allocates them and DestroyLists
-    // releases them. The four words after each pointer are not used.
+    // Each of the three containers below takes five words and is held through a pointer in
+    // its first word, so the object keeps its 0x60 size under every iterator-debug level;
+    // CAnimationFactory::CreateInstance allocates them and DestroyLists releases them. The
+    // four words after each pointer are not used.
     // The playback map.
     AnimPlaybackMap* m_Playbacks;
     unsigned m_PlaybacksHeadSlot;

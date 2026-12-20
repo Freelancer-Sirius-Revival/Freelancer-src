@@ -67,8 +67,7 @@ void TriMeshDescFree(RpVertexSrcDesc* desc)
     std::memset(desc, 0, sizeof(RpVertexSrcDesc));
 }
 
-// Flags, SrcFvf and SrcCount copied, each stream duplicated with SrcCount indices. The
-// original has two identical copies of this function.
+// Flags, SrcFvf and SrcCount copied, each stream duplicated with SrcCount indices.
 // Retail: 0x06c29190
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest)
 {

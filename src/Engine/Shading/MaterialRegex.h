@@ -42,7 +42,7 @@ enum RegexPieceFlag
     REGEX_STARTS_OPTIONAL = 0x4, // a leading * or ? permits a search for a required literal
 };
 
-// Private Shading regexp program; no retail CRT or container layout crosses a DLL.
+// Private Shading regexp program; no CRT or container layout crosses a DLL.
 class MaterialRegex
 {
 public:

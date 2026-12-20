@@ -2,8 +2,8 @@
 // sections can come from Lua tables, plus a call of a Lua global by name.
 //
 // CFLuaObject implements ILua, IProfileParser and IAggregateComponent; CFLuaFactory creates it
-// from an aggregation descriptor and CDacomInnerUnknown is the inner unknown. In retail nothing
-// creates "ILua" on the game path (INI loading goes through dacom's built-in parser). The ABI is
+// from an aggregation descriptor and CDacomInnerUnknown is the inner unknown. Nothing creates
+// "ILua" on the game path (INI loading goes through dacom's built-in parser). The ABI is
 // src/include/LuaProfile/LuaProfile.h; the VM is in lua32/. See docs/re/luaprofile.md.
 //
 // Retail: luaprofile.dll, Src\LuaProfile\LuaProfile.cpp.
@@ -96,7 +96,6 @@ namespace
     const char FDUMP_FMT[] = "%s(%d) : ERROR:General:%s";
 } // namespace
 
-// g_Fdump is called with no null test.
 // Retail: 0x06801120
 static void LuaErrorMessage(void)
 {
@@ -110,7 +109,7 @@ static void LuaErrorMessage(void)
 // Helpers local to this file.
 namespace
 {
-    // An inlined strcmp with no null tests.
+    // Exact string compare.
     bool ExactMatch(const char* left, const char* right)
     {
         unsigned int index = 0;
@@ -124,7 +123,7 @@ namespace
         }
     }
 
-    // An inlined strlen; every caller passes a non-null string.
+    // String length; text must not be null.
     int StringLength(const char* text)
     {
         return (int)(strlen(text));
@@ -169,7 +168,7 @@ namespace
     }
 
     // The tail of ReadLine. The value string is fetched after the key copy, and not at all when
-    // the key alone fills the buffer, as in the original.
+    // the key alone fills the buffer.
     int FormatKeyValue(char* buffer, unsigned int bufferSize, const char* key, lua_Object valueObj)
     {
         if (buffer == nullptr || bufferSize == 0)
@@ -300,7 +299,7 @@ void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
         *desc->InnerOut = &m_Inner;
 }
 
-// QueryInterface, AddRef and Release forward to m_Controlling with no null test.
+// QueryInterface, AddRef and Release forward to m_Controlling.
 // Retail: 0x06801b40
 Genresult DACOM_API CFLuaObject::QueryInterface(const char* iid, void** out)
 {
@@ -401,8 +400,8 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
                 parserOrZero = nullptr;
             if (enumCb(parserOrZero, name, context) == 0)
             {
-                // A callback result of 0 returns without restoring the previous Lua state, as in
-                // the original (and as a failed InvokeGlobal lookup does).
+                // A callback result of 0 returns without restoring the previous Lua state (as a
+                // failed InvokeGlobal lookup does).
                 return 0;
             }
         }
@@ -438,8 +437,7 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
             lua_pushobject(table);
             int ref = lua_ref(0);
             handle = new (std::nothrow) SectionHandle{};
-            // The original stores through the new handle untested; here it is tested like the
-            // "$" branch above, and the answer is null.
+            // The new handle is tested like the "$" branch above, and the answer is null.
             if (handle != nullptr)
                 handle->LuaRef = ref;
         }
@@ -598,7 +596,7 @@ Genresult DACOM_API CFLuaFactory::CreateInstance(ComponentDesc* desc, void** ins
     }
     AggregatedComponentDesc* luaDesc = static_cast<AggregatedComponentDesc*>(desc);
 
-    // Zero-filled storage, as in the original.
+    // Zero-filled storage.
     void* memory = calloc(sizeof(CFLuaObject), 1);
     if (memory == nullptr)
     {
@@ -622,8 +620,6 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
 
     CFLuaFactory* factory = new (std::nothrow) CFLuaFactory();
 
-    // RegisterComponent and the factory's Release run with no null test of the factory or of
-    // DACOM_Acquire's result.
     ICOManager* dacom = DACOM_Acquire();
     dacom->RegisterComponent(factory, COMPONENT_NAME,
                              reinterpret_cast<void*>(REGISTER_PRIORITY));
