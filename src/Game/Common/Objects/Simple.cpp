@@ -25,6 +25,8 @@ namespace
 {
     const float HIT_PTS_USE_MAX = -1.0f;
     const float HIT_PTS_NEGATIVE_FALLBACK = 0.5f;
+    // m_CachedRadius before the bounds are cached; 0 is a valid radius.
+    constexpr float RADIUS_NOT_CACHED = -1.0f;
 } // namespace
 
 // Retail: 0x062940a0
@@ -58,8 +60,7 @@ CSimple::CSimple(Class objectClass)
     m_OwnerPlayer = 0;
     m_HitPts = 0.0f;
     m_CachedCenterOfMass = Vector{0.0f, 0.0f, 0.0f};
-    // -1.0f is the "not yet cached" sentinel; 0 is a valid radius.
-    m_CachedRadius = -1.0f;
+    m_CachedRadius = RADIUS_NOT_CACHED;
     m_TypeBits = 0;
 }
 
@@ -333,7 +334,7 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
 // Retail: 0x062b5e60
 float CSimple::GetPhysicalRadiusR(Vector& outCenter) const
 {
-    if (m_CachedRadius == -1.0f)
+    if (m_CachedRadius == RADIUS_NOT_CACHED)
         const_cast<CSimple*>(this)->CachePhysicalProps();
     outCenter = m_CachedCenterOfMass;
     return m_CachedRadius;

@@ -69,9 +69,9 @@ void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocit
     phy.AngularDamping = {1000000.0f, 1000000.0f, 1000000.0f};
     phy.SystemID = m_SystemID;
     phy.PhysicalUnmoveable = 1;
-    // Name holds the 8 bytes of "Asteroid" without a terminator; HasInertia, the next field,
+    // Name holds the bytes of "Asteroid" without a terminator; HasInertia, the next field,
     // is zeroed next.
-    memcpy(phy.Name, "Asteroid", 8);
+    memcpy(phy.Name, "Asteroid", sizeof("Asteroid") - 1);
     PhySys::BuildIVPReal(this, phy);
 }
 

@@ -31,7 +31,7 @@
 int __cdecl Hierarchy::GetDepth(long parentInst, long childInst)
 {
     int depth = 0;
-    while (childInst != -1)
+    while (childInst != INVALID_INSTANCE_INDEX)
     {
         if (childInst == parentInst)
             return depth;
@@ -49,7 +49,7 @@ bool __cdecl IsDescendant(long parentInst, long childInst)
     int depth = 0;
     while (true)
     {
-        if (childInst == -1)
+        if (childInst == INVALID_INSTANCE_INDEX)
         {
             depth = -1;
             break;
@@ -317,7 +317,7 @@ COMMON_API long __cdecl GetRoot(long inst)
     {
         parentInst = inst;
         inst = DALib::g_Engine->GetInstanceParent(parentInst);
-    } while (inst != -1);
+    } while (inst != INVALID_INSTANCE_INDEX);
     return parentInst;
 }
 
@@ -326,7 +326,7 @@ COMMON_API long __cdecl GetRoot(long inst)
 COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
 {
     long inst = obj->GetIndex();
-    if (inst == -1)
+    if (inst == INVALID_INSTANCE_INDEX)
         return const_cast<CObject*>(obj);
 
     long parentInst;
@@ -334,7 +334,7 @@ COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
     {
         parentInst = inst;
         inst = DALib::g_Engine->GetInstanceParent(parentInst);
-    } while (inst != -1);
+    } while (inst != INVALID_INSTANCE_INDEX);
     return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(parentInst));
 }
 
@@ -654,7 +654,7 @@ CHardpointSummary::CHardpointSummary()
     , m_Names(nullptr)
     , m_Infos(nullptr)
     , m_Instances(nullptr)
-    , m_FillInstance(-1)
+    , m_FillInstance(INVALID_INSTANCE_INDEX)
     , m_FillPart(INVALID_ARCHETYPE_INDEX)
     , m_FillCursor(0)
 {
@@ -702,7 +702,7 @@ void CHardpointSummary::Clear()
     m_Names = nullptr;
     m_Infos = nullptr;
     m_Instances = nullptr;
-    m_FillInstance = -1;
+    m_FillInstance = INVALID_INSTANCE_INDEX;
     m_FillPart = INVALID_ARCHETYPE_INDEX;
     m_FillCursor = 0;
 }
@@ -771,7 +771,7 @@ long CHardpointSummary::FindNameInstance(char const* name) const
             result = index;
     }
     if (result == -1)
-        return -1;
+        return INVALID_INSTANCE_INDEX;
     return m_Instances[result];
 }
 
@@ -855,7 +855,7 @@ int CHardpointSummary::AnalyzeInstance(long instance)
 {
     Destroy();
 
-    if (instance != -1)
+    if (instance != INVALID_INSTANCE_INDEX)
     {
         CountHardpoints(instance);
 
@@ -866,14 +866,14 @@ int CHardpointSummary::AnalyzeInstance(long instance)
         for (int index = 0; index < m_Count; ++index)
         {
             m_Names[index] = nullptr;
-            m_Instances[index] = -1;
+            m_Instances[index] = INVALID_INSTANCE_INDEX;
         }
 
         FillHardpoints(instance);
     }
 
     m_FillCursor = 0;
-    m_FillInstance = -1;
+    m_FillInstance = INVALID_INSTANCE_INDEX;
     m_FillPart = INVALID_ARCHETYPE_INDEX;
     return m_Count;
 }
@@ -883,5 +883,5 @@ int CHardpointSummary::AnalyzeInstance(long instance)
 void CHardpointSummary::ExpireInstance()
 {
     for (int index = 0; index < m_Count; ++index)
-        m_Instances[index] = -1;
+        m_Instances[index] = INVALID_INSTANCE_INDEX;
 }

@@ -30,6 +30,40 @@
 
 namespace CmnAsteroid
 {
+// Constants local to this file.
+namespace
+{
+    // ComputeCubeID packs each axis as a cell count and a sign bit: y in bits 0-9, z in bits
+    // 10-20 and x in bits 21-31. The count limit of an axis is also its sign bit.
+    constexpr unsigned CUBE_ID_XZ_CELLS = 0x400;
+    constexpr unsigned CUBE_ID_Y_CELLS = 0x200;
+    constexpr unsigned CUBE_ID_Z_SHIFT = 10;
+    constexpr unsigned CUBE_ID_X_SHIFT = 21;
+
+    // ComputeAsteroidID packs the offset from the cube centre in two-metre cells (a shift by
+    // one), each axis as a cell count and a sign bit: z in bits 0-9, y in bits 10-19 and x in
+    // bits 20-29. The count limit is also the sign bit.
+    constexpr unsigned ASTEROID_ID_CELL_SHIFT = 1;
+    constexpr unsigned ASTEROID_ID_CELLS = 0x200;
+    constexpr unsigned ASTEROID_ID_Y_SHIFT = 10;
+    constexpr unsigned ASTEROID_ID_X_SHIFT = 20;
+
+    // The CRT rand() generator, which ComputeCubeOrientation runs on its own state. An output
+    // is the 15 bits above bit 16 of the state.
+    constexpr unsigned LCG_MULTIPLIER = 214013;
+    constexpr unsigned LCG_INCREMENT = 2531011u;
+    constexpr unsigned LCG_OUTPUT_SHIFT = 16;
+    // Scales an output to [0, 1).
+    constexpr float LCG_OUTPUT_SCALE = 1.0f / (RAND_MAX + 1.0f);
+
+    // The turns per axis a cube chooses from (AxisRotations::Angles), and the scale of an
+    // output to [0, CUBE_TURN_CHOICES).
+    constexpr int CUBE_TURN_CHOICES = 4;
+    constexpr float CUBE_TURN_SCALE = CUBE_TURN_CHOICES * LCG_OUTPUT_SCALE;
+
+    // The most nearby fields AsteroidSystem::Update populates for one observer.
+    constexpr int MAX_FIELDS_PER_OBSERVER = 2;
+} // namespace
 
 // ============================================================================
 // Free functions
@@ -86,17 +120,17 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
     unsigned gridY = (unsigned)std::abs(y) >> s_CubeIDCellShift[1];
     unsigned gridZ = (unsigned)std::abs(z) >> s_CubeIDCellShift[2];
 
-    if (gridX >= 0x400 || gridY >= 0x200 || gridZ >= 0x400)
+    if (gridX >= CUBE_ID_XZ_CELLS || gridY >= CUBE_ID_Y_CELLS || gridZ >= CUBE_ID_XZ_CELLS)
         return 0;
 
     if (x < 0)
-        gridX |= 0x400;
+        gridX |= CUBE_ID_XZ_CELLS;
     if (z < 0)
-        gridZ |= 0x400;
+        gridZ |= CUBE_ID_XZ_CELLS;
     if (y < 0)
-        gridY |= 0x200;
+        gridY |= CUBE_ID_Y_CELLS;
 
-    return (gridZ << 10) | gridY | (gridX << 21);
+    return (gridZ << CUBE_ID_Z_SHIFT) | gridY | (gridX << CUBE_ID_X_SHIFT);
 }
 
 // Helpers local to this file.
@@ -107,8 +141,8 @@ namespace
     // rand() stream.
     inline unsigned NextLcgRaw(unsigned& seed)
     {
-        seed = seed * 214013 + 2531011u;
-        return (seed >> 16) & 0x7fff;
+        seed = seed * LCG_MULTIPLIER + LCG_INCREMENT;
+        return (seed >> LCG_OUTPUT_SHIFT) & RAND_MAX;
     }
 
     // Flag that starts true and is never written; gates AsteroidSystem::Update's observer scan
@@ -129,12 +163,12 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisR
     unsigned randState = seed;
     unsigned warmCount = (NextLcgRaw(randState) >> 13) & 3;
     for (; warmCount != 0; --warmCount)
-        randState = randState * 214013 + 2531011u;
+        randState = randState * LCG_MULTIPLIER + LCG_INCREMENT;
 
     if (freq >= 0.0f)
     {
         // Only an ordered "less" makes the cube empty; unordered continues.
-        double const prob = (double)NextLcgRaw(randState) * (1.0f / 32768.0f);
+        double const prob = (double)NextLcgRaw(randState) * LCG_OUTPUT_SCALE;
         if (prob < freq)
             return false;
     }
@@ -142,9 +176,9 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisR
     int axisIndices[3];
     for (int axis = 0; axis < 3; ++axis)
     {
-        int idx = (int)((double)NextLcgRaw(randState) * (4.0f / 32768.0f));
+        int idx = (int)((double)NextLcgRaw(randState) * CUBE_TURN_SCALE);
         if (idx < 0) idx = 0;
-        if (idx > 3) idx = 3;
+        if (idx > CUBE_TURN_CHOICES - 1) idx = CUBE_TURN_CHOICES - 1;
         axisIndices[axis] = idx;
     }
 
@@ -376,21 +410,21 @@ bool AsteroidCube::ComputeAsteroidID(Vector const& posIn, unsigned long& outID)
     int const roundedY = NudgeTruncate(posIn.y);
     int const roundedZ = NudgeTruncate(posIn.z);
 
-    unsigned idX = (unsigned)std::abs(roundedX) >> 1;
-    unsigned idY = (unsigned)std::abs(roundedY) >> 1;
-    unsigned idZ = (unsigned)std::abs(roundedZ) >> 1;
+    unsigned idX = (unsigned)std::abs(roundedX) >> ASTEROID_ID_CELL_SHIFT;
+    unsigned idY = (unsigned)std::abs(roundedY) >> ASTEROID_ID_CELL_SHIFT;
+    unsigned idZ = (unsigned)std::abs(roundedZ) >> ASTEROID_ID_CELL_SHIFT;
 
-    if (idX >= 0x200 || idY >= 0x200 || idZ >= 0x200)
+    if (idX >= ASTEROID_ID_CELLS || idY >= ASTEROID_ID_CELLS || idZ >= ASTEROID_ID_CELLS)
         return false;
 
     if (roundedX < 0)
-        idX |= 0x200;
+        idX |= ASTEROID_ID_CELLS;
     if (roundedY < 0)
-        idY |= 0x200;
+        idY |= ASTEROID_ID_CELLS;
     if (roundedZ < 0)
-        idZ |= 0x200;
+        idZ |= ASTEROID_ID_CELLS;
 
-    outID = idZ | (idY << 10) | (idX << 20);
+    outID = idZ | (idY << ASTEROID_ID_Y_SHIFT) | (idX << ASTEROID_ID_X_SHIFT);
     return true;
 }
 
@@ -466,7 +500,7 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
                     continue;
                 ++populatedCount;
                 (*it)->PopulateAsteroids(pos, dir);
-                if (populatedCount >= 2)
+                if (populatedCount >= MAX_FIELDS_PER_OBSERVER)
                     break;
             }
         }

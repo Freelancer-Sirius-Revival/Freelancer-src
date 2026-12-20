@@ -100,7 +100,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
         Archetype::DamageObjInfo const& info = *it;
         CacheString const& hpName = info.Hardpoint;
 
-        long handle = -1;
+        long handle = INVALID_INSTANCE_INDEX;
         HardpointInfo hpInfo;
         if (!FindHardpointPS(target->GetIndex(), info.Hardpoint.Value, handle, hpInfo))
             continue;
@@ -182,7 +182,7 @@ DamageEntry::SubObjFate ArchGroup::GetFate() const
 // Retail: 0x062a0450
 void ArchGroup::Destroy()
 {
-    if (m_Arch->Separable && m_RootIndex != -1)
+    if (m_Arch->Separable && m_RootIndex != INVALID_INSTANCE_INDEX)
     {
         AttachDamageObjs(m_Owner, ParentDamageObjs());
         // The result is not used.
@@ -236,7 +236,7 @@ void ArchGroup::Destroy()
             m_Owner->Notify(INotify::ARCH_GROUP_DETACHED_IN_PLACE, this);
             DetachInstanceInPlace(m_RootIndex);
         }
-        m_RootIndex = -1;
+        m_RootIndex = INVALID_INSTANCE_INDEX;
     }
     m_State = STATE_DESTROYED;
 }
@@ -278,7 +278,7 @@ unsigned short ArchGroup::GetID() const
 long ArchGroup::GetRootIndex() const
 {
     if (m_State == STATE_DESTROYED)
-        return -1;
+        return INVALID_INSTANCE_INDEX;
     return m_RootIndex;
 }
 
@@ -295,7 +295,7 @@ bool ArchGroup::GetVelocity(Vector& out) const
 {
     // The velocity of the CObject riding on the root instance.
     out = {0.0f, 0.0f, 0.0f};
-    if (m_State == STATE_DESTROYED || m_RootIndex == -1)
+    if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
         return false;
     out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::g_Engine->GetInstanceUserData(m_RootIndex)));
     return true;
@@ -309,7 +309,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     // widest span to cover every sphere. Each float store rounds the intermediate result.
 
     // A destroyed group enumerates from the invalid handle.
-    long const rootInst = (m_State == STATE_DESTROYED) ? -1 : m_RootIndex;
+    long const rootInst = (m_State == STATE_DESTROYED) ? INVALID_INSTANCE_INDEX : m_RootIndex;
 
     float rootExtent = 0.0f;
     Vector rootLocal = { 0.0f, 0.0f, 0.0f };
@@ -431,7 +431,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 bool ArchGroup::GetCenterOfMass(Vector& out) const
 {
     out = {0.0f, 0.0f, 0.0f};
-    if (m_State == STATE_DESTROYED || m_RootIndex == -1)
+    if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
         return false;
 
     // The flag is set before the call, so a re-entrant call cannot recurse through here.
@@ -459,7 +459,7 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
 bool ArchGroup::GetRadius(float& out) const
 {
     out = 0.0f;
-    if (m_State == STATE_DESTROYED || m_RootIndex == -1)
+    if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
         return false;
 
     if (!m_BoundsValid)
@@ -939,15 +939,18 @@ ArchGroup const* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
     return const_cast<ArchGroupManager*>(this)->Traverse(traverser);
 }
 
+// Exported; InstToSubObjID starts its depth search with it.
+int const ArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;
+
 // Choose the closest enclosing group, breaking ties by the lowest group ID.
 // Retail: 0x062a1600
 unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
 {
     unsigned short result = SUBOBJ_ID_NONE;
-    if (instIndex == -1)
+    if (instIndex == INVALID_INSTANCE_INDEX)
         return result;
 
-    int bestDepth = 0x7fff;
+    int bestDepth = MAX_GROUP_DEPTH;
     for (std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups->begin();
          it != m_Groups->end() && bestDepth > 0; ++it)
     {
@@ -961,6 +964,3 @@ unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
     }
     return result;
 }
-
-// Nothing in Common.dll reads it; it is exported.
-int const ArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;

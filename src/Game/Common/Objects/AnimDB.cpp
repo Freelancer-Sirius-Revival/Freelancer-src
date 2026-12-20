@@ -19,6 +19,7 @@
 #include "EngBase/EngBase.h"
 
 #include <algorithm>
+#include <climits>
 #include <list>
 #include <map>
 #include <vector>
@@ -115,7 +116,7 @@ static void FreeEntry(AnimEntry* entry)
     entry->Sub.Members.clear();
     entry->Channel = nullptr;
     entry->Sub.Root = nullptr;
-    if (s_FreeCount < 0x7FFFFFFF)
+    if (s_FreeCount < INT_MAX)
     {
         entry->Next = s_FreeList;
         s_FreeList = entry;
@@ -235,7 +236,7 @@ void __cdecl Add(CVChannel* chan)
     }
 
     int chanID = chan->GetID();
-    if (chanID == -1)
+    if (chanID == INVALID_INSTANCE_INDEX)
         return;  // Unbound channel, skip
 
     AnimEntry* entry = AllocEntry();

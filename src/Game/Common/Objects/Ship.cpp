@@ -27,6 +27,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <stdio.h>
@@ -107,6 +108,40 @@ namespace
     const float ATMOSPHERE_QUERY_RADIUS = 14000.0f;
 } // namespace
 
+// Constants local to this file.
+namespace
+{
+    // The capacity the follower and targeter lists reserve at construction.
+    constexpr unsigned WATCHER_LIST_RESERVE = 16;
+
+    // The ships one follow ring holds.
+    constexpr int FOLLOWERS_PER_RING = 4;
+
+    // The CSteering::GetAxisSteeringTorque axes.
+    constexpr unsigned PITCH_AXIS = 0;
+    constexpr unsigned YAW_AXIS = 1;
+    constexpr unsigned ROLL_AXIS = 2;
+
+    // The motion estimates: the share of terminal speed a target speed is capped at, the
+    // target speed a non-positive terminal speed raises it to, the longest time integrated,
+    // the drag and mass below which nothing is estimated, the drag GetSpeed needs, and the
+    // force or acceleration the projected throttles need.
+    constexpr float TERMINAL_SPEED_CAP = 0.99f;
+    constexpr double MIN_TARGET_SPEED = 0.01;
+    constexpr float MAX_ESTIMATE_SECONDS = 1000.0f;
+    constexpr float MIN_ESTIMATE_DRAG = 0.01f;
+    constexpr double MIN_ESTIMATE_MASS = 0.01;
+    constexpr float MIN_TERMINAL_SPEED_DRAG = 0.001f;
+    constexpr float MIN_PROJECTION_DIVISOR = 0.01f;
+
+    // The formation speed with no live follower.
+    constexpr float NO_FOLLOWER_FORMATION_SPEED = 1.0e8f;
+
+    // The enemy searches start beyond every scanned distance and below every one.
+    constexpr float ENEMY_SEARCH_FAR = 1.0e9f;
+    constexpr float ENEMY_SEARCH_NEAR = -1.0f;
+} // namespace
+
 
 // Retail: 0x062b0670
 CShip::CShip()
@@ -137,9 +172,9 @@ CShip::CShip()
     // m_GunStats is zeroed by its own member constructor.
     m_GunStatsDirty = 1;
 
-    m_FormationFollowers.reserve(16);
-    m_FollowFollowers.reserve(16);
-    m_Targeters.reserve(16);
+    m_FormationFollowers.reserve(WATCHER_LIST_RESERVE);
+    m_FollowFollowers.reserve(WATCHER_LIST_RESERVE);
+    m_Targeters.reserve(WATCHER_LIST_RESERVE);
 }
 
 // Retail: 0x0629abd0
@@ -610,7 +645,7 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
 int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch) const
 {
     // A non-positive or unordered volume skips the hold step; the class limits still apply.
-    int spaceForType = 0x7fffffff;
+    int spaceForType = INT_MAX;
     float const itemVolume = cargoArch->Volume;
     if (itemVolume > 0.0f)
     {
@@ -869,8 +904,8 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 
     // Signed C division.
     int const slot = index - 1;
-    int const ring = slot / 4 + 1;
-    int const quad = slot % 4;
+    int const ring = slot / FOLLOWERS_PER_RING + 1;
+    int const quad = slot % FOLLOWERS_PER_RING;
 
     // Each product rounded once.
     Vector offset;
@@ -1098,11 +1133,11 @@ void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
     float const dragX = m_AngularDragFactor * shipArch->AngularDragX;
     float const dragY = m_AngularDragFactor * shipArch->AngularDragY;
     float const dragZ = m_AngularDragFactor * shipArch->AngularDragZ;
-    if (axis == 0)
+    if (axis == PITCH_AXIS)
         outAngularDrag = dragX;
-    else if (axis == 1)
+    else if (axis == YAW_AXIS)
         outAngularDrag = dragY;
-    else if (axis == 2)
+    else if (axis == ROLL_AXIS)
         outAngularDrag = dragZ;
 }
 
@@ -1160,20 +1195,20 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
     if (drag == 0.0f)
         return (float)(((double)toSpeed - fromSpeed) * ((double)mass / force));
 
-    // toSpeed is capped at 0.99 of terminal speed; with a non-positive terminal it is raised to
-    // 0.01.
+    // toSpeed is capped at TERMINAL_SPEED_CAP of terminal speed; with a non-positive terminal it
+    // is raised to MIN_TARGET_SPEED.
     double const terminal = (double)force / drag;
     float const terminalF = (float)terminal;
     if (terminal > 0.0)
     {
-        double const cap = (double)terminalF * 0.99f;
+        double const cap = (double)terminalF * TERMINAL_SPEED_CAP;
         if (toSpeed > cap)
             toSpeed = (float)cap;
     }
     else if (terminalF <= 0.0f)
     {
-        if (toSpeed < 0.01)
-            toSpeed = 0.01f;
+        if (toSpeed < MIN_TARGET_SPEED)
+            toSpeed = (float)MIN_TARGET_SPEED;
     }
 
     // The gap is tested unrounded and used rounded.
@@ -1188,7 +1223,7 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
     return (float)(-(std::log(ratio) * mass / drag));
 }
 
-// Integrate speed under linear drag for at most 1000 seconds.
+// Integrate speed under linear drag for at most MAX_ESTIMATE_SECONDS.
 // Retail: 0x062b4440
 float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
                                     float fromSpeed, float time) const
@@ -1196,12 +1231,12 @@ float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
     // NaN passes every test. All on the x87 stack.
     if (time < 0.0f)
         return 0.0f;
-    if (drag < 0.01f)
+    if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
     if (fromSpeed < 0.0f)
         fromSpeed = 0.0f;
-    if (time > 1000.0f)
-        time = 1000.0f;
+    if (time > MAX_ESTIMATE_SECONDS)
+        time = MAX_ESTIMATE_SECONDS;
 
     double const terminal = (double)mass / drag * forceOverMass;
     double const decay = std::exp(-1.0 / mass * drag * time);
@@ -1215,7 +1250,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, float mass, float drag)
     // NaN passes.
     if (speed <= 0.0f)
         return 0.0f;
-    if (drag < 0.01f)
+    if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
     if (mass < 0.0f)
         return 0.0f;
@@ -1261,7 +1296,7 @@ float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
         return 0.0f;
 
     float const mass = GetMass();
-    if (!(mass > 0.01))
+    if (!(mass > MIN_ESTIMATE_MASS))
         return 0.0f;
 
     float force = 0.0f;
@@ -1280,8 +1315,8 @@ float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
 
-    float const pitchAccel = m_Steering.GetAxisSteeringTorque(0, pitchThrottle) / inertia.x;
-    float const yawAccel = m_Steering.GetAxisSteeringTorque(1, yawThrottle) / inertia.y;
+    float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
+    float const yawAccel = m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle) / inertia.y;
     float const drag = m_AngularDragFactor * shipArch->AngularDragY;
 
     float const combinedInertia = (float)(
@@ -1297,12 +1332,12 @@ float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, floa
 {
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const rollAccel = m_Steering.GetAxisSteeringTorque(2, throttle) / inertia.z;
+    float const rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
     return GetTimeToAccelerate(rollAccel, inertia.z, drag, fromAngVel, toAngVel);
 }
 
-// Estimate travel at fixed throttle over at most 1000 seconds.
+// Estimate travel at fixed throttle over at most MAX_ESTIMATE_SECONDS.
 // Retail: 0x062b3900
 float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
                                     ThrustEquipType thrustType) const
@@ -1317,7 +1352,7 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
         throttle = -1.0f;
 
     float const mass = GetMass();
-    if (!(mass > 0.01))
+    if (!(mass > MIN_ESTIMATE_MASS))
         return 0.0f;
 
     float force = 0.0f;
@@ -1329,10 +1364,10 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     float const accel = force / mass;
     if (time < 0.0f)
         return 0.0f;
-    if (drag < 0.01f)
+    if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
     float const startSpeed = (fromSpeed < 0.0f) ? 0.0f : fromSpeed;
-    double const t = (time > 1000.0f) ? 1000.0 : (double)time;
+    double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
     double const terminal = (double)mass / drag * accel;
     double const decay = std::exp(-1.0 / mass * t * drag);
@@ -1348,7 +1383,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
         return 0.0f;
 
     float const mass = GetMass();
-    if (!(mass > 0.01))
+    if (!(mass > MIN_ESTIMATE_MASS))
         return 0.0f;
 
     float force = 0.0f;
@@ -1357,7 +1392,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
 
     if (speed <= 0.0f)
         return 0.0f;
-    if (drag < 0.01f)
+    if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
     if (mass < 0.0f)
         return 0.0f;
@@ -1373,13 +1408,13 @@ float CShip::GetSpeed(float throttleVal, ThrustEquipType thrustType) const
     else if (throttleVal < -1.0f)
         throttleVal = -1.0f;
 
-    if (!(GetMass() > 0.01))
+    if (!(GetMass() > MIN_ESTIMATE_MASS))
         return 0.0f;
 
     float force = 0.0f;
     float drag = 0.0f;
     CollectForceComponents(throttleVal, thrustType, force, drag);
-    if (!(drag > 0.001f))
+    if (!(drag > MIN_TERMINAL_SPEED_DRAG))
         return 0.0f;
     return force / drag;
 }
@@ -1398,7 +1433,7 @@ float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
 
     if (!(drag >= 0.0f))
         return 0.0f;
-    if (!(std::fabs((double)force) > (double)(0.01f)))
+    if (!(std::fabs((double)force) > (double)MIN_PROJECTION_DIVISOR))
         return 0.0f;
     double const result = std::fabs((double)speed) * drag / force;
     if (!(result > 1.0))
@@ -1414,11 +1449,11 @@ float CShip::GetProjectedAxisThrottleXY(float speed) const
     // is not.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const pitchAccel = m_Steering.GetAxisSteeringTorque(0, 1.0f) / inertia.x;
-    double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(1, 1.0f)) / inertia.y;
+    float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, 1.0f) / inertia.x;
+    double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, 1.0f)) / inertia.y;
     float const drag = m_AngularDragFactor * shipArch->AngularDragY;
     double const combined = std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel);
-    if (!(std::fabs(combined) > (double)(0.01f)))
+    if (!(std::fabs(combined) > (double)MIN_PROJECTION_DIVISOR))
         return 0.0f;
     return (float)((double)drag * speed / (combined * inertia.y));
 }
@@ -1430,9 +1465,9 @@ float CShip::GetProjectedAxisThrottleZ(float speed) const
     // No archetype test, no zero-inertia guard; roll stays unrounded.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    double const rollAccel = (double)(m_Steering.GetAxisSteeringTorque(2, 1.0f)) / inertia.z;
+    double const rollAccel = (double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, 1.0f)) / inertia.z;
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
-    if (!(std::fabs(rollAccel) > (double)(0.01f)))
+    if (!(std::fabs(rollAccel) > (double)MIN_PROJECTION_DIVISOR))
         return 0.0f;
     return (float)((double)drag * speed / ((double)inertia.z * rollAccel));
 }
@@ -1443,9 +1478,9 @@ float CShip::GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const
 {
     // No archetype test. Pitch is rounded to float, yaw is not.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const pitchSpeed = (float)((double)(m_Steering.GetAxisSteeringTorque(0, pitchThrottle)) /
+    float const pitchSpeed = (float)((double)(m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle)) /
                                                 ((double)m_AngularDragFactor * shipArch->AngularDragX));
-    double const yawSpeed = (double)(m_Steering.GetAxisSteeringTorque(1, yawThrottle)) /
+    double const yawSpeed = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle)) /
                             ((double)m_AngularDragFactor * shipArch->AngularDragY);
     return (float)(std::sqrt(yawSpeed * yawSpeed + (double)pitchSpeed * pitchSpeed));
 }
@@ -1456,7 +1491,7 @@ float CShip::GetAngularSpeedZ(float rollThrottle) const
 {
     // No archetype test.
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    return (float)((double)(m_Steering.GetAxisSteeringTorque(2, rollThrottle)) /
+    return (float)((double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, rollThrottle)) /
                               ((double)m_AngularDragFactor * shipArch->AngularDragZ));
 }
 
@@ -1470,8 +1505,8 @@ float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
 
-    float const pitchAccel = m_Steering.GetAxisSteeringTorque(0, pitchThrottle) / inertia.x;
-    double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(1, yawThrottle)) / inertia.y;
+    float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
+    double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle)) / inertia.y;
     float const drag = m_AngularDragFactor * shipArch->AngularDragY;
     float const combinedAccel = (float)(
         std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel));
@@ -1480,10 +1515,10 @@ float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
 
     if (time < 0.0f)
         return 0.0f;
-    if (drag < 0.01f)
+    if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
     double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
-    double const t = (time > 1000.0f) ? 1000.0 : (double)time;
+    double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
     double const terminal = (double)combinedAccel / drag * combinedInertia;
     double const decay = std::exp(-1.0 / combinedInertia * t * drag);
@@ -1497,15 +1532,15 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
     // No archetype test, no zero-inertia guard.
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const rollAccel = m_Steering.GetAxisSteeringTorque(2, throttle) / inertia.z;
+    float const rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
 
     if (time < 0.0f)
         return 0.0f;
-    if (drag < 0.01f)
+    if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
     double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
-    double const t = (time > 1000.0f) ? 1000.0 : (double)time;
+    double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
     // The decay exponent's factor order differs from the 4-parameter overload.
     double const terminal = (double)rollAccel / drag * inertia.z;
@@ -1541,7 +1576,7 @@ void CShip::VerifyTarget()
         return;
 
     // Cobject() is fetched twice.
-    long subInst = -1;
+    long subInst = INVALID_INSTANCE_INDEX;
     CObject const* const obj = targetObj->Cobject();
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
     {
@@ -2100,7 +2135,7 @@ FormationRtype CShip::RemoveFormationFollower(IObjRW* follower)
 void CShip::RecalculateFormationSpeed()
 {
     // The slowest follower's GetSpeed (any class); an unordered speed replaces the minimum.
-    float minSpeed = 1.0e8f;
+    float minSpeed = NO_FOLLOWER_FORMATION_SPEED;
     for (std::vector<ObjRWWatcher>::const_iterator it = m_FormationFollowers.begin();
          it != m_FormationFollowers.end(); ++it)
     {
@@ -2168,8 +2203,8 @@ IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
 IObjRW* CShip::NextEnemy()
 {
     IObjRW* best = nullptr;
-    float minAbove = 1.0e9f;
-    float currentDist = -1.0f;
+    float minAbove = ENEMY_SEARCH_FAR;
+    float currentDist = ENEMY_SEARCH_NEAR;
 
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
@@ -2199,7 +2234,7 @@ IObjRW* CShip::NextEnemy()
     // A ship without a scanner has scanned nothing.
     if (scanner == nullptr)
         return nullptr;
-    float nearest = 1.0e9f;
+    float nearest = ENEMY_SEARCH_FAR;
     for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
@@ -2220,8 +2255,8 @@ IObjRW* CShip::NextEnemy()
 IObjRW* CShip::PreviousEnemy()
 {
     IObjRW* best = nullptr;
-    float maxBelow = -1.0f;
-    float currentDist = 1.0e9f;
+    float maxBelow = ENEMY_SEARCH_NEAR;
+    float currentDist = ENEMY_SEARCH_FAR;
 
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
@@ -2251,7 +2286,7 @@ IObjRW* CShip::PreviousEnemy()
     // A ship without a scanner has scanned nothing.
     if (scanner == nullptr)
         return nullptr;
-    float farthest = -1.0f;
+    float farthest = ENEMY_SEARCH_NEAR;
     for (int i = 0; i < scanner->Scans.GetCount(); ++i)
     {
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
@@ -2378,17 +2413,17 @@ float const CShip::JETTISON_CLEARANCE_TIME = 4.0f;
 // CShip::GetRenderableSubtarget
 // ============================================================================
 
-// Resolve the selected subtarget to an engine instance, returning -1 if unavailable.
+// Resolve the selected subtarget to an engine instance, INVALID_INSTANCE_INDEX if unavailable.
 // Retail: 0x062b2310
 long CShip::GetRenderableSubtarget() const
 {
     // Cobject() is fetched twice.
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj == nullptr || m_SubTargetIndex == SUBOBJ_ID_NONE)
-        return -1;
+        return INVALID_INSTANCE_INDEX;
     CObject const* const obj = targetObj->Cobject();
     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        return -1;
+        return INVALID_INSTANCE_INDEX;
     CObject const* const eqObj = m_Target.Get()->Cobject();
     CEqObj const* const eq = ObjectCast<CEqObj>(eqObj, CObject::CLASS_EQ_OBJ);
     return eq->SubObjIDToInst(m_SubTargetIndex);

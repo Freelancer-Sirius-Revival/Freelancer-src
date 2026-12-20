@@ -882,13 +882,13 @@ long CEqObj::SubObjIDToInst(unsigned short subObjID) const
     {
         CEquip const* eq = m_EquipManager.FindByID(subObjID);
         if (eq == nullptr)
-            return -1;
+            return INVALID_INSTANCE_INDEX;
         CAttachedEquip const* const attached = CAttachedEquip::Cast(eq);
         if (attached == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                   "Tried to get inst for non-attached equipment.");
-            return -1;
+            return INVALID_INSTANCE_INDEX;
         }
         return attached->GetRootIndex();
     }
@@ -896,12 +896,12 @@ long CEqObj::SubObjIDToInst(unsigned short subObjID) const
     {
         ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
         if (group == nullptr)
-            return -1;
+            return INVALID_INSTANCE_INDEX;
         return group->GetRootIndex();
     }
     if (subObjID == SUBOBJ_ID_ROOT)
         return m_EngineInstanceID;
-    return -1;
+    return INVALID_INSTANCE_INDEX;
 }
 
 // Reuse the existing manager but reconnect the database and set the graph on every call.

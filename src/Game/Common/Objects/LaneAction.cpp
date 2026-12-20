@@ -31,6 +31,8 @@ namespace
     constexpr double LANE_EXIT_YAW_RATE = -0.56;  // radians per second
     constexpr double LANE_LEADER_EXIT_DISTANCE = 500.0;  // metres along the ship's heading
     constexpr double LANE_DISRUPTION_PROGRESS = 0.5;
+    // Below this length (metres) two rings count as coincident.
+    constexpr double MIN_RING_SEGMENT_LENGTH = 1e-05;
 
     float s_LaneTopSpeed = LANE_TOP_SPEED;
     double s_LaneSpinUpRate = LANE_SPIN_UP_RATE;
@@ -265,7 +267,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
     float const segLen = (float)segLenUnrounded;
 
     // Coincident rings have no direction to project onto.
-    if (!(segLenUnrounded > 1e-05))
+    if (!(segLenUnrounded > MIN_RING_SEGMENT_LENGTH))
     {
         *outProgress = 0.0f;
         outResult->translation = a.Pos;

@@ -81,6 +81,9 @@ namespace
     // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
     constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
+    // What the CShip forwarders below return for an object that is no ship.
+    constexpr float NO_SHIP_RESULT = -1.0f;
+
     CSimple* InspectSimple(CObject const* object)
     {
         return ObjectCast<CSimple>(const_cast<CObject*>(object), CObject::CLASS_SIMPLE);
@@ -330,13 +333,13 @@ int IObjInspectImpl::GetData(void const*& outData) const
 float IObjInspectImpl::GetTimeToAccelerate(float from, float to, float dt,
                                                ThrustEquipType type) const
 {
-    // The CShip forwarders below return -1.0f for a non-ship.
+    // The CShip forwarders below return NO_SHIP_RESULT for a non-ship.
     CShip* ship = InspectShip(m_Object);
     if (ship != nullptr)
     {
         return ship->GetTimeToAccelerate(from, to, dt, type);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf5a0
@@ -348,7 +351,7 @@ float IObjInspectImpl::GetDistanceTravelled(float speed, float dt, float accel,
     {
         return ship->GetDistanceTravelled(speed, dt, accel, type);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf5e0
@@ -359,7 +362,7 @@ float IObjInspectImpl::GetInitialSpeedToCoastDistance(float speed, bool stop) co
     {
         return ship->GetInitialSpeedToCoastDistance(speed, stop);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf650
@@ -370,7 +373,7 @@ float IObjInspectImpl::GetSpeed(float throttle, ThrustEquipType type) const
     {
         return ship->GetSpeed(throttle, type);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf620
@@ -381,7 +384,7 @@ float IObjInspectImpl::GetProjectedThrottle(float speed, ThrustEquipType type) c
     {
         return ship->GetProjectedThrottle(speed, type);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf720
@@ -392,7 +395,7 @@ float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float 
     {
         return ship->GetTimeToAccelerateAngularly(from, to, dt);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf680
@@ -404,7 +407,7 @@ float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float 
     {
         return ship->GetTimeToAccelerateAngularly(from, to, dt, maxSpeed);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf760
@@ -415,7 +418,7 @@ float IObjInspectImpl::GetAngularDistanceTravelled(float throttle, float fromAng
     {
         return ship->GetAngularDistanceTravelled(throttle, fromAngVel, time);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf6d0
@@ -427,7 +430,7 @@ float IObjInspectImpl::GetAngularDistanceTravelled(float pitchThrottle, float ya
     {
         return ship->GetAngularDistanceTravelled(pitchThrottle, yawThrottle, fromAngVel, time);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf800
@@ -438,7 +441,7 @@ float IObjInspectImpl::GetAngularSpeedXY(float pitchThrottle, float yawThrottle)
     {
         return ship->GetAngularSpeedXY(pitchThrottle, yawThrottle);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf7a0
@@ -449,7 +452,7 @@ float IObjInspectImpl::GetProjectedAxisThrottleXY(float speed) const
     {
         return ship->GetProjectedAxisThrottleXY(speed);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf7d0
@@ -460,7 +463,7 @@ float IObjInspectImpl::GetProjectedAxisThrottleZ(float speed) const
     {
         return ship->GetProjectedAxisThrottleZ(speed);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf840
@@ -471,7 +474,7 @@ float IObjInspectImpl::GetAngularSpeedZ(float rollThrottle) const
     {
         return ship->GetAngularSpeedZ(rollThrottle);
     }
-    return -1.0f;
+    return NO_SHIP_RESULT;
 }
 
 // Retail: 0x062bf870
@@ -1584,6 +1587,7 @@ template class COMMON_API std::vector<IObjInspect*>;
 // Retail: 0x062e8270
 void EquipStatus::InitBits()
 {
-    Flags = Flags & 0xf8;
+    Flags = Flags & ~(EQUIP_STATUS_FLAG_ACTIVE | EQUIP_STATUS_FLAG_DESTROYED |
+                      EQUIP_STATUS_FLAG_DISABLED);
     EquipFlags &= 0xe0000000;
 }

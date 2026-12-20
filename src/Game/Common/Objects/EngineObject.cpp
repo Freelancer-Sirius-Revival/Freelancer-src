@@ -27,7 +27,7 @@ namespace
 // Retail: 0x063098a0
 CEngineObject::CEngineObject()
 {
-    m_EngineInstanceID = -1;
+    m_EngineInstanceID = INVALID_INSTANCE_INDEX;
     MatrixSetIdentity(m_Orientation);
     m_WorldPosition = {0.0f, 0.0f, 0.0f};
     m_Radius = 0.0f;
@@ -55,7 +55,7 @@ void DACOM_API CEngineObject::CreateInstance(long inst)
 void DACOM_API CEngineObject::DestroyInstance(long inst)
 {
     (void)inst;
-    m_EngineInstanceID = -1;
+    m_EngineInstanceID = INVALID_INSTANCE_INDEX;
 }
 
 void DACOM_API CEngineObject::SetPosition(long inst, Vector const& pos)

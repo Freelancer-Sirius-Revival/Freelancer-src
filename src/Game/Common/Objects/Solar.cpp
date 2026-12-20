@@ -43,7 +43,12 @@ namespace
         GATE_ANIM_CLOSED = 4
     };
 
-    // CSolar::Init gives trade lane rings, like suns, the visit value 1.
+    // A gate finishes opening after this many seconds and starts closing this many seconds
+    // after its deactivation.
+    constexpr float GATE_OPEN_SECONDS = 10.0f;
+    constexpr float GATE_CLOSE_DELAY_SECONDS = 5.0f;
+
+    // CSolar::Init gives trade lane rings, like suns, the visit value VISIT_SHOWN.
     bool s_TradeLaneRingsStartKnown = true;
 
     const DecompExtended::Key SOLAR_KEYS[] = {
@@ -181,7 +186,7 @@ void CSolar::Init(CreateParms const& parms)
     unsigned const knownTypes =
         s_TradeLaneRingsStartKnown ? (OBJ_SUN | OBJ_TRADELANE_RING) : OBJ_SUN;
     if ((m_TypeBits & knownTypes) != 0)
-        m_VisitValue = 1;
+        m_VisitValue = VISIT_SHOWN;
 
     InitDockingPoints(dockWithBaseID);
 
@@ -471,7 +476,8 @@ int CSolar::Update(float dt, unsigned flags)
     return 0;
 }
 
-// Start opening on activation and wait five seconds after deactivation before closing.
+// Start opening on activation and wait GATE_CLOSE_DELAY_SECONDS after deactivation before
+// closing.
 // Retail: 0x062b7ab0
 void CSolar::UpdateSystemGate(float dt)
 {
@@ -502,8 +508,8 @@ void CSolar::UpdateSystemGate(float dt)
             return;
 
         case GATE_ANIM_OPENING:
-            // After ten seconds, finish opening. An unordered timer keeps playing.
-            if (!(m_GateAnimTimer > 10.0f))
+            // After GATE_OPEN_SECONDS, finish opening. An unordered timer keeps playing.
+            if (!(m_GateAnimTimer > GATE_OPEN_SECONDS))
             {
                 if (m_GateAnim.Index == -1)
                     return;
@@ -529,7 +535,7 @@ void CSolar::UpdateSystemGate(float dt)
     case GATE_ANIM_OPENING:
     case GATE_ANIM_OPEN:
         m_GateAnimState = GATE_ANIM_WAIT_TO_CLOSE;
-        m_GateAnimTimer = 5.0f;
+        m_GateAnimTimer = GATE_CLOSE_DELAY_SECONDS;
         return;
 
     case GATE_ANIM_WAIT_TO_CLOSE:

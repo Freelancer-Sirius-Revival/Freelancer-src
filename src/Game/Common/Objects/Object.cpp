@@ -160,7 +160,7 @@ namespace CmnCobject
 void DACOM_API CObject::DestroyInstance(long inst)
 {
     (void)inst;
-    m_EngineInstanceID = -1;
+    m_EngineInstanceID = INVALID_INSTANCE_INDEX;
     if (RefCount == 1)
     {
         RefCount = 0;
@@ -211,7 +211,7 @@ CObject::~CObject()
 {
     RemoveFromClassList(this);
     // The field is not reset.
-    if (m_EngineInstanceID != -1)
+    if (m_EngineInstanceID != INVALID_INSTANCE_INDEX)
         DALib::g_Engine->DestroyInstance(m_EngineInstanceID);
     for (std::list<CBase*>::iterator it = Advisors.begin(); it != Advisors.end(); ++it)
         (*it)->NotifyOfDestruction(this);
@@ -226,17 +226,24 @@ CObject::~CObject()
     }
 }
 
+// Constants local to this file.
+namespace
+{
+    // Heap's free block limit for "keep every freed block".
+    constexpr int HEAP_UNLIMITED_FREE_BLOCKS = -1;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
-    // The six per-size pools behind CObject::operator new/delete, each a Heap(size, -1).
+    // The six per-size pools behind CObject::operator new/delete; none limits its free blocks.
     // Each name identifies the class that supplies the pool's block size.
-    Heap s_ObjectHeapBase(sizeof(CObject), -1);
-    Heap s_ObjectHeapBeam(sizeof(CBeam), -1);
-    Heap s_ObjectHeapGuided(sizeof(CGuided), -1);
-    Heap s_ObjectHeapProjectile(sizeof(CProjectile), -1);
-    Heap s_ObjectHeapSolar(sizeof(CSolar), -1);
-    Heap s_ObjectHeapShip(sizeof(CShip), -1);
+    Heap s_ObjectHeapBase(sizeof(CObject), HEAP_UNLIMITED_FREE_BLOCKS);
+    Heap s_ObjectHeapBeam(sizeof(CBeam), HEAP_UNLIMITED_FREE_BLOCKS);
+    Heap s_ObjectHeapGuided(sizeof(CGuided), HEAP_UNLIMITED_FREE_BLOCKS);
+    Heap s_ObjectHeapProjectile(sizeof(CProjectile), HEAP_UNLIMITED_FREE_BLOCKS);
+    Heap s_ObjectHeapSolar(sizeof(CSolar), HEAP_UNLIMITED_FREE_BLOCKS);
+    Heap s_ObjectHeapShip(sizeof(CShip), HEAP_UNLIMITED_FREE_BLOCKS);
 } // namespace
 
 // Choose the pool by allocation size so equally sized classes share storage.
@@ -376,7 +383,7 @@ int __cdecl CObject::Count(Class objectClass)
 // Retail: 0x062ae960
 CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 {
-    if (engineInstanceID == -1)
+    if (engineInstanceID == INVALID_INSTANCE_INDEX)
         return nullptr;
     std::list<CObject*>* const list = ListForClass(objectClass);
     if (list == nullptr)
@@ -631,7 +638,7 @@ long CObject::PartToInst(unsigned partID) const
         if (it->PartID == partID)
             return it->EngineInstanceID;
     }
-    return -1;
+    return INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x0627d0b0
@@ -774,15 +781,15 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj)
     return eqObj->CreateBehaviorInterface(obj, 0);
 }
 
-// CObject update-flag constants, exported. UPDATE_DUMB is
-// NO_DYNAMICS|NO_SCANNER|NO_BEHAVIOR|NO_ACTIONS|NO_COUNTERMEASURE_AI.
+// CObject update-flag constants, exported.
 unsigned int const CObject::UPDATE_DEFAULT = 0x00;
 unsigned int const CObject::NO_DYNAMICS = 0x01;
 unsigned int const CObject::NO_SCANNER = 0x04;
 unsigned int const CObject::NO_BEHAVIOR = 0x08;
 unsigned int const CObject::NO_ACTIONS = 0x10;
 unsigned int const CObject::NO_COUNTERMEASURE_AI = 0x20;
-unsigned int const CObject::UPDATE_DUMB = 0x3D;
+unsigned int const CObject::UPDATE_DUMB =
+    NO_DYNAMICS | NO_SCANNER | NO_BEHAVIOR | NO_ACTIONS | NO_COUNTERMEASURE_AI;
 
 // Retail: 0x062ada20
 Vector CObject::GetCenterOfMass() const

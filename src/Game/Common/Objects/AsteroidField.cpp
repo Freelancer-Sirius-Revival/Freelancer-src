@@ -25,6 +25,40 @@
 
 namespace CmnAsteroid
 {
+// Constants local to this file.
+namespace
+{
+    // The default turns of a cube about each axis, 0, 90, 180 and 270 degrees. The 90 degree
+    // turn is one float step below HALF_PI_FLOAT.
+    constexpr float CUBE_TURN_90_DEGREES = 1.5707963f;
+    constexpr float CUBE_TURN_270_DEGREES = PI_FLOAT + HALF_PI_FLOAT;
+
+    // The bounds of a lootable zone's dynamic_loot_difficulty.
+    constexpr int MIN_LOOT_DIFFICULTY = 1;
+    constexpr int MAX_LOOT_DIFFICULTY = 100;
+
+    // A cube no observer visits turns far (and is removed) after this many seconds.
+    constexpr float CUBE_FAR_SECONDS = 3.0f;
+
+    // NearFieldFraction's distance when it is given none: (fill distance + cube size) times
+    // this.
+    constexpr float NEAR_FIELD_DEFAULT_DISTANCE_SCALE = 1.2f;
+
+    // Below this distance from the zone centre NearField takes no direction.
+    constexpr float MIN_DIRECTION_LENGTH = 0.0001f;
+
+    // PopulateAsteroids fills a neighbouring grid cube closer than this many cube sizes, and
+    // the cube this many cube sizes ahead along the observer's heading when it is closer than
+    // AHEAD_CUBE_RANGE_SQUARED.
+    constexpr double GRID_CUBE_REACH = 0.99;
+    constexpr double AHEAD_CUBE_DISTANCE = 1.25;
+    constexpr float AHEAD_CUBE_RANGE_SQUARED = 1000.0f * 1000.0f;
+
+    // The exclusion zone's empty cube frequency before IsExcluded reports one; a negative value
+    // keeps the field's own.
+    constexpr float NO_ZONE_EMPTY_FREQUENCY = -1.0f;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -78,9 +112,9 @@ AsteroidField::AsteroidField()
     for (int axis = 0; axis < 3; ++axis)
     {
         m_Rotations.Angles[axis][0] = 0.0f;
-        m_Rotations.Angles[axis][1] = 1.5707963f;
+        m_Rotations.Angles[axis][1] = CUBE_TURN_90_DEGREES;
         m_Rotations.Angles[axis][2] = PI_FLOAT;
-        m_Rotations.Angles[axis][3] = 4.71238898f;
+        m_Rotations.Angles[axis][3] = CUBE_TURN_270_DEGREES;
     }
 }
 
@@ -396,10 +430,10 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     else if (reader.IsValue("dynamic_loot_difficulty"))
                     {
                         int difficulty = (int)reader.ValueNum(0);
-                        if (difficulty < 1)
-                            difficulty = 1;
-                        else if (difficulty > 100)
-                            difficulty = 100;
+                        if (difficulty < MIN_LOOT_DIFFICULTY)
+                            difficulty = MIN_LOOT_DIFFICULTY;
+                        else if (difficulty > MAX_LOOT_DIFFICULTY)
+                            difficulty = MAX_LOOT_DIFFICULTY;
                         entry->DynamicLootDifficulty = difficulty;
                     }
                     // "asteroid_loot_container" / "_commodity" / "_count" / "_difficulty" are not
@@ -479,11 +513,11 @@ Vector AsteroidField::ClosestCubePos(Vector const& pos)
     return snapped;
 }
 
-// Mark unvisited cubes for removal once their timer exceeds three seconds.
+// Mark unvisited cubes for removal once their timer exceeds CUBE_FAR_SECONDS.
 // Retail: 0x062a52a0
 void AsteroidField::Update(float dt)
 {
-    // CUBE_STATE_FAR only when StateTimer is strictly above 3.0f; unordered is
+    // CUBE_STATE_FAR only when StateTimer is strictly above CUBE_FAR_SECONDS; unordered is
     // CUBE_STATE_NEAR.
     for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end(); ++it)
     {
@@ -491,7 +525,7 @@ void AsteroidField::Update(float dt)
         if (cube.State == CUBE_STATE_UNKNOWN)
         {
             cube.StateTimer += dt;
-            cube.State = (cube.StateTimer > 3.0f) ? CUBE_STATE_FAR : CUBE_STATE_NEAR;
+            cube.State = (cube.StateTimer > CUBE_FAR_SECONDS) ? CUBE_STATE_FAR : CUBE_STATE_NEAR;
         }
     }
 }
@@ -528,12 +562,11 @@ bool AsteroidField::NearField(Vector const& pos)
     if (distSqWide > reach * reach)
         return false;
 
-    // The root is compared unrounded with 1e-4f (unordered gives 0 excess), but dir uses the
-    // float dist.
+    // The root is compared unrounded (unordered gives 0 excess), but dir uses the float dist.
     double const distWide = std::sqrt((double)distSq);
     float const dist = (float)distWide;
     double excess;
-    if (distWide > (double)0.0001f)
+    if (distWide > (double)MIN_DIRECTION_LENGTH)
     {
         double const invDist = 1.0 / (double)dist;
         Vector dir;
@@ -560,7 +593,7 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
 
     // Non-positive or unordered dist takes the default.
     if (!(dist > 0.0f))
-        dist = (float)((double)(m_FillDist + m_CubeSize) * (double)1.2f);
+        dist = (float)((double)(m_FillDist + m_CubeSize) * (double)NEAR_FIELD_DEFAULT_DISTANCE_SCALE);
 
     Vector const& center = m_Zone->GetPos();
     Vector delta;
@@ -662,7 +695,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     bool notExcluded = true;
     if (m_ExclusionMgr != nullptr)
     {
-        float zoneEmptyFrequency = -1.0f;
+        float zoneEmptyFrequency = NO_ZONE_EMPTY_FREQUENCY;
         notExcluded = !m_ExclusionMgr->IsExcluded(candidate, Exclusion::EOT_CMN_ASTEROID, &zoneEmptyFrequency);
         if (notExcluded && zoneEmptyFrequency >= 0.0f)
             freqOverride = zoneEmptyFrequency;
@@ -724,13 +757,13 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
 void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 {
     // pos and dir are an observer's position and negated forward axis. Populates the 2x2x2
-    // grid cubes around pos, then one cube ahead along dir. The grid threshold uses 0.99 as a
-    // double. A field whose zone does not exist (its creator logs the zone name) has no cubes.
+    // grid cubes around pos, then one cube ahead along dir. A field whose zone does not exist
+    // (its creator logs the zone name) has no cubes.
     if (m_Zone == nullptr)
         return;
 
     Vector const grid = ClosestCubePos(pos);
-    double const scaledSize = (double)m_CubeSize * 0.99;
+    double const scaledSize = (double)m_CubeSize * GRID_CUBE_REACH;
     float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
 
     if (s_AsteroidGridSearch)
@@ -762,11 +795,11 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
         // x87 rounding differs per axis: x rounds once, y keeps the final sum unrounded, z
         // rounds every step.
         double const c = (double)m_CubeSize;
-        float const aheadX = (float)(c * dir.x * 1.25 + pos.x);
+        float const aheadX = (float)(c * dir.x * AHEAD_CUBE_DISTANCE + pos.x);
         float const scaledY = (float)(c * dir.y);
-        double const aheadYWide = (double)scaledY * 1.25 + pos.y;
+        double const aheadYWide = (double)scaledY * AHEAD_CUBE_DISTANCE + pos.y;
         float const scaledZ = (float)(c * dir.z);
-        float const scaledZ125 = (float)((double)scaledZ * 1.25);
+        float const scaledZ125 = (float)((double)scaledZ * AHEAD_CUBE_DISTANCE);
         float const aheadZ = (float)((double)scaledZ125 + pos.z);
 
         int const snapX = TruncWithEpsilon(aheadX);
@@ -778,7 +811,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
         candidate.y = (float)ClosestCubeCoord(snapY, m_CubeSize, halfSize);
         candidate.z = (float)ClosestCubeCoord(snapZ, m_CubeSize, halfSize);
 
-        PopulateAsteroidsInternal(pos, candidate, 1000000.0f);
+        PopulateAsteroidsInternal(pos, candidate, AHEAD_CUBE_RANGE_SQUARED);
     }
 }
 
