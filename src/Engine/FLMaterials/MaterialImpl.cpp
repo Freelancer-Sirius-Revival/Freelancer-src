@@ -585,9 +585,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
             fileSystem->CloseFile(handle);
         }
         packed ^= (packed ^ (value.Words[1] << WRAP_MODE_FIELD_SHIFT)) & (WRAP_MODE_FIELD_MASK << WRAP_MODE_FIELD_SHIFT);
-        // The path is read from the entry again after the file system calls.
-        const char* writePath = entry->Name;
-        return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
+        return (long)(FlmWriteSmallConfigValue(fileSystem, path, &packed)) >= 0;
     }
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
@@ -596,9 +594,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
         FlmPackTwoBitField(&packed, value.Words[1], fieldIndex);
-        // The path is read from the entry again after the file system calls.
-        const char* writePath = entry->Name;
-        return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
+        return (long)(FlmWriteSmallConfigValue(fileSystem, path, &packed)) >= 0;
     }
     const void* buffer = value.Words + 1;
     unsigned long size = WORD_BYTES;
@@ -658,29 +654,16 @@ void CMaterialImpl::ReleaseMaterialResources()
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
         if (record->PlaybackGroupID != NO_PLAYBACK_GROUP)
-        {
             m_TextureLibrary->DecRefByID(record->PlaybackGroupID);
-            record->PlaybackGroupID = NO_PLAYBACK_GROUP;
-        }
     }
     // All groups are released before the elements are torn down in reverse order.
     if (m_TextureBlock != nullptr)
     {
         for (unsigned long remaining = m_TextureVerifyCount; remaining != 0; --remaining)
-        {
-            FlmTextureRecord* record = &m_TextureBlock[remaining - 1];
-            std::free(record->Name);
-            record->Name = nullptr;
-        }
+            std::free(m_TextureBlock[remaining - 1].Name);
     }
     delete[] m_TextureBlock;
-    m_TextureBlock = nullptr;
-    m_TextureVerifyCount = 0;
-    m_TextureLibrary = nullptr;
-    m_Pipeline = nullptr;
-    m_VertexBufferManager = nullptr;
     std::free(m_InstanceName); // The owned name goes after the texture array.
-    m_InstanceName = nullptr;
 }
 
 // Answers only IMaterial.
@@ -703,7 +686,7 @@ unsigned long DACOM_API CMaterialImpl::CInner::AddRef()
     return ++m_RefCount;
 }
 
-// A count of zero is not decremented; the count is set to 1 before the owner is deleted.
+// A count of zero is not decremented.
 // Retail: 0x066f5190
 unsigned long DACOM_API CMaterialImpl::CInner::Release()
 {
@@ -711,10 +694,7 @@ unsigned long DACOM_API CMaterialImpl::CInner::Release()
         --m_RefCount;
     const unsigned long remaining = m_RefCount;
     if (remaining == 0)
-    {
-        m_RefCount = 1;
         delete m_Owner;
-    }
     return remaining;
 }
 
@@ -928,13 +908,13 @@ Genresult DACOM_API CMaterialImpl::GetName(char* out, unsigned long size)
     return GR_OK;
 }
 
-// Calls ClassName twice.
 // Retail: 0x066f1720
 Genresult DACOM_API CMaterialImpl::CopyClassName(char* out, unsigned long size)
 {
-    if (ClassName() == nullptr)
+    const char* className = ClassName();
+    if (className == nullptr)
         return GR_GENERIC;
-    std::strncpy(out, ClassName(), size);
+    std::strncpy(out, className, size);
     out[size - 1] = '\0';
     return GR_OK;
 }
@@ -1092,10 +1072,7 @@ Genresult __thiscall CMaterialImpl::Setup()
                 library->ReleaseTextureRecord(resolvedRecord);
             }
             else
-            {
-                name = record->Name;
                 verified = std::strcmp(name, "(None)") == 0;
-            }
         }
         if (oldPlaybackGroupID != NO_PLAYBACK_GROUP)
             library->DecRefByID(oldPlaybackGroupID);
@@ -1103,7 +1080,6 @@ Genresult __thiscall CMaterialImpl::Setup()
             continue;
 
         char message[0x2000];
-        name = m_TextureBlock[index].Name;
         FormatFdumpText(message, "texture verify failed: %s: %s",
                      m_InstanceName, name);
         FlmFdump(FDUMP_NOTICE, __FILE__, __LINE__, "NOTICE", message);
@@ -1219,7 +1195,7 @@ void CMaterialImpl::RecomputeOpacityFlags()
     const PixelFormatDesc* actualDescriptor = PixelFormatGetDesc(actualFormat);
     m_OneBitAlpha = actualDescriptor->Alpha.Bits == 1 ? 1 : 0;
     if ((actualFormat >= TEXTURE_FORMAT_DXT1 && actualFormat <= TEXTURE_FORMAT_DXT5) ||
-        (PixelFormatGetDesc(actualFormat)->HasAlpha & 0xff) != 0)
+        (actualDescriptor->HasAlpha & 0xff) != 0)
         m_AlphaBlend = m_OneBitAlpha == 0 ? 1 : 0;
     else
         m_AlphaBlend = 0;

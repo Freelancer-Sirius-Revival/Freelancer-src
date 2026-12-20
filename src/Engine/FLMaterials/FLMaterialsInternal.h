@@ -205,7 +205,7 @@ protected:
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
     unsigned char m_Backdrop;              // 1 for "BackdropMaterial", 0 for "StarsphereMaterial"
-    unsigned char m_BackdropNameMatchCopy; // the same predicate, stored twice
+    // The original stores the same predicate a second time here; nothing reads it, so it is left out.
 };
 
 // "CloakMaterial".
@@ -268,15 +268,13 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CEngineGlowMaterial();
 
-    // Zeroed by InitializeFromDescriptor and never read; its purpose is not known.
-    unsigned long Field_0x68;
-    // The original has a dword here that nothing reads or writes; it is left out.
+    // The original has two dwords here, one zeroed by InitializeFromDescriptor; nothing reads
+    // them, so they are left out.
 };
 
 // "EnvMapMaterial".
@@ -315,14 +313,13 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CExclusionZoneMaterial();
 
-    // Zeroed by InitializeFromDescriptor and never read; its purpose is not known.
-    unsigned long Field_0x68;
+    // The original has a dword here that InitializeFromDescriptor zeroes and nothing reads; it is
+    // left out.
 };
 
 // "GlassMaterial" / "HighGlassMaterial" / "GFGlassMaterial".
@@ -382,12 +379,12 @@ public:
 protected:
     CNomadMaterial();
 
-    // Seconds accumulated by ResolveTextures for the bendy variant only; nothing reads it.
-    float m_NomadBendElapsed;
+    // The original has the seconds accumulated for the bendy variant here; nothing reads them, so
+    // they are left out.
     // Seconds accumulated by ResolveTextures; drives the second texture's phase in Submit.
     float m_NomadElapsed;
-    // 0 for "NomadMaterialNoBendy"; set by InitializeFromDescriptor, read by ResolveTextures.
-    unsigned char m_NomadRegular;
+    // The original has the "not NomadMaterialNoBendy" byte here, which only selected the
+    // accumulation above; it is left out.
     // The second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by Bind
     // and Submit).
     unsigned char m_SecondTexture;

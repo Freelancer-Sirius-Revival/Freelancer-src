@@ -106,9 +106,6 @@ namespace
 
     unsigned char s_EnvMapGlassGuard = 0;
     unsigned long s_EnvMapGlassCRC = 0;
-    // An empty exit callback, registered on the first glass lookup.
-    // Retail: 0x066f6320
-    void FlmDestroyEnvMapGlassCRC() {}
 
     bool IsGlassMaterial(IMaterial* material)
     {
@@ -116,7 +113,6 @@ namespace
         {
             s_EnvMapGlassGuard |= 1;
             s_EnvMapGlassCRC = DACOM_CRC::GetCRC32(NAME_GLASS_MATERIAL);
-            std::atexit(FlmDestroyEnvMapGlassCRC);
         }
         return DACOM_CRC::GetCRC32(material->ClassName()) == s_EnvMapGlassCRC;
     }
@@ -417,9 +413,6 @@ namespace
     {
         Transform combined;
         NomadComposeViewWorld(world, view, &combined);
-        // Tests the cached math engine again after the multiply.
-        if (s_NomadMath == nullptr)
-            s_NomadMath = Create3DMathEngine();
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
         s_NomadMath->InverseRotate(*outLight, combined, minusZ);
     }
@@ -435,12 +428,6 @@ namespace
         NomadCursor() : Pointer(nullptr), Stride(UV_PAIR_BYTES) {}
         NomadCursor(char* pointer, unsigned long stride)
             : Pointer(pointer), Stride(stride) {}
-        // Retail: 0x066f95c0
-        ~NomadCursor()
-        {
-            Pointer = nullptr;
-            Stride = 0;
-        }
     };
 
     // Generate the final UV pair from the light response and animation phase.
@@ -577,15 +564,9 @@ namespace
             context->ReplacedMaterial->Bind(context);
     }
 
-    // The engine is read before the root lookup; a non-null context always calls
-    // GetInstanceRelative, whose result is unused.
     float NomadFadeLookup(MaterialSubmitContext* context)
     {
-        IEngine* engine = g_FlmEngineOuter;
-        const float value = RootInstanceOpacity(context);
-        if (context != nullptr)
-            engine->GetInstanceRelative(context->Inst);
-        return value;
+        return RootInstanceOpacity(context);
     }
 
     // The second texture scrolls over five seconds. The fallback uses a fixed tint and half alpha.
@@ -689,12 +670,6 @@ namespace
     // Reject near-degenerate edges; Wire2 offsets duplicate points by the half-width.
     const double WIRE_EDGE_DEGENERATE_THRESHOLD = 0.1;
     const float WIRE_EDGE_QUAD_HALF_OFFSET = 0.005f;
-
-    // Counters of the Wire and Wire2 IMesh edge-draw paths; nothing in this module reads them.
-    unsigned long s_WireLockFailCount = 0;
-    unsigned long s_WireDrawAttemptCount = 0;
-    unsigned long s_Wire2LockFailCount = 0;
-    unsigned long s_Wire2DrawAttemptCount = 0;
 
     struct MeshEdgeArrays
     {
@@ -1018,18 +993,6 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
         if (validVertexCount > 0)
             PipelineDrawPrimitiveVB(pipeline, wire2 ? D3DPT_TRIANGLELIST : D3DPT_LINELIST, lockOut.Listing.VertexBuffer,
                 lockOut.Listing.BaseVertex, validVertexCount, nullptr);
-        if (wire2)
-            ++s_Wire2DrawAttemptCount;
-        else
-            ++s_WireDrawAttemptCount;
-    }
-    else if (wire2)
-    {
-        ++s_Wire2LockFailCount;
-    }
-    else
-    {
-        ++s_WireLockFailCount;
     }
     MeshFinalizeIteration(mesh);
     return GR_OK;
@@ -1056,7 +1019,7 @@ void* __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long ind
     return result;
 }
 
-CBackdropMaterial::CBackdropMaterial() : m_Backdrop(0), m_BackdropNameMatchCopy(0) {}
+CBackdropMaterial::CBackdropMaterial() : m_Backdrop(0) {}
 
 // Retail: 0x066f2e30
 Genresult DACOM_API CBackdropMaterial::Teardown(MaterialSubmitContext* context)
@@ -1083,7 +1046,6 @@ Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* desc)
 {
     const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(desc);
     m_Backdrop = std::strcmp(agg->InterfaceName, NAME_BACKDROP_MATERIAL) == 0 ? 1 : 0;
-    m_BackdropNameMatchCopy = m_Backdrop; // Stored twice.
     return GR_OK;
 }
 
@@ -1398,7 +1360,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
-CEngineGlowMaterial::CEngineGlowMaterial() : Field_0x68(0)
+CEngineGlowMaterial::CEngineGlowMaterial()
 {
     SeedWhiteMaterial();
 }
@@ -1426,13 +1388,6 @@ Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
 }
 
 const char* __thiscall CEngineGlowMaterial::ClassName() { return NAME_ENGINE_GLOW_MATERIAL; }
-
-// Retail: 0x066f6a40
-Genresult __thiscall CEngineGlowMaterial::InitializeFromDescriptor(void* /*desc*/)
-{
-    Field_0x68 = 0;
-    return GR_OK;
-}
 
 // Retail: 0x066f5370
 unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(void** outBase)
@@ -1591,7 +1546,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
-CExclusionZoneMaterial::CExclusionZoneMaterial() : Field_0x68(0) {}
+CExclusionZoneMaterial::CExclusionZoneMaterial() {}
 
 // Retail: 0x066f6b40
 Genresult DACOM_API CExclusionZoneMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -1610,13 +1565,6 @@ Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
 }
 
 const char* __thiscall CExclusionZoneMaterial::ClassName() { return NAME_EXCLUSION_ZONE_MATERIAL; }
-
-// Retail: 0x066f6a40
-Genresult __thiscall CExclusionZoneMaterial::InitializeFromDescriptor(void* /*desc*/)
-{
-    Field_0x68 = 0;
-    return GR_OK;
-}
 
 // Retail: 0x066f66e0
 unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(void** outBase)
@@ -1723,9 +1671,7 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
 }
 
 CNomadMaterial::CNomadMaterial()
-    : m_NomadBendElapsed(0.0f),
-      m_NomadElapsed(0.0f),
-      m_NomadRegular(0),
+    : m_NomadElapsed(0.0f),
       m_SecondTexture(0),
       m_StageCounter(0)
 {
@@ -1761,8 +1707,6 @@ Genresult DACOM_API CNomadMaterial::ApplyVerify(void* /*Context*/, float /*Extra
 // Retail: 0x066f88b0
 Genresult DACOM_API CNomadMaterial::ResolveTextures(float delta)
 {
-    if (m_NomadRegular != 0)
-        m_NomadBendElapsed = (float)((double)delta + m_NomadBendElapsed);
     m_NomadElapsed = (float)((double)delta + m_NomadElapsed);
     return CMaterialImpl::ResolveTextures(delta);
 }
@@ -1793,13 +1737,9 @@ Genresult DACOM_API CNomadMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CNomadMaterial::ClassName() { return NAME_NOMAD_MATERIAL; }
 
 // Retail: 0x066f8840
-Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* desc)
+Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
-    // Both accumulators are reset before the required name lookup.
     m_NomadElapsed = 0.0f;
-    m_NomadBendElapsed = 0.0f;
-    const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(desc);
-    m_NomadRegular = std::strcmp(agg->InterfaceName, NAME_NOMAD_NO_BENDY) == 0 ? 0 : 1;
     m_SecondTexture = 1;
     return GR_OK;
 }
@@ -1868,10 +1808,7 @@ CPlanetWaterMaterial::CPlanetWaterMaterial() : m_MatAnim(nullptr) {}
 CPlanetWaterMaterial::~CPlanetWaterMaterial() noexcept(false)
 {
     if (m_MatAnim != nullptr)
-    {
         m_MatAnim->Release();
-        m_MatAnim = nullptr;
-    }
 }
 
 // Refresh the animation by material name when the animation library is available.
@@ -1978,8 +1915,6 @@ CShadowMaterial::~CShadowMaterial() noexcept(false)
     if (m_ShadowTextureRecord != nullptr)
     {
         m_ShadowTextureLibrary->ReleaseTextureRecord(m_ShadowTextureRecord);
-        m_ShadowResolvedHandle = 0;
-        m_ShadowTextureRecord = nullptr;
     }
 }
 
@@ -2009,19 +1944,16 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     {
         m_ShadowTextureLibrary = m_TextureLibrary;
         m_ShadowTextureInitialized = true;
-        if (m_ShadowTextureRecord == nullptr)
+        NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
+        if (m_ShadowTextureLibrary->FindTextureByCRC(&query, &m_ShadowTextureRecord) < 0)
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                __FILE__, __LINE__,
+                "couldnt find texture 'efxshadow' (from efx.txm?)");
+        else
         {
-            NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
-            if (m_ShadowTextureLibrary->FindTextureByCRC(&query, &m_ShadowTextureRecord) < 0)
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                    __FILE__, __LINE__,
-                    "couldnt find texture 'efxshadow' (from efx.txm?)");
-            else
-            {
-                TextureFrame frame;
-                if (m_ShadowTextureLibrary->GetTextureFrame(m_ShadowTextureRecord, 0, &frame) >= 0)
-                    m_ShadowResolvedHandle = frame.Handle;
-            }
+            TextureFrame frame;
+            if (m_ShadowTextureLibrary->GetTextureFrame(m_ShadowTextureRecord, 0, &frame) >= 0)
+                m_ShadowResolvedHandle = frame.Handle;
         }
     }
     if (context == nullptr || context->ReplacedMaterial == nullptr)
@@ -2030,8 +1962,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     // A pass count that GetPassCount does not write keeps the pointer bits of context.
     int layerCount = (int)((intptr_t)context);
     context->ReplacedMaterial->GetPassCount(&layerCount);
-    if ((unsigned long)layerCount != m_ShadowLayerCount)
-        m_ShadowLayerCount = (unsigned long)layerCount;
+    m_ShadowLayerCount = (unsigned long)layerCount;
     ScopedComponentReference batched;
     BindReplacedMaterial(context, batched);
     return GR_GENERIC;
@@ -2299,10 +2230,7 @@ CHUDAnimMaterial::CHUDAnimMaterial() : m_MatAnim(nullptr), m_HUDAnimEnabled(0), 
 CHUDAnimMaterial::~CHUDAnimMaterial() noexcept(false)
 {
     if (m_MatAnim != nullptr)
-    {
         m_MatAnim->Release();
-        m_MatAnim = nullptr;
-    }
 }
 
 // Unless the base Initialize fails (a negative result), queries the material library and
@@ -2346,18 +2274,13 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
 
     if (m_HUDAnimEnabled != 0)
     {
-        // Only while m_MatAnim is still empty; the inner release cannot run.
+        // Only while m_MatAnim is still empty.
         if (m_MatAnim == nullptr)
         {
             const char* name = m_InstanceName;
             NameKey crcStruct;
             crcStruct.Name = name;
             crcStruct.CRC = DACOM_CRC::GetCRC32(name);
-            if (m_MatAnim != nullptr)
-            {
-                m_MatAnim->Release();
-                m_MatAnim = nullptr;
-            }
             (static_cast<IMatAnimLibrary*>(animLib.Object))->CreateAnimationInstance(-1, &crcStruct, &m_MatAnim);
         }
     }

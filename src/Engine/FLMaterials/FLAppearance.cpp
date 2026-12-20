@@ -80,7 +80,6 @@ namespace
     const float SHADOW_ALPHA_SUB = 0.8f;
     const float SHADOW_ALPHA_CONST = 0.6f;
     const float SHADOW_COLOR_SCALE = 255.0f;
-    const float SHADOW_FADE_FORCE = 10.0f;
     const double SHADOW_SCALE_BIAS = 0.8;
     const unsigned long SHADOW_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     // D3DRS_ZBIAS of the shadow quads.
@@ -97,7 +96,6 @@ namespace
     const int VIEWPORT_LEFT = 0;
     const int VIEWPORT_RIGHT = 2;
     float s_ShadowQuadScale = 1.0f;
-    unsigned char s_ShadowFadeForce = 0;
     CI3DMathEngine* s_MathEngine = nullptr;
 
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
@@ -139,10 +137,7 @@ namespace
                 m_RefCount -= 1;
             const unsigned long next = m_RefCount;
             if (next == 0)
-            {
-                m_RefCount = 1;
                 delete this;
-            }
             return next;
         }
 
@@ -614,10 +609,7 @@ namespace
             m_RefCount -= 1;
         const unsigned long next = m_RefCount;
         if (next == 0)
-        {
-            m_RefCount = 1;
             delete m_Owner;
-        }
         return next;
     }
 
@@ -1083,8 +1075,6 @@ namespace
                 // Unordered is kept; only negative becomes zero.
                 if (fade < 0.0)
                     fade = 0.0;
-                if (s_ShadowFadeForce != 0)
-                    fade = SHADOW_FADE_FORCE;
                 // Skips only ordered-greater values.
                 if (fade > SHADOW_FADE_RANGE)
                     continue;
@@ -1155,25 +1145,10 @@ namespace
         blob->BindArg(camera, 1, 0);
         CallSetPerspective(m_Pipeline, blob);
         FillLocalAxes(blob);
-        if (blob->OwnTransform() != 0)
-        {
-            const Vector translation = {};
-            blob->SetOrientationAndTranslation(static_cast<ICamera*>(camera)->GetOrientation(),
-                                               &translation);
-            Transform inverse;
-            blob->BuildInverseTransform(&inverse);
-            *blob->ViewTransform() = inverse;
-        }
         // Draws the instance with the backdrop override material.
-        IRenderer2* const renderer = m_Renderer;
-        blob = m_Camera;
-        renderer->RenderInstance(blob, extra, 1.0f, 0, nullptr, override);
-        blob = m_Camera;
-        if (blob->BackdropClip() != 0)
-        {
-            blob->SetBackdropClip(0);
-            CallSetPerspective(m_Pipeline, blob);
-        }
+        m_Renderer->RenderInstance(blob, extra, 1.0f, 0, nullptr, override);
+        blob->SetBackdropClip(0);
+        CallSetPerspective(m_Pipeline, blob);
         blob->ClearArg();
         return GR_OK;
     }
@@ -1196,15 +1171,7 @@ namespace
             *blob->ViewTransform() = inverse;
         }
         // Draws the instance with the starsphere override material.
-        IRenderer2* const renderer = m_Renderer;
-        blob = m_Camera;
-        renderer->RenderInstance(blob, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
-        blob = m_Camera;
-        if (blob->BackdropClip() != 0)
-        {
-            blob->SetBackdropClip(0);
-            CallSetPerspective(m_Pipeline, blob);
-        }
+        m_Renderer->RenderInstance(blob, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
         blob->ClearArg();
         return GR_OK;
     }
