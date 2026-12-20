@@ -61,6 +61,9 @@
     <ClCompile Include="AnimationObject.cpp" />
     <ClCompile Include="ChannelArch.cpp" />
     <ClCompile Include="EngineObject.cpp" />
+    <ClCompile Include="EngineArchetype.cpp" />
+    <ClCompile Include="EngineInstance.cpp" />
+    <ClCompile Include="InstanceTransform.cpp" />
     <ClCompile Include="HardpointObject.cpp" />
     <ClCompile Include="Mixer.cpp" />
     <ClCompile Include="TypedChannel.cpp" />

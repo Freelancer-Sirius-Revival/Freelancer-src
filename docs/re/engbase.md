@@ -5,7 +5,9 @@
 Function comments in `src/Engine/EngBase/` document original addresses and interface slots.
 
 - `EngBase.cpp`: the factories and the module entry.
-- `EngineObject.cpp`, `Anim.cpp`, `AnimationObject.cpp`, `Mixer.cpp`.
+- `EngineObject.cpp`: the engine object, its component lists, search path and single-instance accessors.
+- `EngineArchetype.cpp`: archetypes and compound loading. `EngineInstance.cpp`: the instance tree and joints. `InstanceTransform.cpp`: the engine-owned transforms and the free list.
+- `Anim.cpp`, `AnimationObject.cpp`, `Mixer.cpp`.
 - `TypedChannel.cpp`: the typed channels.
 - `ChannelArch.cpp`, `HardpointObject.cpp`.
 - `EngBaseInternal.h`, `EngineObject.h`, `AnimationObject.h`, `TypedChannel.h`, `HardpointObject.h` and `ChannelArch.h`: the shared declarations.

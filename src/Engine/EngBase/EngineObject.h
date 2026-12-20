@@ -168,6 +168,32 @@ public:
 ArchetypeHandle* const INVALID_ARCHETYPE = reinterpret_cast<ArchetypeHandle*>(INVALID_ARCHETYPE_INDEX);
 EngineInstance* const INVALID_INSTANCE = reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
 
+// The pools of instances (EngineInstance.cpp), engine-owned transforms (InstanceTransform.cpp)
+// and archetype handles (EngineArchetype.cpp). Each starts empty with a limit of 0x40 cached
+// blocks.
+extern EngBaseFreeList g_InstancePool;
+extern EngBaseFreeList g_TransformPool;
+extern EngBaseFreeList g_ArchetypeHandlePool;
+
+// Packed 3x3 orientation followed by translation (12 floats). Defined in EngineObject.cpp.
+extern Transform g_IdentityTransform;
+
+// These checks only reject the two sentinel values. A pool slot can be reused after destruction.
+inline bool IsValidInstance(EngineInstance const* instance)
+{
+    return instance != INVALID_INSTANCE && instance != nullptr;
+}
+
+inline bool IsValidArchetype(ArchetypeHandle const* handle)
+{
+    return handle != INVALID_ARCHETYPE && handle != nullptr;
+}
+
+inline void InitIdentity3X4(Transform* dest)
+{
+    *dest = g_IdentityTransform;
+}
+
 // Engine component lists, archetype map and root-instance cache.
 struct CEngineObject : IEngine
 {
@@ -274,7 +300,7 @@ private:
     void ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line);
     void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* deltaBits);
 
-    // Steps shared by several methods (EngineObject.cpp).
+    // Steps shared by several methods.
     void ReplaceSearchPath(IDAComponent* newPath);
     void FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem);
     void FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle);

@@ -168,7 +168,7 @@ during normal play.
 | Offset | Function in the decomp | Cause | Decomp response | Log or message |
 |---|---|---|---|---|
 | 124bd | `CEngineObject::GetInstanceParent` (`src/Engine/EngBase/EngineObject.cpp`) | A caller uses an index after releasing the instance. | No change. There is no registry of valid indices, and the caller remains unknown. | |
-| 11731 | `CEngineObject::DestroyInstance` (`src/Engine/EngBase/EngineObject.cpp`) | The same instance is destroyed twice. | A second destroy is ignored. Which caller destroys twice remains unknown. | `Engine: destroy_instance: instance <ptr> is already destroyed; the call is ignored` |
+| 11731 | `CEngineObject::DestroyInstance` (`src/Engine/EngBase/EngineInstance.cpp`) | The same instance is destroyed twice. | A second destroy is ignored. Which caller destroys twice remains unknown. | `Engine: destroy_instance: instance <ptr> is already destroyed; the call is ignored` |
 | 29f3 | `AnimPlayback::StoredDuration` (`src/Engine/EngBase/Anim.cpp`) | An animation binds none of its channels to the object it plays on. | Carries on and logs once per animation: the animation has no time. | `<animation> binds none of its channels to the object it plays on; the animation has no time` |
 
 ## flmaterials.dll
