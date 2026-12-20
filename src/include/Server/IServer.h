@@ -249,7 +249,7 @@ public:
 // Server.dll data exports, zero-initialised, that nothing inside Server.dll ever writes: a
 // host installs them. IServerImpl::SubmitChat calls them with the decoded chat text and a
 // player or system id -- see src/Game/Server/FLChatServer.cpp. FLServer.exe's chat dialogs
-// install them. The original's text type is VC6's `unsigned short*`; here it is wchar_t.
+// install them.
 // retail: g_pPrivateChatHook
 extern SERVER_API void (__cdecl* g_PrivateChatHook)(wchar_t* text, int playerID);
 // retail: g_pSystemChatHook

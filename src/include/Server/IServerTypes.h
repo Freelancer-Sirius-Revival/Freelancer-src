@@ -105,10 +105,9 @@ struct LoginInfo {  // retail: SLoginInfo
 
 // IServer payload structures. A member whose purpose is not known keeps a Field_0xNN name.
 
-// FireWeapon's record. The original's vector is a VC6 std::vector<unsigned short> owned by
-// the record; here it is std::vector. The original inlines the special members everywhere:
-// the constructor sets ObjectID 0, TargetPos to FLT_MAX x3 and an empty vector; copy is a
-// deep element copy; the destructor frees the vector -- what the implicit members do.
+// FireWeapon's record. The record owns its std::vector. The constructor sets ObjectID 0,
+// TargetPos to FLT_MAX x3 and an empty vector; copy is a deep element copy; the destructor
+// frees the vector.
 struct FireWeaponInfo {  // retail: XFireWeaponInfo
     FireWeaponInfo()
         : ObjectID(0)
@@ -154,7 +153,7 @@ struct SetTargetInfo {  // retail: XSetTarget
     unsigned short Pad_0x0e;
 };
 
-// TractorObjects's record. The original's VC6 vector owns its ids; here it is std::vector.
+// TractorObjects's record. The record owns its std::vector of ids.
 struct TractorObjectsInfo {  // retail: XTractorObjects
     unsigned int ObjectID;
     unsigned short TractorEquipID;
@@ -422,13 +421,13 @@ struct EquipDesc;
 struct CharacterID {  // retail: CHARACTER_ID
     char Buffer[0x200];
 
-    // The original zeroes only Buffer[0]; here the whole buffer is zeroed.
+    // The whole buffer is zeroed.
     COMMON_API CharacterID();
 
     COMMON_API bool IsValid() const;  // retail: is_valid
     COMMON_API void Invalidate();  // retail: invalidate
 
-    // Returns a const reference, as in the original.
+    // Returns a const reference.
     COMMON_API CharacterID const& operator=(CharacterID const& other);
 };
 

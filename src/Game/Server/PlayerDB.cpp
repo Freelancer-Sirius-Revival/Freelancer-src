@@ -141,9 +141,8 @@ namespace {
 
 } // namespace
 
-// Server_AccountCRC -- reset to XorIn, the table-driven block update, then the finalize.
-// Only the reflect-in + table branch is live in the original: the two flags are written
-// solely by the static initializer (both 1). Declared in SaveGame.h.
+// Server_AccountCRC -- reset to XorIn, the table-driven reflect-in block update, then the
+// finalize. Declared in SaveGame.h.
 unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount) {
     AccountCRCBuildTable();
 
@@ -166,10 +165,8 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 // Formats the character count and the CRC of the lower-case wide name.
 // Retail: 0x06d46370
 void Server_AccountDirName(char* out, wchar_t const* accountName) {
-    // No null check, as in the original.
     unsigned int const length = (unsigned int)wcslen(accountName);
 
-    // The original uses _wcsdup + _wcslwr; towlower on a local copy is the same transform.
     std::wstring lowered;
     lowered.reserve(length);
     for (unsigned int i = 0; i < length; ++i)
@@ -238,7 +235,7 @@ namespace {
     // The 0x200-byte scratch the writer fills and SubmitChat sends.
     unsigned char s_CheatChatBuffer[0x200];
 
-    // The chat target of the cheat message; the original sets it once at startup.
+    // The chat target of the cheat message.
     const unsigned int CHEAT_CHAT_TARGET_ID = 0x00010000;
 
     // The narrow-copy loop: `append(1, (char)wideChar)` per character of the name as
@@ -268,8 +265,7 @@ std::wstring Server_LogName(wchar_t const* name) {
     return out;
 }
 
-// PlayerData::ReportCheat -- its only caller is the gate PlayerData::CheckForCheats
-// (CheatReported latch, gated on the current base).
+// PlayerData::ReportCheat -- four steps:
 //  (1) FDUMP "LOG: Possible cheating detected (%s) by %s (%s)!" with the reason, the
 //      character name (from the vibe, fallback L">>>BAD   NAME<<<", three spaces) and the
 //      slot's AccountName, both as NARROW copies built with a truncating (char) cast, with
@@ -295,7 +291,7 @@ void PlayerData::ReportCheat(CheatReason reason) {
     const std::string characterName = NarrowCopy(characterNameWide);
     const std::string accountName = NarrowCopy(this->AccountName);
 
-    // The reason table is indexed with no range clamp, as in the original.
+    // The reason table is indexed with no range clamp.
     const char* reasonText = CHEAT_REASON[reason];
 
     g_Fdump(FDUMP_ERROR, "LOG: Possible cheating detected (%s) by %s (%s)!",
@@ -314,7 +310,7 @@ void PlayerData::ReportCheat(CheatReason reason) {
         Server_RdlAppend(rdl, prefix);
     }
     {
-        // The name from (1) is NOT reused: GetName is called again, as in the original.
+        // The name from (1) is NOT reused: GetName is called again.
         wchar_t const* nodeName = CHEAT_BAD_NAME;
         {
             FmtStr nameC;
@@ -333,7 +329,7 @@ void PlayerData::ReportCheat(CheatReason reason) {
         unsigned int size = 0;
         if (writer.WriteBuffer(rdl, reinterpret_cast<char*>(s_CheatChatBuffer),
                                 sizeof(s_CheatChatBuffer), size)) {
-            // g_Server's IChatServer subobject, a static object: no null test.
+            // g_Server's IChatServer subobject, a static object.
             IChatServer* chat = static_cast<IChatServer*>(GetChatServerInterface());
             chat->SubmitChat(ChatID(0), size, s_CheatChatBuffer, ChatID(CHEAT_CHAT_TARGET_ID), -1);
         }
@@ -492,7 +488,6 @@ const char* PlayerDB::GetServerSig() {
 // Session IDs start at one. Only occupied slots are valid.
 // Retail: 0x06ce1a00
 bool PlayerDB::IsValid(const unsigned int& id) {
-    // No test on the array pointer itself, as in the original.
     if (id == 0 || id - 1 >= m_MaxPlayers) return false;
     // The client-id field doubles as the slot-occupied flag.
     return m_PlayerArray[id - 1].ClientID != 0;
@@ -549,7 +544,7 @@ namespace
         char cfgPath[MAX_PATH];
         _makepath_s(cfgPath, sizeof(cfgPath), nullptr, s_AccountRootDir, "accounts", "cfg");
 
-        // The original loops forever here; this code bounds the retry count.
+        // The retry count is bounded. The original loops forever here.
         for (int attempt = 0; attempt < 4; ++attempt) {
             FILE* file = nullptr;
             if (fopen_s(&file, cfgPath, "rb") != 0 || file == nullptr) {
@@ -636,7 +631,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
             account->InitFromFolder(accountDir);
 
             // PlayerDB owns these CAccount objects. operator[] is used without testing the
-            // insert, as in the original, so a second directory with the same account name
+            // insert, so a second directory with the same account name
             // REPLACES the first entry (the first CAccount is orphaned) and its *.fl files
             // are still registered below.
             m_AccountNameMap[account->Name] = account;
@@ -737,7 +732,7 @@ namespace
     }
 } // namespace
 
-// Retail stub shared with IServerImpl::SwapConnections. Returns true without filling the list.
+// Returns true without filling the list.
 // Retail: 0x06d519e0
 bool PlayerDB::GetCharactersForAccount(CaseInsensitiveWString& accountName,
                                        std::list<CaseInsensitiveWString>& outCharacters) {
@@ -872,8 +867,6 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
         return;
     account->ForceLogout();
 
-    // The original rebuilds each "<hash>.fl" key from the account's character list and
-    // erases it from the character-id map; erasing by stored pointer is equivalent.
     std::map<CaseInsensitiveString, CAccount*>::iterator charIt =
         m_CharacterIDMap.begin();
     while (charIt != m_CharacterIDMap.end()) {
@@ -1108,8 +1101,7 @@ CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID) {
 
 // Retail: 0x06d52b40
 CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) {
-    // The original returns slot[clientID-1].Account with NO bounds check; the range test
-    // here is an addition.
+    // clientID is range-tested. The original indexes the slot with no bounds check.
     if (clientID == 0) return nullptr;
     if (clientID > m_MaxPlayers || !m_PlayerArray) return nullptr;
     return m_PlayerArray[clientID - 1].Account;
@@ -1180,8 +1172,7 @@ bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName) {
 // PlayerDB::ReadCharacterName -- the save is read as FLS1 (decoded), plain, or rejected
 // (FLSG). Only "Player" headers are walked; "/*" and "*/" values nest a comment counter,
 // and "name" counts only while it is <= 0; the value is hex-decoded. The out-string is
-// written only on the hit and the fail exits (L""); it is never cleared on entry and the
-// path has no null test.
+// written only on the hit and the fail exits (L""); it is never cleared on entry.
 // Retail: 0x06d52fe0
 void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName) {
     CSaveFileBuffer buffer;
@@ -1280,7 +1271,7 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
     }
 
     if (_access(accountDir, 6) != 0) {
-        // Only the low BYTE is tested, as in the original.
+        // Only the low BYTE is tested.
         if ((unsigned char)info.CreateFlag == 0)
             return LOGIN_NO_ACCOUNT;
         if (CreateAccount(info) != 0)
@@ -1351,8 +1342,7 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
     CSaveFileBuffer templateObject;
     templateObject.File = fopen(templatePath, "rt");
     if (templateObject.File != nullptr) {
-        // The original reads into an uninitialised dword; zero here only so that a file
-        // shorter than four bytes compares as neither magic.
+        // Zero, so that a file shorter than four bytes compares as neither magic.
         unsigned int magic = 0;
         fread(&magic, 1, 4, templateObject.File);
         if (magic == 0x31534c46) {                                         // "FLS1"
@@ -1379,9 +1369,6 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
             templateObject.File = nullptr;
         }
 
-        // The original builds the world path in place; the data directory gets its own
-        // buffer here so the result does not depend on _makepath's handling of overlapping
-        // output.
         char dataPath[MAX_PATH];
         DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
         extern char g_InitialWorldPath[MAX_PATH];
@@ -1404,8 +1391,6 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
             return result;
         }
 
-        // This severity is a literal in the original; the other two use
-        // PlayerDB_MakeDumpFlags.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
               __FILE__, __LINE__, worldPath);
@@ -1475,8 +1460,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
         return false;
     }
 
-    // The slot is indexed directly; the caller (IServerImpl::CreateNewCharacter) has tested
-    // the session with IsValid.
+    // The slot is indexed directly. sessionID must already pass IsValid.
     PlayerData* player = &m_PlayerArray[sessionID - 1];
     CAccount* account = player->Account;
     // A slot whose login found no account (LoginAccount sets ClientID before the outcome is
@@ -1502,8 +1486,8 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
 }
 
 // PlayerDB::Cleanup -- leave the system, leave the base, SYSTEM_EXIT, cancel any trade with
-// TRADE_END_INTERRUPTED. The original ignores `this` and indexes g_Players (the same object). Not a
-// wrapper around Logout(), which starts with the same steps and then does much more.
+// TRADE_END_INTERRUPTED. Not a wrapper around Logout(), which starts with the same steps and
+// then does much more.
 // Retail: 0x06d54340
 void PlayerDB::Cleanup(unsigned int sessionID) {
     if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return;
@@ -1513,7 +1497,7 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
     PlayerDB_LeaveSystem(slot, sessionID);
     PlayerDB_LeaveBase(slot, sessionID);
 
-    // Vestigial, as in the original: leaving the system has already zeroed SystemID, so
+    // Vestigial: leaving the system has already zeroed SystemID, so
     // this guard cannot pass in a normal teardown.
     unsigned int systemField = slot.SystemID;
     if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0) {

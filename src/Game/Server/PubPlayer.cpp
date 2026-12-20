@@ -56,9 +56,8 @@ namespace pub {
 namespace Player {
 
 // CSrvGameObject::MarkForPlayer records the mark, then IClient::SendServerMarkObj
-// (FLPACKET_SERVER_MARKOBJ). The client interface is not null-tested. The plain lookup, as
-// in the original: an object destroyed earlier in the same update is still found, so its
-// unmark still reaches the client.
+// (FLPACKET_SERVER_MARKOBJ). The plain lookup: an object destroyed earlier in the same update
+// is still found, so its unmark still reaches the client.
 // Retail: 0x06d54970
 SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objID, int markType) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
@@ -70,8 +69,7 @@ SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objID, int ma
 }
 
 // IClient::SendServerCfgInterfaceNotification with a
-// PayloadServerCfgInterfaceNotification; the three pad bytes stay unwritten, as in the
-// original. The client interface is not null-tested.
+// PayloadServerCfgInterfaceNotification; the three pad bytes stay unwritten.
 // Retail: 0x06d54a10
 SERVER_API int __cdecl CfgInterfaceNotification(unsigned int playerID, unsigned int notifType,
                                       bool enable, int param) {
@@ -207,8 +205,8 @@ SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int
     PlayerSlot* player = &g_Players[playerID];
 
     if (player->ShipObjectID != 0) {
-        // A failed lookup is the only PUB_RESULT_NOT_FOUND. The system is used untested (null for
-        // an in-transit ship, as in the original).
+        // A failed lookup is the only PUB_RESULT_NOT_FOUND. The system is used untested, and it
+        // is null for an in-transit ship.
         CSrvGameObject* shipObj = nullptr;
         CStarSystem* shipSys = nullptr;
         if (!Server_FindObject(player->ShipObjectID, shipObj, shipSys))
@@ -435,8 +433,7 @@ SERVER_API int __cdecl SetNumMissionFailures(const unsigned int& playerID, int c
 }
 
 // MISSION_MSG_FAILURE sets the skip-next-autosave flag. Broadcast goes to the player's
-// group when there is one; otherwise SendServerSetMissionMessage, the client interface
-// untested.
+// group when there is one; otherwise SendServerSetMissionMessage.
 // Retail: 0x06d55830
 SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& playerID, const FmtStr& fmtStr,
                                                MissionMessageType msgType, bool broadcast) {
@@ -493,8 +490,7 @@ SERVER_API int __cdecl SetCamera(unsigned int playerID, const Transform& transfo
     PayloadServerSetCamera block;
     block.Position = transform.translation;
 
-    // No null test on the engine and no seed for the quaternion (the call writes all
-    // four components).
+    // No seed for the quaternion (the call writes all four components).
     Server_MathEngine()->MatrixToQuaternion(block.Orient, transform.rotation);
 
     block.Fov = fov;
@@ -611,7 +607,7 @@ SERVER_API int __cdecl GetMsnID(unsigned int playerID, unsigned int& outMsnID) {
 }
 
 // Stores RankLevel, then SendServerMiscObjUpdateRank with (id, id, rank): the same id
-// twice, as in the original.
+// twice.
 // Retail: 0x06d56550
 SERVER_API int __cdecl SetRank(unsigned int playerID, int rank) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
@@ -631,8 +627,8 @@ SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money
 }
 
 // SetMonkey / SetRobot / SetTrent write the session costume (BaseCostume) and send
-// nothing. The literals are nickname ids (CreateID hashes); SetMonkey touching only
-// PartIDs[COSTUME_HEAD] is as in the original.
+// nothing. The literals are nickname ids (CreateID hashes). SetMonkey touches only
+// PartIDs[COSTUME_HEAD].
 // Retail: 0x06d56600
 SERVER_API int __cdecl SetMonkey(unsigned int playerID) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
@@ -684,7 +680,7 @@ SERVER_API int __cdecl ForceLand(unsigned int playerID, unsigned int baseID) {
     return 0;
 }
 
-// A no-op in the original too, not unfinished code. Do not "finish" it.
+// A no-op on purpose, not unfinished code. Do not "finish" it.
 // Retail: 0x06d567c0
 SERVER_API int __cdecl SetCostume(const unsigned int& playerID, int costumeID) {
     (void)playerID; (void)costumeID;
@@ -720,10 +716,8 @@ SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsign
     return 0;
 }
 
-// Touches no server-side mission log: one ServerSetMissionObjectivesInfo to the client,
-// the client interface untested. The entry array is an array-new block (count cookie +
-// entries); it is filled without testing the pointer after a failed new, as in the
-// original.
+// Touches no server-side mission log: one ServerSetMissionObjectivesInfo to the client.
+// The entry array is an array-new block (count cookie + entries).
 // Retail: 0x06d55960
 SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const unsigned int& missionID, const MissionObjective* objs, unsigned int count, const FmtStr& title, unsigned char type, const FmtStr& desc) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
@@ -764,8 +758,8 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
     return 0;
 }
 
-// One record to the client, the client interface untested. Nothing is written to the
-// player slot (the mission log is not touched).
+// One record to the client. Nothing is written to the player slot (the mission log is not
+// touched).
 // Retail: 0x06d55c10
 SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
@@ -778,7 +772,7 @@ SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, con
     return 0;
 }
 
-// One record to the client, the client interface untested.
+// One record to the client.
 // Retail: 0x06d55d20
 SERVER_API int __cdecl SetMissionObjectiveState(const unsigned int& playerID, const unsigned int& missionID, int index, unsigned int state) {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;

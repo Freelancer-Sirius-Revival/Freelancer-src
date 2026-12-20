@@ -21,23 +21,20 @@
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
 
-// The module's math engine, created on first use. The original keeps one lazily filled
-// engine pointer per source file (twelve in Server.dll) and every user inlines the fetch;
-// here the module shares one.
+// The module's math engine, created on first use.
 CI3DMathEngine* Server_MathEngine()
 {
     static CI3DMathEngine* engine = nullptr;
     return MathEngineCached(engine);
 }
 
-// MatrixToQuaternion through the module's engine. No null test on the engine.
+// MatrixToQuaternion through the module's engine.
 void Server_MatrixToQuat(Quaternion& out, Matrix const& in)
 {
     Server_MathEngine()->MatrixToQuaternion(out, in);
 }
 
-// QuaternionToMatrix through the same engine, as inlined in CreateSolar /
-// CreateShip. No null test on the engine.
+// QuaternionToMatrix through the same engine.
 void Server_QuatToMatrix(Matrix& out, Quaternion const& in)
 {
     Server_MathEngine()->QuaternionToMatrix(out, in);
@@ -59,14 +56,12 @@ namespace
 } // namespace
 
 // CEqObjCreateInfo / CShipCreateInfo / CSolarCreateInfo's ctor, dtor and Clear() are INLINE
-// in CreateInfo.h: the original compiles them from a shared header into both Server.dll
-// and rpclocal.dll.
+// in CreateInfo.h.
 
 // Copies the current equipment and collision groups. Shield damage stays out of the record.
 // Retail: 0x06d07690
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 {
-    // No null test on either argument or on the archetype.
     info->UsingTradelane =
         (unsigned char)(ship->IsUsingTradelane() ? 1 : 0);
 
@@ -121,7 +116,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
         info->ReputationRank = rank;
     }
 
-    // As in the original: a complete DamageList is built on the stack, one entry per item
+    // A complete DamageList is built on the stack, one entry per item
     // the EQUIP_TYPE_SHIELD traverser yields, and destroyed unread. The record's own Damage
     // stays empty. Kept because CEquip::GetHitPoints is virtual and an override could have
     // a side effect.
@@ -138,9 +133,8 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     }
 }
 
-// Fills a CSolarCreateInfo from a solar; only caller CStarSystem::AddPlayer's
-// multiplayer solar walk. The ship fill minus everything ship-specific, plus two solar
-// bytes. Nothing is null-tested; the caller passes only solars.
+// Fills a CSolarCreateInfo from a solar. The ship fill minus everything ship-specific, plus
+// two solar bytes.
 // Retail: 0x06d07950
 void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 {
@@ -190,8 +184,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     }
 }
 
-// Fills a ServerLootDesc from a loot object. No null test on desc, loot, the
-// contents archetype or the container archetype.
+// Fills a ServerLootDesc from a loot object.
 // Retail: 0x06d07b90
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 {
@@ -221,7 +214,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     desc->Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 }
 
-// The shared CREATECOUNTER / CREATEMINE builder. No null tests.
+// The shared CREATECOUNTER / CREATEMINE builder.
 // Retail: 0x06d07c80
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile)
@@ -240,7 +233,7 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
     info->Velocity = projectile->GetVelocity();
 }
 
-// The CREATEGUIDED builder. No null test on info, guided or the archetype.
+// The CREATEGUIDED builder.
 // Retail: 0x06d07d40
 void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* guided)
 {
@@ -252,9 +245,6 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     Server_MatrixToQuat(info->Orientation, guided->GetOrientation());
     info->OwnerID = guided->GetOwner();
 
-    // The original re-reads the target watcher for the call and has an arm that
-    // dereferences null, reachable only if the field changed between the reads, which it
-    // cannot; here GetTarget() runs once.
     IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
     info->TargetID = (target != nullptr) ? target->GetID() : 0;
 

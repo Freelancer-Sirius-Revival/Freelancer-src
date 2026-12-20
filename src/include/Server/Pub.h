@@ -1,7 +1,7 @@
 // The shared Server.dll interface: the declarations behind its pub:: exports (GF, System, Zone,
 // Market, Audio, Phantom, AI, Player, SpaceObj) and CPlayerGroup.
 //
-// The types must match the retail mangled names exactly. Content.dll and FLServer.exe call
+// The types must match the original's mangled names exactly. Content.dll and FLServer.exe call
 // these exports.
 //
 // Retail: Server.dll, pub:: exports.
@@ -25,7 +25,7 @@
 
 // ===========================================================================
 // Forward declarations and type definitions for Server.dll export signatures
-// These types must match retail mangled names exactly.
+// These types must match the original's mangled names exactly.
 // ===========================================================================
 
 // Global types used in Server.dll exports
@@ -172,8 +172,7 @@ struct CharacterDescription; // BaseProperties.h
 // pub::Reputation::CEnumerator
 namespace pub {
 namespace Reputation {
-// One virtual: the original's adapter dereferences the group id and calls Execute with it
-// by value.
+// One virtual, called with the group id by value.
 struct CEnumerator {  // retail: Enumerator
     virtual char Execute(unsigned int groupID) = 0;
 };
@@ -326,8 +325,7 @@ struct CSysObjEnumerator {  // retail: SysObjEnumerator
 };
 
 // One virtual, called with the reader already positioned (SetState) on the zone's [Zone]
-// section. The return value is not read; the original's name and return type are not
-// exported.
+// section. The return value is not read.
 struct CZoneEnumerator {  // retail: ZoneEnumerator
     virtual void OnZone(unsigned int const* zoneID, INIReader* reader) = 0;
 };
@@ -399,8 +397,6 @@ namespace SrvAsteroid {
     // src/Game/Server/Space/SrvAsteroid.cpp.
     struct SrvAsteroidField;
 
-    // Members in the original's order; the std::list layout is not the original's VC6 one
-    // (nothing outside the decomp depends on it).
     class SERVER_API SrvAsteroidSystem {
     public:
         SrvAsteroidSystem();
@@ -427,7 +423,7 @@ namespace SrvAsteroid {
         int m_RefCount;
 
         // The module-internal free functions below operate on the members
-        // directly, as the original's inline copies of AddRef/SetCmnSystem do.
+        // directly.
         friend int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
         friend int SrvAsteroid_UnloadSystem(unsigned int systemID);
         friend void SrvAsteroid_UpdateSystem(IObjDB* db);
@@ -459,8 +455,7 @@ namespace SrvAsteroid {
 // CPlayerGroup
 // ============================================================================
 // The same 8-byte control payload { msgType, param & 0xffff } sent to every active player,
-// each addressed by its client id. Only caller: CSrvEqObj's destroy path (PLAYER_DIED with
-// the dead player's id). Defined in FLChatServer.cpp.
+// each addressed by its client id. Defined in FLChatServer.cpp.
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param);
 
 // The mission objectives record; defined in IClientArgs.h.
@@ -470,7 +465,7 @@ struct MissionObjectives;  // retail: CMissionObjectives
 struct SetMissionMessageInfo;
 
 // A player group: its id, its member set and its invite set. IsFull is
-// m_Members.size() >= 8. Only GetMember is const, as in the original.
+// m_Members.size() >= 8. Only GetMember is const.
 class SERVER_API CPlayerGroup {
 public:
     CPlayerGroup();
@@ -512,7 +507,7 @@ protected:
     std::set<unsigned int> m_Members;
     std::set<unsigned int> m_Invites;
 
-    // The original exports both protected statics, s_GroupIDToGroupPtrMap and s_UIGroupID.
+    // Both protected statics, s_GroupIDToGroupPtrMap and s_UIGroupID, are exported.
     // The original's VC6 map spells its allocator with the mapped type; the decomp uses a
     // plain std::map, so the exported name differs on purpose.
     typedef std::map<unsigned int, CPlayerGroup*> GroupMapType;

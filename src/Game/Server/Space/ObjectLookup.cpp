@@ -184,8 +184,7 @@ bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
     return true;
 }
 
-// Only caller pub::SpaceObj::Destroy. OBJECT_DESTROYED with every field 0 but the id,
-// then the object is deleted.
+// OBJECT_DESTROYED with every field 0 but the id, then the object is deleted.
 // Retail: 0x06d00410
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
@@ -217,7 +216,6 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
     return true;
 }
 
-// Only caller the system-transfer path when the target system is null.
 // Retail: 0x06d00560
 void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 {
@@ -247,10 +245,9 @@ unsigned int g_LookupCacheHits = 0;
 
 unsigned int g_LookupCacheMisses = 0;
 
-// The cache first (CSimple id read with no null test), then the
-// cached system, then the in-transit list (no break: the LAST match stays, with outSys 0),
-// then every other system in g_SysMap order. On a miss outSys keeps what the cached-system
-// step wrote. A hit refreshes the cache.
+// The cache first, then the cached system, then the in-transit list (no break: the LAST
+// match stays, with outSys 0), then every other system in g_SysMap order. On a miss outSys
+// keeps what the cached-system step wrote. A hit refreshes the cache.
 // Retail: 0x06d006c0
 bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
@@ -337,8 +334,7 @@ CSrvGameObject* Server_LookupGameObject(unsigned int objID) {
 
 // Look an object up by flid through Server_FindObject and reject it when destroyed
 // (CSrvGameObject::IsDestroyed). Not related to the local player. The CObject's class is
-// not tested here; callers that need it apply the guard themselves. Declared in
-// SrvGameObject.h.
+// not tested here. Declared in SrvGameObject.h.
 // Retail: 0x06d00670
 CSrvGameObject* Server_LookupLiveObject(unsigned int flid) {
     CSrvGameObject* obj = Server_LookupGameObject(flid);
@@ -356,7 +352,7 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid) {
 // - Otherwise the StartingRing solar, kind from its docking-ring type bit; or, with no
 //   ring, the slot's initial position and orientation, which a StartingRing that names no
 //   solar also gets.
-// The system is not null-tested; PlayerLaunch, the only caller, tests it first.
+// The system must not be null.
 // Retail: 0x06d00830
 void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient)

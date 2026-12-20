@@ -11,10 +11,10 @@
 // to IClient::SendServerCreateShip (CREATESHIP) / SendServerCreateSolar
 // (CREATESOLAR), rpclocal's marshaller reads it back field by field, and
 // rpclocal's receiver delivers its own static copy to the client's IClient.
-// The original compiles the same struct into both DLLs from a shared header
-// with inline members, and so does the decomp: every module that constructs one
-// gets its own copy. Nothing is exported, and nothing here is a binary
-// interface of the original: the two std::list members and the DamageList are
+// The same struct is compiled into both DLLs from this header with inline
+// members: every module that constructs one gets its own copy. Nothing is
+// exported, and nothing here is a binary interface of the original: the two
+// std::list members and the DamageList are
 // this toolchain's containers on both sides of the call, which is why both
 // sides must see this one declaration and no private mirror of it.
 //
@@ -45,20 +45,15 @@ struct CShip;        // Ship.h
 // ---------------------------------------------------------------------------
 void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
 
-// The inverse, through the same engine: QuaternionToMatrix. The two object
-// builders, CStarSystem::CreateSolar and CStarSystem::CreateShip, call it on their
-// request's orientation to rebuild CreateParms' 3x3 matrix. No null test on the
-// engine in either. Defined in CreateInfo.cpp.
+// The inverse, through the same engine: QuaternionToMatrix. Defined in
+// CreateInfo.cpp.
 void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
 
 // ---------------------------------------------------------------------------
 // Server.dll's Create3DMathEngine (X86Math.h) does not cache and checks nothing.
-// The original caches the engine at the call sites, one file-static per source
-// file.
 // ---------------------------------------------------------------------------
 struct CI3DMathEngine;
-// The module's one lazily created engine (the original has one per source file); defined
-// in src/Game/Server/CreateInfo.cpp.
+// The module's one lazily created engine; defined in src/Game/Server/CreateInfo.cpp.
 CI3DMathEngine* Server_MathEngine();
 
 // ===========================================================================
@@ -68,9 +63,8 @@ CI3DMathEngine* Server_MathEngine();
 // ===========================================================================
 struct CEqObjCreateInfo
 {
-    // The original leaves the accessory array, position and orientation as they
-    // lie; every fill overwrites them. Here they start at zero so that no reader
-    // ever sees indeterminate bytes; no branch depends on it.
+    // The accessory array, position and orientation start at zero so that no
+    // reader ever sees indeterminate bytes. Every fill overwrites them.
     CEqObjCreateInfo()
         : ObjID(0)
         , ArchetypeNickname(0)
@@ -99,11 +93,9 @@ struct CEqObjCreateInfo
     {
     }
 
-    // Copy constructor. Its only caller is the CShipCreateInfo copy
-    // CStarSystem::CreateShip makes of its request, which then copies the derived
-    // tail. The equipment vector is copied as in the original: a negative count
-    // is clamped to zero, the block is allocated even for zero elements, and
-    // each destination is null-tested before EquipDesc's copy constructor runs.
+    // Copy constructor. In the equipment vector copy a negative count is clamped
+    // to zero, the block is allocated even for zero elements, and each
+    // destination is null-tested before EquipDesc's copy constructor runs.
     // The two lists and the DamageList are those members' own copies.
     CEqObjCreateInfo(CEqObjCreateInfo const& other)
         : ObjID(other.ObjID)
@@ -163,9 +155,8 @@ struct CEqObjCreateInfo
         VibeGroupID = -1;
         Equipment.End = Equipment.begin();
         CollisionGroups.clear();
-        // The original's list erase decrements the list's own size. The decomp's
-        // DamageList keeps that count a second time in Count, so both go to zero
-        // together; the tail members are left alone as in the original.
+        // DamageList keeps the list's size a second time in Count, so both go to
+        // zero together. The tail members are left alone.
         Damage.Entries.clear();
         Damage.Count = 0;
     }
@@ -205,8 +196,8 @@ struct CEqObjCreateInfo
 // CShipCreateInfo -- the FLPACKET_SERVER_CREATESHIP record that
 // IClient::SendServerCreateShip takes.
 //
-// Neither the constructor nor Clear() in the original touches Velocity and
-// AngularVelocity; the fill always overwrites them.
+// Clear() does not touch Velocity and AngularVelocity; the fill always
+// overwrites them.
 // ===========================================================================
 struct CShipCreateInfo : CEqObjCreateInfo
 {
@@ -259,13 +250,11 @@ struct CShipCreateInfo : CEqObjCreateInfo
 };
 
 // ===========================================================================
-// CShipCreateRequest -- the argument of CStarSystem::CreateShip. Its callers
-// (pub::SpaceObj::Create, IServerImpl::PlayerLaunch) build a CShipCreateInfo
-// and three more members right after it; CreateShip copies only the
-// CShipCreateInfo part and reads the rest straight from the request: the
+// CShipCreateRequest -- the argument of CStarSystem::CreateShip: a
+// CShipCreateInfo and three more members right after it. CreateShip copies only
+// the CShipCreateInfo part and reads the rest straight from the request: the
 // EquipIDMaker state, the CSrvShip::EquipState data, and the player id that,
-// when set (ID_VALUE_MASK), it marks the ship for. The original's name for this
-// struct is not known.
+// when set (ID_VALUE_MASK), it marks the ship for.
 // ===========================================================================
 struct CShipCreateRequest : CShipCreateInfo
 {
@@ -281,7 +270,7 @@ struct CShipCreateRequest : CShipCreateInfo
 // The last three members are written by pub::SpaceObj::CreateSolar and read
 // only by CStarSystem::CreateSolar: the visit value (from the SolarInfo), the
 // nickname, and the player id that is tested with ID_VALUE_MASK. The constructor
-// leaves these three as they lie, as in the original.
+// leaves these three as they lie.
 // ===========================================================================
 struct CSolarCreateInfo : CEqObjCreateInfo
 {
@@ -336,9 +325,9 @@ struct ServerLootDesc
     unsigned char MarkedBy;          // set by the caller: IsMarkedBy for the player
     unsigned char Pad47;
 
-    // The original's constructor. Its only caller in the original runs it over raw storage
-    // (CStarSystem::CreateLoot), and the other places that make one do not call it, so it
-    // is an explicit member here rather than a C++ constructor. Defined in CreateInfo.cpp.
+    // The constructor, as an explicit member rather than a C++ constructor:
+    // CStarSystem::CreateLoot runs it over raw storage, and the other places that make one
+    // do not call it. Defined in CreateInfo.cpp.
     void Init();
 };
 
@@ -400,13 +389,11 @@ static_assert(sizeof(ServerCreateGuidedInfo) == 0x38, "CREATEGUIDED argument str
 
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship);
 
-// Its only caller is CStarSystem::AddPlayer's multiplayer solar walk.
 void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar);
 
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot);
 
-// CProjectile covers both CMine and CCounterMeasure; the original's parameter is
-// a CObject* and it only ever reads CObject/CProjectile fields.
+// CProjectile covers both CMine and CCounterMeasure.
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile);
 

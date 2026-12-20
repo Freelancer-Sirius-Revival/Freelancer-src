@@ -237,7 +237,7 @@ SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
 }
 
 // From CSrvCounterMeasureDropper::Launch. CreateMine's body with different FDUMP lines (the
-// id text still says "new mine", the original's string), the countermeasure narrowing,
+// id text still says "new mine"), the countermeasure narrowing,
 // DivertMissiles after EnterSystem, m_CounterMeasures, and the countermeasure notifier.
 // Retail: 0x06d092c0
 void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
@@ -420,7 +420,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 
     CBeam* const beam = obj->Cbeam();
 
-    // Every field is written here; retail inlines the ctor away.
+    // Every field is written here.
     CProjectile::CreateParms parms;
     parms.ID = 0;
     parms.ObjDB = this;
@@ -488,8 +488,7 @@ namespace
     }
 } // namespace
 
-// Loads one solar from an [Object] section. Fields left unset by the original constructor are
-// zeroed here (the original leaves stack garbage for CSolar::ReadObj to overwrite).
+// Loads one solar from an [Object] section. Fields CSolar::ReadObj does not set are zero.
 // ContinualAnims is filled by ReadObj, one name per "anim" key, and freed by the parms'
 // destructor after CSolar::Init.
 // Retail: 0x06d09d60
@@ -551,7 +550,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     ::CSrvSolar* const wrapper = new ::CSrvSolar();
 
-    // No null test on the archetype.
     Archetype::CSolarArchetype* const arch = Archetype::GetSolar(req.ArchetypeNickname);
     arch->Load();
     wrapper->Create(arch);
@@ -681,7 +679,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     }
     else
     {
-        // No null test on the archetype.
         Archetype::CShipArchetype* const arch = Archetype::GetShip(copy.ArchetypeNickname);
         arch->Load();
         wrapper->Create(arch);
@@ -690,8 +687,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         CObject* const raw = wrapper->GetCObject();
         cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
-        // The CEqObj defaults (see CreateSolar), then the CShip tail. The rest of the CEqObj
-        // part is stack garbage in the original; CShip::Init does not read it.
+        // The CEqObj defaults (see CreateSolar), then the CShip tail. CShip::Init does not
+        // read the rest of the CEqObj part.
         CShip::CreateParms parms;
         parms.SetEqObjDefaults();
         parms.FieldE8 = 0;
@@ -772,7 +769,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 // Retail: 0x06d0b160
 void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
-    // No null test on obj; OwnerPlayer read through the (& 3) narrowing unguarded.
     unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
 
     if (sessionID != 0)
@@ -786,8 +782,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
         if (slot != nullptr && slot->ShipObjectID == objID)
         {
             slot->TerminateTrade();
-            // Retail passes true: the partner's inbound
-            // entry is dropped too.
+            // true: the partner's inbound entry is dropped too.
             slot->CancelTradeRequest(/*bDropPartnerEntry*/true);
             // Only DESTROY_FUSE zeroes the health.
             if (kind == DESTROY_FUSE)
@@ -800,8 +795,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
         }
     }
 
-    // Unconditionally, every player in this system is told. No null test on the sentinel
-    // or a node.
+    // Unconditionally, every player in this system is told.
     {
         for (CObserver& view : m_Players) {
             view.OnObjectDestroyed(obj, kind);
@@ -867,7 +861,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             DamageList damage;
             damage.SetCause(blast.Cause);
             damage.SetInflictorID(blast.InflictorID);
-            // Read through the (& 3) narrowing with no null test, as retail does.
+            // Read through the (& 3) narrowing.
             if (inflictor != nullptr)
                 damage.SetInflictorOwnerPlayer(inflictor->Csimple()->GetOwnerPlayer());
 
@@ -889,8 +883,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         // Players' objects are not pushed.
         if (simple->GetOwnerPlayer() != 0)
             continue;
-        // Unlike the damage pass the insert's answer is NOT tested, so an object whose
-        // several parts were in range is pushed once per part, as in the original.
+        // An object whose several parts were in range is pushed once.
         if (std::find(pushed.begin(), pushed.end(), simple->GetID()) == pushed.end())
             pushed.push_back(simple->GetID());
 
@@ -900,7 +893,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         dir.y = center.y - blast.Position.y;
         dir.z = center.z - blast.Position.z;
 
-        // Retail's order: y*y + z*z, then + x*x. A zero length gets a random direction.
+        // Order: y*y + z*z, then + x*x. A zero length gets a random direction.
         float const lengthSq = (dir.y * dir.y + dir.z * dir.z) + dir.x * dir.x;
         if (!(lengthSq == 0.0f)) {
             float const inverse = 1.0f / sqrtf(lengthSq);
@@ -928,8 +921,6 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 // Retail: 0x06d0b800
 void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 {
-    // No null test on the system, the object or the damage list.
-
     if (damage->Entries.empty())
         return;
 
@@ -939,7 +930,6 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     // Part 1 -- mirror the damage into the owning player's PlayerData, only when
     // the damaged object is that player's current ship.
     // -----------------------------------------------------------------------
-    // Read through the CSimple narrowing with no null test.
     unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     CObject* const raw = obj->Cobj();
@@ -969,7 +959,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                     if (!equip->GetEquipDesc(desc))
                         continue;
                     // The fifth argument is the desc's equipped flag, so damage keeps the
-                    // mount state; the original's sixth argument is an unused zero, omitted.
+                    // mount state.
                     slot.ModifyEquipment(desc.GetID(), desc.GetHardpoint(), desc.GetCount(),
                                           desc.GetStatus(), desc.IsEquipped());
                 } else {
@@ -1042,14 +1032,13 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     if (target->IsDestroyed())
         return;
 
-    // GetEquipment's result is not tested in retail.
     MunitionImpact impact;
     impact.ShooterID = 0;
     impact.Munition = nullptr;
     impact.SubObjID = SUBOBJ_ID_NONE;
     Archetype::CEquipmentArchetype* const munitionArch = Archetype::GetEquipment(info.ProjectileArchID);
-    // The original uses the lookup as a munition without a test; here a report whose
-    // projectile archetype is not a munition is ignored.
+    // A report whose projectile archetype is not a munition is ignored. The original uses
+    // the lookup as a munition without a test.
     if (munitionArch == nullptr || munitionArch->GetClassType() != Archetype::A_CLASS_MUNITION)
         return;
     impact.Munition = static_cast<Archetype::CMunitionArchetype const*>(munitionArch);
@@ -1115,7 +1104,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     hit.SubObjID = rec.TargetSubObjID;
     hit.Damage = rec.Damage;
 
-    // Collision; the owner player read through the narrowing without a null test.
+    // Collision.
     DamageList damage;
     damage.Cause = DamageCause::COLLISION;
     damage.InflictorID = rec.SourceID;
@@ -1128,7 +1117,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
 }
 
 // One side of a PhySys collision -> the CSrvGameObject wrapper and the sub-object it was
-// hit on. Only caller: ProcessCollisions. The name is the decomp's.
+// hit on.
 // Retail: 0x06ce3360
 void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                         unsigned short* outSubObjID)
@@ -1150,8 +1139,8 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
             }
             else
             {
-                // A beam: node->Data read without a null test, the first whose Cobject()
-                // is the collided part itself (not the root).
+                // A beam: the first whose Cobject() is the collided part itself (not the
+                // root).
                 SystemListNode* node = nullptr;
                 while (m_Beams.Traverse(node, true))
                 {
@@ -1201,7 +1190,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
 
 // The system's collision pass: PhySys::GenerateCollisions once per beam, then every event
 // PhySys::GetCollisions returns for this system is resolved on both sides and delivered to
-// both wrappers' OnCollision. Only caller: StepPhysics. The name is the decomp's.
+// both wrappers' OnCollision.
 // Retail: 0x06ce34d0
 void CStarSystem::ProcessCollisions()
 {
@@ -1220,7 +1209,6 @@ void CStarSystem::ProcessCollisions()
     PhySys::CollisionEvent const* end = nullptr;
     PhySys::GetCollisions(m_SystemInfo->NicknameID, begin, end);
 
-    // Retail takes the next element before the dispatch and compares the end after it.
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
         CSrvGameObject* objA = nullptr;

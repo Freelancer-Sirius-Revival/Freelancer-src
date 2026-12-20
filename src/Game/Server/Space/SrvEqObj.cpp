@@ -80,9 +80,9 @@ CEqObj* CSrvGameObject::Ceqobj() const
 
 // The "is this object a connected player's current ship" test of every
 // difficulty-scale site (DamageHull, DamageEquip, DamageShield, DamageGroup,
-// DamagePower): GetID() first, then the owner player through Csimple() (its null
-// dereferenced, as in the original), PlayerDB::IsValid, then the player's
-// ShipObjectID against the id. Null when any of them fails.
+// DamagePower): GetID() first, then the owner player through Csimple(),
+// PlayerDB::IsValid, then the player's ShipObjectID against the id. Null when any of them
+// fails.
 PlayerData* CSrvEqObj::PlayerOfShip() const
 {
     unsigned int const id = GetID();
@@ -171,7 +171,6 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 
     for (unsigned index = 0; index < count; ++index)
     {
-        // No null test on Ceqobj().
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(equipIDs[index]);
 
         CServerEquip* listener = nullptr;
@@ -184,8 +183,8 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         CEquip* const equip = listener->GetEquip();
         if (equip == nullptr)
             continue;
-        // The original fires any listener as a CSrvLauncher, which a tractor, thruster or
-        // repair droid is not. Here a non-launcher is answered like an id that is not found.
+        // A non-launcher is answered like an id that is not found. The original fires any
+        // listener as a CSrvLauncher, which a tractor, thruster or repair droid is not.
         if (CELauncher::Cast(equip) == nullptr)
         {
             result = OBJ_RESULT_NOT_FOUND;
@@ -236,7 +235,6 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
     if (fired.empty())
         return result;
 
-    // Read without a null test.
     Vector aim = *targetPos;
 
     // Outside single player with a lock target, the aim point goes into the
@@ -299,8 +297,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
         }
         else
         {
-            // As in the original, the equip is not checked to be a CETractor; any
-            // refusal is OBJ_RESULT_REFUSED.
+            // The equip is not checked to be a CETractor. Any refusal is OBJ_RESULT_REFUSED.
             if (static_cast<CETractor*>(found)->AddTarget(EqObj_LootOf(target)) != TRACTOR_OK)
                 result = OBJ_RESULT_REFUSED;
         }
@@ -362,7 +359,6 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
             return result;
     }
 
-    // Here without a null test on the targets.
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
@@ -451,8 +447,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
         {
             bool refused = false;
             // Switching an engine off is refused (OBJ_RESULT_REFUSED) while the
-            // ship strafes or has a thruster on; the CShip narrowing is used
-            // without a null test.
+            // ship strafes or has a thruster on.
             if (!activate && found->GetType() == EQUIP_TYPE_ENGINE)
             {
                 CObject* const raw = Cobj();
@@ -540,8 +535,8 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
 {
     (void)equipID;
 
-    // As in the original, a DamageList (DamageCause::REPAIR_KIT) that nothing ever
-    // fills and that is only destroyed on the way out.
+    // A DamageList (DamageCause::REPAIR_KIT) that nothing ever fills and that is only
+    // destroyed on the way out.
     DamageList unused;
     unused.Count = 0;
     unused.Destroyed = false;
@@ -560,7 +555,7 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
         return taken;
 
     // The list that is applied: DamageCause::REPAIR_KIT, this object as inflictor,
-    // its owner player (through Csimple(), no null test) as the owner.
+    // its owner player (through Csimple()) as the owner.
     DamageList damage;
     damage.Count = 0;
     damage.Destroyed = false;
@@ -641,8 +636,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
     if (weakest == nullptr)
         return 0;
 
-    // DamageCause::SHIELD_BATTERY, this object as inflictor, its owner player (no
-    // null test) as the owner.
+    // DamageCause::SHIELD_BATTERY, this object as inflictor, its owner player as the owner.
     DamageList damage;
     damage.Count = 0;
     damage.Destroyed = false;
@@ -678,7 +672,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
     return taken;
 }
 
-// Forwards to CEqObj::Activate through Ceqobj(), no null test.
+// Forwards to CEqObj::Activate through Ceqobj().
 // Retail: 0x06ce7850
 ObjActivateResult CSrvEqObj::Activate(bool on, unsigned int dockIndex)
 {
@@ -902,8 +896,7 @@ bool CSrvEqObj::Update(float dt)
     if (!CSrvGameObject::Update(dt))
         return false;
 
-    // Weapons-offline repair pass, only while GetWeaponsOffline() is set
-    // (Ceqobj() is dereferenced without a null test).
+    // Weapons-offline repair pass, only while GetWeaponsOffline() is set.
     if (Ceqobj()->GetWeaponsOffline())
     {
         double const now = Timing::Read();
@@ -984,8 +977,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
 
                 if (ev.Lifetime > 0.0f && LightFuse(objID, g_DeathCommFuse, SUBOBJ_ID_NONE, 0.0f, ev.Lifetime))
                 {
-                    // Behavior event EVENT_OBJECT_DYING with the own id (no
-                    // null test on Ceqobj()).
+                    // Behavior event EVENT_OBJECT_DYING with the own id.
                     IBehaviorManager* const behavior = Ceqobj()->GetBehaviorInterface();
                     if (behavior != nullptr)
                     {
@@ -1042,8 +1034,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// Only Destroy calls it. The owner player through Csimple(); the null Csimple()
-// yields for a non-simple object is dereferenced, as in the original.
+// The owner player through Csimple().
 // Retail: 0x06ce83c0
 unsigned int CSrvEqObj::OwnerPlayer() const
 {
@@ -1161,7 +1152,6 @@ void CSrvEqObj::ClearServerEquip()
 // Retail: 0x06ce8990
 void CSrvEqObj::CreateServerEquip(unsigned short equipID)
 {
-    // No null test on the equip.
     CEquip* const equip = Ceqobj()->GetEquipManager().FindByID(equipID);
 
     // One wrapper per type, pushed at the end of m_ServerEquips.
@@ -1330,8 +1320,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
         out.Count = 1;
     }
 
-    // As in the original, this is then overwritten with the engine's instance
-    // position.
+    // This is then overwritten with the engine's instance position.
     equip->GetCenterOfMass(out.Position);
 
     // The engine's position and orientation of the root instance.
@@ -1410,9 +1399,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
 
     if (!foundFlag)
     {
-        // The prototype from ServerFuseDB. The original reads the value of
-        // whatever node find() returns (the head on a miss) and tests it for
-        // null; here it is read only for a real node.
+        // The prototype from ServerFuseDB, read only for a real node.
         std::map<unsigned, CServerFuse*>& db = ServerFuseDB::Get();
         std::map<unsigned, CServerFuse*>::iterator found = db.find(fuseID.ID);
         CServerFuse* const proto = (found != db.end()) ? found->second : nullptr;
@@ -1536,8 +1523,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     decay.Cause = DamageCause::LOOT_DECAY;
 
     // Not a solar, and the equipment manager has decaying cargo
-    // (GetDecayingCargoCount() > 0, signed). The CEqObj null is dereferenced, as
-    // in the original.
+    // (GetDecayingCargoCount() > 0, signed).
     CEqObj* const ce = Ceqobj();
     bool decayFlag = true;
     if (ce != nullptr && IsObjectClass(ce, CObject::CLASS_SOLAR))

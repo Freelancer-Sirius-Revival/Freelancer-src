@@ -155,7 +155,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
         Server_PlayerSubsystemInit(info.MaxPlayers, info.AllowPvp);
         RefreshLoadingProgress();
     }
-    // Session init, reached on both paths and called with no null test.
+    // Session init, reached on both paths.
     g_ClientInterface->Startup(info.MaxPlayers, info.Port);
     RefreshLoadingProgress();
     return configOk;
@@ -169,7 +169,7 @@ void IServerImpl::Shutdown() {
     Server_ShutdownBases();
     Server_ControllerCleanup();
     DataConfig::Shutdown();
-    if (g_ClientInterface) { // the original tests it here too
+    if (g_ClientInterface) {
         // Tears the real client interface down.
         g_ClientInterface->Shutdown();
         Server_FreeClientDll();
@@ -206,12 +206,12 @@ bool IServerImpl::SwapConnections(FLConnection /*conn_a*/, FLConnection /*conn_b
 void IServerImpl::Connect(const char* serverName, unsigned short* password) {}
 
 // IServerImpl::DisConnect -- only the masked ids are tested; the second call of each pair
-// re-reads the id. `type` is ignored, as in the original.
+// re-reads the id. `type` is ignored.
 // Retail: 0x06d44fd0
 void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
     (void)type;
     if (!g_Players.IsValid(sessionID)) return;
-    // Calls through the global object rather than `this`, as in the original.
+    // Calls through the global object rather than `this`.
     if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) {
         g_Server.LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
         g_Server.LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
@@ -244,8 +244,6 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
     // FLPACKET_SERVER_LOGINRESPONSE; the status byte travels by reference.
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
-    // Retail reads back the stored login result here
-    // before the statistics are counted.
     if (result == LOGIN_ACCEPTED) {
         g_ServerStats.LoginSuccessCount++;
     } else {
@@ -263,7 +261,7 @@ void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
     if (!sendEmpty)
         g_Players[sessionID].BuildCharacterSet(set);
 
-    // FLPACKET_SERVER_CHARACTERINFO; no null test on the interface.
+    // FLPACKET_SERVER_CHARACTERINFO.
     g_ClientInterface->SendServerCharacterInfo(sessionID, set);
 }
 
@@ -278,8 +276,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     // without a new login.
     AntiCheat::ResetSession(sessionID);
 
-    // The SETREPUTATION argument. The original leaves Attitude unset; here it starts at
-    // zero.
+    // The SETREPUTATION argument. Attitude starts at zero.
     ServerSetReputationInfo info;
     info.Attitude = 0.0f;
     info.Affiliation = 0;
@@ -300,7 +297,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     if (vibeName == nullptr) {
         info.DisplayName[0] = L'\0';
     } else {
-        wcscpy(info.DisplayName, vibeName);                          // unbounded, as retail
+        wcscpy(info.DisplayName, vibeName);                          // unbounded
     }
 
     // To every active slot.
@@ -316,8 +313,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     enterEvent.PlayerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 
-    // The original leaves Unused_0x04 unset; here it is zero. The time is the server clock
-    // sum.
+    // The time is the server clock sum.
     ServerCharSelectVerifiedInfo verified;
     verified.VibeHandle = info.VibeHandle;
     verified.Unused_0x04 = 0;
@@ -341,8 +337,8 @@ void IServerImpl::NewCharacterInfoReq(unsigned int /*session_id*/) {}
 // Sends the refreshed character list on success and an empty list on failure.
 // Retail: 0x06d45670
 void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) {
-    // The original has no guard, so a session nobody logged into reaches the account
-    // through a null or stale pointer; here it is refused, as the sibling methods do.
+    // A session nobody logged into is refused, as in the sibling methods. The original
+    // reaches the account through a null or stale pointer here.
     if (!g_Players.IsValid(sessionID)) return;
     if (g_Players.CreateNewCharacter(info, sessionID)) {
         CharacterInfoReq(sessionID, false);
@@ -429,8 +425,6 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
     AntiCheat::OnRemoveItem(equipID, count, sessionID);
     g_Players[sessionID].RemoveEquipment(equipID, count, /*notify*/false);
 }
-// ReqModifyItem -- the original passes a sixth argument, a literal 0, that
-// PlayerData::ModifyEquipment never reads; it is dropped here.
 // Retail: 0x06d17530
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                        unsigned char mounted, unsigned int sessionID) {
@@ -468,9 +462,8 @@ void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
 void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
-    // The original enters the base for a session with no character loaded, and Content
-    // then uses a player state it has not made; here the request is ignored until a
-    // character is selected.
+    // The request is ignored until a character is selected. The original enters the base
+    // with no character loaded, and Content then uses a player state it has not made.
     if (!slot.HasSelectedCharacter()) return;
     if ((slot.EnteredBaseID & FLIDMaker::ID_VALUE_MASK) != 0) return;
 
@@ -508,9 +501,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     }
 }
 
-// IServerImpl::BaseExit -- the original inlines LocationInfoRequest and LocationExit (same
-// order, same arguments); here they are called. The base id is compared raw against
-// EnteredBaseID.
+// IServerImpl::BaseExit -- the base id is compared raw against EnteredBaseID.
 // Retail: 0x06d177b0
 void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
@@ -578,8 +569,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
     // ID_VALUE_MASK).
     if (full && baseID != player->CurrentBase) return;
 
-    // The accessor's result is tested as in the original; it returns a static's address,
-    // so this never fails.
+    // The accessor returns a static's address, so this test never fails.
     if (GetBaseDB() == nullptr) return;
     GetBaseDB()->BaseInfo(sessionID, baseID, full);
 }
@@ -711,9 +701,8 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
     if (!SinglePlayer()) return;
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    // The x87 tests are written as negations so a NaN goes the same way as in the
-    // original: below, equal or unordered takes the 0.0f arm; not-below or unordered
-    // then takes the 2.0f arm.
+    // The tests are written as negations: below, equal or unordered takes the 0.0f arm;
+    // not-below or unordered then takes the 2.0f arm.
     if (!(scale > 0.0f)) scale = 0.0f;
     if (!(scale < 2.0f)) scale = 2.0f;
     player->DifficultyScale = scale;
@@ -761,9 +750,8 @@ namespace
             while (reader.ReadValue()) {
                 if (!reader.IsValue("initial_world"))
                     continue;
-                // No null test on the returned pointer. The original's copy is
-                // unbounded; here it truncates at the buffer size. Reading stops once
-                // the value is found.
+                // The copy truncates at the buffer size. Reading stops once the value is
+                // found.
                 const char* val = reader.GetValueString();
                 strncpy_s(g_InitialWorldPath, sizeof(g_InitialWorldPath), val, _TRUNCATE);
                 return;
@@ -771,14 +759,10 @@ namespace
         }
     }
 
-    // Server_LoadWorldState -- called only from Startup in multiplayer. The MP twin of
-    // Server_LoadSinglePlayerState over the initial_world file; the open result is not
-    // tested.
+    // Server_LoadWorldState -- the MP twin of Server_LoadSinglePlayerState over the
+    // initial_world file; the open result is not tested.
     // Retail: 0x06d44ca0
     void Server_LoadWorldState() {
-        // Retail builds the path in place (same buffer as dir and output); the
-        // modern CRT's _makepath may pre-fill its output in debug builds, so the
-        // dir half gets its own buffer. The resulting string is the same.
         char dataPath[MAX_PATH];
         DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
         char worldPath[MAX_PATH];
@@ -809,9 +793,7 @@ namespace
 // See StarSystem.h.
 unsigned char g_AllowPvp = 1;
 
-// Server_FormatTString256 -- only caller: the timer firing (PubMisc.cpp). The vsprintf
-// into the local buffer is unbounded, as in the original; the FixedString<256>
-// assignment is inlined.
+// Server_FormatTString256 -- the vsprintf into the local buffer is unbounded.
 // Retail: 0x06d5f040
 void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...) {
     char local[0x100];
@@ -829,9 +811,9 @@ void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...) {
 
 // g_Server -- the exported IServerImpl object, undecorated, so it is an extern "C" data
 // symbol. FLServer.exe and RemoteClient.dll import it by name and call members on it
-// directly; inside Server.dll the original calls through the global directly, the other
-// translation units here through GetServerInterface()/GetChatServerInterface() (same
-// dynamic type, same member). Declared in src/include/Server/IServerImpl.h.
+// directly; the other translation units of Server.dll reach it through
+// GetServerInterface()/GetChatServerInterface() (same dynamic type, same member). Declared in
+// src/include/Server/IServerImpl.h.
 extern "C" SERVER_API IServerImpl g_Server;
 IServerImpl g_Server;
 

@@ -43,7 +43,7 @@ namespace
 // CServerEquip family
 // ---------------------------------------------------------------------------
 
-// ConnectServerEquip with no null test.
+// ConnectServerEquip.
 // Retail: 0x06ced2d0
 CServerEquip::CServerEquip(CEquip* inEquip, CSrvEqObj* inOwner)
     : m_Equip(inEquip)
@@ -270,9 +270,8 @@ unsigned short CSrvRepairDroid::PickTarget() const
     return best;
 }
 
-// The launcher wrappers' shared base. The original has no constructor of its
-// own: the factory zeroes the fire count inline and leaves the last damage time
-// unset; here both start at zero.
+// The launcher wrappers' shared base. The fire count and the last damage time start at
+// zero.
 CSrvLauncher::CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner)
     : CServerEquip(inEquip, inOwner)
     , m_FireCount(0)
@@ -395,8 +394,6 @@ void CSrvMineDropper::Launch(Vector const& target)
     if (shots.empty())
         return;
 
-    // The original leaves the guided-only target fields unset; here the record is
-    // value-initialised.
     ServerLaunchRecord record = {};
     record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     record.OwnerID = GetOwner()->GetID();

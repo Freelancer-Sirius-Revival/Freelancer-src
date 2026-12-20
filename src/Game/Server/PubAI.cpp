@@ -49,8 +49,7 @@ namespace pub {
 // ===========================================================================
 namespace AI {
 
-// OpRtype values. The original exports no enumerator names; the names in PubTypes.h are the
-// decomp's. The functions below return the literal values:
+// OpRtype values. The functions below return the literal values:
 //   0  SubmitState: personality applied / zone cleared
 //   1  SubmitDirective: accepted (sent to the player's client, or set on the AI)
 //   2  SubmitDirective: the AI already has a current directive
@@ -70,9 +69,9 @@ static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned 
     return dir;
 }
 
-// GetBehaviorManager is not null-tested (the original would fault). CSetZoneBehaviorParams
-// builds a PathfindManager::UserZone for the manager's PathfindManager; CSetFlagParams sets
-// one of two flags. Zone and flag ops, and unknown ops, return 4.
+// CSetZoneBehaviorParams builds a PathfindManager::UserZone for the manager's
+// PathfindManager; CSetFlagParams sets one of two flags. Zone and flag ops, and unknown ops,
+// return 4.
 // Retail: 0x06d5c8d0
 SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
     if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) return (OpRtype)4;
@@ -102,8 +101,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
 
         // The inline ctor sets the box's rotation = identity, its centre = 0 (PathfindManager.h).
         PathfindManager::UserZone zone;
-        // The original writes only the fields each zone kind uses and submits the rest as
-        // stack residue; here those fields start at zero.
+        // The fields a zone kind does not use stay zero.
         zone.Mode = CSetZoneBehaviorParams::ZONE_SPHERE;
         zone.Invert = 0;
         zone.TargetPoint = {0.0f, 0.0f, 0.0f};
@@ -128,8 +126,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
             zone.Radius = params->Radius;
         } else if (params->Mode == CSetZoneBehaviorParams::ZONE_BOX) {
             // Center = (max + min) * 0.5f, each component stored to float before use;
-            // extents = |min - center|. The original re-copies an identity into the
-            // rotation, which changes nothing.
+            // extents = |min - center|.
             zone.Mode = CSetZoneBehaviorParams::ZONE_BOX;
             float const centerX = (params->BoxMax.x + params->BoxMin.x) * 0.5f;
             float const centerY = (params->BoxMax.y + params->BoxMin.y) * 0.5f;
@@ -162,9 +159,8 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
 
 }
 
-// OpType -> behavior id pairs of SubmitDirective's AI branch, in the original's test order
-// (thirteen independent compares, each building a DIRECTIVE_INFO_BEHAVIOR info with the id
-// before SetCurrentDirective).
+// OpType -> behavior id pairs of SubmitDirective's AI branch, in test order. A match builds a
+// DIRECTIVE_INFO_BEHAVIOR info with the id before SetCurrentDirective.
 struct SubmitDirectiveBehavior {
     int OpType;
     unsigned int BehaviorID;
@@ -201,15 +197,14 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
     if (!IsObjectClass(inspected, CObject::CLASS_SIMPLE)) return OP_R_TYPE_INVALID;
     if (static_cast<CSimple const*>(inspected)->GetObjectDatabase() == nullptr) return OP_R_TYPE_INVALID;
 
-    // No null test on Csimple() (the original would fault on null).
     unsigned int ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     if (g_Players.IsValidShipOwner(ownerPlayer, flid)) {
         // Player branch. Each of the six supported kinds default-constructs the record
         // (DockPortIndex = -1, GotoMode = GOTO_KIND_NONE, the rest 0), fills its fields,
         // stores the kind and sends SendServerSetDirective; every send returns 1. Any other
-        // op returns 5 with no send. The original leaves the padding as stack residue; here
-        // it is zero (rpclocal's marshal zeroes it again).
+        // op returns 5 with no send. The padding is zero (rpclocal's marshal zeroes it
+        // again).
         PayloadServerSetDirective info = {};
         info.DockPortIndex = -1;
         info.GotoMode = GOTO_KIND_NONE;
@@ -271,7 +266,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
         return OP_R_TYPE_ACCEPTED;
     }
 
-    // AI branch. GetBehaviorManager is not null-tested (the original would fault).
+    // AI branch.
     IBehaviorManager* behavior = GetBehaviorManager(obj);
 
     if (op->OperationType == OP_TYPE_DIRECTIVE_WAIT_FOR_PLAYER_MANEUVER_OP) {
@@ -454,8 +449,7 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
 // leader whose Cobject() is a player CShip, via SendServerMiscObjUpdateFormation.
 // The old leader drops the ship unless it is the ship (compared by GetID); the new leader
 // adds it unless it is the ship (compared by pointer).
-// followers[i] is read for i < count with no bound against the 16-entry array, as in the
-// original.
+// followers[i] is read for i < count with no bound against the 16-entry array.
 // Retail: 0x06d5d7a0
 SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset) {
     CSrvGameObject* ship = Server_LookupLiveObject(shipFlid);

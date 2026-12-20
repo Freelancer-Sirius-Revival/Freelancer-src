@@ -34,13 +34,13 @@ namespace GF {
 
 // ---- FindBase / FindLocation / GetSpaceflightLocation ----
 
-// A bare CreateID. No null test.
+// A bare CreateID.
 // Retail: 0x06d17ca0
 SERVER_API unsigned int __cdecl FindBase(const char* name) {
     return CreateID(name);
 }
 
-// A bare MakeLocationID. No null test.
+// A bare MakeLocationID.
 // Retail: 0x06d17cc0
 SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, const char* name) {
     return MakeLocationID(baseID, name);
@@ -92,13 +92,12 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsig
 
 // ---- Costume / BodyPart / Accessory ----
 
-// No null test.
 // Retail: 0x06d17e70
 SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume) {
     GetCostumeDescriptions()->GetCostume(id, outCostume);
 }
 
-// A hit returns the record's ID. No null tests.
+// A hit returns the record's ID.
 // Retail: 0x06d17e90
 SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
     Bodypart const* bodyPart = GetCostumeDescriptions()->FindBodypart(typeID, name);
@@ -162,7 +161,6 @@ SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle) {
     }
 }
 
-// No null test.
 // Retail: 0x06d180c0
 SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, int& outGender) {
     outGender = GetCostumeDescriptions()->GetCostumeGender(desc);
@@ -172,7 +170,7 @@ SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, int& outGen
 // ---- Character Placement functions ----
 // All go through BaseDB::FindLocation (a miss FDUMPs 'Location %u is invalid' and
 // returns), then read the room's RoomData unchecked. The placements are indexed with no
-// bounds or element null test.
+// bounds test.
 
 // Retail: 0x06d180e0
 SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
@@ -248,7 +246,6 @@ SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int
     return room->CharacterPlacements[index]->ZoneScript == 1;
 }
 
-// No callback null test.
 // retail: EnumerateCharacterPlacementIni
 // Retail: 0x06d18250
 SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
@@ -279,7 +276,7 @@ SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID,
     return outProps->Valid != 0;
 }
 
-// Forwards to SetpointProperties::CombineToName; no null test.
+// Forwards to SetpointProperties::CombineToName.
 // Retail: 0x06d18300
 SERVER_API const char* __cdecl FormCharacterPlacementName(SetpointProperties const* props) {
     return props->CombineToName();

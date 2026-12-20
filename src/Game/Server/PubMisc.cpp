@@ -63,8 +63,7 @@ namespace
     TimerNode s_TimerListSentinel = { &s_TimerListSentinel, &s_TimerListSentinel, 0, 0, 0, 0.0f };
 } // namespace
 
-// The timer list's destructor at exit. The original's head is a heap node that is freed
-// and nulled; here the head is the static sentinel, relinked to itself instead.
+// The timer list's destructor at exit. The head is the static sentinel, relinked to itself.
 // Retail: 0x06d5df00
 struct TimerListTeardown {
     ~TimerListTeardown() {
@@ -207,7 +206,6 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
     return result;
 }
 
-// IDsName is read without a null test on the archetype.
 // Retail: 0x06d5e230
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int& outStrid) {
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
@@ -223,8 +221,8 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
 // pub:: utility batch 2
 // ===========================================================================
 
-// 0 found, PUB_RESULT_NOT_FOUND load failed, -3 hardpoint not found. GetShip is not null-tested.
-// The engine index starts as the archetype id, not -1, as in the original.
+// 0 found, PUB_RESULT_NOT_FOUND load failed, -3 hardpoint not found.
+// The engine index starts as the archetype id, not -1.
 // Retail: 0x06d5e270
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
                                      Vector& outPos, Matrix& outRot)
@@ -237,7 +235,7 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
         return PUB_RESULT_NOT_FOUND;
 
     bool found = HardpointPositionLocal(engineIndex, name, &outPos, &outRot);
-    // IEngine::ReleaseHandle straight on DALib::g_Engine, no null check.
+    // IEngine::ReleaseHandle straight on DALib::g_Engine.
     DALib::g_Engine->ReleaseHandle(engineIndex);
     return found ? 0 : -3;
 }
@@ -343,8 +341,8 @@ SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned
     return 0;
 }
 
-// As in the original, it rejects an output buffer whose first byte is already 0, and
-// strncpy adds no forced terminator.
+// It rejects an output buffer whose first byte is already 0, and strncpy adds no forced
+// terminator.
 // Retail: 0x06d5e4d0
 SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBuffer, int maxLen) {
     if (outBuffer == nullptr || outBuffer[0] == '\0')
@@ -372,8 +370,8 @@ SERVER_API int __cdecl GetLoadoutID(unsigned int& outID, const char* nickname) {
     return 0;
 }
 
-// An inlined vector<EquipDesc> assign. The original's self-assignment test is left out:
-// Map::Items is a std::vector owned by Common, so it cannot alias outLoadout.
+// An inlined vector<EquipDesc> assign, with no self-assignment test: Map::Items is a
+// std::vector owned by Common, so it cannot alias outLoadout.
 // Retail: 0x06d5e560
 SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned int& loadoutID) {
     if (loadoutID == 0) {
@@ -413,7 +411,7 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
         outLoadout.End = dstBegin + srcCount;
         return 0;
     }
-    // Reallocate: operator delete on the old Begin without a null test, then a fresh block
+    // Reallocate: operator delete on the old Begin, then a fresh block
     // with End = Cap. ::operator new/delete pair with ~EquipDescVector.
     ::operator delete(dstBegin);
     EquipDesc* newBuf = static_cast<EquipDesc*>(::operator new(srcCount * sizeof(EquipDesc)));
@@ -661,7 +659,6 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
     return 0;
 }
 
-// The room is dereferenced without a null test.
 // Retail: 0x06d5ed10
 SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID) {
     RoomData* room = BaseDataListGet()->GetRoomData(roomID);

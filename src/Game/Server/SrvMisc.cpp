@@ -28,8 +28,6 @@ static void SpaceObj_AppendDefaultEquip(EquipDescVector& out) {
     out.AddEquipmentItem(blank, false);
 }
 
-// The sole caller is pub::SpaceObj::Create. Named after its own FDUMP text ("Transport
-// loadout aborted").
 // With cargo-pod hardpoints only the first two cargo nodes are used: per node, each hardpoint
 // gets a mounted pod plus an unmounted cargo item of Count / hardpoint-count, and the last
 // element takes the remainder. A missing pod_appearance stops further additions.

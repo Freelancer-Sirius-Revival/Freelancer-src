@@ -36,7 +36,7 @@ void CStarSystem::SendMineExplosion(MineExplosion const& rec)
         view.SendMineExplosion(&local);
 }
 
-// Every player but the owner (OwnerPlayer read with no null test on the narrowing).
+// Every player but the owner.
 // Retail: 0x06d0b110
 void CStarSystem::SendRemoteCargoUpdate(CSrvGameObject* obj)
 {
@@ -95,8 +95,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         IBehaviorManager* const behavior = other->GetBehaviorInterface();
         if (behavior == nullptr)
             continue;
-        // EVENT_OBJECT_LEFT_SYSTEM {dock id, dock type, ship id}; the calls in the
-        // original's order.
+        // EVENT_OBJECT_LEFT_SYSTEM {dock id, dock type, ship id}.
         BehaviorLeftSystemEvent departure;
         departure.ShipID = shipObj->GetID();
         departure.GateID = dock->GetID();
@@ -166,16 +165,14 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vecto
     if (jumpObj != nullptr)
         bits = jumpObj->GetTypeBits();
 
-    // OwnerPlayer read unguarded.
     if (obj->Csimple()->GetOwnerPlayer() == 0)
     {
-        // Handed on without a null test.
         CObject* const raw = (obj != nullptr) ? obj->GetCObject() : nullptr;
         CShip* const cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
         if ((bits & OBJ_JUMP_GATE) != 0 || (bits & OBJ_JUMP_HOLE) != 0)
         {
-            // obj itself is the jump object, as in the original.
+            // obj itself is the jump object.
             cs->JumpIn(static_cast<IObjRW*>(obj), pos, orient, 0.5f);
         }
         else if ((bits & OBJ_AIRLOCK_GATE) != 0)
@@ -209,8 +206,6 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
         CSrvGameObject* const obj = node->Data;
         CObject* const cobj = obj->Cobj();
         CEqObj* eq = ObjectCast<CEqObj>(cobj, CObject::CLASS_SOLAR);
-        // The dock target is read through the narrowed pointer without testing it, as in
-        // the original.
         unsigned int const base = eq->GetDockTarget();
         if (base != 0)
         {
@@ -243,7 +238,6 @@ void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dock
     CObject* const dockRaw = (dock != nullptr) ? dock->GetCObject() : nullptr;
     CEqObj* const dockEq = ObjectCast<CEqObj>(dockRaw, CObject::CLASS_EQ_OBJ);
 
-    // Not tested afterwards.
     CObject* const shipRaw = (shipObj != nullptr) ? shipObj->GetCObject() : nullptr;
     CShip* const cs = ObjectCast<CShip>(shipRaw, CObject::CLASS_SHIP);
 
@@ -483,11 +477,10 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
     }
 }
 
-// Callers: IServerImpl::GoTradelane and CSrvShip::GoTradelane.
 // Pass 1 over the ships: the lane ship itself fires controller event TRADELANE_ENTER and
 // UseTradelane(true), and moves on; every other unowned ship's behavior manager gets an
-// EVENT_TRADELANE "entered a lane" event (GetBehaviorInterface called with no test on the
-// narrowing). Pass 2 sends GOTRADELANE to every player but the owner who can see the ship.
+// EVENT_TRADELANE "entered a lane" event. Pass 2 sends GOTRADELANE to every player but the
+// owner who can see the ship.
 // Retail: 0x06d0df40
 void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID,
                                      unsigned int secondRingID, bool midLane, float spawnOffset)
@@ -553,8 +546,7 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
     }
 }
 
-// Callers: IServerImpl::StopTradelane and CSrvShip::StopTradelane. Unlike
-// NotifyGoTradelane, after TRADELANE_EXIT and UseTradelane(false) the lane ship falls
+// Unlike NotifyGoTradelane, after TRADELANE_EXIT and UseTradelane(false) the lane ship falls
 // through into the second test, so every live unowned ship, the matched one included, gets
 // the EVENT_TRADELANE "left the lane" event.
 // Retail: 0x06d0e120
@@ -642,13 +634,12 @@ void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsign
 }
 
 // ===========================================================================
-// The IObjAffect notifiers. Each walks the player list with no null test on the head and
-// calls g_ClientInterface unguarded. The player-skip forms compare the view's player with
-// sourceClient, the client that asked for the change, so it is not told of its own action.
+// The IObjAffect notifiers. Each walks the player list. The player-skip forms compare the
+// view's player with sourceClient, the client that asked for the change, so it is not told
+// of its own action.
 // ===========================================================================
 
-// Only caller CSrvEqObj::ToggleItem. The record's pad byte is uninitialised in the
-// original; here it is zero.
+// The record's pad byte is zero.
 // Retail: 0x06d0e500
 void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
                                        bool activate, int const& sourceClient)
@@ -667,7 +658,6 @@ void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short 
     }
 }
 
-// Only caller CSrvShip::ToggleCruise.
 // Retail: 0x06d0e580
 void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool instant,
                                int const& sourceClient)
@@ -686,7 +676,6 @@ void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool inst
     }
 }
 
-// Only caller CSrvShip::ToggleThrusters.
 // Retail: 0x06d0e600
 void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient)
 {
@@ -703,8 +692,7 @@ void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, int 
     }
 }
 
-// Callers: CSrvShip::SetTarget, CSrvEqObj::SetGunTarget, CSrvGuided::SetTarget. A missing
-// object is tested per node, not once. A solar type (OBJ_SOLAR_NO_WAYPOINT_MASK) is sent
+// A missing object is tested per node, not once. A solar type (OBJ_SOLAR_NO_WAYPOINT_MASK) is sent
 // without the visibility test; anything else must be visible.
 // Retail: 0x06d0e670
 void CStarSystem::NotifySetTarget(unsigned int const& objID, unsigned short const& subObjID,
@@ -777,7 +765,6 @@ void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorOb
 unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
                                      unsigned int count, float health, bool mission)
 {
-    // No null test on obj.
     CECargo* stack = nullptr;
     bool combined = false;
 
@@ -796,8 +783,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
                 if (item->EquipArch()->GetID() != archID)
                     continue;
 
-                // The original trusts the traverser's cargo mask and reads the count with no
-                // cast; CECargo::Cast cannot disagree for that mask.
+                // CECargo::Cast cannot disagree with the traverser's cargo mask.
                 CECargo* const cargo = CECargo::Cast(item);
                 if (cargo != nullptr && cargo->GetCount() != 0)
                 {
@@ -847,12 +833,10 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         }
         else
         {
-            // No class test, as in the original: anything reaching here without a player
-            // slot is a CSrvShip.
+            // No class test: anything reaching here without a player slot is a CSrvShip.
             equipID = static_cast<CSrvShip*>(obj)->AllocateEquipID();
         }
 
-        // Built in retail's own order.
         EquipDesc desc;
         desc.SetID(equipID);
         desc.SetArchID(archID);
@@ -873,12 +857,12 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     }
 
     // The broadcast, from a SECOND EquipDesc filled by the cargo's own GetEquipDesc; with
-    // no cargo or no description retail FDUMPs and sends nothing.
+    // no cargo or no description it FDUMPs and sends nothing.
     EquipDesc wire;
     bool const haveDesc = (stack != nullptr) && stack->GetEquipDesc(wire);
     if (haveDesc)
     {
-        // Every player that can see the object; no null tests.
+        // Every player that can see the object.
         for (CObserver& view : m_Players) {
             if (!view.IsObjectVisible(obj))
                 continue;
@@ -1051,8 +1035,7 @@ void CStarSystem::UseItem(CSrvGameObject* obj, unsigned short equipID, int count
     }
 }
 
-// Only caller CSrvShip::JettisonCargo. OwnerPlayer is read unguarded;
-// a player's ship loses the items without the notify. No player skip here.
+// A player's ship loses the items without the notify. No player skip here.
 // Retail: 0x06d0f0c0
 void CStarSystem::NotifyJettison(CSrvGameObject* obj, unsigned short equipID, int count)
 {
@@ -1086,7 +1069,6 @@ void CStarSystem::CollectCreatedOwners(unsigned int playerID, std::set<unsigned 
     }
 }
 
-// Callers CPlayerGroup::AddMember and DelMember.
 // Retail: 0x06d0f1c0
 void CStarSystem::SendGroupChange(unsigned int objID)
 {

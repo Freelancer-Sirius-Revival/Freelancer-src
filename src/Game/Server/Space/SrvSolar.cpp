@@ -73,7 +73,7 @@ CSrvSolar::CSrvSolar()
 bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
 {
     // Same steps as CSrvShip::Create (CreateOfClass) except that CObject::Open
-    // runs before Advise(true). No null checks, as in the original.
+    // runs before Advise(true).
     m_Object = CObject::Alloc(CObject::CLASS_SOLAR);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
@@ -225,7 +225,7 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
 // Retail: 0x06d03070
 void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient)
 {
-    (void)arriving;   // pushed by both callers, never read
+    (void)arriving;   // never read
     unsigned int const typeBits = GetTypeBits();
 
     if ((typeBits & OBJ_JUMP_GATE) != 0 || (typeBits & OBJ_JUMP_HOLE) != 0)

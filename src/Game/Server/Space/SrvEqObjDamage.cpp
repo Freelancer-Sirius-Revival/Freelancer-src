@@ -73,9 +73,8 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
 {
     CSrvGameObject::GetDamageList(out, statusCeiling);
 
-    // Ceqobj() yields null for an object that is not a CEqObj, and the original
-    // walks its equipment anyway; no early exit here either. The wrappers
-    // carrying this override always hold a CEqObj.
+    // There is no early exit for a null Ceqobj(). The wrappers carrying this override
+    // always hold a CEqObj.
     CEqObj* const owner = Ceqobj();
 
     EquipTraverser walk(-1, true);
@@ -409,7 +408,7 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     Vector center;
     ce->GetExplosionDmgBoundingSphere(radius, center);
 
-    // Summation order ((dz^2 + dx^2) + dy^2) as in the original.
+    // Summation order ((dz^2 + dx^2) + dy^2).
     double const dx = (double)blast.Position.x - center.x;
     double const dy = (double)blast.Position.y - center.y;
     double const dz = (double)blast.Position.z - center.z;

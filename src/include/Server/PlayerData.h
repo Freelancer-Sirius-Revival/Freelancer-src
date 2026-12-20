@@ -100,8 +100,8 @@ struct PlayerData {
         unsigned int InterfaceValue;
         std::map<unsigned int, unsigned char> Visits; // `visit`
 
-        // What the original leaves uninitialised (Position, Orientation, InterfaceValue,
-        // accessory slots past the count) is zeroed here.
+        // Position, Orientation, InterfaceValue and the accessory slots past the count are
+        // zeroed too.
         SavedCharacter()
             : Name(), Description(), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
               ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
@@ -130,8 +130,7 @@ struct PlayerData {
     ~PlayerData();
 
     // ---------------------------------------------------------------------------
-    // Member functions. The original exports none of them, so the names are this code's
-    // own, in the style of Server.dll's exported ones.
+    // Member functions.
     // ---------------------------------------------------------------------------
 
     // Appends one EquipDesc to the slot's list and returns the sub-object id it
@@ -171,9 +170,8 @@ struct PlayerData {
     void SetCash(int cash);
     void AdjustCash(int amount, bool countEarned);
 
-    // The MP position bound SPObjUpdate applies. The original takes three arguments but
-    // reads only the position. Returns false after destroying the ship when the position is
-    // out of bounds.
+    // The MP position bound SPObjUpdate applies. Returns false after destroying the ship when
+    // the position is out of bounds.
     bool CheckPositionBound(Vector const* position);
 
     // Named after its FDUMP text. Puts the ship back to the selected character's last-base
@@ -181,7 +179,7 @@ struct PlayerData {
     void ReloadShipData();
 
     // Sets Health on the collision group groupID in CollisionGroups; silently does
-    // nothing when the id is absent. Only caller: CStarSystem::DamageObject.
+    // nothing when the id is absent.
     void SetCollisionGroupHealth(unsigned short groupID, float health);
 
     // Stores the relative hull health in RelativeHealth and, when notify, sends
@@ -328,17 +326,17 @@ struct PlayerData {
     bool HasSelectedCharacter() const;
 
     // The gate four of the equipment functions open with: single player, or a selected
-    // character. Inlined in retail.
+    // character.
     bool EquipGateOpen() const;
 
-    // Only caller PlayerDB::LoadUserData. Defined in PlayerData.cpp.
+    // Defined in PlayerData.cpp.
     unsigned char LoginAccount(const char* accountDir, const LoginInfo& info,
                                 unsigned int sessionID);
 
-    // EquipIDGenerator.CreateEquipID(); inlined in retail.
+    // EquipIDGenerator.CreateEquipID().
     unsigned short NextEquipID();
 
-    // Its only caller is the cheat gate of the save. Defined in PlayerDB.cpp.
+    // Defined in PlayerDB.cpp.
     void ReportCheat(CheatReason reason);
 
     // The slot teardown the destructor runs first. Defined in PlayerData.cpp.
@@ -370,15 +368,13 @@ struct PlayerData {
     unsigned int GetRankLevel() const { return RankLevel; }
 
     // Group.
-    // The group mission pair (GroupMissionID, GroupMissionSetBy), mission first. Retail has
-    // no such function.
+    // The group mission pair (GroupMissionID, GroupMissionSetBy), mission first.
     // Defined in PlayerData.cpp.
     void SetGroupMission(unsigned int missionID, unsigned int setBy);
 
     // Session, account and character.
     // A plain std::string assign.
     void SetWeaponGroupName(char const* text) { WeaponGroupName = text; }
-    // The original takes the packet block and its length and stores its first dword.
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
 
 private:
@@ -591,7 +587,7 @@ public:
 };
 
 // Compatibility alias used by many call sites. The real type name is PlayerData, which the
-// original's decorated names carry, so the alias must never become the real type name.
+// exported decorated names carry, so the alias must never become the real type name.
 typedef PlayerData PlayerSlot;
 
 // The layout is not the original's, so only the cash width is pinned.

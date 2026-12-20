@@ -1,4 +1,4 @@
-// ISave, retail's abstract writer of a saved character file. The save-game writer of
+// ISave, the abstract writer of a saved character file. The save-game writer of
 // Server.dll implements it; Common's reputation code writes its section through it.
 //
 // Retail: Server.dll, class ISave.
@@ -7,8 +7,8 @@
 
 #include <cstdio>
 
-// The abstract writer base; every method is pure. As in the original it has no
-// virtual destructor, so the one place that owns a writer owns it by value.
+// The abstract writer base; every method is pure. It has no virtual destructor, so
+// the one place that owns a writer owns it by value.
 //
 // A struct, because Common.dll's export Reputation::Save takes `struct ISave *`.
 // This is the only declaration; Common.dll's Reputation::Save includes this header.
@@ -23,5 +23,5 @@ public:
     virtual void WriteLine(char const* text) = 0;
 
 protected:
-    ~ISave() {}   // non-virtual and protected, as in the original.
+    ~ISave() {}   // non-virtual and protected.
 };

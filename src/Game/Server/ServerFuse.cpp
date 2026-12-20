@@ -24,8 +24,7 @@ namespace
 
 // The DamageList every damage Trigger builds inline, filled the same way everywhere: cause
 // DamageCause::FUSE, the source as inflictor, and its owner player when the source is a ship
-// in the owner's system. The CSimple read has no null test (a non-CSimple source faults, as
-// in the original).
+// in the owner's system. The source must be a CSimple.
 void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
 {
     unsigned int inflictorOwner = 0;
@@ -83,7 +82,6 @@ bool CServerFuse::Read(INIReader& reader)
 
     for (;;)
     {
-        // The headers are tested in the original's order.
         CServerFuseAction* action = nullptr;
         if (reader.IsHeader("ignite_fuse"))
         {
@@ -140,7 +138,7 @@ bool CServerFuse::Read(INIReader& reader)
         if (action != nullptr)
         {
             // Unlike the client's reader, a failed read does not end the fuse: the insert
-            // is skipped and the action leaks, as in the original.
+            // is skipped and the action leaks.
             if (action->Read(reader))
             {
                 m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(
@@ -212,8 +210,6 @@ bool CIgniteFuseAction::Read(INIReader& reader)
     return true;
 }
 
-// The original shares this body with CDestroyGroupAction's and
-// CDestroyHardpointAttachmentAction's.
 // Retail: 0x06cff150
 void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
 {
@@ -381,7 +377,6 @@ bool CDestroyGroupAction::Read(INIReader& reader)
     return true;
 }
 
-// The original shares this body with CIgniteFuseAction's.
 // Retail: 0x06cff150
 void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
 {
@@ -410,14 +405,12 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 while (group != nullptr)
                 {
                     // The counter is bumped BEFORE the compare, so the first living group is
-                    // number 1 and a target of 0 never matches: the name then stays "random",
-                    // as in the original.
+                    // number 1 and a target of 0 never matches: the name then stays "random".
                     if (!group->IsDead())
                     {
                         ++counter;
                         if (counter == target)
                         {
-                            // The original copies the raw pointer.
                             m_GroupName = group->Name();
                             break;
                         }
@@ -596,15 +589,14 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
                 walk.Restart();
                 // Second pass: EVERY equip bumps the counter, destroyed ones included, before
                 // the compare -- so a destroyed hardpoint can be picked and a target of 0
-                // never matches (the name then stays "random"). As in the original.
+                // never matches (the name then stays "random").
                 equip = equips.Traverse(walk);
                 while (equip != nullptr)
                 {
                     ++count;
                     if (count == target)
                     {
-                        // The original copies the raw pointer; the attached-equip traverser
-                        // yields only external equips.
+                        // The attached-equip traverser yields only external equips.
                         m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
                         break;
                     }
@@ -677,7 +669,6 @@ bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
     return true;
 }
 
-// The original shares this body with CDamageGroupAction's.
 // Retail: 0x06cfe950
 void CDamageHardpointAttachmentAction::CopyArchProperties(CDamageHardpointAttachmentAction const& other)
 {
@@ -887,7 +878,7 @@ bool CTumbleAction::Read(INIReader& reader)
 }
 
 // The two turn-throttle vectors are NOT copied, so a clone keeps the
-// constructor's (0,0,0) / (1,1,1), as in the original.
+// constructor's (0,0,0) / (1,1,1).
 // Retail: 0x06cff940
 void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
 {
@@ -1004,7 +995,7 @@ void CMakeInvincibleAction::CopyArchProperties(CMakeInvincibleAction const& othe
 }
 
 // INVINCIBILITY_FUSE is the invincibility list key; turning off sets MaxHPLoss to 1.0f.
-// The original leaves the two padding bytes as stack residue; here they are zero.
+// The two padding bytes are zero.
 // Retail: 0x06cff9d0
 void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -1121,8 +1112,7 @@ void ServerFuseDB::LoadFile(char const* path)
         if (reader.IsHeader("fuse"))
         {
             CServerFuse* newFuse = new CServerFuse(IDString{CreateID("")}, -1.0f);
-            // A failed Read, or a nickname already in the map, leaks newFuse, as in the
-            // original.
+            // A failed Read, or a nickname already in the map, leaks newFuse.
             if (newFuse->Read(reader))
                 s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().ID, newFuse));
         }

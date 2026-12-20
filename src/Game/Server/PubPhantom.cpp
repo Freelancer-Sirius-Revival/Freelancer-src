@@ -146,7 +146,7 @@ namespace pub {
 namespace Phantom {
 
 // The box overload. Size components must be > 0 (NaN rejected). CreatePhantom's result is
-// not tested. The original leaves some PhantomParms bytes unwritten; here they are zero.
+// not tested. PhantomParms bytes that are not set stay zero.
 // Retail: 0x06cfbe20
 SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const Vector& pos,
                               const Matrix& orient, unsigned int typeMask, void*& outHandle) {

@@ -332,7 +332,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
     return 0;
 }
 
-// Constructs an INIReader it never opens, as the original does. GetSystemObject's result is
+// Constructs an INIReader it never opens. GetSystemObject's result is
 // not read. Each record becomes a SysObj (two strncpy of 0x20, no terminator forced);
 // OnObject returning false stops the walk.
 // Retail: 0x06cfb2e0
@@ -506,7 +506,7 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
         outPrice = it->second.Price;
         return 0;
     }
-    // A miss falls back to the nominal CGoodInfo::Price, with no null test.
+    // A miss falls back to the nominal CGoodInfo::Price.
     outPrice = GoodList::FindByID(goodID)->Price;
     return 0;
 }

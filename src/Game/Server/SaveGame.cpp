@@ -15,8 +15,7 @@ char const SERVER_FLS1_MAGIC[5] = "FLS1";
 // Constants local to this file.
 namespace
 {
-    // The encoder indexes it with `i & 3`, so only "Gene" is ever reachable; the whole
-    // literal is kept as the original has it.
+    // The encoder indexes it with `i & 3`, so only "Gene" is ever reachable.
     char const* const FLS1_KEY_STRING =
         "Genesis - In the beginning Yahweh created the heavens and the ea";
 
@@ -101,7 +100,6 @@ CSaveGameWriter::~CSaveGameWriter() {
 }
 
 bool CSaveGameWriter::Open(char const* inPath) {
-    // No null test on inPath; all callers pass a local buffer.
     m_Path = inPath;
     // "w+t": the "+" lets Close() read the file back through this handle; the "t"
     // means the CRLFs the text write produces collapse on read-back, so the encoded
@@ -154,14 +152,12 @@ bool CSaveGameWriter::RewriteEncoded() {
     return complete && result == 0;
 }
 
-// The original shares this body with CPlayerGroup::GetID.
 // Retail: 0x06ce10f0
 FILE* CSaveGameWriter::GetFile() const {
     return File;
 }
 
-// None of the six writers tests the FILE*: both callers (PlayerData::SerializeToFile,
-// PlayerData::CreateNewCharacter) only write after a successful Open.
+// None of the six writers tests the FILE*. They must only be called after a successful Open.
 // Retail: 0x06d4c260
 void CSaveGameWriter::WriteSection(char const* name) {
     fprintf(File, "\n[%s]\n", name);

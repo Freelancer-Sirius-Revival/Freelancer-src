@@ -1,7 +1,7 @@
 // The ini-writer object that the character serializer builds on its stack (CSaveGameWriter,
 // an ISave) and the "FLS1" container used by default in both game modes.
 //
-// The writer derives from CSaveGame first and ISave second, as in the original. Nothing
+// The writer derives from CSaveGame first and ISave second. Nothing
 // outside Server.dll sees these classes (Common's Reputation::Save takes the ISave* only),
 // so their layout is not ABI.
 //
@@ -83,12 +83,9 @@ private:
 // ---------------------------------------------------------------------------
 extern char const SERVER_FLS1_MAGIC[5];   // "FLS1"
 
-// The stand-alone reading pair that the character-file readers keep on their stack
-// (PlayerData::LoadSaveRecord, PlayerDB::ReadCharacterName, PlayerData::LoadSelectedCharacter,
-// PlayerData::CreateNewCharacter's template, PlayerDB::CreateRestartFile's template).
+// The stand-alone reading pair that the character-file readers keep on their stack.
 //
-// Unlike a plain CSaveGame, its destructor closes the file. It leaves no RTTI, so its
-// original name is not known; CSaveFileBuffer is the decomp's name for it.
+// Unlike a plain CSaveGame, its destructor closes the file.
 struct CSaveFileBuffer : public CSaveGame {
     // Closes the file, then the base frees the string.
     ~CSaveFileBuffer() {

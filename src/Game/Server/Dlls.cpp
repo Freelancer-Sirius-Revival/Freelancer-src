@@ -66,8 +66,7 @@ IClient* Server_LoadClientDll(const char* modulePath) {
 }
 
 // Only the LOADED pair is cleared; Shutdown zeroes the live IClient, and the
-// live IChatClient is never zeroed. In the original Shutdown pushes an argument the body
-// never reads; here the function takes none.
+// live IChatClient is never zeroed.
 // Retail: 0x06d43390
 void Server_FreeClientDll() {
     if (!s_ClientDll)
@@ -78,13 +77,11 @@ void Server_FreeClientDll() {
     s_LoadedChatClientInterface = nullptr;
 }
 
-// Sole caller Startup.
 // Retail: 0x06d433c0
 IChatClient* Server_GetLoadedChatClientInterface() {
     return s_LoadedChatClientInterface;
 }
 
-// Sole caller Startup.
 // Retail: 0x06d433d0
 IClient* Server_GetLoadedClientInterface() {
     return s_LoadedClientInterface;
@@ -119,8 +116,7 @@ namespace
     ControllerNode s_DeferredListSentinel = { &s_DeferredListSentinel, &s_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
 
     // Searches the ACTIVE list, then the DEFERRED-create list, so a controller created
-    // during a broadcast is already addressable. The original returns the record inside
-    // the node; here the node itself.
+    // during a broadcast is already addressable. Returns the node.
     // Retail: 0x06d43600
     ControllerNode* Server_ControllerFind(unsigned int flid) {
         ControllerNode* node = s_ControllerListSentinel.Next;
@@ -235,8 +231,7 @@ void Server_UpdateControllers(float dt)
         Server_ControllerDrainDeferred();
 }
 
-// Whether this flid is a live or pending controller. Sole caller: pub::SpaceObj::Create,
-// which passes its ship info, whose first member is the flid.
+// Whether this flid is a live or pending controller.
 // Retail: 0x06d43820
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid) {
     return Server_ControllerFind(flid) != nullptr;
@@ -321,8 +316,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
 
 // Startup passes the INI path. The priority word is looked up in the 5-row name/value
 // table. No match leaves the priority holding whatever it held before: the previous row's
-// priority, or for the first row an uninitialised local in the original; here it starts
-// at 0 (HIGHEST).
+// priority, or 0 (HIGHEST) for the first row.
 // Retail: 0x06d43840
 void Server_LoadInitialDlls(const char* iniPath) {
     struct PriorityRow { const char* Name; unsigned int Value; };
@@ -330,8 +324,8 @@ void Server_LoadInitialDlls(const char* iniPath) {
         { "HIGHEST", 0 }, { "ABOVE_NORMAL", 1 }, { "NORMAL", 2 },
         { "BELOW_NORMAL", 3 }, { "LOWEST", 4 },
     };
-    // Copies min(strlen, size-1) chars, terminates, returns the length. Every caller here
-    // tests for a null source itself.
+    // Copies min(strlen, size-1) chars, terminates, returns the length. src must not be
+    // null.
     struct Bounded {
         static unsigned int Copy(char* dst, unsigned int size, const char* src) {
             unsigned int len = (unsigned int)strlen(src);
@@ -386,13 +380,11 @@ void Server_LoadInitialDlls(const char* iniPath) {
     } while (reader.ReadHeader());
 }
 
-// The dispatch core behind pub::Controller::_SendMessage. The original's internal "send message N"
-// helper forwards here with flid 0; in this code its callers call this directly. A zero (masked)
-// flid broadcasts to every controller under the re-entrancy guard, draining the deferred-create
-// queue when it drops back to zero; otherwise the target is looked up (PUB_RESULT_NOT_FOUND when
-// missing). Neither arm tests the record's interface pointer before calling it. IDLL::HandleMessage
-// is the only entry point Server.dll calls on Content.dll's IDLL; teardown goes through
-// DestroyInstance, never the destructor.
+// The dispatch core behind pub::Controller::_SendMessage. A zero (masked) flid broadcasts to
+// every controller under the re-entrancy guard, draining the deferred-create queue when it drops
+// back to zero; otherwise the target is looked up (PUB_RESULT_NOT_FOUND when missing).
+// IDLL::HandleMessage is the only entry point Server.dll calls on Content.dll's IDLL; teardown
+// goes through DestroyInstance, never the destructor.
 // Retail: 0x06d44080
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
                                                  const void* msgData) {
@@ -441,8 +433,7 @@ void Server_ControllerDestroy(unsigned int flid) {
 // everything Destroy just queued. The deferred-create list is left alone.
 // Retail: 0x06d43c00
 void Server_ControllerCleanup() {
-    // Stable ascending sort by flid. A stable insertion into a fresh chain gives the
-    // same order as the original's merge sort.
+    // Stable ascending sort by flid, by insertion into a fresh chain.
     if (s_ControllerListSentinel.Next != &s_ControllerListSentinel) {
         ControllerNode* pending = s_ControllerListSentinel.Next;
         s_ControllerListSentinel.Prev->Next = nullptr;

@@ -67,8 +67,7 @@ namespace
 
     // The multiplayer collision filter CStarSystem::Init installs into
     // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam
-    // or guided: CLASS_MUNITION). GetRoot is called on both and the results are dropped, as in
-    // the original.
+    // or guided: CLASS_MUNITION). GetRoot is called on both and the results are dropped.
     // Retail: 0x06d06c30
     IVP_BOOL __cdecl StarSystem_MPCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
@@ -146,7 +145,7 @@ void CStarSystem::Load()
     if (Loaded == 1)
         return;
 
-    // The system's nickname id; no null test on m_SystemInfo.
+    // The system's nickname id.
     unsigned int const systemID = m_SystemInfo->NicknameID;
 
     PhySys::Startup(systemID);
@@ -199,7 +198,7 @@ void CStarSystem::Load()
 
     Loaded = 1;
 
-    // "This system is now loaded"; retail re-reads the same id off m_SystemInfo.
+    // "This system is now loaded".
     unsigned int eventData = systemID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_LOADED, &eventData);
 }
@@ -214,7 +213,6 @@ void CStarSystem::Shutdown()
     // Cleared before the event goes out.
     Loaded = 0;
 
-    // No null test on m_SystemInfo.
     unsigned int systemID = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemID);
 
@@ -266,7 +264,7 @@ void CStarSystem::LoadSolars()
 namespace
 {
     // The per-object disposal: a delete through the wrapper's CBase sub-object, which
-    // destroys and frees the whole wrapper. The callers skip null Data.
+    // destroys and frees the whole wrapper.
     void StarSystem_DeleteObject(CSrvGameObject* obj)
     {
         delete static_cast<CBase*>(obj);
@@ -353,8 +351,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             if (solar == nullptr)
                 continue;
 
-            // SETREPUTATION for the solar's vibe. One field the original leaves as stack
-            // residue is zeroed here.
+            // SETREPUTATION for the solar's vibe.
             ServerSetReputationInfo rep;
             rep.Rank = 0;
             rep.Relations = nullptr;
@@ -380,7 +377,6 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 static_cast<CEGun*>(equip)->GetTarget(target, targetSub);
                 if (target == nullptr)
                     continue;
-                // Retail never writes the two pad words.
                 SetTargetInfo msg;
                 msg.ObjectID = solar->GetID();
                 msg.SubObjID = equip->GetID();
@@ -514,8 +510,7 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     }
 
     // (b) Destroy every live ship this session owns. The next node is read after the
-    //     destroy. CSimple::OwnerPlayer is read with no test on the narrowing, as in the
-    //     original: every object on this list is a CSimple.
+    //     destroy. Every object on this list is a CSimple.
     SystemListNode* node = nullptr;
     for (;;) {
         node = (node == nullptr) ? m_Ships.m_Head : node->Next;
@@ -668,7 +663,7 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
 // map (null while empty; the old affiliation is never read). A client in a ship is
 // announced to every view of this system that sees the ship; one without a ship gets
 // (client, 0, affiliation). The map is Common's single global, so the first system updated
-// in a frame consumes it and the others see null, as in the original.
+// in a frame consumes it and the others see null.
 void CStarSystem::SendChangedAffiliations()
 {
     std::map<unsigned int, unsigned int>* const changed =
@@ -863,8 +858,7 @@ void CStarSystem::ProcessDockQueue()
             continue;
         }
 
-        // The target's id, but only when its CEqObj has no docking base. The base is read
-        // without a null test on the narrowed CEqObj, as in the original; every producer
+        // The target's id, but only when its CEqObj has no docking base. Every producer
         // passes a CEqObj-backed wrapper or no target.
         unsigned int targetID = 0;
         if (dockTarget != nullptr)
@@ -893,7 +887,6 @@ void CStarSystem::ProcessDockQueue()
             event.Land = true;
             Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
 
-            // CSimple::OwnerPlayer read without a null test.
             unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
             if (owner == 0)
             {
@@ -935,8 +928,7 @@ void CStarSystem::ProcessDockQueue()
 // the system, then the collision pass.
 void CStarSystem::StepPhysics(float curStep)
 {
-    // CBeam::Move is called with no test on the narrowing, as in the original: every
-    // object on m_Beams is a beam.
+    // Every object on m_Beams is a beam.
     SystemListNode* beamNode = nullptr;
     while (m_Beams.Traverse(beamNode, true))
     {
@@ -965,15 +957,14 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
         CSrvGameObject* const obj = node->Data;
         CObject const* const raw = obj->Cobject();
         CSolar const* const solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
-        // The nickname is read even off a null narrowing, as in the original; the solar
-        // list never holds anything else.
+        // The solar list holds only solars.
         if (solar->GetNickname().ID == *nicknameID)
             found = obj;
     }
     return found;
 }
 
-// The lists in the original's order, first hit wins. m_Beams is not searched.
+// The lists in order, first hit wins. m_Beams is not searched.
 // Retail: 0x06d0c840
 CSrvGameObject* CStarSystem::FindObject(unsigned int id)
 {
@@ -1037,8 +1028,8 @@ IObjRW* __thiscall CStarSystem::FindByID(unsigned const* objectID)
 // Helpers local to this file.
 namespace
 {
-    // The two passes retail runs over each list: pass 1 deletes every non-null Data (without
-    // clearing it), pass 2 frees the nodes and zeroes Head/Tail.
+    // Two passes over each list: pass 1 deletes every non-null Data (without clearing it),
+    // pass 2 frees the nodes and zeroes Head/Tail.
     void StarSystem_DeleteBlock(CObjectList& list)
     {
         SystemListNode* node = nullptr;
@@ -1068,7 +1059,6 @@ void CStarSystem::Unload()
     // Every player view goes, front to back.
     m_Players.clear();
 
-    // Six lists in retail's order.
     StarSystem_DeleteBlock(m_Ships);
     StarSystem_DeleteBlock(m_Loot);
     StarSystem_DeleteBlock(m_GuidedMunitions);
@@ -1105,8 +1095,8 @@ void CStarSystem::Unload()
 
 // SysDB initialization: a CStarSystem per Universe system, inserted as a copy of a
 // temporary and then Init()ed. The map holds the copy, so every entry's CObjectLists have
-// m_UseHeap = 0 (StarSystem.h). No "already initialised" latch, as in the original; its
-// only caller runs once per server startup.
+// m_UseHeap = 0 (StarSystem.h). There is no "already initialised" latch, so it must run only
+// once.
 // Retail: 0x06d0fb40
 void SysDB_Initialize() {
 
@@ -1195,7 +1185,7 @@ CStarSystem::CStarSystem(CStarSystem const& other)
 }
 
 // ===========================================================================
-// Retail Server.dll data exports
+// Server.dll data exports
 // ===========================================================================
 
 // SysDB::g_SysMap, the system table.

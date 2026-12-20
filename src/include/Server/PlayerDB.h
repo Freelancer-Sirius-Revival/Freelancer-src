@@ -167,7 +167,6 @@ public:
     std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
 
 private:
-    // The original marks these three `private:`.
     int CreateAccount(const LoginInfo& info);  // retail: create_account
     // retail: load_user_data
     unsigned char LoadUserData(const LoginInfo& info, unsigned int sessionID);
@@ -185,8 +184,8 @@ private:
     PlayerData* m_PlayerArrayEnd;
     std::wstring m_Motd;
     // Account lookup maps, ordered by the case-insensitive traits' compare like the
-    // original's std::less keys. Values are bare CAccount* as in the original; the name map
-    // owns them (PlayerDB::~PlayerDB deletes through it).
+    // std::less keys. Values are bare CAccount*; the name map owns them (PlayerDB::~PlayerDB
+    // deletes through it).
     std::map<CaseInsensitiveString, CAccount*> m_CharacterIDMap;
     // FLServer.exe's accounts dialog walks this map inline; PlayerDB exports no accessor
     // for it.

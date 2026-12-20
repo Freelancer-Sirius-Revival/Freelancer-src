@@ -51,7 +51,6 @@ CSrvShip::CSrvShip()
     m_PendingRequest = nullptr;
     m_JettisonTimer = 0.0f;
     m_PendingBayCloses = 0;
-    // The original leaves m_EquipStateData unset; here it starts at null.
     m_EquipStateData = nullptr;
     m_LaunchInvincible = 0;
     m_AccumulatedDamage = 0.0f;
@@ -208,8 +207,7 @@ bool CSrvShip::Update(float dt)
 
     if (DockedObjID == 0)
     {
-        // The owner player is read through the CSimple cast with no null test;
-        // CObject::Update itself goes through m_Object.
+        // CObject::Update goes through m_Object.
         CObject* const raw = m_Object;
         CSimple* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
 
@@ -228,7 +226,7 @@ bool CSrvShip::Update(float dt)
         return true;
     }
 
-    // Dock-exit arm: m_Object, no class or null test.
+    // Dock-exit arm: m_Object, no class test.
     CObject* const dockedObj = m_Object;
     if (SinglePlayer() != 0)
     {
@@ -408,7 +406,6 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
 // Retail: 0x06d01c30
 unsigned short CSrvShip::AllocateEquipID()
 {
-    // No null test on the CSimple, as in the original.
     if (Csimple()->GetOwnerPlayer() != 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -443,8 +440,7 @@ void CSrvShip::ApplyDamageList(DamageList& damage)
 // CSrvEqObj's body is called directly and its result returned on every path.
 // When g_DeathCommFuse is lit, every follower in CShip's formation and follow
 // lists that is not a player gets EVENT_OBJECT_DYING with this ship's id: "my
-// leader's death fuse is lit". The CEqObj cast of the follower is not tested
-// before GetBehaviorInterface.
+// leader's death fuse is lit".
 // Retail: 0x06d01a90
 bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
                       unsigned short subObjID, float atT, float lifetime)
@@ -553,8 +549,8 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
     if (raw->GetStrafeDir() == dir)
         return 0;
     CEquip* const engine = raw->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
-    // The original switches the engine on without a null test; here a ship without one
-    // skips the switch.
+    // A ship without an engine skips the switch. The original switches the engine on
+    // without a null test.
     if (engine != nullptr && !engine->IsActive())
     {
         unsigned short const engineID = engine->GetID();
@@ -611,7 +607,7 @@ int CSrvShip::JumpInComplete(unsigned systemID)
 // Retail: 0x06d020d0
 int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 {
-    (void)sourceClient;   // retail never reads the third argument
+    (void)sourceClient;   // never read
     if (GetOwnerSystem() == nullptr)
         return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
@@ -712,8 +708,8 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
         bool changed = false;
         CEEngine* const engine =
             CEEngine::Cast(static_cast<CEqObj*>(m_Object)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
-        // The original uses the engine without a null test; here a ship without one is
-        // refused.
+        // A ship without an engine is refused. The original uses the engine without a null
+        // test.
         if (engine == nullptr)
             return OBJ_RESULT_REFUSED;
         if (engine->GetCruiseActive() != (unsigned char)engage)
@@ -750,8 +746,8 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         bool changed = false;
         CEqObj* const raw = static_cast<CEqObj*>(m_Object);
         CEquip* const engine = raw->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
-        // The original uses the engine without a null test; here a ship without one is
-        // refused.
+        // A ship without an engine is refused. The original uses the engine without a null
+        // test.
         if (engine == nullptr)
             return OBJ_RESULT_REFUSED;
         unsigned char const cruiseActive = static_cast<CEEngine*>(engine)->GetCruiseActive();
@@ -788,8 +784,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 
 // m_PendingRequest and m_DockInUse are set before the type is looked at; an
 // unknown type clears m_DockInUse but m_PendingRequest keeps the callback. For
-// a dock request the original leaves the padding after NoTimeout unset; here it
-// is zeroed. Every path returns 0.
+// a dock request the padding after NoTimeout is zero. Every path returns 0.
 // Retail: 0x06d02670
 int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                   int flag, CRequestCB* callback)
@@ -902,8 +897,7 @@ int CSrvShip::StopTradelane()
     return 0;
 }
 
-// Written into the raw CShip, untested; then the same client update as
-// SetFormationLeader.
+// Written into the raw CShip, then the same client update as SetFormationLeader.
 // Retail: 0x06d02940
 int CSrvShip::SetFormationOffset(Vector const& offset)
 {

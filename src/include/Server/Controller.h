@@ -2,9 +2,8 @@
 // (Content.dll and others): priorities, the message ids of IDLL::HandleMessage and the creation
 // parameters.
 //
-// Message lists every message id with its sender and payload. Retail has no names for them; the
-// names come from the sender or the payload. 0x00..0x41 are sent by Server.dll, 0x1000..0x1011 by
-// Content.dll.
+// Message lists every message id with its sender and payload. 0x00..0x41 are sent by Server.dll,
+// 0x1000..0x1011 by Content.dll.
 //
 // Retail: Server.dll, namespace pub::Controller.
 
@@ -23,9 +22,7 @@ namespace Controller {
 // retail: PRIORITY
 enum Priority { HIGHEST = 0, ABOVE_NORMAL = 1, NORMAL = 2, BELOW_NORMAL = 3, LOWEST = 4 };
 
-// The message id of _SendMessage and IDLL::HandleMessage (Content.dll's controllers). Retail
-// has no names for these; names come from the sender (IServer / CContentCallback method), the
-// Cnd_* key Content's mission triggers bind to the id, or the payload.
+// The message id of _SendMessage and IDLL::HandleMessage (Content.dll's controllers).
 // 0x00..0x41 are sent by Server.dll (through _SendMessage(&0u, id, data) unless noted),
 // 0x1000..0x1011 by Content.dll. Nothing sends 0x0e, 0x0f or 0x34.
 // Each line: sender, then the payload.
@@ -149,8 +146,6 @@ SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::Time
 
 } // namespace pub
 
-// Server.dll-internal: pub::Controller::_SendMessage's dispatch core (Dlls.cpp). Where the
-// original calls a helper that is only _SendMessage(&0u, msgID, msgData), Server.dll calls
-// Server_ControllerDispatch(0, ...).
+// Server.dll-internal: pub::Controller::_SendMessage's dispatch core (Dlls.cpp).
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
                                                  const void* msgData);

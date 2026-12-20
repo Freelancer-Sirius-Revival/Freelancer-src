@@ -20,8 +20,8 @@
 #include "Common/RemotePhysics.h"
 #include "RPC/IClientArgs.h"
 
-// SrvGameObject.h, what the lists below store. Not SERVER_API: the original Server.dll
-// exports no symbol of this class, and a dllexport on this forward declaration makes the
+// SrvGameObject.h, what the lists below store. Not SERVER_API: Server.dll exports no
+// symbol of this class, and a dllexport on this forward declaration makes the
 // whole class dllexport, with its implicit copy constructor, operator= and vtables.
 class CSrvGameObject;
 class CSrvEqObj;   // SrvGameObject.h (CStarSystem::TractorLoot)
@@ -108,8 +108,7 @@ struct CObjectList : public CMetaList<CSrvGameObject> {  // retail: ObjectList
     // Up to maxCount CSimple ids into outIDs of the objects in this list whose CSimple
     // type bits meet typeMask -- not destroyed when the mask has OBJ_SHIP_MASK -- and that
     // lie within radius of *pos (squared distance <= radius * radius as a float); a
-    // negative radius takes every match. Returns the count. Caller:
-    // CStarSystem::ScanObjects (ships, solars).
+    // negative radius takes every match. Returns the count.
     unsigned int CollectInSphere(unsigned int* outIDs, unsigned int maxCount, Vector const* pos,
                                    float radius, unsigned int typeMask) const;
 
@@ -197,7 +196,7 @@ private:
 
 public:
     // ---------------------------------------------------------------------------
-    // Members retail does not export; the names are the decomp's.
+    // Members that are not exported.
     // ---------------------------------------------------------------------------
 
     // Starts tracking an object for this player: allocates the record, constructs its
@@ -230,12 +229,11 @@ public:
     // Multiplayer only: the tracked record for rec->ObjectID gets
     // FLPACKET_COMMON_UPDATEOBJECT (SendCommonUpdateObject) when already created on the
     // client, and its CRemotePhysicsSimulation::RemoteUpdate(pos, orientation, time)
-    // either way. Only caller: CStarSystem::SPObjUpdate.
+    // either way.
     void SendObjectUpdate(CommonUpdateObjectInfo const* rec);
 
     // If objID is a CShip this view can see, SendServerMiscObjUpdateObjectGroup(the
-    // view's player id, objID, the ship's group id). Only caller:
-    // CStarSystem::SendGroupChange.
+    // view's player id, objID, the ship's group id).
     void SendGroupChange(unsigned int objID);
 
     // Collects into owners the owning player (CSimple::GetOwnerPlayer()) of every tracked
@@ -246,7 +244,7 @@ public:
     // and already created on its client, the ship's CEqObj::GetEquipDescList fills a local
     // EquipDescVector and SendServerRemoteObjectCargoUpdate sends it with (the view's
     // player id, the ship's id, the vector, 1). The ship is the CLASS_SHIP narrowing of
-    // Cobject(), not null-tested. Only caller: CStarSystem::SendRemoteCargoUpdate.
+    // Cobject().
     void SendRemoteCargoUpdate(CSrvGameObject* obj);
 
     // Return true if a tracking record was removed. Even without one, notify the owner
@@ -255,8 +253,8 @@ public:
 
     // The per-player FLPACKET_SERVER_DAMAGEOBJECT gate.
     //
-    // Both records are Common's DamageList: the sole caller, CStarSystem::DamageObject,
-    // passes its own list and the reduced one it built. This function only tests the
+    // Both records are Common's DamageList: the full list and the reduced one built from
+    // it. This function only tests the
     // second one's size (deferredRecord->Count) and hands whichever it picked to
     // SendServerDamageObject, whose rpclocal marshaller reads it as a DamageList.
     void DamageObject(unsigned int objID, DamageList* primaryRecord, DamageList* deferredRecord);
@@ -293,9 +291,8 @@ public:
     // record had been created on the client or the object is this player's own ship, sends
     // FLPACKET_SERVER_LAND (SendServerLand) with the payload {*objID, *dockTargetID,
     // *baseID}; outside single player the player's own ship landing first autosaves the
-    // slot. Its only caller is CStarSystem::ProcessDockQueue, walking the dock queue
-    // (SystemDockEntry below). dockTargetID is the dock target's GetID() (0 if none) and
-    // baseID is the dock entry's BaseID.
+    // slot. dockTargetID is the dock target's GetID() (0 if none) and baseID is the dock
+    // entry's BaseID.
     void OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
                           unsigned int const* baseID);
 
@@ -324,14 +321,13 @@ public:
 
     // CREATESOLAR for one view: nothing when m_ShipGone; otherwise
     // SendServerCreateSolar(player id, info) when the solar should be visible to this view
-    // or info->Dynamic is set. No tracked record is made. Only caller
-    // CStarSystem::CreateSolar.
+    // or info->Dynamic is set. No tracked record is made.
     void CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj);
 
     // FLPACKET_SERVER_SENDCOMM for one view. Outside single player both the sender and the
     // receiver must be visible to the view (each looked up by id, then IsObjectVisible);
     // then SendServerSendComm with the view's player id, the caller's arguments and "the
-    // receiver is this view's own ship". Only caller CStarSystem::SendComm.
+    // receiver is this view's own ship".
     void SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
                    Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
                    int textCount, unsigned int permutationIDs, float duration);
@@ -379,7 +375,7 @@ struct SystemDockEntry {
 
     SystemDockEntry() : BaseID(0), Land(false) {}
     // BaseWatcher's own implicit copy would copy the watcher
-    // chain link raw; retail re-links each watcher instead.
+    // chain link raw; this one re-links each watcher instead.
     SystemDockEntry(SystemDockEntry const& other)
         : BaseID(other.BaseID), Land(other.Land)
     {
@@ -396,7 +392,6 @@ struct SystemDockEntry {
 // An IObjDB with exactly IObjDB's four virtual methods and no virtual destructor.
 class CStarSystem : public IObjDB {  // retail: StarSystem
 public:
-    // Only caller: SysDB's build loop, which builds a temporary and inserts a copy of it.
     CStarSystem();
     // Builds the map's value_type pair; the map's node constructor inlines the same body.
     CStarSystem(CStarSystem const& other);
@@ -496,27 +491,25 @@ public:
     void RemovePlayer(unsigned int sessionID);
 
     // PlayerSwitchedOut: the system-switch twin of PlayerDB_LeaveSystem (ObjectLookup.cpp).
-    // Only caller: IServerImpl::SystemSwitchOutComplete, with (session id, the destination
-    // system id). In order: RemovePlayer(sessionID); PlayerData::FlushPendingVisits on the
-    // player's slot; when destSystemID != 0, controller event SYSTEM_EXIT {system id,
-    // destSystemID, sessionID}; in single player with the system loaded, clear Loaded, send
-    // SYSTEM_UNLOADED {system id} and Unload(). The name is the decomp's.
+    // Arguments: session id, the destination system id. In order: RemovePlayer(sessionID);
+    // PlayerData::FlushPendingVisits on the player's slot; when destSystemID != 0, controller
+    // event SYSTEM_EXIT {system id, destSystemID, sessionID}; in single player with the
+    // system loaded, clear Loaded, send SYSTEM_UNLOADED {system id} and Unload().
     void PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID);
 
-    // ActivateObject: only caller pub::SpaceObj::Activate. The object as a CSrvEqObj
-    // (none -> false); CSrvEqObj::Activate(on, index); failed -> false, unchanged -> true.
-    // A change sends ACTIVATEOBJECT {id, on, index} through SendServerActivateObject to
-    // every player when the object is a solar, else only where CObserver::IsObjectVisible;
-    // then true. The name is the decomp's.
+    // ActivateObject: the object as a CSrvEqObj (none -> false); CSrvEqObj::Activate(on,
+    // index); failed -> false, unchanged -> true. A change sends ACTIVATEOBJECT {id, on,
+    // index} through SendServerActivateObject to every player when the object is a solar,
+    // else only where CObserver::IsObjectVisible; then true.
     bool ActivateObject(CSrvGameObject* obj, bool on, unsigned int index);
 
-    // SpawnMinedLoot: only caller IServerImpl::MineAsteroid, with (pos, crate archetype,
-    // loot archetype, count). A fresh id from FLIDMaker; the contents archetype (none ->
+    // SpawnMinedLoot, with (pos, crate archetype, loot archetype, count): a fresh id from
+    // FLIDMaker; the contents archetype (none ->
     // return); the container archetype when non-zero, else (or when unknown) the contents'
     // GetLootAppearance() (none -> return); then one FLootRecord {id, container, its
     // HitPts, contents, its HitPts, count, pos, identity orientation, velocity
     // RandomInsideSphere(20), angular velocity RandomInsideSphere(3)} through
-    // CreateLoot(0, 3, &rec, 1). The name is the decomp's.
+    // CreateLoot(0, 3, &rec, 1).
     void SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
                           unsigned int contentsArchID, int count);
 
@@ -525,8 +518,8 @@ public:
     // SendCommonTractorObjects. The name is the decomp's.
     void SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info);
 
-    // TractorLoot: only caller CSrvTractor::Notify, with (loot, ship, the ship's free
-    // space for the contents, the tractor's equipment id). The name is the decomp's.
+    // TractorLoot, with (loot, ship, the ship's free space for the contents, the tractor's
+    // equipment id):
     //   take = min(space, the loot's units), unsigned.
     //   Health 1.0f; a non-combinable good carries ContentsHitPts / HitPts; a combinable
     //   commodity with decay > 0 taken whole carries
@@ -541,20 +534,20 @@ public:
     //   and units = 0.
     void TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int space, unsigned short tractorID);
 
-    // UseItem: named after its packet, FLPACKET_SERVER_USE_ITEM. Only caller:
-    // CSrvEqObj::UseItem, after CECargo::RemoveFromStack, with (the object, equip id,
-    // count). A player's ship first loses the items (PlayerData::RemoveEquipment); then
+    // UseItem: named after its packet, FLPACKET_SERVER_USE_ITEM. Called after
+    // CECargo::RemoveFromStack, with (the object, equip id, count). A player's ship first
+    // loses the items (PlayerData::RemoveEquipment); then
     // USE_ITEM {id, equipID, count} through SendServerUseItem to every player that sees
     // the object.
     void UseItem(CSrvGameObject* obj, unsigned short equipID, int count);
 
-    // SPObjUpdate: named after its only caller, IServerImpl::SPObjUpdate, with (info, the
-    // sender's session id). The ship in m_Ships whose CSimple id is info.ObjectID (none ->
+    // SPObjUpdate, with (info, the sender's session id): the ship in m_Ships whose CSimple
+    // id is info.ObjectID (none ->
     // return); PhySys::RCSet(ship, pos, orientation, time); a CommonUpdateObjectInfo from
     // info; CObserver::SendObjectUpdate for every player but sessionID.
     void SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID);
 
-    // ScanObjects: callers in pub::System and pub::SpaceObj. The name is the decomp's.
+    // ScanObjects:
     //   typeMask & OBJ_SHIP_MASK: m_Ships.CollectInSphere.
     //   No bit of OBJ_SOLAR_NO_WAYPOINT_MASK in typeMask -> return.
     //   radius not > 0: m_Solars.CollectInSphere into the rest of the buffer;
@@ -633,10 +626,9 @@ public:
     CSrvGameObject* LoadObject(INIReader& reader);
 
     // ------------------------------------------------------------------
-    // CreateSolar: a scripted solar from a CREATESOLAR request; only caller
-    // pub::SpaceObj::CreateSolar. Returns the new wrapper. req is written to: Equipment and
-    // LoadoutID once, MarkedBy and VibeOtherGroupID per player, before
-    // CObserver::CreateSolarForPlayer hands it on. The name is the decomp's.
+    // CreateSolar: a scripted solar from a CREATESOLAR request. Returns the new wrapper.
+    // req is written to: Equipment and LoadoutID once, MarkedBy and VibeOtherGroupID per
+    // player, before CObserver::CreateSolarForPlayer hands it on.
     //   A new CSrvSolar created from Archetype::GetSolar(req.ArchetypeNickname).
     //   CSolar::CreateParms: the CEqObj defaults, then the solar fields from req (id, hit
     //     points, position, orientation, visit value, docking base, vibe, costume, voice,
@@ -653,8 +645,7 @@ public:
     ::CSrvSolar* CreateSolar(CSolarCreateInfo& req);
 
     // ------------------------------------------------------------------
-    // CreateShip: callers pub::SpaceObj::Create and IServerImpl::PlayerLaunch. Returns the
-    // new wrapper. The name is the decomp's.
+    // CreateShip: returns the new wrapper.
     //   A new CSrvShip and a CShipCreateInfo copy of req.
     //   An owned ship in single player: Find(req's id); the client's CShip already exists.
     //   Otherwise: Create from Archetype::GetShip, then CShip::CreateParms with the CEqObj
@@ -689,8 +680,8 @@ public:
 
     // ------------------------------------------------------------------
     // FindSolar: the first object in m_Solars whose CSolar nickname equals *nicknameID
-    // (the key comes by pointer). The CSolar narrowing is not tested: a non-solar's null
-    // pointer is read anyway, relying on the list holding solars only.
+    // (the key comes by pointer). The CSolar narrowing relies on the list holding solars
+    // only.
     // Used for nickname lookup, jump arrival and the starting ring at launch.
     // ------------------------------------------------------------------
     CSrvGameObject* FindSolar(unsigned int const* nicknameID) const;
@@ -698,20 +689,19 @@ public:
     // ------------------------------------------------------------------
     // CreateMedAsteroid / CreateMedMine: both are the same four steps: a new object of the
     // class; appended to m_MedAsteroids; Find(objID); EnterSystem(this, nullptr); the
-    // object returned. Only caller: SrvAsteroidCube::ApplyMarker.
+    // object returned.
     // ------------------------------------------------------------------
     SrvAsteroid::CSrvMedAsteroid* CreateMedAsteroid(unsigned int const& objID);
     SrvAsteroid::CSrvMedMine* CreateMedMine(unsigned int const& objID);
 
     // ------------------------------------------------------------------
     // SendMineExplosion: copies rec and hands the copy to CObserver::SendMineExplosion for
-    // every player view, in list order. Only caller: CSrvMedMine::Update.
+    // every player view, in list order.
     // ------------------------------------------------------------------
     void SendMineExplosion(MineExplosion const& rec);
 
     // ------------------------------------------------------------------
-    // Explode: one explosion in this system. Callers include CSrvEqObj::Explode and
-    // CSrvMedMine::Update.
+    // Explode: one explosion in this system.
     //  (1) inflictor = FindObject(blast.InflictorID).
     //  (2) PhySys::FindSphereCollisions(system id, blast.Position,
     //      blast.ExplosionArch->Radius, up to 0x3c parts); the roots of every part whose
@@ -729,9 +719,7 @@ public:
     void Explode(ExplosionDamageEvent const& blast);
 
     // ------------------------------------------------------------------
-    // MunitionCollision: one munition hitting one object. Three callers, each passing an
-    // SPMunitionCollisionInfo: IServerImpl::SPMunitionCollision (the client's record as
-    // is) and the CSrvGuided and CSrvBullet OnCollision.
+    // MunitionCollision: one munition hitting one object.
     //  (1) target = FindObject(info.ObjectID), shooter = FindObject(info.AttackerID).
     //  (2) g_AllowPvp == 0 and a shooter that IsPlayer(): return unless there is a
     //      target and it is not a player.
@@ -757,23 +745,21 @@ public:
     void CreateLoot(unsigned int sourceObjID, int mode, FLootRecord const* records, int count);
 
     // ------------------------------------------------------------------
-    // Four members CSrvEqObj / CSrvGameObject reach through m_OwnerSystem. Names are the
-    // decomp's.
+    // Four members CSrvEqObj / CSrvGameObject reach through m_OwnerSystem.
     //
     // NotifyObjectLeft: walks m_Ships then m_Solars and calls every object's
-    // OnObjectLeftSystem(objID). Caller: CSrvGameObject::LeaveSystem.
+    // OnObjectLeftSystem(objID).
     void NotifyObjectLeft(unsigned int objID);
 
     // CollisionDamage: damages target for a collision: skipped when g_AllowPvp is clear
     // and both sides are players, and when target is null or already destroyed;
     // otherwise a DamageCause::COLLISION DamageList (inflictor = the source, its owner
-    // player) through target's DamageSubObj then ApplyDamageList. Caller:
-    // CSrvGameObject::OnCollision.
+    // player) through target's DamageSubObj then ApplyDamageList.
     void CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target);
 
     // BadlandsCollision: the object named by info.ObjectID, found in this system, is
     // destroyed (DESTROY_FUSE, killer info.BadLandsObjID) unless it is missing, already
-    // destroyed or invincible. Only caller IServerImpl::SPBadLandsObjCollision.
+    // destroyed or invincible.
     void BadlandsCollision(SPBadLandsObjCollisionInfo const& info);
 
     // CollectDockableSolars: appends to out every object of m_Solars whose CEqObj has a
@@ -782,7 +768,7 @@ public:
     // inside OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE.
     void CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigned int baseID);
 
-    // SendComm: pub::SpaceObj::SendComm's system half, and its only caller. Resolves the
+    // SendComm: pub::SpaceObj::SendComm's system half. Resolves the
     // sender's position (when it has an id), then for every valid player view either sends
     // FLPACKET_SERVER_SENDCOMM (CObserver::SendComm) or skips it, by who the view's ship
     // is, broadcast and a 10000-unit radius.
@@ -791,36 +777,31 @@ public:
                    int textCount, unsigned int permutationIDs, float duration, bool broadcast);
 
     // BroadcastFuse: BURNFUSE to every player of this system who can see info.ObjectID.
-    // Callers: CSrvEqObj::LightFuse / UnlightFuse.
     void BroadcastFuse(ServerBurnFuseInfo const& info);
 
     // ------------------------------------------------------------------
     // The IObjAffect notifiers CSrvShip / CSrvEqObj / CSrvGuided call after changing a
-    // ship's controls. Names are the decomp's; bodies in StarSystemEvents.cpp. Every one
+    // ship's controls. Bodies in StarSystemEvents.cpp. Every one
     // tells the players of this system who can see the object, and the ones with
     // sourceClient skip the player whose id equals it -- the client that asked for the
     // change.
     //
-    // SendCommonActivateEquip. Caller: CSrvEqObj::ToggleItem.
+    // SendCommonActivateEquip.
     void NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
                                bool activate, int const& sourceClient);
-    // SendCommonActivateCruise. Caller: CSrvShip::ToggleCruise.
+    // SendCommonActivateCruise.
     void NotifyCruise(unsigned int const& objID, bool engage, bool instant,
                        int const& sourceClient);
-    // SendCommonActivateThrusters. Caller: CSrvShip::ToggleThrusters.
+    // SendCommonActivateThrusters.
     void NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient);
-    // SendCommonSetTarget. Callers: CSrvShip::SetTarget, CSrvEqObj::SetGunTarget and
-    // CSrvGuided::SetTarget.
+    // SendCommonSetTarget.
     void NotifySetTarget(unsigned int const& objID, unsigned short const& subObjID,
                            IObjRW* target, unsigned short const& subTarget,
                            int const& sourceClient);
-    // The owner's PlayerData loses the items, then SendCommonJettisonCargo. Caller:
-    // CSrvShip::JettisonCargo.
+    // The owner's PlayerData loses the items, then SendCommonJettisonCargo.
     void NotifyJettison(CSrvGameObject* obj, unsigned short equipID, int count);
-    // CompleteDock: a ship has gone into a dock (base, gate, lane). Callers:
-    // CSrvEqObj::ProcessDockQueue and pub::SpaceObj::InstantDock. shipObj must be a
-    // CSrvShip: the body writes its DockedObjID and dock exit timer. The name is the
-    // decomp's.
+    // CompleteDock: a ship has gone into a dock (base, gate, lane). shipObj must be a
+    // CSrvShip: the body writes its DockedObjID and dock exit timer.
     //   DockedObjID != 0 -> return (already on its way out).
     //   Every unowned ship in m_Ships with a behavior interface gets an
     //     EVENT_OBJECT_LEFT_SYSTEM behavior event {dock id, dock type, ship id}.
@@ -835,16 +816,13 @@ public:
     void CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock);
 
     // ------------------------------------------------------------------
-    // The system-transfer trio (names are the decomp's). Callers:
-    // IServerImpl::SystemSwitchOutComplete, pub::SpaceObj::JumpIn / Relocate and
-    // InstantDock.
+    // The system-transfer trio.
     //
     // ArriveShip, with (obj, jumpObj, pos, orient):
     //   bits = jumpObj ? jumpObj->GetTypeBits() : 0.
-    //   An unowned obj (OwnerPlayer read unguarded): bits OBJ_JUMP_GATE or OBJ_JUMP_HOLE
+    //   An unowned obj: bits OBJ_JUMP_GATE or OBJ_JUMP_HOLE
     //     -> CShip::JumpIn(obj, pos, orient, 0.5f), the jump object argument being obj
-    //     itself; else OBJ_AIRLOCK_GATE -> CShip::AirlockIn(pos, orient). The CShip is not
-    //     null-tested.
+    //     itself; else OBJ_AIRLOCK_GATE -> CShip::AirlockIn(pos, orient).
     //   PayloadServerSystemSwitchIn {obj id, bits, pos, the orientation as a quaternion}.
     //   Every player view that sees obj: SendServerSystemSwitchIn.
     void ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vector const& pos, Matrix const& orient);
@@ -869,35 +847,30 @@ public:
     //     CObserver::CreateShipForPlayer(&info, obj).
     void AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vector const& pos, Matrix const& orient);
 
-    // Launch: the name is the original's, from its FDUMP "StarSystem::launch() called on
-    // a player!". `this` is not read. Only caller: pub::SpaceObj::InstantDock's launch
-    // arm, after AddShip.
-    //   An owned shipObj (OwnerPlayer read unguarded) -> that FDUMP error and return.
-    //   The dock's CEqObj (null-tested), the ship's CShip (not tested);
+    // Launch: `this` is not read.
+    //   An owned shipObj -> the FDUMP error "StarSystem::launch() called on a player!" and
+    //     return.
+    //   The dock's CEqObj (null-tested), the ship's CShip;
     //   CShip::Launch(shipObj, the CEqObj, dockPortIndex);
     //   CSrvShip::ApplyLaunchInvincibility.
     void Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dockPortIndex);
     // Controller event TRADELANE_ENTER, CShip::UseTradelane(true), the unowned ships'
-    // behaviors, SendCommonGoTradeLane. Callers: IServerImpl::GoTradelane and
-    // CSrvShip::GoTradelane.
+    // behaviors, SendCommonGoTradeLane.
     void NotifyGoTradelane(unsigned int shipID, unsigned int entranceID, unsigned int secondRingID,
                              bool midLane, float spawnOffset);
     // Controller event TRADELANE_EXIT, CShip::UseTradelane(false), the unowned ships'
-    // behaviors, SendCommonStopTradeLane. Callers: IServerImpl::StopTradelane and
-    // CSrvShip::StopTradelane.
+    // behaviors, SendCommonStopTradeLane.
     void NotifyStopTradelane(unsigned int shipID, unsigned int entranceID, unsigned int exitID);
 
     // RemoveDockingSolar: removes the first node of m_DockingSolars whose object is obj.
-    // Caller: CSrvEqObj::DestroyNotify, once per entry of its dock queue.
     void RemoveDockingSolar(CSrvGameObject* obj);
 
     // AddDockingSolar: appends obj to m_DockingSolars when its GetTypeBits() has any bit
-    // of OBJ_SOLAR_NO_WAYPOINT_MASK; otherwise nothing. Caller: the CSrvEqObj dock-queue
-    // insert, once the queue entry is linked. The name is the decomp's.
+    // of OBJ_SOLAR_NO_WAYPOINT_MASK; otherwise nothing.
     void AddDockingSolar(CSrvGameObject* obj);
 
     // ------------------------------------------------------------------
-    // RemoveSolar: only caller CSrvSolar::Destroy. The name is the decomp's.
+    // RemoveSolar:
     //   Server_LookupCacheForget(obj->GetID()).
     //   The first m_Solars node whose Data is obj is removed; none -> return false.
     //   The spatial bucket, when there is one, removes obj.
@@ -906,17 +879,13 @@ public:
 
     // ------------------------------------------------------------------
     // The CServerEquip launch/notify entry points.
-    // CreateMine: caller CSrvMineDropper::Launch, one call per ProjLaunchInfo.
+    // CreateMine: one call per ProjLaunchInfo.
     void CreateMine(ServerLaunchRecord const& rec);
-    // CreateCounterMeasure: caller CSrvCounterMeasureDropper::Launch.
     void CreateCounterMeasure(ServerLaunchRecord const& rec);
-    // CreateGuided: caller CSrvGun::LaunchGuided.
     void CreateGuided(ServerLaunchRecord const& rec);
-    // CreateBullet: caller CSrvGun::LaunchBullets.
     void CreateBullet(ServerBulletRecord const& rec);
-    // NotifyFireWeapon: caller CSrvGun::FireForward: the shooter's id, the one-element id
-    // vector, the aim point
-    // (rotated into the lock target's frame when there is one) and the client.
+    // NotifyFireWeapon: the shooter's id, the one-element id vector, the aim point (rotated
+    // into the lock target's frame when there is one) and the client.
     void NotifyFireWeapon(unsigned int const& objID, std::vector<unsigned short> const& equipIDs,
                             Vector const& target, int sourceClient);
 
@@ -925,16 +894,11 @@ public:
     // the docked half writes the PlayerData EquipDescList directly, these two write the
     // live ship object's EquipManager and then mirror the result back into the slot.
     //
-    // Their names are the original's own: the failure path's FDUMP text is
-    // "StarSys::add_cargo().  Failed to get client cargo description."
-    //
     // RemoveCargo takes three arguments: the count is separate from the second argument
     // (the equipment id).
     //
-    // The original reaches `this` through the object lookup's owning-container
-    // out-parameter; this decomp has no owner chain in its FLID registry, so pub::Player::
-    // calls these through CSrvGameObject::m_OwnerSystem, which is the same CStarSystem --
-    // see the member's own comment in SrvGameObject.h.
+    // pub::Player:: calls these through CSrvGameObject::m_OwnerSystem (see the member's
+    // own comment in SrvGameObject.h).
     // ------------------------------------------------------------------
     unsigned short AddCargo(CSrvGameObject* obj, unsigned int archID, unsigned int count,
                              float health, bool mission);
@@ -962,8 +926,7 @@ public:
     // QueueDock: appends one SystemDockEntry to m_DockQueue: Object watches object,
     // Target watches target (each null when the argument is), BaseID = *baseID,
     // Land = *land. The queue gets a copy; the local element releases its watchers on
-    // return. Callers: IServerImpl::Dock (target null, land true),
-    // pub::SpaceObj::InstantDock and CSrvEqObj::ProcessDockQueue.
+    // return.
     // ------------------------------------------------------------------
     void QueueDock(CSrvGameObject* object, CSrvGameObject* target,
                     unsigned int const* baseID, bool const* land);
@@ -971,21 +934,19 @@ public:
     // ------------------------------------------------------------------
     // Shutdown: when the system is loaded, clear Loaded, send controller event
     // SYSTEM_UNLOADED {system id} and tear the system down with Unload. Nothing when it is
-    // not loaded. Callers: ProcessDockQueue (single player only) and SysDB_Shutdown.
+    // not loaded.
     // ------------------------------------------------------------------
     void Shutdown();
 
     // ---------------------------------------------------------------------------
-    // Members retail does not export; the names are the decomp's.
+    // Members that are not exported.
     // ---------------------------------------------------------------------------
 
-    // CObserver::SendGroupChange on every view in the system's player list. Callers
-    // CPlayerGroup::AddMember / DelMember after they stamp a ship's group id.
+    // CObserver::SendGroupChange on every view in the system's player list.
     void SendGroupChange(unsigned int objID);
 
     // CObserver::SendRemoteCargoUpdate on every view in the system's player list whose
-    // player id is not obj's own CSimple::GetOwnerPlayer(). Only caller:
-    // IServerImpl::AcceptTrade, once per trading ship.
+    // player id is not obj's own CSimple::GetOwnerPlayer().
     void SendRemoteCargoUpdate(CSrvGameObject* obj);
 
     // Finds playerID's view in the system's player list and runs
@@ -1068,9 +1029,7 @@ extern CStarSystem* g_LookupCacheSystem;
 extern unsigned int g_LookupCacheHits;
 extern unsigned int g_LookupCacheMisses;
 
-// Forgets the cached object when it is the one with this id (the cached wrapper's CSimple
-// id is read with no null test on the narrowing): g_LookupCacheObject is released and
-// g_LookupCacheSystem = 0. Callers: CStarSystem::RemoveSolar and CStarSystem::RemoveShip.
-// The name is the decomp's.
+// Forgets the cached object when it is the one with this id: g_LookupCacheObject is
+// released and g_LookupCacheSystem = 0.
 void Server_LookupCacheForget(unsigned int const& objID);
 

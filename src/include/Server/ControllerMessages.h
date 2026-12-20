@@ -209,7 +209,7 @@ struct CargoJettisonedMessage
 {
     unsigned int ShipID;
     unsigned short EquipID;     // the cargo's equipment id
-    unsigned short Field_0x06;  // the original leaves it unwritten; here it is 0
+    unsigned short Field_0x06;  // always 0
     unsigned int GoodID;
     unsigned int Count;         // the amount dropped
 };

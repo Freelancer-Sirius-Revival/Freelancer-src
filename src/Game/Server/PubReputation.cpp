@@ -49,13 +49,11 @@ namespace GlobalReputation = ::Reputation;
 // Variables local to this file.
 namespace
 {
-    // The vibe ID bitmap (0x1000 bits, a std::bitset in the original) and the last
-    // allocated index.
+    // The vibe ID bitmap (0x1000 bits) and the last allocated index.
     unsigned int s_VibeBitmap[128] = {};
     unsigned int s_VibeBitmapHint = 0;
 } // namespace
 
-// Callers: PlayerData::ApplySavedCharacter (CharacterFile.cpp) and pub::Reputation below.
 // Scans from hint + 1; the wrap to 0 skips the hint test, and arriving back at the hint
 // fails whatever its bit says (the hint slot itself is never tried). Failure writes
 // 0xffffffff.
@@ -89,8 +87,7 @@ void Server_VibeID_Alloc(unsigned int* outID)
 // Helpers local to this file.
 namespace
 {
-    // Only caller pub::Reputation::Free. An id >= 0x1000 throws std::out_of_range, as in
-    // the original.
+    // An id >= 0x1000 throws std::out_of_range.
     // Retail: 0x06d45c20
     void Server_VibeID_Free(unsigned int const* id)
     {
@@ -103,20 +100,18 @@ namespace
 
 namespace pub {
 
-// Called by pub::Reputation's Alloc, SetAffiliation, SetReputation, SetAttitude and the
-// group-pair SetReputation. Both branches send FLPACKET_SERVER_SETREPUTATION with a
-// ServerSetReputationInfo (IClientArgs.h).
+// Both branches send FLPACKET_SERVER_SETREPUTATION with a ServerSetReputationInfo
+// (IClientArgs.h).
 // SP: Vibe::Get fills the record and it goes to every active player.
 // MP: only to sessionID itself (not the slot's client id), with AttitudeTowards the
 // player's vibe.
-// The original leaves a few fields as stack residue (one in SP, two in MP, which rpclocal
-// serializes); here they start at zero.
+// The record's remaining fields start at zero.
 // Retail: 0x06d5f130
 static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID)
 {
     if (SinglePlayer()) {
         ServerSetReputationInfo info;
-        info.Attitude = 0.0f;               // the original leaves it unset
+        info.Attitude = 0.0f;
         info.Affiliation = 0;
         info.Rank = 0;
         info.Relations = nullptr;
@@ -133,7 +128,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
                                     info.RelationCount, info.Relations, info.NameA,
                                     info.NameB, vibeName);
         if (vibeName != nullptr) {
-            wcscpy(info.DisplayName, vibeName);                         // unbounded, as in the original
+            wcscpy(info.DisplayName, vibeName);                         // unbounded
         } else {
             info.DisplayName[0] = L'\0';
         }
@@ -149,7 +144,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
     if (g_Players[sessionID].ClientID == 0) return;
 
     ServerSetReputationInfo info;
-    info.Affiliation = 0;                    // the original leaves it unset
+    info.Affiliation = 0;
     info.Rank = 0;
     info.Relations = nullptr;
     info.RelationCount = 0;

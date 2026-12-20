@@ -6,9 +6,7 @@
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"
 
-// Counts the objects whose type bits intersect mask. Every CStarSystem caller passes
-// 0xffffffff, so in practice it counts the nodes with any type bit. node->Data is not
-// null-tested.
+// Counts the objects whose type bits intersect mask.
 // Retail: 0x06cf5130
 unsigned int CObjectList::CountType(unsigned int mask) const
 {

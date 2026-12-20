@@ -161,9 +161,7 @@ public:
     // inflictor is checked against m_InvincibleFlag, everything else against m_Invincible.
     virtual bool IsDamageBlocked(DamageList const& damage) const;
 
-    // The CObject this wrapper reads and writes, with the original's guard: null unless
-    // m_Object is a CSimple. Non-virtual on purpose -- the original inlines the guard
-    // everywhere.
+    // The CObject this wrapper reads and writes: null unless m_Object is a CSimple.
     CObject* Cobj() const;
     CSimple* Csimple() const;
     // Cobj() narrowed to the equipment-carrying CEqObj; null when it is not one.
@@ -177,8 +175,8 @@ protected:
     std::list<unsigned int> m_MarkedByPlayers;
 
 public:
-    // The original tests markType against the literals 1 (add when absent) and 0
-    // (erase when present); any other value does nothing -- keep the int, not a bool.
+    // Tests markType against the literals 1 (add when absent) and 0 (erase when present);
+    // any other value does nothing -- keep the int, not a bool.
     void MarkForPlayer(unsigned int playerID, int markType);
 
     bool IsMarkedBy(unsigned int playerID) const;
@@ -434,8 +432,7 @@ public:
     void CreateServerEquip(unsigned short equipID);
     // The dock-bay tick over m_DockQueue, run by Update().
     void ProcessDockQueue(float dt);
-    // True when an m_DockQueue node carries this ship id. Only caller:
-    // IServerImpl::SPRequestInvincibility.
+    // True when an m_DockQueue node carries this ship id.
     bool IsShipQueued(unsigned int shipID) const;
     // True when the ship has a node in m_DockQueue whose port is a landing (no mooring point)
     // and its mount point lies inside that port's docking sphere: the state in which
@@ -444,14 +441,12 @@ public:
     // ProcessDockQueue's range test: the ship's hpmount lies inside the docking sphere of port.
     bool InDockingSphere(CSrvGameObject const* shipObj, int port) const;
     // Ceqobj() -- the null it can yield is dereferenced -- then the CEqObj's activate.
-    // Only caller: CStarSystem::ActivateObject.
     ObjActivateResult Activate(bool on, unsigned int dockIndex);
     // Appends {port, shipID} to m_DockQueue and registers this object with its system
-    // (CStarSystem::AddDockingSolar). Only caller: pub::SpaceObj::Dock.
+    // (CStarSystem::AddDockingSolar).
     void QueueDockRequest(int port, unsigned int shipID);
     // Erases the first m_DockQueue node carrying shipID whose port matches (any port when
-    // port < 0), then CStarSystem::RemoveDockingSolar; false when no node matched. Only
-    // caller: pub::SpaceObj::Dock.
+    // port < 0), then CStarSystem::RemoveDockingSolar; false when no node matched.
     bool DequeueDockRequest(int port, unsigned int shipID);
     // DamageHull's body: a positive amount takes the difficulty scale of a player's current
     // ship and, with armorReduces, is divided by the armour's HitPtsScale. DamageHull passes
@@ -480,19 +475,19 @@ private:
     unsigned char m_DeathFuseLit;
 
 public:
-    // Only caller CSrvEqObj::Destroy: the CSimple's OwnerPlayer. Defined in SrvEqObj.cpp.
+    // The CSimple's OwnerPlayer. Defined in SrvEqObj.cpp.
     unsigned int OwnerPlayer() const;
 
-    // The slot of the connected player whose CURRENT ship this is, else null. Retail inlines
-    // the test at every difficulty-scale site. Defined in SrvEqObj.cpp.
+    // The slot of the connected player whose CURRENT ship this is, else null. Defined in
+    // SrvEqObj.cpp.
     PlayerData* PlayerOfShip() const;
 
-    // The CSolar narrowing retail inlines at the loot-visit sites; null for everything that
-    // is not a solar. Defined in SrvEqObj.cpp.
+    // The CSolar narrowing; null for everything that is not a solar. Defined in
+    // SrvEqObj.cpp.
     CSolar* AsSolar() const;
 
-    // The light / unlight pass ApplyRootEntry and ApplyGroupEntry both inline in retail.
-    // Defined in SrvEqObjDamage.cpp.
+    // The light / unlight pass of ApplyRootEntry and ApplyGroupEntry. Defined in
+    // SrvEqObjDamage.cpp.
     template <typename FReadHitPtsType>
     void SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadHitPtsType readHitPts,
                      float after, unsigned short subObjID, unsigned int inflictorID);
@@ -588,8 +583,7 @@ protected:
 
 public:
     // The time of the last damage, written by CSrvEqObj::ApplyEquipEntry and read by
-    // CSrvEqObj::Update's weapons-offline repair. The original's factory never writes it;
-    // here it starts at zero.
+    // CSrvEqObj::Update's weapons-offline repair. It starts at zero.
     double LastDamageTime;
 };
 
@@ -723,8 +717,7 @@ public:
 
     // An object that belongs to a player must take its ids from that player's own
     // PlayerData::EquipIDGenerator instead; for one this FDUMPs and returns
-    // SUBOBJ_ID_NONE. Only unowned objects mint them here. CStarSystem::AddCargo is the
-    // single caller.
+    // SUBOBJ_ID_NONE. Only unowned objects mint them here.
     unsigned short AllocateEquipID();
 
     // The record SetEquipState reads: the EquipIDMaker state and a data pointer. Its only
@@ -737,20 +730,18 @@ public:
     };
 
     // A direct call of CSrvEqObj::CheckFuses (CSrvShip does not override it), then the two
-    // fields of state. Only caller: the star system's ship creation, right after
-    // EnterSystem.
+    // fields of state.
     void SetEquipState(EquipState const& state);
 
     // The one-shot invincibility grant behind the m_LaunchInvincible latch (see that
-    // member). Callers: the server after a player ship is built and the star system after
-    // the CShip launches.
+    // member).
     void ApplyLaunchInvincibility();
 
     // The zone-damage tick Update runs last on the live path.
     void TickZoneDamage(float dt);
 
     // Spreads a damage ratio over hull, equipment and arch groups; true when any of them
-    // reported destruction. Only caller: TickZoneDamage.
+    // reported destruction.
     bool ApplyDamageRatio(float ratio, DamageList& damage);
 
     // The jettison tick Update runs first on the live path. Owns m_Jettison,
@@ -760,8 +751,7 @@ public:
     // Where a jettisoned item leaves the ship: the bay hardpoints' transform and the
     // direction from bay surface to bay exterior, or the ship's own transform and its -Y
     // axis without them; the direction is scaled to a randomised
-    // g_JettisonedCargoVelocity and the ship's velocity is added. Only caller:
-    // TickJettison.
+    // g_JettisonedCargoVelocity and the ship's velocity is added.
     void ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel);
 
     void SetDockExitTimer(float value) { m_DockExitTimer = value; }
@@ -792,11 +782,9 @@ public:
     //    times immersion and dt, and m_AccumulatedDamageTime, which accumulates dt. Once m_AccumulatedDamage
     //    is non-zero and m_AccumulatedDamageTime > 1.0 the accumulated damage is divided by
     //    the total max hit points and, above 1%, applied through ApplyDamageRatio;
-    //    m_AccumulatedDamage is then zeroed. As in the original, nothing ever resets
+    //    m_AccumulatedDamage is then zeroed. Nothing ever resets
     //    m_AccumulatedDamageTime, so after the first second accumulated damage applies on
     //    every tick that pushes the ratio above 1%.
-    //
-    // Names for what the original leaves anonymous are the decomp's own.
     unsigned int DockedObjID;            // the dock object's id; 0 == the live path
 private:
     float m_DockExitTimer;                  // seconds; armed to 12.0f or 0.0f
@@ -836,9 +824,8 @@ public:
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned int const& id) override;
 
-    // The name is the decomp's. Wraps a CObject that already exists: m_Object = obj,
-    // CObject::AddRef(obj), Advise(true), return m_Object != nullptr. Only caller: the
-    // single-player walk of the star system's load.
+    // Wraps a CObject that already exists: m_Object = obj, CObject::AddRef(obj),
+    // Advise(true), return m_Object != nullptr.
     bool AttachExisting(CObject* obj);
 
     // -- CSrvSolar's overrides ---------------------------------------------------
@@ -848,9 +835,7 @@ public:
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out) override;
 
-    // CSrvSolar's own virtual function. Callers: SystemSwitchOutComplete and
-    // pub::SpaceObj::JumpIn, both on the arrival solar, both passing the arriving object
-    // first -- which this body never reads.
+    // CSrvSolar's own virtual function, called on the arrival solar. arriving is never read.
     virtual void ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient);
 
     CSolar* Csolar() const;
@@ -877,7 +862,7 @@ public:
     void ApplyDamageList(DamageList& damage) override;
 
     // Commodity decay, called only by Update. False when the last unit decayed and the
-    // loot was destroyed, true otherwise; the caller ignores it.
+    // loot was destroyed, true otherwise.
     bool UpdateDecay(float dt);
     // The archetype's ExplosionArch as an EXPLOSION-cause blast through
     // CStarSystem::Explode; Destroy(DESTROY_FUSE, ...) only.
@@ -930,8 +915,7 @@ public:
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
 
-    // The proximity phantom and, for a seeking mine, the controller registration. Only
-    // caller: the mine spawner, right after EnterSystem. The name is the decomp's.
+    // The proximity phantom and, for a seeking mine, the controller registration.
     void Arm();
 
     // CMine narrowing: null unless m_Object is a CMine.
@@ -985,8 +969,7 @@ public:
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void OnCollision(CollisionEvent const& hit) override;
 
-    // Registers the controller and builds the proximity phantom. Only caller: the missile
-    // spawner, right after EnterSystem. The name is the decomp's.
+    // Registers the controller and builds the proximity phantom.
     virtual void Arm();
 
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
@@ -1004,7 +987,7 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
     // Turn toward the target (proportional navigation on the line of sight) and keep the
-    // velocity on the nose. Only caller: Update. The name is the decomp's.
+    // velocity on the nose.
     void Seek(Vector const& targetPos, Vector const& targetVel);
 
 private:
@@ -1030,8 +1013,7 @@ public:
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
     void OnCollision(CollisionEvent const& hit) override;
 
-    // An empty two-argument function of the original's. Nothing calls it; its name and
-    // argument types are not known.
+    // An empty two-argument function that nothing calls.
     virtual void Slot1bc(unsigned int arg1, unsigned int arg2);
 
     // CBeam narrowing: null unless m_Object is a CBeam.
@@ -1057,8 +1039,7 @@ public:
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
 
     // The decoy pass: every guided missile of another owner inside the archetype's Range
-    // may be retargeted onto this countermeasure (DiversionPctg). Only caller: the
-    // countermeasure spawner, right after EnterSystem. The name is the decomp's.
+    // may be retargeted onto this countermeasure (DiversionPctg).
     void DivertMissiles();
 
     // CCounterMeasure narrowing: null unless m_Object is a CCounterMeasure.
@@ -1106,7 +1087,7 @@ public:
     // m_RechargeTimer and m_RechargeTime start at 1.0f, m_Explosion at null. The other
     // members start at zero. Arm sets the offset and Added records the direction.
     CSrvMedMine();
-    // PhySys::DestroyPhantom(m_Phantom) -- no null test -- then m_Phantom = nullptr.
+    // PhySys::DestroyPhantom(m_Phantom), then m_Phantom = nullptr.
     virtual ~CSrvMedMine();
 
     bool Create(Archetype::CRootArchetype* arch) override;
@@ -1116,16 +1097,14 @@ public:
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
 
-    // An empty two-argument function of the original's, like CSrvBullet's. Nothing calls
-    // it; its name and argument types are not known.
+    // An empty two-argument function that nothing calls, like CSrvBullet's.
     virtual void Slot1bc(unsigned int arg1, unsigned int arg2);
 
     // PhySys::CObjectCB: a ship entered or left the phantom.
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
 
-    // (radius, system id). Only caller SrvAsteroidCube::ApplyMarker, right after the
-    // factory.
+    // (radius, system id).
     void Arm(float detectRadius, unsigned int systemID);
 
 private:
@@ -1141,7 +1120,7 @@ private:
 } // namespace SrvAsteroid
 
 // ---------------------------------------------------------------------------
-// The dock-exited ship list, a file-static std::list<Ship*> in the original's ship.cpp.
+// The dock-exited ship list.
 // CSrvShip::Update queues a ship when its dock exit completes (ShipQueueDockExited) and
 // ~CSrvShip removes every node of it (ShipForgetDockExited). Drained by
 // Server_UpdateSpace: controller event SHIP_LEFT_SYSTEM {ship id, DockedObjID, system id} per ship,
@@ -1165,24 +1144,23 @@ extern std::list<InTransitObject> g_InTransitObjects;
 
 // The first entry holding obj is taken out -- its Parms copied to outParms, the node
 // freed -- and the lookup cache's watcher is cleared when it watches obj. False when obj
-// is not in the list. Callers: the system transfer.
+// is not in the list.
 bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms);
 
 // As above without the copy, then controller message OBJECT_DESTROYED
 // (ObjectDestroyedMessage, only ObjID set) and the wrapper is deleted. False when obj is
-// not in the list. Only caller: pub::SpaceObj::Destroy.
+// not in the list.
 bool Server_DestroyInTransit(CSrvGameObject* obj);
 
-// push_back {parms, obj}. Only caller: the system transfer.
+// push_back {parms, obj}.
 void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms);
 
 // The pub::Phantom event pump -- controller events 0x2d / 0x2e for every id a phantom saw
-// enter / leave since the last tick. Only caller: Server_UpdateSpace. Defined in
-// PubPhantom.cpp next to the phantom record.
+// enter / leave since the last tick. Defined in PubPhantom.cpp next to the phantom record.
 void Server_PumpPhantomEvents();
 
 // ---------------------------------------------------------------------------
-// The object lookup by id. Server-internal: the original Server.dll exports neither.
+// The object lookup by id. Server-internal: Server.dll exports neither.
 // ---------------------------------------------------------------------------
 // The one-entry cache (g_LookupCacheObject / g_LookupCacheSystem, StarSystem.h), then the
 // cached system's FindObject, then g_InTransitObjects, then every other system in
@@ -1194,9 +1172,9 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
 // wrote it -- when the object's IsDestroyed() answers true.
 bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem*& outSys);
 
-// Server_FindObject for the callers that only keep the object: the original passes a
-// dummy for outSys at those sites. A false return always leaves outObj null,
-// so the object pointer carries the whole answer. Defined in src/Game/Server/Space/ObjectLookup.cpp.
+// Server_FindObject for the callers that only keep the object. A false return always leaves
+// outObj null, so the object pointer carries the whole answer. Defined in
+// src/Game/Server/Space/ObjectLookup.cpp.
 CSrvGameObject* Server_LookupGameObject(unsigned int objID);
 
 // The lookup above, then null when the object's IsDestroyed() answers true. Defined in
@@ -1204,10 +1182,9 @@ CSrvGameObject* Server_LookupGameObject(unsigned int objID);
 CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
 
 // ---------------------------------------------------------------------------
-// The launch placement for a player leaving a base (ObjectLookup.cpp). Only caller
-// IServerImpl::PlayerLaunch; the original name is not known. outObjID gets the object the
-// ship launches from (0 when none), outKind the LaunchPos index (-1 when the ship is not
-// launched from an object), outPos / outOrient the launch transform. Clears
+// The launch placement for a player leaving a base (ObjectLookup.cpp). outObjID gets the
+// object the ship launches from (0 when none), outKind the LaunchPos index (-1 when the ship
+// is not launched from an object), outPos / outOrient the launch transform. Clears
 // g_Players[playerID].ExitedBaseID when the player was in a base. Defined in
 // src/Game/Server/Space/ObjectLookup.cpp.
 // ---------------------------------------------------------------------------

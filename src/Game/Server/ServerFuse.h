@@ -76,7 +76,7 @@ private:
 // Every action subclass below except CDestroyRootAction adds a virtual CopyArchProperties
 // overload that copies the archetype part of another instance of the same class
 // (CFuseAction::CopyArchProperties + the subclass fields); Clone calls it on the fresh
-// object. Its original name is not known.
+// object.
 
 // ---------------------------------------------------------------------------
 // CIgniteFuseAction: [ignite_fuse], lights another fuse on the owner.

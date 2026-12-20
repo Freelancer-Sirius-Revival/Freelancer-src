@@ -21,7 +21,7 @@
 #define SERVER_ISERVERIMPL_API __declspec(dllimport)
 #endif
 
-// C4275: IServer / IChatServer are not exported themselves -- as in retail, which exports no
+// C4275: IServer / IChatServer are not exported themselves; Server.dll exports no
 // IServer / IChatServer symbol.
 #pragma warning(push)
 #pragma warning(disable : 4275)
@@ -137,7 +137,7 @@ public:
     void GetServerStats(ServerStats& outStats);
 
     // The copy members are user-declared so the compiler does not also generate and export
-    // move members the original does not have.
+    // move members.
     IServerImpl() : Field_0x8(0) {}
     IServerImpl(const IServerImpl& other)
         : IServer(other), IChatServer(other), Field_0x8(other.Field_0x8) {}

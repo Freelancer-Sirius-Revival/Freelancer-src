@@ -250,7 +250,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     record.CanAITractor = 1;
     record.Mission = 0;
 
-    // outID is written before the record is filled. No null test on the id maker.
+    // outID is written before the record is filled.
     unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
     record.ID = lootID;
@@ -569,16 +569,15 @@ SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass) {
 
 // Live lookup. The centre of mass is CObject::GetCenterOfMass, not the IObjInspect one. outCenter
 // is written only on success; the PUB_RESULT_INVALID_ARGUMENT and PUB_RESULT_NOT_FOUND returns
-// leave the caller's value as it is, as in the original.
+// leave the caller's value as it is.
 // Retail: 0x06cf9040
 SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& outCenter) {
 
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return PUB_RESULT_NOT_FOUND;
-    // The original calls through the CObject even when the class check zeroed it (a null
-    // dereference); here PUB_RESULT_NOT_FOUND is returned instead, without writing outCenter
-    // (docs/retail_bugs_fixed.md, GA-204).
+    // An object that is no CObject returns PUB_RESULT_NOT_FOUND without writing outCenter
+    // (docs/retail_bugs_fixed.md, GA-204). The original calls through the zeroed CObject.
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return PUB_RESULT_NOT_FOUND;
     outCenter = cobj->GetCenterOfMass();
@@ -599,9 +598,8 @@ SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& im
     return 0;
 }
 
-// Live lookup. Ships only; CShip::GetTarget, then the target's GetID. The original calls
-// CShip::GetTarget on the zeroed narrowing for a non-ship (a null dereference); here -1 is
-// returned instead.
+// Live lookup. Ships only; CShip::GetTarget, then the target's GetID. A non-ship returns -1.
+// The original calls CShip::GetTarget on the zeroed narrowing there.
 // Retail: 0x06cf9120
 SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& outTargetID) {
     outTargetID = 0;
@@ -689,8 +687,8 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
 }
 
 // No id guard: a failed lookup returns PUB_RESULT_NOT_FOUND. JettisonCargo; 0 on success, -3 when
-// it reports OBJ_RESULT_NOT_FOUND. The plain lookup, as in the original: an object destroyed
-// earlier in the same update is still found.
+// it reports OBJ_RESULT_NOT_FOUND. The plain lookup: an object destroyed earlier in the same
+// update is still found.
 // Retail: 0x06cf9390
 SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
                                           const unsigned short& equipID, const int& quantity) {
@@ -701,7 +699,7 @@ SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
 }
 
 // SpaceObj::Dock calls SpaceObj::ActivateEquipment, which is defined further down this
-// file; forward-declare it so the call order matches the original.
+// file.
 SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo);
 
 // EQINFO_TYPE_CRUISE = ToggleCruise, EQINFO_TYPE_SCAN_CARGO = ScanCargo,
@@ -788,8 +786,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
     return 0;
 }
 
-// HoldSize minus GetCargoHoldRemaining, unrounded, then truncated. The CShip narrowing is
-// not null-tested before its archetype is read, as in the original.
+// HoldSize minus GetCargoHoldRemaining, unrounded, then truncated.
 // Retail: 0x06cf96d0
 SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsigned int& outOccupied) {
     outOccupied = 0;
@@ -867,9 +864,9 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned i
     return 0;
 }
 
-// A zero id returns PUB_RESULT_NOT_FOUND, not PUB_RESULT_INVALID_ARGUMENT. The archetype is not
-// null-tested. One size test covers the original's null-begin and index tests on the docking-sphere
-// vector. Name is the sphere's hardpoint string, Type its type.
+// A zero id returns PUB_RESULT_NOT_FOUND, not PUB_RESULT_INVALID_ARGUMENT. One size test
+// guards the index into the docking-sphere vector. Name is the sphere's hardpoint string, Type
+// its type.
 // Retail: 0x06cf9900
 SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, TerminalInfo& outInfo) {
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_NOT_FOUND;
@@ -925,8 +922,7 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int&
     return 0;
 }
 
-// Deactivating an object whose type has OBJ_AIRLOCK_GATE set is a no-op returning 0. The
-// owner system is used without a null test.
+// Deactivating an object whose type has OBJ_AIRLOCK_GATE set is a no-op returning 0.
 // Retail: 0x06cf9ac0
 SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param) {
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1050,7 +1046,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                 double const dx = (double)outPos.x - other.x;
                 double const dy = (double)outPos.y - other.y;
                 double const dz = (double)outPos.z - other.z;
-                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx); // the original's sum order
+                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx); // summed z, y, x
                 double const gap = (dist - (double)otherRadius)
                                    - (double)clearance;
                 if (gap <= 0.0) {
@@ -1244,8 +1240,8 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
 // skips the request answer. For a CShip, every follower watcher with a behaviour manager
 // gets EVENT_DOCK_REQUEST while the target resolves. A host that is no CSrvEqObj (loot,
 // a munition, an asteroid) has no dock queue: the request is refused with -3.
-// DequeueDockRequest's bool is ignored. The original writes only EQInfo's Type and the
-// EquipID byte; here the rest is zero.
+// DequeueDockRequest's bool is ignored. EQInfo's fields other than Type and EquipID are
+// zero.
 // Retail: 0x06cfa6e0
 SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
                              int dockPort, DockHostResponse dockHostResponse) {
@@ -1262,7 +1258,6 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
         EQInfo dockEquip;
         memset(&dockEquip, 0, sizeof(dockEquip));
         dockEquip.Type = EQINFO_TYPE_DOCKING_LIGHTS;
-        // A byte in the original.
         dockEquip.EquipID = (dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY) ? 1 : 0;
         ActivateEquipment(shipID, &dockEquip);                          // result ignored
 
@@ -1364,7 +1359,6 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
     return -2;
 }
 
-// The CSrvShip cast is not tested.
 // Retail: 0x06cfa9f0
 SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype responseType) {
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1485,5 +1479,4 @@ OWNERLIST_CARGODESC_EXPORTS
 
 // CMD5Hash, IClient, IServerImpl, CDeadReckonedVector, pub::AI::CContentCallback: their
 // Server.dll exports come from the declarations themselves (MD5HASH_API, RPC_ICLIENT_API,
-// SERVER_API, SHARED_INLINE_API), the way the original's headers produced them. No linker
-// /EXPORT aliases.
+// SERVER_API, SHARED_INLINE_API). No linker /EXPORT aliases.

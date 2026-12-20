@@ -47,7 +47,6 @@ CSrvMine::CSrvMine()
 // Retail: 0x06cf3440
 CSrvMine::~CSrvMine()
 {
-    // No null test on the phantom.
     PhySys::DestroyPhantom(m_Phantom);
     m_Phantom = nullptr;
 }
@@ -100,7 +99,7 @@ bool CSrvMine::Find(unsigned int const& id)
 void CSrvMine::Arm()
 {
     // A seeking mine (SeekDist > 0) registers its controller and uses SeekDist as the
-    // phantom radius. As in the original, a non-seeking mine with DetonationDist > 0 also
+    // phantom radius. A non-seeking mine with DetonationDist > 0 also
     // takes SeekDist as the radius.
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
@@ -368,7 +367,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     double const k = ((double)delta + (double)speed) * dragDt +
                      (double)delta;
 
-    // Written straight into the physics core's linear velocity, no null tests.
+    // Written straight into the physics core's linear velocity.
     IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->BodyPtr);
     Vector& coreSpeed = body->core->Speed;
     coreSpeed.x = (float)((double)dir.x * k + (double)coreSpeed.x);

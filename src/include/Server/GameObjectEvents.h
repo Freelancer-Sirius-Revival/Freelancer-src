@@ -143,8 +143,8 @@ struct ObjectDamagedMessage
 
 // EQUIP_DROP_LOOT (0x13): "this equipment is about to be dropped as loot". Built
 // by CSrvEqObj::DestroyEquip and DestroyCargo for SubObjFate::LOOT only: the four
-// ids, then the CEquip's GetEquipDesc into Desc. After the dispatch the original
-// copies Desc back out and loots that copy, so a handler may rewrite it.
+// ids, then the CEquip's GetEquipDesc into Desc. After the dispatch Desc is copied
+// back out and that copy is looted, so a handler may rewrite it.
 struct EquipDropLootMessage
 {
     unsigned int SystemID;

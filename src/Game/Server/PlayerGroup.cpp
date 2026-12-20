@@ -15,7 +15,7 @@
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
-#include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members, as the original does
+#include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members
 #include "ServerInternal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -100,8 +100,7 @@ CPlayerGroup* CPlayerGroup::FromGroupID(unsigned int groupID) {
 // GroupMissionSetBy); a joiner without a mission, or joining a group with one, takes the
 // group's, otherwise the joiner's mission goes to every member. Then the member is added,
 // the group id sent and stamped on the joiner's CShip, and the system told
-// (CStarSystem::SendGroupChange). No IsFull test (the callers do it) and no interface null
-// tests.
+// (CStarSystem::SendGroupChange). There is no IsFull test: the group must not be full.
 // Retail: 0x06d5b610
 bool CPlayerGroup::AddMember(unsigned int playerID) {
     PlayerData& joiner = g_Players[playerID];                                 // raw, no guard
@@ -175,7 +174,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
 // The controller event goes out BEFORE the erase; the remaining members get
 // BaseGroupMessage::MEMBER_LEFT, the leaver MEMBER_REMOVED_FROM_GROUP; the leaver's mission
 // is cleared and an empty objectives record sent; then the group id is cleared and
-// unstamped from the leaver's CShip as in AddMember. No interface null tests.
+// unstamped from the leaver's CShip as in AddMember.
 // Retail: 0x06d5b920
 bool CPlayerGroup::DelMember(unsigned int playerID) {
     std::set<unsigned int>::iterator found = m_Members.find(playerID);
@@ -285,8 +284,7 @@ void CPlayerGroup::HandleClientLogout(unsigned int playerID) {
     }
 }
 
-// The 8-byte control block to each member on the group-control channel. No null test on
-// the IChatClient.
+// The 8-byte control block to each member on the group-control channel.
 // Retail: 0x06d5bdc0
 void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
@@ -316,8 +314,7 @@ void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...) {
     }
 }
 
-// msgType is the BYTE SIZE and msgData the encoded RDL buffer (the one caller is
-// SubmitChat's group branch). No null check on the IChatClient.
+// msgType is the BYTE SIZE and msgData the encoded RDL buffer.
 // Retail: 0x06d5bf20
 void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
@@ -327,8 +324,8 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData) {
     }
 }
 
-// FLPACKET_SERVER_SETMISSIONOBJECTIVES per member; no IClient null test. MissionObjectives
-// is the ServerSetMissionObjectivesInfo record (IClientArgs.h).
+// FLPACKET_SERVER_SETMISSIONOBJECTIVES per member. MissionObjectives is the
+// ServerSetMissionObjectivesInfo record (IClientArgs.h).
 // Retail: 0x06d5bfd0
 void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
@@ -388,8 +385,7 @@ unsigned int CPlayerGroup::GetMissionSetBy() {
     return 0;
 }
 
-// Every member's mission, then SendServerMiscObjUpdateMission. Raw g_Players index, no
-// interface null test.
+// Every member's mission, then SendServerMiscObjUpdateMission. Raw g_Players index.
 // Retail: 0x06d5c430
 void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();

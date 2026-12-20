@@ -56,7 +56,6 @@ CSrvGuided::~CSrvGuided()
     // A virtual DestroyNotify call from the destructor reaches the CSrvGameObject version.
     CSrvGameObject::DestroyNotify();
 
-    // No null test on the phantom.
     PhySys::DestroyPhantom(m_Phantom);
     m_Phantom = nullptr;
 }
@@ -131,7 +130,7 @@ void CSrvGuided::Arm()
 
     parms.SystemID = systemID;
 
-    // The group name is passed as the format string, as in the original.
+    // The group name is passed as the format string.
     std::sprintf(parms.Name, PhySys::GetCollisionGroup(m_Object));
 
     // The CObjectCB base is the listener.
@@ -184,8 +183,7 @@ bool CSrvGuided::Update(float dt)
         return !IsDestroyed();
 
     // Aim point: a sub-targeted CEqObj gives its sub-object's centre of mass; otherwise, or
-    // when that fails, the target's centre of mass. The original leaves the position unset
-    // if the re-read finds no target (ruled out above); here it starts at zero.
+    // when that fails, the target's centre of mass. The position starts at zero.
     Vector targetPos = {0.0f, 0.0f, 0.0f};
     IObjRW* const posTarget = Cguided()->GetTarget();
     if (posTarget != nullptr)
@@ -248,7 +246,7 @@ bool CSrvGuided::Update(float dt)
 }
 
 // Turns the missile toward the target and puts its speed back on the nose. Every
-// intermediate vector is rounded to float, as the original stores each one.
+// intermediate vector is rounded to float.
 // Retail: 0x06cf45a0
 void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
 {
@@ -265,7 +263,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     relVel.z = (float)((double)targetVel.z - (double)myVel.z);
 
     // Turn only while the target closes in (strictly negative; unordered does not turn).
-    // The summation order (z, y, then x) is as in the original.
+    // The summation order is z, y, then x.
     double const closing =
         ((double)relVel.z * (double)relPos.z +
          (double)relVel.y * (double)relPos.y) +
@@ -373,7 +371,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
          (double)velocity.y * (double)velocity.y) +
         (double)velocity.x * (double)velocity.x);
 
-    // The transform is fetched again, as in the original.
+    // The transform is fetched again.
     Transform const& xform2 = GetTransform();
     Vector forward = {-xform2.rotation.e[0][2], -xform2.rotation.e[1][2], -xform2.rotation.e[2][2]};
 
@@ -474,7 +472,6 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
     if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
-    // The original leaves the hit position unset; here it is zero.
     SPMunitionCollisionInfo info = {};
     info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
     info.AttackerID = cg->GetOwner();
@@ -526,7 +523,7 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     if (!(burnEnd >= (double)cg->GetSeekerElapsed()))
         return;
 
-    // The motor is read again through a new narrowing, as in the original.
+    // The motor is read again through a new narrowing.
     Archetype::MotorData const* const motor2 = Cguided()->GetMotorArch();
     Transform const& xform = GetTransform();
     Vector axis;
@@ -674,8 +671,6 @@ void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
 // Retail: 0x06cf4e40
 void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {
-    // The narrowing for the owner is not null-tested. The original leaves the hit position
-    // unset; here it is zero.
     CBeam* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
     info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;

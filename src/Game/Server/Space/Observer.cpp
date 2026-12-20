@@ -42,14 +42,12 @@ namespace
     // ===========================================================================
     double const BANDWIDTH_CEILING = 0.9;
 
-    // g_ClientInterface is called through without a null test.
     bool HasBandwidth(unsigned int playerID)
     {
         return g_ClientInterface->GetLinkSaturation(playerID) < BANDWIDTH_CEILING;
     }
 } // namespace
 
-// Members in the original's order.
 // Retail: 0x06cf51e0
 CObserver::CObserver(unsigned int inPlayerID)
     : m_Tracked()
@@ -61,8 +59,7 @@ CObserver::CObserver(unsigned int inPlayerID)
     m_Position = {0.0f, 0.0f, 0.0f};
 }
 
-// Callers: the player list's push_back (CStarSystem::AddPlayer) and CStarSystem's copy
-// constructor. The record pointers are copied: the RECORD is shared, not duplicated.
+// The record pointers are copied: the RECORD is shared, not duplicated.
 // Retail: 0x06d0f6d0
 CObserver::CObserver(CObserver const& source)
     : m_Tracked(source.m_Tracked)
@@ -105,8 +102,6 @@ namespace
     // ---------------------------------------------------------------------------
     void SendShipTargets(unsigned int playerID, CShip* ship)
     {
-        // No null test on the ship; the only caller passes an already narrowed, non-null one.
-
         // The sub-target is read even when the target is null.
         IObjRW* const target = ship->GetTarget();
         unsigned short const subTarget = ship->GetSubTarget();
@@ -137,8 +132,6 @@ namespace
                 continue;
 
             SetTargetInfo msg;
-            // The original reads the id from the CREATESHIP record, which holds the same
-            // ship id.
             msg.ObjectID = ship->GetID();
             msg.SubObjID = gun->GetID();
             msg.Pad_0x06 = 0;
@@ -384,7 +377,7 @@ void CObserver::Update(double dt)
         if (!HasBandwidth(playerID))
             return;
 
-        // Even an unrecognised object leaves the creation queue in the original.
+        // Even an unrecognised object leaves the creation queue.
         SendObjectCreation(playerID, obj);
         record->CreatedOnClient = true;
         created.push_back(record);
@@ -409,8 +402,8 @@ void CObserver::Update(double dt)
         RetryPendingDamage(playerID);
 }
 
-// Only caller CStarSystem::SPObjUpdate. The update goes to the client only once the object
-// was created there, but the simulation is always fed.
+// The update goes to the client only once the object was created there, but the simulation
+// is always fed.
 // Retail: 0x06cf65b0
 void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
 {
@@ -484,8 +477,7 @@ void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj
     g_ClientInterface->SendServerCreateSolar(m_PlayerID, *info);
 }
 
-// The ship's equipment list, only for a tracked object already created on the client. NO
-// null test on the CShip narrowing, as in the original.
+// The ship's equipment list, only for a tracked object already created on the client.
 // Retail: 0x06cf6730
 void CObserver::SendRemoteCargoUpdate(CSrvGameObject* obj)
 {
@@ -513,13 +505,10 @@ namespace
     unsigned int const SOLAR_TYPE_BITS = OBJ_SOLAR_NO_WAYPOINT_MASK;
 } // namespace
 
-// The bool says whether the record was found and dropped, which the callers ignore; the
-// original returns nothing.
+// The bool says whether the record was found and dropped.
 // Retail: 0x06cf6820
 bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
-    // No null test on obj.
-
     // Built BEFORE the search and reused on every exit.
     ServerDestroyObjectInfo wire;
     wire.ObjectID = obj->GetID();
@@ -529,7 +518,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 
     if (node == m_Tracked.end()) {
         // Not tracked. The client is still told when the object belonged to this very
-        // player (OwnerPlayer read through the narrowing with no null test)...
+        // player...
         unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
         if (ownerPlayer == m_PlayerID) {
             g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
@@ -544,8 +533,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
         return false;
     }
 
-    // Tracked: notify only when the client was ever told the object exists. The record is
-    // read with no null test here; the only null test is the one before the free below.
+    // Tracked: notify only when the client was ever told the object exists.
     SystemTrackedObject* const record = *node;
     if (record->CreatedOnClient) {
         g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
@@ -605,8 +593,8 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
 }
 
 // Outside single player both sender and receiver must be visible (SinglePlayer() is called
-// twice). The original sets only the low byte of the own-ship flag and the marshaller
-// reads only that byte, so a bool is passed here.
+// twice). The marshaller reads only the low byte of the own-ship flag, so a bool is passed
+// here.
 // Retail: 0x06cf6ac0
 void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
                          Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
@@ -641,7 +629,6 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
 // Retail: 0x06cf6bc0
 void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj)
 {
-    // No null test on obj.
     if (m_ShipGone != 0)
         return;
 
@@ -667,8 +654,7 @@ void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload
 }
 
 // CREATELOOT. The only notifier that tracks MORE THAN ONE object per call:
-// it walks [first, last) and sends one packet afterwards. No null tests on the elements or
-// the payload.
+// it walks [first, last) and sends one packet afterwards.
 // Retail: 0x06cf6c50
 void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameObject* const* first,
                                       CSrvGameObject* const* last)
@@ -681,15 +667,14 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
         CSrvGameObject* const obj = *it;
 
         // The whole call is ABANDONED on the first dead entry (not a `continue`), and at
-        // ERROR level, unlike the other three, as in the original.
+        // ERROR level, unlike the other three.
         if (obj->IsDestroyed()) {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Loot(%d) 'dead' before creation packet sent.",
                   __FILE__, __LINE__, obj->GetID());
             return;
         }
 
-        // Stored INSIDE the loop, so the last element wins, as in the original; do not
-        // hoist it.
+        // Stored INSIDE the loop, so the last element wins. Do not hoist it.
         payload->MarkedBy = obj->IsMarkedBy(m_PlayerID) ? 1u : 0u;
 
         AddTrackedObject(obj);
@@ -708,8 +693,6 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
 void CObserver::CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSrvGameObject* const* first,
                                         CSrvGameObject* const* last)
 {
-    // No null test on the element or the record; the null-first and empty-range exits are
-    // as in the original.
     if (m_ShipGone != 0)
         return;
 
@@ -759,8 +742,7 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
         m_PlayerID, *payload);
 }
 
-// EXPLODEASTEROIDMINE; only caller CStarSystem::SendMineExplosion.
-// Neither the IClient pointer nor the record is tested.
+// EXPLODEASTEROIDMINE.
 // Retail: 0x06cf6df0
 void CObserver::SendMineExplosion(MineExplosion* rec)
 {
@@ -778,8 +760,7 @@ void CObserver::SendMineExplosion(MineExplosion* rec)
 // Retail: 0x06cf6e60
 void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const* destination)
 {
-    // No null test on objID or destination, nor on the records or their objects. The
-    // first hit ends the walk.
+    // The first hit ends the walk.
     bool wasCreatedOnClient = false;
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
          node != m_Tracked.end(); ++node) {
@@ -845,8 +826,7 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* do
 }
 
 // Tells this view's client the group id CPlayerGroup::AddMember / DelMember just stamped
-// on a visible ship. Server_LookupGameObject's null covers both of the original's lookup
-// early-outs.
+// on a visible ship.
 // Retail: 0x06cf70c0
 void CObserver::SendGroupChange(unsigned int objID)
 {
@@ -954,7 +934,6 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 
     Vector const& objPos = obj->GetPosition();
 
-    // x87: the original keeps the squared distance unrounded across the group test.
     float const dx = objPos.x - m_Position.x;
     float const dy = objPos.y - m_Position.y;
     float const dz = objPos.z - m_Position.z;
@@ -975,8 +954,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
     return distSq <= s_ViewRadiusSqStranger;
 }
 
-// Server_LookupGameObject's null on a miss is exactly what the original's miss path hands
-// on.
+// A miss hands Server_LookupGameObject's null to IsObjectVisible.
 // Retail: 0x06cf7370
 bool CObserver::IsObjectIDVisible(unsigned int objID)
 {
@@ -1028,7 +1006,6 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
     return ShouldBeVisible(obj);
 }
 
-// Only caller IServerImpl::SubmitChat's local chat.
 // Retail: 0x06cf7440
 void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
 {
@@ -1036,7 +1013,6 @@ void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
         CSrvGameObject* const obj = record->Object;
         if (obj == nullptr)
             continue;
-        // OwnerPlayer read with NO null check on the CSimple narrowing, as in the original.
         unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
         if (owner == 0)
             continue;

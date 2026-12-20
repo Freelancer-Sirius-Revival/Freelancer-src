@@ -29,7 +29,7 @@ bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_LOOT);
 
-    // The CLoot narrowing is applied only to the Open call, with no null test.
+    // The CLoot narrowing is applied only to the Open call.
     CObject* narrowed = m_Object;
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_LOOT))
     {
@@ -44,7 +44,6 @@ bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
     // IEngineInstance::InitializeInstance.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    // No null test on the engine.
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     return GetIndex() != -1;
@@ -59,8 +58,6 @@ CSrvLoot::CSrvLoot()
     , m_UnseenLife(0.0f)
     , m_DecayAccum(0.0f)
 {
-    // The original has no constructor of its own: the loot spawner runs
-    // CSrvGameObject's and zeroes the three timers inline.
 }
 
 // Retail: 0x06d02cb0
@@ -166,8 +163,7 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
 // Retail: 0x06cf2750
 void CSrvLoot::ApplyDamageList(DamageList& damage)
 {
-    // Re-entry is reported, not refused. Retail evaluates the cause string, then the
-    // archetype nickname, then the id.
+    // Re-entry is reported, not refused.
     if (IsInDamageCallback())
     {
         char const* const causeName = DamageList::DmgCauseToString(damage.Cause);

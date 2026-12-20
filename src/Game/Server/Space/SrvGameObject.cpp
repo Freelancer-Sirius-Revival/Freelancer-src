@@ -42,7 +42,7 @@ CSrvGameObject::CSrvGameObject()
     m_PendingDamage.Cause = DamageCause::PENDING;
 }
 
-// Advise(false), then CObject::Release on m_Object with no null test. The reference
+// Advise(false), then CObject::Release on m_Object. The reference
 // released is the one the wrapper took when bound: CObject::Alloc returns a count of 1 and
 // CObject::Find adds one, so Create() and Find() both leave the wrapper owning exactly one
 // reference that only this destructor gives back.
@@ -57,7 +57,6 @@ CSrvGameObject::~CSrvGameObject()
 // Retail: 0x06cee630
 bool CSrvGameObject::Destroy(int kind, unsigned int objID)
 {
-    // No null test on the guarded CSimple in retail.
     Csimple()->SetHitPts(0.0f);
 
     // Only kind is passed on; objID is unused. m_OwnerSystem is not null-tested.
@@ -74,15 +73,14 @@ void CSrvGameObject::DestroyNotify()
 {
     m_Destroyed = 1;
 
-    // In single player an object owned by a player stays connected. The guarded
-    // CSimple is read without a null test.
+    // In single player an object owned by a player stays connected.
     if (SinglePlayer())
     {
         if (Csimple()->GetOwnerPlayer() != 0)
             return;
     }
 
-    // CSimple::Disconnect with m_OwnerSystem as the IObjDB; no null test on either.
+    // CSimple::Disconnect with m_OwnerSystem as the IObjDB.
     Csimple()->Disconnect(m_OwnerSystem);
 }
 
@@ -108,7 +106,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
         m_Object->RemakePhysical(*parms, 0.0f);
 
     // Outside single player a player-owned object is put under remote
-    // correction. The owner test reads the guarded CSimple without a null test.
+    // correction.
     if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
     {
         Quaternion orientation;
@@ -121,8 +119,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
         PhySys::RCBegin(simple, m_Object->GetPosition(), velocity, orientation, angularVelocity);
     }
 
-    // Connect(sys) unless a player's object in single player. As in the original, a
-    // null guarded CSimple is called through; there is no extra test.
+    // Connect(sys) unless a player's object in single player.
     if (SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
         return;
     Csimple()->Connect(sys);
@@ -160,7 +157,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         PhySys::GetDamping(raw, outParms->LinearDamping,
                            outParms->AngularDamping);
         // Unbounded byte copy of the collision group name into Name, terminator
-        // included (an inlined strcpy in the original).
+        // included.
         char const* src = PhySys::GetCollisionGroup(raw);
         char* dst = outParms->Name;
         char ch;
@@ -216,8 +213,7 @@ bool CSrvGameObject::Update(float dt)
 // Retail: 0x06cee9f0
 void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
-    // Nothing for an id-less partner or a player-owned partner (its CSimple
-    // read without a null test).
+    // Nothing for an id-less partner or a player-owned partner.
     if (hit.Other->GetID() == 0)
         return;
     if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
@@ -276,8 +272,7 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     Vector center;
     float const objRadius = m_Object->GetPhysicalRadiusR(center);
 
-    // The differences and the result never leave the x87 stack, so they are
-    // doubles here; retail's summation order is kept.
+    // The differences and the result are doubles. The summation order is z, x, y.
     double const dx = (double)blast.Position.x - center.x;
     double const dy = (double)blast.Position.y - center.y;
     double const dz = (double)blast.Position.z - center.z;
@@ -324,7 +319,7 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     }
     else if (amount < 0.0f)
     {
-        // As in the original, a negative amount zeroes the hull.
+        // A negative amount zeroes the hull.
         newHitPts = 0.0f;
     }
 
@@ -447,7 +442,7 @@ bool CSrvGameObject::IsInDamageCallback() const
 
 // The flush SetInDamageCallback and SetRelativeHealth share: a fresh DamageList gets a
 // copy of m_PendingDamage's entries and scalar fields; m_PendingDamage's entries are
-// erased (Count back to 0), and the copy goes through ApplyDamageList. As in the original,
+// erased (Count back to 0), and the copy goes through ApplyDamageList.
 // m_PendingDamage.Destroyed is never reset, so every later flush carries the destroy again.
 void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 {
@@ -522,8 +517,7 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
         m_Invincibilities.push_back(cmd);
 }
 
-// The original inlines this guard at every call site: m_Object, or null unless it is a
-// CSimple.
+// m_Object, or null unless it is a CSimple.
 CObject* CSrvGameObject::Cobj() const
 {
     CObject* obj = m_Object;
@@ -537,7 +531,6 @@ CObject* CSrvGameObject::Cobj() const
 // Retail: 0x06cef1c0
 unsigned int CSrvGameObject::GetTypeBits() const
 {
-    // Retail reads through the guarded pointer with no null test or default.
     return Csimple()->GetType();
 }
 
@@ -651,8 +644,7 @@ int CSrvGameObject::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // CSrvShip's create sequence. Only CSrvShip uses it: CSrvSolar::Create opens before it
 // advises and CSrvLoot::Create has a different order and return value, so those two spell
-// their own sequence out. No null checks: arch and m_Object are dereferenced
-// unconditionally.
+// their own sequence out.
 bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(objectClass);
@@ -709,8 +701,8 @@ void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
     while (it != m_MarkedByPlayers.end() && *it != playerID)
         ++it;
 
-    // The original compares against the literals 1 and 0; any other markType does
-    // nothing. Do not turn this into a bool.
+    // Compares against the literals 1 and 0; any other markType does nothing. Do not turn
+    // this into a bool.
     if (markType == 1) {
         if (it == m_MarkedByPlayers.end())
             m_MarkedByPlayers.push_back(playerID);

@@ -15,7 +15,7 @@
 // pub::SpaceObj info structures — input to Create / CreateSolar / CreateLoot
 // ===========================================================================
 
-// DestroyType: a global enum in the original, not pub::SpaceObj's.
+// DestroyType: a global enum, not pub::SpaceObj's.
 //   DESTROY_VANISH: the object just goes away (expired countermeasure / mine / loot, out of
 //   range);
 //   DESTROY_FUSE: it is killed: the controller gets the death-fuse event, the explosion plays,
@@ -42,8 +42,8 @@ namespace pub {
 namespace SpaceObj {
 
 // CargoDesc: one element of ShipInfo's cargo list (forward-declared in Pub.h for the
-// COwnerList<CargoDesc> exports). Only the two dwords the cargo loader reads are known;
-// the original's full size is not known, and nothing in the decomp allocates one.
+// COwnerList<CargoDesc> exports). Only the two dwords the cargo loader reads are declared;
+// nothing in the decomp allocates one.
 struct CargoDesc {
     unsigned int GoodID;   // GoodList::FindByID, Good2Arch
     // Loaded as unsigned, so the division reads it unsigned; SetCount takes it raw.
@@ -170,7 +170,7 @@ struct EQInfo {
     // +0x10: EQINFO_TYPE_SCAN_CARGO hands &CargoOut to the object's IObjInspect::ScanCargo
     // as its EquipDescVector& out-parameter, so the member is 0x10 bytes
     // (sizeof(EquipDescVector)). It is raw storage rather than an EquipDescVector member
-    // because the original EQInfo is trivial: pub::SpaceObj::Dock builds one on its stack
+    // because EQInfo is trivial: pub::SpaceObj::Dock builds one on its stack
     // with no constructor or destructor call.
     unsigned int CargoOut[4];       // +0x10 .. +0x1f
 };

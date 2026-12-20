@@ -90,9 +90,7 @@ void CAccount::InitFromFolder(const char* folderPath) {
         unsigned short raw[0x400];
         wchar_t decoded[0x400 + 1];
         size_t const count = fread(raw, 2, 0x400, file);
-        // In the original the decoded buffer sits directly below the raw one, so a full
-        // 0x400-character read puts this terminator on raw[0]; the spare slot here avoids
-        // that overrun.
+        // decoded has a spare slot for the terminator of a full 0x400-character read.
         decoded[count] = L'\0';
         fclose(file);
         unsigned short const xorKey = AccountNameFileXorKey();
@@ -116,8 +114,7 @@ void CAccount::InitFromFolder(const char* folderPath) {
     }
 }
 
-// Disconnects the logged-in client, with no null test on the client interface; the stored
-// id is not cleared.
+// Disconnects the logged-in client. The stored id is not cleared.
 // Retail: 0x06d56dd0
 void CAccount::ForceLogout() {
     if (ClientID == 0) {
@@ -141,8 +138,6 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
     for (; it != Characters.end(); ++it) {
         char hash[MAX_PATH];
         char fileName[MAX_PATH];
-        // The original's dir argument is the output buffer with its first byte zeroed, i.e.
-        // empty.
         Server_AccountDirName(hash, it->c_str());
         _makepath(fileName, nullptr, "", hash, "fl");
         _strlwr(hash);
@@ -157,8 +152,6 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
         char accountPath[MAX_PATH];
         _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
         Server_AccountDirName(hash, it->c_str());
-        // The original writes this into the same buffer it passes as dir; a second buffer
-        // gives the same string without relying on _makepath's overlap behaviour.
         char filePath[MAX_PATH];
         _makepath(filePath, nullptr, accountPath, hash, "fl");
         _strlwr(hash);

@@ -99,8 +99,7 @@ void SessionList::Remove(unsigned int sessionID)
 }
 
 // ============================================================================
-// Record sends. The client interface is called through with no null test in all
-// ten.
+// Record sends.
 // ============================================================================
 
 // Retail: 0x06d118c0
@@ -239,8 +238,7 @@ int HandlePool::Allocate()
 }
 
 // The scan of Allocate for the four other pools, but the handle is
-// the bit index itself and stays 0xffffffff when the scan gives up. The caller creates
-// its record either way.
+// the bit index itself and stays 0xffffffff when the scan gives up.
 unsigned int HandlePool::AllocateIndex()
 {
     bool searching = true;
@@ -289,8 +287,6 @@ RoomEntry::~RoomEntry()
     Init();
 }
 
-// The original then calls an empty member function of the session list; nothing here
-// stands for it.
 // Retail: 0x06d11ec0
 void RoomEntry::Init()
 {
@@ -609,7 +605,7 @@ BaseDB::~BaseDB()
     m_NumBases = 0;
 }
 
-// No latch, no null test of the list, no clearing beforehand.
+// No latch, no clearing beforehand.
 // Retail: 0x06d13cc0
 void BaseDB::Init()
 {
@@ -715,7 +711,7 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
         return;
     for (int index = 0; index < base->NumRooms; ++index)
     {
-        // The element address is tested, as in the original.
+        // The element address is tested.
         RoomEntry* const room = &base->Rooms[index];
         if (room != nullptr)
             room->Data->Load();
@@ -738,7 +734,7 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
         return;
     for (int index = 0; index < base->NumRooms; ++index)
     {
-        // The element address is tested, as in the original.
+        // The element address is tested.
         RoomEntry* const room = &base->Rooms[index];
         if (room != nullptr)
             room->Data->Unload();

@@ -118,7 +118,7 @@ struct SrvAsteroidField {
         , SystemID(0) {
     }
 
-    // The cube map's destructor runs after this body, as in the original.
+    // The cube map's destructor runs after this body.
     // Retail: 0x06d03fc0
     ~SrvAsteroidField() {
         if (Field != nullptr)
@@ -188,8 +188,7 @@ SrvAsteroidSystem::~SrvAsteroidSystem() {
     m_Fields.clear();
 }
 
-// m_CmnSystem copied without AddRef; the original's self check guards only the list
-// assign.
+// m_CmnSystem copied without AddRef.
 // Retail: 0x06ce3170
 SrvAsteroidSystem& SrvAsteroidSystem::operator=(const SrvAsteroidSystem& other) {
     m_CmnSystem = other.m_CmnSystem;
@@ -337,7 +336,7 @@ int SrvAsteroidSystem::Release() {
     return --m_RefCount;
 }
 
-// path is the [Asteroids] "file" value; only caller SrvAsteroidSystem::Load.
+// path is the [Asteroids] "file" value.
 // [Field] cube_size / fill_dist are truncated to ints; empty_cube_frequency is kept as the
 // fraction the client's field reads, so server and clients leave the same cubes empty. With a
 // field set, the reader is rewound for AsteroidField::Load and the two values stored.
@@ -375,7 +374,6 @@ void SrvAsteroidField::Load(char const* path) {
     Field->SetEmptyFreq(emptyFreq);
 }
 
-// Callers SrvAsteroidSystem::Update and SrvAsteroid_UpdateSystem.
 // Each changed marker is applied to its cube record (created on first sight); then every
 // record with no objects is erased.
 // Retail: 0x06d04480
@@ -420,11 +418,10 @@ void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* inField) {
     }
 }
 
-// Only caller SrvAsteroidField::Update. An inactive cube destroys the marker's object; an
-// active one with no object creates a CSrvMedMine (armed with the archetype's detect
-// radius, read through Cobject() with no class narrowing) or a CSrvMedAsteroid, with no end
-// check on the g_SysMap lookup. An active one with an object calls GetPosition and drops
-// the result.
+// An inactive cube destroys the marker's object; an active one with no object creates a
+// CSrvMedMine (armed with the archetype's detect radius, read through Cobject() with no class
+// narrowing) or a CSrvMedAsteroid, with no end check on the g_SysMap lookup. An active one
+// with an object calls GetPosition and drops the result.
 // Retail: 0x06d04ab0
 void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker) {
     std::map<unsigned long, CSrvGameObject*>::iterator it = Objects.find(marker->AsteroidID);
@@ -539,8 +536,6 @@ void CSrvMedAsteroid::ApplyDamageList(DamageList& damage)
     (void)damage;
 }
 
-// The original leaves the members Arm() and Added() write unset until then; here they
-// start at zero.
 // Retail: 0x06d04c70
 CSrvMedMine::CSrvMedMine()
     : m_Phantom(nullptr)
@@ -553,7 +548,6 @@ CSrvMedMine::CSrvMedMine()
     m_Direction = {0.0f, 0.0f, 0.0f};
 }
 
-// No null test before DestroyPhantom.
 // Retail: 0x06d04ce0
 CSrvMedMine::~CSrvMedMine()
 {

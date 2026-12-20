@@ -29,8 +29,8 @@ public:
 
     // Server fills it from PlayerData::SaveFailureCount and then zeroes the
     // counter; rpclocal carries it as the payload's first dword; freelancer.exe
-    // copies it to its connect context. When CharacterInfoReq's bool is true the
-    // original leaves it unset; here the constructor zeroes it.
+    // copies it to its connect context. When CharacterInfoReq's bool is true it keeps the
+    // constructor's zero.
     unsigned int SaveFailureCount;
 
     // Defined below, after OwnerListDeleteData's specialisation for the record:
@@ -104,8 +104,8 @@ struct CharacterSet::CharacterInfo
 };
 
 // COwnerList<T>::Free deletes its elements through OwnerListDeleteData. This
-// record has real members, and the original's Free runs its destructor (the
-// two lists, the two strings) before it frees the block.
+// record has real members, and Free runs its destructor (the two lists, the two strings)
+// before it frees the block.
 template <>
 inline void OwnerListDeleteData<CharacterSet::CharacterInfo>(CharacterSet::CharacterInfo* data)
 {

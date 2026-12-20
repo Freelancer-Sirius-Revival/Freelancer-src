@@ -330,7 +330,7 @@ void PlayerData::BuildAccountDir(char* out) const {
 // ===========================================================================
 // Retail: 0x06d47120
 bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& record) {
-    (void)*this; // the original only passes it on to the log reader, which ignores it
+    (void)*this;
 
     bool sawPlayer = false;
     CSaveFileBuffer buffer;
@@ -528,7 +528,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                 if (strstr(keyName, "com_") == keyName)
                     handled = LoadCostumeKey(reader, comCostume, keyName + strlen("com_"), file);
                 if (!handled) {
-                    // As in the original, name and file are fetched again.
+                    // Name and file are fetched again.
                     char const* const bareName = reader.GetNamePtr();
                     handled = LoadCostumeKey(reader, baseCostume, bareName,
                                               reader.GetFileName());
@@ -663,7 +663,6 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
     std::string fileName;
     if (name[0] != '\0') {
         // The name is copied up to the buffer's size and terminated, then cut at the first '.'.
-        // The original copies a fixed 0x200 bytes and reads past the end of a shorter name.
         char copy[0x200];
         strncpy(copy, name, sizeof(copy) - 1);
         copy[sizeof(copy) - 1] = '\0';
@@ -710,8 +709,6 @@ bool PlayerData::MissionSave(unsigned int descripStrID) {
     if (!SaveGame("", nullptr, descripStrID))
         return false;
 
-    // The original inlines the account-name hash and rebuilds the accounts root that
-    // Server_GetAccountsRoot returns.
     char accountDirName[MAX_PATH];
     BuildAccountDirName(accountDirName);
     char accountDir[MAX_PATH];
@@ -793,7 +790,7 @@ namespace
     // prefix is "" for the worn costume and "com_" for the comm costume; Server.dll has no
     // literal "com_body". The writer is a CSaveGameWriter. One "<prefix>accessory" key per
     // known accessory follows so saved characters keep their accessories (older builds and
-    // retail read these lines too).
+    // the original read these lines too).
     // Retail: 0x06d46930
     void Server_WriteCostume(ISave& save, char const* prefix, Costume const& cost) {
         CostumeDescriptions const* descriptions = GetCostumeDescriptions();
@@ -836,13 +833,11 @@ namespace
     }
 
     // The recursive formatter for one FmtStr `log =` line: "id, count" then
-    // ", data, tag, flags" per Val. The original also takes an argument that is only
-    // handed to the recursive call, never read; here it is dropped.
+    // ", data, tag, flags" per Val.
     // A nested FmtStr (TAG_FMT_STR, 33) follows a bare ',' with no space, as in saved character
     // files (`..., 33, 0,327682, 2, ...`).
-    // The destination is SerializeToFile's 0x1000-byte stack buffer. As in the original,
-    // neither its size, nor a null subtree on a TAG_FMT_STR node, nor the chain against the count
-    // taken first is checked.
+    // The destination is SerializeToFile's 0x1000-byte stack buffer. Neither its size, nor a null
+    // subtree on a TAG_FMT_STR node, nor the chain against the count taken first is checked.
     // Retail: 0x06d4cc20
     void Server_FormatMissionLogEntry(char* out, FmtStr const& entry) {
         int count = 0;
@@ -977,8 +972,8 @@ void PlayerData::WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOri
     if (SinglePlayer()) {
         savedPos = liveObj->GetPosition();
     } else {
-        // A reused ID can refer to a non-ship. With no remote controller the
-        // original leaves the position at zero, even when the object exists.
+        // A reused ID can refer to a non-ship. With no remote controller the position stays
+        // at zero, even when the object exists.
         CObject const* const ship = ObjectCast<CObject>(liveObj->Cobject(), CObject::CLASS_SHIP);
         IVP_Controller* const controller = ship != nullptr
             ? static_cast<IVP_Controller*>(ship->GolemController) : nullptr;
@@ -1248,8 +1243,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         return false;
     }
 
-    // Retail deletes the previous character first and ignores a failed rename.
-    // Replace it in one operation before updating the in-memory character.
+    // The previous character is replaced in one operation before the in-memory character is
+    // updated. The original deletes it first and ignores a failed rename.
     if (!SinglePlayer() && !MoveFileExA(tempPath, savePath, MOVEFILE_REPLACE_EXISTING)) {
         g_Fdump(FDUMP_WARNING, "*** WARNING: Failed to replace %s (Windows error %lu)\n",
                 savePath, GetLastError());
@@ -1369,7 +1364,7 @@ int FmtStr::MissionLogEntrySize() const {
 
 // IServerImpl::SetMissionLog's worker. Op 0 clears the log;
 // op 1 reads a signed count of entries and inserts each before begin() (push_front); any other
-// op does nothing. The caller has checked the block.
+// op does nothing. The block must already be checked.
 // Retail: 0x06d505a0
 void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
     MissionLogDataHeader const* const header = reinterpret_cast<MissionLogDataHeader const*>(data);
@@ -1484,8 +1479,8 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
 
 // ===========================================================================
 // PlayerData::CreateNewCharacter -- new-character template expansion.
-// Only caller: PlayerDB::CreateNewCharacter. Writes <account dir>\<name hash>.fl from
-// (MP)NewCharacter.fl with the %%...%% placeholders substituted from NewChar::g_TheDB.
+// Writes <account dir>\<name hash>.fl from (MP)NewCharacter.fl with the %%...%% placeholders
+// substituted from NewChar::g_TheDB.
 // ===========================================================================
 // Helpers local to this file.
 namespace {
@@ -1507,8 +1502,6 @@ void BuildAccountDirForName(char* out, wchar_t const* accountName) {
 // Expands the character template and reloads the new file into SavedCharacters.
 // Retail: 0x06d4b790
 bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
-    // The original's `this == NULL` arm (empty directory) is unreachable: the only caller
-    // passes a slot of the player array.
     char accountDir[MAX_PATH];
     BuildAccountDirForName(accountDir, AccountName);
 
@@ -1520,7 +1513,6 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
     fileName.append(".");
     fileName.append("fl");
 
-    // The original uses one buffer as both directory and destination.
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, hashName, "fl");
     _strlwr(hashName);
@@ -1584,9 +1576,8 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
                 if (faction != nullptr && package != nullptr && homeBase != nullptr &&
                     pilot != nullptr) {
                     FILE* const out = writer.File;
-                    // As in the original, this is never cleared between keys: a key
-                    // with no values prints whatever the previous key joined. The
-                    // original starts it as stack garbage; "" is the only defined choice.
+                    // This is never cleared between keys: a key with no values prints
+                    // whatever the previous key joined. It starts as "".
                     char joined[0x400];
                     joined[0] = '\0';
                     while (reader.ReadHeader()) {
@@ -1596,7 +1587,6 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
                             if (_stricmp(key, "%%Package%%") == 0) {
                                 // Ship, then the loadout.
                                 fprintf(out, "%s = %s\n", "ship_archetype", package->Ship.c_str());
-                                // No null test on Loadout::Get.
                                 Loadout::Map const* map =
                                     Loadout::Get(Loadout::GetID(package->Loadout.c_str()));
                                 for (std::vector<EquipDesc>::const_iterator it = map->Items.begin();

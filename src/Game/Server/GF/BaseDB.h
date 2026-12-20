@@ -45,8 +45,7 @@ public:
     // and empties the list.
     void Free();
 
-    // Whether a node's payload equals sessionID; payloads are dereferenced with
-    // no null test.
+    // Whether a node's payload equals sessionID. Payloads must not be null.
     bool Contains(unsigned int sessionID) const;
 
     // Appends a new heap payload unless the id is already in the list.
