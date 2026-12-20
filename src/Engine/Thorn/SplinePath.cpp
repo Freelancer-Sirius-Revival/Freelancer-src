@@ -941,12 +941,8 @@ namespace
             m_Closed = closed;
             ApplyPersistGhosts();
             RebuildSampleTables();
-            if (m_Orientation)
-            {
-                delete[] packed;
-                delete[] packedQuats;
-            }
-            // Position variant: the packed XYZ copy is never freed.
+            delete[] packed;
+            delete[] packedQuats;
             return GR_OK;
         }
 
