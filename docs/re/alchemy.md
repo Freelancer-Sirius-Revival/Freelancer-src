@@ -56,7 +56,7 @@ In the UTF container, the catalogs `ALEffectLib` and `AlchemyNodeLibrary` contai
 `ALEffectLib` starts with a float version and a signed effect count. An effect record contains:
 
 - the name,
-- for version 1.1, an additional Header16,
+- for version 1.1, an additional 16-byte header (`ALEEffectHeader`), which the archetype keeps for the save and nothing else reads,
 - a count and an array of 16-byte node records,
 - a count and an array of 8-byte associations.
 
