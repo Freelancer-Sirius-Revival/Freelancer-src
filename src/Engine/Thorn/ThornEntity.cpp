@@ -1008,7 +1008,7 @@ void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
 
 // Erases the first link to other.
 // Retail: 0x06f41660
-unsigned char CThornEntity::RemoveMonitorLink(CThornEntity* other)
+bool CThornEntity::RemoveMonitorLink(CThornEntity* other)
 {
     ThornMonitorLinkNode* sentinel = m_MonitorLinks.Sentinel;
     ThornMonitorLinkNode* node = sentinel->Next;
@@ -1017,15 +1017,15 @@ unsigned char CThornEntity::RemoveMonitorLink(CThornEntity* other)
         if (node->Entity == other)
         {
             m_MonitorLinks.Erase(node);
-            return 1;
+            return true;
         }
         node = node->Next;
     }
-    return 0;
+    return false;
 }
 
 // Retail: 0x06f416b0
-unsigned char CThornEntity::UnbindMonitorChildren()
+bool CThornEntity::UnbindMonitorChildren()
 {
     ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
     while (node != m_MonitorLinks.Sentinel)
@@ -1039,7 +1039,7 @@ unsigned char CThornEntity::UnbindMonitorChildren()
         m_MonitorLinks.Erase(node);
         node = savedNext;
     }
-    return 1; // Also for an empty list.
+    return true; // Also for an empty list.
 }
 
 // Pushes the packed fog words of the live scene blob to the IFogControl, one setter per
@@ -1082,16 +1082,16 @@ void CThornEntity::ApplyPsysSparam(const float* value)
     }
 }
 
-// Appends other unless already linked; returns 1 if added.
+// Appends other unless already linked; returns true if added.
 // Retail: 0x06f415f0
-unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
+bool CThornEntity::AddMonitorLink(CThornEntity* other)
 {
     ThornMonitorLinkNode* sentinel = m_MonitorLinks.Sentinel;
     ThornMonitorLinkNode* node = sentinel->Next;
     while (node != sentinel)
     {
         if (node->Entity == other)
-            return 0;
+            return false;
         node = node->Next;
     }
     ThornMonitorLinkNode* previous = sentinel->Previous;
@@ -1105,7 +1105,7 @@ unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
     previous->Next = node;
     node->Entity = other;
     ++m_MonitorLinks.Count;
-    return 1;
+    return true;
 }
 
 void CThornEntity::UnpackLightProps(const ThornLightProps* in)

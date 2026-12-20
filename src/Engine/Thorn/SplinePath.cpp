@@ -532,21 +532,20 @@ namespace
                 return GR_GENERIC;
             return GetKeyTime(index, outValue);
         }
-        // Forward the requested open/closed byte to the inner
+        // Forward the requested open/closed state to the inner
         // path, repair its ghost points and rebuild normalized arc lengths.
         // Retail: 0x06f347a0
-        Genresult DACOM_API SetClosed(unsigned char closed) override
+        Genresult DACOM_API SetClosed(bool closed) override
         {
             m_Closed = closed;
             ApplyPersistGhosts();
             RebuildSampleTables();
             return GR_OK;
         }
-        // Returns the closed-state byte, not a Genresult success code.
         // Retail: 0x06f347c0
-        Genresult DACOM_API IsClosed() override
+        bool DACOM_API IsClosed() override
         {
-            return (Genresult)m_Closed;
+            return m_Closed;
         }
         // A missing inner spline or an index at or beyond m_LastLive gives -1; otherwise the
         // result of the orientation setter is returned. The position variant returns -7 without
@@ -1431,7 +1430,7 @@ namespace
         float m_TotalLength;
         bool m_Orientation;
         bool m_OrientationReady; // Orientation storage is set up; separate from m_Orientation.
-        unsigned char m_Closed;
+        bool m_Closed;
         bool m_InnerAllocated;   // The spline core exists.
     };
 

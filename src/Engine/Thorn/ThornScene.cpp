@@ -78,7 +78,7 @@ namespace
 
 ThornScene::ThornScene()
     : m_EntityCount(0), m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0),
-      m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(0), m_LoopCarryMs(0),
+      m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(false), m_LoopCarryMs(0),
       m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
 {
     TransformSetIdentity(m_SceneForwardCsys);
@@ -672,7 +672,7 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                 __FILE__, __LINE__, diagnostic);
         }
-        else if (event->Start(this, m_ClockAfterDt) != 0)
+        else if (event->Start(this, m_ClockAfterDt))
         {
             // Into ACTIVE before the end time is read.
             m_Active.push_back(event);
@@ -764,7 +764,7 @@ void ThornScene::UpdateActive(int timeMs)
     // The size is read again after each StillRunning and Stop.
     for (std::size_t activeIndex = 0; activeIndex < m_Active.size();)
     {
-        if (m_Active[activeIndex]->StillRunning(timeMs, this) != 0)
+        if (m_Active[activeIndex]->StillRunning(timeMs, this))
         {
             ++activeIndex;
             continue;
@@ -797,7 +797,7 @@ Genresult ThornScene::StartPlayback(int dtMs)
         return GR_OK;
     }
 
-    if (m_Loop != 0)
+    if (m_Loop)
     {
         const int delta = (int)((unsigned int)dtMs -
                                            (unsigned int)m_LoopCarryMs);
@@ -876,7 +876,7 @@ Genresult ThornScene::Tick(int dtMs)
     if ((unsigned int)newTime <= (unsigned int)m_DurationMs)
         return GR_OK;
 
-    if (m_Loop != 0)
+    if (m_Loop)
     {
         StopPlayback();
         const int carry = m_ClockMs;

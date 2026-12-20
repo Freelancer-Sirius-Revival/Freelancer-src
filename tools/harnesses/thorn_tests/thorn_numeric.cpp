@@ -319,7 +319,7 @@ namespace
         {
             const int id = curve->GetKeyID((int)index);
             float key[4] = {};
-            const unsigned char ok = curve->ReadKey(id, &key[0], &key[1], &key[2], &key[3]);
+            const bool ok = curve->ReadKey(id, &key[0], &key[1], &key[2], &key[3]);
             g_Log.Line("  key %u id=%d ok=%d %s", index, id, (int)ok,
                        ok ? FloatsBitsText(key, 4).c_str() : "-");
         }
@@ -416,10 +416,10 @@ namespace
         for (const Replace& replace : replaces)
         {
             ScrubStack();
-            const unsigned char ok = curve->ReplaceKey(replace.ID, replace.Values.Time,
-                                                       replace.Values.Value,
-                                                       replace.Values.TangentIn,
-                                                       replace.Values.TangentOut);
+            const bool ok = curve->ReplaceKey(replace.ID, replace.Values.Time,
+                                              replace.Values.Value,
+                                              replace.Values.TangentIn,
+                                              replace.Values.TangentOut);
             g_Log.Line("  replace %d %s = %d", replace.ID,
                        FloatsBitsText(&replace.Values.Time, 4).c_str(), (int)ok);
         }
@@ -428,7 +428,7 @@ namespace
         LogCurveValues(curve);
         // A NaN time is accepted too; the values are not checked after it (see KeySet).
         ScrubStack();
-        const unsigned char nanOk = curve->ReplaceKey(id, FloatFromBits(0x7fc00000u), 0.1f, 0, 0);
+        const bool nanOk = curve->ReplaceKey(id, FloatFromBits(0x7fc00000u), 0.1f, 0, 0);
         g_Log.Line("  replace %d nan = %d", id, (int)nanOk);
         LogCurveKeys(curve);
         g_Log.Line("  release %lu", curve->Release());
@@ -540,7 +540,7 @@ namespace
         if (spline == nullptr)
             return;
         const unsigned long count = spline->GetPointCount();
-        g_Log.Line("  points %lu closed=%ld", count, spline->IsClosed());
+        g_Log.Line("  points %lu closed=%ld", count, (long)spline->IsClosed());
         // One index past the end shows the result for a missing point.
         for (unsigned long index = 0; index <= count; ++index)
         {
@@ -694,13 +694,13 @@ namespace
         g_Log.Line("  loadpoints 4 = %ld", loaded4);
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetClosed(1);
+            const Genresult result = path.Spline->SetClosed(true);
             g_Log.Line("  setclosed 1 = %ld", result);
         }
         LogPath(path);
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetClosed(1);
+            const Genresult result = path.Spline->SetClosed(true);
             g_Log.Line("  setclosed 1 = %ld", result);
         }
         float moved[3] = {20, 20, 20};
@@ -727,7 +727,7 @@ namespace
         LogPath(path);
         {
             ScrubStack();
-            const Genresult result = path.Spline->SetClosed(0);
+            const Genresult result = path.Spline->SetClosed(false);
             g_Log.Line("  setclosed 0 = %ld", result);
         }
         float quaternions[] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.5f, 0.5f, 0.5f, 0.5f};

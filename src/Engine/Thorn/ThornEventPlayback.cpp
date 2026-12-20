@@ -106,22 +106,22 @@ void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEnt
 namespace
 {
 
-    unsigned char ControlStarted(Genresult hr)
+    bool ControlStarted(Genresult hr)
     {
-        return (hr == GR_OK) ? 1 : 0;
+        return hr == GR_OK;
     }
 
-    unsigned char IsStillRunning(int timeMs, int endTimeMs)
+    bool IsStillRunning(int timeMs, int endTimeMs)
     {
         // Unsigned compare, then a negative end time means unbounded. A signed
         // compare differs for a negative clock or a high-bit end value.
         const unsigned int timeBits = (unsigned int)timeMs;
         const unsigned int endBits = (unsigned int)endTimeMs;
         if (timeBits < endBits)
-            return 1;
+            return true;
         if (endTimeMs < 0)
-            return 1;
-        return 0;
+            return true;
+        return false;
     }
 
 } // namespace
@@ -434,23 +434,23 @@ void CThornEvent::EvaluateProgressExtended(int timeMs, ThornExtendedProgress* re
 
 // Link the monitor and copy the camera state once. The links stay active after Start.
 // Retail: 0x06f44ec0
-unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
+bool CThornEvent::StartSetCamera(ThornScene* scene)
 {
     if (scene == nullptr)
-        return 0;
+        return false;
     CThornEntity* destEnt = scene->EntityAt(m_PrimaryIndex);
     CThornEntity* sourceEnt = nullptr;
     if (m_SecondaryIndex >= 0)
         sourceEnt = scene->EntityAt(m_SecondaryIndex);
     // A failed entity lookup returns nullptr.
     if (destEnt == nullptr || sourceEnt == nullptr)
-        return 0;
+        return false;
     // An event that names one entity as both camera and monitor (modded or damaged .thn)
     // does nothing: a link from an entity to itself breaks the link walks.
     if (destEnt == sourceEnt)
-        return 0;
+        return false;
 
-    if (sourceEnt->AddMonitorLink(destEnt) != 0)
+    if (sourceEnt->AddMonitorLink(destEnt))
     {
         destEnt->UnbindMonitorChildren();
         destEnt->AddMonitorLink(sourceEnt);
@@ -466,22 +466,22 @@ unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
     sourceEnt->GetLivePose(&position, &orient);
     destEnt->InnerSetPos(&position);
     destEnt->InnerSetOrient(&orient);
-    return 0;
+    return false;
 }
 
 // Retail: 0x06f460f0
-unsigned char CThornEvent::StartCameraPropAnim(ThornScene* scene)
+bool CThornEvent::StartCameraPropAnim(ThornScene* scene)
 {
     // Only a THORN_ENTITY_CAMERA primary is captured; otherwise the previous capture stays.
     CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
     if (primary != nullptr && primary->GetType() == THORN_ENTITY_CAMERA)
         primary->CaptureCameraProps(m_CamCapture);
     ApplyEndTime();
-    return 1;
+    return true;
 }
 
 // Retail: 0x06f46910
-unsigned char CThornEvent::StartSpatialPropAnim(ThornScene* scene)
+bool CThornEvent::StartSpatialPropAnim(ThornScene* scene)
 {
     // The entity is reread from its entry before each getter.
     m_AxisRotApplied = 0.0f;
@@ -510,21 +510,21 @@ unsigned char CThornEvent::StartSpatialPropAnim(ThornScene* scene)
     }
     m_SpatialWrapLast = 0.0f;
     ApplyEndTime();
-    return 1;
+    return true;
 }
 
 // Save the primary pose relative to the secondary entity or its target part.
 // Retail: 0x06f478f0
-unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
+bool CThornEvent::StartAttachEntity(ThornScene* scene)
 {
     // The flags gate nothing here.
     ApplyEndTime();
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
-        return 1;
+        return true;
     CThornEntity** secondaryEntry = scene->FindEntityEntry(m_SecondaryIndex);
     if (secondaryEntry == nullptr)
-        return 1;
+        return true;
 
     Transform child;
     TransformSetIdentity(child);
@@ -545,12 +545,12 @@ unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
     Transform result;
     SceneMathMulTransform(AcquireThornMathEngine(), &result, &inverseChild, &primaryXform);
     m_AttachXform = result;
-    return 1;
+    return true;
 }
 
 // Signed key lookup, raw GET capture.
 // Retail: 0x06f48d40
-unsigned char CThornEvent::StartFogPropAnim(ThornScene* scene)
+bool CThornEvent::StartFogPropAnim(ThornScene* scene)
 {
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry != nullptr && (*primaryEntry)->GetType() == THORN_ENTITY_SCENE)
@@ -563,12 +563,12 @@ unsigned char CThornEvent::StartFogPropAnim(ThornScene* scene)
                     sizeof(m_FogCapturePacked));
     }
     ApplyEndTime();
-    return 1;
+    return true;
 }
 
 // Interpolate colour and range. Switch the discrete fog settings only at completion.
 // Retail: 0x06f48de0
-unsigned char CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
 {
     if (m_FogMask != 0)
     {
@@ -620,7 +620,7 @@ unsigned char CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
 }
 
 // Retail: 0x06f489a0
-unsigned char CThornEvent::StartPsysPropAnim(ThornScene* scene)
+bool CThornEvent::StartPsysPropAnim(ThornScene* scene)
 {
     // Primary lookup only.
     CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
@@ -631,11 +631,11 @@ unsigned char CThornEvent::StartPsysPropAnim(ThornScene* scene)
     }
     // Flags/duration/start are read after the capture callbacks.
     ApplyEndTime();
-    return 1;
+    return true;
 }
 
 // Retail: 0x06f491e0
-unsigned char CThornEvent::StartReverbPropAnim(ThornScene* scene)
+bool CThornEvent::StartReverbPropAnim(ThornScene* scene)
 {
     // Primary lookup only.
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
@@ -650,11 +650,11 @@ unsigned char CThornEvent::StartReverbPropAnim(ThornScene* scene)
     }
     // Flags/start/duration are read after the GET.
     ApplyEndTime();
-    return 1;
+    return true;
 }
 
 // Reverb ignores the curve period and preserves the captured values for unmasked fields.
-unsigned char CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
 {
     // A zero mask skips the target read, lookup and progress callback.
     if (m_ReverbMask != 0)
@@ -697,7 +697,7 @@ unsigned char CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
 }
 
 // Retail: 0x06f47320
-unsigned char CThornEvent::StartAudioPropAnim(ThornScene* scene)
+bool CThornEvent::StartAudioPropAnim(ThornScene* scene)
 {
     // Primary lookup, THORN_ENTITY_SOUND entities only.
     CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
@@ -708,13 +708,13 @@ unsigned char CThornEvent::StartAudioPropAnim(ThornScene* scene)
         std::memcpy(&m_AudioCapture, capturedWords, sizeof(m_AudioCapture));
     }
     ApplyEndTime();
-    return 1;
+    return true;
 }
 
 // A secondary sound supplies its cached target values. Unmasked fields keep the
 // primary sound's current values.
 // Retail: 0x06f473a0
-unsigned char CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
 {
     // The target is copied before either lookup or the curve.
     if (m_AudioMask != 0)
@@ -778,7 +778,7 @@ unsigned char CThornEvent::TickAudioPropAnim(int timeMs, ThornScene* scene)
 }
 
 // Retail: 0x06f497b0
-unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
+bool CThornEvent::StartFloorHeightAnim(ThornScene* scene)
 {
     // Primary capture, then the secondary lookup.
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
@@ -807,12 +807,12 @@ unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
     }
     m_FloorWrapLast = 0.0f;
     ApplyEndTime();
-    return 1;
+    return true;
 }
 
-// Return nonzero to join the scene's active list. One-shot events can do their
-// work here and return zero.
-unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
+// Returns true to join the scene's active list. One-shot events can do their
+// work here and return false.
+bool CThornEvent::Start(ThornScene* scene, int timeMs)
 {
     switch (m_Type)
     {
@@ -821,29 +821,29 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr || primary->GetUserEventControl() == nullptr)
-            return 0;
+            return false;
         IUserEventControl* control = primary->GetUserEventControl();
         // m_UserEventDesc is passed directly, not through GetDesc.
         return ControlStarted(control->StartUserEvent(&m_UserEventDesc));
     }
     case THORN_TYPE_SET_CAMERA:
         if (scene == nullptr)
-            return 0;
+            return false;
         return StartSetCamera(scene);
     case THORN_TYPE_START_SOUND:
     {
         if (scene == nullptr)
-            return 0;
+            return false;
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         ApplyEndTime();
         if (primary == nullptr || primary->GetSoundControl() == nullptr)
-            return 0;
+            return false;
         return ControlStarted(primary->GetSoundControl()->StartSound(GetDesc(), timeMs));
     }
     case THORN_TYPE_LIGHT_PROP_ANIM:
     {
         if (scene == nullptr)
-            return 0;
+            return false;
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         // GET into the entity's light descriptor, copied into m_LightCapture.
         if (primary != nullptr && (primary->GetType() == THORN_ENTITY_LIGHT ||
@@ -853,17 +853,17 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             primary->UnpackLightProps(&m_LightCapture);
         }
         ApplyEndTime();
-        return 1;
+        return true;
     }
     case THORN_TYPE_CAMERA_PROP_ANIM:
         return StartCameraPropAnim(scene);
     case THORN_TYPE_PATH_ANIM:
         if (scene == nullptr)
-            return 0;
+            return false;
         // Only the percent delta and end time; the parent Csys is not touched.
         m_PercentDelta = m_StopPercent - m_StartPercent;
         ApplyEndTime();
-        return 1;
+        return true;
     case THORN_TYPE_SPATIAL_PROP_ANIM:
         return StartSpatialPropAnim(scene);
     case THORN_TYPE_ATTACH_ENTITY:
@@ -871,21 +871,21 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
     case THORN_TYPE_CONNECT_HARDPOINTS:
     {
         if (scene == nullptr)
-            return 0;
+            return false;
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         ApplyEndTime();
         if (primary == nullptr || primary->GetCompoundControl() == nullptr)
-            return 0;
+            return false;
         return ControlStarted(primary->GetCompoundControl()->ConnectHardpoints(GetDesc()));
     }
     case THORN_TYPE_START_MOTION:
     {
         if (scene == nullptr)
-            return 0;
+            return false;
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         ApplyEndTime();
         if (primary == nullptr || primary->GetCompoundControl() == nullptr)
-            return 0;
+            return false;
         // StartMotion gets the whole motion descriptor.
         return ControlStarted(primary->GetCompoundControl()->StartMotion(GetDesc()));
     }
@@ -894,10 +894,10 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr)
-            return 0;
+            return false;
         CThornEntity** secondaryEntry = scene->FindEntityEntry(m_SecondaryIndex);
         if (secondaryEntry == nullptr || primary->GetIkControl() == nullptr)
-            return 0;
+            return false;
         Vector pos;
         Matrix orient;
         BuildIkPose(primary, secondaryEntry, &pos, &orient);
@@ -909,7 +909,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr || primary->GetScriptControl() == nullptr)
-            return 0;
+            return false;
         IScriptControl* control = primary->GetScriptControl();
         const __int64 converted = (__int64)m_SubSceneStartTime;
         const unsigned int lowWord = (unsigned int)converted;
@@ -924,7 +924,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         // ends at its own start time rather than running unbounded.
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr || primary->GetPsysControl() == nullptr)
-            return 0;
+            return false;
         return ControlStarted(primary->GetPsysControl()->Start());
     }
     case THORN_TYPE_PSYS_PROP_ANIM:
@@ -939,13 +939,13 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         return StartFloorHeightAnim(scene);
     case THORN_TYPE_SUBTITLE:
         if (scene == nullptr)
-            return 0;
+            return false;
         DispatchSubtitleControl(scene, true);
         ApplyEndTime();
-        return 1;
+        return true;
     }
     // m_Type is always one of the event types above.
-    return 0;
+    return false;
 }
 
 void CThornEvent::DispatchSubtitleControl(ThornScene* scene, bool show)
@@ -961,7 +961,7 @@ void CThornEvent::DispatchSubtitleControl(ThornScene* scene, bool show)
         control->HideSubtitle(m_Strid);
 }
 
-unsigned char CThornEvent::Stop(ThornScene* scene)
+bool CThornEvent::Stop(ThornScene* scene)
 {
     switch (m_Type)
     {
@@ -1048,12 +1048,12 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
         // Nothing to stop.
         break;
     }
-    return 0;
+    return false;
 }
 
 // A secondary camera replaces the script targets with a fresh capture each tick.
 // Retail: 0x06f461c0
-unsigned char CThornEvent::TickCameraPropAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickCameraPropAnim(int timeMs, ThornScene* scene)
 {
     if (m_CamMask != 0)
     {
@@ -1087,7 +1087,7 @@ unsigned char CThornEvent::TickCameraPropAnim(int timeMs, ThornScene* scene)
 }
 
 // Retail: 0x06f48a40
-unsigned char CThornEvent::TickPsysPropAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickPsysPropAnim(int timeMs, ThornScene* scene)
 {
     // The secondary's runtime sparam is read (no GetSparam)
     // before the primary lookup and the curve callback.
@@ -1127,7 +1127,7 @@ unsigned char CThornEvent::TickPsysPropAnim(int timeMs, ThornScene* scene)
 
 // A secondary light supplies a full target. A scene supplies just its ambient colour.
 // Retail: 0x06f45890
-unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
 {
     // A zero mask skips all lookups and the curve.
     if (m_LightMask == 0)
@@ -1186,7 +1186,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
 // Apply this tick's share of the remaining motion to the primary's live pose.
 // Axis rotation uses the change in angle since the last tick.
 // Retail: 0x06f46a40
-unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
 {
     // A zero mask skips the progress call and lookups. SPATIAL's progress does
     // not follow Type.
@@ -1265,7 +1265,7 @@ unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
 // PARENT_CHILD preserves the initial relative pose. Otherwise the offset and
 // orientation flags select which parts of the secondary pose to follow.
 // Retail: 0x06f47c30
-unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
+bool CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
 {
     // No progress or curve call on this tick.
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
@@ -1347,7 +1347,7 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
 // The secondary is captured before the progress call; the
 // primary is reread from its entry after each callback.
 // Retail: 0x06f451a0
-unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
 {
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
@@ -1427,7 +1427,7 @@ unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
 
 // A secondary entity supplies the target height from its Y coordinate. Update the
 // cached result only after sending it to the compound control.
-unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
+bool CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
 {
     // FLOOR's progress slot does not follow Type.
     ThornExtendedProgress progress;
@@ -1471,7 +1471,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
 }
 
 // Apply the event's update before testing its end time, including on the last tick.
-unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
+bool CThornEvent::StillRunning(int timeMs, ThornScene* scene)
 {
     switch (m_Type)
     {
@@ -1485,8 +1485,8 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
         // These ticks only test the end time: no lookup, no curve call.
         return IsStillRunning(timeMs, m_EndTimeMs);
     case THORN_TYPE_SET_CAMERA:
-        // SET_CAMERA is one-shot; its tick returns 0.
-        return 0;
+        // SET_CAMERA is one-shot; its tick returns false.
+        return false;
     case THORN_TYPE_LIGHT_PROP_ANIM:
         return TickLightPropAnim(timeMs, scene);
     case THORN_TYPE_CAMERA_PROP_ANIM:
@@ -1526,5 +1526,5 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
         return TickFloorHeightAnim(timeMs, scene);
     }
     // m_Type is always one of the event types above.
-    return 0;
+    return false;
 }

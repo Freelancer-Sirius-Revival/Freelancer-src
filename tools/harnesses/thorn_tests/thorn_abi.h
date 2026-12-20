@@ -477,13 +477,13 @@ namespace abi
     struct IParamCurve : IDAComponent
     {
         virtual float __stdcall Evaluate(float t) = 0;
-        virtual unsigned char __stdcall ReplaceKey(int id, float time, float value,
-                                                   float tangentIn, float tangentOut) = 0;
-        virtual unsigned char __stdcall ReadKey(int id, float* outTime, float* outValue,
-                                                float* outTangentIn, float* outTangentOut) = 0;
+        virtual bool __stdcall ReplaceKey(int id, float time, float value, float tangentIn,
+                                          float tangentOut) = 0;
+        virtual bool __stdcall ReadKey(int id, float* outTime, float* outValue,
+                                       float* outTangentIn, float* outTangentOut) = 0;
         virtual int __stdcall AddKey(float time, float value, float tangentIn,
                                      float tangentOut) = 0;
-        virtual unsigned char __stdcall DeleteKey(int id) = 0;
+        virtual bool __stdcall DeleteKey(int id) = 0;
         virtual unsigned int __stdcall GetKeyCount() = 0;
         virtual int __stdcall GetKeyID(int index) = 0;
         virtual const char* __stdcall GetClassID() = 0;
@@ -500,8 +500,8 @@ namespace abi
         virtual unsigned long __stdcall GetPointCount() = 0;
         virtual Genresult __stdcall GetPoint(unsigned int index, float* outPoint) = 0;
         virtual Genresult __stdcall GetPointTime(unsigned int index, float* outValue) = 0;
-        virtual Genresult __stdcall SetClosed(unsigned char closed) = 0;
-        virtual Genresult __stdcall IsClosed() = 0;
+        virtual Genresult __stdcall SetClosed(bool closed) = 0;
+        virtual bool __stdcall IsClosed() = 0;
         virtual Genresult __stdcall SetOrientation(unsigned int index, float* orientation) = 0;
         virtual Genresult __stdcall SetOrientations(unsigned int count, float* orientations) = 0;
         virtual Genresult __stdcall GetOrientation(unsigned int index, float* outOrientation) = 0;
@@ -521,7 +521,6 @@ namespace abi
     // The script engine. Entity indices and records travel as 32-bit words.
     struct IScriptEngine : IDAComponent
     {
-        virtual Genresult __stdcall Slot3(void* a, void* b) = 0;
         virtual Genresult __stdcall Load(IFileSystem* fileSystem) = 0;
         virtual Genresult __stdcall Save(IFileSystem* fileSystem) = 0;
         virtual unsigned long __stdcall GetEntityCount() = 0;
@@ -538,18 +537,12 @@ namespace abi
         virtual int __stdcall GetScriptDuration() = 0;
         virtual Genresult __stdcall SetScriptDuration(int ms) = 0;
         virtual int __stdcall GetClockMs() = 0;
-        // A member call (__thiscall), not __stdcall.
-        virtual Genresult __thiscall SetLooping(unsigned char value) = 0;
+        virtual Genresult __stdcall SetLooping(bool value) = 0;
         virtual int __stdcall GetPlayState() = 0;
         virtual Genresult __stdcall StartPlayback(int arg) = 0;
         virtual Genresult __stdcall StopPlayback() = 0;
         virtual Genresult __stdcall PausePlayback() = 0;
-        virtual Genresult __stdcall Slot25Start(int arg) = 0;
         virtual Genresult __stdcall TickPlayback(int dtMs) = 0;
-        virtual Genresult __stdcall Slot27(void* a) = 0;
-        virtual Genresult __stdcall Slot28(void* a, void* b) = 0;
-        virtual Genresult __stdcall Slot29(void* a, void* b, void* c) = 0;
-        virtual Genresult __stdcall Slot30(void* a, void* b, void* c) = 0;
         virtual unsigned long __stdcall GetUserPropCount(int index) = 0;
         virtual const char* __stdcall GetUserPropKey(int index, int n) = 0;
         virtual Genresult __stdcall GetUserProp(int index, const char* key, char** out) = 0;

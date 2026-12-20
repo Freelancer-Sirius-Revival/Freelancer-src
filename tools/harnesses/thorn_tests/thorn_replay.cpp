@@ -94,7 +94,7 @@ namespace
         {
             const int id = curve->GetKeyID((int)index);
             float key[4] = {};
-            const unsigned char ok = curve->ReadKey(id, &key[0], &key[1], &key[2], &key[3]);
+            const bool ok = curve->ReadKey(id, &key[0], &key[1], &key[2], &key[3]);
             name += " " + IntText(id) + (ok ? ":" : "!:") + FloatsText(key, 4);
         }
         name += "}";
@@ -1481,7 +1481,7 @@ namespace
 
         // Phase "play": as GFScript::Start and Update run a scene, without looping: frame by
         // frame to the end and one second more.
-        Control("SetLooping(0)", g_Engine->SetLooping(0));
+        Control("SetLooping(0)", g_Engine->SetLooping(false));
         Control("StartPlayback(0)", g_Engine->StartPlayback(0));
         Tick("play", 0);
         TickUntil("play", denseEnd, FRAME_MS);
@@ -1504,7 +1504,8 @@ namespace
 
         // Phase "jump": the scene in three large steps.
         Control("StopPlayback", g_Engine->StopPlayback());
-        Control("Slot25Start(0)", g_Engine->Slot25Start(0));
+        // The label keeps the name of the removed alias slot, so the reference hashes stay valid.
+        Control("Slot25Start(0)", g_Engine->StartPlayback(0));
         Tick("jump", duration / 3);
         Tick("jump", duration / 3 + 1);
         Tick("jump", duration);
@@ -1512,7 +1513,7 @@ namespace
         // Phase "loop": looped playback. Frames across the end of the scene, one tick that
         // crosses the end in one step, and frames after the second wrap.
         Control("StopPlayback", g_Engine->StopPlayback());
-        Control("SetLooping(1)", g_Engine->SetLooping(1));
+        Control("SetLooping(1)", g_Engine->SetLooping(true));
         Control("StartPlayback(0)", g_Engine->StartPlayback(0));
         Tick("loop", std::max(0, duration - 10 * FRAME_MS));
         Frames("loop", 20);
@@ -1520,7 +1521,7 @@ namespace
         Tick("loop-cross", duration / 2 + 37);
         Frames("loop", 20);
         Control("StopPlayback", g_Engine->StopPlayback());
-        Control("SetLooping(0)", g_Engine->SetLooping(0));
+        Control("SetLooping(0)", g_Engine->SetLooping(false));
         LogPoses("after loop");
     }
 

@@ -149,15 +149,6 @@ namespace
         // Called by the inner unknown's Release when the count reaches zero.
         void DestroyFromInner() { delete this; }
 
-        // Retail: 0x06f3a910
-        Genresult DACOM_API Slot3(void* param1, void* param2) override
-        {
-            // Does nothing and returns 0.
-            (void)param1;
-            (void)param2;
-            return GR_OK;
-        }
-
         // Clear the previous scene first. A successful Load marks the new scene loaded
         // even if the parser's Build fails.
         // Retail: 0x06f38250
@@ -185,7 +176,7 @@ namespace
             if (defaultParser)
             {
                 if (m_LoadParser != nullptr)
-                    m_LoadParser->Destroy(1);
+                    m_LoadParser->Destroy(true);
                 m_LoadParser = nullptr;
             }
             if (result < 0)
@@ -310,7 +301,7 @@ namespace
         int DACOM_API GetClockMs() override { return m_Scene.ClockMs(); }
 
         // Retail: 0x06f39430
-        Genresult __thiscall SetLooping(unsigned char value) override
+        Genresult DACOM_API SetLooping(bool value) override
         {
             m_Scene.SetLoop(value);
             return GR_OK;
@@ -328,43 +319,7 @@ namespace
 
         Genresult DACOM_API PausePlayback() override { return m_Scene.PausePlayback(); }
 
-        // Retail: 0x06f39450
-        Genresult DACOM_API Slot25Start(int dtMs) override
-        {
-            // Calls StartPlayback through the virtual table.
-            return StartPlayback(dtMs);
-        }
-
         Genresult DACOM_API TickPlayback(int dtMs) override { return m_Scene.Tick(dtMs); }
-
-        Genresult DACOM_API Slot27(void* param1) override
-        {
-            (void)param1;
-            return GR_OK;
-        }
-
-        Genresult DACOM_API Slot28(void* param1, void* param2) override
-        {
-            (void)param1;
-            (void)param2;
-            return GR_OK;
-        }
-
-        Genresult DACOM_API Slot29(void* param1, void* param2, void* param3) override
-        {
-            (void)param1;
-            (void)param2;
-            (void)param3;
-            return GR_GENERIC;
-        }
-
-        Genresult DACOM_API Slot30(void* param1, void* param2, void* param3) override
-        {
-            (void)param1;
-            (void)param2;
-            (void)param3;
-            return GR_GENERIC;
-        }
 
         // Retail: 0x06f38ca0
         unsigned long DACOM_API GetUserPropCount(int index) override

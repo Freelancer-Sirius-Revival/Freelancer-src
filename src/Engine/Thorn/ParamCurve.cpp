@@ -639,13 +639,13 @@ namespace
         }
 
         // The two endpoint IDs keep their fixed times, regardless of the input time.
-        unsigned char DACOM_API ReplaceKey(int id, float time, float value, float tangentIn,
-                                           float tangentOut) override
+        bool DACOM_API ReplaceKey(int id, float time, float value, float tangentIn,
+                                  float tangentOut) override
         {
             // The tree is keyed by signed ID, not by time.
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
-                return 0;
+                return false;
             const float zero = 0.0f;
             const float one = 1.0f;
             float targetT;
@@ -657,7 +657,7 @@ namespace
             {
                 // A time at or beyond either end, and a NaN time, are refused.
                 if (!(time > zero && time < one))
-                    return 0;
+                    return false;
                 targetT = time;
             }
             key->t = targetT;
@@ -665,21 +665,21 @@ namespace
             key->TangentOut = tangentOut;
             key->TangentIn = tangentIn;
             Rebuild();
-            return 1;
+            return true;
         }
 
-        unsigned char DACOM_API ReadKey(int id, float* outTime, float* outValue, float* outTangentIn,
-                                        float* outTangentOut) override
+        bool DACOM_API ReadKey(int id, float* outTime, float* outValue, float* outTangentIn,
+                               float* outTangentOut) override
         {
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
-                return 0;
+                return false;
             // Sequential raw reads, one field at a time (an output may alias a later field).
             BitCopy(*outTime, key->t);
             BitCopy(*outValue, key->Value);
             BitCopy(*outTangentIn, key->TangentIn);
             BitCopy(*outTangentOut, key->TangentOut);
-            return 1;
+            return true;
         }
 
         // Adding an endpoint replaces its reserved key and rebuilds the curve twice.
@@ -738,13 +738,13 @@ namespace
             return returnedID;
         }
 
-        unsigned char DACOM_API DeleteKey(int id) override
+        bool DACOM_API DeleteKey(int id) override
         {
             if (id == 0 || id == 1)
-                return 0;
+                return false;
             ParamKeyMap::iterator key = m_KeysOwner.Items.find(id);
             if (key == m_KeysOwner.Items.end())
-                return 0;
+                return false;
             ParamKey* payload = key->second;
             m_KeysOwner.Items.erase(key);
             delete payload;
@@ -752,7 +752,7 @@ namespace
             // refills the list from the map.
             m_EvaluationKeys.pop_back();
             Rebuild();
-            return 1;
+            return true;
         }
 
         // Returns the number of keys in the ID map.

@@ -164,12 +164,12 @@ public:
     void GetRelativePosition(Vector* position);
     // Orientation relative to the parent csys.
     void GetRelativeOrientation(Matrix* orientation);
-    // Append other unless already linked; returns 1 if added.
-    unsigned char AddMonitorLink(CThornEntity* other);
-    // Erase the first link to other.
-    unsigned char RemoveMonitorLink(CThornEntity* other);
+    // Append other unless already linked; returns true if added.
+    bool AddMonitorLink(CThornEntity* other);
+    // Erase the first link to other; returns true if one was found.
+    bool RemoveMonitorLink(CThornEntity* other);
     // Remove this entity from every linked entity, then the links.
-    unsigned char UnbindMonitorChildren();
+    bool UnbindMonitorChildren();
 
     // SOUND defaults include 360-degree inner and outer cones.
     void InitializeSoundDefaults();
@@ -351,10 +351,10 @@ public:
     void ApplyPsysPropAnimDesc(const void* desc);
     void ApplyUserEventDesc(const void* desc);
     virtual ThornEventDesc* GetDesc();
-    virtual unsigned char Start(ThornScene* scene, int timeMs);
+    virtual bool Start(ThornScene* scene, int timeMs);
     void DispatchSubtitleControl(ThornScene* scene, bool show);
-    virtual unsigned char Stop(ThornScene* scene);
-    virtual unsigned char StillRunning(int timeMs, ThornScene* scene);
+    virtual bool Stop(ThornScene* scene);
+    virtual bool StillRunning(int timeMs, ThornScene* scene);
 
     // The deleting destructor the scene calls.
     static void DestroyNative(CThornEvent*& event);
@@ -369,25 +369,25 @@ public:
 
     // Resolve both endpoints, link the monitor, copy camera
     // properties, then the source's live pose.
-    unsigned char StartSetCamera(ThornScene* scene);
-    unsigned char StartCameraPropAnim(ThornScene* scene);
-    unsigned char StartFogPropAnim(ThornScene* scene);
-    unsigned char StartPsysPropAnim(ThornScene* scene);
-    unsigned char StartReverbPropAnim(ThornScene* scene);
-    unsigned char TickReverbPropAnim(int timeMs, ThornScene* scene);
-    unsigned char StartAudioPropAnim(ThornScene* scene);
-    unsigned char TickAudioPropAnim(int timeMs, ThornScene* scene);
-    unsigned char TickFogPropAnim(int timeMs, ThornScene* scene);
-    unsigned char StartAttachEntity(ThornScene* scene);
-    unsigned char StartSpatialPropAnim(ThornScene* scene);
-    unsigned char TickCameraPropAnim(int timeMs, ThornScene* scene);
-    unsigned char TickPsysPropAnim(int timeMs, ThornScene* scene);
-    unsigned char TickLightPropAnim(int timeMs, ThornScene* scene);
-    unsigned char TickSpatialPropAnim(int timeMs, ThornScene* scene);
-    unsigned char TickAttachEntity(int timeMs, ThornScene* scene);
-    unsigned char TickPathAnim(int timeMs, ThornScene* scene);
-    unsigned char StartFloorHeightAnim(ThornScene* scene);
-    unsigned char TickFloorHeightAnim(int timeMs, ThornScene* scene);
+    bool StartSetCamera(ThornScene* scene);
+    bool StartCameraPropAnim(ThornScene* scene);
+    bool StartFogPropAnim(ThornScene* scene);
+    bool StartPsysPropAnim(ThornScene* scene);
+    bool StartReverbPropAnim(ThornScene* scene);
+    bool TickReverbPropAnim(int timeMs, ThornScene* scene);
+    bool StartAudioPropAnim(ThornScene* scene);
+    bool TickAudioPropAnim(int timeMs, ThornScene* scene);
+    bool TickFogPropAnim(int timeMs, ThornScene* scene);
+    bool StartAttachEntity(ThornScene* scene);
+    bool StartSpatialPropAnim(ThornScene* scene);
+    bool TickCameraPropAnim(int timeMs, ThornScene* scene);
+    bool TickPsysPropAnim(int timeMs, ThornScene* scene);
+    bool TickLightPropAnim(int timeMs, ThornScene* scene);
+    bool TickSpatialPropAnim(int timeMs, ThornScene* scene);
+    bool TickAttachEntity(int timeMs, ThornScene* scene);
+    bool TickPathAnim(int timeMs, ThornScene* scene);
+    bool StartFloorHeightAnim(ThornScene* scene);
+    bool TickFloorHeightAnim(int timeMs, ThornScene* scene);
 
     void ApplyStartIkDesc(const void* desc);
 
@@ -711,8 +711,7 @@ public:
     void SetDuration(int ms) { m_DurationMs = ms; }
     int ClockMs() const { return m_ClockMs; }
     ThornPlayState PlaybackState() const { return m_PlaybackState; }
-    // Stores the raw byte, not normalized to 0/1.
-    void SetLoop(unsigned char value) { m_Loop = value; }
+    void SetLoop(bool value) { m_Loop = value; }
 
     Genresult StartPlayback(int dtMs);
     Genresult StopPlayback();
@@ -763,7 +762,7 @@ private:
     int m_ClockMs;
     int m_ClockAfterDt;
     ThornPlayState m_PlaybackState;
-    unsigned char m_Loop;
+    bool m_Loop;
     int m_LoopCarryMs;
     unsigned int m_SceneUpAxis;
     unsigned int m_SceneFrontAxis;

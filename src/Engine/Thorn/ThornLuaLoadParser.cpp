@@ -1598,10 +1598,10 @@ namespace
         ~CThornLuaLoadParser() { lua_setstate(m_OldState); }
 
         // Retail: 0x06f250a0
-        void* DACOM_API Destroy(unsigned int flags) override
+        void* DACOM_API Destroy(bool freeMemory) override
         {
             void* result = this;
-            if ((flags & 1) != 0)
+            if (freeMemory)
                 delete this;
             else
                 this->~CThornLuaLoadParser();

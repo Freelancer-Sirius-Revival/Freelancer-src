@@ -81,8 +81,8 @@ struct ICRSpline : IDAComponent
     virtual unsigned long DACOM_API GetPointCount() = 0;
     virtual Genresult DACOM_API GetPoint(unsigned int index, float* outPoint) = 0;
     virtual Genresult DACOM_API GetPointTime(unsigned int index, float* outValue) = 0;
-    virtual Genresult DACOM_API SetClosed(unsigned char closed) = 0;
-    virtual Genresult DACOM_API IsClosed() = 0;
+    virtual Genresult DACOM_API SetClosed(bool closed) = 0;
+    virtual bool DACOM_API IsClosed() = 0;
     // Orientation-spline extension, implemented by the orientation variant; the position
     // variant returns -7. SetOrientation and SetOrientations write one or all orientation
     // records of four floats.
