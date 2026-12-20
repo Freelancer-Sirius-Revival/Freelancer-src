@@ -21,11 +21,7 @@ Caret::~Caret()
 {
 }
 
-Caret& Caret::operator=(const Caret& other)
-{
-    memcpy(this, &other, sizeof(Caret));
-    return *this;
-}
+Caret& Caret::operator=(const Caret& other) = default;
 
 void Caret::Show(bool value)
 {

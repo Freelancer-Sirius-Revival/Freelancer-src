@@ -391,8 +391,7 @@ HRESULT __stdcall CGunDP8Client::CancelEnum(DWORD handle)
 
 // Every enumeration is cancelled first (handle 0). Without asyncOut the request is a local and
 // the connect runs at once. With asyncOut the request would be queued as an asynchronous
-// operation, which no path of the library asks for (R1: not rebuilt, E_NOTIMPL). Only the
-// address and the port are copied from hostPort.
+// operation, which no path of the library asks for (R1: not rebuilt, E_NOTIMPL).
 // Retail: 0x10030180
 HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                          const GUID* instance, void** asyncOut, DWORD* handleOut)
@@ -405,8 +404,7 @@ HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort,
     request.Kind = GUN_REQUEST_CONNECT;
     request.UserDataSize = 0;
     request.UserData = nullptr;
-    std::memcpy(request.HostPort.Address, hostPort.Address, sizeof(hostPort.Address));
-    request.HostPort.Port = hostPort.Port;
+    request.HostPort = hostPort;
     request.Application = *application;
     request.Instance = *instance;
     request.HandleOut = handleOut;
