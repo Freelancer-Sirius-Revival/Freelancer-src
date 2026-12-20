@@ -173,8 +173,8 @@ namespace
         g_NavMapZoomedScale = (float)g_NavMapZoomFactor;
         g_NavMapZoomedDistance = 1.0 / g_NavMapZoomFactor;
         g_NavMapZoomedMeshScale = (float)(1.0 / (double)g_NavMapZoomedScale);
-        // The product rounds to a float one step above the original 200000 / 15, so the
-        // defaults keep the original.
+        // The product rounds to a float one step above 200000 / 15, so the defaults keep the
+        // float of 200000 / 15.
         if (g_NavMapUniversePosScale == NAV_MAP_UNIVERSE_POS_SCALE &&
             g_NavMapUniverseSpan == NAV_MAP_UNIVERSE_SPAN)
         {
@@ -376,8 +376,7 @@ namespace
         "nav_terrain_mines",    "nav_terrain_badlands", "nav_terrain_ice",
         "nav_terrain_lava",     "nav_terrain_nomadast", "nav_terrain_ice"};
 
-    // Used for each of the eight tool buttons. The button is not null-tested, as in the
-    // original.
+    // Used for each of the eight tool buttons.
     void ScaleToolButtonMesh(CWinControl* button)
     {
         NavMapScaleMeshRotation(&button->GetMeshHolder(), 1.7f);
@@ -425,7 +424,6 @@ NavMapItem::~NavMapItem()
 // Retail: 0x0048de20
 CNNNavMap::CNNNavMap()
 {
-    // Retail's stores are interleaved; the order here follows them roughly.
     m_Camera.Construct();
 
     m_ShipMarkerSize = 5000.0f;
@@ -434,7 +432,7 @@ CNNNavMap::CNNNavMap()
     m_MapLabelOrigin = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_MapRotation);
 
-    // Retail re-stores the holders' instance slot (already -1).
+    // The holders' instance slot is stored again (already -1).
     m_ZoomedMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_ZoomedViewMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_PrettyMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
@@ -480,8 +478,7 @@ CNNNavMap::CNNNavMap()
     m_SolarTypeMask = 0x2020bdff;
     m_ResourcesLoaded = 0;
     m_DebugShowAll = 0;
-    // The original stores 0; here it takes freelancer.ini [Developer] nav_map_zone_outlines
-    // (0 when absent).
+    // freelancer.ini [Developer] nav_map_zone_outlines (0 when absent).
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
     m_GroupMarkerMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_ViewSwitch = 0;
@@ -1479,7 +1476,6 @@ void CNNNavMap::BuildUniverseItems()
         float const z = (float)(
             (double)scaledY * g_NavMapUniverseSpan - g_NavMapUniverseOffset + g_NavMapUniverseLift);
 
-        // Id, visit, ids_info and strid, in retail's call order.
         unsigned const id = system->GetID();
         unsigned char const visit = system->GetVisit();
         int const idsInfo = system->GetIDsInfo();
@@ -1487,7 +1483,6 @@ void CNNNavMap::BuildUniverseItems()
         NavMapItem* const item = AddItem(NAV_MAP_ITEM_SOLAR, OBJ_SUN, x, 0.0f, z, randomRadius, "NAV_star", stridName,
                                           idsInfo, 0, id, visit);
 
-        // The item is used without a null test, as in retail.
         item->System = system;
         // The random tint is drawn in every case, so the rand() sequence stays the same.
         int const randomTint = rand() * 7 / 0x8000;
@@ -1583,8 +1578,7 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
 {
     if (zoneFlag != 0)
     {
-        // Every system's zone list. Retail copies each zone record and reads only the zone
-        // pointer from the copy.
+        // Every system's zone list.
         for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
              system = Universe::GetNextSystem())
         {

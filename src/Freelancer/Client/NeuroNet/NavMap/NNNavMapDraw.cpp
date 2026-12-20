@@ -2,10 +2,9 @@
 // links and routes, the labels and the group markers). The zone shading, the terrain
 // patches, the trade lanes and the zone outlines are in NNNavMapZones.cpp. See NNNavMap.h.
 //
-// Floating point: retail keeps intermediates in x87 extended precision and rounds only where
-// it stores a float. Here intermediates are double and are rounded to float exactly where
-// retail stores one; each function's comments name the spots where retail's rounding differs
-// between otherwise identical sequences.
+// Floating point: intermediates are double and are rounded to float at the float stores. Each
+// function's comments name the spots where the rounding differs between otherwise identical
+// sequences.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
@@ -129,9 +128,10 @@ namespace
         Win3DColor4Ub(rgba[0], rgba[1], rgba[2], rgba[3]);
     }
 
-    // The corners NavMapDrawBand / NavMapDrawTexturedBand compute from the segment From -> To and the
-    // half width: the side offset from the angle atan2(dx, dy) + a quarter turn, with retail's
-    // mixed rounding (the x offset is used unrounded once, the y offset is float(float(cos) * W)).
+    // The corners NavMapDrawBand / NavMapDrawTexturedBand compute from the segment From -> To
+    // and the half width: the side offset from the angle atan2(dx, dy) + a quarter turn, with
+    // mixed rounding (the x offset is used unrounded once, the y offset is
+    // float(float(cos) * W)).
     struct NavMapBand
     {
         float FromPlus[2]; // From + side (x unrounded side, y rounded)
@@ -319,7 +319,7 @@ void CNNNavMap::Draw()
             panels[index]->Draw();
     }
 
-    // The briefing's three, untested.
+    // The briefing's three.
     if (m_Briefing != 0)
     {
         m_MissionBriefingText->Draw();
@@ -408,7 +408,6 @@ void CNNNavMap::Draw()
             IObjRW* const player = GetPlayerObjRW();
             if (player != nullptr)
             {
-                // HUDShipOfObjRw's CShip is handed to GetTarget untested, as retail does.
                 IObjRW* const target = HUDShipOfObjRw(player)->GetTarget();
                 if (target != nullptr)
                     targetID = target->GetID();
@@ -683,8 +682,7 @@ void CNNNavMap::Draw()
         }
     }
 
-    // The legend's five labels (untested), else the system's
-    // name outside the info-card / base-list modes.
+    // The legend's five labels, else the system's name outside the info-card / base-list modes.
     int const modeNow = g_NavMapFilterMode;
     if (modeNow == NAV_MAP_FILTER_LEGEND)
     {
@@ -847,10 +845,10 @@ void CNNNavMap::DrawLabels()
     Win3DDisable(WIN3D_DEPTH_TEST);
 
     // The label font by the surface width (compared signed).
-    // Widescreen Hor+ (retail knows only its five 4:3 widths): the map is interface, so the
-    // font follows the width of a 4:3 surface of this height, by range rather than exact match.
-    // Retail, on the surface width itself: >= 1600 "NavMap1600", == 1024 "NavMap1024",
-    // == 1280 or 1152 "NavMap1280", otherwise "NavMap800".
+    // Widescreen Hor+: the map is interface, so the font follows the width of a 4:3 surface of
+    // this height, by range rather than exact match. The original picks by the surface width
+    // itself: >= 1600 "NavMap1600", == 1024 "NavMap1024", == 1280 or 1152 "NavMap1280",
+    // otherwise "NavMap800".
     int const surfaceWidth = (int)(WidescreenEquivalentSurfaceWidth() + 0.5);
     char const* fontName = "NavMap800";
     if (surfaceWidth >= 1600)
@@ -954,7 +952,7 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
                                             (double)NAV_MAP_LABEL_HEIGHT_SCALE *
                                             (double)NAV_MAP_LABEL_HEIGHT_FACTOR);
     // Widescreen Hor+: pixels to map units through the width of a 4:3 surface of this height
-    // (retail: the surface width).
+    // (the original uses the surface width).
     double const widthExt = (double)item->LabelWidth / WidescreenEquivalentSurfaceWidth();
     float const width = (float)widthExt;
     float const depth = m_MapLabelOrigin.z;
@@ -1094,7 +1092,7 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
     bool placed = LabelRectFits(*x, *y, w, h);
     if (!placed)
     {
-        // Widescreen Hor+: as the label width above (retail: 1 / the surface width).
+        // Widescreen Hor+: as the label width above.
         float const invWidth = static_cast<float>(NAV_MAP_ONE / WidescreenEquivalentSurfaceWidth());
         float const invHeight = static_cast<float>(
             NAV_MAP_ONE / (double)(int)g_RenderSurfaceHeight);

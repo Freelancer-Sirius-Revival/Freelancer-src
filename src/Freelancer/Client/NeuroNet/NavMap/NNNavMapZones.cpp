@@ -2,10 +2,9 @@
 // terrain patches and the trade lanes (each built into a pipeline vertex buffer when the view
 // changes) and the zone outlines. See NNNavMap.h.
 //
-// Floating point: retail keeps intermediates in x87 extended precision and rounds only where
-// it stores a float. Here intermediates are double and are rounded to float exactly where
-// retail stores one; each function's comments name the spots where retail's rounding differs
-// between otherwise identical sequences.
+// Floating point: intermediates are double and are rounded to float at the float stores. Each
+// function's comments name the spots where the rounding differs between otherwise identical
+// sequences.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
@@ -1197,9 +1196,8 @@ bool CNNNavMap::BuildTradeLanes()
 // Retail: 0x0049aa30
 void CNNNavMap::DrawZoneOutlines()
 {
-    // Nothing unless m_DrawZoneOutlines. The original only ever stores zero to it (in the
-    // constructor), so the stock game never draws the outlines; here the constructor stores
-    // the freelancer.ini [Developer] switch nav_map_zone_outlines there.
+    // Nothing unless m_DrawZoneOutlines, which the constructor takes from the freelancer.ini
+    // [Developer] switch nav_map_zone_outlines. The original only ever stores zero to it.
     if (m_DrawZoneOutlines == 0)
         return;
 
@@ -1249,7 +1247,6 @@ void CNNNavMap::DrawZoneOutlines()
     int batchPoints = 0;
     for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
     {
-        // Retail copies the whole zone entry and reads only its zone pointer.
         Universe::IZone const* const zone = it->Zone;
         // m_OutlineObjectOrNebulaZonesOnly (also only ever zeroed) keeps the object and nebula
         // zones.
@@ -1282,7 +1279,7 @@ void CNNNavMap::DrawZoneOutlines()
         {
             // 16 points of the outline in the world XZ plane: the surface distance along
             // (sin, 0, cos) through GetRadiusAlong, times m_SystemScale, about the centre (the
-            // products unrounded; retail builds each point as a Vector of the three sums).
+            // products unrounded, each sum rounded to float).
             pointCount = 16;
             float angle = 0.0f;
             for (int index = 0; index < 16; ++index)
@@ -1327,8 +1324,7 @@ void CNNNavMap::DrawZoneOutlines()
             break;
         }
         default:
-            // Ring, mesh and invalid zones have no outline (retail goes straight to the batch
-            // test).
+            // Ring, mesh and invalid zones have no outline.
             break;
         }
 
@@ -1340,7 +1336,6 @@ void CNNNavMap::DrawZoneOutlines()
                 ProjectToFrame(this, frame, points[index]);
             unsigned char const centre[4] = {0xff, 0x00, 0x00, 0xff};
             unsigned char const edge[4] = {0x1f, 0x00, 0x00, 0x00};
-            // The original's NavMapDrawBand takes both ends by value: copies of the two points.
             for (int index = 0; index < pointCount - 1; ++index)
             {
                 Vector from = points[index];

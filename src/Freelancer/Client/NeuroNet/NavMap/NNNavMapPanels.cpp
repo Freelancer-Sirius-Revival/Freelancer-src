@@ -56,8 +56,8 @@ void CNNNavMap::BuildJumpLinks()
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         return;
 
-    // Every node erased; the records are not freed, as in the original (view switches and
-    // the destructor free what is left).
+    // Every node erased. The records are not freed (view switches and the destructor free
+    // what is left).
     m_JumpLinks.clear();
 
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
@@ -201,8 +201,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 // Retail: 0x0049a8f0
 Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
 {
-    // The record is dereferenced without a null test, as in retail (every caller stays below
-    // BestPathGetWaypointCount).
+    // index must be below BestPathGetWaypointCount.
     FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
     while (token != nullptr)
     {
@@ -387,10 +386,9 @@ void CNNNavMap::RefreshObjectives()
         return;
     }
 
-    // The best path. The loop runs over five times the waypoint count
-    // (retail's bound; the records past the end are null and skipped). OBJECTIVE_STATE_NO_NUMBER
-    // records are not listed and not counted; the rows before m_ObjectiveFirstRow only advance
-    // the stop number.
+    // The best path. The loop runs over five times the waypoint count (the records past the
+    // end are null and skipped). OBJECTIVE_STATE_NO_NUMBER records are not listed and not
+    // counted; the rows before m_ObjectiveFirstRow only advance the stop number.
     int const total = BestPathGetWaypointCount() * 5;
     int listed = 0;
     int stopNumber = 1;
@@ -525,7 +523,7 @@ void CNNNavMap::SetFilterMode(int mode)
         m_LabelButton->HideAndDeactivate();
     }
 
-    // The title (the mode indexes s_NavMapFilterTitleIds unchecked, as in retail).
+    // The title (the mode indexes s_NavMapFilterTitleIds unchecked).
     m_FilterTitle->SetProperty(TEXT_PROP_SET_IDS, (unsigned)s_NavMapFilterTitleIds[g_NavMapFilterMode], 0);
 }
 
@@ -537,8 +535,7 @@ void CNNNavMap::RefreshMissionZones()
 
     m_MissionZoneIDs.clear();
 
-    // Every 'Z' token of every best-path waypoint, appended. The record is
-    // dereferenced without a null test (the index stays below the count).
+    // Every 'Z' token of every best-path waypoint, appended.
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {

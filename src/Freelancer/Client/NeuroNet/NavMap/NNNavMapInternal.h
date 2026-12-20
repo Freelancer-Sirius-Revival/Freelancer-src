@@ -12,7 +12,7 @@ float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers (one ulp above
 // -0.55f).
 float const NAV_MAP_ZONE_DEPTH = -0.5499999523162842f;
-// A quarter turn as retail spells it (not the nearest double to pi/2).
+// A quarter turn (not the nearest double to pi/2).
 double const NAV_MAP_QUARTER_TURN = 1.57079632675;
 // The texture's centre line.
 float const NAV_MAP_HALF = 0.5f;

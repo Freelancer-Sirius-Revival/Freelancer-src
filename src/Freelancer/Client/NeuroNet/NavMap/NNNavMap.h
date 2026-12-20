@@ -75,8 +75,7 @@ struct NavMapItem
     int Ordinal;                // 0; a waypoint marker's slot + 1, then the waypoint's autoID
                                 // (RefreshWaypointItems)
     // Update shows it as a NAV_MAP_ITEM_BEST_PATH item's tool tip when it is not empty.
-    // Nothing in the nav map writes it (AddItem leaves it empty); the original's null and
-    // empty string are treated alike. Its purpose is not known.
+    // Nothing in the nav map writes it (AddItem leaves it empty). Its purpose is not known.
     std::wstring TooltipText;
     Universe::ISystem const* System; // the universe view's system
     float PulseRate;            // universe view: (rand() * 100 >> 15 + 1) * 0.01
@@ -138,8 +137,8 @@ struct NavMapBaseEntry
 };
 
 // One jump link of the universe view (AddJumpLink). Held by pointer in CNNNavMap::m_JumpLinks;
-// BuildJumpLinks empties the list without freeing them, as in the original (only
-// view switches and the destructor free what is left).
+// BuildJumpLinks empties the list without freeing them (only view switches and the destructor
+// free what is left).
 struct NavMapJumpLink
 {
     NavMapItem* From;
@@ -843,7 +842,6 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID);
 // XZ plane: with named only zones with an ids_name, with info only ones with an ids_info;
 // unless showAll, only visited ones (the visit map | the zone's own visit byte, bit 0; with
 // info also bit 3). Null when none.
-// Callers: CNNNavMap::Update, MouseEvent.
 Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector const* pos,
                                     unsigned char named, unsigned char info,
                                     unsigned char showAll);
@@ -867,15 +865,13 @@ extern std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 
 // Replace g_NavMapGroupPositions from the server's list: {int Count, Count x
 // NavMapGroupMember}. A docked member's position is its base's; a member whose position lies
-// within 128 of the origin on all three axes is dropped. The original never advances its
-// source pointer and stores the first record Count times; here each record is stored, at most
-// as many as size holds. Called by the client's group-positions answer, which in the original
-// does not pass the size on.
+// within 128 of the origin on all three axes is dropped. Each record is stored, at most as many
+// as size holds. The original stores the first record Count times.
 void NavMapSetGroupPositions(void const* data, unsigned int size);
 
 // Find id and make it the nav map's pending focus. zone: a zone of any system with that id
 // (g_NavMapRequestedPos = its position). Otherwise a system with that id (system only), else
 // a system [Object] whose nickname hashes to id (its position). A hit sets
 // g_NavMapRequestedSystem (and, with a position, g_NavMapRequestedPos /
-// g_NavMapRequestedPosFlag). Callers: CNNCommodityByBase and one other caller.
+// g_NavMapRequestedPosFlag).
 void NavMapRequestFocus(unsigned id, unsigned char zone);

@@ -26,8 +26,8 @@ namespace
     // The waypoint markers' scale.
     float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
 
-    // The [Object] record, its four strings emptied the way every caller in the original does
-    // before GetSystemObject (length 0, first char 0).
+    // The [Object] record, its four strings emptied before GetSystemObject (length 0, first
+    // char 0).
     void ClearSystemObject(Universe::SystemObject* object)
     {
         object->Nickname.Length = 0;
@@ -64,7 +64,7 @@ void CNNNavMap::BuildSystemItems()
     Universe::SystemObject object;
     ClearSystemObject(&object);
 
-    // The object count is read before the null test, as in retail.
+    // The object count is read before the null test.
     unsigned count = (unsigned)m_CurrentSystem->GetObjectCount();
     if (m_CurrentSystem == nullptr || IsSkippedSystem(m_CurrentSystem))
         count = 0;
@@ -163,7 +163,6 @@ void CNNNavMap::AddPlayerMarker()
     PlayerMapPosition(&pos, &heading);
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          0x219a, 0, heading, 0, 0);
-    // No null test, as in retail.
     m_PlayerItem->PulsePhase = -1.0f;
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         m_PlayerItem->Shown = 0;
@@ -199,10 +198,10 @@ void CNNNavMap::BuildLaneSegments()
 
         for (;;)
         {
-            // Find the first unused ring matching the next nickname. The original restarts the scan when there is
-            // none, which never ends on a broken lane chain (a next_ring that names no ring of
-            // the system, or a ring already used); here the chain ends at the ring it has
-            // reached, keeping the segments built so far.
+            // Find the first unused ring matching the next nickname. On a broken lane chain (a
+            // next_ring that names no ring of the system, or a ring already used) the chain ends
+            // at the ring it has reached, keeping the segments built so far. The original
+            // restarts the scan there and never ends.
             NavMapRing* next = nullptr;
             for (int index = 0; index < count; ++index)
             {
@@ -259,7 +258,6 @@ void CNNNavMap::BuildMapZones()
         for (std::list<Universe::SystemZone>::const_iterator it = zones->begin();
              it != zones->end(); ++it)
         {
-            // Retail copies the zone record and reads the zone from the copy.
             Universe::IZone const* const zone = it->Zone;
             unsigned long const props = zone->GetProperties();
             bool add = false;

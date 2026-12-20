@@ -379,8 +379,7 @@ void CNNNavMap::EnterUniverseView()
     BuildUniverseItems();
     AddPlayerMarker();
 
-    // The player marker onto the player's system's star (no null test of
-    // m_PlayerItem or of the star's system, as in retail).
+    // The player marker onto the player's system's star.
     unsigned const playerSystem = GetPlayerStarSystemID();
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {

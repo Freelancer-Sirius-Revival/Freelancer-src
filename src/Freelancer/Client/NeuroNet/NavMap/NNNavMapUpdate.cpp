@@ -502,9 +502,8 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
 {
     g_NavMapGroupPositions.clear();
 
-    // The original ignores Size and never advances its record pointer inside the loop, so the
-    // first record is stored Count times. Here the records are walked, and Count is bounded by
-    // the records Size holds.
+    // Each record is stored, and Count is bounded by the records Size holds. The original
+    // stores the first record Count times.
     if (size < sizeof(int))
         return;
     int count = 0;
@@ -818,7 +817,6 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* out
         return true;
     }
 
-    // The record is used without a null test, as in retail.
     FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
     unsigned char systemKnown = 0;
     for (; token != nullptr; token = token->Next)
@@ -845,9 +843,8 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* out
         if (tag != FmtStr::TAG_BASE)
             continue;
 
-        // 'B' -- the base: the system object docking with it, searched in
-        // the 'S' system (when one came first) and then, as retail's iterator runs on, in every
-        // system after the first.
+        // 'B' -- the base: the system object docking with it, searched in the 'S' system (when
+        // one came first) and then, as the iterator runs on, in every system after the first.
         unsigned const baseID = token->Value;
         Universe::ISystem const* system = Universe::GetFirstSystem();
         if (systemKnown != 0)
@@ -895,7 +892,6 @@ bool CNNNavMap::RefreshWaypointItems()
     {
         if (m_WaypointItems[index] == nullptr)
         {
-            // No null test of the new item, as in retail.
             NavMapItem* const item =
                 AddItem(NAV_MAP_ITEM_WAYPOINT, 0, 0.0f, 0.0f, 0.0f,
                         (float)((double)m_WaypointMarkerSize +
@@ -964,8 +960,7 @@ bool CNNNavMap::RefreshWaypointItems()
 
         NavMapItem* const item = m_BestPathItems[index];
         // The record's objective state: OBJECTIVE_STATE_NUMBERED takes the next stop number,
-        // OBJECTIVE_STATE_NO_NUMBER none (0), anything else -1. No null test of the record, as
-        // in retail.
+        // OBJECTIVE_STATE_NO_NUMBER none (0), anything else -1.
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         unsigned const recordKind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
         if (recordKind == OBJECTIVE_STATE_NUMBERED)
@@ -1057,8 +1052,8 @@ bool CNNNavMap::RefreshWaypointItems()
 // Retail: 0x00496600
 void CNNNavMap::PlaceItems()
 {
-    // The zoomed frame -- its size (m_MapSize * m_ZoomScale)
-    // and its corner (the pan scaled, less the half size scaled), with retail's float stores.
+    // The zoomed frame -- its size (m_MapSize * m_ZoomScale) and its corner (the pan scaled,
+    // less the half size scaled), with float stores.
     double const zoom = (double)m_ZoomScale;
     float const zoomLess1 = (float)(zoom - 1.0);
     float const negHalfX = (float)(-((double)m_MapSize.x * 0.5));
@@ -1195,7 +1190,7 @@ void CNNNavMap::PlaceItems()
         if ((type & OBJ_SUN) != 0)
             size *= (double)NAV_MAP_SYSTEM_MESH_SCALE;
         float const meshScale = (float)(size * (double)NAV_MAP_MESH_SCALE);
-        place.z = NAV_MAP_ITEM_DEPTH; // overwrites the frame z computed above, as retail does
+        place.z = NAV_MAP_ITEM_DEPTH; // overwrites the frame z computed above
 
         // The rotation about z by Heading (cos of the unrounded angle, sin
         // of the float one), scaled through CI3DMathEngine::Scale, written back; then the

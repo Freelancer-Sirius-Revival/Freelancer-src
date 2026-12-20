@@ -77,7 +77,7 @@ void LoadDeveloperSwitches(const char* iniPath)
             }
             else if (reader.IsValue("run_when_inactive"))
             {
-                // In the original the only store is LoadStartupConfig's 0.
+                // Without the key, LoadStartupConfig's 0 stays.
                 g_Display.PresentWhenInactive = (char)ReadSwitch(reader);
             }
             else if (reader.IsValue("menu_layout_frames"))

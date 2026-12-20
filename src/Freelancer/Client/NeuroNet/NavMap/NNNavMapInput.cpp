@@ -150,7 +150,7 @@ bool CNNNavMap::ShowZoneInfoCard()
         return false;
     unsigned char visit = GetPlayerVisitFlags(zone->GetID());
     visit = (unsigned char)(visit | zone->GetVisit());
-    // The ids_info is read before the ids_name, as in the original.
+    // The ids_info is read before the ids_name.
     int const idsInfo = zone->GetIDsInfo();
     int const idsName = zone->GetName();
     ShowInfoCard(idsName, idsInfo, visit, 0);
@@ -378,7 +378,7 @@ void CNNNavMap::OpenBaseListRow(int row)
     EnterSystemView();
 
     // Convert to map fractions after EnterSystemView updates the scale and extents.
-    // The original rounds the scaled Z coordinate before computing the fraction.
+    // The scaled Z coordinate is rounded to float before the fraction is computed.
     double const scale = (double)m_SystemScale;
     double const x = (double)entry->Pos.x * scale;
     float const z = (float)((double)entry->Pos.z * scale);
@@ -725,8 +725,8 @@ void CNNNavMap::ShowObjectTools()
         return;
 
     // The political and patrol modes -- none in the corner right of U 0.81 and below V -0.0133 (x87
-    // compares; unordered does not return). The original tests the same bounds, although
-    // CursorMapFraction gives V from 0 up inside the map.
+    // compares; unordered does not return). The bounds are kept although CursorMapFraction
+    // gives V from 0 up inside the map.
     if ((g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_TOOLS_LEGEND_U &&
         v < NAV_MAP_TOOLS_LEGEND_V)
         return;
@@ -919,7 +919,6 @@ void CNNNavMap::ShowObjectTools()
 // Retail: 0x004978c0
 unsigned CNNNavMap::ObjectBaseID(unsigned objectID)
 {
-    // m_CurrentSystem is used untested, as in retail.
     Universe::SystemObject object;
     unsigned const count = (unsigned)m_CurrentSystem->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)
@@ -1128,7 +1127,7 @@ void CNNNavMap::BuildBaseList()
             objectVisit = (unsigned char)(objectVisit | object.Visit);
             if ((objectVisit & VISIT_SHOWN) == 0)
                 continue;
-            // IsCommodityByBaseListedName's eleven ids_name compares, in the original's order.
+            // IsCommodityByBaseListedName's eleven ids_name compares.
             if (!IsCommodityByBaseListedName(object.IDsName))
                 continue;
 
@@ -1198,8 +1197,8 @@ void CNNNavMap::SortBaseList(unsigned char byBase)
 // Retail: 0x004a2930
 void CNNNavMap::RefreshBaseList()
 {
-    // The fifteen rows from m_BaseListFirstRow (signed
-    // test, as retail), shown with their base and system names or hidden past the end.
+    // The fifteen rows from m_BaseListFirstRow (signed test), shown with their base and system
+    // names or hidden past the end.
     int const count = (int)m_BaseEntries.size();
     for (int row = 0; row < BASE_LIST_ROWS; ++row)
     {

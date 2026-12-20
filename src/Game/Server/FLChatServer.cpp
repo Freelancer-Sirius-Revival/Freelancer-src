@@ -2,8 +2,8 @@
 // group-control messages, prefixes the sender's name, and routes the text to a private, universe,
 // system, local or group target.
 //
-// Reached from exactly one place: IServerImpl::SubmitChat (the IChatServer slot), defined at the
-// bottom of this file, which forwards to Server_SubmitChat.
+// The entry is IServerImpl::SubmitChat (the IChatServer slot), defined at the bottom of this
+// file, which forwards to Server_SubmitChat.
 //
 // Retail: Server.dll, Server\FLChatServer.cpp.
 
@@ -38,7 +38,7 @@
 #include <cstdlib>
 #include <cwctype>
 
-// What SubmitChat does, in the original's order:
+// What SubmitChat does, in order:
 //   1. builds the slash-command table once;
 //   2. group-control messages (target == GROUP_CHAT_SOURCE_ID) go straight to the
 //      invite / leave / join verbs and nothing else happens;
@@ -96,8 +96,8 @@ namespace
 // PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
 
-// The control block to every active slot, through the IChatClient
-// with no null test. The ushort param is read once, before the loop.
+// The control block to every active slot, through the IChatClient. The ushort param is read
+// once, before the loop.
 // Retail: 0x06d19110
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param) {
     PlayerData* slot = g_Players.TraverseActive(nullptr);
@@ -125,9 +125,8 @@ namespace
     char s_ChatSendBuffer[0x400];     // the encoded outgoing message
     char s_ChatCommandBuffer[0x400];  // echo / channel re-encodes
 
-    // The original keeps the reader and the first writer as function-local statics of
-    // SubmitChat; the second writer is used only by the command handlers. All three are
-    // plain file-scope objects here; their constructors have no side effects.
+    // The second writer is used only by the command handlers. The constructors of all three
+    // have no side effects.
     CBinaryRDLReader s_ChatReader;
     CBinaryRDLWriter s_ChatWriter;
     CBinaryRDLWriter s_ChatCommandWriter;
@@ -201,8 +200,7 @@ namespace
             ChatGroup_Send(inviter, BaseGroupMessage::ALREADY_IN_YOUR_GROUP, inviteeSlot.ClientID);  // already a member
             return;
         }
-        // As in the original, the inviter's Group is re-read here rather than the local
-        // reused.
+        // The inviter's Group is re-read here rather than the local reused.
         inviterSlot.Group->AddInvite(inviteeSlot.ClientID);
         ChatGroup_Send(inviter, BaseGroupMessage::INVITE_SENT, inviteeSlot.ClientID);
         ChatGroup_Send(inviteeSlot.ClientID, BaseGroupMessage::INVITE_RECEIVED, inviter);
@@ -284,11 +282,7 @@ struct ChatCommandContext {
 // Callbacks return a bool the matcher ignores.
 typedef bool (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::wstring>* args);
 
-// Server.dll's own RDL append. The original clones the node, inserts it at the tail (the
-// insert clones AGAIN) and deletes the first clone; the net effect is one clone at the
-// tail, which this does with a single Clone. No null or allocation tests, as in the
-// original. Common.dll keeps its own copy. Shared with PlayerData::ReportCheat
-// (PlayerDB.cpp).
+// Server.dll's own RDL append: one clone of node at the tail. Common.dll keeps its own copy.
 // Retail: 0x06d1b1b0
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     CRDLNode* copy = node.Clone();
@@ -308,8 +302,8 @@ namespace
 {
     // One list element: {pattern, callback}.
     //
-    // The original's pattern is a statically linked GRETA rpattern in C-string mode,
-    // case-sensitive, not multiline. The std::wregex stand-in reproduces its semantics:
+    // The pattern is a std::wregex with the semantics of a GRETA rpattern in C-string mode,
+    // case-sensitive, not multiline:
     // - `.` is spelled `[^\n]`: GRETA's dot fails only on NUL or '\n', while ECMAScript's
     //   also refuses '\r', U+2028 and U+2029.
     // - `^` is GRETA's beginning-of-STRING node; MSVC's `^` also matches after every '\n',
@@ -317,7 +311,7 @@ namespace
     // - `\s` is built by ChatCommand_SpaceClass: GRETA classifies code units <= 0xff with
     //   msvcrt _isctype on the "C" table (0x09-0x0D, 0x20; no module of the game sets
     //   LC_CTYPE) and the rest with iswctype, i.e. GetStringTypeW C1_SPACE. UCRT's
-    //   ctype<wchar_t> would also accept U+0085 and U+00A0, which the original rejects.
+    //   ctype<wchar_t> would also accept U+0085 and U+00A0, which GRETA rejects.
     //   None of the added characters is special inside a bracket expression.
     std::wstring ChatCommand_SpaceClass()
     {
@@ -348,13 +342,11 @@ struct ChatCommand {
 // Helpers local to this file.
 namespace
 {
-    // At exit the original frees the nodes but never the patterns -- they are deliberately
-    // leaked here too.
+    // At exit the list frees its nodes but not the patterns, which are leaked on purpose.
     std::list<ChatCommand> s_ChatCommands;
     bool s_ChatCommandsBuilt = false;
 
-    // A failed allocation leaves Pattern null (VC6 operator new
-    // returns null), hence the nothrow new.
+    // A failed allocation leaves Pattern null, hence the nothrow new.
     // Retail: 0x06d18ac0
     ChatCommand ChatCommand_Make(const wchar_t* text, ChatCommandFn callback)
     {
@@ -387,9 +379,8 @@ bool ChatCommand::Match(ChatCommandContext* ctx, const wchar_t* text) const
     return true;
 }
 
-// Only caller: CPlayerGroup::SendChat. Text longer than the 0x400-wchar buffer is cut.
-// Sent from the console id only when encoding succeeds; no null test on the interface, no
-// notice on failure.
+// Text longer than the 0x400-wchar buffer is cut. Sent from the console id only when encoding
+// succeeds, with no notice on failure.
 // Retail: 0x06d18ea0
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...)
@@ -717,7 +708,7 @@ namespace
             ChatNotice(__LINE__, "System chat attempted without a player or console system.\n");
             return;
         }
-        // As in the original, the first active slot is fetched before the hook is called.
+        // The first active slot is fetched before the hook is called.
         PlayerData* slot = g_Players.TraverseActive(nullptr);
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(s_ChatText, senderSlot != nullptr
@@ -772,10 +763,10 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
 {
     // 1. The command table, built once.
     if (!s_ChatCommandsBuilt) {
-        // The original's patterns:
+        // The patterns in GRETA notation:
         // u"^echo\s+(.*)", u"^(invite|i)\s+(.*)", u"^(join|j)\s+(.*)", u"^(leave|lv)",
         // u"^(universe|u)\s+(.*)", u"^(system|s)\s+(.*)", u"^(local|l)\s+(.*)",
-        // u"^(group|g)\s+(.*)" -- here with `\s` = ChatCommand_SpaceClass() and
+        // u"^(group|g)\s+(.*)" -- spelled with `\s` = ChatCommand_SpaceClass() and
         // `.` = [^\n] (see ChatCommand).
         const std::wstring space = ChatCommand_SpaceClass();
         s_ChatCommands.push_back(ChatCommand_Make((L"^echo" + space + L"+([^\n]*)").c_str(), ChatCommand_Echo));
@@ -812,16 +803,13 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         }
     }
 
-    // The original decodes the payload and relays it to the recipients whatever its records
-    // look like; here a payload that is not whole records is dropped.
+    // A payload that is not whole records is dropped. The original relays any payload.
     if (!Server_IsWholeRdlBuffer(data, size))
         return;
 
     // 3. Decode.
-    // The original reads an uninitialised local here: the command pass is gated on the size
-    // out-parameter, which ExtractTextFromBuffer never writes and nothing in SubmitChat
-    // writes first, so the test reads stale stack, in practice non-zero. Here it starts
-    // non-zero, so the gate reduces to `s_ChatText[0] == '/'`.
+    // The command pass is gated on the size out-parameter, which ExtractTextFromBuffer never
+    // writes. It starts non-zero, so the gate reduces to `s_ChatText[0] == '/'`.
     unsigned int decodedSize = 1;
     s_ChatReader.ExtractTextFromBuffer(s_ChatText, 0x400, decodedSize,
                                          static_cast<const char*>(data), size);
