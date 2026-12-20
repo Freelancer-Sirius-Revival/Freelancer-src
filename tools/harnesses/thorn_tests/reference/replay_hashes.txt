@@ -1,4 +1,4 @@
-# reference: bins 8f206f73-a3ae9daf, commit 8f206f73, Thorn.dll sha256 a3ae9daffc1067c62d21262f6e60c767c11a1c88d99257f83c885eb02f211d8d
+# reference: bins guards, commit cdd256a3, Thorn.dll sha256 6a476a2998ce54dcd4a138a5259e72402319f5a51130f6c5b42007aa6ca227c4
 # profile hash exit scene
 client 4f5e395cb73046d3 0 MISSIONS\gcs_tester_stand_male.thn
 client ca8413850f904892 0 MISSIONS\M01A\m01a_01.thn

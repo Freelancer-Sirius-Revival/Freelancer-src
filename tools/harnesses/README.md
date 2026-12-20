@@ -790,10 +790,7 @@ What the tests do not reach:
 - Scenes run with `SetComContext` only in the `extended` profile; the loader's `SetLoadParser` and `SetSaveParser`, `LoadFromPath`, `SaveToPath` and the editing calls (`AddEntity`, `AddEvent`, `UpdateEntity`, `RemoveEvent`) are not called.
 
 Bugs in `Thorn.dll` the tests show (the logs keep them, so a fix changes the hashes):
-- A path's `Save` writes past the size `EstimateSize` gives when the point text is longer than the estimate (points around 1e15, some closed paths); with a buffer of the estimated size this corrupts the heap. The numeric test gives `Save` a larger buffer and logs how many bytes it wrote.
 - `GetTransformAt` of a position path (`CV_CRSplinePath`) writes NaN into six of the nine rotation entries.
-- `WrapEvaluate` with period 0, and with `INT_MIN` and period -1, ends with an integer division fault.
-- `AddKey` and `ReplaceKey` accept a NaN time. The values of such a curve then depend on memory contents and change from run to run; the numeric test logs only the keys of such curves.
-- For a NaN time the Hermite curves (all but CatmullRom and Linear) read outside their knot array; the result is NaN with a sign and payload that change from run to run. The numeric test writes only `nan` for it.
-- On an orientation path with one point (`LoadPoints` with count 1) `GetTransformAt` returns stack slots it never wrote. The numeric test fills the stack with zeros before each Thorn call, so such reads give the same values in every run.
 - The saved scene text writes `ain` and `aout` of audio animations as a `double` made of the value and a pointer (it prints `0.000000`), and a sub-scene's `start_time` as the low half of a `double`.
+
+The decomp guards five other bugs, and the logs show the guarded results (docs/deviations.md): a path's `Save` stops at the end of the buffer when the point text is longer than `EstimateSize` predicts; `WrapEvaluate` with period 0 or with `INT_MIN` and period -1 returns a value instead of a division fault; `AddKey` and `ReplaceKey` refuse a NaN time; the Hermite curves stay inside their knot array for a NaN time; an orientation path with one point fails `GetTransformAt` and `GetOrientationAt`. The numeric test still gives `Save` a larger buffer and logs how many bytes it wrote, writes only `nan` for a NaN result, and fills the stack with zeros before each Thorn call.
