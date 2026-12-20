@@ -1208,7 +1208,7 @@ namespace
         FlmVisibleCounterReset();
         // Neither m_Renderer nor the result pointer is tested for null.
         m_Renderer->RenderInstance(camera, instance, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
-        FlmVisibleCounterCopy((unsigned long*)outCount);
+        FlmVisibleCounterCopy(static_cast<VisibleGeometryCounts*>(outCount));
         return GR_OK;
     }
 } // namespace

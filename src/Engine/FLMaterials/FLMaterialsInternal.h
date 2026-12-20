@@ -51,7 +51,14 @@ extern unsigned long g_VisibleSubmissionCount;
 extern unsigned long g_VisibleIndexCount;
 extern unsigned long g_VisibleVertexCount;
 void FlmVisibleCounterReset();
-void FlmVisibleCounterCopy(unsigned long* out3);
+// The result of IFLAppearance::CountVisibleGeometry: the three counters in this order.
+struct VisibleGeometryCounts
+{
+    unsigned long Submissions;
+    unsigned long Indices;
+    unsigned long Vertices;
+};
+void FlmVisibleCounterCopy(VisibleGeometryCounts* out);
 
 // Borrowed engine outer component cached by g_FLAppearance initialization.
 extern IEngine* g_FlmEngineOuter;

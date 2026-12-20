@@ -25,11 +25,11 @@ void FlmVisibleCounterReset()
     g_VisibleVertexCount = 0;
 }
 
-void FlmVisibleCounterCopy(unsigned long* out3)
+void FlmVisibleCounterCopy(VisibleGeometryCounts* out)
 {
-    out3[0] = g_VisibleSubmissionCount;
-    out3[1] = g_VisibleIndexCount;
-    out3[2] = g_VisibleVertexCount;
+    out->Submissions = g_VisibleSubmissionCount;
+    out->Indices = g_VisibleIndexCount;
+    out->Vertices = g_VisibleVertexCount;
 }
 
 void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message)
