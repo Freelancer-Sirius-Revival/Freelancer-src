@@ -130,6 +130,8 @@ public:
     unsigned long Type = 0;         // 0 receive, 1 connect complete, 3 terminated, 4 enum response
     unsigned char* Data = nullptr;
     unsigned long Size = 0;
+    // Type 4: the queued copy of the enumeration answer, freed by CDPClient::DispatchMsgs.
+    _DPNMSG_ENUM_HOSTS_RESPONSE* HostResponse = nullptr;
     DPNHANDLE ReceiveBufferHandle = 0; // returned to DirectPlay after dispatch
     unsigned long SenderID = 0;     // DPNID of the sender; ExtractMsgs filters on this
     void* Owner = nullptr;          // owning CDPClient / CDPClientProxy

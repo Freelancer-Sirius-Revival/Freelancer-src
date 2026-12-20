@@ -507,8 +507,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         desc->dwApplicationReservedDataSize = 0;
         copy->pApplicationDescription = desc;
 
-        message->Data = (unsigned char*)copy;
-        message->Size = sizeof(DPNMSG_ENUM_HOSTS_RESPONSE);
+        message->HostResponse = copy;
         self->m_IncomingMsgs.Add(message);
         break;
     }
@@ -634,7 +633,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             break;
         case MSG_ENUM_HOSTS_RESPONSE:
         {
-            DPNMSG_ENUM_HOSTS_RESPONSE* const response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msg->Data);
+            DPNMSG_ENUM_HOSTS_RESPONSE* const response = msg->HostResponse;
             OnAddHost(response);
             response->pAddressSender->Release();
             // SDK exposes a const descriptor; this queue owns its malloc allocation.
