@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import ctypes
 import fnmatch
@@ -20,6 +21,11 @@ import time
 from pathlib import Path
 from typing import Any
 
+try:
+    from . import probe_lock
+except ImportError:  # runner.py run as a script
+    import probe_lock
+
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 HARNESSES_DIR = PACKAGE_DIR.parent
@@ -29,6 +35,92 @@ BUILD_DIR = PACKAGE_DIR / "build"
 DEFAULT_OUT_ROOT = PACKAGE_DIR / ".out"
 # Ceiling for a scenario's max_seconds; the process is killed 15 s after it.
 MAX_RUN_SECONDS = 900.0
+
+# The run locks (probe_lock.py): the tree lock for this working copy's staging folder and probe
+# build, the machine lock for what every working copy shares (the owner's Freelancer user folder
+# and FLSpew.txt, the server port). FL_PROBE_MACHINE_LOCK names another machine lock file (tests).
+TREE_LOCK_PATH = STAGING_DIR / ".probe.lock"
+MACHINE_LOCK_PATH = Path(os.environ.get("FL_PROBE_MACHINE_LOCK") or
+                         Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "fl_probe" / "machine.lock")
+TREE_LOCK = probe_lock.ProbeLock(TREE_LOCK_PATH, f"probe lock of this working copy ({STAGING_DIR})",
+                                 str(REPO_ROOT), probe_lock.end_left_children)
+MACHINE_LOCK = probe_lock.ProbeLock(MACHINE_LOCK_PATH,
+                                    "machine-wide probe lock (game user folder, FLSpew.txt, server port)",
+                                    str(REPO_ROOT), probe_lock.end_left_children)
+# How long a run waits for the locks (--lock-wait <minutes>, or FL_PROBE_LOCK_WAIT in minutes).
+LOCK_WAIT_SECONDS = float(os.environ.get("FL_PROBE_LOCK_WAIT") or probe_lock.DEFAULT_WAIT_SECONDS / 60) * 60
+# Seconds the last run_scenario waited for the locks; a pass leaves them out of a scenario's time.
+LAST_LOCK_WAIT_S = 0.0
+
+
+@contextlib.contextmanager
+def probe_locks(what: str, machine: bool = False):
+    """Holds the tree lock and, with `machine`, the machine lock (in that order) for the body;
+    a run takes the machine lock later through take_machine_lock when it needs it. Waits up to
+    LOCK_WAIT_SECONDS in all; LAST_LOCK_WAIT_S has the seconds waited."""
+    global LAST_LOCK_WAIT_S
+    LAST_LOCK_WAIT_S = TREE_LOCK.acquire(what, LOCK_WAIT_SECONDS)
+    try:
+        if machine:
+            take_machine_lock(what)
+        yield
+    finally:
+        while MACHINE_LOCK.held:
+            MACHINE_LOCK.release()
+        TREE_LOCK.release()
+
+
+def take_machine_lock(what: str) -> None:
+    """Takes the machine lock for the rest of the probe_locks body (a run that starts a server, or
+    one that uses the owner's Freelancer folders), then waits for server processes of a probe run
+    without the locks."""
+    global LAST_LOCK_WAIT_S
+    if MACHINE_LOCK.held:
+        return
+    LAST_LOCK_WAIT_S += MACHINE_LOCK.acquire(what, max(0.0, LOCK_WAIT_SECONDS - LAST_LOCK_WAIT_S))
+    LAST_LOCK_WAIT_S += wait_for_unlocked_runs(max(0.0, LOCK_WAIT_SECONDS - LAST_LOCK_WAIT_S))
+
+
+HARNESS_PROCESS_NAMES = {"flserver.exe", "idle_connect.exe"}
+
+
+def unlocked_run_processes() -> list[tuple[str, int, str]]:
+    """Server processes of a probe run that holds no lock: FLServer.exe or idle_connect.exe started
+    from a probe staging or build folder of any working copy (a runner from before the locks, or
+    one left by a killed run). Called while holding the machine lock, so no locked run has any."""
+    found = []
+    for name, pid in running_processes(HARNESS_PROCESS_NAMES):
+        image = (probe_lock.process_image(pid) or "").lower().replace("/", "\\")
+        if "\\tools\\harnesses\\.staging\\" in image or "\\fl_probe\\build\\idle_connect.exe" in image:
+            found.append((name, pid, image))
+    return found
+
+
+def wait_for_unlocked_runs(wait_seconds: float) -> float:
+    """Waits until no server process of a probe run without the lock runs (one line says so);
+    returns the seconds waited, raises ProbeLockTimeout after `wait_seconds`."""
+    t0 = time.monotonic()
+    announced = False
+    while True:
+        found = unlocked_run_processes()
+        if not found:
+            return time.monotonic() - t0
+        listing = ", ".join(f"{name} {pid} ({image})" for name, pid, image in found)
+        if time.monotonic() - t0 >= wait_seconds:
+            raise probe_lock.ProbeLockTimeout(
+                f"Server processes of a probe run without the lock still run after {wait_seconds / 60:.1f} "
+                f"min: {listing}; nothing was staged or started.")
+        if not announced:
+            print(f"waiting for a probe run without the lock (a runner from before the locks): "
+                  f"{listing}; up to {wait_seconds / 60:.0f} min", file=sys.stderr, flush=True)
+            announced = True
+        time.sleep(1.0)
+
+
+def note_child(pid: int) -> None:
+    """Records a process the run started in both locks' holder records (see probe_lock)."""
+    for lock in (TREE_LOCK, MACHINE_LOCK):
+        lock.add_child(pid)
 # Trace events copied into the run summary (the full trace stays in the log).
 GAME_EVENTS_IN_SUMMARY = {"guide_not_followed", "mission_message", "tether_object", "content_hooks"}
 # The only host the staged configuration may name.
@@ -491,6 +583,40 @@ def settings_file_name(ini_lines: list[tuple[str, str]]) -> str:
 # frame_cap_sleep, false by default). A scenario that stages its own settings file with exe_file
 # gets none of these lines.
 PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true"]
+# The game's log of this working copy's runs, in the owner's local application data folder, so a
+# run of another working copy does not write the same file.
+SPEW_FILE = f"fl_probe_spew_{hashlib.sha1(str(REPO_ROOT).lower().encode()).hexdigest()[:8]}.txt"
+# A single-player run's user folder (saves, PerfOptions.ini): [Paths] folders_beside_game puts
+# documents_folder/user_folder into the staging folder (the folder above bin).
+SP_PROFILE_SETTINGS = ["[Paths] folders_beside_game = true"]
+
+
+def probe_settings(multiplayer: bool) -> list[str]:
+    """The settings lines the runner writes beside the staged EXE before the scenario's. A
+    multiplayer run keeps the probe's own user folders (FL_PROBE_USER_DIR), which
+    folders_beside_game would bypass."""
+    lines = PROBE_SETTINGS + [f"[Log] spew_file = {SPEW_FILE}"]
+    return lines if multiplayer else lines + SP_PROFILE_SETTINGS
+
+
+def run_profile(lines: list[str], multiplayer: bool) -> dict[str, Any]:
+    """Where a run's game keeps its files, from the settings lines (later lines win): `user_dir`
+    (None: the owner's documents folder, or the probe's multiplayer folders), `user_folder` and
+    `spew_file` (the log in the local application data folder), `fresh` (the runner's default
+    folder in the staging folder, emptied per run) and `isolated` (nothing shared with a run of
+    another working copy)."""
+    values: dict[tuple[str, str], str] = {}
+    for spec in lines:
+        section, key, value = parse_settings_line(spec)
+        values[(section.lower(), key.lower())] = value.strip()
+    user_folder = values.get(("paths", "user_folder")) or "Freelancer"
+    documents = values.get(("paths", "documents_folder")) or "My Games"
+    spew_file = values.get(("log", "spew_file")) or "FLSpew.txt"
+    beside = values.get(("paths", "folders_beside_game"), "").lower() in ("true", "1", "yes")
+    user_dir = STAGING_DIR / documents / user_folder if beside and not multiplayer else None
+    return {"user_dir": user_dir, "user_folder": user_folder, "spew_file": spew_file,
+            "fresh": user_dir is not None and documents == "My Games" and user_folder == "Freelancer",
+            "isolated": spew_file.lower() != "flspew.txt" and (multiplayer or user_dir is not None)}
 
 
 def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_lines: list[tuple[str, str]],
@@ -636,6 +762,12 @@ def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
             parts = parts[1:]
         if not parts:
             raise ValueError(f"data_file destination names no file: {dst_raw!r}")
+        if kind == "data_append" and parts in resolved and resolved[parts][1] == "data_append":
+            # Several data_append lines of one destination add their sources in order (any other
+            # repeated destination: the last line wins).
+            earlier = resolved[parts][0]
+            resolved[parts] = ((earlier if isinstance(earlier, list) else [earlier]) + [src], kind, None)
+            continue
         resolved[parts] = (src, kind, anchor)
     return resolved
 
@@ -675,7 +807,7 @@ def build_data_overlay(staging_data: Path, target_data: Path,
             shutil.copy2(src, dst)
             return
         base = bini_to_text(game_file.read_bytes()) if game_file is not None else ""
-        added = src.read_text(encoding="latin1")
+        added = "\r\n".join(path.read_text(encoding="latin1") for path in (src if isinstance(src, list) else [src]))
         if kind in ("data_insert", "data_replace"):
             text = insert_into_section(base, added, anchor, replace=kind == "data_replace")
         elif kind == "data_append":
@@ -975,7 +1107,8 @@ def patch_freelancer_ini(src_text: str, login_char: str | None, intro_movies: bo
         out.append("name = SinglePlayer")
         out.append(f"char = {login_char}")
 
-    return apply_ini_lines("\r\n".join(out), ["[Developer] run_when_inactive = true"])
+    return apply_ini_lines("\r\n".join(out), ["[Developer] run_when_inactive = true",
+                                               "[Developer] allow_multiple_instances = true"])
 
 
 class _SocketAddress(ctypes.Structure):
@@ -1186,6 +1319,95 @@ def copy_if_newer(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
+# A game build that writes bin/ while a run copies it: a file younger than BIN_QUIET_SECONDS, one
+# that cannot be read or one that changes during the copy stops the copy; staging tries again every
+# BIN_RETRY_PAUSE seconds for BIN_RETRY_SECONDS, then fails.
+BIN_QUIET_SECONDS = 2.0
+BIN_RETRY_SECONDS = 60.0
+BIN_RETRY_PAUSE = 3.0
+BIN_RUNTIME_SUFFIXES = {".exe", ".dll", ".pdb"}
+BIN_RUNTIME_EXACT = {"flconfigdatabase.txt", "newplayer.fl", "mpnewcharacter.fl"}
+
+
+class BinChanging(Exception):
+    """A file of the game binaries folder is being written."""
+
+
+def _bin_state(path: Path) -> tuple[int, int] | None:
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return st.st_size, st.st_mtime_ns
+
+
+def copy_bin_once(repo_bin: Path, staging_bin: Path, same_source: bool,
+                  client_dlls: dict[str, Path] | None = None) -> None:
+    """Copies the runtime files of `repo_bin` (and the replacement `client_dlls`) to
+    `staging_bin`; raises BinChanging when a source file is young, unreadable or changes."""
+    copies: list[tuple[Path, Path, bool]] = []
+    for entry in sorted(repo_bin.iterdir()):
+        if not entry.is_file():
+            continue
+        low = entry.name.lower()
+        if client_dlls and low in client_dlls:
+            copies.append((client_dlls[low], staging_bin / entry.name, False))
+        elif client_dlls and low.endswith(".pdb") and low[:-4] + ".dll" in client_dlls:
+            continue
+        elif entry.suffix.lower() in BIN_RUNTIME_SUFFIXES or low in BIN_RUNTIME_EXACT:
+            copies.append((entry, staging_bin / entry.name, same_source))
+    before = {src: _bin_state(src) for src, _, _ in copies}
+    now = time.time_ns()
+    for src, state in before.items():
+        if state is None:
+            raise BinChanging(f"{src.name} disappeared")
+        age = (now - state[1]) / 1e9
+        if age < BIN_QUIET_SECONDS:
+            raise BinChanging(f"{src.name} was written {max(age, 0.0):.1f} s ago")
+    for src, dst, only_newer in copies:
+        try:
+            if only_newer:
+                copy_if_newer(src, dst)
+            else:
+                shutil.copy2(src, dst)
+        except OSError as exc:
+            if exc.filename and Path(exc.filename) == dst:
+                raise RuntimeError(f"The staged file {dst} cannot be written ({exc.strerror}): a "
+                                   f"game process from the staging folder may still run.") from exc
+            raise BinChanging(f"{src.name} cannot be read ({exc.strerror})") from exc
+        if _bin_state(src) != before[src]:
+            raise BinChanging(f"{src.name} changed while it was copied")
+    for src, _, _ in copies:
+        if _bin_state(src) != before[src]:
+            raise BinChanging(f"{src.name} changed while the folder was copied")
+
+
+def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
+                    client_dlls: dict[str, Path] | None = None,
+                    retry_seconds: float | None = None, pause: float | None = None) -> None:
+    """copy_bin_once, tried again while the folder is being written (one line says so), up to
+    `retry_seconds` (default BIN_RETRY_SECONDS); then a RuntimeError names the file."""
+    retry_seconds = BIN_RETRY_SECONDS if retry_seconds is None else retry_seconds
+    pause = BIN_RETRY_PAUSE if pause is None else pause
+    t0 = time.monotonic()
+    announced = False
+    while True:
+        try:
+            copy_bin_once(repo_bin, staging_bin, same_source, client_dlls)
+            return
+        except BinChanging as exc:
+            if time.monotonic() - t0 >= retry_seconds:
+                raise RuntimeError(
+                    f"The game binaries folder {repo_bin} is being written (a build?): {exc}; "
+                    f"staging gave up after {retry_seconds:.0f} s. Run again when the build is done."
+                ) from exc
+            if not announced:
+                print(f"{repo_bin} is being written ({exc}); staging tries again for up to "
+                      f"{retry_seconds:.0f} s", file=sys.stderr, flush=True)
+                announced = True
+            time.sleep(pause)
+
+
 def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool = False,
                     lockable: bool = True, client_dlls: dict[str, Path] | None = None) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
@@ -1219,21 +1441,7 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
         source_marker.unlink(missing_ok=True)
     for name in client_dlls or {}:
         (staging_bin / name).with_suffix(".pdb").unlink(missing_ok=True)
-    runtime_suffixes = {".exe", ".dll", ".pdb"}
-    runtime_exact = {"flconfigdatabase.txt", "newplayer.fl", "mpnewcharacter.fl"}
-    for entry in repo_bin.iterdir():
-        if not entry.is_file():
-            continue
-        low = entry.name.lower()
-        if client_dlls and low in client_dlls:
-            shutil.copy2(client_dlls[low], staging_bin / entry.name)
-        elif client_dlls and low.endswith(".pdb") and low[:-4] + ".dll" in client_dlls:
-            continue
-        elif entry.suffix.lower() in runtime_suffixes or low in runtime_exact:
-            if same_source:
-                copy_if_newer(entry, staging_bin / entry.name)
-            else:
-                shutil.copy2(entry, staging_bin / entry.name)
+    stage_bin_files(repo_bin, staging_bin, same_source, client_dlls)
     source_marker.write_text(source_text, encoding="utf-8")
 
     shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
@@ -2225,7 +2433,66 @@ def remove_mp_user_dirs(keep_in: Path | None) -> None:
             shutil.rmtree(folder, ignore_errors=True)
 
 
-def run_scenario(
+def run_scenario(scenario_path: Path, *args: Any, **kwargs: Any) -> dict[str, Any]:
+    """Runs a scenario (see _run_scenario) while holding the tree lock and, when the run needs it,
+    the machine lock; `lock_wait_s` in the summary is the time spent waiting for them."""
+    global LAST_LOCK_WAIT_S
+    try:
+        what = f"run {Path(scenario_path).resolve().relative_to(REPO_ROOT).as_posix()}"
+    except ValueError:
+        what = f"run {Path(scenario_path).name}"
+    with probe_locks(what):
+        while True:
+            try:
+                summary = _run_scenario(scenario_path, *args, lock_what=what, **kwargs)
+                break
+            except OtherGameInstance as exc:
+                # A game that refuses a second instance (one staged by a runner from before
+                # allow_multiple_instances, or a build without the key) runs: wait for it, then
+                # run again.
+                LAST_LOCK_WAIT_S += wait_for_other_game(
+                    exc.pids, max(0.0, LOCK_WAIT_SECONDS - LAST_LOCK_WAIT_S))
+    summary["lock_wait_s"] = round(LAST_LOCK_WAIT_S, 1)
+    return summary
+
+
+# freelancer.exe refuses a second instance on the machine (the named mutex "FreelancerClient" of
+# Client/Core/Main.cpp) and exits at once with code 1, unless its freelancer.ini has [Developer]
+# allow_multiple_instances = true, which the runner writes into every staged freelancer.ini.
+OTHER_INSTANCE_SECONDS = 5.0
+
+
+class OtherGameInstance(RuntimeError):
+    """The client exited with code 1 at its start while another freelancer.exe ran (a game of a
+    runner or build without allow_multiple_instances)."""
+
+    def __init__(self, pids: list[int]):
+        self.pids = pids
+        super().__init__(f"another game instance is running (freelancer.exe {', '.join(map(str, pids))})")
+
+
+def other_game_clients(own_pid: int | None = None) -> list[int]:
+    return [pid for _, pid in running_processes({"freelancer.exe"}) if pid != own_pid]
+
+
+def wait_for_other_game(pids: list[int], wait_seconds: float) -> float:
+    """Waits until no other freelancer.exe runs (one line says so); returns the seconds waited,
+    raises ProbeLockTimeout after `wait_seconds`."""
+    t0 = time.monotonic()
+    print(f"another game instance is running (freelancer.exe {', '.join(map(str, pids))}) and the "
+          f"game refused to start (that game's freelancer.ini has no [Developer] "
+          f"allow_multiple_instances = true, or the build lacks the key); waiting for it to end, up "
+          f"to {wait_seconds / 60:.0f} min, then running again", file=sys.stderr, flush=True)
+    while other_game_clients():
+        if time.monotonic() - t0 >= wait_seconds:
+            raise probe_lock.ProbeLockTimeout(
+                f"Another game instance (freelancer.exe {', '.join(map(str, other_game_clients()))}) "
+                f"still runs after {wait_seconds / 60:.1f} min; the game refuses a second instance.")
+        time.sleep(1.0)
+    return time.monotonic() - t0
+
+
+def _run_scenario(
     scenario_path: Path,
     out_dir: Path | None = None,
     force_build: bool = False,
@@ -2238,6 +2505,7 @@ def run_scenario(
     settings: list[str] | None = None,
     window_flag: bool = True,
     client_dlls: dict[str, Path] | None = None,
+    lock_what: str | None = None,
 ) -> dict[str, Any]:
     scenario_path = scenario_path.resolve()
     other_processes = report_other_game_processes()
@@ -2321,9 +2589,16 @@ def run_scenario(
         parse_ini_line(spec)
     exe_staged = resolve_exe_files(scenario_path, parsed["exe_files"])
     settings_dst = (STAGING_DIR / "bin" / settings_file_name(ini_lines)).resolve()
-    base_lines = [] if any(dst == settings_dst for _, dst in exe_staged) else PROBE_SETTINGS
+    # The runner's settings file isolates the run from other working copies: its own spew file
+    # name and, in single player, the user folder in the staging folder (run_profile). A scenario
+    # that brings its own settings file (exe_file) gets neither and runs under the machine lock.
+    own_settings_file = any(dst == settings_dst for _, dst in exe_staged)
+    base_lines = [] if own_settings_file else probe_settings(multiplayer)
     stage_files += resolve_settings_file(base_lines + parsed["settings_lines"], list(settings or []), ini_lines,
                                          exe_staged)
+    profile = run_profile(base_lines + parsed["settings_lines"] + list(settings or []), multiplayer)
+    if multiplayer or not profile["isolated"]:
+        take_machine_lock(lock_what or f"run {scenario_path.name}")
     if not multiplayer and any(kind != "freelancer_ini" for kind, _ in ini_lines):
         raise ValueError("freelancer_ini_client and freelancer_ini_server need multiplayer = true; "
                          "a single-player run has one freelancer.ini (freelancer_ini)")
@@ -2398,7 +2673,15 @@ def run_scenario(
         if stale.exists():
             stale.unlink()
 
-    user_fl_dir = get_user_freelancer_dir()
+    owner_fl_dir = get_user_freelancer_dir()
+    user_fl_dir = profile["user_dir"] or owner_fl_dir
+    if profile["fresh"]:
+        # The runner's own user folder in the staging folder: emptied, with a copy of the owner's
+        # PerfOptions.ini (display settings), as the multiplayer client's.
+        shutil.rmtree(user_fl_dir, ignore_errors=True)
+        user_fl_dir.mkdir(parents=True, exist_ok=True)
+        if (owner_fl_dir / "PerfOptions.ini").is_file():
+            shutil.copy2(owner_fl_dir / "PerfOptions.ini", user_fl_dir / "PerfOptions.ini")
     sp_dir = user_fl_dir / "Accts" / "SinglePlayer"
     perf_path = user_fl_dir / "PerfOptions.ini"
     autosave_path = sp_dir / "AutoSave.fl"
@@ -2493,7 +2776,7 @@ def run_scenario(
     disturbance: dict[str, Any] | None = None
     client_seconds: float | None = None
 
-    spew_path = (Path(os.environ.get("LOCALAPPDATA", "")) / "Freelancer" / "FLSpew.txt")
+    spew_path = Path(os.environ.get("LOCALAPPDATA", "")) / profile["user_folder"] / profile["spew_file"]
     spew_out = log_dir / f"{file_stem}.FLSpew.txt"
     if spew_out.exists():
         spew_out.unlink()
@@ -2528,9 +2811,11 @@ def run_scenario(
             if mp_admin:
                 stage_mp_admin()
             server.start()
+            note_child(server.proc.pid)
             server.wait_ready()
             if idle is not None:
                 idle.start(probe_dll)
+                note_child(idle.proc.pid)
 
         client_t0 = time.monotonic()
         proc = subprocess.Popen(
@@ -2539,6 +2824,7 @@ def run_scenario(
             env=env,
             startupinfo=no_activate_startupinfo(SW_SHOWNOACTIVATE),
         )
+        note_child(proc.pid)
         disturber = InputDisturber(proc.pid) if disturb else None
         if disturber is not None:
             disturber.start()
@@ -2620,6 +2906,11 @@ def run_scenario(
     if returncode == NET_GUARD_FAILED_EXIT_CODE:
         raise RuntimeError(f"The network guard could not be installed; the probe ended the game. "
                            f"Log: {log_path}")
+    if (returncode == 1 and expected_exit != 1 and client_seconds is not None
+            and client_seconds < OTHER_INSTANCE_SECONDS):
+        others = other_game_clients(proc.pid)
+        if others:
+            raise OtherGameInstance(others)
     if returncode != expected_exit:
         raise RuntimeError(
             f"freelancer.exe exited with non-zero code {returncode}."
@@ -3353,11 +3644,14 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 
 
 # Test tiers: `[probe] tier = <name>, ...` names the passes a scenario belongs to. An area pass
-# runs the quick pass and the scenarios of its area; the full pass runs every scenario with a
-# tier except `compat` and `guide`; `compat` and `guide` run only on their own.
+# (and `smoke`) runs the quick pass and the scenarios of its area; the full pass runs every
+# scenario with a tier except one whose tiers are all in FULL_EXCLUDED (`smoke` picks scenarios of
+# the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere); `engine`
+# runs alone or in `full`; `compat`, `guide` and `measure` run only on their own.
 PASS_AREAS = ("crash", "missions", "settings", "mp")
-PASS_OWN = ("compat", "engine", "guide")
-PASS_NAMES = ("quick",) + PASS_AREAS + ("full",) + PASS_OWN
+PASS_OWN = ("engine", "compat", "guide", "measure")
+FULL_EXCLUDED = ("smoke", "compat", "guide", "measure")
+PASS_NAMES = ("quick", "smoke") + PASS_AREAS + ("full",) + PASS_OWN
 # The expectation set a pass applies where a scenario has it: the checks of the current build
 # (a scenario's `pass_expect` names another).
 PASS_EXPECT_SET = "after"
@@ -3373,8 +3667,8 @@ def scenario_tiers(path: Path) -> list[str]:
 
 
 def select_pass_scenarios(names: list[str]) -> list[Path]:
-    """The scenarios of the passes `names`, the quick ones first, then by area in the order of
-    PASS_AREAS (fast areas first), each sorted by name."""
+    """The scenarios of the passes `names`, the quick ones first, then `smoke`, then by area in the
+    order of PASS_AREAS (fast areas first), then `full` and the own passes, each sorted by name."""
     unknown = [n for n in names if n not in PASS_NAMES]
     if unknown:
         raise ValueError(f"Unknown pass {unknown}; passes: {', '.join(PASS_NAMES)}")
@@ -3384,10 +3678,10 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
         if name in PASS_OWN:
             wanted.append(name)
         elif name == "full":
-            wanted += ["quick", *PASS_AREAS, "full"]
+            wanted += ["quick", *PASS_AREAS, "full", "engine"]
         else:
             wanted += ["quick", name]
-    order = ["quick", *PASS_AREAS, "full", *PASS_OWN]
+    order = ["quick", "smoke", *PASS_AREAS, "full", *PASS_OWN]
     selected: list[Path] = []
     for tier in order:
         if tier not in wanted:
@@ -3396,7 +3690,7 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
             if path in selected:
                 continue
             if tier == "full":
-                hit = any(t not in PASS_OWN for t in path_tiers)
+                hit = any(t not in FULL_EXCLUDED for t in path_tiers)
             else:
                 hit = tier in path_tiers
             if hit:
@@ -3408,12 +3702,14 @@ def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides:
              force_build: bool = False) -> int:
     """Runs the scenarios of the passes one after the other; one line per scenario with its
     result and wall time, then the verdict with the total. Writes `.out/pass_<names>.json`."""
+    global LAST_LOCK_WAIT_S
     scenarios = select_pass_scenarios(names)
     if not scenarios:
         print(f"pass {' '.join(names)}: no scenario has the tier")
         return 1
     results: list[dict[str, Any]] = []
     started = time.monotonic()
+    lock_waited = 0.0
     for scenario in scenarios:
         parsed = parse_scenario(scenario)
         expect_sets = parsed["expect_sets"]
@@ -3424,8 +3720,10 @@ def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides:
         applied = wanted_set if wanted_set and wanted_set in expect_sets else None
         t0 = time.monotonic()
         entry: dict[str, Any] = {"scenario": scenario.stem, "expect": applied}
+        LAST_LOCK_WAIT_S = 0.0
+        stop = None
         try:
-            summary = run_scenario(scenario_path=scenario, force_build=force_build, bin_dir=bin_dir,
+            summary = run_scenario(scenario, force_build=force_build, bin_dir=bin_dir,
                                    expect_set=applied, probe_overrides=overrides)
             entry["passed"] = bool(summary["passed"])
             entry["reason"] = None if summary["passed"] else describe_failed_checks(summary)
@@ -3433,28 +3731,43 @@ def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides:
         except (RuntimeError, OSError, ValueError) as exc:
             entry["passed"] = False
             entry["reason"] = str(exc).splitlines()[0]
+        except probe_lock.ProbeLockTimeout as exc:
+            entry["passed"] = False
+            entry["reason"] = str(exc)
+            stop = exc
         force_build = False
-        entry["wall_s"] = round(time.monotonic() - t0, 1)
+        # The time waited for the locks belongs to another run, not to this scenario.
+        entry["wall_s"] = round(time.monotonic() - t0 - LAST_LOCK_WAIT_S, 1)
+        if LAST_LOCK_WAIT_S >= 0.5:
+            entry["lock_wait_s"] = round(LAST_LOCK_WAIT_S, 1)
+        lock_waited += LAST_LOCK_WAIT_S
         results.append(entry)
+        if stop is not None:
+            print(f"{scenario.stem}: not run ({stop})", flush=True)
+            break
         tag = f" [expect.{applied}]" if applied else ""
         if entry["passed"]:
             print(f"{scenario.stem}{tag}: passed ({entry['wall_s']:.1f} s)", flush=True)
         else:
             print(f"{scenario.stem}{tag}: failed ({entry['reason']}; {entry['wall_s']:.1f} s)", flush=True)
-    total = time.monotonic() - started
+    total = time.monotonic() - started - lock_waited
     passed = sum(1 for r in results if r["passed"])
-    ok = passed == len(results)
+    ok = passed == len(results) == len(scenarios)
     label = "+".join(names)
+    not_run = len(scenarios) - len(results)
+    waited = f", {lock_waited:.0f} s waited for the locks not counted" if lock_waited >= 1 else ""
     print(f"pass {label}: {'passed' if ok else 'failed'}: {passed} passed, {len(results) - passed} "
-          f"failed of {len(results)} ({total:.0f} s)")
+          f"failed{f', {not_run} not run' if not_run else ''} of {len(scenarios)} ({total:.0f} s{waited})")
     DEFAULT_OUT_ROOT.mkdir(parents=True, exist_ok=True)
     (DEFAULT_OUT_ROOT / f"pass_{label}.json").write_text(json.dumps(
         {"pass": names, "bin": str(bin_dir or REPO_ROOT / "bin"), "total_s": round(total, 1),
-         "passed": ok, "scenarios": results}, indent=2), encoding="utf-8")
+         "lock_wait_s": round(lock_waited, 1), "passed": ok, "scenarios": results}, indent=2),
+        encoding="utf-8")
     return 0 if ok else 1
 
 
 def main(argv: list[str] | None = None) -> int:
+    global LOCK_WAIT_SECONDS
     parser = argparse.ArgumentParser(
         prog="python -m tools.harnesses.fl_probe",
         description="Build and run automated Freelancer in-game probe scenarios.",
@@ -3557,8 +3870,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_pass = sub.add_parser(
         "pass",
-        help="Run the scenarios of a test tier: quick, an area (crash, missions, settings, mp; "
-             "each with the quick pass), full, compat or guide.",
+        help="Run the scenarios of a test tier: quick, smoke, an area (crash, missions, settings, mp; "
+             "each with the quick pass), full (the areas and engine), engine, compat, guide or measure.",
     )
     p_pass.add_argument("tier", nargs="+", choices=PASS_NAMES, help="Pass name; several are joined.")
     p_pass.add_argument("--bin", type=Path, default=None, help="Binary folder (default: <repo>/bin).")
@@ -3582,7 +3895,24 @@ def main(argv: list[str] | None = None) -> int:
     p_ct.add_argument("--ignore-event", action="append", default=[],
                       help="Trace event kind left out of the comparison (repeatable).")
 
+    for p in (p_build, p_run, p_cmp, p_rep, p_suite, p_pass, p_guard):
+        p.add_argument("--lock-wait", type=float, default=None, metavar="MINUTES",
+                       help=f"How long to wait for another probe run to end (default "
+                            f"{LOCK_WAIT_SECONDS / 60:g} min; also FL_PROBE_LOCK_WAIT).")
+
     args = parser.parse_args(argv)
+    if getattr(args, "lock_wait", None) is not None:
+        if args.lock_wait < 0:
+            parser.error("--lock-wait takes minutes >= 0")
+        LOCK_WAIT_SECONDS = args.lock_wait * 60.0
+    try:
+        return _main(args, parser)
+    except probe_lock.ProbeLockTimeout as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _main(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
 
     if args.command == "compare-traces":
         cmp = compare_traces(args.trace_a, args.trace_b, parse_tolerance(args.tolerance),
@@ -3591,7 +3921,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if cmp["same"] else 1
 
     if args.command == "net-guard-test":
-        return run_net_guard_test(args.force_build)
+        with probe_locks("net-guard-test", machine=False):
+            return run_net_guard_test(args.force_build)
 
     if args.command == "pass":
         names = list(dict.fromkeys(args.tier))
@@ -3655,7 +3986,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if all_same and all(r["passed"] for r in runs) else 1
 
     if args.command == "build":
-        dll = build_probe(force=args.force)
+        with probe_locks("build", machine=False):
+            dll = build_probe(force=args.force)
         print(f"Built {dll}")
         return 0
 

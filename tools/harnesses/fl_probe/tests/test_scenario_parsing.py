@@ -170,12 +170,13 @@ class PatchStagedIniTest(unittest.TestCase):
             "[ListServer]", "hostname = 127.0.0.1", "port = 2300",
             "[Data]", "universe = x",
             "", "[Login]", "name = SinglePlayer", "char = fl_probe_pilot",
-            "", "[Developer]", "run_when_inactive = true", ""])
+            "", "[Developer]", "run_when_inactive = true", "allow_multiple_instances = true", ""])
 
     def test_freelancer_ini_keeps_intro_movies_and_sets_developer_key(self):
         text = "[Startup]\nmovie_file = intro1.wmv\n[Developer]\nrun_when_inactive = false\n"
         out = runner.patch_freelancer_ini(text, None, intro_movies=True).split("\r\n")
-        self.assertEqual(out, ["[Startup]", "movie_file = intro1.wmv", "[Developer]", "run_when_inactive = true", ""])
+        self.assertEqual(out, ["[Startup]", "movie_file = intro1.wmv", "[Developer]", "run_when_inactive = true",
+                               "allow_multiple_instances = true", ""])
 
     def test_dacom_ini(self):
         text = "[Libraries]\nfoo.dll\n; comment\n\n[RenderPipeline]\nLOCKABLE_BACKBUFFER = false\nOther = 1\n"

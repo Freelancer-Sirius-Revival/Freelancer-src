@@ -25,6 +25,9 @@ SCENARIOS = {
     "i_engine": "engine",
     "j_guide_crash": "guide, crash",
     "k_none": "",
+    "m_measure": "measure",
+    "n_smoke_missions": "missions, smoke",
+    "o_smoke": "smoke",
 }
 
 
@@ -62,14 +65,20 @@ class SelectPassTest(unittest.TestCase):
         self.assertEqual(self.select("mp", "crash"), ["a_quick", "b_crash", "j_guide_crash", "c_mp", "d_settings_mp"])
         self.assertEqual(self.select("mp", "settings"), ["a_quick", "d_settings_mp", "c_mp"])
 
-    def test_full_excludes_scenarios_of_compat_engine_and_guide_only(self):
+    def test_full_runs_engine_and_excludes_scenarios_of_compat_guide_measure_and_smoke_only(self):
         self.assertEqual(self.select("full"),
-                         ["a_quick", "b_crash", "j_guide_crash", "e_missions", "d_settings_mp", "c_mp", "f_full"])
+                         ["a_quick", "b_crash", "j_guide_crash", "e_missions", "n_smoke_missions",
+                          "d_settings_mp", "c_mp", "f_full", "i_engine"])
+
+    def test_smoke_runs_the_quick_pass_first(self):
+        self.assertEqual(self.select("smoke"), ["a_quick", "n_smoke_missions", "o_smoke"])
+        self.assertEqual(self.select("missions"), ["a_quick", "e_missions", "n_smoke_missions"])
 
     def test_own_passes(self):
         self.assertEqual(self.select("guide"), ["g_guide", "j_guide_crash"])
-        self.assertEqual(self.select("engine", "compat"), ["h_compat", "i_engine"])
-        self.assertEqual(self.select("guide", "full")[-2:], ["f_full", "g_guide"])
+        self.assertEqual(self.select("engine", "compat"), ["i_engine", "h_compat"])
+        self.assertEqual(self.select("measure"), ["m_measure"])
+        self.assertEqual(self.select("guide", "full")[-3:], ["f_full", "i_engine", "g_guide"])
 
     def test_unknown_pass(self):
         with self.assertRaises(ValueError):
@@ -95,12 +104,14 @@ class RealScenarioFolderTest(unittest.TestCase):
 
         full = runner.select_pass_scenarios(["full"])
         self.assertEqual(full[:len(quick)], quick)
-        expected = {path for path, names in tiers.items() if set(names) - set(runner.PASS_OWN)}
+        expected = {path for path, names in tiers.items() if set(names) - set(runner.FULL_EXCLUDED)}
         self.assertEqual(set(full), expected)
         self.assertEqual(len(full), len(expected))
         # Grouped by the first pass of PASS_AREAS order that selects each scenario.
+        # The engine scenarios come with the scenarios of the full tier.
         order = ["quick", *runner.PASS_AREAS, "full"]
-        groups = [min(order.index(t) for t in tiers[path] if t in order) for path in full]
+        groups = [min(order.index("full" if t == "engine" else t) for t in tiers[path]
+                      if t in order or t == "engine") for path in full]
         self.assertEqual(groups, sorted(groups))
 
         guide = runner.select_pass_scenarios(["guide"])

@@ -115,6 +115,15 @@ class ResolveDataFilesTest(unittest.TestCase):
             ("equipment", "x.ini"): (src, "data_prepend", None),
         })
 
+    def test_repeated_append_adds_the_sources_in_order(self):
+        (self.folder / "sub" / "b.ini").write_text("", encoding="utf-8")
+        a, b = (self.folder / "sub" / "a.ini").resolve(), (self.folder / "sub" / "b.ini").resolve()
+        resolved = runner.resolve_data_files(self.scenario, [
+            ("data_append", "sub/a.ini -> universe/systems/li01/li01.ini"),
+            ("data_append", "sub/b.ini -> UNIVERSE/SYSTEMS/LI01/li01.ini"),
+        ])
+        self.assertEqual(resolved, {("universe", "systems", "li01", "li01.ini"): ([a, b], "data_append", None)})
+
     def test_errors(self):
         for kind, entry in (("data_file", "sub/a.ini"),
                             ("data_insert", "sub/a.ini -> ships/shiparch.ini"),
@@ -146,6 +155,7 @@ class DataOverlayTest(unittest.TestCase):
             overlay = {
                 ("universe", "universe.ini"): (sources / "insert.ini", "data_insert", ("system", "nickname", "li01")),
                 ("universe", "new.ini"): (sources / "append.ini", "data_append", None),
+                ("universe", "two.ini"): ([sources / "append.ini", sources / "file.ini"], "data_append", None),
                 ("readme.txt",): (sources / "prepend.txt", "data_prepend", None),
                 ("missions", "m.ini"): (sources / "file.ini", "data_file", None),
             }
@@ -156,6 +166,7 @@ class DataOverlayTest(unittest.TestCase):
                                  b"[System]\r\nnickname = Li01\r\nfile = a\r\nvisit = 1\r\n\r\n"
                                  b"[System]\r\nnickname = Li02\r\n")
                 self.assertEqual((staged / "universe" / "new.ini").read_bytes(), b"\r\nx = 1\n")
+                self.assertEqual((staged / "universe" / "two.ini").read_bytes(), b"\r\nx = 1\n\r\nwhole\n")
                 self.assertEqual((staged / "universe" / "other.ini").read_bytes(), b"other\r\n")
                 self.assertEqual((staged / "readme.txt").read_bytes(), b"top\n\r\nhello\r\n")
                 self.assertEqual((staged / "missions" / "m.ini").read_bytes(), b"whole\r\n")
