@@ -211,8 +211,6 @@ void SystemManagerTimerTable::Construct()
     m_KeepCache = 0;
     m_MaxCombinedHealth = 0.0f;
     m_DamageLevel = 0.0f;
-    Field_0xdc = 0;
-    Field_0xf0 = 0;
 
     SustainedThresholdTimer* const timers = this->m_Timers;
     for (int i = 0; i < TIMER_CHANNEL_COUNT; ++i)

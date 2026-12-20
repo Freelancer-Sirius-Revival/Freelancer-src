@@ -1086,8 +1086,7 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
             char const* text = MallocCopy(reader->GetValueString());
             button.Behavior = (int)SelectOptionFromString(
                 const_cast<char*>(text), EXIT_DOOR_BEHAVIORS,
-                (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])),
-                reader->GetFileName());
+                (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])));
             MallocStrfree(const_cast<char**>(&text));
         }
         // %s is the address of INIReader::GetName (see INIReaderGetNameCode).

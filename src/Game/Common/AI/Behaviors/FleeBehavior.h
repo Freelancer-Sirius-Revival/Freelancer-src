@@ -16,7 +16,7 @@ class CFleeBehavior : public CBehavior  // retail: FleeBehavior
 {
 public:
     // The argument is the behavior type id (4, "Flee").
-    explicit CFleeBehavior(int typeID);
+    CFleeBehavior();
     ~CFleeBehavior() override;
 
     // Only binds the context.
@@ -37,8 +37,7 @@ public:
     // The flee evaluation: hull+shield ratio against the personality's flee threshold,
     // the target manager's hostile power ratio against a per-level table, and the "flee
     // when no ready weapon" switch. Returns BEHAVIOR_READINESS_SELECT (flee) or
-    // BEHAVIOR_READINESS_NOT_READY, or BEHAVIOR_READINESS_DISABLED when m_Disabled is set; the
-    // value is also stored in m_Readiness.
+    // BEHAVIOR_READINESS_NOT_READY, or BEHAVIOR_READINESS_DISABLED when m_Disabled is set.
     int OnEvaluateReadiness(float elapsedTime) override;
 
     int Perform();

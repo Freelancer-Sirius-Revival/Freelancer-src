@@ -50,13 +50,13 @@ namespace Archetype
         unsigned short ShieldIDNext;              // ShieldIDMaker, starts at SubObjectID::SHIELD_ID_BASE
         std::vector<ShieldLink> ShieldLinks;
         // The fuse list, filled by Read's "fuse" case: a heap vector, which the client and the
-        // server iterate. The two words after it are not used.
+        // server iterate.
         // The client's EquippedObjScanFuseIgnitions (ClientEquipFX.cpp) compares hit points
         // against these thresholds and ignites the named fuse; the server's equipment sweep
         // (ServerEquip.cpp) does the same against the ServerFuseDB (ServerFuse.cpp).
         std::vector<GroupFuse>* Fuses;
-        unsigned FusesHeadSlot;                  // not used
-        unsigned FusesSize;                      // not used
+        // The original has two more words of the list here that the constructors zero; nothing
+        // reads them.
         bool Nomad;
         bool DockingCamera;                      // default true
         struct DockingSphere

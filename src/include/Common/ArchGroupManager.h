@@ -218,10 +218,8 @@ protected:
 
 private:
     CEqObj* m_Owner;
-    unsigned char m_TreeAllocator;                        // never read
-    unsigned char m_TreeCompare;                          // never read
+    // The original has the map's allocator and comparator bytes here; nothing reads them.
     std::map<unsigned short, ArchGroup*>* m_Groups;
-    unsigned m_TreeNilSlot;                               // unused here
-    bool m_TreeMulti;                                    // false for a map
+    // The original has the map's nil-node slot and multi flag here; nothing reads them.
     unsigned m_Count;                                     // the map's size
 };

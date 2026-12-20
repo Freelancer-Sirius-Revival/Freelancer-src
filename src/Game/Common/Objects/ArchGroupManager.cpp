@@ -598,11 +598,7 @@ IDString const& ArchGroup::ExplosionTypeName() const
 // Retail: 0x06280b60
 ArchGroupManager::ArchGroupManager()
     : m_Owner(nullptr)
-    , m_TreeAllocator(0)
-    , m_TreeCompare(0)
     , m_Groups(new std::map<unsigned short, ArchGroup*>())
-    , m_TreeNilSlot(0)
-    , m_TreeMulti(false)
     , m_Count(0)
 {
 }
@@ -626,17 +622,13 @@ ArchGroupManager::~ArchGroupManager()
 // Retail: 0x06280bd0
 ArchGroupManager::ArchGroupManager(ArchGroupManager const& other)
     : m_Owner(other.m_Owner)
-    , m_TreeAllocator(other.m_TreeAllocator)
-    , m_TreeCompare(other.m_TreeCompare)
     , m_Groups(new std::map<unsigned short, ArchGroup*>(*other.m_Groups))
-    , m_TreeNilSlot(0)
-    , m_TreeMulti(other.m_TreeMulti)
     , m_Count(other.m_Count)
 {
 }
 
 // m_Owner is copied even on self-assignment. The old nodes are freed without deleting their
-// ArchGroup values; only m_TreeCompare is copied (not m_TreeAllocator or m_TreeMulti).
+// ArchGroup values.
 // Retail: 0x06280d30
 ArchGroupManager& ArchGroupManager::operator=(ArchGroupManager const& other)
 {
@@ -644,7 +636,6 @@ ArchGroupManager& ArchGroupManager::operator=(ArchGroupManager const& other)
     if (this != &other)
     {
         m_Groups->clear();
-        m_TreeCompare = other.m_TreeCompare;
         *m_Groups = *other.m_Groups;
         m_Count = other.m_Count;
     }

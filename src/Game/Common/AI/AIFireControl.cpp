@@ -166,7 +166,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
             continue;
 
         Vector firePos;
-        ComputeLeadFirePosition(&firePos, target, SUBOBJ_ID_NONE, 1, spreadAngle, slot.HardpointID);
+        ComputeLeadFirePosition(&firePos, target, 1, spreadAngle, slot.HardpointID);
 
         m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, &firePos, NO_SOURCE_CLIENT);
 
@@ -362,11 +362,9 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
 // Apply a random angular error to the aim point, except for slow player targets.
 // Retail: 0x062ea960
 void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW* target,
-                                                           unsigned short unusedSubobjSlot,
                                                            unsigned char useDirectAim, float spreadAngle,
                                                            unsigned short subtargetID)
 {
-    (void)unusedSubobjSlot; // never read
     SystemManager* const sys = m_Owner;
 
     // The lead position is the translation of a full copy of the target's transform,
@@ -504,7 +502,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     if (m_AimRefreshTimer <= 0.0f)
     {
         Vector leadPos;
-        ComputeLeadFirePosition(&leadPos, target, SUBOBJ_ID_NONE, 0, spreadAngle, SUBOBJ_ID_NONE);
+        ComputeLeadFirePosition(&leadPos, target, 0, spreadAngle, SUBOBJ_ID_NONE);
         Vector localAim;
         Vector const* const aim = TransformInversePoint(&targetXform, &localAim, &leadPos);
         m_AimOffset = *aim;
@@ -849,7 +847,6 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
         m_GunRange = (float)((double)statMax * (double)spreadValue);
 
     m_MissileLaunchRange = missile.MissileLaunchRange;
-    m_MissileLaunchAllowOutOfRange = (float)missile.MissileLaunchAllowOutOfRange;
 
     // fire_style MULTIPLE (0) -> 1, SINGLE (1) -> 0, anything else keeps it.
     int const fireStyle = gun.GunFireStyle;
@@ -861,7 +858,6 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
     m_MissileLaunchIntervalTime = missile.MissileLaunchIntervalTime;
     m_MissileLaunchIntervalVariance = missile.MissileLaunchIntervalVariancePercent;
     m_MissileLaunchConeAngle = missile.MissileLaunchConeAngle;
-    m_MineLaunchInterval = mine.MineLaunchInterval;
     m_MineLaunchConeAngle = mine.MineLaunchConeAngle;
 
     // Signed count tests, count re-read each pass.
@@ -930,7 +926,7 @@ bool SystemManagerGunGroupManager::RunFireControlTick(IObjRW* target)
     if (!Retarget(target))
         return false;
 
-    m_LastGunFireResult = UpdateGunFireState();
+    UpdateGunFireState();
     UpdateMissileFireState();
     UpdateMineDropState();
     return true;

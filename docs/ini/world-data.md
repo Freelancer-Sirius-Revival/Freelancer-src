@@ -345,7 +345,7 @@ Each body part takes the `sex` of the most recent `[Skeleton]`, the most recent 
 |---|---|---|---|---|
 | `switch` | float, float | none | Repeatable `switch = distance, level`; appended to the table in file order. The keys must be in descending order (the evaluator assumes it); a table without lines evaluates to 1 at every distance. Not validated. | [CostumeDescriptions.cpp](../../src/Game/Common/Reputation/CostumeDescriptions.cpp#L313) |
 | `fovx` | float | 40 (stored as 20.0 = half) | `[0]` full horizontal FOV in degrees; stored halved. | same |
-| `sizex` | float | 1280 | `[0]` reference screen width in pixels. | same |
+| `sizex` | float | n/a | Ignored (the value is not read). | same |
 
 ### 6.3 `[Accessory]` (inside `bodyparts`)
 

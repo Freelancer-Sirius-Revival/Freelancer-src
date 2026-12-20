@@ -119,7 +119,7 @@ enum BehaviorUpdateResult
     BEHAVIOR_UPDATE_ABORTED = 3,   // cannot run: no owner, target gone, timeout
 };
 
-// CBehavior::m_Readiness, the answer of OnEvaluateReadiness that
+// The answer of CBehavior::OnEvaluateReadiness that
 // IBehaviorManager::UpdateBehaviorTick turns into the behavior's weight when it re-evaluates.
 enum BehaviorReadiness
 {
@@ -143,7 +143,7 @@ enum AvoidanceMask
 // ============================================================================
 // The interface IBehaviorManager fans its per-tick ship commands out over: each manager method
 // forwards to the current behavior with its own arguments. The class is abstract (SetContext,
-// OnEvaluateReadiness and OnUpdate are pure); every derived constructor calls CBehavior(int)
+// OnEvaluateReadiness and OnUpdate are pure); every derived constructor calls CBehavior()
 // first.
 class CBehavior  // retail: Behavior
 {
@@ -154,9 +154,8 @@ public:
     virtual bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) = 0;
     // Sets m_ObjectDB. No subclass overrides it.
     virtual void SetObjectDB(IObjDB* objectDB);
-    // Sets m_Readiness to BEHAVIOR_READINESS_WEIGHTED and m_UpdateResult to
-    // BEHAVIOR_UPDATE_RUNNING, clears BEHAVIOR_FLAG_DISENGAGE_REQUESTED and zeroes m_DeltaTime.
-    // Derived overrides call it first.
+    // Sets m_UpdateResult to BEHAVIOR_UPDATE_RUNNING, clears BEHAVIOR_FLAG_DISENGAGE_REQUESTED
+    // and zeroes m_DeltaTime. Derived overrides call it first.
     virtual void OnEngage();
     // Clears the m_AvoidExcludeID of the manager's PathfindManager, if there is one, and
     // m_Disabled. Derived overrides call it last.
@@ -206,7 +205,7 @@ public:
     virtual IObjRW* GetDockTarget() { return nullptr; }
 
     // Every derived constructor calls it first.
-    explicit CBehavior(int typeID);
+    CBehavior();
 
     CBehavior(CBehavior const&) = delete;
     CBehavior& operator=(CBehavior const&) = delete;
@@ -226,13 +225,11 @@ public:
     void SetDeltaTime(float value) { m_DeltaTime = value; }
 
 private:
-    // The behavior type id: each factory passes its CBehaviorTypeDesc's m_TypeID to the
-    // constructor, which forwards it here. Nothing reads it back.
-    int m_TypeID;
+    // The original has the behavior type id here, passed in by the constructor; nothing reads it.
     unsigned m_OwnerID;               // BindContext's owner->GetID()
 protected:
-    // OnEvaluateReadiness's result, stored and returned by every override.
-    BehaviorReadiness m_Readiness;
+    // The original has OnEvaluateReadiness's last result here, set by every override; nothing
+    // reads it.
     int m_UpdateResult;               // OnUpdate's result; GetStatus returns it
     IObjRW* m_OwnerContext;           // the owner (BindContext's first argument)
     IObjDB* m_ObjectDB;               // set by SetObjectDB

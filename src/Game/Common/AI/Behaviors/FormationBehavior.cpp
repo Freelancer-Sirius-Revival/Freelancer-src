@@ -70,8 +70,8 @@ namespace
 } // namespace
 
 // Retail: 0x062cbfe0
-CFormationBehavior::CFormationBehavior(int typeID)
-    : CBaseFollowerBehavior(typeID)
+CFormationBehavior::CFormationBehavior()
+    : CBaseFollowerBehavior()
     , m_StandoffDistance(s_FormationLookAhead)
     , m_CruiseStandoffDistance(s_FormationCruiseLookAhead)
     , m_DirectionSet(0)
@@ -122,8 +122,7 @@ int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
         result = BEHAVIOR_READINESS_WEIGHTED;
-    m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : result;
-    return m_Readiness;
+    return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : result;
 }
 
 // Check whether the current target can lead this ship without forming a cycle.

@@ -28,7 +28,7 @@ enum AvoidRecordKind
 };
 
 // Where PathfindManager's avoidance record came from (m_AvoidRecordSource): SelectAvoidancePoint's
-// kind for a point record (also m_LastAvoidPointKind), or a nudge.
+// kind for a point record, or a nudge.
 enum AvoidSource
 {
     AVOID_SOURCE_NONE = 0,
@@ -131,10 +131,8 @@ public:
     // m_AvoidRecordKind has AVOID_RECORD_NUDGE set).
     void SetAvoidanceAllowed(int value, unsigned int mask);
 
-    // Not exported. The per-tick update, with the tick's dt. Only for ship owner types: a 1 s
-    // zone-property probe
-    // (m_ZoneStatusFlags / m_ZoneProperties), a reset of the obstacle state while Idle, Launch,
-    // FreeFlight or no behavior runs, the 0.1 s RefreshAvoidance and the nudge hand-off to the
+    // Not exported. The per-tick update, with the tick's dt. Only for ship owner types: a reset
+    // of the obstacle state while Idle, Launch, FreeFlight or no behavior runs, the 0.1 s RefreshAvoidance and the nudge hand-off to the
     // ThrustManager, then (with m_ObstacleAvoidanceEnabled and m_AvoidPointAllowed set)
     // UpdateHeadingBlend and the ObstacleAvoidance tick on its own period.
     void Update(float dt);
@@ -150,8 +148,7 @@ public:
     // when nothing applies (*outKind then AVOID_SOURCE_NONE on the avoidance path).
     AvoidPointResult SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind);
 
-    // Not exported. 0 with a nudge direction and the obstacle it avoids (m_NudgeObstacleFound
-    // set, m_NudgeObstacleID its id), 2 otherwise.
+    // Not exported. 0 with a nudge direction and the obstacle it avoids, 2 otherwise.
     int SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
 
     // Not exported. Is probePoint inside the user zone? A zone that is not active
@@ -182,11 +179,11 @@ public:
         void ResetState();
 
         ReactionState State;
-        unsigned int LastObstacleTag;
+        // The original has the committed obstacle's id here; nothing reads it.
         Vector Heading;
         bool InReaction;
         bool CloseEncounter;
-        ObstacleAvoidance::Slot ActiveSlot;    // never written by the constructor
+        // The original has a copy of the committed deflection slot here; nothing reads it.
     };
 
 private:
@@ -195,14 +192,12 @@ private:
                                    ObstacleAvoidance::Slot& bestSlot);
     bool TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
                             Vector const& ship, bool lookahead, Vector& destination);
-    void CommitDeflection(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
-                          Transform const& ship, Vector const& point);
+    void CommitDeflection(ObstacleAvoidance::Slot const& slot, Transform const& ship,
+                          Vector const& point);
 
     // The decomp leaves out the unused members noted below.
-    // Rebuilt by Update's zone probe: 1 when the probe sphere's zone properties have a bit of
-    // 0x7000, | 8 while m_Avoidance has a contact. ctor: 0.
-    int m_ZoneStatusFlags;
-    int m_ZoneProperties;                        // Update's GetSphereProperties result; ctor: 0
+    // The original has zone status flags here that Update's zone probe rebuilds; nothing reads them.
+    // The original has the zone probe's GetSphereProperties result here; nothing reads it.
     bool m_UserZoneActive;                      // SubmitUserZone sets, ClearUserZone clears
     UserZone m_Zone;
     // An object id the avoidance ignores (SelectAvoidancePoint skips an avoidance contact with
@@ -220,23 +215,20 @@ private:
     Vector m_TargetPosition;                     // never written by the ctor
     IBehaviorManager* m_Owner;
     unsigned int m_OwnerType;                    // the owner object's GetType
-    BaseWatcher m_Watcher1C8;
+    // The original has a BaseWatcher here that nothing sets.
     // The original has a Vector here that the constructor zeroes; nothing reads it.
     // The original has an int here that the constructor zeroes; nothing reads it.
-    // Three phase-offset clocks of Update (each ctor-seeded to rand() / 32768 * its period):
-    // the zone probe (1 s), the ObstacleAvoidance tick (0.5 s, 0.1 s while it is active or has
-    // a contact) and the RefreshAvoidance rebuild of the avoidance record (0.1 s).
-    float m_ZoneProbeTimer;
-    float m_ZoneProbePeriod;                     // 1.0f
+    // Two phase-offset clocks of Update (each ctor-seeded to rand() / 32768 * its period): the
+    // ObstacleAvoidance tick (0.5 s, 0.1 s while it is active or has a contact) and the
+    // RefreshAvoidance rebuild of the avoidance record (0.1 s).
+    // The original has the 1 s zone probe's clock and period here; the probe's results are unread.
     float m_AvoidanceTickTimer;
     float m_AvoidanceTickPeriod;                 // 0.5f / 0.1f
     // The original has an int here that the constructor zeroes; nothing reads it.
-    // The owner's GetSpeed(1.0f, engine); 80.0f before that.
-    float m_MaxEngineSpeed;
-    // GetDistanceTravelled(throttle 0, from speed, 1000, engine): the coasting distance from
-    // m_MaxEngineSpeed and from 300. 0 when GetSpeed answered -1. ClassifyObstaclePhase pads
-    // its capsules by half of m_CoastDistanceFrom300.
-    float m_MaxSpeedCoastDistance;
+    // The original has the owner's GetSpeed(1.0f, engine) here; nothing reads it.
+    // The original has the coasting distance from that speed here; nothing reads it.
+    // GetDistanceTravelled(throttle 0, from 300, 1000, engine), 0 when GetSpeed answered -1.
+    // ClassifyObstaclePhase pads its capsules by half of it.
     float m_CoastDistanceFrom300;
 public:
     Vector CachedTargetPosition;               // ctor: 0; ClassifyObstaclePhase reads it
@@ -250,9 +242,8 @@ private:
     BaseWatcher m_AvoidObstacleWatcher;          // the obstacle the nudge steers around
     Vector m_AvoidNudgeDirection;                // ctor: 0 (stored z, y, x)
     Vector m_AvoidTargetPoint;                   // ctor: 0 (stored z, y, x)
-    // Ctor: 0; RefreshAvoidance copies Avoidance.HasContact's raw byte.
-    unsigned char m_AvoidPointContact;
-    float m_AvoidPointScale;                     // ctor: 1.0f
+    // The original has a copy of m_Avoidance.HasContact for a point record here; nothing reads it.
+    float m_AvoidPointScale;                    // ctor: 1.0f
     AvoidSource m_AvoidRecordSource;             // ctor: NONE
     // Nudge blended in by Update (else set once directly); ctor: 0.
     bool m_BlendAvoidNudge;
@@ -267,10 +258,10 @@ private:
     unsigned char m_ObstacleNudgeAllowed;
     // The original has an int here that the constructor sets to OBJ_SHIP_MASK; nothing reads it.
     unsigned char m_AvoidPointAllowed;
-    bool m_NudgeObstacleFound;                  // SelectObstacleDirection found one; ctor: 0
-    int m_NudgeObstacleID;                       // its id; ctor: 0
-    AvoidSource m_LastAvoidPointKind;            // SelectAvoidancePoint's last *outKind; ctor: NONE
-    unsigned int m_CachedObstacleID;             // ctor: 0
+    // The original has a flag that SelectObstacleDirection found an obstacle here; nothing reads it.
+    // The original has that obstacle's id here; nothing reads it.
+    // The original has SelectAvoidancePoint's last *outKind here; nothing reads it.
+    unsigned int m_CachedObstacleID;            // ctor: 0
     bool m_HasCachedObstacle;                   // ctor: 0
     ObstacleAvoidance m_Avoidance;
 

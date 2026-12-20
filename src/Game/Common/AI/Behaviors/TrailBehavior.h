@@ -22,7 +22,7 @@ struct IObjRW;
 class CTrailBehavior : public CBehavior  // retail: TrailBehavior
 {
 public:
-    explicit CTrailBehavior(int typeID);
+    CTrailBehavior();
     // The members' own destructors release m_DirectiveTarget's, m_Move's, m_Face's and
     // m_MatchThrottle's watchers in reverse order, then ~CBehavior runs.
     ~CTrailBehavior() override;
@@ -35,7 +35,7 @@ public:
     void OnEngage() override;
     // Release everything, then CBehavior::OnDisengage.
     void OnDisengage() override;
-    // The argument is unused. The result is stored in m_Readiness.
+    // The argument is unused.
     int OnEvaluateReadiness(float elapsedTime) override;
     // The argument is unused. Retargets the owner's target for the player trail.
     EvaluateResult Evaluate(unsigned int context) override;

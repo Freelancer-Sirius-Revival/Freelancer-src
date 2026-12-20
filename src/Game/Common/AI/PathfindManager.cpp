@@ -29,9 +29,8 @@
 // Constants local to this file.
 namespace
 {
-    // The periods of Update's three clocks: the zone probe, the record rebuild and the
-    // ObstacleAvoidance tick (fast while it is active or has a contact).
-    constexpr float ZONE_PROBE_PERIOD = 1.0f;
+    // The periods of Update's two clocks: the record rebuild and the ObstacleAvoidance tick
+    // (fast while it is active or has a contact).
     constexpr float AVOID_RECORD_PERIOD = 0.1f;
     constexpr float AVOIDANCE_TICK_PERIOD_IDLE = 0.5f;
     constexpr float AVOIDANCE_TICK_PERIOD_ACTIVE = 0.1f;
@@ -39,8 +38,7 @@ namespace
     constexpr int ALL_OBSTACLE_TYPES = -1;
     // IObjInspect::GetSpeed's answer for an object that is not a ship.
     constexpr float NOT_A_SHIP_SPEED = -1.0f;
-    // GetDistanceTravelled coasts for COAST_TIME from the engine speed and from this reference
-    // speed.
+    // GetDistanceTravelled coasts for COAST_TIME (its upper limit) from this reference speed.
     constexpr float COAST_REFERENCE_SPEED = 300.0f;
     // SelectAvoidancePoint's points lie this far along the exit direction or reaction heading.
     constexpr float AVOID_POINT_REACH = 100.0f;
@@ -60,7 +58,6 @@ namespace
 void PathfindManager::ObstacleReaction::ResetState()
 {
     State = REACTION_IDLE;
-    LastObstacleTag = 0;
     Heading.z = 0.0f;
     Heading.y = 0.0f;
     Heading.x = 0.0f;
@@ -70,8 +67,8 @@ void PathfindManager::ObstacleReaction::ResetState()
 
 // Retail: 0x062db3b0
 PathfindManager::PathfindManager(IBehaviorManager* newOwner)
-    // Members are built in declaration order: m_Zone, m_DeflectionSlots, m_Watcher1C8 and
-    // m_AvoidObstacleWatcher (both empty), m_Avoidance.
+    // Members are built in declaration order: m_Zone, m_DeflectionSlots, m_AvoidObstacleWatcher
+    // (empty), m_Avoidance.
 {
     m_UserZoneActive = false;
     for (int index = 0; index < 8; ++index)
@@ -88,7 +85,6 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_AvoidTargetPoint.z = 0.0f;
     m_AvoidTargetPoint.y = 0.0f;
     m_AvoidTargetPoint.x = 0.0f;
-    m_AvoidPointContact = false;
     m_AvoidPointScale = 1.0f;
     m_AvoidRecordSource = AVOID_SOURCE_NONE;
 
@@ -101,7 +97,6 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_ObstacleNudgeAllowed = 1;
     m_AvoidPointAllowed = 1;
     m_AvoidExcludeID = 0;
-    m_ZoneStatusFlags = 0;
 
     m_Owner->OwnerObject()->GetType(m_OwnerType);
 
@@ -111,35 +106,27 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     CachedTargetPosition.z = 0.0f;
     CachedTargetPosition.y = 0.0f;
     CachedTargetPosition.x = 0.0f;
-    m_ZoneProbePeriod = ZONE_PROBE_PERIOD;
 
-    // Three phase offsets, rand() * (1/32768) * period, rand() called in this order.
-    m_ZoneProbeTimer = (float)std::rand() * RAND_UNIT_SCALE * m_ZoneProbePeriod;
+    // Three rand() draws in this order. The first is unused and keeps the random sequence; the
+    // other two are phase offsets, rand() * (1/32768) * period.
+    std::rand();
     m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_IDLE;
     m_AvoidanceTickTimer = (float)std::rand() * RAND_UNIT_SCALE * m_AvoidanceTickPeriod;
     m_AvoidRecordPeriod = AVOID_RECORD_PERIOD;
     m_AvoidRecordTimer = (float)std::rand() * RAND_UNIT_SCALE * m_AvoidRecordPeriod;
 
     m_BlendAvoidNudge = false;
-    m_ZoneProperties = 0;
-    m_NudgeObstacleFound = false;
-    m_NudgeObstacleID = 0;
-    m_LastAvoidPointKind = AVOID_SOURCE_NONE;
     m_BlendTimer = 0.0f;
     m_BlendEnabled = false;
 
-    // Only an exact NOT_A_SHIP_SPEED zeroes both distances; unordered goes on.
+    // Only an exact NOT_A_SHIP_SPEED zeroes the distance; unordered goes on.
     float const speed = m_Owner->OwnerObject()->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
-    m_MaxEngineSpeed = speed;
     if (speed == NOT_A_SHIP_SPEED)
     {
-        m_MaxSpeedCoastDistance = 0.0f;
         m_CoastDistanceFrom300 = 0.0f;
     }
     else
     {
-        m_MaxSpeedCoastDistance = m_Owner->OwnerObject()->GetDistanceTravelled(
-            0.0f, speed, COAST_TIME, IObject::THRUST_EQUIP_ENGINE);
         m_CoastDistanceFrom300 = m_Owner->OwnerObject()->GetDistanceTravelled(
             0.0f, COAST_REFERENCE_SPEED, COAST_TIME, IObject::THRUST_EQUIP_ENGINE);
     }
@@ -211,12 +198,11 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
     m_AvoidObstacleWatcher.Set(nullptr);
     m_AvoidNudgeDirection = {0.0f, 0.0f, 0.0f};
     m_AvoidTargetPoint = {0.0f, 0.0f, 0.0f};
-    m_AvoidPointContact = false;
     m_AvoidPointScale = 1.0f;
     m_AvoidRecordSource = AVOID_SOURCE_NONE;
 }
 
-// The zone probe, steering record and contact scan each run on a separate timer.
+// The steering record and contact scan each run on a separate timer.
 // Retail: 0x062dd760
 void PathfindManager::Update(float dt)
 {
@@ -226,36 +212,7 @@ void PathfindManager::Update(float dt)
         return;
     }
 
-    // The behaviour index is read before the probe.
     int const behaviorIndex = m_Owner->GetCurrentBehaviorIndex();
-    double const zoneClock = (double)dt + m_ZoneProbeTimer;
-    float const zoneClockStored = (float)zoneClock;
-    m_ZoneProbeTimer = zoneClockStored;
-    if (zoneClock > m_ZoneProbePeriod)
-    {
-        // fmod of the stored (rounded) clock.
-        m_ZoneProbeTimer = (float)std::fmod((double)zoneClockStored,
-                                                (double)m_ZoneProbePeriod);
-
-        // Zone properties of a ZONE_PROBE_RADIUS sphere around the owner.
-        Vector const& position = m_Owner->OwnerObject()->GetPosition();
-        Universe::ISystem const* const system = m_Owner->GetObjectDB()->GetZoneDB();
-        Geometry::Sphere probe;
-        probe.center = position;
-        probe.radius = ZONE_PROBE_RADIUS;
-        unsigned const zoneProps = system->GetSphereProperties(&probe);
-
-        m_ZoneProperties = (int)zoneProps;
-        m_ZoneStatusFlags = 0;
-        if ((zoneProps & 0x7000) != 0)
-        {
-            m_ZoneStatusFlags = 1;
-        }
-        if (m_Avoidance.HasContact == 1)
-        {
-            m_ZoneStatusFlags |= 8;
-        }
-    }
 
     // Idle, Launch, FreeFlight and no behavior drop the obstacle state.
     if (behaviorIndex == BEHAVIOR_IDLE || behaviorIndex == BEHAVIOR_LAUNCH || behaviorIndex == BEHAVIOR_FREE_FLIGHT || behaviorIndex == BEHAVIOR_NONE)
@@ -339,7 +296,6 @@ void PathfindManager::RefreshAvoidance()
     if (SelectAvoidancePoint(&m_AvoidTargetPoint, &m_AvoidPointScale, &kind) == AVOID_POINT_FOUND)
     {
         // A point record.
-        m_AvoidPointContact = m_Avoidance.HasContact;
         m_AvoidRecordKind = AVOID_RECORD_POINT;
         m_AvoidRecordSource = kind;
         return;
@@ -400,7 +356,6 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
     {
         // *outScale is untouched.
         *outKind = AVOID_SOURCE_USER_ZONE;
-        m_LastAvoidPointKind = AVOID_SOURCE_USER_ZONE;
         Transform const& xform = ship->GetTransform();
         Vector const reach{ exitDirection.x * AVOID_POINT_REACH, exitDirection.y * AVOID_POINT_REACH,
                             exitDirection.z * AVOID_POINT_REACH };
@@ -439,7 +394,6 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
 
         // A point within 1 of the world origin answers AVOID_POINT_NONE (unordered too).
         *outKind = AVOID_SOURCE_REACTION;
-        m_LastAvoidPointKind = AVOID_SOURCE_REACTION;
         double const lengthSq = (double)outPoint->x * outPoint->x
                                 + (double)outPoint->y * outPoint->y
                                 + (double)outPoint->z * outPoint->z;
@@ -458,11 +412,9 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         *outPoint = point;
         *outScale = m_Avoidance.GetContactTimeScale();
         *outKind = AVOID_SOURCE_AVOIDANCE;
-        m_LastAvoidPointKind = AVOID_SOURCE_AVOIDANCE;
         return AVOID_POINT_FOUND;
     }
     *outKind = AVOID_SOURCE_NONE;
-    m_LastAvoidPointKind = AVOID_SOURCE_NONE;
     return AVOID_POINT_NONE;
 }
 
@@ -480,7 +432,6 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
     outDirection->z = 0.0f;
     outDirection->y = 0.0f;
     outDirection->x = 0.0f;
-    m_NudgeObstacleFound = false;
     IObjInspect* const obstacle =
         sys->Timers.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
     if (obstacle != nullptr)
@@ -489,8 +440,6 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
         Vector direction;
         *outDirection = *ComputeShapeBiasedAvoidDirection(&direction, &sys->SelfTarget, obstacle);
         *outObstacle = static_cast<IObjRW*>(obstacle);
-        m_NudgeObstacleFound = true;
-        m_NudgeObstacleID = (int)obstacle->GetID();
         return 0;
     }
 
@@ -500,8 +449,6 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
         return 2;
 
     *outObstacle = m_Owner->GetObjectDB()->FindByID(&objectID);
-    m_NudgeObstacleFound = true;
-    m_NudgeObstacleID = (int)objectID;
     return 0;
 }
 

@@ -25,8 +25,7 @@ class PathfindManager; // Common/PathfindManager.h -- the user-zone probes of th
 class CTargetManager : public IObjInspect::CSubtargetEnumerator  // retail: TargetManager
 {
 public:
-    // Zeroes the per-tick candidate counters and clamp flags and sets m_SubtargetID =
-    // SUBOBJ_ID_NONE, nothing else. m_Owner and the forced-target count stay unset until Attach.
+    // Sets m_SubtargetID = SUBOBJ_ID_NONE, nothing else. m_Owner and the forced-target count stay unset until Attach.
     CTargetManager();
 
     // Keeps the closest-facing subtarget; see the definition. Always returns false.
@@ -170,16 +169,11 @@ private:
     bool m_Committed;                       // set when the engaged owner drifts from the anchor
     float m_CommitTimer;                     // UpdateCommitTimer accumulates it
     int m_AttackWeaponFlags;                 // Weapon mask from the selected attack preference.
-    int m_NumHostileCandidates;                    // per-tick candidate counters of UpdateAttackTargetOverride
-    int m_NumMaxHostileCandidates;
-    int m_NumSelected;
-    bool m_SelectedIsPlayer;                // set when the pick is a player
-    int m_TargetedEnemyCount;                // zeroed by the constructor
-    // Per-tick flags of the player enemy clamp in SelectAttackCandidate. A player candidate
-    // already targeted by more enemies than the clamp max is dropped from the list
-    // (m_PlayerOverClampDropped) unless it is the only candidate left, in which case it is kept
-    // (m_PlayerOverClampKept). Zeroed by the constructor and at the start of every
-    // UpdateAttackTargetOverride; no reader in Common.
-    bool m_PlayerOverClampKept;
-    bool m_PlayerOverClampDropped;
+    // The original has UpdateAttackTargetOverride's count of hostile entries here; nothing reads it.
+    // The original has its count of maximally hostile entries here; nothing reads it.
+    // The original has its count of attack candidates here; nothing reads it.
+    // The original has a flag that the engaged target is a player here; nothing reads it.
+    // The original has a player candidate's targeted-enemy count here; nothing reads it.
+    // The original has a flag that the player enemy clamp kept an over-clamp player; nothing reads it.
+    // The original has a flag that the player enemy clamp dropped a player; nothing reads it.
 };

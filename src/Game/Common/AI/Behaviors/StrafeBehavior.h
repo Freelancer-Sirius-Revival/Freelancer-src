@@ -29,7 +29,7 @@ class CStrafeBehavior : public CBehavior  // retail: StrafeBehavior
 {
 public:
     // m_StrafeMode starts at STRAFE_MODE_START.
-    explicit CStrafeBehavior(int typeID);
+    CStrafeBehavior();
     // The ideas' member destructors release their watchers; ~CBehavior runs after.
     ~CStrafeBehavior() override;
 
@@ -55,7 +55,7 @@ public:
     // FormationLeaders.FollowerDirectiveGateA() is false, the target is no OBJ_FIGHTER /
     // OBJ_FREIGHTER / OBJ_GUNBOAT, this ship is one, and the target's speed squared is
     // <= 400; else BEHAVIOR_READINESS_NOT_READY; BEHAVIOR_READINESS_DISABLED when m_Disabled
-    // is set. Stored in m_Readiness.
+    // is set.
     int OnEvaluateReadiness(float elapsedTime) override;
 
     int OnUpdate() override;

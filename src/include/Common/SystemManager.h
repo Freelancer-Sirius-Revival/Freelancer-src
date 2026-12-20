@@ -301,14 +301,14 @@ private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
     float m_DecayScale;              // 0.5f, the second factor of m_DamageLevel's decay
-    unsigned char Field_0xdc;      // unused byte, zeroed
+    // The original has a byte here that Construct zeroes; nothing reads it.
     // The heap-allocated sentinel of the circular candidate list; it starts out
     // pointing at itself.
     SystemManagerTimerListNode* m_ListHeadNode;
     int m_ListCount;                 // 0
     // The current best missile-reaction candidate (UpdateCandidateScan sets it).
     BaseWatcher m_BestCandidateWatcher;
-    int Field_0xf0;                // genuine gap, never written by the ctor
+    // The original has an int here that Construct zeroes; nothing reads it.
     float m_MinMissileImpactTime;          // FLT_MAX sentinel
 
     // Tears down the candidate list (nodes, sentinel, m_ListHeadNode,
@@ -588,8 +588,8 @@ private:
     };
 
     // The decomp leaves out the unused members noted below.
-    int m_LastGunFireResult;              // RunFireControlTick stores UpdateGunFireState's result
-    SystemManager* m_Owner;               // SystemManager::Init writes it
+    // The original has UpdateGunFireState's last result here; nothing reads it.
+    SystemManager* m_Owner;              // SystemManager::Init writes it
     // Watches the current target. Its destructor clears it when the gun groups are
     // destroyed.
     BaseWatcher m_TargetWatcher;
@@ -622,10 +622,9 @@ private:
     float m_MissileLaunchIntervalVariance;    // missile_launch_interval_variance_percent
     float m_MissileLaunchConeAngle;           // missile_launch_cone_angle
     float m_MissileLaunchRange;               // missile_launch_range
-    // missile_launch_allow_out_of_range, the bool as a float.
-    float m_MissileLaunchAllowOutOfRange;
-    float m_MineLaunchInterval;               // MineParams mine_launch_interval
-    float m_MineLaunchConeAngle;              // mine_launch_cone_angle
+    // The original has missile_launch_allow_out_of_range as a float here; nothing reads it.
+    // The original has MineParams mine_launch_interval here; nothing reads it.
+    float m_MineLaunchConeAngle;             // mine_launch_cone_angle
     // The original has a float here that the constructor zeroes; nothing reads it.
     float m_GunFireAccuracyConeAngle;         // GunParams gun_fire_accuracy_cone_angle
     // Longest plain-gun range * jittered gun_range_threshold.
@@ -706,10 +705,9 @@ public:
 
     // The lead position on target (useDirectAim: the own
     // ship's lead-fire position for subtargetID or for the ship), scattered inside a random
-    // cone of spreadAngle shaped by gun_fire_accuracy_power(_npc). unusedSubobjSlot is never
-    // read.
-    void ComputeLeadFirePosition(Vector* outPos, IObjRW* target, unsigned short unusedSubobjSlot,
-                                 unsigned char useDirectAim, float spreadAngle, unsigned short subtargetID);
+    // cone of spreadAngle shaped by gun_fire_accuracy_power(_npc).
+    void ComputeLeadFirePosition(Vector* outPos, IObjRW* target, unsigned char useDirectAim,
+                                 float spreadAngle, unsigned short subtargetID);
 
     // Fires every plain, non-turret gun in its fire tick (or overridden) at the target's
     // refreshed aim point; returns the last CanFireLauncherAtTarget result (8 when
@@ -765,18 +763,17 @@ public:
 //   Speed            -- GetSpeed(...) directly on the fallback path
 //   Throttle         -- GetProjectedThrottle(Speed, Type)
 //   AngularSpeed     -- folded from GetAngularSpeedXY
-//   AngularThrottle  -- GetProjectedAxisThrottleXY(...)
 //   CruiseAllowed    -- set to 1 up front, and on the non-cruise path rewritten to
 //                       `MaxProjection < 20.0f && MinAlignCos > 0.995`; its only reader,
 //                       CGotoBehavior::ApplyFormationEnvelope, drops cruise on 0.
-// The four floats must be zeroed before the call; the callee writes the byte.
+// The three floats must be zeroed before the call; the callee writes the byte.
 // ============================================================================
 struct FormationFollowerEnvelope
 {
     float Speed;
     float Throttle;
     float AngularSpeed;
-    float AngularThrottle;
+    // The original has GetProjectedAxisThrottleXY's answer for AngularSpeed here; nothing reads it.
     unsigned char CruiseAllowed; // ComputeFormationFollowerEnvelope writes it, CGotoBehavior reads it
 };
 
@@ -934,7 +931,7 @@ public:
     // nothing is cached.
     IObjRW* OwnerObject() const { return WatchedObject(Watcher); }
 
-    int OwnerObjectID;                                 // the owner's GetID, cached by SystemManager::Init
+    // The original has the owner's GetID here, cached by Init; nothing reads it.
     // Back-pointer to the owning IBehaviorManager; zeroed by the constructor, set by
     // SystemManager::Init.
     IBehaviorManager* Owner;
@@ -990,9 +987,9 @@ public:
     void NotifyPersonalityChanged();
 
     // Called once from IBehaviorManager's constructor right after
-    // SystemManager::SystemManager. Binds Watcher to object, stores manager in Owner, caches
-    // the object's id in OwnerObjectID, arms the timer table and -- only when Watcher then
-    // holds a live object -- initialises the ThrustManager, the gun groups, the
+    // SystemManager::SystemManager. Binds Watcher to object, stores manager in Owner, arms the
+    // timer table and -- only when Watcher then holds a live object -- initialises the
+    // ThrustManager, the gun groups, the
     // formation-leader state, the tractor record (owner + the first equipment id of
     // EQUIP_TYPE_TRACTOR) and the RepairManager, and binds the countermeasure droppers.
     // CTargetManager::Attach runs unconditionally. Returns true.

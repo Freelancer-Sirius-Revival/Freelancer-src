@@ -231,10 +231,6 @@ CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp()
     , Mode(0)
     , Nudge()
     , Duration(1.0f)
-    , Field_0x20(0)
-    , Field_0x24(0)
-    , Field_0x28(0)
-    , Field_0x2c(0)
 {
 }
 

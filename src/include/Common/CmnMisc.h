@@ -40,10 +40,9 @@ struct COMMON_API OptionSpec  // retail: option_spec
     unsigned long Value;
 };
 
-// Tokenises in place but compares from the start of the buffer. Ignores defaultName
-// and returns 0xffffffff on a miss.
+// Tokenises in place but compares from the start of the buffer. Returns 0xffffffff on a miss.
 // retail: select_option_from_string
-COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count, char const* defaultName);
+COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count);
 
 // Both copy functions replace *dest without freeing its previous allocation.
 COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);  // retail: malloc_strcpy

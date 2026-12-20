@@ -17,7 +17,7 @@ class INIReader;
 
 // Per-bodypart level-of-detail switch-distance curve, read from a "[DetailSwitchTable]" INI
 // section in bodyparts.ini. A vector<pair<Key,Value>> of "switch=" entries in file order plus
-// two camera constants ("fovx" halved, "sizex") used by AdjustDistance. GetSwitchDistance's
+// the camera constant "fovx" (halved) used by AdjustDistance; "sizex" is ignored. GetSwitchDistance's
 // bracket search assumes the INI lists Key descending.
 // CostumeDescriptions::LoadBodyparts builds one per section, keeps it in its own std::list and
 // passes the element's address to each following LoadBodypart, which stores it in
@@ -25,8 +25,8 @@ class INIReader;
 class COMMON_API DetailSwitchTable
 {
 public:
-    // Zeroed vector, room for 16 pairs, then 20.0f / 1280.0f.
-    DetailSwitchTable() : m_FovXHalf(20.0f), m_SizeX(1280.0f) { m_Table.reserve(0x10); }
+    // Zeroed vector, room for 16 pairs, then 20.0f.
+    DetailSwitchTable() : m_FovXHalf(20.0f) { m_Table.reserve(0x10); }
 
     // The vector reserve that LoadBodyparts calls with a count of 16. A friend free function
     // (CostumeDescriptions.cpp), so that this exported class exports no extra member.
@@ -43,7 +43,7 @@ public:
     // rounded to float once on return. The third parameter is never read.
     // retail: adjust_distance
     float AdjustDistance(float distance, float angleDeg, float surfaceWidth) const;
-    // Parses "switch"/"fovx"/"sizex" values until the next header.
+    // Parses "switch"/"fovx" values until the next header.
     void ReadFromINI(INIReader* reader);  // retail: read_from_ini
 
 private:
@@ -52,7 +52,7 @@ private:
 
     std::vector<std::pair<float, float>> m_Table;
     float m_FovXHalf; // half of "fovx", in degrees
-    float m_SizeX;    // "sizex"; stored, never read
+    // The original has "sizex" here (default 1280.0f); nothing reads it.
 };
 
 // FixedString<N> (the length-prefixed fixed string) lives in FixedString.h.

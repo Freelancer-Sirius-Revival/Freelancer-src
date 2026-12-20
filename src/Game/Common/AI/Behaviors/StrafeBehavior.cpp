@@ -92,8 +92,8 @@ namespace
 // runs.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c9540
-CStrafeBehavior::CStrafeBehavior(int typeID)
-    : CBehavior(typeID)
+CStrafeBehavior::CStrafeBehavior()
+    : CBehavior()
     , m_TriggerRange(0.0f)
     , m_StrafeDistance(0.0f)
     , m_StrafeDir{}
@@ -176,10 +176,8 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
     }
     if (m_Disabled != 0)
     {
-        m_Readiness = BEHAVIOR_READINESS_DISABLED;
         return BEHAVIOR_READINESS_DISABLED;
     }
-    m_Readiness = result;
     return result;
 }
 

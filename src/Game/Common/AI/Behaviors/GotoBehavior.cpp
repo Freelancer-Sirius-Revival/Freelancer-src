@@ -50,8 +50,8 @@ namespace
 } // namespace
 
 // Retail: 0x062fd620
-CGotoBehavior::CGotoBehavior(int typeID)
-    : CBehavior(typeID)
+CGotoBehavior::CGotoBehavior()
+    : CBehavior()
     , m_Move()
     , m_Face()
     , m_SplineMove()
@@ -151,7 +151,6 @@ int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
         result = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     else if (m_Disabled != 0)
         result = BEHAVIOR_READINESS_DISABLED;
-    m_Readiness = result;
     return result;
 }
 

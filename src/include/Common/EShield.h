@@ -152,7 +152,7 @@ private:
     unsigned char m_Online;
     float m_CurrentHitPoints;         // returned by GetHitPoints()
     double m_OfflineEndTime;          // compared against Timing::GetGlobalTime()
-    unsigned char m_MissionFlagCopy;  // the ctor's missionFlag argument, never read
+    // The original has a copy of the constructor's missionFlag here; nothing reads it.
     // Heap-allocated. The original's member is a whole vector, whose last 8 bytes nothing
     // reads; they are left out.
     std::vector<CEShieldGenerator*>* m_Gens;

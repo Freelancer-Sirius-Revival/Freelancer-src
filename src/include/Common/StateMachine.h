@@ -264,7 +264,7 @@ protected:
     int           m_CurrentState;
     int           m_PendingState;
     unsigned char m_PendingChange;
-    unsigned char m_Processing;
+    // The original has a flag here that Process sets while it runs; nothing reads it.
 };
 
 // ---------------------------------------------------------------------------

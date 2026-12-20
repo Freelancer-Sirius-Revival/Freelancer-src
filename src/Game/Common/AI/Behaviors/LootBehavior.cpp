@@ -150,8 +150,8 @@ namespace
 } // namespace
 
 // Retail: 0x062ce400
-CLootBehavior::CLootBehavior(int typeID)
-    : CBehavior(typeID)
+CLootBehavior::CLootBehavior()
+    : CBehavior()
     , m_Move()
     , m_Face()
     , m_HasTractor(0)
@@ -232,12 +232,10 @@ int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
             (void)AcquireLootTarget(&m_Target);
         if (WatchedObject(m_Target.Watcher) != nullptr)
         {
-            m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
-            return m_Readiness;
+            return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
         }
     }
-    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
-    return m_Readiness;
+    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
 }
 
 // ----------------------------------------------------------------------------

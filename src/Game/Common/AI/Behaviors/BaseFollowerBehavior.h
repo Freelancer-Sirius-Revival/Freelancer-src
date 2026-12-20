@@ -21,7 +21,7 @@
 class CBaseFollowerBehavior : public CBehavior  // retail: BaseFollowerBehavior
 {
 public:
-    explicit CBaseFollowerBehavior(int typeID);
+    CBaseFollowerBehavior();
     ~CBaseFollowerBehavior() override;
 
     CBaseFollowerBehavior(CBaseFollowerBehavior const&) = delete;

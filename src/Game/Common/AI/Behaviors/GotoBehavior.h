@@ -22,7 +22,7 @@ class CGotoBehavior : public CBehavior  // retail: GotoBehavior
 {
 public:
     // The argument is the behavior type id (2, "Goto").
-    explicit CGotoBehavior(int typeID);
+    CGotoBehavior();
     ~CGotoBehavior() override;
 
 public:

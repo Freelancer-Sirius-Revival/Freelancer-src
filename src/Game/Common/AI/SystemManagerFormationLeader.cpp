@@ -275,11 +275,10 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     float minFollowerSpeed =
         Behavior_GetSpeed(sys->OwnerObject(), 1.0f, thrustType);
 
-    // Four of the five out fields are written before the follower-count early-out, so a
+    // The four out fields are written before the follower-count early-out, so a
     // `false` return still leaves this partial result for the caller.
     out->Speed = minFollowerSpeed;
     out->Throttle = 1.0f;
-    out->AngularThrottle = 1.0f;
     out->CruiseAllowed = 1;
 
     // The original calls CShip::GetFormationFollowers even when the owner is not a CShip and
@@ -440,8 +439,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         if (angularTarget > minFollowerAngularSpeed)
             angularTarget = minFollowerAngularSpeed;
         out->AngularSpeed = angularTarget;
-
-        out->AngularThrottle = Behavior_GetProjectedAxisThrottleXY(sys->OwnerObject(), angularTarget);
     }
     else
     {
@@ -450,7 +447,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         out->Throttle = 1.0f;
         // Both arguments 1.0f, unlike the in-loop (1.0f, 0.0f).
         out->AngularSpeed = Behavior_GetAngularSpeedXY(sys->OwnerObject(), 1.0f, 1.0f);
-        out->AngularThrottle = 1.0f;
     }
 
     // While cruising, or for a leader that does not wait, the flag keeps the 1 stored above.

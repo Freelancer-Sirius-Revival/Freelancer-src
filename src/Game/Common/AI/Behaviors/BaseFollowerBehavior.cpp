@@ -35,8 +35,8 @@ namespace
 
 // The five ideas are constructed in declaration order.
 // Retail: 0x062cb2b0
-CBaseFollowerBehavior::CBaseFollowerBehavior(int typeID)
-    : CBehavior(typeID)
+CBaseFollowerBehavior::CBaseFollowerBehavior()
+    : CBehavior()
     , m_LeadWatcher()
     , m_MatchThrottle()
     , m_Face()

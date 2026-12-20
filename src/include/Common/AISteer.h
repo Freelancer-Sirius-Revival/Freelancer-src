@@ -79,10 +79,9 @@ struct ObstacleAvoidance
     int CursorIndex;                         // round-robin slot cursor for replacement
     unsigned char Active;                     // true while actively steering around a contact
 
-    // Point and Normal of the PhySys::RayHit that triggered avoidance (the hit's Object is
-    // not kept).
+    // Point of the PhySys::RayHit that triggered avoidance (the hit's Object is not kept).
     Vector ContactPoint;
-    Vector ContactNormal;
+    // The original has the hit's Normal here; nothing reads it.
     unsigned ContactObjectID;                     // id of the hit object
     Vector AvoidDirection;
     Vector AvoidPoint;

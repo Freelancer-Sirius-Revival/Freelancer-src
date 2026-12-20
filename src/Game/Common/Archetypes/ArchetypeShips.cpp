@@ -294,7 +294,6 @@ namespace Archetype
         : Items(new std::vector<DamageObjInfo>(*other.Items))
         , Count((unsigned)other.Items->size())
     {
-        Allocator = other.Allocator;
     }
 
     // Retail: 0x062a68e0
@@ -340,7 +339,6 @@ namespace Archetype
         : Items(new std::vector<GroupFuse>(*other.Items))
         , Count((unsigned)other.Items->size())
     {
-        Allocator = other.Allocator;
     }
 
     FuseIgnitionList::~FuseIgnitionList()
@@ -568,8 +566,6 @@ namespace Archetype
         , CollisionGroups(nullptr)
         , ShieldIDNext(SubObjectID::SHIELD_ID_BASE)
         , Fuses(nullptr)
-        , FusesHeadSlot(0)
-        , FusesSize(0)
         , Nomad(false)
         , DockingCamera(true)
     {
@@ -584,8 +580,6 @@ namespace Archetype
         , CollisionGroups(nullptr)
         , ShieldIDNext(SubObjectID::SHIELD_ID_BASE)
         , Fuses(new std::vector<GroupFuse>())
-        , FusesHeadSlot(0)
-        , FusesSize(0)
         , Nomad(false)
         , DockingCamera(true)
     {

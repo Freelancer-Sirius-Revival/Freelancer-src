@@ -14,8 +14,8 @@ namespace
 } // namespace
 
 // Retail: 0x062cee50
-CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int typeID)
-    : CBehavior(typeID)
+CInstantTradeLaneBehavior::CInstantTradeLaneBehavior()
+    : CBehavior()
     , m_LaneState(ITL_STATE_START)
     , m_EntranceRing(nullptr)
     , m_SecondRing(nullptr)
@@ -112,7 +112,6 @@ int CInstantTradeLaneBehavior::UpdateMode()
     if (m_Disabled != 0)
         mode = BEHAVIOR_READINESS_DISABLED;
 
-    m_Readiness = mode;
     return mode;
 }
 

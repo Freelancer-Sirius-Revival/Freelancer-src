@@ -29,8 +29,8 @@ namespace
 } // namespace
 
 // Retail: 0x062ccaf0
-CFollowBehavior::CFollowBehavior(int typeID)
-    : CBaseFollowerBehavior(typeID)
+CFollowBehavior::CFollowBehavior()
+    : CBaseFollowerBehavior()
     , m_FollowDistance(150.0f)
     , m_LeaderInRange(1)
     , m_OffsetDistance(0.0f)
@@ -76,14 +76,11 @@ int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 || lead == nullptr)
     {
-        m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
-        return m_Readiness;
+        return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
     }
     if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_EngageRange))
-        m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    else
-        m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
-    return m_Readiness;
+        return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+    return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
 }
 
 // The argument is unread.

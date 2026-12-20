@@ -28,7 +28,7 @@ public:
         unsigned char Directed;
     };
 
-    explicit CLootBehavior(int typeID);
+    CLootBehavior();
     // The members' own destructors clear m_Target's, m_Face's and m_Move's watchers;
     // ~CBehavior runs after.
     ~CLootBehavior() override;
@@ -40,7 +40,7 @@ public:
     // Only runs CBehavior::OnEngage.
     void OnEngage() override;
     void OnDisengage() override;
-    // The argument is unused. The result is stored in m_Readiness.
+    // The argument is unused.
     int OnEvaluateReadiness(float elapsedTime) override;
     // The result is stored in m_UpdateResult (except on the "collected" exit).
     int OnUpdate() override;

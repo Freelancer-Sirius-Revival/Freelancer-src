@@ -50,7 +50,7 @@
 // increments the count.
 //
 // A descriptor answers GetTypeID(), CreateBehavior() and GetName(); only CreateBehavior()
-// differs between the types. Each factory is `new (std::nothrow) T(typeID)`. Each type is a
+// differs between the types. Each factory is `new (std::nothrow) T()`. Each type is a
 // CBehaviorTypeDescImpl<T>, which adds no data and no new virtual function.
 class CBehaviorTypeDesc;
 
@@ -109,7 +109,7 @@ public:
 
     CBehavior* CreateBehavior() override
     {
-        return new (std::nothrow) BehaviorClassType(m_TypeID);
+        return new (std::nothrow) BehaviorClassType();
     }
 };
 

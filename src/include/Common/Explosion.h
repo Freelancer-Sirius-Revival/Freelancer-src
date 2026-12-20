@@ -15,12 +15,10 @@ namespace Archetype
     {
     public:
         MotorData();
-        // Virtual in the original, which has no virtual destructor; VtableUnused stands in for
-        // the table pointer.
         bool Read(INIReader& reader);
         void Redefine(MotorData const& other);
 
-        unsigned VtableUnused;
+        // The original has a table pointer here (Read and Redefine are virtual there).
         IDString Nickname;
         float Delay;              // default 0
         float Accel;              // default 15

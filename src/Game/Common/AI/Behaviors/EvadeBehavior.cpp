@@ -65,8 +65,8 @@ namespace
 } // namespace
 
 // Retail: 0x062c7790
-CEvadeBehavior::CEvadeBehavior(int typeID)
-    : CBehavior(typeID)
+CEvadeBehavior::CEvadeBehavior()
+    : CBehavior()
     , m_EvadeMode(EVADE_MODE_NONE)
     , m_Dodge()
     , m_BreakAway()
@@ -266,13 +266,11 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (sys->Timers.HasMissileReactionTarget())
     {
-        m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
-        return m_Readiness;
+        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
     }
     if (sys->FormationLeaders.FollowerDirectiveGateA())
     {
-        m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
-        return m_Readiness;
+        return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
     }
 
     IObjInspect* const closest = sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EvadeDodgeParams.EvadeActivateRange);
@@ -292,8 +290,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                 unsigned int const selfID = sys->SelfTarget.Iface->GetID();
                 if (victim->GetID() == selfID)
                 {
-                    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-                    return m_Readiness;
+                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
                 }
             }
 
@@ -311,15 +308,13 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
                     continue;
                 if (victim->GetID() == follower->GetID())
                 {
-                    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-                    return m_Readiness;
+                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
                 }
             }
         }
     }
 
-    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
-    return m_Readiness;
+    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
 }
 
 // Break damage can skip the dodge phase. The extra dodge flag stays set until disengagement.

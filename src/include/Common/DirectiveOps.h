@@ -246,12 +246,7 @@ public:
     // client (SETDIRECTIVE carries no drastic-evade op); only the ctors write it.
     Vector   Nudge;
     float    Duration;
-    // 0: written by the ctor and copied by the copy ctor; CDrasticEvadeBehavior reads none of
-    // them.
-    uint32_t Field_0x20;
-    uint32_t Field_0x24;
-    uint32_t Field_0x28;
-    uint32_t Field_0x2c;
+    // The original has four dwords here that the constructor zeroes; nothing reads them.
 
     CDirectiveDrasticEvadeOp();
     CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const& other);

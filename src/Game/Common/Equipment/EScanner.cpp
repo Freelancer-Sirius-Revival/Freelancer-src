@@ -246,7 +246,6 @@ CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScann
                      bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_SCANNER, ownerObj, equipID, archObj, missionFlag)
 {
-    this->MissionFlag = missionFlag;
     CargoVecBegin = nullptr;
     CargoVecEnd = nullptr;
     CargoVecCapacityEnd = nullptr;
@@ -259,7 +258,6 @@ CEScanner::CEScanner(CEScanner const& other)
     : CInternalEquip(other)
     , ScanList::CFilter(other)
     , Scans(other.Scans)
-    , MissionFlag(other.MissionFlag)
 {
     // The vector<EquipDesc> copy: exact fit, allocated even for an empty source.
     int srcSize = (other.CargoVecBegin == nullptr) ? 0 : (int)(other.CargoVecEnd - other.CargoVecBegin);

@@ -23,7 +23,7 @@ enum ItlState
 class CInstantTradeLaneBehavior : public CBehavior, public IObjAffect::CRequestCB
 {
 public:
-    explicit CInstantTradeLaneBehavior(int typeID);
+    CInstantTradeLaneBehavior();
 
     ~CInstantTradeLaneBehavior() override;
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);

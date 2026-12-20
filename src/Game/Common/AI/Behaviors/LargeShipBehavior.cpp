@@ -17,8 +17,8 @@
 #include <cmath>
 
 // Retail: 0x062cfe20
-CLargeShipBehavior::CLargeShipBehavior(int typeID)
-    : CBehavior(typeID)
+CLargeShipBehavior::CLargeShipBehavior()
+    : CBehavior()
     , m_AverageGunRange(1500.0f)
     , m_Move()
     , m_Face()
@@ -94,10 +94,8 @@ int CLargeShipBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (m_Disabled != 0)
     {
-        m_Readiness = BEHAVIOR_READINESS_DISABLED;
         return BEHAVIOR_READINESS_DISABLED;
     }
-    m_Readiness = mode;
     return mode;
 }
 

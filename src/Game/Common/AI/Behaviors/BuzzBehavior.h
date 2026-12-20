@@ -47,7 +47,7 @@ class CBuzzBehavior : public CBehavior  // retail: BuzzBehavior
 {
 public:
     // The argument is the behavior type id (BEHAVIOR_BUZZ), passed by the factory.
-    explicit CBuzzBehavior(int typeID);
+    CBuzzBehavior();
     ~CBuzzBehavior();
 
     // CBehavior::BindContext, then SetContext on all five ideas, interleaved with the MoveIdea's

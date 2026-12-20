@@ -87,8 +87,8 @@ namespace
 } // namespace
 
 // Retail: 0x062cd640
-CLaunchBehavior::CLaunchBehavior(int typeID)
-    : CBehavior(typeID)
+CLaunchBehavior::CLaunchBehavior()
+    : CBehavior()
     , m_Move()
     , m_Face()
     , m_LaunchState(LAUNCH_STATE_NONE)
@@ -188,10 +188,8 @@ int CLaunchBehavior::SetModeFromFlags()
         mode = BEHAVIOR_READINESS_NOT_READY;
     if (m_Disabled != 0)
     {
-        m_Readiness = BEHAVIOR_READINESS_DISABLED;
         return BEHAVIOR_READINESS_DISABLED;
     }
-    m_Readiness = mode;
     return mode;
 }
 

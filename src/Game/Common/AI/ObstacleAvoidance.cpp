@@ -384,7 +384,6 @@ namespace
             if (hitDistance < frame.LookAhead)
             {
                 avoidance.ContactPoint = hit.Point;
-                avoidance.ContactNormal = hit.Normal;
                 blocked = true;
             }
         }
@@ -1186,9 +1185,7 @@ bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Sl
         return false;
     }
 
-    m_Reaction.ActiveSlot = slot;
     m_Reaction.State = REACTION_ESCAPE;
-    m_Reaction.LastObstacleTag = obstacle->GetID();
     m_Reaction.InReaction = true;
     Vector const towardBody = ObstacleRayDirection(ship, CapsuleMidpoint(slot));
     m_Reaction.Heading.x = -towardBody.x;
@@ -1199,12 +1196,10 @@ bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Sl
 
 // A turn over 60 degrees (DEFLECTION_CRUISE_BLOCK_COSINE) blocks cruise engagement while the
 // reaction runs.
-void PathfindManager::CommitDeflection(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
-                                        Transform const& ship, Vector const& point)
+void PathfindManager::CommitDeflection(ObstacleAvoidance::Slot const& slot, Transform const& ship,
+                                        Vector const& point)
 {
-    m_Reaction.ActiveSlot = slot;
     m_Reaction.State = REACTION_DEFLECT;
-    m_Reaction.LastObstacleTag = obstacle->GetID();
     m_Reaction.InReaction = false;
     Vector& heading = m_Reaction.Heading;
     heading.x = point.x - ship.translation.x;
@@ -1300,7 +1295,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     if (nudge != OBSTACLE_PHASE_COMMITTED)
         return (ObstaclePhase)nudge;
 
-    CommitDeflection(obstacle, slot, *shipXform, point);
+    CommitDeflection(slot, *shipXform, point);
     return OBSTACLE_PHASE_COMMITTED;
 }
 
@@ -1380,7 +1375,6 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 Acquire3DMathEngine()->TransformMatrix(newHeading, rotMatrix, m_BlendStart);
             }
 
-            m_Reaction.LastObstacleTag = 0;
             m_Reaction.InReaction = false;
             m_Reaction.State = REACTION_BLEND;
             heading = newHeading;
@@ -1390,7 +1384,6 @@ void PathfindManager::UpdateHeadingBlend(float dt)
 
     // Full reset: OBSTACLE_PHASE_TOO_CLOSE, timer expired, or blending disabled.
     timer = 0.0f;
-    m_Reaction.LastObstacleTag = 0;
     m_Reaction.State = REACTION_IDLE;
     heading = Vector{ 0.0f, 0.0f, 0.0f };
     m_Reaction.InReaction = false;

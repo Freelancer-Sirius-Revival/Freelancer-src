@@ -23,7 +23,7 @@ class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
     // The argument is the behavior type id (BEHAVIOR_DRASTIC_EVADE), passed by the factory.
-    explicit CDrasticEvadeBehavior(int typeID);
+    CDrasticEvadeBehavior();
     ~CDrasticEvadeBehavior() override;
 
     // CBehavior::BindContext only.
@@ -37,8 +37,7 @@ public:
 
     // Argument unread.
     // BEHAVIOR_READINESS_SELECT with BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED set, else
-    // BEHAVIOR_READINESS_NOT_READY; m_Disabled forces BEHAVIOR_READINESS_DISABLED. Stored in
-    // m_Readiness and returned.
+    // BEHAVIOR_READINESS_NOT_READY; m_Disabled forces BEHAVIOR_READINESS_DISABLED.
     int OnEvaluateReadiness(float elapsedTime) override;
 
     // Switch on m_EvadeMode:

@@ -69,7 +69,6 @@ void SystemManagerGunGroupManager::Construct()
 {
     // Every member starts at zero: m_TargetWatcher through its constructor, the members the
     // steps below do not write here.
-    m_LastGunFireResult = 0;
     m_AimOffset = {0.0f, 0.0f, 0.0f};
     m_ScanTimer = 0.0f;
     for (int i = 0; i < GUN_GROUP_CAPACITY; ++i)
@@ -116,7 +115,6 @@ void SystemManagerGunGroupManager::Construct()
 
     m_GunFireBurstIntervalVariance = 0.3f;
     m_AutoTurretBurstIntervalVariance = 0.3f;
-    m_MissileLaunchAllowOutOfRange = 0.0f;
     m_WideConeAngle = PI_FLOAT / 32.0f;
 
     m_AimRefreshTimer = 0.0f;
@@ -126,7 +124,6 @@ void SystemManagerGunGroupManager::Construct()
     m_AutoTurretBurstIntervalTime = 4.0f;
     m_MissileLaunchIntervalTime = 3.0f;
     m_MissileLaunchConeAngle = PI_FLOAT;
-    m_MineLaunchInterval = 5.0f;
     m_MineLaunchConeAngle = PI_FLOAT / 8.0f;
     m_GunFireAccuracyConeAngle = 0.05f;
     m_GunRange = 1100.0f;

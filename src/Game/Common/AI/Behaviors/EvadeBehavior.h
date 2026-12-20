@@ -33,7 +33,7 @@ enum EvadeMode
 class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
 {
 public:
-    explicit CEvadeBehavior(int typeID);
+    CEvadeBehavior();
     ~CEvadeBehavior() override;
 
     CEvadeBehavior(CEvadeBehavior const&) = delete;
@@ -52,7 +52,7 @@ public:
     // (not m_Face), then CBehavior::OnDisengage.
     void OnDisengage() override;
 
-    // The argument is unread. The result is also stored in m_Readiness.
+    // The argument is unread.
     int OnEvaluateReadiness(float elapsedTime) override;
 
     // The result is also stored in m_UpdateResult.

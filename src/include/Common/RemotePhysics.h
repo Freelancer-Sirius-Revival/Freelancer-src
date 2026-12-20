@@ -52,7 +52,6 @@ public:
         , m_SampleCount(other.m_SampleCount)
         , m_SimulationTime(other.m_SimulationTime)
         , m_ConvergeWindow(other.m_ConvergeWindow)
-        , m_Unread2D0{other.m_Unread2D0[0], other.m_Unread2D0[1]}
         , m_SyncBackoff(other.m_SyncBackoff)
         , m_Logging(other.m_Logging)
     {
@@ -79,8 +78,6 @@ public:
         m_SampleCount = other.m_SampleCount;
         m_SimulationTime = other.m_SimulationTime;
         m_ConvergeWindow = other.m_ConvergeWindow;
-        m_Unread2D0[0] = other.m_Unread2D0[0];
-        m_Unread2D0[1] = other.m_Unread2D0[1];
         m_SyncBackoff = other.m_SyncBackoff;
         m_Logging = other.m_Logging;
         return *this;
@@ -184,9 +181,7 @@ private:
     // The blend window: RemoteUpdate copies m_PositionDRV.m_ConvergeWindow here, Reset
     // zeroes it, Doit compares the clock with it.
     double m_ConvergeWindow;
-    // Eight bytes the copy ctor and operator= copy as two dwords; no other Common.dll code
-    // reads or writes them (the ctor and Reset leave them alone). Their type is unknown.
-    unsigned long m_Unread2D0[2];
+    // The original has eight bytes here that only the copy constructor and operator= copy.
     // CheckForSync's resync backoff timer: 5.0 from the ctor/Reset, doubled each time
     // m_SimulationTime outgrows it, back to 5.0 once a resync is forced.
     double m_SyncBackoff;

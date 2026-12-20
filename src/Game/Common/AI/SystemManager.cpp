@@ -32,8 +32,7 @@
 // ============================================================================
 // Retail: 0x062e6260
 SystemManager::SystemManager()
-    : OwnerObjectID(0)
-    , Owner(nullptr)
+    : Owner(nullptr)
     , Watcher()
     , ObjectDB(nullptr)
     , LeaderParamsBorrowed(0)
@@ -45,7 +44,7 @@ SystemManager::SystemManager()
 {
     // Owner gets its real value from SystemManager::Init.
     //
-    // OwnerObjectID, the ThrustManager (ThrustManager::Init fills it), TractorOwner, the
+    // The ThrustManager (ThrustManager::Init fills it), TractorOwner, the
     // RepairManager's m_Owner/m_CheckTimer and SelfTarget's cached slices start at zero.
     std::memset(&Thrust, 0, sizeof(Thrust));
 
@@ -147,8 +146,6 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
     Watcher.Set(object != nullptr ? static_cast<CWatchable const*>(object) : nullptr);
 
     Owner = manager;
-
-    OwnerObjectID = (int)OwnerObject()->GetID();
 
     (void)Timers.Arm(this);
 

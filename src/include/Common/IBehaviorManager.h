@@ -302,7 +302,7 @@ public:
     // Not exported. While m_LevelCameraFlag is set and apply is true: when the owner's forward
     // axis (column 2 of GetTransform) has |y| < 0.707f, m_LevelCameraFlag is dropped for the
     // ThrustManager's CheckSteeringGate query and, when that passes, m_ShipUpDirection =
-    // (0, 1, 0) and m_ShipUpDirFlag = 0; m_LevelCameraFlag is then set again.
+    // (0, 1, 0); m_LevelCameraFlag is then set again.
     void RelevelShipUpDirection(bool apply);
 
     // With a content callback: forwards to its
@@ -451,15 +451,15 @@ private:
     // Last direction vector passed to UpdateCurrentBehaviorDirection (or zeroed by
     // ResetCurrentBehaviorDirection).
     Vector m_LastCommandedDirection;
-    unsigned char m_ShipUpDirFlag;
+    // The original has a flag here that the direction updates clear; nothing reads it.
     Vector m_ShipUpDirection;
     Vector m_CameraUp;
     // The original has 4 bytes here that the constructor zeroes; nothing reads them.
     unsigned char m_UserTurningInputState;
     IBehaviorCameraMode m_CameraLevelStatus;
-    // Notification queue (see NotificationNode), laid out as a VC6 std::list: the allocator
-    // byte, the head and the size. The allocator byte itself is never read.
-    unsigned char m_NotificationQueueAllocator;
+    // The original has the notification queue's allocator byte here; nothing reads it.
+    // Notification queue (see NotificationNode), laid out as a VC6 std::list: the head and the
+    // size.
     // Circular-list sentinel (self-referencing when empty).
     NotificationNode* m_NotificationQueueHead;
     int m_NotificationCount;

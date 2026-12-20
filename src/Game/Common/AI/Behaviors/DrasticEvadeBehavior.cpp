@@ -9,8 +9,8 @@
 #include "DrasticEvadeBehavior.h"
 
 // Retail: 0x062c8730
-CDrasticEvadeBehavior::CDrasticEvadeBehavior(int typeID)
-    : CBehavior(typeID)
+CDrasticEvadeBehavior::CDrasticEvadeBehavior()
+    : CBehavior()
     , m_Elapsed(0.0f)
     , m_Duration(4.0f)
     , m_NudgeOffset{}
@@ -53,7 +53,6 @@ int CDrasticEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
         result = BEHAVIOR_READINESS_SELECT;
     if (m_Disabled != 0)
         result = BEHAVIOR_READINESS_DISABLED;
-    m_Readiness = result;
     return result;
 }
 

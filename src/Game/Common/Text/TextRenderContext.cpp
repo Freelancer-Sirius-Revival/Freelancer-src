@@ -32,9 +32,7 @@
 // Retail: 0x06327380
 CTextRenderContext::CTextRenderContext()
     : m_CurrentAttrs()
-    , Field_0x20(0)
     , m_DefaultAttrs()
-    , Field_0x28(0)
 {
     m_DefaultAttrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
     m_CurrentAttrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
@@ -49,11 +47,8 @@ CTextRenderContext::CTextRenderContext(const CTextRenderContext& other)
     : m_StateStack(other.m_StateStack)
     , m_AttrStack(other.m_AttrStack)
     , m_CurrentAttrs(other.m_CurrentAttrs)
-    , Field_0x20(0)
     , m_DefaultAttrs(other.m_DefaultAttrs)
-    , Field_0x28(0)
 {
-    // Field_0x20 and Field_0x28 are not copied (zeroed here).
     m_PosV = other.m_PosV;
     m_PosH = other.m_PosH;
     m_OriginV = other.m_OriginV;
@@ -63,8 +58,8 @@ CTextRenderContext::CTextRenderContext(const CTextRenderContext& other)
 // Retail: 0x06324f60
 CTextRenderContext& CTextRenderContext::operator=(const CTextRenderContext& other)
 {
-    // VC6 list::operator= on each list, same result as std::list's. Field_0x20 / Field_0x28
-    // are left alone. No self-assignment test beyond the lists'.
+    // VC6 list::operator= on each list, same result as std::list's. No self-assignment test
+    // beyond the lists'.
     m_StateStack = other.m_StateStack;
     m_AttrStack = other.m_AttrStack;
     m_CurrentAttrs = other.m_CurrentAttrs;
@@ -203,7 +198,6 @@ void CTextRenderContext::PushState()
 {
     State saved;
     saved.Attributes = m_CurrentAttrs.Packed;
-    saved.Field_0x04 = 0; // nothing reads it
     saved.PosV = m_PosV;
     saved.PosH = m_PosH;
     GetClipRect(saved.ClipRect);
@@ -342,7 +336,7 @@ namespace
 CDeviceTRC::WinFont CDeviceTRC::s_Font[MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT];
 
 // The 32 standard styles. The FontDesc base is what SetStandardFont copies field by field
-// (name, size, bold, italic, underline; its Field_0x0b byte is never written or read); Name
+// (name, size, bold, italic, underline); Name
 // points at the block's own NameBuffer.
 struct StandardFontStyle : CTextRenderContext::FontDesc
 {

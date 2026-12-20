@@ -168,7 +168,6 @@ namespace Archetype
         , RangeCached(false)
         , CachedMunitionRange(0.0f)
     {
-        HPGunTypesAllocator = 0;
     }
 
     // Retail: 0x0626ea00
@@ -186,8 +185,6 @@ namespace Archetype
         , RangeCached(other.RangeCached)
         , CachedMunitionRange(other.CachedMunitionRange)
     {
-        // The allocator byte is copied, then the array.
-        HPGunTypesAllocator = other.HPGunTypesAllocator;
         CopyConstructHPTypes(HPGunTypesBegin, HPGunTypesEnd, HPGunTypesCap,
                              other.HPGunTypesBegin, other.HPGunTypesEnd);
     }
@@ -195,7 +192,7 @@ namespace Archetype
     // Retail: 0x0626ebe0
     CGunArchetype& CGunArchetype::operator=(CGunArchetype const& other)
     {
-        // No self test except around the array; HPGunTypesAllocator is not copied.
+        // No self test except around the array.
         CEquipmentArchetype::operator=(other);
         SeparationExplosion = other.SeparationExplosion;
         DebrisType = other.DebrisType;

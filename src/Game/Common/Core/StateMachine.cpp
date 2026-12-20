@@ -258,7 +258,6 @@ CStateMachine::CStateMachine()
     : m_CurrentState(0)
     , m_PendingState(0)
     , m_PendingChange(0)
-    , m_Processing(0)
 {
 }
 
@@ -304,11 +303,9 @@ void CStateMachine::SetState(int newState)
 // Retail: 0x063339c0
 void CStateMachine::Process(const CSMEventData* event)
 {
-    m_Processing = 1;
     if (!OnStateEvent(event, m_CurrentState))
         OnStateEvent(event, STATE_MACHINE_ANY_STATE);
     HandleStateChange();
-    m_Processing = 0;
 }
 
 // Exit can replace the pending state before it takes effect. Enter can queue another change.
@@ -437,11 +434,9 @@ CStateMachineGroup::~CStateMachineGroup()
 // Retail: 0x06333840
 void CStateMachineGroup::Process(const CSMEventData* event)
 {
-    m_Processing = 1;
     if (!OnStateEvent(event, m_CurrentState))
         OnStateEvent(event, STATE_MACHINE_ANY_STATE);
     HandleStateChange();
-    m_Processing = 0;
 
     RemoveDyingMachines();
 

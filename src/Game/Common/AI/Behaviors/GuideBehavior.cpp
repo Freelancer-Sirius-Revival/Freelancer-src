@@ -27,8 +27,8 @@ namespace
 } // namespace
 
 // Retail: 0x062cf230
-CGuideBehavior::CGuideBehavior(int typeID)
-    : CBehavior(typeID)
+CGuideBehavior::CGuideBehavior()
+    : CBehavior()
     , m_EscortWatcher()
     , m_GuideRange(0.0f)
     , m_StartFollowing(1)
@@ -123,15 +123,12 @@ int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
         if (lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_GuideRange))
-                m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-            else
-                m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
-            return m_Readiness;
+                return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
+            return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
         }
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
     }
-    m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
-    return m_Readiness;
+    return (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
 }
 
 // The argument is a pub::AI::CDirectiveGuideOp. The escort is the goto's

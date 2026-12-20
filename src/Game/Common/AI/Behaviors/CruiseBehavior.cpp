@@ -9,8 +9,8 @@
 #include "Common/SystemManager.h"
 
 // Retail: 0x062ce360
-CCruiseBehavior::CCruiseBehavior(int typeID)
-    : CBehavior(typeID)
+CCruiseBehavior::CCruiseBehavior()
+    : CBehavior()
 {
 }
 
@@ -45,7 +45,6 @@ void CCruiseBehavior::Disengage()
 int CCruiseBehavior::SetModeFromFlags()
 {
     BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    m_Readiness = mode;
     return mode;
 }
 

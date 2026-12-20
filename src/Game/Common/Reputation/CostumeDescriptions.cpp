@@ -328,10 +328,6 @@ void DetailSwitchTable::ReadFromINI(INIReader* reader)
         {
             m_FovXHalf = reader->GetValueFloat(0) * 0.5f;
         }
-        else if (reader->IsValue("sizex"))
-        {
-            m_SizeX = reader->GetValueFloat(0);
-        }
     }
 }
 

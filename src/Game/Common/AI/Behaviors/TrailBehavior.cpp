@@ -65,8 +65,8 @@ namespace
 } // namespace
 
 // Retail: 0x062ca350
-CTrailBehavior::CTrailBehavior(int typeID)
-    : CBehavior(typeID)
+CTrailBehavior::CTrailBehavior()
+    : CBehavior()
     , m_MatchThrottle()
     , m_Face()
     , m_Move()
@@ -216,16 +216,14 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
                 leader->GetType(leaderType);
                 if ((leaderType & (OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL)) != 0)
                 {
-                    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
-                    return m_Readiness;
+                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
                 }
                 if ((NavOf(sys)->GetFlags() & OBJ_SHIP_MASK) != 0)
                     result = BEHAVIOR_READINESS_WEIGHTED;
                 // The bearing against pi/2; >= or unordered falls through.
                 if (BearingAngleToIface(leader, m_OwnerContext) < HALF_PI_FLOAT)
                 {
-                    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
-                    return m_Readiness;
+                    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
                 }
             }
         }
@@ -233,8 +231,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
             result = BEHAVIOR_READINESS_WEIGHTED;
     }
 
-    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
-    return m_Readiness;
+    return m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
 }
 
 // Retarget only after checking both the ship type and its current manoeuvre.

@@ -6,11 +6,11 @@
 
 #include "NullBehavior.h"
 
-CNullBehavior::CNullBehavior(int typeID)
-    : CBehavior(typeID)
+CNullBehavior::CNullBehavior()
+    : CBehavior()
 {
-    // The field values are CBehavior's own: m_Readiness = BEHAVIOR_READINESS_NOT_READY,
-    // m_UpdateResult = BEHAVIOR_UPDATE_RUNNING, the rest zero.
+    // The field values are CBehavior's own: m_UpdateResult = BEHAVIOR_UPDATE_RUNNING, the rest
+    // zero.
 }
 
 // No own cleanup.

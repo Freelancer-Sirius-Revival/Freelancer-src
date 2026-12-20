@@ -16,8 +16,8 @@ namespace
 } // namespace
 
 // Retail: 0x062d0a10
-CDelayBehavior::CDelayBehavior(int typeID)
-    : CBehavior(typeID)
+CDelayBehavior::CDelayBehavior()
+    : CBehavior()
     , m_Idle()
     , m_DelayDuration(0.0f)
     , m_DelayElapsed(0.0f)
@@ -60,7 +60,6 @@ void CDelayBehavior::Disengage()
 int CDelayBehavior::SetModeFromFlags()
 {
     BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    m_Readiness = mode;
     return mode;
 }
 

@@ -15,8 +15,7 @@
 class CIdleBehavior : public CBehavior  // retail: IdleBehavior
 {
 public:
-    // typeID is the behavior type id (BEHAVIOR_IDLE), forwarded to CBehavior's constructor.
-    explicit CIdleBehavior(int typeID);
+    CIdleBehavior();
     ~CIdleBehavior() override;
 
     // BindContext; on success also binds m_Idle to the owner, m_SysMgr and the manager.
@@ -28,8 +27,7 @@ public:
     // CBehavior::OnDisengage (CIdleIdea::Commit does nothing).
     void Disengage();
 
-    // m_Readiness = BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else
-    // BEHAVIOR_READINESS_WEIGHTED; returns it.
+    // BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else BEHAVIOR_READINESS_WEIGHTED.
     int SetModeFromFlags();
 
     // Without an owner context, BEHAVIOR_UPDATE_ABORTED; otherwise runs

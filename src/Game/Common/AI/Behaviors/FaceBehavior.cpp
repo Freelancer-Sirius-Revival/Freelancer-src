@@ -29,8 +29,8 @@ namespace
 } // namespace
 
 // Retail: 0x062c88e0
-CFaceBehavior::CFaceBehavior(int typeID)
-    : CBehavior(typeID)
+CFaceBehavior::CFaceBehavior()
+    : CBehavior()
     , m_TargetKind(FACE_KIND_NONE)
     , m_TargetWatcher()
     , m_Orientation()
@@ -115,7 +115,6 @@ int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0 && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
     {
         BehaviorReadiness const mode = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-        m_Readiness = mode;
         return mode;
     }
 
@@ -155,7 +154,6 @@ int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (m_Disabled)
         result = BEHAVIOR_READINESS_DISABLED;
-    m_Readiness = result;
     return result;
 }
 

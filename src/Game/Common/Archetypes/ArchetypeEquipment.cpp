@@ -808,7 +808,6 @@ namespace Archetype
         , HPShieldTypesCap(nullptr)
     {
         ShieldType.Clear();
-        HPShieldTypesAllocator = 0;
     }
 
     // Retail: 0x0626e5d0
@@ -831,8 +830,7 @@ namespace Archetype
         , OfflineThreshold(other.OfflineThreshold)
         , OfflineRebuildTime(other.OfflineRebuildTime)
     {
-        // The base parts, the own scalars and the allocator byte are copied, then the array.
-        HPShieldTypesAllocator = other.HPShieldTypesAllocator;
+        // The base parts and the own scalars are copied, then the array.
         CopyConstructHPTypes(HPShieldTypesBegin, HPShieldTypesEnd, HPShieldTypesCap,
                              other.HPShieldTypesBegin, other.HPShieldTypesEnd);
     }
@@ -840,7 +838,7 @@ namespace Archetype
     // Retail: 0x0626e3c0
     CShieldGeneratorArchetype& CShieldGeneratorArchetype::operator=(CShieldGeneratorArchetype const& other)
     {
-        // No self test except around the array; HPShieldTypesAllocator is not copied.
+        // No self test except around the array.
         CEquipmentArchetype::operator=(other);
         SeparationExplosion = other.SeparationExplosion;
         DebrisType = other.DebrisType;

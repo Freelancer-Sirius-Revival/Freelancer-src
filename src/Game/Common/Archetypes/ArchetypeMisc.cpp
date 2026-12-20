@@ -100,8 +100,7 @@ namespace Archetype
     }
 
     MotorData::MotorData()
-        : VtableUnused(0)
-        , Delay(0.0f)
+        : Delay(0.0f)
         , Accel(15.0f)
         , Lifetime(1.5f)
     {

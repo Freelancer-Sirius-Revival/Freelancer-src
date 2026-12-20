@@ -191,8 +191,7 @@ namespace Archetype
         float RebuildPowerDraw;
         float OfflineThreshold;
         float OfflineRebuildTime;
-        // An allocator byte that the copy constructor copies. Always zero.
-        unsigned char HPShieldTypesAllocator;
+        // The original has the array's allocator byte here, always zero; nothing reads it.
         // malloc'd [begin, end, cap) array of hp_shield_type ids, growing by doubling. The
         // destructor frees HPShieldTypesBegin.
         unsigned* HPShieldTypesBegin;
@@ -245,8 +244,7 @@ namespace Archetype
         bool AzimuthValid;
         bool ElevationValid;
         bool AutoTurret;
-        // An allocator byte that the copy constructor copies. Always zero. Aligned to 4.
-        alignas(4) unsigned char HPGunTypesAllocator;
+        // The original has the array's allocator byte here, always zero; nothing reads it.
         // malloc'd [begin, end, cap) array of hp_gun_type ids, growing by doubling. The
         // destructor frees HPGunTypesBegin.
         unsigned* HPGunTypesBegin;

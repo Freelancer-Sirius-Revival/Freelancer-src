@@ -298,16 +298,7 @@ int CTargetManager::RemoveForcedTarget(unsigned int targetID)
 // Retail: 0x062ed570
 CTargetManager::CTargetManager()
 {
-    // Only these are written; m_Owner, m_AttackState, m_AggressionRatio,
-    // m_SubtargetDistanceSq, m_NumForcedTargets, m_ForcedTargets, m_AnchorPosition, m_Committed,
-    // m_CommitTimer and m_AttackWeaponFlags are left as the allocation found them.
-    m_NumHostileCandidates = 0;
-    m_NumMaxHostileCandidates = 0;
-    m_NumSelected = 0;
-    m_SelectedIsPlayer = false;
-    m_TargetedEnemyCount = 0;
-    m_PlayerOverClampKept = false;
-    m_PlayerOverClampDropped = false;
+    // Only m_SubtargetID is written; the other members are left as the allocation found them.
     m_SubtargetID = SUBOBJ_ID_NONE;
 }
 
@@ -686,16 +677,11 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
             if (enemyCount > ENEMY_CLAMP_MAX)
             {
-                if (matchCount < 2)
-                {
-                    m_PlayerOverClampKept = true;
-                }
-                else
+                if (matchCount >= 2)
                 {
                     std::memmove(&candidatesOut[i], &candidatesOut[i + 1],
                                  (size_t)(matchCount - (i + 1)) * sizeof(AITarget*));
                     --matchCount;
-                    m_PlayerOverClampDropped = true;
                     // The original steps i forward after the shift, so the candidate moved into
                     // slot i escapes the clamp test, and the minimum test below sees the
                     // dropped player's count. [Fixes] npc_attack_candidate_check examines the
@@ -782,14 +768,6 @@ void CTargetManager::UpdateAttackTargetOverride()
     IObjRW* const ownerAtEntry = sys->OwnerObject();
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
-    m_NumHostileCandidates = 0;
-    m_NumMaxHostileCandidates = 0;
-    m_NumSelected = 0;
-    m_SelectedIsPlayer = false;
-    m_TargetedEnemyCount = 0;
-    m_PlayerOverClampKept = false;
-    m_PlayerOverClampDropped = false;
-
     // Followers use the leader's order and target instead of checking their own orders.
     IObjRW* const currentLeader = sys->FormationLeaders.GetCurrentLeader();
     bool const followLeader = currentLeader != nullptr && currentLeader != ownerAtEntry;
@@ -841,7 +819,6 @@ void CTargetManager::UpdateAttackTargetOverride()
     AITarget* candidateSlots[ATTACK_CANDIDATE_CAPACITY] = {};
     int const matchCount = GatherAttackCandidates(targets, scan, candidateSlots);
 
-    m_NumSelected = matchCount;
     if (matchCount > 0)
     {
         // The current target is the sticky candidate. The owner is re-read here.
@@ -921,14 +898,12 @@ float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vect
         {
             continue;
         }
-        ++m_NumHostileCandidates;
 
         // Only maximally hostile entries reach the proximity test.
         if (!(attitude <= MAX_HOSTILE_ATTITUDE))
         {
             continue;
         }
-        ++m_NumMaxHostileCandidates;
 
         Vector const& elemPos = elem->Iface->GetTransform().translation;
 
@@ -980,18 +955,6 @@ int CTargetManager::GatherAttackCandidates(AITargetVector const* targets, Candid
     int matchCount = 0;
     for (AITarget* cand = targets->Begin; cand != targets->End; ++cand)
     {
-        // A side effect, not a filter: refresh the targeted-enemy count from any player CShip
-        // in the list.
-        if (cand->Iface->IsPlayer())
-        {
-            CShip* const candShip =
-                (CShip*)cand->Iface->Cobject();
-            if (candShip != nullptr && IsObjectClass(candShip, CObject::CLASS_SHIP))
-            {
-                m_TargetedEnemyCount = candShip->GetTargetedEnemyCount();
-            }
-        }
-
         // Forced targets are admitted immediately -- and the whole filter chain still runs on
         // them, so one that also passes is inserted twice. No early break, count re-read each
         // pass.
@@ -1101,17 +1064,13 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
     return scan.Probe->UserZoneContainsPoint(&cand->CachedPos);
 }
 
-// Engages the selected target: m_SelectedIsPlayer, m_AttackWeaponFlags, the owner retargeted
+// Engages the selected target: m_AttackWeaponFlags, the owner retargeted
 // unless already on it, ENGAGED. With JobParams.ForceAttackFormation the target
 // is handed on: on the leader-override path the owner follows the leader's target instead,
 // otherwise every follower gets it.
 void CTargetManager::EngageTarget(IObjInspect* selectedIface, int weaponFlags, bool followLeader,
                                   IObjRW* leaderTarget)
 {
-    if (selectedIface->IsPlayer())
-    {
-        m_SelectedIsPlayer = true;
-    }
     m_AttackWeaponFlags = weaponFlags;
 
     (void)RetargetOwner(static_cast<IObjRW*>(selectedIface), SUBOBJ_ID_NONE);

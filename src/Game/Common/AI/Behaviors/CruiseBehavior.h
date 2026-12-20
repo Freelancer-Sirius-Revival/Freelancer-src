@@ -16,7 +16,7 @@ class CCruiseBehavior : public CBehavior  // retail: CruiseBehavior
 {
 public:
     // The argument is the behavior type id (BEHAVIOR_CRUISE), passed by the factory.
-    explicit CCruiseBehavior(int typeID);
+    CCruiseBehavior();
     ~CCruiseBehavior() override;
 
     // CBehavior::BindContext only.
@@ -29,7 +29,7 @@ public:
     void Disengage();
 
     // Run as OnEvaluateReadiness: BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else
-    // BEHAVIOR_READINESS_WEIGHTED; stored in m_Readiness and returned.
+    // BEHAVIOR_READINESS_WEIGHTED.
     int SetModeFromFlags();
 
     // BEHAVIOR_UPDATE_RUNNING with an owner, else BEHAVIOR_UPDATE_ABORTED; stored in

@@ -18,8 +18,8 @@ namespace
 } // namespace
 
 // Retail: 0x062c6d10
-CFreeFlightBehavior::CFreeFlightBehavior(int typeID)
-    : CGotoBehavior(typeID)
+CFreeFlightBehavior::CFreeFlightBehavior()
+    : CGotoBehavior()
 {
 }
 

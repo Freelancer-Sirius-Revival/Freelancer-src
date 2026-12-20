@@ -16,7 +16,7 @@ class CDelayBehavior : public CBehavior  // retail: DelayBehavior
 {
 public:
     // The argument is the behavior type id (BEHAVIOR_DELAY), passed by the factory.
-    explicit CDelayBehavior(int typeID);
+    CDelayBehavior();
     ~CDelayBehavior() override;
 
     // CBehavior::BindContext; on success m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager),
@@ -30,7 +30,7 @@ public:
     void Disengage();
 
     // Run as OnEvaluateReadiness: BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else
-    // BEHAVIOR_READINESS_WEIGHTED; stored in m_Readiness and returned.
+    // BEHAVIOR_READINESS_WEIGHTED.
     int SetModeFromFlags();
 
     // Aborts without an owner. Otherwise ticks m_Idle and adds m_DeltaTime to m_DelayElapsed;

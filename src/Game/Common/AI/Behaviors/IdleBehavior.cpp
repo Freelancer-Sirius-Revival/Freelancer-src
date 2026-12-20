@@ -7,8 +7,8 @@
 #include "IdleBehavior.h"
 
 // Retail: 0x062cd530
-CIdleBehavior::CIdleBehavior(int typeID)
-    : CBehavior(typeID)
+CIdleBehavior::CIdleBehavior()
+    : CBehavior()
     , m_Idle()
 {
 }
@@ -45,7 +45,6 @@ void CIdleBehavior::Disengage()
 int CIdleBehavior::SetModeFromFlags()
 {
     BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
-    m_Readiness = mode;
     return mode;
 }
 

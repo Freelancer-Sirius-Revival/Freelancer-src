@@ -105,9 +105,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_DirectiveStorage.Priority = pub::AI::DIR_PRI_NONE;
     m_DirectiveStorage.BehaviorID = (unsigned int)BEHAVIOR_NONE;
 
-    // The notification queue. The allocator byte, which nothing reads, starts at zero. Then the
-    // self-linked sentinel node and a zero count.
-    m_NotificationQueueAllocator = 0;
+    // The notification queue: the self-linked sentinel node and a zero count.
     InitNotificationQueue();
 
     m_AllowUserSteering = 1;
@@ -157,7 +155,6 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
     m_LevelCameraFlag = (!isPlayer || PlayerStart::g_LevelCamera) ? 1 : 0;
     m_LastCommandedDirection = {0.0f, 0.0f, 0.0f};
-    m_ShipUpDirFlag = 0;
     m_ShipUpDirection.x = 0.0f;
     m_ShipUpDirection.y = 1.0f;
     m_ShipUpDirection.z = 0.0f;
@@ -679,7 +676,6 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
 
         if (m_CameraLevelStatus != CAMERA_MODE_LEVEL || m_LevelCameraFlag == 0)
         {
-            m_ShipUpDirFlag = 0;
             behaviorObj->SetDirection(clamped);
         }
         else
@@ -716,7 +712,6 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
                             frame.e[0][1] = 1.0f;
                             frame.e[0][2] = 0.0f;
                             m_ShipUpDirection = Vector{ 0.0f, 1.0f, 0.0f };
-                            m_ShipUpDirFlag = 0;
                         }
                         m_LevelCameraFlag = 1;
                     }
@@ -1452,7 +1447,6 @@ void IBehaviorManager::RelevelShipUpDirection(bool apply)
     if (m_Sys->Thrust.CheckSteeringGate())
     {
         m_ShipUpDirection = Vector{ 0.0f, 1.0f, 0.0f };
-        m_ShipUpDirFlag = 0;
     }
     m_LevelCameraFlag = 1;
 }

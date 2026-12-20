@@ -176,7 +176,6 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
     m_Online = 0;
     m_CurrentHitPoints = 0.0f;
     m_OfflineEndTime = 0.0;
-    m_MissionFlagCopy = missionFlag ? 1 : 0;
     m_Gens = new std::vector<CEShieldGenerator*>();
     m_DominantGenArch = nullptr;
     m_OfflineThreshold = 0.0f;
@@ -199,7 +198,6 @@ CEShield::CEShield(CEShield const& other)
     m_Online = other.m_Online;
     m_CurrentHitPoints = other.m_CurrentHitPoints;
     m_OfflineEndTime = other.m_OfflineEndTime;
-    m_MissionFlagCopy = other.m_MissionFlagCopy;
     m_Gens = new std::vector<CEShieldGenerator*>(*other.m_Gens);
     m_DominantGenArch = other.m_DominantGenArch;
     m_OfflineThreshold = other.m_OfflineThreshold;

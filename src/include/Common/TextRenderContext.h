@@ -57,12 +57,11 @@ public:
     // CImageNode holds a pointer to one of these.
     class CTextImage;
 
-    // The record PushState saves and GetState / SetState fill and apply. Field_0x04 is never
-    // written or read.
+    // The record PushState saves and GetState / SetState fill and apply.
     struct State
     {
         unsigned long Attributes;   // m_CurrentAttrs
-        unsigned long Field_0x04;   // never written or read
+        // The original has a dword here that PushState zeroes; nothing reads it.
         int PosV;                   // m_PosV
         int PosH;                   // m_PosH
         RECT ClipRect;              // GetClipRect / SetClipRect
@@ -77,7 +76,6 @@ public:
         unsigned char Bold;
         unsigned char Italic;
         unsigned char Underline;
-        unsigned char Field_0x0b; // alignment byte, never read
     };
 
     // Nothing of CTextImage itself is exported (no constructor or destructor), so it
@@ -162,9 +160,9 @@ protected:
     TextRenderAttributes m_CurrentAttrs; // current attributes
 
 private:
-    unsigned long Field_0x20;     // never written or read
+    // The original has a dword here that the constructors zero; nothing reads it.
     TextRenderAttributes m_DefaultAttrs; // default attributes
-    unsigned long Field_0x28;     // never written or read
+    // The original has a dword here that the constructors zero; nothing reads it.
 
 protected:
     int m_PosV;

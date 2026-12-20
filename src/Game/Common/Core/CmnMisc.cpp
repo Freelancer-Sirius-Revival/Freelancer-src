@@ -51,9 +51,9 @@ namespace
 // ============================================================================
 
 // strtok only cuts the first token in place; every compare then uses string
-// itself (DACOM.DLL stricmp). defaultName is never read.
+// itself (DACOM.DLL stricmp).
 // Retail: 0x06303840
-COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count, char const* defaultName)
+COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count)
 {
     char* token = strtok(string, ",;/ ");
     if (token != nullptr && count > 0)

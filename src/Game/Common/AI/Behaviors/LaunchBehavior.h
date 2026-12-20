@@ -30,8 +30,7 @@ enum LaunchState
 class CLaunchBehavior : public CBehavior  // retail: LaunchBehavior
 {
 public:
-    // typeID is the behavior type id (BEHAVIOR_LAUNCH), forwarded to CBehavior's constructor.
-    explicit CLaunchBehavior(int typeID);
+    CLaunchBehavior();
     ~CLaunchBehavior() override;
 
     // BindContext; false returns false. Otherwise binds m_Move (and sets its mode to
@@ -51,7 +50,7 @@ public:
 
     // BEHAVIOR_READINESS_SELECT while BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED is set and the last
     // update neither finished nor aborted, BEHAVIOR_READINESS_DISABLED when m_Disabled is set,
-    // else BEHAVIOR_READINESS_NOT_READY. Stored in m_Readiness and returned.
+    // else BEHAVIOR_READINESS_NOT_READY.
     int SetModeFromFlags();
 
     // Looks up the op's LaunchObjectID through m_SysMgr's timer table and re-points

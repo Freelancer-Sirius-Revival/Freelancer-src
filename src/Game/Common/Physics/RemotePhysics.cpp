@@ -222,7 +222,7 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
     fflush(s_RemotePhysTraceFile);
 }
 
-// Member construction plus Reset. m_Orientation, m_Unread2D0 and m_Logging are not written:
+// Member construction plus Reset. m_Orientation and m_Logging are not written:
 // m_Logging keeps whatever the allocation held until SetLogging.
 // Retail: 0x06291c70
 CRemotePhysicsSimulation::CRemotePhysicsSimulation()
@@ -251,7 +251,6 @@ void CRemotePhysicsSimulation::Reset()
     Vec3Assign(&m_ProjectedPosition, 0.0f, 0.0f, 0.0f);
 
     m_SampleCount = 0;
-    // m_Unread2D0 is left alone.
     m_ConvergeWindow = 0.0;
     m_SimulationTime = 0.0;
     m_SyncBackoff = INITIAL_SYNC_BACKOFF;

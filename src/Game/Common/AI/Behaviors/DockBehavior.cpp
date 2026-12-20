@@ -117,8 +117,8 @@ namespace
 } // namespace
 
 // Retail: 0x062c2e60
-CDockBehavior::CDockBehavior(int typeID)
-    : CBehavior(typeID)
+CDockBehavior::CDockBehavior()
+    : CBehavior()
     , m_Move()
     , m_Face()
     , m_SplineMove()
@@ -147,7 +147,6 @@ int CDockBehavior::SetModeFromFlags()
     BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
     if (m_Disabled != 0)
         mode = BEHAVIOR_READINESS_DISABLED;
-    m_Readiness = mode;
     return mode;
 }
 
@@ -1317,7 +1316,6 @@ void CDockBehavior::UpdateApproachSpeedLimits()
     envelope.Speed = 0.0f;
     envelope.Throttle = 0.0f;
     envelope.AngularSpeed = 0.0f;
-    envelope.AngularThrottle = 0.0f;
 
     // Only Speed and AngularSpeed are read here.
     if (m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
