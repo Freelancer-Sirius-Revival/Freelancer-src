@@ -57,8 +57,9 @@ namespace
     constexpr float MIN_AVOID_SPEED = 1.0f;
     // A steering target whose squared length is at most this is not set.
     constexpr double MIN_TARGET_LENGTH_SQUARED = 1.0;
-    // ChooseSlot's start value for the lowest timer.
+    // ChooseSlot's start value for the lowest timer, and its step while no timer is below it.
     constexpr float LOWEST_SLOT_TIMER_START = 100000000.0f;
+    constexpr int NO_SLOT_STEP = -1;
     // CastConeRays casts this many rays per tick; a slot it fills holds for this long.
     constexpr int CONE_RAY_COUNT = 3;
     constexpr float CONE_HIT_LIFETIME = 1.0f;
@@ -409,12 +410,12 @@ namespace
     // Picks the slot for a cone hit, walking (CursorIndex + K) % 25 for K = 0..24. An expired
     // slot is taken at once and CursorIndex becomes K, the step count, not the slot index.
     // Otherwise the lowest timer below LOWEST_SLOT_TIMER_START is tracked by K, and Slots[K] is
-    // taken, not the slot it compared; with no timer below it the index is -1 (unreachable with
-    // the timers of CONE_HIT_LIFETIME written by CastConeRays).
+    // taken, not the slot it compared; with no timer below it the index is NO_SLOT_STEP
+    // (unreachable with the timers of CONE_HIT_LIFETIME written by CastConeRays).
     ObstacleAvoidance::Slot* ChooseSlot(ObstacleAvoidance& avoidance)
     {
         float lowest = LOWEST_SLOT_TIMER_START;
-        int lowestStep = -1;
+        int lowestStep = NO_SLOT_STEP;
         int cursor = avoidance.CursorIndex;
         for (int step = 0; step < ObstacleAvoidance::SLOT_COUNT; ++step, ++cursor)
         {

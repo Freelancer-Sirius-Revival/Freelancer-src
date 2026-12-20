@@ -71,6 +71,8 @@ namespace
 // Constants local to this file.
 namespace
 {
+    // IsLineOfFireBlocked's index while no line-of-fire record is found.
+    constexpr int NO_CACHE_SLOT = -1;
     // rand() times this is a fraction in [0, 1) (1/32768).
     constexpr float RAND_UNIT_SCALE = 3.0517578125e-05f;
     // The line-of-fire ray runs along the barrel from this distance to the far one.
@@ -247,13 +249,13 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     CObject const* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
 
     LauncherFireCacheSlot* const slots = m_LineOfFireCache;
-    int freeIndex = -1;
-    int matchIndex = -1;
+    int freeIndex = NO_CACHE_SLOT;
+    int matchIndex = NO_CACHE_SLOT;
     for (int i = 0; i < LINE_OF_FIRE_CACHE_CAPACITY; ++i)
     {
         if (!slots[i].InUse)
         {
-            if (freeIndex == -1)
+            if (freeIndex == NO_CACHE_SLOT)
                 freeIndex = i;
             continue;
         }
@@ -265,9 +267,9 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     }
 
     // No match: claim the first free slot, if any, and answer false.
-    if (matchIndex == -1)
+    if (matchIndex == NO_CACHE_SLOT)
     {
-        if (freeIndex == -1)
+        if (freeIndex == NO_CACHE_SLOT)
             return false;
 
         LauncherFireCacheSlot& newSlot = slots[freeIndex];
