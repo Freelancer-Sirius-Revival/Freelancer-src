@@ -2064,8 +2064,13 @@ namespace
         info.Pad_0x15[1] = 0;
         info.Pad_0x15[2] = 0;
 
-        // No bound against the 0x10-byte field: the sender's count is trusted.
-        strncpy(info.Name, wire.Name, wire.NameSize);
+        // A longer name than the record holds is cut.
+        if (wire.Name != nullptr)
+        {
+            const unsigned int count = wire.NameSize < sizeof(info.Name) ? wire.NameSize : sizeof(info.Name);
+            strncpy(info.Name, wire.Name, count);
+            info.Name[sizeof(info.Name) - 1] = '\0';
+        }
 
         const RPCRelationList* list = &packet.Wire.Relations;
         // Null values are not counted.
