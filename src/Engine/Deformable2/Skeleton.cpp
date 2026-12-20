@@ -30,6 +30,16 @@ void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
     WorldMatrix = world;
 }
 
+Skeleton::Skeleton()
+    : Scale(1.0f),
+      BoneCount(0),
+      EngineHandle(INVALID_ARCHETYPE_INDEX),
+      RefCount(1)
+{
+    for (int index = 0; index < MAX_BONE_COUNT; ++index)
+        Bones[index].Archetype = -1;
+}
+
 // Releases the engine handle of each loaded bone, then the skeleton's own handle,
 // unconditionally: a skeleton whose Load failed still passes its invalid handle here.
 // Retail: 0x065f10c0
@@ -185,7 +195,6 @@ CBoneRuntime::CBoneRuntime()
     Instance = INVALID_INSTANCE_INDEX;
     Source = nullptr;
     Flags = 0;
-    std::memset(FlagPadding, 0, sizeof(FlagPadding));
     TransformSetIdentity(WorldMatrix);
     // The local transform starts at zero.
     LocalTransform = Transform();

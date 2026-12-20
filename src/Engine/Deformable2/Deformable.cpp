@@ -114,10 +114,8 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
     if (parts->Count <= 0)
         return GR_INVALID_PARMS;
 
-    // The instance is the channel sink EngBase calls back during playback;
-    // CDeformInstance::ConstructBody does the rest of the construction.
+    // The instance is the channel sink EngBase calls back during playback.
     CDeformInstance* instance = new CDeformInstance;
-    instance->ConstructBody();
     if (instance->ConnectParts(parts, forwardSink, defaultScript))
     {
         *outInstance = instance;

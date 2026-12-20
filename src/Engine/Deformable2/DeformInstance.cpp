@@ -82,44 +82,22 @@ namespace
 
 // Stagger the first skin update across characters when a deformation rate is configured.
 // Retail: 0x065f3650
-void CDeformInstance::ConstructBody()
+CDeformInstance::CDeformInstance()
+    : m_PartCount(0),
+      m_Parts(nullptr),
+      m_ListHead(nullptr),
+      m_ListTail(nullptr),
+      m_ListCount(0),
+      m_ForwardSink(nullptr),
+      m_DefaultScript(nullptr),
+      m_BaseHeight(0.0f),
+      m_RootHeightOffset(0.0f)
 {
-    m_PartCount = 0;
-    m_Parts = nullptr;
-    m_ListHead = nullptr;
-    m_ListTail = nullptr;
-    m_ListCount = 0;
-    m_ForwardSink = nullptr;
-    m_DefaultScript = nullptr;
-    m_BaseHeight = 0.0f;
-    m_RootHeightOffset = 0.0f;
     if (g_DeformRate > 0.0f)
         m_TimeUntilSkin = (float)(rand()) * g_DeformRate * RAND_TO_UNIT;
     else
         m_TimeUntilSkin = g_DeformRate;
 }
-
-// Helpers local to this file.
-namespace
-{
-    // An empty skeleton for ConnectParts. The bone matrices stay uninitialized until
-    // Skeleton::Load copies them.
-    Skeleton* ConstructSkeleton()
-    {
-        Skeleton* skel = new Skeleton;
-        skel->Scale = 1.0f;
-        skel->BoneCount = 0;
-        int index = 0;
-        while (index < MAX_BONE_COUNT)
-        {
-            skel->Bones[index].Archetype = -1;
-            index += 1;
-        }
-        skel->EngineHandle = INVALID_ARCHETYPE_INDEX;
-        skel->RefCount = 1;
-        return skel;
-    }
-} // namespace
 
 // Write the loaded LOD counts and fractions back to the caller, then join matching
 // hardpoints and discard unattached non-root bones. The result is always true.
@@ -178,7 +156,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
         char skelName[0x100];
         _snprintf(skelName, 0x100, "skel_%s", baseName);
 
-        Skeleton* skel = ConstructSkeleton();
+        Skeleton* skel = new Skeleton;
         if (!skel->Load(skelName, rootFs))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "couldnt load skeleton");
@@ -186,7 +164,6 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
         else
         {
             FLODHolder* holder = new FLODHolder;
-            holder->Init();
             if (!holder->AttachSkeleton(skel))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,

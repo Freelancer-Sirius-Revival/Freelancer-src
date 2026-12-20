@@ -372,6 +372,10 @@ struct Skeleton
     ArchetypeIndex EngineHandle;
     int RefCount;
 
+    // An empty skeleton with one reference. The bone matrices stay uninitialized until Load
+    // copies them.
+    Skeleton();
+
     void DestroyHandles();
 
     bool Load(const char* name, IFileSystem* fs);
@@ -397,12 +401,10 @@ struct CBoneRuntime : IEngineInstance
     BoneSlot* Source;        // &Skeleton->Bones[i]
     Transform LocalTransform; // rotation followed by position
     unsigned char Flags;
-    unsigned char FlagPadding[3];
     Transform WorldMatrix;
 
     void ResetWorldMatrix() { TransformSetIdentity(WorldMatrix); }
 
-    // The per-slot body of the AttachSkeleton construct loop.
     CBoneRuntime();
 
     void DACOM_API InitializeInstance(long inst) override;
@@ -440,12 +442,12 @@ public:
     int GetBindCursor() const { return m_BindCursor; }
 
     // The empty holder with one reference.
-    void Init()
+    FLODHolder()
+        : m_Skeleton(nullptr),
+          m_BoneSlots(nullptr),
+          m_BindCursor(0),
+          m_RefCount(1)
     {
-        m_Skeleton = nullptr;
-        m_BoneSlots = nullptr;
-        m_BindCursor = 0;
-        m_RefCount = 1;
     }
 
     unsigned char AttachSkeleton(Skeleton* skel);
@@ -620,7 +622,8 @@ public:
 
     IkListNode* AllocAimEvent(const DeformAimDesc* aim, float blendDuration);
 
-    void ConstructBody();
+    // Draws the instance's skin phase when a deformation rate is configured.
+    CDeformInstance();
 
     bool ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript);
 
