@@ -36,6 +36,14 @@ struct ALERec8
 };
 static_assert(sizeof(ALERec8) == 8, "ALE node association");
 
+// The 16 bytes an ALE version 1.1 effect record carries after its name. The archetype keeps
+// them for the save; nothing reads their contents.
+struct ALEEffectHeader
+{
+    unsigned char Bytes[16];
+};
+static_assert(sizeof(ALEEffectHeader) == 16, "ALE effect header");
+
 // A bounding sphere as IFxEffect::GetBoundingSphere writes it.
 struct BoundingSphere
 {
@@ -63,8 +71,8 @@ struct IFxEffectArchetype : IDAComponent
                                              unsigned long* outIndex) = 0;
     virtual Genresult DACOM_API RemapRec16FieldD(unsigned long oldID,
                                                  unsigned long newID) = 0;
-    virtual Genresult DACOM_API GetHeader16(unsigned char* out16) = 0;
-    virtual Genresult DACOM_API SetHeader16(const unsigned char* header16) = 0;
+    virtual Genresult DACOM_API GetHeader16(ALEEffectHeader* out) = 0;
+    virtual Genresult DACOM_API SetHeader16(const ALEEffectHeader* header) = 0;
     // ResetRecords, return 0. The factory calls it on every new archetype with the creation
     // descriptor.
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;

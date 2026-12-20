@@ -185,10 +185,10 @@ namespace AlchemyImpl
         {
             IFxEffectArchetype* archetype = entry->Reference.Pointer;
             chunk.WriteString(archetype->GetName());
-            unsigned char header16[16];
-            archetype->GetHeader16(header16);
-            chunk.WriteBytes(header16, 12);
-            chunk.WriteBytes(header16 + 12, 4);
+            ALEEffectHeader header;
+            archetype->GetHeader16(&header);
+            chunk.WriteBytes(header.Bytes, 12);
+            chunk.WriteBytes(header.Bytes + 12, 4);
             unsigned long recCount = archetype->GetRec16Count();
             chunk.WriteBytes(&recCount, sizeof(recCount));
             for (long index = 0; index < (long)recCount; ++index)
@@ -245,21 +245,17 @@ namespace AlchemyImpl
             }
             archetype->SetName(name);
 
-            unsigned char header16[16];
-            // Less or unordered skips the two header reads.
+            // Less or unordered skips the two header reads and keeps the zeros.
+            ALEEffectHeader header = {};
             if (version >= threshold)
             {
-                if (chunk.ReadBytes(header16, 12) < 0 || chunk.ReadBytes(header16 + 12, 4) < 0)
+                if (chunk.ReadBytes(header.Bytes, 12) < 0 || chunk.ReadBytes(header.Bytes + 12, 4) < 0)
                 {
                     chunk.CloseChunk();
                     return GR_ALE_LOAD_FAIL;
                 }
             }
-            else
-            {
-                std::memset(header16, 0, sizeof(header16));
-            }
-            archetype->SetHeader16(header16);
+            archetype->SetHeader16(&header);
 
             long recCount = 0;
             if (chunk.ReadBytes(&recCount, sizeof(recCount)) < 0)

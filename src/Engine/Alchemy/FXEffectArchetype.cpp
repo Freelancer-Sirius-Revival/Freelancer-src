@@ -6,7 +6,6 @@
 
 #include "Shared.h"
 
-#include <cstring>
 #include <new>
 
 namespace AlchemyImpl
@@ -42,7 +41,7 @@ namespace AlchemyImpl
         m_NextID = 0;
         m_Rec16Count = 0;
         m_Rec8Count = 0;
-        std::memset(m_Header16, 0, sizeof(m_Header16));
+        m_Header = {};
         return GR_OK;
     }
 
@@ -244,26 +243,16 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621ed20
-    Genresult DACOM_API CFXEffectArchetype::GetHeader16(unsigned char* out16)
+    Genresult DACOM_API CFXEffectArchetype::GetHeader16(ALEEffectHeader* out)
     {
-        for (unsigned long index = 0; index < sizeof(m_Header16); index += sizeof(unsigned long))
-        {
-            unsigned long word;
-            std::memcpy(&word, m_Header16 + index, sizeof(word));
-            std::memcpy(out16 + index, &word, sizeof(word));
-        }
+        *out = m_Header;
         return GR_OK;
     }
 
     // Retail: 0x0621ed50
-    Genresult DACOM_API CFXEffectArchetype::SetHeader16(const unsigned char* header16)
+    Genresult DACOM_API CFXEffectArchetype::SetHeader16(const ALEEffectHeader* header)
     {
-        for (unsigned long index = 0; index < sizeof(m_Header16); index += sizeof(unsigned long))
-        {
-            unsigned long word;
-            std::memcpy(&word, header16 + index, sizeof(word));
-            std::memcpy(m_Header16 + index, &word, sizeof(word));
-        }
+        m_Header = *header;
         return GR_OK;
     }
 

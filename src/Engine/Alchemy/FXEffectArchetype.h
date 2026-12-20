@@ -7,7 +7,6 @@
 
 #include "AlchemyInternal.h"
 
-#include <cstring>
 #include <string>
 
 namespace AlchemyImpl
@@ -16,10 +15,9 @@ namespace AlchemyImpl
     {
     public:
         CFXEffectArchetype()
-            : m_RefCount(1), m_NextID(0), m_Rec16(nullptr), m_Rec16Count(0), m_Rec16Capacity(0),
+            : m_RefCount(1), m_Header(), m_NextID(0), m_Rec16(nullptr), m_Rec16Count(0), m_Rec16Capacity(0),
               m_Rec8(nullptr), m_Rec8Count(0), m_Rec8Capacity(0)
         {
-            std::memset(m_Header16, 0, sizeof(m_Header16));
         }
 
         ~CFXEffectArchetype()
@@ -57,8 +55,8 @@ namespace AlchemyImpl
         Genresult DACOM_API GetRec16ByID(unsigned long id, ALERec16* out) override;
         Genresult DACOM_API FindRec8Index(const ALERec8* rec, unsigned long* outIndex) override;
         Genresult DACOM_API RemapRec16FieldD(unsigned long oldID, unsigned long newID) override;
-        Genresult DACOM_API GetHeader16(unsigned char* out16) override;
-        Genresult DACOM_API SetHeader16(const unsigned char* header16) override;
+        Genresult DACOM_API GetHeader16(ALEEffectHeader* out) override;
+        Genresult DACOM_API SetHeader16(const ALEEffectHeader* header) override;
 
         Genresult DACOM_API Initialize(ComponentDesc* /*Desc*/) override
         {
@@ -81,7 +79,7 @@ namespace AlchemyImpl
 
         unsigned long m_RefCount;
         std::string m_Name;
-        unsigned char m_Header16[16];
+        ALEEffectHeader m_Header;
         unsigned long m_NextID;
         StoredNode* m_Rec16;
         unsigned long m_Rec16Count;
