@@ -1,8 +1,10 @@
-// The movement commands of the console: pos, posr, rot, rotr, jump and base, and the position
-// bookmarks of pos.
+// The movement commands of the console: pos, posr, rot, rotr, jump, base and system, the position
+// bookmarks of pos and its clipboard forms.
 //
-// The server part moves the ship only within its system; a move to another system answers that
-// it is not available.
+// A move to another system is a system switch without a gate (MovePlayer of the plugin
+// interface). The server has the objects of a system only while a player is in it, so a move to
+// an object of another system first takes the ship there and places it at the object once it has
+// arrived.
 //
 // Decomp-only: no retail counterpart.
 
@@ -55,6 +57,20 @@ namespace ConsoleServer
         };
 
         Bookmark s_Bookmarks[BOOKMARK_COUNT];
+
+        // A move to an object of another system, waiting for the ship to arrive there.
+        struct PendingJump
+        {
+            unsigned int Player;  // 0: none waits
+            unsigned int SystemID;
+            unsigned int ObjectID;
+            unsigned long long StartTicks;  // GetTickCount64 when the move started
+        };
+
+        PendingJump s_PendingJump = {};
+
+        // A ship that has not arrived within this time does not jump to the object any more.
+        const unsigned long long PENDING_JUMP_TIMEOUT_MS = 60000;
 
         double const DEGREES_PER_RADIAN = 57.29577951308232;
 
@@ -161,14 +177,10 @@ namespace ConsoleServer
             return true;
         }
 
-        // Moves the ship; bookmark 0 keeps the place it leaves.
-        bool MoveTo(Placement const& from, Placement const& to)
+        // Moves the ship, else false after an error line. A move to another system ends a moment
+        // later, when the client has switched.
+        bool MoveShip(Placement const& to)
         {
-            if (to.SystemID != from.SystemID)
-            {
-                Print(COLOUR_ERROR, L"Moving to another system is not available yet.");
-                return false;
-            }
             float orientation[9];
             for (int row = 0; row < 3; ++row)
             {
@@ -181,7 +193,15 @@ namespace ConsoleServer
                 Print(COLOUR_ERROR, L"The ship could not be moved.");
                 return false;
             }
-            if (DistanceSquared(from.Position, to.Position) != 0.0f)
+            return true;
+        }
+
+        // Moves the ship; bookmark 0 keeps the place it leaves.
+        bool MoveTo(Placement const& from, Placement const& to)
+        {
+            if (!MoveShip(to))
+                return false;
+            if (to.SystemID != from.SystemID || DistanceSquared(from.Position, to.Position) != 0.0f)
             {
                 s_Bookmarks[0].Set = true;
                 s_Bookmarks[0].Place = from;
@@ -377,8 +397,155 @@ namespace ConsoleServer
                 PrintRotation(target.Orientation);
         }
 
+        // The system's nickname, or its id in hex when the universe does not have it.
+        void SystemNickname(unsigned int systemID, wchar_t* out, size_t capacity)
+        {
+            Universe::ISystem const* const system = Universe::GetSystem(systemID);
+            if (system == nullptr)
+                swprintf(out, capacity, L"%08x", systemID);
+            else
+                MultiByteToWideChar(CP_ACP, 0, system->Nickname.Value, -1, out, (int)capacity);
+        }
+
+        // Unicode text on the Windows clipboard. The server part runs in the game's process.
+        bool SetClipboardText(wchar_t const* text)
+        {
+            size_t const bytes = (wcslen(text) + 1) * sizeof(wchar_t);
+            HGLOBAL const memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
+            if (memory == nullptr)
+                return false;
+            void* const data = GlobalLock(memory);
+            if (data == nullptr)
+            {
+                GlobalFree(memory);
+                return false;
+            }
+            memcpy(data, text, bytes);
+            GlobalUnlock(memory);
+            if (!OpenClipboard(GetActiveWindow()))
+            {
+                GlobalFree(memory);
+                return false;
+            }
+            EmptyClipboard();
+            bool const set = SetClipboardData(CF_UNICODETEXT, memory) != nullptr;
+            CloseClipboard();
+            // The clipboard owns the memory once it is set.
+            if (!set)
+                GlobalFree(memory);
+            return set;
+        }
+
+        bool GetClipboardText(wchar_t* out, size_t capacity)
+        {
+            out[0] = L'\0';
+            if (!OpenClipboard(GetActiveWindow()))
+                return false;
+            bool found = false;
+            HANDLE const memory = GetClipboardData(CF_UNICODETEXT);
+            if (memory != nullptr)
+            {
+                wchar_t const* const data = static_cast<wchar_t const*>(GlobalLock(memory));
+                if (data != nullptr)
+                {
+                    wcsncpy_s(out, capacity, data, _TRUNCATE);
+                    GlobalUnlock(memory);
+                    found = true;
+                }
+            }
+            CloseClipboard();
+            return found;
+        }
+
+        // pos copy: "<system nickname> x, y, z, pitch, yaw, roll" on the clipboard.
+        void CopyPosition()
+        {
+            Placement here;
+            unsigned int ship = 0;
+            if (!CurrentPlace(here, ship))
+                return;
+            wchar_t nickname[64];
+            SystemNickname(here.SystemID, nickname, sizeof(nickname) / sizeof(nickname[0]));
+            Vector const angles = EulerAngles(here.Orientation);
+            wchar_t text[256];
+            swprintf(text, sizeof(text) / sizeof(text[0]), L"%s %g, %g, %g, %g, %g, %g", nickname,
+                     (double)here.Position.x, (double)here.Position.y, (double)here.Position.z,
+                     (double)angles.x, (double)angles.y, (double)angles.z);
+            if (!SetClipboardText(text))
+            {
+                Print(COLOUR_ERROR, L"The clipboard could not be written.");
+                return;
+            }
+            Printf(COLOUR_TEXT, L"Copied: %s", text);
+        }
+
+        // pos clip: moves to the text of pos copy on the clipboard, in any system; without the
+        // angles the orientation stays.
+        void MoveToClipboard()
+        {
+            Placement here;
+            unsigned int ship = 0;
+            if (!CurrentPlace(here, ship))
+                return;
+            wchar_t text[256];
+            GetClipboardText(text, sizeof(text) / sizeof(text[0]));
+            size_t length = wcslen(text);
+            while (length > 0 && iswspace(text[length - 1]))
+                text[--length] = L'\0';
+            wchar_t const* rest = text;
+            while (iswspace(*rest))
+                ++rest;
+            wchar_t word[64];
+            TakeWord(rest, word, sizeof(word) / sizeof(word[0]));
+            Universe::ISystem const* const system =
+                word[0] != L'\0' ? Universe::GetSystem(NicknameID(word)) : nullptr;
+            double values[6];
+            bool given[6];
+            int const count = system != nullptr ? ParseValues(rest, values, given, 6) : -1;
+            if (count < 3 || !given[0] || !given[1] || !given[2])
+            {
+                Print(COLOUR_ERROR, L"The clipboard holds no position of pos copy.");
+                return;
+            }
+            Placement target = here;
+            target.SystemID = system->NicknameID;
+            target.Position.x = (float)values[0];
+            target.Position.y = (float)values[1];
+            target.Position.z = (float)values[2];
+            if (count > 3)
+            {
+                Vector angles = EulerAngles(here.Orientation);
+                float* const turns[3] = {&angles.x, &angles.y, &angles.z};
+                for (int index = 0; index + 3 < count; ++index)
+                {
+                    if (given[index + 3])
+                        *turns[index] = (float)values[index + 3];
+                }
+                target.Orientation = EulerMatrix(angles);
+            }
+            if (!MoveTo(here, target))
+                return;
+            if (target.SystemID != here.SystemID)
+            {
+                wchar_t nickname[64];
+                SystemNickname(target.SystemID, nickname, sizeof(nickname) / sizeof(nickname[0]));
+                Printf(COLOUR_TEXT, L"system = %s", nickname);
+            }
+            PrintPosition(target.Position);
+        }
+
         void CommandPos(wchar_t const* args)
         {
+            if (_wcsicmp(args, L"copy") == 0)
+            {
+                CopyPosition();
+                return;
+            }
+            if (_wcsicmp(args, L"clip") == 0)
+            {
+                MoveToClipboard();
+                return;
+            }
             if (BookmarkCommand(args))
                 return;
             MovePosition(args, false);
@@ -434,10 +601,12 @@ namespace ConsoleServer
 
         // ---- jump ----
 
-        // Finds an object of the system by part of its name (case kept) or, after ~, by part
-        // of its nickname (case ignored); skip counts matches to pass over.
+        // Finds an object of the system by its nickname id (ExactID not 0), by part of its name
+        // (case kept) or, after ~, by part of its nickname (case ignored); skip counts matches
+        // to pass over. The system's file is searched, so the system need not be loaded.
         struct ObjectSearch : pub::System::CSysObjEnumerator
         {
+            unsigned int ExactID;
             wchar_t const* Text;
             bool ByNickname;
             unsigned int Skip;
@@ -446,7 +615,14 @@ namespace ConsoleServer
             bool OnObject(pub::System::SysObj const* object) override
             {
                 bool match = false;
-                if (ByNickname)
+                if (ExactID != 0)
+                {
+                    char exact[sizeof(object->Nickname) + 1];
+                    memcpy(exact, object->Nickname, sizeof(object->Nickname));
+                    exact[sizeof(object->Nickname)] = '\0';
+                    match = CreateID(exact) == ExactID;
+                }
+                else if (ByNickname)
                 {
                     wchar_t nickname[sizeof(object->Nickname) + 1];
                     MultiByteToWideChar(CP_ACP, 0, object->Nickname, sizeof(object->Nickname),
@@ -486,10 +662,21 @@ namespace ConsoleServer
             if (pub::SpaceObj::GetSystem(id, objectSystem) == 0 && objectSystem != 0)
                 return id;
 
+            ObjectSearch exact;
+            exact.ExactID = id;
+            exact.Text = nullptr;
+            exact.ByNickname = false;
+            exact.Skip = 0;
+            exact.Found = 0;
+            pub::System::EnumerateObjects(systemID, exact);
+            if (exact.Found != 0)
+                return exact.Found;
+
             wchar_t text[128];
             bool const byNickname = args[0] == L'~';
             wcsncpy_s(text, sizeof(text) / sizeof(text[0]), byNickname ? args + 1 : args, _TRUNCATE);
             ObjectSearch search;
+            search.ExactID = 0;
             search.Skip = Console::TakeMatchIndex(text);
             search.ByNickname = byNickname;
             if (byNickname)
@@ -679,6 +866,145 @@ namespace ConsoleServer
                 PrintPosition(target.Position);
         }
 
+        // ---- system ----
+
+        // The system a word names: a nickname, "." for the current system, or part of a name
+        // (case kept; *, ** or *N for a later match). Null after an error line.
+        Universe::ISystem const* FindSystem(wchar_t const* word, unsigned int currentSystem)
+        {
+            if (wcscmp(word, L".") == 0)
+                return Universe::GetSystem(currentSystem);
+            Universe::ISystem const* system = Universe::GetSystem(NicknameID(word));
+            if (system != nullptr)
+                return system;
+            wchar_t text[128];
+            wcsncpy_s(text, sizeof(text) / sizeof(text[0]), word, _TRUNCATE);
+            unsigned int skip = Console::TakeMatchIndex(text);
+            if (text[0] != L'\0')
+            {
+                for (Universe::ISystem* candidate = Universe::GetFirstSystem(); candidate != nullptr;
+                     candidate = Universe::GetNextSystem())
+                {
+                    wchar_t name[128];
+                    if (!GetResourceText((unsigned int)candidate->StridName, name,
+                                         sizeof(name) / sizeof(name[0])) ||
+                        wcsstr(name, text) == nullptr)
+                    {
+                        continue;
+                    }
+                    if (skip == 0)
+                        return candidate;
+                    --skip;
+                }
+            }
+            Print(COLOUR_ERROR, L"System not found.");
+            return nullptr;
+        }
+
+        void PrintSystem(unsigned int systemID)
+        {
+            wchar_t nickname[64];
+            SystemNickname(systemID, nickname, sizeof(nickname) / sizeof(nickname[0]));
+            Printf(COLOUR_TEXT, L"system = %s", nickname);
+        }
+
+        // system [system [object | x, y, z[, pitch, yaw, roll]]]: show the system, or go to a
+        // system: to a position, to an object as jump places the ship, or to the ship's current
+        // position there.
+        void CommandSystem(wchar_t const* args)
+        {
+            if (*args == L'\0')
+            {
+                DecompPlayerInfo info = {sizeof(info)};
+                if (Server().GetPlayer(Player(), &info) != 0)
+                    PrintSystem(info.SystemID);
+                return;
+            }
+            Placement here;
+            unsigned int ship = 0;
+            if (!CurrentPlace(here, ship))
+                return;
+            wchar_t word[64];
+            TakeWord(args, word, sizeof(word) / sizeof(word[0]));
+            Universe::ISystem const* const system = FindSystem(word, here.SystemID);
+            if (system == nullptr)
+                return;
+            Placement target = here;
+            target.SystemID = system->NicknameID;
+
+            bool const numbers = *args != L'\0' &&
+                                 (iswdigit(*args) || *args == L'-' || *args == L'+' ||
+                                  *args == L'.' || *args == L',');
+            bool rotation = false;
+            if (numbers)
+            {
+                double values[6];
+                bool given[6];
+                int const count = ParseValues(args, values, given, 6);
+                if (count < 0)
+                    return;
+                float* const axes[3] = {&target.Position.x, &target.Position.y, &target.Position.z};
+                for (int index = 0; index < 3 && index < count; ++index)
+                {
+                    if (given[index])
+                        *axes[index] = (float)values[index];
+                }
+                rotation = count > 3;
+                if (rotation)
+                {
+                    Vector angles = EulerAngles(here.Orientation);
+                    float* const turns[3] = {&angles.x, &angles.y, &angles.z};
+                    for (int index = 0; index + 3 < count; ++index)
+                    {
+                        if (given[index + 3])
+                            *turns[index] = (float)values[index + 3];
+                    }
+                    target.Orientation = EulerMatrix(angles);
+                }
+            }
+            else if (*args != L'\0')
+            {
+                unsigned int const object = FindObject(args, target.SystemID);
+                if (object == 0)
+                    return;
+                unsigned int objectSystem = 0;
+                pub::SpaceObj::GetSystem(object, objectSystem);
+                if (object == ship)
+                {
+                    Print(COLOUR_ERROR, L"That is the own ship.");
+                    return;
+                }
+                if (objectSystem == target.SystemID)
+                {
+                    PlaceAtObject(ship, object, target);
+                }
+                else if (objectSystem != 0 || target.SystemID == here.SystemID)
+                {
+                    Print(COLOUR_ERROR, L"Object not found.");
+                    return;
+                }
+                else
+                {
+                    // The server has the object once the ship is in its system: the ship goes
+                    // there at its position, and RunPendingMove places it at the object.
+                    if (!MoveTo(here, target))
+                        return;
+                    PrintSystem(target.SystemID);
+                    s_PendingJump.Player = Player();
+                    s_PendingJump.SystemID = target.SystemID;
+                    s_PendingJump.ObjectID = object;
+                    s_PendingJump.StartTicks = GetTickCount64();
+                    return;
+                }
+            }
+            if (!MoveTo(here, target))
+                return;
+            PrintSystem(target.SystemID);
+            PrintPosition(target.Position);
+            if (rotation)
+                PrintRotation(target.Orientation);
+        }
+
         // ---- base ----
 
         void BaseName(Universe::IBase const* base, wchar_t* out, size_t capacity)
@@ -747,7 +1073,23 @@ namespace ConsoleServer
             }
             if (info.BaseID != 0)
             {
-                Print(COLOUR_ERROR, L"Moving from base to base is not available yet.");
+                // Docked: only the client can leave the base without a launch. The single player
+                // server runs in the game's process, where the client part exports this.
+                Universe::IBase const* const target = FindBase(args, lastBase);
+                if (target == nullptr || target->NicknameID == info.BaseID)
+                    return;
+                typedef int(__cdecl * EnterBaseFn)(unsigned int);
+                HMODULE const client = GetModuleHandleA("console_client.dll");
+                EnterBaseFn const enterBase =
+                    client != nullptr ? reinterpret_cast<EnterBaseFn>(
+                                            GetProcAddress(client, "ConsoleClientEnterBase"))
+                                      : nullptr;
+                wchar_t name[128];
+                BaseName(target, name, sizeof(name) / sizeof(name[0]));
+                if (enterBase == nullptr || enterBase(target->NicknameID) == 0)
+                    Printf(COLOUR_ERROR, L"Cannot go to %s now.", name);
+                else
+                    Printf(COLOUR_TEXT, L"Going to %s.", name);
                 return;
             }
             if (info.ShipID == 0)
@@ -775,6 +1117,7 @@ namespace ConsoleServer
             {L"posr", CommandPosRelative},
             {L"rot", CommandRot},
             {L"rotr", CommandRotRelative},
+            {L"system", CommandSystem},
         };
     } // namespace
 
@@ -792,5 +1135,47 @@ namespace ConsoleServer
     {
         for (Bookmark& mark : s_Bookmarks)
             mark.Set = false;
+        s_PendingJump.Player = 0;
+    }
+
+    unsigned int PendingMovePlayer()
+    {
+        return s_PendingJump.Player;
+    }
+
+    void RunPendingMove()
+    {
+        PendingJump const jump = s_PendingJump;
+        DecompPlayerInfo info = {sizeof(info)};
+        if (Server().GetPlayer(jump.Player, &info) == 0)
+        {
+            s_PendingJump.Player = 0;
+            return;
+        }
+        if (info.BaseID != 0 || GetTickCount64() - jump.StartTicks > PENDING_JUMP_TIMEOUT_MS)
+        {
+            s_PendingJump.Player = 0;
+            Print(COLOUR_ERROR, L"The ship did not arrive; the move to the object is cancelled.");
+            return;
+        }
+        if (info.SystemID != jump.SystemID || info.ShipID == 0)
+            return;
+        s_PendingJump.Player = 0;
+
+        Placement here;
+        unsigned int ship = 0;
+        if (!CurrentPlace(here, ship))
+            return;
+        unsigned int objectSystem = 0;
+        pub::SpaceObj::GetSystem(jump.ObjectID, objectSystem);
+        if (objectSystem != jump.SystemID)
+        {
+            Print(COLOUR_ERROR, L"Object not found.");
+            return;
+        }
+        Placement target = here;
+        PlaceAtObject(ship, jump.ObjectID, target);
+        if (MoveShip(target))
+            PrintPosition(target.Position);
     }
 } // namespace ConsoleServer

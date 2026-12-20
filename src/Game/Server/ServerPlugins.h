@@ -40,10 +40,11 @@ struct ServerPluginsChatLine
 };
 
 // Fills line and runs the BEFORE hooks of SUBMIT_CHAT; the text is decoded only when a plugin
-// has a SUBMIT_CHAT hook. Returns true when a hook dropped the line. line.Args.Target is the
-// target the line goes to.
+// has a SUBMIT_CHAT hook and the payload is display list records (isText). Returns true when a
+// hook dropped the line; line.Args.Skipped is set then. line.Args.Target is the target the line
+// goes to.
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
-                                   void const* data, ChatID target, int systemID);
+                                   void const* data, ChatID target, int systemID, bool isText);
 
-// The AFTER hooks of SUBMIT_CHAT for a line ServerPluginsSubmitChatBefore filled.
+// The AFTER hooks of SUBMIT_CHAT for a line ServerPluginsSubmitChatBefore filled, dropped or not.
 void ServerPluginsSubmitChatAfter(ServerPluginsChatLine& line);

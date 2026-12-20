@@ -114,9 +114,6 @@ typedef struct DecompPluginHost
      * the size in *size, or 0 when the text does not parse or does not fit. */
     int(__cdecl* RdlFromXml)(const wchar_t* xml, void* buffer, unsigned int capacity,
                              unsigned int* size);
-    /* The plain text of a binary display list. Returns 1, or 0 when it does not decode. */
-    int(__cdecl* RdlToText)(const void* rdl, unsigned int size, wchar_t* buffer,
-                            unsigned int capacity);
 
     /* Host GAME: the client's functions; null on the server hosts. */
     const struct DecompClientApi* Client;

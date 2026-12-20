@@ -70,6 +70,100 @@ Vector ClientLaunchStart(CStarSystem* sys, unsigned int launchObjID, Vector cons
     return LaunchPathStart(*launchEq, shipPos, shipOrient);
 }
 
+// Decomp-only: a move of a player's ship to another system without a gate
+// (Server_MovePlayerShip). It waits from the SYSTEM_SWITCH_OUT sent to the client until the
+// client reports the switch with SystemSwitchOutComplete.
+struct PendingSystemMove
+{
+    unsigned int ShipID;
+    unsigned int SystemID;
+    Vector Position;
+    Matrix Orientation;
+    unsigned long long SentTicks;  // GetTickCount64 when the SYSTEM_SWITCH_OUT was sent
+};
+
+// Decomp-only: the moves that wait for their client, by session id.
+std::map<unsigned int, PendingSystemMove> s_PendingSystemMoves;
+
+// Decomp-only: a move the client has not reported within this time is dropped.
+unsigned long long const PENDING_SYSTEM_MOVE_TIMEOUT_MS = 60000;
+
+// Decomp-only: the session's pending move, or null when it has none or it is older than the
+// timeout.
+PendingSystemMove const* FindPendingSystemMove(unsigned int sessionID)
+{
+    std::map<unsigned int, PendingSystemMove>::const_iterator const entry =
+        s_PendingSystemMoves.find(sessionID);
+    if (entry == s_PendingSystemMoves.end())
+        return nullptr;
+    if (GetTickCount64() - entry->second.SentTicks > PENDING_SYSTEM_MOVE_TIMEOUT_MS)
+        return nullptr;
+    return &entry->second;
+}
+
+// The first half of a system switch: the SHIP_LEFT_SYSTEM message with gateID, the ship out
+// of sys with its transit parameters in outParms, the player out of sys and into destSys.
+void SwitchShipOut(unsigned int sessionID, CSrvGameObject* ship, CStarSystem* sys,
+                   unsigned int gateID, CStarSystem* destSys, PhySys::CreateParms& outParms)
+{
+    unsigned int const destSystemID = destSys->GetSystemInfo()->NicknameID;
+
+    pub::Controller::ShipLeftSystemMessage shipLeft;
+    shipLeft.ShipID = ship->GetID();
+    shipLeft.GateID = gateID;
+    shipLeft.SystemID = sys->GetSystemInfo()->NicknameID;
+    Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &shipLeft);
+
+    // RemoveShip fills the transit parameters from the body.
+    sys->RemoveShip(ship, &outParms);
+    sys->PlayerSwitchedOut(sessionID, destSystemID);
+    destSys->AddPlayer(sessionID);
+}
+
+// The second half: the ship into destSys at pos and orient, the arrival sent to the clients
+// (through arrival, which may be null), the player's system and the SYSTEM_ENTER message.
+void SwitchShipIn(PlayerSlot* player, unsigned int sessionID, CSrvGameObject* ship,
+                  CStarSystem* sys, CStarSystem* destSys, PhySys::CreateParms& parms,
+                  CSrvGameObject* arrival, Vector const& pos, Matrix const& orient)
+{
+    // ArriveShip is handed the possibly-null arrival object.
+    destSys->AddShip(ship, &parms, pos, orient);
+    destSys->ArriveShip(ship, arrival, pos, orient);
+
+    player->SystemID = destSys->GetSystemInfo()->NicknameID;
+
+    pub::Controller::SystemEnterMessage systemEnter;
+    systemEnter.SystemID = destSys->GetSystemInfo()->NicknameID;
+    systemEnter.PlayerID = sessionID;
+    systemEnter.OtherSystemID = sys->GetSystemInfo()->NicknameID;
+    systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : 0;
+    systemEnter.Position = pos;
+    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &systemEnter);
+}
+
+// Decomp-only: completes the session's pending move of Server_MovePlayerShip for a client that
+// reports a switch without a gate. The ship arrives without an arrival object, so its client
+// places it with AirlockIn; no autosave follows.
+void CompletePendingSystemMove(PlayerSlot* player, unsigned int sessionID, CSrvGameObject* ship,
+                               CStarSystem* sys)
+{
+    PendingSystemMove const* const pending = FindPendingSystemMove(sessionID);
+    if (pending == nullptr || pending->ShipID != ship->GetID())
+        return;
+    PendingSystemMove const move = *pending;
+    s_PendingSystemMoves.erase(sessionID);
+
+    CStarSystem* const destSys = SysDB_LookupSystem(move.SystemID);
+    if (destSys == nullptr || destSys == sys)
+        return;
+
+    PhySys::CreateParms parms;
+    SwitchShipOut(sessionID, ship, sys, 0, destSys, parms);
+    SwitchShipIn(player, sessionID, ship, sys, destSys, parms, nullptr, move.Position,
+                 move.Orientation);
+    AntiCheat::OnAdminTeleport(sessionID, move.Position);
+}
+
 } // namespace
 
 // The player's ship has finished the jump-out animation at a gate/hole; move it into the
@@ -102,7 +196,14 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // airlock gates and jump holes; its CObject must be a CSolar.
     CSrvShip* const dockedShip = static_cast<CSrvShip*>(obj);
     CSrvGameObject* const gate = sys->FindObject(dockedShip->DockedObjID, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
-    if (gate == nullptr) return;
+    if (gate == nullptr)
+    {
+        // Decomp-only: without a gate, a move of Server_MovePlayerShip to another system.
+        CompletePendingSystemMove(player, sessionID, obj, sys);
+        return;
+    }
+    // Decomp-only: a jump through a gate ends any pending move.
+    s_PendingSystemMoves.erase(sessionID);
     CObject* const gateRaw = gate->GetCObject();
     if (gateRaw == nullptr) return;
     if (!IsObjectClass(gateRaw, CObject::CLASS_SOLAR)) return;
@@ -136,17 +237,9 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
         return;
     }
 
-    pub::Controller::ShipLeftSystemMessage shipLeft;
-    shipLeft.ShipID = shipID;
-    shipLeft.GateID = dockedShip->DockedObjID;
-    shipLeft.SystemID = sys->GetSystemInfo()->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &shipLeft);
-
     // The transit CreateParms, the defaults; RemoveShip fills it from the body.
     PhySys::CreateParms parms;
-    sys->RemoveShip(obj, &parms);
-    sys->PlayerSwitchedOut(sessionID, destSystemID);
-    destSys->AddPlayer(sessionID);
+    SwitchShipOut(sessionID, obj, sys, dockedShip->DockedObjID, destSys, parms);
 
     // The arrival object picks the spot; without one, an FDUMP, the origin and the
     // identity orientation, and the SYSTEM_ENTER message names no arrival object.
@@ -168,19 +261,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
         MatrixSetIdentity(orient);
     }
 
-    // ArriveShip is handed the possibly-null arrival object.
-    destSys->AddShip(obj, &parms, pos, orient);
-    destSys->ArriveShip(obj, arrival, pos, orient);
-
-    player->SystemID = destSystemID;
-
-    pub::Controller::SystemEnterMessage systemEnter;
-    systemEnter.SystemID = destSys->GetSystemInfo()->NicknameID;
-    systemEnter.PlayerID = sessionID;
-    systemEnter.OtherSystemID = sys->GetSystemInfo()->NicknameID;
-    systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : 0;
-    systemEnter.Position = pos;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &systemEnter);
+    SwitchShipIn(player, sessionID, obj, sys, destSys, parms, arrival, pos, orient);
 
     player->AutoSave();
 }
@@ -1511,7 +1592,11 @@ void IServerImpl::DumpPacketStats(const char* name)
 // A LAUNCH packet without a launch object tells the client, which places its own ship there;
 // the server's copy moves with pub::SpaceObj::Relocate. The cheat checks expect the jump.
 // Used by the chat command /teleport and the plugin interface (MovePlayer).
-bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation)
+// Decomp-only: a move to another system (systemID not 0 and not the ship's system) waits for the
+// client: SYSTEM_SWITCH_OUT names the system instead of a gate, and SystemSwitchOutComplete
+// places the ship (CompletePendingSystemMove).
+bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation,
+                           unsigned int systemID)
 {
     if (!g_Players.IsValid(playerID))
         return false;
@@ -1527,6 +1612,22 @@ bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix
         return false;
 
     Matrix const rotation = orientation != nullptr ? *orientation : ship->Cobj()->GetOrientation();
+    if (systemID != 0 && systemID != player.SystemID)
+    {
+        // Not while the ship leaves through a dock or gate, nor while another move waits; the
+        // system must exist.
+        if (static_cast<CSrvShip*>(ship)->DockedObjID != 0 ||
+            FindPendingSystemMove(playerID) != nullptr || SysDB_LookupSystem(systemID) == nullptr)
+        {
+            return false;
+        }
+        s_PendingSystemMoves[playerID] = {shipID, systemID, position, rotation, GetTickCount64()};
+        ServerSystemSwitchOutInfo switchOut;
+        switchOut.ShipID = shipID;
+        switchOut.GateID = systemID;
+        g_ClientInterface->SendServerSystemSwitchOut(playerID, switchOut);
+        return true;
+    }
     ServerLaunchInfo launch;
     launch.ShipID = shipID;
     launch.LaunchObjID = 0;

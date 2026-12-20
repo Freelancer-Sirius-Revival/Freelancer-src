@@ -1054,6 +1054,15 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
     // A missing gate is an ERROR and the call stops there; for the player's own ship the game
     // ends with a message.
     CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, (int)ClientGameobjKind::SOLAR);
+    // Decomp-only: a server move to another system without a gate (the plugin interface's
+    // MovePlayer) names the system itself; the switch starts at once, and the server's
+    // SYSTEM_SWITCH_IN places the ship.
+    if (gate == nullptr && IsPlayerGameobj(ship) && Universe::GetSystem(info.GateID) != nullptr)
+    {
+        unsigned const destSystem = info.GateID;
+        SetPendingJumpSystem(&destSystem, false);
+        return;
+    }
     if (gate == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,

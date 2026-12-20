@@ -126,6 +126,22 @@ namespace
         Console::CommandInfo const& command = Console::COMMANDS[index];
         if (command.Side == Console::SIDE_SERVER)
         {
+            // A waypoint exists only on the client: jump to a targeted waypoint goes to its
+            // position.
+            DecompClientPlayerState state = {sizeof(state)};
+            if (wcscmp(command.Name, L"jump") == 0 && *rest == L'\0')
+            {
+                Client().GetPlayerState(&state);
+                if (state.TargetIsWaypoint != 0)
+                {
+                    wchar_t move[0x80];
+                    swprintf(move, sizeof(move) / sizeof(move[0]), L"pos %.2f, %.2f, %.2f",
+                             (double)state.Waypoint[0], (double)state.Waypoint[1],
+                             (double)state.Waypoint[2]);
+                    Client().SubmitChat(0, move);
+                    return DECOMP_SKIP;
+                }
+            }
             // The server part logs and runs it.
             submit->Target = 0;
             return DECOMP_CONTINUE;
@@ -192,4 +208,12 @@ void __cdecl DecompPluginDetach(void)
         s_Host->Client->SetChatInSinglePlayer(0);
     s_Host = nullptr;
     s_SinglePlayer = false;
+}
+
+// For the server part's base command while docked: only the client can leave a base without
+// launching. The single player server runs in the game's process, so console_server.dll finds
+// this export with GetProcAddress.
+extern "C" __declspec(dllexport) int __cdecl ConsoleClientEnterBase(unsigned int baseID)
+{
+    return s_Host != nullptr ? s_Host->Client->EnterBase(baseID) : 0;
 }

@@ -372,6 +372,9 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
 SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* const buffer,
                                    unsigned int maxResults, const Vector& position, float radius,
                                    unsigned int typeMask, unsigned int& outCount);
+// Decomp-only declaration of an existing export (Pub.cpp): loads the system's objects; -1 for an
+// unknown system.
+SERVER_API int __cdecl LoadSystem(const unsigned int& systemID);
 } // namespace System
 
 namespace Zone
@@ -711,6 +714,10 @@ namespace Player
     SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& outShipID);
     // The ship's space object id.
     SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outShipObjID);
+    // Decomp-only declarations of existing exports (PubPlayer.cpp): the player's system (also
+    // while docked) and docked base.
+    SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& outSystemID);
+    SERVER_API int __cdecl GetBase(const unsigned int& playerID, unsigned int& outBaseID);
     SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank);
     SERVER_API int __cdecl SetRank(unsigned int playerID, int rank);

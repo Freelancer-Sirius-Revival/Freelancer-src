@@ -8,11 +8,16 @@
 #include "ClientState.h"
 #include "ClientValues.h"
 #include "Core/Player.h"
+#include "GameFlow/LocationController.h"
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Network/LoginMgr.h"
 #include "Space/Letterbox.h"
+#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
+#include "Common/Archetype.h"
+#include "Common/BaseData.h"
+#include "Common/IObjInspectImpl.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/Voice.h"
 #include "Common/Fonts/IDsRdl.h"
@@ -61,24 +66,36 @@ namespace
         return 1;
     }
 
-    // The base the player was last docked at; FRAME notes it.
-    unsigned int s_LastBaseID = 0;
-
     void __cdecl GetPlayerState(DecompClientPlayerState* state)
     {
         if (state == nullptr || state->Size < sizeof(DecompClientPlayerState))
             return;
         DecompClientPlayerState result = {sizeof(DecompClientPlayerState)};
         result.SinglePlayer = SinglePlayer() ? 1 : 0;
-        result.ShipID = GetPlayerShipID();
-        result.SystemID = GetPlayerStarSystemID();
-        result.BaseID = GetPlayerBaseID();
-        result.InSpace = result.ShipID != 0 && result.BaseID == 0 ? 1 : 0;
-        if (result.BaseID != 0)
-            s_LastBaseID = result.BaseID;
-        result.LastBaseID = s_LastBaseID;
-        result.InCutscene = IsLetterboxVisible() ? 1 : 0;
+        result.InSpace = GetPlayerShipID() != 0 && GetPlayerBaseID() == 0 ? 1 : 0;
+        CShip* const ship = result.InSpace != 0 ? GetPlayerShipObject() : nullptr;
+        IObjRW* const target = ship != nullptr ? ship->GetTarget() : nullptr;
+        unsigned int type = 0;
+        if (target != nullptr && target->GetType(type) == 0 && (type & OBJ_WAYPOINT) != 0)
+        {
+            Vector const& position = target->GetPosition();
+            result.TargetIsWaypoint = 1;
+            result.Waypoint[0] = position.x;
+            result.Waypoint[1] = position.y;
+            result.Waypoint[2] = position.z;
+        }
         *state = result;
+    }
+
+    int __cdecl EnterBase(unsigned int baseID)
+    {
+        if (!SinglePlayer() || GetPlayerBaseID() == 0 || IsLetterboxVisible())
+            return 0;
+        BaseData const* const base = BaseDataListGet()->GetBaseData(baseID);
+        if (base == nullptr || base->StartRoomID == 0)
+            return 0;
+        QueueClientLocationChange(base->StartRoomID, 0.0f, true);
+        return 1;
     }
 
     // The first value of every runtime value a plugin changed in single player, by name.
@@ -221,6 +238,7 @@ namespace
         PlayGameSound,
         ShipAnimation,
         NicknameID,
+        EnterBase,
     };
 } // namespace
 

@@ -5,7 +5,10 @@
  *
  * Player ids are the server's client ids (1 and up). A chat id is a client id for a player, 0 for
  * the server's console, or a channel id (universe 0x10000, system 0x10001, local 0x10002, group
- * 0x10003).
+ * 0x10003, group control 0x10004).
+ *
+ * Chat calls nest: a hook may call SubmitChat or SendChat, and the hooks run again for that line
+ * inside the outer call.
  *
  * Decomp-only: no retail counterpart. */
 
@@ -28,7 +31,7 @@ typedef enum DecompServerHook
     DECOMP_SERVER_UPDATE = 2,
     /* BEFORE, refusable: a chat line arrives (a player's or SubmitChat's), before slash commands
      * and routing. SKIP drops the line. A hook may change Target. AFTER: the line has been
-     * handled. Payload DecompServerSubmitChatArgs. */
+     * handled or dropped (Skipped tells which). Payload DecompServerSubmitChatArgs. */
     DECOMP_SERVER_SUBMIT_CHAT = 3,
     /* BEFORE, refusable: one chat message goes to one client. SKIP drops this delivery. Payload
      * DecompServerChatDeliverArgs. SendChat does not run these hooks. */
@@ -60,20 +63,28 @@ typedef struct DecompServerSubmitChatArgs
     unsigned int Target;
     /* The system of a system line from the console, else -1. */
     int SystemID;
-    /* The binary display list of the line and its size in bytes. */
+    /* The binary display list of the line and its size in bytes; for target 0x10004 a group
+     * control {verb, player id} instead. */
     const void* Data;
     unsigned int DataSize;
-    /* The plain text of the line. */
+    /* The plain text of the line; null for a group control or a payload that is not whole
+     * display list records. */
     const wchar_t* Text;
+    /* AFTER: 1 when a BEFORE hook dropped the line. */
+    int Skipped;
 } DecompServerSubmitChatArgs;
 
 typedef struct DecompServerChatDeliverArgs
 {
     unsigned int Size;
-    /* The chat id of the receiving client and of the sender. */
+    /* The client that receives the message. */
     unsigned int Target;
-    unsigned int Sender;
-    /* The binary display list the client receives and its size in bytes. */
+    /* For a private message the other player (the sender at the receiver, the receiver in the
+     * sender's copy); else the channel id the message came through (0 the console). */
+    unsigned int Partner;
+    /* 0 when Data is not a binary display list (a group control, Partner 0x10004). */
+    int IsRdl;
+    /* The bytes the client receives and their size. */
     const void* Data;
     unsigned int DataSize;
 } DecompServerChatDeliverArgs;
@@ -95,6 +106,8 @@ typedef struct DecompPlayerInfo
     unsigned int BaseID;
     /* The player's ship in space, else 0. */
     unsigned int ShipID;
+    /* The player's group, else 0. */
+    unsigned int GroupID;
     /* The account has admin rights (always 1 in single player). */
     int Admin;
     /* The character's name, cut to fit; empty before a character is selected. */
@@ -125,8 +138,11 @@ typedef struct DecompServerApi
     int(__cdecl* SaveGame)(unsigned int clientID, const char* fileName,
                            const wchar_t* description);
     /* Moves the player's ship in space to position and orientation (three rows of three) in
-     * systemID; the client is told. Returns 0 when the player has no ship in space or systemID is
-     * another system than the ship's. */
+     * systemID; the client is told. A move to another system is a system switch without a gate:
+     * it completes when the client reports the switch, a moment after the call, and needs a
+     * client of the decomp. Returns 0 when the player has no ship in space or systemID is 0, and
+     * for another system also when the system does not exist, the ship is leaving through a dock
+     * or gate or another such move of the player waits. */
     int(__cdecl* MovePlayer)(unsigned int clientID, unsigned int systemID,
                              const float position[3], const float orientation[9]);
     /* The ship archetype the archetype line of loadout loadoutID names, else 0. */

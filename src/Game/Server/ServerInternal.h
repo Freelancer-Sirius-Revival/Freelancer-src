@@ -117,7 +117,10 @@ extern ServerStats g_ServerStats;
 void Server_LoadSinglePlayerState(INIReader& reader);
 
 // Space/IServerS.cpp
-// Decomp-only: moves the player's ship in space to position within its system, with orientation
-// or, when it is null, with the ship's own orientation; the client is told. False when the
-// player has no ship in space.
-bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation);
+// Decomp-only: moves the player's ship in space to position in the system systemID (0: its own
+// system), with orientation or, when it is null, with the ship's own orientation; the client is
+// told. A move to another system completes when the client reports the switch. False when the
+// player has no ship in space, and for another system also when the system does not exist, the
+// ship is leaving through a dock or gate or another such move waits.
+bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation,
+                           unsigned int systemID = 0);

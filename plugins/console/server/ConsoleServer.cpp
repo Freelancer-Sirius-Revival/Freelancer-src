@@ -157,6 +157,19 @@ namespace
         return DECOMP_SKIP;
     }
 
+    // After each server update: a move to an object of another system goes on once the ship has
+    // arrived there.
+    int __cdecl OnUpdate(void* /*context*/, void* /*args*/)
+    {
+        unsigned int const player = PendingMovePlayer();
+        if (player == 0)
+            return DECOMP_CONTINUE;
+        s_Player = player;
+        RunPendingMove();
+        s_Player = 0;
+        return DECOMP_CONTINUE;
+    }
+
     // A player joins: a new game or a loaded one, so the bookmarks and the stored reputation
     // belong to the last one.
     int __cdecl OnConnect(void* /*context*/, void* /*args*/)
@@ -178,6 +191,8 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
     host->RegisterHook(host->Plugin, DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, 0,
                        OnSubmitChat, nullptr);
     host->RegisterHook(host->Plugin, DECOMP_SERVER_CONNECT, DECOMP_HOOK_AFTER, 0, OnConnect,
+                       nullptr);
+    host->RegisterHook(host->Plugin, DECOMP_SERVER_UPDATE, DECOMP_HOOK_AFTER, 0, OnUpdate,
                        nullptr);
     LoadResourceText();
     ResetSession();

@@ -320,23 +320,6 @@ namespace PluginHost
             return 1;
         }
 
-        int __cdecl PluginRdlToText(void const* rdl, unsigned int size, wchar_t* buffer,
-                                    unsigned int capacity)
-        {
-            if (buffer == nullptr || capacity == 0)
-                return 0;
-            buffer[0] = L'\0';
-            if (rdl == nullptr)
-                return 0;
-            // The reader's result is false for any styled list; the text is complete anyway.
-            CBinaryRDLReader reader;
-            unsigned int ignored = 0;
-            reader.ExtractTextFromBuffer(buffer, capacity - 1, ignored,
-                                         static_cast<char const*>(rdl), size);
-            buffer[capacity - 1] = L'\0';
-            return 1;
-        }
-
         // Checks and loads one file; returns true when the plugin is attached.
         bool AttachFile(HostState& state, DecompHost host, std::string const& folder,
                         std::string const& file)
@@ -401,7 +384,6 @@ namespace PluginHost
             table.GetSetting = PluginGetSetting;
             table.SetSetting = SetSettingOf(host);
             table.RdlFromXml = PluginRdlFromXml;
-            table.RdlToText = PluginRdlToText;
             table.Client = state.Tables.Client;
             table.Server = state.Tables.Server;
 
@@ -464,11 +446,12 @@ namespace PluginHost
             return;
         while (!state->Plugins.empty())
         {
+            // The plugin's hooks go first: none of them runs during or after its Detach.
             LoadedPlugin& loaded = state->Plugins.back();
-            loaded.DetachFn();
             std::vector<Hook>& hooks = state->Hooks;
             for (std::vector<Hook>::iterator it = hooks.begin(); it != hooks.end();)
                 it = it->Plugin == &loaded ? hooks.erase(it) : it + 1;
+            loaded.DetachFn();
             HMODULE const module = loaded.Module;
             state->Plugins.pop_back();
             FreeLibrary(module);

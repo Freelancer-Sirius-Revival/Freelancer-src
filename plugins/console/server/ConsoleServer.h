@@ -46,6 +46,12 @@ namespace ConsoleServer
     void ResetSession();
     void ResetMoveSession();
 
+    // A move to an object of another system that waits for the ship to arrive (MoveCommands.cpp):
+    // the client id of its player, 0 when none waits; and the step that ends it, run as a command
+    // of that player after each server update.
+    unsigned int PendingMovePlayer();
+    void RunPendingMove();
+
     // The text of a string resource id of the game's resource DLLs (ResourceText.cpp). False,
     // and an empty buffer, when there is none.
     void LoadResourceText();

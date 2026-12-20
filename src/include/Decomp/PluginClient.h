@@ -58,16 +58,8 @@ typedef struct DecompClientPlayerState
     int SinglePlayer;
     /* The player's ship is in space (not docked, not between states). */
     int InSpace;
-    unsigned int ShipID;
-    unsigned int SystemID;
-    /* The base the player is docked at, else 0. */
-    unsigned int BaseID;
-    /* The last base the player was docked at (for the respawn), else 0. */
-    unsigned int LastBaseID;
-    /* A letterboxed sequence (cut scene) is running. */
-    int InCutscene;
-    /* The player has set a waypoint in the current system. */
-    int HasWaypoint;
+    /* The player's target is a waypoint, at the position Waypoint. */
+    int TargetIsWaypoint;
     float Waypoint[3];
 } DecompClientPlayerState;
 
@@ -117,6 +109,9 @@ typedef struct DecompClientApi
     int(__cdecl* ShipAnimation)(const char* script, DecompAnimationDirection direction);
     /* The id the game gives a nickname (case ignored), as INI files' nicknames get. */
     unsigned int(__cdecl* NicknameID)(const char* nickname);
+    /* Single player, docked: goes to the start room of base baseID (another system too), as a
+     * scene's room change to another base does. Returns 0 when it cannot. */
+    int(__cdecl* EnterBase)(unsigned int baseID);
 } DecompClientApi;
 
 #ifdef __cplusplus

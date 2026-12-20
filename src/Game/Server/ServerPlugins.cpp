@@ -38,8 +38,9 @@ namespace
         {
             if (PluginHost::HasHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE))
             {
-                DecompServerChatDeliverArgs args = {sizeof(args), targetID.ID, senderID.ID, data,
-                                                    (unsigned int)size};
+                int const isRdl = senderID.ID != GROUP_CHAT_SOURCE_ID ? 1 : 0;
+                DecompServerChatDeliverArgs args = {sizeof(args), targetID.ID, senderID.ID, isRdl,
+                                                    data, (unsigned int)size};
                 if (PluginHost::RunHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE,
                                          &args, true) == DECOMP_SKIP)
                 {
@@ -106,6 +107,7 @@ namespace
         result.SystemID = player.SystemID;
         result.BaseID = (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0 ? player.CurrentBase : 0;
         result.ShipID = result.BaseID == 0 ? player.ShipObjectID : 0;
+        result.GroupID = g_Players.GetGroupID(clientID);
         result.Admin = SinglePlayer() || (player.Account != nullptr && player.Account->Admin) ? 1 : 0;
         if (player.HasSelectedCharacter())
             wcsncpy_s(result.Name, DECOMP_PLAYER_NAME_CHARS, player.GetCharacterName(), _TRUNCATE);
@@ -128,8 +130,8 @@ namespace
     int __cdecl MovePlayer(unsigned int clientID, unsigned int systemID, float const position[3],
                            float const orientation[9])
     {
-        if (position == nullptr || orientation == nullptr || !g_Players.IsValid(clientID) ||
-            g_Players[clientID].SystemID != systemID)
+        if (position == nullptr || orientation == nullptr || systemID == 0 ||
+            !g_Players.IsValid(clientID))
         {
             return 0;
         }
@@ -137,7 +139,7 @@ namespace
         Matrix const rotation(orientation[0], orientation[1], orientation[2], orientation[3],
                               orientation[4], orientation[5], orientation[6], orientation[7],
                               orientation[8]);
-        return Server_MovePlayerShip(clientID, target, &rotation) ? 1 : 0;
+        return Server_MovePlayerShip(clientID, target, &rotation, systemID) ? 1 : 0;
     }
 
     unsigned int __cdecl GetLoadoutArchetype(unsigned int loadoutID)
@@ -204,15 +206,16 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
 }
 
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
-                                   void const* data, ChatID target, int systemID)
+                                   void const* data, ChatID target, int systemID, bool isText)
 {
+    isText = isText && data != nullptr && target.ID != GROUP_CHAT_SOURCE_ID;
     line.Args = {sizeof(DecompServerSubmitChatArgs), sender.ID, target.ID, systemID, data,
-                 (unsigned int)size, line.Text};
+                 (unsigned int)size, isText ? line.Text : nullptr, 0};
     line.Text[0] = L'\0';
     bool const before = HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE);
     if (!before && !HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_AFTER))
         return false;
-    if (data != nullptr)
+    if (isText)
     {
         // The reader's result is false for any styled list; the text is complete anyway.
         CBinaryRDLReader reader;
@@ -221,7 +224,8 @@ bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, u
                                      ignored, static_cast<char const*>(data), (unsigned int)size);
         line.Text[sizeof(line.Text) / sizeof(line.Text[0]) - 1] = L'\0';
     }
-    return before && Run(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, &line.Args);
+    line.Args.Skipped = before && Run(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, &line.Args) ? 1 : 0;
+    return line.Args.Skipped != 0;
 }
 
 void ServerPluginsSubmitChatAfter(ServerPluginsChatLine& line)

@@ -37,7 +37,8 @@ namespace Console
         {L"base", nullptr, SIDE_SERVER, L"move",
          L"base [base|.] - show the base, or go to a base"},
         {L"system", L"s", SIDE_SERVER, L"move",
-         L"system [system [object|x, y, z]] - show the system, or go to a system"},
+         L"system [system|. [object|x, y, z[, pitch, yaw, roll]]] - show the system, or go to "
+         L"a system"},
         // Ship
         {L"cspd", nullptr, SIDE_CLIENT, L"ship", L"cspd [speed] - show or set the cruise speed"},
         {L"cacc", nullptr, SIDE_CLIENT, L"ship",
