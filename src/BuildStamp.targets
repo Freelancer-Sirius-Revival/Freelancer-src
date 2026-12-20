@@ -28,7 +28,7 @@
       <Output TaskParameter="Hash" PropertyName="DecompStampValue" />
     </GetFileHash>
     <WriteLinesToFile File="$(DecompStampDir)DecompBuildStamp.h"
-                      Lines="#define DECOMP_BUILD_STAMP &quot;$(DecompStampValue.Substring(0, 40))&quot;"
+                      Lines="#include &quot;Decomp/PluginBuild.h&quot;;#define DECOMP_BUILD_STAMP &quot;$(DecompStampValue.Substring(0, 40))&quot;"
                       Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 </Project>

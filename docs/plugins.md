@@ -54,6 +54,8 @@ imports `src/BuildStamp.targets`, which writes `DecompBuildStamp.h` with `DECOMP
 hash of every header under `src/include`) into the project's intermediate folder. The plugin
 passes `DECOMP_BUILD_STAMP` as its stamp. A host of another build refuses it. Any change to a
 header under `src/include` changes the stamp, so such a plugin is rebuilt with the game.
+For C++ plugins, `DecompBuildStamp.h` checks that `_ITERATOR_DEBUG_LEVEL` matches the decomp
+(1 in Release, 2 in Debug and DebugASan).
 
 ## Exports
 
