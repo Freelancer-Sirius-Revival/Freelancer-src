@@ -19,12 +19,15 @@
 // Helpers local to this file.
 namespace
 {
-    // The spin lock, its owner and the 0xffff-character buffer every message is serialised into.
+    // The characters a message is serialised into, and the UTF-8 bytes first reserved per
+    // character of the text.
+    const int SERIAL_CHARS = 0xffff;
+    constexpr int SERIAL_UTF8_BYTES_PER_CHAR = 2;
+
+    // The spin lock, its owner and the buffer every message is serialised into (and a NUL).
     volatile LONG s_SerialLock = 0;
     DWORD s_SerialOwner = 0;
-    wchar_t s_SerialBuffer[0x10000];
-
-    const int SERIAL_CHARS = 0xffff;
+    wchar_t s_SerialBuffer[SERIAL_CHARS + 1];
 
     // Formats of the header attributes in the base classes' open tags.
     const wchar_t FORMAT_CX[] = L"%hs=\"0x%x\" ";
@@ -130,7 +133,7 @@ HRESULT __stdcall CGunMessage::Render()
     }
     else
     {
-        int size = chars * 2;
+        int size = chars * SERIAL_UTF8_BYTES_PER_CHAR;
         s_SerialBuffer[SERIAL_CHARS] = 0;
         utf8 = static_cast<char*>(GunAlloc(size));
         if (utf8 == nullptr)

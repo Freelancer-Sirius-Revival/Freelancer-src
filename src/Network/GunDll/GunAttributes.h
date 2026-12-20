@@ -14,6 +14,11 @@
 
 #include <cstddef>
 
+// The characters of an attribute's name and of its value, the NUL included.
+constexpr unsigned long GUN_ATTRIBUTE_CHARS = 0x80;
+// The buckets of every table the library creates.
+constexpr unsigned short GUN_TABLE_BUCKETS = 8;
+
 // One attribute.
 struct GunAttribute
 {
@@ -23,17 +28,18 @@ struct GunAttribute
     GunAttribute(const GunAttribute& other);
 
     // E_POINTER for a null name or value; GUN_E_STRINGTOOLONG when either needs more than
-    // 0x80 characters with its NUL.
+    // GUN_ATTRIBUTE_CHARS characters with its NUL.
     HRESULT Set(const char* nameIn, const wchar_t* valueIn);
-    // GUN_E_STRINGTOOLONG when the value needs more than 0x80 characters with its NUL.
+    // GUN_E_STRINGTOOLONG when the value needs more than GUN_ATTRIBUTE_CHARS characters with its
+    // NUL.
     HRESULT SetValue(const wchar_t* valueIn);
     // The value with its NUL into buffer (size characters); GUN_E_BUFFERTOOSMALL when size is
     // below ValueLength.
     HRESULT GetValue(wchar_t* buffer, unsigned long size) const;
 
-    char Name[0x80];            // the key, compared case-insensitively
+    char Name[GUN_ATTRIBUTE_CHARS];     // the key, compared case-insensitively
     unsigned long ValueLength;  // characters of Value, the NUL included
-    wchar_t Value[0x80];
+    wchar_t Value[GUN_ATTRIBUTE_CHARS];
 };
 
 // Hash of the first 16 characters of name, folded to lower case; 0 for null.
@@ -48,13 +54,13 @@ class GunAttributeTable : public GunTable<GunAttribute, const char*>
 {
 public:
     // The library creates every table with GunHashName, GunCompareName, no touch function and
-    // 8 buckets.
+    // GUN_TABLE_BUCKETS buckets.
     GunAttributeTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
     // Deletes every attribute, then the table.
     ~GunAttributeTable();
 
-    // A new table for item itemID: GunHashName, GunCompareName, no touch function, 8 buckets,
-    // Field_0x38 cleared. Null when it cannot be allocated.
+    // A new table for item itemID: GunHashName, GunCompareName, no touch function,
+    // GUN_TABLE_BUCKETS buckets, Field_0x38 cleared. Null when it cannot be allocated.
     static GunAttributeTable* Create(unsigned long itemID);
 
     // Replaces the value of name or adds the attribute. When the new value is too long for an
@@ -95,7 +101,7 @@ bool __stdcall GunCompareItemID(GunAttributeTable* item, unsigned long id);
 void __stdcall GunDeleteItem(GunAttributeTable* item, void* context);
 
 // A list of items by id (built with GunHashItemID, GunCompareItemID, no touch function,
-// 8 buckets).
+// GUN_TABLE_BUCKETS buckets).
 class GunItemList : public GunTable<GunAttributeTable, unsigned long>
 {
 public:
@@ -103,8 +109,8 @@ public:
     // Deletes every item, then the table (the nodes returned, the buckets freed).
     ~GunItemList();
 
-    // A new item list: item ids as their own hash, 8 buckets, id 0, Field_0x38 cleared. Null
-    // when it cannot be allocated.
+    // A new item list: item ids as their own hash, GUN_TABLE_BUCKETS buckets, id 0, Field_0x38
+    // cleared. Null when it cannot be allocated.
     static GunItemList* Create();
 
     // The lookup of an item: the first item not removed whose id matches, after the touch

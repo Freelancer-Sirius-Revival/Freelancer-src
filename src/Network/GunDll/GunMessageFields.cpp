@@ -19,6 +19,12 @@
 namespace
 {
     const wchar_t FORMAT_BLOB[] = L"<%hs %hs=\"%hs\"/>";
+
+    // The coded text's buffer of a blob: characters per byte, and the characters added.
+    constexpr unsigned long BLOB_TEXT_CHARS_PER_BYTE = 2;
+    constexpr unsigned long BLOB_TEXT_SLACK = 4;
+    // The words of a row's block besides its column pointers: the count, 'ZONE' and the size.
+    constexpr unsigned long ROW_FIXED_WORDS = 3;
     const wchar_t FORMAT_LIST_OPEN[] = L"<%hs >";
     const wchar_t FORMAT_ITEM_OPEN[] = L"<%hs %hs=\"%d\" ";
     const wchar_t FORMAT_NUM[] = L"<%hs %hs=\"%d\" />";
@@ -106,7 +112,8 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
     if (blob != nullptr)
     {
         const unsigned long byteCount = blob->Length;
-        const int size = (int)(byteCount * 2 + 4);
+        const int size = (int)(byteCount * BLOB_TEXT_CHARS_PER_BYTE + BLOB_TEXT_SLACK);
+        // The stack block rounded up to whole 4-byte words.
         char* const text = static_cast<char*>(_alloca((size + 3) & ~3));
         result = GunEncodeText(text, size, blob->Bytes, byteCount);
         if (result < 0)
@@ -199,13 +206,14 @@ HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, Gun
         if (columns[index] != nullptr)
             characters += (unsigned long)wcslen(columns[index]) + 1;
     }
-    const unsigned long size = (characters + count * 2 + 6) * 2;
+    const unsigned long size = (count + ROW_FIXED_WORDS) * sizeof(unsigned long) + characters * sizeof(wchar_t);
     unsigned long* const block = static_cast<unsigned long*>(GunAlloc(size));
     if (block == nullptr)
         return E_OUTOFMEMORY;
-    block[count + 2] = size;
-    block[count + 1] = GUN_ROW_MAGIC;
-    wchar_t* text = reinterpret_cast<wchar_t*>(block + count + 3);
+    // Behind the count and the column pointers: 'ZONE', the size, then the texts.
+    block[1 + count + 1] = size;
+    block[1 + count] = GUN_ROW_MAGIC;
+    wchar_t* text = reinterpret_cast<wchar_t*>(block + count + ROW_FIXED_WORDS);
     block[0] = count;
     for (unsigned long index = 0; index < count; ++index)
     {
@@ -215,10 +223,10 @@ HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, Gun
             block[index + 1] = 0;
             continue;
         }
-        const size_t bytes = wcslen(column) * 2 + 2;
+        const size_t bytes = (wcslen(column) + 1) * sizeof(wchar_t);
         memcpy(text, column, bytes);
         block[index + 1] = reinterpret_cast<unsigned long>(text);
-        text += bytes / 2;
+        text += bytes / sizeof(wchar_t);
     }
     *row = reinterpret_cast<GunRow*>(block);
     return S_OK;
@@ -229,7 +237,8 @@ bool __stdcall GunIsRow(const GunRow* row)
 {
     if (row == nullptr)
         return false;
-    return reinterpret_cast<const unsigned long*>(row)[row->ColumnCount + 1] == GUN_ROW_MAGIC;
+    // The word behind the column pointers.
+    return *reinterpret_cast<const unsigned long*>(row->Columns + row->ColumnCount) == GUN_ROW_MAGIC;
 }
 
 // Retail: 0x1001c2a0
@@ -273,7 +282,7 @@ HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** ro
         *row = nullptr;
         return result;
     }
-    wchar_t** const values = static_cast<wchar_t**>(GunAlloc(count * 4));
+    wchar_t** const values = static_cast<wchar_t**>(GunAlloc(count * sizeof(wchar_t*)));
     if (values == nullptr)
         return E_OUTOFMEMORY;
     for (unsigned long index = 0; index < count; ++index)
@@ -314,10 +323,10 @@ HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode* parent, const
         *count = 0;
         return result;
     }
-    GunRow** array = static_cast<GunRow**>(GunAlloc(children * 4));
+    GunRow** array = static_cast<GunRow**>(GunAlloc(children * sizeof(GunRow*)));
     if (array == nullptr)
         return E_OUTOFMEMORY;
-    memset(array, 0, children * 4);
+    memset(array, 0, children * sizeof(GunRow*));
     unsigned long found = 0;
     GunRow** cursor = array;
     for (unsigned long index = 0; index < children; ++index)
@@ -384,10 +393,10 @@ HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned l
         *copy = nullptr;
         return result;
     }
-    GunRow** const array = static_cast<GunRow**>(GunAlloc(count * 4));
+    GunRow** const array = static_cast<GunRow**>(GunAlloc(count * sizeof(GunRow*)));
     if (array == nullptr)
         return E_OUTOFMEMORY;
-    memset(array, 0, count * 4);
+    memset(array, 0, count * sizeof(GunRow*));
     for (unsigned long index = 0; index < count; ++index)
     {
         GunRow* created = nullptr;
@@ -498,10 +507,10 @@ HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode* parent, const
         *count = 0;
         return result;
     }
-    int* array = static_cast<int*>(GunAlloc(children * 4));
+    int* array = static_cast<int*>(GunAlloc(children * sizeof(int)));
     if (array == nullptr)
         return E_OUTOFMEMORY;
-    memset(array, 0, children * 4);
+    memset(array, 0, children * sizeof(int));
     unsigned long found = 0;
     for (unsigned long index = 0; index < children; ++index)
     {
@@ -549,10 +558,10 @@ HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long c
         *copy = nullptr;
         return S_OK;
     }
-    int* const array = static_cast<int*>(GunAlloc(count * 4));
+    int* const array = static_cast<int*>(GunAlloc(count * sizeof(int)));
     if (array != nullptr)
     {
-        memcpy(array, numbers, count * 4);
+        memcpy(array, numbers, count * sizeof(int));
         *copy = array;
     }
     return S_OK;

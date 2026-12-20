@@ -19,6 +19,13 @@
 #include <string.h>
 #include <wchar.h>
 
+// Constants local to this file.
+namespace
+{
+    // The first size of the block GunSerializeMessage copies the text into.
+    constexpr unsigned long SERIALIZE_FIRST_SIZE = 500;
+} // namespace
+
 // Retail: 0x1001b110
 unsigned long __stdcall GunMessageCodeFromName(const char* name)
 {
@@ -134,7 +141,7 @@ HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMess
 // Retail: 0x10008de0
 HRESULT __stdcall GunSerializeMessage(CGunMessage* message, char** bytes, unsigned long* length)
 {
-    unsigned long size = 500;
+    unsigned long size = SERIALIZE_FIRST_SIZE;
     for (;;)
     {
         char* const buffer = static_cast<char*>(GunAlloc(size));

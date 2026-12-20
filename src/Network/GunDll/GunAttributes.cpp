@@ -10,6 +10,14 @@
 #include <string.h>
 #include <wchar.h>
 
+// Constants local to this file.
+namespace
+{
+    // The characters of a name the hash reads, and the factor of each step.
+    constexpr int HASH_NAME_CHARS = 16;
+    constexpr unsigned long HASH_MULTIPLIER = 17;
+} // namespace
+
 // Retail: 0x1001b150
 GunAttribute::GunAttribute()
 {
@@ -30,7 +38,7 @@ HRESULT GunAttribute::Set(const char* nameIn, const wchar_t* valueIn)
         return E_POINTER;
     const unsigned long nameSize = lstrlenA(nameIn) + 1;
     const unsigned long valueSize = (unsigned long)wcslen(valueIn) + 1;
-    if (nameSize > 0x80 || valueSize > 0x80)
+    if (nameSize > GUN_ATTRIBUTE_CHARS || valueSize > GUN_ATTRIBUTE_CHARS)
         return GUN_E_STRINGTOOLONG;
     strncpy(Name, nameIn, nameSize);
     wcsncpy(Value, valueIn, valueSize);
@@ -42,7 +50,7 @@ HRESULT GunAttribute::Set(const char* nameIn, const wchar_t* valueIn)
 HRESULT GunAttribute::SetValue(const wchar_t* valueIn)
 {
     const unsigned long valueSize = (unsigned long)wcslen(valueIn) + 1;
-    if (valueSize > 0x80)
+    if (valueSize > GUN_ATTRIBUTE_CHARS)
         return GUN_E_STRINGTOOLONG;
     wcsncpy(Value, valueIn, valueSize);
     ValueLength = valueSize;
@@ -66,12 +74,12 @@ unsigned long __stdcall GunHashName(const char* name)
     unsigned long hash = 0;
     if (name == nullptr)
         return 0;
-    for (int index = 0; name[index] != '\0' && index < 0x10; ++index)
+    for (int index = 0; name[index] != '\0' && index < HASH_NAME_CHARS; ++index)
     {
         int character = (signed char)name[index];
         if (character >= 'A' && character <= 'Z')
             character += 'a' - 'A';
-        hash = hash * 0x11 + (unsigned long)character;
+        hash = hash * HASH_MULTIPLIER + (unsigned long)character;
     }
     return hash;
 }
@@ -103,7 +111,7 @@ GunAttributeTable::~GunAttributeTable()
 
 GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
 {
-    GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
+    GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
     if (table != nullptr)
     {
         table->ID = itemID;
@@ -237,7 +245,7 @@ HRESULT GunAttributeTable::RemoveAttribute(const char* name)
 HRESULT GunAttributeTable::SetAttributeInt(const char* name, int value)
 {
     wchar_t text[0x20];
-    swprintf(text, 0x20, L"%d", value);
+    swprintf(text, _countof(text), L"%d", value);
     return SetAttribute(name, text);
 }
 
@@ -333,7 +341,7 @@ GunItemList::~GunItemList()
 
 GunItemList* GunItemList::Create()
 {
-    GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, 8);
+    GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, GUN_TABLE_BUCKETS);
     if (list != nullptr)
     {
         list->ID = 0;
@@ -372,7 +380,7 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
     (void)node;
     GunItemList* const destination = static_cast<GunItemList*>(destinationIn);
     GunAttributeTable* const copy =
-        new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
+        new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
     // The copy is null when memory is exhausted, and the walk stops there.
     if (copy == nullptr)
         return false;

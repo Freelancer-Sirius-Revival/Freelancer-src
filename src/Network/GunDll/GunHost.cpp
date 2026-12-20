@@ -112,7 +112,7 @@ namespace
         if (old == nullptr)
         {
             // The table's Field_0x38 is not set here.
-            GunAttributeTable* const copy = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
+            GunAttributeTable* const copy = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
             if (copy == nullptr)
                 return false;
             if (copy->CopyFrom(current) < 0)
@@ -182,7 +182,7 @@ HRESULT GunHostData::Allocate(unsigned long delCapacity)
     GunItemList* const modList = GunItemList::Create();
     if (modList != nullptr)
     {
-        int* const delList = static_cast<int*>(GunAlloc(delCapacity * 4 + 4));
+        int* const delList = static_cast<int*>(GunAlloc((delCapacity + 1) * sizeof(int)));
         if (delList != nullptr)
         {
             Del = delList;
