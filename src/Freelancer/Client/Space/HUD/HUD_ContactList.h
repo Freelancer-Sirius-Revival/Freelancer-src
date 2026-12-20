@@ -51,6 +51,7 @@ enum ContactKind : int
     CONTACT_LOOTABLE_DEPOT = 0xd,
     CONTACT_OTHER_PLAYER = 0xe,
     CONTACT_GROUP_MEMBER = 0xf,  // another player in the player's group
+    CONTACT_NONE = -1,           // CHUD_ContactList::ClassifyContact(): no row kind
 };
 
 // CHUD_ContactList::m_FilterMode, one per filter button.
@@ -122,7 +123,7 @@ public:
     void SelectEntry(int index);
     // Rebuild m_Contacts.
     void RebuildContacts();
-    // The row kind of an object, -1 for none. `this` is not read.
+    // The row kind of an object, CONTACT_NONE for none. `this` is not read.
     int ClassifyContact(CSimple const* object);
     // Push a ship row for ship / its client object gameobj.
     void AddShipEntry(CShip const* ship, CClientGameobj* gameobj);
@@ -145,7 +146,7 @@ private:
     int m_FilterMode;                    // ContactFilter
     unsigned char m_Dirty;              // rebuild on the next Draw()
     CEquip* m_Scanner;                   // the player ship's scanner (EQUIP_TYPE_SCANNER)
-    int m_LastPanelMode;                 // ctor -1; the target panel's last mode
+    int m_LastPanelMode;                 // the target panel's last mode
     CWinControl* m_FormationTitle;        // "FormationTitle"
     IFont* m_HUDSmallFont;               // "HudSmall"
     IFont* m_PlayerNameFont;             // "PlayerName"

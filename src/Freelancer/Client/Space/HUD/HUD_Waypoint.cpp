@@ -48,7 +48,7 @@ namespace
     float const SCALE_ZERO_DISTANCE = 15.0f;
     float const SCALE_FULL_DISTANCE = 100.0f;
     float const SCALE_PER_METER = 0.01f;
-    float const BEST_PATH_MATCH_SQ = 16.0f;
+    float const BEST_PATH_MATCH_SQ = 4.0f * 4.0f;
     float const SPIN_DEG_PER_SECOND = 250.0f;
     double const SAME_SPOT_AXIS = 2.0;
 

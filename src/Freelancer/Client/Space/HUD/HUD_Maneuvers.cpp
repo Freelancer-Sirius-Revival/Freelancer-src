@@ -51,6 +51,34 @@
 // Helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+    // m_TrailDistance: its value after a trail starts, the step of
+    // USER_MANEUVER_TRAIL_CLOSER / USER_MANEUVER_TRAIL_FARTHER and the range they keep it in.
+    float const DEFAULT_TRAIL_DISTANCE = 100.0f;
+    float const TRAIL_DISTANCE_STEP = 20.0f;
+    float const MIN_TRAIL_DISTANCE = 20.0f;
+    float const MAX_TRAIL_DISTANCE = 2000.0f;
+    // The throttle change of one mouse-wheel notch.
+    float const THROTTLE_WHEEL_STEP = 0.2f;
+    // The goto maneuver's arrival range on a target, in target radii: fighters and
+    // freighters, gunboats and transports, moons, planets, suns and black holes.
+    float const SMALL_SHIP_ARRIVAL_RADII = 5.0f;
+    float const MEDIUM_SHIP_ARRIVAL_RADII = 2.0f;
+    float const PLANET_ARRIVAL_RADII = 0.5f;
+    // The goto maneuver's least arrival range on a target, its range on a waypoint and on a
+    // trade lane ring, and its range and distance ahead without a target.
+    float const MIN_TARGET_ARRIVAL_RANGE = 100.0f;
+    float const WAYPOINT_ARRIVAL_RANGE = 100.0f;
+    float const TRADE_LANE_ARRIVAL_RANGE = 750.0f;
+    float const POINT_ARRIVAL_RANGE = 500.0f;
+    float const GOTO_POINT_DISTANCE = 100000.0f;
+    // The distance ahead of the point the face maneuver turns to without a target.
+    float const FACE_POINT_DISTANCE = 10000.0f;
+    // The largest button count a frame mesh exists for.
+    int const MAX_FRAME_BUTTON_COUNT = 9;
+    // The distance between two maneuver buttons.
+    float const MANEUVER_BUTTON_SPACING = 0.04f;
+
     CHUD_Maneuvers* s_HUDManeuvers = nullptr;
 
     unsigned const MANEUVER_VOICE_CANCELLED = CreateID("cancelled");
@@ -75,7 +103,7 @@ namespace
     // The frame mesh indexed by the button count (clamped to 9). Index 0 is never loaded:
     // UpdateButtons() counts every one of the four buttons, and the constructor leaves
     // m_FrameButtonCount at 0, which the equality test skips.
-    char const* const FRAME_MESHES[10] = {
+    char const* const FRAME_MESHES[MAX_FRAME_BUTTON_COUNT + 1] = {
         nullptr,
         "Interface\\HUD\\HUD_maneuverbox2.cmp",
         "Interface\\HUD\\HUD_maneuverbox3.cmp",
@@ -291,7 +319,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     Field_0x3b0 = 0.0f;
     m_FrameButtonCount = 0;                      // Create left 9 here
     m_ThrottleRate = 0.0f;
-    m_TrailDistance = 100.0f;
+    m_TrailDistance = DEFAULT_TRAIL_DISTANCE;
     m_TabMeshReset = 1;
 }
 
@@ -311,7 +339,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     m_Frame = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                   "ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox9.cmp",
                                   &framePos, nullptr, &zero, &zero);
-    m_FrameButtonCount = 9;
+    m_FrameButtonCount = MAX_FRAME_BUTTON_COUNT;
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
     // The first four elements (the constructor fills the vector to four).
@@ -401,22 +429,22 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         // Trail closer; the unrounded difference is compared.
         if (current == BEHAVIOR_TRAIL)
         {
-            double const closer = (double)m_TrailDistance - 20.0;
+            double const closer = (double)m_TrailDistance - TRAIL_DISTANCE_STEP;
             m_TrailDistance = (float)closer;
-            if (closer < 20.0)
-                m_TrailDistance = 20.0f;
+            if (closer < MIN_TRAIL_DISTANCE)
+                m_TrailDistance = MIN_TRAIL_DISTANCE;
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, m_TrailDistance);
         }
         return true;
 
     case USER_MANEUVER_TRAIL_FARTHER:
-        // Trail farther; clamped only when above 2000.
+        // Trail farther; clamped only when above MAX_TRAIL_DISTANCE.
         if (current == BEHAVIOR_TRAIL)
         {
-            double const farther = 20.0 + (double)m_TrailDistance;
+            double const farther = TRAIL_DISTANCE_STEP + (double)m_TrailDistance;
             m_TrailDistance = (float)farther;
-            if (farther > 2000.0)
-                m_TrailDistance = 2000.0f;
+            if (farther > MAX_TRAIL_DISTANCE)
+                m_TrailDistance = MAX_TRAIL_DISTANCE;
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, m_TrailDistance);
         }
         return true;
@@ -536,7 +564,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         if (wheel < 0)
         {
             double const lower = (double)GetLastPlayerThrottle() -
-                                 (double)0.2f;
+                                 (double)THROTTLE_WHEEL_STEP;
             float throttle = (float)lower;
             if (lower < 0.0)
                 throttle = 0.0f;
@@ -545,7 +573,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         else if (wheel > 0)
         {
             double const higher = (double)GetLastPlayerThrottle() +
-                                  (double)0.2f;
+                                  (double)THROTTLE_WHEEL_STEP;
             float throttle = (float)higher;
             if (higher > 1.0)
                 throttle = 1.0f;
@@ -795,9 +823,9 @@ void CHUD_Maneuvers::UpdateButtons()
 
     // The visible buttons laid out left to right, 0.04 apart, centred (an even count starts
     // half a step to the right).
-    float const start = (shown & 1) != 0 ? 0.0f : 0.02f;
+    float const start = (shown & 1) != 0 ? 0.0f : MANEUVER_BUTTON_SPACING / 2.0f;
     float x = (float)((double)start -
-                                 (double)(shown / 2) * (double)0.04f);
+                                 (double)(shown / 2) * (double)MANEUVER_BUTTON_SPACING);
     for (int i = 0; i < maneuverCount; ++i)
     {
         // m_Buttons[] is walked as far as the vector's size (the constructor keeps at most
@@ -807,7 +835,7 @@ void CHUD_Maneuvers::UpdateButtons()
             continue;
         Vector const pos = {x, 0.1777f, 0.5f};
         button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
-        x = x + 0.04f;
+        x = x + MANEUVER_BUTTON_SPACING;
     }
 
     UpdateTabAndCruise(current);
@@ -928,7 +956,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         else
         {
             Vector point;
-            PointAlongShipZ(ship, -10000.0f, &point);
+            PointAlongShipZ(ship, -FACE_POINT_DISTANCE, &point);
             op.Mode = FACE_KIND_POINT;
             op.TargetID = 0;
             op.KillEngine = 1;
@@ -956,30 +984,30 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
             target->GetType(type);
             float factor = 1.0f;
             if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-                factor = 5.0f;
+                factor = SMALL_SHIP_ARRIVAL_RADII;
             else if ((type & (OBJ_GUNBOAT | OBJ_TRANSPORT)) != 0)
-                factor = 2.0f;
+                factor = MEDIUM_SHIP_ARRIVAL_RADII;
             else if ((type & (OBJ_CRUISER | OBJ_CAPITAL | OBJ_MINING)) != 0)
                 factor = 1.0f;
             else if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
-                factor = 0.5f;
+                factor = PLANET_ARRIVAL_RADII;
             else if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
                 factor = 1.0f;
             double const range = (double)factor * (double)radius;
             op.ArrivalRange = (float)range;
-            if (range < 100.0)
-                op.ArrivalRange = 100.0f;
+            if (range < MIN_TARGET_ARRIVAL_RANGE)
+                op.ArrivalRange = MIN_TARGET_ARRIVAL_RANGE;
             if (type == OBJ_WAYPOINT)
-                op.ArrivalRange = 100.0f;
+                op.ArrivalRange = WAYPOINT_ARRIVAL_RANGE;
             else if (type == OBJ_TRADELANE_RING)
-                op.ArrivalRange = 750.0f;
+                op.ArrivalRange = TRADE_LANE_ARRIVAL_RANGE;
         }
         else
         {
             op.GotoKind = GOTO_KIND_POINT;
-            op.ArrivalRange = 500.0f;
+            op.ArrivalRange = POINT_ARRIVAL_RANGE;
             Vector point;
-            PointAlongShipZ(ship, -100000.0f, &point);
+            PointAlongShipZ(ship, -GOTO_POINT_DISTANCE, &point);
             op.Destination = point;
         }
         result = behavior->SetCurrentDirective(info, &op);
@@ -1097,7 +1125,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         RequestManeuver(maneuver->BehaviorID, false);
         if (maneuver->BehaviorID == BEHAVIOR_TRAIL)
         {
-            m_TrailDistance = 100.0f;
+            m_TrailDistance = DEFAULT_TRAIL_DISTANCE;
             Field_0x3b0 = 0.0f;
         }
         return;
@@ -1132,8 +1160,8 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     if (m_FrameButtonCount == count)
         return;
     m_FrameButtonCount = count;
-    if (count > 9)
-        m_FrameButtonCount = 9;
+    if (count > MAX_FRAME_BUTTON_COUNT)
+        m_FrameButtonCount = MAX_FRAME_BUTTON_COUNT;
     m_Frame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(FRAME_MESHES[m_FrameButtonCount]), 0);
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 

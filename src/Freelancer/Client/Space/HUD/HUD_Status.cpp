@@ -65,6 +65,19 @@
 #include <string.h>
 #include <wchar.h>
 
+// Constants local to this file.
+namespace
+{
+    // The least refire delay, in seconds, [StatusPanel] show_refire_delay shows.
+    float const MIN_SHOWN_REFIRE_DELAY = 1.0f;
+    // The weapon group digits: the active group's colour and the others'.
+    unsigned const ACTIVE_GROUP_DIGIT_COLOUR = 0xff75eaff;
+    unsigned const GROUP_DIGIT_COLOUR = 0xffc2b9af;
+    // TractorInAllLoot()'s values for loot without volume and for nanobots and shield
+    // batteries: above any price, the first above the second.
+    float const ZERO_VOLUME_LOOT_VALUE = 1.0e30f;
+    float const REPAIR_LOOT_VALUE = 1.0e20f;
+} // namespace
 
 // Variables local to this file.
 namespace
@@ -183,7 +196,7 @@ namespace
             return false;
 
         float const delay = launcher->LauncherArch()->RefireDelay;
-        if (delay < 1.0f)
+        if (delay < MIN_SHOWN_REFIRE_DELAY)
             return false;
 
         float remaining = delay - launcher->GetRefireElapsed();
@@ -806,7 +819,7 @@ void CHUD_Status::PostDraw()
         origin.HorizontalAlign = FONT_ALIGN_CENTER;
         origin.VerticalAlign = FONT_ALIGN_CENTER;
         // Packed RGBA, as in the NeuroNet palette.
-        FontAtlasSetDrawColor(group == m_ActiveWeaponGroup ? 0xff75eaff : 0xffc2b9af);
+        FontAtlasSetDrawColor(group == m_ActiveWeaponGroup ? ACTIVE_GROUP_DIGIT_COLOUR : GROUP_DIGIT_COLOUR);
         origin.DrawChildren(&m_GroupDigits[group], 0.0f, 0.0f);
     }
 }
@@ -1010,8 +1023,8 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
 
     if (s_ExplicitGroupAssignment)
     {
-        m_ActiveWeaponGroup = -1;
-        g_WeaponGroups.SetCurrent(-1);
+        m_ActiveWeaponGroup = NO_CURRENT_WEAPON_GROUP;
+        g_WeaponGroups.SetCurrent(NO_CURRENT_WEAPON_GROUP);
     }
     else
     {
@@ -1219,8 +1232,8 @@ void CHUD_Status::Update()
         if (m_PendingWeaponGroupInit != 0 && WatchedObject(m_ViewObject) != nullptr)
         {
             m_PendingWeaponGroupInit = 0;
-            bool const hasFirstGroup = g_WeaponGroups.FindGroupIndex(0) != -1;
-            m_ActiveWeaponGroup = hasFirstGroup || !s_ExplicitGroupAssignment ? 0 : -1;
+            bool const hasFirstGroup = g_WeaponGroups.FindGroupIndex(0) != NO_WEAPON_GROUP_INDEX;
+            m_ActiveWeaponGroup = hasFirstGroup || !s_ExplicitGroupAssignment ? 0 : NO_CURRENT_WEAPON_GROUP;
             g_WeaponGroups.SetCurrent(m_ActiveWeaponGroup);
             if (hasFirstGroup)
                 g_WeaponGroups.Activate(0);
@@ -1430,7 +1443,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     KeyBindingLookup binding;
     if (KeyMapFindActiveBinding(command, &binding))
     {
-        KeyMapFormatBindingName(&binding, keyName, 0x100);
+        KeyMapFormatBindingName(&binding, keyName, _countof(keyName));
     }
     swprintf(STATUS_SCRATCH_LINE, NN_TEXT_SCRATCH_CAPACITY, STATUS_SCRATCH_FORMAT, keyName);
     m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(STATUS_SCRATCH_LINE), 0);
@@ -1452,7 +1465,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
             repairCount = s_NanobotCountMax;
         }
     }
-    swprintf(text, 0x20, L"%d", repairCount);
+    swprintf(text, _countof(text), L"%d", repairCount);
     m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
 
     EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
@@ -1465,7 +1478,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
             batteryCount = s_BatteryCountMax;
         }
     }
-    swprintf(text, 0x20, L"%d", batteryCount);
+    swprintf(text, _countof(text), L"%d", batteryCount);
     m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
 }
 
@@ -1830,11 +1843,11 @@ void CHUD_Status::TractorInAllLoot()
             unsigned const contentsID = contents->GetID();
             if (contents->Volume == 0.0f)                         // NaN is not equal
             {
-                value = 1.0e30f;
+                value = ZERO_VOLUME_LOOT_VALUE;
             }
             else if (contentsID == nanobotArchID || contentsID == batteryArchID)
             {
-                value = 1.0e20f;
+                value = REPAIR_LOOT_VALUE;
             }
             else
             {

@@ -18,6 +18,10 @@ struct IObjRW;
 
 // Six slots have select, assign and fire commands. The save uses zero-based ids.
 int const WEAPON_GROUP_COUNT = 6;
+// FindGroupIndex() for an id without a group.
+int const NO_WEAPON_GROUP_INDEX = -1;
+// The current group while weapons are chosen one by one, outside any group.
+int const NO_CURRENT_WEAPON_GROUP = -1;
 
 // One group.
 struct WeaponGroup
@@ -37,7 +41,7 @@ public:
     // Watch newShip's CWatchable (null stays null).
     void SetShip(IObjRW* newShip);
 
-    // The index in m_Groups of the group with this id, -1 if none.
+    // The index in m_Groups of the group with this id, NO_WEAPON_GROUP_INDEX if none.
     int FindGroupIndex(int id) const;
 
     // One bit per group containing this hardpoint, for the HUD.
@@ -80,7 +84,7 @@ private:
     BaseWatcher m_Ship;                  // the ship whose launchers are grouped
     std::vector<WeaponGroup*> m_Groups;
     std::string m_Text;                  // the last text sent
-    int m_Current;                       // -1 during a temporary selection
+    int m_Current;                       // NO_CURRENT_WEAPON_GROUP during a temporary selection
 
     // The watched ship's CObject: watched, IObjRW, IObjInspectImpl's CBase,
     // CBase::Cobject() -- a null anywhere gives null.

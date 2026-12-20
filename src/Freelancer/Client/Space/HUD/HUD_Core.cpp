@@ -73,6 +73,22 @@ namespace
 {
     // HUDSampleShieldHitPoints() is its only reader.
     unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
+
+    // The chips of one gauge.
+    int const GAUGE_CHIP_COUNT = 16;
+    // The gauges' rows, in lines of a 768-line display.
+    float const POWER_GAUGE_DESIGN_Y = 735.0f;
+    float const SHIELD_GAUGE_DESIGN_Y = 745.0f;
+    float const HULL_GAUGE_DESIGN_Y = 755.0f;
+    // A forward speed above MIN_ROUNDED_SPEED and below 1 is shown as 1; a reverse speed below
+    // -MIN_ROUNDED_REVERSE_SPEED and above -1 as -1.
+    float const MIN_ROUNDED_SPEED = 1.0e-5f;
+    double const MIN_ROUNDED_REVERSE_SPEED = 1.0e-5;
+    // Thrust percentages below this are shown red.
+    int const LOW_THRUST_PERCENT = 25;
+    // m_LastVelocity / m_LastThrust before the first reading is shown.
+    int const NO_SHOWN_SPEED = -999;
+    int const NO_SHOWN_THRUST = -1;
 } // namespace
 
 // Sum shield capacity and remaining hit points above the offline threshold.
@@ -217,8 +233,8 @@ CHUD_Core::CHUD_Core(INIReader& /*reader*/)
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
     ClassName = "HUD_Core";
-    m_LastVelocity = -999;
-    m_LastThrust = -1;
+    m_LastVelocity = NO_SHOWN_SPEED;
+    m_LastThrust = NO_SHOWN_THRUST;
 }
 
 // Retail: 0x004d4f20
@@ -333,7 +349,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
     // Decomp-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
     // full surface below (the original takes the segment width from the surface width itself).
     int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * s_ChipStep);
-    int const spanInt = segmentWidth << 4;
+    int const spanInt = segmentWidth << 4;  // GAUGE_CHIP_COUNT steps
     double const segmentWidthD = (double)segmentWidth;
     float const firstChip = (float)(segmentWidthD * s_ChipFill);
     float const span = (float)spanInt;
@@ -393,7 +409,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
             right = fillEnd;
         }
         ++chip;
-    } while (chip < 16);
+    } while (chip < GAUGE_CHIP_COUNT);
 
     // ZFUNC saved, forced to D3DCMP_ALWAYS around the flush and put back, whatever
     // GetRenderState() returned. The saved value starts at 0 for a failed call.
@@ -460,7 +476,7 @@ void CHUD_Core::Draw()
         powerRatio = (float)((double)ship->GetPower() /
                                         (double)ship->GetMaxPower());
     }
-    DrawBars(735.0f, s_PowerBarColour, powerRatio);
+    DrawBars(POWER_GAUGE_DESIGN_Y, s_PowerBarColour, powerRatio);
 
     // Shield, through the IObjInspectImpl's CBase object.
     CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
@@ -482,7 +498,7 @@ void CHUD_Core::Draw()
             shieldRatio = 1.0f;
         }
     }
-    DrawBars(745.0f, s_ShieldBarColour, shieldRatio);
+    DrawBars(SHIELD_GAUGE_DESIGN_Y, s_ShieldBarColour, shieldRatio);
 
     // Hull.
     if (base == nullptr)
@@ -499,7 +515,7 @@ void CHUD_Core::Draw()
         return;
     }
     float const hull = static_cast<CSimple*>(hullObject)->GetRelativeHealth();
-    DrawBars(755.0f, s_HullBarColour, hull);
+    DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, hull);
 
     // Speed along the ship's forward axis (orientation column 2), the tradelane speed in a
     // lane, capped at s_CruiseSpeedTextCap in cruise, then pushed away from 0 to +-1.
@@ -527,12 +543,12 @@ void CHUD_Core::Draw()
     }
 
     bool rounded = false;
-    if (!cruiseSpeedCapped && speed > 1.0e-5f && speed < 1.0f)
+    if (!cruiseSpeedCapped && speed > MIN_ROUNDED_SPEED && speed < 1.0f)
     {
         speed = 1.0f;
         rounded = true;
     }
-    if (!rounded && (double)speed < -1.0e-5 && speed > -1.0f)
+    if (!rounded && (double)speed < -MIN_ROUNDED_REVERSE_SPEED && speed > -1.0f)
     {
         speed = -1.0f;
     }
@@ -564,7 +580,7 @@ void CHUD_Core::Draw()
     if (m_LastThrust != thrust)
     {
         m_LastThrust = thrust;
-        if (thrust < 25)
+        if (thrust < LOW_THRUST_PERCENT)
         {
             m_ThrustText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
         }

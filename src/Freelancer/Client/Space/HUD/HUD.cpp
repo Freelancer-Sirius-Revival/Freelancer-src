@@ -40,6 +40,15 @@
 // Helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+    // CHUD_Steer::Render(): the steering range in pixels is range x surface width x this.
+    double const STEER_RANGE_PIXELS_PER_WIDTH = 0.0012499999720603228;
+    // CHUD_Steer::Render()'s arrow row: interface units between the centre and an arrow per
+    // steering range of distance, the arrows' depth, and the size of an arrow at the centre.
+    double const ARROW_OFFSET_PER_RANGE = 0.26499998569488525;
+    float const ARROW_DEPTH = -1.0f;
+    double const ARROW_BASE_SIZE = 0.10000000149011612;
+
     CHUDItemFactory* s_HUDFactoryHead = nullptr;
     CHUDItemFactory* s_HUDFactoryTail = nullptr;
 
@@ -659,7 +668,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     // Decomp-only Hor+: the steering circle is interface, scaled by height like the rest of it
     // (the original uses the surface width).
     float const rangePixels = (float)(
-        (double)m_Range * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
+        (double)m_Range * WidescreenEquivalentSurfaceWidth() * STEER_RANGE_PIXELS_PER_WIDTH);
     int const cursorYi = (int)cursorYf;
     float const cursor[3] = {(float)cursorX, (float)cursorYi, 0.0f};
     Vector const offset = {cursor[0] - halfW, cursor[1] - halfH, 0.0f};
@@ -711,7 +720,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
         {
             Vector local;
             local.x = 0.0f;
-            local.y = (float)((double)t * 0.26499998569488525);
+            local.y = (float)((double)t * ARROW_OFFSET_PER_RANGE);
             local.z = 0.0f;
             Vector placed;
             MathEngineCached(s_HUDSteerMath)->TransformMatrix(placed, rotation, local);
@@ -720,11 +729,11 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
             xform.rotation = rotation;
             xform.translation.x = placed.x;
             xform.translation.y = placed.y;
-            xform.translation.z = -1.0f;
+            xform.translation.z = ARROW_DEPTH;
             if (s_HUDSteerMath == nullptr)
                 s_HUDSteerMath = Acquire3DMathEngine();
             float const scale = (float)((double)t * (double)s_ArrowSizePerLength +
-                                                   0.10000000149011612);
+                                                   ARROW_BASE_SIZE);
             s_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
 
             DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);

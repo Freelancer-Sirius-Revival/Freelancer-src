@@ -17,6 +17,7 @@
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Interface/Win3D.h"
+#include "Math/Math3D.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -64,7 +65,7 @@ namespace
 
     float const FLASH_AHEAD = 0.35f;    // FlashTowards()' straight-ahead bonus
     float const FLASH_MAX = 1.0f;
-    double const QUADRANT_TURN = 0.39269909262657166; // pi/8
+    double const QUADRANT_TURN = PI_FLOAT / 8.0f;
     double const INV255 = 0.00392156862745098;
     double const BYTE_SCALE = 255.0;
 

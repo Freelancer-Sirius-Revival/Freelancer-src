@@ -37,7 +37,9 @@ namespace
     {
         char number[16];
         int const numberLength = sprintf(number, "%d", id);
-        return 5 + (size_t)numberLength + 2 + nameLength + 1 + 1 <= WEAPON_GROUP_LINE_SIZE;
+        // The format's own characters and the terminator.
+        size_t const fixedChars = sizeof("wg = , \n");
+        return fixedChars + (size_t)numberLength + nameLength <= WEAPON_GROUP_LINE_SIZE;
     }
 } // namespace
 
@@ -103,7 +105,7 @@ int WeaponGroups::FindGroupIndex(int id) const
             return index;
         }
     }
-    return -1;
+    return NO_WEAPON_GROUP_INDEX;
 }
 
 // Use the same case-insensitive hardpoint names as Activate. A save can list groups
@@ -182,7 +184,7 @@ void WeaponGroups::StoreActive(int id)
 int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
 {
     int const index = FindGroupIndex(id);
-    if (index == -1)
+    if (index == NO_WEAPON_GROUP_INDEX)
     {
         return 0;
     }
@@ -241,7 +243,7 @@ void WeaponGroups::Activate(int id)
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
     EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
 
-    if (index == -1)
+    if (index == NO_WEAPON_GROUP_INDEX)
     {
         // No such group -- toggle every active launcher off. The hardpoint is fetched and not
         // used.
@@ -336,7 +338,7 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
 {
     DeleteGroups();
 
-    // Lines "<digits> , <name>" -- every compare is unsigned; a control character (< 0x20)
+    // Lines "<digits> , <name>" -- every compare is unsigned; a control character (below ' ')
     // where a digit or a comma is expected ends the parse, and one inside a name ends that name
     // (the control run after it is skipped).
     unsigned char const* cursor = reinterpret_cast<unsigned char const*>(data);
@@ -351,7 +353,7 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
             {
                 break;
             }
-            if (charValue < 0x20)
+            if (charValue < ' ')
             {
                 return;
             }
@@ -386,7 +388,7 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
                     atComma = true;
                     break;
                 }
-                if (charValue < 0x20)
+                if (charValue < ' ')
                 {
                     return;
                 }
@@ -414,16 +416,16 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
         while (left > 0)
         {
             unsigned char const charValue = *cursor;
-            if (charValue < 0x20)
+            if (charValue < ' ')
             {
-                // The first loop stops at once here (the character is <= 0x20); the second skips
-                // while below 0x20.
-                while (left > 0 && *cursor > 0x20)
+                // The first loop stops at once here (the character is below ' '); the second
+                // skips while below ' '.
+                while (left > 0 && *cursor > ' ')
                 {
                     ++cursor;
                     --left;
                 }
-                while (left > 0 && *cursor < 0x20)
+                while (left > 0 && *cursor < ' ')
                 {
                     ++cursor;
                     --left;
@@ -489,7 +491,7 @@ void WeaponGroups::Clear()
 void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
 {
     int const index = FindGroupIndex(id);
-    if (index == -1)
+    if (index == NO_WEAPON_GROUP_INDEX)
     {
         return;
     }
@@ -516,7 +518,7 @@ void WeaponGroups::RemoveHardpoint(char const* hardpoint)
     for (int groupID = 0; groupID < count; ++groupID)
     {
         int const index = FindGroupIndex(groupID);
-        if (index == -1)
+        if (index == NO_WEAPON_GROUP_INDEX)
         {
             continue;
         }

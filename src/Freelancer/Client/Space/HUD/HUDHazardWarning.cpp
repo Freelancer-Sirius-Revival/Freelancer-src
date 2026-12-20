@@ -30,6 +30,13 @@
 // Helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+    // The distance within which a scanned jump hole is announced.
+    double const JUMP_HOLE_WARNING_RANGE = 2000.0;
+    // The time between two zone samples, and the radius of the sampled sphere about the ship.
+    float const HAZARD_SAMPLE_SECONDS = 2.0f;
+    float const HAZARD_SAMPLE_RADIUS = 25.0f;
+
     // The voice-line ids of the hazard announcements.
     unsigned const VOICE_ANOMALY_DETECTED = CreateID("anomaly_detected");
 
@@ -52,7 +59,7 @@ namespace
     constexpr unsigned ZONE_PROP_MINES = 0x1000;
     constexpr unsigned ZONE_PROP_VOLATILE_GASES = 0x4000;
 
-    HUDHazardWarning s_HUDHazardWarning = {0, 0, 2.0f};
+    HUDHazardWarning s_HUDHazardWarning = {0, 0, HAZARD_SAMPLE_SECONDS};
 
     bool s_HUDRadiationZoneWarning = false;
 } // namespace
@@ -74,14 +81,14 @@ void HUDHazardWarning::Update(float deltaSeconds)
     {
         AnomalyID = 0;
         ZoneFlags = 0;
-        Timer = 2.0f;
+        Timer = HAZARD_SAMPLE_SECONDS;
         s_HUDRadiationZoneWarning = false;
         return;
     }
 
     Vector const& shipPos = player->GetPosition();
 
-    // Announce a jump hole within 2000 m when its scanned ID changes.
+    // Announce a jump hole within JUMP_HOLE_WARNING_RANGE when its scanned ID changes.
     bool anomalyInRange = false;
     CShip* const shipForScan = HUDShipOfObjRw(player);
     // A player object that is no ship ends the update with the hazard state unchanged.
@@ -110,7 +117,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
             float const dz = pos.z - shipPos.z;
             double const lengthSq = (double)dz * dz + (double)dy * dy +
                                     (double)dx * dx;
-            if (!(lengthSq < 4000000.0))
+            if (!(lengthSq < JUMP_HOLE_WARNING_RANGE * JUMP_HOLE_WARNING_RANGE))
                 continue;
             anomalyInRange = true;
             unsigned const id = candidate->GetID();
@@ -129,19 +136,20 @@ void HUDHazardWarning::Update(float deltaSeconds)
     if (ship->IsUsingTradelane())
         return;
 
-    // The zone sample runs every 2 seconds. The rounded sum is stored, the unrounded one
-    // compared; only an ordered >= 2.0 goes on.
+    // The zone sample runs every HAZARD_SAMPLE_SECONDS. The rounded sum is stored, the
+    // unrounded one compared; only an ordered >= goes on.
     double const elapsed = (double)deltaSeconds + (double)Timer;
     Timer = (float)elapsed;
-    if (!(elapsed >= 2.0))
+    if (!(elapsed >= HAZARD_SAMPLE_SECONDS))
         return;
 
-    // The zone mask of a 25 m sphere about the ship, from the client ObjDB's zone database.
+    // The zone mask of a HAZARD_SAMPLE_RADIUS sphere about the ship, from the client ObjDB's
+    // zone database.
     Universe::ISystem const* const zones =
         static_cast<Universe::ISystem const*>(GetClientObjDB()->GetZoneDB());
     Geometry::Sphere query;
     query.center = shipPos;
-    query.radius = 25.0f;
+    query.radius = HAZARD_SAMPLE_RADIUS;
     unsigned const newFlags = zones->GetSphereProperties(&query);
 
     if (newFlags != ZoneFlags)

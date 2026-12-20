@@ -68,7 +68,10 @@ struct CommMessage
     void CopyFrom(CommMessage const* from);
 };
 
-// A fixed 16-record queue.
+// The records of a CommInbox.
+unsigned const COMM_INBOX_CAPACITY = 16;
+
+// A fixed COMM_INBOX_CAPACITY-record queue.
 struct CommInbox
 {
     // Every record default-constructed, Count = 0.
@@ -81,7 +84,7 @@ struct CommInbox
     bool Pop(CommMessage* out);
 
     unsigned Count;
-    CommMessage Records[16];
+    CommMessage Records[COMM_INBOX_CAPACITY];
 };
 
 // The player's inbox; everyone else's.

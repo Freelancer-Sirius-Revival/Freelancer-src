@@ -73,6 +73,15 @@ double g_PlayerNameDrop = 0.004;
 // Helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+    // m_LastPanelMode before the first Render() and after the panel left the list modes;
+    // s_ContactListLastScroll before the first layout.
+    int const NO_PANEL_MODE = -1;
+    int const NOT_LAID_OUT = -1;
+    // The characters of a row's name buffer.
+    int const ROW_NAME_CHARS = 0x100;
+    int const METRES_PER_KILOMETRE = 1000;
+
     // The keys of [ContactList] (and the HUD keys this file defines).
     float s_RebuildSeconds = 1.5f;
     float s_SolarQueryRadius = 14000.0f;
@@ -167,7 +176,7 @@ namespace
     // The 3DMathEngine the layout pass's cursor ray uses, acquired on first use.
     CI3DMathEngine* s_ContactListMath = nullptr;
     // The scroll position the rows were last laid out for. Only Draw() uses it.
-    int s_ContactListLastScroll = -1;
+    int s_ContactListLastScroll = NOT_LAID_OUT;
 
     // The icon mesh of each row kind (the two waypoint kinds share one mesh).
     char const* const CONTACT_ICON_PATHS[CONTACT_LIST_ICON_COUNT] = {
@@ -199,7 +208,8 @@ namespace
     };
 
     float const UNLIMITED_RANGE = 1.0e30f;
-    float const NEAR_RANGE_SQ = 196000000.0f;        // 14000^2
+    float const NEAR_RANGE = 14000.0f;
+    float const NEAR_RANGE_SQ = NEAR_RANGE * NEAR_RANGE;
     float const NAME_REFRESH_SECONDS = 30.0f;
     float const LABEL_WIDTH_SCALE = 125.0f;
     float const LABEL_WIDTH_FACTOR = 0.00125f;
@@ -582,7 +592,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
     m_RebuildTimer = s_RebuildSeconds;
     m_FilterMode = s_InitialFilter;
     m_Dirty = 0;
-    m_LastPanelMode = -1;
+    m_LastPanelMode = NO_PANEL_MODE;
     m_Scanner = nullptr;
 
     // The player ship's scanner. A player that is not a ship gives a null ship, which faults
@@ -722,7 +732,7 @@ void CHUD_ContactList::Render(CSpaceCamera* /*camera*/, float /*deltaSeconds*/)
     int const mode = g_HUDTargetPanel->GetMode(false);
     if (mode != TARGET_PANEL_CONTACT_LIST && mode != TARGET_PANEL_FORMATION)
     {
-        m_LastPanelMode = -1;
+        m_LastPanelMode = NO_PANEL_MODE;
         HideAndDeactivate();
         return;
     }
@@ -1002,7 +1012,7 @@ int CHUD_ContactList::ClassifyContact(CSimple const* object)
 {
     if (object == nullptr)
     {
-        return -1;
+        return CONTACT_NONE;
     }
     unsigned const typeBits = object->GetType();
     if (IsObjectClass(object, CObject::CLASS_SHIP))
@@ -1050,7 +1060,7 @@ int CHUD_ContactList::ClassifyContact(CSimple const* object)
     {
         return CONTACT_LOOTABLE_DEPOT;
     }
-    return (typeBits & OBJ_LOOT) != 0 ? CONTACT_LOOT : -1;
+    return (typeBits & OBJ_LOOT) != 0 ? CONTACT_LOOT : CONTACT_NONE;
 }
 
 // Retail: 0x004d0250
@@ -2002,7 +2012,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
         path = CONTACT_CHAT_ICON_PATH;
     }
     char meshPath[0x100];
-    m_Icons[row]->SetProperty(WIN_PROP_GET_MESH_PATH, reinterpret_cast<uintptr_t>(meshPath), 0x100);
+    m_Icons[row]->SetProperty(WIN_PROP_GET_MESH_PATH, reinterpret_cast<uintptr_t>(meshPath), sizeof(meshPath));
     if (strcmp(meshPath, path) != 0)
     {
         m_Icons[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(path), 0);
@@ -2083,7 +2093,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     SetRowRange(row, entry);
 
     // The name.
-    wchar_t name[0x100];
+    wchar_t name[ROW_NAME_CHARS];
     name[0] = 0;
     if (!SetRowName(row, entry, obj, player, refreshNames, name))
     {
@@ -2125,7 +2135,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         path = CONTACT_CHAT_ICON_PATH;
     }
     char meshPath[0x100];
-    m_Icons[row]->SetProperty(WIN_PROP_GET_MESH_PATH, reinterpret_cast<uintptr_t>(meshPath), 0x100);
+    m_Icons[row]->SetProperty(WIN_PROP_GET_MESH_PATH, reinterpret_cast<uintptr_t>(meshPath), sizeof(meshPath));
     if (strcmp(meshPath, path) != 0)
     {
         m_Icons[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(path), 0);
@@ -2183,12 +2193,13 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     }
     else if (metres < s_RangeDecimalLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%d.%dK", metres / 1000, (metres % 1000) / 100);
+        _snprintf(rangeText, sizeof(rangeText), "%d.%dK", metres / METRES_PER_KILOMETRE,
+                  (metres % METRES_PER_KILOMETRE) / (METRES_PER_KILOMETRE / 10));
         rangeControl->SetNumberText(rangeText);
     }
     else if (metres < s_RangeFarLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%dK", metres / 1000);
+        _snprintf(rangeText, sizeof(rangeText), "%dK", metres / METRES_PER_KILOMETRE);
         rangeControl->SetNumberText(rangeText);
     }
     else
@@ -2202,7 +2213,7 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW* player, bool refreshNames,
                                   wchar_t* name)
 {
-    // name (0x100 characters, empty on entry) and the row's label. False when the row is not
+    // name (ROW_NAME_CHARS characters, empty on entry) and the row's label. False when the row is not
     // shown (a nameless NPC ship or a ship-like nomad).
     CClientGameobj* const gameobj = static_cast<CClientGameobj*>(obj);
     // The name.
@@ -2219,17 +2230,17 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
             {
                 PlayerWaypointRecord* const record = GetPlayerWaypoint(entry.Index);
                 wchar_t format[0x40];
-                GetIDsStringWWithRawFallback(IDS_CONTACT_PLAYER_WAYPOINT_N, format, 0x40);
-                swprintf(name, 0x100, format, record->AutoID);
+                GetIDsStringWWithRawFallback(IDS_CONTACT_PLAYER_WAYPOINT_N, format, _countof(format));
+                swprintf(name, ROW_NAME_CHARS, format, record->AutoID);
             }
             else
             {
-                GetIDsStringWWithRawFallback(IDS_WAYPOINT, name, 0xff);
+                GetIDsStringWWithRawFallback(IDS_WAYPOINT, name, ROW_NAME_CHARS - 1);
             }
         }
         else if (entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
         {
-            GetIDsStringWWithRawFallback(IDS_MISSION_WAYPOINT, name, 0xff);
+            GetIDsStringWWithRawFallback(IDS_MISSION_WAYPOINT, name, ROW_NAME_CHARS - 1);
         }
         else
         {
@@ -2272,12 +2283,12 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                     if (IsShortNameShown(shortName))
                     {
                         wchar_t faction[0x80];
-                        IDsInto(shortName, faction, 0x80);
+                        IDsInto(shortName, faction, _countof(faction));
                         wcscat(name, faction);
                         wcscat(name, L" - ");
                     }
                     wchar_t pilot[0xff];
-                    nameB.Sprintf(pilot, 0xff);
+                    nameB.Sprintf(pilot, _countof(pilot));
                     wcscat(name, pilot);
                     named = 1;
                 }
@@ -2286,7 +2297,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                     if (IsShortNameShown(shortName))
                     {
                         wchar_t faction[0x80];
-                        IDsInto(shortName, faction, 0x80);
+                        IDsInto(shortName, faction, _countof(faction));
                         wcscat(name, faction);
                         if (wcslen(name) == 1 && name[0] == L' ')
                         {
@@ -2304,7 +2315,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                             wcscat(name, L" - ");
                         }
                         wchar_t typeName[0x80];
-                        IDsInto(GetObjectIDsName(simple), typeName, 0x80);
+                        IDsInto(GetObjectIDsName(simple), typeName, _countof(typeName));
                         wcscat(name, typeName);
                     }
                 }
@@ -2322,7 +2333,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                         if (IsShortNameShown(shortName))
                         {
                             wchar_t faction[0x80];
-                            IDsInto(shortName, faction, 0x80);
+                            IDsInto(shortName, faction, _countof(faction));
                             wcscat(name, faction);
                             if (wcslen(name) == 1 && name[0] == L' ')
                             {
@@ -2385,7 +2396,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                 {
                     // An unvisited solar shows its type only.
                     wchar_t typeName[0x80];
-                    IDsInto(HUDObjectTypeIDs(simple), typeName, 0x80);
+                    IDsInto(HUDObjectTypeIDs(simple), typeName, _countof(typeName));
                     wcscat(name, typeName);
                 }
                 else
@@ -2403,7 +2414,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                         else
                         {
                             wchar_t idsName[0x80];
-                            IDsInto(GetObjectIDsName(simple), idsName, 0x80);
+                            IDsInto(GetObjectIDsName(simple), idsName, _countof(idsName));
                             wcscat(name, idsName);
                         }
                         if (caption.Text != nullptr)
@@ -2416,7 +2427,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                     else
                     {
                         wchar_t idsName[0x80];
-                        IDsInto(GetObjectIDsName(simple), idsName, 0x80);
+                        IDsInto(GetObjectIDsName(simple), idsName, _countof(idsName));
                         wcscat(name, idsName);
                     }
                     simpleLabel = true;

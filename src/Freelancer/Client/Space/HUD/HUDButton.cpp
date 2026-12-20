@@ -28,6 +28,12 @@
 // Helpers local to this file.
 namespace
 {
+    // Constants local to this file.
+    // CWinButton's spin speed in degrees per second while hovered (twice that back to rest),
+    // and how close to a full turn or to 0 the angle snaps to 0.
+    float const SPIN_DEGREES_PER_SECOND = 180.0f;
+    double const SPIN_REST_SNAP_DEGREES = 1.0;
+
     // IEngine::SetInstanceMatrix on the holder's instance, then the holder's update.
     void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, Transform const* transform)
     {
@@ -46,7 +52,7 @@ CWinButton::CWinButton()
     TransformSetIdentity(m_RestPose);
     m_Hover = 0;
     m_SpinAngle = 0.0f;
-    m_SpinSpeed = 180.0f;
+    m_SpinSpeed = SPIN_DEGREES_PER_SECOND;
 }
 
 // Retail: 0x0059f200
@@ -147,20 +153,21 @@ void CWinButton::Update()
         else
         {
             // Off the button the angle runs on at twice the speed to the nearer rest: past 180
-            // it continues to 359 and snaps to 0, otherwise it winds back below 1 and snaps.
+            // it continues to 360 - SPIN_REST_SNAP_DEGREES and snaps to 0, otherwise it winds back
+            // below SPIN_REST_SNAP_DEGREES and snaps.
             double const delta2 = delta + delta;
             if (m_SpinAngle > 180.0f)
             {
                 double const next = delta2 + m_SpinAngle;
                 m_SpinAngle = (float)next;
-                if (next > 359.0)
+                if (next > 360.0 - SPIN_REST_SNAP_DEGREES)
                     m_SpinAngle = 0.0f;
             }
             else
             {
                 double const next = m_SpinAngle - delta2;
                 m_SpinAngle = (float)next;
-                if (next < 1.0)
+                if (next < SPIN_REST_SNAP_DEGREES)
                     m_SpinAngle = 0.0f;
             }
         }

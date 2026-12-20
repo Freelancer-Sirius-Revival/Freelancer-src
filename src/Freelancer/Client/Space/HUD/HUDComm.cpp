@@ -102,11 +102,19 @@ namespace
 
     CHudfactory<CHUD_Receiver> s_HUDReceiverFactory("Receiver");
 
-    unsigned const COMM_INBOX_CAPACITY = 16;
-
     // The permutation array holds 128 numbers, the most a 0x100-wchar resource string holds, so
     // nothing can overrun it. The original's 16-int array is written without a bound.
     int const COMM_PERMUTATION_SLOTS = 0x80;
+
+    // MaxVoicePriority() without a voice line.
+    int const NO_VOICE_PRIORITY = -100;
+    // The static noise's random texture offset: the bits of rand() taken for u, and the shift
+    // and bits taken for v.
+    int const STATIC_U_MASK = 0xff;
+    int const STATIC_V_SHIFT = 4;
+    int const STATIC_V_MASK = 0xfc;
+    // The receiver light's radius, larger than any distance it lights.
+    float const RECEIVER_LIGHT_RADIUS = 1.0e9f;
 
     float const LINE_RETRY_SECONDS = 3.0f;
     float const ADVANCE_STEP = 0.2f;
@@ -471,7 +479,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     if (msg->PermutationIDs != 0)
     {
         wchar_t orderText[0x100];
-        if (GetIDsStringWWithRawFallback(msg->PermutationIDs, orderText, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(msg->PermutationIDs, orderText, _countof(orderText)) == 0)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error loading resource string %d\n", __FILE__, __LINE__, msg->PermutationIDs);
         }
@@ -1110,7 +1118,8 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     }
     m_CommText->ShowAndActivate();
     Vector const textPos = {-0.51f, 0.229f, -1.0f};
-    m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, 1.0f, 0, 1, 0, 1);
+    m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
+                     NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     FontString* const font = m_CommText->GetFontString();
     font->EnableMultiLine();
     m_CommText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_HUDChromeColorRGBA), 1);
@@ -1136,7 +1145,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
             unsigned const groupIDs = static_cast<CShip const*>(ObjectOfSimple(again))->GetGroupName();
             if (groupIDs != 0)
             {
-                if (GetIDsStringWWithRawFallback(groupIDs, idsText, 0x100) == 0)
+                if (GetIDsStringWWithRawFallback(groupIDs, idsText, _countof(idsText)) == 0)
                 {
                     idsText[0] = 0;
                 }
@@ -1154,7 +1163,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                 GetObjectIDsName(ObjectOfSimple(SimpleOfWatchable(GetSpeaker().Target())));
             if (nameIDsOfObject != 0)
             {
-                if (GetIDsStringWWithRawFallback(nameIDsOfObject, idsText, 0x100) == 0)
+                if (GetIDsStringWWithRawFallback(nameIDsOfObject, idsText, _countof(idsText)) == 0)
                 {
                     idsText[0] = 0;
                 }
@@ -1173,7 +1182,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
         {
             wcscat(g_NNTextScratchB, L"\n");
         }
-        if (GetIDsStringWWithRawFallback(m_NameIDs, idsText, 0x100) == 0)
+        if (GetIDsStringWWithRawFallback(m_NameIDs, idsText, _countof(idsText)) == 0)
         {
             idsText[0] = 0;
         }
@@ -1501,8 +1510,8 @@ void CommDrawStatic(int const* rect)
         return;
     }
     int const random = rand();
-    float const u = (float)((double)(random & 0xff) * s_StaticUvStep);
-    float const v = (float)((double)((random >> 4) & 0xfc) * s_StaticUvStep);
+    float const u = (float)((double)(random & STATIC_U_MASK) * s_StaticUvStep);
+    float const v = (float)((double)((random >> STATIC_V_SHIFT) & STATIC_V_MASK) * s_StaticUvStep);
     Win3DBegin(WIN3D_QUADS);
     Win3DTexCoord2f(u, v);
     Win3DVertex3f((float)rect[0], (float)rect[1], 0.0f);
@@ -1599,7 +1608,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     newLight->SetPosition(&lightPos);
     unsigned char const lightColour[3] = {0x80, 0x80, 0x80};
     newLight->SetColorBytes(lightColour);
-    newLight->SetRadius(1.0e9f);
+    newLight->SetRadius(RECEIVER_LIGHT_RADIUS);
     if (newLight->Enable())
     {
         m_Light = newLight;
@@ -1769,11 +1778,11 @@ void CHUD_Receiver::Draw()
 // Retail: 0x004cdf40
 int CHUD_Receiver::MaxVoicePriority(CommMessage const* msg)
 {
-    int best = -100;
+    int best = NO_VOICE_PRIORITY;
     CVoiceProfile* const profile = LookupClientVoice(msg->VoiceID);
     if (profile == nullptr)
     {
-        return -100;
+        return NO_VOICE_PRIORITY;
     }
     for (int index = 0; index < msg->TextCount; ++index)
     {
