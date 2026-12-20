@@ -243,7 +243,6 @@ namespace AlchemyImpl
             AsFXNode(node)->SetNextSibling(nullptr);
             AsFXNode(node)->SetPrevSibling(nullptr);
         }
-        m_Head = nullptr;
         m_Tail = nullptr;
     }
 

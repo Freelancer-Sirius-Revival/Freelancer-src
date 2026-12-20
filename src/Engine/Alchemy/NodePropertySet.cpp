@@ -100,18 +100,14 @@ namespace AlchemyImpl
 
     // ---- Property sets ----
 
-    // m_LifeSpan = 3.0f; a new CFXAnimatedTransform stored with AddRef and its creation
-    // reference released, then Reset; last, the name cleared and its CRC taken.
+    // m_LifeSpan = 3.0f; a new CFXAnimatedTransform keeps its creation reference, then
+    // Reset; last, the name cleared and its CRC taken.
     // Retail: 0x0623f7b0
     CFXNodePropertySet::CFXNodePropertySet() : m_Transform(nullptr), m_LifeSpan(3.0f), m_RefCount(1)
     {
         MemberCleanup<CFXNodePropertySet> constructionScope(this,
             &CFXNodePropertySet::CleanupFailedConstruction);
-        CFXAnimatedTransform* const created = new (std::nothrow) CFXAnimatedTransform();
-        m_Transform = created;
-        if (m_Transform != nullptr)
-            m_Transform->AddRef();
-        created->Release();
+        m_Transform = new (std::nothrow) CFXAnimatedTransform();
         m_Transform->Reset();
         m_Name.Assign(nullptr);
         constructionScope.Dismiss();
@@ -236,17 +232,14 @@ namespace AlchemyImpl
         m_DeathName.Assign("");
     }
 
-    // ParticleTransform: a new CFXAnimatedTransform stored with AddRef, the creation
-    // reference released; no Reset, unlike the base set's.
+    // ParticleTransform: a new CFXAnimatedTransform that keeps its creation reference; no
+    // Reset, unlike the base set's.
     // Retail: 0x06224710
     CFXMeshAppearancePropertySet::CFXMeshAppearancePropertySet()
         : MeshID(0), UseParticleTransform(0), ParticleTransform(nullptr)
     {
         MeshName.Assign("");
-        CFXAnimatedTransform* const created = new CFXAnimatedTransform();
-        ParticleTransform = created;
-        ParticleTransform->AddRef();
-        created->Release();
+        ParticleTransform = new CFXAnimatedTransform();
     }
 
     CFXMeshAppearancePropertySet::~CFXMeshAppearancePropertySet()

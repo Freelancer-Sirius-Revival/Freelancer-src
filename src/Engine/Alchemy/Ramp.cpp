@@ -833,16 +833,13 @@ namespace AlchemyImpl
     template <typename TraitsType>
     void CNestedSingleRamp<TraitsType>::ReleaseChildren()
     {
-        // Per key: release a non-null child and null the slot.
+        // Per key: release a non-null child. The callers free or discard the keys after.
         const int last = m_Keys.LastIndex();
         for (int index = 0; index <= last; ++index)
         {
             Child* child = m_Keys.At(index).Value;
             if (child != nullptr)
-            {
                 child->Release();
-                m_Keys.At(index).Value = nullptr;
-            }
         }
     }
 
@@ -909,10 +906,8 @@ namespace AlchemyImpl
             CreateKeyValue(&copy);
             TraitsType::CopyChild(static_cast<Child*>(copy), static_cast<Child*>(source));
             AddKey(time, copy);
-            if (copy != nullptr)
-                copy->Release();
-            if (source != nullptr)
-                source->Release();
+            copy->Release();
+            source->Release();
         }
         return GR_OK;
     }
@@ -937,10 +932,7 @@ namespace AlchemyImpl
     {
         Child* child = m_Keys.At(index).Value;
         if (child != nullptr)
-        {
             child->Release();
-            m_Keys.At(index).Value = nullptr;
-        }
         m_Keys.EraseAt(index);
         return GR_OK;
     }
@@ -1052,10 +1044,7 @@ namespace AlchemyImpl
             return GR_OK;
 
         if (slot != nullptr)
-        {
             slot->Release();
-            slot = nullptr;
-        }
         slot = typed;
         if (typed != nullptr)
             typed->AddRef();
@@ -1131,16 +1120,13 @@ namespace AlchemyImpl
 
     void CRampColorRamp::ReleaseChildren()
     {
-        // Per key: release a non-null child and null the slot.
+        // Per key: release a non-null child. The callers free or discard the keys after.
         const int last = m_Keys.LastIndex();
         for (int index = 0; index <= last; ++index)
         {
             IRampColor* child = m_Keys.At(index).Value;
             if (child != nullptr)
-            {
                 child->Release();
-                m_Keys.At(index).Value = nullptr;
-            }
         }
     }
 
@@ -1200,10 +1186,8 @@ namespace AlchemyImpl
             IRampColor* typedCopy = static_cast<IRampColor*>(copy);
             typedCopy->CopyFrom(source);
             AddKey(time, typedCopy);
-            if (copy != nullptr)
-                copy->Release();
-            if (source != nullptr)
-                source->Release();
+            copy->Release();
+            source->Release();
         }
         return GR_OK;
     }
@@ -1224,10 +1208,7 @@ namespace AlchemyImpl
     {
         IRampColor* child = m_Keys.At(index).Value;
         if (child != nullptr)
-        {
             child->Release();
-            m_Keys.At(index).Value = nullptr;
-        }
         m_Keys.EraseAt(index);
         return GR_OK;
     }
@@ -1448,10 +1429,7 @@ namespace AlchemyImpl
             return GR_OK;
 
         if (slot != nullptr)
-        {
             slot->Release();
-            slot = nullptr;
-        }
         slot = child;
         if (child != nullptr)
             child->AddRef();
@@ -2097,28 +2075,12 @@ namespace AlchemyImpl
         1.0f, 1.0f, 1.0f, // Scale X/Y/Z
     };
 
-    // Each channel gets a CAnimatedSingleRamp holding one default key, then Reset rebuilds
-    // them all again.
+    // Each channel gets an empty CAnimatedSingleRamp; Reset gives each its default key.
     // Retail: 0x062434c0
     CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(DEFAULT_PACKED_MODES), m_ChannelFlags(0)
     {
         for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
-            m_Children[index] = nullptr;
-        for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
-        {
-            if (m_Children[index] != nullptr)
-            {
-                m_Children[index]->Release();
-                m_Children[index] = nullptr;
-            }
-            const float weight = s_ChannelDefaults[index];
-            CAnimatedSingleRamp* ramp = new CAnimatedSingleRamp();
-            CFXAnimatedSingle* key = new CFXAnimatedSingle();
-            key->SetWeight(weight);
-            ramp->AddKey(0.0f, key);
-            m_Children[index] = ramp;
-            key->Release();
-        }
+            m_Children[index] = new CAnimatedSingleRamp();
         Reset();
     }
 
@@ -2222,20 +2184,17 @@ namespace AlchemyImpl
                 }
                 else
                 {
-                    if (entry != nullptr)
-                        entry->Release();
+                    entry->Release();
                     matchesDefault = false;
                     break;
                 }
                 if (!(value == s_ChannelDefaults[index]))
                 {
-                    if (entry != nullptr)
-                        entry->Release();
+                    entry->Release();
                     matchesDefault = false;
                     break;
                 }
-                if (entry != nullptr)
-                    entry->Release();
+                entry->Release();
                 ++keyIndex;
             }
             if (matchesDefault)

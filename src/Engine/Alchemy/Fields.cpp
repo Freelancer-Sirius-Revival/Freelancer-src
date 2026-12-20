@@ -271,10 +271,6 @@ namespace AlchemyImpl
         m_GravityStep.z = 0.0f;
     }
 
-    CFXGravityField::~CFXGravityField()
-    {
-    }
-
     // Retail: 0x06223340
     void CFXGravityField::CreatePropertySet()
     {
@@ -351,16 +347,11 @@ namespace AlchemyImpl
 
     CFXAirField::CFXAirField(const char* primaryIID, const char* factoryName)
         : CGenericFXObjectBase(primaryIID, factoryName), m_AirPropertySet(nullptr),
-          m_Approach(0.0f), m_Magnitude(0.0f),
-          m_Blend(0.0f)
+          m_Magnitude(0.0f), m_Blend(0.0f)
     {
         m_WindVelocity.x = 0.0f;
         m_WindVelocity.y = 0.0f;
         m_WindVelocity.z = 0.0f;
-    }
-
-    CFXAirField::~CFXAirField()
-    {
     }
 
     // Retail: 0x06214010
@@ -412,9 +403,9 @@ namespace AlchemyImpl
     {
         TickLifetime(dt);
         CFXAirFieldPropertySet* const set = AirProps();
-        m_Approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        m_Blend = dt * m_Approach * APPROACH_BLEND_RATE;
+        m_Blend = dt * approach * APPROACH_BLEND_RATE;
         if (m_Blend > 1.0f)
             m_Blend = 1.0f;
         return GR_OK;
@@ -444,16 +435,11 @@ namespace AlchemyImpl
 
     CFXRadialField::CFXRadialField(const char* primaryIID, const char* factoryName)
         : CGenericFXObjectBase(primaryIID, factoryName), m_RadialPropertySet(nullptr),
-          m_Magnitude(0.0f), m_Approach(0.0f),
-          m_Blend(0.0f), m_DistScale(0.0f)
+          m_Magnitude(0.0f), m_Blend(0.0f), m_DistScale(0.0f)
     {
         m_FieldOrigin.x = 0.0f;
         m_FieldOrigin.y = 0.0f;
         m_FieldOrigin.z = 0.0f;
-    }
-
-    CFXRadialField::~CFXRadialField()
-    {
     }
 
     // Retail: 0x06236280
@@ -520,9 +506,9 @@ namespace AlchemyImpl
             m_DistScale = (float)(1.0 / (double)RADIAL_MIN_RADIUS);
         else
             m_DistScale = (float)(1.0 / radius);
-        m_Approach = (float)set->ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
+        const float approach = (float)set->ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->MagnitudeRamp->Eval(m_AppearanceOuterTime, m_Age);
-        m_Blend = dt * m_Approach * APPROACH_BLEND_RATE;
+        m_Blend = dt * approach * APPROACH_BLEND_RATE;
         if (m_Blend > 1.0f)
             m_Blend = 1.0f;
         return GR_OK;
@@ -533,7 +519,6 @@ namespace AlchemyImpl
     void DACOM_API CFXRadialField::BeginField(IDAComponent* appearance)
     {
         Transform xform;
-        TransformSetIdentity(xform);
         ComputeRelativeTransform(appearance, &xform);
         const Vector origin = { 0.0f, 0.0f, 0.0f };
         CI3DMathEngine* math = Shared3DMath();
@@ -577,12 +562,7 @@ namespace AlchemyImpl
 
     CFXTurbulenceField::CFXTurbulenceField(const char* primaryIID, const char* factoryName)
         : CGenericFXObjectBase(primaryIID, factoryName), m_TurbulencePropertySet(nullptr),
-          m_Approach(0.0f), m_Blend(0.0f),
-          m_Magnitude(0.0f)
-    {
-    }
-
-    CFXTurbulenceField::~CFXTurbulenceField()
+          m_Blend(0.0f), m_Magnitude(0.0f)
     {
     }
 
@@ -633,21 +613,13 @@ namespace AlchemyImpl
     {
         TickLifetime(dt);
         CFXTurbulenceFieldPropertySet* const set = TurbulenceProps();
-        const double approach = set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        CFXTurbulenceFieldPropertySet* const magnitudeSet = TurbulenceProps();
-        m_Approach = (float)approach;
-        m_Magnitude = (float)magnitudeSet->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
-        const double blend = (double)dt * m_Approach * (double)APPROACH_BLEND_RATE;
+        const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        const double blend = (double)dt * approach * (double)APPROACH_BLEND_RATE;
         m_Blend = (float)blend;
         if (blend > 1.0)
             m_Blend = 1.0f;
         return GR_OK;
-    }
-
-    // No-op.
-    // Retail: 0x0623e4a0
-    void DACOM_API CFXTurbulenceField::BeginField(IDAComponent* /*Appearance*/)
-    {
     }
 
     // A random unit direction (fast inverse square root) -- the second draw is x, the
@@ -689,11 +661,6 @@ namespace AlchemyImpl
         m_Normal = {0.0f, 0.0f, 0.0f};
         m_Corner = {0.0f, 0.0f, 0.0f};
         m_ScaledNormal = {0.0f, 0.0f, 0.0f};
-        TransformSetIdentity(m_BeginXform);
-    }
-
-    CFXCollideField::~CFXCollideField()
-    {
     }
 
     // Retail: 0x06219d30
@@ -764,16 +731,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The field in the appearance's space (m_BeginXform); the plane normal, corner and
-    // scaled normal follow.
+    // The field in the appearance's space; the plane normal, corner and scaled normal follow.
     // Retail: 0x0621ab20
     void DACOM_API CFXCollideField::BeginField(IDAComponent* appearance)
     {
-        ComputeRelativeTransform(appearance, &m_BeginXform);
+        Transform xform;
+        ComputeRelativeTransform(appearance, &xform);
         const Vector normalSource = { 0.0f, 1.0f, 0.0f };
-        CI3DMathEngine* math = Shared3DMath();
+        CI3DMathEngine* const math = Shared3DMath();
         Vector rotatedNormal;
-        math->Rotate(rotatedNormal, m_BeginXform,
+        math->Rotate(rotatedNormal, xform,
                      normalSource);
         m_Normal = rotatedNormal;
         // The length stays in the FPU. No zero-length guard.
@@ -785,9 +752,8 @@ namespace AlchemyImpl
         StoreAlchemyFpuFloat(m_Normal.y, invLength * m_Normal.y);
         StoreAlchemyFpuFloat(m_Normal.z, invLength * m_Normal.z);
         const Vector cornerSource = { 1.0f, 0.0f, 1.0f };
-        math = Shared3DMath();
         Vector transformedCorner;
-        math->TransformXform(transformedCorner, m_BeginXform,
+        math->TransformXform(transformedCorner, xform,
                              cornerSource);
         m_Corner = transformedCorner;
         m_ScaledNormal.x = m_Normal.x * COLLIDE_NORMAL_SCALE;
@@ -885,12 +851,7 @@ namespace AlchemyImpl
 
     CFLDustField::CFLDustField(const char* primaryIID, const char* factoryName)
         : CGenericFXObjectBase(primaryIID, factoryName), m_DustPropertySet(nullptr),
-          m_Radius(0.0f), m_RadiusSq(0.0f), m_UpdateDt(0.0f)
-    {
-        TransformSetIdentity(m_BeginXform);
-    }
-
-    CFLDustField::~CFLDustField()
+          m_Radius(0.0f), m_RadiusSq(0.0f)
     {
     }
 
@@ -933,23 +894,15 @@ namespace AlchemyImpl
         return WalkPropertyRows(DUST_FIELD_PROPERTY_ROWS, callback, context);
     }
 
-    // m_UpdateDt is stored before TickLifetime; m_RadiusSq uses the unrounded radius.
+    // m_RadiusSq uses the unrounded radius.
     // Retail: 0x06212c20
     Genresult DACOM_API CFLDustField::UpdateNode(float dt)
     {
-        m_UpdateDt = dt;
         TickLifetime(dt);
         const double radius = DustProps()->GetRadiusRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Radius = (float)radius;
         m_RadiusSq = (float)(radius * radius);
         return GR_OK;
-    }
-
-    // The relative transform into m_BeginXform. ApplyFieldToVel does not read it.
-    // Retail: 0x06212c70
-    void DACOM_API CFLDustField::BeginField(IDAComponent* appearance)
-    {
-        ComputeRelativeTransform(appearance, &m_BeginXform);
     }
 
     // The particle position in the field's space; outside the radius the age becomes

@@ -140,10 +140,9 @@ namespace AlchemyImpl
     }
 
     // The new effect comes FIRST, then FindByHash(key as a raw dword). A failure releases
-    // the archetype if one came back and the new effect, and returns GR_ALE_CREATE_FAIL.
-    // Otherwise the effect is initialised from {8, "FxEffect", archetype, rootParent}; if out
-    // is not null, *out = effect, whatever the result is; the archetype reference is released
-    // and the result returned.
+    // the new effect and returns GR_ALE_CREATE_FAIL. Otherwise the effect is initialised
+    // from {8, "FxEffect", archetype, rootParent}; if out is not null, *out = effect,
+    // whatever the result is; the archetype reference is released and the result returned.
     // Retail: 0x06220020
     Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void* key, IFxEffect** out)
     {
@@ -152,8 +151,6 @@ namespace AlchemyImpl
         const unsigned long hash = (unsigned long)reinterpret_cast<unsigned int>(key);
         if (FindByHash(hash, &archetype) != GR_OK)
         {
-            if (archetype != nullptr)
-                archetype->Release();
             // An effect name the loaded .ale files do not define leaves the new effect unused.
             effect->Release();
             return GR_ALE_CREATE_FAIL;
@@ -167,8 +164,7 @@ namespace AlchemyImpl
         const Genresult result = effect->Initialize(&desc);
         if (out != nullptr)
             *out = effect;
-        if (archetype != nullptr)
-            archetype->Release();
+        archetype->Release();
         return result;
     }
 
@@ -395,7 +391,6 @@ namespace AlchemyImpl
             entry->Next = nullptr;
             entry->Prev = nullptr;
         }
-        m_Head = nullptr;
         m_Tail = nullptr;
     }
 

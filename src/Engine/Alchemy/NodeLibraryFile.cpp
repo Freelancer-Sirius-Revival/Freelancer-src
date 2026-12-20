@@ -147,7 +147,7 @@ namespace AlchemyImpl
         for (unsigned short index = 0; index < keyCount; ++index)
         {
             float time;
-            float value[3] = {0.0f, 0.0f, 0.0f};
+            float value[3];
             if (chunk->ReadBytes(&time, sizeof(time)) < 0)
                 return GR_ALE_LOAD_FAIL;
             result = chunk->ReadBytes(value, sizeof(value));

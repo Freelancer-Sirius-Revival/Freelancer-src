@@ -220,10 +220,6 @@ namespace AlchemyImpl
         m_IsEmitterNode = 1;
     }
 
-    CFXEmitterBase::~CFXEmitterBase()
-    {
-    }
-
     // Retail: 0x06245ad0
     Genresult DACOM_API CFXEmitterPropertySet::GetPropInt(unsigned long hash, unsigned long* out)
     {
@@ -379,8 +375,7 @@ namespace AlchemyImpl
                 // The sum stays in double before the truncation.
                 emitCount = (long)((double)emitCount + value[0]);
             }
-            if (keys != nullptr)
-                keys->Release();
+            keys->Release();
         }
 
         // LODCurveRamp at (m_AppearanceOuterTime, m_LODInput). m_EmitFraction gets the
@@ -514,7 +509,7 @@ namespace AlchemyImpl
         spawn.Pos = placed;
         IGenericFx* const appearance = AsFXNode(m_AssociatedAppearance);
         if (ForwardTestParticleSpawn(appearance, &spawn, ageOffset, m_InitLifeSpan) >= 0)
-            ForwardSpawnParticle(AsFXNode(m_AssociatedAppearance), &spawn, ageOffset, m_InitLifeSpan);
+            ForwardSpawnParticle(appearance, &spawn, ageOffset, m_InitLifeSpan);
     }
 
     // ---- CFXConeEmitter -------------------------------------------------------
@@ -525,10 +520,6 @@ namespace AlchemyImpl
           m_SpreadRangeRad(0.0f),
           m_MinRadius(0.0f),
           m_RadiusRange(0.0f)
-    {
-    }
-
-    CFXConeEmitter::~CFXConeEmitter()
     {
     }
 
@@ -621,10 +612,6 @@ namespace AlchemyImpl
     {
     }
 
-    CFXCubeEmitter::~CFXCubeEmitter()
-    {
-    }
-
     // Retail: 0x0621d140
     void CFXCubeEmitter::CreatePropertySet()
     {
@@ -708,10 +695,6 @@ namespace AlchemyImpl
 
     CFXSphereEmitter::CFXSphereEmitter(const char* primaryIID, const char* factoryName)
         : CFXEmitterBase(primaryIID, factoryName), m_MinRadius(0.0f), m_RadiusRange(0.0f)
-    {
-    }
-
-    CFXSphereEmitter::~CFXSphereEmitter()
     {
     }
 

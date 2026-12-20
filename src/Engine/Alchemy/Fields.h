@@ -120,7 +120,6 @@ namespace AlchemyImpl
     {
     public:
         CFXGravityField(const char* primaryIID, const char* factoryName);
-        ~CFXGravityField() override;
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -156,7 +155,6 @@ namespace AlchemyImpl
     {
     public:
         CFXAirField(const char* primaryIID, const char* factoryName);
-        ~CFXAirField() override;
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -182,9 +180,9 @@ namespace AlchemyImpl
         }
 
         CFXAirFieldPropertySet* m_AirPropertySet; // non-owning cache of the adopted set
-        float m_Approach;
+        // The original kept the approach rate of the last update here; only UpdateNode used it.
         float m_Magnitude;
-        float m_Blend;     // min(dt * approach * 4, 1)
+        float m_Blend;     // min(dt * approach * APPROACH_BLEND_RATE, 1)
         Vector m_WindVelocity;    // the wind vector in the appearance's space, from BeginField
     };
 
@@ -195,7 +193,6 @@ namespace AlchemyImpl
     {
     public:
         CFXRadialField(const char* primaryIID, const char* factoryName);
-        ~CFXRadialField() override;
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -222,21 +219,19 @@ namespace AlchemyImpl
 
         CFXRadialFieldPropertySet* m_RadialPropertySet; // non-owning cache of the adopted set
         Vector m_FieldOrigin;
-        // Values UpdateNode stores for ApplyFieldToVel: the magnitude, the approach rate, the
-        // blend and 1 / radius.
+        // Values UpdateNode stores for ApplyFieldToVel: the magnitude, the blend and 1 / radius.
+        // The original also kept the approach rate, which only UpdateNode used.
         float m_Magnitude;
-        float m_Approach;
         float m_Blend;
         float m_DistScale;
     };
 
     // Turbulence field: blends every particle velocity toward a random direction times a
-    // random fraction of the magnitude. BeginField does nothing.
+    // random fraction of the magnitude. BeginField is the inherited no-op.
     class CFXTurbulenceField final : public CGenericFXObjectBase
     {
     public:
         CFXTurbulenceField(const char* primaryIID, const char* factoryName);
-        ~CFXTurbulenceField() override;
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -245,7 +240,6 @@ namespace AlchemyImpl
 
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
-        void DACOM_API BeginField(IDAComponent* appearance) override;
         void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
 
     protected:
@@ -262,8 +256,8 @@ namespace AlchemyImpl
         }
 
         CFXTurbulenceFieldPropertySet* m_TurbulencePropertySet; // non-owning cache of the adopted set
-        float m_Approach;
-        float m_Blend;     // min(dt * approach * 4, 1)
+        // The original kept the approach rate of the last update here; only UpdateNode used it.
+        float m_Blend;     // min(dt * approach * APPROACH_BLEND_RATE, 1)
         float m_Magnitude;
     };
 
@@ -276,7 +270,6 @@ namespace AlchemyImpl
     {
     public:
         CFXCollideField(const char* primaryIID, const char* factoryName);
-        ~CFXCollideField() override;
 
         // Reads the cached set pointer, which CreatePropertySet stores before the base
         // adopts the set.
@@ -307,9 +300,10 @@ namespace AlchemyImpl
         float m_Reflect;  // Eval(CollideField_Reflectivity), this frame
         float m_UpdateDt; // the dt of the last update (ApplyFieldToVel's sweep time)
         Vector m_Normal;         // unit plane normal
-        Vector m_Corner;         // TransformXform(m_BeginXform, (1, 0, 1))
+        Vector m_Corner;         // the field's local point (1, 0, 1) in the appearance's space
         Vector m_ScaledNormal;   // m_Normal * COLLIDE_NORMAL_SCALE
-        Transform m_BeginXform;  // the field in the appearance's space; only BeginField reads it
+        // The original kept the field's transform in the appearance's space here; only
+        // BeginField used it.
     };
 
     // Beam field: no field behaviour. BeginField and ApplyFieldToVel are the inherited
@@ -333,7 +327,6 @@ namespace AlchemyImpl
     {
     public:
         CFLDustField(const char* primaryIID, const char* factoryName);
-        ~CFLDustField() override;
 
         // Reads the cached set pointer, which CreatePropertySet stores before the base
         // adopts the set.
@@ -344,7 +337,6 @@ namespace AlchemyImpl
 
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
-        void DACOM_API BeginField(IDAComponent* appearance) override;
         void DACOM_API ApplyFieldToVel(float* posVel6, float* age) override;
 
     protected:
@@ -363,8 +355,8 @@ namespace AlchemyImpl
         CFXDustFieldPropertySet* m_DustPropertySet; // non-owning cache of the adopted set
         float m_Radius;          // Eval(radius ramp), this frame
         float m_RadiusSq;        // Radius^2 (float)
-        Transform m_BeginXform;  // the field in the appearance's space; nothing reads it
-        float m_UpdateDt;        // the dt of the last update; nothing reads it
+        // The original also kept the field's transform in the appearance's space (written by
+        // its BeginField) and the dt of the last update; nothing read them.
     };
 
 } // namespace AlchemyImpl

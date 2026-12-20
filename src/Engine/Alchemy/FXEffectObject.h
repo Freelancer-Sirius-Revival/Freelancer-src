@@ -104,8 +104,7 @@ namespace AlchemyImpl
 
         void InsertNodeRecords(unsigned long insertIndex, unsigned long insertCount,
                                const FXEffectNodeRec& record);
-        FXEffectNodeRec* InsertSingleNodeRecord(unsigned long insertIndex,
-                                                const FXEffectNodeRec& record);
+        void AppendNodeRecord(const FXEffectNodeRec& record);
         FXEffectNodeRec* NodeRecordsEnd() const;
         Genresult InstantiateNodesFromArchetype(IFxEffectArchetype* initialArchetype,
                                                const FXEffectCreateDesc* desc);

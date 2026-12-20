@@ -86,7 +86,7 @@ namespace AlchemyImpl
         unsigned long EffectRecordDistance(const FXEffectNodeRec* first,
                                            const FXEffectNodeRec* last)
         {
-            return first == last ? 0 : (unsigned long)(last - first);
+            return (unsigned long)(last - first);
         }
 
         FXEffectNodeRec* CopyEffectRecords(const FXEffectNodeRec* first,
@@ -440,7 +440,7 @@ namespace AlchemyImpl
     {
         unsigned long sphereCount = 0;
         FXEffectNodeRec* record = m_Nodes;
-        FXEffectNodeRec* const end = m_NodeCount == 0 ? m_Nodes : m_Nodes + m_NodeCount;
+        FXEffectNodeRec* const end = m_Nodes + m_NodeCount;
         for (; record != end; ++record)
         {
             IGenericFx* fx = AsFX(record->Node);
@@ -530,37 +530,19 @@ namespace AlchemyImpl
 
     FXEffectNodeRec* CFXEffectObject::NodeRecordsEnd() const
     {
-        return m_NodeCount == 0 ? m_Nodes : m_Nodes + m_NodeCount;
+        return m_Nodes + m_NodeCount;
     }
 
     // Copy ranges keep captured cursors; container endpoints are reloaded only
-    // after reference callbacks.
+    // after reference callbacks. InstantiateNodesFromArchetype reserves room for every
+    // record first, so the array never grows here.
     // Retail: 0x06220ef0
     void CFXEffectObject::InsertNodeRecords(unsigned long insertIndex,
                                            unsigned long insertCount,
                                            const FXEffectNodeRec& record)
     {
-        FXEffectNodeRec* const position = insertIndex == 0 ? m_Nodes : m_Nodes + insertIndex;
+        FXEffectNodeRec* const position = m_Nodes + insertIndex;
         FXEffectNodeRec* const entryEnd = NodeRecordsEnd();
-        if (m_NodeCapacity - m_NodeCount < insertCount)
-        {
-            const unsigned long growth = m_NodeCount > insertCount ? m_NodeCount : insertCount;
-            const unsigned long capacity = m_NodeCount + growth;
-            const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
-            FXEffectNodeRec* next = static_cast<FXEffectNodeRec*>(
-                ::operator new(sizeof(FXEffectNodeRec) * allocationCount));
-            FXEffectNodeRec* const newPosition = CopyEffectRecords(m_Nodes, position, next);
-            ConstructEffectRecords(newPosition, insertCount, record);
-            CopyEffectRecords(position, NodeRecordsEnd(), newPosition + insertCount);
-            DestroyEffectRecords(m_Nodes, NodeRecordsEnd());
-            ::operator delete(m_Nodes);
-            m_NodeCapacity = capacity;
-            const unsigned long currentCount = m_Nodes != nullptr ? m_NodeCount : 0;
-            m_Nodes = next;
-            m_NodeCount = currentCount + insertCount;
-            return;
-        }
-
         if (EffectRecordDistance(position, entryEnd) < insertCount)
         {
             CopyEffectRecords(position, entryEnd, position + insertCount);
@@ -579,49 +561,13 @@ namespace AlchemyImpl
         m_NodeCount += insertCount;
     }
 
-    // Single-element overload, including its own returned position.
+    // A copy of record after the last record. InstantiateNodesFromArchetype reserves room
+    // for every record first, so the array never grows here.
     // Retail: 0x06220ac0
-    FXEffectNodeRec* CFXEffectObject::InsertSingleNodeRecord(unsigned long insertIndex,
-                                                            const FXEffectNodeRec& record)
+    void CFXEffectObject::AppendNodeRecord(const FXEffectNodeRec& record)
     {
-        FXEffectNodeRec* const position = insertIndex == 0 ? m_Nodes : m_Nodes + insertIndex;
-        FXEffectNodeRec* const entryEnd = NodeRecordsEnd();
-        if (m_NodeCapacity - m_NodeCount < 1)
-        {
-            const unsigned long growth = m_NodeCount > 1 ? m_NodeCount : 1;
-            const unsigned long capacity = m_NodeCount + growth;
-            const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
-            FXEffectNodeRec* next = static_cast<FXEffectNodeRec*>(
-                ::operator new(sizeof(FXEffectNodeRec) * allocationCount));
-            FXEffectNodeRec* const newPosition = CopyEffectRecords(m_Nodes, position, next);
-            new (newPosition) FXEffectNodeRec(record);
-            CopyEffectRecords(position, NodeRecordsEnd(), newPosition + 1);
-            DestroyEffectRecords(m_Nodes, NodeRecordsEnd());
-            ::operator delete(m_Nodes);
-            m_NodeCapacity = capacity;
-            const unsigned long currentCount = m_Nodes != nullptr ? m_NodeCount : 0;
-            m_Nodes = next;
-            m_NodeCount = currentCount + 1;
-            return insertIndex == 0 ? next : next + insertIndex;
-        }
-        if (EffectRecordDistance(position, entryEnd) < 1)
-        {
-            CopyEffectRecords(position, entryEnd, entryEnd);
-            FXEffectNodeRec* const constructAt = NodeRecordsEnd();
-            ConstructEffectRecords(constructAt,
-                1 - EffectRecordDistance(position, constructAt), record);
-            AssignEffectRecords(position, NodeRecordsEnd(), record);
-        }
-        else
-        {
-            CopyEffectRecords(entryEnd - 1, entryEnd, entryEnd);
-            FXEffectNodeRec* const shiftEnd = NodeRecordsEnd();
-            CopyEffectRecordsBackward(position, shiftEnd - 1, shiftEnd);
-            AssignEffectRecords(position, position + 1, record);
-        }
-        FXEffectNodeRec* const resultBase = m_Nodes;
+        new (NodeRecordsEnd()) FXEffectNodeRec(record);
         ++m_NodeCount;
-        return insertIndex == 0 ? resultBase : resultBase + insertIndex;
     }
 
     Genresult CFXEffectObject::InstantiateNodesFromArchetype(
@@ -634,13 +580,9 @@ namespace AlchemyImpl
             const unsigned long allocationCount = (long)recCount < 0 ? 0 : recCount;
             FXEffectNodeRec* next = static_cast<FXEffectNodeRec*>(
                 ::operator new(sizeof(FXEffectNodeRec) * allocationCount));
-            CopyEffectRecords(m_Nodes, NodeRecordsEnd(), next);
-            DestroyEffectRecords(m_Nodes, NodeRecordsEnd());
             ::operator delete(m_Nodes);
             m_NodeCapacity = recCount;
-            const unsigned long currentCount = m_Nodes != nullptr ? m_NodeCount : 0;
             m_Nodes = next;
-            m_NodeCount = currentCount;
         }
         unsigned long sortedRootCount = 0;
         unsigned long overrideID = NODE_PARENT_ROOT;
@@ -697,7 +639,7 @@ namespace AlchemyImpl
                 if (root)
                     InsertNodeRecords(insertIndex, 1, inserted);
                 else
-                    InsertSingleNodeRecord(m_NodeCount, inserted);
+                    AppendNodeRecord(inserted);
             }
             if (root)
                 ++sortedRootCount;
@@ -802,7 +744,6 @@ namespace AlchemyImpl
             if (sourceNode->QueryInterface(IID_IFxEmitter,
                                      reinterpret_cast<void**>(&emitter.Value)) >= 0)
             {
-                appearance.Reset();
                 IDAComponent* targetNode = FindNodeByID(rec8.TargetID);
                 if (targetNode == nullptr)
                 {
@@ -818,7 +759,6 @@ namespace AlchemyImpl
                 AsFX(emitter.Value)->AssociateAppearance(appearance.Value);
                 continue;
             }
-            appearance.Reset();
             if (sourceNode->QueryInterface(IID_IFxAppearance,
                                      reinterpret_cast<void**>(&appearance.Value)) >= 0)
             {

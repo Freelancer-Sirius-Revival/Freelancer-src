@@ -287,9 +287,8 @@ namespace AlchemyImpl
     // Retail: 0x06201330
     Genresult DACOM_API CAlchemy::CreateVertexBuffer()
     {
-        // Unlike the copy in BeginDraw, this tests g_RpVertexBuffer on entry and reloads it
-        // after each call.
-        IRPVertexBuffer* vertexBuffer = g_RpVertexBuffer;
+        // Unlike the copy in BeginDraw, this tests g_RpVertexBuffer on entry.
+        IRPVertexBuffer* const vertexBuffer = g_RpVertexBuffer;
         if (vertexBuffer == nullptr)
         {
             g_VBHandle = nullptr;
@@ -298,7 +297,6 @@ namespace AlchemyImpl
         if (g_VBHandle != nullptr)
         {
             vertexBuffer->DestroyVB(&g_VBHandle);
-            vertexBuffer = g_RpVertexBuffer;
             g_VBHandle = nullptr;
         }
         const Genresult result = vertexBuffer->CreateVB(
@@ -307,9 +305,7 @@ namespace AlchemyImpl
             return GR_OK;
 
         FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
-        vertexBuffer = g_RpVertexBuffer;
-        if (vertexBuffer != nullptr)
-            vertexBuffer->DestroyVB(&g_VBHandle);
+        vertexBuffer->DestroyVB(&g_VBHandle);
         g_VBHandle = nullptr;
         return GR_OK;
     }
@@ -370,8 +366,6 @@ namespace AlchemyImpl
     // Retail: 0x06201910
     Genresult DACOM_API CAlchemy::DrawNodes(void* cookie, IDAComponent* startNode)
     {
-        // Successful child/sibling probes are called again;
-        // ancestor traversal reads the parent even after finding a sibling.
         if (!g_InDraw)
         {
             FdumpAlchemyWarning(__FILE__, __LINE__, MSG_DRAW_WITHOUT_BEGIN);
@@ -384,24 +378,30 @@ namespace AlchemyImpl
         IDAComponent* node = start;
         while (node != nullptr)
         {
-            AsFXNode(node)->DrawOrEnqueue();
-            if (AsFXNode(node)->GetFirstChild() != nullptr)
-                node = AsFXNode(node)->GetFirstChild();
-            else if (node == start)
-                node = nullptr;
-            else if (AsFXNode(node)->GetNextSibling() != nullptr)
-                node = AsFXNode(node)->GetNextSibling();
-            else
+            IGenericFx* const fx = AsFXNode(node);
+            fx->DrawOrEnqueue();
+            IDAComponent* const child = fx->GetFirstChild();
+            if (child != nullptr)
             {
-                IDAComponent* parent = AsFXNode(node)->GetAttachParent();
-                node = nullptr;
-                while (parent != start)
-                {
-                    node = AsFXNode(parent)->GetNextSibling();
-                    parent = AsFXNode(parent)->GetAttachParent();
-                    if (node != nullptr)
-                        break;
-                }
+                node = child;
+                continue;
+            }
+            if (node == start)
+                break;
+            IDAComponent* const sibling = fx->GetNextSibling();
+            if (sibling != nullptr)
+            {
+                node = sibling;
+                continue;
+            }
+            IDAComponent* parent = fx->GetAttachParent();
+            node = nullptr;
+            while (parent != start)
+            {
+                node = AsFXNode(parent)->GetNextSibling();
+                if (node != nullptr)
+                    break;
+                parent = AsFXNode(parent)->GetAttachParent();
             }
         }
         return GR_OK;
@@ -578,11 +578,6 @@ namespace AlchemyImpl
         g_InDraw = true;
         if (g_RpVertexBuffer->SelectVB(g_VBHandle) < 0)
         {
-            if (g_RpVertexBuffer == nullptr)
-            {
-                g_VBHandle = nullptr;
-                return GR_GENERIC;
-            }
             if (g_VBHandle != nullptr)
             {
                 g_RpVertexBuffer->DestroyVB(&g_VBHandle);
@@ -593,8 +588,7 @@ namespace AlchemyImpl
                     reinterpret_cast<unsigned int**>(&g_VBHandle), RP_BUFFER_DYNAMIC) < 0)
             {
                 FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
-                if (g_RpVertexBuffer != nullptr)
-                    g_RpVertexBuffer->DestroyVB(&g_VBHandle);
+                g_RpVertexBuffer->DestroyVB(&g_VBHandle);
                 g_VBHandle = nullptr;
                 return GR_GENERIC;
             }

@@ -279,13 +279,10 @@ namespace AlchemyImpl
             for (unsigned long index = 0; index < position; ++index)
                 next[index] = m_Rec16[index];
             next[position] = record;
-            for (unsigned long index = position; index < m_Rec16Count; ++index)
-                next[index + 1] = m_Rec16[index];
             delete[] m_Rec16;
             m_Rec16Capacity = capacity;
-            const unsigned long currentCount = m_Rec16 != nullptr ? m_Rec16Count : 0;
             m_Rec16 = next;
-            m_Rec16Count = currentCount + 1;
+            ++m_Rec16Count;
             return;
         }
         m_Rec16[position] = record;
@@ -304,13 +301,10 @@ namespace AlchemyImpl
             for (unsigned long index = 0; index < position; ++index)
                 next[index] = m_Rec8[index];
             next[position] = record;
-            for (unsigned long index = position; index < m_Rec8Count; ++index)
-                next[index + 1] = m_Rec8[index];
             delete[] m_Rec8;
             m_Rec8Capacity = capacity;
-            const unsigned long currentCount = m_Rec8 != nullptr ? m_Rec8Count : 0;
             m_Rec8 = next;
-            m_Rec8Count = currentCount + 1;
+            ++m_Rec8Count;
             return;
         }
         m_Rec8[position] = record;
