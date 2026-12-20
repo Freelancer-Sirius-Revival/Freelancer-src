@@ -1,4 +1,4 @@
-// thorn_numeric.exe: the Thorn numeric helper test (T2). It creates Thorn's curve and path
+// thorn_numeric.exe: the Thorn numeric test (with the replay test, T1). It creates Thorn's curve and path
 // components through DACOM, feeds them fixed inputs and writes every result as exact bits:
 //   - the twelve curve factories: keys added, replaced, read and deleted; Evaluate on a grid of
 //     times with edge values (below 0, 0, the smallest steps, 1, above 1, very large, NaN,

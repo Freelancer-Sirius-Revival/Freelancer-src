@@ -1,7 +1,7 @@
-"""Build and run the Thorn tests: the replay test (T1, thorn_replay.exe) and the numeric helper
-test (T2, thorn_numeric.exe).
+"""Build and run the Thorn tests: the replay test (thorn_replay.exe) and the numeric test
+(thorn_numeric.exe), together T1, and the helper comparison test (T2, thorn_t2.exe).
 
-Both programs load dacom.dll, x86math.dll and Thorn.dll from a staged copy of the binaries
+The T1 programs load dacom.dll, x86math.dll and Thorn.dll from a staged copy of the binaries
 (.out/bins/<label>/), never from bin/ directly, so that a rebuild of the game during a run does
 not change what is tested. The reference hashes in reference/ belong to one staged build; a run
 of another build compares its hashes with them, and `diff` prints the full difference for one
@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -71,26 +72,35 @@ def find_vcvars32() -> Path:
 
 
 def build(force: bool = False) -> dict[str, Path]:
-    """Compiles thorn_replay.exe and thorn_numeric.exe when a source is newer than the exe.
+    """Compiles thorn_replay.exe, thorn_numeric.exe and thorn_t2.exe when a source is newer than
+    the exe.
 
-    /arch:IA32 keeps the test's own float handling on x87, like the game's modules. The test
-    programs do no arithmetic on the values they log; they print their bits."""
+    /arch:IA32 keeps the test's own float handling on x87, like the game's modules. The replay
+    and numeric programs do no arithmetic on the values they log; they print their bits.
+    thorn_t2.cpp includes the helpers of src/Engine/Thorn/ThornMath.h and compiles them with the
+    floating-point options of the game's modules (/arch:IA32 /fp:precise /O2)."""
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     headers = [PACKAGE_DIR / "thorn_abi.h", PACKAGE_DIR / "thorn_common.h"]
+    t2_headers = [REPO_ROOT / "src/Engine/Thorn/ThornMath.h",
+                  REPO_ROOT / "src/include/Math/Math3D.h",
+                  REPO_ROOT / "src/include/Math/X87Trig.h"]
     programs = {
         "thorn_replay": PACKAGE_DIR / "thorn_replay.cpp",
         "thorn_numeric": PACKAGE_DIR / "thorn_numeric.cpp",
+        "thorn_t2": PACKAGE_DIR / "thorn_t2.cpp",
     }
+    inputs = {"thorn_replay": headers, "thorn_numeric": headers, "thorn_t2": t2_headers}
+    options = {"thorn_t2": f'/I"{REPO_ROOT / "src/include"}" /I"{REPO_ROOT / "src/Engine/Thorn"}" '}
     outputs = {name: BUILD_DIR / f"{name}.exe" for name in programs}
-    newest = max(p.stat().st_mtime for p in [*headers, *programs.values()])
     stale = [name for name, exe in outputs.items()
-             if force or not exe.is_file() or exe.stat().st_mtime < newest]
+             if force or not exe.is_file() or exe.stat().st_mtime <
+             max(p.stat().st_mtime for p in [*inputs[name], programs[name]])]
     if stale:
         lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1']
         for name in stale:
             lines.append(
                 "cl /nologo /std:c++17 /arch:IA32 /fp:precise /MT /O2 /W4 /EHa /Zi "
-                "/D_CRT_SECURE_NO_WARNINGS /DWIN32 "
+                f"/D_CRT_SECURE_NO_WARNINGS /DWIN32 {options.get(name, '')}"
                 f'/Fo"{BUILD_DIR / (name + ".obj")}" /Fd"{BUILD_DIR / (name + ".vc.pdb")}" '
                 f'"{programs[name]}" /Fe"{outputs[name]}" /link /DEBUG || exit /b 1')
         script = BUILD_DIR / "_build.cmd"
@@ -395,6 +405,68 @@ def split_groups(log: Path) -> dict[str, str]:
 
 
 # ------------------------------------------------------------------------------------------
+# Helper comparison test (T2)
+# ------------------------------------------------------------------------------------------
+
+def float_bits(text: str) -> str:
+    """The hex bits of a float as the numeric log writes it ("#7fc00000", "-0" or decimal)."""
+    if text.startswith("#"):
+        return text[1:]
+    return struct.pack("<f", float(text))[::-1].hex()
+
+
+def write_t2_stock(label: str, target: Path) -> int:
+    """Writes the keys of the stock curves and the points and orientations of the stock paths,
+    as the numeric test logged them for the staged binaries `label` (pc24), into `target`:
+    lines "curve <t v in out bits>...", "points <x y z bits>..." and "quats <w x y z bits>...".
+    Runs the numeric test first when its log is missing. Returns the number of lines."""
+    log_dir = OUT_DIR / "numeric" / label / "pc24"
+    if not any(log_dir.glob("stock-*.log")):
+        numeric(label)
+    lines = []
+    for log in sorted(log_dir.glob("stock-curves *.log")):
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if line.startswith("  curve "):
+                keys = re.findall(r"\(([^()]*)\)", line.split(" from ")[0])
+                values = [float_bits(v) for key in keys for v in key.split(",")]
+                lines.append("curve " + " ".join(values))
+    for log in sorted(log_dir.glob("stock-paths *.log")):
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("  path "):
+                continue
+            points, quats = [], []
+            for group in re.findall(r"\{([^{}]*)\}", line):
+                values = [float_bits(v) for v in group.split(",")]
+                (points if len(values) == 3 else quats).extend(values)
+            lines.append("points " + " ".join(points))
+            if quats:
+                lines.append("quats " + " ".join(quats))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(lines) + "\n", encoding="ascii")
+    return len(lines)
+
+
+def t2(cases: int | None, only: str | None, exhaustive: bool) -> int:
+    """Runs thorn_t2.exe with the stock inputs of the reference binaries; its log goes to
+    .out/t2/t2.log. Returns its exit code (1: a pc24 difference outside the accepted kinds)."""
+    exe = build()["thorn_t2"]
+    stock = OUT_DIR / "t2" / "stock.txt"
+    label = reference_label(NUMERIC_REFERENCE)
+    if label is not None and (BINS_DIR / label / "stage.json").is_file():
+        print(f"t2: stock inputs from bins {label}: {write_t2_stock(label, stock)} lines")
+    command = [str(exe), "--out", str(OUT_DIR / "t2" / "t2.log")]
+    if stock.is_file():
+        command += ["--stock", str(stock)]
+    if cases is not None:
+        command += ["--cases", str(cases)]
+    if only:
+        command += ["--only", only]
+    if exhaustive:
+        command.append("--exhaustive")
+    return subprocess.run(command, check=False).returncode
+
+
+# ------------------------------------------------------------------------------------------
 # Differences
 # ------------------------------------------------------------------------------------------
 
@@ -484,8 +556,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="thorn_tests", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
-    command = commands.add_parser("build", help="compile thorn_replay.exe and thorn_numeric.exe")
+    command = commands.add_parser("build", help="compile thorn_replay.exe, thorn_numeric.exe "
+                                                "and thorn_t2.exe")
     command.add_argument("--force", action="store_true")
+
+    command = commands.add_parser("t2", help="compare the original forms of the numeric "
+                                             "helpers with ThornMath.h (T2)")
+    command.add_argument("--cases", type=int, help="random cases per check (default 200000)")
+    command.add_argument("--only", help="checks whose name starts with this text")
+    command.add_argument("--exhaustive", action="store_true",
+                         help="also compare the quaternion log and exp over every float input")
 
     command = commands.add_parser("stage", help="copy the binaries to test into .out/bins")
     add_bins_arguments(command)
@@ -543,6 +623,8 @@ def main(argv: list[str] | None = None) -> int:
         return diff_scene(args)
     if args.command == "numeric-diff":
         return diff_numeric(args)
+    if args.command == "t2":
+        return t2(args.cases, args.only, args.exhaustive)
 
     label = resolve_bins(args)
     if args.command == "determinism":

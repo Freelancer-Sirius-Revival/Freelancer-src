@@ -8,7 +8,7 @@
 
 #include "ThornInternal.h"
 #include "Decomp/BitCast.h"
-#include "SplineMath.h"
+#include "ThornMath.h"
 
 #include <cmath>
 #include <cstring>
@@ -169,12 +169,10 @@ namespace
         }
         if (roundScale)
         {
-            Vector scaled;
-            ThornSplineMath::Scale(&scaled.x, &q.x, scale);
             dst.w = 0.0f;
-            dst.x = scaled.x;
-            dst.y = scaled.y;
-            dst.z = scaled.z;
+            dst.x = scale * q.x;
+            dst.y = scale * q.y;
+            dst.z = scale * q.z;
         }
     }
 
@@ -221,7 +219,11 @@ namespace
         }
         Quaternion result;
         if (scaleVector)
-            ThornSplineMath::Scale(&result.x, &q.x, scale);
+        {
+            result.x = scale * q.x;
+            result.y = scale * q.y;
+            result.z = scale * q.z;
+        }
         else
         {
             result.x = q.x;

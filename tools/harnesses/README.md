@@ -753,15 +753,20 @@ The next six visual fixes are always active. For a comparison, use a build from 
 
 ## Thorn tests (`thorn_tests`)
 
-`thorn_tests` checks that a change to `Thorn.dll` (the scene script player) keeps its results. It runs without the game: two console programs load `dacom.dll`, `x86math.dll` and `Thorn.dll` from a copy of the binaries in `thorn_tests/.out/bins/<label>/` and write text logs. A run compares one hash per log with the reference in `thorn_tests/reference/`.
+`thorn_tests` checks that a change to `Thorn.dll` (the scene script player) keeps its results. It runs without the game: two console programs (the replay and numeric tests, T1) load `dacom.dll`, `x86math.dll` and `Thorn.dll` from a copy of the binaries in `thorn_tests/.out/bins/<label>/` and write text logs. A run compares one hash per log with the reference in `thorn_tests/reference/`.
 
 - Replay test (`thorn_replay.exe`): loads one scene script with the stock `.thn` files of `DATA` and the test's own scenes in `thorn_tests/scenes/` (named `SYNTHETIC\<file>`), attaches stub objects to the entities, plays the scene on a fixed schedule (frame by frame, a seek, a pause, a backward step, large steps, looped playback) and saves it. The log holds every entity and event record, every call Thorn makes into a stub with its arguments (floats exact), the clock after each tick, the saved text and Thorn's warnings. Each scene runs in its own process, once per profile: `client` attaches what `freelancer.exe` attaches and answers the same interfaces; `extended` also attaches hardpoints and sub-scenes, answers the light interface without D3D, and gives the engine a COM context, so user events exist.
 - Numeric test (`thorn_numeric.exe`): calls the curve and path components directly with edge inputs, seeded random inputs and every curve and path of the stock scenes, and writes each result as exact bits (curve values also as the 80-bit x87 value). It runs once with the game's floating-point mode (24-bit precision, round to nearest, exceptions masked; `pc24`) and once with 53-bit precision (`pc53`, for information).
+- Helper comparison test (T2, `thorn_t2.exe`, command `t2`): needs no game binaries. It compiles the plain C++ helpers of `src/Engine/Thorn/ThornMath.h` next to copies of the forms they replaced (x87 assembly, naked functions, staged stores; kept only in `thorn_t2.cpp`) and compares their result bits in `pc24` and `pc53`: each edge value (0, -0, 1 and its neighbours, large, small, subnormal, infinity, NaN) in each input position, 200,000 seeded random cases per check, and the keys of the stock curves and the points and orientations of the stock paths (taken from the numeric test's log of the reference binaries). A difference counts as `nan` (both results NaN), `tiny` (a subnormal or tiny input or a subnormal result) or `other`; an `other` difference in `pc24` makes the run fail. `--exhaustive` also compares the quaternion log and exp for every float input that decides their sine (several minutes on all cores). The log goes to `thorn_tests/.out/t2/t2.log`.
 
 ```bash
 # From the repository root (python -I tools/harnesses/thorn_tests <command> in isolated mode)
-# Compile both programs into thorn_tests/build/
+# Compile the three programs into thorn_tests/build/
 python -m tools.harnesses.thorn_tests build
+
+# Compare the numeric helpers with their original forms (T2); --only <check name start>,
+# --cases <n>, --exhaustive
+python -m tools.harnesses.thorn_tests t2
 
 # Copy bin/ (or --bin <folder>) into .out/bins/<commit>-<Thorn.dll hash>/, run both tests
 # and compare with the reference

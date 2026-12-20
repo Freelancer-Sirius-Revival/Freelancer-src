@@ -4,14 +4,14 @@
 //
 // One class, CSplinePath, serves both component names; m_Orientation selects the variant.
 // ThornCreateSplinePath is the entry point the factories in Thorn.cpp call; the arithmetic is in
-// SplineMath.h, the quaternion and look-at helpers in SplineQuaternion.cpp. See
+// ThornMath.h, the quaternion and look-at helpers in SplineQuaternion.cpp. See
 // docs/re/thorn.md. The comment below describes the evaluators.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp, CV_CRSplinePath and CV_CROrientationSplinePath.
 
 #include "ThornInternal.h"
 #include "Decomp/BitCast.h"
-#include "SplineMath.h"
+#include "ThornMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -184,18 +184,6 @@ namespace
             for (int column = 0; column < 3; ++column)
                 BitCopy(mat9->e[row][column], scratch[16 + row * 3 + column]);
         }
-    }
-
-    void CatmullRomVec3(const Vector& p0, const Vector& p1, const Vector& p2, const Vector& p3, float u,
-                        Vector& out)
-    {
-        ThornSplineMath::CatmullRom3D(&p0.x, &p1.x, &p2.x, &p3.x, u, &out.x);
-    }
-
-    void CatmullRomTangent(const Vector& p0, const Vector& p1, const Vector& p2, const Vector& p3,
-                           float u, Vector& out)
-    {
-        ThornSplineMath::CatmullRomTangent3D(&p0.x, &p1.x, &p2.x, &p3.x, u, &out.x);
     }
 
     static const char PERSIST_OPEN[] = "OPEN";
@@ -945,7 +933,7 @@ namespace
         {
             std::vector<Vector>& points = m_Core.Points;
             m_LastLive = m_LiveCount;
-            CatmullRomVec3(points[1], points[1], points[2], points[2], 0.1f, points[0]);
+            points[0] = ThornMath::CatmullRomPoint(points[1], points[1], points[2], points[2], 0.1f);
             Vector difference;
             SubtractGhostVector(difference, points[0], points[1]);
             Vector startGhost;
@@ -953,8 +941,8 @@ namespace
             points[0] = startGhost;
 
             const int endGhost = m_LiveCount + 1;
-            CatmullRomVec3(points[m_LiveCount - 1], points[m_LiveCount - 1], points[m_LiveCount],
-                           points[m_LiveCount], 0.9f, points[endGhost]);
+            points[endGhost] = ThornMath::CatmullRomPoint(points[m_LiveCount - 1], points[m_LiveCount - 1],
+                                                          points[m_LiveCount], points[m_LiveCount], 0.9f);
             const Vector* lastPoint = &points[m_LiveCount];
             Vector* ghostPoint = &points[endGhost];
             // X and Y add the unrounded differences, Z the difference rounded to float.
@@ -998,13 +986,11 @@ namespace
                 const float incomingTotal = m_TotalLength;
                 std::vector<float>& row = m_Core.SampleRows[segment];
                 row.assign(SAMPLES_PER_SEGMENT, 0.0f);
-                Vector prev;
-                CatmullRomVec3(p0, p1, p2, p3, 0.0f, prev);
+                Vector prev = ThornMath::CatmullRomPoint(p0, p1, p2, p3, 0.0f);
                 row[0] = incomingTotal;
                 for (int sample = 1; sample <= CR_SAMPLES; ++sample)
                 {
-                    Vector cur;
-                    CatmullRomVec3(p0, p1, p2, p3, (float)sample * CR_STEP, cur);
+                    const Vector cur = ThornMath::CatmullRomPoint(p0, p1, p2, p3, (float)sample * CR_STEP);
                     AccumulateSegmentSample(prev, cur, incomingTotal, segmentLength, row[sample]);
                 }
                 // The total is stored before the time entry.
@@ -1084,21 +1070,21 @@ namespace
             Vector p3;
             NeighborPoints(seg, p0, p1, p2, p3);
 
-            const float u0 = ThornSplineMath::SampleParameter(sampleIndex, CR_STEP);
-            const float u1 = ThornSplineMath::SampleParameter(sampleIndex + 1, CR_STEP);
+            const float u0 = (float)sampleIndex * CR_STEP;
+            const float u1 = (float)(sampleIndex + 1) * CR_STEP;
             Vector a;
             Vector b;
             if (tangent)
             {
-                CatmullRomTangent(p0, p1, p2, p3, u0, a);
-                CatmullRomTangent(p0, p1, p2, p3, u1, b);
+                a = ThornMath::CatmullRomTangent(p0, p1, p2, p3, u0);
+                b = ThornMath::CatmullRomTangent(p0, p1, p2, p3, u1);
             }
             else
             {
-                CatmullRomVec3(p0, p1, p2, p3, u0, a);
-                CatmullRomVec3(p0, p1, p2, p3, u1, b);
+                a = ThornMath::CatmullRomPoint(p0, p1, p2, p3, u0);
+                b = ThornMath::CatmullRomPoint(p0, p1, p2, p3, u1);
             }
-            ThornSplineMath::Lerp3D(&a.x, &b.x, fraction, &out->x);
+            *out = ThornMath::LerpVector(a, b, fraction);
             return true;
         }
 
@@ -1139,8 +1125,8 @@ namespace
             Quaternion q3;
             NeighborQuats(seg, q0, q1, q2, q3);
 
-            const float u0 = ThornSplineMath::SampleParameter(sampleIndex, CR_STEP);
-            const float u1 = ThornSplineMath::SampleParameter(sampleIndex + 1, CR_STEP);
+            const float u0 = (float)sampleIndex * CR_STEP;
+            const float u1 = (float)(sampleIndex + 1) * CR_STEP;
             Quaternion sampleA;
             Quaternion sampleB;
             EvalCrOrientation(q0, q1, q2, q3, u0, sampleA);
