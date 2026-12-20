@@ -12,6 +12,17 @@
 #include <cmath>
 #include <cstdlib>
 
+// Constants local to this file.
+namespace
+{
+    // A flush order slot without a bin.
+    constexpr unsigned long NO_BATCH_BIN = 0xFFFFFFFF;
+    // The scratch arena size when [MaterialBatcher] has no BufferSize.
+    constexpr unsigned long DEFAULT_SCRATCH_SIZE = 0x100000;
+    // The indices of one triangle of an indexed triangle list.
+    constexpr unsigned long TRIANGLE_CORNERS = 3;
+} // namespace
+
 // Retail: 0x06eca5d0
 void CMaterialBatcher::ResetScratch()
 {
@@ -50,7 +61,7 @@ void* CMaterialBatcher::AllocateScratch(unsigned long size)
 unsigned short* CMaterialBatcher::CloneIndices(const unsigned short* source, unsigned long count)
 {
     // The byte count wraps at 32 bits; every byte is copied.
-    const unsigned long bytes = count * 2;
+    const unsigned long bytes = count * sizeof(unsigned short);
     unsigned short* dest = (unsigned short*)AllocateScratch(bytes);
     // A zero-byte copy touches neither pointer.
     if (bytes != 0)
@@ -134,8 +145,8 @@ struct BatchDispatch
 struct BatchTriangle
 {
     float Key;
-    unsigned long PositionIndices[3];
-    unsigned short Indices[3];
+    unsigned long PositionIndices[TRIANGLE_CORNERS];
+    unsigned short Indices[TRIANGLE_CORNERS];
 };
 
 // Helpers local to this file.
@@ -305,14 +316,14 @@ CMaterialBatcher::CMaterialBatcher()
 {
     m_Library.SetOwnerBatcher(this);
     m_Library.SetControllingUnknown(this);
-    m_BinOrder[0] = (unsigned long)-1;
-    m_BinOrder[1] = (unsigned long)-1;
+    m_BinOrder[0] = NO_BATCH_BIN;
+    m_BinOrder[1] = NO_BATCH_BIN;
 }
 
 CMaterialBatcher::~CMaterialBatcher()
 {
     m_Library.ClearRuntime();
-    for (unsigned long index = 0; index < 2; ++index)
+    for (unsigned long index = 0; index < BATCH_BIN_COUNT; ++index)
     {
         ClearBin(m_Bins[index].get());
         m_Bins[index].reset();
@@ -378,7 +389,7 @@ namespace
             }
         }
         unsigned long value = defaultValue;
-        void* section = parser->OpenSection("MaterialBatcher", 3);
+        void* section = parser->OpenSection("MaterialBatcher", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
             if (parser->GetString(section, key, s_BatcherProfileValue, sizeof(s_BatcherProfileValue)) != 0)
@@ -456,7 +467,7 @@ Genresult CMaterialBatcher::StartupFromOuter()
     else
         m_RpIndexBuffer->Release();
 
-    m_BufferSize = ReadBatcherProfileUnsigned(manager, parser, "BufferSize", 0x100000);
+    m_BufferSize = ReadBatcherProfileUnsigned(manager, parser, "BufferSize", DEFAULT_SCRATCH_SIZE);
     InitializeScratch(m_BufferSize);
     const Genresult baseResult = m_Library.InitializeBase(m_Outer);
     if (baseResult < 0)
@@ -467,23 +478,23 @@ Genresult CMaterialBatcher::StartupFromOuter()
     }
     ParseBatchedMaterials();
     m_Bin1SortOrder = ReadBatcherProfileUnsigned(manager, parser, "Bin1SortOrder", BATCH_SORT_ASCENDING);
-    m_BinOrder[0] = 0;
-    BatchBin* firstBin = new BatchBin();
+    m_BinOrder[0] = BATCH_BIN_OPAQUE;
+    BatchBin* opaqueBin = new BatchBin();
     // The old bin pointer is overwritten without destroying it; the leak on a repeated
     // startup is kept.
-    m_Bins[0].release();
-    m_Bins[0].reset(firstBin);
-    m_Bins[0]->RecordCount = 0;
-    m_Bins[0]->OrderKey = -1;
-    m_Bins[0]->SortKind = BATCH_SORT_STATE;
-    m_BinOrder[1] = 1;
-    BatchBin* secondBin = new BatchBin();
-    m_Bins[1].release();
-    m_Bins[1].reset(secondBin);
-    m_Bins[1]->RecordCount = 0;
-    m_Bins[1]->OrderKey = 1;
-    m_Bins[1]->SortKind = m_Bin1SortOrder;
-    m_SelectedBin = m_Bins[0].get();
+    m_Bins[BATCH_BIN_OPAQUE].release();
+    m_Bins[BATCH_BIN_OPAQUE].reset(opaqueBin);
+    m_Bins[BATCH_BIN_OPAQUE]->RecordCount = 0;
+    m_Bins[BATCH_BIN_OPAQUE]->OrderKey = BATCH_ORDER_IMMEDIATE;
+    m_Bins[BATCH_BIN_OPAQUE]->SortKind = BATCH_SORT_STATE;
+    m_BinOrder[1] = BATCH_BIN_TRANSLUCENT;
+    BatchBin* translucentBin = new BatchBin();
+    m_Bins[BATCH_BIN_TRANSLUCENT].release();
+    m_Bins[BATCH_BIN_TRANSLUCENT].reset(translucentBin);
+    m_Bins[BATCH_BIN_TRANSLUCENT]->RecordCount = 0;
+    m_Bins[BATCH_BIN_TRANSLUCENT]->OrderKey = BATCH_ORDER_QUEUED;
+    m_Bins[BATCH_BIN_TRANSLUCENT]->SortKind = m_Bin1SortOrder;
+    m_SelectedBin = m_Bins[BATCH_BIN_OPAQUE].get();
     m_ScratchResetOffset = m_ScratchOffset;
     if (parser != nullptr)
         parser->Release();
@@ -499,7 +510,7 @@ void CMaterialBatcher::ParseBatchedMaterials()
     const Genresult result = manager->QueryInterface(IID_IProfileParser, (void**)&parser);
     if (result >= 0)
     {
-        void* section = parser->OpenSection("BatchedMaterials", 3);
+        void* section = parser->OpenSection("BatchedMaterials", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
             char line[0x400];
@@ -599,7 +610,7 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
 // Sort triangles within one draw by their mean camera-space depth.
 void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* bin)
 {
-    const unsigned long triangleCount = record.IndexSpan / 3;
+    const unsigned long triangleCount = record.IndexSpan / TRIANGLE_CORNERS;
     const RpVertexSrcDesc& source = *record.Context.SourceVertices;
     const float* positions = (const float*)source.Position.Base;
     const unsigned long* remap = source.Position.IndexArray;
@@ -609,9 +620,9 @@ void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* 
     for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
     {
         BatchTriangle& triangle = triangles[triangleIndex];
-        for (unsigned long corner = 0; corner < 3; ++corner)
+        for (unsigned long corner = 0; corner < TRIANGLE_CORNERS; ++corner)
         {
-            triangle.Indices[corner] = indices[triangleIndex * 3 + corner];
+            triangle.Indices[corner] = indices[triangleIndex * TRIANGLE_CORNERS + corner];
             triangle.PositionIndices[corner] = remap != nullptr ?
                 remap[triangle.Indices[corner]] : triangle.Indices[corner];
         }
@@ -619,7 +630,7 @@ void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* 
         double depth = ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[1] * 3);
         depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[2] * 3);
         depth += ComputeBatchPositionDepth(record, positions + triangle.PositionIndices[0] * 3);
-        triangle.Key = (float)(depth * (double)0.3333333432674408f);
+        triangle.Key = (float)(depth * (double)(1.0f / 3.0f));
     }
     if (bin->SortKind == BATCH_SORT_ASCENDING_TRIANGLES)
         std::qsort(triangles, triangleCount, sizeof(BatchTriangle), CompareBatchTriangleAscending);
@@ -629,15 +640,15 @@ void CMaterialBatcher::SortRecordTriangles(BatchRecord& record, const BatchBin* 
     if (!record.IndicesCopiedOnSubmit)
     {
         record.Context.Indices =
-            static_cast<unsigned short*>(AllocateScratch(triangleCount * 3 * sizeof(unsigned short)));
+            static_cast<unsigned short*>(AllocateScratch(triangleCount * TRIANGLE_CORNERS * sizeof(unsigned short)));
         record.IBStart = 0;
     }
     unsigned short* destination = record.Context.Indices + record.IBStart;
     for (unsigned long triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex)
     {
-        destination[triangleIndex * 3] = triangles[triangleIndex].Indices[0];
-        destination[triangleIndex * 3 + 1] = triangles[triangleIndex].Indices[1];
-        destination[triangleIndex * 3 + 2] = triangles[triangleIndex].Indices[2];
+        destination[triangleIndex * TRIANGLE_CORNERS] = triangles[triangleIndex].Indices[0];
+        destination[triangleIndex * TRIANGLE_CORNERS + 1] = triangles[triangleIndex].Indices[1];
+        destination[triangleIndex * TRIANGLE_CORNERS + 2] = triangles[triangleIndex].Indices[2];
     }
 }
 
@@ -738,14 +749,14 @@ Genresult DACOM_API CMaterialBatcher::RemoveRule(unsigned long kind, const char*
             return GR_OK;
         }
     }
-    return (Genresult)-1;
+    return GR_GENERIC;
 }
 
 // Retail: 0x06ec9140
 Genresult DACOM_API CMaterialBatcher::SelectBin(unsigned long index)
 {
-    if (index >= 2)
-        return (Genresult)-1;
+    if (index >= BATCH_BIN_COUNT)
+        return GR_GENERIC;
     m_SelectedBin = m_Bins[index].get();
     return GR_OK;
 }
@@ -753,8 +764,8 @@ Genresult DACOM_API CMaterialBatcher::SelectBin(unsigned long index)
 // Retail: 0x06ec9160
 Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* value)
 {
-    if (index >= 2)
-        return (Genresult)-1;
+    if (index >= BATCH_BIN_COUNT)
+        return GR_GENERIC;
     m_Bins[index]->SortKind = (unsigned long)(uintptr_t)value;
     return GR_OK;
 }
@@ -763,18 +774,18 @@ Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* 
 // Retail: 0x06ec9190
 Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
 {
-    if (index >= 2)
-        return (Genresult)-1;
+    if (index >= BATCH_BIN_COUNT)
+        return GR_GENERIC;
 
     m_Bins[index]->OrderKey = key;
-    m_BinOrder[0] = (unsigned long)-1;
-    m_BinOrder[1] = (unsigned long)-1;
+    m_BinOrder[0] = NO_BATCH_BIN;
+    m_BinOrder[1] = NO_BATCH_BIN;
 
     // Every candidate is compared with the key of the bin just set (m_Bins[index]), and an
     // insert moves m_BinOrder[slot + 1] down into the slot named by the entry it displaces
     // without counting the inserted bin.
     unsigned long count = 0;
-    for (unsigned long candidate = 0; candidate < 2; ++candidate)
+    for (unsigned long candidate = 0; candidate < BATCH_BIN_COUNT; ++candidate)
     {
         if (m_Bins[candidate]->OrderKey < 0)
             continue;
@@ -784,7 +795,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
             const unsigned long slot = m_BinOrder[position];
             if (m_Bins[index]->OrderKey < m_Bins[slot]->OrderKey)
             {
-                std::memmove(&m_BinOrder[slot], &m_BinOrder[slot + 1], (1 - slot) * sizeof(m_BinOrder[0]));
+                std::memmove(&m_BinOrder[slot], &m_BinOrder[slot + 1], (BATCH_BIN_COUNT - 1 - slot) * sizeof(m_BinOrder[0]));
                 m_BinOrder[slot] = candidate;
                 break;
             }
@@ -801,8 +812,8 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
 // Retail: 0x06ec9270
 Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned char clear)
 {
-    if (index >= 2)
-        return (Genresult)-1;
+    if (index >= BATCH_BIN_COUNT)
+        return GR_GENERIC;
     BatchBin* target = m_Bins[index].get();
     if (target->RecordCount == 0)
         return GR_OK;
@@ -820,11 +831,11 @@ Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned cha
 // Retail: 0x06ec9350
 Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
 {
-    // The order slots hold bin indices; -1 marks an unused slot.
-    for (unsigned long position = 0; position < 2; ++position)
+    // The order slots hold bin indices; NO_BATCH_BIN marks an unused slot.
+    for (unsigned long position = 0; position < BATCH_BIN_COUNT; ++position)
     {
         const unsigned long index = m_BinOrder[position];
-        if (index >= 2)
+        if (index >= BATCH_BIN_COUNT)
             continue;
         BatchBin* bin = m_Bins[index].get();
         if (bin->RecordCount == 0)
@@ -918,7 +929,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
 // Retail: 0x06ec9480
 Genresult DACOM_API CMaterialBatcher::ClearBins()
 {
-    for (unsigned long index = 0; index < 2; ++index)
+    for (unsigned long index = 0; index < BATCH_BIN_COUNT; ++index)
         ClearBin(m_Bins[index].get());
     m_ScratchOffset = m_ScratchResetOffset;
     return GR_OK;

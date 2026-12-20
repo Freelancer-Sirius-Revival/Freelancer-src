@@ -64,10 +64,10 @@ namespace
         unsigned long scalar;
         desc.Init("MACount", "FileSystem");
         int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != NO_FILE_HANDLE)
         {
-            const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
-            if (readResult != 0 && bytesRead == 4)
+            const int readResult = fs->Read(handle, &scalar, sizeof(scalar), &bytesRead, 0);
+            if (readResult != 0 && bytesRead == sizeof(scalar))
                 block->Count = scalar;
             fs->CloseFile(handle);
         }
@@ -76,10 +76,10 @@ namespace
 
         desc.Init("MAFlags", "FileSystem");
         handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != NO_FILE_HANDLE)
         {
-            const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
-            if (readResult != 0 && bytesRead == 4)
+            const int readResult = fs->Read(handle, &scalar, sizeof(scalar), &bytesRead, 0);
+            if (readResult != 0 && bytesRead == sizeof(scalar))
                 block->Flags = scalar;
             fs->CloseFile(handle);
         }
@@ -87,7 +87,7 @@ namespace
         unsigned long deltaCount = block->Count;
         desc.Init("MADeltas", "FileSystem");
         handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
+        if (handle != NO_FILE_HANDLE)
         {
             if (deltaCount == 0)
                 deltaCount = fs->GetSize(handle, 0) / sizeof(MaDelta);
@@ -108,12 +108,12 @@ namespace
         unsigned long keyCount = block->Count - 1;
         desc.Init("MAKeys", "FileSystem");
         handle = fs->OpenByDesc(&desc);
-        if (handle == -1)
+        if (handle == NO_FILE_HANDLE)
             return;
 
         if (keyCount == 0)
-            keyCount = fs->GetSize(handle, 0) >> 4;
-        const unsigned long keyBytes = keyCount << 4;
+            keyCount = fs->GetSize(handle, 0) / sizeof(MaKey);
+        const unsigned long keyBytes = keyCount * sizeof(MaKey);
         MaKey* keys = static_cast<MaKey*>(operator new(keyBytes));
         if (keys != nullptr)
         {
@@ -271,11 +271,11 @@ unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
     // Only a null out returns early.
     if (out == nullptr)
         return 0;
-    std::memset(out, 0, 16 * sizeof(float));
-    out[0] = 1.0f;
-    out[5] = 1.0f;
-    out[10] = 1.0f;
-    out[15] = 1.0f;
+    std::memset(out, 0, UV_MATRIX_ELEMENTS * sizeof(float));
+    out[UV_MATRIX_U_SCALE] = 1.0f;
+    out[UV_MATRIX_V_SCALE] = 1.0f;
+    out[UV_MATRIX_Z_SCALE] = 1.0f;
+    out[UV_MATRIX_W_SCALE] = 1.0f;
     MaKeyBlock* block = m_Data->KeyBlock();
 
     // Frame 0 starts all four key values at zero.
@@ -297,10 +297,10 @@ unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
     const double uScaleDelta = (double)delta.UScaleRate * m_Time + uScaleKey;
     const float vScaleDelta = (float)((double)delta.VScaleRate * m_Time + vScaleKey);
     const double uOffsetDelta = (double)delta.UOffsetRate * m_Time;
-    out[6] = vOffset;
-    out[2] = (float)(uOffsetDelta + uOffsetKey);
-    out[0] = (float)(uScaleDelta + 1.0);
-    out[5] = (float)((double)vScaleDelta + 1.0);
+    out[UV_MATRIX_V_OFFSET] = vOffset;
+    out[UV_MATRIX_U_OFFSET] = (float)(uOffsetDelta + uOffsetKey);
+    out[UV_MATRIX_U_SCALE] = (float)(uScaleDelta + 1.0);
+    out[UV_MATRIX_V_SCALE] = (float)((double)vScaleDelta + 1.0);
     return 1;
 }
 
@@ -449,7 +449,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
     MatAnimLoadGroup* group = nullptr;
     WIN32_FIND_DATAA findData;
     const int find = fileSystem->FindFirst("*.*", &findData);
-    if (find != -1)
+    if (find != NO_FILE_HANDLE)
     {
         do
         {

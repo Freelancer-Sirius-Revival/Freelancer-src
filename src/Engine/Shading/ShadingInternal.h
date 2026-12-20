@@ -26,12 +26,33 @@
 
 static const void* REGISTER_PRIORITY = (const void*)0x80000000;
 
-// D3D8 numbers (enum names are d3d8.h matches, not DLL strings).
-static const D3DRENDERSTATETYPE RS_COLOR_VERTEX = D3DRS_COLORVERTEX;
+// A texture playback id (ITextureLibrary2::CreatePlaybackGroup) that names no playback: the
+// output of a failed CreatePlaybackGroup and the id of a texture block without a texture.
+static const int NO_TEXTURE_PLAYBACK = -1;
 
-static const unsigned long TSS_TEX_COORD_INDEX = D3DTSS_TEXCOORDINDEX;
-static const unsigned long TSS_ADDRESS_U = D3DTSS_ADDRESSU;
-static const unsigned long TSS_ADDRESS_V = D3DTSS_ADDRESSV;
+// The material batcher's bins (IMaterialBatcher2::SelectBin): a batched material goes to the
+// translucent bin when its render flags have MATERIAL_RENDER_TRANSLUCENT, else to the opaque bin.
+static const unsigned long BATCH_BIN_OPAQUE = 0;
+static const unsigned long BATCH_BIN_TRANSLUCENT = 1;
+static const unsigned long BATCH_BIN_COUNT = 2;
+
+// Bin order keys (IMaterialBatcher2::SetBinOrder): a negative key draws every submit at once,
+// other keys queue the submits and flush the bins in ascending key order.
+static const long BATCH_ORDER_IMMEDIATE = -1;
+static const long BATCH_ORDER_QUEUED = 1;
+
+// The longest material or material type name, terminator included; longer names are cut.
+static const unsigned long MATERIAL_NAME_SIZE = 0x40;
+
+// A 4x4 row-major texture transform (SetTextureStageTransform, IImaInstance::FillUVMatrix) and
+// the elements Shading writes.
+static const unsigned long UV_MATRIX_ELEMENTS = 16;
+static const unsigned long UV_MATRIX_U_SCALE = 0;  // row 0, column 0
+static const unsigned long UV_MATRIX_U_OFFSET = 2; // row 0, column 2
+static const unsigned long UV_MATRIX_V_SCALE = 5;  // row 1, column 1
+static const unsigned long UV_MATRIX_V_OFFSET = 6; // row 1, column 2
+static const unsigned long UV_MATRIX_Z_SCALE = 10; // row 2, column 2
+static const unsigned long UV_MATRIX_W_SCALE = 15; // row 3, column 3
 
 // Indexed by a D3DRS_CULLMODE value: NONE stays, CW and CCW swap.
 static const unsigned long CULL_FLIP[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
@@ -53,8 +74,6 @@ inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, unsigned long h
     return pipeline->GetTextureFormat((void*)handle, outFormat);
 }
 
-static const int DXT_FORMAT_INDEX_MIN = TEXTURE_FORMAT_DXT1;
-static const int DXT_FORMAT_INDEX_MAX = TEXTURE_FORMAT_DXT5;
 // The alpha width and the has-alpha byte of a format id's descriptor (Render/PixelFormat.h). Unlike
 // PixelFormatGetDesc these also send a negative id to descriptor 0.
 inline unsigned long PixelFormatAlphaBits(int formatIndex)
@@ -121,7 +140,7 @@ inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buff
     FileSystemDesc desc;
     desc.Init(name, "FileSystem");
     const int handle = fileSystem->OpenByDesc(&desc);
-    if (handle == -1)
+    if (handle == NO_FILE_HANDLE)
         return false;
     unsigned long bytesRead = 0;
     const int readOk =
@@ -143,7 +162,7 @@ inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const voi
     desc.Access = GENERIC_READ | GENERIC_WRITE;
     desc.Creation = CREATE_ALWAYS;
     const int handle = fileSystem->OpenByDesc(&desc);
-    if (handle == -1)
+    if (handle == NO_FILE_HANDLE)
         return false;
     unsigned long bytesWritten = 0;
     const int writeOk = fileSystem->Write((unsigned long)handle, buffer, size, &bytesWritten, nullptr);

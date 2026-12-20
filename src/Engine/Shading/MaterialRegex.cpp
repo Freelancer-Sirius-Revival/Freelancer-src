@@ -15,6 +15,13 @@ namespace
     constexpr int CAPTURE_SLOTS = 10;
     constexpr int NULL_NODE = -1;
     constexpr int DUMMY_NODE = -2;
+    // A node is its opcode byte and a two-byte link; the operand of ANY_OF, ANY_BUT, EXACTLY,
+    // STAR, PLUS and BRANCH follows.
+    constexpr int NODE_SIZE = 3;
+    // The first node, after the REGEX_MAGIC byte.
+    constexpr int PROGRAM_START = 1;
+    // Programs of this size and more are refused: the links are 16-bit offsets.
+    constexpr int MAX_PROGRAM_SIZE = 0x7fff;
 
     // Links are unsigned, big-endian, and BACK reverses direction.
     // Retail: 0x06ed0ab0
@@ -57,7 +64,7 @@ namespace
         {
             if (m_Program == nullptr)
             {
-                m_Size += 3;
+                m_Size += NODE_SIZE;
                 return DUMMY_NODE;
             }
             const int node = m_Cursor;
@@ -82,12 +89,12 @@ namespace
         {
             if (m_Program == nullptr)
             {
-                m_Size += 3;
+                m_Size += NODE_SIZE;
                 return;
             }
             for (int index = m_Cursor; index > node; --index)
                 m_Program[index + 2] = m_Program[index - 1];
-            m_Cursor += 3;
+            m_Cursor += NODE_SIZE;
             m_Program[node] = opcode;
             m_Program[node + 1] = 0;
             m_Program[node + 2] = 0;
@@ -115,7 +122,7 @@ namespace
         void PatchOperandTail(int node, int target)
         {
             if (node != NULL_NODE && node != DUMMY_NODE && m_Program[node] == REGEX_BRANCH)
-                PatchTail(node + 3, target);
+                PatchTail(node + NODE_SIZE, target);
         }
 
         // Parentheses, newline/pipe alternatives and closing nodes.
@@ -415,7 +422,7 @@ namespace
         int Repeat(int node)
         {
             const char* scan = m_Input;
-            const char* operand = (const char*)(m_Program + node + 3);
+            const char* operand = (const char*)(m_Program + node + NODE_SIZE);
             switch (m_Program[node])
             {
             case REGEX_ANY: scan += std::strlen(scan); break;
@@ -447,7 +454,7 @@ namespace
                 int next = NextRegexNode(m_Program, node);
                 const char* saved = m_Input;
                 const unsigned char opcode = m_Program[node];
-                const char* operand = (const char*)(m_Program + node + 3);
+                const char* operand = (const char*)(m_Program + node + NODE_SIZE);
                 switch (opcode)
                 {
                 case REGEX_END: return true;
@@ -464,13 +471,13 @@ namespace
                     ++m_Input; break;
                 case REGEX_BRANCH:
                     if (m_Program[next] != REGEX_BRANCH)
-                        next = node + 3;
+                        next = node + NODE_SIZE;
                     else
                     {
                         do
                         {
                             saved = m_Input;
-                            if (Match(node + 3))
+                            if (Match(node + NODE_SIZE))
                                 return true;
                             m_Input = saved;
                             node = NextRegexNode(m_Program, node);
@@ -492,8 +499,8 @@ namespace
                 case REGEX_STAR: case REGEX_PLUS:
                 {
                     const char nextCharacter = m_Program[next] == REGEX_EXACTLY
-                        ? (char)m_Program[next + 3] : '\0';
-                    int count = Repeat(node + 3);
+                        ? (char)m_Program[next + NODE_SIZE] : '\0';
+                    int count = Repeat(node + NODE_SIZE);
                     const int minimum = opcode == REGEX_STAR ? 0 : 1;
                     for (; count >= minimum; --count)
                     {
@@ -546,7 +553,7 @@ namespace
                 m_Starts[index] = nullptr;
                 m_Ends[index] = nullptr;
             }
-            if (!Match(1))
+            if (!Match(PROGRAM_START))
                 return false;
             m_Starts[0] = start;
             m_Ends[0] = m_Input;
@@ -564,7 +571,7 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
     RegexCompiler count = { pattern, nullptr };
     count.EmitByte(REGEX_MAGIC);
     unsigned int flags;
-    if (count.CompileExpression(false, flags) == NULL_NODE || count.GetSize() >= 0x7fff)
+    if (count.CompileExpression(false, flags) == NULL_NODE || count.GetSize() >= MAX_PROGRAM_SIZE)
         return nullptr;
     std::unique_ptr<MaterialRegex> result(new (std::nothrow) MaterialRegex);
     if (result == nullptr)
@@ -582,11 +589,11 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
     if (emit.CompileExpression(false, flags) == NULL_NODE)
         return nullptr;
     const unsigned char* program = result->m_Program.data();
-    if (program[NextRegexNode(program, 1)] == REGEX_END)
+    if (program[NextRegexNode(program, PROGRAM_START)] == REGEX_END)
     {
-        int node = 4;
+        int node = PROGRAM_START + NODE_SIZE;
         if (program[node] == REGEX_EXACTLY)
-            result->m_StartCharacter = program[node + 3];
+            result->m_StartCharacter = program[node + NODE_SIZE];
         else if (program[node] == REGEX_BOL)
             result->m_Anchored = true;
         if ((flags & REGEX_STARTS_OPTIONAL) != 0)
@@ -595,10 +602,10 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
             {
                 if (program[node] == REGEX_EXACTLY)
                 {
-                    const int length = (int)std::strlen((const char*)(program + node + 3));
+                    const int length = (int)std::strlen((const char*)(program + node + NODE_SIZE));
                     if (length >= result->m_MustLength)
                     {
-                        result->m_MustOffset = node + 3;
+                        result->m_MustOffset = node + NODE_SIZE;
                         result->m_MustLength = length;
                     }
                 }
@@ -615,7 +622,7 @@ bool MaterialRegex::Search(const MaterialRegex* expression, const char* text)
 {
     if (expression == nullptr || text == nullptr || expression->m_Program[0] != REGEX_MAGIC)
         return false;
-    if (expression->m_MustOffset != -1)
+    if (expression->m_MustOffset != NO_MUST_OFFSET)
     {
         const char* must = (const char*)(expression->m_Program.data() + expression->m_MustOffset);
         const char* found = std::strchr(text, *must);

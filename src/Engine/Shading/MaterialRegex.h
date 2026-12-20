@@ -53,6 +53,8 @@ private:
     std::vector<unsigned char> m_Program;
     unsigned char m_StartCharacter = 0;
     bool m_Anchored = false;
-    int m_MustOffset = -1;
+    // The program offset of the longest literal every match contains, else NO_MUST_OFFSET.
+    static constexpr int NO_MUST_OFFSET = -1;
+    int m_MustOffset = NO_MUST_OFFSET;
     int m_MustLength = 0;
 };

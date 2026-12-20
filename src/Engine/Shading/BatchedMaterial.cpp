@@ -285,7 +285,7 @@ Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, float extra)
     {
         unsigned long flags = 0;
         m_Inner->GetRenderFlags(&flags);
-        m_BatchBin = (flags & MATERIAL_RENDER_TRANSLUCENT) != 0 ? 1 : 0;
+        m_BatchBin = (flags & MATERIAL_RENDER_TRANSLUCENT) != 0 ? BATCH_BIN_TRANSLUCENT : BATCH_BIN_OPAQUE;
     }
     return result;
 }

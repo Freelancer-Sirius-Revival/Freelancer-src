@@ -111,8 +111,8 @@ private:
     unsigned char* m_ScratchBuffer; // Owned byte arena for copied streams.
     unsigned long m_BufferSize;      // capacity of m_ScratchBuffer
     unsigned long m_Bin1SortOrder;
-    std::unique_ptr<BatchBin> m_Bins[2];
-    unsigned long m_BinOrder[2];
+    std::unique_ptr<BatchBin> m_Bins[BATCH_BIN_COUNT];
+    unsigned long m_BinOrder[BATCH_BIN_COUNT];
     BatchBin* m_SelectedBin;
     IMaterialBatcherEvents* m_Events; // SetEvents, GetEvents; reference counted
     void* m_RecordTag;                 // not reference counted

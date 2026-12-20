@@ -294,8 +294,8 @@ namespace
         RegisterMaterial<CSinglePassTwoMaterial>("DcDtOcOtTwo");
         RegisterMaterial<CEcEtMaterial>("EcEt");
         RegisterMaterial<CEcEtTwoMaterial>("EcEtTwo");
-        ActivateMaterialGlobalRecord(2);
-        ActivateMaterialGlobalRecord(1);
+        ActivateMaterialGlobalRecord(MATERIAL_RECORD_EMISSIVE_TEXTURES);
+        ActivateMaterialGlobalRecord(MATERIAL_RECORD_ATMOSPHERE);
 
         RegisterMaterial<CAtmosphereMaterial>("AtmosphereMaterial");
         RegisterMaterial<CNebulaMaterial>("Nebula");
@@ -308,7 +308,7 @@ namespace
         RegisterMaterial<CDetailMap2PassMaterial>("DetailMap2Dm1Msk2PassMaterial");
         RegisterMaterial<CMasked2DetailMapMaterial>("Masked2DetailMapMaterial");
         RegisterMaterial<CIllumDetailMapMaterial>("IllumDetailMapMaterial");
-        ActivateMaterialGlobalRecord(0);
+        ActivateMaterialGlobalRecord(MATERIAL_RECORD_DETAIL_TEXTURES);
         RegisterMaterial<CBtDetailMapMaterial>("BtDetailMapMaterial");
         RegisterMaterial<CBtDetailMapTwoMaterial>("BtDetailMapTwoMaterial");
     }
