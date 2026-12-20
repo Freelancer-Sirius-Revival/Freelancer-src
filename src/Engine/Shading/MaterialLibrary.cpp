@@ -124,8 +124,7 @@ Genresult CMaterialLibrary::InitializeBase(IDAComponent* outer)
         return GR_GENERIC;
     }
     ParseMaterialMap();
-    if (parser != nullptr)
-        parser->Release();
+    parser->Release();
     return GR_OK;
 }
 
@@ -151,15 +150,6 @@ Genresult CMaterialLibrary::ClearRuntime()
     m_MapRules.clear();
     m_Groups.clear();
     return GR_GENERIC;
-}
-
-// Retail: 0x06ecbe70
-CMaterialLibrary::~CMaterialLibrary()
-{
-    // Container cleanup only; the materials in m_CRCMap are not released here.
-    m_MapRules.clear();
-    m_Groups.clear();
-    m_CRCMap.clear();
 }
 
 Genresult DACOM_API CMaterialLibrary::QueryInterface(const char* iid, void** out)
@@ -254,9 +244,6 @@ Genresult DACOM_API CMaterialLibrary::AllocateGroup(unsigned long* outID)
 {
     MaterialGroup& group = m_Groups[m_NextGroupID];
     group.ID = m_NextGroupID;
-    group.Name.clear();
-    group.HasName = false;
-    group.Members.clear();
     *outID = m_NextGroupID;
     ++m_NextGroupID;
     return GR_OK;
@@ -374,8 +361,6 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
 
     MaterialGroup* group = &m_Groups[m_NextGroupID];
     group->ID = m_NextGroupID;
-    group->Name.clear();
-    group->HasName = false;
     group->Members = loadedMembers;
     *outGroupID = m_NextGroupID;
     ++m_NextGroupID;
@@ -402,9 +387,7 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
             CRCSlot& slot = it->second;
             if ((int)slot.RefCount <= 1)
             {
-                --slot.RefCount;
                 slot.Material->Release();
-                slot.Material = nullptr;
                 it = m_CRCMap.erase(it);
             }
             else
@@ -430,9 +413,7 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
         if ((int)slot->RefCount > 1)
             continue;
 
-        --slot->RefCount;
         slot->Material->Release();
-        slot->Material = nullptr;
         m_CRCMap.erase(group->Members[index]);
     }
     m_Groups.erase((unsigned long)groupID);
@@ -499,13 +480,11 @@ Genresult DACOM_API CMaterialLibrary::SetGroupName(int groupID, const char* name
     MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return GR_GENERIC;
-    group->Name.clear();
-    group->HasName = false;
+    group->HasName = name != nullptr;
     if (name != nullptr)
-    {
         group->Name = name;
-        group->HasName = true;
-    }
+    else
+        group->Name.clear();
     return GR_OK;
 }
 
@@ -1118,14 +1097,11 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
                 g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
                     __FILE__, __LINE__, message);
             }
-            if (batched != nullptr)
-                batched->Release();
+            batched->Release();
         }
-        if (material != nullptr)
-            material->Release();
+        material->Release();
     }
-    if (created != nullptr)
-        created->Release();
+    created->Release();
     return record;
 }
 

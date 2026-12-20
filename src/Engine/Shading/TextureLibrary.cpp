@@ -171,8 +171,7 @@ namespace
             parser->CloseSection(section);
         }
         const unsigned long result = *value;
-        if (parser != nullptr)
-            parser->Release();
+        parser->Release();
         return result;
     }
 
@@ -709,29 +708,16 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
     if (manager->QueryInterface(IID_IProfileParser,
                                 (void**)&parser) >= 0)
     {
-        IProfileParser* localParser = parser;
-        Genresult localResult = GR_OK;
-        if (localParser != nullptr)
-            localParser->AddRef();
-        else
-            localResult = manager->QueryInterface(IID_IProfileParser,
-                                                   (void**)&localParser);
-        // value is not set when the second parser query fails, and the LOD-load slot gets
-        // whatever the stack holds.
-        unsigned long value;
-        if (localResult == GR_OK)
+        parser->AddRef();
+        unsigned long value = 1;
+        void* section = parser->OpenSection("TextureLibrary", IProfileParser::OPEN_SECTION_FLAGS);
+        if (section != nullptr)
         {
-            value = 1;
-            void* section = localParser->OpenSection("TextureLibrary", IProfileParser::OPEN_SECTION_FLAGS);
-            if (section != nullptr)
-            {
-                if (localParser->GetString(section, "TEXTURE_LOD_LOAD", s_ProfileValue, sizeof(s_ProfileValue) - 1) != 0)
-                    value = ParseProfileInteger(s_ProfileValue);
-                localParser->CloseSection(section);
-            }
+            if (parser->GetString(section, "TEXTURE_LOD_LOAD", s_ProfileValue, sizeof(s_ProfileValue) - 1) != 0)
+                value = ParseProfileInteger(s_ProfileValue);
+            parser->CloseSection(section);
         }
-        if (localParser != nullptr)
-            localParser->Release();
+        parser->Release();
         m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, value);
         ReadProfileInteger(manager, parser, "TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0, &value);
         m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, value);
@@ -829,15 +815,9 @@ bool CTextureLibrary::CreateTextureRecord(unsigned long gpuHandle, const char* n
 // Retail: 0x06ec0540
 CTextureLibrary::~CTextureLibrary()
 {
-    // Clears the format maps and the containers; the canonical records are released by
-    // GarbageCollect, not by the map node destructor.
-    m_Pipeline = nullptr;
-    m_AggregateOwner = nullptr;
+    // Clears the format maps; the canonical records are released by GarbageCollect, not by
+    // the map node destructor.
     FormatMapClear();
-    m_ActivePlayback.clear();
-    m_PlaybackRecords.clear();
-    m_CanonicalRecords.clear();
-    m_GroupRecords.clear();
 }
 
 // Retail: 0x06ec0bc0

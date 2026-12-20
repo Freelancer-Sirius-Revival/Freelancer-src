@@ -46,7 +46,6 @@ struct TextureGroup
     std::unique_ptr<char[]> Name;
     std::vector<int> Members;
 
-    ~TextureGroup() { Name.reset(); }
     void SetName(const char* source)
     {
         Name.reset();

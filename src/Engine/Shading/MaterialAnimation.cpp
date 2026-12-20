@@ -183,10 +183,7 @@ CImaInstance::~CImaInstance()
 {
     UnlinkInstance();
     if (m_Data != nullptr)
-    {
         m_Data->Release();
-        m_Data = nullptr;
-    }
 }
 
 Genresult DACOM_API CImaInstance::QueryInterface(const char* iid, void** out)
@@ -222,10 +219,7 @@ unsigned long DACOM_API CImaInstance::Release()
 void CImaInstance::AttachData(CImaData* newData)
 {
     if (m_Data != nullptr)
-    {
         m_Data->Release();
-        m_Data = nullptr;
-    }
     m_Data = newData;
     if (m_Data != nullptr)
         m_Data->AddRef();
@@ -387,12 +381,8 @@ CMaterialAnimation::~CMaterialAnimation()
     for (size_t index = 0; index < m_CRCMap.size(); ++index)
     {
         if (m_CRCMap[index].Data != nullptr)
-        {
             m_CRCMap[index].Data->Release();
-            m_CRCMap[index].Data = nullptr;
-        }
     }
-    m_CRCMap.clear();
 }
 
 Genresult DACOM_API CMaterialAnimation::QueryInterface(const char* iid, void** out)
@@ -428,10 +418,7 @@ void CMaterialAnimation::StoreData(unsigned long crc, CImaData* data)
     if (m_CRCMap[index].Data == data)
         return;
     if (m_CRCMap[index].Data != nullptr)
-    {
         m_CRCMap[index].Data->Release();
-        m_CRCMap[index].Data = nullptr;
-    }
     m_CRCMap[index].Data = data;
     if (data != nullptr)
         data->AddRef();
@@ -476,10 +463,8 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 MatAnimLoadEntry entry;
                 entry.CRC = data->NameCRC;
                 entry.Data = data;
-                data->AddRef(); // temporary smart-pointer copy
                 group->Entries.push_back(entry);
                 data->AddRef(); // the copy stored in the group
-                data->Release(); // the temporary copy
             }
             data->Release();
             if (childFs != nullptr)

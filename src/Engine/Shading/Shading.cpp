@@ -67,7 +67,6 @@ namespace
         // Retail: 0x06eb4530
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // InitializeFromDescriptor runs after ConfigureAggregation has published the controller.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(desc->InterfaceName, Name) != 0)
             {
@@ -82,17 +81,8 @@ namespace
                 return GR_OUT_OF_MEMORY;
             }
             batched->ConfigureAggregation(batchedDesc);
-            const Genresult result = batched->InitializeFromDescriptor(batchedDesc);
-            if (result != GR_OK)
-            {
-                if (batchedDesc->InnerOut != nullptr)
-                    *batchedDesc->InnerOut = nullptr;
-                delete batched;
-                *instance = nullptr;
-                return result;
-            }
             *instance = static_cast<IMaterial*>(batched);
-            return result;
+            return GR_OK;
         }
     };
 
@@ -257,22 +247,21 @@ namespace
     // Each of the 26 registrations in RegisterMaterialComponents() is this body with its own
     // factory class and name; they allocate before acquiring the manager.
     template <class FactoryType>
-    bool RegisterComponent(const char* name)
+    void RegisterComponent(const char* name)
     {
         FactoryType* factory = new (std::nothrow) FactoryType(name);
         if (factory == nullptr)
-            return false;
+            return;
         ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
         manager->RegisterComponent(factory, factory->Name, const_cast<void*>(REGISTER_PRIORITY));
         factory->Release();
-        return true;
     }
 
     template <class MaterialType>
-    bool RegisterMaterial(const char* name)
+    void RegisterMaterial(const char* name)
     {
-        return RegisterComponent<CMaterialFactory<MaterialType>>(name);
+        RegisterComponent<CMaterialFactory<MaterialType>>(name);
     }
 
     // Activate the global records between registrations.

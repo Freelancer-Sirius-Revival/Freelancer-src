@@ -55,7 +55,6 @@ class CMaterialLibrary final : public IMaterialLibrary
 {
 public:
     CMaterialLibrary();
-    ~CMaterialLibrary();
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -115,7 +114,7 @@ private:
     IDAComponent* m_Outer;
     class CMaterialBatcher* m_OwnerBatcher;
     std::vector<MaterialMapRule> m_MapRules;
-    std::map<unsigned long, CRCSlot> m_CRCMap;
+    std::map<unsigned long, CRCSlot> m_CRCMap; // the library does not release these materials when destroyed
     std::map<unsigned long, MaterialGroup> m_Groups;
     unsigned long m_NextGroupID;
     char m_RemapScratch[64];

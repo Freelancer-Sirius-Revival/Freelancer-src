@@ -184,7 +184,6 @@ struct TexBlock
     ~TexBlock()
     {
         delete[] Name;
-        Name = nullptr;
     }
 };
 
@@ -217,14 +216,6 @@ struct TextureEntry
         Name[0] = '\0';
     }
 
-    // Release the owned name, then child storage, then frames.
-    ~TextureEntry()
-    {
-        std::string().swap(FullName);
-        std::vector<TextureEntry*>().swap(Children);
-        std::vector<StoredTextureFrame>().swap(Frames);
-    }
-
     const char* GetName() const
     {
         return HasName ? FullName.c_str() : nullptr;
@@ -252,36 +243,6 @@ struct MaterialMapRule
     std::unique_ptr<MaterialRegex> Expression;
     std::string Pattern;
     std::string Type;
-
-    MaterialMapRule() = default;
-    // Release the program, the pattern, then the replacement type.
-    ~MaterialMapRule()
-    {
-        Expression.reset();
-        std::string().swap(Pattern);
-        std::string().swap(Type);
-    }
-    // Move owning fields, retain the source key.
-    MaterialMapRule(MaterialMapRule&& other) noexcept
-        : Key(other.Key), NamePattern(other.NamePattern),
-          Expression(std::move(other.Expression)), Pattern(std::move(other.Pattern)),
-          Type(std::move(other.Type))
-    {
-        other.Pattern.clear();
-        other.Type.clear();
-    }
-
-    MaterialMapRule& operator=(MaterialMapRule&& other) noexcept
-    {
-        Key = other.Key;
-        NamePattern = other.NamePattern;
-        Expression = std::move(other.Expression);
-        Pattern = std::move(other.Pattern);
-        Type = std::move(other.Type);
-        other.Pattern.clear();
-        other.Type.clear();
-        return *this;
-    }
 };
 
 struct MaterialGroup
@@ -304,17 +265,6 @@ struct BatchRule
     std::string Pattern;
     // Expression is destroyed before Pattern.
     std::unique_ptr<MaterialRegex> Expression;
-
-    BatchRule() = default;
-    BatchRule(BatchRule&& other) noexcept = default;
-    BatchRule& operator=(BatchRule&& other) noexcept
-    {
-        // vector erase moves over the removed element: discard its program first.
-        Expression = std::move(other.Expression);
-        Pattern = std::move(other.Pattern);
-        Kind = other.Kind;
-        return *this;
-    }
 };
 
 class CMaterial;

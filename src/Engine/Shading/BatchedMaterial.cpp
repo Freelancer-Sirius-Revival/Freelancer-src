@@ -27,10 +27,7 @@ CBatchedFace::CBatchedFace(CBatchedMaterial* owner) : m_Owner(owner) {}
 
 Genresult DACOM_API CBatchedFace::QueryInterface(const char* iid, void** out)
 {
-    CBatchedMaterial* owner = m_Owner;
-    if (owner == nullptr)
-        return GR_INTERFACE_UNSUPPORTED;
-    return owner->QueryInterface(iid, out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
 unsigned long DACOM_API CBatchedFace::AddRef()
@@ -103,7 +100,7 @@ Genresult DACOM_API CBatchedFace::GetBatchBin(unsigned long* out)
 
 Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext* context)
 {
-    IMaterial* inner = m_Owner != nullptr ? m_Owner->InnerMaterial() : nullptr;
+    IMaterial* inner = m_Owner->InnerMaterial();
     if (inner == nullptr)
         return GR_GENERIC;
     return inner->Bind(context);
@@ -111,7 +108,7 @@ Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext* context)
 
 Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext* context)
 {
-    IMaterial* inner = m_Owner != nullptr ? m_Owner->InnerMaterial() : nullptr;
+    IMaterial* inner = m_Owner->InnerMaterial();
     if (inner == nullptr)
         return GR_GENERIC;
     return inner->Teardown(context);
@@ -137,13 +134,9 @@ CBatchedMaterial::CBatchedMaterial()
 // Retail: 0x06eb3e50
 CBatchedMaterial::~CBatchedMaterial() noexcept(false)
 {
-    // Release the inner controller, then clear the borrowed face.
+    // m_Inner is borrowed from the inner controller.
     if (m_InnerController != nullptr)
-    {
         m_InnerController->Release();
-        m_InnerController = nullptr;
-    }
-    m_Inner = nullptr;
 }
 
 IMaterial* CBatchedMaterial::InnerMaterial() const
@@ -190,16 +183,6 @@ unsigned long DACOM_API CBatchedController::Release()
     // The destructor has already run; release only its storage.
     ::operator delete(storage);
     return remaining;
-}
-
-// The factory calls it after ConfigureAggregation has published the controller.
-// Retail: 0x06eb3e80
-Genresult CBatchedMaterial::InitializeFromDescriptor(AggregatedComponentDesc* desc)
-{
-    m_InnerController = nullptr;
-    m_Inner = nullptr;
-    m_BatchBin = UNASSIGNED_BATCH_BIN;
-    return GR_OK;
 }
 
 void CBatchedMaterial::ConfigureAggregation(AggregatedComponentDesc* desc)

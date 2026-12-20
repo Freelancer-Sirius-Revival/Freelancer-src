@@ -54,9 +54,6 @@ namespace
     constexpr unsigned long SINGLE_PASS_ALPHA_REFERENCE = 0x80;
     constexpr unsigned long MASK_FIRST_PASS_ALPHA_REFERENCE = 0xFE;
     constexpr unsigned long MASK_SECOND_PASS_ALPHA_REFERENCE = 1;
-
-    // One texture coordinate pair of a vertex stream.
-    constexpr unsigned long UV_SIZE = 2 * sizeof(float);
 } // namespace
 
 // Helpers local to this file.
@@ -1214,10 +1211,7 @@ CSinglePassMaterial::~CSinglePassMaterial() noexcept(false)
 {
     // The held animation is released before any texture group.
     if (m_MatAnim != nullptr)
-    {
         m_MatAnim->Release();
-        m_MatAnim = nullptr;
-    }
 }
 
 CDcDtEtMaterial::CDcDtEtMaterial() : m_SecondaryTextureEnabled(true) {}
@@ -1269,19 +1263,11 @@ CMaterial::~CMaterial() noexcept(false)
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         if (m_TexBlocks[index].TextureID != NO_TEXTURE_PLAYBACK)
-        {
             m_TexLib->DecRefByID(m_TexBlocks[index].TextureID);
-            m_TexBlocks[index].TextureID = NO_TEXTURE_PLAYBACK;
-        }
     }
     // The vector delete destroys the names in reverse over the allocation's count, not m_TexCount.
     delete[] m_TexBlocks;
-    m_TexBlocks = nullptr;
-    m_TexLib = nullptr;
-    m_Pipeline = nullptr;
-    m_VBMgr = nullptr;
     delete[] m_InstanceName;
-    m_InstanceName = nullptr;
 }
 
 // Helpers local to this file.
@@ -1752,7 +1738,6 @@ Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*context*/, floa
                 m_TexLib->DecRefByID(m_TexBlocks[1].TextureID);
                 m_TexBlocks[1].TextureID = NO_TEXTURE_PLAYBACK;
             }
-            m_DetailPassCount = 1;
             m_DetailSecondStageVerified = false;
             m_DetailMultiPassEnabled = false;
             ApplyIllumDetailPassState(0);
@@ -2246,22 +2231,11 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
     return result;
 }
 
-// Constants local to this file.
-namespace
-{
-    // Each two-sided class has its own {-, 1, 3, 2} cull lookup indexed by D3DCULL (1..3). Word
-    // zero is never read.
-    const unsigned long BT_DETAIL_TWO_CULL_FLIP[4] =
-        {0x00006345, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-    const unsigned long EC_ET_TWO_CULL_FLIP[4] = {0x00656d61, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-    const unsigned long NEBULA_TWO_CULL_FLIP[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-} // namespace
-
 // The second pass of BtDetailMapTwo, EcEtTwo and NebulaTwo; no alpha-state scope surrounds
 // it.
 Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, unsigned long primType, unsigned long start,
                                        unsigned long count, unsigned long ibStart,
-                                       unsigned long indexSpan, const unsigned long* cullFlip)
+                                       unsigned long indexSpan)
 {
     const RpVertexSrcDesc* source = submitContext->SourceVertices;
     VertexMemoryLock lock;
@@ -2269,7 +2243,6 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
         source->SrcFvf, count, &lock);
     if (locked < 0)
         return locked;
-    source = submitContext->SourceVertices;
     const bool hasNormals = (source->SrcFvf & D3DFVF_NORMAL) != 0;
     const unsigned long destPosSize = FvfPositionSize(lock.Listing.Fvf);
     const unsigned long destStride = destPosSize + FvfNormalSize(lock.Listing.Fvf) +
@@ -2280,15 +2253,11 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
         submitContext->SourceVertices, start,
         count);
     if (hasNormals)
-    {
-        // The descriptor is read again after CopyVertexData.
-        source = submitContext->SourceVertices;
         NegateTwoPassNormals(source, start, count, lock.Vertices, destStride, destPosSize);
-    }
     m_VBMgr->UnlockVertexMemory(&lock);
     int savedCull;
     m_Pipeline->GetRenderState(D3DRS_CULLMODE, &savedCull);
-    m_Pipeline->SetRenderState(D3DRS_CULLMODE, cullFlip[savedCull]);
+    m_Pipeline->SetRenderState(D3DRS_CULLMODE, CULL_FLIP[savedCull]);
     const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
         lock.Listing.BaseVertex, count,
         submitContext->Indices + ibStart, indexSpan, 0);
@@ -2380,11 +2349,9 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         fade += fade;
     }
     uintptr_t normalAddress = (uintptr_t)source->Normal.Base + start * sizeof(Vector);
-    uintptr_t uvCursor = (uintptr_t)(source->Tex[0].Base) + start * UV_SIZE;
-    const uintptr_t uvEnd = uvCursor + count * UV_SIZE;
     if ((source->Flags & RP_VERTEX_SRC_INDEXED) == 0)
     {
-        while (uvCursor != uvEnd)
+        for (unsigned long index = 0; index < count; ++index)
         {
             float* out = (float*)destUV;
             out[1] = (float)fade;
@@ -2399,7 +2366,6 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
                 out[0] = (float)(((dot - threshold) / (1.0 - threshold)) *
                                              m_FadeOff * factorCubed);
             destUV += destStride;
-            uvCursor += UV_SIZE;
             normalAddress += sizeof(Vector);
         }
     }
@@ -2679,7 +2645,7 @@ Genresult DACOM_API CBtDetailMapTwoMaterial::Submit(MaterialSubmitContext* conte
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
-    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, BT_DETAIL_TWO_CULL_FLIP);
+    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan);
 }
 
 // A successful first pass and a source descriptor enable the back-face pass.
@@ -2692,7 +2658,7 @@ Genresult DACOM_API CEcEtTwoMaterial::Submit(MaterialSubmitContext* context, uns
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
-    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, EC_ET_TWO_CULL_FLIP);
+    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan);
 }
 
 // A successful first pass and a source descriptor enable the back-face pass.
@@ -2705,7 +2671,7 @@ Genresult DACOM_API CNebulaTwoMaterial::Submit(MaterialSubmitContext* context, u
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
         return result;
-    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, NEBULA_TWO_CULL_FLIP);
+    return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan);
 }
 
 // The first pass restores its alpha scope before the result and mesh tests.

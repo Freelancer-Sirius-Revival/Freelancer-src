@@ -94,10 +94,9 @@ protected:
     Genresult SubmitKernel(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
     // The back-face pass of the "Two" materials: the vertices are copied with negated normals
-    // and drawn with the cull mode flipped through the class own lookup table.
+    // and drawn with the cull mode flipped through CULL_FLIP.
     Genresult SubmitBackFacePass(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
-                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                                 const unsigned long* cullFlip);
+                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan);
 };
 
 // CSinglePassMaterial parameter ids (the rows of its property schema).
@@ -627,7 +626,6 @@ public:
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;
     void ConfigureAggregation(AggregatedComponentDesc* desc);
-    Genresult InitializeFromDescriptor(AggregatedComponentDesc* desc);
 
 private:
     // The batched face and the non-delegating unknown work on the material's own state.
