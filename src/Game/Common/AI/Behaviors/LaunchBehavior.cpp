@@ -72,8 +72,8 @@ namespace
     constexpr float PLAYER_LAUNCH_TIMEOUT = 15.0f;
     constexpr float NPC_LAUNCH_TIMEOUT = 60.0f;
 
-    // m_DockPortIndex values below 0: no port assigned yet (plan again), and launch refused.
-    constexpr int NO_DOCK_PORT = -1;
+    // m_DockPortIndex of a refused launch; NO_DOCK_PORT means that no port is assigned yet
+    // (plan again).
     constexpr int LAUNCH_REFUSED_PORT = -2;
 
     // m_Move's arrival range on a straight launch, at the bay exit point and at the fly-out
@@ -278,7 +278,7 @@ int CLaunchBehavior::Update()
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
-        if (m_DockPortIndex == NO_DOCK_PORT)
+        if (m_DockPortIndex == pub::AI::NO_DOCK_PORT)
         {
             m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;

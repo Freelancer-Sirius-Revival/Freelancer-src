@@ -26,9 +26,6 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    // The radix of the owner id that names a physics body.
-    constexpr int PHYSICS_NAME_RADIX = 24;
-
     // The bound of the joint limit range wrap.
     constexpr double FULL_TURN_DEGREES = 360.0;
 } // namespace
@@ -189,7 +186,7 @@ CAttachmentObj::~CAttachmentObj()
 // Retail: 0x062937a0
 CNonPhysAttachment::CNonPhysAttachment()
 {
-    m_EngineInstanceID = INVALID_ENGINE_INSTANCE;
+    m_EngineInstanceID = INVALID_INSTANCE_INDEX;
     m_HPCRC = 0;
     m_Collisions = 0;
     m_CachedShieldFlag = 0;
@@ -231,7 +228,7 @@ long CNonPhysAttachment::GetRootIndex() const
 // Retail: 0x062937c0
 CObject* CNonPhysAttachment::GetPhysicsOwner() const
 {
-    if (m_EngineInstanceID == INVALID_ENGINE_INSTANCE)
+    if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
         return nullptr;
     return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(m_EngineInstanceID));
 }
@@ -243,7 +240,7 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
     // Nothing unless the state changes and there is an instance.
     if ((unsigned char)enable == m_Collisions)
         return;
-    if (m_EngineInstanceID == INVALID_ENGINE_INSTANCE)
+    if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
         return;
 
     CObject* owner = GetPhysicsOwner();
@@ -269,7 +266,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
     m_EngineInstanceID = arch->CreateInstance(nullptr);
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
-    if (m_EngineInstanceID == INVALID_ENGINE_INSTANCE)
+    if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
         return false;
 
     char const* childHP = arch->HPChild.Value;
@@ -336,7 +333,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         parms.LinearDamping = 0.0f;
         parms.AngularDamping = {0.0f, 0.0f, 0.0f};
         parms.SystemID = parentObj->PhysicsSystemID;
-        _itoa((int)equip->GetOwner()->GetID(), parms.Name, PHYSICS_NAME_RADIX);
+        _itoa((int)equip->GetOwner()->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
         if (equip->EquipArch()->HasRotationInertia)
         {
             parms.HasInertia = 1;
@@ -366,7 +363,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         DetachInstanceInPlace(GetRootIndex());
     }
 
-    m_EngineInstanceID = INVALID_ENGINE_INSTANCE;
+    m_EngineInstanceID = INVALID_INSTANCE_INDEX;
     m_HPCRC = 0;
     m_Collisions = 0;
     return debris;
@@ -398,7 +395,7 @@ CPhysAttachment::~CPhysAttachment()
 long CPhysAttachment::GetRootIndex() const
 {
     if (m_EquipObject == nullptr)
-        return INVALID_ENGINE_INSTANCE;
+        return INVALID_INSTANCE_INDEX;
     return m_EquipObject->GetIndex();
 }
 
@@ -448,7 +445,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     PhySys::CreateParms parms;
     parms.SystemID = parentObj->PhysicsSystemID;
     parms.EnableCollisions = 0;
-    _itoa((int)parentObj->GetID(), parms.Name, PHYSICS_NAME_RADIX);
+    _itoa((int)parentObj->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
     PhySys::BuildIVPReal(m_EquipObject, parms);
 
     if (m_EquipObject->BodyPtr != nullptr)

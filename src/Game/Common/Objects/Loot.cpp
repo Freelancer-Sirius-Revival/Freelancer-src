@@ -79,7 +79,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::CreateParms phy;
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
-    _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.Name, 0x18);
+    _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
     PhySys::BuildIVPReal(this, phy);
 
     // No body: report and leave the velocity alone. The contents name is fetched first.
@@ -109,7 +109,7 @@ int CLoot::Update(float dt, unsigned flags)
         if (m_OwnerSafeTime <= 0.0f)
         {
             char name[8];
-            _itoa((int)GetID(), name, 0x18);
+            _itoa((int)GetID(), name, PhySys::COLLISION_GROUP_NAME_RADIX);
             PhySys::SetCollisionGroup(this, name);
         }
     }

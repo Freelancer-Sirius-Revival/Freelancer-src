@@ -303,6 +303,8 @@ typedef unsigned char(__cdecl* AnimObjectProc)(void* channel, void* context);
 constexpr float CHANNEL_TIME_END = -1.0f;
 constexpr float CHANNEL_TIME_RESUME = -2.0f;  // keep each channel at its current position
 constexpr unsigned long PLAY_FLAG_REVERSE = 0x1;
+// Loop the playback; EvalPlayback passes it on as the channels' LOOP_FLAG_LOOP.
+constexpr unsigned long PLAY_FLAG_LOOP = 0x2;
 
 struct IAnimation2 : IDAComponent
 {

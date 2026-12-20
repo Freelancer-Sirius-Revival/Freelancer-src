@@ -72,7 +72,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     , SplineP0{0.0f, 0.0f, 0.0f}
     , SplineP3{0.0f, 0.0f, 0.0f}
     , ArrivalRange(500.0f)
-    , MaxSpeed(-1.0f)
+    , MaxSpeed(NO_MAX_SPEED)
     , FlyThrough(0), Field_0x59(1), GotoCruise(0), GotoNoCruise(0)
     , TetherObjectID(0)
     , TetherNearRange(s_GotoTetherNearRange)
@@ -250,7 +250,7 @@ CDirectiveDockOp::CDirectiveDockOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_DOCK_OP)
     , DockObjectID(0)
     , NextRingID(0)
-    , HasDockPortIndex(0)    , DockPortIndex(-1)
+    , HasDockPortIndex(0)    , DockPortIndex(NO_DOCK_PORT)
     , TetherObjectID(0)
     , TetherNearRange(200.0f)
     , TetherFarRange(500.0f)
@@ -265,7 +265,7 @@ bool CDirectiveDockOp::Validate()
 {
     if (DockObjectID == 0)
         return false;
-    if (HasDockPortIndex != 0 && DockPortIndex == -1)
+    if (HasDockPortIndex != 0 && DockPortIndex == NO_DOCK_PORT)
         return false;
     if (TetherFarRange < TetherNearRange)
         return false;
@@ -275,7 +275,7 @@ bool CDirectiveDockOp::Validate()
 CDirectiveLaunchOp::CDirectiveLaunchOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_LAUNCH_OP)
     , LaunchObjectID(0)
-    , DockPortIndex(-1)
+    , DockPortIndex(NO_DOCK_PORT)
     , TerminalType(TERM_NONE)
 {
 }
@@ -287,7 +287,7 @@ bool CDirectiveLaunchOp::Validate()
 {
     if (LaunchObjectID == 0)
         return false;
-    if (DockPortIndex == -1)
+    if (DockPortIndex == NO_DOCK_PORT)
         return false;
     return TerminalType != TERM_NONE;
 }
@@ -409,7 +409,7 @@ bool CDirectiveGuideOp::Validate()
 // Retail: 0x062dadf0
 CSetFlagParams::CSetFlagParams()
     : CBaseOp(OP_TYPE_SET_FLAG_PARAMS)
-    , FlagID(2)
+    , FlagID(SET_FLAG_NONE)
     , Enabled(0)
 {
 }
@@ -420,13 +420,13 @@ CSetFlagParams::CSetFlagParams(CSetFlagParams const&) = default;
 // Retail: 0x062dae10
 bool CSetFlagParams::Validate()
 {
-    return FlagID != 2;
+    return FlagID != SET_FLAG_NONE;
 }
 
 // Retail: 0x062dad10
 CSetPersonalityParams::CSetPersonalityParams()
     : CBaseOp(OP_TYPE_SET_PERSONALITY_PARAMS)
-    , StateGraphID(-1)
+    , StateGraphID(NO_STATE_GRAPH_ID)
     , ContentCallbackObject((CContentCallback*)-1)
     , DirectiveCallbackObject((CDirectiveCallback*)-1)
     , SetPersonality(0)
@@ -440,7 +440,7 @@ CSetPersonalityParams::CSetPersonalityParams(CSetPersonalityParams const&) = def
 // Retail: 0x062dad50
 bool CSetPersonalityParams::Validate()
 {
-    return StateGraphID != -1;
+    return StateGraphID != NO_STATE_GRAPH_ID;
 }
 
 // Retail: 0x062dad60

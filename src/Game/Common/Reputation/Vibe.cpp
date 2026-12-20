@@ -30,7 +30,6 @@ using CmnReputation::FindGroupConst;
 using CmnReputation::g_StoryFactionIDs;
 using CmnReputation::MAX_FEELING;
 using CmnReputation::MIN_FEELING;
-using CmnReputation::NO_VIBE_ID;
 
 // Constants local to this file.
 namespace

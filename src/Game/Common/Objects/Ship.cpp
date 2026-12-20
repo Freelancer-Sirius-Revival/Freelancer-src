@@ -184,11 +184,11 @@ AnimScriptRef::~AnimScriptRef()
 // Stop playback before destroying the script and invalidate the handle for repeated calls.
 void AnimScriptRef::Release()
 {
-    if (Index != -1)
+    if (Index != NO_ANIM_SCRIPT)
     {
         DALib::g_Anim->StopPlayback(Index);
         DALib::g_Anim->DestroyScript(Index);
-        Index = -1;
+        Index = NO_ANIM_SCRIPT;
     }
 }
 
@@ -251,7 +251,7 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     // Default dampings kept (unlike CGuided); collisions off; Name = _itoa(id, radix 24).
     PhySys::CreateParms phy;
-    _itoa((int)GetID(), phy.Name, 0x18);
+    _itoa((int)GetID(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     phy.EnableCollisions = 0;
@@ -551,13 +551,13 @@ double CShip::GetCargoHoldRemaining() const
     return 0.0f;
 }
 
-// Count only the first repair kit stack. A limit of -1 means unlimited.
+// Count only the first repair kit stack. The limit CARGO_LIMIT_UNLIMITED is returned as it is.
 // Retail: 0x062b30f0
 int CShip::GetRepairKitCapacityRemaining() const
 {
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     int const limit = shipArch->NanobotLimit;
-    if (limit == -1)
+    if (limit == Archetype::CARGO_LIMIT_UNLIMITED)
         return limit;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
@@ -582,7 +582,7 @@ int CShip::GetShieldBatteryCapacityRemaining() const
 {
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     int const limit = shipArch->ShieldBatteryLimit;
-    if (limit == -1)
+    if (limit == Archetype::CARGO_LIMIT_UNLIMITED)
         return limit;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
@@ -1022,7 +1022,7 @@ float CShip::CloseBay()
 
     if (m_BayState != BAY_OPENING && m_BayState != BAY_OPEN)
         return 0.0f;
-    if (m_BayAnim.Index == -1)
+    if (m_BayAnim.Index == NO_ANIM_SCRIPT)
     {
         m_BayState = BAY_CLOSED;
         return 0.0f;
@@ -1658,7 +1658,7 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
         // step against the unrounded s, times s.
         float const sRounded = (float)s;
         int bits = BitCast<int>(sRounded);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = FAST_INV_SQRT_SEED - (bits >> 1);
         float const y = BitCast<float>(bits);
         double dist = (double)y * y;
         dist *= s;
@@ -1677,13 +1677,13 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
 // Retail: 0x062b0dd0
 void CShip::FlushAnimations()
 {
-    // AnimDB::Rem runs even for a -1 handle.
+    // AnimDB::Rem runs even for a NO_ANIM_SCRIPT handle.
     AnimDB::Rem(m_BayAnim.Index);
-    if (m_BayAnim.Index != -1)
+    if (m_BayAnim.Index != NO_ANIM_SCRIPT)
     {
         DALib::g_Anim->StopPlayback(m_BayAnim.Index);
         DALib::g_Anim->DestroyScript(m_BayAnim.Index);
-        m_BayAnim.Index = -1;
+        m_BayAnim.Index = NO_ANIM_SCRIPT;
     }
 
     CEqObj::FlushAnimations();
@@ -1847,7 +1847,7 @@ double CShip::OpenBay()
 
     if (m_BayState != BAY_CLOSING && m_BayState != BAY_CLOSED)
         return 0.0f;
-    if (m_BayAnim.Index == -1)
+    if (m_BayAnim.Index == NO_ANIM_SCRIPT)
     {
         m_BayState = BAY_OPEN;
         return 0.0f;

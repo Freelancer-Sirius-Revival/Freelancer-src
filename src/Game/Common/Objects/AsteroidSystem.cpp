@@ -121,7 +121,7 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
     unsigned gridZ = (unsigned)std::abs(z) >> s_CubeIDCellShift[2];
 
     if (gridX >= CUBE_ID_XZ_CELLS || gridY >= CUBE_ID_Y_CELLS || gridZ >= CUBE_ID_XZ_CELLS)
-        return 0;
+        return NO_CUBE_ID;
 
     if (x < 0)
         gridX |= CUBE_ID_XZ_CELLS;
@@ -539,7 +539,8 @@ AsteroidField* AsteroidSystem::FindNext()
 // Global registry (CmnAsteroid::Load/Unload/Find/Update/CreateAsteroidField)
 // ============================================================================
 
-// Acquire a system reference. Return 1 for a new entry or 2 for an existing one.
+// Acquire a system reference. Return ASTEROID_SYSTEM_ONLY_REFERENCE for a new entry or
+// ASTEROID_SYSTEM_SHARED for an existing one.
 // Retail: 0x062a3bb0
 int __cdecl Load(unsigned systemID)
 {
@@ -547,26 +548,27 @@ int __cdecl Load(unsigned systemID)
     if (it != s_AsteroidSystems.end())
     {
         ++it->second.RefCount;
-        return 2;
+        return ASTEROID_SYSTEM_SHARED;
     }
     it = s_AsteroidSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
                                   std::forward_as_tuple()).first;
     ++it->second.RefCount;
     it->second.SystemID = systemID;
-    return 1;
+    return ASTEROID_SYSTEM_ONLY_REFERENCE;
 }
 
-// Return 0 for an unknown system, 1 for the last release or 2 for a remaining reference.
+// Return ASTEROID_SYSTEM_UNKNOWN for an unknown system, ASTEROID_SYSTEM_ONLY_REFERENCE for the
+// last release or ASTEROID_SYSTEM_SHARED for a remaining reference.
 // Retail: 0x062a3e80
 int __cdecl Unload(unsigned systemID)
 {
     std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
     if (it == s_AsteroidSystems.end())
-        return 0;
+        return ASTEROID_SYSTEM_UNKNOWN;
     if (--it->second.RefCount != 0)
-        return 2;
+        return ASTEROID_SYSTEM_SHARED;
     s_AsteroidSystems.erase(it);
-    return 1;
+    return ASTEROID_SYSTEM_ONLY_REFERENCE;
 }
 
 // Only update the system that owns this object database.

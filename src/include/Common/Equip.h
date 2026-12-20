@@ -94,8 +94,13 @@ enum EquipType
     EQUIP_TYPE_ARMOR = 0x1000000
 };
 
-// A DALib::g_Anim script handle (-1 = none) held as a member with a destructor: if Index is not
-// -1, stops the playback, destroys the script and sets Index to -1; no AnimDB::Rem. Owners:
+// The playback id of no playback: what IAnimation2::PlayScript answers for a name the script
+// does not have, and the Index of an AnimScriptRef that holds nothing.
+constexpr int NO_ANIM_SCRIPT = -1;
+
+// A DALib::g_Anim playback id (NO_ANIM_SCRIPT = none) held as a member with a destructor: if
+// Index is not NO_ANIM_SCRIPT, stops the playback, destroys the script and sets Index to
+// NO_ANIM_SCRIPT; no AnimDB::Rem. Owners:
 // CEInternalFX (whose dtor and Destroy also release it before CEquip::Destroy), CShip, CSolar
 // and the values of CSolar's script list. Copies copy the handle. Release() is that body, for
 // an owner that releases the handle before its own destruction.
@@ -133,8 +138,7 @@ struct INotify
         // Reversing partway through the animation sends no new notification.
         DOCK_ANIM_STARTED            = 0x0,
 
-        // CSolar::Update gate animation: param = &int sub-code, 0 the gate opens, 2 it closes and
-        // fires, 3 it is removed.
+        // CSolar::Update gate animation: param = &int GateStateCode.
         SOLAR_GATE_STATE_CHANGED     = 0x1,
         // CShip::OpenBay / CloseBay: param = unsigned char* (1 = opening).
         BAY_STATE_CHANGED           = 0x2,
@@ -189,6 +193,17 @@ struct INotify
         // CECounterMeasureDropper::Update: a guided missile targeting the owner within AIRange;
         // param = nullptr. The server's and the client's dropper listeners fire the dropper on it.
         INCOMING_MISSILE_DETECTED   = 0x19,
+    };
+
+    // The code SOLAR_GATE_STATE_CHANGED sends: the gate starts opening, has opened, starts
+    // closing, has closed. The client creates the jump effect on GATE_STATE_OPENING, fires it on
+    // GATE_STATE_CLOSING and removes it on GATE_STATE_CLOSED.
+    enum GateStateCode
+    {
+        GATE_STATE_OPENING = 0,
+        GATE_STATE_OPEN = 1,
+        GATE_STATE_CLOSING = 2,
+        GATE_STATE_CLOSED = 3,
     };
 
     virtual void Notify(Event code, void* param) = 0;
@@ -495,6 +510,9 @@ private:
     float m_HitPts;
     unsigned m_Count;
 };
+
+// The EquipTraverser type mask that every equipment type passes.
+constexpr unsigned ALL_EQUIP_TYPES = 0xFFFFFFFF;
 
 class COMMON_API EquipTraverser  // retail: CEquipTraverser
 {

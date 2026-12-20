@@ -26,9 +26,6 @@
 // Constants local to this file.
 namespace
 {
-    // The LogID that matches every channel (LogEnable, LogDisable, LogComment, and a channel's
-    // own LogID for FdumpHook).
-    constexpr int ALL_LOG_IDS = -1;
     // The severity limit of a channel whose [Error] log line gives none.
     constexpr int DEFAULT_SEVERITY_LIMIT = 100;
     // An FDUMP flags word: the signed severity in the low four bits, the LogID above them, and

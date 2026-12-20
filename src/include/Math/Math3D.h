@@ -1,5 +1,5 @@
-// The 3D math types every module shares (Vector, Matrix, Transform and Quaternion) and the
-// angle constants.
+// The 3D math types every module shares (Vector, Matrix, Transform and Quaternion), the
+// angle constants and the seed of the fast inverse square root.
 //
 // The 3DMathEngine interface (X86Math.h), the engine and render interfaces and Common's exported
 // classes are all spelled in terms of them. Matrix is 3x3 row-major, Transform is Matrix then

@@ -64,6 +64,8 @@ enum CostumeGender
 {
     GENDER_MALE = 1,
     GENDER_FEMALE = 2,
+    // A part of no gender ("sex = none" or no key), and a costume none of whose parts has one.
+    GENDER_NONE = 0,
 };
 
 // One [Head]/[Body]/[LeftHand]/[RightHand] entry of bodyparts.ini. ID is atol(nickname), else
@@ -155,7 +157,7 @@ unsigned int const COSTUME_ACCESSORY_CAPACITY = 8;
 struct CostumeEntry  // retail: costume
 {
     unsigned ID;
-    int Gender;                         // the first non-zero part sex
+    int Gender;                         // the first part sex other than GENDER_NONE
     Bodypart const* Parts[BODYPART_TYPE_COUNT];
     Accessory const* Accessories[COSTUME_ACCESSORY_CAPACITY];
     unsigned AccessoryCount;

@@ -17,7 +17,6 @@ namespace SubObjectID
         // Each maker increments before returning an ID. The range tests include the seed itself.
         const int GROUP_ID_BASE = 3;
         const int EQUIP_ID_BASE = 0x21;
-        const int SHIELD_ID_BASE = 0xfff0;
         const int EQUIP_ID_END = 0xffff;
     } // namespace
 

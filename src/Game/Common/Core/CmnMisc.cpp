@@ -757,7 +757,7 @@ void __cdecl BuildDirectory(char const* path)
         char* const separator = strchr(cursor, '\\');
         if (separator != nullptr)
             *separator = '\0';
-        if (buffer[0] != '\0' && _access(buffer, 0) != 0)
+        if (buffer[0] != '\0' && _access(buffer, ACCESS_EXISTS) != 0)
             _mkdir(buffer);
         if (separator == nullptr)
             return;
@@ -863,7 +863,7 @@ namespace
         strncpy(folder, dest, PATH_CHARS);
         folder[PATH_CHARS - 1] = '\0';
         _makepath(dest, nullptr, folder, subdir, nullptr);
-        if (_access(dest, 0) == 0)
+        if (_access(dest, ACCESS_EXISTS) == 0)
             return true;
         if (_mkdir(dest) == 0)
             return true;

@@ -213,7 +213,7 @@ void ArchGroup::Destroy()
                 parms.Inertia.z = m_Arch->RotationInertiaZ;
                 parms.HasInertia = 1;
             }
-            _itoa((int)m_Owner->GetID(), parms.Name, 0x18);
+            _itoa((int)m_Owner->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
             // DetachInstance splits the group's instance off into a debris object.
             m_DestroyedObj = DetachInstance(m_RootIndex, parms);

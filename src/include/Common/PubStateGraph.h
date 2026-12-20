@@ -17,6 +17,10 @@ enum
     STATE_GRAPH_NAME_CHARS = 0x40
 };
 
+// The id of no state graph: the lookups' answer when nothing matches, the ID of a record the
+// file has not filled, and CSetPersonalityParams::StateGraphID when no graph is given.
+constexpr int NO_STATE_GRAPH_ID = -1;
+
 struct IStateGraph
 {
     int ID;

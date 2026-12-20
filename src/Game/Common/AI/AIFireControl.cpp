@@ -73,8 +73,6 @@ namespace
 {
     // IsLineOfFireBlocked's index while no line-of-fire record is found.
     constexpr int NO_CACHE_SLOT = -1;
-    // rand() times this is a fraction in [0, 1) (1/32768).
-    constexpr float RAND_UNIT_SCALE = 3.0517578125e-05f;
     // The line-of-fire ray runs along the barrel from this distance to the far one.
     constexpr float LINE_OF_FIRE_RAY_START = 20.0f;
     constexpr float LINE_OF_FIRE_RAY_END = 2000.0f;
@@ -170,7 +168,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         Vector firePos;
         ComputeLeadFirePosition(&firePos, target, SUBOBJ_ID_NONE, 1, spreadAngle, slot.HardpointID);
 
-        m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, &firePos, -1);
+        m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, &firePos, NO_SOURCE_CLIENT);
 
         // A classified munition restarts its phase at -FireInterval.
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
@@ -531,7 +529,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
         if (result != LAUNCHER_CAN_FIRE && forceAll == 0)
             continue;
 
-        m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
         bool pointing = false;
         m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, s_GunFireConeRadians);
@@ -569,7 +567,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     Acquire3DMathEngine()->TransformXform(world, targetXform, m_AimOffset);
     Vector const firePos = world;
 
-    m_Owner->OwnerObject()->FireWeapons(fireIDs, (unsigned)count, &firePos, -1);
+    m_Owner->OwnerObject()->FireWeapons(fireIDs, (unsigned)count, &firePos, NO_SOURCE_CLIENT);
     return result;
 }
 
@@ -658,7 +656,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         if (result != LAUNCHER_CAN_FIRE)
             continue;
 
-        m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
         bool pointing = false;
         float const angle = wide != 0 ? m_WideConeAngle : m_MissileLaunchConeAngle;
@@ -667,7 +665,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
             continue;
 
         // A classified munition restarts its phase at -FireInterval.
-        m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, nullptr, -1);
+        m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, nullptr, NO_SOURCE_CLIENT);
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
             slot.Phase = -slot.FireInterval;
     }
@@ -726,7 +724,7 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
             continue;
 
         result = 1;
-        m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, nullptr, -1);
+        m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, nullptr, NO_SOURCE_CLIENT);
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
             slot.Phase = -slot.FireInterval;
     }
@@ -744,7 +742,7 @@ void SystemManagerGunGroupManager::DropAllMines()
     unsigned index = 0;
     do
     {
-        m_Owner->OwnerObject()->FireWeapons(&m_MineDroppers[index].HardpointID, 1, nullptr, -1);
+        m_Owner->OwnerObject()->FireWeapons(&m_MineDroppers[index].HardpointID, 1, nullptr, NO_SOURCE_CLIENT);
         ++index;
     } while (index < (unsigned)m_MineDropperCount);
 }
@@ -961,7 +959,7 @@ void CmDropperWatcher::SetActive(unsigned char newState)
 
         // Owner and the watcher are re-read.
         IObjRW* const obj2 = Owner->OwnerObject();
-        obj2->ToggleItem(id, newState != 0, -1);
+        obj2->ToggleItem(id, newState != 0, NO_SOURCE_CLIENT);
     }
 
     // Stored after the loop, also when the count was <= 0.

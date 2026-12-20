@@ -383,7 +383,7 @@ private:
     unsigned m_GroupNameID;
     ObjRWWatcher m_Target;             // GetTarget / SetTarget
     unsigned short m_SubTargetIndex;    // SetSubTarget / GetRenderableSubtarget
-    AnimScriptRef m_BayAnim;           // bay door animation script, -1 = none
+    AnimScriptRef m_BayAnim;           // bay door animation script, NO_ANIM_SCRIPT = none
     CSteering m_Steering;
     CNudgeEngine m_NudgeEngine;
     CStrafeEngine m_StrafeEngine;

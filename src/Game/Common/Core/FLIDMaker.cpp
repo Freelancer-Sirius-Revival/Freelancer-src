@@ -61,10 +61,6 @@ namespace
     const unsigned int MAKE_ID_CRC_MASK = 0xFFFF;
     const unsigned short MAKE_ID_CRC_START = 0xFFFF;
 
-    // The bit CreateStaticID sets in every id it makes, which tells a hashed nickname from a
-    // dynamic object id.
-    const unsigned int STATIC_ID_FLAG = 0x80000000u;
-
     // The rotating buffers of FormatLogID.
     const unsigned int LOG_ID_TEXT_SLOTS = 4;
 
@@ -148,7 +144,7 @@ namespace
             remain >>= 8;
         } while (shiftPos <= width32);
 
-        return (folded >> (width32 - crcWidth)) | STATIC_ID_FLAG;
+        return (folded >> (width32 - crcWidth)) | FLIDMaker::STATIC_ID_FLAG;
     }
 } // namespace
 
@@ -312,7 +308,7 @@ char const* __cdecl FormatLogID(unsigned int id, bool hex)
     static thread_local unsigned int next;
     char* const text = slots[next++ % LOG_ID_TEXT_SLOTS];
     int const length = snprintf(text, sizeof(slots[0]), hex ? "0x%x" : "%u", id);
-    if ((id & STATIC_ID_FLAG) != 0)
+    if ((id & FLIDMaker::STATIC_ID_FLAG) != 0)
     {
         std::lock_guard<std::mutex> guard(s_NicknameLock);
         auto const found = s_Nicknames.find(id);

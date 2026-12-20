@@ -14,6 +14,7 @@
 #include "AITargetList.h"
 #include "Common/Object.h"
 #include "Common/ELauncher.h"
+#include "AISteerInternal.h"
 
 #include <cmath>
 #include <cstring>
@@ -23,10 +24,6 @@
 // Constants local to this file.
 namespace
 {
-    // rand() times this is a fraction in [0, 1) (1/32768).
-    constexpr float RAND_UNIT_SCALE = 3.0517578125e-05f;
-    // The period of the auto-turret target scan.
-    constexpr float AUTO_TURRET_SCAN_PERIOD = 1.0f;
     // An auto turret's fire interval is AutoTurretIntervalTime scaled by a random factor in
     // [0.75, 1.25).
     constexpr double AUTO_TURRET_INTERVAL_MIN_SCALE = 0.75;
@@ -39,8 +36,6 @@ namespace
     constexpr int NO_SLOT_KIND = -1;
     // Auto turrets look for targets within this multiple of the gun range.
     constexpr double AUTO_TURRET_RANGE_SCALE = 1.2;
-    // An attitude at or below this is hostile.
-    constexpr float HOSTILE_ATTITUDE = -0.6f;
     // The angle (radians) a target may lie beyond an auto turret's joint limits.
     constexpr float AUTO_TURRET_JOINT_MARGIN = 0.3f;
     // A line-of-fire record is refreshed after this many seconds and dropped after
@@ -289,7 +284,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
             !m_Owner->OwnerObject()->IsPlayer() &&
             (status.Flags & EQUIP_STATUS_FLAG_ACTIVE) == 0)
         {
-            m_Owner->OwnerObject()->ToggleItem(sourceCursor, true, -1);
+            m_Owner->OwnerObject()->ToggleItem(sourceCursor, true, NO_SOURCE_CLIENT);
         }
 
         ++sourceCursor;
@@ -337,7 +332,7 @@ bool SystemManagerGunGroupManager::SetShieldActive(int mode)
     int const result = m_Owner->OwnerObject()->FindEquipment(&hardpointID, 1, EQUIP_TYPE_SHIELD);
     if (result == 0)
     {
-        m_Owner->OwnerObject()->ToggleItem(&hardpointID, mode != 0, -1);
+        m_Owner->OwnerObject()->ToggleItem(&hardpointID, mode != 0, NO_SOURCE_CLIENT);
     }
 
     return true;
@@ -355,14 +350,14 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 
     m_TargetWatcher.Set(newTarget);
 
-    m_Owner->OwnerObject()->SetTarget(CurrentTarget(), SUBOBJ_ID_NONE, -1);
+    m_Owner->OwnerObject()->SetTarget(CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
     // A player ship stops here.
     if (m_Owner->OwnerObject()->IsPlayer())
         return true;
 
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
-        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, newTarget, SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, newTarget, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
     return true;
 }
 
@@ -371,7 +366,7 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 void SystemManagerGunGroupManager::ClearGunTargets()
 {
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
-        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, nullptr, SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 }
 
 // Each turret selects the closest hostile it can point at. For non-ship owners, even
@@ -491,7 +486,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             ? playerSubTarget
             : SUBOBJ_ID_NONE;
 
-        m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, static_cast<IObjRW*>(bestIface), subTarget, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, static_cast<IObjRW*>(bestIface), subTarget, NO_SOURCE_CLIENT);
     }
 
     // ATTACK_STATE_ENGAGED when any hostile was seen this scan, ATTACK_STATE_COMBAT_OVER

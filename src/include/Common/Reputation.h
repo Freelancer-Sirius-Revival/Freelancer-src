@@ -31,6 +31,10 @@
 // not set.
 static const unsigned int NO_AFFILIATION = 0xffffffff;
 
+// The vibe id (object nickname id) of no vibe: Vibe::Alloc and Vibe::Set refuse it, SolarReps
+// answers it for an object without a vibe, and it is the vibe of a CEqObj that has none.
+constexpr int NO_VIBE_ID = -1;
+
 class INIReader;
 // The save writer Reputation::Save writes through. Declared once, in ISave.h
 // (Server implements it); the exports spell it `struct ISave` at global scope.

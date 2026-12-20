@@ -693,7 +693,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
 
     // The cube id is computed before either bail-out is tested.
     unsigned long const cubeIDValue = ComputeCubeID(candidate);
-    if (cubeIDValue == 0)
+    if (cubeIDValue == NO_CUBE_ID)
         return;
     if (!notExcluded)
         return;

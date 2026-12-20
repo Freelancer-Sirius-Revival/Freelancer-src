@@ -54,7 +54,7 @@ struct ObstacleAvoidance
     void ResetContact();
 
     // A recent probe hit. PathfindManager also uses this layout for obstacle capsules,
-    // with radius, segment start and segment vector in place of timer, point and normal.
+    // with radius, segment start and segment vector in place of timer, point and direction.
     struct Slot
     {
         float Timer;        // cooldown; > 0 while "reserved"

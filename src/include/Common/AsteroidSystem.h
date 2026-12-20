@@ -51,6 +51,9 @@ namespace CmnAsteroid
     // and a sign bit). Returns 0 if any axis falls outside the packable range.
     COMMON_API unsigned long __cdecl ComputeCubeID(Vector const& pos);  // retail: compute_cube_id
 
+    // ComputeCubeID's answer for a position outside the packable range.
+    constexpr unsigned long NO_CUBE_ID = 0;
+
     // Reseeds a CRT-rand-style LCG directly from seed (bypassing the process-wide rand()
     // stream), burns 0-3 extra steps, then (unless freq < 0) rolls one probability draw
     // against freq and returns false when the cube is empty. Otherwise draws one axis-preset
@@ -286,8 +289,7 @@ namespace CmnAsteroid
 
         // Called from AsteroidSystem::Update with pos = an observer's current position and
         // dir = its negated forward direction. Snaps pos onto this field's cube grid
-        // (ClosestCubePos) and, gated by two flags that are always true
-        // (s_AsteroidGridSearch / s_AsteroidAheadSearch), calls PopulateAsteroidsInternal for
+        // (ClosestCubePos) and calls PopulateAsteroidsInternal for
         // the 8 grid-neighbour candidates around the snapped position (a 2x2x2 offset lattice
         // covering the grid-cell ambiguity at pos, threshold (m_CubeSize*0.99)^2) plus one
         // more candidate ahead of pos along dir (pos + m_CubeSize*1.25*dir, threshold a fixed
@@ -388,6 +390,16 @@ namespace CmnAsteroid
         unsigned SystemID;
         std::list<AsteroidField*> Fields;
         std::list<AsteroidField*>::iterator FindIter;  // FindFirst / FindNext cursor
+    };
+
+    // The results of Load and Unload (returned as int): Unload of a system that has no entry;
+    // the system has no other reference (Load created its entry, Unload removed it); other
+    // references remain.
+    enum AsteroidSystemRefResult
+    {
+        ASTEROID_SYSTEM_UNKNOWN = 0,
+        ASTEROID_SYSTEM_ONLY_REFERENCE = 1,
+        ASTEROID_SYSTEM_SHARED = 2,
     };
 
     // Global registry, keyed by universe system id: the file-scope s_AsteroidSystems map in

@@ -36,10 +36,6 @@ namespace
     // The defaults of the [AI] keys below.
     constexpr float DEFAULT_MAX_CIRCUMVENT_RADIUS = 20000.0f;
     constexpr float DEFAULT_CIRCUMVENT_MARGIN_SCALE = 0.15f;
-    // rand() times this is a fraction in [0, 1) (1/32768).
-    constexpr float RAND_UNIT_SCALE = 3.0517578125e-05f;
-    // The first guess of the fast inverse square root, from the float's bits.
-    constexpr int FAST_INV_SQRT_MAGIC = 0x5f3759df;
     // GetContactTimeScale: the scale rises from CONTACT_SCALE_NEAR at a contact time of
     // CONTACT_TIME_NEAR seconds or less to CONTACT_SCALE_FAR above CONTACT_TIME_FAR seconds.
     constexpr double CONTACT_TIME_NEAR = 1.0;
@@ -824,7 +820,7 @@ namespace
     double FastInvSqrtNewton(float x)
     {
         int bits = BitCast<int>(x);
-        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
+        bits = FAST_INV_SQRT_SEED - (bits >> 1);
         float const y = BitCast<float>(bits);
         return (1.5f - (((double)y * y) * x) * 0.5f) * y;
     }

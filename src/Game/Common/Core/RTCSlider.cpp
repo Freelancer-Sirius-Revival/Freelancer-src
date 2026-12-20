@@ -21,18 +21,6 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
-// Constants local to this file.
-namespace
-{
-    // RTCSliderSetting::CompareMode: "set" enables the setting while the slider is at or above
-    // the threshold, "set_less" while it is below.
-    enum SliderCompareMode
-    {
-        SLIDER_COMPARE_AT_LEAST = 0,
-        SLIDER_COMPARE_BELOW = 1
-    };
-} // namespace
-
 // Helpers local to this file.
 namespace
 {

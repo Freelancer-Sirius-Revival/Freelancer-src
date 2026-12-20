@@ -102,7 +102,7 @@ void ThrustManager::EngageCruise(bool engage)
     if (activeByte == engageByte && CruiseEngaged == engageByte)
         return;
 
-    ObjAffectOf(Owner->OwnerObject())->ToggleCruise(engageByte != 0, false, -1);
+    ObjAffectOf(Owner->OwnerObject())->ToggleCruise(engageByte != 0, false, NO_SOURCE_CLIENT);
 
     CruiseEngaged = engageByte;
 }
@@ -169,7 +169,7 @@ void ThrustManager::SetEngineActive(bool active)
         if ((statusByte & EQUIP_STATUS_FLAG_DESTROYED) == 0 &&
             ((statusByte & EQUIP_STATUS_FLAG_ACTIVE) != 0) != active)
         {
-            ObjAffectOf(Owner->OwnerObject())->ToggleItem(&id, active, -1);
+            ObjAffectOf(Owner->OwnerObject())->ToggleItem(&id, active, NO_SOURCE_CLIENT);
         }
     }
 
@@ -229,7 +229,7 @@ void ThrustManager::SetThrustersActive(bool active)
     if (thrusters == active)
         return;
 
-    ObjAffectOf(Owner->OwnerObject())->ToggleThrusters(active, -1);
+    ObjAffectOf(Owner->OwnerObject())->ToggleThrusters(active, NO_SOURCE_CLIENT);
 }
 
 // An obstructed cruise request falls back to engine throttle and drops cruise.
@@ -269,7 +269,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
 
             if (!cruiseNow || CruiseEngaged != 1)
             {
-                ObjAffectOf(Owner->OwnerObject())->ToggleCruise(true, false, -1);
+                ObjAffectOf(Owner->OwnerObject())->ToggleCruise(true, false, NO_SOURCE_CLIENT);
                 CruiseEngaged = 1;
             }
         }
@@ -291,7 +291,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
 
     if (cruise || CruiseEngaged != 0)
     {
-        ObjAffectOf(Owner->OwnerObject())->ToggleCruise(false, false, -1);
+        ObjAffectOf(Owner->OwnerObject())->ToggleCruise(false, false, NO_SOURCE_CLIENT);
         CruiseEngaged = 0;
     }
 

@@ -36,10 +36,6 @@ namespace Archetype
         // entry; no GroupType enumerator has this value.
         constexpr unsigned DEFAULT_GROUP_TYPE = 1;
 
-        // The shield link ids count up from this value; the first link gets SHIELD_ID_BASE + 1
-        // (the shield id range of SubObjectID).
-        constexpr int SHIELD_ID_BASE = 0xfff0;
-
         // "max_bank_angle" is clamped to this many degrees.
         constexpr double MAX_BANK_ANGLE_DEGREES = 180.0;
     } // namespace
@@ -570,7 +566,7 @@ namespace Archetype
     CEqObjArchetype::CEqObjArchetype(ICliObj* companion)
         : CRootArchetype(companion)
         , CollisionGroups(nullptr)
-        , ShieldIDNext(SHIELD_ID_BASE)
+        , ShieldIDNext(SubObjectID::SHIELD_ID_BASE)
         , Fuses(nullptr)
         , FusesHeadSlot(0)
         , FusesSize(0)
@@ -586,7 +582,7 @@ namespace Archetype
     CEqObjArchetype::CEqObjArchetype(CEqObjArchetype const& other)
         : CRootArchetype(nullptr)
         , CollisionGroups(nullptr)
-        , ShieldIDNext(SHIELD_ID_BASE)
+        , ShieldIDNext(SubObjectID::SHIELD_ID_BASE)
         , Fuses(new std::vector<GroupFuse>())
         , FusesHeadSlot(0)
         , FusesSize(0)
@@ -642,7 +638,7 @@ namespace Archetype
     }
 
     // Append docking spheres, fuses and shield links in file order. The first shield ID is
-    // SHIELD_ID_BASE + 1.
+    // SubObjectID::SHIELD_ID_BASE + 1.
     bool CEqObjArchetype::Read(INIReader& reader)
     {
         if (CRootArchetype::Read(reader))
@@ -885,8 +881,8 @@ namespace Archetype
         , StrafePowerUsage(0.0f)
         , MaxBankAngle(0.0f)
         , LegalHps()
-        , NanobotLimit(-1)
-        , ShieldBatteryLimit(-1)
+        , NanobotLimit(CARGO_LIMIT_UNLIMITED)
+        , ShieldBatteryLimit(CARGO_LIMIT_UNLIMITED)
     {
         BayDoorAnim.Clear();
         HPBaySurface.Clear();

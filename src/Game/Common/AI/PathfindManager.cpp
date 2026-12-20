@@ -29,8 +29,6 @@
 // Constants local to this file.
 namespace
 {
-    // rand() times this is a fraction in [0, 1) (1/32768).
-    constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
     // The periods of Update's three clocks: the zone probe, the record rebuild and the
     // ObstacleAvoidance tick (fast while it is active or has a contact).
     constexpr float ZONE_PROBE_PERIOD = 1.0f;
@@ -41,12 +39,9 @@ namespace
     constexpr int ALL_OBSTACLE_TYPES = -1;
     // IObjInspect::GetSpeed's answer for an object that is not a ship.
     constexpr float NOT_A_SHIP_SPEED = -1.0f;
-    // GetDistanceTravelled coasts for this long (its upper limit), from the engine speed and
-    // from the reference speed.
-    constexpr float COAST_TIME = 1000.0f;
+    // GetDistanceTravelled coasts for COAST_TIME from the engine speed and from this reference
+    // speed.
     constexpr float COAST_REFERENCE_SPEED = 300.0f;
-    // The radius of Update's zone-property probe around the owner.
-    constexpr float ZONE_PROBE_RADIUS = 20.0f;
     // SelectAvoidancePoint's points lie this far along the exit direction or reaction heading.
     constexpr float AVOID_POINT_REACH = 100.0f;
     // In a close encounter, a reaction heading below this cosine with the owner's forward axis

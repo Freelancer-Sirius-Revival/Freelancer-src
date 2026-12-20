@@ -36,13 +36,6 @@
 
 using namespace CmnCequip;
 
-// Constants local to this file.
-namespace
-{
-    // The AnimScriptRef::Index of no playback.
-    constexpr int NO_ANIM_SCRIPT = -1;
-} // namespace
-
 // Retail: 0x0629f180
 CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::CLightArchetype const* archObj,
                            bool missionFlag)
@@ -132,7 +125,7 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
     if (m_Anim.Index == NO_ANIM_SCRIPT)
         return;
 
-    DALib::g_Anim->EvalPlayback(m_Anim.Index, LOOP_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
+    DALib::g_Anim->EvalPlayback(m_Anim.Index, PLAY_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
                                nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(m_Anim.Index);
 }
@@ -201,7 +194,7 @@ void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
     if (!IsConnected())
         return;
     long const groupInst = m_Owner->SubObjIDToInst(subObjID);
-    if (groupInst == INVALID_ENGINE_INSTANCE)
+    if (groupInst == INVALID_INSTANCE_INDEX)
         return;
     if (!IsDescendant(groupInst, GetConnectionIndex()))
         return;
@@ -215,7 +208,7 @@ void CEAttachedFX::NotifyArchGroupDestroyed(unsigned short subObjID)
     if (!IsConnected())
         return;
     long const groupInst = m_Owner->SubObjIDToInst(subObjID);
-    if (groupInst == INVALID_ENGINE_INSTANCE)
+    if (groupInst == INVALID_INSTANCE_INDEX)
         return;
     if (!IsDescendant(groupInst, GetConnectionIndex()))
         return;

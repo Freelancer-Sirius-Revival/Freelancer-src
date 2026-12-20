@@ -229,8 +229,9 @@ struct FmtStrFlat
 };
 
 // One node of the wire form (Val::Flatten, Val::InitFromVoid): a 3-byte header and the
-// payload TypeTag selects. TAG_FMT_STR: the nested FmtStr's own wire form (Val::Flatten writes its header and the children after it); TAG_NAV_MARKER: the 0x14-byte
-// block (0x17 bytes in all); every other tag: the dword value (7 bytes in all).
+// payload TypeTag selects. TAG_FMT_STR: the nested FmtStr's own wire form (Val::Flatten writes
+// its header and the children after it); TAG_NAV_MARKER: the 0x14-byte block (0x17 bytes in
+// all); every other tag: the dword value (7 bytes in all).
 struct FmtValFlat
 {
     unsigned short TypeTag;  // +0x00
@@ -248,6 +249,10 @@ static_assert(sizeof(FmtStrFlat) == 0x06, "FFmtStrFlat size");
 static_assert(offsetof(FmtValFlat, Flags) == 0x02, "FFmtValFlat::Flags offset");
 static_assert(offsetof(FmtValFlat, Value) == 0x03, "FFmtValFlat::Value offset");
 static_assert(sizeof(FmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker record)");
+
+// The size of a node's header (tag and flags) in the wire form, and of a node with a dword value.
+constexpr unsigned int FMT_VAL_HEADER_BYTES = offsetof(FmtValFlat, Value);
+constexpr unsigned int FMT_VAL_SIMPLE_BYTES = FMT_VAL_HEADER_BYTES + sizeof(unsigned int);
 
 // Decomp-only: the bytes FmtStr::Unflatten takes from the wire form at data, or 0 when it would
 // read past size bytes or nest deeper than FMT_STR_FLAT_MAX_DEPTH levels. The original Unflatten

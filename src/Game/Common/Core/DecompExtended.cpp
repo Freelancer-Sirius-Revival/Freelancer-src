@@ -594,7 +594,7 @@ namespace DecompExtended
             {
                 char fullPath[PATH_CHARS];
                 GetFileSysPath(fullPath, value.c_str(), DALib::g_DataFileSystem);
-                if (_access(fullPath, 0) != 0)
+                if (_access(fullPath, ACCESS_EXISTS) != 0)
                 {
                     std::string const problem = std::string("file not found (") + fullPath +
                                                 "); " + DescribeKept(key, standing);

@@ -21,7 +21,10 @@ public:
     // set when any of the value bits is set.
     enum IDBits : unsigned int
     {
-        ID_VALUE_MASK = 0x3fffffff
+        ID_VALUE_MASK = 0x3fffffff,
+        // The bit CreateStaticID sets in every id it makes, which tells a hashed nickname from a
+        // dynamic object id.
+        STATIC_ID_FLAG = 0x80000000u
     };
 
     static FLIDMaker* __cdecl GetInstance();

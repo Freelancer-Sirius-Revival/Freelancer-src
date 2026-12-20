@@ -60,8 +60,6 @@ namespace
     constexpr float MIN_ROLL_SCALE = 0.01f;
     // The bank angle uses at least this share of the throttle.
     constexpr float MIN_BANK_THROTTLE = 0.4f;
-    // A time long enough for a roll to come to rest: the distance is the whole coast.
-    constexpr float COAST_TIME = 1000.0f;
     // Added to the coasting roll angle before the blend divides by it (pi/10 as a float).
     constexpr double ROLL_BLEND_ANGLE_PAD = (double)(PI_FLOAT / 10.0f);
     // A roll blend below this is zero.

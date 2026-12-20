@@ -22,16 +22,6 @@ namespace CmnText
     static const int TEXT_ATTR_COLOR_SHIFT = 8;
     static const unsigned int TEXT_COLOR_RGB_MASK = 0xFFFFFF;
 
-    // A text length that means "up to the terminator" (SetText, GetTextVisualSize,
-    // GetTextFit, ExecuteText).
-    static const int TEXT_TO_TERMINATOR = -1;
-
-    // CRDLNode::SplitAtSize's splitFlags: SPLIT_AT_CHARACTER splits at the last character that
-    // fits, SPLIT_AT_WORD scans back to a word boundary first.
-    static const unsigned int SPLIT_AT_WORD = 0;
-    static const unsigned int SPLIT_AT_CHARACTER = 1;
-
-
     // The image scale (screen height / 600) InitializeRichText sets. Defined in
     // TextRenderContext.cpp; CDeviceTRC::ExecuteImage and CImageNode::GetVisualSize
     // (RDLNodes.cpp) scale both image axes by it.

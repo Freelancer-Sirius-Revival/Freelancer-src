@@ -54,9 +54,6 @@ namespace
     static_assert(INTERNAL_LIST_MASK == 0xc10003 && EXTERNAL_LIST_MASK == 0xff3efffc &&
                       EXTERNAL_EQUIP_MASK == 0x1fe3 && INTERNAL_EQUIP_MASK == 0x1ff0000,
                   "the retail traverser masks");
-    // The traverser mask that accepts every equipment type.
-    const unsigned ALL_EQUIP_TYPES = 0xFFFFFFFF;
-
     // The largest difference of relative health at which VerifyListSync accepts an item.
     constexpr double HEALTH_SYNC_TOLERANCE = 0.001;
 
@@ -464,7 +461,7 @@ CExternalEquip::CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     : CEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
 {
     m_HardpointName.Clear();
-    m_ConnectionIndex = (int)INVALID_ENGINE_INSTANCE;
+    m_ConnectionIndex = (int)INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x06292800
@@ -501,7 +498,7 @@ bool CExternalEquip::IsDestroyed() const
 // Retail: 0x0629ed80
 bool CExternalEquip::IsConnected() const
 {
-    return GetParentConnector(false) != INVALID_ENGINE_INSTANCE;
+    return GetParentConnector(false) != INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x0629eed0
@@ -510,7 +507,7 @@ long CExternalEquip::GetParentConnector(bool search) const
     // A search miss warns and returns the hit as FindHardpoint left it.
     if (!search)
         return m_ConnectionIndex;
-    long hitInst = INVALID_ENGINE_INSTANCE;
+    long hitInst = INVALID_INSTANCE_INDEX;
     if (FindHardpoint(m_Owner->GetIndex(), m_HardpointName.Value, hitInst))
         return hitInst;
 
@@ -526,7 +523,7 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
 {
     // A flat lookup on the connector's archetype (no child recursion, unlike
     // FindHardpointOS). GetParentConnector is called twice; no null or handle tests.
-    if (GetParentConnector(false) == INVALID_ENGINE_INSTANCE)
+    if (GetParentConnector(false) == INVALID_INSTANCE_INDEX)
         return false;
 
     ArchetypeIndex handle = DALib::g_Engine->GetInstanceArchetype(GetParentConnector(false));
@@ -603,7 +600,7 @@ bool CExternalEquip::Connect(char const* hpName)
 {
     m_HardpointName.Value = StringAlloc(hpName, false);
     m_ConnectionIndex = (int)(GetParentConnector(true));
-    if (m_ConnectionIndex == INVALID_ENGINE_INSTANCE)
+    if (m_ConnectionIndex == INVALID_INSTANCE_INDEX)
     {
         Disconnect();
         return false;
@@ -614,7 +611,7 @@ bool CExternalEquip::Connect(char const* hpName)
 // Retail: 0x0629ede0
 void CExternalEquip::Disconnect()
 {
-    m_ConnectionIndex = (int)INVALID_ENGINE_INSTANCE;
+    m_ConnectionIndex = (int)INVALID_INSTANCE_INDEX;
 }
 
 // Notify listeners before disconnecting the attachment.
@@ -1039,7 +1036,7 @@ CEquip const* EquipManager::FindByID(unsigned short equipID) const
 unsigned short EquipManager::InstToSubObjID(long instance) const
 {
     // The first attached equip whose instance tree holds instance.
-    if (instance == INVALID_ENGINE_INSTANCE)
+    if (instance == INVALID_INSTANCE_INDEX)
         return SUBOBJ_ID_NONE;
 
     EquipTraverser walk((int)ATTACHED_EQUIP_MASK);

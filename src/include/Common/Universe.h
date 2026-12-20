@@ -290,7 +290,7 @@ namespace Universe
         virtual Matrix const& GetOrientation() const = 0;
         virtual unsigned GetShape() const = 0;
         virtual unsigned long GetProperties() const = 0;
-        virtual bool Slot20() const = 0;                        // m_PropertyFlags & 0x18000
+        virtual bool Slot20() const = 0;    // m_PropertyFlags & (ZONE_PROP_NEBULA | 0x10000)
         virtual Vector const& GetFogColor() const = 0;          // property_fog_color
         virtual Vector GetSize() const = 0;                     // a copy of m_Size
         virtual long GetMeshHandle() const = 0;

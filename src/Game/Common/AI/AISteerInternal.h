@@ -23,13 +23,13 @@
 namespace CmnAiSteer
 {
     // The fast-length idiom: the squared length lenSq stays on the x87 stack, only its float
-    // image feeds the 0x5f3759df guess, and the one Newton step plus the final multiply run on
-    // the unrounded value: ((1.5f - y*y*lenSq*0.5f) * y) * lenSq == ~sqrt(lenSq).
+    // image feeds the FAST_INV_SQRT_SEED guess, and the one Newton step plus the final
+    // multiply run on the unrounded value: ((1.5f - y*y*lenSq*0.5f) * y) * lenSq == ~sqrt(lenSq).
     inline double InlineFastLength(double lenSq)
     {
         float const lenSqImage = (float)lenSq;
         int bits = BitCast<int>(lenSqImage);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = FAST_INV_SQRT_SEED - (bits >> 1);
         float const guess = BitCast<float>(bits);
         double const refined = (1.5f - (double)guess * guess * lenSq * 0.5f) * guess;
         return refined * lenSq;
@@ -64,6 +64,34 @@ namespace CmnAiSteer
 }
 
 #include "Common/AISteer.h"
+
+// Values shared by the AI source files.
+
+// rand() times this is a fraction in [0, 1) (1/32768).
+constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
+
+// An attitude at or below this is hostile.
+constexpr float HOSTILE_ATTITUDE = -0.6f;
+
+// The time, in seconds, given to the distance-travelled estimates (GetDistanceTravelled,
+// GetAngularDistanceTravelled): long enough for the ship or its roll to come to rest, so the
+// distance is the whole coast.
+constexpr float COAST_TIME = 1000.0f;
+
+// The radius of the zone-property probe around the owner.
+constexpr float ZONE_PROBE_RADIUS = 20.0f;
+
+// The positions in a box given as {MinX, MaxX, MinY, MaxY, MinZ, MaxZ}, the layout
+// TransformedBoxesIntersect takes.
+enum AabbIndex
+{
+    AABB_MIN_X = 0,
+    AABB_MAX_X = 1,
+    AABB_MIN_Y = 2,
+    AABB_MAX_Y = 3,
+    AABB_MIN_Z = 4,
+    AABB_MAX_Z = 5,
+};
 
 // The free AI geometry and steering functions (ray, box and capsule tests, intercept and
 // clearance predicates, steering frames), private to Common's AI code.
@@ -415,8 +443,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 //               * minCentreDist * angularSpeed / linearSpeed.
 //      The exponent is the double 2.0, so the pow is a square. The trailing factor
 //      has units of radians.
-// GetThrottle's out-parameter is written and never read. The result stays unrounded, so the
-// function returns double.
+// The result stays unrounded, so the function returns double.
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed);
 

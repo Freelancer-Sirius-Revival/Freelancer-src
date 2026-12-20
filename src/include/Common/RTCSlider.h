@@ -11,14 +11,22 @@
 
 // ---------------------------------------------------------------------------
 // RtcSlider — the slider value and a map of named settings.
-// set → CompareMode 0 (enabled if Threshold <= slider).
-// set_less → CompareMode 1 (enabled if slider < Threshold).
+// set → CompareMode SLIDER_COMPARE_AT_LEAST (enabled if Threshold <= slider).
+// set_less → CompareMode SLIDER_COMPARE_BELOW (enabled if slider < Threshold).
 // ---------------------------------------------------------------------------
 struct RTCSliderSetting
 {
     unsigned NameID;
     float Threshold;
     int CompareMode;
+};
+
+// RTCSliderSetting::CompareMode: "set" enables the setting while the slider is at or above the
+// threshold, "set_less" while it is below.
+enum SliderCompareMode
+{
+    SLIDER_COMPARE_AT_LEAST = 0,
+    SLIDER_COMPARE_BELOW = 1
 };
 
 namespace RtcSlider

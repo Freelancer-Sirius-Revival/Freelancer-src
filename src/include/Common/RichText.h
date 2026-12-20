@@ -93,11 +93,15 @@ COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b);  // retail: rec
 // and walks the records from +8).
 struct MissionLogDataHeader
 {
-    int Type;   // +0x00 -- PackMissionLogData's Type (0 no record, 1 one FmtStr)
+    int Type;   // +0x00 -- PackMissionLogData's Type (MISSION_LOG_DATA_*)
     int Count;  // +0x04 -- the number of FmtStrs that follow
 };
 static_assert(offsetof(MissionLogDataHeader, Count) == 0x04, "FMissionLogDataHeader::Count offset");
 static_assert(sizeof(MissionLogDataHeader) == 0x08, "FMissionLogDataHeader size");
+
+// MissionLogDataHeader::Type: no record, or one FmtStr.
+constexpr int MISSION_LOG_DATA_EMPTY = 0;
+constexpr int MISSION_LOG_DATA_ONE_FMTSTR = 1;
 
 struct FmtStr;
 COMMON_API void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int& offset, int maxSize);

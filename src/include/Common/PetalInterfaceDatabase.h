@@ -30,6 +30,8 @@ enum PetalCategory
     PETAL_CATEGORY_EQUIPMENT_CART = 5,
     PETAL_CATEGORY_PROP = 6,
     PETAL_CATEGORY_COUNT = 7,
+    // GetCategory's answer for a name it does not know.
+    PETAL_CATEGORY_NONE = -1,
 };
 
 class COMMON_API PetalInterfaceDatabase

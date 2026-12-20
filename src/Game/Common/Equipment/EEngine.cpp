@@ -52,7 +52,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..numExhaustNozzles.
     // The scratch handle is reset once, before the loop.
     CacheString hpName;
-    long hpHandle = INVALID_ENGINE_INSTANCE;
+    long hpHandle = INVALID_INSTANCE_INDEX;
     HardpointInfo info;
     Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
     int const numNozzles = shipArch->NumExhaustNozzles;

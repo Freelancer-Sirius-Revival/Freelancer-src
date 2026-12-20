@@ -47,7 +47,7 @@ namespace Archetype
         bool GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const;
 
         CollisionGroup* CollisionGroups;              // linked list
-        unsigned short ShieldIDNext;              // ShieldIDMaker, starts at 0xfff0
+        unsigned short ShieldIDNext;              // ShieldIDMaker, starts at SubObjectID::SHIELD_ID_BASE
         std::vector<ShieldLink> ShieldLinks;
         // The fuse list, filled by Read's "fuse" case: a heap vector, which the client and the
         // server iterate. The two words after it are not used.
@@ -107,6 +107,10 @@ namespace Archetype
         HPAttachmentType Type;
         std::vector<CacheString> Hardpoints;
     };
+
+    // CShipArchetype::NanobotLimit and ShieldBatteryLimit of a ship without the key: no limit on
+    // the repair kits or shield batteries the ship carries.
+    constexpr int CARGO_LIMIT_UNLIMITED = -1;
 
     // Archetype of a ship: the equipment-carrying archetype, the CCommReferrable voice data and
     // the ship's handling values. Read hands the msg_id_prefix key to

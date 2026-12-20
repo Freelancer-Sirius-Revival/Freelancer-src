@@ -95,6 +95,10 @@ enum ShipVoiceNotice
     SHIP_VOICE_FORMATION_LOST = 5,
 };
 
+// The sourceClient of an IObjAffect call that no client asked for (the AI's own calls): CSrvShip
+// normalises it to 0, so the system notifier skips no player.
+constexpr int NO_SOURCE_CLIENT = -1;
+
 // IObjAffect abstract interface — mutation methods.
 struct IObjAffect
 {

@@ -13,6 +13,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "X86Math/X86Math.h"
 #include "Common/PathfindManager.h"
+#include "AISteerInternal.h"
 
 #include <cmath>
 #include <cstdint>
@@ -27,8 +28,6 @@ namespace
     constexpr double MIN_DELTA_TIME = 0.001;
     // Behavior_GetCoastDistance answers 0 below this speed.
     constexpr float MIN_COAST_SPEED = 0.001f;
-    // A time long enough for the ship to come to rest: the distance is the whole coast.
-    constexpr float COAST_TIME = 1000.0f;
     // Behavior_GetAccelerationDistance accelerates to this far below the full-throttle speed.
     constexpr double ACCELERATION_SPEED_MARGIN = 1.0;
 } // namespace

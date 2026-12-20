@@ -17,9 +17,6 @@ namespace
     // The default attack range (JobStruct's first attack preference and
     // GetRangeThresholdValue's full range).
     constexpr float DEFAULT_ATTACK_RANGE = 5000.0f;
-    // The JobParams.RangeThreshold values; any other value means the full range.
-    constexpr int RANGE_THRESHOLD_TWO_THIRDS = 1;
-    constexpr int RANGE_THRESHOLD_ONE_THIRD = 2;
 } // namespace
 
 namespace pub { namespace AI {

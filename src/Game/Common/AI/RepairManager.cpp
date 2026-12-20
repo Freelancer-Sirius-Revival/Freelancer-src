@@ -105,7 +105,7 @@ void CPotionHelper::Update(float dt, IObjRW* object)
         // Only greater-or-equal falls through (unordered returns).
         if (!(elapsed >= m_PreUseDelay))
             return;
-        static_cast<IObjAffect*>(object)->UseItem(m_EquipID, 1, -1);
+        static_cast<IObjAffect*>(object)->UseItem(m_EquipID, 1, NO_SOURCE_CLIENT);
         m_Timer = 0.0f;
         m_State = POTION_STATE_POST_USE_DELAY;
         return;

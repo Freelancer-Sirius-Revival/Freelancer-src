@@ -197,6 +197,9 @@ COMMON_API bool __cdecl GetUserLocalDataPath(char* const dest);
 COMMON_API bool __cdecl GetUserDataPath(char* const dest);
 COMMON_API bool __cdecl GetScreenShotPath(char* const dest);
 
+// The mode of _access that tests only whether a path exists.
+constexpr int ACCESS_EXISTS = 0;
+
 // retail: DAEngine_create_filesystem
 COMMON_API void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
                                         char const* implementation);

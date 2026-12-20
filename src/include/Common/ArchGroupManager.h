@@ -213,7 +213,7 @@ protected:
     // recurses (its own lower groups first) and is then destroyed normally instead.
     void DestroyLowerGroups(ArchGroup const& deadGroup);
 
-    // Exported; nothing in Common.dll reads it.
+    // The depth InstToSubObjID's search starts from: deeper than any group.
     static int const MAX_GROUP_DEPTH;
 
 private:

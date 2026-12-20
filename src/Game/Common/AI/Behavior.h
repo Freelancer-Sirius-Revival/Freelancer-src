@@ -66,7 +66,7 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
 float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType);
 
 // Null-guards obj, returns 0.0f if speed < 0.001f; otherwise
-// GetDistanceTravelled(0.0f, speed, 1000.0f, engine): the distance the ship coasts from speed.
+// GetDistanceTravelled(0.0f, speed, COAST_TIME, engine): the distance the ship coasts from speed.
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed);
 
 // Null-guards obj, returns 0.0f if value is exactly 0.0f, else

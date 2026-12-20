@@ -26,9 +26,6 @@ namespace
     // The pilot loots only while more than this fraction of the hold is free.
     constexpr double MIN_FREE_HOLD_FRACTION = 0.2;
 
-    // The magic constant of the fast inverse square root.
-    constexpr int INV_SQRT_SEED = 0x5f3759df;
-
     // The collection distance is this fraction of the tractor's range.
     constexpr double TRACTOR_REACH_FRACTION = 0.75;
 } // namespace
@@ -61,7 +58,7 @@ namespace
         double const distSq = (dz * dz + dx * dx) + dy * dy;
         float const distSqF = (float)distSq;
         int const bits = BitCast<int>(distSqF);
-        int const seedBits = INV_SQRT_SEED - (bits >> 1);
+        int const seedBits = FAST_INV_SQRT_SEED - (bits >> 1);
         float const seed = BitCast<float>(seedBits);
         return ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq;
     }
@@ -81,7 +78,7 @@ namespace
             return false;
         sys->TractorTargetWatcher.Set(target);
         IObjRW* const owner = sys->TractorOwner->OwnerObject();
-        int const result = static_cast<IObjAffect*>(owner)->TractorSingle(id, WatchedObject(sys->TractorTargetWatcher), -1);
+        int const result = static_cast<IObjAffect*>(owner)->TractorSingle(id, WatchedObject(sys->TractorTargetWatcher), NO_SOURCE_CLIENT);
         return result == 0;
     }
 
@@ -96,7 +93,7 @@ namespace
             return false;
         sys->TractorTargetWatcher.Set(nullptr);
         IObjRW* const owner = sys->TractorOwner->OwnerObject();
-        return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, -1) == 0;
+        return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, NO_SOURCE_CLIENT) == 0;
     }
 
     // AcquireLootTarget skips a crate its pilot does not want and goes on with the scan

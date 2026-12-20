@@ -17,8 +17,6 @@
 #include "Common/Universe.h"
 #include "ReputationInternal.h"
 
-using CmnReputation::NO_VIBE_ID;
-
 // Helpers local to this file.
 namespace
 {

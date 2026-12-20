@@ -120,7 +120,7 @@ namespace
 // Retail: 0x062ff030
 Bodypart::Bodypart()
     : ID(0)
-    , Sex(0)
+    , Sex(GENDER_NONE)
     , SwitchTable(nullptr)
     , PetalAnimations(nullptr)
 {
@@ -427,15 +427,15 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
     }
 
     // The [DetailSwitchTable] pointer is sticky across sections; the sex is too, except that
-    // every [Skeleton] header resets it to 0 first.
-    int currentSex = 0;
+    // every [Skeleton] header resets it to GENDER_NONE first.
+    int currentSex = GENDER_NONE;
     DetailSwitchTable* currentSwitch = nullptr;
 
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("Skeleton"))
         {
-            currentSex = 0;
+            currentSex = GENDER_NONE;
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nomotion"))
@@ -447,7 +447,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
                 {
                     char const* sex = reader.GetValueString();
                     if (CallDacomStricmp(sex, "none") == 0)
-                        currentSex = 0;
+                        currentSex = GENDER_NONE;
                     else if (CallDacomStricmp(sex, "male") == 0)
                         currentSex = GENDER_MALE;
                     else if (CallDacomStricmp(sex, "female") == 0)
@@ -606,7 +606,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 if (part != nullptr)
                 {
                     scratch.Parts[typeID] = part;
-                    if (part->Sex != 0 && scratch.Gender == 0)
+                    if (part->Sex != GENDER_NONE && scratch.Gender == GENDER_NONE)
                         scratch.Gender = part->Sex;
                 }
                 else
@@ -745,7 +745,7 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
         cost.PartIDs[COSTUME_LEFT_HAND], cost.PartIDs[COSTUME_RIGHT_HAND],
     };
     static char const* const SLOT_NAMES[BODYPART_TYPE_COUNT] = { "body", "head", "left hand", "right hand" };
-    int gender = 0;
+    int gender = GENDER_NONE;
     int slot = 0;
     for (; slot < BODYPART_TYPE_COUNT; ++slot)
     {
@@ -762,10 +762,10 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
                   __FILE__, __LINE__, SLOT_NAMES[slot], partID);
             continue;
         }
-        if (part->Sex == 0)
+        if (part->Sex == GENDER_NONE)
             continue;
 
-        if (gender == 0)
+        if (gender == GENDER_NONE)
         {
             gender = part->Sex;
             continue;
@@ -786,7 +786,7 @@ int CostumeDescriptions::GetCostumeGender(unsigned long nicknameID) const
 {
     CostumeEntry const* desc = FindCostume(nicknameID);
     if (desc == nullptr)
-        return 0;
+        return GENDER_NONE;
     return desc->Gender;
 }
 
@@ -848,9 +848,9 @@ CostumeDescriptions const* __cdecl GetCostumeDescriptions()
 // Retail: 0x062febc0
 bool __cdecl CostumeGenderAdjust(int* gender, int adjustment)
 {
-    if (adjustment == 0)
+    if (adjustment == GENDER_NONE)
         return true;
-    if (*gender == 0)
+    if (*gender == GENDER_NONE)
     {
         *gender = adjustment;
         return true;

@@ -22,14 +22,6 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
-// Constants local to this file.
-namespace
-{
-    // The id of no state graph: the lookups' answer when nothing matches, and the id of a record
-    // the file has not filled.
-    constexpr int NO_STATE_GRAPH_ID = -1;
-} // namespace
-
 // Types and helpers local to this file.
 namespace
 {

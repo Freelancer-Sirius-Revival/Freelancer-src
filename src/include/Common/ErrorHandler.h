@@ -22,13 +22,15 @@ enum SeverityLevel
     SEVERITY_LEVEL_WARNING = 2
 };
 
+// The LogID that matches every channel: LogEnable, LogDisable and LogComment act on all
+// channels, and a channel registered with it receives every FDUMP call.
+constexpr int ALL_LOG_IDS = -1;
+
 namespace ErrorHandler
 {
     // Installs the FDUMP hook (FdumpHook in ErrorHandler.cpp): each FDUMP call goes to every
-    // active channel whose LogID is -1 or equals flags >> 4 and whose severity limit is not
-    // below the flags' low nibble. A non-null assertHandler is stored into
-    // g_ErrorAssertHandler (default: a MessageBoxA wrapper); nothing in Common reads that
-    // pointer back.
+    // active channel whose LogID is ALL_LOG_IDS or equals flags >> 4 and whose severity limit
+    // is not below the flags' low nibble. assertHandler is not used.
     // retail: activate
     COMMON_API void __cdecl Activate(char const* iniPath,
                                       int (__cdecl* assertHandler)(char const*, char const*, bool));
@@ -46,14 +48,14 @@ namespace ErrorHandler
                                       bool text, bool window, bool timestamps = false,
                                       bool collapseRepeats = false);
 
-    // logID == -1 means "all channels".
+    // logID == ALL_LOG_IDS means "all channels".
     COMMON_API void __cdecl LogEnable(int logID);  // retail: log_enable
     COMMON_API void __cdecl LogDisable(int logID);  // retail: log_disable
-    // Unlike LogEnable/LogDisable, -1 is NOT special here --
-    // it only matches a channel literally registered with LogID == -1.
+    // Unlike LogEnable/LogDisable, ALL_LOG_IDS is NOT special here --
+    // it only matches a channel literally registered with LogID == ALL_LOG_IDS.
     COMMON_API bool __cdecl IsLogEnabled(int logID);  // retail: is_log_enabled
     // Formats once, writes the (newline-terminated) result to
-    // the file of every active channel whose LogID equals logID (logID -1: every channel).
+    // the file of every active channel whose LogID equals logID (ALL_LOG_IDS: every channel).
     COMMON_API void __cdecl LogComment(int logID, char const* format, ...);  // retail: log_comment
 
     // Win32 GetLastError()-style helper: formats

@@ -61,7 +61,7 @@ namespace
         unsigned barrel = 0;
         for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
         {
-            if (launcher.GetBarrels()[barrel].EngineIndex == INVALID_ENGINE_INSTANCE)
+            if (launcher.GetBarrels()[barrel].EngineIndex == INVALID_INSTANCE_INDEX)
                 break;
             count += 1;
         }
@@ -119,7 +119,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     memset(m_Barrels, 0, sizeof(m_Barrels));
     unsigned barrel = 0;
     for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
-        m_Barrels[barrel].EngineIndex = INVALID_ENGINE_INSTANCE;
+        m_Barrels[barrel].EngineIndex = INVALID_INSTANCE_INDEX;
 
     Archetype::CLauncherArchetype* launcherArch = static_cast<Archetype::CLauncherArchetype*>(m_Arch);
     m_Projectile = Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID);
@@ -216,7 +216,7 @@ bool CELauncher::Connect(char const* hpName)
     for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
     {
         s_LauncherHPFireName[HP_FIRE_DIGIT_INDEX] = (char)('1' + barrel);
-        long found = INVALID_ENGINE_INSTANCE;   // read only after a hit
+        long found = INVALID_INSTANCE_INDEX;   // read only after a hit
         HardpointInfo info;
         if (!FindHardpointOS(GetRootIndex(), s_LauncherHPFireName, found, info))
         {
@@ -236,7 +236,7 @@ bool CELauncher::Connect(char const* hpName)
 void CELauncher::Disconnect()
 {
     for (unsigned barrel = 0; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
-        m_Barrels[barrel].EngineIndex = INVALID_ENGINE_INSTANCE;
+        m_Barrels[barrel].EngineIndex = INVALID_INSTANCE_INDEX;
     CAttachedEquip::Disconnect();
 }
 
@@ -458,7 +458,7 @@ CELauncher::Barrel const* CELauncher::GetBarrelInfo(unsigned index) const
     // No index test.
     if (IsDestroyed())
         return nullptr;
-    if (m_Barrels[index].EngineIndex == INVALID_ENGINE_INSTANCE)
+    if (m_Barrels[index].EngineIndex == INVALID_INSTANCE_INDEX)
         return nullptr;
     return &m_Barrels[index];
 }

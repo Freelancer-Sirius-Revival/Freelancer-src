@@ -29,6 +29,15 @@ class CClipNode;
 class CStyleNode;
 class CRDLRefNode;
 
+// A text length that means "up to the terminator" (CTextNode::SetText, and the len of
+// CTextRenderContext's GetTextVisualSize, GetTextFit and ExecuteText).
+constexpr int TEXT_TO_TERMINATOR = -1;
+
+// CRDLNode::SplitAtSize's splitFlags: SPLIT_AT_CHARACTER splits at the last character that fits,
+// SPLIT_AT_WORD scans back to a word boundary first.
+constexpr unsigned int SPLIT_AT_WORD = 0;
+constexpr unsigned int SPLIT_AT_CHARACTER = 1;
+
 // Base node: one element of a render display list.
 class COMMON_API CRDLNode  // retail: RDLNode
 {
@@ -46,9 +55,9 @@ public:
     virtual void GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const = 0;
     virtual void GetElementSize(int& outSize) const = 0;
     virtual void GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const = 0;
-    // splitFlags bit 0 set splits exactly at the last character that fits; clear (the only
-    // value LayoutRichText passes) first scans back to a word boundary (shared split helper
-    // SplitTextAtSize, RDLNodes.cpp). Other bits are not read.
+    // splitFlags SPLIT_AT_CHARACTER splits exactly at the last character that fits;
+    // SPLIT_AT_WORD first scans back to a word boundary (shared split helper SplitTextAtSize,
+    // RDLNodes.cpp). Other bits are not read.
     virtual bool SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                              CRDLNode*& outLeft, CRDLNode*& outRight) const = 0;
 

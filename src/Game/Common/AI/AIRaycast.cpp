@@ -20,18 +20,6 @@ using namespace CmnAiSteer;
 // Constants local to this file.
 namespace
 {
-    // The positions in a local box given as {MinX, MaxX, MinY, MaxY, MinZ, MaxZ}.
-    enum AabbIndex
-    {
-        AABB_MIN_X = 0,
-        AABB_MAX_X = 1,
-        AABB_MIN_Y = 2,
-        AABB_MAX_Y = 3,
-        AABB_MIN_Z = 4,
-        AABB_MAX_Z = 5,
-    };
-    // The first guess of the fast inverse square root, from the float's bits.
-    constexpr unsigned FAST_INV_SQRT_MAGIC = 0x5f3759df;
     // A ray whose direction projects on the capsule axis by at least this is parallel to it.
     constexpr double CAPSULE_PARALLEL_COSINE = 0.999999999999;
     // SweptSphereCollisionTime: the squared relative motion, squared, must reach this.
@@ -445,7 +433,7 @@ namespace
     {
         double const half = (double)x * 0.5f;
         unsigned bits = BitCast<unsigned>(x);
-        bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
+        bits = FAST_INV_SQRT_SEED - (bits >> 1);
         float const y = BitCast<float>(bits);
         return 1.5f * (double)y - (half * y) * ((double)y * y);
     }

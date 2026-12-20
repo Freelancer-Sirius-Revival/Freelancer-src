@@ -36,8 +36,6 @@ namespace
     constexpr double DOCK_INTERCEPT_DISTANCE = 200.0;
     constexpr float DOCK_INTERCEPT_SPREAD = 128.0f;
 
-    // The dock port index of no port: the dock request failed, or no port is assigned yet.
-    constexpr int NO_DOCK_PORT = -1;
     // m_DockPointRadius before the dock hardpoints are read.
     constexpr float NO_DOCK_POINT_RADIUS = -1.0f;
 
@@ -283,7 +281,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 
         m_DockPortIndex = dockPortIndex;
 
-        if (m_TargetWatcher.Target() == nullptr || dockPortIndex == NO_DOCK_PORT)
+        if (m_TargetWatcher.Target() == nullptr || dockPortIndex == pub::AI::NO_DOCK_PORT)
         {
             EnterState(DOCK_STATE_FAILED);
             m_RequestActive = 0;
@@ -304,7 +302,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 
     if (response == DOCK_HOST_RESPONSE_PROCEED)
     {
-        if (dockPortIndex == NO_DOCK_PORT)
+        if (dockPortIndex == pub::AI::NO_DOCK_PORT)
         {
             EnterState(DOCK_STATE_FAILED);
             m_RequestActive = 0;
@@ -392,7 +390,7 @@ void CDockBehavior::RecomputeApproach()
         return;
     }
 
-    m_DockPortIndex = NO_DOCK_PORT;
+    m_DockPortIndex = pub::AI::NO_DOCK_PORT;
     m_StraightApproach = 0;
 
     // Keep the pilot's braking estimate at DOCK_BRAKING_DISTANCE_SCALE times the full-speed
@@ -949,7 +947,7 @@ void CDockBehavior::EnterState(DockState newState)
 // Retail: 0x062c50e0
 void CDockBehavior::RefreshApproachState()
 {
-    if (m_DockPortIndex < NO_DOCK_PORT)   // signed
+    if (m_DockPortIndex < pub::AI::NO_DOCK_PORT)   // signed
         return;
     CWatchable const* const watched = m_TargetWatcher.Target();
     if (watched == nullptr)
@@ -1207,7 +1205,7 @@ int CDockBehavior::UpdateApproachTail()
 
             m_Move.Commit();
             m_Face.Commit();
-            (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
+            (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
             // A non-zero GoTradelane result enters DOCK_STATE_FAILED.
             IObjRW* entranceRing = WatchedObject(m_TargetWatcher);
@@ -1234,7 +1232,7 @@ int CDockBehavior::UpdateApproachTail()
         }
         m_Move.Commit();
         m_Face.Commit();
-        (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
+        (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
         EnterState(DOCK_STATE_DONE);
         return m_UpdateResult;
     }

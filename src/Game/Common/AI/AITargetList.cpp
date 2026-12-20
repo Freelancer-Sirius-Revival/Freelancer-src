@@ -118,7 +118,6 @@ namespace
         return &sys->SelfTarget;
     }
 
-    float const HOSTILE_ATTITUDE_STRICT = -0.6f;
     float const HOSTILE_ATTITUDE_LOOSE = -0.2f;
     // The object-type mask SystemManagerTimerTable::BuildAITargetList scans and filters with
     // (0x7FFFFF minus bit 0x200).
@@ -515,7 +514,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
         elem->GetCachedAttitudes(&attitude, &reverseAttitude);
-        if (!(attitude <= HOSTILE_ATTITUDE_STRICT))
+        if (!(attitude <= HOSTILE_ATTITUDE))
         {
             continue;
         }

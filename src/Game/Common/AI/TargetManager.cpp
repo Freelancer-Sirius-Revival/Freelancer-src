@@ -26,8 +26,6 @@
 // Constants local to this file.
 namespace
 {
-    // The radius of QueryZonePropertyLevels' zone-property probe.
-    constexpr float ZONE_PROBE_RADIUS = 20.0f;
     // The defaults of the [NPC] keys player_enemy_clamp_min and player_enemy_clamp_max.
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MIN = 2;
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MAX = 2;
@@ -35,7 +33,6 @@ namespace
     constexpr double DRIFT_COMMIT_TIME = 10.0;
     // An attitude at or below HOSTILE_ATTITUDE is hostile, at MAX_HOSTILE_ATTITUDE maximally
     // so; a reverse attitude at or above FRIENDLY_ATTITUDE is friendly.
-    constexpr float HOSTILE_ATTITUDE = -0.6f;
     constexpr float MAX_HOSTILE_ATTITUDE = -1.0f;
     constexpr float FRIENDLY_ATTITUDE = 0.6f;
     // GetHostilePowerRatio answers 0 unless the total toughness exceeds this.
@@ -748,7 +745,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
 namespace
 {
     // When the owner has a target, clears it through the owner's IObjAffect sub-object:
-    // SetTarget(nullptr, SUBOBJ_ID_NONE, -1).
+    // SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT).
     void ClearOwnerTarget(SystemManager* sys)
     {
         IObjRW* ownerTarget = nullptr;
@@ -758,20 +755,16 @@ namespace
             return;
         }
         IObjRW* const owner = sys->OwnerObject();
-        static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
+        static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
     }
-
-    // The JobParams.RangeThreshold values; any other value means the full range.
-    int const RANGE_THRESHOLD_TWO_THIRDS = 1;
-    int const RANGE_THRESHOLD_ONE_THIRD = 2;
 
     // JobParams.RangeThreshold picks a part of s_TargetScanRange: two thirds, one third, else
     // all of it.
     double TargetingRangeLimit(int rangeThreshold)
     {
-        if (rangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)
+        if (rangeThreshold == pub::AI::RANGE_THRESHOLD_TWO_THIRDS)
             return s_TargetScanRangeTwoThirds;
-        if (rangeThreshold == RANGE_THRESHOLD_ONE_THIRD)
+        if (rangeThreshold == pub::AI::RANGE_THRESHOLD_ONE_THIRD)
             return s_TargetScanRangeOneThird;
         return (double)s_TargetScanRange;
     }
@@ -1173,7 +1166,7 @@ void CTargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
             continue;
         }
         (void)ObjAffectOf(follower)->SetTarget(static_cast<IObjRW*>(selectedIface),
-                                           SUBOBJ_ID_NONE, -1);
+                                           SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
     }
 }
 
@@ -1195,6 +1188,6 @@ bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 
     // The ship is re-resolved, then its IObjAffect sub-object.
     IObjRW* const again = m_Owner->OwnerObject();
-    static_cast<IObjAffect*>(again)->SetTarget(target, subTarget, -1);
+    static_cast<IObjAffect*>(again)->SetTarget(target, subTarget, NO_SOURCE_CLIENT);
     return true;
 }

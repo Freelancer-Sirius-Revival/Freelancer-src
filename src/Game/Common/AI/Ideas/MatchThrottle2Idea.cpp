@@ -29,9 +29,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The bits of the first guess of the fast inverse square root.
-    constexpr int INV_SQRT_SEED = 0x5f3759df;
-
     // A follower engages cruise once the watched ship is faster than this.
     constexpr float CRUISE_JOIN_SPEED = 30.0f;
 
@@ -245,14 +242,14 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     delta.y = nav->CachedPos.y - watchedPos.y;
     delta.x = nav->CachedPos.x - watchedPos.x;
 
-    // The distance by the fast inverse square root (one Newton step from the INV_SQRT_SEED
+    // The distance by the fast inverse square root (one Newton step from the FAST_INV_SQRT_SEED
     // guess): distSq stays double except for the rounded copy that supplies the bit pattern;
     // distSq * s * (1.5 - 0.5 * s * s * distSq).
     double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
                           (double)delta.z * delta.z;
     float const distSqF = (float)distSq;
     int const distSqBits = BitCast<int>(distSqF);
-    int const seedBits = INV_SQRT_SEED - (distSqBits >> 1);           // arithmetic shift
+    int const seedBits = FAST_INV_SQRT_SEED - (distSqBits >> 1);           // arithmetic shift
     float const seed = BitCast<float>(seedBits);
     float const distance = (float)(
         ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq);

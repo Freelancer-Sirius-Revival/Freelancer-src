@@ -567,9 +567,12 @@ struct CmDropperWatcher
 
     // Unless
     // Active already equals newState, every dropper whose active bit differs is switched
-    // through IObjAffect::ToggleItem(id, newState, -1); then Active = newState.
+    // through IObjAffect::ToggleItem(id, newState, NO_SOURCE_CLIENT); then Active = newState.
     void SetActive(unsigned char newState);
 };
+
+// The period, in seconds, of the gun groups' auto-turret target scan (m_ScanPeriod).
+constexpr float AUTO_TURRET_SCAN_PERIOD = 1.0f;
 
 struct SystemManagerGunGroupManager
 {
@@ -598,7 +601,7 @@ private:
     float m_AimRefreshTimer;
     float m_CruiseHeldTime;               // how long the target has been cruising (UpdateTimers)
     float m_ScanTimer;                    // ScanAutoTurretTargets
-    float m_ScanPeriod;                   // 1.0f
+    float m_ScanPeriod;                   // AUTO_TURRET_SCAN_PERIOD
     GunGroupSlot m_Guns[GUN_GROUP_CAPACITY];
     int m_GunCount;
     // The original has an int here that the constructor and Init set to -1; nothing reads it.

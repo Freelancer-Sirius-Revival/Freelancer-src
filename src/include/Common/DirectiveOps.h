@@ -56,6 +56,22 @@ protected:
 // CDirective* ops are classes, the three CSet*Params structs. The goto, follow and dock ops,
 // which behaviours keep and copy whole, have a defaulted operator=; the others delete it.
 
+// CDirectiveGotoOp::MaxSpeed of no speed limit: the ship flies at full throttle.
+constexpr float NO_MAX_SPEED = -1.0f;
+
+// The DockPortIndex of the dock and launch ops when no dock port is given.
+constexpr int NO_DOCK_PORT = -1;
+
+// CSetFlagParams::FlagID: the flag the op sets. Server.dll's SubmitState sets
+// PathfindManager's obstacle avoidance or the gun groups' fire control; SET_FLAG_NONE, the
+// constructor's value, fails Validate.
+enum SetFlagID
+{
+    SET_FLAG_OBSTACLE_AVOIDANCE = 0,
+    SET_FLAG_FIRE_CONTROL = 1,
+    SET_FLAG_NONE = 2,
+};
+
 class COMMON_API CDirectiveGotoOp : public CBaseOp  // retail: DirectiveGotoOp
 {
 public:
@@ -74,7 +90,7 @@ public:
     float   ArrivalRange;          // 500.0  (Validate: must be >= 0)
     // Speed limit; above 1e-5 CGotoBehavior turns it into its m_MaxThrottle through
     // GetProjectedThrottle, otherwise full throttle.
-    float   MaxSpeed;              // -1.0
+    float   MaxSpeed;              // NO_MAX_SPEED
     // Set = no stop at the destination (the move and spline-move Ideas get the
     // "no slow-down" m_StopStyle); Content's patrols and guides set it, the player's HUD goto
     // clears it.
@@ -251,10 +267,10 @@ public:
     // With a trade-lane ring as DockObjectID, the ring the ship continues to (Content's
     // Dock second value, "NONE" = 0); CDockBehavior keeps it as m_LaneNextRing.
     Uint     NextRingID;           // 0
-    // DockPortIndex is given (every writer sets both; Validate: not with index -1);
+    // DockPortIndex is given (every writer sets both; Validate: not with NO_DOCK_PORT);
     // CDockBehavior otherwise picks its own port.
     uint8_t  HasDockPortIndex;    // 0
-    int32_t  DockPortIndex;        // -1
+    int32_t  DockPortIndex;        // NO_DOCK_PORT
     int32_t  TetherObjectID;       // 0
     float    TetherNearRange;      // 200.0
     float    TetherFarRange;       // 500.0  (Validate: must be >= TetherNearRange)
@@ -271,7 +287,7 @@ class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunch
 {
 public:
     Uint    LaunchObjectID;        // 0      object to launch from (Validate: != 0)
-    int32_t DockPortIndex;         // -1     (Validate: != -1); CLaunchBehavior's dock port index
+    int32_t DockPortIndex;         // NO_DOCK_PORT (Validate: !=); CLaunchBehavior's dock port index
     // TERM_NONE .. TERM_JUMP from Content's Launch keywords NONE / BERTH / PAD / MOOR_SMALL /
     // MOOR_MEDIUM / MOOR_LARGE / RING / JUMP_GATE (Validate: != TERM_NONE).
     ::TerminalType TerminalType;
@@ -396,7 +412,7 @@ public:
 
 struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
 {
-    int32_t  FlagID;               // 2      (Validate: != 2)
+    int32_t  FlagID;               // SetFlagID; SET_FLAG_NONE (Validate: !=)
     uint8_t  Enabled;               // 0
 
     CSetFlagParams();
@@ -413,7 +429,7 @@ struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
 // objects' callback subobjects or 0.
 struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonalityParams
 {
-    int32_t            StateGraphID;             // -1 (Validate: != -1)
+    int32_t            StateGraphID;             // NO_STATE_GRAPH_ID (Validate: !=)
     CContentCallback*   ContentCallbackObject;    // (CContentCallback*)-1 = keep
     CDirectiveCallback* DirectiveCallbackObject;  // (CDirectiveCallback*)-1 = keep
     uint8_t            SetPersonality;          // 0

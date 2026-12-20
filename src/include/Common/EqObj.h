@@ -298,7 +298,7 @@ public:
 
 protected:
     EquipManager m_EquipManager;
-    int m_VibeID;                   // Reputation group id (GetVibe returns int; -1 = none)
+    int m_VibeID;                   // Reputation group id (GetVibe returns int; NO_VIBE_ID = none)
     // The object's space costume (four part ids, eight accessory ids, the accessory count).
     // pub::SpaceObj::SendComm uses it as the default costume; Init stores the count unclamped.
     Costume m_SpaceCostume;
@@ -321,7 +321,7 @@ public:
         DockAnimInfo& operator=(DockAnimInfo const&) = default;
 
         bool OpenRequested;
-        int AnimChannel;                                   // -1 if none/failed
+        int AnimChannel;                                   // NO_ANIM_SCRIPT if none/failed
         float PreviousPlaybackTime;  // compare with the current time to detect direction
 
         Archetype::CEqObjArchetype::DockingSphere const* ArchPoint;  // pointer into the archetype

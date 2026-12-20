@@ -58,19 +58,6 @@ namespace
     // above this cosine with the owner's, with an attitude at or below HOSTILE_ATTITUDE.
     constexpr double MINE_TARGET_MIN_SPEED_SQUARED = 100.0;
     constexpr float MINE_TARGET_PARALLEL_COSINE = 0.95f;
-    constexpr float HOSTILE_ATTITUDE = -0.6f;
-
-    // The indices of a box laid out {MinX, MaxX, MinY, MaxY, MinZ, MaxZ}, the layout
-    // TransformedBoxesIntersect takes.
-    enum AabbIndex
-    {
-        AABB_MIN_X = 0,
-        AABB_MAX_X = 1,
-        AABB_MIN_Y = 2,
-        AABB_MAX_Y = 3,
-        AABB_MIN_Z = 4,
-        AABB_MAX_Z = 5,
-    };
 } // namespace
 
 // The Active bytes of the first six SustainedThresholdTimer slots.

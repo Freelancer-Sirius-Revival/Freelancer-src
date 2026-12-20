@@ -94,6 +94,10 @@ namespace SubObjectID
     COMMON_API bool IsArchGroupID(unsigned short id);
     COMMON_API bool IsEquipID(unsigned short id);
     COMMON_API bool IsShieldEquipID(unsigned short id);
+
+    // The seed of ShieldIDMaker and of CEqObjArchetype::ShieldIDNext: the shield ids count up
+    // from it, the first is SHIELD_ID_BASE + 1. IsShieldEquipID includes the seed itself.
+    constexpr int SHIELD_ID_BASE = 0xfff0;
 }
 
 // Common.dll exports this STL instantiation (std::list): the definition is in

@@ -19,22 +19,13 @@
 #include "Common/Equip.h"
 #include "Common/IObjDB.h"
 #include "DACOM/DACOM.h"
+#include "AISteerInternal.h"
 
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
 #include <new>
-
-// Constants local to this file.
-namespace
-{
-    // rand() times this is a fraction in [0, 1) (1/32768).
-    constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
-    // The period of the gun groups' auto-turret target scan.
-    constexpr float AUTO_TURRET_SCAN_PERIOD = 1.0f;
-} // namespace
-
 
 // ============================================================================
 // SystemManager

@@ -334,7 +334,7 @@ public:
     Archetype::CInternalFXEquipArchetype const* InternalFXArch() const;
 
 private:
-    AnimScriptRef m_Anim; // ambient FX playback handle, -1 = none
+    AnimScriptRef m_Anim; // ambient FX playback handle, NO_ANIM_SCRIPT = none
 };
 
 // ShipGunStats is declared once, in Ship.h (beside CShip::GetGunStats).

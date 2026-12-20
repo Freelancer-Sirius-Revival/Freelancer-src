@@ -141,6 +141,10 @@ namespace PhySys
         ANIM_TECHNIQUE_MERGED = 2,
     };
 
+    // The radix of a body's collision group name (the Name of CreateParms, DetachParms and
+    // PhantomParms): the id of the object the group belongs to, written by _itoa.
+    constexpr int COLLISION_GROUP_NAME_RADIX = 24;
+
     // ---- CreateParms ----
     // The parameters for building a physics body (BuildIVPReal, BuildIVPSphere,
     // ReMakePhysicalR). A default-constructed record holds the values every builder starts
@@ -160,7 +164,7 @@ namespace PhySys
 
         unsigned char PhysicalUnmoveable = 0;
         unsigned char EnableCollisions = 1; // BuildIVPReal reads this
-        char Name[8] = {};           // the object id as decimal text
+        char Name[8] = {};           // collision group name: an object id, radix 24
         unsigned char HasInertia = 0;
         Vector Inertia{0.0f, 0.0f, 0.0f};
     };

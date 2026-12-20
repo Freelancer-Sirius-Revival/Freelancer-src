@@ -76,7 +76,7 @@ CEqObj::CEqObj(Class objectClass)
     : CSimple(objectClass)
 {
     m_EquipManager.Init(this);
-    m_VibeID = -1;
+    m_VibeID = NO_VIBE_ID;
     // The accessory ids are left unwritten.
     m_SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
     m_SpaceCostume.PartIDs[COSTUME_BODY] = 0;
@@ -495,18 +495,19 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
     Archetype::CEqObjArchetype const* const arch = Eqobjarch();
     m_DockingPoints.reserve(arch->DockingSpheres.size());
 
-    // A non-empty animation name is started with PlayScript; an empty one gives channel -1.
+    // A non-empty animation name is started with PlayScript; an empty one gives channel
+    // NO_ANIM_SCRIPT.
     for (std::vector<Archetype::CEqObjArchetype::DockingSphere>::const_iterator it = arch->DockingSpheres.begin();
          it != arch->DockingSpheres.end(); ++it)
     {
         Archetype::CEqObjArchetype::DockingSphere const& sphere = *it;
-        int animChannel = -1;
+        int animChannel = NO_ANIM_SCRIPT;
         if (sphere.AnimName.c_str()[0] != '\0')
         {
             animChannel = DALib::g_Anim->PlayScript(AsOpaqueDword(arch->GetScriptIndex()),
                                                  this->m_EngineInstanceID,
                                                  sphere.AnimName.c_str(), nullptr, nullptr);
-            if (animChannel == -1)
+            if (animChannel == NO_ANIM_SCRIPT)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
@@ -572,7 +573,7 @@ void CEqObj::Init(CreateParms const& parms)
 CEqObj::DockAnimInfo::DockAnimInfo()
 {
     OpenRequested = false;
-    AnimChannel = -1;
+    AnimChannel = NO_ANIM_SCRIPT;
     PreviousPlaybackTime = 0.0f;
     ArchPoint = nullptr;
 }
@@ -1343,7 +1344,7 @@ void CEqObj::FlushAnimations()
     // capacity.
     for (std::vector<DockAnimInfo>::iterator it = m_DockingPoints.begin(); it != m_DockingPoints.end(); ++it)
     {
-        if (it->AnimChannel != -1)
+        if (it->AnimChannel != NO_ANIM_SCRIPT)
         {
             AnimDB::Rem(it->AnimChannel);
             DALib::g_Anim->DestroyScript(it->AnimChannel);
@@ -1368,7 +1369,7 @@ void CEqObj::UpdateDockingAnimations(float /*dt*/)
 {
     for (DockAnimInfo& entry : m_DockingPoints)
     {
-        if (entry.AnimChannel == -1)
+        if (entry.AnimChannel == NO_ANIM_SCRIPT)
             continue;
 
         float const playbackTime = DALib::g_Anim->GetStoredDuration(entry.AnimChannel);

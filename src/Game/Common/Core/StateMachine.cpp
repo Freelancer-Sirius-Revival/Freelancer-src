@@ -12,15 +12,6 @@
 #include <cstring>
 #include <new>
 
-// Constants local to this file.
-namespace
-{
-    // The "any state" value: a message's DeliveryState and a routing scope that let the message
-    // through in every state, and the state Process() offers OnStateEvent when the current
-    // state did not take the event.
-    const int STATE_MACHINE_ANY_STATE = -1;
-} // namespace
-
 // ===========================================================================
 // CSMEventData
 // ===========================================================================

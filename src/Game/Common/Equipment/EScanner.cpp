@@ -433,7 +433,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
         return SCAN_NOT_ENOUGH_POWER;
     m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));
 
-    EquipTraverser walk(-1);
+    EquipTraverser walk((int)ALL_EQUIP_TYPES);
     CEquip* equip = target->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {

@@ -488,4 +488,9 @@ public:
     static float const SCAN_CHANCE_DEFAULT;
 };
 
+// The Personality::JobStruct::RangeThreshold selectors: two thirds or one third of the full
+// range; any other value selects the full range.
+constexpr int RANGE_THRESHOLD_TWO_THIRDS = 1;
+constexpr int RANGE_THRESHOLD_ONE_THIRD = 2;
+
 }} // namespace pub::AI

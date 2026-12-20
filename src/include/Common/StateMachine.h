@@ -94,8 +94,14 @@ enum SmMessageScope  // retail: SM_MESSAGE_SCOPE
     SMMS_TARGET     = 2,
 };
 
+// The "any state" value: a message's DeliveryState and a routing scope that let the message
+// through in every state, and the state Process() offers OnStateEvent when the current state
+// did not take the event.
+constexpr int STATE_MACHINE_ANY_STATE = -1;
+
 // ---------------------------------------------------------------------------
-// CStateMachineMessage — network/delayed message base class. DeliveryState starts at -1.
+// CStateMachineMessage — network/delayed message base class. DeliveryState starts at
+// STATE_MACHINE_ANY_STATE.
 // ---------------------------------------------------------------------------
 
 class CStateMachineMessage  // retail: StateMachineMessage

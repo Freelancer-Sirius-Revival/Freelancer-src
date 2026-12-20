@@ -65,7 +65,7 @@ bool CFaceIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
 
     float const rate = Behavior_GetAngularSpeedXY(obj, 1.0f, 0.0f);
 
-    m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, 1000.0f);
+    m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, COAST_TIME);
 
     m_UpValid = 0;
     return true;

@@ -25,20 +25,6 @@
 #include <vector>
 #include <windows.h>
 
-// Constants local to this file.
-namespace
-{
-    // The wire form of a node (FmtValFlat): its header (tag and flags), and the size of a node
-    // with a dword value.
-    const unsigned int FMT_VAL_HEADER_BYTES = offsetof(FmtValFlat, Value);
-    const unsigned int FMT_VAL_SIMPLE_BYTES = FMT_VAL_HEADER_BYTES + sizeof(unsigned int);
-
-    // PackMissionLogData's type (MissionLogDataHeader::Type): no record, or one FmtStr.
-    const int MISSION_LOG_DATA_EMPTY = 0;
-    const int MISSION_LOG_DATA_ONE_FMTSTR = 1;
-} // namespace
-
-
 // Advances both the buffer pointer and the byte offset by the size of one entry.
 void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int& offset, int maxSize)
 {

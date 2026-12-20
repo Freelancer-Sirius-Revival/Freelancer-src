@@ -39,8 +39,6 @@ namespace
     float const BEHAVIOR_TICK_PERIOD = 0.2f;
     float const DIRECTIVE_WEIGHT = 0.001f;
     float const MIN_BEHAVIOR_DRAW = 1.0e-5f;
-    // rand() times this is a fraction in [0, 1) (1/32768).
-    constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
     // The period of the attack-target override timer.
     constexpr float ATTACK_OVERRIDE_PERIOD = 1.0f;
     // The state graph the player's ship always uses.

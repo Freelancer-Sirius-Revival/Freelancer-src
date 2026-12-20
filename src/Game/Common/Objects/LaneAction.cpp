@@ -220,7 +220,7 @@ void CLaneAction::InitializeApproach(bool midLane)
         double const speedSq = ((double)vel.x * vel.x + (double)vel.y * vel.y) + (double)vel.z * vel.z;
         float const speedSqImage = (float)speedSq;
         int bits = BitCast<int>(speedSqImage);
-        bits = 0x5f3759df - (bits >> 1);
+        bits = FAST_INV_SQRT_SEED - (bits >> 1);
         float const guess = BitCast<float>(bits);
         double const refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
         double const approachFraction = ((speedSq / (double)s_LaneTopSpeed) * refine) * guess;

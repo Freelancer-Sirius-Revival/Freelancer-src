@@ -33,7 +33,8 @@ using CmnCobject::GetObjectDBSystemID;
 // Helpers local to this file.
 namespace
 {
-    // The animation state and the codes sent to SOLAR_GATE_STATE_CHANGED differ.
+    // The animation state and the codes sent to SOLAR_GATE_STATE_CHANGED (INotify::GateStateCode)
+    // differ.
     enum GateAnimState
     {
         GATE_ANIM_OPENING = 0,
@@ -108,7 +109,7 @@ CSolar::~CSolar()
     for (std::list<AnimScriptRef>::const_iterator it = m_ContinualAnims.begin();
          it != m_ContinualAnims.end(); ++it)
     {
-        if (it->Index != -1)
+        if (it->Index != NO_ANIM_SCRIPT)
             AnimDB::Rem(it->Index);
     }
     AnimDB::Rem(m_GateAnim.Index);
@@ -156,7 +157,7 @@ void CSolar::Init(CreateParms const& parms)
             m_GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                                      this->m_EngineInstanceID,
                                                      openAnimName, nullptr, nullptr);
-            if (m_GateAnim.Index == -1)
+            if (m_GateAnim.Index == NO_ANIM_SCRIPT)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
@@ -201,7 +202,7 @@ void CSolar::Init(CreateParms const& parms)
 // Retail: 0x062b7d90
 void CSolar::InitContinualAnim(char const* animName)
 {
-    // A -1 entry is pushed at the front and then filled.
+    // A NO_ANIM_SCRIPT entry is pushed at the front and then filled.
     {
         AnimScriptRef fresh;
         m_ContinualAnims.insert(m_ContinualAnims.begin(), fresh);
@@ -211,7 +212,7 @@ void CSolar::InitContinualAnim(char const* animName)
     front.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                           this->m_EngineInstanceID, animName,
                                           nullptr, nullptr);
-    if (front.Index == -1)
+    if (front.Index == NO_ANIM_SCRIPT)
     {
         m_ContinualAnims.pop_front();
         g_Fdump(FDUMP_ERROR,
@@ -221,8 +222,8 @@ void CSolar::InitContinualAnim(char const* animName)
         return;
     }
 
-    // Mode 2 (loop); the two opaque dwords are 1.0f.
-    DALib::g_Anim->EvalPlayback(front.Index, 2, CHANNEL_TIME_RESUME, 1.0f,
+    // The two opaque dwords are 1.0f.
+    DALib::g_Anim->EvalPlayback(front.Index, PLAY_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
                                nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(front.Index);
 }
@@ -235,7 +236,7 @@ void CSolar::FlushAnimations()
     for (std::list<AnimScriptRef>::const_iterator it = m_ContinualAnims.begin();
          it != m_ContinualAnims.end(); ++it)
     {
-        if (it->Index != -1)
+        if (it->Index != NO_ANIM_SCRIPT)
             AnimDB::Rem(it->Index);
     }
 
@@ -393,7 +394,7 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 
     // The dampings, mass and type of the defaults are all overwritten below. Name is radix 24.
     PhySys::CreateParms phy;
-    _itoa((int)GetID(), phy.Name, 0x18);
+    _itoa((int)GetID(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
     // Zero, negative or unordered spin makes the solar static.
     double const spinSq =
@@ -458,7 +459,7 @@ void CSolar::ConfigureSystemGate(char const* animName)
     m_GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                              this->m_EngineInstanceID, animName,
                                              nullptr, nullptr);
-    if (m_GateAnim.Index != -1)
+    if (m_GateAnim.Index != NO_ANIM_SCRIPT)
         return;
 
     g_Fdump(FDUMP_ERROR,
@@ -500,8 +501,8 @@ void CSolar::UpdateSystemGate(float dt)
         {
         case GATE_ANIM_CLOSING:
         case GATE_ANIM_CLOSED:
-            // Code 0 is sent before the state and timer reset.
-            code = 0;
+            // GATE_STATE_OPENING is sent before the state and timer reset.
+            code = INotify::GATE_STATE_OPENING;
             Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
             m_GateAnimState = GATE_ANIM_OPENING;
             m_GateAnimTimer = 0.0f;
@@ -511,7 +512,7 @@ void CSolar::UpdateSystemGate(float dt)
             // After GATE_OPEN_SECONDS, finish opening. An unordered timer keeps playing.
             if (!(m_GateAnimTimer > GATE_OPEN_SECONDS))
             {
-                if (m_GateAnim.Index == -1)
+                if (m_GateAnim.Index == NO_ANIM_SCRIPT)
                     return;
                 DALib::g_Anim->EvalPlayback(m_GateAnim.Index, 0, CHANNEL_TIME_RESUME, 1.0f,
                                            nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
@@ -521,7 +522,7 @@ void CSolar::UpdateSystemGate(float dt)
             [[fallthrough]];
         case GATE_ANIM_WAIT_TO_CLOSE:
             m_GateAnimState = GATE_ANIM_OPEN;
-            code = 1;
+            code = INotify::GATE_STATE_OPEN;
             Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
             return;
 
@@ -542,14 +543,14 @@ void CSolar::UpdateSystemGate(float dt)
         // Unordered keeps waiting.
         if (!(m_GateAnimTimer <= 0.0f))
             return;
-        if (m_GateAnim.Index != -1)
+        if (m_GateAnim.Index != NO_ANIM_SCRIPT)
         {
             DALib::g_Anim->EvalPlayback(m_GateAnim.Index, PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
                                        nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
             AnimDB::Add(m_GateAnim.Index);
         }
         // Notify before entering GATE_ANIM_CLOSING and after entering GATE_ANIM_CLOSED.
-        code = 2;
+        code = INotify::GATE_STATE_CLOSING;
         Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
         m_GateAnimState = GATE_ANIM_CLOSING;
         return;
@@ -558,7 +559,7 @@ void CSolar::UpdateSystemGate(float dt)
         if (DALib::g_Anim->FilterObjects(m_GateAnim.Index) == 0)
             return;
         m_GateAnimState = GATE_ANIM_CLOSED;
-        code = 3;
+        code = INotify::GATE_STATE_CLOSED;
         Notify(INotify::SOLAR_GATE_STATE_CHANGED, &code);
         return;
 
@@ -891,9 +892,9 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
 
     // The error test is on the stored value, not on Verify's result.
     unsigned const vibeID = Reputation::Vibe::Verify((int)parms.NicknameSrc.ID)
-        ? parms.NicknameSrc.ID : (unsigned)-1;
+        ? parms.NicknameSrc.ID : (unsigned)NO_VIBE_ID;
     parms.VibeID = vibeID;
-    if (vibeID == (unsigned)-1)
+    if (vibeID == (unsigned)NO_VIBE_ID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to read reputation information for solar(%s)!",
               __FILE__, __LINE__, parms.NicknameSrc.GetLogString());

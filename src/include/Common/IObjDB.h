@@ -65,7 +65,7 @@ struct IObjDB
 class INIReader;
 
 // In a global-namespace SolarReps. Takes the nickname as an IDString;
-// returns its ID when Reputation::Vibe::Verify accepts it, else -1.
+// returns its ID when Reputation::Vibe::Verify accepts it, else NO_VIBE_ID.
 namespace SolarReps
 {
     COMMON_API int __cdecl FindSolarRep(IDString const& id);

@@ -51,7 +51,7 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     // The name is _itoa(the owner, radix 24). No zero test on the mass.
     PhySys::CreateParms phy;
-    _itoa((int)GetOwner(), phy.Name, 0x18);
+    _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
     Archetype::CMineArchetype const* const arch = Minearch();
     phy.Mass = arch->Mass;
@@ -101,7 +101,7 @@ CCounterMeasure::~CCounterMeasure()
 void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     PhySys::CreateParms phy;
-    _itoa((int)GetOwner(), phy.Name, 0x18);
+    _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
     Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
     phy.Mass = arch->Mass;
