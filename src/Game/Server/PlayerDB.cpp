@@ -1364,7 +1364,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
 // PlayerDB::Login -- LOGIN_ALREADY_LOGGED_IN when the account is already logged in
 // (wcsicmp on the slots' AccountName), else LoadUserData.
 // Retail: 0x06d532f0
-unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID)
+LoginStatus PlayerDB::Login(const LoginInfo& info, unsigned int sessionID)
 {
     const wchar_t* loginName = info.AccountName;
     if (!m_PlayerArray) return LOGIN_NO_ACCOUNT;
@@ -1403,7 +1403,7 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current) const
 // login asks for it. Outside single player the "name" file is XOR-decoded with the constant
 // key and must match the login name. The slot is indexed raw.
 // Retail: 0x06d533a0
-unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID)
+LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID)
 {
     char dirName[MAX_PATH];
     char accountDir[MAX_PATH];
@@ -1423,7 +1423,7 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
         // Only the low BYTE is tested.
         if ((unsigned char)info.CreateFlag == 0)
             return LOGIN_NO_ACCOUNT;
-        if (CreateAccount(info) != 0)
+        if (!CreateAccount(info))
             return LOGIN_NO_ACCOUNT;
     }
 
@@ -1561,9 +1561,8 @@ TemplateFailed:
 // PlayerDB::CreateAccount(LoginInfo) -- SP: build the directory and Restart.fl. MP:
 // refused unless new players are allowed (m_AllowNewPlayers), else CreateAccount(name).
 // Retail: 0x06d53d50
-int PlayerDB::CreateAccount(const LoginInfo& info)
+bool PlayerDB::CreateAccount(const LoginInfo& info)
 {
-    int result = -1;
     char dirName[MAX_PATH];
     char accountDir[MAX_PATH];
     if (IsMPServer())
@@ -1581,18 +1580,14 @@ int PlayerDB::CreateAccount(const LoginInfo& info)
     {
         if (_access(accountDir, 6) != 0)
             BuildDirectory(accountDir);
-        if (!CreateRestartFile(accountDir))
-            return result;
-        return 0;
+        return CreateRestartFile(accountDir);
     }
 
     // FLServer's "Allow New Players" gates account creation.
     if (!m_AllowNewPlayers)
-        return result;
+        return false;
     CaseInsensitiveWString name(info.AccountName, wcslen(info.AccountName));
-    if (CreateAccount(name))
-        result = 0;
-    return result;
+    return CreateAccount(name);
 }
 
 // Reject a duplicate save filename. A full account reports success without creating a character.

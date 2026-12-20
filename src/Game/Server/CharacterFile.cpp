@@ -881,13 +881,13 @@ bool PlayerData::AutoSave()
         if (base->AutosaveForbidden)
             allowed = false;
     }
-    if (AutosaveSkipPending == 0 && allowed)
+    if (!AutosaveSkipPending && allowed)
     {
         char name[0x200];
         SafeStrcpy(name, 0x200, "AutoSave");
         return SaveGame(name, nullptr, IDS_AUTO_SAVE);
     }
-    AutosaveSkipPending = 0;
+    AutosaveSkipPending = false;
     return false;
 }
 
@@ -897,7 +897,7 @@ bool PlayerData::AutoSave()
 // Retail: 0x06d4c5f0
 void PlayerData::SkipNextAutosave()
 {
-    AutosaveSkipPending = 1;
+    AutosaveSkipPending = true;
 }
 
 namespace GlobalReputation = ::Reputation;
@@ -1485,7 +1485,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     ShipObjectID = 0;
     CreatedShipID = 0;
     ExitedBaseID = 0;
-    AutosaveSkipPending = 0;
+    AutosaveSkipPending = false;
     StartingRing.ID = record.StartingRing;
     RankLevel = record.Rank;
 

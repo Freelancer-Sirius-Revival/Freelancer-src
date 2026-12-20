@@ -268,7 +268,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
         PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
         if (player && player->ClientID != 0) return;
     }
-    unsigned char result = g_Players.Login(info, sessionID);
+    LoginStatus const result = g_Players.Login(info, sessionID);
     if (result == LOGIN_ACCEPTED) AntiCheat::ResetSession(sessionID);
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
     // FLPACKET_SERVER_LOGINRESPONSE; the status byte travels by reference.

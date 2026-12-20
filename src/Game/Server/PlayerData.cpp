@@ -104,7 +104,7 @@ void PlayerData::SendClientNullPacket()
 // created and loaded; in MP the login is logged and the account's directory path stored.
 // The account is looked up a second time at the end (CreateAccount may have inserted it).
 // Retail: 0x06d48e80
-unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& info,
+LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& info,
                                         unsigned int sessionID)
 {
     {
@@ -265,10 +265,10 @@ void PlayerData::Teardown()
     NumKills = 0;
     NumMissionSuccesses = 0;
     NumMissionFailures = 0;
-    AutosaveSkipPending = 0;
+    AutosaveSkipPending = false;
     SaveFailureCount = 0;
     ClientID = 0;
-    CheatReported = 0;
+    CheatReported = false;
 
     // (d) Account itself is NOT cleared.
     CAccount* account = Account;
@@ -308,7 +308,7 @@ PlayerData::PlayerData()
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(-1), RelativeHealth(0.0f), Group(nullptr),
       GroupMissionID(0), GroupMissionSetBy(0), TotalEarned(0), ClientID(0),
-      CheatReported(0), AutosaveSkipPending(0), SaveFailureCount(0), StartingRing{0},
+      CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
       TradeRequestPartner(0), InboundTradeRequests(), ShipObjectID(0),
@@ -1225,7 +1225,7 @@ bool PlayerData::CheckForCheats()
         return false;
 
     // One report per session.
-    if (CheatReported == 1)
+    if (CheatReported)
         return true;
 
     // The whole check needs a base to price against.
@@ -1262,7 +1262,7 @@ bool PlayerData::CheckForCheats()
     ReportCheat(reason);
     // A second line with the worth over the earned cash and the items without a source.
     AntiCheat::ReportDetector(*this, reasonName, (long long)TotalEquipmentValue() - (long long)TotalEarned);
-    CheatReported = 1;
+    CheatReported = true;
 
     // PushToClient(ClientID, NULL).
     if (!SinglePlayer())
@@ -1327,7 +1327,7 @@ void PlayerData::SetShipArch(unsigned int shipArch)
 // Updates an existing item and reports the worth change to controllers only.
 // Retail: 0x06d4f170
 void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count,
-                                  float health, unsigned char equipped)
+                                  float health, bool equipped)
 {
     if (!EquipGateOpen())
         return;
@@ -1401,7 +1401,7 @@ unsigned short PlayerData::NextEquipID()
 // Reuses the matching cargo stack's ID for combinable goods outside mission cargo.
 // Retail: 0x06d4efc0
 unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& hardpoint,
-                                         int count, float health, unsigned char equipped,
+                                         int count, float health, bool equipped,
                                          bool mission, bool notify)
 {
     if (!EquipGateOpen())

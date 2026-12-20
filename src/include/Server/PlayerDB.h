@@ -125,7 +125,7 @@ public:
     PlayerData& operator[](const unsigned int& id);
     // Pass null to start or the previous slot to continue. Only occupied slots are returned.
     PlayerData* TraverseActive(PlayerData* current) const;  // retail: traverse_active
-    unsigned char Login(const LoginInfo& info, unsigned int sessionID);  // retail: login
+    LoginStatus Login(const LoginInfo& info, unsigned int sessionID);  // retail: login
     void Logout(unsigned int sessionID);  // retail: logout
     void LogoutAll();  // retail: logout_all
     const wchar_t* GetActiveCharacterName(unsigned int sessionID) const;
@@ -169,9 +169,10 @@ public:
     std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
 
 private:
-    int CreateAccount(const LoginInfo& info);  // retail: create_account
+    // Whether the account was created.
+    bool CreateAccount(const LoginInfo& info);  // retail: create_account
     // retail: load_user_data
-    unsigned char LoadUserData(const LoginInfo& info, unsigned int sessionID);
+    LoginStatus LoadUserData(const LoginInfo& info, unsigned int sessionID);
     unsigned int ToIndex(unsigned int sessionID);  // retail: to_index
 
     // Member order follows the original's. m_PlayerArray to m_PlayerArrayEnd is the slot

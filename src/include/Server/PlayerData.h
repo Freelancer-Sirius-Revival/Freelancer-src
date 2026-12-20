@@ -148,7 +148,7 @@ struct PlayerData
     //   notify -- sends FLPACKET_SERVER_SETADDITEM with (ClientID, AddEquipmentItem's
     //     return, the EquipDesc).
     unsigned short AddEquipment(unsigned int archID, CacheString const& hardpoint, int count,
-                                 float health, unsigned char equipped, bool mission,
+                                 float health, bool equipped, bool mission,
                                  bool notify);
 
     // RemoveEquipmentItem(id, count); FLPACKET_SERVER_SETREMOVEITEM with
@@ -162,7 +162,7 @@ struct PlayerData
     // FindEquipmentItem(id) then SetHardpoint/SetCount/SetStatus/
     // SetEquipped; FDUMPs when the id is absent.
     void ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count, float health,
-                          unsigned char equipped);
+                          bool equipped);
 
     // Copy the ship archetype and its equipment even without a selected character.
     void SnapshotEquipment();
@@ -335,7 +335,7 @@ struct PlayerData
     bool EquipGateOpen() const;
 
     // Defined in PlayerData.cpp.
-    unsigned char LoginAccount(const char* accountDir, const LoginInfo& info,
+    LoginStatus LoginAccount(const char* accountDir, const LoginInfo& info,
                                 unsigned int sessionID);
 
     // EquipIDGenerator.CreateEquipID().
@@ -501,12 +501,12 @@ public:
 
     // "A cheat has already been reported for this session" latch; the cheat report path
     // bails out when set and sets it after PlayerData::ReportCheat.
-    unsigned char CheatReported;
+    bool CheatReported;
 
-    // One-shot "skip the next autosave" byte. Set by SkipNextAutosave and by
+    // One-shot "skip the next autosave" flag. Set by SkipNextAutosave and by
     // pub::Player::DisplayMissionMessage for a type-0 message; AutoSave clears it instead
     // of saving when set (or when the base forbids autosaving); CharacterSelect clears it.
-    unsigned char AutosaveSkipPending;
+    bool AutosaveSkipPending;
 
     // Failed-save counter, incremented by SaveGame when SerializeToFile fails;
     // CharacterSelect zeroes it.
