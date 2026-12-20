@@ -3357,7 +3357,8 @@ void CNNInventory::ResyncWithPlayerLoadout(int dealerTradeMode)
         {
             partner->Inventory->m_PendingMountHardpoint.Clear();
             unsigned const goodID = partner->GetSelectedMarketGood();
-            if (goodID != 0 && (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
+            if (goodID != 0 && partner->Inventory->m_Ship.ShipView != nullptr &&
+                (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
             {
                 char const* const hardpoint =
                     partner->Inventory->m_Ship.ShipView->FindHardpointForGood(goodID, false);
@@ -3367,12 +3368,12 @@ void CNNInventory::ResyncWithPlayerLoadout(int dealerTradeMode)
         }
 
         // A pending good (m_PendingBuyGoodID) that no longer fits drops the partner dealer's selection.
-        // The ship view is not null-tested here.
         if (m_CheckHardpointAfterBuy != 0)
         {
             unsigned const pendingGood = m_PendingBuyGoodID;
             m_CheckHardpointAfterBuy = 0;
-            if (m_Ship.ShipView->FindHardpointForGood(pendingGood, false) == nullptr &&
+            if (m_Ship.ShipView != nullptr &&
+                m_Ship.ShipView->FindHardpointForGood(pendingGood, false) == nullptr &&
                 Dealer != nullptr)
                 Dealer->ClearSelection();
         }
