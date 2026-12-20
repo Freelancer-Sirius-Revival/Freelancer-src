@@ -83,7 +83,7 @@ bool IMEInputBox::CalcCaretPos(POINT* position)
     m_Font->UpdateFont();
     // The extent starts as the old position, so a call that writes nothing leaves it unchanged.
     SIZE extent = {position->x, position->y};
-    const BOOL found = IMEUI_GetTextExtent(m_Font->GetHDC(), reinterpret_cast<wchar_t*>(GetBuffer()),
+    const BOOL found = IMEUI_GetTextExtent(m_Font->GetHDC(), GetBuffer(),
                                            (int)GetCaretPos(), &extent);
     position->x = extent.cx;
     position->y = extent.cy;

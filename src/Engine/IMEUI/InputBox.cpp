@@ -116,16 +116,16 @@ bool CInputBox::HandleKey(UINT key)
     }
 }
 
-bool CInputBox::CharFilter(unsigned short character) const
+bool CInputBox::CharFilter(wchar_t character) const
 {
     WORD characterType = 0;
-    GetStringTypeExW(LOCALE_USER_DEFAULT, CT_CTYPE1, reinterpret_cast<const wchar_t*>(&character), 1, &characterType);
+    GetStringTypeExW(LOCALE_USER_DEFAULT, CT_CTYPE1, &character, 1, &characterType);
     return (characterType & C1_CNTRL) == 0;
 }
 
 // Does nothing.
 // Retail: 0x06711110
-void CInputBox::UpdatedText(const unsigned short* text)
+void CInputBox::UpdatedText(const wchar_t* text)
 {
 }
 
@@ -139,7 +139,7 @@ bool CInputBox::MoveCaret(bool right, bool headTail)
     DWORD previous = m_CaretPos;
     if (right)
     {
-        if (headTail) m_CaretPos = (DWORD)wcslen(reinterpret_cast<wchar_t*>(m_Buffer));
+        if (headTail) m_CaretPos = (DWORD)wcslen(m_Buffer);
         else if (m_CaretPos < m_BufferSize && m_Buffer[m_CaretPos] != 0) ++m_CaretPos;
     }
     else if (headTail) m_CaretPos = 0;
@@ -189,17 +189,16 @@ DWORD CInputBox::GetMarginY() const
 }
 
 // Retail: 0x06711a80
-unsigned short* CInputBox::GetTitle()
+wchar_t* CInputBox::GetTitle()
 {
     return m_Title;
 }
 
 // Retail: 0x06711a90
-void CInputBox::SetTitle(unsigned short* title)
+void CInputBox::SetTitle(const wchar_t* title)
 {
     // A title longer than m_Title (31 characters and the terminator) is cut to fit.
-    lstrcpynW(reinterpret_cast<wchar_t*>(m_Title), reinterpret_cast<wchar_t*>(title),
-              (int)(sizeof(m_Title) / sizeof(m_Title[0])));
+    lstrcpynW(m_Title, title, (int)(sizeof(m_Title) / sizeof(m_Title[0])));
 }
 
 void CInputBox::SetMargins(DWORD marginX, DWORD marginY)
@@ -212,12 +211,12 @@ void CInputBox::SetMargins(DWORD marginX, DWORD marginY)
 void CInputBox::SetInputBufferSize(DWORD size)
 {
     if (size == m_BufferSize) return;
-    unsigned short* newBuffer = new unsigned short[size + 1];
-    memset(newBuffer, 0, (size + 1) * sizeof(unsigned short));
+    wchar_t* newBuffer = new wchar_t[size + 1];
+    memset(newBuffer, 0, (size + 1) * sizeof(wchar_t));
     DWORD count = size < m_BufferSize ? size : m_BufferSize;
     if (count != 0)
     {
-        wcsncpy(reinterpret_cast<wchar_t*>(newBuffer), reinterpret_cast<wchar_t*>(m_Buffer), count);
+        wcsncpy(newBuffer, m_Buffer, count);
         newBuffer[count] = 0;
     }
     if (m_CaretPos > m_BufferSize) m_CaretPos = m_BufferSize;
@@ -227,7 +226,7 @@ void CInputBox::SetInputBufferSize(DWORD size)
 }
 
 // Retail: 0x06711af0
-bool CInputBox::HandleWideChar(unsigned short character)
+bool CInputBox::HandleWideChar(wchar_t character)
 {
     bool accepted = CharFilter(character);
     if (accepted) AddChar(character);
@@ -258,11 +257,11 @@ bool CInputBox::HandleMultiByteChar(char character)
         }
         MultiByteToWideChar(CP_ACP, 0, &character, 1, &wideCharacter, 1);
     }
-    return HandleWideChar((unsigned short)wideCharacter);
+    return HandleWideChar(wideCharacter);
 }
 
 // Overwrite mode truncates the text at the caret before adding the character.
-void CInputBox::AddChar(unsigned short character)
+void CInputBox::AddChar(wchar_t character)
 {
     if (!m_InsertMode) DeleteChar();
     if (GetFreeInputBufferSize() == 0)
@@ -274,9 +273,9 @@ void CInputBox::AddChar(unsigned short character)
             return;
         }
     }
-    unsigned short* tail = m_Buffer + m_CaretPos;
-    size_t length = wcslen(reinterpret_cast<wchar_t*>(tail));
-    if (length != 0) memmove(tail + 1, tail, length * sizeof(unsigned short));
+    wchar_t* tail = m_Buffer + m_CaretPos;
+    size_t length = wcslen(tail);
+    if (length != 0) memmove(tail + 1, tail, length * sizeof(wchar_t));
     *tail = character;
     ++m_CaretPos;
     RecalcCaretPos();

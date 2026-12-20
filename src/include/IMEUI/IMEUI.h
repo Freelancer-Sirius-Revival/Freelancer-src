@@ -67,22 +67,22 @@ public:
     virtual void Resize(const RECT* rect);
     virtual bool HandleKey(UINT uKey);
     // The base filter accepts characters outside the control class.
-    virtual bool CharFilter(unsigned short ch) const;
-    virtual void UpdatedText(const unsigned short* text);
+    virtual bool CharFilter(wchar_t ch) const;
+    virtual void UpdatedText(const wchar_t* text);
 
     Caret* GetCaret();
     const RECT* GetRect();
     DWORD GetMarginX() const;
     DWORD GetMarginY() const;
-    unsigned short* GetTitle();
-    void SetTitle(unsigned short* title);
+    wchar_t* GetTitle();
+    void SetTitle(const wchar_t* title);
     void SetMargins(DWORD marginX, DWORD marginY);
     // Size counts wide characters, with a separate slot for the terminator.
     void SetInputBufferSize(DWORD size);
-    bool HandleWideChar(unsigned short ch);
+    bool HandleWideChar(wchar_t ch);
     // Save a double-byte lead byte until the next call completes the character.
     bool HandleMultiByteChar(char ch);
-    unsigned short* GetBuffer() const { return m_Buffer; }
+    wchar_t* GetBuffer() const { return m_Buffer; }
     DWORD GetCaretPos() const { return m_CaretPos; }
     bool HasFocus() const { return m_HasFocus; }
     bool IsInsertMode() const { return m_InsertMode; }
@@ -94,7 +94,7 @@ protected:
     virtual bool CalcCaretPos(POINT* point) = 0;
     virtual void RecalcCaretPos();
 
-    void AddChar(unsigned short ch);
+    void AddChar(wchar_t ch);
     bool DeleteChar();
     void ResetCaret();
     bool MoveCaretLeft(bool headTail);
@@ -109,12 +109,12 @@ private:
     RECT m_Bounding;
     int m_CaretPosX;
     int m_CaretPosY;
-    unsigned short m_Title[32];
+    wchar_t m_Title[32];
     DWORD m_MarginX;
     DWORD m_MarginY;
     bool m_HasFocus;
     DWORD m_BufferSize;
-    unsigned short* m_Buffer;
+    wchar_t* m_Buffer;
     DWORD m_CaretPos;
     bool m_InsertMode;
 };

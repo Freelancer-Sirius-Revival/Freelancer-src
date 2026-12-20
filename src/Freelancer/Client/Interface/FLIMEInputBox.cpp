@@ -52,9 +52,8 @@ void CFLIMEInputBox::Resize(const RECT* rect)
 
 // Keep the edit window and the string measured for the IME offset in sync.
 // Retail: 0x00564390
-void CFLIMEInputBox::UpdatedText(const unsigned short* rawText)
+void CFLIMEInputBox::UpdatedText(const wchar_t* text)
 {
-    wchar_t const* const text = reinterpret_cast<wchar_t const*>(rawText);
     m_Owner->SetText(text, nullptr);
     m_CompositionString->SetText(text);
 }

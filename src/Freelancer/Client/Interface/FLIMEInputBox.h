@@ -19,7 +19,7 @@ public:
 
     // IMEInputBox::Resize with {0, 0, right, bottom}.
     void Resize(const RECT* rect) override;
-    void UpdatedText(const unsigned short* text) override;
+    void UpdatedText(const wchar_t* text) override;
     // Empty.
     void Draw(void* context) override;
     void DrawString(int x, int y, unsigned color, const wchar_t* text) override;

@@ -706,13 +706,15 @@ void IMEUI_GetReadingString(HWND window)
     {
         BOOL vertical;
         UINT maxLength;
-        length = s_GetReadingString(context, 0, NULL, reinterpret_cast<int*>(&error), &vertical, &maxLength);
+        int readingError = 0;
+        length = s_GetReadingString(context, 0, NULL, &readingError, &vertical, &maxLength);
         if (length)
         {
             reading.resize(length);
-            length = s_GetReadingString(context, length, reading.data(), reinterpret_cast<int*>(&error), &vertical, &maxLength);
+            length = s_GetReadingString(context, length, reading.data(), &readingError, &vertical, &maxLength);
             text = reinterpret_cast<const BYTE*>(reading.data());
         }
+        error = (unsigned)readingError;
         unicode = true;
         s_HorizontalReading = !vertical;
     }
