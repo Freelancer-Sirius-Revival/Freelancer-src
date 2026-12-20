@@ -744,7 +744,7 @@ namespace
         vertexBuffer->DestroyVB(&vb->Listing.VertexBuffer);
         return vertexBuffer->CreateVB((unsigned int)vb->Listing.Fvf,
                                       (unsigned int)vb->Capacity,
-                                      (unsigned int**)(&vb->Listing.VertexBuffer),
+                                      &vb->Listing.VertexBuffer,
                                       0) >= 0;
     }
 
@@ -911,7 +911,7 @@ bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
     {
         indexBuffer->DestroyIB(&ib->Scratch.IndexBuffer);
         if (indexBuffer->CreateIB((unsigned int)ib->Capacity,
-                                  (unsigned int**)(&ib->Scratch.IndexBuffer),
+                                  &ib->Scratch.IndexBuffer,
                                   0) < 0)
             return false;
     }

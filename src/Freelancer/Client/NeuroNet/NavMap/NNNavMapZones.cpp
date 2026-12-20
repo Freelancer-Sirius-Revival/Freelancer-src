@@ -163,7 +163,7 @@ namespace
             vb->DestroyVB(handle);
             *handle = nullptr;
         }
-        if (vb->CreateVB(fvf, (unsigned)count, reinterpret_cast<unsigned**>(handle),
+        if (vb->CreateVB(fvf, (unsigned)count, handle,
                          0) != 0)
             return false;
         *outOffset = 0;

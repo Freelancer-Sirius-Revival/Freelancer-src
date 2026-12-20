@@ -344,7 +344,7 @@ using FnRpDraw_DrawIndexedPrimitive = Genresult(__stdcall*)(void* self, unsigned
                                                              unsigned int count);
 
 using FnRpVb_CreateVB = Genresult(__stdcall*)(void* self, unsigned int fvf, unsigned int count,
-                                              unsigned int** out, unsigned int flags);
+                                              void** out, unsigned int flags);
 
 using FnRpVb_DestroyVB = Genresult(__stdcall*)(void* self, void** handle);
 
@@ -1901,7 +1901,7 @@ Genresult __stdcall HookRpDraw_DrawIndexedPrimitive(void* rpDrawSelf, unsigned l
                                                     unsigned int startIndex, unsigned int count);
 
 Genresult __stdcall HookRpVb_CreateVB(void* vbSelf, unsigned int fvf, unsigned int count,
-                                      unsigned int** out, unsigned int flags);
+                                      void** out, unsigned int flags);
 Genresult __stdcall HookRpVb_DestroyVB(void* vbSelf, void** handle);
 
 Genresult __stdcall HookRpVb_CopyVertices(void* vbSelf, void* handle, unsigned int* outOffset,

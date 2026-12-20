@@ -239,7 +239,7 @@ struct IRPIndexBuffer : IDAComponent
 {
     // The body reads only the first two arguments; flags mirrors CreateVB's and is ignored on
     // the index path.
-    virtual Genresult DACOM_API CreateIB(unsigned int count, unsigned int** out,
+    virtual Genresult DACOM_API CreateIB(unsigned int count, void** out,
                                          unsigned int flags) = 0;
     // The argument is a pointer to the caller's handle: the body compares *handle against -1
     // and writes 0 back through it.
@@ -263,7 +263,7 @@ struct IRPIndexBuffer : IDAComponent
 
 struct IRPVertexBuffer : IDAComponent
 {
-    virtual Genresult DACOM_API CreateVB(unsigned int fvf, unsigned int count, unsigned int** out,
+    virtual Genresult DACOM_API CreateVB(unsigned int fvf, unsigned int count, void** out,
                                          unsigned int flags) = 0;
     // As DestroyIB: a pointer to the caller's handle, zeroed.
     virtual Genresult DACOM_API DestroyVB(void** handle) = 0;

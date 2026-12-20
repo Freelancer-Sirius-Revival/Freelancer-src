@@ -700,7 +700,7 @@ namespace
         }
         unsigned long __stdcall AddRef() override { return 1; }
         unsigned long __stdcall Release() override { return 1; }
-        abi::Genresult __stdcall CreateVB(unsigned int fvf, unsigned int count, unsigned int** out, unsigned int flags) override
+        abi::Genresult __stdcall CreateVB(unsigned int fvf, unsigned int count, void** out, unsigned int flags) override
         {
             CountCall("IRPVertexBuffer::CreateVB");
             const unsigned int handle = m_NextHandle++;
@@ -711,7 +711,7 @@ namespace
             buffer.CopyCount = 0;
             buffer.LockCount = 0;
             s_Log.Line("vb create fvf %x count %u flags %x", fvf, count, flags);
-            *out = reinterpret_cast<unsigned int*>((uintptr_t)handle);
+            *out = reinterpret_cast<void*>((uintptr_t)handle);
             return abi::GR_OK;
         }
         abi::Genresult __stdcall DestroyVB(void** handle) override
@@ -862,7 +862,7 @@ namespace
         }
         unsigned long __stdcall AddRef() override { return 1; }
         unsigned long __stdcall Release() override { return 1; }
-        abi::Genresult __stdcall CreateIB(unsigned int count, unsigned int** out, unsigned int flags) override
+        abi::Genresult __stdcall CreateIB(unsigned int count, void** out, unsigned int flags) override
         {
             CountCall("IRPIndexBuffer::CreateIB");
             const unsigned int handle = m_NextHandle++;
@@ -873,7 +873,7 @@ namespace
             buffer.CopyCount = 0;
             buffer.LockCount = 0;
             s_Log.Line("ib create count %u flags %x", count, flags);
-            *out = reinterpret_cast<unsigned int*>((uintptr_t)handle);
+            *out = reinterpret_cast<void*>((uintptr_t)handle);
             return abi::GR_OK;
         }
         abi::Genresult __stdcall DestroyIB(void** handle) override

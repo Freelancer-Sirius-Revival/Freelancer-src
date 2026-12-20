@@ -122,7 +122,7 @@ int VmeshGroup::EnsureVB()
         return result;
     g_VertexBuffer->DestroyVB(&m_VertexBuffer);
     result = g_VertexBuffer->CreateVB(m_Fvf, m_VertexTotal,
-                                      (unsigned int**)(&m_VertexBuffer), 0);
+                                      &m_VertexBuffer, 0);
     if (result < 0)
         return result;
     unsigned int lockOffset = 0;
@@ -165,7 +165,7 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
         return result;
     g_IndexBuffer->DestroyIB(&m_IndexBuffer);
     result = g_IndexBuffer->CreateIB(m_IndexTotal,
-                                     (unsigned int**)(&m_IndexBuffer), 0);
+                                     &m_IndexBuffer, 0);
     if (result < 0)
         return result;
     unsigned int lockOffset = 0;

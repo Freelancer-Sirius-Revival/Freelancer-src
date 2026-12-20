@@ -124,7 +124,7 @@ Rp9IB* CDirectX9::ResolveIBHandle(void* handle)
 
 // Even on allocation failure, the caller receives the node added to the index buffer list.
 // Retail: 0x06d12d4e
-Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
+Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
                                         unsigned int flags)
 {
     IDirect3DDevice9* device = m_Device;
@@ -161,7 +161,7 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
     const Genresult hr = ResizeIB(wrapper, count);
     if ((HRESULT)hr < 0)
         FdumpHr("create_ib: %s", (HRESULT)hr, __LINE__, __FILE__);
-    *out = (unsigned int*)(wrapper);
+    *out = wrapper;
     return hr;
 }
 
@@ -369,7 +369,7 @@ Genresult DACOM_API CDirectX9::IsIBValid(void* handle)
 }
 
 // Dynamic requests share one buffer per vertex format and select it immediately.
-Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, unsigned int** out,
+Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, void** out,
                                         unsigned int flags)
 {
     IDirect3DDevice9* device = m_Device;
@@ -385,7 +385,7 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, un
         Rp9VB* wrapper = FindOrInsertPoolVB(fvf);
         GrowPoolVB(wrapper, fvf, count);
         m_StreamCache.SelectVertexStream(wrapper, 0);
-        *out = (unsigned int*)(wrapper);
+        *out = wrapper;
         return GR_OK;
     }
     // LockStartVertex is left unset here; ResizeVB zeroes it before use.
@@ -415,7 +415,7 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, un
     // ResizeVB always returns GR_OK, so there is no failure text here.
     const Genresult hr = ResizeVB(wrapper, fvf, count);
     if ((HRESULT)hr >= 0)
-        *out = (unsigned int*)(wrapper);
+        *out = wrapper;
     return hr;
 }
 

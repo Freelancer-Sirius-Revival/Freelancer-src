@@ -516,7 +516,7 @@ namespace abi
 
     struct IRPIndexBuffer : IDAComponent
     {
-        virtual Genresult __stdcall CreateIB(unsigned int, unsigned int**, unsigned int) ABI_UNEXPECTED("IRPIndexBuffer::CreateIB")
+        virtual Genresult __stdcall CreateIB(unsigned int, void**, unsigned int) ABI_UNEXPECTED("IRPIndexBuffer::CreateIB")
         virtual Genresult __stdcall DestroyIB(void**) ABI_UNEXPECTED("IRPIndexBuffer::DestroyIB")
         virtual Genresult __stdcall ResizeIB(void*, unsigned int) ABI_UNEXPECTED("IRPIndexBuffer::ResizeIB")
         virtual Genresult __stdcall CopyIndices(void*, unsigned int*, const unsigned short*, unsigned int) ABI_UNEXPECTED("IRPIndexBuffer::CopyIndices")
@@ -529,7 +529,7 @@ namespace abi
 
     struct IRPVertexBuffer : IDAComponent
     {
-        virtual Genresult __stdcall CreateVB(unsigned int, unsigned int, unsigned int**, unsigned int) ABI_UNEXPECTED("IRPVertexBuffer::CreateVB")
+        virtual Genresult __stdcall CreateVB(unsigned int, unsigned int, void**, unsigned int) ABI_UNEXPECTED("IRPVertexBuffer::CreateVB")
         virtual Genresult __stdcall DestroyVB(void**) ABI_UNEXPECTED("IRPVertexBuffer::DestroyVB")
         virtual Genresult __stdcall ResizeVB(void*, unsigned int, unsigned int) ABI_UNEXPECTED("IRPVertexBuffer::ResizeVB")
         virtual Genresult __stdcall CopyVertices(void*, unsigned int*, const RpVertexSrcDesc*, unsigned int, unsigned int) ABI_UNEXPECTED("IRPVertexBuffer::CopyVertices")

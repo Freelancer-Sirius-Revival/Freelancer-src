@@ -300,7 +300,7 @@ namespace AlchemyImpl
             g_VBHandle = nullptr;
         }
         const Genresult result = vertexBuffer->CreateVB(
-            ALCHEMY_VB_FVF, g_MaxVertices, reinterpret_cast<unsigned int**>(&g_VBHandle), RP_BUFFER_DYNAMIC);
+            ALCHEMY_VB_FVF, g_MaxVertices, &g_VBHandle, RP_BUFFER_DYNAMIC);
         if (result >= 0)
             return GR_OK;
 
@@ -585,7 +585,7 @@ namespace AlchemyImpl
             }
             if (g_RpVertexBuffer->CreateVB(
                     ALCHEMY_VB_FVF, g_MaxVertices,
-                    reinterpret_cast<unsigned int**>(&g_VBHandle), RP_BUFFER_DYNAMIC) < 0)
+                    &g_VBHandle, RP_BUFFER_DYNAMIC) < 0)
             {
                 FdumpAlchemyError(__FILE__, __LINE__, MSG_CREATE_VB);
                 g_RpVertexBuffer->DestroyVB(&g_VBHandle);

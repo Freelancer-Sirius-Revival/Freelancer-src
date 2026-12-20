@@ -481,7 +481,7 @@ Genresult __stdcall HookRpDraw_DrawIndexedPrimitive(void* rpDrawSelf, unsigned l
 }
 
 Genresult __stdcall HookRpVb_CreateVB(void* vbSelf, unsigned int fvf, unsigned int count,
-                                      unsigned int** out, unsigned int flags) {
+                                      void** out, unsigned int flags) {
     const Genresult gr = g_OrigRpVb_CreateVB(vbSelf, fvf, count, out, flags);
     if (gr >= 0 && (flags & 1u) != 0 && out && *out) {
         g_SelectedVb = *out;
