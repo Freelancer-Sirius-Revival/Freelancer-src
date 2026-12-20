@@ -70,6 +70,18 @@ struct IFxEffectArchetype : IDAComponent
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
 };
 
+// The two vertex buffer switches of IAlchemy::SetDrawFlags (the game options "use dynamic
+// vertex buffer" and "copy to dynamic vertex buffer"); IAlchemy::GetUseDynamicVB and
+// GetCopyToDynamicVB return them.
+struct AlchemyDrawFlags
+{
+    bool UseDynamicVB;
+    bool CopyToDynamicVB;
+};
+
+// The number of draw counters IAlchemy::CopyCounters writes.
+constexpr unsigned long ALCHEMY_DRAW_COUNTER_COUNT = 9;
+
 // Node-library contract shared by the standalone component and IAlchemy.
 using NodeLibraryEnumCallback = int(__cdecl*)(IDAComponent* node, void* context);
 
@@ -119,8 +131,10 @@ struct IAlchemy : IFxNodeLibrary
     virtual Genresult DACOM_API GetUseMaterialBatcher() = 0;
     virtual Genresult DACOM_API EnqueueAppearance(void* listIndex, IDAComponent* appearance) = 0;
     virtual void* DACOM_API GetVertexBufferHandle() = 0;
-    virtual Genresult DACOM_API SetDrawFlags(unsigned char* pair) = 0;
-    virtual Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) = 0;
+    virtual Genresult DACOM_API SetDrawFlags(const AlchemyDrawFlags* flags) = 0;
+    // Copies the draw counters of the current draw bracket into out[0] to
+    // out[ALCHEMY_DRAW_COUNTER_COUNT - 1].
+    virtual Genresult DACOM_API CopyCounters(unsigned long* out) = 0;
     virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
     virtual Genresult DACOM_API GetUseDynamicVB() = 0;
     virtual Genresult DACOM_API GetCopyToDynamicVB() = 0;

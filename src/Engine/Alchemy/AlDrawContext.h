@@ -117,11 +117,11 @@ namespace AlchemyImpl
         DRAW_COUNTER_ORIENTED = 6,
         DRAW_COUNTER_BEAM = 7,
         DRAW_COUNTER_DUST = 8,
-        DRAW_COUNTER_COUNT = 9
+        DRAW_COUNTER_COUNT = ALCHEMY_DRAW_COUNTER_COUNT
     };
     extern unsigned long g_DrawCounters[DRAW_COUNTER_COUNT];
-    extern unsigned char g_UseDynamicVB;
-    extern unsigned char g_CopyToDynamicVB;
+    extern bool g_UseDynamicVB;
+    extern bool g_CopyToDynamicVB;
 
     extern BatchList g_BatchLists[];
 

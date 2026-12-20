@@ -9,9 +9,9 @@
 #include "GenericFXObjectBase.h"
 #include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <new>
 
 namespace AlchemyImpl
@@ -637,22 +637,16 @@ namespace AlchemyImpl
         return EnqueueAppearanceToList(listIndex, appearanceRaw);
     }
 
-    Genresult DACOM_API CAlchemy::SetDrawFlags(unsigned char* pair)
+    Genresult DACOM_API CAlchemy::SetDrawFlags(const AlchemyDrawFlags* flags)
     {
-        const unsigned char* bytes = static_cast<const unsigned char*>(pair);
-        g_UseDynamicVB = bytes[0] != 0 ? 1 : 0;
-        g_CopyToDynamicVB = bytes[1] != 0 ? 1 : 0;
+        g_UseDynamicVB = flags->UseDynamicVB;
+        g_CopyToDynamicVB = flags->CopyToDynamicVB;
         return GR_OK;
     }
 
-    Genresult DACOM_API CAlchemy::CopyCounters(unsigned char* out9Dwords)
+    Genresult DACOM_API CAlchemy::CopyCounters(unsigned long* out)
     {
-        unsigned char* const outBytes = out9Dwords;
-        for (unsigned long index = 0; index < DRAW_COUNTER_COUNT; ++index)
-        {
-            const unsigned long word = g_DrawCounters[index];
-            std::memcpy(outBytes + index * sizeof(word), &word, sizeof(word));
-        }
+        std::copy(g_DrawCounters, g_DrawCounters + DRAW_COUNTER_COUNT, out);
         return GR_OK;
     }
 

@@ -1297,10 +1297,10 @@ namespace
                 (unsigned char)(GetGameOption(GAME_OPT_BATCH_PARTICLES) != 0 ? 1 : 0);
             alchemy->SetUseMaterialBatcher(useBatcher);
 
-            unsigned char flags[2];
-            flags[0] = (unsigned char)(GetGameOption(GAME_OPT_USE_DYN_VB) == 1 ? 1 : 0);
-            flags[1] = (unsigned char)(GetGameOption(GAME_OPT_COPY_TO_DYN_VB) == 1 ? 1 : 0);
-            alchemy->SetDrawFlags(flags);
+            AlchemyDrawFlags flags;
+            flags.UseDynamicVB = GetGameOption(GAME_OPT_USE_DYN_VB) == 1;
+            flags.CopyToDynamicVB = GetGameOption(GAME_OPT_COPY_TO_DYN_VB) == 1;
+            alchemy->SetDrawFlags(&flags);
         }
 
         DALib::g_MaterialBatcher->SetBinOrder(1, -1);

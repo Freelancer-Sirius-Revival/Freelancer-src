@@ -109,8 +109,8 @@ namespace AlchemyImpl
         {
             return g_VBHandle;
         }
-        Genresult DACOM_API SetDrawFlags(unsigned char* pair) override;
-        Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) override;
+        Genresult DACOM_API SetDrawFlags(const AlchemyDrawFlags* flags) override;
+        Genresult DACOM_API CopyCounters(unsigned long* out) override;
 
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
