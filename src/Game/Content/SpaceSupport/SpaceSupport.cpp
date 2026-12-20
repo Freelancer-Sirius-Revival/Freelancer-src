@@ -922,7 +922,6 @@ namespace
         // The launch event (the player state lookup's result is dropped).
         CGcsLaunchEvent event;
         event.System = FindSystemInfo(&spaceEnter->SystemID);
-        FindContentPlayerState(spaceEnter->PlayerID);
         pub::SpaceObj::TerminalInfo info;
         pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
         event.Speaker = entry.DockTargetID;

@@ -880,7 +880,6 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             if (!blocks.empty())
             {
                 CSystemInfo* system = FindSystemInfo(&m_SystemID);
-                system->FindZone(m_ZoneID);                                   // result unused
                 if (plan.Kind == SPAWN_PLAN_DOCK)
                 {
                     system->CreateNpcShips(&blocks, plan.DockTarget, &ships);

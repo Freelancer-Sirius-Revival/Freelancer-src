@@ -69,7 +69,6 @@ public:
 private:
     std::list<NpcShipEvent> m_Events;
     unsigned int m_LastLeadProgress = 0;
-    unsigned int m_LastFollowStatus = 0;
     unsigned int m_LastTetherStatus = 0;
 };
 

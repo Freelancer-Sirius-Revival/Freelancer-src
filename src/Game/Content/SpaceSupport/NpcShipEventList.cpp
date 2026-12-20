@@ -121,7 +121,6 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
                                     it->Value, it->Position);
             break;
         case NPC_SHIP_EVENT_FOLLOW:
-            m_LastFollowStatus = 0;
             ship->FollowEvent(ship->SpaceObjID, it->ObjectID,
                                (pub::AI::CContentCallback::FollowStatusType)it->FollowStatus,
                                it->Value);
@@ -201,7 +200,6 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
     timer.TimerID = id;
     timer.UserData = 0;
     m_LastLeadProgress = 0;
-    m_LastFollowStatus = 0;
     m_LastTetherStatus = 0;
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }

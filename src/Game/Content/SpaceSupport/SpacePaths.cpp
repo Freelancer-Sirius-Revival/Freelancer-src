@@ -214,7 +214,6 @@ namespace
         std::list<std::list<NNPathLeg>> Routes;
         // The system's lanes as trade lane legs, dropped once a route ends on them.
         std::list<NNPathLeg> Lanes;
-        float DirectCost = 0.0f;         // |from - to| / 300 (not read afterwards)
         Vector Start;                    // from
         Vector End;                      // to
 
@@ -721,8 +720,6 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     NNPathPlanner planner;
     planner.Start = *from;
     planner.End = *to;
-    planner.DirectCost = (float)(
-        FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / FREE_FLIGHT_SPEED);
 
     // Every lane as a trade lane leg between its end rings.
     std::vector<TradeLane>* lanes = system->GetTradeLanes();
