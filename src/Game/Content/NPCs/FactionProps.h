@@ -24,11 +24,18 @@ struct TimerExpired;
 }
 }
 
+enum FactionScanLevel
+{
+    SCAN_LEVEL_LOW = 0,
+    SCAN_LEVEL_MEDIUM = 1,
+    SCAN_LEVEL_HIGH = 2
+};
+
 // scan_for_cargo entry; equality compares both fields.
 struct FactionScanCargo
 {
     unsigned int Archetype;     // pub::SpaceObj::GetArchetypeID(GetGoodID(value 0))
-    int Level;                  // value 1 when it is 1 or 2, else 0
+    FactionScanLevel Level;
 };
 
 // jump_preference values (CFactionProps::JumpPreference). The value string is compared

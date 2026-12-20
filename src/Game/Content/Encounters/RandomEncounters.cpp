@@ -338,7 +338,7 @@ bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out)
 }
 
 // Retail: 0x06efb8e0
-bool __cdecl CreateRandEncParamsByType(int type, CRandEncParams** out)
+bool __cdecl CreateRandEncParamsByType(RandEncParamsType type, CRandEncParams** out)
 {
     *out = nullptr;
     if (type == RAND_ENC_PARAMS_SP)
@@ -773,7 +773,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f5e540
-int CRandEncTLParams::GetType()
+RandEncParamsType CRandEncTLParams::GetType()
 {
     return RAND_ENC_PARAMS_TL;
 }
@@ -1036,7 +1036,7 @@ void CRandEncTLParams::Dump(FILE* file)
 }
 
 // Retail: 0x06ee9660
-int CRandEncSPParams::GetType()
+RandEncParamsType CRandEncSPParams::GetType()
 {
     return RAND_ENC_PARAMS_SP;
 }

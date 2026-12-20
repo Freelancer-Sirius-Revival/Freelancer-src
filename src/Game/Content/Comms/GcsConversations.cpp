@@ -481,7 +481,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     if (!AddLineOrClear(new CGcsLineCombatOrderDisengage(m_System, ship->SpaceObjID, 0)))
         return;
     // Guide type 2 resumes trade, 3 and 4 patrol, the rest nothing.
-    int const guideType = static_cast<CContentNpcShip*>(object)->GetGuideType();
+    GuideType const guideType = static_cast<CContentNpcShip*>(object)->GetGuideType();
     if (guideType == GUIDE_TYPE_TRADE)
     {
         if (!AddLineOrClear(new CGcsLineCombatResumeTrade(m_System, ship->SpaceObjID, 0)))
@@ -786,7 +786,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         m_System = nullptr;
         return;
     }
-    int const guideType = guide->GetType();
+    GuideType const guideType = guide->GetType();
     unsigned int const shipID = m_Ship->SpaceObjID;
     CGcsLine* line = nullptr;
     if (guideType == GUIDE_TYPE_TRADE)

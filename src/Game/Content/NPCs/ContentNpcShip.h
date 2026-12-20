@@ -151,7 +151,7 @@ public:
     // it is done.
     void ForwardToGuide(pub::Controller::Message msgID, void const* parms);
     // The guide's type, 0 without a guide.
-    int GetGuideType() const;
+    GuideType GetGuideType() const;
     CContentGuide* GetGuide() const;
     // Whether m_LabelIDs holds labelID.
     bool HasLabel(unsigned int labelID) const

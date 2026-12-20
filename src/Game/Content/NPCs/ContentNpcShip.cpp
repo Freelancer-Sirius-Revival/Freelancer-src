@@ -362,7 +362,7 @@ void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveRe
     g_NpcShipEvents.EndRepeat(this);
     CContentShipBase::OnDirectiveComplete(completedBehavior, directiveResult);
     if (HasNoDirectives() && m_Guide != nullptr)
-        m_Guide->OnDirectivesDone(completedBehavior, directiveResult);
+        m_Guide->OnDirectivesDone();
 }
 
 // Unlike LeadObjectEvent, the early returns skip the controller message too.
@@ -819,10 +819,10 @@ void CContentNpcShip::ForwardToGuide(pub::Controller::Message msgID, void const*
 }
 
 // Retail: 0x06f34c80
-int CContentNpcShip::GetGuideType() const
+GuideType CContentNpcShip::GetGuideType() const
 {
     if (m_Guide == nullptr)
-        return 0;
+        return GUIDE_TYPE_NONE;
     return m_Guide->GetType();
 }
 

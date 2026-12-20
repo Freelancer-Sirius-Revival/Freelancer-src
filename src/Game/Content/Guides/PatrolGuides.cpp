@@ -128,13 +128,13 @@ CGuideRoute* CPatrolRoute::Clone()
 }
 
 // Retail: 0x06ee9660
-int CPatrolRoute::GetType()
+GuideRouteType CPatrolRoute::GetType()
 {
     return GUIDE_ROUTE_PATROL;
 }
 
 // Retail: 0x06f0bc00
-int CPatrolRoute::GetStatus()
+GuideRouteStatus CPatrolRoute::GetStatus()
 {
     switch (m_State)
     {
@@ -152,7 +152,7 @@ int CPatrolRoute::GetStatus()
 // when the active GotoVec's destination is within 1 of it on every axis
 // (squared per axis; NaN is not reached).
 // Retail: 0x06f0bfe0
-int CPatrolRoute::Update(std::list<CObjListDirective*>* out)
+GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
 {
     if (m_State == PATROL_ROUTE_START)
     {
@@ -361,14 +361,14 @@ CGuideRoute* CCargoScanRoute::Clone()
 }
 
 // Retail: 0x06f5e540
-int CCargoScanRoute::GetType()
+GuideRouteType CCargoScanRoute::GetType()
 {
     return GUIDE_ROUTE_CARGO_SCAN;
 }
 
 // Anything but off / idle is GUIDE_ROUTE_BUSY.
 // Retail: 0x06f0abe0
-int CCargoScanRoute::GetStatus()
+GuideRouteStatus CCargoScanRoute::GetStatus()
 {
     if (m_State == SCAN_OFF)
         return GUIDE_ROUTE_INACTIVE;
@@ -481,7 +481,7 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
 // Replace the directives in out with the pending scan orders. Acquire out's references before
 // releasing the scanner's copies.
 // Retail: 0x06f0dbd0
-int CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
+GuideRouteStatus CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
 {
     for (std::list<CObjListDirective*>::iterator it = out->begin(); it != out->end(); ++it)
         (*it)->Release();
@@ -609,7 +609,7 @@ void CCargoScanRoute::QueueScanEvent(GcsEventType type, unsigned int lootTakerID
 //   COMBAT_STATE (CSN_ENGAGE): the scanner's combat state in SCAN_CLOSING_IN..SCAN_WAIT_DEMAND
 //        -> Reset.
 // Retail: 0x06f0cbc0
-int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
+GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
     using pub::Controller::Message;
     switch (msgID)
@@ -764,7 +764,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             break;
         if (IsSameShipOrFormation(m_Ship, taker))
             break;
-        int const reason = destroyed->Kind;
+        DestroyType const reason = destroyed->Kind;
         if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
             QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, taker, true, true,
@@ -901,7 +901,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             // The wanted good of the highest level found in the cargo; on equal levels the one
             // taking more cargo space (a tie keeps the old one).
             m_Cargo = nullptr;
-            int bestLevel = 0;
+            FactionScanLevel bestLevel = SCAN_LEVEL_LOW;
             float bestSpace = -1.0f;
             for (std::vector<FactionScanCargo>::const_iterator wanted = props->ScanForCargo.begin();
                  wanted != props->ScanForCargo.end(); ++wanted)
@@ -1196,10 +1196,8 @@ void CPatrolGuide::Reset()
 }
 
 // Retail: 0x06f0af30
-void CPatrolGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
+void CPatrolGuide::OnDirectivesDone()
 {
-    (void)completedBehavior;
-    (void)directiveResult;
     Start();
 }
 
@@ -1211,8 +1209,8 @@ void CPatrolGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 // Retail: 0x06f0aee0
 void CPatrolGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    int const statusBefore = m_Scanner->GetStatus();
-    int const scanStatus = m_Scanner->HandleEvent(msgID, parms);
+    GuideRouteStatus const statusBefore = m_Scanner->GetStatus();
+    GuideRouteStatus const scanStatus = m_Scanner->HandleEvent(msgID, parms);
     if (scanStatus == GUIDE_ROUTE_BUSY)
     {
         m_State = PATROL_GUIDE_SCAN;

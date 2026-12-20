@@ -9,9 +9,11 @@
 
 #pragma once
 
+#include "Guides/Guides.h"
 #include "Common/FLIDMaker.h"
 #include "Common/WeightedVector.h"
 
+#include <array>
 #include <list>
 #include <vector>
 
@@ -75,6 +77,8 @@ enum ArrivalMethod
     ARRIVAL_BUZZ = 8,                  // "buzz"
 };
 
+using ArrivalFlags = std::array<bool, ARRIVAL_BUZZ + 1>;
+
 // EncounterFormation::RerollFrequency, the "reroll_frequency" keywords.
 enum EncounterReroll
 {
@@ -99,8 +103,8 @@ struct EncounterFormation
 {
     // 1 once feeling_to_formation was read; while it is 0 the four feeling_* /
     // explicit_group keys go to ParseFeeling.
-    int FeelingToFormation;
-    int RerollFrequency;                // EncounterReroll (default ENCOUNTER_REROLL_EVERY)
+    bool FeelingToFormation;
+    EncounterReroll RerollFrequency;    // default ENCOUNTER_REROLL_EVERY
     unsigned int FeelingMask;           // EncounterFeeling (default ENCOUNTER_FEELING_ANY)
     // The original has an int here that the constructor sets to -1; nothing reads it.
     int FeelingValue;                   // feeling_to_formation value 1 (-1 default)
@@ -111,10 +115,10 @@ struct EncounterFormation
     std::vector<EncounterShip> Ships;  // ship_by_class / ship_by_npc_arch
     IDString Formation;                // "formation" (set only while both are empty)
     IDString FormationByClass;         // "formation_by_class" (same rule)
-    int Behavior;                       // "behavior" -> ParseGuideBehavior (0)
+    GuideType Behavior;                 // "behavior" -> ParseGuideBehavior
     // Arrival flags indexed by ArrivalMethod, always 9 bytes (1 by default; "arrival"
     // clears them first); [0] is never written.
-    std::vector<unsigned char> Arrival;
+    ArrivalFlags Arrival;
     double ZoneCreationDistance;        // (double) value 0 (1500.0)
     // The space object ids created for this formation; Refresh drops the ones the system
     // no longer knows.

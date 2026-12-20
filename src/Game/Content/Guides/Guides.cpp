@@ -126,7 +126,7 @@ void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive)
 
 // Any other non-empty name gives GUIDE_TYPE_NOTHING.
 // Retail: 0x06f07a80
-int __cdecl ParseGuideBehavior(char const* name)
+GuideType __cdecl ParseGuideBehavior(char const* name)
 {
     if (strcmp(name, "trade") == 0)
         return GUIDE_TYPE_TRADE;
@@ -175,7 +175,7 @@ void CMbGotoGuide::Parse(INIReader* reader)
     Destination.x = reader->GetValueFloat(4);
     Range = (float)reader->GetValueInt(7);             // read as an int
     if (!reader->IsValueEmpty(8))
-        StartFollowing = reader->GetValueBool(8) ? 1 : 0;
+        StartFollowing = reader->GetValueBool(8);
     if (reader->IsValueEmpty(9))
         return;
     if (_stricmp(reader->GetValueString(9), "NORMAL") == 0)
@@ -220,7 +220,7 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
             continue;
 
         CMetaBehavior* created = nullptr;
-        int type = 0;
+        GuideType type = GUIDE_TYPE_NONE;
         if (_stricmp(reader->GetNamePtr(), "MB_GOTOGUIDE") == 0)
         {
             created = new CMbGotoGuide();
@@ -431,7 +431,7 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     first = directives.Items.front();
     if (first.Pointer != nullptr)
         first->AddRef();
-    int const type = first->GetType();
+    ObjListDirectiveType const type = first->GetType();
     if (type == OBJLIST_GOTO_VEC)
     {
         RefHandle<CObjListDirective> typed(first);
@@ -491,10 +491,8 @@ void CNothingGuide::Start()
 }
 
 // Retail: 0x06f0af30
-void CNothingGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
+void CNothingGuide::OnDirectivesDone()
 {
-    (void)completedBehavior;
-    (void)directiveResult;
     Start();
 }
 
@@ -503,7 +501,7 @@ void CNothingGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f070f0
-int CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
+GuideRouteStatus CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
     (void)msgID;
     (void)parms;
@@ -524,13 +522,13 @@ CGuideRoute* CTradeRoute::Clone()
 }
 
 // Retail: 0x06ee9e10
-int CTradeRoute::GetType()
+GuideRouteType CTradeRoute::GetType()
 {
     return GUIDE_ROUTE_TRADE;
 }
 
 // Retail: 0x06f07110
-int CTradeRoute::GetStatus()
+GuideRouteStatus CTradeRoute::GetStatus()
 {
     return m_State == TRADE_ROUTE_DONE ? GUIDE_ROUTE_FINISHED : GUIDE_ROUTE_BUSY;
 }
@@ -539,7 +537,7 @@ int CTradeRoute::GetStatus()
 // Rebuild from the previous goto destination. After a lane, wait for the other formation
 // members to leave their lanes before continuing.
 // Retail: 0x06f077b0
-int CTradeRoute::Update(std::list<CObjListDirective*>* out)
+GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
 {
     for (;;)
     {
@@ -554,7 +552,7 @@ int CTradeRoute::Update(std::list<CObjListDirective*>* out)
                 m_State = TRADE_ROUTE_DONE;
                 return GetStatus();
             }
-            int const type = out->front()->GetType();
+            ObjListDirectiveType const type = out->front()->GetType();
             if (type == OBJLIST_GOTO_VEC)
                 m_State = TRADE_ROUTE_GOTO;
             else
@@ -575,7 +573,7 @@ int CTradeRoute::Update(std::list<CObjListDirective*>* out)
                 m_State = TRADE_ROUTE_DONE;
                 return GetStatus();
             }
-            int const type = out->front()->GetType();
+            ObjListDirectiveType const type = out->front()->GetType();
             if (type == OBJLIST_GOTO_VEC)
                 m_State = TRADE_ROUTE_GOTO;
             else if (type == OBJLIST_DOCK)
@@ -726,10 +724,8 @@ void CTradeGuide::Reset()
 }
 
 // Retail: 0x06f0af30
-void CTradeGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
+void CTradeGuide::OnDirectivesDone()
 {
-    (void)completedBehavior;
-    (void)directiveResult;
     Start();
 }
 
@@ -868,10 +864,8 @@ CContentGuide* CWanderGuide::Clone()
 }
 
 // Retail: 0x06f0af30
-void CWanderGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
+void CWanderGuide::OnDirectivesDone()
 {
-    (void)completedBehavior;
-    (void)directiveResult;
     Start();
 }
 

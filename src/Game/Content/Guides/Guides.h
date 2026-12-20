@@ -12,6 +12,7 @@
 #pragma once
 
 #include "Core/ContentRef.h"
+#include "Missions/ObjListDirective.h"
 #include "Common/PubAI.h"
 #include "Server/Controller.h"
 #include "Common/FixedString.h"
@@ -43,7 +44,7 @@ enum GuideType
 
 // "behavior = name" -> the GuideType. Case-sensitive exact compares; the empty string gives
 // GUIDE_TYPE_NONE, any other unknown name GUIDE_TYPE_NOTHING.
-int __cdecl ParseGuideBehavior(char const* name);
+GuideType __cdecl ParseGuideBehavior(char const* name);
 
 // ---------------------------------------------------------------------------------------
 // Guide descriptions
@@ -54,10 +55,10 @@ int __cdecl ParseGuideBehavior(char const* name);
 class CGuideDescBase : public CContentRefObject
 {
 public:
-    int Type;                                    // GuideType, CreateGuide's switch
+    GuideType Type;
     CContentNpcShip* Ship;                       // the NPC ship's constructor stores itself
 
-    CGuideDescBase(int type, CContentNpcShip* ship)
+    CGuideDescBase(GuideType type, CContentNpcShip* ship)
         : Type(type)
         , Ship(ship)
     {
@@ -88,7 +89,7 @@ enum SpawnPlanKind
 
 struct SpawnPlan
 {
-    int Kind = SPAWN_PLAN_NONE;         // SpawnPlanKind
+    SpawnPlanKind Kind = SPAWN_PLAN_NONE;
     unsigned int RingID = 0;            // SPAWN_PLAN_TRADELANE: the ring the ships leave the lane at
     unsigned int NextRingID = 0;        // SPAWN_PLAN_TRADELANE: the ring they were heading for
     unsigned int DockTarget = 0;        // SPAWN_PLAN_DOCK: the launching object
@@ -132,7 +133,7 @@ struct CGuideDesc : public CGuideDescBase
     }
 
     // The default values with Type and Ship.
-    CGuideDesc(int type, CContentNpcShip* ship)
+    CGuideDesc(GuideType type, CContentNpcShip* ship)
         : CGuideDescBase(type, ship)
     {
     }
@@ -171,7 +172,7 @@ class CMetaBehavior : public CGuideDescBase
 public:
     FixedString<0x100> Line;                         // the whole value line
 
-    CMetaBehavior(int type, CContentNpcShip* ship)
+    CMetaBehavior(GuideType type, CContentNpcShip* ship)
         : CGuideDescBase(type, ship)
     {
         Line.Clear();
@@ -198,7 +199,7 @@ public:
 
     // The priority the goto guide gives its Guide directives (their Op.Priority):
     // "NORMAL" 1, "ALWAYS_EXECUTE" 0, else 0 from the constructor.
-    int Priority = 0;
+    ScriptPriority Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
     std::list<NNPathLeg> Legs;                  // copied into the guide's path
     // FirstPosition and Destination start at 0 (the dock description never sets Destination;
     // the dock guide replaces the copied value with its target's position).
@@ -208,9 +209,9 @@ public:
     FixedString<0x30> TargetName;                    // value 0
     // Only the constructor writes Cruise and NoCruise; no value of the line sets them, so the
     // guide's cruise flags are always 0.
-    unsigned char Cruise = 0;                   // guide m_Cruise
-    unsigned char NoCruise = 0;                 // guide m_NoCruise
-    unsigned char StartFollowing = 1;               // value 8 (bool); guide m_StartFollowing
+    bool Cruise = false;                   // guide m_Cruise
+    bool NoCruise = false;                 // guide m_NoCruise
+    bool StartFollowing = true;               // value 8 (bool); guide m_StartFollowing
 };
 
 // MB_DOCKGUIDE. Values: name, x y z, dock target nickname, float.
@@ -243,7 +244,7 @@ protected:
     CContentNpcShip* m_Ship;                       // desc Ship; SetShip
 
 private:
-    int m_Type;                                    // desc Type; GetType
+    GuideType m_Type;
 
 protected:
     bool m_Done = false;                          // IsDone
@@ -269,7 +270,7 @@ public:
     virtual void Reset() = 0;
     // The ship's CDirectiveCallback forwards here when its own directive list is empty; most
     // overrides restart (Start).
-    virtual void OnDirectivesDone(int completedBehavior, int directiveResult) = 0;
+    virtual void OnDirectivesDone() = 0;
     // SpaceSupport's message id and parms, forwarded by the NPC ship; the goto guide switches
     // on the message id.
     virtual void HandleEvent(pub::Controller::Message msgID, void const* parms)
@@ -285,7 +286,7 @@ public:
     {
         return m_Done;
     }
-    virtual int GetType()
+    virtual GuideType GetType()
     {
         return m_Type;
     }

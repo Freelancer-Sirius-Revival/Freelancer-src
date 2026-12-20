@@ -1013,7 +1013,7 @@ namespace
     // each launcher must be outside the request's spheres and the other players' spheres. Plan kind SPAWN_PLAN_DOCK with the launcher in DockTarget.
     // Retail: 0x06f65900
     bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
-                     std::vector<unsigned char> const* methods, SpawnPlan* plan,
+                     ArrivalFlags const* methods, SpawnPlan* plan,
                      unsigned int faction, std::list<CContentNpcShipParams>* blocks)
     {
         // The search range of a ship that can use moorings, and the dock target picks.
@@ -1024,11 +1024,11 @@ namespace
         if (blocks->size() != 1)
             return false;
 
-        unsigned char const* method = methods->data();
-        unsigned int mask = (method[ARRIVAL_OBJECT_STATION] != 0 ? OBJ_STATION : 0u) |
-                            (method[ARRIVAL_OBJECT_CAPITAL] != 0 ? OBJ_CAPITAL : 0u) |
-                            (method[ARRIVAL_OBJECT_JUMP_GATE] != 0 ? OBJ_JUMP_GATE : 0u) |
-                            (method[ARRIVAL_OBJECT_DOCKING_RING] != 0 ? OBJ_DOCKING_RING : 0u);
+        bool const* method = methods->data();
+        unsigned int mask = (method[ARRIVAL_OBJECT_STATION] ? OBJ_STATION : 0u) |
+                            (method[ARRIVAL_OBJECT_CAPITAL] ? OBJ_CAPITAL : 0u) |
+                            (method[ARRIVAL_OBJECT_JUMP_GATE] ? OBJ_JUMP_GATE : 0u) |
+                            (method[ARRIVAL_OBJECT_DOCKING_RING] ? OBJ_DOCKING_RING : 0u);
         CContentNpcShipParams const& block = blocks->front();
         if (request->Arrival)
             mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
@@ -1395,21 +1395,20 @@ namespace
 // Retail: 0x06f65f10
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
                                  SystemZone* zone, double const* zoneCreationDistance,
-                                 std::vector<unsigned char> arrival, SpawnPlan* plan,
+                                 ArrivalFlags methods, SpawnPlan* plan,
                                  unsigned int const* faction,
                                  std::list<CContentNpcShipParams>* blocks)
 {
-    std::vector<unsigned char> methods(arrival);
     if (request->Arrival)
     {
         // Arrivals may cruise in; unless the leader is a patrol-path
         // leader they may also buzz the player, but never come out of a trade lane.
-        methods[ARRIVAL_CRUISE] = 1;
+        methods[ARRIVAL_CRUISE] = true;
         CGuideDescBase const* desc = blocks->front().GuideDesc;
         if (desc == nullptr || desc->Type != GUIDE_TYPE_PATROL_PATH)
         {
-            methods[ARRIVAL_BUZZ] = 1;
-            methods[ARRIVAL_TRADELANE] = 0;
+            methods[ARRIVAL_BUZZ] = true;
+            methods[ARRIVAL_TRADELANE] = false;
         }
     }
 
@@ -1418,7 +1417,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
         // Without an arrival key the default enables every slot, including unused slot 0.
         // Keep zero in the random draw, but never let it keep a failed search alive.
         size_t first = ARRIVAL_TRADELANE;
-        while (first < methods.size() && methods[first] == 0)
+        while (first < methods.size() && !methods[first])
             ++first;
         if (first == methods.size())
             return false;
@@ -1426,13 +1425,13 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
         // Start anywhere and scan forward, wrapping past the last slot. Disabled
         // slots therefore increase the chance of picking the next enabled method.
         size_t pick = RandomIndex((int)methods.size());
-        while (methods[pick] == 0)
+        while (!methods[pick])
             pick = (pick + 1) % methods.size();
         switch (pick)
         {
         case ARRIVAL_TRADELANE:
             PlaceOnTradeLane(request, system, zone, plan, blocks);
-            methods[ARRIVAL_TRADELANE] = 0;
+            methods[ARRIVAL_TRADELANE] = false;
             break;
         case ARRIVAL_DOCK_ROLL:
         case ARRIVAL_OBJECT_DOCKING_RING:
@@ -1440,19 +1439,19 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
         case ARRIVAL_OBJECT_STATION:
         case ARRIVAL_OBJECT_CAPITAL:
             PlaceAtDock(request, system, zone, &methods, plan, *faction, blocks);
-            methods[ARRIVAL_OBJECT_CAPITAL] = 0;
-            methods[ARRIVAL_OBJECT_STATION] = 0;
-            methods[ARRIVAL_OBJECT_JUMP_GATE] = 0;
-            methods[ARRIVAL_OBJECT_DOCKING_RING] = 0;
-            methods[ARRIVAL_DOCK_ROLL] = 0;
+            methods[ARRIVAL_OBJECT_CAPITAL] = false;
+            methods[ARRIVAL_OBJECT_STATION] = false;
+            methods[ARRIVAL_OBJECT_JUMP_GATE] = false;
+            methods[ARRIVAL_OBJECT_DOCKING_RING] = false;
+            methods[ARRIVAL_DOCK_ROLL] = false;
             break;
         case ARRIVAL_CRUISE:
             PlaceCruising(request, system, zone, zoneCreationDistance, plan, blocks);
-            methods[ARRIVAL_CRUISE] = 0;
+            methods[ARRIVAL_CRUISE] = false;
             break;
         case ARRIVAL_BUZZ:
             PlaceBuzzing(request, system, zone, zoneCreationDistance, plan, blocks);
-            methods[ARRIVAL_BUZZ] = 0;
+            methods[ARRIVAL_BUZZ] = false;
             break;
         default:
             // A draw of slot zero consumes a roll without trying a placement.

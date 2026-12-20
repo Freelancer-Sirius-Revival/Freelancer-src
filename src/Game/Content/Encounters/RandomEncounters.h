@@ -69,6 +69,13 @@ struct RandEncFormation
     float Weight = 0.0f;                    // summed and picked in SpawnFormation
 };
 
+// CRandEncParams::GetType, the code CreateRandEncParamsByType takes.
+enum RandEncParamsType
+{
+    RAND_ENC_PARAMS_SP = 2,   // CRandEncSPParams ("SPParams")
+    RAND_ENC_PARAMS_TL = 3    // CRandEncTLParams ("TLParams")
+};
+
 // ---------------------------------------------------------------------------------------
 // Parameter object base. The derived TL and SP objects add plain values only.
 // ---------------------------------------------------------------------------------------
@@ -81,7 +88,7 @@ public:
 
     // RAND_ENC_PARAMS_TL or RAND_ENC_PARAMS_SP, the type codes of
     // CreateRandEncParamsByType.
-    virtual int GetType() = 0;
+    virtual RandEncParamsType GetType() = 0;
     // Spawns the encounter around TargetObjectID. The base ignores forced; the TL override
     // spawns at its trade lane unless it is set. Called by the populators and by the
     // mission code with true.
@@ -143,7 +150,7 @@ class CRandEncTLParams : public CRandEncParams
 public:
     CRandEncTLParams() = default;
 
-    int GetType() override;
+    RandEncParamsType GetType() override;
     // DrainShields on the ring; forced -> the base body, else every
     // formation to spawn goes to a weighted spawn point turned by the ring's orientation,
     // with a 25 s delay directive for its leader (SpawnLaneFormation).
@@ -192,11 +199,11 @@ class CRandEncSPParams : public CRandEncParams
 public:
     CRandEncSPParams() = default;
 
-    int GetType() override;
+    RandEncParamsType GetType() override;
     void Dump(FILE* file) override;
 
     // "activation_type", a RandEncActivation.
-    int ActivationType = RAND_ENC_ACTIVATION_TIME_CUMULATIVE;
+    RandEncActivation ActivationType = RAND_ENC_ACTIVATION_TIME_CUMULATIVE;
     Vector ActivationLocation = {0.0f, 0.0f, 0.0f};    // location
     int ActivationRange = 6250000;          // location range, squared; dumped as %d
     // "time": Dump prints [1] (180 by default) before [0] (300).
@@ -290,17 +297,10 @@ typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementT
     return elements->end();
 }
 
-// CRandEncParams::GetType, the code CreateRandEncParamsByType takes.
-enum RandEncParamsType
-{
-    RAND_ENC_PARAMS_SP = 2,   // CRandEncSPParams ("SPParams")
-    RAND_ENC_PARAMS_TL = 3    // CRandEncTLParams ("TLParams")
-};
-
 // "TLParams" or "SPParams" (stricmp) -> a new object in *out, else null. True when *out is
 // non-null.
 bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out);
 // The same by GetType code (RandEncParamsType).
-bool __cdecl CreateRandEncParamsByType(int type, CRandEncParams** out);
+bool __cdecl CreateRandEncParamsByType(RandEncParamsType type, CRandEncParams** out);
 // "TLPzr" or "SPPzr" -> a new populator in *out, else null.
 bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out);

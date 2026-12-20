@@ -90,7 +90,7 @@ public:
 
     CContentGuide* Clone() override;
     void Start() override;
-    void OnDirectivesDone(int completedBehavior, int directiveResult) override;
+    void OnDirectivesDone() override;
 
 private:
     RefHandle<CObjListDirective> m_DelayDirective;   // ref-holding member
@@ -127,14 +127,14 @@ public:
     // A heap copy.
     virtual CGuideRoute* Clone() = 0;
     // GuideRouteType.
-    virtual int GetType() = 0;
+    virtual GuideRouteType GetType() = 0;
     // The route's GuideRouteStatus for its guide.
-    virtual int GetStatus() = 0;
+    virtual GuideRouteStatus GetStatus() = 0;
     // Returns GetStatus(). The patrol guide's HandleEvent forwards its message id and parms
     // to the cargo scanner's override, which switches on the message id.
-    virtual int HandleEvent(pub::Controller::Message msgID, void const* parms);
+    virtual GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms);
     // The next directives into *out; returns GetStatus().
-    virtual int Update(std::list<CObjListDirective*>* out) = 0;
+    virtual GuideRouteStatus Update(std::list<CObjListDirective*>* out) = 0;
     virtual void SetShip(CContentNpcShip* ship);
 
 protected:
@@ -166,9 +166,9 @@ public:
     ~CTradeRoute() = default;
 
     CGuideRoute* Clone() override;
-    int GetType() override;
-    int GetStatus() override;
-    int Update(std::list<CObjListDirective*>* out) override;
+    GuideRouteType GetType() override;
+    GuideRouteStatus GetStatus() override;
+    GuideRouteStatus Update(std::list<CObjListDirective*>* out) override;
 
     // A 1 s Delay directive appended to out when another member of the
     // ship's formation group is in a trade lane.
@@ -178,7 +178,7 @@ private:
     // The trade guide builds and re-aims its route (constructor, Start).
     friend class CTradeGuide;
 
-    int m_State = TRADE_ROUTE_START;
+    TradeRouteState m_State = TRADE_ROUTE_START;
     Vector m_Center = {};
     float m_Range = 0.0f;                          // radius + 3000
     // The original has a dword here that the trade guide's constructor and copy and the
@@ -210,7 +210,7 @@ public:
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
-    void OnDirectivesDone(int completedBehavior, int directiveResult) override;
+    void OnDirectivesDone() override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
@@ -221,7 +221,7 @@ public:
     virtual unsigned int GetReturnGood();
 
 private:
-    int m_State = TRADE_GUIDE_ROUTE;
+    TradeGuideState m_State = TRADE_GUIDE_ROUTE;
     CTradeRoute* m_Route = nullptr;
     unsigned int m_TradeGood = 0;                  // desc TradeGood
     unsigned int m_ReturnGood = 0;                 // desc ReturnGood
@@ -251,9 +251,9 @@ public:
     ~CPatrolRoute() = default;
 
     CGuideRoute* Clone() override;
-    int GetType() override;
-    int GetStatus() override;
-    int Update(std::list<CObjListDirective*>* out) override;
+    GuideRouteType GetType() override;
+    GuideRouteStatus GetStatus() override;
+    GuideRouteStatus Update(std::list<CObjListDirective*>* out) override;
     // Answers the patrol guide's RequestFleeDestination.
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
@@ -273,7 +273,7 @@ private:
     int m_Direction = 0;                           // desc Plan.PathDirection (+1 / -1)
     int m_NextPoint = -1;                          // desc Plan.PathTargetPoint
     int m_EndPoint = -1;                           // desc Plan.PathPoint
-    int m_State = PATROL_ROUTE_START;
+    PatrolRouteState m_State = PATROL_ROUTE_START;
 };
 
 // The patrol guide's cargo scanner: picks a ship near the patrol (FindScanTarget), trails it,
@@ -308,12 +308,12 @@ public:
     virtual ~CCargoScanRoute();
 
     CGuideRoute* Clone() override;
-    int GetType() override;
-    int GetStatus() override;
-    int HandleEvent(pub::Controller::Message msgID, void const* parms) override;
+    GuideRouteType GetType() override;
+    GuideRouteStatus GetStatus() override;
+    GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     // out's directives released, out = the scanner's directives (each
     // AddRef'ed), the scanner's own released and erased; returns GetStatus().
-    int Update(std::list<CObjListDirective*>* out) override;
+    GuideRouteStatus Update(std::list<CObjListDirective*>* out) override;
     void SetShip(CContentNpcShip* ship) override;
 
     virtual void SetScanEnabled(bool enabled);
@@ -334,7 +334,7 @@ public:
 
 private:
     MissionDirectiveList m_Directives;            // the directives Update hands out
-    int m_State = SCAN_OFF;                         // CargoScanState
+    CargoScanState m_State = SCAN_OFF;
     // Set by SetShip: the scanner's cargo scan range (pub::SpaceObj::GetScannerRange's second
     // value), 500 once scanning is possible.
     int m_ScanRange = -1;
@@ -379,7 +379,7 @@ public:
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
-    void OnDirectivesDone(int completedBehavior, int directiveResult) override;
+    void OnDirectivesDone() override;
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     void OnScanStateChange(bool scanning) override;
@@ -393,7 +393,7 @@ public:
 private:
     bool m_Undocked = true;                       // false from the dock directive to the launch
     bool m_ScanState = true;                      // the ship's ScanStateChange
-    int m_State = PATROL_GUIDE_BEGIN;
+    PatrolGuideState m_State = PATROL_GUIDE_BEGIN;
     CPatrolRoute* m_Route = nullptr;
     CCargoScanRoute* m_Scanner = nullptr;
 };
@@ -420,7 +420,7 @@ public:
 
     CContentGuide* Clone() override;
     void Start() override;
-    void OnDirectivesDone(int completedBehavior, int directiveResult) override;
+    void OnDirectivesDone() override;
 
 private:
     // The directive Start hands out (ref-holding member).
@@ -452,6 +452,7 @@ private:
 // what the guide has handed the ship.
 enum GotoGuideState
 {
+    GOTO_NONE = 0,               // no previous state
     GOTO_START = 1,              // initial; the next heartbeat -> GOTO_APPROACH
     GOTO_APPROACH = 2,           // a Guide directive to the first leg's start point
     GOTO_WAIT_FOR_TARGET = 3,      // the ship stands by and nags the target ("get going")
@@ -479,7 +480,7 @@ public:
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
-    void OnDirectivesDone(int completedBehavior, int directiveResult) override;
+    void OnDirectivesDone() override;
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
@@ -489,7 +490,7 @@ public:
 
     // State change used by every handler: m_State = newState (the old one kept in
     // m_PrevState) and a restart requested, unless m_State already is newState.
-    void SetState(int newState);
+    void SetState(GotoGuideState newState);
     // The HEARTBEAT part of HandleEvent.
     void HandleTimer(float deltaSeconds, NNPathLeg const& leg, double approachSquared);
     // The common exit of HandleEvent: Start() when a restart was requested.
@@ -509,15 +510,15 @@ protected:
     float m_Range = 0.0f;                          // desc Range
     FixedString<0x30> m_TargetName;                    // desc TargetName
     unsigned int m_TargetID = 0;                   // FindObjectIDByName(m_TargetName)
-    unsigned char m_Cruise = 0;                   // desc Cruise -> SetGuide
-    unsigned char m_NoCruise = 0;                 // desc NoCruise -> SetGuide
-    unsigned char m_StartFollowing = 1;               // desc StartFollowing -> SetGuide
+    bool m_Cruise = false;                   // desc Cruise -> SetGuide
+    bool m_NoCruise = false;                 // desc NoCruise -> SetGuide
+    bool m_StartFollowing = true;               // desc StartFollowing -> SetGuide
     // The last directive handed out; a ref-holding member, released after m_Path and
     // m_CombatIDs (member order).
     RefHandle<CObjListDirective> m_Directive;
-    int m_State = GOTO_START;                      // GotoGuideState
-    int m_PrevState = 0;
-    int m_Priority = 0;                            // desc Priority -> Op.Priority
+    GotoGuideState m_State = GOTO_START;
+    GotoGuideState m_PrevState = GOTO_NONE;
+    ScriptPriority m_Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;                            // desc Priority -> Op.Priority
     std::list<NNPathLeg> m_Path;
     Vector m_Waypoint = {};
     float m_Timer = 0.0f;                          // GOTO_WAIT_FOR_TARGET nag timer

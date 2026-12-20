@@ -811,16 +811,16 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
                 // Appended when not present.
                 FactionScanCargo cargo;
                 cargo.Archetype = 0;
-                cargo.Level = 0;
+                cargo.Level = SCAN_LEVEL_LOW;
                 pub::GetGoodID(good, reader->GetValueString(0));
                 pub::SpaceObj::GetArchetypeID(good, cargo.Archetype);
                 int const level = reader->GetValueInt(1);
                 if (level == 0)
-                    cargo.Level = 0;
+                    cargo.Level = SCAN_LEVEL_LOW;
                 else if (level == 1)
-                    cargo.Level = 1;
+                    cargo.Level = SCAN_LEVEL_MEDIUM;
                 else if (level == 2)
-                    cargo.Level = 2;
+                    cargo.Level = SCAN_LEVEL_HIGH;
 
                 std::vector<FactionScanCargo>::iterator it = props.ScanForCargo.begin();
                 while (it != props.ScanForCargo.end() &&

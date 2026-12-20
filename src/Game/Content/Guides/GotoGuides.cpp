@@ -179,7 +179,7 @@ CContentGuide* CGotoGuide::Clone()
     return new CGotoGuide(*this);
 }
 
-void CGotoGuide::SetState(int newState)
+void CGotoGuide::SetState(GotoGuideState newState)
 {
     if (m_State == newState)
         return;
@@ -202,15 +202,13 @@ NNPathLeg CGotoGuide::GetFirstLeg() const
 void CGotoGuide::Reset()
 {
     m_State = GOTO_START;
-    m_PrevState = 0;
+    m_PrevState = GOTO_NONE;
 }
 
 // Nothing.
 // Retail: 0x06ea1490
-void CGotoGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
+void CGotoGuide::OnDirectivesDone()
 {
-    (void)completedBehavior;
-    (void)directiveResult;
 }
 
 // Rebuild the path in the new ship's system. Resolve the target again only if the guide
@@ -271,7 +269,7 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
     {
         if (found)
             break;
-        int const passState = m_PrevState;
+        GotoGuideState const passState = m_PrevState;
         size_t const passLegCount = m_Path.size();
         switch (m_PrevState)
         {
@@ -509,7 +507,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             m_Ship->SetCommMuted(false);
             if (m_PrevState != m_State)
             {
-                int const old = m_State;
+                GotoGuideState const old = m_State;
                 m_State = m_PrevState;
                 m_PrevState = old;
                 m_Restart = true;
@@ -544,7 +542,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
                 if (m_PrevState == m_State)
                     break;
 
-                int const old = m_State;
+                GotoGuideState const old = m_State;
                 m_State = m_PrevState;
                 m_PrevState = old;
                 m_Restart = true;
@@ -788,8 +786,8 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointA, GUIDE_POINT_RANGE, m_NoCruise != 0,
-                        m_Cruise != 0, m_StartFollowing != 0, false);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointA, GUIDE_POINT_RANGE, m_NoCruise,
+                        m_Cruise, m_StartFollowing, false);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);
         break;
@@ -802,8 +800,8 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Waypoint, GUIDE_POINT_RANGE, m_NoCruise != 0,
-                        m_Cruise != 0, m_StartFollowing != 0, false);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Waypoint, GUIDE_POINT_RANGE, m_NoCruise,
+                        m_Cruise, m_StartFollowing, false);
         KeepAndQueue(newObject, &directives);
         break;
     }
@@ -812,8 +810,8 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointB, GUIDE_POINT_RANGE, m_NoCruise != 0,
-                        m_Cruise != 0, m_StartFollowing != 0, true);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointB, GUIDE_POINT_RANGE, m_NoCruise,
+                        m_Cruise, m_StartFollowing, true);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);
         break;
@@ -849,8 +847,8 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Destination, m_Range, m_NoCruise != 0,
-                        m_Cruise != 0, m_StartFollowing != 0, false);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Destination, m_Range, m_NoCruise,
+                        m_Cruise, m_StartFollowing, false);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);
         break;

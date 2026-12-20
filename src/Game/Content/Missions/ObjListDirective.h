@@ -25,6 +25,38 @@ enum ScriptPriority
     SCRIPT_PRIORITY_NORMAL = 1           // NORMAL
 };
 
+// The directive types of CreateObjListDirective, named after the [ObjList] keys LoadObjList
+// maps to them. OBJLIST_TRACTOR_BEAM has no key (only the patrol guide creates it); the two
+// values below it make nothing.
+enum ObjListDirectiveType
+{
+    OBJLIST_UNKNOWN = -1,
+    OBJLIST_AVOIDANCE = 0x0,                  // "Avoidance"
+    OBJLIST_DELAY = 0x1,                      // "Delay"
+    OBJLIST_IDLE = 0x2,                       // "Idle"
+    OBJLIST_GOTO_SHIP = 0x3,                  // "GotoShip"
+    OBJLIST_GOTO_SPLINE = 0x4,                // "GotoSpline"
+    OBJLIST_GOTO_VEC = 0x5,                   // "GotoVec"
+    OBJLIST_TRAIL = 0x6,                      // "Trail"
+    OBJLIST_FOLLOW = 0x7,                     // "Follow"
+    OBJLIST_GUIDE = 0x8,                      // "Guide"
+    OBJLIST_GUIDE_SHIP = 0x9,                 // "GuideShip"
+    OBJLIST_FACE = 0xa,                       // "Face"
+    OBJLIST_SET_LIFE_TIME = 0xb,              // "SetLifeTime"
+    OBJLIST_SET_PRIORITY = 0xc,               // "SetPriority"
+    OBJLIST_STAY_IN_RANGE = 0xd,              // "StayInRange"
+    OBJLIST_STAY_OUT_OF_RANGE = 0xe,          // "StayOutOfRange"
+    OBJLIST_MAKE_NEW_FORMATION = 0xf,         // "MakeNewFormation"
+    OBJLIST_FOLLOW_PLAYER = 0x10,             // "FollowPlayer"
+    OBJLIST_BREAK_FORMATION = 0x11,           // "BreakFormation"
+    OBJLIST_CANCEL_OBJECTIVE = 0x12,          // "CancelObjective"
+    OBJLIST_DOCK = 0x13,                      // "Dock"
+    OBJLIST_INSTANT_TRADELANE = 0x14,         // "InstantTradelane"
+    OBJLIST_LAUNCH = 0x15,                    // "Launch"
+    OBJLIST_WAIT_FOR_PLAYER_MANEUVER = 0x16,  // "WaitForPlayerManeuver"
+    OBJLIST_TRACTOR_BEAM = 0x19,              // CObjListTractorBeam
+};
+
 // The fail text id that stands for the default failure text "You failed to follow your guide."
 constexpr int DEFAULT_FAIL_TEXT_ID = 1;
 
@@ -52,7 +84,7 @@ public:
         (void)reader;
     }
 
-    virtual int GetType() = 0;
+    virtual ObjListDirectiveType GetType() = 0;
 
     // Writes the directive's ini line back.
     virtual void Save(FILE* file)

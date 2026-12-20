@@ -70,12 +70,12 @@ EncounterShip::EncounterShip()
 
 // Retail: 0x06ef5b50
 EncounterFormation::EncounterFormation(INIReader* reader)
-    : FeelingToFormation(0)
+    : FeelingToFormation(false)
     , RerollFrequency(ENCOUNTER_REROLL_EVERY)
     , FeelingMask(ENCOUNTER_FEELING_ANY)
     , FeelingValue(-1)
     , Faction(NO_AFFILIATION)
-    , Behavior(0)
+    , Behavior(GUIDE_TYPE_NONE)
     , ZoneCreationDistance(1500.0)
     , TimesToCreate(TIMES_TO_CREATE_INFINITE)
     , AllowSimultaneousCreation(true)
@@ -84,7 +84,7 @@ EncounterFormation::EncounterFormation(INIReader* reader)
 {
     Formation.Clear();
     FormationByClass.Clear();
-    Arrival.resize(ARRIVAL_BUZZ + 1, 1);
+    Arrival.fill(true);
     ParseSection(reader);                           // the result is dropped
 }
 
@@ -183,7 +183,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
         else if (reader->IsValue("feeling_to_local") || reader->IsValue("feeling_to_group") ||
                  reader->IsValue("feeling_to_formation") || reader->IsValue("explicit_group"))
         {
-            if (FeelingToFormation == 0)
+            if (!FeelingToFormation)
                 ParseFeeling(reader);
         }
     }
@@ -214,7 +214,7 @@ void EncounterFormation::ParseFeeling(INIReader* reader)
     if (!reader->IsValue("feeling_to_formation"))
         return;
 
-    FeelingToFormation = 1;
+    FeelingToFormation = true;
     char const* feeling = reader->GetValueString(0);
     if (strcmp(feeling, "friendly") == 0)
         FeelingMask = ENCOUNTER_FEELING_FRIENDLY;
@@ -232,8 +232,7 @@ void EncounterFormation::ParseFeeling(INIReader* reader)
 // Retail: 0x06ef6360
 void EncounterFormation::ParseArrival(INIReader* reader)
 {
-    Arrival.clear();
-    Arrival.resize(ARRIVAL_BUZZ + 1, 0);
+    Arrival.fill(false);
 
     unsigned int index = 0;
     if (reader->IsValueEmpty(0))
@@ -244,10 +243,10 @@ void EncounterFormation::ParseArrival(INIReader* reader)
         // A leading '-' clears flags. Keep up to 49 characters after the sign.
         char const* value = reader->GetValueString(index);
         ++index;
-        unsigned char set = 1;
+        bool set = true;
         if (value[0] == '-')
         {
-            set = 0;
+            set = false;
             ++value;
         }
         size_t length = strlen(value);
@@ -390,7 +389,7 @@ bool EncounterParameters::Load(INIReader* reader)
     for (unsigned int index = 0; index < m_Formations.size(); ++index)
     {
         EncounterFormation& formation = m_Formations[index];
-        if (formation.FeelingToFormation != 1)
+        if (!formation.FeelingToFormation)
             continue;
         if (formation.FeelingValue >= 0 && formation.FeelingValue < formationCount)
             continue;
@@ -399,7 +398,7 @@ bool EncounterParameters::Load(INIReader* reader)
                 "feeling_to_formation, but the file has %d; the line is ignored\n",
                 __FILE__, __LINE__, reader->GetFileName(), index,
                 formation.FeelingValue, formationCount);
-        formation.FeelingToFormation = 0;
+        formation.FeelingToFormation = false;
     }
 
     // The first ship line of a formation gives its leader; with a minimum count below 1 a
@@ -613,7 +612,7 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
     if (formation->Factions.Items.empty())
         return false;
 
-    if (formation->FeelingToFormation != 1)
+    if (!formation->FeelingToFormation)
     {
         std::pair<unsigned int, float>* picked = formation->Factions.Pick();
         if (picked == formation->Factions.Items.data() + formation->Factions.Items.size())
@@ -706,7 +705,7 @@ bool EncounterParameters::Refresh(float time)
             break;
         }
         // Formations tied to another formation's faction wait for the second pass.
-        if (pick && formation->FeelingToFormation != 1 && !PickFaction(&*formation))
+        if (pick && !formation->FeelingToFormation && !PickFaction(&*formation))
             return false;
     }
 
@@ -729,7 +728,7 @@ bool EncounterParameters::Refresh(float time)
             pick = false;
             break;
         }
-        if (pick && formation->FeelingToFormation == 1 && !PickFaction(&*formation))
+        if (pick && formation->FeelingToFormation && !PickFaction(&*formation))
             return false;
     }
 

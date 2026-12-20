@@ -750,7 +750,7 @@ public:
 private:
     unsigned int m_LabelID; // CreateID(s0)
     // (ctor SCRIPT_PRIORITY_ALWAYS_EXECUTE) s1 "NORMAL" or "ALWAYS_EXECUTE".
-    int m_Priority;
+    ScriptPriority m_Priority;
 };
 
 // CActSetFlee::m_Mode, the first keyword of the script line.

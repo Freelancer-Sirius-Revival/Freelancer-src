@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "Encounters/EncounterParameters.h"
+
 #include <list>
 #include <vector>
 
@@ -15,13 +17,13 @@ struct CSystemInfo;                // SystemInfo.h
 struct SystemZone;                // SystemZoneEnumerator.h
 
 // Called by EncounterParameters::SpawnFormation: places the formation blocks for request.
-// arrival (the formation's arrival flags, by value) is copied; an arrival adds cruising in (7)
+// The formation gives a copy of its arrival flags. An arrival adds cruising in (7)
 // and -- unless the leader is a patrol-path leader -- buzzing (8) instead of the trade lane
 // (1). While plan->Kind is SPAWN_PLAN_NONE a random set method is tried and cleared: 1 trade
 // lane, 2..6 dock launch (all five cleared), 7 cruise, 8 buzz. False when no method is left.
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
                                  SystemZone* zone, double const* zoneCreationDistance,
-                                 std::vector<unsigned char> arrival, SpawnPlan* plan,
+                                 ArrivalFlags methods, SpawnPlan* plan,
                                  unsigned int const* faction,
                                  std::list<CContentNpcShipParams>* blocks);
 
