@@ -383,7 +383,7 @@ void CSystemInfo::UnloadFull()
     m_MissionObjects.clear();
     m_DeferredDestroyObjects.clear();
     if (pub::SinglePlayer())
-        SpacePopSetSolarDetection(1);
+        SpacePopSetSolarDetection(true);
     Unload();
 }
 

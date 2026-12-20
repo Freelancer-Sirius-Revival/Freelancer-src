@@ -476,7 +476,7 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                 it->second->SystemID = systemEnter->SystemID;
         }
     }
-    if (m_NagClamp != 0)
+    if (m_NagClamp)
         return;
     std::map<unsigned int, CMissionNag*>::iterator it = nags.begin();
     while (it != nags.end())

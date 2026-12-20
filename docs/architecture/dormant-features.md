@@ -131,10 +131,10 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_layout_frames.ini
 
 ### Mission failure prevention: `missions_cannot_fail`
 
-[[CMissionScript::SetDesiredMissionState]] handles every state change of a story mission and drops a request to fail while `m_IgnoreFail` is 1.
+[[CMissionScript::SetDesiredMissionState]] handles every state change of a story mission and drops a request to fail while `m_IgnoreFail` is set.
 
 :::excerpt CMissionScript::SetDesiredMissionState
-caption: A request to fail is dropped while m_IgnoreFail is 1.
+caption: A request to fail is dropped while m_IgnoreFail is set.
 :::
 
 The original constructor stores 0 to `m_IgnoreFail`. The decomp stores the value of [[ContentMissionsCannotFail]] ([which file it reads](../developer_switches.md#keys)). With the switch set, `Act_ChangeState` with `FAIL`, countdown warnings and friendly fire do not end a story mission, and success conditions work as before. A mission that needs a failure to advance stalls, also after saving and loading. Random missions are not affected.

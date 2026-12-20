@@ -799,7 +799,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         pub::Reputation::GetReputation(playerRep, formation->Faction, standing);
         // In single player a hostile faction (<= -0.6f) needs the hostile clamp flag.
         if (pub::SinglePlayer() && standing <= REP_HOSTILE_THRESHOLD &&
-            SpacePopGetHostileClamp() == 0)
+            !SpacePopGetHostileClamp())
             continue;
         // The player's flags refuse hostile factions or the others
         // (both tests are skipped for a NaN standing).

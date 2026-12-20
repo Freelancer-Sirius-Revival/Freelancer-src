@@ -486,7 +486,7 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
     // The clearance added to the radius of a moon or planet.
     constexpr double PLANET_CLEARANCE = 600.0;
 
-    if (SpacePopGetSolarDetection() == 0)
+    if (!SpacePopGetSolarDetection())
         return true;
 
     // The length from (x*x + z*z) + y*y; dx stays in x87 precision, dy / dz are floats.

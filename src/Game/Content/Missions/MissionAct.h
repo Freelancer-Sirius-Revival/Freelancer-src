@@ -86,7 +86,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Clamp; // (ctor 0) GetValueBool(0)
+    bool m_Clamp;
 };
 
 // Act_RandomPop: turns the random space population on or off.
@@ -98,7 +98,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Enabled; // GetValueBool(0)
+    bool m_Enabled;
 };
 
 // CActRandomPopSphere::m_Mode, the "on" / "off" of the script line.
@@ -131,7 +131,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Clamp; // GetValueBool(0)
+    bool m_Clamp;
 };
 
 // Act_RpopTLAttacksEnabled: turns trade lane attacks by the random population on or off.
@@ -143,7 +143,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Enabled; // GetValueBool(0)
+    bool m_Enabled;
 };
 
 // Act_Save: saves the player's game at a mission save point.
@@ -352,7 +352,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Lock; // (ctor 0) GetValueBool(0)
+    bool m_Lock;
 };
 
 // Act_HostileClamp: sets the hostile clamp of the space population.
@@ -364,7 +364,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Clamp; // (ctor 1) !GetValueBool(0)
+    bool m_Clamp;
 };
 
 // Act_NagClamp: mutes or unmutes the comms of the mission NPCs and sets the mission's nag
@@ -377,7 +377,7 @@ public:
     bool Execute() override;
 
 private:
-    unsigned char m_Clamp;     // (ctor 0) GetValueBool(0)
+    bool m_Clamp;
     // The original has two bytes here that the constructor sets to 1; nothing reads them.
 };
 

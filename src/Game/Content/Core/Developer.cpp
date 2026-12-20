@@ -3,7 +3,7 @@
 // the process's exe, the one Freelancer.exe and FLServer.exe start with. It is read from memory,
 // so the read draws no loading screen frame.
 //
-// Decomp-only: the original has no such key and always uses 0, the value without the key.
+// Decomp-only: the original has no such key and allows missions to fail.
 
 #include "ContentInternal.h"
 
@@ -17,7 +17,7 @@
 namespace
 {
     bool s_ContentDeveloperRead = false;
-    unsigned char s_ContentMissionsCannotFail = 0;
+    bool s_ContentMissionsCannotFail = false;
 
     // Freelancer.exe opens "Freelancer.ini" in its exe folder (WinMain makes it the current
     // directory); FLServer.exe builds the path from its module path (ServerControl::SetINIPath).
@@ -63,11 +63,11 @@ namespace
             while (reader.ReadValue())
             {
                 if (reader.IsValue("missions_cannot_fail"))
-                    s_ContentMissionsCannotFail = reader.GetValueBool(0) ? 1 : 0;
+                    s_ContentMissionsCannotFail = reader.GetValueBool(0);
             }
         } while (reader.ReadHeader());
 
-        if (s_ContentMissionsCannotFail != 0)
+        if (s_ContentMissionsCannotFail)
         {
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: missions_cannot_fail is on\n",
                   __FILE__, __LINE__);
@@ -75,7 +75,7 @@ namespace
     }
 } // namespace
 
-unsigned char ContentMissionsCannotFail()
+bool ContentMissionsCannotFail()
 {
     // The file is read at the first call: the first mission script constructed.
     if (!s_ContentDeveloperRead)

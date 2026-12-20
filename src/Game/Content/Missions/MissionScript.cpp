@@ -516,7 +516,7 @@ int CMissionScript::MissionStateFromName(char const* name)
 // Retail: 0x06eb9730
 void CMissionScript::SetDesiredMissionState(int state, unsigned int madLibID)
 {
-    if (m_IgnoreFail == 1 && state == MISSION_STATE_FAIL)
+    if (m_IgnoreFail && state == MISSION_STATE_FAIL)
         return;
     m_MissionState = state;
     m_StateMessageID = madLibID;
@@ -713,7 +713,7 @@ void CMissionScript::RevertStaticCam()
     // The ship id is not masked here.
     m_CutsceneActive = 0;
     pub::SpaceObj::SetInvincible(PlayerState->GetShipID(), false, true, 0.0f);
-    m_NagClamp = 0;
+    m_NagClamp = false;
     std::map<unsigned int, CContentNpcShip*>::const_iterator npcIt = NpcObjects.begin();
     for (; npcIt != NpcObjects.end(); ++npcIt)
         npcIt->second->SetCommMuted(false);
@@ -729,7 +729,7 @@ void CMissionScript::RevertStaticCam()
         directive.Pointer->AddRef();
         ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }
-    SpacePopSetGcsClampEnabled(0);
+    SpacePopSetGcsClampEnabled(false);
 }
 
 void CMissionScript::SetChapter(int startChapter, int joinedChapter, unsigned int titleStringID,
@@ -841,12 +841,12 @@ void CMissionScript::EndMission()
     RandEncs.clear();
     g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     // The SpacePop clamps back to their defaults.
-    SpacePopSetAttackClamp(0);
+    SpacePopSetAttackClamp(false);
     g_MissionScanClamp = 0;
-    SpacePopSetEncounterEnabled(1);
-    SpacePopSetPopulationEnabled(1);
+    SpacePopSetEncounterEnabled(true);
+    SpacePopSetPopulationEnabled(true);
     SpacePopClearExclusionSpheres();
-    SpacePopSetHostileClamp(1);
+    SpacePopSetHostileClamp(true);
     if (FindContentPlayerState(PlayerID) != nullptr)
     {
         PlayerState->SetDockAccess(1, nullptr);
@@ -1375,8 +1375,8 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     m_RepPopUpArmed = 0;
     m_RepPopUpSystemID = 0;
     m_RepPopUpGroups.clear();
-    SpacePopSetAttackClamp(1);
-    SpacePopSetEncounterEnabled(0);
+    SpacePopSetAttackClamp(true);
+    SpacePopSetEncounterEnabled(false);
     g_MissionScanClamp = 1;
     IDString noVnpc;
     noVnpc.Clear();
@@ -1581,14 +1581,14 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
 void CMissionScript::SaveMissionState(FILE* file)
 {
     fprintf(file, "mission_accepted = %d\n", PlayerState->GetLiveMission() == ControllerID ? 1 : 0);
-    fprintf(file, g_SpacePopAttackClamp == 1 ? "att_clamp = true\n" : "att_clamp = false\n");
-    fprintf(file, SpacePopGetEncounterEnabled() == 1 ? "tradelane_attacks = true\n"
+    fprintf(file, g_SpacePopAttackClamp ? "att_clamp = true\n" : "att_clamp = false\n");
+    fprintf(file, SpacePopGetEncounterEnabled() ? "tradelane_attacks = true\n"
                                                       : "tradelane_attacks = false\n");
     fprintf(file, g_MissionScanClamp == 1 ? "scan_clamp = true\n" : "scan_clamp = false\n");
     fprintf(file, ContentIsGcsClampEnabled() ? "gcs_clamp = true\n" : "gcs_clamp = false\n");
-    fprintf(file, SpacePopGetHostileClamp() == 1 ? "hostile_clamp = true\n"
+    fprintf(file, SpacePopGetHostileClamp() ? "hostile_clamp = true\n"
                                                   : "hostile_clamp = false \n");
-    fprintf(file, SpacePopGetPopulationEnabled() != 0 ? "random_pop = true\n"
+    fprintf(file, SpacePopGetPopulationEnabled() ? "random_pop = true\n"
                                                        : "random_pop = false\n");
     fprintf(file, "msn_offer = %d\n", MissionOffer.GetMadLibID());
     fprintf(file, "msn_title = %d\n", MissionTitle.GetMadLibID());
@@ -1689,12 +1689,12 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 if (reader->IsValue("att_clamp"))
                 {
                     // Written directly, not through a setter.
-                    g_SpacePopAttackClamp = reader->GetValueBool(0) ? 1 : 0;
+                    g_SpacePopAttackClamp = reader->GetValueBool(0);
                     continue;
                 }
                 if (reader->IsValue("tradelane_attacks"))
                 {
-                    SpacePopSetEncounterEnabled(reader->GetValueBool(0) ? 1 : 0);
+                    SpacePopSetEncounterEnabled(reader->GetValueBool(0));
                     continue;
                 }
                 if (reader->IsValue("scan_clamp"))
@@ -1704,17 +1704,17 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 }
                 if (reader->IsValue("gcs_clamp"))
                 {
-                    SpacePopSetGcsClampEnabled(reader->GetValueBool(0) ? 1 : 0);
+                    SpacePopSetGcsClampEnabled(reader->GetValueBool(0));
                     continue;
                 }
                 if (reader->IsValue("random_pop"))
                 {
-                    SpacePopSetPopulationEnabled(reader->GetValueBool(0) ? 1 : 0);
+                    SpacePopSetPopulationEnabled(reader->GetValueBool(0));
                     continue;
                 }
                 if (reader->IsValue("hostile_clamp"))
                 {
-                    SpacePopSetHostileClamp(reader->GetValueBool(0) ? 1 : 0);
+                    SpacePopSetHostileClamp(reader->GetValueBool(0));
                     continue;
                 }
                 // A non-zero id rebuilds the offer / title mad lib (value 0 is read again).

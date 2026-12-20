@@ -209,7 +209,7 @@ namespace
             PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
             GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
                                         ControllerID);
-            SpacePopSetAttackClamp(1);
+            SpacePopSetAttackClamp(true);
             m_BaseEnterHandled = 1;
             MissionRTC node;
             node.Path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
@@ -258,7 +258,7 @@ namespace
         PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
         GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
                                     ControllerID);
-        SpacePopSetAttackClamp(1);
+        SpacePopSetAttackClamp(true);
         FixedString<0x80> rtcPath;
         rtcPath = "missions\\m01a\\rtc_success.ini";
         RemoveRTC(&rtcPath);

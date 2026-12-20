@@ -134,7 +134,7 @@ struct CMissionScript : CMissionObject
     int MissionStateFromName(char const* name) override;
     // NPC_SYSTEM_ENTER with the argument as the parms.
     void OnNpcSystemEnter(void const* parms) override;
-    // Unless m_IgnoreFail is 1 and state is FAIL: m_MissionState = state,
+    // Unless m_IgnoreFail is set and state is FAIL: m_MissionState = state,
     // m_StateMessageID = madLibID.
     virtual void SetDesiredMissionState(int state, unsigned int madLibID);
     // Applies m_MissionState when it differs from m_PreviousMissionState.
@@ -187,7 +187,7 @@ struct CMissionScript : CMissionObject
     // Act_AddRTC, Mission_01b, OnBaseEnter, OnPlayerMissionChanged.
     void StartRTCScript(MissionRTC* rtc);
     // Undo Act_StaticCam -- m_CutsceneActive = 0, the player ship vulnerable
-    // again, m_NagClamp = 0, every NPC's comms unmuted, the ship handed one Avoidance(true)
+    // again, m_NagClamp cleared, every NPC's comms unmuted, the ship handed one Avoidance(true)
     // directive, the GCS clamp off. Act_RevertCam.
     void RevertStaticCam();
     // The attitude of objA towards objB (SetObjectAttitude) and of the rest of objA's
@@ -209,7 +209,7 @@ struct CMissionScript : CMissionObject
         m_PendingActivations.insert(std::map<unsigned int, unsigned int>::value_type(target, source));
     }
     void AddTimer(MissionTimer const& timer) { m_Timers.push_back(timer); }
-    void SetNagClamp(unsigned char value) { m_NagClamp = value; }
+    void SetNagClamp(bool value) { m_NagClamp = value; }
     MissionNNPath const& GetNNPath() const { return m_NNPath; }
     MissionNNPath& GetNNPath() { return m_NNPath; }
     IStoryMissionEvents* GetStoryEvents() const { return m_StoryEvents; }
@@ -245,7 +245,7 @@ public:
     // EndMission / the destructor delete every value). MissionNag.h.
     std::map<unsigned int, CMissionNag*> Nags;
 protected:
-    unsigned char m_NagClamp = 0;
+    bool m_NagClamp = false;
     MissionNNPath m_NNPath;
     IStoryMissionEvents* m_StoryEvents;                         // from the create parms
     int m_PreviousMissionState;                                 // (ctor 2)
@@ -253,7 +253,7 @@ protected:
 
     // When 1, SetDesiredMissionState drops FAIL requests. Only the ctor writes it, from
     // freelancer.ini [Developer] missions_cannot_fail (ContentMissionsCannotFail).
-    unsigned char m_IgnoreFail;
+    bool m_IgnoreFail;
     // (mission ctor): the story chapter that starts this mission (CStory::StartMission's
     // STORY_CHAPTER_MISSIONxx). Nothing reads it.
     int m_StartChapter;

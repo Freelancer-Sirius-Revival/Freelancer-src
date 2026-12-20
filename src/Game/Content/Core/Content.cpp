@@ -23,26 +23,25 @@ unsigned int g_ContentNextUniqueID = 1;
 // Variables local to this file.
 namespace
 {
-    // Starts at 1 and stores the inverse of the GCS clamp switch.
-    unsigned char s_ContentGcsClampDisabled = 1;
+    bool s_ContentGcsClampEnabled = false;
 } // namespace
 
 // Retail: 0x06eeba10
-void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte)
+void __cdecl ContentSetGcsClampEnabled(bool enabled)
 {
-    s_ContentGcsClampDisabled = enabledByte == 0 ? 1 : 0;
+    s_ContentGcsClampEnabled = enabled;
 }
 
 // Retail: 0x06eeba20
 bool __cdecl ContentIsGcsClampEnabled()
 {
-    return s_ContentGcsClampDisabled == 0;
+    return s_ContentGcsClampEnabled;
 }
 
 // Retail: 0x06f5cf60
-void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte)
+void __cdecl SpacePopSetGcsClampEnabled(bool enabled)
 {
-    ContentSetGcsClampEnabled(enabledByte);
+    ContentSetGcsClampEnabled(enabled);
 }
 
 // The module's one math engine, created by Create3DMathEngine on first use.

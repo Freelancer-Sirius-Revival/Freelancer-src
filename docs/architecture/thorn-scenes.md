@@ -70,7 +70,7 @@ When the mission has a player, `Execute` also sets the mission's cutscene state:
 
 :::excerpt CActCallThorn::Execute
 from: pub::SpaceObj::RequestSpaceScript\(targetID
-to: SpacePopSetGcsClampEnabled\(1\);
+to: SpacePopSetGcsClampEnabled\(true\);
 caption: Execute sends the request, then sets the cutscene state when the mission has a player.
 :::
 

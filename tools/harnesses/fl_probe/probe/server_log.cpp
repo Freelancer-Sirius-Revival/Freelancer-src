@@ -10,8 +10,8 @@ namespace probe {
 //
 // Run once per frame by the process that runs the server (ServerTick in FLServer, SwapBuffers in
 // single player):
-// - random_population = false keeps Content.dll's population switch at 0: the byte
-//   s_SpacePopPopulationEnabled (SpacePop.cpp) that a mission's Act_RandomPop = false writes
+// - random_population = false keeps Content.dll's population switch off. The flag
+//   s_SpacePopPopulationEnabled (SpacePop.cpp) is also set by Act_RandomPop
 //   through SpacePopSetPopulationEnabled. Its address comes from Content.pdb. Logged as
 //   `random_population` when the probe writes it.
 // - player_invulnerable = true calls pub::SpaceObj::SetInvincible(ship, true, false, 0) for every
@@ -28,7 +28,7 @@ using FnSetInvincible = int(__cdecl*)(unsigned int objId, bool invincible, bool 
 
 struct ServerSideState {
     HMODULE contentModule = nullptr;
-    unsigned char* populationEnabled = nullptr;
+    bool* populationEnabled = nullptr;
     int populationWrites = 0;
     unsigned int invulnerableShip = 0;
 };
@@ -46,16 +46,16 @@ void KeepRandomPopulationOff() {
     if (content != g_ServerSide.contentModule) {
         g_ServerSide.contentModule = content;
         g_ServerSide.populationEnabled =
-            reinterpret_cast<unsigned char*>(ResolvePdbGlobalAddress(content, "s_SpacePopPopulationEnabled"));
+            reinterpret_cast<bool*>(ResolvePdbGlobalAddress(content, "s_SpacePopPopulationEnabled"));
         WriteLogLine(std::string("\"event\":\"random_population_access\",\"ok\":") +
                      (g_ServerSide.populationEnabled != nullptr ? "true" : "false") + ",\"frame\":" +
                      std::to_string(g_TotalFrames));
     }
-    if (g_ServerSide.populationEnabled == nullptr || *g_ServerSide.populationEnabled == 0) {
+    if (g_ServerSide.populationEnabled == nullptr || !*g_ServerSide.populationEnabled) {
         return;
     }
     const unsigned int before = *g_ServerSide.populationEnabled;
-    *g_ServerSide.populationEnabled = 0;
+    *g_ServerSide.populationEnabled = false;
     ++g_ServerSide.populationWrites;
     if (g_ServerSide.populationWrites <= 5) {
         WriteLogLine("\"event\":\"random_population\",\"enabled\":false,\"was\":" + std::to_string(before) +

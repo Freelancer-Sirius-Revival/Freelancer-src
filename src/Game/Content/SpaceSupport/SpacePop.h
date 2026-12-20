@@ -77,24 +77,22 @@ struct SpawnRequest
 extern unsigned int g_SpacePopControllerID;
 
 // The random-population attack clamp, read and written in place (saved as "att_clamp").
-extern unsigned char g_SpacePopAttackClamp;
+extern bool g_SpacePopAttackClamp;
 
-// The hostile clamp, 1 at start: set by the mission code and by Act_HostileClamp, read by the
-// mission code and the encounter spawner. While it is 0, the single-player encounter spawner
+// The hostile clamp starts on. While it is off, the single-player encounter spawner
 // skips formations of factions hostile to the player (standing <= -0.6).
-void __cdecl SpacePopSetHostileClamp(unsigned char enabledByte);
-unsigned char __cdecl SpacePopGetHostileClamp();
-// The system's rpop_solar_detection, 1 at start: the setter stores the byte in single player
-// only (called by CSystemInfo); the getter returns it in single player and 1 otherwise.
-void __cdecl SpacePopSetSolarDetection(unsigned char enabledByte);
-unsigned char __cdecl SpacePopGetSolarDetection();
+void __cdecl SpacePopSetHostileClamp(bool enabled);
+bool __cdecl SpacePopGetHostileClamp();
+// The system's rpop_solar_detection starts on and can change only in single player.
+void __cdecl SpacePopSetSolarDetection(bool enabled);
+bool __cdecl SpacePopGetSolarDetection();
 
 // The population flags and the exclusion spheres.
-void __cdecl SpacePopSetPopulationEnabled(unsigned char enabledByte);
-unsigned char __cdecl SpacePopGetPopulationEnabled();
-void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte);
-unsigned char __cdecl SpacePopGetEncounterEnabled();
-void __cdecl SpacePopSetAttackClamp(unsigned char enabledByte);
+void __cdecl SpacePopSetPopulationEnabled(bool enabled);
+bool __cdecl SpacePopGetPopulationEnabled();
+void __cdecl SpacePopSetEncounterEnabled(bool enabled);
+bool __cdecl SpacePopGetEncounterEnabled();
+void __cdecl SpacePopSetAttackClamp(bool enabled);
 bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const* position);
 // The systemID of an exclusion sphere that applies in every system.
 constexpr unsigned int EXCLUSION_SPHERE_ALL_SYSTEMS = 0;

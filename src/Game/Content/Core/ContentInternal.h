@@ -69,15 +69,15 @@ extern CContentMessageRouter* g_MessageRouter;
 
 // The module's one lazily created engine.
 CI3DMathEngine* ContentMathEngine();
-void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte);
+void __cdecl ContentSetGcsClampEnabled(bool enabled);
 bool __cdecl ContentIsGcsClampEnabled();
-void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte);
+void __cdecl SpacePopSetGcsClampEnabled(bool enabled);
 
 class INIReader;
 
-// Decomp-only (Developer.cpp): freelancer.ini [Developer] missions_cannot_fail, 1 or 0, read
+// Decomp-only (Developer.cpp): freelancer.ini [Developer] missions_cannot_fail, read
 // at the first call. The CMissionScript constructor stores it to m_IgnoreFail.
-unsigned char ContentMissionsCannotFail();
+bool ContentMissionsCannotFail();
 
 // DataPath.cpp: opens relativePath under the data path (pub::GetDataPath()) with
 // INIReader::Open(path, false).

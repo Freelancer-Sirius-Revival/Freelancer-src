@@ -43,13 +43,6 @@ namespace
     // The longest comm duration Act_SendComm and Act_EtherComm accept, in seconds; a longer
     // one, 0 or one below -1 becomes -1.
     constexpr int MAX_COMM_DURATION_SECONDS = 10;
-
-    // The Parse shared by Act_GCSClamp, Act_LockManeuvers, Act_NagClamp, Act_RandomPop,
-    // Act_RpopAttClamp and Act_RpopTLAttacksEnabled.
-    unsigned char ReadFirstValueBool(INIReader& reader)
-    {
-        return reader.GetValueBool(0) ? 1 : 0;
-    }
 } // namespace
 
 // Return -2 for an unknown REP_* name, outside the normal range of -1 to 1.
@@ -181,14 +174,14 @@ bool CActDeactTrig::Execute()
 // Retail: 0x06ec8b00
 CActGcsClamp::CActGcsClamp(CMissionScript* mission)
     : CAct(mission)
-    , m_Clamp(0)
+    , m_Clamp(false)
 {
 }
 
 // Retail: 0x06ecdb30
 void CActGcsClamp::Parse(INIReader& reader)
 {
-    m_Clamp = ReadFirstValueBool(reader);
+    m_Clamp = reader.GetValueBool(0);
 }
 
 // Retail: 0x06ec8b30
@@ -205,14 +198,14 @@ bool CActGcsClamp::Execute()
 // Retail: 0x06ecdb10
 CActRandomPop::CActRandomPop(CMissionScript* mission)
     : CAct(mission)
-    , m_Enabled(0)
+    , m_Enabled(false)
 {
 }
 
 // Retail: 0x06ecdb30
 void CActRandomPop::Parse(INIReader& reader)
 {
-    m_Enabled = ReadFirstValueBool(reader);
+    m_Enabled = reader.GetValueBool(0);
 }
 
 // Retail: 0x06ecdb50
@@ -274,14 +267,14 @@ bool CActRandomPopSphere::Execute()
 // Retail: 0x06ece780
 CActRpopAttClamp::CActRpopAttClamp(CMissionScript* mission)
     : CAct(mission)
-    , m_Clamp(0)
+    , m_Clamp(false)
 {
 }
 
 // Retail: 0x06ecdb30
 void CActRpopAttClamp::Parse(INIReader& reader)
 {
-    m_Clamp = ReadFirstValueBool(reader);
+    m_Clamp = reader.GetValueBool(0);
 }
 
 // Retail: 0x06ece7a0
@@ -298,14 +291,14 @@ bool CActRpopAttClamp::Execute()
 // Retail: 0x06ece7b0
 CActRpopTlAttacksEnabled::CActRpopTlAttacksEnabled(CMissionScript* mission)
     : CAct(mission)
-    , m_Enabled(0)
+    , m_Enabled(false)
 {
 }
 
 // Retail: 0x06ecdb30
 void CActRpopTlAttacksEnabled::Parse(INIReader& reader)
 {
-    m_Enabled = ReadFirstValueBool(reader);
+    m_Enabled = reader.GetValueBool(0);
 }
 
 // Retail: 0x06ece7d0
@@ -798,21 +791,21 @@ bool CActEnableManeuver::Execute()
 // Retail: 0x06ec5f70
 CActLockManeuvers::CActLockManeuvers(CMissionScript* mission)
     : CAct(mission)
-    , m_Lock(0)
+    , m_Lock(false)
 {
 }
 
 // Retail: 0x06ecdb30
 void CActLockManeuvers::Parse(INIReader& reader)
 {
-    m_Lock = ReadFirstValueBool(reader);
+    m_Lock = reader.GetValueBool(0);
 }
 
 // The player state is not null-checked.
 // Retail: 0x06ec5fa0
 bool CActLockManeuvers::Execute()
 {
-    return pub::AI::LockManeuvers(m_Mission->PlayerState->GetShipID(), m_Lock != 0);
+    return pub::AI::LockManeuvers(m_Mission->PlayerState->GetShipID(), m_Lock);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -822,14 +815,14 @@ bool CActLockManeuvers::Execute()
 // Retail: 0x06ecaf90
 CActHostileClamp::CActHostileClamp(CMissionScript* mission)
     : CAct(mission)
-    , m_Clamp(1)
+    , m_Clamp(true)
 {
 }
 
 // Retail: 0x06ecafc0
 void CActHostileClamp::Parse(INIReader& reader)
 {
-    m_Clamp = reader.GetValueBool(0) ? 0 : 1;
+    m_Clamp = !reader.GetValueBool(0);
 }
 
 // Retail: 0x06ecafe0
@@ -842,14 +835,14 @@ bool CActHostileClamp::Execute()
 // Retail: 0x06ecb3f0
 CActNagClamp::CActNagClamp(CMissionScript* mission)
     : CAct(mission)
-    , m_Clamp(0)
+    , m_Clamp(false)
 {
 }
 
 // Retail: 0x06ecdb30
 void CActNagClamp::Parse(INIReader& reader)
 {
-    m_Clamp = ReadFirstValueBool(reader);
+    m_Clamp = reader.GetValueBool(0);
 }
 
 // Retail: 0x06ecb420
@@ -857,7 +850,7 @@ bool CActNagClamp::Execute()
 {
     std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
     for (; it != m_Mission->NpcObjects.end(); ++it)
-        it->second->SetCommMuted(m_Clamp != 0);
+        it->second->SetCommMuted(m_Clamp);
     m_Mission->SetNagClamp(m_Clamp);
     return true;
 }
@@ -1371,11 +1364,11 @@ bool CActCallThorn::Execute()
     unsigned int const shipID = m_Mission->PlayerState->GetShipID();
     if ((shipID & ID_VALUE_MASK) != 0)
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
-    m_Mission->SetNagClamp(1);
+    m_Mission->SetNagClamp(true);
     std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
     for (; it != m_Mission->NpcObjects.end(); ++it)
         it->second->SetCommMuted(true);
-    SpacePopSetGcsClampEnabled(1);
+    SpacePopSetGcsClampEnabled(true);
     return true;
 }
 
@@ -2746,11 +2739,11 @@ bool CActStaticCam::Execute()
     unsigned int const shipID = m_Mission->PlayerState->GetShipID();
     if ((shipID & ID_VALUE_MASK) != 0)
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
-    m_Mission->SetNagClamp(1);
+    m_Mission->SetNagClamp(true);
     std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
     for (; it != m_Mission->NpcObjects.end(); ++it)
         it->second->SetCommMuted(true);
-    SpacePopSetGcsClampEnabled(1);
+    SpacePopSetGcsClampEnabled(true);
     return true;
 }
 

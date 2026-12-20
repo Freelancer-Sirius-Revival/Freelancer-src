@@ -61,10 +61,10 @@ namespace
     unsigned int const MAX_ZONES_PER_QUERY = 20;
     unsigned int const MAX_SHIPS_PER_QUERY = 64;
 
-    unsigned char s_SpacePopPopulationEnabled = 1;
-    unsigned char s_SpacePopEncounterEnabled = 1;
-    unsigned char s_SpacePopHostileClamp = 1;
-    unsigned char s_SpacePopSolarDetection = 1;
+    bool s_SpacePopPopulationEnabled = true;
+    bool s_SpacePopEncounterEnabled = true;
+    bool s_SpacePopHostileClamp = true;
+    bool s_SpacePopSolarDetection = true;
 
     // The heartbeat interval of the SpacePop controller.
     float s_SpacePopHeartbeatInterval = 3.0f;
@@ -97,7 +97,7 @@ namespace
 
 unsigned int g_SpacePopControllerID = 0;
 
-unsigned char g_SpacePopAttackClamp = 0;
+bool g_SpacePopAttackClamp = false;
 
 // Retail: 0x06f63a80
 SpawnRequest::SpawnRequest(bool arrival, unsigned int zoneList, unsigned int controllerID,
@@ -516,13 +516,13 @@ namespace
         switch (messageID)
         {
         case Message::HEARTBEAT:
-            if (s_SpacePopPopulationEnabled != 0)
+            if (s_SpacePopPopulationEnabled)
                 PopulatePlayers();
             break;
         case Message::SYSTEM_ENTER:
         {
             // The player state is not null-tested.
-            if (s_SpacePopPopulationEnabled == 0)
+            if (!s_SpacePopPopulationEnabled)
                 break;
             pub::Controller::SystemEnterMessage const* const event =
                 static_cast<pub::Controller::SystemEnterMessage const*>(parms);
@@ -537,7 +537,7 @@ namespace
         case Message::SPACE_ENTER:
         {
             // Player launch; neither the state nor its ship is null-tested.
-            if (s_SpacePopPopulationEnabled == 0)
+            if (!s_SpacePopPopulationEnabled)
                 break;
             CContentPlayerState* state =
                 FindContentPlayerState(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
@@ -578,7 +578,7 @@ namespace
                         break;
                 }
             }
-            if (s_SpacePopPopulationEnabled == 0)
+            if (!s_SpacePopPopulationEnabled)
                 break;
             CContentPlayerState* state = FindContentPlayerStateByShip(&entered->ShipID);
             if (state == nullptr)
@@ -587,7 +587,7 @@ namespace
             // The indices compare unsigned (-1 is largest).
             if ((unsigned int)entryIndex < (unsigned int)exitIndex)
             {
-                if (s_SpacePopEncounterEnabled != 0)
+                if (s_SpacePopEncounterEnabled)
                 {
                     int const direction = 1;
                     system->SpawnTradeLaneAttack(ship, &direction, entryIndex, &lane);
@@ -597,7 +597,7 @@ namespace
             }
             else
             {
-                if (s_SpacePopEncounterEnabled != 0)
+                if (s_SpacePopEncounterEnabled)
                 {
                     int const direction = -1;
                     system->SpawnTradeLaneAttack(ship, &direction, entryIndex, &lane);
@@ -620,7 +620,7 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
                                          CContentNpcShipParams const* params)
 {
     // Without the attack clamp only for a player in a random mission's area.
-    if (g_SpacePopAttackClamp == 0)
+    if (!g_SpacePopAttackClamp)
     {
         unsigned int const shipID = playerShip->SpaceObjID;
         CContentPlayerState* state = FindContentPlayerStateByShip(&shipID);   // not null-tested
@@ -796,64 +796,60 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
 }
 
 // Retail: 0x06f5a7a0
-unsigned char __cdecl SpacePopGetHostileClamp()
+bool __cdecl SpacePopGetHostileClamp()
 {
     return s_SpacePopHostileClamp;
 }
 
-// The byte as passed.
 // Retail: 0x06f5a7b0
-void __cdecl SpacePopSetHostileClamp(unsigned char enabledByte)
+void __cdecl SpacePopSetHostileClamp(bool enabled)
 {
-    s_SpacePopHostileClamp = enabledByte;
+    s_SpacePopHostileClamp = enabled;
 }
 
 // Stored only in single player.
 // Retail: 0x06f5a7c0
-void __cdecl SpacePopSetSolarDetection(unsigned char enabledByte)
+void __cdecl SpacePopSetSolarDetection(bool enabled)
 {
     if (pub::SinglePlayer())
-        s_SpacePopSolarDetection = enabledByte;
+        s_SpacePopSolarDetection = enabled;
 }
 
-// The stored byte in single player, else 1.
 // Retail: 0x06f5a7e0
-unsigned char __cdecl SpacePopGetSolarDetection()
+bool __cdecl SpacePopGetSolarDetection()
 {
     if (!pub::SinglePlayer())
-        return 1;
+        return true;
     return s_SpacePopSolarDetection;
 }
 
 // Retail: 0x06f5a800
-void __cdecl SpacePopSetPopulationEnabled(unsigned char enabledByte)
+void __cdecl SpacePopSetPopulationEnabled(bool enabled)
 {
-    // Stores the argument byte without normalizing it.
-    s_SpacePopPopulationEnabled = enabledByte;
+    s_SpacePopPopulationEnabled = enabled;
 }
 
 // Retail: 0x06f5a810
-unsigned char __cdecl SpacePopGetPopulationEnabled()
+bool __cdecl SpacePopGetPopulationEnabled()
 {
     return s_SpacePopPopulationEnabled;
 }
 
 // Retail: 0x06f5a820
-void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte)
+void __cdecl SpacePopSetEncounterEnabled(bool enabled)
 {
-    // Stores the argument byte without normalizing it.
-    s_SpacePopEncounterEnabled = enabledByte;
+    s_SpacePopEncounterEnabled = enabled;
 }
 
 // Retail: 0x06f5a830
-unsigned char __cdecl SpacePopGetEncounterEnabled()
+bool __cdecl SpacePopGetEncounterEnabled()
 {
     return s_SpacePopEncounterEnabled;
 }
 
-void __cdecl SpacePopSetAttackClamp(unsigned char enabledByte)
+void __cdecl SpacePopSetAttackClamp(bool enabled)
 {
-    g_SpacePopAttackClamp = enabledByte;
+    g_SpacePopAttackClamp = enabled;
 }
 
 // Each component stored as a float, z first.
