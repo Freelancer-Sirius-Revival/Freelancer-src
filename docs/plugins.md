@@ -119,6 +119,7 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `SaveGame` | Saves a player's game under a file name, with a description. |
 | `MovePlayer` | Moves a player's ship in space to a position and orientation. |
 | `GetLoadoutArchetype` | The ship archetype a loadout's `archetype` line names. |
+| `IsChatCommand` | Whether the server handles a chat line (the text after its `/`) as one of its own commands, such as `invite`, `join` or `teleport`. For a plugin that drops the commands it does not know. |
 
 ## Hooks
 

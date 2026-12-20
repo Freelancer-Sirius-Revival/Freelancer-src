@@ -146,6 +146,11 @@ namespace
         return loadout != nullptr ? loadout->ShipArchetypeID : 0;
     }
 
+    int __cdecl IsChatCommand(const wchar_t* text)
+    {
+        return text != nullptr && Server_IsChatCommand(text) ? 1 : 0;
+    }
+
     DecompServerApi const SERVER_API_TABLE = {
         sizeof(DecompServerApi),
         SendChat,
@@ -155,6 +160,7 @@ namespace
         SaveGame,
         MovePlayer,
         GetLoadoutArchetype,
+        IsChatCommand,
     };
 } // namespace
 

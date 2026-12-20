@@ -147,6 +147,9 @@ typedef struct DecompServerApi
                              const float position[3], const float orientation[9]);
     /* The ship archetype the archetype line of loadout loadoutID names, else 0. */
     unsigned int(__cdecl* GetLoadoutArchetype)(unsigned int loadoutID);
+    /* 1 when the server handles text, a chat line without its leading '/', as one of its own
+     * chat commands (such as invite, join or teleport), else 0. */
+    int(__cdecl* IsChatCommand)(const wchar_t* text);
 } DecompServerApi;
 
 #ifdef __cplusplus
