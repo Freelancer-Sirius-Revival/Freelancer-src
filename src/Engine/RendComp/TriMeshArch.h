@@ -30,32 +30,6 @@ enum MeshLockSlot : int
     MESH_LOCK_COUNT = 10,
 };
 
-enum TriMeshTriangleClass : unsigned long
-{
-    TRI_MESH_TRIANGLE_ALL_FRONT = 0x1,
-    TRI_MESH_TRIANGLE_ALL_BACK = 0x2,
-    TRI_MESH_TRIANGLE_FRONT_FRONT_BACK = 0x88,
-    TRI_MESH_TRIANGLE_FRONT_BACK_FRONT = 0x108,
-    TRI_MESH_TRIANGLE_FRONT_BACK_BACK = 0x18,
-    TRI_MESH_TRIANGLE_BACK_BACK_FRONT = 0x48,
-    TRI_MESH_TRIANGLE_BACK_FRONT_BACK = 0x28,
-    TRI_MESH_TRIANGLE_BACK_FRONT_FRONT = 0x208,
-};
-
-// The bits of a ClassifyTriangle result that mark the corner pattern of a straddling triangle:
-// TRI_MESH_TRIANGLE_STRADDLES is set in every mixed class, and the second bit names the pattern
-// (the class names above are Straddles | pattern).
-enum TriMeshTriangleClassBit : unsigned long
-{
-    TRI_MESH_TRIANGLE_STRADDLES = 0x8,
-    TRI_MESH_PATTERN_FRONT_BACK_BACK = 0x10,
-    TRI_MESH_PATTERN_BACK_FRONT_BACK = 0x20,
-    TRI_MESH_PATTERN_BACK_BACK_FRONT = 0x40,
-    TRI_MESH_PATTERN_FRONT_FRONT_BACK = 0x80,
-    TRI_MESH_PATTERN_FRONT_BACK_FRONT = 0x100,
-    TRI_MESH_PATTERN_BACK_FRONT_FRONT = 0x200
-};
-
 // CTriMeshArch::m_Flags.
 enum TriMeshArchFlag : unsigned long
 {
@@ -82,15 +56,9 @@ struct TriMeshGroup
     bool HasChannels(unsigned long channels) const;
     void ConvertStripToList();
     void PrivatizeVertices();
-    void CopyTriangles(const TriMeshGroup* source, const unsigned long* classes, unsigned long wanted, unsigned long count);
-    unsigned long ClassifyTriangle(int triangle, const float* plane, float planeD) const;
-    void ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const unsigned long* classes, int straddleCount) const;
 
     void AllocateExtraStreams();
     void FreeExtraStreams();
-
-    // Append to the space reserved by ClipStraddling.
-    void AppendIndex(unsigned short index);
 
     unsigned long Type;             // D3D primitive type: 4 list, 5 strip
     unsigned long MaterialCRC;         // CRC of the lower-cased "Material_name"
@@ -218,8 +186,6 @@ public:
     int Load(IFileSystem* file, IRenderPipeline* pipeline, IVertexBufferManager* vbManager,
              IMaterialLibrary* library, int tristrips);
     int Clone(CTriMeshArch** out);
-    int SplitByPlane(const float* plane, float planeD, unsigned char splitFlags,
-                     CTriMeshArch** outFront, CTriMeshArch** outBack);
     int CompactVertices();
     int GetBox(float* out);
     int GetSphere(Vector* outCenter, float* outRadius);

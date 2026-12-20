@@ -770,31 +770,6 @@ public:
         return 1;
     }
 
-    // The plane constant arrives as float bits. A missing output mesh would use the failed handle.
-    int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits, void** outFront,
-                               void** outBack, void* flags, void* /*param7*/) override
-    {
-        if (!IsValidHandle(handle))
-            return 0;
-        CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
-        float planeD;
-        BitCopy(planeD, planeDBits);
-        const unsigned char flagBits = (unsigned char)((uintptr_t)flags);
-        CTriMeshArch* front = nullptr;
-        CTriMeshArch* back = nullptr;
-        if (mesh->SplitByPlane((const float*)plane, planeD, flagBits, &front, &back) < 0)
-            return 0;
-        void* frontValue = front;
-        if (frontValue == nullptr)
-            frontValue = (void*)((intptr_t)-1);
-        *outFront = frontValue;
-        void* backValue = back;
-        if (backValue == nullptr)
-            backValue = (void*)((intptr_t)-1);
-        *outBack = backValue;
-        return 1;
-    }
-
     // Draw the mesh previously bound to the instance, translating draw flags to material flags.
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
                          const Transform* xform, void* extra) override
