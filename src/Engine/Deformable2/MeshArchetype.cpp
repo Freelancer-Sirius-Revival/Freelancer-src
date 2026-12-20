@@ -34,49 +34,61 @@ namespace
                         int* outCount);
 
     void RebaseFaceIndices(FaceGroup* group);
-    void HoldFileSystem(IFileSystem** slot, IFileSystem* fs);
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
     void DropFileSystem(IFileSystem** slot);
     void NegateVec3(const Vector* source, Vector* dest);
     void Transpose3X3(const Matrix* source, Matrix* dest);
 } // namespace
 
-// Types and helpers local to this file.
+// Helpers local to this file.
 namespace
 {
-    // A mapped UTF node: an open handle, its size, a read-only file mapping and a view of it,
-    // and the file system they came from, with a reference held.
-    struct MappedFileNode
+    // Loads one face group from the group's node child: its material by the CRC of
+    // Material_name, then its indices from Tristrip_indices or else Face_indices. False when the
+    // material name is missing or the material library lacks it; groupName names the group in
+    // the warning.
+    bool LoadFaceGroup(FaceGroup* group, IFileSystem* child, const char* groupName)
     {
-        int Handle;         // -1 none
-        unsigned long Size;
-        int Mapping;        // -1 none
-        void* View;
-        IFileSystem* Fs;
+        UtfNodeView materialNode(child, "Material_name");
+        const char* materialName = materialNode.Data<char>();
+        if (materialName == nullptr)
+            return false;
+        group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
+        NameKey query;
+        query.Name = materialName;
+        query.CRC = DACOM_CRC::GetCRC32(materialName);
+        if (g_MaterialLibrary->FindMaterialByCRC(&query, &group->Material) < 0)
+        {
+            char message[0x2000];
+            // The message names the material and the face group's node (the mesh keeps only the
+            // CRC of its own name). The original logs "???" and an empty string.
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                    FormatFdumpText(message, "couldnt find material %s for %s", materialName,
+                                    groupName));
+            return false;
+        }
 
-        void Close();
-
-        void Init(IFileSystem* fs);
-
-        int Map(const char* nodeName, unsigned long findHandle);
-    };
-
-    // The open-and-map sequence of the loaders.
-    void OpenMappedFileNode(MappedFileNode* node, const char* nodeName)
-    {
-        FileSystemDesc desc;
-        desc.Init(nodeName, FILE_SYSTEM_NAME);
-        node->Handle = node->Fs->OpenByDesc(&desc);
-        if (node->Handle == -1)
-            return;
-        node->Size = node->Fs->GetSize((unsigned long)node->Handle, 0);
-        node->Mapping = node->Fs->CreateMapping((unsigned long)node->Handle, 0, PAGE_READONLY, 0, 0, 0);
-        if (node->Mapping == -1)
-            return;
-        node->View = (void*)((uintptr_t)((unsigned int)(
-            node->Fs->MapFileView((unsigned long)node->Mapping, FILE_MAP_READ, 0, 0, 0))));
+        UtfNodeView indexNode(child, "Tristrip_indices");
+        if (indexNode.Size() != 0)
+        {
+            // A strip of fewer than three indices leaves the group without indices.
+            const int stripCount = (int)(indexNode.Size() >> 1);
+            if (stripCount >= 3)
+            {
+                group->Indices = new unsigned short[(size_t)(stripCount * 3 - 6)];
+                ExpandTristrip(indexNode.Data<unsigned short>(), stripCount, group->Indices,
+                               (int*)(&group->IndexCount));
+            }
+        }
+        else
+        {
+            ReadUtfArray(child, "Face_indices", &group->Indices, &group->IndexCount);
+        }
+        group->Kind = D3DPT_TRIANGLELIST;
+        if (group->IndexCount != 0)
+            RebaseFaceIndices(group);
+        return true;
     }
-
 } // namespace
 
 // Return to the parent UTF node after loading a child.
@@ -90,17 +102,9 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
         return false;
 
     int count = 0;
-    FileSystemDesc countDesc;
-    countDesc.Init("Count", FILE_SYSTEM_NAME);
-    const int countHandle = fs->OpenByDesc(&countDesc);
-    if (countHandle != -1)
-    {
-        int value = 0;
-        unsigned long got = 0;
-        if (fs->Read((unsigned long)countHandle, &value, 4, &got, 0) != 0 && got == 4)
-            count = value;
-        fs->CloseFile((unsigned long)countHandle);
-    }
+    int value = 0;
+    if (ReadUtfNode(fs, "Count", &value, sizeof(value)))
+        count = value;
     int* block = (int*)new unsigned char[(size_t)count * sizeof(FaceGroup) + 4];
     *block = count;
     FaceGroup* groups = reinterpret_cast<FaceGroup*>((block + 1));
@@ -113,8 +117,8 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     m_FaceGroups = groups;
 
     WIN32_FIND_DATAA findData;
-    const int finder = fs->FindFirst("Group*", &findData);
-    if (finder != -1)
+    const unsigned long finder = (unsigned long)fs->FindFirst("Group*", &findData);
+    if (finder != NO_FILE_HANDLE)
     {
         for (;;)
         {
@@ -123,7 +127,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
             DropFileSystem(&child);
             FileSystemDesc childDesc;
             childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-            childDesc.FindHandle = (unsigned long)finder;
+            childDesc.FindHandle = finder;
             if (fs->CreateInstance(&childDesc,
                                    (void**)(&child)) < 0)
             {
@@ -133,103 +137,17 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
             }
             else
             {
-                MappedFileNode materialNode;
-                HoldFileSystem(&materialNode.Fs, child);
-                materialNode.Handle = -1;
-                materialNode.Size = 0;
-                materialNode.View = nullptr;
-                OpenMappedFileNode(&materialNode, "Material_name");
-                const char* materialName = (const char*)materialNode.View;
-                if (materialName == nullptr)
-                {
-                    materialNode.Close();
-                    DropFileSystem(&materialNode.Fs);
-                    DropFileSystem(&child);
-                }
-                else
-                {
-                    group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
-                    NameKey query;
-                    query.Name = materialName;
-                    query.CRC = DACOM_CRC::GetCRC32(materialName);
-                    if (g_MaterialLibrary
-                            ->FindMaterialByCRC(&query, &group->Material) < 0)
-                    {
-                        char message[0x2000];
-                        // The message names the material and the face group's node (the mesh
-                        // keeps only the CRC of its own name). The original logs "???" and an
-                        // empty string.
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                              __FILE__, __LINE__,
-                              FormatFdumpText(message, "couldnt find material %s for %s",
-                                                  materialName, findData.cFileName));
-                        materialNode.Close();
-                        DropFileSystem(&materialNode.Fs);
-                        DropFileSystem(&child);
-                    }
-                    else
-                    {
-                        MappedFileNode indexNode;
-                        HoldFileSystem(&indexNode.Fs, child);
-                        indexNode.Handle = -1;
-                        indexNode.Size = 0;
-                        indexNode.View = nullptr;
-                        OpenMappedFileNode(&indexNode, "Tristrip_indices");
-                        if (indexNode.Size != 0)
-                        {
-                            // A strip of fewer than three indices leaves the group without
-                            // indices.
-                            const int stripCount = (int)(indexNode.Size >> 1);
-                            if (stripCount >= 3)
-                            {
-                                group->Indices = (unsigned short*)new unsigned char[(size_t)(stripCount * 6 - 12)];
-                                ExpandTristrip((const unsigned short*)indexNode.View,
-                                               stripCount, group->Indices,
-                                               (int*)(&group->IndexCount));
-                            }
-                        }
-                        else
-                        {
-                            FileSystemDesc faceDesc;
-                            faceDesc.Init("Face_indices", FILE_SYSTEM_NAME);
-                            const int faceHandle = child->OpenByDesc(&faceDesc);
-                            if (faceHandle != -1)
-                            {
-                                const unsigned long faceBytes =
-                                    child->GetSize((unsigned long)faceHandle, 0);
-                                const unsigned long faceCount = faceBytes >> 1;
-                                unsigned short* buffer = (unsigned short*)new unsigned char[(size_t)faceCount * 2];
-                                unsigned long got = 0;
-                                if (child->Read((unsigned long)faceHandle, buffer,
-                                                faceCount * 2, &got, 0) != 0)
-                                {
-                                    group->IndexCount = faceCount;
-                                    group->Indices = buffer;
-                                }
-                                else
-                                {
-                                    delete[] (unsigned char*)buffer;
-                                }
-                                child->CloseFile((unsigned long)faceHandle);
-                            }
-                        }
-                        group->Kind = D3DPT_TRIANGLELIST;
-                        if (group->IndexCount != 0)
-                            RebaseFaceIndices(group);
-                        indexNode.Close();
-                        materialNode.Close();
-                        DropFileSystem(&child);
-                    }
-                }
+                LoadFaceGroup(group, child, findData.cFileName);
+                DropFileSystem(&child);
             }
 
             m_FaceGroupCount += 1;
             if (m_FaceGroupCount >= count)
                 break;
-            if (fs->FindNext((unsigned long)finder, &findData) == 0)
+            if (fs->FindNext(finder, &findData) == 0)
                 break;
         }
-        fs->FindClose((unsigned long)finder);
+        fs->FindClose(finder);
     }
     fs->OpenNode(PARENT_NODE);
     return true;
@@ -248,26 +166,6 @@ void FaceGroup::Construct()
     Indices = nullptr;
     IndexCount = 0;
     UVBoneIndex = 0xFFFFFFFF;
-}
-
-// Retail: 0x065f7d10
-void MappedFileNode::Close()
-{
-    if (Handle != -1)
-    {
-        if (Mapping != -1)
-        {
-            if (View != nullptr)
-            {
-                Fs->UnmapFileView((unsigned long)((uintptr_t)View));
-                View = nullptr;
-            }
-            Fs->CloseFile((unsigned long)Mapping);
-        }
-        Fs->CloseFile((unsigned long)Handle);
-        Handle = -1;
-    }
-    DropFileSystem(&Fs);
 }
 
 // Helpers local to this file.
@@ -342,169 +240,72 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     if (fs->OpenNode("Geometry") == 0)
         return false;
 
-    FileSystemDesc desc;
-    desc.Init("Point_indices", FILE_SYSTEM_NAME);
-    const int indexHandle = fs->OpenByDesc(&desc);
-    if (indexHandle != -1)
+    unsigned long indexCount = 0;
+    unsigned long* indices = nullptr;
+    if (ReadUtfArray(fs, "Point_indices", &indices, &indexCount))
     {
-        const unsigned long indexBytes = fs->GetSize((unsigned long)indexHandle, 0);
-        const unsigned long indexCount = indexBytes >> 2;
-        unsigned char* indices = new unsigned char[(size_t)indexCount * 4];
-        unsigned long got = 0;
-        if (fs->Read((unsigned long)indexHandle, indices, indexCount * 4, &got, 0) != 0)
+        m_PointIndexCount = (int)indexCount;
+        m_PointIndices = indices;
+    }
+
+    {
+        UtfNodeView pointNode(fs, "Points");
+        const unsigned long* pointView = pointNode.Data<unsigned long>();
+        UtfNodeView normalNode(fs, "Vertex_normals");
+        const unsigned long* normalView = normalNode.Data<unsigned long>();
+
+        const unsigned int vertexCount = (unsigned int)(pointNode.Size() / 12);
+        this->m_VertexCount = (int)vertexCount;
+        unsigned long* vertices =
+            (unsigned long*)new unsigned char[(size_t)vertexCount * 0x18];
+        this->m_Vertices = vertices;
+        for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
         {
-            m_PointIndexCount = (int)indexCount;
-            m_PointIndices = (unsigned long*)indices;
+            unsigned long* out = vertices + index * 6;
+            out[0] = pointView[index * 3 + 0];
+            out[1] = pointView[index * 3 + 1];
+            out[2] = pointView[index * 3 + 2];
+            out[3] = normalView[index * 3 + 0];
+            out[4] = normalView[index * 3 + 1];
+            out[5] = normalView[index * 3 + 2];
         }
-        else
+    }
+
+    unsigned long uvIndexCount = 0;
+    ReadUtfArray(fs, "UV0_indices", &m_UVIndices, &uvIndexCount);
+
+    unsigned long uvCount = 0;
+    if (ReadUtfArray(fs, "UV0", &m_UVData, &uvCount))
+        m_UVCount = (int)uvCount;
+
+    {
+        UtfNodeView countNode(fs, "Point_bone_count");
+        const unsigned long* boneCounts = countNode.Data<unsigned long>();
+        UtfNodeView idNode(fs, "Bone_id_chain");
+        const unsigned long* boneIDs = idNode.Data<unsigned long>();
+        UtfNodeView weightNode(fs, "Bone_weight_chain");
+        const unsigned long* weights = weightNode.Data<unsigned long>();
+
+        const unsigned int pairCount = (unsigned int)(idNode.Size() >> 2);
+        m_SkinPairs = new SkinPair[pairCount];
+        for (unsigned int index = 0; index < pairCount; ++index)
         {
-            delete[] indices;
+            m_SkinPairs[index].BoneID = (int)boneIDs[index];
+            BitCopy(m_SkinPairs[index].Weight, weights[index]);
         }
-        fs->CloseFile((unsigned long)indexHandle);
-    }
 
-    MappedFileNode pointNode;
-    HoldFileSystem(&pointNode.Fs, fs);
-    pointNode.Handle = -1;
-    pointNode.Size = 0;
-    pointNode.View = nullptr;
-    OpenMappedFileNode(&pointNode, "Points");
-    const unsigned long* pointView = (const unsigned long*)pointNode.View;
-
-    MappedFileNode normalNode;
-    HoldFileSystem(&normalNode.Fs, fs);
-    normalNode.Handle = -1;
-    normalNode.Size = 0;
-    normalNode.View = nullptr;
-    OpenMappedFileNode(&normalNode, "Vertex_normals");
-    const unsigned long* normalView = (const unsigned long*)normalNode.View;
-
-    const unsigned int vertexCount = (unsigned int)(pointNode.Size / 12);
-    this->m_VertexCount = (int)vertexCount;
-    unsigned long* vertices =
-        (unsigned long*)new unsigned char[(size_t)vertexCount * 0x18];
-    this->m_Vertices = vertices;
-    for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
-    {
-        unsigned long* out = vertices + index * 6;
-        out[0] = pointView[index * 3 + 0];
-        out[1] = pointView[index * 3 + 1];
-        out[2] = pointView[index * 3 + 2];
-        out[3] = normalView[index * 3 + 0];
-        out[4] = normalView[index * 3 + 1];
-        out[5] = normalView[index * 3 + 2];
-    }
-    normalNode.Close();
-    DropFileSystem(&normalNode.Fs);
-    pointNode.Close();
-    DropFileSystem(&pointNode.Fs);
-
-    desc.Init("UV0_indices", FILE_SYSTEM_NAME);
-    const int uvIndexHandle = fs->OpenByDesc(&desc);
-    if (uvIndexHandle != -1)
-    {
-        // Whole indices only.
-        const unsigned long uvIndexBytes =
-            (fs->GetSize((unsigned long)uvIndexHandle, 0) >> 2) << 2;
-        unsigned char* uvIndices = new unsigned char[(size_t)uvIndexBytes];
-        unsigned long got = 0;
-        if (fs->Read((unsigned long)uvIndexHandle, uvIndices, uvIndexBytes, &got,
-                     0) != 0)
-            this->m_UVIndices = (unsigned long*)uvIndices;
-        else
-            delete[] uvIndices;
-        fs->CloseFile((unsigned long)uvIndexHandle);
-    }
-
-    desc.Init("UV0", FILE_SYSTEM_NAME);
-    const int uvHandle = fs->OpenByDesc(&desc);
-    if (uvHandle != -1)
-    {
-        const unsigned long uvBytes = fs->GetSize((unsigned long)uvHandle, 0);
-        const unsigned long uvCount = uvBytes >> 3;
-        unsigned char* uvData = new unsigned char[(size_t)uvCount * 8];
-        unsigned long got = 0;
-        if (fs->Read((unsigned long)uvHandle, uvData, uvCount * 8, &got, 0) != 0)
+        SkinPair* cursor = m_SkinPairs;
+        m_SkinTable = new SkinVertex[(unsigned int)this->m_VertexCount];
+        for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
         {
-            this->m_UVCount = (int)uvCount;
-            this->m_UVData = uvData;
+            const unsigned long influence = boneCounts[index];
+            m_SkinTable[index].BoneCount = (int)influence;
+            m_SkinTable[index].Pairs = cursor;
+            cursor += influence;
         }
-        else
-        {
-            delete[] uvData;
-        }
-        fs->CloseFile((unsigned long)uvHandle);
     }
-
-    MappedFileNode countNode;
-    countNode.Init(fs);
-    countNode.Map("Point_bone_count", 0xFFFFFFFF);
-    const unsigned long* boneCounts = (const unsigned long*)countNode.View;
-
-    MappedFileNode idNode;
-    idNode.Init(fs);
-    idNode.Map("Bone_id_chain", 0xFFFFFFFF);
-    const unsigned long* boneIDs = (const unsigned long*)idNode.View;
-
-    MappedFileNode weightNode;
-    weightNode.Init(fs);
-    weightNode.Map("Bone_weight_chain", 0xFFFFFFFF);
-    const unsigned long* weights = (const unsigned long*)weightNode.View;
-
-    const unsigned int pairCount = (unsigned int)(idNode.Size >> 2);
-    m_SkinPairs = new SkinPair[pairCount];
-    for (unsigned int index = 0; index < pairCount; ++index)
-    {
-        m_SkinPairs[index].BoneID = (int)boneIDs[index];
-        BitCopy(m_SkinPairs[index].Weight, weights[index]);
-    }
-
-    SkinPair* cursor = m_SkinPairs;
-    m_SkinTable = new SkinVertex[(unsigned int)this->m_VertexCount];
-    for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
-    {
-        const unsigned long influence = boneCounts[index];
-        m_SkinTable[index].BoneCount = (int)influence;
-        m_SkinTable[index].Pairs = cursor;
-        cursor += influence;
-    }
-
-    weightNode.Close();
-    idNode.Close();
-    countNode.Close();
     fs->OpenNode(PARENT_NODE);
     return true;
-}
-
-// Mapping is not touched (every reader tests Handle first).
-// Retail: 0x065f8360
-void MappedFileNode::Init(IFileSystem* fileSystem)
-{
-    HoldFileSystem(&this->Fs, fileSystem);
-    Handle = -1;
-    Size = 0;
-    View = nullptr;
-}
-
-// Leave any opened handles for Close, including on mapping or view failure.
-// Retail: 0x065f8390
-int MappedFileNode::Map(const char* nodeName, unsigned long findHandle)
-{
-    FileSystemDesc desc;
-    desc.Init(nodeName, FILE_SYSTEM_NAME);
-    desc.FindHandle = findHandle;
-    Handle = Fs->OpenByDesc(&desc);
-    if (Handle == -1)
-        return -8;
-    Size = Fs->GetSize((unsigned long)Handle, 0);
-    Mapping = Fs->CreateMapping((unsigned long)Handle, 0, PAGE_READONLY, 0, 0, 0);
-    if (Mapping == -1)
-        return -6;
-    View = (void*)((uintptr_t)((unsigned int)(
-        Fs->MapFileView((unsigned long)Mapping, FILE_MAP_READ, 0, 0, 0))));
-    if (View != nullptr)
-        return 0;
-    return -1;
 }
 
 // Use the UV bone ID count as the row count for all nine streams.
@@ -514,104 +315,47 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
     if (fs->OpenNode("Geometry") == 0)
         return false;
 
-    MappedFileNode boneIDNode;
-    HoldFileSystem(&boneIDNode.Fs, fs);
-    boneIDNode.Size = 0;
-    boneIDNode.View = nullptr;
-    OpenMappedFileNode(&boneIDNode, "UV_bone_id");
-
-    MappedFileNode vertexCountNode;
-    HoldFileSystem(&vertexCountNode.Fs, fs);
-    vertexCountNode.Handle = -1;
-    vertexCountNode.Size = 0;
-    vertexCountNode.View = nullptr;
-    OpenMappedFileNode(&vertexCountNode, "UV_vertex_count");
-
-    MappedFileNode planeNode;
-    HoldFileSystem(&planeNode.Fs, fs);
-    planeNode.Handle = -1;
-    planeNode.Size = 0;
-    planeNode.View = nullptr;
-    OpenMappedFileNode(&planeNode, "UV_plane_distance");
-
-    MappedFileNode xToUNode;
-    HoldFileSystem(&xToUNode.Fs, fs);
-    xToUNode.Handle = -1;
-    xToUNode.Size = 0;
-    xToUNode.View = nullptr;
-    OpenMappedFileNode(&xToUNode, "Bone_X_to_U_scale");
-
-    MappedFileNode yToVNode;
-    HoldFileSystem(&yToVNode.Fs, fs);
-    yToVNode.Handle = -1;
-    yToVNode.Size = 0;
-    yToVNode.View = nullptr;
-    yToVNode.Map("Bone_Y_to_V_scale", 0xFFFFFFFF);
-
-    MappedFileNode minDuNode;
-    HoldFileSystem(&minDuNode.Fs, fs);
-    minDuNode.Handle = -1;
-    minDuNode.Size = 0;
-    minDuNode.View = nullptr;
-    minDuNode.Map("Min_du", 0xFFFFFFFF);
-
-    MappedFileNode maxDuNode;
-    HoldFileSystem(&maxDuNode.Fs, fs);
-    maxDuNode.Handle = -1;
-    maxDuNode.Size = 0;
-    maxDuNode.View = nullptr;
-    maxDuNode.Map("Max_du", 0xFFFFFFFF);
-
-    MappedFileNode minDvNode;
-    HoldFileSystem(&minDvNode.Fs, fs);
-    minDvNode.Handle = -1;
-    minDvNode.Size = 0;
-    minDvNode.View = nullptr;
-    minDvNode.Map("Min_dv", 0xFFFFFFFF);
-
-    MappedFileNode maxDvNode;
-    maxDvNode.Init(fs);
-    maxDvNode.Map("Max_dv", 0xFFFFFFFF);
-
-    const unsigned long* const columns[9] = {
-        (const unsigned long*)boneIDNode.View,
-        (const unsigned long*)vertexCountNode.View,
-        (const unsigned long*)planeNode.View,
-        (const unsigned long*)xToUNode.View,
-        (const unsigned long*)yToVNode.View,
-        (const unsigned long*)minDuNode.View,
-        (const unsigned long*)maxDuNode.View,
-        (const unsigned long*)minDvNode.View,
-        (const unsigned long*)maxDvNode.View,
-    };
-    m_UVDeformCount = (int)(boneIDNode.Size >> 2);
-    if (m_UVDeformCount != 0)
     {
-        m_UVDeform = new UVDeformRecord[(unsigned int)m_UVDeformCount];
-        for (unsigned int index = 0; index < (unsigned int)m_UVDeformCount; ++index)
+        UtfNodeView boneIDNode(fs, "UV_bone_id");
+        UtfNodeView vertexCountNode(fs, "UV_vertex_count");
+        UtfNodeView planeNode(fs, "UV_plane_distance");
+        UtfNodeView xToUNode(fs, "Bone_X_to_U_scale");
+        UtfNodeView yToVNode(fs, "Bone_Y_to_V_scale");
+        UtfNodeView minDuNode(fs, "Min_du");
+        UtfNodeView maxDuNode(fs, "Max_du");
+        UtfNodeView minDvNode(fs, "Min_dv");
+        UtfNodeView maxDvNode(fs, "Max_dv");
+
+        const unsigned long* const columns[9] = {
+            boneIDNode.Data<unsigned long>(),
+            vertexCountNode.Data<unsigned long>(),
+            planeNode.Data<unsigned long>(),
+            xToUNode.Data<unsigned long>(),
+            yToVNode.Data<unsigned long>(),
+            minDuNode.Data<unsigned long>(),
+            maxDuNode.Data<unsigned long>(),
+            minDvNode.Data<unsigned long>(),
+            maxDvNode.Data<unsigned long>(),
+        };
+        m_UVDeformCount = (int)(boneIDNode.Size() >> 2);
+        if (m_UVDeformCount != 0)
         {
-            UVDeformRecord& record = m_UVDeform[index];
-            record.BoneID = (int)columns[0][index];
-            record.VertexCount = (int)columns[1][index];
-            BitCopy(record.PlaneDistance, columns[2][index]);
-            BitCopy(record.BoneXToU, columns[3][index]);
-            BitCopy(record.BoneYToV, columns[4][index]);
-            BitCopy(record.MinDu, columns[5][index]);
-            BitCopy(record.MaxDu, columns[6][index]);
-            BitCopy(record.MinDv, columns[7][index]);
-            BitCopy(record.MaxDv, columns[8][index]);
+            m_UVDeform = new UVDeformRecord[(unsigned int)m_UVDeformCount];
+            for (unsigned int index = 0; index < (unsigned int)m_UVDeformCount; ++index)
+            {
+                UVDeformRecord& record = m_UVDeform[index];
+                record.BoneID = (int)columns[0][index];
+                record.VertexCount = (int)columns[1][index];
+                BitCopy(record.PlaneDistance, columns[2][index]);
+                BitCopy(record.BoneXToU, columns[3][index]);
+                BitCopy(record.BoneYToV, columns[4][index]);
+                BitCopy(record.MinDu, columns[5][index]);
+                BitCopy(record.MaxDu, columns[6][index]);
+                BitCopy(record.MinDv, columns[7][index]);
+                BitCopy(record.MaxDv, columns[8][index]);
+            }
         }
     }
-
-    maxDvNode.Close();
-    minDvNode.Close();
-    maxDuNode.Close();
-    minDuNode.Close();
-    yToVNode.Close();
-    xToUNode.Close();
-    planeNode.Close();
-    vertexCountNode.Close();
-    boneIDNode.Close();
     fs->OpenNode(PARENT_NODE);
     return true;
 }
@@ -739,7 +483,7 @@ CMeshArchetype::~CMeshArchetype()
         while (index >= 0)
         {
             FaceGroup* group = &m_FaceGroups[index];
-            delete[] (unsigned char*)group->Indices;
+            delete[] group->Indices;
             ReleaseFaceGroupMaterialSlot(&group->Material);
             index -= 1;
         }
@@ -748,12 +492,12 @@ CMeshArchetype::~CMeshArchetype()
         m_FaceGroupCount = 0;
     }
 
-    delete[] (unsigned char*)m_PointIndices;
+    delete[] m_PointIndices;
     delete[] (unsigned char*)m_Vertices;
     delete[] m_SkinPairs;
     delete[] m_SkinTable;
-    delete[] (unsigned char*)m_UVIndices;
-    delete[] (unsigned char*)m_UVData;
+    delete[] m_UVIndices;
+    delete[] m_UVData;
     delete[] m_UVDeform;
 
     if (m_BoneVerts != nullptr)
@@ -945,14 +689,6 @@ void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x065f9150
-    void HoldFileSystem(IFileSystem** slot, IFileSystem* fs)
-    {
-        *slot = fs;
-        if (fs != nullptr)
-            fs->AddRef();
-    }
-
     // Retail: 0x065f9170
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot)
     {

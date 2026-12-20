@@ -68,28 +68,11 @@ namespace
         return count != 0;
     }
 
-    // Reads size bytes of node key into out. True when the node exists and all of them arrive.
-    // Retail: 0x066003a0
-    bool ReadMaterialNode(IFileSystem* fs, const char* key, void* out, unsigned long size)
-    {
-        FileSystemDesc desc;
-        desc.Init(key, FILE_SYSTEM_NAME);
-        bool ok = false;
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle != -1)
-        {
-            unsigned long got;
-            ok = fs->Read((unsigned long)handle, out, size, &got, 0) != 0 && got == size;
-            fs->CloseFile((unsigned long)handle);
-        }
-        return ok;
-    }
-
     // The node's dword, or 0 when the node is missing or shorter.
     unsigned long ReadMaterialDword(IFileSystem* fs, const char* key)
     {
         unsigned long data;
-        if (!ReadMaterialNode(fs, key, &data, sizeof(data)))
+        if (!ReadUtfNode(fs, key, &data, sizeof(data)))
             return 0;
         return data;
     }
@@ -452,7 +435,7 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
             case MATERIAL_PARAM_FLOAT:
             case MATERIAL_PARAM_VECTOR3:
             case MATERIAL_PARAM_VECTOR4:
-                store = ReadMaterialNode(fs, entry->Key, cell.Value,
+                store = ReadUtfNode(fs, entry->Key, cell.Value,
                                          PlainValueDwords(cell.Type) * sizeof(unsigned long));
                 break;
             case MATERIAL_PARAM_STRING:
@@ -470,7 +453,7 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
             case MATERIAL_PARAM_WRAP_MODE:
             {
                 unsigned long raw;
-                store = ReadMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+                store = ReadUtfNode(fs, entry->Key, &raw, sizeof(raw));
                 if (store)
                     cell.Value[0] = (raw >> 4) & 0xF;
                 break;
@@ -478,7 +461,7 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
             case MATERIAL_PARAM_ADDRESS_MODE:
             {
                 unsigned long raw;
-                store = ReadMaterialNode(fs, entry->Key, &raw, sizeof(raw));
+                store = ReadUtfNode(fs, entry->Key, &raw, sizeof(raw));
                 if (store)
                     cell.Value[0] = MaterialAddressModeBits(raw,
                                                             MaterialAddressModeWhich(entry->Flags));

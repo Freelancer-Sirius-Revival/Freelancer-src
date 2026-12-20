@@ -51,8 +51,8 @@ void Skeleton::DestroyHandles()
 bool Skeleton::Load(const char* name, IFileSystem* fs)
 {
     WIN32_FIND_DATAA findData;
-    const int finder = fs->FindFirst("*.3db", &findData);
-    if (finder != -1)
+    const unsigned long finder = (unsigned long)fs->FindFirst("*.3db", &findData);
+    if (finder != NO_FILE_HANDLE)
     {
         do
         {
@@ -62,7 +62,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 break;
             FileSystemDesc childDesc;
             childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-            childDesc.FindHandle = (unsigned long)finder;
+            childDesc.FindHandle = finder;
             IFileSystem* child = nullptr;
             if (fs->CreateInstance(&childDesc,
                                    (void**)(&child)) >= 0)
@@ -72,20 +72,11 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 // The buffer is set to identity before the read.
                 Transform buffer;
                 TransformSetIdentity(buffer);
-                FileSystemDesc boneDesc;
-                boneDesc.Init("Bone to root", FILE_SYSTEM_NAME);
                 bool read = false;
-                const int handle = child->OpenByDesc(&boneDesc);
-                if (handle != -1)
+                if (ReadUtfNode(child, "Bone to root", &buffer, sizeof(buffer)))
                 {
-                    unsigned long got = 0;
-                    if (child->Read((unsigned long)handle, &buffer, sizeof(buffer), &got, 0) != 0 &&
-                        got == sizeof(buffer))
-                    {
-                        BitCopy(bone->BoneToRoot, buffer);   // file data, copied bit for bit
-                        read = true;
-                    }
-                    child->CloseFile((unsigned long)handle);
+                    BitCopy(bone->BoneToRoot, buffer);   // file data, copied bit for bit
+                    read = true;
                 }
                 const Genresult result = read ? 0 : (Genresult)0x80004005;
                 // The ".." goes to the parent file system, not to the child.
@@ -103,8 +94,8 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
             }
             if (child != nullptr)
                 child->Release();
-        } while (fs->FindNext((unsigned long)finder, &findData) != 0);
-        fs->FindClose((unsigned long)finder);
+        } while (fs->FindNext(finder, &findData) != 0);
+        fs->FindClose(finder);
     }
 
     IDAComponent* saved = nullptr;

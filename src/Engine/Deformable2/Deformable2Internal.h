@@ -12,6 +12,7 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/DacomComponentFactory.h"
 #include "ReadFile/ReadFile.h"
+#include "DeformFile.h"
 #include "X86Math/X86Math.h"
 #include "LuaProfile/LuaProfile.h"
 #include "EngBase/EngBase.h"
@@ -31,7 +32,6 @@ static const char* const DEFORMABLE_SECTION = "Deformable";
 static const char* const DEFORM_RATE_KEY = "DeformRate";
 static const char* const EYE_MATERIAL_NAME = "EyeMaterial";
 static const char* const EYE_MATERIAL_PATTERN = "^eye*";
-static const char* const FILE_SYSTEM_NAME = "FileSystem";
 
 static const int MAX_BONE_COUNT = 150;
 
@@ -140,6 +140,13 @@ struct DeformVBDesc;
 struct DeformIBDesc;
 struct ICamera;
 
+// One texture coordinate pair of the UV0 node.
+struct MeshUV
+{
+    float U;
+    float V;
+};
+
 struct CDeformMesh
 {
 private:
@@ -198,7 +205,7 @@ private:
     unsigned int m_SkinnedBoneCount;
     unsigned long m_EyeUVTransformCount;
     int m_UVCount;                // UV0 bytes >> 3
-    void* m_UVData;               // count * 8
+    MeshUV* m_UVData;             // UV0
     unsigned long* m_UVIndices;            // UV0_indices
     int m_UVDeformCount;          // LoadUVDeformTables rows
     UVDeformRecord* m_UVDeform;  // count * 0x24

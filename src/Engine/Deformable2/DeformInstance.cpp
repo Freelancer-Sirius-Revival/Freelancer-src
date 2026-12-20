@@ -210,18 +210,18 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                     unsigned int wanted = _countof(fractions);
                     FileSystemDesc fractionDesc;
                     fractionDesc.Init("Fractions", FILE_SYSTEM_NAME);
-                    const int handle = rootFs->OpenByDesc(&fractionDesc);
-                    if (handle != -1)
+                    const unsigned long handle = (unsigned long)rootFs->OpenByDesc(&fractionDesc);
+                    if (handle != NO_FILE_HANDLE)
                     {
                         const unsigned int available =
-                            rootFs->GetSize((unsigned long)handle, 0) >> 2;
+                            rootFs->GetSize(handle, 0) >> 2;
                         if (available < wanted)
                             wanted = available;
                         unsigned long got = 0;
-                        rootFs->Read((unsigned long)handle, fractions, wanted * sizeof(float), &got,
+                        rootFs->Read(handle, fractions, wanted * sizeof(float), &got,
                                      0);
                         lodCap = (int)wanted;
-                        rootFs->CloseFile((unsigned long)handle);
+                        rootFs->CloseFile(handle);
                     }
                 }
                 else
@@ -242,8 +242,9 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                     CDeformMesh* loaded[_countof(fractions)];
                     int loadedCount = 0;
                     WIN32_FIND_DATAA findData;
-                    const int finder = rootFs->FindFirst("Mesh*", &findData);
-                    if (finder != -1)
+                    const unsigned long finder =
+                        (unsigned long)rootFs->FindFirst("Mesh*", &findData);
+                    if (finder != NO_FILE_HANDLE)
                     {
                         unsigned int lodIndex = 0;
                         for (;;)
@@ -257,7 +258,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                             {
                                 FileSystemDesc meshDesc;
                                 meshDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-                                meshDesc.FindHandle = (unsigned long)finder;
+                                meshDesc.FindHandle = finder;
                                 IFileSystem* meshFs = nullptr;
                                 bool full = false;
                                 if (rootFs->CreateInstance(&meshDesc,
@@ -283,10 +284,10 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                             lodIndex += 1;
                             if (lodIndex == 0)
                                 break;
-                            if (rootFs->FindNext((unsigned long)finder, &findData) == 0)
+                            if (rootFs->FindNext(finder, &findData) == 0)
                                 break;
                         }
-                        rootFs->FindClose((unsigned long)finder);
+                        rootFs->FindClose(finder);
                     }
                     entry->LODCount = loadedCount;
                     if (!m_Parts[partIndex].BindMeshes(holder, loaded, loadedCount))
