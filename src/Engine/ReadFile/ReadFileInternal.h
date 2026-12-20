@@ -201,29 +201,33 @@ public:
     bool InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize);
 
     // The FILE_ATTRIBUTE_DIRECTORY bit of the record path names, -1 when it is missing.
-    int GetAttributes(const char* path, unsigned long baseValue) const;
+    int GetAttributes(const char* path, const UTFHandle* base) const;
 
     // -1 -> false; true when value is the address of a handle in the
     // list (released handles included).
     bool IsValidHandle(unsigned long value) const;
 
-    // -1 -> 0, anything else is taken as a handle address as is.
+    // The handle an IFileSystem handle value names: -1 -> null, anything else is taken as a
+    // handle address as is. The one place a handle value becomes a pointer.
     static UTFHandle* HandleFromValue(unsigned long value);
 
-    UTFHandle* Open(const char* path, unsigned long baseValue, unsigned long extra);
+    // A find id other than NO_FILE_HANDLE opens that find's last match; otherwise path is
+    // walked from base.
+    UTFHandle* Open(const char* path, const UTFHandle* base, unsigned long findID);
 
     // A handle's record = 0 and the free count + 1 (no list or
     // double-release test).
     void CloseHandle(UTFHandle* handle);
 
-    int FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned long baseValue);
+    // Null base: the root.
+    int FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHandle* base);
 
     int FindNext(unsigned long id, WIN32_FIND_DATAA* out);
 
     // No slot or a free one -> ERROR_INVALID_HANDLE, 0; else free it, 1.
     int FindClose(unsigned long id);
 
-    bool GetFileTimes(unsigned long handleValue, FILETIME* creation, FILETIME* access,
+    bool GetFileTimes(const UTFHandle* handle, FILETIME* creation, FILETIME* access,
                       FILETIME* write) const;
 
 private:
@@ -233,8 +237,8 @@ private:
     // ones in the low 31 bits of their first dword (plus 4).
     const char* RecordName(const unsigned char* record) const;
 
-    // GetAttributes and Open start at the root for 0, NO_FILE_HANDLE or a released handle.
-    const unsigned char* ResolveBase(unsigned long baseValue) const;
+    // GetAttributes and Open start at the root for a null or released handle.
+    const unsigned char* ResolveBase(const UTFHandle* base) const;
 
     const unsigned char* FindChild(const char* name, const unsigned char* directory) const;
 

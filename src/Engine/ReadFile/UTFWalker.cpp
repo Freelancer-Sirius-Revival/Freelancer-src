@@ -195,9 +195,9 @@ bool UTFWalker::InitializeArchiveView(HANDLE file, const void* mapView, unsigned
     return true;
 }
 
-int UTFWalker::GetAttributes(const char* path, unsigned long baseValue) const
+int UTFWalker::GetAttributes(const char* path, const UTFHandle* base) const
 {
-    const unsigned char* node = ResolveBase(baseValue);
+    const unsigned char* node = ResolveBase(base);
     if (node == nullptr)
         return -1;
     node = WalkPath(node, path);
@@ -231,19 +231,19 @@ UTFHandle* UTFWalker::HandleFromValue(unsigned long value)
 }
 
 // A find ID selects its last match directly and bypasses path lookup.
-UTFHandle* UTFWalker::Open(const char* path, unsigned long baseValue, unsigned long extra)
+UTFHandle* UTFWalker::Open(const char* path, const UTFHandle* base, unsigned long findID)
 {
     const unsigned char* node = nullptr;
-    if (extra != NO_FILE_HANDLE)
+    if (findID != NO_FILE_HANDLE)
     {
-        const UTFFindSlot* slot = SlotFromID(extra);
+        const UTFFindSlot* slot = SlotFromID(findID);
         if (slot == nullptr || slot->Next == nullptr)
             return nullptr;
         node = slot->Last;
     }
     else
     {
-        node = ResolveBase(baseValue);
+        node = ResolveBase(base);
         if (node != nullptr)
             node = WalkPath(node, path);
     }
@@ -265,13 +265,9 @@ void UTFWalker::CloseHandle(UTFHandle* handle)
 
 // Only the last path component is a search mask. Resolve the directory once and keep the
 // enumeration state in a slot for subsequent matches.
-int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned long baseValue)
+int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHandle* base)
 {
-    const unsigned char* node = nullptr;
-    if (baseValue == 0)
-        node = m_RootHandle->Node;
-    else if (baseValue != NO_FILE_HANDLE)
-        node = (reinterpret_cast<const UTFHandle*>(baseValue))->Node;
+    const unsigned char* node = base != nullptr ? base->Node : m_RootHandle->Node;
 
     const char* lastSeparator = nullptr;
     const char* scan = pattern;
@@ -449,10 +445,10 @@ int UTFWalker::FindClose(unsigned long id)
 }
 
 // Small records share the archive times. Large records carry their own packed DOS times.
-bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILETIME* access,
-                  FILETIME* write) const
+bool UTFWalker::GetFileTimes(const UTFHandle* handle, FILETIME* creation, FILETIME* access,
+                             FILETIME* write) const
 {
-    if (handleValue == 0)
+    if (handle == nullptr)
         return false;
     if (!m_LargeNodes)
     {
@@ -464,9 +460,7 @@ bool UTFWalker::GetFileTimes(unsigned long handleValue, FILETIME* creation, FILE
             *write = m_ArchiveTimes[ARCHIVE_TIME_WRITE];
         return true;
     }
-    if (handleValue == NO_FILE_HANDLE)
-        return false;
-    const unsigned char* node = (reinterpret_cast<const UTFHandle*>(handleValue))->Node;
+    const unsigned char* node = handle->Node;
     if (node == nullptr)
         return false;
     if (creation != nullptr)
@@ -492,11 +486,11 @@ const char* UTFWalker::RecordName(const unsigned char* record) const
     return m_Strings + (ReadUTFDword(record, UTF_SMALL_NAME) & UTF_SMALL_NAME_MASK) + UTF_SMALL_NAME_SKIP;
 }
 
-const unsigned char* UTFWalker::ResolveBase(unsigned long baseValue) const
+const unsigned char* UTFWalker::ResolveBase(const UTFHandle* base) const
 {
     const unsigned char* node = nullptr;
-    if (baseValue != 0 && baseValue != NO_FILE_HANDLE)
-        node = (reinterpret_cast<const UTFHandle*>(baseValue))->Node;
+    if (base != nullptr)
+        node = base->Node;
     if (node == nullptr)
         node = m_RootHandle->Node;
     return node;

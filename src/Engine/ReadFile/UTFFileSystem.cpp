@@ -275,7 +275,7 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
     const unsigned long extra =
         desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
     UTFHandle* found =
-        activeW->Open(dest, (unsigned long)(RootHandle()), extra);
+        activeW->Open(dest, RootHandle(), extra);
     if (found == nullptr)
         return GR_GENERIC;
 
@@ -337,7 +337,7 @@ int DACOM_API CUTFFileSystem::OpenNode(const char* name)
         return 0;
     }
 
-    UTFHandle* opened = activeW->Open(dest, (unsigned long)(RootHandle()), NO_FILE_HANDLE);
+    UTFHandle* opened = activeW->Open(dest, RootHandle(), NO_FILE_HANDLE);
     if (opened == nullptr)
     {
         m_LastError = ERROR_BAD_PATHNAME;
@@ -414,7 +414,7 @@ int DACOM_API CUTFFileSystem::GetFileTimes(unsigned long handle, FILETIME* creat
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    activeW->GetFileTimes((unsigned long)utfHandle, creationOut, accessOut, writeOut);
+    activeW->GetFileTimes(utfHandle, creationOut, accessOut, writeOut);
     return 1;
 }
 
@@ -433,7 +433,7 @@ int DACOM_API CUTFFileSystem::GetPathAttributes(const char* path)
         return 0;
     }
     const int attributes =
-        activeW->GetAttributes(dest, (unsigned long)(RootHandle()));
+        activeW->GetAttributes(dest, RootHandle());
     if (attributes == -1)
     {
         m_LastError = ERROR_BAD_PATHNAME;
@@ -647,7 +647,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
     {
         const unsigned long extra =
             desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
-        opened = activeW->Open(desc->Path, (unsigned long)m_OpenNodeHandle, extra);
+        opened = activeW->Open(desc->Path, m_OpenNodeHandle, extra);
     }
     else
     {
@@ -659,7 +659,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc* desc)
         }
         const unsigned long extra =
             desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
-        opened = activeW->Open(dest, (unsigned long)(RootHandle()), extra);
+        opened = activeW->Open(dest, RootHandle(), extra);
     }
     if (opened == nullptr)
     {
@@ -695,7 +695,7 @@ int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
     WIN32_FIND_DATAA* out = findData;
     int result = -1;
     if (m_OpenNodeHandle != nullptr)
-        result = activeW->FindFirst(pattern, out, (unsigned long)m_OpenNodeHandle);
+        result = activeW->FindFirst(pattern, out, m_OpenNodeHandle);
     else
     {
         char dest[0x105];
@@ -704,7 +704,7 @@ int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;
         }
-        result = activeW->FindFirst(dest, out, (unsigned long)m_OwnRootHandle);
+        result = activeW->FindFirst(dest, out, m_OwnRootHandle);
     }
     if (result == -1)
         m_LastError = activeW->GetLastError();
