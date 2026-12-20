@@ -61,6 +61,22 @@ namespace
 
     DecompExtended::Registration s_CargoScanKeysRegistration(CARGO_SCAN_KEYS);
 
+    // The arrival range of the patrol route's GotoVec directives to a path point.
+    constexpr float PATROL_POINT_RANGE = 500.0f;
+    // The largest squared difference per axis at which the active GotoVec's destination is the
+    // path point.
+    constexpr double PATROL_POINT_MATCH_SQUARED = 1.0;
+    // The highest attitude towards a scanned player when the scanner's faction is unlawful.
+    constexpr float UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE = 0.2f;
+    // The range of the GotoShip directive at the loot.
+    constexpr float LOOT_GOTO_RANGE = 50.0f;
+    // A hold filled above this ratio stops the tractoring.
+    constexpr float FULL_HOLD_RATIO = 0.7f;
+    // The seconds before the scanner goes for the jettisoned loot.
+    constexpr float LOOT_COLLECT_DELAY_SECONDS = 3.1f;
+    // The attitude the scanner's formation takes towards a ship that refuses or takes the loot.
+    constexpr float SCAN_HOSTILE_ATTITUDE = -1.0f;
+
     // The ship of id in ship's system, as a CContentShipBase.
     CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)
     {
@@ -145,9 +161,9 @@ int CPatrolRoute::Update(std::list<CObjListDirective*>* out)
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-        objListGotoVec->SetDestination(&m_Path->Points[m_NextPoint], 500.0f, -1.0f, 0, false, false);
+        objListGotoVec->SetDestination(&m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
         objListGotoVec->Op.FlyThrough = 1;
-        objListGotoVec->Op.Priority = 1;
+        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         out->push_back(directive.Pointer);
         directive->AddRef();
         m_State = PATROL_ROUTE_GOTO;
@@ -163,7 +179,9 @@ int CPatrolRoute::Update(std::list<CObjListDirective*>* out)
             double const dx = (double)destination.x - point.x;
             double const dy = (double)destination.y - point.y;
             double const dz = (double)destination.z - point.z;
-            bool const reached = dx * dx <= 1.0 && dy * dy <= 1.0 && dz * dz <= 1.0;
+            bool const reached = dx * dx <= PATROL_POINT_MATCH_SQUARED &&
+                                 dy * dy <= PATROL_POINT_MATCH_SQUARED &&
+                                 dz * dz <= PATROL_POINT_MATCH_SQUARED;
             if (reached)
             {
                 if (m_NextPoint == m_EndPoint)
@@ -177,9 +195,9 @@ int CPatrolRoute::Update(std::list<CObjListDirective*>* out)
             RefHandle<CObjListDirective> directive;
             CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
             CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-            objListGotoVec->SetDestination(&m_Path->Points[m_NextPoint], 500.0f, -1.0f, 0, false, false);
+            objListGotoVec->SetDestination(&m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
             objListGotoVec->Op.FlyThrough = 1;
-            objListGotoVec->Op.Priority = 1;
+            objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             out->push_back(directive.Pointer);
             directive->AddRef();
         }
@@ -229,9 +247,9 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
         float const nx = (float)(delta.x * inverse);
         float const ny = (float)(delta.y * inverse);
         float const nz = (float)(delta.z * inverse);
-        float const sz = (float)((double)nz * 10000.0);
-        float const sy = (float)((double)ny * 10000.0);
-        float const sx = (float)(10000.0 * nx);
+        float const sz = (float)((double)nz * FLEE_POINT_DISTANCE);
+        float const sy = (float)((double)ny * FLEE_POINT_DISTANCE);
+        float const sx = (float)(FLEE_POINT_DISTANCE * nx);
         Vector const from = GetShipPosition(m_Ship);
         outPosition.x = (float)((double)sx + from.x);
         outPosition.y = (float)((double)sy + from.y);
@@ -241,7 +259,7 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     RefHandle<CObjListDirective> unused;
     CreateObjListDirective(OBJLIST_GOTO_VEC, &unused.Pointer);
     static_cast<CObjListGotoVec*>(unused.Pointer)
-        ->SetDestination(&outPosition, 500.0f, -1.0f, 0, false, false);
+        ->SetDestination(&outPosition, PATROL_POINT_RANGE, -1.0f, 0, false, false);
     return true;
 }
 
@@ -455,7 +473,7 @@ void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID,
     CreateObjListDirective(OBJLIST_TRACTOR_BEAM, &directive.Pointer);
     CObjListTractorBeam* tractor = static_cast<CObjListTractorBeam*>(directive.Pointer);
     tractor->SetTarget(targetID, false);
-    tractor->SetOpPriority(0);
+    tractor->SetOpPriority(pub::AI::DIR_PRI_NONE);
     list->push_back(directive.Pointer);
     directive->AddRef();
 }
@@ -468,8 +486,8 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &directive.Pointer);
     CObjListGotoShip* objListGotoShip = static_cast<CObjListGotoShip*>(directive.Pointer);
-    objListGotoShip->SetTarget(&targetID, 50.0f, -1.0f);
-    objListGotoShip->Op.Priority = 0;
+    objListGotoShip->SetTarget(&targetID, LOOT_GOTO_RANGE, -1.0f);
+    objListGotoShip->Op.Priority = pub::AI::DIR_PRI_NONE;
     list->push_back(directive.Pointer);
     directive->AddRef();
     pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, targetID);
@@ -555,7 +573,8 @@ bool CCargoScanRoute::FindScanTarget()
         {
             unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
             CFactionProps* props = GetFactionProps(&affiliation);
-            maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? 0.2f : 1.0f;
+            maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE
+                                                                         : 1.0f;
         }
         // NaN fails both tests.
         if (!(attitude >= minAttitude))
@@ -654,7 +673,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             }
             // An integer division, so only a full hold passes 0.7f.
             unsigned int const ratio = occupied / hold;
-            if ((double)ratio > 0.7f)
+            if ((double)ratio > FULL_HOLD_RATIO)
                 m_State = SCAN_COLLECTING;
             break;
         }
@@ -662,7 +681,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             break;
         QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired->ShipID, 0, 1);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, acquired->ShipID, true,
-                              true, -1.0f);
+                              true, SCAN_HOSTILE_ATTITUDE);
         break;
     }
 
@@ -714,17 +733,17 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         // unlike LOOT_ACQUIRED.
         float const occupied = (float)m_Ship->GetCargoSpaceOccupied();
         double const fill = (double)occupied / (double)m_Ship->GetCargoHoldSize();
-        if (fill > 0.7f)
+        if (fill > FULL_HOLD_RATIO)
         {
             m_State = SCAN_COLLECTING;
             if (m_LootTimer < 0.0f)
-                m_LootTimer = 3.1f;
+                m_LootTimer = LOOT_COLLECT_DELAY_SECONDS;
             break;
         }
         if (m_LootIDs.size() != 1)
             break;
         if (m_LootTimer < 0.0f)
-            m_LootTimer = 3.1f;
+            m_LootTimer = LOOT_COLLECT_DELAY_SECONDS;
         break;
     }
 
@@ -751,7 +770,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             if (m_State == SCAN_TRACTORING || m_State == SCAN_COLLECTING)
             {
                 if (m_LootTimer < 0.0f)
-                    m_LootTimer = 3.1f;
+                    m_LootTimer = LOOT_COLLECT_DELAY_SECONDS;
             }
         }
         else
@@ -764,9 +783,10 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         if (IsSameShipOrFormation(m_Ship, taker))
             break;
         int const reason = destroyed->Kind;
-        if (reason >= 0 && reason <= 2)
+        if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
             QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker, 0, 1);
-        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, taker, true, true, -1.0f);
+        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, taker, true, true,
+                              SCAN_HOSTILE_ATTITUDE);
         break;
     }
 
@@ -850,7 +870,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             CreateObjListDirective(OBJLIST_TRAIL, &directive.Pointer);
             CObjListTrail* trail = static_cast<CObjListTrail*>(directive.Pointer);
             trail->SetTarget(&m_TargetID, (float)m_ScanRange);
-            trail->SetOpPriority(1);
+            trail->SetOpPriority(pub::AI::DIR_PRI_LOW);
             m_Directives.Items.push_back(directive.Pointer);
             directive->AddRef();
             continue;
@@ -1026,7 +1046,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             }
             QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0, 0, 1);
             SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, m_TargetID, true, true,
-                                  -1.0f);
+                                  SCAN_HOSTILE_ATTITUDE);
             Reset();
             return;
         }

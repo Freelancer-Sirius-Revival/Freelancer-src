@@ -27,6 +27,19 @@ namespace
     // (which do not read them).
     constexpr int GUIDE_PATH_FLAGS = 0x19;
 
+    // A leg point counts as reached within this distance; also the least approach range.
+    constexpr float GOTO_REACH_RANGE = 1500.0f;
+    // A lane entry ring this close to the target becomes the waypoint.
+    constexpr double LANE_ENTRY_NEAR_TARGET_RANGE = 3000.0;
+    // The node is passed once the target is within this distance of the ship.
+    constexpr double NODE_PASS_RANGE = 2000.0;
+    // The range of the Guide directives to a leg point or the waypoint.
+    constexpr float GUIDE_POINT_RANGE = 500.0f;
+    // GOTO_WAIT_FOR_TARGET: seconds between two "get going" lines, and the lines sent before
+    // the guide goes on without the target.
+    constexpr float NAG_INTERVAL_SECONDS = 30.0f;
+    constexpr int MAX_NAG_COUNT = 5;
+
     // (z*z + y*y) + x*x of a - b, the order of most guide distance checks.
     double DistanceSquaredZyx(Vector const& a, Vector const& b)
     {
@@ -270,7 +283,7 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
         {
             // The leg start is the destination when the length is 1500 or more, or NaN.
             Vector const shipPosition = GetShipPosition(m_Ship);
-            if (!(FastLength(DistanceSquaredZyx(shipPosition, leg.PointA)) < 1500.0f))
+            if (!(FastLength(DistanceSquaredZyx(shipPosition, leg.PointA)) < GOTO_REACH_RANGE))
             {
                 outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
                 outPosition = leg.PointA;
@@ -293,7 +306,7 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
         case GOTO_LEAD_TO_LEG_END:
         {
             Vector const shipPosition = GetShipPosition(m_Ship);
-            if (!(FastLength(DistanceSquaredZyx(shipPosition, leg.PointB)) < 1500.0f))
+            if (!(FastLength(DistanceSquaredZyx(shipPosition, leg.PointB)) < GOTO_REACH_RANGE))
             {
                 outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
                 outPosition = leg.PointB;
@@ -375,7 +388,7 @@ bool CGotoGuide::FindLaneEntryNearTarget()
     float const dz = targetPosition.z - entry.Position.z;
     double const lengthSquared =
         ((double)dz * dz + (double)dy * dy) + (double)dx * dx;
-    if (!(3000.0 * 3000.0 > lengthSquared))
+    if (!(LANE_ENTRY_NEAR_TARGET_RANGE * LANE_ENTRY_NEAR_TARGET_RANGE > lengthSquared))
         return false;
     m_Waypoint = entry.Position;
     return true;
@@ -392,7 +405,7 @@ bool CGotoGuide::FindLegPointNearTarget()
     Vector targetPosition;
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
-    double const limit = 1500.0 * 1500.0;
+    double const limit = (double)GOTO_REACH_RANGE * GOTO_REACH_RANGE;
     for (std::list<NNPathLeg>::iterator leg = m_Path.begin(); leg != m_Path.end(); ++leg)
     {
         if (leg != m_Path.begin() && limit > DistanceSquaredZyx(targetPosition, leg->PointA))
@@ -424,7 +437,7 @@ bool CGotoGuide::FindLegPointNearTarget()
 void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
     using pub::Controller::Message;
-    float const approachRange = 1500.0f < m_Range ? m_Range : 1500.0f;
+    float const approachRange = GOTO_REACH_RANGE < m_Range ? m_Range : GOTO_REACH_RANGE;
     if (m_Ship == nullptr)
         return;
 
@@ -657,9 +670,9 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
             m_NagCount = 0;
             SetState(GOTO_FOLLOW_PATH);
         }
-        else if (!(m_Timer < 30.0f))
+        else if (!(m_Timer < NAG_INTERVAL_SECONDS))
         {
-            if (m_NagCount >= 5)
+            if (m_NagCount >= MAX_NAG_COUNT)
             {
                 if (leg.Kind == NN_PATH_LEG_TRADE_LANE)
                     SetState(GOTO_TRADE_LANE);
@@ -730,9 +743,9 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
             m_Ship->GetPosition(&shipPosition);
             Vector targetPosition;
             target->GetPosition(&targetPosition);
-            // The node is passed once the target is within 2000 of the ship, else the "at node
-            // end" line below.
-            if (DistanceSquaredZyx(targetPosition, shipPosition) < 4000000.0)
+            // The node is passed once the target is near the ship, else the "at node end" line
+            // below.
+            if (DistanceSquaredZyx(targetPosition, shipPosition) < NODE_PASS_RANGE * NODE_PASS_RANGE)
             {
                 m_NodeEndSent = false;
                 m_Path.pop_front();
@@ -779,7 +792,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointA, 500.0f, m_NoCruise != 0,
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointA, GUIDE_POINT_RANGE, m_NoCruise != 0,
                         m_Cruise != 0, m_StartFollowing != 0, false);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);
@@ -793,7 +806,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Waypoint, 500.0f, m_NoCruise != 0,
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Waypoint, GUIDE_POINT_RANGE, m_NoCruise != 0,
                         m_Cruise != 0, m_StartFollowing != 0, false);
         KeepAndQueue(newObject, &directives);
         break;
@@ -803,7 +816,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
-        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointB, 500.0f, m_NoCruise != 0,
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.PointB, GUIDE_POINT_RANGE, m_NoCruise != 0,
                         m_Cruise != 0, m_StartFollowing != 0, true);
         guide->SetOpPriority((uint32_t)m_Priority);
         KeepAndQueue(newObject, &directives);

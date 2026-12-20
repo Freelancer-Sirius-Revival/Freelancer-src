@@ -23,6 +23,9 @@ struct PatrolPath;               // PatrolPath.h
 // Guides.cpp globals: the squared lane entry range of the trade and patrol route flee
 // (10000 squared) and the attitude window of the patrol scanner's targets.
 extern float g_GuideLaneEntryRangeSquared;
+// The distance from the ship of the flee point the trade and patrol routes give towards a far
+// lane entry or path point.
+constexpr double FLEE_POINT_DISTANCE = 10000.0;
 extern float g_PatrolScanMinAttitude;
 extern float g_PatrolScanMaxAttitude;
 // The id of the "LARGE_SHIPS" ship class (GOTO_WAIT_FOR_TARGET).

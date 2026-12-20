@@ -63,6 +63,24 @@ namespace
 
     DecompExtended::Registration s_WanderKeysRegistration(WANDER_KEYS);
 
+    // The trade route ends within the target's radius plus this.
+    constexpr float TRADE_ROUTE_RANGE_MARGIN = 3000.0f;
+
+    // The wander guide's directives. Near an obstacle: a point this far away from its centre,
+    // reached within the range below.
+    constexpr double WANDER_OBSTACLE_AVOID_DISTANCE = 200.0;
+    constexpr float WANDER_OBSTACLE_ARRIVAL_RANGE = 100.0f;
+    // The arrival range at a free wander point.
+    constexpr float WANDER_POINT_ARRIVAL_RANGE = 500.0f;
+    // ClassifyPoint below this: the point lies in the zone.
+    constexpr float WANDER_ZONE_EDGE = 1.0f;
+    // No free point: while m_MinRange is above this, a short delay and both ranges halved.
+    constexpr float WANDER_MIN_RANGE_HALVING_LIMIT = 100.0f;
+    constexpr float WANDER_RETRY_DELAY_SECONDS = 0.5f;
+    // Else towards the zone: at most this far, reached within the range below.
+    constexpr double WANDER_ZONE_STEP = 1000.0;
+    constexpr float WANDER_ZONE_ARRIVAL_RANGE = 250.0f;
+
     // a + b.
     // Retail: 0x06f0bb80
     Vector Add(Vector const& a, Vector const& b)
@@ -162,11 +180,11 @@ void CMbGotoGuide::Parse(INIReader* reader)
         return;
     if (_stricmp(reader->GetValueString(9), "NORMAL") == 0)
     {
-        Priority = 1;
+        Priority = SCRIPT_PRIORITY_NORMAL;
         return;
     }
     if (_stricmp(reader->GetValueString(9), "ALWAYS_EXECUTE") == 0)
-        Priority = 0;
+        Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
 }
 
 // Values 2, 1, 3 are read in that order (no side effect).
@@ -327,12 +345,15 @@ void CTargetGuide::SwapTargets()
 // Retail: 0x06f06a50
 void CTargetGuide::IssueDelayDirective()
 {
+    // The delay at a target in whole seconds: the shortest and the number of choices.
+    constexpr int MIN_DOCKED_SECONDS = 20;
+    constexpr int DOCKED_SECONDS_CHOICES = 11;
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
-    int const seconds = RandomIndex(11) + 20;
+    int const seconds = RandomIndex(DOCKED_SECONDS_CHOICES) + MIN_DOCKED_SECONDS;
     CObjListDelay* delay = static_cast<CObjListDelay*>(directive.Pointer);
     delay->SetDelay((float)(long long)seconds);
-    delay->Op.Priority = 1;
+    delay->Op.Priority = pub::AI::DIR_PRI_LOW;
     IssueOnlyDirective(m_Ship, directive);
 }
 
@@ -342,7 +363,7 @@ void CTargetGuide::IssueLaunchDirective()
 {
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
-    static_cast<CObjListLaunch*>(directive.Pointer)->SetOpPriority(1);
+    static_cast<CObjListLaunch*>(directive.Pointer)->SetOpPriority(pub::AI::DIR_PRI_LOW);
     IssueOnlyDirective(m_Ship, directive);
 }
 
@@ -354,7 +375,7 @@ void CTargetGuide::IssueDockDirective()
     unsigned int const zero = 0;
     CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
     dock->SetTarget(&m_DestinationID, &zero);
-    dock->Op.Priority = 1;
+    dock->Op.Priority = pub::AI::DIR_PRI_LOW;
     IssueOnlyDirective(m_Ship, directive);
 }
 
@@ -440,8 +461,10 @@ CNothingGuide::CNothingGuide(CGuideDesc const* desc)
 {
     CObjListDelay* delay = new CObjListDelay();
     AssignDirective(&m_DelayDirective.Pointer, delay);
-    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->SetDelay(10000.0f);
-    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->Op.Priority = 1;
+    // The seconds the ship waits before the guide hands out the delay again.
+    constexpr float NOTHING_DELAY_SECONDS = 10000.0f;
+    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->SetDelay(NOTHING_DELAY_SECONDS);
+    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->Op.Priority = pub::AI::DIR_PRI_LOW;
 }
 
 // The source's directive copied with AddRef (the holder's copy).
@@ -587,11 +610,13 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
             continue;
         if (!(*it)->IsInTradeLane())
             continue;
+        // The seconds of one wait.
+        constexpr float FORMATION_WAIT_SECONDS = 1.0f;
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
         CObjListDelay* delay = static_cast<CObjListDelay*>(directive.Pointer);
-        delay->SetDelay(1.0f);
-        delay->Op.Priority = 1;
+        delay->SetDelay(FORMATION_WAIT_SECONDS);
+        delay->Op.Priority = pub::AI::DIR_PRI_LOW;
         out->push_back(directive.Pointer);
         directive->AddRef();
         return true;
@@ -618,7 +643,7 @@ CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     newRoute->m_Ship = desc->Ship;
     newRoute->m_State = TRADE_ROUTE_START;
     newRoute->m_Center = radiusCenter;
-    newRoute->m_Range = radius + 3000.0f;
+    newRoute->m_Range = radius + TRADE_ROUTE_RANGE_MARGIN;
     m_Route = newRoute;
 }
 
@@ -746,7 +771,7 @@ void CTradeGuide::SwapTargets()
     float radius;
     Vector radiusCenter;
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
-    m_Route->m_Range = radius + 3000.0f;
+    m_Route->m_Range = radius + TRADE_ROUTE_RANGE_MARGIN;
     m_Route->m_Center = position;
     m_Route->m_State = TRADE_ROUTE_START;
 }
@@ -800,9 +825,9 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     // The flee point is the ship's position plus the scaled direction, as in the patrol
     // route's flee. The original stores the scaled direction alone, a point 10000 from the
     // system origin.
-    float const sx = (float)((double)nx * 10000.0);
-    float const sy = (float)((double)ny * 10000.0);
-    float const sz = (float)(nz * 10000.0);
+    float const sx = (float)((double)nx * FLEE_POINT_DISTANCE);
+    float const sy = (float)((double)ny * FLEE_POINT_DISTANCE);
+    float const sz = (float)(nz * FLEE_POINT_DISTANCE);
     outPosition.x = (float)((double)sx + shipPosition.x);
     outPosition.y = (float)((double)sy + shipPosition.y);
     outPosition.z = (float)((double)sz + shipPosition.z);
@@ -891,19 +916,20 @@ void CWanderGuide::Start()
         double const x = away.x * inverse;
         away.y = (float)(away.y * inverse);
         away.z = (float)(away.z * inverse);
-        away.x = (float)(x * 200.0);
-        away.y = (float)((double)away.y * 200.0);
-        away.z = (float)((double)away.z * 200.0);
+        away.x = (float)(x * WANDER_OBSTACLE_AVOID_DISTANCE);
+        away.y = (float)((double)away.y * WANDER_OBSTACLE_AVOID_DISTANCE);
+        away.z = (float)((double)away.z * WANDER_OBSTACLE_AVOID_DISTANCE);
 
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
         Vector const destination = Add(shipPosition, away);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-        objListGotoVec->SetDestination(&destination, 100.0f, -1.0f, 0, false, false);
+        objListGotoVec->SetDestination(&destination, WANDER_OBSTACLE_ARRIVAL_RANGE, -1.0f, 0,
+                                       false, false);
         objListGotoVec->Op.GotoCruise = 0;
         objListGotoVec->Op.GotoNoCruise = 1;
         objListGotoVec->Op.FlyThrough = 1;
-        objListGotoVec->Op.Priority = 1;
+        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         AssignDirective(&m_Directive.Pointer, newObject);
         IssueOnlyDirective(m_Ship, m_Directive);
         return;
@@ -941,7 +967,8 @@ void CWanderGuide::Start()
         index &= WANDER_POINT_COUNT - 1;
         used.push_back(index);
 
-        if (m_Zone != nullptr && !(pub::Zone::ClassifyPoint(*m_Zone, points[index]) < 1.0f))
+        if (m_Zone != nullptr &&
+            !(pub::Zone::ClassifyPoint(*m_Zone, points[index]) < WANDER_ZONE_EDGE))
             continue;
         if (IsSegmentClear(&shipPosition, &points[index], m_Ship->GetSystem()))
         {
@@ -956,11 +983,12 @@ void CWanderGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-        objListGotoVec->SetDestination(&destination, 500.0f, -1.0f, 0, false, false);
+        objListGotoVec->SetDestination(&destination, WANDER_POINT_ARRIVAL_RANGE, -1.0f, 0,
+                                       false, false);
         objListGotoVec->Op.GotoCruise = 0;
         objListGotoVec->Op.GotoNoCruise = 1;
         objListGotoVec->Op.FlyThrough = 1;
-        objListGotoVec->Op.Priority = 1;
+        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         AssignDirective(&m_Directive.Pointer, newObject);
         if (m_MinRange < g_WanderMinRange)
         {
@@ -968,13 +996,13 @@ void CWanderGuide::Start()
             m_MinRange = g_WanderMinRange;
         }
     }
-    else if (m_MinRange > 100.0f)
+    else if (m_MinRange > WANDER_MIN_RANGE_HALVING_LIMIT)
     {
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_DELAY, &newObject.Pointer);
         CObjListDelay* delay = static_cast<CObjListDelay*>(newObject.Pointer);
-        delay->SetDelay(0.5f);
-        delay->Op.Priority = 1;
+        delay->SetDelay(WANDER_RETRY_DELAY_SECONDS);
+        delay->Op.Priority = pub::AI::DIR_PRI_LOW;
         AssignDirective(&m_Directive.Pointer, newObject);
         m_MinRange = (float)(m_MinRange * 0.5);                  // halved in double
         m_MaxRange = (float)(m_MaxRange * 0.5);
@@ -994,7 +1022,7 @@ void CWanderGuide::Start()
                 ((double)toward.z * toward.z + (double)toward.y * toward.y) +
                 (double)toward.x * toward.x;
             Vector target;
-            if (!(lengthSquared > 1000000.0))
+            if (!(lengthSquared > WANDER_ZONE_STEP * WANDER_ZONE_STEP))
             {
                 target = zonePosition;
             }
@@ -1004,9 +1032,9 @@ void CWanderGuide::Start()
                 double const x = toward.x * inverse;
                 toward.y = (float)(toward.y * inverse);
                 toward.z = (float)(toward.z * inverse);
-                toward.x = (float)(x * 1000.0);
-                toward.y = (float)((double)toward.y * 1000.0);
-                double const z = (double)toward.z * 1000.0;
+                toward.x = (float)(x * WANDER_ZONE_STEP);
+                toward.y = (float)((double)toward.y * WANDER_ZONE_STEP);
+                double const z = (double)toward.z * WANDER_ZONE_STEP;
                 toward.z = (float)z;
                 target.x = (float)((double)shipPosition.x + toward.x);
                 target.y = (float)((double)toward.y + shipPosition.y);
@@ -1016,11 +1044,12 @@ void CWanderGuide::Start()
             RefHandle<CObjListDirective> newObject;
             CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
             CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-            objListGotoVec->SetDestination(&target, 250.0f, -1.0f, 0, false, false);
+            objListGotoVec->SetDestination(&target, WANDER_ZONE_ARRIVAL_RANGE, -1.0f, 0, false,
+                                           false);
             objListGotoVec->Op.GotoCruise = 0;
             objListGotoVec->Op.GotoNoCruise = 1;
             objListGotoVec->Op.FlyThrough = 1;
-            objListGotoVec->Op.Priority = 1;
+            objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             AssignDirective(&m_Directive.Pointer, newObject);
         }
     }
