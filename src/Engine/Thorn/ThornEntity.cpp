@@ -201,7 +201,8 @@ CThornEntity::CThornEntity(const ThornEntitySnap* desc)
     m_LoadOrient = desc->Orient;
 }
 
-// The subclass destructors release the controls of their kind first.
+// The subclass destructors release every control first; the common teardown then finds the geo
+// and user-event slots empty.
 CThornEntity::~CThornEntity()
 {
     ReleaseCommonEntityState();
@@ -430,12 +431,9 @@ CThornCompoundEntity::CThornCompoundEntity(const ThornEntitySnap* desc)
     InnerSetOrient(&m_LoadOrient);
 }
 
-// Subtitle, IK, Compound; User and Geo follow in the common teardown.
 CThornCompoundEntity::~CThornCompoundEntity()
 {
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_IkControl);
-    ReleaseControl(m_CompoundControl);
+    ReleaseControls();
 }
 
 void CThornCompoundEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -459,11 +457,17 @@ bool CThornCompoundEntity::BindControls(IDAComponent* object)
 
 void CThornCompoundEntity::UnbindControls()
 {
+    ReleaseControls();
+}
+
+// Subtitle, UserEvent, Geo, IK, Compound: the reverse of BindControls.
+void CThornCompoundEntity::ReleaseControls()
+{
+    ReleaseControl(m_SubtitleControl);
+    ReleaseControl(m_UserEventControl);
     ReleaseControl(m_GeoControl);
     ReleaseControl(m_IkControl);
     ReleaseControl(m_CompoundControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_SubtitleControl);
 }
 
 // --- CThornCameraEntity ---------------------------------------------------------------------
@@ -478,12 +482,11 @@ CThornCameraEntity::CThornCameraEntity(const ThornEntitySnap* desc)
     InnerSetOrient(&m_LoadOrient);
 }
 
-// Subtitle, then Camera. Unlike Detach, the linked entities keep their links to this one;
-// m_MonitorLinks frees its own nodes after this, before the common teardown.
+// Unlike Detach, the linked entities keep their links to this one; m_MonitorLinks frees its own
+// nodes after this, before the common teardown.
 CThornCameraEntity::~CThornCameraEntity()
 {
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_CameraControl);
+    ReleaseControls();
 }
 
 void CThornCameraEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -508,12 +511,18 @@ bool CThornCameraEntity::BindControls(IDAComponent* object)
 
 void CThornCameraEntity::UnbindControls()
 {
-    // Child unlink, then Camera, Geo, UserEvent, Subtitle.
+    // The linked entities are unlinked before the controls go.
     UnbindMonitorChildren();
+    ReleaseControls();
+}
+
+// Subtitle, UserEvent, Camera, Geo: the reverse of BindControls.
+void CThornCameraEntity::ReleaseControls()
+{
+    ReleaseControl(m_SubtitleControl);
+    ReleaseControl(m_UserEventControl);
     ReleaseControl(m_CameraControl);
     ReleaseControl(m_GeoControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_SubtitleControl);
 }
 
 // After the store, a camera that is not a MONITOR passes the position on to each linked entity.
@@ -660,16 +669,10 @@ CThornLightEntity::CThornLightEntity(const ThornEntitySnap* desc)
     InnerSetOrient(&m_LoadOrient);
 }
 
+// Retail: 0x06f41a20
 CThornLightEntity::~CThornLightEntity()
 {
-    ReleaseLightControls();
-}
-
-// Retail: 0x06f41a20
-void CThornLightEntity::ReleaseLightControls()
-{
-    ReleaseControl(m_D3DLightControl);
-    ReleaseControl(m_LightControl);
+    ReleaseControls();
 }
 
 void CThornLightEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -690,11 +693,16 @@ bool CThornLightEntity::BindControls(IDAComponent* object)
 
 void CThornLightEntity::UnbindControls()
 {
-    // ILightControl before ID3DLightControl, unlike ReleaseLightControls.
-    ReleaseControl(m_LightControl);
-    ReleaseControl(m_D3DLightControl);
-    ReleaseControl(m_GeoControl);
+    ReleaseControls();
+}
+
+// UserEvent, D3DLight, Light, Geo: the reverse of BindControls.
+void CThornLightEntity::ReleaseControls()
+{
     ReleaseControl(m_UserEventControl);
+    ReleaseControl(m_D3DLightControl);
+    ReleaseControl(m_LightControl);
+    ReleaseControl(m_GeoControl);
 }
 
 // Publish the live descriptor to the D3D control first. The second control
@@ -792,11 +800,9 @@ CThornSoundEntity::CThornSoundEntity(const ThornEntitySnap* desc)
     InnerSetOrient(&m_LoadOrient);
 }
 
-// Subtitle, then Sound.
 CThornSoundEntity::~CThornSoundEntity()
 {
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_SoundControl);
+    ReleaseControls();
 }
 
 void CThornSoundEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -817,10 +823,16 @@ bool CThornSoundEntity::BindControls(IDAComponent* object)
 
 void CThornSoundEntity::UnbindControls()
 {
+    ReleaseControls();
+}
+
+// Subtitle, UserEvent, Geo, Sound: the reverse of BindControls.
+void CThornSoundEntity::ReleaseControls()
+{
+    ReleaseControl(m_SubtitleControl);
+    ReleaseControl(m_UserEventControl);
     ReleaseControl(m_GeoControl);
     ReleaseControl(m_SoundControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_SubtitleControl);
 }
 
 // Retail: 0x06f42210
@@ -874,14 +886,9 @@ CThornSceneEntity::CThornSceneEntity(const ThornEntitySnap* desc, bool subScene)
     InnerSetOrient(&m_LoadOrient);
 }
 
-// Subtitle, Reverb, Fog, Script, Light.
 CThornSceneEntity::~CThornSceneEntity()
 {
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_ReverbControl);
-    ReleaseControl(m_FogControl);
-    ReleaseControl(m_ScriptControl);
-    ReleaseControl(m_LightControl);
+    ReleaseControls();
 }
 
 void CThornSceneEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -916,17 +923,22 @@ bool CThornSceneEntity::BindControls(IDAComponent* object)
     return bound;
 }
 
-// Geo, Light, UserEvent, Script, Fog, Subtitle. m_ReverbControl is not released here; the
-// destructor releases it.
 // Retail: 0x06f433c0
 void CThornSceneEntity::UnbindControls()
 {
-    ReleaseControl(m_GeoControl);
-    ReleaseControl(m_LightControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_ScriptControl);
-    ReleaseControl(m_FogControl);
+    ReleaseControls();
+}
+
+// Subtitle, Reverb, Fog, Script, UserEvent, Light, Geo: the reverse of BindControls.
+void CThornSceneEntity::ReleaseControls()
+{
     ReleaseControl(m_SubtitleControl);
+    ReleaseControl(m_ReverbControl);
+    ReleaseControl(m_FogControl);
+    ReleaseControl(m_ScriptControl);
+    ReleaseControl(m_UserEventControl);
+    ReleaseControl(m_LightControl);
+    ReleaseControl(m_GeoControl);
 }
 
 void CThornSceneEntity::BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink,
@@ -1006,8 +1018,8 @@ CThornMotionPathEntity::CThornMotionPathEntity(const ThornEntitySnap* desc)
     InnerSetOrient(&m_LoadOrient);
 }
 
-// The bound path object and the descriptor's path object, then the path type string and
-// m_MotionPath. Each pointer is read after the preceding Release.
+// The bound path object and the descriptor's path object, then the path type string and the
+// controls. Each pointer is read after the preceding Release.
 CThornMotionPathEntity::~CThornMotionPathEntity()
 {
     if (m_MotionPathBoundObject != nullptr)
@@ -1016,7 +1028,7 @@ CThornMotionPathEntity::~CThornMotionPathEntity()
         m_Snap.MotionPath.MotionPath->Release();
     m_PathType.reset();
     m_PathTypeCapacity = 0;
-    ReleaseControl(m_MotionPath);
+    ReleaseControls();
 }
 
 // The path type text and the retained path object.
@@ -1086,13 +1098,18 @@ bool CThornMotionPathEntity::BindControls(IDAComponent* object)
     return bound;
 }
 
-// IMotionPath, Geo, UserEvent: not the reverse of the bind sequence.
 // Retail: 0x06f42c60
 void CThornMotionPathEntity::UnbindControls()
 {
+    ReleaseControls();
+}
+
+// UserEvent, MotionPath, Geo: the reverse of BindControls.
+void CThornMotionPathEntity::ReleaseControls()
+{
+    ReleaseControl(m_UserEventControl);
     ReleaseControl(m_MotionPath);
     ReleaseControl(m_GeoControl);
-    ReleaseControl(m_UserEventControl);
 }
 
 // Retail: 0x06f427d0
@@ -1130,7 +1147,7 @@ CThornPsysEntity::CThornPsysEntity(const ThornEntitySnap* desc)
 
 CThornPsysEntity::~CThornPsysEntity()
 {
-    ReleaseControl(m_PsysControl);
+    ReleaseControls();
 }
 
 void CThornPsysEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -1150,9 +1167,15 @@ bool CThornPsysEntity::BindControls(IDAComponent* object)
 
 void CThornPsysEntity::UnbindControls()
 {
-    ReleaseControl(m_GeoControl);
-    ReleaseControl(m_PsysControl);
+    ReleaseControls();
+}
+
+// UserEvent, Psys, Geo: the reverse of BindControls.
+void CThornPsysEntity::ReleaseControls()
+{
     ReleaseControl(m_UserEventControl);
+    ReleaseControl(m_PsysControl);
+    ReleaseControl(m_GeoControl);
 }
 
 // The descriptor's m_Snap.PsysSparam is untouched; m_PsysRuntimeSparam is runtime state.
@@ -1187,6 +1210,11 @@ CThornMarkerEntity::CThornMarkerEntity(const ThornEntitySnap* desc)
     InnerSetOrient(&m_LoadOrient);
 }
 
+CThornMarkerEntity::~CThornMarkerEntity()
+{
+    ReleaseControls();
+}
+
 // A marker's descriptor has no tail of its own.
 void CThornMarkerEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
 {
@@ -1202,6 +1230,12 @@ bool CThornMarkerEntity::BindControls(IDAComponent* object)
 
 void CThornMarkerEntity::UnbindControls()
 {
-    ReleaseControl(m_GeoControl);
+    ReleaseControls();
+}
+
+// UserEvent, Geo: the reverse of BindControls.
+void CThornMarkerEntity::ReleaseControls()
+{
     ReleaseControl(m_UserEventControl);
+    ReleaseControl(m_GeoControl);
 }

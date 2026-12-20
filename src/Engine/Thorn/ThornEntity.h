@@ -144,7 +144,8 @@ protected:
 private:
     char* AssignEntityName(const char* source);
     char* AssignEntityTemplate(const char* source);
-    // Frees the strings and the user properties, then releases the user-event and geo controls.
+    // Frees the strings and the user properties, then releases the user-event and geo controls
+    // if the subclass has not.
     void ReleaseCommonEntityState();
 
     // Distinct from the published descriptor pointers.
@@ -173,6 +174,9 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
+
     ICompoundControl* m_CompoundControl;
     IIKControl* m_IkControl;
     // The runtime floor height; m_Snap.FloorHeight is the descriptor's copy.
@@ -209,6 +213,9 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
+
     ICameraControl* m_CameraControl;
     ThornMonitorLinks m_MonitorLinks;
     // The runtime camera words, separate from the descriptor's m_Snap.Camera.
@@ -237,8 +244,8 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
-    // The ID3DLightControl, then the ILightControl.
-    void ReleaseLightControls();
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
 
     ILightControl* m_LightControl;
     ID3DLightControl* m_D3DLightControl;
@@ -269,6 +276,8 @@ protected:
 private:
     // The defaults include 360-degree inner and outer cones.
     void InitializeSoundDefaults();
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
 
     ISoundControl* m_SoundControl;
     // The original also keeps an audio mask; nothing reads it.
@@ -283,7 +292,6 @@ public:
     CThornSceneEntity(const ThornEntitySnap* desc, bool subScene);
     ~CThornSceneEntity() override;
     bool BindControls(IDAComponent* object) override;
-    // Leaves m_ReverbControl held until destruction.
     void UnbindControls() override;
     bool IsFrameEntity() const override { return m_SubScene; }
     void BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink,
@@ -309,6 +317,9 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
+
     // Created as SUB_SCENE rather than SCENE.
     const bool m_SubScene;
     ILightControl* m_LightControl;
@@ -346,6 +357,8 @@ private:
     // (m_MotionPathBoundObject) and queries IMotionPath from it into m_MotionPath. ApplyDesc
     // never re-enters this; Attach later rebinds m_MotionPath from the engine object.
     void BindMotionPathFromDescObject();
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
 
     IMotionPath* m_MotionPath;
     // The path object retained at construction, separate from m_Snap.MotionPath.MotionPath; the
@@ -378,6 +391,9 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
+
     IPSysControl* m_PsysControl;
     float m_PsysRuntimeSparam; // The retained input is m_Snap.PsysSparam.
 };
@@ -387,11 +403,16 @@ class CThornMarkerEntity final : public CThornEntity
 {
 public:
     explicit CThornMarkerEntity(const ThornEntitySnap* desc);
+    ~CThornMarkerEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
 
 protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
+
+private:
+    // Every bound control, in the reverse of the bind order.
+    void ReleaseControls();
 };
 
 // The entity class of type, built from desc; null for a type that is no live entity kind.
