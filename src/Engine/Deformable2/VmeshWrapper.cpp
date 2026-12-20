@@ -74,14 +74,14 @@ namespace
 // Load the bone palette from world slot one, using view space when lighting requires it, and
 // draw the VMesh with software indexed vertex blending of three weights.
 // Retail: 0x065fdd10
-unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
+bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {
     FLODHolder* const holder = part->LOD;
     const Transform* const view = camera->GetViewTransform();
     int viewSpaceLights = 1;
     g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (m_VMeshPart == nullptr)
-        return 1;
+        return true;
     if (holder->GetBindCursor() > 0)
     {
         int worldIndex = 1;
@@ -110,5 +110,5 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
     SavedRenderState vertexBlend(g_Pipeline, D3DRS_VERTEXBLEND);
     g_Pipeline->SetRenderState(D3DRS_VERTEXBLEND, D3DVBF_3WEIGHTS);
     m_VMeshPart->Draw(camera, holder->GetBoneSlots()[0].Instance, 0, nullptr, nullptr);
-    return 1;
+    return true;
 }

@@ -151,11 +151,11 @@ public:
     virtual int GetIndexCount();
     virtual int GetVertexCapacity();
     // Fills the part's index buffer.
-    virtual unsigned char FillIndexBuffer(DeformIBDesc* ib);
+    virtual bool FillIndexBuffer(DeformIBDesc* ib);
     // Skins into the part's vertex buffer; force re-skins every bone.
-    virtual unsigned char Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force);
-    virtual unsigned char GetBoundSphere(float* outRadius, Vector* outCenter);
-    virtual unsigned char Draw(ICamera* camera, DeformPart* part) = 0;
+    virtual bool Skin(FLODHolder* holder, DeformVBDesc* vb, bool force);
+    virtual bool GetBoundSphere(float* outRadius, Vector* outCenter);
+    virtual bool Draw(ICamera* camera, DeformPart* part) = 0;
     virtual ~CDeformMesh();
 
     void AddRef();
@@ -171,10 +171,10 @@ struct CMeshArchetype : CDeformMesh
     ~CMeshArchetype() override;
     int GetIndexCount() override;
     int GetVertexCapacity() override;
-    unsigned char FillIndexBuffer(DeformIBDesc* ib) override;
-    unsigned char Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force) override;
-    unsigned char GetBoundSphere(float* outRadius, Vector* outCenter) override;
-    unsigned char Draw(ICamera* camera, DeformPart* part) override;
+    bool FillIndexBuffer(DeformIBDesc* ib) override;
+    bool Skin(FLODHolder* holder, DeformVBDesc* vb, bool force) override;
+    bool GetBoundSphere(float* outRadius, Vector* outCenter) override;
+    bool Draw(ICamera* camera, DeformPart* part) override;
 
 private:
     // FVF, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1 after loading
@@ -240,7 +240,7 @@ struct CVmeshWrapper : CDeformMesh
 {
     CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart* part);
     ~CVmeshWrapper() override;
-    unsigned char Draw(ICamera* camera, DeformPart* part) override;
+    bool Draw(ICamera* camera, DeformPart* part) override;
 
 private:
     ArchetypeIndex m_EngineHandle; // the engine archetype handle
@@ -450,7 +450,7 @@ public:
     {
     }
 
-    unsigned char AttachSkeleton(Skeleton* skel);
+    bool AttachSkeleton(Skeleton* skel);
 
     CBoneRuntime* BindOneBoneRuntime(int index, InstanceIndex boneInst);
 
@@ -583,7 +583,7 @@ struct DeformPart
     // a draw.
     unsigned char Flags;
 
-    unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count);
+    bool BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count);
     void Reset();
 
     bool SelectLOD(int lodIndex);
@@ -592,9 +592,9 @@ struct DeformPart
 
     DeformPart();
 
-    unsigned char BoundSphere(float* outRadius, Vector* outCenter);
+    bool BoundSphere(float* outRadius, Vector* outCenter);
 
-    unsigned char DrawLive(ICamera* camera, void* /*renderArg*/);
+    bool DrawLive(ICamera* camera, void* /*renderArg*/);
 };
 
 // Callback of CDeformInstance::WalkHardpoints: bone instance, hardpoint name, user data.
@@ -638,7 +638,7 @@ public:
     int PlayAnimChain(void* name, void* extra, void* startTime, void* blendDuration, void* speed,
                       void* weight, void* eventFlags, void* heading, InstanceIndex joint);
 
-    unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);
+    bool WalkHardpoints(HardpointUserFn userFn, void* userData);
 
     // Selects each part's mesh and advances the shared skin timer by dt.
     void SelectLODs(float dt, const int* lodIDs);

@@ -473,7 +473,7 @@ CMeshArchetype::~CMeshArchetype()
 
 // Cache the sphere of the undeformed mesh. The final pass expands only its radius.
 // Retail: 0x065f8d00
-unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
+bool CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
     if (m_SphereReady == 0)
     {
@@ -587,7 +587,7 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
     }
     *outCenter = m_SphereCenter;
     *outRadius = m_SphereRadius;
-    return 1;
+    return true;
 }
 
 // Positions and normals share an index stream. Texture coordinates use their own indices.
@@ -716,27 +716,25 @@ namespace
     }
 
     // Reuse a valid VB or recreate it at the descriptor capacity.
-    unsigned char EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
-                                         unsigned long fvf, int /*Count*/)
+    bool EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
+                                unsigned long fvf, int /*Count*/)
     {
         vb->Listing.Fvf = fvf;
         vb->Listing.BaseVertex = 0;
         if (vertexBuffer->IsVBValid(vb->Listing.VertexBuffer) != 0)
-            return 1;
+            return true;
         vertexBuffer->DestroyVB(&vb->Listing.VertexBuffer);
         return vertexBuffer->CreateVB((unsigned int)vb->Listing.Fvf,
                                       (unsigned int)vb->Capacity,
                                       (unsigned int**)(&vb->Listing.VertexBuffer),
-                                      0) >= 0
-                   ? 1
-                   : 0;
+                                      0) >= 0;
     }
 } // namespace
 
 // Changed bones mark their vertices in m_VertexDirtyFlags. Blend each marked vertex once, then copy its
 // position and normal to every remapped destination.
 // Retail: 0x065f6bf0
-unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
+bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
 {
     const Transform* const root =
         &holder->GetBoneSlots()[0].LocalTransform;
@@ -754,7 +752,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         CBoneRuntime* const bone = &holder->GetBoneSlots()[boneIndex];
         const std::vector<unsigned short>& list = m_BoneVerts[(size_t)boneIndex];
         const unsigned char boneFlags = bone->Flags;
-        if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force != 0)
+        if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force)
         {
             bone->Flags = (unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED);
             if (!list.empty())
@@ -779,16 +777,16 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
     DeformBufferVertex* locked = nullptr;
     const int capacity = GetVertexCapacity();
     IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
-    if (EnsurePartVertexBuffer(vb, vertexBuffer, m_VertexFormat, capacity) == 0)
-        return 0;
+    if (!EnsurePartVertexBuffer(vb, vertexBuffer, m_VertexFormat, capacity))
+        return false;
     vb->Listing.BaseVertex = 0;
     if (vertexBuffer->LockVB(vb->Listing.VertexBuffer,
                              (unsigned int*)(&vb->Listing.BaseVertex),
                              (void**)(&locked),
                              (unsigned int)capacity) < 0)
-        return 0;
+        return false;
 
-    if (force != 0)
+    if (force)
     {
         RpVertexSrcDesc streamDesc;
         FillStreamDesc(&streamDesc);
@@ -799,7 +797,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                   "failed to copy deformable verts during update_verts");
             g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
-            return 0;
+            return false;
         }
     }
 
@@ -855,7 +853,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         vertex += 1;
     }
     g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
-    return 1;
+    return true;
 }
 
 // Helpers local to this file.
@@ -890,7 +888,7 @@ namespace
 
 // Undo each group's local index rebasing while appending it to the shared index buffer.
 // Retail: 0x065f7240
-unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
+bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
 {
     const int indexCount = GetIndexCount();
     IRPIndexBuffer* const indexBuffer = g_IndexBuffer;
@@ -901,14 +899,14 @@ unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
         if (indexBuffer->CreateIB((unsigned int)ib->Capacity,
                                   (unsigned int**)(&ib->Scratch.IndexBuffer),
                                   0) < 0)
-            return 0;
+            return false;
     }
     ib->Scratch.Bias = 0;
     if (indexBuffer->LockIB(ib->Scratch.IndexBuffer,
                             (unsigned int*)(&ib->Scratch.Bias),
                             (void**)(&locked),
                             (unsigned int)indexCount) < 0)
-        return 0;
+        return false;
     int groupIndex = 0;
     while (groupIndex < m_FaceGroupCount)
     {
@@ -924,7 +922,7 @@ unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
         groupIndex += 1;
     }
     g_IndexBuffer->UnlockIB(ib->Scratch.IndexBuffer);
-    return 1;
+    return true;
 }
 
 // startIndex is the accumulated index buffer start. No tests of the context or the material.
@@ -947,7 +945,7 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 // Pass the UV binding to the material only for the duration of the draw. All groups share
 // the eye transform counter.
 // Retail: 0x065f73a0
-unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
+bool CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
     CBoneRuntime* const boneSlots = part->LOD->GetBoneSlots();
     const Transform* const root =
@@ -1003,7 +1001,7 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
         groupIndex += 1;
     }
     m_EyeUVTransformCount = binding.EyeUVTransformCount;
-    return 1;
+    return true;
 }
 
 // A face group whose material's ClassName is "EyeMaterial" gets UVBoneIndex 0.

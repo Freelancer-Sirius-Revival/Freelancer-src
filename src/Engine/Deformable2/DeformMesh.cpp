@@ -120,22 +120,22 @@ int CDeformMesh::GetVertexCapacity()
 }
 
 // Retail: 0x065f8cb0
-unsigned char CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
+bool CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
 {
-    return 0;
+    return false;
 }
 
 // Retail: 0x065f8cc0
-unsigned char CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
-                                unsigned char /*force*/)
+bool CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
+                                bool /*force*/)
 {
-    return 0;
+    return false;
 }
 
 // Retail: 0x065f8cd0
-unsigned char CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
+bool CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
 {
-    return 0;
+    return false;
 }
 
 // No fields to free.

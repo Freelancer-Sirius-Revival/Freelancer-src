@@ -217,7 +217,7 @@ namespace
 // Bind bones through the engine callback during root creation, then create any missing
 // instances separately. Even a failed root creation returns success.
 // Retail: 0x065f1550
-unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
+bool FLODHolder::AttachSkeleton(Skeleton* skel)
 {
     if (m_Skeleton != skel)
     {
@@ -240,7 +240,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
         rootInst = g_Engine->CreateInstance(skel->EngineHandle, nullptr);
     }
     if (rootInst == INVALID_INSTANCE_INDEX)
-        return 1;
+        return true;
 
     int boneIndex = 0;
     while (boneIndex < m_Skeleton->BoneCount)
@@ -254,7 +254,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
         }
         boneIndex += 1;
     }
-    return 1;
+    return true;
 }
 
 // Stores the engine instance.

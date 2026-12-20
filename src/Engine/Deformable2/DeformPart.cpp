@@ -59,7 +59,7 @@ void DeformPart::Reset()
 
 // Take over the mesh references and reserve capacity for the largest LOD in each buffer.
 // Retail: 0x065f67f0
-unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
+bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
 {
     if (LOD != holder)
     {
@@ -94,16 +94,15 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, i
         VB.Capacity = maxVertexCapacity;
     if (maxIndexCount > 0)
         IB.Capacity = maxIndexCount;
-    return 1;
+    return true;
 }
 
 // The first mesh's bound sphere, its center moved by the root bone's local transform.
 // Retail: 0x065f68c0
-unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
+bool DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
 {
-    const unsigned char ok = Meshes[0]->GetBoundSphere(outRadius, outCenter);
-    if (ok == 0)
-        return ok;
+    if (!Meshes[0]->GetBoundSphere(outRadius, outCenter))
+        return false;
 
     CI3DMathEngine* math = AcquireMathEngine();
     const Transform* rootTransform = &LOD->GetBoneSlots()[0].LocalTransform;
@@ -112,7 +111,7 @@ unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
                          *rootTransform,
                          *outCenter);
     *outCenter = transformed;
-    return ok;
+    return true;
 }
 
 // Report a change of mesh pointer. An out-of-range LOD hides the part.
@@ -147,33 +146,33 @@ void DeformPart::MarkSkinDirty()
 
 // Rebuild lost buffers as needed. Failed skinning or selection leaves the flags set for retry.
 // Retail: 0x065f69d0
-unsigned char DeformPart::DrawLive(ICamera* camera, void* /*renderArg*/)
+bool DeformPart::DrawLive(ICamera* camera, void* /*renderArg*/)
 {
     if (Current == nullptr)
-        return 1;
+        return true;
     const bool vbSelected = g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) >= 0;
     const unsigned char flags = this->Flags;
-    const unsigned char rebuild = ((flags & DEFORM_PART_LOD_CHANGED) != 0 || !vbSelected) ? 1 : 0;
-    if ((flags & DEFORM_PART_SKIN_STALE) != 0 || rebuild != 0)
+    const bool rebuild = (flags & DEFORM_PART_LOD_CHANGED) != 0 || !vbSelected;
+    if ((flags & DEFORM_PART_SKIN_STALE) != 0 || rebuild)
     {
-        if (Current->Skin(LOD, &VB, rebuild) == 0)
-            return 0;
+        if (!Current->Skin(LOD, &VB, rebuild))
+            return false;
         if (g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) < 0)
-            return 0;
+            return false;
     }
     const bool ibSelected =
         g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
                                 (unsigned int)VB.Listing.BaseVertex, 0, 0) >= 0;
     if ((this->Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
     {
-        if (Current->FillIndexBuffer(&IB) == 0)
-            return 0;
+        if (!Current->FillIndexBuffer(&IB))
+            return false;
         if (g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
                                     (unsigned int)VB.Listing.BaseVertex, 0,
                                     0) < 0)
-            return 0;
+            return false;
     }
     Current->Draw(camera, this);
     this->Flags = (unsigned char)(this->Flags & (unsigned char)~(DEFORM_PART_LOD_CHANGED | DEFORM_PART_SKIN_STALE));
-    return 1;
+    return true;
 }

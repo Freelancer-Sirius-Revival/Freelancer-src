@@ -1026,7 +1026,7 @@ namespace
 
 // Enumerate each bound bone's archetype and pass its instance to the callback.
 // Retail: 0x065f59d0
-unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
+bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
 {
     IHardpoint* hardpoint = nullptr;
     if (g_Engine->QueryInterface(IID_IHardpoint, (void**)(&hardpoint)) < 0)
@@ -1035,7 +1035,7 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
               "Deform: Unable to acquire IID_IHardpoint, unable to continue");
         if (hardpoint != nullptr)
             hardpoint->Release();
-        return 0;
+        return false;
     }
 
     int partIndex = 0;
@@ -1059,7 +1059,7 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
     }
     if (hardpoint != nullptr)
         hardpoint->Release();
-    return 1;
+    return true;
 }
 
 // Select each part's mesh and advance the shared skin timer. A mesh change brings the
