@@ -967,12 +967,13 @@ namespace
                                         unsigned long flags) override
         {
             CountCall("IMaterial::Submit");
-            s_Log.Line("submit %s prim %lu min %lu verts %lu start %lu indices %lu flags %lx ctx vb %lu fvf %lx base %lu ib %lu bias %lu src %s idx %s replaced %s",
+            // ReplacedMaterial is not logged: the original leaves it uninitialised.
+            s_Log.Line("submit %s prim %lu min %lu verts %lu start %lu indices %lu flags %lx ctx vb %lu fvf %lx base %lu ib %lu bias %lu src %s idx %s",
                        m_Name.c_str(), primType, start, count, ibStart, indexSpan, flags,
                        (unsigned long)(uintptr_t)context->VertexListing->VertexBuffer, context->VertexListing->Fvf,
                        context->VertexListing->BaseVertex, (unsigned long)(uintptr_t)context->IndexScratch->IndexBuffer,
                        context->IndexScratch->Bias, context->SourceVertices != nullptr ? "set" : "null",
-                       context->Indices != nullptr ? "set" : "null", context->ReplacedMaterial != nullptr ? "set" : "null");
+                       context->Indices != nullptr ? "set" : "null");
             return abi::GR_OK;
         }
         const char* __thiscall ClassName() override
@@ -1503,7 +1504,9 @@ namespace
         return rows;
     }
 
-    void LogMeshState(World* world, void* instance)
+    // Before the first draw the original returns an uninitialised sphere centre: centreDefined
+    // false logs the radius only.
+    void LogMeshState(World* world, void* instance, bool centreDefined)
     {
         unsigned int stats[9] = {};
         const abi::Genresult statResult = world->Deformable->GetMeshStats(instance, stats);
@@ -1511,7 +1514,10 @@ namespace
         float radius = 0.0f;
         abi::Vector center = {0.0f, 0.0f, 0.0f};
         const abi::Genresult sphereResult = world->Deformable->GetBoundSphere(instance, &radius, &center);
-        s_Log.Line("bound sphere %ld: radius %08x center %s", sphereResult, FloatBits(radius), HexFloats(&center.x, 3).c_str());
+        if (centreDefined)
+            s_Log.Line("bound sphere %ld: radius %08x center %s", sphereResult, FloatBits(radius), HexFloats(&center.x, 3).c_str());
+        else
+            s_Log.Line("bound sphere %ld: radius %08x", sphereResult, FloatBits(radius));
     }
 
     void LogBuffers(World* world, const char* label)
@@ -1595,7 +1601,7 @@ namespace
         const abi::Genresult drawn = world->Deformable->Draw(instance, &world->Camera, lodIDs, nullptr, &outLOD, 0);
         s_Log.Line("%s draw %ld out %d", label, drawn, outLOD);
         LogBuffers(world, label);
-        LogMeshState(world, instance);
+        LogMeshState(world, instance, true);
     }
 
     void RunDfmFile(World* world, const std::string& dataRoot, const std::string& relative)
@@ -1640,7 +1646,7 @@ namespace
         // A part without meshes has no Meshes[0] for its bound sphere: nothing more to ask.
         if (character.Part.LODCount > 0)
         {
-            LogMeshState(world, character.Instance);
+            LogMeshState(world, character.Instance, false);
             for (int lod = 0; lod < character.Part.LODCount; ++lod)
             {
                 s_Log.Line("lod %d", lod);
