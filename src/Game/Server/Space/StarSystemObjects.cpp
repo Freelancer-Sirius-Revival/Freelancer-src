@@ -891,7 +891,8 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         // Players' objects are not pushed.
         if (simple->GetOwnerPlayer() != 0)
             continue;
-        // An object whose several parts were in range is pushed once.
+        // Unlike the damage pass, the result of the insert is not tested: an object whose
+        // several parts were in range is pushed once per part.
         if (std::find(pushed.begin(), pushed.end(), simple->GetID()) == pushed.end())
             pushed.push_back(simple->GetID());
 
