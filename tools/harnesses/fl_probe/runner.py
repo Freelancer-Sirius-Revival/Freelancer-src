@@ -3488,7 +3488,7 @@ def parse_packet_ids(values: list[str] | None) -> set[int]:
 
 # Restrict substitution to client components with compatible DACOM interfaces. Both runs
 # use the same executable, data, server, clock and scenario. Never edit the installed game.
-RETAIL_CLIENT_MODULES = ("EngBase", "Deformable2", "x86math")
+RETAIL_CLIENT_MODULES = ("EngBase", "x86math")
 
 
 def compare_client_modules(args: argparse.Namespace) -> int:

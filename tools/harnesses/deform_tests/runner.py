@@ -1,7 +1,7 @@
 """Build and run the Deformable2 tests (deform_test.exe):
 
   ik   one character instance; IK aims over a synthetic joint chain, driven the way EngBase's
-       mixer drives them (SolveDls, SolveDlsAlt, SolveSingleJoint); joint quaternions and poses
+       mixer drives them (SolveChain, SolveSingleJoint); joint quaternions and poses
        per step.
   dfm  every .dfm under DATA: Create, then per LOD a forced and an incremental draw through fake
        vertex and index buffers; the loaded tables, the skinned vertex stream, the index stream,
@@ -11,7 +11,8 @@ The program loads dacom.dll, x86math.dll, ReadFile.dll and Deformable2.dll from 
 (.out/bins/<label>/), never from bin/ directly. --bin names the folder of the first three
 (default bin/), --dll-dir the folder of Deformable2.dll (default: the --bin folder). The log of
 each mode is split into groups (one per IK case, one per .dfm file) and each group hashed; the
-reference hashes in reference/ belong to one staged build."""
+reference hashes in reference/ belong to one staged build. The test calls IDeformable as the decomp declares it; the original's
+Deformable2.dll has more methods and no longer fits."""
 
 from __future__ import annotations
 

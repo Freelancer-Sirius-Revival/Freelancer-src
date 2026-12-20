@@ -73,9 +73,7 @@ struct IDeformable : IDAComponent
     // started without a sink context get sinkContext.
     virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
                                        void* sinkContext, void* param5) = 0;
-    // Always returns -1.
-    virtual Genresult DACOM_API CreateUnused(void* param1, void* param2, void* param3, void* param4,
-                                             void* param5, void* param6, void* param7) = 0;
+    // The original has a method here that returns -1.
     // Forward to Create with the same arguments.
     virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
                                             void* forwardSink, void* sinkContext,
@@ -99,34 +97,23 @@ struct IDeformable : IDAComponent
     virtual Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                           float blendDuration) = 0;
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;
-    virtual Genresult DACOM_API Slot13(void* param1) = 0;
-    virtual Genresult DACOM_API Slot14(void* param1) = 0;
+    // The original has two methods here that return GR_GENERIC.
     // Select one LOD per part. A change or an expired timer marks every part for skinning.
     virtual Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) = 0;
     virtual Genresult DACOM_API Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
                                        int* outLOD, unsigned int flags) = 0;
-    virtual Genresult DACOM_API Slot17(void* param1, void* param2, void* param3, void* param4) = 0;
+    // The original has a method here that returns GR_GENERIC.
     virtual Genresult DACOM_API GetFirstBone(void* instance, int* out) = 0;
     virtual Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) = 0;
     virtual Genresult DACOM_API SetPoseOri(void* instance, const Matrix* ori) = 0;
-    virtual Genresult DACOM_API Slot21(void* param1, void* param2) = 0;
-    virtual Genresult DACOM_API Slot22(void* param1, void* param2) = 0;
-    virtual Genresult DACOM_API Slot23(void* param1, void* param2) = 0;
+    // The original has three methods here that return GR_GENERIC.
     virtual Genresult DACOM_API SetHeight(void* instance, float height) = 0;
-    virtual Genresult DACOM_API Slot25(void* param1, void* param2, void* param3, void* param4) = 0;
+    // The original has a method here that returns GR_GENERIC.
     // Remove expired events before counting the remaining entries.
     virtual Genresult DACOM_API GetListCount(void* instance, int* out) = 0;
     // Copy one event pointer per entry as an int, in list order.
     virtual Genresult DACOM_API CopyList(void* instance, int* out) = 0;
-    virtual Genresult DACOM_API Slot28(void* param1, void* param2) = 0;
-    virtual Genresult DACOM_API Slot29(void* param1, void* param2, void* param3, void* param4,
-                                       void* param5, void* param6, void* param7, void* param8,
-                                       void* param9) = 0;
-    virtual Genresult DACOM_API Slot30(void* param1, void* param2) = 0;
-    virtual Genresult DACOM_API Slot31(void* param1, void* param2) = 0;
-    virtual Genresult DACOM_API Slot32(void* param1, void* param2) = 0;
-    virtual Genresult DACOM_API Slot33(void* param1, void* param2, void* param3) = 0;
-    virtual Genresult DACOM_API Slot34(void* param1, void* param2, void* param3, void* param4) = 0;
+    // The original has seven methods here that return GR_GENERIC.
     // Read the instance's base height.
     virtual Genresult DACOM_API GetOffset(void* instance, float* out) = 0;
     virtual Genresult DACOM_API WalkHardpoints(void* instance, void* userFn,

@@ -709,10 +709,9 @@ namespace abi
     struct IDeformable : IDAComponent
     {
         virtual Genresult __stdcall Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
-                                           void* defaultScript, void* param5) = 0;
-        virtual Genresult __stdcall CreateUnused(void*, void*, void*, void*, void*, void*, void*) = 0;
+                                           void* sinkContext, void* param5) = 0;
         virtual Genresult __stdcall CreateAlias(void** outInstance, DeformPartTable* parts,
-                                                void* forwardSink, void* defaultScript,
+                                                void* forwardSink, void* sinkContext,
                                                 void* param5) = 0;
         virtual Genresult __stdcall Destroy(void* instance) = 0;
         virtual Genresult __stdcall Play(void*, int*, void*, void*, void*, void*, void*, void*, void*,
@@ -724,30 +723,15 @@ namespace abi
         virtual Genresult __stdcall StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                              float blendDuration) = 0;
         virtual Genresult __stdcall StopAim(void* instance, void* node) = 0;
-        virtual Genresult __stdcall Slot13(void*) = 0;
-        virtual Genresult __stdcall Slot14(void*) = 0;
         virtual Genresult __stdcall SetLOD(void* instance, float dt, int* lodIDs) = 0;
         virtual Genresult __stdcall Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
                                          int* outLOD, unsigned int flags) = 0;
-        virtual Genresult __stdcall Slot17(void*, void*, void*, void*) = 0;
         virtual Genresult __stdcall GetFirstBone(void* instance, int* out) = 0;
         virtual Genresult __stdcall SetPosePos(void* instance, const Vector* pos) = 0;
         virtual Genresult __stdcall SetPoseOri(void* instance, const Matrix* ori) = 0;
-        virtual Genresult __stdcall Slot21(void*, void*) = 0;
-        virtual Genresult __stdcall Slot22(void*, void*) = 0;
-        virtual Genresult __stdcall Slot23(void*, void*) = 0;
         virtual Genresult __stdcall SetHeight(void* instance, float height) = 0;
-        virtual Genresult __stdcall Slot25(void*, void*, void*, void*) = 0;
         virtual Genresult __stdcall GetListCount(void* instance, int* out) = 0;
         virtual Genresult __stdcall CopyList(void* instance, int* out) = 0;
-        virtual Genresult __stdcall Slot28(void*, void*) = 0;
-        virtual Genresult __stdcall Slot29(void*, void*, void*, void*, void*, void*, void*, void*,
-                                           void*) = 0;
-        virtual Genresult __stdcall Slot30(void*, void*) = 0;
-        virtual Genresult __stdcall Slot31(void*, void*) = 0;
-        virtual Genresult __stdcall Slot32(void*, void*) = 0;
-        virtual Genresult __stdcall Slot33(void*, void*, void*) = 0;
-        virtual Genresult __stdcall Slot34(void*, void*, void*, void*) = 0;
         virtual Genresult __stdcall GetOffset(void* instance, float* out) = 0;
         virtual Genresult __stdcall WalkHardpoints(void* instance, void* userFn, void* userData) = 0;
         virtual Genresult __stdcall GetMeshStats(void* instance, unsigned int* out) = 0;

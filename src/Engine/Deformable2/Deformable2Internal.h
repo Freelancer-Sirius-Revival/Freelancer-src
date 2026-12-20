@@ -264,8 +264,6 @@ struct CDeformable : IDeformable, IEngineComponent
 
     Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                 void* param5) override;
-    Genresult DACOM_API CreateUnused(void* param1, void* param2, void* param3, void* param4,
-                                     void* param5, void* param6, void* param7) override;
     Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                       void* param5) override;
     Genresult DACOM_API Destroy(void* instance) override;
@@ -281,30 +279,15 @@ struct CDeformable : IDeformable, IEngineComponent
     Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                   float blendDuration) override;
     Genresult DACOM_API StopAim(void* instance, void* node) override;
-    Genresult DACOM_API Slot13(void* param1) override;
-    Genresult DACOM_API Slot14(void* param1) override;
     Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) override;
     Genresult DACOM_API Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
                               int* outLOD, unsigned int flags) override;
-    Genresult DACOM_API Slot17(void* param1, void* param2, void* param3, void* param4) override;
     Genresult DACOM_API GetFirstBone(void* instance, int* out) override;
     Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) override;
     Genresult DACOM_API SetPoseOri(void* instance, const Matrix* ori) override;
-    Genresult DACOM_API Slot21(void* param1, void* param2) override;
-    Genresult DACOM_API Slot22(void* param1, void* param2) override;
-    Genresult DACOM_API Slot23(void* param1, void* param2) override;
     Genresult DACOM_API SetHeight(void* instance, float height) override;
-    Genresult DACOM_API Slot25(void* param1, void* param2, void* param3, void* param4) override;
     Genresult DACOM_API GetListCount(void* instance, int* out) override;
     Genresult DACOM_API CopyList(void* instance, int* out) override;
-    Genresult DACOM_API Slot28(void* param1, void* param2) override;
-    Genresult DACOM_API Slot29(void* param1, void* param2, void* param3, void* param4, void* param5,
-                               void* param6, void* param7, void* param8, void* param9) override;
-    Genresult DACOM_API Slot30(void* param1, void* param2) override;
-    Genresult DACOM_API Slot31(void* param1, void* param2) override;
-    Genresult DACOM_API Slot32(void* param1, void* param2) override;
-    Genresult DACOM_API Slot33(void* param1, void* param2, void* param3) override;
-    Genresult DACOM_API Slot34(void* param1, void* param2, void* param3, void* param4) override;
     Genresult DACOM_API GetOffset(void* instance, float* out) override;
     Genresult DACOM_API WalkHardpoints(void* instance, void* userFn, void* userData) override;
     Genresult DACOM_API GetMeshStats(void* instance, unsigned int* out) override;
