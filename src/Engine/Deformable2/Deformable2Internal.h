@@ -122,6 +122,24 @@ struct MeshUV
     float V;
 };
 
+// One vertex of a mesh: a Points position and its Vertex_normals normal.
+struct DeformVertex
+{
+    Vector Position;
+    Vector Normal;
+};
+
+// One vertex of a part's vertex buffer, in the layout of the FVF
+// D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1.
+struct DeformBufferVertex
+{
+    Vector Position;
+    Vector Normal;
+    float U;
+    float V;
+};
+static_assert(sizeof(DeformBufferVertex) == 32, "the Direct3D vertex layout");
+
 struct CDeformMesh
 {
 private:
@@ -168,8 +186,8 @@ private:
     // Read only by GetVertexCapacity, which adds it to m_PointIndexCount. Nothing writes it, so
     // it stays 0.
     unsigned long m_ExtraVertexCount;
-    int m_VertexCount;            // Points bytes / 0xC
-    void* m_Vertices;             // count * 0x18
+    int m_VertexCount;            // the Points positions
+    DeformVertex* m_Vertices;
     SkinPair* m_SkinPairs;       // flattened id/weight
     SkinVertex* m_SkinTable;     // vertexCount * 8
     // Per bound bone: the vertices it moves.

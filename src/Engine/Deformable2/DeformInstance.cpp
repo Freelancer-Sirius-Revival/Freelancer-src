@@ -25,7 +25,7 @@
 // Helpers local to this file.
 namespace
 {
-    void AxisAngleToQuat(Quaternion* quat, const float* axis, float angle);
+    void AxisAngleToQuat(Quaternion* quat, const Vector& axis, float angle);
 
 } // namespace
 
@@ -529,25 +529,23 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
     pos.z = bonePos->z + vec.z;
 
     Quaternion quat;
-    float upAxis[3];
+    const Vector upAxis = {0.0f, 1.0f, 0.0f};
     const float twist = FloatFromOpaqueDword(heading);
     if (twist < 0.0f)
     {
-        float zAxis[3];
-        WriteVec3(zAxis, bone->LocalTransform.rotation.e[0][2],
-                  bone->LocalTransform.rotation.e[1][2], bone->LocalTransform.rotation.e[2][2]);
-        const float angle = (float)(
-            std::atan2((double)zAxis[0], (double)zAxis[2]));
-        WriteVec3(upAxis, 0.0f, 1.0f, 0.0f);
+        // The bone's Z axis, turned about Y.
+        const float angle = (float)(std::atan2((double)bone->LocalTransform.rotation.e[0][2],
+                                               (double)bone->LocalTransform.rotation.e[2][2]));
         AxisAngleToQuat(&quat, upAxis, angle);
     }
     else
     {
         const double half = (double)twist * 0.5;
-        WriteVec3(upAxis, 0.0f, 1.0f, 0.0f);
         quat.w = (float)(std::cos(half));
         const float scale = (float)(std::sin(half) / std::sqrt(1.0));
-        ScaleVec3(&quat.x, upAxis, scale);
+        quat.x = upAxis.x * scale;
+        quat.y = upAxis.y * scale;
+        quat.z = upAxis.z * scale;
     }
 
     Transform xform;
@@ -577,17 +575,17 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* bl
 namespace
 {
     // Retail: 0x065f45d0
-    void AxisAngleToQuat(Quaternion* quat, const float* axis, float angle)
+    void AxisAngleToQuat(Quaternion* quat, const Vector& axis, float angle)
     {
         const double half = (double)angle * 0.5;
-        const double length = std::sqrt((double)axis[0] * axis[0] +
-                                        (double)axis[1] * axis[1] +
-                                        (double)axis[2] * axis[2]);
+        const double length = std::sqrt((double)axis.x * axis.x +
+                                        (double)axis.y * axis.y +
+                                        (double)axis.z * axis.z);
         const float scale = (float)(std::sin(half) / length);
         quat->w = (float)(std::cos(half));
-        quat->x = scale * axis[0];
-        quat->y = scale * axis[1];
-        quat->z = scale * axis[2];
+        quat->x = scale * axis.x;
+        quat->y = scale * axis.y;
+        quat->z = scale * axis.z;
     }
 } // namespace
 
@@ -649,15 +647,14 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, voi
     const unsigned char* rootB = nullptr;
     float rootAlpha = 0.0f;
     rootArchetype->Sample(time, &rootA, &rootB, &rootAlpha);
-    const float* const posA = (const float*)rootA;
-    const float* const posB = (const float*)rootB;
+    const Vector& posA = *reinterpret_cast<const Vector*>(rootA);
+    const Vector& posB = *reinterpret_cast<const Vector*>(rootB);
 
-    float diff[3];
-    SubVec3(diff, posB, posA);
-    float tail[3];
-    ScaleVec3(tail, diff, rootAlpha);
-    float accum[3];
-    WriteVec3(accum, tail[0] + posA[0], tail[1] + posA[1], tail[2] + posA[2]);
+    // posA + (posB - posA) * rootAlpha, each step rounded to float. The joint loop below
+    // continues the sum in accum and leaves the last one in tail.
+    const Vector diff = {posB.x - posA.x, posB.y - posA.y, posB.z - posA.z};
+    Vector tail = {diff.x * rootAlpha, diff.y * rootAlpha, diff.z * rootAlpha};
+    Vector accum = {tail.x + posA.x, tail.y + posA.y, tail.z + posA.z};
 
     Quaternion rootQuat;
     AcquireMathEngine()->QuatSlerp(rootQuat, reinterpret_cast<const PosQuatSample*>(rootA)->Quat,
@@ -684,30 +681,24 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, voi
         AcquireMathEngine()->TransformMatrix(xfB, running,
                                              relative->ParentPos);
         const float sumZ =
-            (float)((double)xfB.z + (double)accum[2]);
+            (float)((double)xfB.z + (double)accum.z);
         const float x = (float)(
-            (double)xfB.x + (double)accum[0] - (double)xfA.x);
+            (double)xfB.x + (double)accum.x - (double)xfA.x);
         const float y = (float)(
-            (double)xfB.y + (double)accum[1] - (double)xfA.y);
+            (double)xfB.y + (double)accum.y - (double)xfA.y);
         const float z = (float)((double)sumZ - (double)xfA.z);
-        accum[0] = x;
-        accum[1] = y;
-        accum[2] = z;
-        tail[0] = x;
-        tail[1] = y;
-        tail[2] = z;
+        accum = {x, y, z};
+        tail = accum;
         running = rot;
         index -= 1;
     }
 
-    const float* const bonePos = &RootBone().LocalTransform.translation.x;
-    const float diffZ = (float)((double)startPos[2] - bonePos[2]);
+    const Vector& bonePos = RootBone().LocalTransform.translation;
+    const float diffZ = (float)((double)startPos[2] - bonePos.z);
     Vector delta;
-    delta.x = (float)((double)startPos[0] - bonePos[0] -
-                                  (double)tail[0]);
-    delta.y = (float)((double)startPos[1] - bonePos[1] -
-                                  (double)tail[1]);
-    delta.z = (float)((double)diffZ - (double)tail[2]);
+    delta.x = (float)((double)startPos[0] - bonePos.x - (double)tail.x);
+    delta.y = (float)((double)startPos[1] - bonePos.y - (double)tail.y);
+    delta.z = (float)((double)diffZ - (double)tail.z);
     g_Animation->AddOverlayPos(play, &delta);
     return playHandle;
 }
@@ -851,7 +842,9 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     Quaternion quat;
     quat.w = (float)(std::cos(half));
     const float side = sinScaled * 0.0f;
-    WriteVec3(&quat.x, side, sinScaled, side);
+    quat.x = side;
+    quat.y = sinScaled;
+    quat.z = side;
     Matrix mat;
     CI3DMathEngine* math = AcquireMathEngine();
     math->QuaternionToMatrix(mat,

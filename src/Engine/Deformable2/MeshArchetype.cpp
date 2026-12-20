@@ -241,24 +241,18 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
 
     {
         UtfNodeView pointNode(fs, "Points");
-        const unsigned long* pointView = pointNode.Data<unsigned long>();
+        const Vector* points = pointNode.Data<Vector>();
         UtfNodeView normalNode(fs, "Vertex_normals");
-        const unsigned long* normalView = normalNode.Data<unsigned long>();
+        const Vector* normals = normalNode.Data<Vector>();
 
-        const unsigned int vertexCount = (unsigned int)(pointNode.Size() / 12);
+        const unsigned int vertexCount = (unsigned int)(pointNode.Size() / sizeof(Vector));
         this->m_VertexCount = (int)vertexCount;
-        unsigned long* vertices =
-            (unsigned long*)new unsigned char[(size_t)vertexCount * 0x18];
-        this->m_Vertices = vertices;
-        for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
+        m_Vertices = new DeformVertex[vertexCount];
+        for (unsigned int index = 0; index < vertexCount; ++index)
         {
-            unsigned long* out = vertices + index * 6;
-            out[0] = pointView[index * 3 + 0];
-            out[1] = pointView[index * 3 + 1];
-            out[2] = pointView[index * 3 + 2];
-            out[3] = normalView[index * 3 + 0];
-            out[4] = normalView[index * 3 + 1];
-            out[5] = normalView[index * 3 + 2];
+            // File data, copied bit for bit.
+            BitCopy(m_Vertices[index].Position, points[index]);
+            BitCopy(m_Vertices[index].Normal, normals[index]);
         }
     }
 
@@ -459,7 +453,7 @@ CMeshArchetype::~CMeshArchetype()
     }
 
     delete[] m_PointIndices;
-    delete[] (unsigned char*)m_Vertices;
+    delete[] m_Vertices;
     delete[] m_SkinPairs;
     delete[] m_SkinTable;
     delete[] m_UVIndices;
@@ -484,7 +478,9 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
     if (m_SphereReady == 0)
     {
         const unsigned int count = (unsigned int)m_VertexCount;
-        const float* const points = (const float*)m_Vertices;
+        // The first two passes read the records as flat floats with a stride of three (see
+        // below).
+        const float* const points = reinterpret_cast<const float*>(m_Vertices);
         m_SphereCenter.z = 0.0f;
         m_SphereCenter.y = 0.0f;
         m_SphereCenter.x = 0.0f;
@@ -519,13 +515,11 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
             const float dx = points[maxX * 3] - points[minX * 3];
             const float dy = points[maxY * 3 + 1] - points[minY * 3 + 1];
             const float dz = points[maxZ * 3 + 2] - points[minZ * 3 + 2];
-            float sum[3];
-            sum[0] = points[minX * 3] + points[maxX * 3];
-            sum[1] = points[maxY * 3 + 1] + points[minY * 3 + 1];
-            sum[2] = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
-            float center[3];
-            ScaleVec3(center, sum, 0.5f);
-            m_SphereCenter = {center[0], center[1], center[2]};
+            Vector sum;
+            sum.x = points[minX * 3] + points[maxX * 3];
+            sum.y = points[maxY * 3 + 1] + points[minY * 3 + 1];
+            sum.z = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
+            m_SphereCenter = {sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f};
             float extent = (dx > dy) ? dx : dy;
             if (!(extent > dz))
                 extent = dz;
@@ -537,10 +531,10 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
             while (index < count)
             {
                 const float* const p = points + index * 3;
-                float d[3];
-                SubVec3(d, p, &m_SphereCenter.x);
-                const double distSq = ((double)d[1] * d[1] + (double)d[2] * d[2]) +
-                                      (double)d[0] * d[0];
+                const Vector d = {p[0] - m_SphereCenter.x, p[1] - m_SphereCenter.y,
+                                  p[2] - m_SphereCenter.z};
+                const double distSq = ((double)d.y * d.y + (double)d.z * d.z) +
+                                      (double)d.x * d.x;
                 if (distSq > (double)radiusSq)
                 {
                     const double dist = std::sqrt(distSq);
@@ -550,18 +544,16 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
                     m_SphereRadius = (float)newRadius;
                     radiusSq = (float)(newRadius * newRadius);
                     const float shift = (float)((double)distF - newRadius);
-                    float toward[3];
-                    ScaleVec3(toward, p, shift);
-                    float kept[3];
-                    ScaleVec3(kept, &m_SphereCenter.x, m_SphereRadius);
-                    float blend[3];
-                    WriteVec3(blend, toward[0] + kept[0], toward[1] + kept[1], toward[2] + kept[2]);
+                    const Vector toward = {p[0] * shift, p[1] * shift, p[2] * shift};
+                    const Vector kept = {m_SphereCenter.x * m_SphereRadius,
+                                         m_SphereCenter.y * m_SphereRadius,
+                                         m_SphereCenter.z * m_SphereRadius};
+                    const Vector blend = {toward.x + kept.x, toward.y + kept.y,
+                                          toward.z + kept.z};
                     const double inv = 1.0 / (double)distF;
-                    float newCenter[3];
-                    WriteVec3(newCenter, (float)((double)blend[0] * inv),
-                              (float)((double)blend[1] * inv),
-                              (float)((double)blend[2] * inv));
-                    m_SphereCenter = {newCenter[0], newCenter[1], newCenter[2]};
+                    m_SphereCenter = {(float)((double)blend.x * inv),
+                                      (float)((double)blend.y * inv),
+                                      (float)((double)blend.z * inv)};
                 }
                 index += 1;
             }
@@ -574,10 +566,10 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
             double farthestSq = 0.0;
             for (unsigned int record = 0; record < count; ++record)
             {
-                const float* const position = points + record * 6;
-                const double ex = (double)position[0] - m_SphereCenter.x;
-                const double ey = (double)position[1] - m_SphereCenter.y;
-                const double ez = (double)position[2] - m_SphereCenter.z;
+                const Vector& position = m_Vertices[record].Position;
+                const double ex = (double)position.x - m_SphereCenter.x;
+                const double ey = (double)position.y - m_SphereCenter.y;
+                const double ez = (double)position.z - m_SphereCenter.z;
                 const double distSq = (ex * ex + ey * ey) + ez * ez;
                 if (distSq > farthestSq)
                     farthestSq = distSq;
@@ -607,21 +599,21 @@ void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
     out->Flags = RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED;
     out->SrcCount = m_PointIndexCount;
     out->Position.Base = (const unsigned char*)m_Vertices;
-    out->Position.ByteSize = 0xC;
-    out->Position.Stride = 0x18;
+    out->Position.ByteSize = sizeof(Vector);
+    out->Position.Stride = sizeof(DeformVertex);
     out->Position.IndexArray = m_PointIndices;
     out->Position.Count = m_VertexCount;
-    out->Normal.Base = (unsigned char*)m_Vertices + 0xC;
-    out->Normal.ByteSize = 0xC;
-    out->Normal.Stride = 0x18;
+    out->Normal.Base = (const unsigned char*)m_Vertices + offsetof(DeformVertex, Normal);
+    out->Normal.ByteSize = sizeof(Vector);
+    out->Normal.Stride = sizeof(DeformVertex);
     out->Normal.IndexArray = m_PointIndices;
     out->Normal.Count = m_VertexCount;
     if (m_UVData == nullptr)
         return;
 
     out->Tex[0].Base = (const unsigned char*)m_UVData;
-    out->Tex[0].ByteSize = 8;
-    out->Tex[0].Stride = 8;
+    out->Tex[0].ByteSize = sizeof(MeshUV);
+    out->Tex[0].Stride = sizeof(MeshUV);
     out->Tex[0].IndexArray = m_UVIndices;
     out->Tex[0].Count = m_UVCount;
 }
@@ -654,67 +646,73 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Out[i] = weight * matrix[i] (12 floats).
+    // out = weight * bone.
     // Retail: 0x065f6ad0
-    void ScaleBoneMatrix(Transform* out, const Transform* bone, float weight)
+    void ScaleTransform(Transform* out, const Transform& bone, float weight)
     {
-        float* const outFloats = &out->rotation.e[0][0];
-        const float* const boneFloats = &bone->rotation.e[0][0];
-        int index = 0;
-        while (index < 12)
+        for (int row = 0; row < 3; ++row)
         {
-            outFloats[index] = weight * boneFloats[index];
-            index += 1;
+            for (int col = 0; col < 3; ++col)
+                out->rotation.e[row][col] = weight * bone.rotation.e[row][col];
         }
+        out->translation.x = weight * bone.translation.x;
+        out->translation.y = weight * bone.translation.y;
+        out->translation.z = weight * bone.translation.z;
     }
 
-    // Out[i] += weight * matrix[i], one float rounding per element.
+    // out += weight * bone, every element rounded to float once.
     // Retail: 0x065f6b00
-    void AccumulateBoneMatrix(Transform* out, const Transform* bone, float weight)
+    void AccumulateTransform(Transform* out, const Transform& bone, float weight)
     {
-        float* const outFloats = &out->rotation.e[0][0];
-        const float* const boneFloats = &bone->rotation.e[0][0];
-        int index = 0;
-        while (index < 12)
+        for (int row = 0; row < 3; ++row)
         {
-            outFloats[index] = (float)((double)weight * boneFloats[index] +
-                                            (double)outFloats[index]);
-            index += 1;
+            for (int col = 0; col < 3; ++col)
+                out->rotation.e[row][col] = (float)((double)weight * bone.rotation.e[row][col] +
+                                                    (double)out->rotation.e[row][col]);
         }
+        out->translation.x =
+            (float)((double)weight * bone.translation.x + (double)out->translation.x);
+        out->translation.y =
+            (float)((double)weight * bone.translation.y + (double)out->translation.y);
+        out->translation.z =
+            (float)((double)weight * bone.translation.z + (double)out->translation.z);
     }
 
-    // Out = M3x4 * point (translation m[9..11]).
+    // xform applied to point, translation included.
     // Retail: 0x065f6b30
-    void TransformPoint(float* out, const Transform* xform, const float* point)
+    Vector TransformPoint(const Transform& xform, const Vector& point)
     {
-        // point is re-read per row (matters only if out aliases it).
-        out[0] = (float)((((double)xform->rotation.e[0][2] * point[2] +
-                                      (double)xform->rotation.e[0][1] * point[1]) +
-                                     (double)xform->rotation.e[0][0] * point[0]) +
-                                    xform->translation.x);
-        out[1] = (float)((((double)xform->rotation.e[1][2] * point[2] +
-                                      (double)xform->rotation.e[1][0] * point[0]) +
-                                     (double)xform->rotation.e[1][1] * point[1]) +
-                                    xform->translation.y);
-        out[2] = (float)((((double)xform->rotation.e[2][2] * point[2] +
-                                      (double)xform->rotation.e[2][0] * point[0]) +
-                                     (double)xform->rotation.e[2][1] * point[1]) +
-                                    xform->translation.z);
+        Vector out;
+        out.x = (float)((((double)xform.rotation.e[0][2] * point.z +
+                          (double)xform.rotation.e[0][1] * point.y) +
+                         (double)xform.rotation.e[0][0] * point.x) +
+                        xform.translation.x);
+        out.y = (float)((((double)xform.rotation.e[1][2] * point.z +
+                          (double)xform.rotation.e[1][0] * point.x) +
+                         (double)xform.rotation.e[1][1] * point.y) +
+                        xform.translation.y);
+        out.z = (float)((((double)xform.rotation.e[2][2] * point.z +
+                          (double)xform.rotation.e[2][0] * point.x) +
+                         (double)xform.rotation.e[2][1] * point.y) +
+                        xform.translation.z);
+        return out;
     }
 
-    // out = M3x3 * direction; TransformPoint without the translation, same summation order.
+    // TransformPoint without the translation, same summation order.
     // Retail: 0x065f6b90
-    void TransformDirection(float* out, const Transform* xform, const float* direction)
+    Vector TransformDirection(const Transform& xform, const Vector& direction)
     {
-        out[0] = (float)(((double)xform->rotation.e[0][2] * direction[2] +
-                                     (double)xform->rotation.e[0][1] * direction[1]) +
-                                    (double)xform->rotation.e[0][0] * direction[0]);
-        out[1] = (float)(((double)xform->rotation.e[1][2] * direction[2] +
-                                     (double)xform->rotation.e[1][0] * direction[0]) +
-                                    (double)xform->rotation.e[1][1] * direction[1]);
-        out[2] = (float)(((double)xform->rotation.e[2][2] * direction[2] +
-                                     (double)xform->rotation.e[2][0] * direction[0]) +
-                                    (double)xform->rotation.e[2][1] * direction[1]);
+        Vector out;
+        out.x = (float)(((double)xform.rotation.e[0][2] * direction.z +
+                         (double)xform.rotation.e[0][1] * direction.y) +
+                        (double)xform.rotation.e[0][0] * direction.x);
+        out.y = (float)(((double)xform.rotation.e[1][2] * direction.z +
+                         (double)xform.rotation.e[1][0] * direction.x) +
+                        (double)xform.rotation.e[1][1] * direction.y);
+        out.z = (float)(((double)xform.rotation.e[2][2] * direction.z +
+                         (double)xform.rotation.e[2][0] * direction.x) +
+                        (double)xform.rotation.e[2][1] * direction.y);
+        return out;
     }
 
     // Reuse a valid VB or recreate it at the descriptor capacity.
@@ -777,9 +775,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         boneIndex += 1;
     }
 
-    // m_VertexFormat is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1: 32 bytes per vertex.
-    const int stride = (int)FvfStride(m_VertexFormat);
-    unsigned char* locked = nullptr;
+    // m_VertexFormat is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1, the DeformBufferVertex layout.
+    DeformBufferVertex* locked = nullptr;
     const int capacity = GetVertexCapacity();
     IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
     if (EnsurePartVertexBuffer(vb, vertexBuffer, m_VertexFormat, capacity) == 0)
@@ -807,7 +804,6 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
     }
 
     unsigned char* const dirty = m_VertexDirtyFlags;
-    const unsigned char* const positions = (const unsigned char*)m_Vertices;
     unsigned int vertex = 0;
     while (vertex < (unsigned int)m_VertexCount)
     {
@@ -817,45 +813,44 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
             m_SkinnedVertexCount += 1;
             const SkinVertex* const skinVertex = &m_SkinTable[vertex];
             const SkinPair* const pairs = skinVertex->Pairs;
-            const float* const source =
-                (const float*)(positions + (size_t)vertex * 0x18);
-            const Transform* const first = &holder->GetBoneSlots()[pairs[0].BoneID].WorldMatrix;
-            float out[6];
+            const DeformVertex& source = m_Vertices[vertex];
+            const CBoneRuntime* const bones = holder->GetBoneSlots();
+            const Transform& first = bones[pairs[0].BoneID].WorldMatrix;
+            DeformVertex skinned;
             const int count = skinVertex->BoneCount;
             if (count == 1)
             {
-                TransformPoint(out, first, source);
-                TransformDirection(out + 3, first, source + 3);
+                skinned.Position = TransformPoint(first, source.Position);
+                skinned.Normal = TransformDirection(first, source.Normal);
             }
             else
             {
                 Transform blend;
-                ScaleBoneMatrix(&blend, first, pairs[0].Weight);
+                ScaleTransform(&blend, first, pairs[0].Weight);
                 if (count == 4)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[3].BoneID].WorldMatrix,
-                                         pairs[3].Weight);
+                    AccumulateTransform(&blend, bones[pairs[3].BoneID].WorldMatrix, pairs[3].Weight);
                 if (count == 4 || count == 3)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[2].BoneID].WorldMatrix,
-                                         pairs[2].Weight);
+                    AccumulateTransform(&blend, bones[pairs[2].BoneID].WorldMatrix, pairs[2].Weight);
                 if (count == 4 || count == 3 || count == 2)
-                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[1].BoneID].WorldMatrix,
-                                         pairs[1].Weight);
-                TransformPoint(out, &blend, source);
-                TransformDirection(out + 3, &blend, source + 3);
+                    AccumulateTransform(&blend, bones[pairs[1].BoneID].WorldMatrix, pairs[1].Weight);
+                skinned.Position = TransformPoint(blend, source.Position);
+                Vector& normal = skinned.Normal;
+                normal = TransformDirection(blend, source.Normal);
                 const float lenSq = (float)(
-                    ((double)out[4] * out[4] + (double)out[5] * out[5]) +
-                    (double)out[3] * out[3]);
+                    ((double)normal.y * normal.y + (double)normal.z * normal.z) +
+                    (double)normal.x * normal.x);
                 const int bits = (int)(INV_SQRT_MAGIC - (unsigned int)(BitCast<int>(lenSq) >> 1));
                 const float estimate = BitCast<float>(bits);
                 const double y0 = (double)estimate;
                 const double invLen =
                     (1.5 - y0 * y0 * (double)lenSq * 0.5) * y0;
-                out[3] = (float)((double)out[3] * invLen);
-                out[4] = (float)((double)out[4] * invLen);
-                out[5] = (float)((double)out[5] * invLen);
+                normal.x = (float)((double)normal.x * invLen);
+                normal.y = (float)((double)normal.y * invLen);
+                normal.z = (float)((double)normal.z * invLen);
             }
+            // The position and normal of every buffer vertex made from this vertex.
             for (const unsigned int slot : m_Remap[vertex])
-                std::memcpy(locked + (size_t)slot * (size_t)stride, out, 6 * sizeof(float));
+                std::memcpy(&locked[slot], &skinned, sizeof(skinned));
         }
         vertex += 1;
     }

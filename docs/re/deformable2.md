@@ -45,7 +45,7 @@ When a Thorn scene asks a character to aim at a target, `StartIk` passes the tra
 
 ## Memory
 
-Arrays of objects are typed: `new T[n]` with constructors (character parts, part meshes, bone slots, IK joint arrays) or `std::vector` (face groups, per-bone vertex lists, the vertex remap). The original's count headers in front of arrays and its hand-written vector copies are gone. Meshes, LOD holders and materials are still released last to first, as in the original, because their releases free engine handles and mesh cache entries. The mesh's position-and-normal records are still a byte block of 0x18-byte records.
+Arrays of objects are typed: `new T[n]` with constructors (character parts, part meshes, bone slots, IK joint arrays) or `std::vector` (face groups, per-bone vertex lists, the vertex remap). The original's count headers in front of arrays and its hand-written vector copies are gone. Meshes, LOD holders and materials are still released last to first, as in the original, because their releases free engine handles and mesh cache entries. The mesh's vertices are `DeformVertex` records (position, normal); `GetBoundSphere` still reads them as flat floats with a three-float stride (EN-012).
 
 The component factory has no destructor: `CDacomComponentFactory::Release` frees it with `operator delete` when the count reaches zero.
 

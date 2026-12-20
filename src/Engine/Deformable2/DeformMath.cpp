@@ -22,30 +22,6 @@ CI3DMathEngine* AcquireMathEngine()
     return s_MathEngine;
 }
 
-// Retail: 0x065f4580
-void WriteVec3(float* dest, float x, float y, float z)
-{
-    dest[0] = x;
-    dest[1] = y;
-    dest[2] = z;
-}
-
-// Retail: 0x065f45a0
-void ScaleVec3(float* out, const float* in, float scale)
-{
-    out[0] = in[0] * scale;
-    out[1] = in[1] * scale;
-    out[2] = in[2] * scale;
-}
-
-// Retail: 0x065f4c50
-void SubVec3(float* out, const float* a, const float* b)
-{
-    out[0] = a[0] - b[0];
-    out[1] = a[1] - b[1];
-    out[2] = a[2] - b[2];
-}
-
 // The Euler rebuild AllocAimEvent and the IK code share.
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
 {
