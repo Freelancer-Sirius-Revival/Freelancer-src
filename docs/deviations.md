@@ -459,6 +459,7 @@ Guards of this kind, one row per fix:
 | Server.dll, `Server_RdlAppend` | Out of memory, a chat text node is written through a null pointer. | The node is left out. |
 | EngBase.dll, `MixerWalkPlayback` | A mixer list of more than 256 nodes is written past the 256-entry evaluation stack. | The stack holds every node of the list. |
 | EngBase.dll, `CChannelArchetypeObject::DecompressFrames` | A channel whose packed frame flags are inconsistent keeps its frames in the shared unpack buffer; releasing the channel frees that buffer, which is later reused and freed again. | The channel keeps a copy of its packed frames in a block of its own. |
+| EngBase.dll, `IChannel::CreateTyped` | After the report of an unknown channel type, the caller's channel owner is used and freed as a channel. | The call fails with -1 after the report. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

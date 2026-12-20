@@ -510,19 +510,9 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         return 0xFFFFFFFF;
     if (!IsTypedChannelType(type))
     {
+        // The call fails (docs/deviations.md, guards).
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
-        // After the fatal report the owner is used as a channel.
-        const unsigned long bound =
-            static_cast<CTypedChannel*>(owner)->BindMap(binding, mixerKey);
-        if ((bound & 0xFF) == 0)
-        {
-            CTypedChannel* const channel = static_cast<CTypedChannel*>(owner);
-            channel->ReleaseArchetype();
-            ::operator delete(owner);
-            return 0xFFFFFFFF;
-        }
-        animation->GetChannels()->insert(static_cast<CTypedChannel*>(owner));
-        return (unsigned long)((size_t)owner);
+        return 0xFFFFFFFF;
     }
     CTypedChannel* typed = NewTypedChannelWithOwner(type, static_cast<IChannelOwner*>(owner));
     return animation->BindAndInsertChannel(typed, binding, mixerKey, 1);
