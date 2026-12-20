@@ -8,6 +8,7 @@
 #include "ThornInternal.h"
 #include "ReadFile/ReadFile.h"
 #include "ThornScene.h"
+#include "Decomp/BitCast.h"
 
 #include <cstring>
 #include <new>

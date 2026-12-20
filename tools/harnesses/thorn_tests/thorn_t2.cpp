@@ -1,8 +1,9 @@
 // thorn_t2.exe: the Thorn helper comparison test (T2). It compiles the original forms of Thorn's
 // numeric helpers (inline x87 assembly, naked functions, staged stores; copied below in the
 // namespace old_forms, as they were in src before the plain C++ forms) next to the plain C++
-// forms of src/Engine/Thorn/ThornMath.h, runs both on the same inputs and compares the result
-// bits:
+// forms of src/Engine/Thorn/ThornMath.h and the call sites that replaced them (the sample
+// fraction, the QuatSlerp weight through a stand-in math engine), runs both on the same inputs
+// and compares the result bits:
 //   - edge inputs (0, -0, 1 and its neighbours, large, small, subnormal, infinity, NaN), each in
 //     every input position, the rest random;
 //   - seeded random inputs (typical ranges, any bit pattern, any exponent);
@@ -14,15 +15,18 @@
 // A difference is counted as "nan" when both results are NaN (another payload or sign), as
 // "tiny" when an input is subnormal or below 2^-60 in magnitude or a result is subnormal, as
 // "range" when the original kept an 80-bit result beyond the float range that the new form
-// rounds to infinity, and as "other" otherwise. The program exits with 1 when a pc24 check has an "other" difference.
+// rounds to infinity, and as "other" otherwise. The program exits with 1 when a pc24 check has
+// an "other" difference.
 //
 // Usage: thorn_t2.exe [--cases <n>] [--only <check name start>] [--stock <file>]
 //                     [--exhaustive] [--out <log>]
 // --exhaustive also compares the quaternion log and exp over every float input that decides
 // their sine (several minutes on all cores).
 
+#define NOMINMAX
 #include "Math/Math3D.h"
 #include "ThornMath.h"
+#include "X86Math/X86Math.h"
 
 #include <float.h>
 #include <limits.h>
@@ -1127,6 +1131,22 @@ namespace old_forms
             for (int column = 0; column < 3; ++column)
                 std::memcpy(&mat9->e[row][column], &scratch[16 + row * 3 + column], 4);
         }
+    }
+
+    // ---- X86Math.h: the slerp call with the weight passed as its raw 32 bits ----
+
+    inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst,
+                                               const Quaternion& a, const Quaternion& b,
+                                               const float* t)
+    {
+        typedef Genresult(DACOM_API * QuatSlerpSlot)(CI3DMathEngine*, Quaternion&,
+                                                     const Quaternion&, const Quaternion&,
+                                                     unsigned long);
+        unsigned long bits;
+        std::memcpy(&bits, t, sizeof(bits));
+        QuatSlerpSlot const slot =
+            (*reinterpret_cast<QuatSlerpSlot const* const*>(math))[0x58 / sizeof(void*)];
+        return slot(math, dst, a, b, bits);
     }
 
 #pragma float_control(except, on, push)
@@ -2253,6 +2273,68 @@ namespace
     }
 
     // ------------------------------------------------------------------------------------
+    // Part 7: the slerp weight as the math engine receives it
+    // ------------------------------------------------------------------------------------
+
+    // A stand-in math engine: an object whose table has only the QuatSlerp slot (+0x58), which
+    // records the 32 bits of the weight it receives.
+    unsigned long g_ReceivedWeight = 0;
+
+    Genresult DACOM_API RecordQuatSlerp(void*, Quaternion& dst, const Quaternion&,
+                                        const Quaternion&, unsigned long weightBits)
+    {
+        g_ReceivedWeight = weightBits;
+        dst = Quaternion{0.0f, 0.0f, 0.0f, 0.0f};
+        return GR_OK;
+    }
+
+    struct FakeMathEngine
+    {
+        void* const* Table;
+    };
+
+    void* g_FakeTable[26] = {};
+    FakeMathEngine g_FakeEngine = {g_FakeTable};
+
+    CI3DMathEngine* FakeEngine()
+    {
+        g_FakeTable[0x58 / sizeof(void*)] = (void*)&RecordQuatSlerp;
+        return reinterpret_cast<CI3DMathEngine*>(&g_FakeEngine);
+    }
+
+    // The new call as CoreQuatSlerpWithMath and SlerpQuat4 make it.
+    __declspec(noinline) void NewSlerpCall(CI3DMathEngine* math, Quaternion& dst,
+                                           const Quaternion& a, const Quaternion& b,
+                                           const float* t)
+    {
+        Quaternion result;
+        math->QuatSlerp(result, a, b, *t);
+        dst = result;
+    }
+
+    void AddSlerpWeightChecks()
+    {
+        Check weight;
+        weight.Name = "slerp-weight";
+        weight.Inputs = 1;
+        weight.Outputs = 1;
+        weight.IntOutputs = 1u;
+        weight.Old = [](const float* in, float* out) {
+            Quaternion a = {1.0f, 0.0f, 0.0f, 0.0f};
+            Quaternion dst;
+            old_forms::I3DMathEngineQuatSlerpRaw(FakeEngine(), dst, a, a, &in[0]);
+            out[0] = IntSlot((int)g_ReceivedWeight);
+        };
+        weight.New = [](const float* in, float* out) {
+            Quaternion a = {1.0f, 0.0f, 0.0f, 0.0f};
+            Quaternion dst;
+            NewSlerpCall(FakeEngine(), dst, a, a, &in[0]);
+            out[0] = IntSlot((int)g_ReceivedWeight);
+        };
+        g_Checks.push_back(weight);
+    }
+
+    // ------------------------------------------------------------------------------------
     // --exhaustive: the quaternion log for every float w in (-1, 1), the exp for every float
     // norm (the vector (x, 0, 0) for every x >= 0), at pc24 on all cores
     // ------------------------------------------------------------------------------------
@@ -2462,6 +2544,7 @@ int main(int argc, char** argv)
     AddQuaternionChecks();
     AddPlaybackChecks();
     AddPathFrameChecks();
+    AddSlerpWeightChecks();
 
     for (FpuMode mode : {PC24, PC53})
     {

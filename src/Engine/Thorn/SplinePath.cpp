@@ -43,13 +43,9 @@ namespace
 void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
     const Quaternion& a, const Quaternion& b, const float* t)
 {
-    Quaternion inputA;
-    Quaternion inputB;
+    // dst may be a or b.
     Quaternion result;
-    inputA = a;
-    inputB = b;
-    // QuatSlerp with the weight passed as a raw 32-bit word.
-    I3DMathEngineQuatSlerpRaw(math, result, inputA, inputB, t);
+    math->QuatSlerp(result, a, b, *t);
     dst = result;
 }
 

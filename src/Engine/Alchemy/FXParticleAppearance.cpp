@@ -496,14 +496,8 @@ namespace AlchemyImpl
                 }
                 if (r->Blend > 1.0f)
                     r->Blend = 1.0f;
-                // Capture the raw interpolation word before lazy creation.
-                float slerpWeight;
-                BitCopy(slerpWeight, r->Blend);
                 Quaternion slerped;
-                // QuatSlerp with the weight passed as a raw dword.
-                I3DMathEngineQuatSlerpRaw(ParticleMath(), slerped,
-                    r->BlendQuat,
-                    r->VelQuat, &slerpWeight);
+                ParticleMath()->QuatSlerp(slerped, r->BlendQuat, r->VelQuat, r->Blend);
                 r->BlendQuat = slerped;
                 ParticleMath()->QuaternionToMatrix(rotation,
                     r->BlendQuat);

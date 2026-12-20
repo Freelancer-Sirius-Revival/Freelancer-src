@@ -352,14 +352,9 @@ void Quat4ToMat9(Matrix* out9, const Quaternion* src4)
 void SlerpQuat4(Quaternion* out4, const Quaternion& from4, const Quaternion& to4, const float* u)
 {
     CI3DMathEngine* math = AcquireThornMathEngine();
-    Quaternion fromQuat;
-    Quaternion toQuat;
+    // out4 may be from4 or to4.
     Quaternion resultQuat;
-    // Inputs are read after the math engine is acquired; U stays a pointer.
-    fromQuat = from4;
-    toQuat = to4;
-    // QuatSlerp with the weight passed as raw bits.
-    I3DMathEngineQuatSlerpRaw(math, resultQuat, fromQuat, toQuat, u);
+    math->QuatSlerp(resultQuat, from4, to4, *u);
     *out4 = resultQuat;
 }
 

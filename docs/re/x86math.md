@@ -25,7 +25,7 @@ The name is compared bytewise with `"3DMathEngine"` (13 bytes). `QueryInterface`
 - `Transform`: 48 bytes, a `Matrix` and the translation at `+0x24`.
 - `Quaternion`: 16 bytes `{W,X,Y,Z}` (scalar first).
 
-`CI3DMathEngine` preserves the 26 slots in the original vtable. Liberty's `3dMath.h` lists them in a different order. `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot. The decomp's callers in alchemy.dll and thorn.dll push the weight as a raw dword, as the original's callers do, through the helper `I3DMathEngineQuatSlerpRaw` in `X86Math.h`, which is not part of the interface.
+`CI3DMathEngine` preserves the 26 slots in the original vtable. Liberty's `3dMath.h` lists them in a different order. `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot.
 
 ## Numeric behaviour that must not be simplified
 

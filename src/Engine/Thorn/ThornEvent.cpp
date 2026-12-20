@@ -9,6 +9,7 @@
 
 #include "ThornScene.h"
 #include "ThornSceneInternal.h"
+#include "Decomp/BitCast.h"
 
 #include <string>
 

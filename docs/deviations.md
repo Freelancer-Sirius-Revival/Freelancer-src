@@ -629,15 +629,15 @@ For angles with magnitude below 2^63, the cosines match. The sine differs by one
 
 Code: `src/Engine/Alchemy/AlDrawContext.cpp` (`ComputeSinCosFpu`).
 
-### Thorn camera property animation: fields interpolated with the progress rounded to float
+### Thorn property animations: progress rounded to float
 
-At the client's usual 24-bit precision, camera animation matches the original.
+At the client's usual 24-bit precision, property animations match the original.
 
-The original CAMERA PROP ANIM event keeps progress in an 80-bit x87 register. For each selected camera field it evaluates `(target - captured) * progress + captured` and stores the result as a float. Field of view and near and far clip distances affect the Thorn camera and linked cameras. The event also stores the aspect ratio.
+The original camera, spatial, audio and floor height property animation events keep the progress (the curve value at the elapsed time) in an 80-bit x87 register. The camera event evaluates `(target - captured) * progress + captured` for each selected field and stores the result as a float. Field of view and near and far clip distances affect the Thorn camera and linked cameras. The event also stores the aspect ratio. The spatial and floor height events compute their step share from the progress, and the audio event interpolates attenuation and pan.
 
-The decomp rounds progress to a float before interpolation. At 53- or 64-bit precision, the difference for values below 2048 can reach 1.2e-4, or 2.4e-4 with directed rounding. When cancellation puts the result near zero, the relative difference can reach 6.6e-3.
+The decomp rounds the progress to a float, as the light, fog and reverb events of the original do. At 53- or 64-bit precision, the difference for camera values below 2048 can reach 1.2e-4, or 2.4e-4 with directed rounding. When cancellation puts the result near zero, the relative difference can reach 6.6e-3.
 
-Code: `src/Engine/Thorn/ThornEventPlayback.cpp` (`InterpolateCameraProps`, called from `CThornCameraPropEvent::StillRunning`).
+Code: `src/Engine/Thorn/ThornEventPlayback.cpp` (`CThornPropertyAnimEvent::EvaluateProgress`, `InterpolateCameraProps`).
 
 ### RendComp: planet sphere vertices interpolated in double
 
@@ -650,13 +650,17 @@ Code: `src/Engine/RendComp/SphereMeshPlugin.cpp` (`SphereGeometry::Tessellate`, 
 Results and exception flags are the same as in the original except in the following cases of unusual inputs, precision settings or exception handling. The compiler generates the x87 instructions from C++ expressions (`/arch:IA32`) in the original order of operations, but the instructions can differ.
 
 - A signalling NaN meets another NaN in one operation (Thorn vector, quaternion and interpolation helpers, the curve tangents): the resulting NaN can have another payload or sign. Arithmetic, Lua numbers and `atof` produce only quiet NaNs.
-- Under a 24-bit precision control, a count of 2^31 or more: Shading `PlaybackDuration` (the frame count), Thorn `SampleParameter` with a step other than 0.0625 (every caller passes 0.0625), `GetLightDoubleProbe` (the index). The counts are sizes of containers in a 32-bit process.
+- Under a 24-bit precision control, a count of 2^31 or more: Shading `PlaybackDuration` (the frame count), `GetLightDoubleProbe` (the index). The counts are sizes of containers in a 32-bit process.
+- A Thorn curve value beyond the float range or below the normal float range: the original returns it in an x87 register with its full exponent, the decomp as a float (infinity, zero or a subnormal).
+- A Thorn quaternion exp of a vector whose length is beyond the float range (a spline orientation's squad control): the vector part is another value, but the result is NaN in both.
+- A Thorn axis rotation by a subnormal angle: a zero element of the rotation can have the other sign.
+- Under a 53- or 64-bit precision control, the Thorn quaternion log and exp (spline orientations) round the sine to double before use, so the results can differ in the last bits. The game runs Thorn under the 24-bit precision control.
 - Under a 64-bit precision control: Shading `TexturePlayback::Advance` compares and stores the elapsed time rounded to double. The game sets that precision only inside the physics step, which runs no Shading code.
 - `simulate_variable_time_step` sets the 64-bit precision with `__control87_2`, which leaves a caller's control word with the reserved precision encoding 01 unchanged. Nothing in the game or the CRT sets that encoding.
 - Lua `math_sqrt` differs by one unit in the last place under a directed rounding mode. The game leaves round-to-nearest set while scripts run.
 - With x87 exceptions unmasked (the client's `+X` switch, FLServer's exception option) the same inputs trap, but the trap can come at another instruction, and with another exception code when several operands fault (for example in the position update of a sound source). The UPDATEOBJECT quantizer (`RPCUpdateQuantize`) can store the packet's write pointer before or after the trap. Lua's number parser (`LuaParseSignedNumberObject`) has no `FWAIT` after its store, so a pending trap is reported at the next x87 instruction. The process ends at the trap in both forms.
 
-Code: `src/Engine/Thorn/SplineMath.h`, `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp`, `ThornEvent.cpp`, `ThornEventPlayback.cpp`, `ThornLuaLoadParser.cpp`, `ThornSceneHelpers.cpp`, `lua32/src/lobject.c`, `lua32/src/lvm.c`, `lua32/src/lib/lmathlib.c` (`math_sqrt`); `src/Engine/Shading/TextureLibrary.cpp` (`PlaybackDuration`, `TexturePlayback::Advance`); `src/ThirdParty/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`); `src/Network/RemoteCommon/CommonPacketCodecs.cpp` (`RPCUpdateQuantize`); `src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp` (`CSpatialSource::Update`).
+Code: `src/Engine/Thorn/ThornMath.h`, `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp`, `ThornEvent.cpp`, `ThornEventMath.cpp`, `ThornEventPlayback.cpp`, `ThornLuaLoadParser.cpp`, `ThornSceneHelpers.cpp`, `lua32/src/lobject.c`, `lua32/src/lvm.c`, `lua32/src/lib/lmathlib.c` (`math_sqrt`); `src/Engine/Shading/TextureLibrary.cpp` (`PlaybackDuration`, `TexturePlayback::Advance`); `src/ThirdParty/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`); `src/Network/RemoteCommon/CommonPacketCodecs.cpp` (`RPCUpdateQuantize`); `src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp` (`CSpatialSource::Update`).
 
 ### Float copies through the x87 stack are plain assignments
 

@@ -12,8 +12,6 @@
 #include "DACOM/DACOM.h"
 #include "Math/Math3D.h"
 
-#include "Decomp/BitCast.h"
-
 // Types are 3x3 row-major Matrix, Transform = Matrix + translation, Quaternion = (W,X,Y,Z).
 
 // GR_INVALID_PARMS / GR_INTERFACE_UNSUPPORTED are DACOM-wide result codes (DACOM.h), not part
@@ -76,22 +74,6 @@ struct CI3DMathEngine : IDAComponent
     virtual Genresult DACOM_API InvSqrt(float& dst, float x) = 0;
     virtual Genresult DACOM_API Sqrt(float& dst, float x) = 0;
 };
-
-// Call helper, not part of the interface: calls QuatSlerp with the weight's 32 bits put into
-// the argument by an integer move. A float argument can be
-// passed through an x87 load and store, which turns a signalling NaN into a quiet one. The
-// argument takes the same stack space for both types.
-inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst,
-                                           const Quaternion& a, const Quaternion& b,
-                                           const float* t)
-{
-    typedef Genresult(DACOM_API * QuatSlerpSlot)(CI3DMathEngine*, Quaternion&, const Quaternion&,
-                                                   const Quaternion&, unsigned long);
-    unsigned long const bits = BitCast<unsigned long>(*t);
-    QuatSlerpSlot const slot =
-        (*reinterpret_cast<QuatSlerpSlot const* const*>(math))[0x58 / sizeof(void*)];
-    return slot(math, dst, a, b, bits);
-}
 
 // Creates a 3DMathEngine component through the component manager. The out slot starts null.
 // The callers keep their own caches.

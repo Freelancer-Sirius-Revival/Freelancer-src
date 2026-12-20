@@ -15,6 +15,7 @@
 #include "Render/PixelFormat.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
+#include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
