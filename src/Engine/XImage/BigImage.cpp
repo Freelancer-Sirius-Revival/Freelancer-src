@@ -49,13 +49,6 @@ namespace
         return (PixelFormatGetDesc((int)*format)->Bpp + 7) >> 3;
     }
 
-    // *this = *param (one dword). Used to pass a PixelFormat by value.
-    // Retail: 0x06f81a70
-    void CopyDword(unsigned long* dest, const unsigned long* src)
-    {
-        *dest = *src;
-    }
-
     // The allocation-failure warning of CreateTiles: the message carries the whole image size
     // and a fixed 16 bpp, not the tile that failed.
     void DumpAllocateFail(int line, unsigned long width, unsigned long height)
@@ -82,25 +75,13 @@ namespace
     {
         long work = (long)value;
         long out = 1;
-        if ((work & (work - 1)) == 0)
-        {
-            if (work == 0)
-                return out >> 1;
-            while (work != 0)
-            {
-                work = work >> 1;
-                out = out << 1;
-            }
-            return out >> 1;
-        }
-        if (work == 0)
-            return out;
+        const bool powerOfTwo = (work & (work - 1)) == 0;
         while (work != 0)
         {
             work = work >> 1;
             out = out << 1;
         }
-        return out;
+        return powerOfTwo ? out >> 1 : out;
     }
 
     // 0 for an empty rect; otherwise swap inverted edges and return 1.
@@ -119,7 +100,7 @@ namespace
             rect->left = rect->right;
             rect->right = left;
         }
-        if (height <= 0)
+        if (height < 0)
         {
             const long top = rect->top;
             rect->top = rect->bottom;
@@ -235,7 +216,7 @@ namespace
             return m_RefCount;
         }
 
-        // Guarded decrement; at zero, store 1, destroy, free.
+        // Guarded decrement; at zero, destroy and free.
         // Retail: 0x06f82820
         unsigned long DACOM_API Release() override
         {
@@ -243,7 +224,6 @@ namespace
                 --m_RefCount;
             if (m_RefCount != 0)
                 return m_RefCount;
-            m_RefCount = 1;
             delete this;
             return 0;
         }
@@ -295,10 +275,6 @@ namespace
             float destX = (float)dest->left;
             const float scaleX = (float)((double)(dest->right - dest->left) / (double)srcW);
             const float scaleY = (float)((double)(dest->bottom - dest->top) / (double)srcH);
-
-            const long tilesX = (long)m_TilesX;
-            if (tilesX <= 0)
-                return (Genresult)(tilesX);
 
             long col = 0;
             while (col < (long)m_TilesX)
@@ -523,7 +499,7 @@ namespace
                                           reinterpret_cast<void**>(&m_TextureLibrary)) < 0)
                 return result;
 
-            int uploaded = 0;
+            int uploaded;
             if (desc->ImageSource != nullptr)
                 uploaded = LoadFromImageSource(desc->ImageSource, desc->SrcFormat);
             else
@@ -552,8 +528,7 @@ namespace
 
             // Preserve wrapped byte sizing and the existing C-runtime allocation pair.
             void* buffer = std::malloc(requestedBytesPerPixel * width * height);
-            unsigned long copiedFormat = 0;
-            CopyDword(&copiedFormat, srcFormat);
+            unsigned long copiedFormat = *srcFormat;
             int result = 0;
             if (imageSource->CopyPixels(copiedFormat, buffer, requestedBytesPerPixel * width, 0) == GR_OK)
             {
@@ -563,7 +538,7 @@ namespace
             {
                 std::free(buffer);
                 buffer = std::malloc(nativeBytesPerPixel * width * height);
-                CopyDword(&copiedFormat, &sourceFormat);
+                copiedFormat = sourceFormat;
                 if (imageSource->CopyPixels(copiedFormat, buffer, nativeBytesPerPixel * width, 0) != GR_OK)
                 {
                     std::free(buffer);
@@ -571,8 +546,7 @@ namespace
                 }
                 result = CreateTiles(srcFormat, &sourceFormat, buffer, width, height, nativeBytesPerPixel * width);
             }
-            if (buffer != nullptr)
-                std::free(buffer);
+            std::free(buffer);
             return result;
         }
 
@@ -708,8 +682,6 @@ namespace
                         long side = RoundUpPot(remX);
                         if (side <= potY)
                             side = potY;
-                        else
-                            side = RoundUpPot(remX);
                         if (CreateTexture(m_Pipeline, side, side, &m_FormatID, &m_Handles[index]) != GR_OK)
                         {
                             DumpAllocateFail(__LINE__, width, height);
