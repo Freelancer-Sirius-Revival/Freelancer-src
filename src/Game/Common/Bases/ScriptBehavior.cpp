@@ -182,32 +182,32 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
 // Retail: 0x0632df90
 void ScriptBehavior::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&BehaviorID, 4);
-    buf->PutVoid(&LocationID, 4);
+    buf->PutVoid(&BehaviorID, sizeof(BehaviorID));
+    buf->PutVoid(&LocationID, sizeof(LocationID));
     buf->PutBool(ApplySpatial != 0);
     buf->PutBool(Autoplay != 0);
     buf->PutBool(GenericScript != 0);
-    buf->PutVoid(&RelocateLocationID, 4);
-    buf->PutVoid(&StartRoomLocationID, 4);
+    buf->PutVoid(&RelocateLocationID, sizeof(RelocateLocationID));
+    buf->PutVoid(&StartRoomLocationID, sizeof(StartRoomLocationID));
     buf->PutBool(BindSingleCharacter != 0);
-    buf->PutVoid(&IDArrayCount, 4);
+    buf->PutVoid(&IDArrayCount, sizeof(IDArrayCount));
     for (int i = 0; i < IDArrayCount; ++i)
     {
-        buf->PutVoid(&IDArray[i], 4);
+        buf->PutVoid(&IDArray[i], sizeof(IDArray[i]));
         buf->PutString(StringArray[i]);
     }
-    buf->PutVoid(&ScriptCount, 4);
+    buf->PutVoid(&ScriptCount, sizeof(ScriptCount));
     for (int i = 0; i < ScriptCount; ++i)
     {
         buf->PutString(ScriptFiles[i]);
-        buf->PutVoid(&ScriptKinds[i], 4);
+        buf->PutVoid(&ScriptKinds[i], sizeof(ScriptKinds[i]));
     }
-    buf->PutVoid(&DialogType, 4);
-    buf->PutVoid(&OfferID, 4);
-    buf->PutVoid(&OfferKind, 4);
+    buf->PutVoid(&DialogType, sizeof(DialogType));
+    buf->PutVoid(&OfferID, sizeof(OfferID));
+    buf->PutVoid(&OfferKind, sizeof(OfferKind));
     buf->PutFmtStr(NameFmtStr);
     buf->PutFmtStr(DescFmtStr);
-    buf->PutVoid(&RTCID, 4);
+    buf->PutVoid(&RTCID, sizeof(RTCID));
 }
 
 // No Clear(): every field is overwritten in place (string slots that still owned a string
@@ -219,19 +219,19 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)reinterpret_cast<uintptr_t>(buf);
 
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     BehaviorID = (int)scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     LocationID = scratch;
     ApplySpatial = buf->GetBool();
     Autoplay = buf->GetBool();
     GenericScript = buf->GetBool();
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     RelocateLocationID = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     StartRoomLocationID = scratch;
     BindSingleCharacter = buf->GetBool();
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     IDArrayCount = (int)scratch;
     // At most 32 entries are read into the 32-entry arrays. The original read IDArrayCount
     // entries, so the 33rd string pointer landed on the count.
@@ -239,11 +239,11 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
         IDArrayCount = BEHAVIOR_ID_SLOTS;
     for (int i = 0; i < IDArrayCount; ++i)
     {
-        buf->GetVoid(&scratch, 4);
+        buf->GetVoid(&scratch, sizeof(scratch));
         IDArray[i] = scratch;
         StringArray[i] = buf->GetString();
     }
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     ScriptCount = (int)scratch;
     // The same for the second pair, where the 33rd kind would land on ScriptCount.
     if (ScriptCount > BEHAVIOR_SCRIPT_SLOTS)
@@ -251,18 +251,18 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     for (int i = 0; i < ScriptCount; ++i)
     {
         ScriptFiles[i] = buf->GetString();
-        buf->GetVoid(&scratch, 4);
+        buf->GetVoid(&scratch, sizeof(scratch));
         ScriptKinds[i] = scratch;
     }
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     DialogType = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     OfferID = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     OfferKind = scratch;
     NameFmtStr = buf->GetFmtStr();
     DescFmtStr = buf->GetFmtStr();
     unsigned int trailingScratch = 0;
-    buf->GetVoid(&trailingScratch, 4);
+    buf->GetVoid(&trailingScratch, sizeof(trailingScratch));
     RTCID = trailingScratch;
 }

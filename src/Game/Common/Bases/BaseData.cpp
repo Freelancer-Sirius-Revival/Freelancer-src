@@ -28,6 +28,13 @@ using CmnGoods::PATH_CHARS;
 // Constants local to this file.
 namespace
 {
+    // The MarketGood price multiplier of a line that gives none.
+    constexpr float DEFAULT_PRICE_MULT = 1.0f;
+
+    // The MarketGood minimum reputation of a line that gives none: the lowest reputation, so
+    // every player meets it.
+    constexpr float NO_MIN_REP = -1.0f;
+
     // The ship_repair_cost of a base whose section does not set it.
     float s_DefaultShipRepairCost = 0.33f;
 
@@ -47,17 +54,17 @@ namespace
 // Bases / markets
 // ---------------------------------------------------------------------------
 
-// The 1.0f Price is the price multiplier's default leaking into the field it feeds, not a
-// plausible price.
+// The Price DEFAULT_PRICE_MULT is the price multiplier's default leaking into the field it
+// feeds, not a plausible price.
 // Retail: 0x06264950
 MarketGoodInfo::MarketGoodInfo()
     : GoodID(0)
-    , Price(1.0f)
+    , Price(DEFAULT_PRICE_MULT)
     , MinInventory(0)
     , MaxInventory(0)
     , Type(TRANSACTION_BUY_AND_SELL)
     , MinLevel(0.0f)
-    , MinRep(-1.0f)
+    , MinRep(NO_MIN_REP)
 {
 }
 
@@ -127,7 +134,7 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
                                float minRep)
 {
     if (minInventory == 0 && maxInventory == 0 && type == TRANSACTION_BUY_AND_SELL &&
-        priceMult == 1.0f && minLevel == 0.0f && minRep == -1.0f)
+        priceMult == DEFAULT_PRICE_MULT && minLevel == 0.0f && minRep == NO_MIN_REP)
     {
         return;
     }
@@ -423,11 +430,11 @@ void BaseDataList::LoadMarketData(char const* relPath)
 
                 // The record is assembled only once the line is kept.
                 float valueLevel = 0.0f;        // index 1  -> MinLevel
-                float valueRep = -1.0f;         // index 2  -> MinRep
+                float valueRep = NO_MIN_REP;    // index 2  -> MinRep
                 int valueMinInventory = 0;      // index 3  -> MinInventory
                 int valueMaxInventory = 0;      // index 4  -> MaxInventory
                 int valueType = TRANSACTION_BUY_AND_SELL; // index 5
-                float valuePriceMult = 1.0f;    // index 6  -> feeds Price
+                float valuePriceMult = DEFAULT_PRICE_MULT; // index 6 -> feeds Price
 
                 if (!reader.IsValueEmpty(1))
                     valueLevel = reader.GetValueFloat(1);
@@ -449,8 +456,8 @@ void BaseDataList::LoadMarketData(char const* relPath)
                 if (goodID != 0 && current != nullptr)
                 {
                     if (valueMinInventory != 0 || valueMaxInventory != 0 ||
-                        valueType != TRANSACTION_BUY_AND_SELL || valuePriceMult != 1.0f ||
-                        valueLevel != 0.0f || valueRep != -1.0f)
+                        valueType != TRANSACTION_BUY_AND_SELL || valuePriceMult != DEFAULT_PRICE_MULT ||
+                        valueLevel != 0.0f || valueRep != NO_MIN_REP)
                     {
                         keep = true;
                     }

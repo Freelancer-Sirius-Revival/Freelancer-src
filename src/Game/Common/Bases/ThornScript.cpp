@@ -20,13 +20,27 @@
 #include <cmath>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The bits of a Thorn entity's UsrFlg that select how a room draws it.
+    constexpr unsigned char USER_FLAG_STARSPHERE = 0x1;
+    constexpr unsigned char USER_FLAG_BACKDROP = 0x2;
+
+    // ThornGetRenderType's answers; the client's ROOM_RENDER_MESH, ROOM_RENDER_STARSPHERE and
+    // ROOM_RENDER_BACKDROP (RoomControl.h).
+    constexpr unsigned long RENDER_TYPE_MESH = 0;
+    constexpr unsigned long RENDER_TYPE_STARSPHERE = 1;
+    constexpr unsigned long RENDER_TYPE_BACKDROP = 2;
+} // namespace
+
 // Retail: 0x0627bc60
 char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key)
 {
     const int entityIndex = engine->GetEntityHandle(index);
     char* out = nullptr;
     Genresult cr = engine->GetUserProp(entityIndex, key, &out);
-    if (cr != 0)
+    if (cr != GR_OK)
         return nullptr;
     return out;
 }
@@ -58,9 +72,10 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* 
 {
     (void)scriptPath;
     unsigned char const flags = entity->UsrFlg;
-    unsigned long result = (flags & 1) != 0 ? 1ul : 0ul;
-    if (((flags >> 1) & 1) != 0)
-        result = 2;
+    unsigned long result =
+        (flags & USER_FLAG_STARSPHERE) != 0 ? RENDER_TYPE_STARSPHERE : RENDER_TYPE_MESH;
+    if ((flags & USER_FLAG_BACKDROP) != 0)
+        result = RENDER_TYPE_BACKDROP;
     return result;
 }
 
@@ -80,7 +95,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 
     static_assert(sizeof(AggregatedComponentDesc) == 0x14, "retail descriptor is 0x14 bytes");
     AggregatedComponentDesc desc;
-    desc.Size = 0x14;
+    desc.Size = sizeof(desc);
     desc.InterfaceName = "IScriptEngine";
     desc.Outer = nullptr;
     desc.InnerOut = nullptr;
@@ -142,7 +157,7 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
         int const entityIndex = engine->GetEntityHandle(index);
         char* value = nullptr;
         char const* actor = nullptr;
-        if (engine->GetUserProp(entityIndex, "actor", &value) == 0)
+        if (engine->GetUserProp(entityIndex, "actor", &value) == GR_OK)
             actor = value;
 
         bool match = false;

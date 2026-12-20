@@ -13,6 +13,15 @@
 #include <cstdio>
 #include <cstring>
 
+// Constants local to this file.
+namespace
+{
+    // The field of view and the clip planes of a cleared room camera.
+    constexpr float DEFAULT_CAMERA_FOV = 35.0f;
+    constexpr float DEFAULT_CAMERA_NEAR_PLANE = 0.25f;
+    constexpr float DEFAULT_CAMERA_FAR_PLANE = 1000000.0f;
+} // namespace
+
 // ---------------------------------------------------------------------------
 // Room sub-structure implementations
 // ---------------------------------------------------------------------------
@@ -20,9 +29,9 @@
 // Retail: 0x06273230
 RoomCameraInfo::RoomCameraInfo()
     : Name(nullptr)
-    , Fov(35.0f)
-    , NearPlane(0.25f)
-    , FarPlane(1000000.0f)
+    , Fov(DEFAULT_CAMERA_FOV)
+    , NearPlane(DEFAULT_CAMERA_NEAR_PLANE)
+    , FarPlane(DEFAULT_CAMERA_FAR_PLANE)
 {
     Frame.SetIdentity();
 }
@@ -53,9 +62,9 @@ void RoomCameraInfo::Clear()
 {
     Name = nullptr;
     Frame.SetIdentity();
-    Fov = 35.0f;
-    NearPlane = 0.25f;
-    FarPlane = 1000000.0f;
+    Fov = DEFAULT_CAMERA_FOV;
+    NearPlane = DEFAULT_CAMERA_NEAR_PLANE;
+    FarPlane = DEFAULT_CAMERA_FAR_PLANE;
 }
 
 // Retail: 0x06273300
@@ -461,7 +470,7 @@ void RoomButtonInfo::Destroy()
     MallocStrfree(const_cast<char**>(&RoomSwitch));
     MallocStrfree(const_cast<char**>(&VirtualRoom));
     MallocStrfree(const_cast<char**>(&SetVirtualRoom));
-    for (int transitionIndex = 0; transitionIndex < 4; ++transitionIndex)
+    for (int transitionIndex = 0; transitionIndex < (int)_countof(StateTransition); ++transitionIndex)
         MallocStrfree(const_cast<char**>(&StateTransition[transitionIndex]));
     Clear();
 }

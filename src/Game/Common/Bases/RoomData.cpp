@@ -8,7 +8,6 @@
 
 #include "Common/RoomData.h"
 #include "Archetypes/GoodsInternal.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"         // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, UCRT saturates
 #include "Core/MsvcrtAtof.h"
 #include "Thorn/Thorn.h"
@@ -31,6 +30,13 @@
 
 using CmnGoods::PATH_CHARS;
 using CmnGoods::MallocCopy;
+
+// Constants local to this file.
+namespace
+{
+    // The values a "scene" line can have: all, the kind, the script and the priority.
+    constexpr int SCENE_VALUE_SLOTS = 4;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -260,9 +266,9 @@ void RoomData::ReadSetScript(char const* relPath)
                       __FILE__, __LINE__, name, relPath);
                 continue;
             }
-            // Category 0 is the room's main prop as well.
+            // A prop of the room category is the room's main prop as well.
             int const category = PetalInterfaceDatabase::GetCategory(categoryName);
-            if (category == 0)
+            if (category == PETAL_CATEGORY_ROOM)
                 roomMain = true;
             char const* loadout = ThornGetUserString(engine, index, "loadout");
             if (loadout == nullptr)
@@ -508,18 +514,18 @@ void RoomData::SetupCamera()
 
     if (CallDacomStricmp(CameraName, "debug_detailtest") == 0)
     {
-        Camera.Frame.Pos.x = BitCast<float>(0xbf804189);
-        Camera.Frame.Pos.y = BitCast<float>(0x3fb58106u);
-        Camera.Frame.Pos.z = BitCast<float>(0x4033a5e3u);
-        Camera.Frame.Orient.e[0][0] = BitCast<float>(0x3f7c28f6u);
-        Camera.Frame.Orient.e[0][1] = BitCast<float>(0xbcfc5048);
-        Camera.Frame.Orient.e[0][2] = BitCast<float>(0x3e2dab9fu);
-        Camera.Frame.Orient.e[1][0] = BitCast<float>(0xbaaa64c3);
-        Camera.Frame.Orient.e[1][1] = BitCast<float>(0x3f7b8bacu);
-        Camera.Frame.Orient.e[1][2] = BitCast<float>(0x3e3dbf48u);
-        Camera.Frame.Orient.e[2][0] = BitCast<float>(0xbe3089a0);
-        Camera.Frame.Orient.e[2][1] = BitCast<float>(0xbe3b2fec);
-        Camera.Frame.Orient.e[2][2] = BitCast<float>(0x3f77c84bu);
+        Camera.Frame.Pos.x = -1.002f;
+        Camera.Frame.Pos.y = 1.418f;
+        Camera.Frame.Pos.z = 2.807f;
+        Camera.Frame.Orient.e[0][0] = 0.985f;
+        Camera.Frame.Orient.e[0][1] = -0.0308f;
+        Camera.Frame.Orient.e[0][2] = 0.1696f;
+        Camera.Frame.Orient.e[1][0] = -0.0013f;
+        Camera.Frame.Orient.e[1][1] = 0.9826f;
+        Camera.Frame.Orient.e[1][2] = 0.1853f;
+        Camera.Frame.Orient.e[2][0] = -0.1724f;
+        Camera.Frame.Orient.e[2][1] = -0.1828f;
+        Camera.Frame.Orient.e[2][2] = 0.9679f;
         Camera.Fov = 35.0f;
         Camera.NearPlane = 0.25f;
         Camera.FarPlane = 1000000.0f;
@@ -547,18 +553,18 @@ void RoomData::SetupCamera()
     if (CallDacomStricmp(CameraName, "debug_anim") == 0)
     {
         // The 3x3 is built from three column vectors.
-        Camera.Frame.Pos.x = BitCast<float>(0xc0343958);
-        Camera.Frame.Pos.y = BitCast<float>(0x3f9851ecu);
-        Camera.Frame.Pos.z = BitCast<float>(0x409ff7cfu);
-        Camera.Frame.Orient.e[0][0] = BitCast<float>(0x3d252157u);
-        Camera.Frame.Orient.e[1][0] = BitCast<float>(0xbdd2dcb1);
-        Camera.Frame.Orient.e[2][0] = BitCast<float>(0xbf7e6e44);
-        Camera.Frame.Orient.e[0][1] = BitCast<float>(0xbe333db0);
-        Camera.Frame.Orient.e[1][1] = BitCast<float>(0x3f7a8390u);
-        Camera.Frame.Orient.e[2][1] = BitCast<float>(0xbdde2ac3);
-        Camera.Frame.Orient.e[0][2] = BitCast<float>(0x3f7bd662u);
-        Camera.Frame.Orient.e[1][2] = BitCast<float>(0x3e369ec3u);
-        Camera.Frame.Orient.e[2][2] = BitCast<float>(0x3caf8bdfu);
+        Camera.Frame.Pos.x = -2.816f;
+        Camera.Frame.Pos.y = 1.19f;
+        Camera.Frame.Pos.z = 4.999f;
+        Camera.Frame.Orient.e[0][0] = 0.040315f;
+        Camera.Frame.Orient.e[1][0] = -0.10296f;
+        Camera.Frame.Orient.e[2][0] = -0.99387f;
+        Camera.Frame.Orient.e[0][1] = -0.17504f;
+        Camera.Frame.Orient.e[1][1] = 0.97857f;
+        Camera.Frame.Orient.e[2][1] = -0.10848f;
+        Camera.Frame.Orient.e[0][2] = 0.98374f;
+        Camera.Frame.Orient.e[1][2] = 0.17834f;
+        Camera.Frame.Orient.e[2][2] = 0.021429f;
         Camera.Fov = 35.0f;
         Camera.NearPlane = 0.25f;
         Camera.FarPlane = 1000000.0f;
@@ -687,7 +693,7 @@ void RoomData::Fixup(long instance)
 {
     SetupCamera();
     CHardpointSummary hpSum;
-    if (instance != -1)
+    if (instance != INVALID_INSTANCE_INDEX)
         hpSum.AnalyzeInstance(instance);
     FixupFlashLightList(instance, &hpSum);
     hpSum.Destroy();
@@ -867,9 +873,9 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
 // Retail: 0x062752b0
 void RoomData::ReadAmbientScript(INIReader* reader)
 {
-    char values[4][0x100];
+    char values[SCENE_VALUE_SLOTS][0x100];
     int valueCount = 0;
-    while (valueCount < 4 && !reader->IsValueEmpty(valueCount))
+    while (valueCount < SCENE_VALUE_SLOTS && !reader->IsValueEmpty(valueCount))
     {
         // A value that does not fit its slot makes the line invalid.
         if (strlen(reader->GetValueString(valueCount)) >= sizeof(values[valueCount]))
@@ -1168,7 +1174,7 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         else if (reader->IsValue("state_transition"))
         {
             // All four slots in use -> the value is dropped.
-            for (int slot = 0; slot < 4; ++slot)
+            for (int slot = 0; slot < (int)_countof(button.StateTransition); ++slot)
             {
                 if (button.StateTransition[slot] == nullptr)
                 {
