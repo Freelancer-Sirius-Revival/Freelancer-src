@@ -99,13 +99,19 @@ public:
     void IncrementUseCount() { m_UseCount += 1; }
     void DecrementUseCount() { m_UseCount -= 1; }
     VmeshData* GetData() const { return m_Data; }
+    const VmeshRef* Ref() const { return m_Ref; }
+    const RpVertexSrcDesc* VertexDesc() const { return &m_VertexDesc; }
+
+    // The facegroup selection of the IMesh face.
+    bool HasSelection() const { return m_Cursor >= 0; }
+    int SelectFacegroup(int index);
+    void ClearSelection() { m_Cursor = -1; }
+    // The selected facegroup's index in the mesh data, its record and its material.
+    unsigned int SelectedGroupIndex() const;
+    const VmeshFacegroup& SelectedFacegroup() const;
+    IMaterial* SelectedMaterial() const;
 
 private:
-    // The three interface faces work on the part's own state.
-    friend class CFVMeshPartMesh;
-    friend class CFVMeshPartHook;
-    friend class CFVMeshPartRenderable;
-
     CFVMeshPartMesh m_Mesh;
     CFVMeshPartHook m_Hook;
     CFVMeshPartRenderable m_Renderable;

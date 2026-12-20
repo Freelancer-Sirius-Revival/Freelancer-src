@@ -58,6 +58,7 @@ CFVMeshPart::CFVMeshPart()
     m_Renderable.SetOwner(this);
 }
 
+// The part's materials and its mesh data reference go, then the VMeshRef records.
 CFVMeshPart::~CFVMeshPart()
 {
     m_Mesh.CloseFaceGroup();
@@ -72,19 +73,11 @@ CFVMeshPart::~CFVMeshPart()
                 *slot = nullptr;
             }
         }
-        if (m_Data != nullptr)
-        {
-            m_Data->Release();
-            m_Data = nullptr;
-        }
-    }
-    delete[] m_Ref;
-    m_Ref = nullptr;
-    if (m_Data != nullptr)
-    {
         m_Data->Release();
         m_Data = nullptr;
     }
+    delete[] m_Ref;
+    m_Ref = nullptr;
 }
 
 // Exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMesh and IDAComponent -> m_Mesh;
@@ -150,6 +143,39 @@ VmeshDataHeader* DACOM_API CFVMeshPart::GetHeader()
 const VmeshFacegroup* CFVMeshPart::Facegroups() const
 {
     return m_Data->Header->Facegroups();
+}
+
+// Select a facegroup; a selection already open, or an index past the part's count (unsigned),
+// -> -1.
+int CFVMeshPart::SelectFacegroup(int index)
+{
+    if (m_Cursor >= 0)
+        return -1;
+    if ((unsigned int)index >= m_Ref->FacegroupCount)
+        return -1;
+    // Every face-group query of the selection reads the mesh data.
+    if (m_Data == nullptr)
+    {
+        ReportMissingMeshData(m_Ref);
+        return -1;
+    }
+    m_Cursor = index;
+    return 0;
+}
+
+unsigned int CFVMeshPart::SelectedGroupIndex() const
+{
+    return m_Ref->FacegroupStart + (unsigned int)m_Cursor;
+}
+
+const VmeshFacegroup& CFVMeshPart::SelectedFacegroup() const
+{
+    return Facegroups()[SelectedGroupIndex()];
+}
+
+IMaterial* CFVMeshPart::SelectedMaterial() const
+{
+    return m_Data->Materials[SelectedGroupIndex()];
 }
 
 // The channel test on the VMeshData header FVF.
@@ -451,38 +477,25 @@ int DACOM_API CFVMeshPartMesh::RejectOperation()
 // Retail: 0x06c30a00
 int DACOM_API CFVMeshPartMesh::GetFaceGroupCount(int* out)
 {
-    *out = m_Owner->m_Ref->FacegroupCount;
+    *out = m_Owner->Ref()->FacegroupCount;
     return 0;
 }
 
-// Select a facegroup; a selection already open, or an index past the part's
-// count (unsigned), -> -1.
 // Retail: 0x06c30a20
 int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index, int /*Mode*/)
 {
-    if (m_Owner->m_Cursor >= 0)
-        return -1;
-    if ((unsigned int)index >= m_Owner->m_Ref->FacegroupCount)
-        return -1;
-    // Every face-group query of the selection reads the mesh data.
-    if (m_Owner->m_Data == nullptr)
-    {
-        ReportMissingMeshData(m_Owner->m_Ref);
-        return -1;
-    }
-    m_Owner->m_Cursor = index;
-    return 0;
+    return m_Owner->SelectFacegroup(index);
 }
 
 // Close the selection through CloseFaceGroupChannels and UnlockFaceGroupChannels.
 // Retail: 0x06c30a50
 int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
     CloseFaceGroupChannels();
     UnlockFaceGroupChannels();
-    m_Owner->m_Cursor = -1;
+    m_Owner->ClearSelection();
     return 0;
 }
 
@@ -502,9 +515,9 @@ int DACOM_API CFVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
 // Retail: 0x06c30ae0
 int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
-    *out = m_Owner->m_Data->Header->PrimitiveType;
+    *out = m_Owner->GetHeader()->PrimitiveType;
     return 0;
 }
 
@@ -512,10 +525,9 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
 // Retail: 0x06c30b10
 int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
-    IMaterial* material =
-        m_Owner->m_Data->Materials[m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor];
+    IMaterial* material = m_Owner->SelectedMaterial();
     *out = material;
     if (material != nullptr)
     {
@@ -535,7 +547,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
 // Retail: 0x06c30b90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
     return ReportNotImplemented("VMPartArch get_facegroup_material_context: not implemented");
 }
@@ -543,7 +555,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
 // Retail: 0x06c30bd0
 int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*Context*/)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
     return ReportNotImplemented("VMPartArch set_facegroup_material_context: not implemented");
 }
@@ -552,7 +564,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*Context*/)
 // Retail: 0x06c30c10
 int DACOM_API CFVMeshPartMesh::OpenFaceGroupChannels(unsigned long flags)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
     return m_Owner->ChannelPresent((unsigned int)flags) ? 0 : GR_NOT_FOUND;
 }
@@ -560,20 +572,20 @@ int DACOM_API CFVMeshPartMesh::OpenFaceGroupChannels(unsigned long flags)
 // Retail: 0x06c30c40
 int DACOM_API CFVMeshPartMesh::CloseFaceGroupChannels()
 {
-    return m_Owner->m_Cursor >= 0 ? 0 : -1;
+    return m_Owner->HasSelection() ? 0 : -1;
 }
 
 // This only checks channel availability. The caller reads directly from the loaded mesh.
 int DACOM_API CFVMeshPartMesh::LockFaceGroupChannels(unsigned long mask)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
     return m_Owner->ChannelPresent((unsigned int)mask) ? 0 : GR_NOT_FOUND;
 }
 
 int DACOM_API CFVMeshPartMesh::UnlockFaceGroupChannels()
 {
-    return m_Owner->m_Cursor >= 0 ? 0 : -1;
+    return m_Owner->HasSelection() ? 0 : -1;
 }
 
 // The VMeshFillChannelRecord record over the part's vertex range -> *outData pointer,
@@ -582,14 +594,14 @@ int DACOM_API CFVMeshPartMesh::UnlockFaceGroupChannels()
 int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** outData, void** outStride,
                                                 void** outElementSize, void** outCount)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
     const unsigned int channelID = (unsigned int)channel;
     if (!m_Owner->ChannelPresent(channelID))
         return -1;
     VmeshChannelRecord record;
-    VMeshFillChannelRecord(m_Owner->m_Data->Header, m_Owner->m_Ref->VertexStart, m_Owner->m_Ref->VertexCount,
-                           channelID, &record);
+    VMeshFillChannelRecord(m_Owner->GetHeader(), m_Owner->Ref()->VertexStart,
+                           m_Owner->Ref()->VertexCount, channelID, &record);
     *outData = record.Pointer;
     *outStride = (void*)((intptr_t)record.Stride);
     *outCount = (void*)((intptr_t)record.VertexCount);
@@ -611,12 +623,10 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*Data*/,
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** outIndices,
                                                    void** outCount)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
-    const unsigned int groupIndex =
-        m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor;
-    *outCount = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].IndexCount));
-    *outIndices = m_Owner->m_Data->Header->IndexArray() + 3 * groupIndex;
+    *outCount = (void*)((uintptr_t)m_Owner->SelectedFacegroup().IndexCount);
+    *outIndices = m_Owner->GetHeader()->IndexArray() + 3 * m_Owner->SelectedGroupIndex();
     return 0;
 }
 
@@ -630,13 +640,11 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*
 // Retail: 0x06c30d10
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
 {
-    if (m_Owner->m_Cursor < 0)
+    if (!m_Owner->HasSelection())
         return -1;
     if (selector != 1)
         return -1;
-    const unsigned int groupIndex =
-        m_Owner->m_Ref->FacegroupStart + (unsigned int)m_Owner->m_Cursor;
-    *out = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].IndexCount));
+    *out = (void*)((uintptr_t)m_Owner->SelectedFacegroup().IndexCount);
     return 0;
 }
 
@@ -710,7 +718,7 @@ unsigned long DACOM_API CFVMeshPartRenderable::Release()
 // Retail: 0x06c30e80
 int DACOM_API CFVMeshPartRenderable::GetVertexCount(int* out)
 {
-    *out = m_Owner->m_Ref->VertexCount;
+    *out = m_Owner->Ref()->VertexCount;
     return 0;
 }
 
@@ -720,7 +728,7 @@ int DACOM_API CFVMeshPartRenderable::CopyVertexData(void* dest, unsigned int fvf
     int result = -1;
     if (g_Pipeline->QueryInterface(IID_IVertexBufferManager,
                                    (void**)(&manager)) >= 0)
-        result = manager->CopyVertexData(dest, fvf, &m_Owner->m_VertexDesc, startVertex, vertexCount);
+        result = manager->CopyVertexData(dest, fvf, m_Owner->VertexDesc(), startVertex, vertexCount);
     if (manager != nullptr)
         manager->Release();
     return result;
@@ -730,7 +738,7 @@ int DACOM_API CFVMeshPartRenderable::CopyVertexData(void* dest, unsigned int fvf
 // Retail: 0x06c30f70
 int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
 {
-    *out = m_Owner->m_Ref->IndexCount;
+    *out = m_Owner->Ref()->IndexCount;
     return 0;
 }
 
@@ -739,16 +747,17 @@ int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
 // Retail: 0x06c30f10
 int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {
-    const unsigned int expected = m_Owner->m_Ref->IndexCount;
+    const VmeshRef* ref = m_Owner->Ref();
+    const unsigned int expected = ref->IndexCount;
     if ((unsigned int)count != expected)
         return -1;
-    if (m_Owner->m_Data == nullptr)
+    if (m_Owner->GetData() == nullptr)
     {
-        ReportMissingMeshData(m_Owner->m_Ref);
+        ReportMissingMeshData(ref);
         return -1;
     }
     const unsigned short* source =
-        m_Owner->m_Data->Header->IndexArray() + 3 * (unsigned int)m_Owner->m_Ref->FacegroupStart;
+        m_Owner->GetHeader()->IndexArray() + 3 * (unsigned int)ref->FacegroupStart;
     std::memcpy(*dest, source, (size_t)expected * 2);
     return 0;
 }

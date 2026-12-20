@@ -85,17 +85,12 @@ public:
         return handle;
     }
 
-    // The part clone is not implemented (a NOTICE, -7), so this returns -1.
+    // The part clone is not implemented: a NOTICE and -1.
     // Retail: 0x06c2d7e0
     int DACOM_API CloneHandle(void* /*Handle*/) override
     {
-        void* clone = nullptr;
-        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
-                "VMPartArch clone: not implemented");
-        const int result = GR_NOT_IMPLEMENTED;
-        if (result < 0 || clone == nullptr)
-            return -1;
-        return (int)((intptr_t)clone);
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, "VMPartArch clone: not implemented");
+        return -1;
     }
 
     // A valid handle is destroyed. Returns 0.
