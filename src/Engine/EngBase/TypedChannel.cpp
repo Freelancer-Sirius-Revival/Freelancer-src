@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <map>
 #include <new>
 
@@ -382,100 +383,78 @@ void CTypedChannel::ApplyFromArchetype()
                                      (const float*)right, alpha);
 }
 
-// Gather the archetype keys between T0 and T1 into Buf, recursing across the
-// end of a looping or ping-pong channel.
+// Helpers local to this file.
+namespace
+{
+    // CollectAt and CollectRange count even the keys that did not fit. Only the stored
+    // keys advance the write position of the batch.
+    void AppendEventKeys(IChannelArchetype* archetype, ChannelKeyBatch& batch, float start, float end)
+    {
+        const unsigned long capacity = (unsigned long)std::size(batch.Keys);
+        if (batch.Count == capacity)
+            return;
+        const unsigned long room = capacity - batch.Count;
+        unsigned long found = 0;
+        if (start == end)
+            archetype->CollectAt(start, batch.Keys[batch.Count], room, &found);
+        else
+            archetype->CollectRange(start, end, batch.Keys[batch.Count], room, &found);
+        batch.Count += found < room ? found : room;
+    }
+} // namespace
+
+// Gather keys in playback order, advancing time even after the batch fills.
 // Retail: 0x0661b120
-unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, float* buf,
-                                     unsigned long cap, unsigned long* count)
+unsigned long CTypedChannel::Collect(float t0, float t1, ChannelKeyBatch& batch)
 {
     float duration = 0.0f;
     Archetype->GetDuration(&duration);
-    unsigned long found = 0;
-
-    // An unordered Rate counts as forward (>= 0).
-    unsigned char wrap = 0;
-    if (!(Rate < 0.0f))
+    bool includeStart = true;
+    for (;;)
     {
-        if (!(t1 < duration || t1 != t1))
-            wrap = 1;
-    }
-    else if (t1 <= 0.0f)
-        wrap = 1;
-
-    if (wrap == 0)
-    {
-        found = 0;
-        if ((mode & COLLECT_INCLUDE_START) != 0)
+        const bool forward = !(Rate < 0.0f);
+        const bool wrap = forward ? !(t1 < duration || t1 != t1) : t1 <= 0.0f;
+        const float span = forward ? (float)((double)duration - t0) : -t0;
+        const float end = wrap ? (float)((double)span + t0) : t1;
+        if (includeStart)
+            AppendEventKeys(Archetype, batch, t0, t0);
+        if (t0 != end)
         {
-            Archetype->CollectAt(t0, buf, cap, &found);
-            *count += found;
+            AppendEventKeys(Archetype, batch, t0, end);
+            AppendEventKeys(Archetype, batch, end, end);
         }
-        if (t0 != t1)
+        if (!wrap)
         {
-            found = 0;
-            Archetype->CollectRange(t0, t1, buf + *count * 2, cap - *count, &found);
-            *count += found;
-            if ((mode & COLLECT_INCLUDE_END) != 0)
-            {
-                found = 0;
-                Archetype->CollectAt(t1, buf + *count * 2, cap - *count, &found);
-                *count += found;
-            }
+            Time = t1;
+            return 0;
         }
-        Time = t1;
-        return 0;
-    }
 
-    // The span up to the end the channel is running towards.
-    float span = 0.0f;
-    if (Rate < 0.0f)
-        span = -t0;
-    else
-        span = (float)((double)duration - t0);
-    found = 0;
-    if ((mode & COLLECT_INCLUDE_START) != 0)
-    {
-        Archetype->CollectAt(t0, buf, cap, &found);
-        *count += found;
-    }
-    // Found is not cleared before either of the two calls below.
-    if (span != 0.0f)
-    {
-        const float endTime = (float)((double)span + t0);
-        Archetype->CollectRange(t0, endTime, buf + *count * 2, cap - *count, &found);
-        *count += found;
-        if ((mode & COLLECT_INCLUDE_END) != 0)
+        // A loop cannot advance if its duration is zero or too small to change the time.
+        if (!(duration > 0.0f))
+            break;
+        if ((LoopFlags & LOOP_FLAG_LOOP) != 0)
         {
-            Archetype->CollectAt(endTime, buf + *count * 2, cap - *count, &found);
-            *count += found;
+            const float next = forward ? (float)((double)t1 - duration) : (float)((double)duration + t1);
+            if (next == t1)
+                break;
+            t0 = forward ? 0.0f : duration;
+            t1 = next;
         }
-    }
-
-    const unsigned long loop = LoopFlags;
-    const bool forward = !(Rate < 0.0f);
-    if ((loop & LOOP_FLAG_LOOP) != 0)
-    {
-        found = 0;
-        if (forward)
-            Collect(0.0f, (float)((double)t1 - duration), COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
-                    buf + *count * 2, cap - *count, &found);
+        else if ((LoopFlags & LOOP_FLAG_PING_PONG) != 0)
+        {
+            const float turn = forward ? duration : 0.0f;
+            const float next = (float)((double)turn - t1);
+            if (forward && next == -t1)
+                break;
+            Rate = -Rate;
+            t0 = turn;
+            t1 = next;
+            includeStart = false;
+        }
         else
-            Collect(duration, (float)((double)duration + t1), COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
-                    buf + *count * 2, cap - *count, &found);
-        *count += found;
-        return 0;
+            break;
     }
-    if ((loop & LOOP_FLAG_PING_PONG) != 0)
-    {
-        const float turn = forward ? duration : 0.0f;
-        Rate = -Rate;
-        found = 0;
-        Collect(turn, (float)((double)turn - t1), COLLECT_INCLUDE_END,
-                buf + *count * 2, cap - *count, &found);
-        *count += found;
-        return 0;
-    }
-    Time = forward ? duration : 0.0f;
+    Time = Rate < 0.0f ? 0.0f : duration;
     PlayFlags |= CHANNEL_STATE_AT_END;
     return 1;
 }
@@ -493,23 +472,11 @@ unsigned long CTypedChannel::TickOwner(float newTime)
 // An event channel: the keys from OldTime to Time go to the sink.
 unsigned long CTypedChannel::DeliverEventKeys(float oldTime)
 {
-    const unsigned long KEY_CAPACITY = 0x40; // ChannelKeyBatch::Keys
-    float keys[KEY_CAPACITY][2];
-    unsigned long keyCount = 0;
-    const unsigned long result = Collect(oldTime, Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
-                                         &keys[0][0], KEY_CAPACITY, &keyCount);
-    if (keyCount == 0)
-        return result;
-    IChannelSink* sink = BindOut.Sink;
-    if (sink == nullptr)
-        return result;
     ChannelKeyBatch batch;
-    batch.Count = keyCount;
-    // Copies (count & 0x1FFFFFFF) * 2 floats.
-    std::memcpy(batch.Keys, keys, (keyCount & 0x1FFFFFFF) * 2 * sizeof(float));
-    sink->OnKeys((unsigned long)((size_t)this),
-                    BindOut.SinkContext,
-                    &batch);
+    batch.Count = 0;
+    const unsigned long result = Collect(oldTime, Time, batch);
+    if (batch.Count != 0 && BindOut.Sink != nullptr)
+        BindOut.Sink->OnKeys((unsigned long)((size_t)this), BindOut.SinkContext, &batch);
     return result;
 }
 

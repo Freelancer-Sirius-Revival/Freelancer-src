@@ -137,10 +137,6 @@ inline JointStateRange JointStateOf(unsigned long jointType)
 // CTypedChannel::PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
 // and the mixer pass clear it).
 static const unsigned long PLAY_STATE_PLAYING = 0x1;
-// CTypedChannel::Collect's Mode: sample the first key time (T0) and / or the last (T1)
-// themselves as well as the keys between them.
-static const unsigned long COLLECT_INCLUDE_START = 0x1;
-static const unsigned long COLLECT_INCLUDE_END = 0x2;
 static const float SHORT_TO_UNIT = 3.051851e-05f;
 static const unsigned long MIXER_FLAG_DROP_OUTGOING = 0x1;
 static const unsigned long MIXER_FLAG_POSE = 0x2;

@@ -438,9 +438,8 @@ struct IChannelOwner
     virtual int Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                                 float time) = 0;
 };
-// Keys an event channel (CHANNEL_FLAG_SCALAR_ONLY) crossed in one tick: CTypedChannel::Collect
-// fills at most 0x40 {time, value} pairs, CTypedChannel::Tick copies them here with the count
-// behind them.
+// The first 64 event keys crossed in a tick, in playback order. Each pair holds the
+// time and the key value.
 struct ChannelKeyBatch
 {
     float Keys[0x40][2];

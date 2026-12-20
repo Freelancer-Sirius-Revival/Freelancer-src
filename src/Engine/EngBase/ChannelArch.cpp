@@ -585,10 +585,10 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     if (time0 == time1)
         return GR_INVALID_PARMS;
 
-    // Start and stop begin as the bits of time0 and durEps; when no frame matches, those bits
-    // are used as frame indices.
-    long start = BitCast<long>(time0);
-    long stop = BitCast<long>(durEps);
+    // A range can start or end before the first timestamp. Both boundaries then start
+    // just outside the frame array, on the side from which playback enters it.
+    long start = time0 < time1 ? -1 : (long)m_FrameCount;
+    long stop = start;
     long step = 1;
     if (time0 < time1)
     {

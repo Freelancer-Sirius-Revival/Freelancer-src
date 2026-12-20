@@ -77,8 +77,7 @@ public:
     unsigned long DACOM_API TryBindIfTimeValid(const ChannelPlayHeader* header);
 
     // Append event keys in playback order and advance Time across loop boundaries.
-    unsigned long Collect(float t0, float t1, unsigned long mode, float* buf, unsigned long cap,
-                          unsigned long* count);
+    unsigned long Collect(float t0, float t1, ChannelKeyBatch& batch);
 
     // The 16-byte bind descriptor.
     ChannelBinding* BindDesc()
