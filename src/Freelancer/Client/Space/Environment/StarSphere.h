@@ -16,6 +16,39 @@ struct ICamera;
 struct TexShape;
 struct CStarSphere;
 
+// Corona samples per ring: the rim ring around the centre and the interior ring.
+constexpr int CORONA_SAMPLES_PER_RING = 12;
+constexpr int CORONA_SLOT_COUNT = CORONA_SAMPLES_PER_RING + 1; // rim and centre
+// The highest corona LOD; [lens_glow] gives a pixel threshold for each lower one.
+constexpr int CORONA_MAX_LOD = 5;
+
+// The values of a lens flare "bead" line, in the order of the stored float[BEAD_VALUE_COUNT].
+enum LensFlareBeadValue
+{
+    BEAD_ALONG,  // position along the flare axis
+    BEAD_SIZE,   // half size, times the clamped pixel scale
+    BEAD_RED,
+    BEAD_GREEN,
+    BEAD_BLUE,
+    BEAD_ALPHA,
+    BEAD_VALUE_COUNT
+};
+
+// CStarSphere::Load's result.
+enum StarLoadResult
+{
+    STAR_LOADED = 0,
+    STAR_INI_NOT_OPENED = 1,
+    STAR_NOT_FOUND = 2 // no [star] with the nickname
+};
+
+// The result of the [star_glow], [lens_glow], [lens_flare] and [spines] loaders.
+enum StarSectionLoadResult
+{
+    STAR_SECTION_LOADED = 0,
+    STAR_SECTION_NOT_LOADED = 1
+};
+
 // A [star_glow] record (star_glow and star_center): the shape name, scale, colours and alpha,
 // and the shape resolved from the name.
 struct StarGlowDesc
@@ -63,9 +96,12 @@ struct SunCoronaSlot
 struct SunEffectBody
 {
 private:
-    SunCoronaSlot m_Slots[13];          // the centre (0) and the rim ring (1..12)
-    SunCoronaSlot m_InteriorSlots[12];  // between the centre and the rim, interior_tween
-    int m_EdgeFlags[12];                 // diagonal choice per interior quad (LOD >= 3)
+    // The centre (0) and the rim ring (1..12).
+    SunCoronaSlot m_Slots[CORONA_SLOT_COUNT];
+    // Between the centre and the rim, at interior_tween.
+    SunCoronaSlot m_InteriorSlots[CORONA_SAMPLES_PER_RING];
+    // The diagonal choice per interior quad (LOD >= 3).
+    int m_EdgeFlags[CORONA_SAMPLES_PER_RING];
     ColorRGB m_InnerColor;               // inner_color
     ColorRGB m_InteriorColor;            // inner / outer lerp by interior_tween
     ColorRGB m_OuterColor;               // outer_color
@@ -81,7 +117,7 @@ private:
     float m_GlowFadeOut;                 // glow_fade_out_seconds
     float m_InteriorTween;               // interior_tween
     float m_InteriorRayTween;            // interior_ray_tween
-    int m_LODPixelThresholds[5];
+    int m_LODPixelThresholds[CORONA_MAX_LOD];
 
 public:
     SunCoronaSlot const& GetSlot(int index) const { return m_Slots[index]; }
@@ -134,16 +170,21 @@ static_assert(offsetof(StarSpine, OuterColor) == 0x1c, "spine outer colour +0x1c
 static_assert(offsetof(StarSpine, Alpha) == 0x28, "spine alpha +0x28");
 static_assert(sizeof(StarSpine) == 0x2c, "spine element 0x2c");
 
+// A StarSpine as floats, and the values of a "spine" line, which fill it from Length on.
+constexpr int SPINE_FLOAT_COUNT = (int)(sizeof(StarSpine) / sizeof(float));
+constexpr int SPINE_FIRST_INI_FLOAT = (int)(offsetof(StarSpine, Length) / sizeof(float));
+constexpr int SPINE_INI_VALUE_COUNT = SPINE_FLOAT_COUNT - SPINE_FIRST_INI_FLOAT;
+
 // Lens-flare / spines child. The load parsers fill the element ranges; the draws walk
-// [begin, end). The lens flare keeps a vector of float[6] bead pointers {along, size, r, g, b,
-// alpha}, the spines a vector of StarSpine records.
+// [begin, end). The lens flare keeps a vector of float[BEAD_VALUE_COUNT] bead pointers, the
+// spines a vector of StarSpine records.
 struct StarFXChild40
 {
 private:
     unsigned char m_AllocatorByte;
     union                        // vector begin
     {
-        float** m_BeadBegin;       // lens flare: float[6] bead pointers
+        float** m_BeadBegin;       // lens flare: float[BEAD_VALUE_COUNT] bead pointers
         StarSpine* m_SpineBegin;   // spines
     };
     union                        // vector end
@@ -188,10 +229,10 @@ public:
     static StarFXChild40* Create(float minRadius, float maxRadius);
 
 private:
-    // Push a float[6] bead into the bead pointer vector.
-    void PushBead(float const values[6]);
-    // Append one StarSpine record.
-    void PushSpine(float const elem[11]);
+    // Push a float[BEAD_VALUE_COUNT] bead into the bead pointer vector.
+    void PushBead(float const values[BEAD_VALUE_COUNT]);
+    // Append one StarSpine record, given as its floats.
+    void PushSpine(float const elem[SPINE_FLOAT_COUNT]);
 };
 
 

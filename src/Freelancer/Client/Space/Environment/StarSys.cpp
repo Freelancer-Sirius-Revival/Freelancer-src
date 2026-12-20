@@ -50,6 +50,28 @@
 #include <cstring>
 #include <list>
 
+// Constants local to this file.
+namespace
+{
+    // A negative fade makes SetClientBackgroundMusic take the configured music_fade_time.
+    constexpr float MUSIC_DEFAULT_FADE = -1.0f;
+    // The hostile scan for the danger music runs every MUSIC_DANGER_SCAN_SECONDS; storing
+    // MUSIC_DANGER_SCAN_NOW in the timer makes the next update scan.
+    constexpr double MUSIC_DANGER_SCAN_SECONDS = 2.0;
+    constexpr float MUSIC_DANGER_SCAN_NOW = 1000.0f;
+
+    // Background detail above which the star sphere shows complex stars, basic stars, or
+    // only nebulae; at or below the last it is off.
+    constexpr double STAR_SPHERE_COMPLEX_STARS_DETAIL = 0.75;
+    constexpr double STAR_SPHERE_BASIC_STARS_DETAIL = 0.5;
+    constexpr double STAR_SPHERE_NEBULAE_DETAIL = 0.001;
+
+    // GetAttitudeClass: an attitude at or below the first is hostile, at or above the second
+    // friendly.
+    constexpr float ATTITUDE_HOSTILE_LIMIT = -0.6f;
+    constexpr float ATTITUDE_FRIENDLY_LIMIT = 0.6f;
+} // namespace
+
 // Types and helpers local to this file.
 namespace
 {
@@ -76,7 +98,7 @@ namespace
     std::list<CNebulaEffect*> s_Nebulae;
 
     // The scripted music override (StarSysSetMusicOverride / StarSysClearMusicOverride).
-    // StarSysEnter stores 1 / -1.0f / 1000.0f on every system enter.
+    // StarSysEnter resets it on every system enter.
     unsigned char s_MusicOverrideNoFade = 0;
     float s_MusicOverrideFade = 0.0f;
     unsigned s_MusicOverrideTrack = 0;
@@ -725,18 +747,18 @@ void StarSphereApplyDetail(float value)
 {
     // The thresholds are doubles; every step is strictly greater.
     double const v = (double)value;
-    if (v > 0.75)
+    if (v > STAR_SPHERE_COMPLEX_STARS_DETAIL)
     {
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
         return;
     }
-    if (v > 0.5)
+    if (v > STAR_SPHERE_BASIC_STARS_DETAIL)
     {
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_BASIC_STARS;
         return;
     }
     g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_NEBULAE;
-    if (!(v > 0.001))
+    if (!(v > STAR_SPHERE_NEBULAE_DETAIL))
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_OFF;
 }
 
@@ -860,13 +882,13 @@ void StarSysEnter(unsigned systemID)
     s_MusicOverrideSpace = 0;
     s_MusicSystemSpace = 0;
     s_MusicOverrideNoFade = 1;
-    s_MusicOverrideFade = -1.0f;
+    s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
     s_MusicState = MUSIC_STATE_SPACE;
     s_MusicTrack = 0;
     s_MusicCrossFading = 0;
     s_MusicCrossFadeTime = 0.0f;
     s_MusicBattleHit = 0;
-    s_MusicDangerScanTime = 1000.0f;
+    s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
     s_MusicDanger = 0;
 
     PreloadSystemObjectArchetypes(&systemID);
@@ -1065,7 +1087,7 @@ void StarSysUpdate(float dt)
         {
             s_MusicCrossFading = 0;
             s_MusicCrossFadeTime = 0.0f;
-            s_MusicDangerScanTime = 1000.0f;
+            s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
         }
     }
 
@@ -1074,10 +1096,10 @@ void StarSysUpdate(float dt)
     else if (s_MusicCrossFading != 0)
         return;
 
-    // The same unrounded compare against 2.0f.
+    // The unrounded sum is compared.
     double const scanTime = (double)s_MusicDangerScanTime + (double)dt;
     s_MusicDangerScanTime = (float)scanTime;
-    if (scanTime >= 2.0)
+    if (scanTime >= MUSIC_DANGER_SCAN_SECONDS)
     {
         s_MusicDanger = ScannerSeesHostile() ? 1 : 0;
         s_MusicDangerScanTime = 0.0f;
@@ -1166,7 +1188,7 @@ void StarSysClearMusicOverride()
     s_MusicOverrideBattle = 0;
     s_MusicOverrideDanger = 0;
     s_MusicOverrideSpace = 0;
-    s_MusicOverrideFade = -1.0f;
+    s_MusicOverrideFade = MUSIC_DEFAULT_FADE;
     s_MusicOverrideNoFade = 1;
 }
 
@@ -1261,14 +1283,14 @@ int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
     float attitude = 0.0f;
     if (viewer->GetAttitudeTowards(attitude, target) != 0)
         return ATTITUDE_NEUTRAL;
-    if (attitude <= -0.6f)
+    if (attitude <= ATTITUDE_HOSTILE_LIMIT)
     {
         if (target == PlayerObjRW() && IsPlayerGroupMember(target, viewer))
             return ATTITUDE_NEUTRAL;
         return ATTITUDE_HOSTILE;
     }
     // An unordered attitude also counts as neutral.
-    if (!(attitude >= 0.6f))
+    if (!(attitude >= ATTITUDE_FRIENDLY_LIMIT))
         return ATTITUDE_NEUTRAL;
     return ATTITUDE_FRIENDLY;
 }

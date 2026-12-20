@@ -25,6 +25,17 @@
 #include <new>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // SolarSpheresApplyDetail: with t the detail mapped to [0, 1], the sphere tessellation is
+    // int(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN), 7 to 10, and the LOD
+    // distance scale int(SPHERE_LOD_SCALE_BASE - 2t), 3 to 1.
+    constexpr double SPHERE_TESSELLATION_MIN = 7.0;
+    constexpr double SPHERE_TESSELLATION_SPAN = 3.0;
+    constexpr double SPHERE_LOD_SCALE_BASE = 3.5;
+} // namespace
+
 // The anim-name list CSolar::ReadObj fills ("anim" keys) is CSolar::CreateParms::ContinualAnims,
 // a std::list member: Parms' destructor frees it on both exits.
 // Retail: 0x00548a20
@@ -113,8 +124,8 @@ void SolarSpheresApplyDetail(float detail)
     else if (t < 0.0)
         t = 0.0;
 
-    int const tessellation = (int)(3.0 * t + 7.0);
-    int const level = (int)(3.5 - (t + t));
+    int const tessellation = (int)(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN);
+    int const level = (int)(SPHERE_LOD_SCALE_BASE - (t + t));
 
     int const solarKind = (int)ClientGameobjKind::SOLAR;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;

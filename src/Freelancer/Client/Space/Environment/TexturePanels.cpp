@@ -1007,7 +1007,8 @@ void CTexturePanels::Load(char const* iniPath,
     m_MeshVertexCount = m_NumSegments * 2;
     m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));
     m_PieceCount = RING_PIECE_COUNT;
-    m_Pieces = static_cast<TexturePanelPiece*>(operator new(RING_PIECE_COUNT * sizeof(TexturePanelPiece)));
+    m_Pieces = static_cast<TexturePanelPiece*>(
+        operator new(RING_PIECE_COUNT * sizeof(TexturePanelPiece)));
 
     Transform zoneXf;
     ZoneToTransform(*m_Zone, zoneXf);
