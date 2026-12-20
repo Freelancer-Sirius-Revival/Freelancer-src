@@ -34,6 +34,9 @@ namespace
     int s_NNErrorPending = 0;
 
     char const ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
+
+    // The wait between two frames of the blocking error loops.
+    constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
 
 CNNError::CNNError()
@@ -198,7 +201,7 @@ namespace
             return;
         do
         {
-            Sleep(10);
+            Sleep(MODAL_FRAME_SLEEP_MS);
             if (!PumpMessages(&exitCode))
                 return;
             if (updateServer)
@@ -275,7 +278,7 @@ bool CNNError::RunModalMessage(char const* message)
     }
 
     int exitCode = 0;
-    Sleep(10);
+    Sleep(MODAL_FRAME_SLEEP_MS);
     if (!PumpMessages(&exitCode))
         return s_NNErrorPending == 0;
 
@@ -293,7 +296,7 @@ bool CNNError::RunModalMessage(char const* message)
             MouseFrameUpdate();
             EndClientRenderFrame();
         }
-        Sleep(10);
+        Sleep(MODAL_FRAME_SLEEP_MS);
     } while (PumpMessages(&exitCode));
 
     return s_NNErrorPending == 0;

@@ -65,6 +65,13 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
+    // The which argument of SetButtonRdl.
+    enum PromptButton : int
+    {
+        PROMPT_BUTTON_YES = 0,
+        PROMPT_BUTTON_NO = 1
+    };
+
     // A list {CStyleNode(styleID)}, then the ids text; only when that loads is m_PromptText
     // cleared and given the list.
     void SetPromptIDs(unsigned ids, unsigned short styleID);

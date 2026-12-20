@@ -26,6 +26,14 @@ public:
 
     void SetImmediate(unsigned char value) { m_Immediate = value; }
 
+    // The indices of m_ButtonBox and m_ButtonText.
+    enum ExitButton
+    {
+        EXIT_BUTTON_YES = 0,
+        EXIT_BUTTON_NO = 1,
+        EXIT_BUTTON_COUNT = 2
+    };
+
 private:
     // The result callback (resultArg, result): 0 = quit confirmed, 1 = cancelled.
     NNDialogResultFn m_ResultFn;
@@ -35,8 +43,8 @@ private:
     // The software-cursor draw flag NNModalPauseGame returns.
     unsigned char m_CursorDrawFlag;
     CWinControl* m_ExitText;
-    CWinControl* m_ButtonBox[2];
-    CWinControl* m_ButtonText[2];
+    CWinControl* m_ButtonBox[EXIT_BUTTON_COUNT];
+    CWinControl* m_ButtonText[EXIT_BUTTON_COUNT];
 
 private:
     // The close sequence every exit path shares: NNModalResumeGame(m_CursorDrawFlag), the

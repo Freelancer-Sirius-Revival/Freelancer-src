@@ -36,6 +36,9 @@ namespace
 
     // The text style of the text-entry prompt's question.
     constexpr unsigned short TEXT_STYLE_PROMPT_ENTRY = 0x5c12;
+
+    // The wait between two frames of the prompt's blocking loop.
+    constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
 
 CNNPrompt::CNNPrompt()
@@ -324,9 +327,9 @@ void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
 {
     // Neither the box nor its caption window is null-tested.
     CRichTextWireButtonControl* button = nullptr;
-    if (which == 0)
+    if (which == PROMPT_BUTTON_YES)
         button = m_PromptYes;
-    else if (which == 1)
+    else if (which == PROMPT_BUTTON_NO)
         button = m_PromptNo;
     else
         return;
@@ -367,7 +370,7 @@ namespace
             return true;
         do
         {
-            Sleep(10);
+            Sleep(MODAL_FRAME_SLEEP_MS);
             UpdateClientTiming();
             if (!PumpMessages(&exitCode))
                 return false;
@@ -445,8 +448,8 @@ bool CNNPrompt::RunChoice(RenderDisplayList const* text, unsigned short styleID,
         CentrePrompt(dialog);
         dialog->SetPromptRdl(text, styleID);
         dialog->SetResult(&result);
-        dialog->SetButtonRdl(0, yesCaption);
-        dialog->SetButtonRdl(1, noCaption);
+        dialog->SetButtonRdl(PROMPT_BUTTON_YES, yesCaption);
+        dialog->SetButtonRdl(PROMPT_BUTTON_NO, noCaption);
         dialog->CaptureMouse();
     }
 

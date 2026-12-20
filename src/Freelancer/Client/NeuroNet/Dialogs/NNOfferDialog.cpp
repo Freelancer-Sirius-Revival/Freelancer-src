@@ -138,13 +138,13 @@ intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t param
         control == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
         if (m_Callback != nullptr)
-            m_Callback(m_Context, 1);
+            m_Callback(m_Context, OFFER_ANSWER_DECLINE);
         return 1;
     }
     if (control != reinterpret_cast<uintptr_t>(m_AcceptButton))
         return 0;
     if (m_Callback != nullptr)
-        m_Callback(m_Context, 0);
+        m_Callback(m_Context, OFFER_ANSWER_ACCEPT);
     return 1;
 }
 
@@ -157,7 +157,7 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
     if (m_SingleButton != 0)
         return false;
     if (m_Callback != nullptr)
-        m_Callback(m_Context, 1);
+        m_Callback(m_Context, OFFER_ANSWER_DECLINE);
     return true;
 }
 

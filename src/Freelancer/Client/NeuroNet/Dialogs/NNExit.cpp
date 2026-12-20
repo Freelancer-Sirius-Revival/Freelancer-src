@@ -87,7 +87,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     float const ROW_ORIGIN = 0.22999999f;     // one ulp below 0.23f
     float const BOX_OFFSET = 0.13f;
     float const CAPTION_OFFSET = 0.13000001f;
-    for (int index = 0; index < 2; ++index)
+    for (int index = 0; index < EXIT_BUTTON_COUNT; ++index)
     {
         float const row = (float)index * ROW_STEP - ROW_ORIGIN;
         char name[0x100];
@@ -107,8 +107,8 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     }
 
     m_ExitText->SetProperty(TEXT_PROP_SET_IDS, IDS_EXIT_GAME_QUESTION, 0);
-    m_ButtonText[0]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_YES, 0);
-    m_ButtonText[1]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_NO, 0);
+    m_ButtonText[EXIT_BUTTON_YES]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_YES, 0);
+    m_ButtonText[EXIT_BUTTON_NO]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_NO, 0);
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
@@ -160,16 +160,16 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
-        while (index < 2)
+        while (index < EXIT_BUTTON_COUNT)
         {
             if (param2 == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
             ++index;
         }
-        if (index == 2)
+        if (index == EXIT_BUTTON_COUNT)
             return 0;
-        // Box 0 confirms and closes the game window, box 1 cancels.
-        if (index == 0)
+        // Yes confirms and closes the game window, No cancels.
+        if (index == EXIT_BUTTON_YES)
         {
             Close(0);
             DestroyWindow(g_ClientGlobals.Window);

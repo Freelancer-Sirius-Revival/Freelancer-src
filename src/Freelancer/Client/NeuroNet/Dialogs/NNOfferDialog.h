@@ -41,6 +41,13 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
+    // The answer argument of the NNOfferDialogCallback.
+    enum OfferAnswer : int
+    {
+        OFFER_ANSWER_ACCEPT = 0,
+        OFFER_ANSWER_DECLINE = 1   // Decline, either Close button or Escape
+    };
+
     // Show the offer with Accept and Decline or a centred Close button. In singleButton
     // mode the corner X and Decline disappear and Accept moves to the centre.
     void Open(OfferDialogType type, FmtStr const* text, bool singleButton,

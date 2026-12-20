@@ -224,8 +224,9 @@ void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* sty
 {
     wchar_t format[0x400];
     wchar_t formatted[0x400];
-    GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400);
-    swprintf(formatted, 0x400, format, name);
+    GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format,
+                                 (int)(sizeof(format) / sizeof(format[0])));
+    swprintf(formatted, sizeof(formatted) / sizeof(formatted[0]), format, name);
 
     // A null style becomes "ConfirmPlayerText".
     NNConfirmPayload payload;
