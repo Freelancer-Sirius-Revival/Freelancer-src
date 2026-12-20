@@ -22,6 +22,17 @@ struct _D3DXIMAGE_INFO;
 // GetDeviceInfo's adapter record, declared by the implementation (RP9Internal.h).
 struct Rp9Adapter;
 
+// The result of IRenderPipeline::LockBuffer and LockTexture: the locked surface's size, its row
+// pitch in bytes, its pixels and its pixel-format id (PixelFormat.h).
+struct RpLockedSurface
+{
+    unsigned int Width;
+    unsigned int Height;
+    int Pitch;
+    void* Bits;
+    int Format;
+};
+
 
 // RP8-only names. IIDs are the IID_ constants of IIDs.h; IAggregateComponent is in DACOM.h.
 
@@ -51,7 +62,7 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API DestroyGPUResources() = 0;
     virtual Genresult DACOM_API ClearBuffers(unsigned long flags, const void* rects) = 0;
     virtual Genresult DACOM_API SwapBuffers() = 0;
-    virtual Genresult DACOM_API LockBuffer(void* out) = 0;
+    virtual Genresult DACOM_API LockBuffer(RpLockedSurface* out) = 0;
     virtual Genresult DACOM_API UnlockBuffer() = 0;
     // RP9 leaves the output untouched and reports unsupported when the buffers are ready.
     virtual Genresult DACOM_API GetBufferInterface(void* out, void* param2) = 0;
@@ -94,7 +105,7 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API DestroyTexture(void* handle) = 0;
     virtual Genresult DACOM_API IsTexture(void* handle) = 0;
     // For cubes, level selects a mip for dimensions and a face at mip zero for the lock.
-    virtual Genresult DACOM_API LockTexture(void* handle, int level, unsigned long* out) = 0;
+    virtual Genresult DACOM_API LockTexture(void* handle, int level, RpLockedSurface* out) = 0;
     virtual Genresult DACOM_API UnlockTexture(void* handle, int level) = 0;
     virtual Genresult DACOM_API GetTextureFormat(void* handle, int* outFormat) = 0;
     // Writes the width, the height and the level count (6 for a cube texture).

@@ -218,10 +218,10 @@ Genresult DACOM_API CDirectX9::IsTexture(void* handle)
 }
 
 // For cubes, level selects a mip for the dimensions but a face at mip zero for the lock.
-Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, unsigned long* outInfo)
+Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, RpLockedSurface* outInfo)
 {
     void* handle = textureHandle;
-    unsigned long* out = outInfo;
+    RpLockedSurface* out = outInfo;
     if (m_Device == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_texture() called outside of device lifetime", __FILE__);
@@ -251,11 +251,11 @@ Genresult DACOM_API CDirectX9::LockTexture(void* textureHandle, int level, unsig
     if (hr < 0)
         FdumpHr("lock_texture: %s", hr, __LINE__, __FILE__);
     // out is written whatever the lock returned.
-    out[4] = PfIndex((unsigned int)desc.Format);
-    out[0] = desc.Width;
-    out[1] = desc.Height;
-    out[2] = (unsigned long)locked.Pitch;
-    out[3] = (unsigned long)locked.pBits;
+    out->Format = (int)PfIndex((unsigned int)desc.Format);
+    out->Width = desc.Width;
+    out->Height = desc.Height;
+    out->Pitch = locked.Pitch;
+    out->Bits = locked.pBits;
     surface->Release();
     surface = nullptr;
     return (Genresult)(hr);

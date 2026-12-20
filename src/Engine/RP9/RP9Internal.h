@@ -349,7 +349,7 @@ public:
     Genresult DACOM_API DestroyGPUResources() override;
     Genresult DACOM_API ClearBuffers(unsigned long flags, const void* rects) override;
     Genresult DACOM_API SwapBuffers() override;
-    Genresult DACOM_API LockBuffer(void* out) override;
+    Genresult DACOM_API LockBuffer(RpLockedSurface* out) override;
     Genresult DACOM_API UnlockBuffer() override;
     Genresult DACOM_API GetBufferInterface(void* out, void* param2) override;
     Genresult DACOM_API GetDeviceStats(void* out) override;
@@ -386,7 +386,7 @@ public:
                                       void** outHandle) override;
     Genresult DACOM_API DestroyTexture(void* handle) override;
     Genresult DACOM_API IsTexture(void* handle) override;
-    Genresult DACOM_API LockTexture(void* handle, int level, unsigned long* out) override;
+    Genresult DACOM_API LockTexture(void* handle, int level, RpLockedSurface* out) override;
     Genresult DACOM_API UnlockTexture(void* handle, int level) override;
     Genresult DACOM_API GetTextureFormat(void* handle, int* outFormat) override;
     Genresult DACOM_API GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,

@@ -2838,9 +2838,8 @@ Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode
 
 // The returned pixels belong to a read-only system-memory copy held until UnlockBuffer.
 // Retail: 0x06d09f96
-Genresult DACOM_API CDirectX9::LockBuffer(void* out)
+Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
 {
-    // out = 5 words {w, h, pitch, bits, pfenum}.
     const Genresult ready = NeedBuffers(
         "lock_buffer() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -2943,12 +2942,11 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
             FdumpHr("lock_buffer_lock_rect: %s", hr, __LINE__, __FILE__);
         else
         {
-            unsigned long* outDwords = (unsigned long*)(out);
-            outDwords[2] = (unsigned long)locked.Pitch;
-            outDwords[3] = (unsigned long)locked.pBits;
-            outDwords[4] = PfIndex(d3DFormat);
-            outDwords[0] = (unsigned long)width;
-            outDwords[1] = (unsigned long)height;
+            out->Pitch = locked.Pitch;
+            out->Bits = locked.pBits;
+            out->Format = (int)PfIndex(d3DFormat);
+            out->Width = (unsigned int)width;
+            out->Height = (unsigned int)height;
         }
     }
 

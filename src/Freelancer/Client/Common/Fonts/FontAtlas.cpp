@@ -434,13 +434,12 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 SelectObject(s_AtlasDc, s_AtlasBitmap);
                 unsigned short const* source = s_AtlasBits;
 
-                // Only the format word lockOut[4] is seeded, with PixelFormatFromD3D(0);
-                // lockOut[2] is the pitch and lockOut[3] the bits.
-                unsigned long lockOut[5];
-                lockOut[4] = (unsigned long)PixelFormatFromD3D(0);
+                // Only the format is seeded, with PixelFormatFromD3D(0).
+                RpLockedSurface lockOut;
+                lockOut.Format = PixelFormatFromD3D(0);
                 IRenderPipeline* const pipeline =
                     DALib::g_Pipeline;
-                if (pipeline->LockTexture(page->Texture, 0, lockOut) != GR_OK)
+                if (pipeline->LockTexture(page->Texture, 0, &lockOut) != GR_OK)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                           __FILE__, __LINE__,
@@ -450,8 +449,8 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 else
                 {
                     // Bit 15 (alpha) set on every non-zero pixel.
-                    unsigned long const pitch = lockOut[2];
-                    unsigned char* destRow = reinterpret_cast<unsigned char*>(lockOut[3]);
+                    unsigned long const pitch = (unsigned long)lockOut.Pitch;
+                    unsigned char* destRow = static_cast<unsigned char*>(lockOut.Bits);
                     for (unsigned rowsLeft = tileH; rowsLeft != 0; --rowsLeft)
                     {
                         unsigned short* const dest = reinterpret_cast<unsigned short*>(destRow);

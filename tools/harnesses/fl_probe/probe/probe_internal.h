@@ -107,7 +107,7 @@ struct ICOManager : IDAComponent {
 
 using DacomAcquireFn = ICOManager*(__cdecl*)();
 
-// Matches RP9::LockBuffer 5-dword out buffer (Width, Height, Pitch, Bits, PixelFormatID).
+// Matches RpLockedSurface, the out record of RP9::LockBuffer (Width, Height, Pitch, Bits, PixelFormatID).
 struct RpLockData {
     uint32_t width;
     uint32_t height;
