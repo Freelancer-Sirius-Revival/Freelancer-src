@@ -82,4 +82,8 @@ namespace DecompStrings
             L"offerbriberesources.dll, misctextinfo2.dll and serverresources.dll) from the EXE "
             L"folder of a Freelancer installation into that folder, then start the program "
             L"again."};
+
+    // The label of the nav map's teleport button ([Developer] nav_map_teleport,
+    // NNNavMap.cpp).
+    inline constexpr Text NAV_MAP_TELEPORT = {17, L"TELEPORT"};
 } // namespace DecompStrings

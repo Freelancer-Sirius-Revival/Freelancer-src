@@ -249,8 +249,8 @@ public:
     bool OnEvent(unsigned msgID) override;
 
     // --- Input (NNNavMapInput.cpp) ---
-    // The map's mouse: arm a drag (zoomed in), the info card on a double click, the debug beam
-    // or the object tools (ShowObjectTools) on a release.
+    // The map's mouse: arm a drag (zoomed in), the info card on a double click, the armed
+    // teleport or the object tools (ShowObjectTools) on a release.
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // Handle button clicks, objective highlights and scrolling in the objective and base lists.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
@@ -274,6 +274,16 @@ public:
     void SortBaseList(unsigned char byBase);
     // The fifteen base-list rows from m_BaseListFirstRow and the scroll bar.
     void RefreshBaseList();
+    // Arm or disarm the teleport click: m_TeleportArmed, the button's lit state and the
+    // "TELEPORT TO?" prompt.
+    void SetTeleportArmed(bool armed);
+    // Show the teleport button with [Developer] nav_map_teleport in a system view of the
+    // player's own system, undocked, with a player ship and the map itself shown (not the
+    // legend, info card or base list); otherwise hide it and disarm.
+    void RefreshTeleportButton();
+    // Move the player ship to pos, keeping its orientation: in single player at once, in
+    // multiplayer by asking the server with the chat command "/teleport <x> <y> <z>".
+    void TeleportPlayerTo(Vector const& pos);
 
     // Once (m_ResourcesLoaded): the three map meshes, NavMapTextures.ini and the terrain /
     // waypath / trade-lane shapes.
@@ -502,11 +512,12 @@ private:
     CWinControl* m_ShipButton;              // "NavMapShipButton"
     CWinControl* m_CloseButton;             // "NavMapCloseButton"
     std::list<NavMapJumpLink*> m_JumpLinks;
-    // ctor 0; shows "NavMapDebugText" ("TELEPORT TO?") when set. MouseEvent: while set, a
-    // release in a system view beams the player ship to the cursor and clears it. The
-    // original stores only 0 (ctor, show handler, the beam); here the show handler stores
-    // [Developer] nav_map_teleport.
-    unsigned char m_DebugTeleportMode;
+    // Set by the teleport button ([Developer] nav_map_teleport) and shown by
+    // "NavMapDebugText" ("TELEPORT TO?"). While set, the next left release on the map in a
+    // system view teleports the player ship to the cursor (TeleportPlayerTo); that release, a
+    // right release, the button again and hiding the button clear it. The original has the
+    // member, stores only false and has no button.
+    bool m_TeleportArmed;
     Vector m_MeshPosition;                  // ctor {0, 0, -0.71}: the three map meshes
     Vector m_ZoomedMeshPosition;            // ctor {0, 0, -0.55}: m_ZoomedViewMapMesh origin in zoomed view
     unsigned char m_ResourcesLoaded;        // LoadMapResources' latch
@@ -537,6 +548,10 @@ private:
     // The original has a byte here that the constructor zeroes; nothing reads it.
     CWinControl* m_SystemNameText;          // "NavMapSystemName"
     CWinControl* m_DebugText;               // "NavMapDebugText"
+    // The teleport button and its label, created hidden; RefreshTeleportButton shows them
+    // with [Developer] nav_map_teleport where a teleport can work.
+    CWinControl* m_TeleportButton;          // "NavMapTeleportButton"
+    CWinControl* m_TeleportText;            // "NavMapTeleportText"
     CWinControl* m_NoBestPathText;          // "NavMapNoBestPathText"
     unsigned char m_ViewSwitch;             // ctor 0; the transition switches between the
                                             // universe and a system (text fades, no pan)

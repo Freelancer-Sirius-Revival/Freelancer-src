@@ -43,7 +43,7 @@ Decomp-only section. How to enable the keys, which process reads each key and wh
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `allow_multiple_instances` | bool (`true`/`false`/`1`/`0`) | `false` | Client only. `true` lets several clients run on one machine. With the key absent or false a second client exits with code 1. Read time and the original single-instance mutex: [developer switches](../developer_switches.md#keys). See also [deviations.md](../deviations.md). | [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp) |
-| `nav_map_teleport` | bool | `false` | Client. The nav map opens with "TELEPORT TO?"; a click on the system map moves the ship. | [DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
+| `nav_map_teleport` | bool | `false` | Client. The nav map shows a TELEPORT button that arms one click on the system map; the click moves the ship (in multiplayer through the server, for administrator accounts only). | [DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
 | `nav_map_zone_outlines` | bool | `false` | Client. Red outlines of all zones on the system map. | same |
 | `run_when_inactive` | bool | `false` | Client. A windowed single-player game keeps running while its window is inactive. | same |
 | `menu_layout_frames` | bool | `false` | Client. Red frames round the elements of the `PAGE_*` menu screens. | same |

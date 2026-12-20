@@ -10,8 +10,8 @@
 
 #pragma once
 
-// nav_map_teleport -- what CNNNavMap's show handler stores to m_DebugTeleportMode, where the
-// original stores 0.
+// nav_map_teleport -- the nav map shows its teleport button (CNNNavMap::RefreshTeleportButton),
+// which arms the teleport click the original has and never arms.
 extern unsigned char g_DevNavMapTeleport;
 
 // nav_map_zone_outlines -- what the CNNNavMap constructor stores to m_DrawZoneOutlines, where

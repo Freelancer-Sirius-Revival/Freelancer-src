@@ -298,8 +298,9 @@ void CNNNavMap::Draw()
                                     m_AbortNoText,
                                     m_ObjectiveScroll,
                                     nullptr};
-    CWinControl* const tools[34] = {m_UniverseButton,   m_LabelButton,       m_ShipButton,
-                                   m_CloseButton,      m_DebugText,         m_NoBestPathText,
+    CWinControl* const tools[36] = {m_UniverseButton,   m_LabelButton,       m_ShipButton,
+                                   m_CloseButton,      m_DebugText,         m_TeleportButton,
+                                   m_TeleportText,     m_NoBestPathText,
                                    m_PhysicalFilter,   m_LegendFilter,      m_BaseListFilter,
                                    m_PoliticalFilter,  m_FactionLabels[0],  m_FactionLabels[1],
                                    m_FactionLabels[2], m_FactionLabels[3],  m_PatrolFilter,

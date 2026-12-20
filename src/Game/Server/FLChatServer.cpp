@@ -28,8 +28,15 @@
 #include "GF/BaseDB.h"
 #include "Common/RenderDisplayList.h"
 #include "Common/DecompExtended.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Object.h"
+#include "RPC/IClientArgs.h"
+#include "Server/CreateInfo.h"
+#include "AntiCheat.h"
+#include <cmath>
 #include <cstdarg>
 #include <cstdlib>
+#include <cwctype>
 
 // What SubmitChat does, in the original's order:
 //   1. builds the slash-command table once;
@@ -540,6 +547,100 @@ namespace
         return true;
     }
 
+    // One line of text to the sender alone, styled as the "/echo" answer.
+    void ChatCommand_Reply(const ChatCommandContext* ctx, const wchar_t* text)
+    {
+        RenderDisplayList rdl;
+        {
+            CStyleNode node(0x3ea8);
+            Server_RdlAppend(rdl, node);
+        }
+        {
+            CTextNode node(text, -1);
+            Server_RdlAppend(rdl, node);
+        }
+        unsigned int size = 0;
+        if (s_ChatCommandWriter.WriteBuffer(rdl, s_ChatCommandBuffer, 0x400, size))
+        {
+            g_ChatClientInterface->SendCommonChatMsg(ctx->Sender, ctx->Sender, size, s_ChatCommandBuffer);
+        }
+        else
+        {
+            ChatNotice(__LINE__, "Failed to encode a command reply.\n");
+        }
+    }
+
+    // Three numbers separated by white space and nothing after them but white space, each a
+    // finite float.
+    bool ChatCommand_ParsePosition(const std::wstring& text, Vector& outPos)
+    {
+        const wchar_t* cursor = text.c_str();
+        float values[3];
+        for (int index = 0; index < 3; ++index)
+        {
+            wchar_t* end = nullptr;
+            const float value = (float)wcstod(cursor, &end);
+            if (end == cursor || !std::isfinite(value))
+                return false;
+            values[index] = value;
+            cursor = end;
+        }
+        while (iswspace(*cursor))
+            ++cursor;
+        if (*cursor != L'\0')
+            return false;
+        outPos = {values[0], values[1], values[2]};
+        return true;
+    }
+
+    // "/teleport <x> <y> <z>": the sender's ship moves to the position and keeps its
+    // orientation, for an admin account and a ship in space. A LAUNCH packet without a launch
+    // object tells the client, which places its own ship there; the server's copy moves with
+    // pub::SpaceObj::Relocate. Any other case gets one line back. Swallows the message.
+    bool __cdecl ChatCommand_Teleport(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        const unsigned int playerID = ctx->Sender.GetPlayerID();
+        if (((ctx->Sender.ID >> 16) & 0xff) != 0 || !g_Players.IsValid(playerID))
+            return true;
+        PlayerData& player = g_Players[playerID];
+        if (player.Account == nullptr || !player.Account->Admin)
+        {
+            ChatCommand_Reply(ctx, L"Teleport requires admin rights on this server.");
+            return true;
+        }
+        Vector pos;
+        if (args->size() < 2 || !ChatCommand_ParsePosition((*args)[1], pos))
+        {
+            ChatCommand_Reply(ctx, L"Usage: /teleport <x> <y> <z>");
+            return true;
+        }
+
+        const unsigned int shipID = player.ShipObjectID;
+        CSrvGameObject* ship = nullptr;
+        CStarSystem* system = nullptr;
+        const bool inSpace = (shipID & FLIDMaker::ID_VALUE_MASK) != 0 &&
+                             (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0 &&
+                             Server_FindLiveObject(shipID, ship, system) && system != nullptr &&
+                             system == SysDB_LookupSystem(player.SystemID) && ship->Cobj() != nullptr;
+        if (!inSpace)
+        {
+            ChatCommand_Reply(ctx, L"Teleport works only for a ship in space.");
+            return true;
+        }
+
+        const Matrix orientation = ship->Cobj()->GetOrientation();
+        ServerLaunchInfo launch;
+        launch.ShipID = shipID;
+        launch.LaunchObjID = 0;
+        launch.LaunchPosIndex = 0xffffffff;
+        Server_MatrixToQuat(launch.Orientation, orientation);
+        launch.Position = pos;
+        g_ClientInterface->SendServerLaunch(playerID, launch);
+        pub::SpaceObj::Relocate(shipID, player.SystemID, pos, orientation);
+        AntiCheat::OnAdminTeleport(playerID, pos);
+        return true;
+    }
+
     // True when Data holds whole binary RDL records (the layout CBinaryRDLWriter::WriteBuffer gives
     // every chat message): an 8-byte header {type, length}, then length bytes; a text record
     // holds a terminator within its length, a TRA, position or style record at least its 8, 9
@@ -685,6 +786,9 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         s_ChatCommands.push_back(ChatCommand_Make((L"^(system|s)" + space + L"+([^\n]*)").c_str(), ChatCommand_System));
         s_ChatCommands.push_back(ChatCommand_Make((L"^(local|l)" + space + L"+([^\n]*)").c_str(), ChatCommand_Local));
         s_ChatCommands.push_back(ChatCommand_Make((L"^(group|g)" + space + L"+([^\n]*)").c_str(), ChatCommand_Group));
+        // The decomp's own command.
+        s_ChatCommands.push_back(ChatCommand_Make((L"^teleport(?:" + space + L"+([^\n]*))?$").c_str(),
+                                                  ChatCommand_Teleport));
         s_ChatCommandsBuilt = true;
     }
 

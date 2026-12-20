@@ -75,25 +75,33 @@ caption: LoadDeveloperSwitches stores each client switch to the flag that the or
 
 ### Nav map teleport: `nav_map_teleport`
 
-Each time the map opens, also during a mission briefing, [[CNNNavMap::ProcessMessage]] stores the switch to `m_DebugTeleportMode` and shows `NavMapDebugText` ("TELEPORT TO?", `IDS_TELEPORT_TO`, 0x4d2) while the mode is set. The original stores 0 there, so the prompt never appears.
+The original has a teleport click on the nav map: a flag `m_TeleportArmed` that [[CNNNavMap::MouseEvent]] tests, and `NavMapDebugText` ("TELEPORT TO?", `IDS_TELEPORT_TO`, 0x4d2). The original only ever clears the flag, so the click and the prompt never appear. With the switch on, the decomp adds a TELEPORT button to the top row of the map, between the label button and the filters. Without the switch the button stays hidden and the map works as in the original.
 
-While the mode is set and the map shows a system, [[CNNNavMap::MouseEvent]] handles a mouse button release that does not end a drag in place of the object tools: in space it converts the cursor position to world coordinates, calls `BeamObject` with the ship's current orientation, which keeps the velocity, and clears the mode. Reopening the map sets the mode again.
+[[CNNNavMap::RefreshTeleportButton]] shows the button when the map shows the player's own system in space and neither the legend, an info card nor the known-bases list covers the map. It hides the button in the universe view, while docked and while the map shows another system. The map of a mission briefing follows the same rules. The map opens disarmed. The button arms one click: [[CNNNavMap::SetTeleportArmed]] lights the button and shows the prompt. While armed, a left mouse release on the map that does not end a drag teleports the ship and disarms. A right release, the button again, hiding the button and closing the map disarm without teleporting. While disarmed, a click opens the object tools as in the original.
 
 :::excerpt CNNNavMap::MouseEvent
-from: if \(IsPlayerDocked\(\)\)
-to: m_DebugText->Hide\(\);
-caption: The map point under the cursor converted to a world position for BeamObject.
+from: if \(event->Button == WIN3D_MOUSE_RIGHT\)
+to: TeleportPlayerTo\(MapToWorld\(mapPos, m_SystemScale\)\);
+caption: A right release disarms; a left release converts the map point to a world position.
 :::
 
-The destination has Y = 0 (map up is negative Z) and is a position in the player's current system, also when the map shows another system. `BeamObject` does no collision test, so the ship can end inside a planet, station, sun or field. Trade lane travel and autopilot continue from the new position, and mission triggers between the old and the new position do not fire.
+The destination has Y = 0 (map up is negative Z) and lies in the player's current system. [[CNNNavMap::TeleportPlayerTo]] keeps the ship's orientation. In single player it calls `BeamObject`, which keeps the velocity. `BeamObject` does no collision test, so the ship can end inside a planet, station, sun or field. Trade lane travel and autopilot continue from the new position, and mission triggers between the old and the new position do not fire.
 
 :::media media/dormant-features/teleport_prompt.png
-caption: New York system map before and after one click. TELEPORT TO? is shown above the system name until the click moves the ship.
-alt: New York map before and after a click. The amber prompt disappears and Player Ship appears at the destination.
+caption: New York system map. Left, TELEPORT pressed: the button is lit and TELEPORT TO? is shown above the system name. Right, after one click on the map: the ship is at the destination and the button is no longer lit.
+alt: New York map before and after a click. The lit button and the amber prompt disappear and Player Ship appears at the destination.
 recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
 :::
 
-In multiplayer the client sends the new position as an ordinary position update. The decomp server logs the jump when it exceeds the tolerance `[AntiCheat] teleport_margin` of `decomp_extended.ini`.
+#### Teleport in multiplayer
+
+In multiplayer the client does not move its ship. It sends the chat line `/teleport <x> <y> <z>` to the console id, which no other player receives. Each number has nine significant digits, so the server reads back the same float. The decomp server runs the command only for an [administrator account](#/guide/dormant-features?section=unused-data-hooks) whose ship is in space. For any other account it sends one line to the sender ("Teleport requires admin rights on this server.") and the ship stays. A line without three numbers gets the usage line, and a ship in a base gets "Teleport works only for a ship in space."
+
+For an administrator the server sends a LAUNCH packet without a launch object. A client receives this packet at every launch, and for a ship in space it only places the ship at the packet's position and orientation, with no launch camera. The server then moves its own copy of the ship with `pub::SpaceObj::Relocate`. [[AntiCheat::OnAdminTeleport]] makes the server accept the first position report near the destination without a `teleport` line. Every other jump is logged as before ([player reports](../security.md#player-reports)).
+
+An original server does not know the command and handles the line as a private message to the console: it sends the line back to the sender alone as chat text, and the ship stays. An administrator who plays with an original client can type the same command on a decomp server, because an original client handles the LAUNCH packet in the same way.
+
+The scenario `tools/harnesses/fl_probe/scenarios/mp_admin_teleport.ini` tests both cases on a decomp server.
 
 ### Zone outlines on the system map: `nav_map_zone_outlines`
 
@@ -296,7 +304,7 @@ When the login or the character selection fails, for example because no save has
 |---|---|---|
 | A sound while a gun's turret turns | [[Archetype::CCliGunArchetype::Read]] reads `turret_sound` | `turret_sound = <sound nickname>` in a `[Gun]` section. No stock gun has the key. |
 | Eleven trigger keys without stock data | `Act_PilotParams`, `Act_PlayerForm`, `Act_PlayNN`, `Act_RelocateForm`, `Act_RepChangeRequest`, `Act_SetFlee`, `Act_SpawnShipRel`, `Cnd_CmpToPlane`, `Cnd_JumpgateAct`, `Cnd_NPCSystemExit`, `Cnd_RumorHeard` in [[src/Game/Content/Missions/MissionScript.cpp]] | A line in a mission trigger. None of the 1,252 stock INI files uses these [actions](../ini/missions-actions.md) or [conditions](../ini/missions-conditions.md). |
-| Administrator accounts | [[CAccount::InitFromFolder]] sets `Admin` when the account folder contains a file named `admin` | An empty file `admin` in the account's folder on the server. Only an administrator account or the server console can send universe chat (`/u`). [[PlayerDB::SetAccountAdminRights]] writes and deletes the file, and nothing calls it. |
+| Administrator accounts | [[CAccount::InitFromFolder]] sets `Admin` when the account folder contains a file named `admin` | An empty file `admin` in the account's folder on the server. Only an administrator account or the server console can send universe chat (`/u`). On a decomp server only an administrator account can use the decomp's `/teleport` command ([Nav map teleport](#/guide/dormant-features?section=nav-map-teleport-nav-map-teleport)). [[PlayerDB::SetAccountAdminRights]] writes and deletes the file, and nothing calls it. |
 
 ## Unreachable features
 

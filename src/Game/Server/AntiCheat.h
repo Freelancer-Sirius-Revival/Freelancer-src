@@ -39,6 +39,9 @@ void OnBaseEnter(unsigned int sessionID);
 void OnBaseExit(unsigned int sessionID);
 // The session's ship entered (true) or left (false) a trade lane.
 void OnTradeLane(unsigned int sessionID, bool inLane);
+// The server moved the session's ship to target for an admin ("/teleport"): the first position
+// report near target starts the motion measure again, so the jump is not logged.
+void OnAdminTeleport(unsigned int sessionID, Vector const& target);
 
 // SPObjCollision: the damaged object must be one the sender owns; the damage finite and not
 // negative. target is the object the server found for the report.

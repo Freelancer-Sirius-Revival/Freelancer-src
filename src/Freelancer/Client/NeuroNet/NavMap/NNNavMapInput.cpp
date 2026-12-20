@@ -36,6 +36,8 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "Core/DeveloperSwitches.h"
+#include "Common/RenderDisplayList.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -69,7 +71,75 @@ namespace
     {
         return kind == NAV_MAP_ITEM_SOLAR || kind == NAV_MAP_ITEM_UNUSED;
     }
+
+    // Ask the server to move the player ship to pos: the chat line "/teleport <x> <y> <z>"
+    // to the console id. The decomp's server runs the command for an admin and refuses it
+    // otherwise; another server sends the line back to the sender alone as chat text. %.9g
+    // prints each float with enough digits to read back the same float.
+    void SendTeleportCommand(Vector const& pos)
+    {
+        IChatServer* const chatServer = g_ChatServer;
+        if (chatServer == nullptr)
+            return;
+        wchar_t line[128];
+        swprintf(line, sizeof(line) / sizeof(line[0]), L"/teleport %.9g %.9g %.9g", (double)pos.x,
+                 (double)pos.y, (double)pos.z);
+        RenderDisplayList rdl;
+        CTextNode text(line, -1);
+        RdlAppendNode(rdl, text.Clone());
+        CBinaryRDLWriter writer;
+        char buffer[0x200];
+        unsigned size = 0;
+        if (!writer.WriteBuffer(rdl, buffer, sizeof(buffer), size))
+            return;
+        chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff), size, buffer, CHAT_ID_NONE,
+                               -1);
+    }
 } // namespace
+
+void CNNNavMap::SetTeleportArmed(bool armed)
+{
+    m_TeleportArmed = armed;
+    m_TeleportButton->SetProperty(WIN_PROP_LIT, armed ? 1 : 0, 0);
+    m_DebugText->SetProperty(WIN_PROP_HIDE, armed ? 0 : 1, 0);
+}
+
+void CNNNavMap::RefreshTeleportButton()
+{
+    bool show = g_DevNavMapTeleport != 0;
+    if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+        show = false;
+    if (m_CurrentSystem == nullptr || m_CurrentSystem->GetID() != GetPlayerStarSystemID())
+        show = false;
+    if (IsPlayerDocked() || GetPlayerObjRW() == nullptr)
+        show = false;
+    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD ||
+        g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+        show = false;
+
+    if (!show && m_TeleportArmed)
+        SetTeleportArmed(false);
+    if (show == m_TeleportButton->HasFlag(WIN3D_VISIBLE))
+        return;
+    m_TeleportButton->SetProperty(WIN_PROP_HIDE, show ? 0 : 1, 0);
+    m_TeleportText->SetProperty(WIN_PROP_HIDE, show ? 0 : 1, 0);
+}
+
+void CNNNavMap::TeleportPlayerTo(Vector const& pos)
+{
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
+        return;
+    if (!SinglePlayer())
+    {
+        SendTeleportCommand(pos);
+        return;
+    }
+    // The ship keeps its orientation.
+    CBase const* const base = static_cast<IObjInspectImpl*>(player);
+    CObject* const object = ObjectCast<CObject>(base->Cobject(), CObject::CLASS_OBJECT);
+    object->BeamObject(pos, player->GetOrientation(), false);
+}
 
 bool CNNNavMap::ShowZoneInfoCard()
 {
@@ -471,6 +541,11 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         RefreshWaypointButtons();
         return 0;
     }
+    if (source == m_TeleportButton)
+    {
+        SetTeleportArmed(!m_TeleportArmed);
+        return 0;
+    }
     if (source == m_CloseButton)
     {
         NNMainButtonOnModalOpen();
@@ -580,29 +655,25 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     }
     if (event->Action != WIN3D_MOUSE_RELEASE || m_Dragging != 0)
         return true;
-    if (m_DebugTeleportMode == 0 || (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED))
+    if (!m_TeleportArmed || (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED))
     {
         ShowObjectTools();
         return true;
     }
 
-    // Debug teleport keeps the player's orientation.
-    if (IsPlayerDocked())
+    // The armed teleport: a right release disarms it, a left release teleports to the cursor.
+    if (event->Button == WIN3D_MOUSE_RIGHT)
+    {
+        SetTeleportArmed(false);
         return true;
-    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE) // retail's own test
+    }
+    if (IsPlayerDocked())
         return true;
     Vector mapPos;
     if (!MapPointUnderCursor(&mapPos))
         return true;
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
-        return true;
-    Vector const pos = MapToWorld(mapPos, m_SystemScale);
-    CBase const* const base = static_cast<IObjInspectImpl*>(player);
-    CObject* const object = ObjectCast<CObject>(base->Cobject(), CObject::CLASS_OBJECT);
-    object->BeamObject(pos, player->GetOrientation(), false);
-    m_DebugTeleportMode = 0;
-    m_DebugText->Hide();
+    TeleportPlayerTo(MapToWorld(mapPos, m_SystemScale));
+    SetTeleportArmed(false);
     return true;
 }
 

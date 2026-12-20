@@ -1285,6 +1285,7 @@ void CNNNavMap::Update()
         shipButton = 0;
     if (shipButton != (unsigned char)m_ShipButton->HasFlag(WIN3D_VISIBLE))
         m_ShipButton->SetProperty(WIN_PROP_HIDE, shipButton == 0 ? 1u : 0u, 0);
+    RefreshTeleportButton();
 
     // The object tools close once the cursor moved away from where they opened (squared
     // distance strictly over 0.005; unordered does not close).

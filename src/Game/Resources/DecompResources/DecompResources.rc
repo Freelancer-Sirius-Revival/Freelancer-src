@@ -49,6 +49,8 @@ STRINGTABLE
     15, " - DECOMP %u.%u"
     // RESOURCE_DLL_MISSING
     16, "%ls is missing from the folder %ls.\n\nCopy the eight resource DLLs of Freelancer (resources.dll, infocards.dll, misctext.dll, nameresources.dll, equipresources.dll, offerbriberesources.dll, misctextinfo2.dll and serverresources.dll) from the EXE folder of a Freelancer installation into that folder, then start the program again."
+    // NAV_MAP_TELEPORT
+    17, "TELEPORT"
 }
 
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL

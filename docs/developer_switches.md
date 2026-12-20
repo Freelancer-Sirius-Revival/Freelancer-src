@@ -40,15 +40,18 @@ option = HUD, 0
 
 Each process reads the `freelancer.ini` in the folder of its own EXE. The game sends no switch
 value over the network, so in multiplayer only the server's own `missions_cannot_fail` applies.
-On someone else's server, use `nav_map_teleport` and `option = DISABLE_COLLIDE` only with the
-permission of the server operator. Using developer switches to gain an advantage there is cheating.
+In multiplayer the `nav_map_teleport` button asks the server with the chat command `/teleport`.
+A decomp server moves the ship only for an administrator account; an original server sends the
+line back as chat text and the ship stays. On someone else's server, use
+`option = DISABLE_COLLIDE` only with the permission of the server operator. Using developer
+switches to gain an advantage there is cheating.
 
 ## Keys
 
 | Key | Process and read time | Original address | Feature |
 |---|---|---|---|
 | `allow_multiple_instances` | freelancer.exe, right after `WinMain` has changed to the program folder. The original tests its single-instance mutex before that change, see [deviations.md](deviations.md). | single-instance mutex `FreelancerClient`, `0x005b2f87..0x005b2fac` | Several clients on one machine. They share the user folder (saves, `PerfOptions.ini`, `FLSpew.txt`). |
-| `nav_map_teleport` | freelancer.exe, at client start | nav map flag `+0x818`, stored at `0x00494627`; click handler `0x00497fa7` | [Nav map teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport) |
+| `nav_map_teleport` | freelancer.exe, at client start. Shows the nav map's TELEPORT button, which the decomp adds. | nav map flag `+0x818`, stored at `0x00494627`; click handler `0x00497fa7` | [Nav map teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport) |
 | `nav_map_zone_outlines` | freelancer.exe, at client start. Display only. | nav map flag `+0x898`, stored at `0x0048e337`; drawing `0x0049aa30` | [Zone outlines on the system map](architecture/dormant-features.md#zone-outlines-on-the-system-map-nav_map_zone_outlines) |
 | `run_when_inactive` | freelancer.exe, at client start | `DAT_0067a438`, read at `0x005b2667` | [Background execution](architecture/dormant-features.md#background-execution-run_when_inactive) |
 | `missions_cannot_fail` | Content.dll, in the process that runs the missions, when the first mission script is created. Content.dll reads the `freelancer.ini` next to that process's EXE into memory, so the read draws no loading screen frame. Single player: the client's file. Multiplayer: the server's file, and a client's key has no effect on a server. FLServer.exe also reads `SrvLocal-freelancer.ini` for its own settings. Content.dll does not, so the key has no effect there. The stock `[Initial MP DLLs]` starts no story missions, so the key has an effect on a server only if its operator adds them. | mission script flag `+0x2b0`, stored at `0x06eb7793`, tested at `0x06eb9730` (content.dll) | [Mission failure prevention](architecture/dormant-features.md#mission-failure-prevention-missions_cannot_fail) |

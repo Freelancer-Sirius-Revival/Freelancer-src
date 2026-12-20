@@ -97,6 +97,7 @@ literal percent sign), so a malformed translation does not read a nonexistent ar
 | 13, 14 | `ZONE_ENTERING`, `ZONE_LEAVING` | arrival caption at a named zone (`[ArrivalText] show_zone_names`) |
 | 15 | `MENU_VERSION_SUFFIX` | the decomp's version after the game's in the main menu |
 | 16 | `RESOURCE_DLL_MISSING` | message box when a resource DLL of the original is missing |
+| 17 | `NAV_MAP_TELEPORT` | label of the nav map's teleport button (`[Developer] nav_map_teleport`) |
 
 To add a string, assign the next ID in `DecompStrings.h` and add the same ID and text to the resource script.
 

@@ -216,6 +216,11 @@ namespace
         std::deque<MotionSample> Motion;
         bool InLane = false;
         double MotionQuietUntil = 0.0;
+        // An admin teleport the server carried out and whose arrival report it expects: the
+        // target and when it was sent.
+        bool TeleportPending = false;
+        Vector TeleportTarget = {0.0f, 0.0f, 0.0f};
+        double TeleportAt = 0.0;
 
         PendingBuy Buy;
         PendingAmmo Ammo;
@@ -671,6 +676,16 @@ void OnTradeLane(unsigned int sessionID, bool inLane)
     state->MotionQuietUntil = Now() + MOTION_QUIET;
 }
 
+void OnAdminTeleport(unsigned int sessionID, Vector const& target)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return;
+    state->TeleportPending = true;
+    state->TeleportTarget = target;
+    state->TeleportAt = Now();
+}
+
 bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject* target, unsigned int sessionID)
 {
     if (SinglePlayer())
@@ -891,6 +906,26 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
     // after a launch, a lane, a jump or a landing.
     bool const settled = LocationSettled(*state, player);
     double const now = Now();
+    double const bound = (double)EngineEquipConsts::g_CruisingSpeed;
+
+    // The first report near the target of an admin teleport starts the measure again, so the
+    // jump is not logged. Reports from before the jump are measured as usual; after
+    // LOCATION_GRACE seconds without the arrival the expectation is dropped.
+    if (state->TeleportPending)
+    {
+        double const elapsed = now - state->TeleportAt;
+        double const reach = bound * elapsed * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
+        if (elapsed > LOCATION_GRACE)
+        {
+            state->TeleportPending = false;
+        }
+        else if (Distance(info.Position, state->TeleportTarget) <= reach)
+        {
+            state->TeleportPending = false;
+            state->Motion.clear();
+        }
+    }
+
     if (state->InLane || now < state->MotionQuietUntil || !settled)
     {
         state->Motion.clear();
@@ -904,7 +939,6 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
         if (!(dt > 0.0) || dt > RATE_WINDOW)
             state->Motion.clear();
     }
-    double const bound = (double)EngineEquipConsts::g_CruisingSpeed;
     if (!state->Motion.empty())
     {
         MotionSample const& last = state->Motion.back();

@@ -45,6 +45,7 @@
 
 #include "Core/DeveloperSwitches.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
 
 // --- Globals ---
 int g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
@@ -357,6 +358,11 @@ namespace
     float const NAV_MAP_INFO_PANEL_X = -0.434f;
     float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
+    // The teleport button's centre and half width: the gap of the top row between the label
+    // button (x -0.214) and the physical filter (x -0.092), both 0.018 wide on each side.
+    float const NAV_MAP_TELEPORT_BUTTON_X = -0.153f;
+    float const NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH = 0.04f;
+
     char const NAV_MAP_SPACE_OBJECTS_DIR[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
     char const NAV_MAP_SPACE_OBJECTS_MAT[] =
@@ -439,7 +445,7 @@ CNNNavMap::CNNNavMap()
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
     m_MouseDown = 0;
     m_Dragging = 0;
-    m_DebugTeleportMode = 0;
+    m_TeleportArmed = false;
     m_Transition = 0;
     m_PendingSystem = nullptr;
     m_SystemViewPending = 0;
@@ -783,6 +789,29 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                         NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     m_DebugText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteAmber), 1);
+
+    // The teleport button in the top row's gap between the label button and the filters,
+    // hidden until RefreshTeleportButton shows it.
+    {
+        Vector const halfExtents = {NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH, 0.016f, 0.0f};
+        Vector const position = {NAV_MAP_TELEPORT_BUTTON_X, 0.295f, 0.0f};
+        m_TeleportButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "NavMapTeleportButton", "ui_select_item", &position, &halfExtents,
+            NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+    {
+        Vector const position = {NAV_MAP_TELEPORT_BUTTON_X - NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH,
+                                 0.306f, 0.0f};
+        m_TeleportText = CreateTextControl(
+            "NavMapTeleportText", "HudSmall", &position, nullptr,
+            2.0f * NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
+            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+    m_TeleportText->SetProperty(
+        TEXT_PROP_SET_TEXT,
+        reinterpret_cast<uintptr_t>(DecompStrings::Get(DecompStrings::NAV_MAP_TELEPORT)), 0);
+    m_TeleportButton->Hide();
+    m_TeleportText->Hide();
     {
         Vector const position = {-0.314f, -0.222f, 0.0f};
         m_NoBestPathText = CreateTextControl("NavMapNoBestPathText", "Normal", &position, nullptr,
@@ -1223,9 +1252,6 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         InitialShow();
         m_TransitionTime = m_TransitionDuration;
         ShowAndActivate();
-        // The original stores 0 to the teleport mode at every show and nothing stores 1; here
-        // it takes freelancer.ini [Developer] nav_map_teleport (0 when absent).
-        m_DebugTeleportMode = g_DevNavMapTeleport;
 
         // The system view's filter row. Over a system whose map is not available it stays
         // hidden, leaving only the universe button.
@@ -1268,7 +1294,8 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
                 m_FactionLabels[index]->Hide();
         }
 
-        m_DebugText->SetProperty(WIN_PROP_HIDE, m_DebugTeleportMode == 0 ? 1 : 0, 0);
+        SetTeleportArmed(false);
+        RefreshTeleportButton();
         m_NoBestPathText->Hide();
         return false;
     }
