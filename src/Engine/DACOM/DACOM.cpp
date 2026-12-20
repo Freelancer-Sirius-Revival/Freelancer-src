@@ -877,26 +877,7 @@ extern "C" int __cdecl DacomStricmp(const char* a, const char* b)
 namespace LogStream
 {
     // Empty in the shipping build.
-    // Retail: 0x065b43d0
-    bool __cdecl Startup(const char* /*Path*/)
-    {
-        return false;
-    }
-
-    // Retail: 0x065b43e0
-    void __cdecl FlushToDisk()
-    {
-    }
-
     void __cdecl LogEvent(const char* /*Name*/, float /*Value*/, unsigned long /*Flags*/)
-    {
-    }
-
-    void __cdecl LogNamedEvent(const char* /*Name*/, const char* /*Value*/, unsigned long /*Flags*/)
-    {
-    }
-
-    void __cdecl Update(float /*Dt*/)
     {
     }
 }

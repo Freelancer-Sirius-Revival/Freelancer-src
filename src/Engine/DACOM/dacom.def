@@ -1,22 +1,15 @@
-; Both names refer to the same log callback. Original engine components import FDUMP.
-
 LIBRARY dacom
 EXPORTS
     DACOM_Acquire
     DACOM_GetDllVersion
     DACOM_GetVersion
     g_Fdump DATA
-    FDUMP=g_Fdump DATA
     ?GetCRC32@DACOM_CRC@@YAKPBD@Z
     ?GetCRC32@DACOM_CRC@@YAKPBD0@Z
     ?GetContinuedCRC32@DACOM_CRC@@YAKKPBD@Z
     ?GetContinuedCRC32@DACOM_CRC@@YAKKD@Z
     ?CompareStringsI@DACOM_CRC@@YAHPBD0@Z
-    ?Startup@LogStream@@YA_NPBD@Z
-    ?FlushToDisk@LogStream@@YAXXZ
     ?LogEvent@LogStream@@YAXPBDMK@Z
-    ?LogNamedEvent@LogStream@@YAXPBD0K@Z
-    ?Update@LogStream@@YAXM@Z
     stricmp = DacomStricmp
 ; Decomp additions (DACOM.h).
     DACOM_FatalError

@@ -13,7 +13,7 @@ The public ABI is `src/include/DACOM/DACOM.h`. Addresses and slots of single fun
 
 ## Conventions
 
-- The exports `DACOM_Acquire`, `DACOM_GetDllVersion` and `DACOM_GetVersion` are `__cdecl`. Interface methods are `__stdcall` with `this` on the stack. The original DLL has 15 exports (including `DACOM_CRC::*`, `LogStream::*`, the `FDUMP` data and `stricmp`). `src/Engine/DACOM/dacom.def` lists the decomp exports, including two additions for fatal error handling.
+- The exports `DACOM_Acquire`, `DACOM_GetDllVersion` and `DACOM_GetVersion` are `__cdecl`. Interface methods are `__stdcall` with `this` on the stack. The original DLL has 15 exports (including `DACOM_CRC::*`, `LogStream::*`, the `FDUMP` data and `stricmp`). `src/Engine/DACOM/dacom.def` lists the decomp exports: it leaves out the empty `LogStream` functions that nothing calls (all but `LogEvent`) and the `FDUMP` name, and adds two functions for fatal error handling.
 - IIDs are strings such as `"1.11_ICOManager"` and `"1.11_IProfileParser"`. In code they are the `IID_` constants of `src/include/DACOM/IIDs.h` (`IID_ICOManager`).
 - `AddRef` and `Release` of `COManager` always return 1 because the manager is a singleton that is never deleted.
 
@@ -42,7 +42,7 @@ EngBase, system, alchemy, rendcomp, rp8 (RP9 in the decomp), shading, sound and 
 
 ## Diagnostic callback (`g_Fdump` and `FDUMP`)
 
-The decomp exports the same callback pointer as `g_Fdump` and `FDUMP`. Original client DLLs import `FDUMP`. Both names follow changes to `g_Fdump` when the client installs its log handler (see `src/Engine/DACOM/dacom.def`).
+The decomp exports the callback pointer as `g_Fdump` only; the original also exports it as `FDUMP`, the name its client DLLs import. It follows changes when the client installs its log handler (see `src/Engine/DACOM/dacom.def`).
 
 `DllMain` installs the default handler. It formats with `vsprintf` into a 0x1000 buffer and calls `OutputDebugStringA`. For levels 0, 1 and 2 (until Ignore is pressed) it shows a `MessageBoxA` "DACOM::STANDARD_DUMP" (Abort, Retry, Ignore):
 
