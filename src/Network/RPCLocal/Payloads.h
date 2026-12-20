@@ -1262,8 +1262,7 @@ extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 // first (InterfaceItemUsed, RTCDone, AbortMission, MissionSaveB, SetManeuver); for those
 // the second argument is serialized.
 //
-// Marshal() argument convention for channel 3: args[i] is the i-th dword argument
-// after this, in the order src/include/Server/IServer.h declares it.
+// The senders fill these payloads through the Fill overloads of PayloadChannel3.h.
 // ===========================================================================
 
 // --- generic shapes, reused by many opcodes -------------------------------
@@ -1307,7 +1306,7 @@ struct PayloadClientDwordQuad
 };
 
 // --- per-opcode views of the generic shapes --------------------------------
-// The wire codecs keep the shapes above; the marshallers and receivers use these.
+// The wire codecs keep the shapes above; the fill functions and receivers use these.
 
 // ch3 0x19 REQREMOVEITEM: IServer::ReqRemoveItem(ushort, int, uint), the equip id
 // zero-extended into the first dword.
@@ -1358,7 +1357,7 @@ struct PayloadClientCommComplete
 };
 
 // ch3 0x12 GFGOODBUY: IServer::GFGoodBuy(GFGoodBuyInfo const&, uint); the sender copies the
-// struct's four dwords straight through (MarshalGFGoodBuy), the receiver rebuilds it
+// struct's four dwords straight through, the receiver rebuilds it
 // in the same order.
 struct PayloadClientGFGoodBuy
 {
@@ -1373,12 +1372,12 @@ struct PayloadClientGFGoodBuy
 // ch3 0x01 FLPACKET_CLIENT_LOGIN.
 // Sender IServerImpl::Login, receiver the LOGIN case of RPCDispatchToServer.
 //
-// The sender wcscpy's LoginInfo's AccountName and Password into two wchar_t[256] stack
-// buffers, puts the CreateFlag byte behind them and copies 0x402 bytes into the packet. The
+// The sender zeroes the payload, wcscpy's LoginInfo's AccountName and Password into the two
+// wchar_t[256] fields and puts the low byte of CreateFlag behind them. The
 // receiver wcsncpy's them into a file-static LoginInfo (caps 0x28 and 0x10 wide
 // characters), NUL-terminates both and stores the flag byte.
 //
-// The marshal zeroes the payload first, so bytes past each string's NUL are zero.
+// Bytes past each string's NUL are zero.
 struct PayloadClientLogin
 {
     wchar_t AccountName[0x100];   // wcscpy'd, receiver re-caps it at 0x28 wchars
@@ -1602,10 +1601,9 @@ struct PayloadClientRequestCancel
 };
 
 // ch3 0x39 FLPACKET_CLIENT_CREATENEWCHAR.
-// Sender IServerImpl::CreateNewCharacter: wcsncpy(scratch, info->Name, 0x40), zero the last
-// wide character, CreateCharacterInfo's four dwords behind the name, then the whole payload
-// into the packet. The receiver wcscpy's the name into a file-static CreateCharacterInfo and
-// restores the four dwords.
+// Sender IServerImpl::CreateNewCharacter: wcsncpy(Name, info.Name, 0x40), zero the last
+// wide character, CreateCharacterInfo's four dwords behind the name. The receiver copies the
+// name into a CreateCharacterInfo and restores the four dwords.
 //
 // The wire name window is 0x40 wide characters while CreateCharacterInfo::Name is 0x18 (the
 // wcsncpy count exceeds the field; it stops at the NUL and pads).
@@ -1669,10 +1667,11 @@ bool RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int
     return deliver(*static_cast<PacketType*>(packet), server, sessionID);
 }
 
+// The senders fill these packets through the Fill overloads of PayloadChannel3.h; the table
+// holds only the receiving side.
 struct RPCServerBoundCodec
 {
     unsigned short Opcode;
-    RPCMarshalFn Marshal;         // nullptr for the debug types never sent
     RPCServerBoundDeliverFn Deliver;
 };
 
