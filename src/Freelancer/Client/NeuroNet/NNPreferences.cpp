@@ -137,7 +137,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The empty key-row vector category 3 answers with.
+    // The empty key-row vector a category outside the key groups answers with.
     std::vector<KeyRow> const NN_PREFERENCES_EMPTY_ROWS;
 
     // Keys TryBindKey refuses (Shift, Ctrl, Alt, Esc, F1, the left mouse button, LWin, RWin).
@@ -994,7 +994,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
     }
     m_ConflictRow = NO_ROW;
     m_ConflictAlt = 0;
-    for (int category = 0; category < 4; ++category)
+    for (int category = 0; category < KEY_GROUP_COUNT; ++category)
     {
         std::vector<KeyRow> const rows = GetCategoryRows(category);
         for (unsigned index = 0; index < rows.size(); ++index)
@@ -1044,7 +1044,6 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
         row = rows[m_ConflictRow];
     }
     wchar_t name[0x100];
-    name[0] = 0;
     KeyBindingLookup const& key = m_ConflictAlt != 0 ? row.Alt : row.Primary;
     KeyMapFormatBindingName(&key, name, _countof(name));
     m_DialogText[0]->SetText(name);
@@ -1623,7 +1622,7 @@ void CNNPreferences::LoadKeyList(char const* path)
 // Retail: 0x004af5c0
 void CNNPreferences::AddKeyRow(int commandID, int category)
 {
-    if (category < 0 || category > 3)
+    if (category < 0 || category >= KEY_GROUP_COUNT)
         return;
     KeyRow row = KeyRow();
     row.Editable = 1;
@@ -1678,8 +1677,7 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
     }
     row.NameIDs = nameIDs;
     row.InfoIDs = infoIDs;
-    if (category < 3)
-        m_KeyGroups[category].push_back(row);
+    m_KeyGroups[category].push_back(row);
 }
 
 // Display the scrolled commands, repeating a locked primary binding in both columns.
@@ -1690,7 +1688,6 @@ void CNNPreferences::FillKeyRows(int first)
     if ((unsigned)first > (unsigned)((int)rows.size() - PREF_KEY_ROWS))
         return;
     wchar_t name[0x100];
-    name[0] = 0;
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
         bool const inRange =

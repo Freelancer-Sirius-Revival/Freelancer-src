@@ -196,21 +196,18 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     Win3DBegin(WIN3D_TRIANGLE_FAN);
     Win3DVertex3f(layout[0].x, layout[0].y, 0.0f);
 
-    if (count > 1)
+    for (unsigned index = 1; index < count; ++index)
     {
-        for (unsigned index = 1; index < count; ++index)
-        {
-            const IMEToolbarVertex* const entry = &layout[index];
-            // The entry's AARRGGBB color, read byte by byte: R (byte 2), G (byte 1), B (byte 0).
-            const unsigned char* const colorBytes = reinterpret_cast<const unsigned char*>(&entry->Color);
-            Win3DColor3Ub(colorBytes[2], colorBytes[1], colorBytes[0]);
+        const IMEToolbarVertex* const entry = &layout[index];
+        // The entry's AARRGGBB color, read byte by byte: R (byte 2), G (byte 1), B (byte 0).
+        const unsigned char* const colorBytes = reinterpret_cast<const unsigned char*>(&entry->Color);
+        Win3DColor3Ub(colorBytes[2], colorBytes[1], colorBytes[0]);
 
-            Win3DVertex3f(entry->x, entry->y, 0.0f);
+        Win3DVertex3f(entry->x, entry->y, 0.0f);
 
-            unsigned nextIdx = (index == count - 1) ? 1u : (index + 1);
-            const IMEToolbarVertex* const next = &layout[nextIdx];
-            Win3DVertex3f(next->x, next->y, 0.0f);
-        }
+        unsigned nextIdx = (index == count - 1) ? 1u : (index + 1);
+        const IMEToolbarVertex* const next = &layout[nextIdx];
+        Win3DVertex3f(next->x, next->y, 0.0f);
     }
 
     Win3DEnd();

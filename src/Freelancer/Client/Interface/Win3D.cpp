@@ -93,8 +93,6 @@ namespace
     // The mouse ray, seeded (0, 0, -1); written by the Win3D input handler on USER_MOVE.
     Vector s_MouseRay = {0.0f, 0.0f, -1.0f};
 
-    // How many registry nodes the last Win3DUpdateAll walked.
-    int s_UpdateNodeCount = 0;
     // Read by Win3DDrawAll (positive skips the whole draw). Nothing writes it, so it stays
     // zero.
     int s_DrawSuppressCount = 0;
@@ -627,13 +625,11 @@ void CWin3D::PushCapture(CWin3D* object)
             if (prev != nullptr)
             {
                 prev->CaptureNext = oldNext;
-                object->CaptureNext = nullptr;
                 object->CaptureNext = s_CaptureHead;
                 s_CaptureHead = object;
                 return;
             }
             s_CaptureHead = oldNext;
-            object->CaptureNext = nullptr;
             object->CaptureNext = s_CaptureHead;
             s_CaptureHead = object;
             return;
@@ -940,7 +936,7 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
         CWin3D* const object = static_cast<CWin3D*>(node->Payload);
         if (object == nullptr)
             continue;
-        handled = object->KeyEvent(key, &modifiers) || handled;
+        handled = object->KeyEvent(key, &modifiers);
         if (handled)
             break;
     }
@@ -1074,7 +1070,7 @@ bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3)
         CWin3D* const object = static_cast<CWin3D*>(node->Payload);
         if (object == nullptr)
             continue;
-        handled = handled || object->ProcessMessage(msg, param2, param3);
+        handled = object->ProcessMessage(msg, param2, param3);
         if (handled)
             break;
     }
@@ -1137,7 +1133,6 @@ void Win3DUpdateAll(double deltaSeconds)
         }
     }
 
-    s_UpdateNodeCount = 0;
     if (g_ModalCaptureCount != 0)
     {
         // The first registered WinControl holding the mouse gets the only update of the frame,
@@ -1156,7 +1151,7 @@ void Win3DUpdateAll(double deltaSeconds)
         }
     }
 
-    // Every registered root, counting every node walked.
+    // Every registered root.
     for (Win3DListNode* node = s_Registry.Head; node != nullptr; node = node->Next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->Payload);
@@ -1164,7 +1159,6 @@ void Win3DUpdateAll(double deltaSeconds)
         {
             UpdateWidescreen(object);
         }
-        ++s_UpdateNodeCount;
     }
     DrainPendingRemove();
 }
@@ -1453,7 +1447,7 @@ namespace
                 CWin3D* const object = static_cast<CWin3D*>(node->Payload);
                 if (object == nullptr)
                     continue;
-                handled = object->CharEvent(wParam, lParam) || handled;
+                handled = object->CharEvent(wParam, lParam);
                 if (handled)
                     break;
             }

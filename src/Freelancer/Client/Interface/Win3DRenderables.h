@@ -91,6 +91,3 @@ void UIOverlayPrepPipeline();
 // flush the montage buttons (NNMontageFlushButtons), make sure ButtonMontage.ini is loaded
 // (ButtonMontageEnsure), then the UI overlay prep.
 void Win3DFlushBeforeOverlayDraw();
-
-// Defined in Win3DRenderables.cpp; no code writes or reads it.
-extern int g_DrawCallCount;

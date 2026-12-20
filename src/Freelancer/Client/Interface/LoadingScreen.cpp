@@ -25,8 +25,6 @@
 #include <stdint.h>
 
 unsigned char g_LoadingScreenStarted = 0;
-int g_LoadingScreenUpdateCount = 0;
-int g_LoadingScreenSkipCount = 0;
 
 // Constants local to this file.
 namespace
@@ -130,10 +128,8 @@ void CLoadingProgressBar::Draw()
 CLoadingScreen::CLoadingScreen()
 {
     m_Screen = nullptr;
-    m_BeginEnd = 1;
     g_LoadingScreenStarted = 0;
     m_Clear = 1;
-    m_ShowBar = 1;
     m_Disabled = 0;
     m_ProgressBar = nullptr;
 }
@@ -168,14 +164,7 @@ void CLoadingScreen::Refresh()
     double const seconds = Timing::Seconds(sinceUpdate);
     float const deltaSeconds = (float)seconds;
     if ((double)MIN_UPDATE_INTERVAL_SECONDS < fabs(seconds))
-    {
         Update(deltaSeconds);
-        ++g_LoadingScreenUpdateCount;
-    }
-    else
-    {
-        ++g_LoadingScreenSkipCount;
-    }
 }
 
 // Retail: 0x00578f50
@@ -196,7 +185,7 @@ void CLoadingScreen::Update(float deltaSeconds)
     // [Developer] run_when_inactive on.
     if (!RenderMgrFrameReadyToDraw())
         return;
-    if (m_BeginEnd != 0 && !BeginClientRenderFrame())
+    if (!BeginClientRenderFrame())
         return;
 
     if (m_Screen != nullptr)
@@ -209,7 +198,7 @@ void CLoadingScreen::Update(float deltaSeconds)
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
     }
 
-    if (m_ProgressBar != nullptr && m_ShowBar != 0 && g_LoadingScreenStarted != 0)
+    if (m_ProgressBar != nullptr && g_LoadingScreenStarted != 0)
     {
         Win3DBeginDraw();
         CLoadingProgressBar* const bar = m_ProgressBar;
@@ -253,12 +242,9 @@ void CLoadingScreen::Update(float deltaSeconds)
         Win3DEndDraw();
     }
 
-    if (m_BeginEnd != 0)
-    {
-        UIOverlayPrepPipeline();
-        EndClientRenderScene();
-        PresentClientRenderFrame();
-    }
+    UIOverlayPrepPipeline();
+    EndClientRenderScene();
+    PresentClientRenderFrame();
 }
 
 // Retail: 0x00578d50
@@ -293,7 +279,6 @@ void CLoadingScreen::Reset()
     s_LoadingScreen.m_ResetTicks = Timing::ReadTicks();
     g_LoadingScreenStarted = 0;
     s_LoadingScreen.m_Clear = 0;
-    s_LoadingScreen.m_ShowBar = 1;
 }
 
 // Retail: 0x005791c0

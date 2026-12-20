@@ -21,8 +21,6 @@
 #include <string.h>
 #include <windows.h>
 
-int g_DrawCallCount = 0;
-
 static_assert(sizeof(ImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
 
 ImmedBatcher g_ImmedBatchA;
@@ -47,10 +45,6 @@ namespace
     // The quarter turn added to a line's direction for its width offset; not the nearest
     // double of pi/2.
     constexpr double LINE_QUARTER_TURN = 1.57079632675;
-
-    // Default 1; forces point filtering (D3DTSS_MAGFILTER / D3DTSS_MINFILTER) in the overlay
-    // prep.
-    unsigned char s_UIOverlayForceTss = 1;
 
     IRenderPipeline* GetPipe()
     {
@@ -333,11 +327,8 @@ void UIOverlayPrepPipeline()
         int savedMinFilter = 0;
         pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedMagFilter);
         pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &savedMinFilter);
-        if (s_UIOverlayForceTss != 0)
-        {
-            pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
-            pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
-        }
+        pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+        pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
 
         int savedDepthFunc = 0;
         int savedZWrite = 0;

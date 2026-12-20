@@ -72,9 +72,9 @@ private:
     CLoadingProgressBar* m_ProgressBar;
     long long m_ResetTicks;
     long long m_LastUpdateTicks;
-    unsigned char m_BeginEnd;         // Update brackets its own scene
+    // The original has a byte here, always 1, that made Update bracket its own scene.
     unsigned char m_Clear;            // clear when there is no m_Screen
-    unsigned char m_ShowBar;
+    // The original has a byte here, always 1, that let Update draw the bar.
     unsigned char m_Disabled;         // set at shutdown
 
 private:
@@ -85,9 +85,6 @@ private:
 // The bar is running (Start sets it, Reset and the bar's ctor clear it). Kept outside
 // CLoadingScreen.
 extern unsigned char g_LoadingScreenStarted;
-// Refresh's counts of updates run / skipped as too soon.
-extern int g_LoadingScreenUpdateCount;
-extern int g_LoadingScreenSkipCount;
 
 void LoadingScreenCreateProgressBar();
 void LoadingScreenRegister();

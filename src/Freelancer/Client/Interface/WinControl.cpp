@@ -89,8 +89,6 @@ CWinControl::~CWinControl()
     }
 
     HideAndDeactivate();
-    for (CWin3D* rest = m_ChildHead; rest != nullptr; rest = rest->GetNextSibling())
-        rest->Destroy();
     CWin3D::Unregister(this);
 
     // The mesh holder's and CWin3D's destructors run after this.
@@ -108,7 +106,6 @@ bool CWinControl::HitTest(Vector const* ray)
 {
     Transform xform;
     MatrixSetIdentity(xform.rotation);
-    xform.translation = {0.0f, 0.0f, 0.0f};
     if (m_MeshHolder.HasInstance())
     {
         xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
@@ -202,8 +199,6 @@ void CWinControl::Destroy()
         child = m_ChildHead;
     }
     HideAndDeactivate();
-    for (CWin3D* rest = m_ChildHead; rest != nullptr; rest = rest->GetNextSibling())
-        rest->Destroy();
     CWin3D::Unregister(this);
 }
 
