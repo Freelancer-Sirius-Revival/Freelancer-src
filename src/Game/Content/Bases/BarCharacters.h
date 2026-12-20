@@ -36,7 +36,9 @@ class CBarBribeOffer : public CContentRefObject
 public:
     int Price = 0;                  // RoundRmMoney(cost * Discount * 10)
     unsigned int Group = 0;         // the bribe's reputation group
-    unsigned int IDs[3] = {};       // GetFactionHostileGroups
+    // The hostile groups the offer text names.
+    static constexpr unsigned int HOSTILE_GROUP_COUNT = 3;
+    unsigned int IDs[HOSTILE_GROUP_COUNT] = {};     // GetFactionHostileGroups
     float Discount = 0.0f;          // g_BarBribeTargetReputation - feeling
     // BaseNpcBribe::TextIDs: the mad-lib id of the offer text (BeginMadLib).
     int TextIDs = 0;

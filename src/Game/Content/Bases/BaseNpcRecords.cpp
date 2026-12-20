@@ -20,7 +20,7 @@
 #include <cstring>
 
 // Read only by BaseNpcKnow::IsOffered and BaseNpcRumor::GetWeight.
-float g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
+float g_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT] = { 0.0f, 0.2f, 0.4f, 0.6f };
 
 float g_BarBribeTargetReputation = 0.6f;
 
@@ -59,6 +59,8 @@ namespace
 // Weight of a rumor whose stage window lies inside the story (starts after the first stage
 // and ends before STORY_CHAPTER_COMPLETE).
 constexpr int STORY_WINDOW_RUMOR_WEIGHT = 64;
+// Weight per level of any other rumor: (level + 1) times this.
+constexpr int RUMOR_WEIGHT_PER_LEVEL = 5;
 
 // Retail: 0x06ed41c0
 bool BaseNpcBribe::Parse(INIReader* reader)
@@ -98,7 +100,7 @@ bool BaseNpcKnow::Parse(INIReader* reader)
     InfoIDs = reader->GetValueInt(1);
     Price = reader->GetValueInt(2);
     RepLevel = (unsigned int)reader->GetValueInt(3);
-    return RepLevel < 4;
+    return RepLevel < BASE_NPC_REP_LEVEL_COUNT;
 }
 
 // Retail: 0x06ed4010
@@ -115,10 +117,11 @@ bool BaseNpcRumor::Parse(INIReader* reader)
 
     // The ids after the eighth have no slot and are ignored; missions\mbases.ini never
     // gives more than one id.
-    unsigned int index = 3;
-    while (index < 3 + sizeof(IDs) / sizeof(IDs[0]) && !reader->IsValueEmpty(index))
+    constexpr unsigned int FIRST_ID_VALUE = 3;
+    unsigned int index = FIRST_ID_VALUE;
+    while (index < FIRST_ID_VALUE + sizeof(IDs) / sizeof(IDs[0]) && !reader->IsValueEmpty(index))
     {
-        IDs[index - 3] = reader->GetValueInt(index);
+        IDs[index - FIRST_ID_VALUE] = reader->GetValueInt(index);
         ++index;
     }
     return true;
@@ -137,5 +140,5 @@ int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) co
         return 0;
     if (FromStage > 0 && ToStage < STORY_CHAPTER_COMPLETE)
         return STORY_WINDOW_RUMOR_WEIGHT;
-    return (RepLevel + 1) * 5;
+    return (RepLevel + 1) * RUMOR_WEIGHT_PER_LEVEL;
 }

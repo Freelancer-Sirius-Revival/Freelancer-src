@@ -21,6 +21,17 @@
 #include <utility>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    // The CreateMission attempts of a bar mission offer.
+    constexpr int MAX_BAR_MISSION_ATTEMPTS = 5;
+    // The vendor makes up to ATTEMPTS_PER_VENDOR_OFFER attempts per wanted offer, but at
+    // least MIN_LAST_VENDOR_ATTEMPT + 1.
+    constexpr unsigned int ATTEMPTS_PER_VENDOR_OFFER = 2;
+    constexpr unsigned int MIN_LAST_VENDOR_ATTEMPT = 20;
+} // namespace
+
 // out keeps the loader even on failure. Each retry draws a new difficulty.
 // Retail: 0x06f041c0
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState* player,
@@ -39,7 +50,7 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
     // Any other result ("no offer") is retried, up to five attempts in all; RM_CREATE_OK,
     // RM_CREATE_NO_ENEMY_GROUP and RM_CREATE_NO_OBJECTIVE end the loop.
     int result = 0;
-    for (int attempt = 0; attempt < 5; ++attempt)
+    for (int attempt = 0; attempt < MAX_BAR_MISSION_ATTEMPTS; ++attempt)
     {
         request.Difficulty = PickRmMissionDifficulty(player, mission->MinDifficulty,
                                                      mission->MaxDifficulty);
@@ -113,9 +124,9 @@ namespace
         if (!factions->empty())
         {
             // The last attempt index is inclusive. Index 20 permits 21 attempts.
-            unsigned int lastAttempt = 20;
-            if ((unsigned int)(count * 2) >= 20)
-                lastAttempt = (unsigned int)(count * 2);
+            unsigned int lastAttempt = MIN_LAST_VENDOR_ATTEMPT;
+            if ((unsigned int)(count * ATTEMPTS_PER_VENDOR_OFFER) >= MIN_LAST_VENDOR_ATTEMPT)
+                lastAttempt = (unsigned int)(count * ATTEMPTS_PER_VENDOR_OFFER);
             unsigned int attempt = 0;
 
             // Load the player's system for the missions.
@@ -236,7 +247,7 @@ namespace
         }
 
         if (!out->empty())
-            return 0;
+            return MV_EMPTY_REASON_NONE;
         return result;
     }
 } // namespace

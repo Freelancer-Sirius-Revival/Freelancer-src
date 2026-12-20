@@ -34,7 +34,7 @@ struct PhantomLoot
 {
     IDString Nickname;                                       // CreateID(nickname)
     int ToughnessMin;                                        // toughness_range[0]
-    int ToughnessMax;                                         // toughness_range[1], -1 -> 0x7fffffff
+    int ToughnessMax;                                         // toughness_range[1], -1 -> INT_MAX
     float PercentChance;                                      // percent_chance * 0.01
     int NumToDropMin;                                         // num_to_drop[0]
     int NumToDropMax;                                         // num_to_drop[1]

@@ -28,7 +28,8 @@
 
 // Initialised in this order: g_GcsExclusions, then g_GenericScripts.
 std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;
-std::vector<std::string> g_GenericScripts[0x108];
+std::vector<std::string>
+    g_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
 
 // Types and helpers local to this file.
 namespace
@@ -120,8 +121,8 @@ void __cdecl LoadGenericScripts(char const* path)
             continue;
 
         // Fresh defaults per section.
-        int gender = 2;
-        int posture = 2;
+        int gender = GENERIC_SCRIPT_GENDER_COUNT;
+        int posture = GENERIC_SCRIPT_POSTURE_COUNT;
         int segment = GSEG_COUNT;
         while (reader.ReadValue())
         {
@@ -152,7 +153,8 @@ void __cdecl LoadGenericScripts(char const* path)
                 // The defaults (gender 2, posture 2, segment GSEG_COUNT for a missing or unknown
                 // set_segment) can give a slot past the end of the table; such a script is left
                 // out.
-                int const slot = posture + 2 * (gender + 2 * segment);
+                int const slot = posture + GENERIC_SCRIPT_POSTURE_COUNT *
+                                               (gender + GENERIC_SCRIPT_GENDER_COUNT * segment);
                 if (slot >= GENERIC_SCRIPT_SLOTS)
                 {
                     g_Fdump(FDUMP_ERROR,
@@ -180,7 +182,9 @@ void __cdecl UnloadGenericScripts()
 // Retail: 0x06f020c0
 char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsigned int voiceID)
 {
-    int const slot = (posture != 0 ? 1 : 0) + 2 * ((gender != GENDER_MALE ? 1 : 0) + 2 * segment);
+    int const slot = (posture != 0 ? 1 : 0) +
+                     GENERIC_SCRIPT_POSTURE_COUNT *
+                         ((gender != GENDER_MALE ? 1 : 0) + GENERIC_SCRIPT_GENDER_COUNT * segment);
     std::vector<std::string>& scripts = g_GenericScripts[slot];
 
     std::vector<std::string>::iterator chosen;
@@ -303,7 +307,9 @@ namespace
         text->BeginMadLib((unsigned int)bribe->TextIDs);
         text->AppendRepGroup(bribe->Group);
         text->AppendInt((unsigned int)bribe->Price);
-        for (unsigned int index = 0; index < 3 && bribe->IDs[index] != NO_AFFILIATION; ++index)
+        for (unsigned int index = 0;
+             index < CBarBribeOffer::HOSTILE_GROUP_COUNT && bribe->IDs[index] != NO_AFFILIATION;
+             ++index)
             text->AppendRepGroup(bribe->IDs[index]);
         text->EndMadLib();
     }
@@ -572,6 +578,13 @@ namespace
         return pub::GF::CharacterBehaviorCreate(*behavior);
     }
 
+    // The chances (percent) of BuildBarBehavior's optional script sets: in single player the
+    // D01aN D02aP D04 D05aP greeting instead of D01aN D02aPm, the bartender's W02aF, and the
+    // A01aG A02dG lines before an offer.
+    constexpr unsigned int LONG_GREETING_CHANCE_PERCENT = 25;
+    constexpr unsigned int W02AF_CHANCE_PERCENT = 20;
+    constexpr unsigned int OFFER_INTRO_CHANCE_PERCENT = 20;
+
     // The "rand() * 101 / 32768" roll of BuildBarBehavior.
     int RollPercent()
     {
@@ -623,7 +636,7 @@ namespace
                 AppendGenericScript(&behavior, GSEG_W01BB, character, posture, SCRIPT_ENTRY_PLAIN);
                 AppendGenericScript(&behavior, GSEG_W03BB, character, posture, SCRIPT_ENTRY_PLAIN);
                 AppendGenericScript(&behavior, GSEG_W04BP, character, posture, SCRIPT_ENTRY_PLAIN);
-                bool const chance = (unsigned int)RollPercent() < 25;
+                bool const chance = (unsigned int)RollPercent() < LONG_GREETING_CHANCE_PERCENT;
                 if (pub::SinglePlayer() && chance)
                 {
                     AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -636,14 +649,14 @@ namespace
                     AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
                     AppendGenericScript(&behavior, GSEG_D02APM, character, posture, SCRIPT_ENTRY_PLAIN);
                 }
-                if ((unsigned int)RollPercent() < 20)
+                if ((unsigned int)RollPercent() < W02AF_CHANCE_PERCENT)
                     AppendGenericScript(&behavior, GSEG_W02AF, character, posture, SCRIPT_ENTRY_PLAIN);
             }
             else if (!IsShopRole(character))
             {
                 AppendGenericScript(&behavior, GSEG_W01CG, character, posture, SCRIPT_ENTRY_PLAIN);
                 AppendGenericScript(&behavior, GSEG_W04CP, character, posture, SCRIPT_ENTRY_PLAIN);
-                bool const chance = (unsigned int)RollPercent() < 25;
+                bool const chance = (unsigned int)RollPercent() < LONG_GREETING_CHANCE_PERCENT;
                 if (pub::SinglePlayer() && chance)
                 {
                     AppendGenericScript(&behavior, GSEG_D01AN, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -673,7 +686,8 @@ namespace
                 if (!BuildVnpcScripts(&behavior, character, posture, vnpcTalkCount))
                     return CreateBarBehavior(character, &behavior);
             }
-            else if (offerKind != BAR_OFFER_NONE && (unsigned int)RollPercent() < 20 &&
+            else if (offerKind != BAR_OFFER_NONE &&
+                     (unsigned int)RollPercent() < OFFER_INTRO_CHANCE_PERCENT &&
                      !IsShopRole(character) && !IsBartenderRole(character))
             {
                 AppendGenericScript(&behavior, GSEG_A01AG, character, posture, SCRIPT_ENTRY_PLAIN);

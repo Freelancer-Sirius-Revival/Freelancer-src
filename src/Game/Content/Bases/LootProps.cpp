@@ -8,6 +8,7 @@
 #include "Core/DefaultID.h"   // the unit's static CreateID("default")
 #include "Common/INIReader.h"
 
+#include <climits>
 #include <vector>
 
 // Helpers local to this file.
@@ -100,7 +101,7 @@ void __cdecl LoadPhantomLoot(INIReader* reader)
                 record.ToughnessMin = reader->GetValueInt(0);
                 record.ToughnessMax = reader->GetValueInt(1);
                 if (record.ToughnessMax == -1)
-                    record.ToughnessMax = 0x7fffffff;
+                    record.ToughnessMax = INT_MAX;
             }
             else if (reader->IsValue("percent_chance"))
             {

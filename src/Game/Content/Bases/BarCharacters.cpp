@@ -32,6 +32,14 @@ namespace
     // The next bar scene id, post-incremented by CContentBase::CreateBarScene only.
     int s_BarSceneNextID = 1;
 
+    // The weights of BaseNpc::ChooseOffer's offer kinds; a rumor weighs its GetWeight.
+    constexpr float MISSION_OFFER_WEIGHT = 30.0f;
+    constexpr float BRIBE_OFFER_WEIGHT = 20.0f;
+    constexpr float KNOW_OFFER_WEIGHT = 15.0f;
+
+    // A bribe costs its cost times the feeling shortfall times this.
+    constexpr double BRIBE_PRICE_FACTOR = 10.0;
+
     // {kind, weight} of BaseNpc::ChooseOffer's choice vector.
     struct BarOfferChoice
     {
@@ -665,7 +673,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     {
         BarOfferChoice choice;
         choice.Kind = BAR_OFFER_MISSION;
-        choice.Weight = 30.0f;
+        choice.Weight = MISSION_OFFER_WEIGHT;
         choices.push_back(choice);
     }
 
@@ -680,7 +688,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
 
         BarOfferChoice choice;
         choice.Kind = BAR_OFFER_BRIBE;
-        choice.Weight = 20.0f;
+        choice.Weight = BRIBE_OFFER_WEIGHT;
         choices.push_back(choice);
         break;
     }
@@ -692,7 +700,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
 
         BarOfferChoice choice;
         choice.Kind = BAR_OFFER_KNOW;
-        choice.Weight = 15.0f;
+        choice.Weight = KNOW_OFFER_WEIGHT;
         choices.push_back(choice);
         break;
     }
@@ -766,11 +774,11 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick->Group,
                                               g_BarBribeTargetReputation);
         double const cost = (double)(unsigned int)pick->Cost;
-        bribe->Price = (int)(cost * bribe->Discount * 10.0);
+        bribe->Price = (int)(cost * bribe->Discount * BRIBE_PRICE_FACTOR);
         bribe->Price = (int)RoundRmMoney((unsigned int)bribe->Price);
         bribe->Group = pick->Group;
         bribe->TextIDs = pick->TextIDs;
-        GetFactionHostileGroups(bribe->Group, bribe->IDs, 3);
+        GetFactionHostileGroups(bribe->Group, bribe->IDs, CBarBribeOffer::HOSTILE_GROUP_COUNT);
         out->Kind = BAR_OFFER_BRIBE;
         break;
     }

@@ -89,9 +89,15 @@ enum GenericScriptSegmentType
     GSEG_COUNT = 0x42,   // also the loader's "no segment" default
 };
 
-// 0x108 vectors of script names, index posture + 2 * (gender + 2 * segment)
-// (0x42 segments x 2 genders x 2 postures).
-extern std::vector<std::string> g_GenericScripts[0x108];
+// The genders and postures of the generic script lists: gender 0 "male", 1 any other;
+// posture 0 "stand", 1 any other.
+constexpr int GENERIC_SCRIPT_GENDER_COUNT = 2;
+constexpr int GENERIC_SCRIPT_POSTURE_COUNT = 2;
+
+// Vectors of script names, index posture + 2 * (gender + 2 * segment) (GSEG_COUNT segments x
+// 2 genders x 2 postures).
+extern std::vector<std::string>
+    g_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
 
 // Voice id -> script names that voice must not play.
 extern std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;

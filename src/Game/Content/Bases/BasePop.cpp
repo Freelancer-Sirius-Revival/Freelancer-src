@@ -48,6 +48,16 @@ namespace
         std::map<unsigned int, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
     };
 
+    // The tokens of a placement name CollectBasePopPlacements has matched so far.
+    enum PlacementNameState
+    {
+        MATCHED_NONE = 0,
+        MATCHED_ZG = 1,
+        MATCHED_NPC = 2,
+        MATCHED_M = 3,
+        MATCHED_A = 4,
+    };
+
     // out receives the index of every character placement of the room whose name, split at
     // '\' and '/' (strtok on a _strdup copy), holds the tokens "zg", "npc", one starting
     // with 'm' (tolower) and "a" in this order (stricmp; other tokens are skipped); each
@@ -58,29 +68,29 @@ namespace
         int const count = pub::GF::GetNumCharacterPlacements(roomID);
         for (int index = 0; index < count; ++index)
         {
-            int state = 0;
+            int state = MATCHED_NONE;
             char* name = _strdup(pub::GF::GetCharacterPlacementName(roomID, index));
             for (char* token = std::strtok(name, "\\/"); token != nullptr;
                  token = std::strtok(nullptr, "\\/"))
             {
                 switch (state)
                 {
-                case 0:
+                case MATCHED_NONE:
                     if (_stricmp(token, "zg") == 0)
-                        state = 1;
+                        state = MATCHED_ZG;
                     break;
-                case 1:
+                case MATCHED_ZG:
                     if (_stricmp(token, "npc") == 0)
-                        state = 2;
+                        state = MATCHED_NPC;
                     break;
-                case 2:
+                case MATCHED_NPC:
                     if (std::tolower(*token) == 'm')
-                        state = 3;
+                        state = MATCHED_M;
                     break;
-                case 3:
+                case MATCHED_M:
                     if (_stricmp(token, "a") == 0)
                     {
-                        state = 4;
+                        state = MATCHED_A;
                         out->push_back(index);
                     }
                     break;

@@ -254,7 +254,7 @@ void CContentBase::Load(INIReader* reader)
         if (OpenContentDataINI("missions\\mBases.ini", &ownReader))
         {
             char nickname[0x40];
-            pub::GetBaseNickname(nickname, 0x40, id);
+            pub::GetBaseNickname(nickname, sizeof(nickname), id);
             bool found = false;
             while (!found && ownReader.ReadHeader())
             {

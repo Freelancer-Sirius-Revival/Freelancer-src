@@ -51,6 +51,9 @@ struct BaseNpcBribe
     bool IsOffered(CContentPlayerStateBase const* player) const;
 };
 
+// The know / rumor levels.
+constexpr unsigned int BASE_NPC_REP_LEVEL_COUNT = 4;
+
 // "know = v0, v1, v2, level" of a [GF_NPC].
 struct BaseNpcKnow
 {
@@ -64,7 +67,7 @@ struct BaseNpcKnow
     // GSEG_F03AR/GSEG_F03AR/GSEG_F03BR/GSEG_F03CR.
     unsigned int RepLevel;
 
-    // True when RepLevel < 4 (unsigned).
+    // True when RepLevel < BASE_NPC_REP_LEVEL_COUNT (unsigned).
     bool Parse(INIReader* reader);
     // feeling reaches the level's threshold and the player has no rumor record for InfoIDs.
     bool IsOffered(CContentPlayerState const* player, float feeling) const;
@@ -90,7 +93,7 @@ struct BaseNpcRumor
 
 // The feeling thresholds indexed by the know / rumor level ([Bar] rumor_reputation_level_0
 // to _3 of decomp_extended.ini).
-extern float g_BaseNpcRepThresholds[4];
+extern float g_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT];
 
 // The feeling a bar bribe raises the player's reputation with its group to; a bribe is offered
 // only below it ([Bar] bribe_target_reputation).
