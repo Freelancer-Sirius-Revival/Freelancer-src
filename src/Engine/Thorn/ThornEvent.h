@@ -447,9 +447,6 @@ protected:
     void Capture(ThornScene& scene) override;
 
 private:
-    // This tick's share of the remaining height change.
-    void WrapScale(float progress, float* scaleOutput);
-
     ThornFloorEventDesc m_Desc;
     std::string m_TargetPart;
     float m_FloorCapture = 0.0f;

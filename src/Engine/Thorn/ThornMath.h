@@ -250,4 +250,76 @@ namespace ThornMath
         }
         dst = result;
     }
+
+    // A property value at progress u: (to - from) * u + from.
+    inline float LerpFloat(float from, float to, float u)
+    {
+        return (float)(((double)to - from) * u + from);
+    }
+
+    // An integer property at progress u: the 32-bit difference (wrapped, signed) times u plus
+    // from, truncated; the low 32 bits are the result.
+    inline int LerpInteger(int from, int to, float u)
+    {
+        const int difference = (int)((unsigned int)to - (unsigned int)from);
+        return (int)(long long)(difference * (double)u + from);
+    }
+
+    // This tick's share of the change that remains from the last progress to the end:
+    // (t - last) / (1 - last). 0 when t equals last, 1 when t is not below 1 (both leave last
+    // as it is) or when nothing remains. Otherwise last becomes t.
+    inline float WrapShare(float t, float& last)
+    {
+        const double delta = (double)t - last;
+        if (delta == 0.0)
+        {
+            return 0.0f;
+        }
+        if (!(t < 1.0f))
+        {
+            return 1.0f;
+        }
+        const double remaining = 1.0 - last;
+        const float share = remaining == 0.0 ? 1.0f : (float)((float)delta / remaining);
+        last = t;
+        return share;
+    }
+
+    // The rotation by degrees about one axis (kind 0 and 3: X, 1 and 4: Y, 2 and 5: Z; another
+    // kind gives the identity). Each element of the two rows that change is computed from the
+    // identity's elements a and b as c * a - s * b and s * a + c * b, so a NaN angle gives NaN
+    // in all of them.
+    inline Matrix AxisRotation(unsigned int kind, float degrees)
+    {
+        Matrix rotation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        if (kind > 5)
+        {
+            return rotation;
+        }
+        const double radians = (double)degrees * 0.0174532924f;
+        const float c = X87CosF(radians);
+        const float s = X87SinF(radians);
+        // Rows first and second turn towards each other: first' = c first - s second,
+        // second' = s first + c second.
+        int first = 0;
+        int second = 1;
+        if (kind == 0 || kind == 3)
+        {
+            first = 1;
+            second = 2;
+        }
+        else if (kind == 1 || kind == 4)
+        {
+            first = 2;
+            second = 0;
+        }
+        for (int column = 0; column < 3; ++column)
+        {
+            const float a = rotation.e[first][column];
+            const float b = rotation.e[second][column];
+            rotation.e[first][column] = (float)((double)c * a - (double)s * b);
+            rotation.e[second][column] = (float)((double)s * a + (double)c * b);
+        }
+        return rotation;
+    }
 } // namespace ThornMath

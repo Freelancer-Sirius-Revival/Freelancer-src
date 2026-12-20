@@ -25,6 +25,7 @@
 #include "ThornMath.h"
 
 #include <float.h>
+#include <limits.h>
 
 #include <algorithm>
 #include <atomic>
@@ -744,6 +745,268 @@ namespace old_forms
         }
         dst = result;
     }
+
+    // ---- ThornEventPlayback.cpp / ThornEventMath.cpp: playback lerps and axis frames ----
+    // The wrap scales as they were after the progress became a float (part 3).
+
+    void SpatialWrapScale(float* last, float progress, float* roundedProgress, float* resultScale)
+    {
+        static const float zero = 0.0f;
+        static const float one = 1.0f;
+        static const double oneDouble = 1.0;
+        float t;
+        float delta;
+        float scale;
+        __asm
+        {
+            mov ecx, last
+            fld progress
+            fst t
+            fsub dword ptr [ecx]
+            fst delta
+            fcomp zero
+            fnstsw ax
+            test ah, 44h
+            jnp SpatialScaleZero
+            fld t
+            fcomp oneDouble
+            fnstsw ax
+            test ah, 05h
+            jp SpatialScaleOne
+            fld one
+            fsub dword ptr [ecx]
+            fcom zero
+            fnstsw ax
+            test ah, 44h
+            jp SpatialScaleDivide
+            mov edx, t
+            fstp st(0)
+            mov scale, 3f800000h
+            mov dword ptr [ecx], edx
+            jmp SpatialScaleDone
+        SpatialScaleDivide:
+            fld delta
+            mov edx, t
+            fdiv st(0), st(1)
+            mov dword ptr [ecx], edx
+            fstp scale
+            fstp st(0)
+            jmp SpatialScaleDone
+        SpatialScaleOne:
+            mov scale, 3f800000h
+            jmp SpatialScaleDone
+        SpatialScaleZero:
+            mov scale, 0
+        SpatialScaleDone:
+        }
+        *roundedProgress = t;
+        *resultScale = scale;
+    }
+
+    void FloorWrapScale(float* last, float progress, float* scaleOutput)
+    {
+        const float zero = 0.0f;
+        const float one = 1.0f;
+        const double oneDouble = 1.0;
+        float delta;
+        float scale;
+        __asm
+        {
+            mov ecx, last
+            fld progress
+            fld st(0)
+            fsub dword ptr [ecx]
+            fst delta
+            fcomp zero
+            fnstsw ax
+            test ah, 44h
+            jnp FloorScaleZero
+            fcom oneDouble
+            fnstsw ax
+            test ah, 05h
+            jp FloorScaleOne
+            fld one
+            fsub dword ptr [ecx]
+            fcom zero
+            fnstsw ax
+            test ah, 44h
+            jp FloorScaleDivide
+            fstp st(0)
+            mov scale, 3f800000h
+            fstp dword ptr [ecx]
+            jmp FloorScaleDone
+        FloorScaleDivide:
+            fld delta
+            fdiv st(0), st(1)
+            fstp scale
+            fstp st(0)
+            fstp dword ptr [ecx]
+            jmp FloorScaleDone
+        FloorScaleOne:
+            mov scale, 3f800000h
+            jmp FloorScalePopT
+        FloorScaleZero:
+            mov scale, 0
+        FloorScalePopT:
+            fstp st(0)
+        FloorScaleDone:
+        }
+        std::memcpy(scaleOutput, &scale, sizeof(scale));
+    }
+
+    // The AUDIO lerps with the progress pushed on the x87 stack by the caller.
+    void AudioLerpFloat(const float* from, const float* to, float* output)
+    {
+        __asm
+        {
+            mov eax, from
+            fld dword ptr [eax]
+            mov eax, to
+            fld dword ptr [eax]
+            fsub st(0), st(1)
+            fmul st(0), st(2)
+            fadd st(0), st(1)
+            mov eax, output
+            fstp dword ptr [eax]
+            fstp st(0)
+        }
+    }
+
+#pragma warning(push)
+#pragma warning(disable: 4716)
+    __declspec(noinline) double ComputeAudioLerpInteger(int from, int to)
+    {
+        const int difference = (int)((unsigned int)to - (unsigned int)from);
+        __asm
+        {
+            fild dword ptr difference
+            fmul st(0), st(1)
+            fiadd dword ptr from
+        }
+    }
+#pragma warning(pop)
+
+    void AudioLerps(float progress, const float* from, const float* to, float* output,
+                    const int* fromInt, const int* toInt, int* outputInt)
+    {
+        __asm
+        {
+            fld progress
+        }
+        AudioLerpFloat(from, to, output);
+        *outputInt = (int)(unsigned int)(__int64)(ComputeAudioLerpInteger(*fromInt, *toInt));
+        __asm { fstp st(0) }
+    }
+
+    void FogLerpFloat(const float* from, const float* to, const float* u, float* resultValue)
+    {
+        *resultValue = (*to - *from) * *u + *from;
+    }
+
+    int FogLerpInteger(int from, int to, const float* u)
+    {
+        const int difference = (int)((unsigned int)to - (unsigned int)from);
+        return (int)(unsigned int)((__int64)(difference * (double)(*u) + from));
+    }
+
+    // The rotation part of ApplyAxisRotFpu.
+    void AxisRotation(Matrix* rotOut, unsigned int kind, const float* deltaDeg)
+    {
+        const unsigned int piOver180Bits = 0x3c8efa35;
+        static const unsigned int words[9] = {
+            0x3f800000u, 0u, 0u, 0u, 0x3f800000u, 0u, 0u, 0u, 0x3f800000u};
+        Matrix rot;
+        std::memcpy(&rot, words, sizeof(words));
+        if (kind <= 5)
+        {
+            float cosValue;
+            __asm
+            {
+                mov eax, deltaDeg
+                fld dword ptr [eax]
+                fmul dword ptr piOver180Bits
+                fld st(0)
+                fcos
+                fstp dword ptr cosValue
+                fsin
+                mov edx, kind
+                cmp edx, 0
+                je AxisXColumns
+                cmp edx, 3
+                je AxisXColumns
+                cmp edx, 1
+                je AxisYColumns
+                cmp edx, 4
+                je AxisYColumns
+                lea eax, rot
+                add eax, 12
+                mov ecx, 3
+            AxisZLoop:
+                fld dword ptr [eax-12]
+                add eax, 4
+                dec ecx
+                fld dword ptr cosValue
+                fmul st(0), st(1)
+                fld st(2)
+                fmul dword ptr [eax-4]
+                fsubp st(1), st(0)
+                fstp dword ptr [eax-16]
+                fld dword ptr cosValue
+                fmul dword ptr [eax-4]
+                fxch st(1)
+                fmul st(0), st(2)
+                faddp st(1), st(0)
+                fstp dword ptr [eax-4]
+                jnz AxisZLoop
+                jmp AxisColumnsDone
+            AxisXColumns:
+                lea eax, rot
+                add eax, 24
+                mov ecx, 3
+            AxisXLoop:
+                fld dword ptr [eax-12]
+                add eax, 4
+                dec ecx
+                fld dword ptr cosValue
+                fmul st(0), st(1)
+                fld st(2)
+                fmul dword ptr [eax-4]
+                fsubp st(1), st(0)
+                fstp dword ptr [eax-16]
+                fmul st(0), st(1)
+                fld dword ptr cosValue
+                fmul dword ptr [eax-4]
+                faddp st(1), st(0)
+                fstp dword ptr [eax-4]
+                jnz AxisXLoop
+                jmp AxisColumnsDone
+            AxisYColumns:
+                lea eax, rot
+                add eax, 24
+                mov ecx, 3
+            AxisYLoop:
+                fld dword ptr [eax-24]
+                add eax, 4
+                dec ecx
+                fld st(1)
+                fmul dword ptr [eax-4]
+                fld st(1)
+                fmul dword ptr cosValue
+                faddp st(1), st(0)
+                fstp dword ptr [eax-28]
+                fld dword ptr cosValue
+                fmul dword ptr [eax-4]
+                fxch st(1)
+                fmul st(0), st(2)
+                fsubp st(1), st(0)
+                fstp dword ptr [eax-4]
+                jnz AxisYLoop
+            AxisColumnsDone:
+                fstp st(0)
+            }
+        }
+        *rotOut = rot;
+    }
 } // namespace old_forms
 
 // ------------------------------------------------------------------------------------------
@@ -956,6 +1219,9 @@ namespace
         int RangeFlag = -1;
         // Optional: the kind of a difference for these inputs ("range" or "tiny"), or null.
         std::function<const char*(const float* in)> Classify;
+        // Inputs and outputs that carry an int (bit n for position n): never "tiny".
+        unsigned int IntInputs = 0;
+        unsigned int IntOutputs = 0;
     };
 
     struct Tally
@@ -1013,9 +1279,10 @@ namespace
             if (Bits(oldOut[index]) == Bits(newOut[index]))
                 continue;
             same = false;
-            if (!(IsNan(oldOut[index]) && IsNan(newOut[index])))
+            const bool isInt = (check.IntOutputs & (1u << index)) != 0;
+            if (isInt || !(IsNan(oldOut[index]) && IsNan(newOut[index])))
                 allNan = false;
-            if (IsSubnormal(oldOut[index]) || IsSubnormal(newOut[index]))
+            if (!isInt && (IsSubnormal(oldOut[index]) || IsSubnormal(newOut[index])))
                 tiny = true;
         }
         if (same)
@@ -1025,7 +1292,8 @@ namespace
         }
         for (int index = 0; index < check.Inputs; ++index)
         {
-            if (IsSubnormal(in[index]) || IsTiny(in[index]))
+            if ((check.IntInputs & (1u << index)) == 0 &&
+                (IsSubnormal(in[index]) || IsTiny(in[index])))
                 tiny = true;
         }
         float rangeFlag = check.RangeFlag >= 0 ? oldOut[check.RangeFlag] : 0.0f;
@@ -1676,6 +1944,139 @@ namespace
     }
 
     // ------------------------------------------------------------------------------------
+    // Part 5: playback lerps and axis frames
+    // ------------------------------------------------------------------------------------
+
+    // A progress: mostly in [0, 1], some equal to 1 or to the other input.
+    float ProgressInput(Random& random)
+    {
+        const unsigned int kind = random.Next() % 10;
+        if (kind < 6)
+            return random.Range(0.0f, 1.0f);
+        if (kind == 6)
+            return 1.0f;
+        if (kind == 7)
+            return (float)(random.Next() % 17) * 0.0625f;
+        return RandomInput(random);
+    }
+
+    // A random int: small, any bits, or near the 32-bit ends.
+    int IntInput(Random& random)
+    {
+        const unsigned int kind = random.Next() % 4;
+        if (kind == 0)
+            return (int)(random.Next() % 512) - 256;
+        if (kind == 1)
+            return (int)(random.Next() % 256);
+        if (kind == 2)
+            return (int)random.Next();
+        return (random.Next() & 1) != 0 ? INT_MAX - (int)(random.Next() % 16)
+                                        : INT_MIN + (int)(random.Next() % 16);
+    }
+
+    void AddPlaybackChecks()
+    {
+        // t, last -> scale, last, rounded t.
+        Check spatial;
+        spatial.Name = "wrap-share-spatial";
+        spatial.Inputs = 2;
+        spatial.Outputs = 3;
+        spatial.Old = [](const float* in, float* out) {
+            float last = in[1];
+            old_forms::SpatialWrapScale(&last, in[0], &out[2], &out[0]);
+            out[1] = last;
+        };
+        spatial.New = [](const float* in, float* out) {
+            float last = in[1];
+            out[0] = ThornMath::WrapShare(in[0], last);
+            out[1] = last;
+            out[2] = in[0];
+        };
+        spatial.Generate = [](Random& random, float* in) {
+            in[0] = ProgressInput(random);
+            const unsigned int kind = random.Next() % 4;
+            in[1] = kind == 0 ? in[0] : (kind == 1 ? 1.0f : ProgressInput(random));
+        };
+        Check floor = spatial;
+        floor.Name = "wrap-share-floor";
+        floor.Outputs = 2;
+        floor.Old = [](const float* in, float* out) {
+            float last = in[1];
+            old_forms::FloorWrapScale(&last, in[0], &out[0]);
+            out[1] = last;
+        };
+
+        // progress, from, to, from (int), to (int) -> float, int.
+        Check audio;
+        audio.Name = "lerp-audio";
+        audio.Inputs = 5;
+        audio.Outputs = 2;
+        audio.Old = [](const float* in, float* out) {
+            const int fromInt = SlotInt(in[3]);
+            const int toInt = SlotInt(in[4]);
+            int result = 0;
+            old_forms::AudioLerps(in[0], &in[1], &in[2], &out[0], &fromInt, &toInt, &result);
+            out[1] = IntSlot(result);
+        };
+        audio.New = [](const float* in, float* out) {
+            out[0] = ThornMath::LerpFloat(in[1], in[2], in[0]);
+            out[1] = IntSlot(ThornMath::LerpInteger(SlotInt(in[3]), SlotInt(in[4]), in[0]));
+        };
+        audio.Generate = [](Random& random, float* in) {
+            in[0] = ProgressInput(random);
+            in[1] = RandomInput(random);
+            in[2] = RandomInput(random);
+            in[3] = IntSlot(IntInput(random));
+            in[4] = IntSlot(IntInput(random));
+        };
+        audio.EdgeSweep = false;
+        audio.IntInputs = (1u << 3) | (1u << 4);
+        audio.IntOutputs = 1u << 1;
+        Check fog = audio;
+        fog.Name = "lerp-fog-light-reverb";
+        fog.Old = [](const float* in, float* out) {
+            old_forms::FogLerpFloat(&in[1], &in[2], &in[0], &out[0]);
+            out[1] = IntSlot(old_forms::FogLerpInteger(SlotInt(in[3]), SlotInt(in[4]), &in[0]));
+        };
+
+        // kind (int), degrees -> the nine elements.
+        Check rotation;
+        rotation.Name = "axis-rotation";
+        rotation.Inputs = 2;
+        rotation.Outputs = 9;
+        rotation.Old = [](const float* in, float* out) {
+            Matrix rot;
+            old_forms::AxisRotation(&rot, (unsigned int)SlotInt(in[0]), &in[1]);
+            std::memcpy(out, &rot, sizeof(rot));
+        };
+        rotation.New = [](const float* in, float* out) {
+            const Matrix rot = ThornMath::AxisRotation((unsigned int)SlotInt(in[0]), in[1]);
+            std::memcpy(out, &rot, sizeof(rot));
+        };
+        rotation.Generate = [](Random& random, float* in) {
+            in[0] = IntSlot((int)(random.Next() % 8));
+            const unsigned int kind = random.Next() % 4;
+            in[1] = kind == 0 ? RandomInput(random)
+                              : (kind == 1 ? (float)((int)(random.Next() % 721) - 360)
+                                           : random.Range(-30.0f, 30.0f));
+        };
+        rotation.EdgeSweep = false;
+        rotation.IntInputs = 1u;
+        // Every kind with every edge angle.
+        for (int kind = 0; kind < 8; ++kind)
+        {
+            for (float edge : EdgeValues())
+                rotation.Stock.push_back({IntSlot(kind), edge});
+        }
+
+        g_Checks.push_back(spatial);
+        g_Checks.push_back(floor);
+        g_Checks.push_back(audio);
+        g_Checks.push_back(fog);
+        g_Checks.push_back(rotation);
+    }
+
+    // ------------------------------------------------------------------------------------
     // --exhaustive: the quaternion log for every float w in (-1, 1), the exp for every float
     // norm (the vector (x, 0, 0) for every x >= 0), at pc24 on all cores
     // ------------------------------------------------------------------------------------
@@ -1883,6 +2284,7 @@ int main(int argc, char** argv)
     AddNormalizeChecks();
     AddCurveChecks();
     AddQuaternionChecks();
+    AddPlaybackChecks();
 
     for (FpuMode mode : {PC24, PC53})
     {

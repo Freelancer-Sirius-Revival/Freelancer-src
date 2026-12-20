@@ -10,7 +10,7 @@
 
 #include "ThornScene.h"
 #include "ThornSceneInternal.h"
-#include "Decomp/BitCast.h"
+#include "ThornMath.h"
 
 #include <algorithm>
 #include <cstring>
@@ -90,68 +90,6 @@ namespace
         if (endTimeMs < 0)
             return true;
         return false;
-    }
-
-    // This tick's share of the remaining motion; roundedProgress receives T.
-    void SpatialWrapScale(float* last, float progress, float* roundedProgress, float* resultScale)
-    {
-        static const float zero = 0.0f;
-        static const float one = 1.0f;
-        static const double oneDouble = 1.0;
-        float t;
-        float delta;
-        float scale;
-        __asm
-        {
-            mov ecx, last
-            fld progress
-            fst t
-            fsub dword ptr [ecx]
-            fst delta
-            fcomp zero
-            fnstsw ax
-            test ah, 44h
-            // Equal: AH&44h=40h, odd parity -> JNP. Unordered=44h
-            // has even parity and continues to the T comparison.
-            jnp SpatialScaleZero
-            fld t
-            fcomp oneDouble
-            fnstsw ax
-            test ah, 05h
-            // Greater/equal=00h and unordered=05h have even parity.
-            // Less=01h has odd parity and enters the remainder branch.
-            jp SpatialScaleOne
-            fld one
-            fsub dword ptr [ecx]
-            fcom zero
-            fnstsw ax
-            test ah, 44h
-            // Equal=40h (odd) falls through; nonzero/unordered (even)
-            // keeps the unrounded remainder on ST1 for FDIV.
-            jp SpatialScaleDivide
-            mov edx, t
-            fstp st(0)
-            mov scale, 3f800000h
-            mov dword ptr [ecx], edx
-            jmp SpatialScaleDone
-        SpatialScaleDivide:
-            fld delta
-            mov edx, t
-            fdiv st(0), st(1)
-            mov dword ptr [ecx], edx
-            fstp scale
-            fstp st(0)
-            jmp SpatialScaleDone
-        SpatialScaleOne:
-            mov scale, 3f800000h
-            jmp SpatialScaleDone
-        SpatialScaleZero:
-            mov scale, 0
-        SpatialScaleDone:
-        }
-        // The T first stored to float feeds the later axis pass.
-        *roundedProgress = t;
-        *resultScale = scale;
     }
 
     void InterpolateFloorHeight(const float* capture, const float* target, const float* scaleSource, float* heightOutput)
@@ -616,10 +554,8 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
     // A zero mask skips the progress call and lookups.
     if (m_Desc.Mask == 0)
         return IsStillRunning(timeMs, m_EndTimeMs);
-    const float progress = EvaluateProgress(timeMs, false);
-    float u;
-    float scale;
-    SpatialWrapScale(&m_WrapLast, progress, &u, &scale);
+    const float u = EvaluateProgress(timeMs, false);
+    const float scale = ThornMath::WrapShare(u, m_WrapLast);
     CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
@@ -679,7 +615,7 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
         const int axisID = m_Desc.AxisRotAxis;
         float deltaDeg;
         AccumulateAxisDelta(&u, &m_Desc.AxisRotAngle, &m_AxisRotApplied, &deltaDeg);
-        ApplyAxisRotFpu(&orient, m_CaptureQuat, axisID, &deltaDeg);
+        ApplyAxisRotation(&orient, m_CaptureQuat, axisID, deltaDeg);
         (*primaryEntry)->InnerSetOrient(&orient);
     }
     return IsStillRunning(timeMs, m_EndTimeMs);
@@ -1054,40 +990,28 @@ bool CThornAudioPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if (primaryEntry == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);
 
-    const float progress = EvaluateProgress(timeMs, false);
-    // The progress stays on the x87 stack for every term below.
-    __asm
-    {
-        fld progress
-    }
+    const float u = EvaluateProgress(timeMs, false);
     // The entity is read after the curve callback. A primary that is no sound entity
     // gets the same arithmetic on a zeroed record, and nothing is applied.
     CThornSoundEntity* primary = dynamic_cast<CThornSoundEntity*>(*primaryEntry);
     const int mask = m_Desc.Mask;
     ThornAudio8 out = primary != nullptr ? primary->GetAudio() : ThornAudio8{};
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
-        AudioLerpFloat(&m_Capture.Attenuation, &to.Attenuation, &out.Attenuation);
+        out.Attenuation = ThornMath::LerpFloat(m_Capture.Attenuation, to.Attenuation, u);
     if ((mask & THORN_AUDIO_BIT_PAN) != 0)
-        AudioLerpFloat(&m_Capture.Pan, &to.Pan, &out.Pan);
-    // These two run twice, FP exception effects included.
-    if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
-        AudioLerpFloat(&m_Capture.Attenuation, &to.Attenuation, &out.Attenuation);
-    if ((mask & THORN_AUDIO_BIT_PAN) != 0)
-        AudioLerpFloat(&m_Capture.Pan, &to.Pan, &out.Pan);
+        out.Pan = ThornMath::LerpFloat(m_Capture.Pan, to.Pan, u);
     if ((mask & THORN_AUDIO_BIT_DMIN) != 0)
-        AudioLerpFloat(&m_Capture.Dmin, &to.Dmin, &out.Dmin);
+        out.Dmin = ThornMath::LerpFloat(m_Capture.Dmin, to.Dmin, u);
     if ((mask & THORN_AUDIO_BIT_DMAX) != 0)
-        AudioLerpFloat(&m_Capture.Dmax, &to.Dmax, &out.Dmax);
+        out.Dmax = ThornMath::LerpFloat(m_Capture.Dmax, to.Dmax, u);
     if ((mask & THORN_AUDIO_BIT_AIN) != 0)
-        out.Ain = (int)(unsigned int)(__int64)(ComputeAudioLerpInteger(m_Capture.Ain, to.Ain));
+        out.Ain = ThornMath::LerpInteger(m_Capture.Ain, to.Ain, u);
     if ((mask & THORN_AUDIO_BIT_AOUT) != 0)
-        out.Aout = (int)(unsigned int)(__int64)(ComputeAudioLerpInteger(m_Capture.Aout, to.Aout));
+        out.Aout = ThornMath::LerpInteger(m_Capture.Aout, to.Aout, u);
     if ((mask & THORN_AUDIO_BIT_ATOUT) != 0)
-        AudioLerpFloat(&m_Capture.Atout, &to.Atout, &out.Atout);
+        out.Atout = ThornMath::LerpFloat(m_Capture.Atout, to.Atout, u);
     if ((mask & THORN_AUDIO_BIT_RMIX) != 0)
-        AudioLerpFloat(&m_Capture.Rmix, &to.Rmix, &out.Rmix);
-    // Pop the progress before the output callback.
-    __asm { fstp st(0) }
+        out.Rmix = ThornMath::LerpFloat(m_Capture.Rmix, to.Rmix, u);
     if (primary != nullptr)
         primary->ApplyAudioProps(&out);
     return IsStillRunning(timeMs, m_EndTimeMs);
@@ -1140,16 +1064,16 @@ bool CThornFogPropEvent::StillRunning(int timeMs, ThornScene& scene)
         if ((mask & THORN_FOG_BIT_MODE) != 0) resultFog->Mode = target.Mode;
     }
     if ((mask & THORN_FOG_BIT_START) != 0)
-        FogLerpFloat(&capture->Start, &target.Start, &u, &resultFog->Start);
+        resultFog->Start = ThornMath::LerpFloat(capture->Start, target.Start, u);
     if ((mask & THORN_FOG_BIT_END) != 0)
-        FogLerpFloat(&capture->End, &target.End, &u, &resultFog->End);
+        resultFog->End = ThornMath::LerpFloat(capture->End, target.End, u);
     if ((mask & THORN_FOG_BIT_DENSITY) != 0)
-        FogLerpFloat(&capture->Density, &target.Density, &u, &resultFog->Density);
+        resultFog->Density = ThornMath::LerpFloat(capture->Density, target.Density, u);
     if ((mask & THORN_FOG_BIT_COLOR) != 0)
     {
-        resultFog->Color[0] = FogLerpInteger(capture->Color[0], target.Color[0], &u);
-        resultFog->Color[1] = FogLerpInteger(capture->Color[1], target.Color[1], &u);
-        resultFog->Color[2] = FogLerpInteger(capture->Color[2], target.Color[2], &u);
+        resultFog->Color[0] = ThornMath::LerpInteger(capture->Color[0], target.Color[0], u);
+        resultFog->Color[1] = ThornMath::LerpInteger(capture->Color[1], target.Color[1], u);
+        resultFog->Color[2] = ThornMath::LerpInteger(capture->Color[2], target.Color[2], u);
     }
     // Mask 0.
     primary->ApplySceneProps(&out, 0);
@@ -1200,11 +1124,11 @@ bool CThornReverbPropEvent::StillRunning(int timeMs, ThornScene& scene)
     const int mask = m_Desc.Mask;
     // Same x87 kernel as the FOG floats.
     if ((mask & THORN_REVERB_BIT_VOLUME) != 0)
-        FogLerpFloat(&m_Capture.Volume, &target.Volume, &u, &output.Volume);
+        output.Volume = ThornMath::LerpFloat(m_Capture.Volume, target.Volume, u);
     if ((mask & THORN_REVERB_BIT_DECAY) != 0)
-        FogLerpFloat(&m_Capture.Decay, &target.Decay, &u, &output.Decay);
+        output.Decay = ThornMath::LerpFloat(m_Capture.Decay, target.Decay, u);
     if ((mask & THORN_REVERB_BIT_DAMPING) != 0)
-        FogLerpFloat(&m_Capture.Damping, &target.Damping, &u, &output.Damping);
+        output.Damping = ThornMath::LerpFloat(m_Capture.Damping, target.Damping, u);
     control->SetReverb(output.Environment, output.Volume, output.Decay, output.Damping);
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
@@ -1239,70 +1163,11 @@ void CThornFloorHeightEvent::Capture(ThornScene& scene)
         m_Desc.FloorHeight = secondary->InnerGetPos()->y;
 }
 
-// T is stored to Last only by the conditional final update.
-void CThornFloorHeightEvent::WrapScale(float progress, float* scaleOutput)
-{
-    float* last = &m_WrapLast;
-    const float zero = 0.0f;
-    const float one = 1.0f;
-    const double oneDouble = 1.0;
-    float delta;
-    float scale;
-    __asm
-    {
-        mov ecx, last
-        fld progress
-        fld st(0)
-        fsub dword ptr [ecx]
-        fst delta
-        fcomp zero
-        fnstsw ax
-        test ah, 44h
-        // Equality=40h, odd parity -> JNP; unordered=44h continues.
-        jnp FloorScaleZero
-        fcom oneDouble
-        fnstsw ax
-        test ah, 05h
-        // Greater/equal=00h and unordered=05h -> even parity JP.
-        jp FloorScaleOne
-        fld one
-        fsub dword ptr [ecx]
-        fcom zero
-        fnstsw ax
-        test ah, 44h
-        // Nonzero/unordered has even parity -> divide; zero falls through.
-        jp FloorScaleDivide
-        fstp st(0)
-        mov scale, 3f800000h
-        fstp dword ptr [ecx]
-        jmp FloorScaleDone
-    FloorScaleDivide:
-        fld delta
-        fdiv st(0), st(1)
-        fstp scale
-        fstp st(0)
-        fstp dword ptr [ecx]
-        jmp FloorScaleDone
-    FloorScaleOne:
-        mov scale, 3f800000h
-        jmp FloorScalePopT
-    FloorScaleZero:
-        mov scale, 0
-    FloorScalePopT:
-        fstp st(0)
-    FloorScaleDone:
-    }
-    // Copied raw (no x87 load of a possibly denormal value).
-    BitCopy(*scaleOutput, scale);
-}
-
 // A secondary entity supplies the target height from its Y coordinate. Update the
 // cached result only after sending it to the compound control.
 bool CThornFloorHeightEvent::StillRunning(int timeMs, ThornScene& scene)
 {
-    const float progress = EvaluateProgress(timeMs, false);
-    float scale;
-    WrapScale(progress, &scale);
+    const float scale = ThornMath::WrapShare(EvaluateProgress(timeMs, false), m_WrapLast);
     CThornEntity* primary = scene.EntityAt(m_PrimaryIndex);
     if (primary == nullptr)
         return IsStillRunning(timeMs, m_EndTimeMs);

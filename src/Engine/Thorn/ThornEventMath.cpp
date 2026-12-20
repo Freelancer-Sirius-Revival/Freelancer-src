@@ -272,58 +272,6 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     WriteColumn(out9, 1, &colY);
 }
 
-// AUDIO tick: expects the caller's progress on the x87 stack at entry. Plain C++ would
-// reorder the add, store and pop.
-void AudioLerpFloat(const float* from, const float* to, float* output)
-{
-    __asm
-    {
-        mov eax, from
-        fld dword ptr [eax]
-        mov eax, to
-        fld dword ptr [eax]
-        fsub st(0), st(1)
-        fmul st(0), st(2)
-        fadd st(0), st(1)
-        mov eax, output
-        fstp dword ptr [eax]
-        fstp st(0)
-    }
-}
-
-// AUDIO tick: the wrapped 32-bit difference times the progress, plus From (added signed).
-// Progress is on ST(0) at entry.
-#pragma warning(push)
-#pragma warning(disable: 4716) // The x86 double result is left in ST(0).
-__declspec(noinline) double ComputeAudioLerpInteger(int from, int to)
-{
-    // The difference is signed, so a downward animation interpolates. The original takes it
-    // unsigned.
-    const int difference = (int)((unsigned int)to - (unsigned int)from);
-    __asm
-    {
-        fild dword ptr difference
-        fmul st(0), st(1)
-        fiadd dword ptr from
-    }
-}
-#pragma warning(pop)
-
-// FOG, LIGHT and REVERB ticks: (To - From) * U + From, rounded once to float.
-void FogLerpFloat(const float* from, const float* to, const float* u, float* resultValue)
-{
-    *resultValue = (*to - *from) * *u + *from;
-}
-
-// FOG and LIGHT ticks: the int32 wrapped difference times U plus From, truncated to 64 bits;
-// the low 32 bits are kept.
-int FogLerpInteger(int from, int to, const float* u)
-{
-    const int difference = (int)((unsigned int)to - (unsigned int)from);
-    return (int)(unsigned int)(
-        (__int64)(difference * (double)(*u) + from));
-}
-
 void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src)
 {
     if (dst == nullptr || src == nullptr)
@@ -338,38 +286,50 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
 {
     int mask = *maskOwner;
     if ((mask & THORN_LIGHT_BIT_RANGE) != 0)
-        FogLerpFloat(&capture->D3d.Range, &target->D3d.Range, u, &out->D3d.Range);
+        out->D3d.Range = ThornMath::LerpFloat(capture->D3d.Range, target->D3d.Range, *u);
     if ((mask & THORN_LIGHT_BIT_CUTOFF) != 0)
-        FogLerpFloat(&capture->D3d.Phi, &target->D3d.Phi, u, &out->D3d.Phi);
+        out->D3d.Phi = ThornMath::LerpFloat(capture->D3d.Phi, target->D3d.Phi, *u);
     if ((mask & THORN_LIGHT_BIT_TYPE) != 0 && IsLightInterpolationComplete(u))
         out->D3d.Type = target->D3d.Type;
     if ((mask & THORN_LIGHT_BIT_THETA) != 0)
-        FogLerpFloat(&capture->D3d.Theta, &target->D3d.Theta, u, &out->D3d.Theta);
+        out->D3d.Theta = ThornMath::LerpFloat(capture->D3d.Theta, target->D3d.Theta, *u);
     if ((mask & THORN_LIGHT_BIT_SPECULAR) != 0)
     {
         for (int index = 0; index < 3; ++index)
-            FogLerpFloat(capture->D3d.Specular + index, target->D3d.Specular + index, u, out->D3d.Specular + index);
+        {
+            out->D3d.Specular[index] =
+                ThornMath::LerpFloat(capture->D3d.Specular[index], target->D3d.Specular[index], *u);
+        }
     }
     if ((mask & THORN_LIGHT_BIT_AMBIENT) != 0)
     {
         for (int index = 0; index < 3; ++index)
-            FogLerpFloat(capture->D3d.Ambient + index, target->D3d.Ambient + index, u, out->D3d.Ambient + index);
+        {
+            out->D3d.Ambient[index] =
+                ThornMath::LerpFloat(capture->D3d.Ambient[index], target->D3d.Ambient[index], *u);
+        }
     }
     if ((mask & THORN_LIGHT_BIT_DIFFUSE) != 0)
     {
         for (int index = 0; index < 3; ++index)
-            FogLerpFloat(capture->D3d.Diffuse + index, target->D3d.Diffuse + index, u, out->D3d.Diffuse + index);
+        {
+            out->D3d.Diffuse[index] =
+                ThornMath::LerpFloat(capture->D3d.Diffuse[index], target->D3d.Diffuse[index], *u);
+        }
     }
     if ((mask & THORN_LIGHT_BIT_ATTEN) != 0)
     {
         for (int index = 0; index < 3; ++index)
-            FogLerpFloat(capture->D3d.Attenuation + index, target->D3d.Attenuation + index, u, out->D3d.Attenuation + index);
+        {
+            out->D3d.Attenuation[index] =
+                ThornMath::LerpFloat(capture->D3d.Attenuation[index], target->D3d.Attenuation[index], *u);
+        }
     }
     if ((mask & THORN_LIGHT_BIT_COLOR) != 0)
     {
-        out->Color[0] = FogLerpInteger(capture->Color[0], target->Color[0], u);
-        out->Color[1] = FogLerpInteger(capture->Color[1], target->Color[1], u);
-        out->Color[2] = FogLerpInteger(capture->Color[2], target->Color[2], u);
+        out->Color[0] = ThornMath::LerpInteger(capture->Color[0], target->Color[0], *u);
+        out->Color[1] = ThornMath::LerpInteger(capture->Color[1], target->Color[1], *u);
+        out->Color[2] = ThornMath::LerpInteger(capture->Color[2], target->Color[2], *u);
     }
     mask = *maskOwner; // Reread after the color conversions.
     if ((mask & THORN_LIGHT_BIT_INFINITE) != 0 && IsLightInterpolationComplete(u))
@@ -418,104 +378,13 @@ void AccumulateAxisDelta(const float* animT, const float* angle, float* applied,
     *applied = (*animT * *angle - *applied) + *applied;
 }
 
-// The cosine is stored to float, the sine stays on x87 through all three columns, and
-// the radian product has no intermediate float store.
-// THORN_AXIS_X and THORN_AXIS_NEG_X rotate about X, the _Y and _Z pairs about Y and Z;
-// any other value keeps the identity without trig.
-void ApplyAxisRotFpu(Matrix* orient9, const Quaternion& baseQuat4, int axisID, const float* deltaDeg)
+// The rotation about the event's axis (THORN_AXIS_X and THORN_AXIS_NEG_X about X, the _Y and _Z
+// pairs about Y and Z; any other value keeps the identity) combined with the captured
+// orientation: on the left for the positive axes, on the right for the negative ones.
+void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID, float deltaDeg)
 {
-    const unsigned int piOver180Bits = 0x3c8efa35;
     const unsigned int kind = (unsigned int)axisID;
-    Matrix rot;
-    InitializeEventFrameWords(&rot);
-    if (kind <= 5)
-    {
-        float cosValue;
-        __asm
-        {
-            mov eax, deltaDeg
-            fld dword ptr [eax]
-            fmul dword ptr piOver180Bits
-            fld st(0)
-            fcos
-            fstp dword ptr cosValue
-            fsin
-            mov edx, kind
-            cmp edx, 0
-            je AxisXColumns
-            cmp edx, 3
-            je AxisXColumns
-            cmp edx, 1
-            je AxisYColumns
-            cmp edx, 4
-            je AxisYColumns
-            lea eax, rot
-            add eax, 12
-            mov ecx, 3
-        AxisZLoop:
-            fld dword ptr [eax-12]
-            add eax, 4
-            dec ecx
-            fld dword ptr cosValue
-            fmul st(0), st(1)
-            fld st(2)
-            fmul dword ptr [eax-4]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax-16]
-            fld dword ptr cosValue
-            fmul dword ptr [eax-4]
-            fxch st(1)
-            fmul st(0), st(2)
-            faddp st(1), st(0)
-            fstp dword ptr [eax-4]
-            jnz AxisZLoop
-            jmp AxisColumnsDone
-        AxisXColumns:
-            lea eax, rot
-            add eax, 24
-            mov ecx, 3
-        AxisXLoop:
-            fld dword ptr [eax-12]
-            add eax, 4
-            dec ecx
-            fld dword ptr cosValue
-            fmul st(0), st(1)
-            fld st(2)
-            fmul dword ptr [eax-4]
-            fsubp st(1), st(0)
-            fstp dword ptr [eax-16]
-            fmul st(0), st(1)
-            fld dword ptr cosValue
-            fmul dword ptr [eax-4]
-            faddp st(1), st(0)
-            fstp dword ptr [eax-4]
-            jnz AxisXLoop
-            jmp AxisColumnsDone
-        AxisYColumns:
-            lea eax, rot
-            add eax, 24
-            mov ecx, 3
-        AxisYLoop:
-            fld dword ptr [eax-24]
-            add eax, 4
-            dec ecx
-            fld st(1)
-            fmul dword ptr [eax-4]
-            fld st(1)
-            fmul dword ptr cosValue
-            faddp st(1), st(0)
-            fstp dword ptr [eax-28]
-            fld dword ptr cosValue
-            fmul dword ptr [eax-4]
-            fxch st(1)
-            fmul st(0), st(2)
-            fsubp st(1), st(0)
-            fstp dword ptr [eax-4]
-            jnz AxisYLoop
-        AxisColumnsDone:
-            fstp st(0)
-        }
-    }
+    Matrix rot = ThornMath::AxisRotation(kind, deltaDeg);
 
     CI3DMathEngine* math = AcquireThornMathEngine();
     Quaternion baseQuaternion;
