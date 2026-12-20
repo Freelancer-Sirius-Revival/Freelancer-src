@@ -425,8 +425,6 @@ void CNavBar::OnLocationEntered()
     if (GetClientCurrentLocationBaseData() == nullptr)
         return;
     Rebuild();
-    // CurrentRoomRuntime again, its result unused.
-    CurrentRoomRuntime();
     // Current = the first button whose hotspot reads state 1.
     NavBarButton* found = nullptr;
     std::list<NavBarButton>::iterator it;
@@ -903,7 +901,8 @@ bool CNavBar::SetINIValue(char const* name, char const* value)
     std::map<std::string, char*>::iterator found = m_INIValues.find(key);
     if (found == m_INIValues.end())
     {
-        char* const buffer = new char[needed > MIN_INI_VALUE_BUFFER ? needed : MIN_INI_VALUE_BUFFER];
+        size_t const size = needed > MIN_INI_VALUE_BUFFER ? needed : MIN_INI_VALUE_BUFFER;
+        char* const buffer = new char[size];
         found = m_INIValues.insert(std::map<std::string, char*>::value_type(key, buffer)).first;
     }
     else if (needed > MIN_INI_VALUE_BUFFER && strlen(found->second) + 1 < needed)
@@ -1894,8 +1893,6 @@ void CNavBar::OpenDealer(int index)
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
-    // The "NN_Dealer" lookup, its result unused.
-    Win3DFindByName("NN_Dealer");
     bar->Finish();
     bar->ToggleDealerTabs(true);
     bar->SetReturnToDesk(1);

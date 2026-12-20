@@ -67,9 +67,7 @@ CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
     , RoomMain(0)
     , m_Hardpoints(nullptr)
 {
-    // Both Init and Reset run on the script table.
     m_Scripts.Init();
-    m_Scripts.Reset();
     Load(data);
 }
 
@@ -85,11 +83,7 @@ CObjectProp::~CObjectProp()
         DALib::g_Engine->DestroyInstance(m_Instance);
     }
     m_Scripts.Destroy();
-    if (m_Hardpoints != nullptr)
-    {
-        delete m_Hardpoints;
-        m_Hardpoints = nullptr;
-    }
+    delete m_Hardpoints;
 }
 
 // Retail: 0x00446a60
@@ -178,12 +172,7 @@ void CObjectProp::Load(PropData const& data)
     {
         if (arch == nullptr)
         {
-            // The equipment case builds the severity with PackNibbleByte(0x10000, 1), the others
-            // pass FDUMP_ERROR directly -- the same value.
-            unsigned severity = FDUMP_ERROR;
-            if (data.Type == PETAL_CATEGORY_EQUIPMENT)
-                PackNibbleByte(&severity, 0x10000, 1);
-            g_Fdump(severity, "%s(%d) : *** ERROR: No valid archetype for prop %s\n",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No valid archetype for prop %s\n",
                   __FILE__, __LINE__, templateObject);
         }
         else
@@ -229,10 +218,7 @@ void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
     std::vector<char const*>::const_iterator it = record->Extras.begin();
     for (; it != record->Extras.end(); ++it)
     {
-        CacheString path;
-        path.Clear();
-        path.Value = *it;
-        Archetype::PushMaterialPathPair(&extras, path.Value, DEFAULT_TEXTURE_SIZE_LIMIT);
+        Archetype::PushMaterialPathPair(&extras, *it, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
 
     char const* mesh = record->Mesh.c_str();

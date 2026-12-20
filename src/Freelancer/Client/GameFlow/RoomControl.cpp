@@ -440,15 +440,12 @@ CRoomRuntime::~CRoomRuntime()
         m_FlashlightCount = 0;
     }
 
-    // Deleting the room's main prop first sets m_Scripts.Script and m_MainScript to ANIM_SCRIPT_NONE, because
-    // the prop's own destructor closes that script.
+    // Deleting the room's main prop first sets m_Scripts.Script to ANIM_SCRIPT_NONE, because the
+    // prop's own destructor closes that script.
     for (int propIndex = 0; propIndex < m_PropCount; ++propIndex)
     {
         if (m_Props[propIndex]->RoomMain == 1)
-        {
             m_Scripts.Script = ANIM_SCRIPT_NONE;
-            m_MainScript = ANIM_SCRIPT_NONE;
-        }
         if (m_Props[propIndex] != nullptr)
             delete m_Props[propIndex];
         m_Props[propIndex] = nullptr;
@@ -470,7 +467,6 @@ CRoomRuntime::~CRoomRuntime()
 
     m_Scripts.Destroy();
     m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
-    m_MainScript = ANIM_SCRIPT_NONE;
     m_Room->Unfixup();
 
     SetFadeImmediate(1.0f);
@@ -1465,10 +1461,8 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
     std::vector<ShipPlaceInfo*> const& placements = runtime->GetRoom()->ShipPlacements;
     Count = (int)placements.size();
 
-    // The pads resized, then the temporary cleared.
     RoomShipPad blank = {};
     Pads.resize((size_t)Count, blank);
-    blank.Clear();
 
     int index = 0;
     for (index = 0; index < Count; ++index)
@@ -1557,8 +1551,8 @@ void ClearRoomObjectList()
 }
 
 // Start every RoomData animation found in the room's main script: play it on the main instance
-// into m_AnimationPlaybacks and evaluate it at -2 (looped with LOOP_FLAG_LOOP when the RoomData marks
-// it); FDUMP an error for a name the script does not have.
+// into m_AnimationPlaybacks and evaluate it at -2 (looped with LOOP_FLAG_LOOP when the RoomData
+// marks it); FDUMP an error for a name the script does not have.
 // Retail: 0x004498b0
 void CRoomRuntime::StartAnimations()
 {

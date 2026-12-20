@@ -97,7 +97,7 @@ namespace
         // EraseClientLocationBaseNews). Read by NN_News through GetClientLocationBaseNews.
         MirrorPropertyBucket<NewsBroadcastProperties> News;
         ClientMarket Market;     // filled by ClientMarketFill (BaseMarket.h)
-        unsigned NewsID;          // the randomly picked news item, 0xffffffff = none
+        // The original's NewsID (a randomly picked news key) is left out: nothing reads it.
         unsigned StartLocationID; // where the base drops the player
     };
 
@@ -385,10 +385,7 @@ namespace
         // miss.
         unsigned const roomBaseID = FindLocationBaseEntry(entry->Room->BaseID)->Base->BaseID;
         (void)roomBaseID;
-        entry->State = new FLocationRoomState();
-        entry->State->Characters.Complete = 0;
-        entry->State->ScriptBehaviors.Complete = 0;
-        entry->State->AmbientScripts.Complete = 0;
+        entry->State = new FLocationRoomState(); // the buckets' ctors clear Complete
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationInfoRequest(locationID, GetPlayerConnectionID(), true);
@@ -428,14 +425,13 @@ namespace
 
     // Loads a base: its runtime, RoomData::Load on every room, and (with
     // s_LocationNoServerNotify clear) the server's base info, the MirrorDatabase sync of the
-    // mission and news buckets, the random news item, the market, the base's solar object id and
-    // its visit flags. The base's count must be zero, with Runtime cleared by
+    // mission and news buckets, a rand() draw when there is news, the market, the base's solar
+    // object id and its visit flags. The base's count must be zero, with Runtime cleared by
     // UnloadLocationBase.
     // Retail: 0x004397a0
     void LoadLocationBase(FLocationBaseEntry* entry, unsigned baseID)
     {
         entry->Runtime = new FLocationBaseRuntime(); // the buckets' ctors clear Complete
-        entry->Runtime->NewsID = 0xffffffff;
         entry->Runtime->StartLocationID = 0;
 
         for (std::list<FLocationRoomEntry>::iterator it = entry->Rooms.begin();
@@ -477,35 +473,10 @@ namespace
             return;
         }
 
-        // NewsID = the key of a random news entry; pick = rand() * newsCount / (RAND_MAX + 1) as a
-        // truncating signed divide. No entries -> -1.
-        MirrorPropertyBucket<NewsBroadcastProperties>& news = entry->Runtime->News;
-        MetaNode<NewsBroadcastProperties>* node = nullptr;
-        int newsCount = 0;
-        while (news.List.Traverse(node, true))
-            ++newsCount;
-        if (newsCount > 0)
-        {
-            int const pick = (rand() * newsCount) / (RAND_MAX + 1);
-            MetaNode<NewsBroadcastProperties>* picked = nullptr;
-            int index = 0;
-            node = nullptr;
-            while (news.List.Traverse(node, true))
-            {
-                if (index == pick)
-                {
-                    picked = node;
-                    break;
-                }
-                ++index;
-            }
-            // The pick is never null (pick < newsCount).
-            entry->Runtime->NewsID = (unsigned)picked->Data->GetKey();
-        }
-        else
-        {
-            entry->Runtime->NewsID = 0xffffffff;
-        }
+        // One rand() draw when the base has news (the original's pick of the unread news item).
+        MetaNode<NewsBroadcastProperties>* firstNews = nullptr;
+        if (entry->Runtime->News.List.Traverse(firstNews, true))
+            rand();
 
         // No explicit base: the current one.
         ClientMarketFill(&entry->Runtime->Market, entry->Base->PriceVariance, nullptr);

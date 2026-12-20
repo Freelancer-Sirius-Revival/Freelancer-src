@@ -181,7 +181,6 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         }
         entries[count].LODCount = MAX_LODS_PER_PART;
         entries[count].LODs = lodSlots[count];
-        entries[count].Field_0x08 = 0;
         entries[count].Path = paths[count];
         entries[count].Flags = partFlags;
         entries[count].LODLimit = (index == BODYPART_BODY) ? SKIN_ALL_LODS : childLODLimit;
@@ -291,7 +290,8 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
     float screenY = 0.0f;
     float radius = 0.0f;
     float depth = 0.0f;
-    if (GetProjectedBoundingSphere(camera, center, HOTSPOT_SPHERE_RADIUS, screenX, screenY, radius, depth) == 0)
+    if (GetProjectedBoundingSphere(camera, center, HOTSPOT_SPHERE_RADIUS, screenX, screenY,
+                                   radius, depth) == 0)
     {
         m_Offscreen = 1;
         ScreenRect.Left = 0;
@@ -335,10 +335,8 @@ CCharacterObject::PartCacheEntry::PartCacheEntry()
 CCharacterObject::PartCacheEntry::~PartCacheEntry()
 {
     // The name is freed, not cleared.
-    Part = -1;
     if (Name != nullptr)
         free(Name);
-    Used = 0;
 }
 
 // Retail: 0x00443ed0
@@ -386,42 +384,20 @@ CCharacterObject::~CCharacterObject()
     }
     // The own script is forgotten, not destroyed.
     if (m_OwnScript != nullptr)
-    {
-        m_OwnScript = nullptr;
-        m_OwnScriptPlaying = 0;
         MallocStrfree(&m_OwnScriptName);
-    }
-    int index = 0;
-    for (index = 0; index < m_AccessoryCount; ++index)
+    for (int index = 0; index < m_AccessoryCount; ++index)
     {
         if (m_AccessoryInstances[index] != -1)
-        {
             DALib::g_Engine->DestroyInstance(m_AccessoryInstances[index]);
-            m_AccessoryInstances[index] = -1;
-        }
         m_AccessoryHardpoints[index].Destroy();
     }
-    m_AccessoryCount = 0;
     MallocWstrfree(&m_DisplayName);
     m_Hardpoints.Destroy();
     m_Props.Destroy();
     // An own body is destroyed; the shared one is left alone.
-    if (m_SharedDeform == 0)
-    {
-        if (m_LOD.Instance != nullptr)
-            DALib::g_Deform->Destroy(m_LOD.Instance);
-        m_LOD.Instance = nullptr;
-        for (index = 0; index < BODYPART_TYPE_COUNT; ++index)
-        {
-            m_LOD.Counts[index] = 0;
-            m_LOD.Tables[index] = nullptr;
-        }
-    }
-    if (m_Hotspot != nullptr)
-    {
-        delete m_Hotspot;
-        m_Hotspot = nullptr;
-    }
+    if (m_SharedDeform == 0 && m_LOD.Instance != nullptr)
+        DALib::g_Deform->Destroy(m_LOD.Instance);
+    delete m_Hotspot;
     // The members' destructors and ~CRoomObject follow.
 }
 
@@ -515,10 +491,8 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         std::list<std::string>::const_iterator it = found->Materials.begin();
         for (; it != found->Materials.end(); ++it)
         {
-            CacheString name;
-            name.Clear();
-            name.Value = StringAlloc(it->c_str(), true);
-            Archetype::PushMaterialPathPair(&paths, name.Value, DEFAULT_TEXTURE_SIZE_LIMIT);
+            Archetype::PushMaterialPathPair(&paths, StringAlloc(it->c_str(), true),
+                                            DEFAULT_TEXTURE_SIZE_LIMIT);
         }
 
         const InstanceIndex instance = MiscUtilLoadEngineInstance(found->Mesh.c_str(), DALib::g_DataFileSystem,
@@ -562,39 +536,21 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     UpdateHotspotEnabled();
 
     // The record's ids, else its wide name.
-    m_DisplayName = nullptr;
     if (m_Props.NameIDs != 0)
         MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.NameIDs);
     else
         MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
 
     // No self-update until the room starts it; the idle script (m_Props.Script) becomes the own
-    // script unless it already is.
+    // script.
     NoUpdate = 1;
-    unsigned char const spatial = desc.ScriptSpatial;
     char const* const idleScript = m_Props.Script;
-    bool same = false;
-    if (idleScript != nullptr && m_OwnScriptName != nullptr &&
-        _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
+    MallocStrcpy(&m_OwnScriptName, idleScript);
+    m_OwnScript = CreateOwnScript(idleScript, desc.ScriptSpatial);
+    if (m_ScriptState == CHARACTER_SCRIPT_OWN && m_OwnScript != nullptr)
     {
-        same = true;
-    }
-    if (!same)
-    {
-        if (m_OwnScript != nullptr)
-        {
-            g_GFScriptManager.DestroySequence(m_OwnScript);
-            m_OwnScript = nullptr;
-            m_OwnScriptPlaying = 0;
-            MallocStrfree(&m_OwnScriptName);
-        }
-        MallocStrcpy(&m_OwnScriptName, idleScript);
-        m_OwnScript = CreateOwnScript(idleScript, spatial);
-        if (m_ScriptState == CHARACTER_SCRIPT_OWN && m_OwnScript != nullptr)
-        {
-            m_OwnScript->Play();
-            m_OwnScriptPlaying = 1;
-        }
+        m_OwnScript->Play();
+        m_OwnScriptPlaying = 1;
     }
 
     // One full step, then a random fraction when it is above 0.
@@ -674,7 +630,8 @@ void CCharacterObject::Update(double deltaSeconds)
     }
 
     // Hovered with a name -- the name as a tooltip keyed on this
-    // object, pointing along the view ray through the hotspot's top-left corner TOOLTIP_RAISE_PIXELS up.
+    // object, pointing along the view ray through the hotspot's top-left corner
+    // TOOLTIP_RAISE_PIXELS up.
     if (m_Hovered == 0)
         return;
     if (m_DisplayName == nullptr)
@@ -836,13 +793,6 @@ void CCharacterObject::RestartOwnScript()
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
     {
         return;
-    }
-    if (m_OwnScript != nullptr)
-    {
-        g_GFScriptManager.DestroySequence(m_OwnScript);
-        m_OwnScript = nullptr;
-        m_OwnScriptPlaying = 0;
-        MallocStrfree(&m_OwnScriptName);
     }
     MallocStrcpy(&m_OwnScriptName, idleScript);
     m_OwnScript = CreateOwnScript(idleScript, 0);
@@ -1216,8 +1166,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     // The faction nickname.
     strcat(s_BgcsContextBuffer, prefix);
     FixedString<16> nickname;
-    nickname.Length = 0;
-    nickname.Data[0] = '\0';
+    nickname.Clear();
     Reputation::GetNickname(nickname, m_Props.FactionID);
     strcat(s_BgcsContextBuffer, nickname.Data);
     return s_BgcsContextBuffer;
@@ -1298,7 +1247,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 
     // BindSingleCharacter set -- this character alone, bound as the mirror's first;
     // clear -- the listed characters by key under their names, bound by name.
-    int bindMode = SCRIPT_BIND_SEQUENCE;
+    int bindMode = SCRIPT_BIND_MIRROR_BY_NAME;
     if (behavior->BindSingleCharacter != 0)
     {
         sequence->AddMirror(character, nullptr);
@@ -1306,7 +1255,6 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     }
     else
     {
-        bindMode = SCRIPT_BIND_MIRROR_BY_NAME;
         for (index = 0; index < behavior->IDArrayCount; ++index)
         {
             char const* const name = behavior->StringArray[index];

@@ -267,7 +267,7 @@ private:
     // -1 from the room load, then LoadProps takes them from the prop marked as the room's main
     // prop: its engine instance and its main script.
     InstanceIndex m_MainInstance;         // RoomData::Fixup argument
-    unsigned long m_MainScript;           // loaded into m_Scripts when not -1
+    unsigned long m_MainScript;           // loaded into m_Scripts when not ANIM_SCRIPT_NONE
     AnimScriptSet m_Scripts;
     // The playback of each room animation (StartAnimations), -1 when it has none.
     unsigned long m_AnimationPlaybacks[RoomData::ANIMATION_SLOTS]; // all -1 at first

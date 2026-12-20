@@ -64,8 +64,6 @@ void CRoomRuntime::BuildButtons()
             break;
         RoomButtonInfo const* const info = room->Hotspots[index];
         int const behavior = info->Behavior;
-        // The next slot is cleared before the type test.
-        m_Controllers[m_ControllerCount] = nullptr;
 
         CRoomButton* button = nullptr;
         switch (behavior)

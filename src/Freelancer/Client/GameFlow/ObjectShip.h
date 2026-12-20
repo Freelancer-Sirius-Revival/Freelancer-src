@@ -49,7 +49,7 @@ struct ObjectShipEngineFX
 {
     // Particles cleared, Instance -1, Stopping 0, Lifetime 0.
     ObjectShipEngineFX();
-    // Particles.Destroy, Instance -1, Stopping 0, Lifetime 0.
+    // Particles.Destroy.
     ~ObjectShipEngineFX();
 
     // The old effect destroyed, the frame kept, and for an engine

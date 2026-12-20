@@ -35,8 +35,8 @@ struct AnimScriptSet
     void Destroy();
     // The index of the name equal to name (strcmp), or -1.
     int Find(char const* name) const;
-    // Takes newScript and, when it is not ANIM_SCRIPT_NONE, counts its names, allocates both arrays and fills
-    // them with the names and their durations. Returns Count.
+    // Takes newScript and, when it is not ANIM_SCRIPT_NONE, counts its names, allocates both
+    // arrays and fills them with the names and their durations. Returns Count.
     int Load(unsigned long newScript);
     // Plays Names[index] of Script on root (PlayScript).
     unsigned long Play(InstanceIndex root, int index);

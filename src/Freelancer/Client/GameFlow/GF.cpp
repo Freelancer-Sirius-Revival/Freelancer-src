@@ -167,7 +167,6 @@ namespace
             return;
         if (s_HotspotInputLock != 0)
             return;
-        s_HotspotTracking = true;
         MoveHotspotHover(s_HotspotLastCursor);
     }
 

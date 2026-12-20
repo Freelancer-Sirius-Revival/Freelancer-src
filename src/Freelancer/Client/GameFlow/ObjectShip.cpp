@@ -143,9 +143,6 @@ ObjectShipEngineFX::ObjectShipEngineFX()
 ObjectShipEngineFX::~ObjectShipEngineFX()
 {
     Particles.Destroy();
-    Instance = ROOM_OBJECT_NO_INSTANCE;
-    Stopping = 0;
-    Lifetime = 0.0f;
 }
 
 // Retail: 0x00446ca0
@@ -252,8 +249,6 @@ ObjectShipEngineSound::~ObjectShipEngineSound()
         Source->SetLooping(0);
         Source->Release();
     }
-    Instance = ROOM_OBJECT_NO_INSTANCE;
-    Source = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -293,9 +288,6 @@ CObjectShip::~CObjectShip()
     delete[] m_EngineFX;
     delete[] m_LoopSounds;
     delete[] m_RumbleSounds;
-    m_EngineFX = nullptr;
-    m_LoopSounds = nullptr;
-    m_RumbleSounds = nullptr;
     m_Visuals.Clear();
     // m_Instance keeps its value after the model is destroyed.
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
@@ -505,7 +497,6 @@ void CObjectShip::StartEngineEffects()
     unsigned const archID = it->GetArchID();
     int const nozzles = m_Ship->NumExhaustNozzles;
     CacheString hpName;
-    hpName.Clear();
     for (int number = 1; number <= nozzles; ++number)
     {
         FormatHardpointName(&hpName, "HpEngine0%d", number);
@@ -551,7 +542,6 @@ void CObjectShip::StartEngineSound()
         Archetype::ICliObj* const companion = equip->Companion;
         int const nozzles = m_Ship->NumExhaustNozzles;
         CacheString hpName;
-        hpName.Clear();
         for (int number = 1; number <= nozzles; ++number)
         {
             FormatHardpointName(&hpName, "HpEngine0%d", number);
