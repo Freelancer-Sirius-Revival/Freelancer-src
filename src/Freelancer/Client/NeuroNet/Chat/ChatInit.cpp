@@ -366,9 +366,6 @@ ChatChannelTable::~ChatChannelTable()
     {
         delete it->second;
     }
-    Names.clear();
-    PlayerInfo.clear();
-    Generation = 0;
 }
 
 // Replacing a name also resets the player's group, rank and system.
@@ -456,7 +453,6 @@ ChatMessageStore::~ChatMessageStore()
     {
         ChatMessageEntry* const entry = *it;
         RdlClear(entry->Body);
-        entry->TimestampMs = 0;
         Free.push_back(entry);
     }
     Active.clear();
@@ -706,12 +702,13 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 void ChatPlayerLeft(unsigned playerID, bool notify)
 {
     ChatID const key = ChatIDForPlayer(playerID);
-    ChatChannelTable* table = g_ChatChannelTable;
+    ChatChannelTable* const table = g_ChatChannelTable;
     if (table == nullptr)
         return;
-    RenderDisplayList* const name = table->FindName(key);
-    if (name == nullptr)
+    ChatChannelTable::NameMap::iterator const it = table->Names.find(key.ID);
+    if (it == table->Names.end())
         return;
+    RenderDisplayList* const name = it->second;
 
     if (notify && s_ShowDepartingPlayerMessages)
     {
@@ -722,13 +719,8 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
         ChatCommitEntries();
     }
 
-    // g_ChatChannelTable is read again and the key looked up again.
-    table = g_ChatChannelTable;
-    ChatChannelTable::NameMap::iterator it = table->Names.find(key.ID);
-    if (it == table->Names.end())
-        return;
     table->PlayerInfo.erase(key.ID);
-    delete it->second;
+    delete name;
     table->Names.erase(it);
     ++table->Generation;
 }

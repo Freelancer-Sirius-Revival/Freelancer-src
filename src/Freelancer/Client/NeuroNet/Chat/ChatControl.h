@@ -67,8 +67,7 @@ public:
     void RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled);
 
 private:
-    // The constructor zeroes it; nothing reads it.
-    int m_TableGeneration;
+    int m_TableGeneration;               // m_Table's generation the lists were last filled for
     RenderDisplayList m_HistoryTitleText;
     RenderDisplayList m_BroadcastTitleText;
     RenderDisplayList m_PrivateTitleText;

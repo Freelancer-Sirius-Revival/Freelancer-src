@@ -62,17 +62,9 @@ namespace
     constexpr unsigned short TEXT_STYLE_CHAT_HEADER = 0x3df7;
     constexpr unsigned short TEXT_STYLE_CHAT_HEADER_SORTED = 0xda80;
 
-    // The panel layout values. Create reads only the history width and the Broadcast and
-    // Private list positions and widths; the s_ChatUnused values feed only the initializers
-    // after them.
+    // The panel layout values Create reads: the history width and the Broadcast and Private
+    // list positions and widths.
     float s_ChatHistoryWidth = 0.46f;
-    float s_ChatUnused4d4 = 0.8f * -0.5f;
-    float s_ChatUnused4d0 = s_ChatUnused4d4;
-    float s_ChatUnused4cc = (float)((double)0.6f * 0.7);
-    float s_ChatUnused4c8 = -0.45f;
-    float s_ChatUnused4c4 = (float)((double)0.46f + (double)(-0.05f) - (double)0.35f);
-    float s_ChatUnused4c0 = s_ChatUnused4c4;
-    float s_ChatUnused4bc = (float)(0.2 - (double)(s_ChatUnused4cc * 0.5f));
     float s_ChatBroadcastWidth = 0.35f;
     float s_ChatBroadcastX = -0.45f;
     float s_ChatPrivateWidth = 0.35f;
@@ -306,7 +298,6 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_HistoryDisplay->SetAttachOffset(&attachOffset);
         m_HistoryDisplay->SetNormSize(s_ChatHistoryWidth, 0.335f);
         m_HistoryDisplay->SetAutoScrollbar(true);
-        m_HistoryDisplay->SetSnapshotGeneration(0);
         m_HistoryDisplay->SetSnapshot(g_ChatAllMessages);
         m_HistoryDisplay->SetFrameColor(g_HUDChromeColorRGBA);
         m_HistoryDisplay->SetDrawFrame(false);
@@ -792,12 +783,6 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     // The others are placed from index groupSize + 1, and the group set can hold ids the name
     // map lacks. The buffer is sized for that worst case and zero-filled.
     std::vector<ChatControlEntry> entries(m_Table->Names.size() + groupSize + 1);
-    for (size_t index = 0; index < entries.size(); ++index)
-    {
-        entries[index].Key = 0;
-        entries[index].Name = nullptr;
-        entries[index].Info = nullptr;
-    }
 
     // Own entry at [0], group members from [1], the rest after the group block.
     int ownCount = 0;

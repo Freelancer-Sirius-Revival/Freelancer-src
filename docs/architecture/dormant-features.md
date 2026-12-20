@@ -114,7 +114,7 @@ symbols: [CNNNavMap::DrawZoneOutlines]
 recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
 :::
 
-A second flag, `m_OutlineObjectOrNebulaZonesOnly`, limits the outlines to object and nebula zones. The original and the decomp store only 0 to it.
+The original has a second flag that limits the outlines to object and nebula zones. It stores only 0 to it, and the decomp does not have it.
 
 ### Menu layout frames: `menu_layout_frames`
 

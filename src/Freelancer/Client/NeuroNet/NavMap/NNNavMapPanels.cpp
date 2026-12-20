@@ -118,7 +118,6 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     NavMapJumpLink* const link = static_cast<NavMapJumpLink*>(operator new(sizeof(NavMapJumpLink)));
     link->From = from;
     link->To = to;
-    link->Forward = 1;
     link->BothWays = 0;
     link->Kind = NAV_MAP_LINK_PLAIN;
 
@@ -391,10 +390,9 @@ void CNNNavMap::RefreshObjectives()
         return;
     }
 
-    // The best path. The loop runs over five times the waypoint count (the records past the
-    // end are null and skipped). OBJECTIVE_STATE_NO_NUMBER records are not listed and not
-    // counted; the rows before m_ObjectiveFirstRow only advance the stop number.
-    int const total = BestPathGetWaypointCount() * 5;
+    // The best path. OBJECTIVE_STATE_NO_NUMBER records are not listed and not counted; the
+    // rows before m_ObjectiveFirstRow only advance the stop number.
+    int const total = BestPathGetWaypointCount();
     int listed = 0;
     int stopNumber = 1;
     for (int index = 0; index < total; ++index)

@@ -463,7 +463,6 @@ bool CNNNavMap::BuildZoneShading()
 {
     int const missionZoneCount = (int)m_MissionZoneIDs.size();
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
-    BestPathGetFirst(); // its answer is not used
 
     // Nothing moved -- once a second count the
     // qualifying zones, and rebuild only when that count changed.
@@ -1285,11 +1284,6 @@ void CNNNavMap::DrawZoneOutlines()
     for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
     {
         Universe::IZone const* const zone = it->Zone;
-        // m_OutlineObjectOrNebulaZonesOnly (also only ever zeroed) keeps the object and nebula
-        // zones.
-        if (m_OutlineObjectOrNebulaZonesOnly != 0 &&
-            (zone->GetProperties() & (Universe::ZONE_PROP_OBJECT_ZONE | Universe::ZONE_PROP_NEBULA)) == 0)
-            continue;
 
         // The zone's size and transform in map units, then its outline points by shape.
         Vector size = ZoneMapSize(zone, m_SystemScale);

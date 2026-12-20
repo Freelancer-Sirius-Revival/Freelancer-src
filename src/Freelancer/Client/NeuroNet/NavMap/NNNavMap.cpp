@@ -421,7 +421,6 @@ NavMapItem::NavMapItem()
     , LabelStarred(0)
     , LabelCrowded(0)
 {
-    // AddItem writes System right after; it is initialised here.
 }
 
 // Retail: 0x0048dd40
@@ -431,9 +430,7 @@ NavMapItem::~NavMapItem()
     {
         // EnsureItemLabel allocates it with new.
         delete Label;
-        Label = nullptr;
     }
-    TooltipText.clear();
 }
 
 // ----------------------------------------------------------------------------------------
@@ -452,10 +449,6 @@ CNNNavMap::CNNNavMap()
     m_MapLabelOrigin = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_MapRotation);
 
-    // The holders' instance slot is stored again (already -1).
-    m_ZoomedMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
-    m_ZoomedViewMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
-    m_PrettyMapMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_CachedBaseID = NO_CACHED_BASE;
     m_HoveredObjective = NO_HOVERED_OBJECTIVE;
 
@@ -500,15 +493,12 @@ CNNNavMap::CNNNavMap()
     m_DebugShowAll = 0;
     // freelancer.ini [Developer] nav_map_zone_outlines (0 when absent).
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
-    m_GroupMarkerMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_ViewSwitch = 0;
-    m_OutlineObjectOrNebulaZonesOnly = 0;
     m_SidePanelsOpen = 0;
     m_PulseTimer = 0;
     m_PulseIndex = -1;
     m_ZoomDistance = 1.0f;
     m_BestPathObjectives = 1;
-    m_LegendMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_ItemClamped = 0;
 
     g_NavMapNoBestPath = 0;
@@ -597,17 +587,11 @@ CNNNavMap::CNNNavMap()
 CNNNavMap::~CNNNavMap()
 {
     operator delete(m_TerrainVertices);
-    m_TerrainVertices = nullptr;
     operator delete(m_TerrainIndices);
-    m_TerrainIndices = nullptr;
     operator delete(m_ShadeVertices);
-    m_ShadeVertices = nullptr;
     operator delete(m_ShadeIndices);
-    m_ShadeIndices = nullptr;
     operator delete(m_TradeLaneVertices);
-    m_TradeLaneVertices = nullptr;
     operator delete(m_TradeLaneIndices);
-    m_TradeLaneIndices = nullptr;
 
     if (m_ZoomedMapMesh.EngineInstance != INVALID_INSTANCE_INDEX)
         m_ZoomedMapMesh.ReleaseWithAnim();
@@ -637,12 +621,6 @@ CNNNavMap::~CNNNavMap()
         NavMapItem* const item = m_Items.front();
         delete item;
         m_Items.pop_front();
-    }
-
-    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
-    {
-        m_WaypointItems[index] = nullptr;
-        m_BestPathItems[index] = nullptr;
     }
 
     m_Shapes.Clear();
@@ -1561,7 +1539,6 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     item->IDsInfo = idsInfo;
     item->ID = id;
     item->Shown = 1;
-    item->System = nullptr;
     item->Variant = 0;
     item->Ordinal = 0;
     item->RestSize = size;
@@ -1640,16 +1617,7 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
             return;
         }
 
-        // The record's four TStrings emptied (length 0, first char 0).
         Universe::SystemObject object;
-        object.Nickname.Length = 0;
-        object.Nickname.Data[0] = '\0';
-        object.Reputation.Length = 0;
-        object.Reputation.Data[0] = '\0';
-        object.NextRing.Length = 0;
-        object.NextRing.Data[0] = '\0';
-        object.PrevRing.Length = 0;
-        object.PrevRing.Data[0] = '\0';
         unsigned const count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {

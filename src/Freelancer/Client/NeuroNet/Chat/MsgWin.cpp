@@ -88,8 +88,6 @@ CMsgWin::CMsgWin()
 // Retail: 0x0046c4c0
 CMsgWin::~CMsgWin()
 {
-    m_SnapshotGeneration = 0;
-    m_Snapshot = nullptr;
 }
 
 bool CMsgWin::HitTest(Vector const* /*Ray*/)
@@ -187,7 +185,6 @@ void ChatCreateMsgWin()
         g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
     g_ChatMsgWin->SetSnapshot(g_ChatRecentMessages);
-    g_ChatMsgWin->SetSnapshotGeneration(0);
     g_ChatMsgWin->ShowAndActivate();
     g_ChatMsgWin->SetDrawFrame(false);
     g_ChatMsgWin->SetAlignMode(RICH_ALIGN_BOTTOM);

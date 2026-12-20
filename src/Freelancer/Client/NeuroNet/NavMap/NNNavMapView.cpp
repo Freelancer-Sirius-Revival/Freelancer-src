@@ -148,7 +148,6 @@ void CNNNavMap::PlaceGridLabels()
             // Zooming out of NAV_MAP_VIEW_SYSTEM_ZOOMED.
             fromX = (float)((double)NAV_MAP_GRID_OFFSET_X -
                                        (double)m_TransitionDelta.x);
-            scaleTo = 1.0f;
             fromY = (float)((double)NAV_MAP_GRID_OFFSET_NEG_Y -
                                        (double)m_TransitionDelta.y);
             scaleFrom = g_NavMapZoomedScale;
@@ -156,7 +155,6 @@ void CNNNavMap::PlaceGridLabels()
         else
         {
             // Zooming in.
-            scaleFrom = 1.0f;
             scaleTo = g_NavMapZoomedScale;
             toX = (float)((double)m_TransitionDelta.x +
                                      (double)NAV_MAP_GRID_OFFSET_X);
@@ -229,7 +227,6 @@ void CNNNavMap::ZoomToClick()
     // The pan that puts the click at the centre, less the current pan.
     double const halfX = (double)m_MapSize.x * 0.5;
     double const halfY = (double)m_MapSize.y * 0.5;
-    m_TransitionDelta.z = 0.0f;
     m_TransitionDelta.x = (float)(
         halfX - (double)m_ClickU * (double)m_MapSize.x);
     m_TransitionDelta.y = (float)(
@@ -238,8 +235,6 @@ void CNNNavMap::ZoomToClick()
                                             (double)m_PanOffset.x);
     m_TransitionDelta.y = (float)((double)m_TransitionDelta.y -
                                             (double)m_PanOffset.y);
-    m_TransitionDelta.z = (float)((double)m_TransitionDelta.z -
-                                            (double)m_PanOffset.z);
 
     // A transition (1.5 s by default) to NAV_MAP_VIEW_SYSTEM_ZOOMED from the current pan; the
     // distance goes from m_MapExtentX / m_ZoomScale to m_MapExtentX / zoom_factor.

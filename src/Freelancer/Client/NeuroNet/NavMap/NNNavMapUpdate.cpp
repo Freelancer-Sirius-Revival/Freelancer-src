@@ -201,14 +201,6 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID)
     if (system != nullptr)
     {
         Universe::SystemObject object;
-        object.Nickname.Length = 0;
-        object.Nickname.Data[0] = '\0';
-        object.Reputation.Length = 0;
-        object.Reputation.Data[0] = '\0';
-        object.NextRing.Length = 0;
-        object.NextRing.Data[0] = '\0';
-        object.PrevRing.Length = 0;
-        object.PrevRing.Data[0] = '\0';
         unsigned const count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {
@@ -247,14 +239,6 @@ Vector* CNNNavMap::CachedBasePosition(Vector* out, unsigned baseID,
     if (system != nullptr)
     {
         Universe::SystemObject object;
-        object.Nickname.Length = 0;
-        object.Nickname.Data[0] = '\0';
-        object.Reputation.Length = 0;
-        object.Reputation.Data[0] = '\0';
-        object.NextRing.Length = 0;
-        object.NextRing.Data[0] = '\0';
-        object.PrevRing.Length = 0;
-        object.PrevRing.Data[0] = '\0';
         unsigned const count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {
@@ -754,13 +738,11 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
     Win3DTransformByMatrix(turned, orientation, local);
 
     // Scaled onto this control's depth (Offset z + Position z), moved by
-    // (0.0025, -0.001) and made relative to Offset + Position in x / y; z is the scaled ray's
-    // own and then 0.
+    // (0.0025, -0.001) and made relative to Offset + Position in x / y; z is 0.
     double const k = ((double)Offset.z + (double)Placement.translation.z) /
                      (double)turned.z;
     float const x = (float)((double)turned.x * k);
     float const y = (float)((double)turned.y * k);
-    double const z = k * (double)turned.z;
     double const originX = (double)Placement.translation.x + (double)Offset.x;
     float const originY = (float)((double)Offset.y +
                                              (double)Placement.translation.y);
@@ -768,7 +750,6 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
                                      (double)NAV_MAP_RAY_OFFSET_X);
     outPoint->y = (float)((double)y -
                                      (double)NAV_MAP_RAY_OFFSET_Y);
-    outPoint->z = (float)z;
     outPoint->x = (float)((double)outPoint->x - originX);
     outPoint->y = (float)((double)outPoint->y -
                                      (double)originY);
@@ -870,14 +851,6 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* out
         while (system != nullptr)
         {
             Universe::SystemObject object;
-            object.Nickname.Length = 0;
-            object.Nickname.Data[0] = '\0';
-            object.Reputation.Length = 0;
-            object.Reputation.Data[0] = '\0';
-            object.NextRing.Length = 0;
-            object.NextRing.Data[0] = '\0';
-            object.PrevRing.Length = 0;
-            object.PrevRing.Data[0] = '\0';
             unsigned const count = (unsigned)system->GetObjectCount();
             for (unsigned slot = 0; slot < count; ++slot)
             {
@@ -1070,32 +1043,25 @@ bool CNNNavMap::RefreshWaypointItems()
 // Retail: 0x00496600
 void CNNNavMap::PlaceItems()
 {
-    // The zoomed frame -- its size (m_MapSize * m_ZoomScale) and its corner (the pan scaled,
-    // less the half size scaled), with float stores.
+    // The zoomed frame in x / y -- its size (m_MapSize * m_ZoomScale) and its corner (the pan
+    // scaled, less the half size scaled), with float stores.
     double const zoom = (double)m_ZoomScale;
     float const zoomLess1 = (float)(zoom - 1.0);
     float const negHalfX = (float)(-((double)m_MapSize.x * 0.5));
     float const negHalfY = (float)(-((double)m_MapSize.y * 0.5));
-    float const halfZ = (float)((double)m_MapSize.z * 0.5);
-    float const negHalfZ = -halfZ;
     float const growX = (float)((double)m_MapSize.x * 0.5 *
                                            (double)zoomLess1);
     double const growY = (double)m_MapSize.y * 0.5 * (double)zoomLess1;
-    double const growZ = (double)halfZ * (double)zoomLess1;
     float const cornerX0 = (float)((double)negHalfX -
                                               (double)growX);
     float const cornerY0 = (float)((double)negHalfY - growY);
-    double const cornerZ0 = (double)negHalfZ - growZ;
     float const panY = (float)((double)m_PanOffset.y * zoom);
-    float const panZ = (float)((double)m_PanOffset.z * zoom);
     float const originX = (float)((double)m_PanOffset.x * zoom +
                                              (double)cornerX0);
     float const originY = (float)((double)panY +
                                              (double)cornerY0);
-    float const originZ = (float)((double)panZ + cornerZ0);
     float const frameX = (float)((double)m_MapSize.x * zoom);
     float const frameY = (float)((double)m_MapSize.y * zoom);
-    float const frameZ = (float)((double)m_MapSize.z * zoom);
 
     IEngine* const engine = DALib::g_Engine;
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
@@ -1159,7 +1125,7 @@ void CNNNavMap::PlaceItems()
                 item->Position.z = -m_MapExtentZ;
         }
 
-        // The item's place in the zoomed frame (z at the map plane).
+        // The item's place in the zoomed frame, at the item depth.
         float const twiceExtZ = (float)((double)m_MapExtentZ +
                                                    (double)m_MapExtentZ);
         double const u = ((double)item->Position.x + (double)m_MapExtentX) /
@@ -1170,7 +1136,6 @@ void CNNNavMap::PlaceItems()
         place.x = (float)((double)originX + u * (double)frameX);
         place.y = (float)((double)originY +
                                       (1.0 - v) * (double)frameY);
-        place.z = (float)((double)originZ + (double)frameZ);
 
         // The size -- the markers (player, waypoint and best-path kinds) shrink with the zoom
         // (during a zoom from the start distance to the end one), the rest follow m_SystemScale.
@@ -1208,7 +1173,7 @@ void CNNNavMap::PlaceItems()
         if ((type & OBJ_SUN) != 0)
             size *= (double)NAV_MAP_SYSTEM_MESH_SCALE;
         float const meshScale = (float)(size * (double)NAV_MAP_MESH_SCALE);
-        place.z = NAV_MAP_ITEM_DEPTH; // overwrites the frame z computed above
+        place.z = NAV_MAP_ITEM_DEPTH;
 
         // The rotation about z by Heading (cos of the unrounded angle, sin
         // of the float one), scaled through CI3DMathEngine::Scale, written back; then the
@@ -1475,26 +1440,14 @@ void CNNNavMap::UpdateHoverTip()
         NavMapItem* const item = ItemAt(&mapPos, 0);
         if (item != nullptr)
         {
+            // The item's name, keyed by the item; fed only with a name.
             ToolTipHoverInfo record;
             ToolTipHoverInit(&record);
-            if (item->Kind == NAV_MAP_ITEM_BEST_PATH && item->TooltipText.c_str()[0] != L'\0')
-            {
-                // A best-path marker with its own text shows that text, always
-                // fed.
-                ToolTipHoverSetCaption(&record, item->TooltipText.c_str());
-                NavMapPlaceHoverAtCursor(&record);
+            record.IDsAlt = item->StridName;
+            record.IDs = (int)reinterpret_cast<intptr_t>(item);
+            NavMapPlaceHoverAtCursor(&record);
+            if (record.IDsAlt != 0)
                 NavMapSubmitHover(&record);
-            }
-            else
-            {
-                // The item's name, keyed by the item; fed only with a
-                // name.
-                record.IDsAlt = item->StridName;
-                record.IDs = (int)reinterpret_cast<intptr_t>(item);
-                NavMapPlaceHoverAtCursor(&record);
-                if (record.IDsAlt != 0)
-                    NavMapSubmitHover(&record);
-            }
             // The record's dtor: ~ToolTipHoverInfo.
         }
         else if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
@@ -1595,11 +1548,9 @@ bool CNNNavMap::UpdateDrag()
         ((double)m_ZoomScale + (double)m_ZoomScale));
     float const panX = (float)(moveX * (double)panScale);
     double const panY = moveY * (double)panScale;
-    double const panZ = (double)panScale * 0.0;
     m_PanOffset.x = (float)((double)panX +
                                       (double)m_PanOffset.x);
     m_PanOffset.y = (float)(panY + (double)m_PanOffset.y);
-    m_PanOffset.z = (float)(panZ + (double)m_PanOffset.z);
 
     // Each bound only when strictly passed;
     // the upper one is tested only when the lower one was not.

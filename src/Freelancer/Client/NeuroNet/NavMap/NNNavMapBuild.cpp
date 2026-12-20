@@ -38,20 +38,6 @@ namespace
     float const NAV_MAP_SUN_ALPHA = 0.99f;
     // The waypoint markers' scale.
     float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
-
-    // The [Object] record, its four strings emptied before GetSystemObject (length 0, first
-    // char 0).
-    void ClearSystemObject(Universe::SystemObject* object)
-    {
-        object->Nickname.Length = 0;
-        object->Nickname.Data[0] = '\0';
-        object->Reputation.Length = 0;
-        object->Reputation.Data[0] = '\0';
-        object->NextRing.Length = 0;
-        object->NextRing.Data[0] = '\0';
-        object->PrevRing.Length = 0;
-        object->PrevRing.Data[0] = '\0';
-    }
 } // namespace
 
 bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
@@ -75,7 +61,6 @@ void CNNNavMap::BuildSystemItems()
     m_LaneRings.clear();
 
     Universe::SystemObject object;
-    ClearSystemObject(&object);
 
     // Without a current system there are no objects and the scale is kept.
     unsigned count = 0;
@@ -100,12 +85,6 @@ void CNNNavMap::BuildSystemItems()
             // A trade lane ring is remembered; one in the middle of a
             // lane (both links set) gets no item of its own.
             NavMapRing ring;
-            ring.Nickname.Length = 0;
-            ring.Nickname.Data[0] = '\0';
-            ring.NextRing.Length = 0;
-            ring.NextRing.Data[0] = '\0';
-            ring.PrevRing.Length = 0;
-            ring.PrevRing.Data[0] = '\0';
             ring.Nickname = object.Nickname.Data;
             ring.Pos = object.Pos;
             ring.ArchetypeID = object.ArchetypeID;
@@ -179,7 +158,6 @@ void CNNNavMap::AddPlayerMarker()
     PlayerMapPosition(&pos, &heading);
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          0x219a, 0, heading, 0, 0);
-    m_PlayerItem->PulsePhase = -1.0f;
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         m_PlayerItem->Shown = 0;
 
@@ -321,7 +299,6 @@ void CNNNavMap::BuildMapZones()
 bool CNNNavMap::HasVisitedContent()
 {
     Universe::SystemObject object;
-    ClearSystemObject(&object);
 
     // An object that is neither a lane ring nor a sun -- or
     // has no solar archetype -- and is visited (the visit map's flags OR its own, bit 0).

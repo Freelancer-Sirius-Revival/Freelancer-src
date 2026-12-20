@@ -411,7 +411,6 @@ void CNNNavMap::Draw()
             DrawZoneOutlines();
         }
         DrawRouteLines();
-        BestPathFirstIncompleteWaypoint(); // its answer is not used
 
         // The player ship's target (its id), unless docked.
         unsigned targetID = 0;
@@ -705,9 +704,6 @@ void CNNNavMap::Draw()
     {
         m_SystemNameText->Draw();
     }
-
-    // WinControl's no-op PostDraw.
-    PostDraw();
 }
 
 // ----------------------------------------------------------------------------------------
@@ -967,26 +963,21 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     if (zoomed)
     {
         // The map's origin at the current pan / zoom. Here the x term
-        // multiplies the unrounded Zoom - 1 (the y / z terms use it rounded), and the pan
+        // multiplies the unrounded Zoom - 1 (the y term uses it rounded), and the pan
         // products are rounded before they are added.
         double const zoom = (double)m_ZoomScale;
         float const halfX = m_MapSize.x * 0.5f;
         float const halfY = m_MapSize.y * 0.5f;
-        float const halfZ = m_MapSize.z * 0.5f;
         double const zoomM1 = zoom - 1.0;
         float const zoomM1F = (float)zoomM1;
         float const growX = static_cast<float>(zoomM1 * (double)halfX);
         double const growY = (double)zoomM1F * (double)halfY;
-        double const growZ = (double)halfZ * (double)zoomM1F;
         float const baseX = static_cast<float>(static_cast<double>(-halfX) - (double)growX);
         float const baseY = static_cast<float>(static_cast<double>(-halfY) - growY);
-        double const baseZ = static_cast<double>(-halfZ) - growZ;
         float const panX = static_cast<float>((double)m_PanOffset.x * zoom);
         float const panY = static_cast<float>((double)m_PanOffset.y * zoom);
         float const originX = static_cast<float>((double)panX + (double)baseX);
         float const originY = static_cast<float>((double)panY + (double)baseY);
-        // OriginZ (Zoom * Pan.z + baseZ) is built too and not read.
-        static_cast<void>(baseZ);
 
         // The item's point in the frame (2EX / 2EZ unrounded here).
         float const sizeX = static_cast<float>((double)m_MapSize.x * zoom);
@@ -1228,27 +1219,21 @@ void CNNNavMap::DrawGroupMarkers()
     }
 
     // The map's origin -- every Zoom - 1 term with the rounded value,
-    // the x / y pan products rounded before they are added, the z one not.
+    // the pan products rounded before they are added.
     double const zoom = (double)m_ZoomScale;
     float const halfX = m_MapSize.x * 0.5f;
     float const halfY = m_MapSize.y * 0.5f;
-    float const halfZ = m_MapSize.z * 0.5f;
     float const zoomM1 = (float)(zoom - 1.0);
     float const growX = (float)((double)halfX * (double)zoomM1);
     double const growY = (double)halfY * (double)zoomM1;
-    double const growZ = (double)halfZ * (double)zoomM1;
     float const baseX = (float)((double)(-halfX) - (double)growX);
     float const baseY = (float)((double)(-halfY) - growY);
-    double const baseZ = (double)(-halfZ) - growZ;
     float const panX = (float)((double)m_PanOffset.x * zoom);
     float const panY = (float)((double)m_PanOffset.y * zoom);
     float const originX = (float)((double)panX + (double)baseX);
     float const originY = (float)((double)panY + (double)baseY);
-    // OriginZ is built and only feeds the z the loop overwrites.
-    float const originZ = (float)(zoom * (double)m_PanOffset.z + baseZ);
     float const sizeX = (float)((double)m_MapSize.x * zoom);
     float const sizeY = (float)((double)m_MapSize.y * zoom);
-    float const sizeZ = (float)((double)m_MapSize.z * zoom);
 
     // The marker size -- m_ShipMarkerSize over max(zoom / 2, 1), or during
     // a transition the ease between the start and end distances' values.
@@ -1281,7 +1266,7 @@ void CNNNavMap::DrawGroupMarkers()
                                                  (double)NAV_MAP_GROUP_MARKER_FACTOR);
 
     // Each member in the current system -- the marker at its point,
-    // unrotated (cos / sin of 0), scaled, at the zone depth.
+    // unrotated, scaled, at the zone depth.
     IEngine* const engine = DALib::g_Engine;
     for (size_t index = 0; index < g_NavMapGroupPositions.size(); ++index)
     {
@@ -1296,22 +1281,9 @@ void CNNNavMap::DrawGroupMarkers()
                               (double)sizeY;
         float const pointX = (float)((double)originX + frameX);
         float const pointY = (float)((double)originY + frameY);
-        // Pz = OriginZ + SizeZ is computed and replaced by the depth.
-        (void)(float)((double)originZ + (double)sizeZ);
 
-        double const angle = 0.0;
-        float const cosValue = (float)cos(angle);
-        float const sinValue = (float)sin(angle);
         Transform marker;
-        marker.rotation.e[0][0] = cosValue;
-        marker.rotation.e[0][1] = -sinValue;
-        marker.rotation.e[0][2] = 0.0f;
-        marker.rotation.e[1][0] = sinValue;
-        marker.rotation.e[1][1] = cosValue;
-        marker.rotation.e[1][2] = 0.0f;
-        marker.rotation.e[2][0] = 0.0f;
-        marker.rotation.e[2][1] = 0.0f;
-        marker.rotation.e[2][2] = 1.0f;
+        MatrixSetIdentity(marker.rotation);
         NavMapMath()->Scale(marker.rotation, marker.rotation, markerScale);
         marker.translation = {pointX, pointY, NAV_MAP_ZONE_DEPTH};
         engine->SetInstanceMatrix(m_GroupMarkerMesh.EngineInstance, &marker);
