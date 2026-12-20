@@ -38,22 +38,6 @@ namespace
     constexpr int SCENE_VALUE_SLOTS = 4;
 } // namespace
 
-// Helpers local to this file.
-namespace
-{
-    // The %s argument of ReadHotspotBlock's zoom_in / zoom_out errors: the code address of
-    // INIReader::GetName, not its result, so the message prints that function's code bytes.
-    char const* INIReaderGetNameCode()
-    {
-        char const* (INIReader::*method)() const = &INIReader::GetName;
-        static_assert(sizeof(method) == sizeof(char const*),
-                      "INIReader member pointer is a plain code address");
-        char const* code = nullptr;
-        std::memcpy(&code, &method, sizeof(code));
-        return code;
-    }
-} // namespace
-
 // Shared body of RoomData::ReadFlashLightSetBlock and ReadFlashLightLineBlock, which differ
 // only in the mode they stamp and in whether they accept the "numlights" key.
 void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLights)
@@ -1089,13 +1073,12 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
                 (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])));
             MallocStrfree(const_cast<char**>(&text));
         }
-        // %s is the address of INIReader::GetName (see INIReaderGetNameCode).
         else if (reader->IsValue("zoom_in"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in is obsolete in ini file %s\n",
-                  __FILE__, __LINE__, INIReaderGetNameCode());
+                  __FILE__, __LINE__, reader->GetFileName());
         else if (reader->IsValue("zoom_out"))
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out is obsolete in ini file %s\n",
-                  __FILE__, __LINE__, INIReaderGetNameCode());
+                  __FILE__, __LINE__, reader->GetFileName());
         else if (reader->IsValue("room_switch"))
             button.RoomSwitch = MallocCopy(reader->GetValueString());
         else if (reader->IsValue("virtual_room"))

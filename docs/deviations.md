@@ -377,6 +377,8 @@ These changes affect log files and test setups. Gameplay is unchanged.
 
 The original log messages often give a path on the developer's PC and a numeric ID. In the decomp, source locations point to the file and line in the build you ran. The server log and `FLSpew.txt` include known nicknames alongside IDs, for example `3197728322 (Li01_08)` for Newark Station. Unknown IDs and IDs shared by different nicknames stay numeric.
 
+For obsolete `zoom_in` and `zoom_out` keys in a room's `[Hotspot]` section, the error message names the INI file. The original prints bytes from the `INIReader::GetName` function as text.
+
 ### Repeated messages and fallback warnings
 
 The original client writes every occurrence to `FLSpew.txt`. The decomp prints the first message or pair and counts consecutive repeats. Errors and fatal messages always appear in full. Set `spew_collapse_repeats = false` under `[Log]` in `decomp_extended.ini` to see each occurrence.
