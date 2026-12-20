@@ -619,32 +619,9 @@ unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceInde
         return 1;
     }
 
-    const unsigned long type = instance->Relative.Type;
-    if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
-    {
-        CopyJointFloats(out, instance->JointState, 1);
-        return 1;
-    }
-    if (type == JOINT_TYPE_CYL)
-    {
-        CopyJointFloats(out, instance->JointState, 2);
-        return 1;
-    }
-    if (type == JOINT_TYPE_SPHERE)
-    {
-        CopyJointFloats(out, instance->JointState + 3, 4);
-        return 1;
-    }
-    if (type == JOINT_TYPE_TRANS)
-    {
-        CopyJointFloats(out, instance->JointState, 3);
-        return 1;
-    }
-    if (type == JOINT_TYPE_LOOSE)
-    {
-        CopyJointFloats(out, instance->JointState, 7);
-        return 1;
-    }
+    // A fixed joint copies nothing.
+    const JointStateRange range = JointStateOf(instance->Relative.Type);
+    CopyJointFloats(out, instance->JointState + range.First, range.Count);
     return 1;
 }
 
@@ -680,26 +657,9 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceInde
             instance->SetFirstJointState(input);
         return 1;
     }
-    if (type == JOINT_TYPE_CYL)
-    {
-        instance->StoreJointState(0, values, 2);
-        return 1;
-    }
-    if (type == JOINT_TYPE_SPHERE)
-    {
-        instance->StoreJointState(3, values, 4);
-        return 1;
-    }
-    if (type == JOINT_TYPE_TRANS)
-    {
-        instance->StoreJointState(0, values, 3);
-        return 1;
-    }
-    if (type == JOINT_TYPE_LOOSE)
-    {
-        instance->StoreJointState(0, values, 7);
-        return 1;
-    }
+    // A fixed joint stores nothing.
+    const JointStateRange range = JointStateOf(type);
+    instance->StoreJointState(range.First, values, range.Count);
     return 1;
 }
 

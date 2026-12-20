@@ -130,30 +130,6 @@ unsigned long CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     return BitCast<unsigned long>(m_Delta.y);
 }
 
-// Helpers local to this file.
-namespace
-{
-    unsigned long ChannelPayloadBytesFromFlags(unsigned long flags)
-    {
-        unsigned long bytes = 0;
-        if ((flags & CHANNEL_FLAG_SCALAR) != 0)
-            bytes = 4;
-        if ((flags & CHANNEL_FLAG_POSITION) != 0)
-            bytes += 0xC;
-        if ((flags & CHANNEL_FLAG_QUAT) != 0)
-            bytes += 0x10;
-        if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
-            bytes = 4;
-        if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
-            bytes += 6;
-        if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
-            bytes += 6;
-        if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
-            bytes += 8;
-        return bytes;
-    }
-} // namespace
-
 // Store the target before checking whether the channel payload fits it. Owner-driven
 // channels skip this size check.
 // Retail: 0x0661adc0
@@ -165,26 +141,15 @@ unsigned long CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKe
         return 1;
     unsigned long flags = 0;
     Archetype->GetFlags(&flags);
-    const unsigned long bytes = ChannelPayloadBytesFromFlags(flags);
+    const unsigned long bytes = ChannelFrameBytes(flags);
     if (BindOut.Kind == BIND_KIND_JOINT && g_AnimEngine != nullptr)
     {
+        // The channel's floats must match the joint's parameters.
         EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(BindOut.Instance);
-        unsigned long mixKind = 0;
+        unsigned long count = 0;
         if (relative != nullptr)
-        {
-            const unsigned long jointType = relative->Type;
-            if (jointType == JOINT_TYPE_PRIS || jointType == JOINT_TYPE_REV)
-                mixKind = MIX_KIND_SCALAR;
-            else if (jointType == JOINT_TYPE_CYL)
-                mixKind = 2;
-            else if (jointType == JOINT_TYPE_TRANS)
-                mixKind = MIX_KIND_VEC3;
-            else if (jointType == JOINT_TYPE_SPHERE)
-                mixKind = MIX_KIND_QUAT;
-            else if (jointType == JOINT_TYPE_LOOSE)
-                mixKind = MIX_KIND_POS_QUAT;
-        }
-        if (mixKind * 4 == bytes)
+            count = JointStateOf(relative->Type).Count;
+        if (count * 4 == bytes)
             return 1;
         return 0;
     }

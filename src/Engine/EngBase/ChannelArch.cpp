@@ -125,25 +125,8 @@ namespace
 {
     unsigned long ChannelStrideFromHeader(unsigned long flags, float sampleRate)
     {
-        unsigned long stride = 0;
-        if ((flags & CHANNEL_FLAG_SCALAR) != 0)
-            stride = 4;
-        if ((flags & CHANNEL_FLAG_POSITION) != 0)
-            stride += 0xC;
-        if ((flags & CHANNEL_FLAG_QUAT) != 0)
-            stride += 0x10;
-        if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
-            stride = 4;
-        if ((flags & CHANNEL_FLAG_ZERO_POS) != 0)
-            stride += 0;
-        if ((flags & CHANNEL_FLAG_IDENT_QUAT) != 0)
-            stride += 0;
-        if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
-            stride += 6;
-        if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
-            stride += 6;
-        if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
-            stride += 8;
+        // A negative sample rate stores a key time with each frame.
+        unsigned long stride = ChannelFrameBytes(flags);
         if (sampleRate < 0.0f)
             stride += 4;
         return stride;

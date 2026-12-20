@@ -30,27 +30,6 @@ long MixerFtol(double value)
     return (long)((long long)value);
 }
 
-// The joint-type table MixerWalkPlayback and the CMixerOverlay constructor share: the joint
-// type of GetInstanceRelative to the number of floats the joint's parameters take.
-unsigned long MixerJointValueCount(unsigned long jointType)
-{
-    switch (jointType)
-    {
-    case JOINT_TYPE_PRIS:
-    case JOINT_TYPE_REV:
-        return 1;
-    case JOINT_TYPE_CYL:
-        return 2;
-    case JOINT_TYPE_SPHERE:
-        return 4;
-    case JOINT_TYPE_TRANS:
-        return 3;
-    case JOINT_TYPE_LOOSE:
-        return 7;
-    default:
-        return 0;
-    }
-}
 
 // The ease table, built on first use, indexed without a range check.
 // Retail: 0x0661d050
@@ -383,7 +362,7 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
         const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(desc->Instance);
         if (relative != nullptr)
         {
-            m_Count = MixerJointValueCount(relative->Type);
+            m_Count = JointStateOf(relative->Type).Count;
             g_AnimEngine->GetJointParams(desc->Instance, 0, m_Values);
         }
         // A null Relative leaves Count unset.

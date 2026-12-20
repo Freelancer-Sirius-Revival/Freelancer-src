@@ -85,6 +85,55 @@ static const unsigned long MIX_KIND_QUAT = 4;
 static const unsigned long MIX_KIND_POS_QUAT = 7;
 static const unsigned long CHANNEL_LOOP_FLAGS_MASK = 0xfe;
 
+// The bytes of one frame's values under the Header flags, without the key time.
+inline unsigned long ChannelFrameBytes(unsigned long flags)
+{
+    unsigned long bytes = 0;
+    if ((flags & CHANNEL_FLAG_SCALAR) != 0)
+        bytes = 4;
+    if ((flags & CHANNEL_FLAG_POSITION) != 0)
+        bytes += 0xC;
+    if ((flags & CHANNEL_FLAG_QUAT) != 0)
+        bytes += 0x10;
+    if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
+        bytes = 4;
+    if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
+        bytes += 6;
+    if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
+        bytes += 6;
+    if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
+        bytes += 8;
+    return bytes;
+}
+
+// Where a joint type's parameters lie in EngineInstance::JointState, and how many floats a
+// joint channel of that type samples (BindMap, the mixer).
+struct JointStateRange
+{
+    unsigned long First;
+    unsigned long Count;
+};
+
+inline JointStateRange JointStateOf(unsigned long jointType)
+{
+    switch (jointType)
+    {
+    case JOINT_TYPE_PRIS:
+    case JOINT_TYPE_REV:
+        return {0, 1};
+    case JOINT_TYPE_CYL:
+        return {0, 2};
+    case JOINT_TYPE_TRANS:
+        return {0, 3};
+    case JOINT_TYPE_SPHERE:
+        return {3, 4};
+    case JOINT_TYPE_LOOSE:
+        return {0, 7};
+    default:
+        return {0, 0};  // FIX and no joint
+    }
+}
+
 // CTypedChannel::PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
 // and the mixer pass clear it).
 static const unsigned long PLAY_STATE_PLAYING = 0x1;
