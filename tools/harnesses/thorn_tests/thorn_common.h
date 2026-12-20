@@ -440,7 +440,7 @@ namespace thorn_test
         }
         int __stdcall CloseFile(unsigned long) override { return Fail("CloseFile"); }
         int __stdcall Read(unsigned long handle, void* buffer, unsigned long size,
-                           unsigned long* bytesRead, unsigned long) override
+                           unsigned long* bytesRead, const OVERLAPPED*) override
         {
             if (handle != 0)
                 return Fail("Read(handle)");

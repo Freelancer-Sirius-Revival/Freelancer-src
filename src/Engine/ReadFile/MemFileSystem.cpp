@@ -277,12 +277,12 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
 
 // Clamp the cursor to the logical end. Short reads, including zero bytes, succeed.
 int DACOM_API CMemFileSystem::Read(unsigned long handle, void* buffer, unsigned long size,
-                   unsigned long* bytesRead, unsigned long extra)
+                   unsigned long* bytesRead, const OVERLAPPED* overlapped)
 {
     if (handle != 0)
         return 0;
-    if (extra != 0)
-        m_MappedPos = reinterpret_cast<const OVERLAPPED*>(extra)->Offset;
+    if (overlapped != nullptr)
+        m_MappedPos = overlapped->Offset;
     if (m_MappedPos > m_LogicalSize)
         m_MappedPos = m_LogicalSize;
     unsigned long remain = 0;

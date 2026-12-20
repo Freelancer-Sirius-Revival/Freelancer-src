@@ -146,7 +146,7 @@ namespace abi
     {
         virtual int __stdcall CloseFile(unsigned long handle) = 0;
         virtual int __stdcall Read(unsigned long handle, void* buffer, unsigned long size,
-                                   unsigned long* bytesRead, unsigned long extra) = 0;
+                                   unsigned long* bytesRead, const OVERLAPPED* overlapped) = 0;
         virtual int __stdcall Write(unsigned long handle, const void* buffer, unsigned long size,
                                     unsigned long* bytesWritten, const void* positionOverride) = 0;
         virtual int __stdcall GetOverlappedResult(unsigned long, unsigned long, unsigned long,

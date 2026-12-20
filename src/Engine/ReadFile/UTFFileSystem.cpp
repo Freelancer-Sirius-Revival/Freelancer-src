@@ -497,7 +497,7 @@ int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
 // Advance the node cursor before clamping the copy to the archive view.
 // A partial read succeeds if at least one byte is copied.
 int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned long size,
-                   unsigned long* bytesRead, unsigned long /*Extra*/)
+                   unsigned long* bytesRead, const OVERLAPPED* /*overlapped*/)
 {
     if (buffer == nullptr || size == 0)
     {

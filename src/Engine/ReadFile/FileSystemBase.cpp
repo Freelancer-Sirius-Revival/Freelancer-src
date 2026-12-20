@@ -235,12 +235,12 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
 // Local short reads report the bytes copied and fail. An unknown local handle returns
 // the requested size without writing the byte count.
 int DACOM_API CFileSystemBase::Read(unsigned long handle, void* buffer, unsigned long size,
-                   unsigned long* bytesRead, unsigned long extra)
+                   unsigned long* bytesRead, const OVERLAPPED* overlapped)
 {
     if (m_NestedChild != nullptr)
     {
         const int result =
-            m_NestedChild->Read(NestedHandle(handle), buffer, size, bytesRead, extra);
+            m_NestedChild->Read(NestedHandle(handle), buffer, size, bytesRead, overlapped);
         if (result == 0)
             m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
         return result;

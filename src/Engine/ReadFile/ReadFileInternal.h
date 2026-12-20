@@ -305,7 +305,7 @@ public:
     int DACOM_API CloseFile(unsigned long handle) override;
 
     int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
-                       unsigned long* bytesRead, unsigned long extra) override;
+                       unsigned long* bytesRead, const OVERLAPPED* overlapped) override;
 
     // ERROR_ACCESS_DENIED, return 0.
     int DACOM_API Write(unsigned long, const void*, unsigned long, unsigned long*,
@@ -541,7 +541,7 @@ public:
     int DACOM_API CloseFile(unsigned long handle) override;
 
     int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
-                       unsigned long* bytesRead, unsigned long /*extra*/) override;
+                       unsigned long* bytesRead, const OVERLAPPED* /*overlapped*/) override;
     int DACOM_API CreateMapping(unsigned long fileKey, unsigned long, unsigned long protect,
                          unsigned long, unsigned long, unsigned long) override;
     void* DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long,
@@ -700,7 +700,7 @@ public:
     }
 
     int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
-                       unsigned long* bytesRead, unsigned long extra) override;
+                       unsigned long* bytesRead, const OVERLAPPED* overlapped) override;
 
     unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) override;
     int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,

@@ -77,8 +77,9 @@ static_assert(sizeof(FileSystemDesc) == 0x40, "MEM tail extends the desc to 0x40
 struct IFileSystem : IComponentFactory
 {
     virtual int DACOM_API CloseFile(unsigned long handle) = 0;
+    // A non-null overlapped sets the position to its Offset first (MEM file system only).
     virtual int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
-                               unsigned long* bytesRead, unsigned long extra) = 0;
+                               unsigned long* bytesRead, const OVERLAPPED* overlapped) = 0;
     virtual int DACOM_API Write(unsigned long handle, const void* buffer, unsigned long size,
                                  unsigned long* bytesWritten, const void* positionOverride) = 0;
     virtual int DACOM_API GetOverlappedResult(unsigned long handle, unsigned long overlapped,
