@@ -172,9 +172,6 @@ private:
     unsigned int m_LocationID = 0;
     CSystemInfo* m_SystemRecord = nullptr;                      // FindSystemInfo result
     CContentBase* m_BaseRecord = nullptr;
-    // 0 from the constructor; GameSupport Message::OBJECT_DESTROYED sets 1 when the player's
-    // ship is destroyed. No reader in Content.
-    unsigned char m_ShipDestroyed = 0;
     unsigned char m_CanDock;
     std::vector<unsigned int> m_DockExceptions;
     unsigned char m_CanTradelane;
@@ -207,7 +204,6 @@ public:
     unsigned int GetPlayerID() const { return m_PlayerID; }
     CContentPlayerShip* GetShipObject() const { return m_ShipObject; }
     unsigned int GetLocationID() const { return m_LocationID; }
-    void SetShipDestroyed(unsigned char value) { m_ShipDestroyed = value; }
     unsigned int GetMissionNumber() const { return m_MissionNumber; }
 
     // Decrements the count only: the player-state map owns the object, and GameSupport

@@ -230,8 +230,6 @@ void CContentPlayerState::RecalculateRank()
             return;
         if (lastAtOrBelow != cursor)
             tableRank = (unsigned int)lastAtOrBelow->Toughness;
-        else
-            tableRank = 0;
     }
 
     int reputationID = m_Reputation;
@@ -289,11 +287,6 @@ void CContentPlayerState::RecalculateRank()
 // Retail: 0x06f483d0
 void CContentPlayerState::Load(INIReader* reader)
 {
-    // Both collections are empty after construction; the loader still erases them before
-    // scanning.
-    m_Vnpcs.clear();
-    m_Rumors.clear();
-
     INIReader::State savedState;
     reader->GetState(savedState);
     while (reader->ReadHeader())

@@ -487,7 +487,6 @@ MissionMetaBehaviorList::~MissionMetaBehaviorList()
     std::list<CMetaBehavior*>::iterator it = Items.begin();
     for (; it != Items.end(); ++it)
         (*it)->Release();
-    Items.clear();
 }
 
 // The template LoadMissionShipValues appends.
@@ -543,10 +542,7 @@ CMissionShip& CMissionShip::operator=(CMissionShip const& other)
     InitMetaBehavior = other.InitMetaBehavior;
     // No same-pointer test. The handle's raw stores do not touch the count.
     if (Guide.Pointer != nullptr)
-    {
         Guide.Pointer->Release();
-        Guide = nullptr;
-    }
     Guide = other.Guide.Pointer;
     if (Guide.Pointer != nullptr)
         Guide.Pointer->AddRef();
@@ -584,7 +580,6 @@ MissionShipGroup::MissionShipGroup()
     Position = {0.0f, 0.0f, 0.0f};
     RelPosObj.Clear();
     ArrivalObj.Clear();
-    Formation.Clear();
     Formation.ID = CreateID("transport_liberty");
 }
 

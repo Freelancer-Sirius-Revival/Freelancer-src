@@ -63,10 +63,7 @@ namespace
         if (ship->Guide.Pointer != guide)
         {
             if (ship->Guide.Pointer != nullptr)
-            {
                 ship->Guide.Pointer->Release();
-                ship->Guide = nullptr;
-            }
             ship->Guide = guide;
             if (guide != nullptr)
                 guide->AddRef();
@@ -644,7 +641,6 @@ void CMissionObject::SaveMission(FILE* file)
         for (; shipIt != groupIt->Ships.end(); ++shipIt)
         {
             FixedString<0x30> name;
-            name.Clear();
             name = shipIt->Nickname.Data;
             names.push_back(name);
 
@@ -1042,7 +1038,6 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
             char const* type = reader->GetValueString(0);
             MissionRandEnc record;
             record.Nickname = nickname;
-            record.Enabled = 0;
             // Case-sensitive here, unlike LoadMission's stricmp.
             char const* paramsName = nullptr;
             char const* populatorName = nullptr;
@@ -1058,17 +1053,7 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
             }
             if (paramsName != nullptr)
             {
-                if (record.Params != nullptr)
-                {
-                    record.Params->Release();
-                    record.Params = nullptr;
-                }
                 CreateRandEncParams(paramsName, &record.Params.Pointer);
-                if (record.Populator != nullptr)
-                {
-                    record.Populator->Release();
-                    record.Populator = nullptr;
-                }
                 CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
                 record.Populator->Parse(reader, record.Params);
             }
@@ -1089,9 +1074,6 @@ void CMissionObject::LoadVibeInfos(INIReader* reader)
         if (!reader->IsValue("vibe"))
             continue;
         MissionVibeInfo row = {};
-        row.RepA = -1;
-        row.RepB = -1;
-        row.Attitude = 0.0f;
         if (_stricmp(reader->GetValueString(0), "empty") != 0)
             row.ObjectA = reader->GetValueString(0);
         else

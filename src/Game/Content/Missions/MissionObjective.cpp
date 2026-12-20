@@ -109,7 +109,6 @@ namespace
     // before the number test.
     void CopyValue(FixedString<0x40>& out, INIReader* reader, unsigned int valueIndex)
     {
-        out.Clear();
         out = reader->GetValueString(valueIndex);
     }
 
@@ -187,7 +186,6 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
                                     FmtStr::NavMarker const& marker)
 {
     FmtStr& text = Objective.Description;
-    text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)IDs);
     text.AppendSystem(systemID);
@@ -232,7 +230,6 @@ void CNNObjectiveBase::Save(FILE* file)
 bool CNNObjectiveBase::BuildDescription()
 {
     FmtStr& text = Objective.Description;
-    text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)IDs);
     text.AppendBase(m_BaseID);
@@ -277,7 +274,6 @@ void CNNObjectiveNavMarker::Save(FILE* file)
 bool CNNObjectiveNavMarker::BuildDescription()
 {
     FmtStr& text = Objective.Description;
-    text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)IDs);
     text.AppendNavMarker(m_Marker);
@@ -317,7 +313,6 @@ void CNNObjectiveIDs::Save(FILE* file)
 bool CNNObjectiveIDs::BuildDescription()
 {
     FmtStr& text = Objective.Description;
-    text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)IDs);
     text.AppendString((unsigned int)IDs);
@@ -370,7 +365,6 @@ bool CNNObjectiveRepInst::BuildDescription()
     if ((objID & ID_VALUE_MASK) != 0 && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;
     FmtStr& text = Objective.Description;
-    text.Destroy();
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)IDs);
     text.AppendRepInstance(rep);

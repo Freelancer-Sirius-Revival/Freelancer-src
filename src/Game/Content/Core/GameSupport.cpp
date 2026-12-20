@@ -589,10 +589,7 @@ namespace
             CContentPlayerState* state = FindContentPlayerStateByShip(
                 &static_cast<ObjectDestroyedMessage const*>(parms)->ObjID);
             if (state != nullptr)
-            {
                 state->SetShipObject(nullptr);
-                state->SetShipDestroyed(1);
-            }
             break;
         }
         case Message::SYSTEM_EXIT:

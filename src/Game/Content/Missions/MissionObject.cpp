@@ -53,7 +53,6 @@ namespace
     FixedString<0x30> MakePlayerLabel()
     {
         FixedString<0x30> label;
-        label.Data[0] = '\0';
         label = "Player";
         return label;
     }
@@ -1004,13 +1003,7 @@ unsigned int CMissionObject::GetLabelShipID(FixedString<0x30> const* label)
     if (PlayerState->GetShipObject() == nullptr)
         return 0;
     if (_stricmp(label->Data, "Player") == 0)
-    {
-        if (FindContentPlayerState(PlayerID) == nullptr)
-            return 0;
-        if (PlayerState->GetShipObject() == nullptr)
-            return 0;
         return PlayerState->GetShipObject()->SpaceObjID;
-    }
     CContentNpcShip* npc = FindNpcByName(label);
     if (npc == nullptr)
         return 0;
@@ -1030,11 +1023,8 @@ CContentNpcShip* CMissionObject::FindNpcByName(FixedString<0x30> const* label)
             // A null entry is skipped before its nickname is read.
             if (it->second == nullptr)
                 continue;
-            if (_stricmp(it->second->Nickname.Data, label->Data) != 0)
-                continue;
-            if (it->second != nullptr)
+            if (_stricmp(it->second->Nickname.Data, label->Data) == 0)
                 return it->second;
-            break;
         }
     }
     return FindFormationNpc(label);
@@ -1065,8 +1055,6 @@ CContentNpcShip* CMissionObject::FindFormationNpc(FixedString<0x30> const* label
             if (it == NpcObjects.end())
                 continue;
             CContentNpcShip* npc = it->second;
-            if (npc == nullptr)
-                continue;
             if (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID)
                 return npc;
         }
@@ -1098,8 +1086,6 @@ CContentNpcShip* CMissionObject::FindRandEncFormationNpc(FixedString<0x30> const
                 if (it == NpcObjects.end())
                     continue;
                 CContentNpcShip* npc = it->second;
-                if (npc == nullptr)
-                    continue;
                 if (npc->GetFormationSlot() == 0 || npc->GetFormationID() == NO_FORMATION_ID)
                     return npc;
             }
@@ -1442,12 +1428,10 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         {
             pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
             position.z = position.z + JUMP_GATE_ARRIVAL_OFFSET;
-            kind = pub::SpaceObj::POS_SEL_XY_PLANE;
         }
         else if ((type & OBJ_JUMP_HOLE) != 0)
         {
             pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
-            kind = pub::SpaceObj::POS_SEL_XY_PLANE;
         }
         else if (FindContentPlayerState(PlayerID) != nullptr)
         {
@@ -1578,10 +1562,7 @@ void CMissionObject::RemoveRandEncMember(unsigned int const* objID)
             break;
         }
         if (encIt->Arms.empty())
-        {
-            encIt->Arms.clear();
             encIt->FormationIndex = 0;
-        }
     }
 }
 
@@ -1630,8 +1611,6 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
         sprintf(formationName, "%s_frm%d", encIt->Nickname.Data, encIt->FormationIndex);
         IDString armName;
         IDString armLabel;
-        armName.Clear();
-        armLabel.Clear();
         MissionRandEncArm arm;
         armName.ID = CreateID(formationName);
         armLabel.ID = CreateID(formationName);

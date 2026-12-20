@@ -318,8 +318,6 @@ void Trigger::Load(INIReader* reader)
                 Repeatable = 1;
             continue;
         }
-        // Tests "system" and ignores the result.
-        reader->IsValue("system");
     }
 }
 
@@ -480,7 +478,6 @@ void CMissionScript::DispatchTriggerEvent(Message eventID, void const* eventParm
         m_PendingActivations.erase(first);
         ActivateTrigger(targetID);
     }
-    m_PendingActivations.clear();
 }
 
 // Run each action before erasing its timer. Actions can append timers during the walk.
@@ -559,8 +556,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
         if (base != nullptr)
         {
             BaseRoomState* const room = base->FindRoomState(&m_CurrentLocationID);
-            if (room != nullptr && it->Encounter != nullptr &&
-                FindContentPlayerState(PlayerID) != nullptr)
+            if (room != nullptr && it->Encounter != nullptr)
             {
                 BarCharacterList::iterator character;
                 if (room->FindCharacter(GetFirstRTCRole(it->Encounter), PlayerID,
@@ -610,7 +606,7 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 CMissionScript::CMissionScript(unsigned int const* controllerID,
                                CStoryMissionCreateParms const* parms)
     : CMissionObject(controllerID, parms)
-    , m_StoryEvents(nullptr)
+    , m_StoryEvents(parms->StoryEvents)
     , m_PreviousMissionState(MISSION_STATE_NO_STATE)
     , m_MissionState(MISSION_STATE_NO_STATE)
     // freelancer.ini [Developer] missions_cannot_fail (0 when absent).
@@ -629,9 +625,7 @@ CMissionScript::CMissionScript(unsigned int const* controllerID,
 {
     // The original also clears a global dword here that nothing reads.
     CMissionObject::SetPlayer(parms->PlayerID);
-    m_StoryEvents = parms->StoryEvents;
     CMissionObject::GetOrCreatePlayer(PlayerID);
-    m_ElapsedTime = 0.0f;
 }
 
 // The remaining members, then the CMissionObject base, die afterwards.
@@ -645,7 +639,6 @@ CMissionScript::~CMissionScript()
         triggerIt->second.DeleteContents();
         triggerIt = m_TriggerMap.erase(triggerIt);
     }
-    m_TriggerMap.clear();
     ReleaseRTCScripts();
     std::map<unsigned int, CMissionNag*>::iterator nagIt = Nags.begin();
     while (nagIt != Nags.end())
@@ -661,7 +654,6 @@ CMissionScript::~CMissionScript()
         {
             unsigned long handle = (unsigned long)sceneIt->Handle;
             pub::GF::AmbientScriptDestroy(&handle);
-            sceneIt->Handle = -1;
         }
     }
     AmbientScenes.clear();
@@ -912,7 +904,6 @@ void CMissionScript::LoadMission(INIReader* reader)
             if (_stricmp(reader->GetValueString(1), "Player") != 0)
                 continue;
             FixedString<0x30> speaker;
-            speaker.Clear();
             speaker = reader->GetValueString(0);
             Costume* const speakerCostume = GetMissionCostume(&speaker);
             if (speakerCostume == nullptr)
@@ -1097,7 +1088,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         // The location enter on the player's base is remembered.
         pub::Controller::LocationMessage const* const location =
             static_cast<pub::Controller::LocationMessage const*>(messageParms);
-        if (PlayerID == location->PlayerID && FindContentPlayerState(PlayerID) != nullptr)
+        if (PlayerID == location->PlayerID)
         {
             if (PlayerState->GetBaseRecord() != nullptr)
                 m_CurrentLocationID = location->LocationID;
@@ -1162,8 +1153,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         dispatchToBase = false;
         break;
     case Message::DAMAGE_REPUTATION:
-        if (FindContentPlayerState(PlayerID) != nullptr
-            && PlayerState->GetLiveMission() == ControllerID)
+        if (PlayerState->GetLiveMission() == ControllerID)
             CheckFriendlyFire(static_cast<pub::Controller::DamageReputationMessage const*>(messageParms));
         dispatchToBase = false;
         break;
@@ -1670,7 +1660,6 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 if (reader->IsValue("ambi_scene"))
                 {
                     MissionAmbientScene scene;
-                    scene.Path.Clear();
                     scene.Handle = -1;
                     scene.Path = reader->GetValueString(0);
                     scene.RoomID = (unsigned int)reader->GetValueInt(1);

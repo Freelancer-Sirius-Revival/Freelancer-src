@@ -163,10 +163,7 @@ void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, CContentNpcS
 
     // Assigning a raw guide to the handle does not acquire a reference.
     if (params.GuideDesc != nullptr)
-    {
         params.GuideDesc->Release();
-        params.GuideDesc = nullptr;
-    }
     params.GuideDesc = guide;
     if (guide != nullptr)
         guide->AddRef();
@@ -272,18 +269,14 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     // The SolarInfo template.
     pub::SpaceObj::SolarInfo info;
     std::memset(&info, 0, sizeof(info));
-    MatrixSetIdentity(info.Orientation);
-    info.VibeGroupID = -1;
-    info.VisitValue = 1;
     info.HitPts = -1;
 
     // The record's id is its nickname id.
-    CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
     std::strcpy(info.Nickname, solar->Nickname.Data);
     solar->SpaceObjID = pub::GetNicknameID(info.Nickname);
     info.ControllerID = ControllerID;
     info.SolarArchID = solar->ArchetypeID;
-    info.SystemID = playerSystem != nullptr ? playerSystem->GetSystemID() : 0;
+    info.SystemID = system->GetSystemID();
 
     // A solar with a positive radius whose record position is taken moves to an empty spot.
     // The gender starts as the system record pointer, or as POS_SEL_3D_VOLUME after the
@@ -292,7 +285,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     // genders (0/1/2) and never matches.
     int genderSlot = (int)reinterpret_cast<uintptr_t>(system);
     Vector position = solar->Position;
-    if (playerSystem != nullptr && solar->Radius > 0.0f)
+    if (solar->Radius > 0.0f)
     {
         unsigned int const systemID = system->GetSystemID();
         bool empty = true;
@@ -404,7 +397,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         pub::SpaceObj::EQInfo equipInfo;
         std::memset(&equipInfo, 0, sizeof(equipInfo));
         equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        equipInfo.EquipID = 0;
         pub::SpaceObj::ActivateEquipment(solar->SpaceObjID, &equipInfo);
     }
 
@@ -418,7 +410,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     if (markIt != MarkObjNames.end())
         pub::Player::MarkObj(PlayerID, solar->SpaceObjID, 1);
 
-    playerSystem->AddMissionObject(solar->SpaceObjID);
+    system->AddMissionObject(solar->SpaceObjID);
     return true;
 }
 
@@ -533,7 +525,6 @@ void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
         pub::SpaceObj::EQInfo equipInfo;
         std::memset(&equipInfo, 0, sizeof(equipInfo));
         equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        equipInfo.EquipID = 0;
         pub::SpaceObj::ActivateEquipment(npcID, &equipInfo);
     }
 }
