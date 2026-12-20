@@ -2110,7 +2110,8 @@ namespace
 
         client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
 
-        // The relation array is never freed, so every SETGROUPFEELINGS leaks it.
+        // The receiver copies the relations, so the array is freed after the call.
+        ::operator delete(items);
         return true;
     }
 
