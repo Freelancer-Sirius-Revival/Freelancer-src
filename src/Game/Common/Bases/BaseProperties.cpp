@@ -13,6 +13,8 @@
 #include "Common/Object.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
+#include "Common/RoomData.h"
+#include "RPC/IClientArgs.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -71,7 +73,7 @@ MissionVendorProperties& MissionVendorProperties::operator=(MissionVendorPropert
 // Retail: 0x0631a970
 void MissionVendorProperties::Clear()
 {
-    Key = -1;
+    Key = (int)NO_BASE_DB_HANDLE;
     BaseID = 0;
     OfferID = 0;
     OfferKind = 0;
@@ -116,7 +118,7 @@ char const* MissionVendorProperties::GetIconTexture() const
 void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
 {
     Destroy();
-    Key = -1;
+    Key = (int)NO_BASE_DB_HANDLE;
     BaseID = desc.BaseID;
     OfferID = desc.OfferID;
     OfferKind = desc.OfferKind;
@@ -130,15 +132,15 @@ void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
 // Retail: 0x0631aa50
 void MissionVendorProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&Key, 4);
-    buf->PutVoid(&BaseID, 4);
-    buf->PutVoid(&OfferID, 4);
-    buf->PutVoid(&OfferKind, 4);
-    buf->PutVoid(&MissionClass, 4);
+    buf->PutVoid(&Key, sizeof(Key));
+    buf->PutVoid(&BaseID, sizeof(BaseID));
+    buf->PutVoid(&OfferID, sizeof(OfferID));
+    buf->PutVoid(&OfferKind, sizeof(OfferKind));
+    buf->PutVoid(&MissionClass, sizeof(MissionClass));
     buf->PutFmtStr(Title);
     buf->PutFmtStr(Description);
     buf->PutFmtStr(Briefing);
-    buf->PutVoid(&Reward, 4);
+    buf->PutVoid(&Reward, sizeof(Reward));
 }
 
 // Every dword before the texts goes through one scratch cell that starts as the MarshalBuffer
@@ -148,21 +150,21 @@ void MissionVendorProperties::Marshal(MarshalBuffer* buf) const
 void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     BaseID = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     OfferID = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     OfferKind = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     MissionClass = scratch;
     Title = buf->GetFmtStr();
     Description = buf->GetFmtStr();
     Briefing = buf->GetFmtStr();
     unsigned int trailingScratch = 0;
-    buf->GetVoid(&trailingScratch, 4);
+    buf->GetVoid(&trailingScratch, sizeof(trailingScratch));
     Reward = trailingScratch;
 }
 
@@ -207,7 +209,7 @@ MissionVendorAcceptanceInfo& MissionVendorAcceptanceInfo::operator=(MissionVendo
 // Retail: 0x0631af30
 void MissionVendorAcceptanceInfo::Clear()
 {
-    Key = -1;
+    Key = (int)NO_BASE_DB_HANDLE;
     TargetID = 0;
     Accepted = false;
     Reason.Reset();
@@ -223,8 +225,8 @@ void MissionVendorAcceptanceInfo::Destroy()
 // Retail: 0x0631af90
 void MissionVendorAcceptanceInfo::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&Key, 4);
-    buf->PutVoid(&TargetID, 4);
+    buf->PutVoid(&Key, sizeof(Key));
+    buf->PutVoid(&TargetID, sizeof(TargetID));
     buf->PutBool(Accepted);
     buf->PutFmtStr(Reason);
 }
@@ -234,9 +236,9 @@ void MissionVendorAcceptanceInfo::Marshal(MarshalBuffer* buf) const
 void MissionVendorAcceptanceInfo::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     TargetID = scratch;
     Accepted = buf->GetBool();
     Reason = buf->GetFmtStr();
@@ -304,11 +306,11 @@ NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastPropert
 // Retail: 0x0631b300
 void NewsBroadcastProperties::Clear()
 {
-    Key = -1;
+    Key = (int)NO_BASE_DB_HANDLE;
     BaseID = 0;
     Breaking = false;
     Autoselect = false;
-    Icon = 0;
+    Icon = NEWS_ICON_DEFAULT;
     CategoryName.Reset();
     Headline.Reset();
     Text.Reset();
@@ -342,7 +344,7 @@ char const* NewsBroadcastProperties::GetLogoTexture() const
 void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
 {
     Destroy();
-    Key = -1;
+    Key = (int)NO_BASE_DB_HANDLE;
     BaseID = desc.BaseID;
     Breaking = desc.Breaking;
     Autoselect = desc.Autoselect;
@@ -357,11 +359,11 @@ void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
 // Retail: 0x0631b3f0
 void NewsBroadcastProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&Key, 4);
-    buf->PutVoid(&BaseID, 4);
+    buf->PutVoid(&Key, sizeof(Key));
+    buf->PutVoid(&BaseID, sizeof(BaseID));
     buf->PutBool(Breaking);
     buf->PutBool(Autoselect);
-    buf->PutVoid(&Icon, 4);
+    buf->PutVoid(&Icon, sizeof(Icon));
     buf->PutFmtStr(CategoryName);
     buf->PutFmtStr(Headline);
     buf->PutFmtStr(Text);
@@ -375,13 +377,13 @@ void NewsBroadcastProperties::Marshal(MarshalBuffer* buf) const
 void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     BaseID = scratch;
     Breaking = buf->GetBool();
     Autoselect = buf->GetBool();
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     Icon = scratch;
     CategoryName = buf->GetFmtStr();
     Headline = buf->GetFmtStr();
@@ -405,8 +407,8 @@ CharacterProperties::CharacterProperties()
     , FactionID(NO_AFFILIATION)
     , NameWide(nullptr)
     , NameAnsi(nullptr)
-    , CharType(0)
-    , Posture(0)
+    , CharType(SETPOINT_CHAR_NPC)
+    , Posture(SETPOINT_POSTURE_STAND)
     , Script(nullptr)
     , BehaviorID(NO_BASE_DB_HANDLE)
     , VoiceID(0)
@@ -472,8 +474,8 @@ void CharacterProperties::Init(CharacterDescription const& desc)
     FactionID = desc.FactionID;
     NameWide = nullptr;
     MallocStrcpy(&NameAnsi, desc.Location);
-    CharType = 0;
-    Posture = 0;
+    CharType = SETPOINT_CHAR_NPC;
+    Posture = SETPOINT_POSTURE_STAND;
     AssignCostume(Cost, desc.Cost);
     MallocStrcpy(&Script, desc.Script);
     BehaviorID = desc.BehaviorID;
@@ -483,19 +485,19 @@ void CharacterProperties::Init(CharacterDescription const& desc)
 // Retail: 0x0632d910
 void CharacterProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&Key, 4);
-    buf->PutVoid(&SessionID, 4);
-    buf->PutVoid(&RoomID, 4);
-    buf->PutVoid(&NameIDs, 4);
-    buf->PutVoid(&FactionID, 4);
+    buf->PutVoid(&Key, sizeof(Key));
+    buf->PutVoid(&SessionID, sizeof(SessionID));
+    buf->PutVoid(&RoomID, sizeof(RoomID));
+    buf->PutVoid(&NameIDs, sizeof(NameIDs));
+    buf->PutVoid(&FactionID, sizeof(FactionID));
     buf->PutWstring(NameWide);
     buf->PutCostume(Cost);
     buf->PutString(Script);
-    buf->PutVoid(&BehaviorID, 4);
+    buf->PutVoid(&BehaviorID, sizeof(BehaviorID));
     buf->PutString(NameAnsi);
-    buf->PutVoid(&CharType, 4);
-    buf->PutVoid(&Posture, 4);
-    buf->PutVoid(&VoiceID, 4);
+    buf->PutVoid(&CharType, sizeof(CharType));
+    buf->PutVoid(&Posture, sizeof(Posture));
+    buf->PutVoid(&VoiceID, sizeof(VoiceID));
 }
 
 // The same scratch-cell quirk as MissionVendorProperties::Unmarshal. The strings
@@ -504,27 +506,27 @@ void CharacterProperties::Marshal(MarshalBuffer* buf) const
 void CharacterProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     Key = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     SessionID = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     RoomID = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     NameIDs = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     FactionID = scratch;
     NameWide = buf->GetWstring();
     AssignCostume(Cost, buf->GetCostume());
     Script = buf->GetString();
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     BehaviorID = scratch;
     NameAnsi = buf->GetString();
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     CharType = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     Posture = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     VoiceID = scratch;
 }
 
@@ -569,7 +571,7 @@ void AmbientScriptInfo::Destroy()
 
 // Retail: 0x0631b7a0
 AmbientScriptProperties::AmbientScriptProperties()
-    : Key(-1)
+    : Key((int)NO_BASE_DB_HANDLE)
     , RoomID(0)
     , ScriptID(0)
     , SoundsUseFade(true)
@@ -588,7 +590,7 @@ AmbientScriptProperties::~AmbientScriptProperties()
 // Retail: 0x0631b7f0
 void AmbientScriptProperties::Clear()
 {
-    Key = -1;
+    Key = (int)NO_BASE_DB_HANDLE;
     RoomID = 0;
     ScriptID = 0;
     SoundsUseFade = true;
@@ -642,9 +644,9 @@ void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
 // Retail: 0x0631b810
 void AmbientScriptProperties::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutVoid(&Key, 4);
-    buf->PutVoid(&RoomID, 4);
-    buf->PutVoid(&ScriptID, 4);
+    buf->PutVoid(&Key, sizeof(Key));
+    buf->PutVoid(&RoomID, sizeof(RoomID));
+    buf->PutVoid(&ScriptID, sizeof(ScriptID));
     buf->PutBool(SoundsUseFade);
     buf->PutString(Name);
 }
@@ -655,11 +657,11 @@ void AmbientScriptProperties::Marshal(MarshalBuffer* buf) const
 void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     RoomID = scratch;
-    buf->GetVoid(&scratch, 4);
+    buf->GetVoid(&scratch, sizeof(scratch));
     ScriptID = scratch;
     SoundsUseFade = buf->GetBool();
     Name = buf->GetString();
@@ -674,7 +676,7 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
 CCostumeHint::CCostumeHint()
 {
     memset(&m_Cost, 0, sizeof(m_Cost));
-    m_Kind = 1;
+    m_Kind = LOAD_HINT_KIND_COSTUME;
 }
 
 // All thirteen Costume dwords are copied (not count-bounded).
