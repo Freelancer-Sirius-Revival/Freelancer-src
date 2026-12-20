@@ -41,7 +41,7 @@ protected:
     float m_UserThrottle;
     // SetCruise() state (CFreeFlightBehavior::OnEngage: the owner's IsCruiseActive); the player
     // cruises only while set.
-    unsigned char m_UserCruise;
+    bool m_UserCruise;
     // Ctor 1. EngageEngine() state; a player goto with it clear switches the engine off.
     unsigned char m_UserEngineOn;
     // SetDirection() set path: Update faces m_SteerAxis and moves along the own heading.
@@ -76,7 +76,7 @@ protected:
     // goto op's Field_0x59; nothing reads it.
     // m_Move runs in cruise mode; Update switches the CMoveIdea mode when the cruise wish
     // differs.
-    unsigned char m_Cruising;
+    bool m_Cruising;
     // The original has a byte here that the constructor and OnEngage zero; nothing reads it.
     unsigned char m_GotoCruise;     // Zeroed by ctor; m_GotoOp.GotoCruise, forces cruise on.
     unsigned char m_GotoNoCruise;   // Zeroed by ctor; m_GotoOp.GotoNoCruise, forces cruise off.

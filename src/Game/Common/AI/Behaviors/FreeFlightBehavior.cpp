@@ -47,7 +47,7 @@ void CFreeFlightBehavior::OnEngage()
     m_SteerAxisSet = 1;
     m_SteerAxis = {0.0f, 0.0f, 0.0f};
     m_OwnerContext->GetThrottle(m_UserThrottle);
-    m_OwnerContext->IsCruiseActive(reinterpret_cast<bool&>(m_UserCruise));
+    m_OwnerContext->IsCruiseActive(m_UserCruise);
     // Unordered keeps the throttle.
     if (m_UserThrottle < 0.0f)
     {
@@ -83,7 +83,7 @@ bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     m_SteerAxis = {0.0f, 0.0f, 0.0f};
     m_UserThrottle = 0.0f;
-    m_UserCruise = 0;
+    m_UserCruise = false;
     return true;
 }
 
@@ -91,5 +91,5 @@ bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 void CFreeFlightBehavior::EngageEngine(bool on)
 {
     m_UserEngineOn = on ? 1 : 0;
-    m_UserCruise = 0;
+    m_UserCruise = false;
 }

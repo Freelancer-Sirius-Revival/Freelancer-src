@@ -57,7 +57,7 @@ CGotoBehavior::CGotoBehavior()
     , m_SplineMove()
     , m_SteerAxis{0, 0, 0}
     , m_UserThrottle(0)
-    , m_UserCruise(0)
+    , m_UserCruise(false)
     , m_UserEngineOn(1)
     , m_SteerAxisSet(0)
     , m_BrakeReverse(0)
@@ -72,7 +72,7 @@ CGotoBehavior::CGotoBehavior()
     , m_FarEnoughToCruise(0)    // Update writes it before any read
     , m_CruiseRangePending(1)
     , m_FlyThrough(0)
-    , m_Cruising(0)
+    , m_Cruising(false)
     , m_GotoCruise(0)
     , m_GotoNoCruise(0)
     , m_WaitForFace(1)
@@ -113,10 +113,9 @@ void CGotoBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     // m_Cruising is not cleared before the call.
-    int const cruiseResult =
-        m_OwnerContext->IsCruiseActive(reinterpret_cast<bool&>(m_Cruising));
+    int const cruiseResult = m_OwnerContext->IsCruiseActive(m_Cruising);
     // Mode 2 only when the flag came back set AND the call returned 0.
-    m_Move.SetMode((m_Cruising != 0 && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
+    m_Move.SetMode((m_Cruising && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
     m_CruiseRangePending = 1;
     m_WaitForFace = 1;
     m_Move.SetMaxThrustBearing(PI_FLOAT);
@@ -309,7 +308,7 @@ float CGotoBehavior::ChooseThrottle(AITarget* self) const
     float throttle = m_MaxThrottle;
     if (self->Iface->IsPlayer())
     {
-        if (m_UserCruise != 0 && m_GotoNoCruise == 0)
+        if (m_UserCruise && m_GotoNoCruise == 0)
             throttle = 1.0f;
         else
             throttle = m_UserThrottle;
@@ -322,7 +321,7 @@ float CGotoBehavior::ChooseThrottle(AITarget* self) const
 int CGotoBehavior::EndGoto(int result)
 {
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
-    m_Cruising = 0;
+    m_Cruising = false;
     OnDisengage();
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     if (result == BEHAVIOR_UPDATE_FINISHED)
@@ -496,7 +495,7 @@ unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
     if (self->Iface->IsPlayer())
     {
         cruise = m_UserCruise;
-        if (m_UserCruise != 0)
+        if (m_UserCruise)
             cruise = m_FarEnoughToCruise;
     }
     else
@@ -554,13 +553,13 @@ void CGotoBehavior::SwitchCruiseMode(unsigned char cruise)
     if (cruise != 0)
     {
         m_Move.SetMode(MOVE_MODE_CRUISE);
-        m_Cruising = 1;
+        m_Cruising = true;
     }
     else
     {
         m_Move.SetArrivalRange(m_ArrivalRange);
         m_Move.SetMode(MOVE_MODE_ENGINE);
-        m_Cruising = 0;
+        m_Cruising = false;
     }
 }
 
@@ -571,9 +570,9 @@ float CGotoBehavior::CapThrottleForTether(float throttle, bool tetherCruise)
     if (WatchedObject(m_ProxWatcher.TargetWatcher) == nullptr)
         return throttle;
 
-    float const speedCap = (float)m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle);
+    float const speedCap = (float)m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle);
     ThrustEquipType const queryType =
-        (m_Cruising != 0 && tetherCruise) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
+        (m_Cruising && tetherCruise) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
     // As in FlySpline, GetSpeed is called directly; the result is compared unrounded.
     IObjInspect const* const owner = m_OwnerContext;
     if (owner->GetSpeed(throttle, queryType) > speedCap)
@@ -767,15 +766,15 @@ void CGotoBehavior::SetCruise(bool on)
 {
     if (on)
     {
-        m_UserCruise = 1;
+        m_UserCruise = true;
         m_UserThrottle = m_MaxThrottle;
         m_UserEngineOn = 1;
         return;
     }
-    if (m_UserCruise != 0)
+    if (m_UserCruise)
         m_UserThrottle = m_MaxThrottle;
     m_SysMgr->Thrust.EngageCruise(false);
-    m_UserCruise = 0;
+    m_UserCruise = false;
     m_UserEngineOn = 1;
 }
 
