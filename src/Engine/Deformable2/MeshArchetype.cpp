@@ -105,16 +105,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     int value = 0;
     if (ReadUtfNode(fs, "Count", &value, sizeof(value)))
         count = value;
-    int* block = (int*)new unsigned char[(size_t)count * sizeof(FaceGroup) + 4];
-    *block = count;
-    FaceGroup* groups = reinterpret_cast<FaceGroup*>((block + 1));
-    int groupIndex = 0;
-    while (groupIndex < count)
-    {
-        groups[groupIndex].Construct();
-        groupIndex += 1;
-    }
-    m_FaceGroups = groups;
+    m_FaceGroups.resize((size_t)count);
 
     WIN32_FIND_DATAA findData;
     const unsigned long finder = (unsigned long)fs->FindFirst("Group*", &findData);
@@ -153,19 +144,18 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     return true;
 }
 
-// No tests.
 // Retail: 0x065f7c70
-void FaceGroup::Construct()
+FaceGroup::FaceGroup()
+    : Kind(D3DPT_TRIANGLELIST),
+      MaterialCRC(0),
+      Material(nullptr),
+      UVBinding(nullptr),
+      IndexMin(0),
+      IndexMax(0),
+      Indices(nullptr),
+      IndexCount(0),
+      UVBoneIndex(0xFFFFFFFF)
 {
-    Kind = D3DPT_TRIANGLELIST;
-    MaterialCRC = 0;
-    Material = nullptr;
-    UVBinding = nullptr;
-    IndexMin = 0;
-    IndexMax = 0;
-    Indices = nullptr;
-    IndexCount = 0;
-    UVBoneIndex = 0xFFFFFFFF;
 }
 
 // Helpers local to this file.
@@ -360,24 +350,11 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
     return true;
 }
 
-// The tail of LoadTables: a counted array of vertex lists, one per bound bone.
-void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
+// The tail of LoadTables: one vertex list per bound bone.
+void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder)
 {
     const int boneCount = holder->GetBindCursor();
-    const unsigned char allocatorByte = (unsigned char)((uintptr_t)fs);
-    unsigned char* block = new unsigned char[(size_t)boneCount * sizeof(BoneVertexList) + sizeof(int)];
-    *(int*)block = boneCount;
-    BoneVertexList* lists = reinterpret_cast<BoneVertexList*>((block + sizeof(int)));
-    int listIndex = 0;
-    while (listIndex < boneCount)
-    {
-        lists[listIndex].Allocator = allocatorByte;
-        lists[listIndex].Start = nullptr;
-        lists[listIndex].Finish = nullptr;
-        lists[listIndex].CapacityEnd = nullptr;
-        listIndex += 1;
-    }
-    m_BoneVerts = lists;
+    m_BoneVerts.resize((size_t)boneCount);
 
     unsigned int vertex = 0;
     while (vertex < (unsigned int)m_VertexCount)
@@ -389,7 +366,7 @@ void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
             // A bone id the holder has not bound is left out.
             const int boneID = skin->Pairs[index].BoneID;
             if (boneID >= 0 && boneID < boneCount)
-                lists[boneID].PushBack((unsigned short)vertex);
+                m_BoneVerts[(size_t)boneID].push_back((unsigned short)vertex);
             index += 1;
         }
         vertex += 1;
@@ -415,7 +392,7 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
         return false;
     BindUVBoneIDsToFaceGroups();
     BuildVertexRemap();
-    BuildBoneVertexLists(holder, fs);
+    BuildBoneVertexLists(holder);
 
     m_VertexFlagCount = m_VertexCount;
     m_VertexDirtyFlags = new unsigned char[(size_t)m_VertexFlagCount];
@@ -432,13 +409,11 @@ CMeshArchetype::CMeshArchetype(const char* name)
     m_PointIndexCount = 0;
     m_PointIndices = nullptr;
     m_FaceGroupCount = 0;
-    m_FaceGroups = nullptr;
     m_ExtraVertexCount = 0;
     m_VertexCount = 0;
     m_Vertices = nullptr;
     m_SkinPairs = nullptr;
     m_SkinTable = nullptr;
-    m_BoneVerts = nullptr;
     m_VertexDirtyFlags = nullptr;
     m_VertexFlagCount = 0;
     m_SkinnedVertexCount = 0;
@@ -449,14 +424,10 @@ CMeshArchetype::CMeshArchetype(const char* name)
     m_UVIndices = nullptr;
     m_UVDeformCount = 0;
     m_UVDeform = nullptr;
-    m_RemapStart = nullptr;
-    m_RemapFinish = nullptr;
-    m_RemapCapacity = nullptr;
     m_Skinned = 0;
     m_SphereReady = 0;
     m_SphereCenter = {0.0f, 0.0f, 0.0f};
     m_SphereRadius = 0.0f;
-    m_RemapAllocator = (unsigned char)((uintptr_t)name);
 }
 
 // Retail: 0x065f8b40
@@ -478,21 +449,12 @@ int CMeshArchetype::GetVertexCapacity()
 // Retail: 0x065f8b90
 CMeshArchetype::~CMeshArchetype()
 {
-    if (m_FaceGroups != nullptr)
+    // Last to first.
+    for (size_t index = m_FaceGroups.size(); index-- > 0;)
     {
-        int* header = (int*)m_FaceGroups - 1;
-        int count = *header;
-        int index = count - 1;
-        while (index >= 0)
-        {
-            FaceGroup* group = &m_FaceGroups[index];
-            delete[] group->Indices;
-            ReleaseFaceGroupMaterialSlot(&group->Material);
-            index -= 1;
-        }
-        delete[] (unsigned char*)header;
-        m_FaceGroups = nullptr;
-        m_FaceGroupCount = 0;
+        FaceGroup* group = &m_FaceGroups[index];
+        delete[] group->Indices;
+        ReleaseFaceGroupMaterialSlot(&group->Material);
     }
 
     delete[] m_PointIndices;
@@ -502,32 +464,6 @@ CMeshArchetype::~CMeshArchetype()
     delete[] m_UVIndices;
     delete[] m_UVData;
     delete[] m_UVDeform;
-
-    if (m_BoneVerts != nullptr)
-    {
-        int* header = (int*)m_BoneVerts - 1;
-        int count = *header;
-        int index = count - 1;
-        while (index >= 0)
-        {
-            m_BoneVerts[index].Destroy();
-            index -= 1;
-        }
-        delete[] (unsigned char*)header;
-        m_BoneVerts = nullptr;
-    }
-
-    VertexRemapList* remapCursor = m_RemapStart;
-    VertexRemapList* remapEnd = m_RemapFinish;
-    while (remapCursor != remapEnd)
-    {
-        remapCursor->Destroy();
-        remapCursor += 1;
-    }
-    delete[] m_RemapStart;
-    m_RemapStart = nullptr;
-    m_RemapFinish = nullptr;
-    m_RemapCapacity = nullptr;
 
     delete[] m_VertexDirtyFlags;
     m_VertexDirtyFlags = nullptr;
@@ -713,55 +649,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x065f9430
-void BoneVertexList::Destroy()
-{
-    delete[] (unsigned char*)Start;
-    Start = nullptr;
-    Finish = nullptr;
-    CapacityEnd = nullptr;
-}
-
-// Appends one index at the vector's finish.
-// Retail: 0x065f96b0
-void BoneVertexList::PushBack(unsigned short vertexIndex)
-{
-    int used = 0;
-    int cap = 0;
-    if (Start != nullptr && Finish != nullptr)
-        used = (int)(Finish - Start);
-    if (Start != nullptr && CapacityEnd != nullptr)
-        cap = (int)(CapacityEnd - Start);
-    if (used >= cap)
-    {
-        int newCap = (cap <= 0) ? 4 : cap * 2;
-        unsigned short* newBuf = (unsigned short*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned short)];
-        if (newBuf == nullptr)
-            return;
-        if (Start != nullptr && used > 0)
-            std::memcpy(newBuf, Start, (size_t)used * sizeof(unsigned short));
-        if (Start != nullptr)
-            delete[] (unsigned char*)Start;
-        Start = newBuf;
-        Finish = newBuf + used;
-        CapacityEnd = newBuf + newCap;
-    }
-    if (Finish == nullptr)
-        return;
-    *Finish = vertexIndex;
-    Finish += 1;
-}
-
-// Frees the index storage.
-// Retail: 0x065f9ba0
-void VertexRemapList::Destroy()
-{
-    delete[] (unsigned char*)Start;
-    Start = nullptr;
-    Finish = nullptr;
-    CapacityEnd = nullptr;
-}
-
 
 // Helpers local to this file.
 namespace
@@ -866,12 +753,12 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
     while (boneIndex < holder->GetBindCursor())
     {
         CBoneRuntime* const bone = &holder->GetBoneSlots()[boneIndex];
-        const BoneVertexList* const list = &m_BoneVerts[boneIndex];
+        const std::vector<unsigned short>& list = m_BoneVerts[(size_t)boneIndex];
         const unsigned char boneFlags = bone->Flags;
         if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force != 0)
         {
             bone->Flags = (unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED);
-            if (list->Start != nullptr && (list->Finish - list->Start) != 0)
+            if (!list.empty())
             {
                 m_SkinnedBoneCount += 1;
                 if (m_Skinned == 0)
@@ -881,13 +768,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 else
                 {
                     bone->ComposeWorldMatrix(&inverseRoot);
-                    unsigned char* const dirty = m_VertexDirtyFlags;
-                    const unsigned short* cursor = list->Start;
-                    while (list->Finish != cursor)
-                    {
-                        dirty[*cursor] = 1;
-                        cursor += 1;
-                    }
+                    for (const unsigned short vertex : list)
+                        m_VertexDirtyFlags[vertex] = 1;
                 }
             }
         }
@@ -896,7 +778,6 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
 
     // m_VertexFormat is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1: 32 bytes per vertex.
     const int stride = (int)FvfStride(m_VertexFormat);
-    const VertexRemapList* const remap = m_RemapStart;
     unsigned char* locked = nullptr;
     const int capacity = GetVertexCapacity();
     IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
@@ -972,14 +853,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 out[4] = (float)((double)out[4] * invLen);
                 out[5] = (float)((double)out[5] * invLen);
             }
-            const unsigned int* cursor = remap[vertex].Start;
-            const unsigned int* const end = remap[vertex].Finish;
-            while (cursor != end)
-            {
-                std::memcpy(locked + (size_t)(*cursor) * (size_t)stride,
-                            out, 6 * sizeof(float));
-                cursor += 1;
-            }
+            for (const unsigned int slot : m_Remap[vertex])
+                std::memcpy(locked + (size_t)slot * (size_t)stride, out, 6 * sizeof(float));
         }
         vertex += 1;
     }
@@ -1152,40 +1027,6 @@ void CMeshArchetype::BindUVBoneIDsToFaceGroups()
     }
 }
 
-// Helpers local to this file.
-namespace
-{
-    void RemapListPush(VertexRemapList* list, unsigned int pointIndex)
-    {
-        if (list == nullptr)
-            return;
-        int used = 0;
-        int cap = 0;
-        if (list->Start != nullptr && list->Finish != nullptr)
-            used = (int)(list->Finish - list->Start);
-        if (list->Start != nullptr && list->CapacityEnd != nullptr)
-            cap = (int)(list->CapacityEnd - list->Start);
-        if (used >= cap)
-        {
-            int newCap = (cap <= 0) ? 4 : cap * 2;
-            unsigned int* newBuf = (unsigned int*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned int)];
-            if (newBuf == nullptr)
-                return;
-            if (list->Start != nullptr && used > 0)
-                std::memcpy(newBuf, list->Start, (size_t)used * sizeof(unsigned int));
-            if (list->Start != nullptr)
-                delete[] (unsigned char*)list->Start;
-            list->Start = newBuf;
-            list->Finish = newBuf + used;
-            list->CapacityEnd = newBuf + newCap;
-        }
-        if (list->Finish == nullptr)
-            return;
-        *list->Finish = pointIndex;
-        list->Finish += 1;
-    }
-} // namespace
-
 // Record every output slot for each source vertex so Skin can update all its copies.
 // Retail: 0x065f75f0
 void CMeshArchetype::BuildVertexRemap()
@@ -1193,11 +1034,7 @@ void CMeshArchetype::BuildVertexRemap()
     if (m_VertexCount == 0)
         return;
 
-    const size_t vertexCount = (size_t)((unsigned int)m_VertexCount);
-    VertexRemapList* lists = new VertexRemapList[vertexCount]();
-    m_RemapStart = lists;
-    m_RemapFinish = lists + vertexCount;
-    m_RemapCapacity = m_RemapFinish;
+    m_Remap.resize((size_t)((unsigned int)m_VertexCount));
 
     const unsigned long* indices = m_PointIndices;
     const unsigned int count = (unsigned int)m_PointIndexCount;
@@ -1205,6 +1042,6 @@ void CMeshArchetype::BuildVertexRemap()
     {
         const unsigned int vertex = indices[index];
         if (vertex < (unsigned int)m_VertexCount)
-            RemapListPush(&lists[vertex], index);
+            m_Remap[vertex].push_back(index);
     }
 }

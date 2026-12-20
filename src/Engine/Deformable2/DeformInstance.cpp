@@ -129,16 +129,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
     m_ForwardSink = static_cast<IChannelSink*>(forwardSink);
     m_DefaultScript = defaultScript;
     m_PartCount = parts->Count;
-    int* block = (int*)new unsigned char[(size_t)m_PartCount * sizeof(DeformPart) + sizeof(int)];
-    *block = m_PartCount;
-    DeformPart* array = reinterpret_cast<DeformPart*>((block + 1));
-    int index = 0;
-    while (index < m_PartCount)
-    {
-        array[index].Construct();
-        index += 1;
-    }
-    m_Parts = array;
+    m_Parts = new DeformPart[(size_t)m_PartCount];
 
     DeformPartDesc* descs = parts->Entries;
     int partIndex = 0;
@@ -394,14 +385,14 @@ void CDeformInstance::Teardown()
         InstanceIndex root = RootBone().Instance;
         if (root != INVALID_INSTANCE_INDEX)
             g_Engine->DestroyInstance(root);
-        int* header = (int*)m_Parts - 1;
-        int index = *header;
+        // Last to first.
+        int index = m_PartCount;
         while (index > 0)
         {
             index -= 1;
             m_Parts[index].Reset();
         }
-        delete[] (unsigned char*)header;
+        delete[] m_Parts;
         m_Parts = nullptr;
     }
     m_PartCount = 0;
@@ -952,11 +943,10 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
     node->Event = event;
     event->m_Owner = node;
 
-    const size_t count4 = (size_t)count * 4;
-    event->m_JointIDs = (int*)new unsigned char[count4];
+    event->m_JointIDs = new int[(size_t)count];
     if (count > 0)
-        std::memcpy(event->m_JointIDs, &jointIDs[0], count4);
-    event->m_ChannelKeys = (unsigned long*)new unsigned char[count4];
+        std::memcpy(event->m_JointIDs, &jointIDs[0], (size_t)count * sizeof(int));
+    event->m_ChannelKeys = new unsigned long[(size_t)count];
     event->m_Quats = new Quaternion[count];
     event->m_AimFlags = aim->Flags;
     event->m_StartJoint = aim->RootPart;

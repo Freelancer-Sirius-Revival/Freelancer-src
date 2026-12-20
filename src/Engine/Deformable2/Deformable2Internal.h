@@ -22,6 +22,7 @@
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 #include <cstddef>
+#include <vector>
 
 // Unversioned aliases: the component accepts both the "1.11_"-stamped ids (IID_IDeformable,
 // IID_IEngineComponent) and these bare names.
@@ -53,7 +54,7 @@ struct FaceGroup
     unsigned long IndexCount;
     unsigned long UVBoneIndex; // m_UVDeform row: -1 none; 0 for EyeMaterial groups
 
-    void Construct();
+    FaceGroup();
 
     int Draw(MaterialSubmitContext* context, int startIndex);
 };
@@ -97,32 +98,6 @@ struct SkinVertex
 {
     int BoneCount;
     SkinPair* Pairs;
-};
-
-// Per-bone vector of vertex indices, laid out as an STL vector.
-struct BoneVertexList
-{
-    unsigned char Allocator;    // the STL allocator byte
-    unsigned short* Start;
-    unsigned short* Finish;
-    unsigned short* CapacityEnd;
-
-    void Destroy();
-
-    // Appends one index.
-    void PushBack(unsigned short vertexIndex);
-};
-
-// Per-vertex vector of the Point_indices slots that use the vertex.
-struct VertexRemapList
-{
-    unsigned char Allocator;    // the STL allocator byte
-    unsigned int* Start;
-    unsigned int* Finish;
-    unsigned int* CapacityEnd;
-
-    // Frees the index storage.
-    void Destroy();
 };
 
 // DeformPart::Flags.
@@ -188,8 +163,8 @@ private:
     unsigned long m_VertexFormat;
     int m_PointIndexCount;
     unsigned long* m_PointIndices;
-    int m_FaceGroupCount;
-    FaceGroup* m_FaceGroups;     // counted array
+    int m_FaceGroupCount;        // the groups loaded, at most m_FaceGroups.size()
+    std::vector<FaceGroup> m_FaceGroups;  // as many as the Count node gives
     // Read only by GetVertexCapacity, which adds it to m_PointIndexCount. Nothing writes it, so
     // it stays 0.
     unsigned long m_ExtraVertexCount;
@@ -197,7 +172,8 @@ private:
     void* m_Vertices;             // count * 0x18
     SkinPair* m_SkinPairs;       // flattened id/weight
     SkinVertex* m_SkinTable;     // vertexCount * 8
-    BoneVertexList* m_BoneVerts; // counted 0x10, indexed by bone id
+    // Per bound bone: the vertices it moves.
+    std::vector<std::vector<unsigned short>> m_BoneVerts;
     unsigned char* m_VertexDirtyFlags;            // byte[VertexCount]
     int m_VertexFlagCount;          // = VertexCount
     // Per-draw skinning and UV transform counters.
@@ -209,11 +185,8 @@ private:
     unsigned long* m_UVIndices;            // UV0_indices
     int m_UVDeformCount;          // LoadUVDeformTables rows
     UVDeformRecord* m_UVDeform;  // count * 0x24
-    // The allocator byte of the remap vector; the ctor stores the low byte of name in it.
-    unsigned char m_RemapAllocator;
-    VertexRemapList* m_RemapStart;    // BuildVertexRemap
-    VertexRemapList* m_RemapFinish;
-    VertexRemapList* m_RemapCapacity;
+    // Per source vertex: the Point_indices slots that use it (BuildVertexRemap).
+    std::vector<std::vector<unsigned int>> m_Remap;
     // The loading LOD index < DeformPartDesc::LODLimit: bones are skinned; else they stay
     // identity.
     unsigned char m_Skinned;
@@ -241,7 +214,7 @@ public:
     bool LoadFaceGroups(IFileSystem* fs);
 
     // The tail of LoadTables.
-    void BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs);
+    void BuildBoneVertexLists(FLODHolder* holder);
 };
 
 // Lets a VMesh part serve as a deformable mesh.
@@ -581,7 +554,7 @@ struct DeformPart
 {
     FLODHolder* LOD;
     CDeformMesh* Current;
-    CDeformMesh** Meshes;        // counted array (BindMeshes)
+    CDeformMesh** Meshes;        // MeshCount of them (BindMeshes)
     int MeshCount;
     int LODIndex;
     DeformVBDesc VB;
@@ -597,7 +570,7 @@ struct DeformPart
 
     void MarkSkinDirty();
 
-    void Construct();
+    DeformPart();
 
     unsigned char BoundSphere(float* outRadius, Vector* outCenter);
 

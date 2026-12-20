@@ -134,7 +134,7 @@ void FLODHolder::DestroyBody()
 {
     if (m_BoneSlots != nullptr)
     {
-        delete[] (unsigned char*)m_BoneSlots;
+        delete[] m_BoneSlots;
         m_BoneSlots = nullptr;
     }
     if (m_Skeleton != nullptr)
@@ -179,7 +179,7 @@ bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
     return slot != nullptr;
 }
 
-// The per-slot body of the AttachSkeleton construct loop.
+// One slot of the bone array AttachSkeleton creates.
 CBoneRuntime::CBoneRuntime()
 {
     Instance = INVALID_INSTANCE_INDEX;
@@ -191,15 +191,9 @@ CBoneRuntime::CBoneRuntime()
     LocalTransform = Transform();
 }
 
-// Types and helpers local to this file.
+// Types local to this file.
 namespace
 {
-    // The AttachSkeleton construct loop body for one slot. No test of the slot.
-    void InitBoneRuntimeSlot(CBoneRuntime* slot)
-    {
-        new (slot) CBoneRuntime();
-    }
-
     // Makes holder the g_BoneLinkHolder for the lifetime of the object.
     class BoneLinkScope
     {
@@ -229,16 +223,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
     }
 
     skel = m_Skeleton;
-    const int count = skel->BoneCount;
-    CBoneRuntime* slots =
-        reinterpret_cast<CBoneRuntime*>(new unsigned char[(size_t)count * sizeof(CBoneRuntime)]);
-    int index = 0;
-    while (index < count)
-    {
-        InitBoneRuntimeSlot(&slots[index]);
-        index += 1;
-    }
-    m_BoneSlots = slots;
+    m_BoneSlots = new CBoneRuntime[(size_t)skel->BoneCount];
     InstanceIndex rootInst;
     {
         // CDeformable::CreateInstance binds each bone instance the engine creates on the way.

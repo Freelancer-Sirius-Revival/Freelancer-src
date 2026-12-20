@@ -1152,9 +1152,9 @@ CIkEvent::~CIkEvent()
         index += 1;
     }
     m_JointCount = 0;
-    delete[] (unsigned char*)m_JointIDs;
+    delete[] m_JointIDs;
     m_JointIDs = nullptr;
-    delete[] (unsigned char*)m_ChannelKeys;
+    delete[] m_ChannelKeys;
     m_ChannelKeys = nullptr;
     delete[] m_Quats;
     m_Quats = nullptr;

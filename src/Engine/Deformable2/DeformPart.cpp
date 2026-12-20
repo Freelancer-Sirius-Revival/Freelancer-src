@@ -8,10 +8,16 @@
 
 // Force the first draw to populate both buffers.
 // Retail: 0x065f6720
-void DeformPart::Construct()
+DeformPart::DeformPart()
+    : LOD(nullptr),
+      Current(nullptr),
+      Meshes(nullptr),
+      MeshCount(0),
+      LODIndex(0),
+      VB(),
+      IB(),
+      Flags(DEFORM_PART_LOD_CHANGED)
 {
-    *this = DeformPart();
-    Flags = DEFORM_PART_LOD_CHANGED;
 }
 
 // Release the two references to the LOD holder on either side of the mesh array.
@@ -26,11 +32,10 @@ void DeformPart::Reset()
     // Releases the holder.
     if (LOD != nullptr)
         LOD->Release();
-    // The counted mesh array (its count stored in front of it), last to first.
+    // The meshes, last to first.
     if (Meshes != nullptr)
     {
-        int* header = (int*)Meshes - 1;
-        int index = *header - 1;
+        int index = MeshCount - 1;
         while (index >= 0)
         {
             if (Meshes[index] != nullptr)
@@ -40,7 +45,8 @@ void DeformPart::Reset()
             }
             index -= 1;
         }
-        delete[] (unsigned char*)header;
+        delete[] Meshes;
+        Meshes = nullptr;
     }
     // The holder is released a second time when still set. It carries two references for the
     // part -- it is created with one and BindMeshes adds one -- so this is not a double free.
@@ -68,20 +74,11 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, i
     }
 
     MeshCount = count;
-    int* block = (int*)new unsigned char[(size_t)count * sizeof(CDeformMesh*) + sizeof(int)];
-    *block = count;
-    CDeformMesh** array = reinterpret_cast<CDeformMesh**>((block + 1));
-    int index = 0;
-    while (index < count)
-    {
-        array[index] = nullptr;
-        index += 1;
-    }
-    Meshes = array;
+    Meshes = new CDeformMesh*[(size_t)count]();
 
     int maxVertexCapacity = 0;
     int maxIndexCount = 0;
-    index = 0;
+    int index = 0;
     while (index < MeshCount)
     {
         Meshes[index] = meshes[index];

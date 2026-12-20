@@ -45,7 +45,7 @@ When a Thorn scene asks a character to aim at a target, `StartIk` passes the tra
 
 ## Memory
 
-The decomp allocates scalar objects with `new` and initialises them as in the original. Counted buffers use `new unsigned char[]` and `delete[]`. The code casts the pointer when writing, preserving the original byte count, header, trailing bytes and cleanup order without rounding the size or constructing an array of C++ objects.
+Arrays of objects are typed: `new T[n]` with constructors (character parts, part meshes, bone slots, IK joint arrays) or `std::vector` (face groups, per-bone vertex lists, the vertex remap). The original's count headers in front of arrays and its hand-written vector copies are gone. Meshes, LOD holders and materials are still released last to first, as in the original, because their releases free engine handles and mesh cache entries. The mesh's position-and-normal records are still a byte block of 0x18-byte records.
 
 The component factory has no destructor: `CDacomComponentFactory::Release` frees it with `operator delete` when the count reaches zero.
 
