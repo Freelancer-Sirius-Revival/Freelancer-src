@@ -36,6 +36,13 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
+namespace
+{
+    // A fade time not greater than this counts as instant (seconds).
+    constexpr double INSTANT_FADE_SECONDS = 0.001;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -138,19 +145,19 @@ bool CECloakingDevice::Activate(bool active)
 // Retail: 0x062945d0
 double CECloakingDevice::CloakPercent() const
 {
-    // A fade time not greater than 0.001 (or NaN) counts as instant. The result
-    // is left unrounded (x87).
+    // A fade time not greater than INSTANT_FADE_SECONDS (or NaN) counts as instant. The
+    // result is left unrounded (x87).
     if (m_FadeTarget == m_BaselineState)
         return (m_BaselineState != 0) ? 1.0f : 0.0f;
     Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
     if (m_FadeTarget != 0)
     {
-        if (cloakingArch->CloakOutTime > 0.001)
+        if (cloakingArch->CloakOutTime > INSTANT_FADE_SECONDS)
             return (double)m_CloakTimer / (double)cloakingArch->CloakOutTime;
         return 1.0f;
     }
     double frac = 0.0f;
-    if (cloakingArch->CloakInTime > 0.001)
+    if (cloakingArch->CloakInTime > INSTANT_FADE_SECONDS)
         frac = (double)m_CloakTimer / (double)cloakingArch->CloakInTime;
     return 1.0 - frac;
 }

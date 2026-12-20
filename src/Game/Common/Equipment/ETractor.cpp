@@ -37,6 +37,13 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
+namespace
+{
+    // A tractor range that means unlimited.
+    constexpr float UNLIMITED_TRACTOR_RANGE = 0.0f;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -201,10 +208,10 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
     Vector const sourcePos = GetSourcePos();
     Vector const delta{target->GetPosition().x - sourcePos.x, target->GetPosition().y - sourcePos.y,
                         target->GetPosition().z - sourcePos.z};
-    // Range 0 means unlimited. Float deltas, x87 sum order (y^2 + z^2) + x^2; out of range only
+    // UNLIMITED_TRACTOR_RANGE means unlimited. Float deltas, x87 sum order (y^2 + z^2) + x^2; out of range only
     // when Range^2 is strictly below (unordered passes).
     float const range = GetRange();
-    if (range != 0.0f)
+    if (range != UNLIMITED_TRACTOR_RANGE)
     {
         double const distSq = (double)delta.y * delta.y + (double)delta.z * delta.z +
                               (double)delta.x * delta.x;
@@ -259,7 +266,7 @@ bool CETractor::CanSeeTarget(CLoot const* target) const
     double const dy = (double)target->GetPosition().y - sourcePos.y;
     double const dz = (double)target->GetPosition().z - sourcePos.z;
     float const range = GetRange();
-    if (range != 0.0f && (double)range * range < dz * dz + dy * dy + dx * dx)
+    if (range != UNLIMITED_TRACTOR_RANGE && (double)range * range < dz * dz + dy * dy + dx * dx)
         return false;
     return true;
 }

@@ -44,8 +44,14 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
+    // 3 degrees in radians: the aim error within which a gun sees its target.
     const float SEE_TARGET_ANGLE = 0.05235988f;
     const float SEEKER_LEAD_SPEED = 1.0e9f;
+    // A turret joint starts turning when its aim changes by more than this part of
+    // SEE_TARGET_ANGLE.
+    constexpr float JOINT_MOVE_ANGLE_FACTOR = 0.1f;
+    // A joint that moved less than this in one tick has settled (radians).
+    constexpr double JOINT_SETTLED_ANGLE = 1.0e-4;
 
     // CanSeeTargetObject tests the lock target and the cone; off, every gun counts as pointing
     // at its target.
@@ -256,8 +262,8 @@ void CEGun::CJointChannel::Tick(float dt)
     DALib::g_Engine->SetJointParams(m_EngineIndex, 0, &next);
     DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &next);
 
-    // Settled when the move was below 1e-4; NaN is not settled.
-    m_Settled = (fabs((double)m_Current - (double)next) < 1.0e-4) ? 1 : 0;
+    // Settled when the move was below JOINT_SETTLED_ANGLE; NaN is not settled.
+    m_Settled = (fabs((double)m_Current - (double)next) < JOINT_SETTLED_ANGLE) ? 1 : 0;
     m_Current = next;
 }
 
@@ -492,11 +498,11 @@ bool CEGun::SetTarget(CSimple* target, unsigned short subID)
     float pitchRad = 0.0f;
     ComputeAimAngles(*this, yawRad, pitchRad, true, m_TargetPoint);
     if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-        (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)yawRad - m_Yaw.GetCurrent()))
+        (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)yawRad - m_Yaw.GetCurrent()))
         AnimDB::Add(&m_Yaw);
     m_Yaw.SetDesired(yawRad);
     if (m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-        (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)pitchRad - m_Pitch.GetCurrent()))
+        (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)pitchRad - m_Pitch.GetCurrent()))
         AnimDB::Add(&m_Pitch);
     m_Pitch.SetDesired(pitchRad);
     return true;
@@ -545,11 +551,11 @@ bool CEGun::Update(float dt, unsigned flags)
             ComputeAimAngles(*this, yawRad, pitchRad, true, m_TargetPoint);
         }
         if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-            (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)yawRad - m_Yaw.GetCurrent()))
+            (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)yawRad - m_Yaw.GetCurrent()))
             AnimDB::Add(&m_Yaw);
         m_Yaw.SetDesired(yawRad);
         if (m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE &&
-            (double)SEE_TARGET_ANGLE * 0.1f < fabs((double)pitchRad - m_Pitch.GetCurrent()))
+            (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)pitchRad - m_Pitch.GetCurrent()))
             AnimDB::Add(&m_Pitch);
         m_Pitch.SetDesired(pitchRad);
     }

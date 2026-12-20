@@ -38,6 +38,13 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
+namespace
+{
+    // The IntruderCount of a checker without a phantom; CanActivate fails on it.
+    constexpr int NO_PHANTOM_INTRUDER_COUNT = -1;
+} // namespace
+
 // Retail: 0x0629cd30
 CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
                                      Archetype::CShieldGeneratorArchetype const* archObj, bool missionFlag)
@@ -395,7 +402,7 @@ void CEShield::DestroyIntruderChecker()
     CEShieldIntruderChecker* checker = m_IntruderChecker;
     if (checker != nullptr)
     {
-        checker->IntruderCount = -1;
+        checker->IntruderCount = NO_PHANTOM_INTRUDER_COUNT;
         PhySys::DestroyPhantom(checker->GetPhantom());
         checker->SetPhantom(nullptr);
     }
@@ -421,7 +428,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
 {
     if (m_Phantom != nullptr)
     {
-        IntruderCount = -1;
+        IntruderCount = NO_PHANTOM_INTRUDER_COUNT;
         PhySys::DestroyPhantom(m_Phantom);
         m_Phantom = nullptr;
     }

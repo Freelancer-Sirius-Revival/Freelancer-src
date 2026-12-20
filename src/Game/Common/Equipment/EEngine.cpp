@@ -53,7 +53,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     // The scratch name and handle are reset once, before the loop.
     CacheString hpName;
     hpName.Clear();
-    long hpHandle = -1;
+    long hpHandle = INVALID_ENGINE_INSTANCE;
     HardpointInfo info;
     Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
     int const numNozzles = shipArch->NumExhaustNozzles;

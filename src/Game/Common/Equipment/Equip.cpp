@@ -54,6 +54,11 @@ namespace
     static_assert(INTERNAL_LIST_MASK == 0xc10003 && EXTERNAL_LIST_MASK == 0xff3efffc &&
                       EXTERNAL_EQUIP_MASK == 0x1fe3 && INTERNAL_EQUIP_MASK == 0x1ff0000,
                   "the retail traverser masks");
+    // The traverser mask that accepts every equipment type.
+    const unsigned ALL_EQUIP_TYPES = 0xFFFFFFFF;
+
+    // The largest difference of relative health at which VerifyListSync accepts an item.
+    constexpr double HEALTH_SYNC_TOLERANCE = 0.001;
 
     // Leave room for both the equipment ID and the archetype nickname.
     char s_IdentifyEquipmentBuf[192];
@@ -506,7 +511,7 @@ long CExternalEquip::GetParentConnector(bool search) const
     // A search miss warns and returns the hit as FindHardpoint left it.
     if (!search)
         return m_ConnectionIndex;
-    long hitInst = -1;
+    long hitInst = INVALID_ENGINE_INSTANCE;
     if (FindHardpoint(m_Owner->GetIndex(), m_HardpointName.Value, hitInst))
         return hitInst;
 
@@ -650,7 +655,7 @@ CExternalEquip const* __cdecl CExternalEquip::Cast(CEquip const* equip)
 // Retail: 0x0629b970
 EquipTraverser::EquipTraverser()
 {
-    TypeMask = 0xFFFFFFFF;
+    TypeMask = ALL_EQUIP_TYPES;
     IncludeDestroyed = 0;
     State = STATE_START;
     Current = nullptr;
@@ -1035,7 +1040,7 @@ CEquip const* EquipManager::FindByID(unsigned short equipID) const
 unsigned short EquipManager::InstToSubObjID(long instance) const
 {
     // The first attached equip whose instance tree holds instance.
-    if (instance == -1)
+    if (instance == INVALID_ENGINE_INSTANCE)
         return SUBOBJ_ID_NONE;
 
     EquipTraverser walk((int)ATTACHED_EQUIP_MASK);
@@ -1061,10 +1066,10 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
             return false;
         if (desc.ArchID != equip->EquipArch()->Nickname.ID)
             return false;
-        // Unrounded against 0.001; NaN fails.
+        // Unrounded against HEALTH_SYNC_TOLERANCE; NaN fails.
         double const healthDiff =
             fabs((double)desc.Health - equip->GetRelativeHealth());
-        if (!(healthDiff < 0.001))
+        if (!(healthDiff < HEALTH_SYNC_TOLERANCE))
             return false;
         // Computes this stricmp but never checks its result.
         CExternalEquip const* ext = CExternalEquip::Cast(const_cast<CEquip*>(equip));
@@ -1073,7 +1078,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
     }
 
     // Phase 2: every live equip that reports a GetEquipDesc() must appear somewhere in other.
-    EquipTraverser walk((int)(0xFFFFFFFF));
+    EquipTraverser walk((int)ALL_EQUIP_TYPES);
     for (;;)
     {
         CEquip const* equip = Traverse(walk);

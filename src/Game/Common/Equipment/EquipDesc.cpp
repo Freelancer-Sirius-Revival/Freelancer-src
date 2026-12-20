@@ -23,6 +23,16 @@
 #include <set>
 #include <vector>
 
+// Constants local to this file.
+namespace
+{
+    // The countToRemove of EquipDescList::RemoveEquipmentItem that removes the whole stack.
+    constexpr int REMOVE_WHOLE_STACK = -1;
+
+    // FindMatchingCargo's best difference before a match: above any difference of two healths.
+    constexpr float NO_MATCH_HEALTH_DIFF = 2.0f;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -478,7 +488,7 @@ EquipDescList::EquipDescList(EquipDescVector const& other)
         m_Items.push_back(other.begin()[index]);
 }
 
-// countToRemove -1 removes the whole stack; a partial removal resets Health to
+// countToRemove REMOVE_WHOLE_STACK removes the whole stack; a partial removal resets Health to
 // 1.0. Returns -1 if id is not found, 0 if the item was erased, 1 if some Count is left.
 // Retail: 0x0630a660
 int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
@@ -489,7 +499,7 @@ int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
         if (item.ID != id)
             continue;
 
-        if (countToRemove == -1)
+        if (countToRemove == REMOVE_WHOLE_STACK)
         {
             item.Count = 0;
         }
@@ -583,7 +593,7 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
     }
 
     EquipDesc const* best = nullptr;
-    float bestDiff = 2.0f; // nothing found yet
+    float bestDiff = NO_MATCH_HEALTH_DIFF;
     for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         EquipDesc const& item = *it;

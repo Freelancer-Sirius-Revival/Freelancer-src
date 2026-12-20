@@ -36,6 +36,13 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
+namespace
+{
+    // The AnimScriptRef::Index of no playback.
+    constexpr int NO_ANIM_SCRIPT = -1;
+} // namespace
+
 // Retail: 0x0629f180
 CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::CLightArchetype const* archObj,
                            bool missionFlag)
@@ -122,10 +129,10 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
     m_Anim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->GetArchetype()->GetScriptIndex()),
                                          ownerObj->GetIndex(),
                                          animName, nullptr, nullptr);
-    if (m_Anim.Index == -1)
+    if (m_Anim.Index == NO_ANIM_SCRIPT)
         return;
 
-    DALib::g_Anim->EvalPlayback(m_Anim.Index, 2, CHANNEL_TIME_RESUME, 1.0f,
+    DALib::g_Anim->EvalPlayback(m_Anim.Index, LOOP_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
                                nullptr, AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(m_Anim.Index);
 }
@@ -140,7 +147,7 @@ CEInternalFX::CEInternalFX(CEInternalFX const& other)
 CEInternalFX::~CEInternalFX()
 {
     // Release a live playback, then the non-virtual CEquip::Destroy.
-    if (m_Anim.Index != -1)
+    if (m_Anim.Index != NO_ANIM_SCRIPT)
     {
         AnimDB::Rem(m_Anim.Index);
         m_Anim.Release();
@@ -152,7 +159,7 @@ CEInternalFX::~CEInternalFX()
 void CEInternalFX::Destroy()
 {
     // The same release as the destructor.
-    if (m_Anim.Index != -1)
+    if (m_Anim.Index != NO_ANIM_SCRIPT)
     {
         AnimDB::Rem(m_Anim.Index);
         m_Anim.Release();
@@ -194,7 +201,7 @@ void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
     if (!IsConnected())
         return;
     long const groupInst = m_Owner->SubObjIDToInst(subObjID);
-    if (groupInst == -1)
+    if (groupInst == INVALID_ENGINE_INSTANCE)
         return;
     if (!IsDescendant(groupInst, GetConnectionIndex()))
         return;
@@ -208,7 +215,7 @@ void CEAttachedFX::NotifyArchGroupDestroyed(unsigned short subObjID)
     if (!IsConnected())
         return;
     long const groupInst = m_Owner->SubObjIDToInst(subObjID);
-    if (groupInst == -1)
+    if (groupInst == INVALID_ENGINE_INSTANCE)
         return;
     if (!IsDescendant(groupInst, GetConnectionIndex()))
         return;

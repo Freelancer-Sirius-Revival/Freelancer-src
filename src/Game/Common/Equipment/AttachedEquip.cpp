@@ -130,7 +130,7 @@ bool CAttachedEquip::IsConnected() const
 {
     if (!CExternalEquip::IsConnected() || m_Attachment == nullptr)
         return false;
-    return m_Attachment->GetRootIndex() != -1;
+    return m_Attachment->GetRootIndex() != INVALID_ENGINE_INSTANCE;
 }
 
 // Use the parent's physics if its part lists the hardpoint. Otherwise build a separate body.
@@ -209,7 +209,7 @@ void CAttachedEquip::Disconnect()
 long CAttachedEquip::GetRootIndex() const
 {
     if (!IsConnected())
-        return -1;
+        return INVALID_ENGINE_INSTANCE;
     return m_Attachment->GetRootIndex();
 }
 
@@ -282,7 +282,7 @@ CObject* CAttachedEquip::GetPhysicsOwner() const
 bool CAttachedEquip::IsInstOnEquip(long instIndex) const
 {
     // The virtual GetRootIndex is called again for IsDescendant.
-    if (instIndex == -1)
+    if (instIndex == INVALID_ENGINE_INSTANCE)
         return false;
     if (instIndex == GetRootIndex())
         return true;

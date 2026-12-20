@@ -37,6 +37,19 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
+namespace
+{
+    // The refire timer stops counting at this many seconds.
+    constexpr float REFIRE_ELAPSED_CAP = 10000.0f;
+
+    // GetAmmoCount of a launcher whose projectile needs no ammo.
+    constexpr int AMMO_NOT_REQUIRED = -1;
+
+    // The barrel digit's position in s_LauncherHPFireName ("HPFire0" and the digit).
+    constexpr int HP_FIRE_DIGIT_INDEX = 7;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -78,7 +91,7 @@ namespace
         return out;
     }
 
-    // Connect's hardpoint name ("HPFire0", capital P); the digit at index 7
+    // Connect's hardpoint name ("HPFire0", capital P); the digit at HP_FIRE_DIGIT_INDEX
     // is patched per barrel.
     char s_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
 
@@ -158,7 +171,7 @@ CELauncher const* __cdecl CELauncher::Cast(CEquip const* equip)
 // Retail: 0x062993e0
 bool CELauncher::Update(float dt, unsigned flags)
 {
-    if (m_RefireElapsed < 10000.0f)
+    if (m_RefireElapsed < REFIRE_ELAPSED_CAP)
         m_RefireElapsed = dt + m_RefireElapsed;
     return CAttachedEquip::Update(dt, flags);
 }
@@ -202,8 +215,8 @@ bool CELauncher::Connect(char const* hpName)
     unsigned barrel = 0;
     for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
     {
-        s_LauncherHPFireName[7] = (char)('1' + barrel);
-        long found = -1;   // read only after a hit
+        s_LauncherHPFireName[HP_FIRE_DIGIT_INDEX] = (char)('1' + barrel);
+        long found = INVALID_ENGINE_INSTANCE;   // read only after a hit
         HardpointInfo info;
         if (!FindHardpointOS(GetRootIndex(), s_LauncherHPFireName, found, info))
         {
@@ -273,11 +286,11 @@ double CELauncher::GetPowerDrawPerFire() const
 // Retail: 0x06299a10
 int CELauncher::GetAmmoCount() const
 {
-    // -1 when no ammo is needed, else the first matching cargo's count, else 0.
+    // AMMO_NOT_REQUIRED when no ammo is needed, else the first matching cargo's count, else 0.
     // No m_Projectile / m_Owner / m_Arch tests.
     Archetype::CProjectileArchetype const* proj = static_cast<Archetype::CProjectileArchetype const*>(m_Projectile);
     if (!proj->RequiresAmmo)
-        return -1;
+        return AMMO_NOT_REQUIRED;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     CEquip* equip = m_Owner->GetEquipManager().Traverse(walk);

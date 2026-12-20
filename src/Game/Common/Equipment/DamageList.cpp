@@ -8,6 +8,13 @@
 #include "Common/CmnMisc.h"
 #include "Common/DamageList.h"
 
+// Constants local to this file.
+namespace
+{
+    // The hit points of a default DamageEntry and of a sub-object with no entry.
+    constexpr float NO_ENTRY_HIT_POINTS = -1.0f;
+} // namespace
+
 // ============================================================================
 // DamageEntry
 // ============================================================================
@@ -15,7 +22,7 @@
 // Retail: 0x06280f00
 DamageEntry::DamageEntry()
     : SubObjID(SUBOBJ_ID_NONE)
-    , HitPts(-1.0f)
+    , HitPts(NO_ENTRY_HIT_POINTS)
     , Fate(SubObjFate::NONE)
 {
 }
@@ -135,13 +142,13 @@ void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEnt
 // Retail: 0x062bbbd0
 float DamageList::GetHitPtsLeft(unsigned short subObjID) const
 {
-    // -1.0f (DamageEntry's default) when there is no entry.
+    // NO_ENTRY_HIT_POINTS (DamageEntry's default) when there is no entry.
     for (DamageEntry const& entry : Entries)
     {
         if (entry.SubObjID == subObjID)
             return entry.HitPts;
     }
-    return -1.0f;
+    return NO_ENTRY_HIT_POINTS;
 }
 
 // Retail: 0x06263a70
