@@ -1507,3 +1507,34 @@ void IServerImpl::DumpPacketStats(const char* name)
 {
     if (g_ClientInterface) g_ClientInterface->DumpPacketStats(name);
 }
+
+// A LAUNCH packet without a launch object tells the client, which places its own ship there;
+// the server's copy moves with pub::SpaceObj::Relocate. The cheat checks expect the jump.
+// Used by the chat command /teleport and the plugin interface (MovePlayer).
+bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation)
+{
+    if (!g_Players.IsValid(playerID))
+        return false;
+    PlayerData& player = g_Players[playerID];
+    unsigned int const shipID = player.ShipObjectID;
+    CSrvGameObject* ship = nullptr;
+    CStarSystem* system = nullptr;
+    bool const inSpace = (shipID & FLIDMaker::ID_VALUE_MASK) != 0 &&
+                         (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0 &&
+                         Server_FindLiveObject(shipID, ship, system) && system != nullptr &&
+                         system == SysDB_LookupSystem(player.SystemID) && ship->Cobj() != nullptr;
+    if (!inSpace)
+        return false;
+
+    Matrix const rotation = orientation != nullptr ? *orientation : ship->Cobj()->GetOrientation();
+    ServerLaunchInfo launch;
+    launch.ShipID = shipID;
+    launch.LaunchObjID = 0;
+    launch.LaunchPosIndex = 0xffffffff;
+    Server_MatrixToQuat(launch.Orientation, rotation);
+    launch.Position = position;
+    g_ClientInterface->SendServerLaunch(playerID, launch);
+    pub::SpaceObj::Relocate(shipID, player.SystemID, position, rotation);
+    AntiCheat::OnAdminTeleport(playerID, position);
+    return true;
+}

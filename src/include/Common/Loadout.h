@@ -25,6 +25,9 @@ namespace Loadout
         Map& operator=(Map const&) = default;
 
         unsigned NicknameID;
+        // Decomp-only: the ship archetype the block's archetype line names, 0 without one. The
+        // game reads no such line; the single player console's setship takes it.
+        unsigned ShipArchetypeID;
         std::vector<EquipDesc> Items;
         // Loadout::Load constructs it, resets it when a loadout is read again and draws every
         // item's id from CreateEquipID.

@@ -698,6 +698,9 @@ namespace Player
                                           CCargoEnumerator& enumerator);
     SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short cargoSlot,
                                        unsigned int quantity);
+    // Into the hold of the ship in space, or into the cargo bay while docked.
+    SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int& goodID,
+                                    unsigned int quantity, float health, bool missionFlag);
     SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned int shipArchID,
                                              const EquipDescVector& loadout);
     SERVER_API int __cdecl InspectCash(const unsigned int& playerID, int& outCash);
@@ -735,6 +738,11 @@ namespace Player
     SERVER_API int __cdecl GetName(unsigned int playerID, std::wstring& outName);
     SERVER_API int __cdecl IsGroupMember(unsigned int playerID, unsigned int otherID, bool& outResult);
     SERVER_API int __cdecl RemoveFromGroup(unsigned int playerID);
+    // The session costume: a monkey head, the robot costume, Trent's own costume. The client
+    // shows it from the next base entry.
+    SERVER_API int __cdecl SetMonkey(unsigned int playerID);
+    SERVER_API int __cdecl SetRobot(unsigned int playerID);
+    SERVER_API int __cdecl SetTrent(unsigned int playerID);
     SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const unsigned int& missionID, const MissionObjective* objs, unsigned int count, const FmtStr& title, unsigned char type, const FmtStr& desc);
     SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj);
     SERVER_API int __cdecl SetMissionObjectiveState(const unsigned int& playerID, const unsigned int& missionID, int index, unsigned int state);
@@ -791,6 +799,13 @@ namespace SpaceObj
 
     SERVER_API int __cdecl GetRadius(unsigned int const& objID, float& outRadius,
                                      Vector& outCenter);
+
+    // The atmosphere range around the object's position.
+    SERVER_API int __cdecl GetBurnRadius(const unsigned int& objID, float& outRadius,
+                                         Vector& outCenter);
+
+    // The archetype of an equipped object (a solar or a ship).
+    SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& outArchID);
 
     SERVER_API int __cdecl GetTarget(unsigned int const& objID, unsigned int& outTargetID);
 

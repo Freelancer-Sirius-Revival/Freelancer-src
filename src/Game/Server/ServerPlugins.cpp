@@ -1,0 +1,231 @@
+// The server's host of the plugin interface (ServerPlugins.h): the table of server functions, the
+// chat delivery filter and the calls of the shared loader (Common/PluginHost.h).
+//
+// Decomp-only: no retail counterpart.
+
+#include "ServerPlugins.h"
+
+#include "Server/Pub.h"
+#include "Server/IServerImpl.h"
+#include "Server/PlayerDB.h"
+#include "Server/PlayerData.h"
+#include "RPC/IClient.h"
+#include "Common/CmnMisc.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Loadout.h"
+#include "Common/PluginHost.h"
+#include "Common/RenderDisplayList.h"
+#include "ServerInternal.h"
+
+#include <cstring>
+#include <cwchar>
+
+// Types and helpers local to this file.
+namespace
+{
+    // The host the server's plugins run under; 0 while none is attached.
+    DecompHost s_Host = (DecompHost)0;
+
+    // The chat interface the server sends through, behind the filter.
+    IChatClient* s_ChatClient = nullptr;
+
+    // The server's chat interface with the CHAT_DELIVER hooks in front of it.
+    class ChatDeliverFilter : public IChatClient
+    {
+    public:
+        void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
+                               void const* data) override
+        {
+            if (PluginHost::HasHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE))
+            {
+                DecompServerChatDeliverArgs args = {sizeof(args), targetID.ID, senderID.ID, data,
+                                                    (unsigned int)size};
+                if (PluginHost::RunHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE,
+                                         &args, true) == DECOMP_SKIP)
+                {
+                    return;
+                }
+            }
+            s_ChatClient->SendCommonChatMsg(targetID, senderID, size, data);
+        }
+    };
+
+    ChatDeliverFilter s_ChatDeliverFilter;
+
+    bool HasHook(DecompServerHook hookID, DecompHookStep step)
+    {
+        return PluginHost::HasHooks(s_Host, (unsigned int)hookID, step);
+    }
+
+    bool Run(DecompServerHook hookID, DecompHookStep step, void* args)
+    {
+        bool const refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT;
+        return PluginHost::RunHooks(s_Host, (unsigned int)hookID, step, args, refusable) ==
+               DECOMP_SKIP;
+    }
+
+    // The server functions of DecompServerApi.
+
+    void __cdecl SendChat(unsigned int clientID, unsigned int sender, void const* rdl,
+                          unsigned int size)
+    {
+        if (s_ChatClient == nullptr || rdl == nullptr || size == 0)
+            return;
+        s_ChatClient->SendCommonChatMsg(ChatID(clientID), ChatID(sender), size, rdl);
+    }
+
+    void __cdecl SubmitChat(unsigned int sender, unsigned int target, void const* rdl,
+                            unsigned int size, int systemID)
+    {
+        if (rdl == nullptr || size == 0)
+            return;
+        g_Server.SubmitChat(ChatID(sender), size, rdl, ChatID(target), systemID);
+    }
+
+    unsigned int __cdecl NextPlayer(unsigned int clientID)
+    {
+        // By client id rather than from the slot of clientID, so a player who has left during
+        // the walk does not end it.
+        unsigned int next = 0;
+        for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
+             slot = g_Players.TraverseActive(slot))
+        {
+            if (slot->ClientID > clientID && (next == 0 || slot->ClientID < next))
+                next = slot->ClientID;
+        }
+        return next;
+    }
+
+    int __cdecl GetPlayer(unsigned int clientID, DecompPlayerInfo* info)
+    {
+        if (info == nullptr || info->Size < sizeof(DecompPlayerInfo) || !g_Players.IsValid(clientID))
+            return 0;
+        PlayerData const& player = g_Players[clientID];
+        DecompPlayerInfo result = {sizeof(DecompPlayerInfo)};
+        result.ClientID = clientID;
+        result.SystemID = player.SystemID;
+        result.BaseID = (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0 ? player.CurrentBase : 0;
+        result.ShipID = result.BaseID == 0 ? player.ShipObjectID : 0;
+        result.Admin = SinglePlayer() || (player.Account != nullptr && player.Account->Admin) ? 1 : 0;
+        if (player.HasSelectedCharacter())
+            wcsncpy_s(result.Name, DECOMP_PLAYER_NAME_CHARS, player.GetCharacterName(), _TRUNCATE);
+        *info = result;
+        return 1;
+    }
+
+    int __cdecl SaveGame(unsigned int clientID, char const* fileName, wchar_t const* description)
+    {
+        // A base name of the account's save folder.
+        if (fileName == nullptr || fileName[0] == '\0' || strchr(fileName, '\\') != nullptr ||
+            strchr(fileName, '/') != nullptr || strchr(fileName, ':') != nullptr ||
+            !g_Players.IsValid(clientID))
+        {
+            return 0;
+        }
+        return g_Players[clientID].SaveGame(fileName, description, 0) ? 1 : 0;
+    }
+
+    int __cdecl MovePlayer(unsigned int clientID, unsigned int systemID, float const position[3],
+                           float const orientation[9])
+    {
+        if (position == nullptr || orientation == nullptr || !g_Players.IsValid(clientID) ||
+            g_Players[clientID].SystemID != systemID)
+        {
+            return 0;
+        }
+        Vector const target = {position[0], position[1], position[2]};
+        Matrix const rotation(orientation[0], orientation[1], orientation[2], orientation[3],
+                              orientation[4], orientation[5], orientation[6], orientation[7],
+                              orientation[8]);
+        return Server_MovePlayerShip(clientID, target, &rotation) ? 1 : 0;
+    }
+
+    unsigned int __cdecl GetLoadoutArchetype(unsigned int loadoutID)
+    {
+        Loadout::Map const* const loadout = Loadout::Get(loadoutID);
+        return loadout != nullptr ? loadout->ShipArchetypeID : 0;
+    }
+
+    DecompServerApi const SERVER_API_TABLE = {
+        sizeof(DecompServerApi),
+        SendChat,
+        SubmitChat,
+        NextPlayer,
+        GetPlayer,
+        SaveGame,
+        MovePlayer,
+        GetLoadoutArchetype,
+    };
+} // namespace
+
+void ServerPluginsAttach()
+{
+    s_Host = SinglePlayer() ? DECOMP_HOST_LOCAL_SERVER : DECOMP_HOST_DEDICATED_SERVER;
+    PluginHost::HostTables const tables = {nullptr, &SERVER_API_TABLE, DECOMP_SERVER_HOOK_COUNT};
+    PluginHost::Attach(s_Host, tables);
+}
+
+void ServerPluginsDetach()
+{
+    if (s_Host == (DecompHost)0)
+        return;
+    PluginHost::Detach(s_Host);
+    s_Host = (DecompHost)0;
+}
+
+IChatClient* ServerPluginsWrapChatClient(IChatClient* chatClient)
+{
+    s_ChatClient = chatClient;
+    return chatClient != nullptr ? &s_ChatDeliverFilter : nullptr;
+}
+
+void ServerPluginsStartupComplete(bool result)
+{
+    if (!HasHook(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER))
+        return;
+    DecompServerStartupArgs args = {sizeof(args), result ? 1 : 0};
+    Run(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
+}
+
+void ServerPluginsUpdate(DecompHookStep step)
+{
+    if (!HasHook(DECOMP_SERVER_UPDATE, step))
+        return;
+    DecompServerUpdateArgs args = {sizeof(args)};
+    Run(DECOMP_SERVER_UPDATE, step, &args);
+}
+
+void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
+{
+    if (!HasHook(DECOMP_SERVER_CONNECT, step))
+        return;
+    DecompServerConnectArgs args = {sizeof(args), clientID};
+    Run(DECOMP_SERVER_CONNECT, step, &args);
+}
+
+bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
+                                   void const* data, ChatID target, int systemID)
+{
+    line.Args = {sizeof(DecompServerSubmitChatArgs), sender.ID, target.ID, systemID, data,
+                 (unsigned int)size, line.Text};
+    line.Text[0] = L'\0';
+    bool const before = HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE);
+    if (!before && !HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_AFTER))
+        return false;
+    if (data != nullptr)
+    {
+        // The reader's result is false for any styled list; the text is complete anyway.
+        CBinaryRDLReader reader;
+        unsigned int ignored = 0;
+        reader.ExtractTextFromBuffer(line.Text, sizeof(line.Text) / sizeof(line.Text[0]) - 1,
+                                     ignored, static_cast<char const*>(data), (unsigned int)size);
+        line.Text[sizeof(line.Text) / sizeof(line.Text[0]) - 1] = L'\0';
+    }
+    return before && Run(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, &line.Args);
+}
+
+void ServerPluginsSubmitChatAfter(ServerPluginsChatLine& line)
+{
+    if (HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_AFTER))
+        Run(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_AFTER, &line.Args);
+}

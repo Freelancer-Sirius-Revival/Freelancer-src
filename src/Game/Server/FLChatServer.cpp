@@ -33,6 +33,7 @@
 #include "RPC/IClientArgs.h"
 #include "Server/CreateInfo.h"
 #include "AntiCheat.h"
+#include "ServerPlugins.h"
 #include <cmath>
 #include <cstdarg>
 #include <cstdlib>
@@ -619,9 +620,8 @@ namespace
     }
 
     // "/teleport <x> <y> <z>": the sender's ship moves to the position and keeps its
-    // orientation, for an admin account and a ship in space. A LAUNCH packet without a launch
-    // object tells the client, which places its own ship there; the server's copy moves with
-    // pub::SpaceObj::Relocate. Any other case gets one line back. Swallows the message.
+    // orientation (Server_MovePlayerShip), for an admin account and a ship in space. Any other
+    // case gets one line back. Swallows the message.
     bool __cdecl ChatCommand_Teleport(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         const unsigned int playerID = ctx->Sender.GetPlayerID();
@@ -640,29 +640,8 @@ namespace
             return true;
         }
 
-        const unsigned int shipID = player.ShipObjectID;
-        CSrvGameObject* ship = nullptr;
-        CStarSystem* system = nullptr;
-        const bool inSpace = (shipID & FLIDMaker::ID_VALUE_MASK) != 0 &&
-                             (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0 &&
-                             Server_FindLiveObject(shipID, ship, system) && system != nullptr &&
-                             system == SysDB_LookupSystem(player.SystemID) && ship->Cobj() != nullptr;
-        if (!inSpace)
-        {
+        if (!Server_MovePlayerShip(playerID, pos, nullptr))
             ChatCommand_Reply(ctx, L"Teleport works only for a ship in space.");
-            return true;
-        }
-
-        const Matrix orientation = ship->Cobj()->GetOrientation();
-        ServerLaunchInfo launch;
-        launch.ShipID = shipID;
-        launch.LaunchObjID = 0;
-        launch.LaunchPosIndex = 0xffffffff;
-        Server_MatrixToQuat(launch.Orientation, orientation);
-        launch.Position = pos;
-        g_ClientInterface->SendServerLaunch(playerID, launch);
-        pub::SpaceObj::Relocate(shipID, player.SystemID, pos, orientation);
-        AntiCheat::OnAdminTeleport(playerID, pos);
         return true;
     }
 
@@ -997,7 +976,12 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     // IChatServer::SubmitChat; the body touches no member of IServerImpl.
 void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
 {
-    Server_SubmitChat(sender, size, data, target, systemID);
+    // Decomp-only: the plugins' SUBMIT_CHAT hooks may drop the line or change its target.
+    ServerPluginsChatLine line;
+    if (ServerPluginsSubmitChatBefore(line, sender, size, data, target, systemID))
+        return;
+    Server_SubmitChat(sender, size, data, ChatID(line.Args.Target), systemID);
+    ServerPluginsSubmitChatAfter(line);
 }
 
 // Chat hooks. The text is the decoded chat message (s_ChatText); in the original the text

@@ -670,6 +670,11 @@ These scenarios check the plugin interface (`src/include/Decomp/Plugin.h`) and t
 - `plugin_load.ini` (single player, `[Plugins] game = console`, the code default): `console_client.dll` attaches on host `GAME`, nothing is refused.
 - `plugin_refused.ini` (single player): `[Plugins] game = fl_probe_bogus, console, fl_probe_missing` with a copy of `bin/imeui.dll` staged as `fl_probe_bogus_client.dll` (`exe_file` takes a library whose name starts with `fl_probe_`): the copy is refused because it has no `DecompPluginInfoData` export, the missing name gives one line, the console still attaches and the ship reaches space.
 - `console_ping.ini` (single player, console on): in space Enter opens the chat input; `ping`, `di` (an abbreviation of `dice`) and an unknown word are typed and sent. The console writes each answer into the chat window and into the log as `Plugin console: > <line>`: `Pong!`, `Rolled N.` and the unknown-command line.
+- `console_values.ini` (single player, console on): `cspd 500`, `ghost` and `zoom 0.25` in space; the answers in the log, and `read_value` shows the cruise speed (`EngineEquipConsts::g_CruisingSpeed`) at 500 and both nav map zoom times at 0.25.
+- `console_launch.ini` (single player, console on, a save docked on Planet Manhattan): `l` (the alias of `launch`) typed on the base screen presses the navigation bar's launch button and the ship reaches space (`launched`).
+- `console_cash.ini` (single player, console on): the single player server attaches `console_server.dll` (host `LOCAL_SERVER`); `cash 5000` and `cas +1k` go to the server's console channel, where the server part answers `Cash: 5,000 credits` and `Cash: 6,000 credits`.
+- `console_server.ini` (single player, console on): `cargo commodity_gold 5`, `pos 10000, 0, 10000` (the ship reaches the place, `wait_state near`), `pos` and `rep li_n_grp 0.5`, answered by the server part.
+- `console_anim.ini` (single player, console on): `anim` opens the bay of the player's ship, a second `anim` closes it, and `anim` of a script the ship lacks answers `Animation not found.`
 
 ## Guide scenes and light tests (`scenarios/scene_*.ini`, `space_light_count*.ini`)
 

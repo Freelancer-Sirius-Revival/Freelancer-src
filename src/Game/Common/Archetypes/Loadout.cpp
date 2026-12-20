@@ -125,7 +125,8 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
 // The path is opened as given (no GetFileSysPath); the bool argument is never read. Returns
 // the growth of the loadout map. A second "nickname" in a block is ignored; an existing entry
 // has its items erased and its id maker reset. "equip" and "cargo" lines before the nickname
-// are logged and left out. "archetype" is tested and ignored. The reader is not closed explicitly.
+// are logged and left out. "archetype" is kept in ShipArchetypeID (Decomp-only; the original
+// tests the key and ignores it). The reader is not closed explicitly.
 // Retail: 0x063115e0
 int __cdecl Loadout::Load(char const* path, bool reload)
 {
@@ -151,6 +152,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                     unsigned const nicknameID = CreateNicknameID(reader.GetValueString());
                     Loadout::Map fresh;
                     fresh.NicknameID = 0;
+                    fresh.ShipArchetypeID = 0;
                     std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
                         s_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
                     current = &inserted.first->second;
@@ -159,6 +161,8 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                     {
                         current->Items.clear();
                         current->IDMaker.Reset();
+                        // Decomp-only: a block read again drops its archetype too.
+                        current->ShipArchetypeID = 0;
                     }
                 }
                 else if (current == nullptr)
@@ -188,9 +192,10 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                     if (AddEquipmentItem(current->Items, desc, combinable) == 0)
                         current->Items.back().SetID(current->IDMaker.CreateEquipID());
                 }
-                else
+                else if (reader.IsValue("archetype"))
                 {
-                    reader.IsValue("archetype");
+                    // Decomp-only: kept for the plugin interface (GetLoadoutArchetype).
+                    current->ShipArchetypeID = CreateNicknameID(reader.GetValueString());
                 }
             }
         }

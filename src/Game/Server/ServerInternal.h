@@ -115,3 +115,9 @@ extern double g_ServerTimeBase;
 extern ServerStats g_ServerStats;
 // The single-player [Time] / feelings load.
 void Server_LoadSinglePlayerState(INIReader& reader);
+
+// Space/IServerS.cpp
+// Decomp-only: moves the player's ship in space to position within its system, with orientation
+// or, when it is null, with the ship's own orientation; the client is told. False when the
+// player has no ship in space.
+bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation);

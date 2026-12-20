@@ -34,6 +34,7 @@
 #include "Common/AnimDB.h"
 #include "ServerInternal.h"
 #include "AntiCheat.h"
+#include "ServerPlugins.h"
 #include <windows.h>
 #include <mmsystem.h>
 #include <cstdio>
@@ -139,7 +140,8 @@ bool IServerImpl::Startup(const StartupInfo& info)
     // The module path; the INI path goes to DataConfig below.
     Server_LoadClientDll(info.ModulePath);
     g_ClientInterface = Server_GetLoadedClientInterface();
-    g_ChatClientInterface = Server_GetLoadedChatClientInterface();
+    // Decomp-only: chat to the clients passes the plugins' CHAT_DELIVER hooks.
+    g_ChatClientInterface = ServerPluginsWrapChatClient(Server_GetLoadedChatClientInterface());
     RefreshLoadingProgress();
     memset(&g_ServerStats, 0, sizeof(g_ServerStats));
     // DataConfig::Startup returns 0 on success (DataConfig.cpp keeps that
@@ -148,6 +150,8 @@ bool IServerImpl::Startup(const StartupInfo& info)
     const bool configOk = (DataConfig::Startup(info.INIPath, nullptr, nullptr) == 0);
     if (configOk)
     {
+        // Decomp-only: the plugins of the server, once decomp_extended.ini is read.
+        ServerPluginsAttach();
         Server_ReadWorldINI(info.INIPath);
         Server_LoadInitialDlls(info.INIPath);
         RefreshLoadingProgress();
@@ -163,12 +167,16 @@ bool IServerImpl::Startup(const StartupInfo& info)
     // Session init, reached on both paths.
     g_ClientInterface->Startup(info.MaxPlayers, info.Port);
     RefreshLoadingProgress();
+    // Decomp-only.
+    ServerPluginsStartupComplete(configOk);
     return configOk;
 }
 
 // Logs players out while the controllers and client interface are still available.
 void IServerImpl::Shutdown()
 {
+    // Decomp-only: the plugins go first, while everything they use is still there.
+    ServerPluginsDetach();
     g_Players.LogoutAll();
     Server_CleanupPhysics();
     CObject::ShrinkHeaps();
@@ -188,7 +196,10 @@ void IServerImpl::Shutdown()
 // RemoteClient dispatches incoming requests here. Single player drains its queues in rpclocal.
 int IServerImpl::Update()
 {
+    // Decomp-only: the plugins' UPDATE hooks.
+    ServerPluginsUpdate(DECOMP_HOOK_BEFORE);
     g_ClientInterface->Update();
+    ServerPluginsUpdate(DECOMP_HOOK_AFTER);
     return 1;
 }
 
@@ -240,7 +251,10 @@ void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 // Retail: 0x06d45090
 void IServerImpl::OnConnect(unsigned int sessionID)
 {
+    // Decomp-only: the plugins' CONNECT hooks.
+    ServerPluginsConnect(sessionID, DECOMP_HOOK_BEFORE);
     g_ClientInterface->SendServerMiscObjUpdateMotd(sessionID, g_Players.GetMOTD());
+    ServerPluginsConnect(sessionID, DECOMP_HOOK_AFTER);
 }
 
 // On success, notifies controllers before sending the login response and counting it.
