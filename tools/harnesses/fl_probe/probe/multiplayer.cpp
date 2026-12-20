@@ -345,6 +345,8 @@ std::vector<void*> g_PacketReceivers;
 
 volatile LONG g_PacketCount = 0;
 
+}  // namespace
+
 uint32_t Fnv1a(const unsigned char* data, unsigned long size) {
     uint32_t hash = 2166136261u;
     for (unsigned long i = 0; i < size; ++i) {
@@ -352,6 +354,8 @@ uint32_t Fnv1a(const unsigned char* data, unsigned long size) {
     }
     return hash;
 }
+
+namespace {
 
 // UPDATEOBJECT (packet id 0x0101): the state byte, then the object id (bytes 3 to 6) and the
 // position (three floats, bytes 7 to 18).

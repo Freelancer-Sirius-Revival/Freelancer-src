@@ -258,6 +258,9 @@ void PatchGameModule(HMODULE mod, const std::string& nameLower) {
                        reinterpret_cast<void**>(&g_OrigRand));
     }
     PatchMultiplayerImports(mod, nameLower);
+    if (nameLower == "rpclocal.dll") {
+        InstallLocalPacketHooks();
+    }
 }
 
 // Content.dll can be loaded and receive its first messages (the story mission start of a
@@ -483,7 +486,14 @@ void LogFrameRate() {
 
 // One trace line: {"f":<frame>,"t":<game clock seconds>,<body>}. Written only with trace = true.
 void WriteTraceLine(const std::string& body) {
-    if (!g_Config.trace || g_TracePath.empty()) {
+    if (g_Config.trace) {
+        AppendTraceLine(body);
+    }
+}
+
+// One trace line in the trace file, which the first line creates.
+void AppendTraceLine(const std::string& body) {
+    if (g_TracePath.empty()) {
         return;
     }
     EnterCriticalSection(&g_Lock);

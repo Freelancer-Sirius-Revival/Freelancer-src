@@ -543,6 +543,9 @@ struct ProbeConfig {
     // between `state` samples, trace_radius in metres around the player (negative: every ship
     // of the system).
     bool trace = false;
+    // local_packet_trace = true: a `local_packet` trace line for every packet that crosses
+    // rpclocal.dll (local_packets.cpp); written to the trace file also without trace = true.
+    bool localPacketTrace = false;
     bool channelTrace = false;
     bool laneTrace = false;
     bool audioFocusTest = false;
@@ -845,6 +848,17 @@ void PatchRegistryImports(HMODULE mod);
 
 // virtual_clock.cpp
 void WriteTraceLine(const std::string& body);
+// One trace line whether or not trace = true (the trace path set by the runner).
+void AppendTraceLine(const std::string& body);
+
+// multiplayer.cpp
+// FNV-1a (32 bits) of a block of bytes.
+uint32_t Fnv1a(const unsigned char* data, unsigned long size);
+
+// local_packets.cpp
+// local_packet_trace = true: replaces rpclocal.dll's two push slots once the module is loaded
+// (again after a reload); does nothing while it is not loaded or already hooked.
+void InstallLocalPacketHooks();
 
 // server_tests.cpp
 void NoteSolarPacket(const unsigned char* bytes, unsigned long size);

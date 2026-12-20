@@ -22,8 +22,9 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import probe_lock, probe_mute
+    from . import local_packets, probe_lock, probe_mute
 except ImportError:  # runner.py run as a script
+    import local_packets
     import probe_lock
     import probe_mute
 
@@ -3449,13 +3450,21 @@ def format_mp_comparison(cmp: dict[str, Any]) -> str:
 def compare_runs(run_a: dict[str, Any], run_b: dict[str, Any], tolerance: dict[str, float] | None,
                  ignore_events: set[str], varying: set[int]) -> tuple[bool, str]:
     """`compare_traces` for single-player runs, `compare_mp_runs` for multiplayer ones: whether
-    they are the same, and the text to print."""
+    they are the same, and the text to print. Single-player traces with `local_packet` lines
+    (local_packet_trace) also get the packet comparison of local_packets.py."""
     if run_a.get("server") and run_b.get("server"):
         cmp = compare_mp_runs(run_a, run_b, tolerance, ignore_events, varying)
         return cmp["same"], format_mp_comparison(cmp)
-    cmp = compare_traces(Path(run_a["trace"]["path"]), Path(run_b["trace"]["path"]),
-                         tolerance, ignore_events)
-    return cmp["same"], format_comparison(cmp)
+    path_a, path_b = Path(run_a["trace"]["path"]), Path(run_b["trace"]["path"])
+    cmp = compare_traces(path_a, path_b, tolerance, ignore_events)
+    text = format_comparison(cmp)
+    packets = None
+    if local_packets.LOCAL_PACKET_EVENT not in ignore_events:
+        packets = local_packets.compare_local_packet_files(path_a, path_b, frames=tolerance is None)
+    if packets is None:
+        return cmp["same"], text
+    return (cmp["same"] and packets["same"],
+            text + "\n" + local_packets.format_local_packet_comparison(packets))
 
 
 def parse_packet_ids(values: list[str] | None) -> set[int]:
@@ -3910,6 +3919,19 @@ def main(argv: list[str] | None = None) -> int:
     p_ct.add_argument("--ignore-event", action="append", default=[],
                       help="Trace event kind left out of the comparison (repeatable).")
 
+    p_clp = sub.add_parser(
+        "compare-local-packets",
+        help="Compare the local_packet lines (local_packet_trace) of two traces or baselines.")
+    p_clp.add_argument("trace_a", type=Path)
+    p_clp.add_argument("trace_b", type=Path)
+    p_clp.add_argument("--no-frames", dest="frames", action="store_false",
+                       help="Leave the frame numbers out of the comparison.")
+    p_slp = sub.add_parser(
+        "save-local-packets",
+        help="Write the local_packet lines of a trace to a file (a baseline).")
+    p_slp.add_argument("trace", type=Path)
+    p_slp.add_argument("out", type=Path)
+
     for p in (p_build, p_run, p_cmp, p_rep, p_suite, p_pass, p_guard):
         p.add_argument("--lock-wait", type=float, default=None, metavar="MINUTES",
                        help=f"How long to wait for another probe run to end (default "
@@ -3933,7 +3955,26 @@ def _main(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         cmp = compare_traces(args.trace_a, args.trace_b, parse_tolerance(args.tolerance),
                              set(args.ignore_event))
         print(format_comparison(cmp))
-        return 0 if cmp["same"] else 1
+        packets = None
+        if local_packets.LOCAL_PACKET_EVENT not in args.ignore_event:
+            packets = local_packets.compare_local_packet_files(args.trace_a, args.trace_b,
+                                                               frames=args.tolerance is None)
+        if packets is not None:
+            print(local_packets.format_local_packet_comparison(packets))
+        return 0 if cmp["same"] and (packets is None or packets["same"]) else 1
+
+    if args.command == "compare-local-packets":
+        packets = local_packets.compare_local_packet_files(args.trace_a, args.trace_b, args.frames)
+        if packets is None:
+            print("local packets: neither file has local_packet lines")
+            return 1
+        print(local_packets.format_local_packet_comparison(packets))
+        return 0 if packets["same"] else 1
+
+    if args.command == "save-local-packets":
+        count = local_packets.save_local_packets(args.trace, args.out)
+        print(f"{count} local packets written to {args.out}")
+        return 0 if count else 1
 
     if args.command == "net-guard-test":
         with probe_locks("net-guard-test", machine=False):

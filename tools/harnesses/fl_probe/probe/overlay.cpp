@@ -594,6 +594,7 @@ Genresult __stdcall HookSwapBuffers(void* self) {
     InterlockedExchange(&g_TranslatedChars, 0);
     PatchGameModules();
     InstallContentHooks();
+    InstallLocalPacketHooks();
     MaybeTracePositions();
     TraceTick();
     ServerSideTick();
