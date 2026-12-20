@@ -30,6 +30,13 @@
 #include <cwchar>
 #include "Decomp/BitCast.h"
 
+// Constants local to this file.
+namespace
+{
+    // The client id of every call into the game's IClient: the local player.
+    constexpr unsigned int LOCAL_CLIENT_ID = 1;
+} // namespace
+
 // Variables local to this file.
 namespace
 {
@@ -140,7 +147,7 @@ namespace
 // ----- end relation array -----
 
 
-// The connect response supplies the assigned ID. Subsequent game callbacks use local client ID 1.
+// The connect response supplies the assigned ID. Subsequent game callbacks use LOCAL_CLIENT_ID.
 void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* client)
 {
     unsigned int opcode = packet->GetOpcode();
@@ -158,14 +165,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // The byte goes through a static.
                 static unsigned char gLoginResponseStatic = 0;
                 gLoginResponseStatic = static_cast<const CLoginResponsePacket*>(packet)->Value;
-                client->SendServerLoginResponse(1, gLoginResponseStatic);
+                client->SendServerLoginResponse(LOCAL_CLIENT_ID, gLoginResponseStatic);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO):
             {
-                // HandleCharacterInfo(packet, s_GameClient, 1); `this` is unused by the member, so
-                // the shared body is called directly.
-                RPCServerHandleCharacterInfo(packet, client, 1);
+                // HandleCharacterInfo(packet, s_GameClient, LOCAL_CLIENT_ID); `this` is unused by
+                // the member, so the shared body is called directly.
+                RPCServerHandleCharacterInfo(packet, client, LOCAL_CLIENT_ID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATESHIP):
@@ -209,18 +216,18 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     Reputation::Vibe::SetAffiliation(group, typed->Affiliation, false);
                     Reputation::Vibe::SetAttitudeTowardsPlayer(group, typed->Attitude);
                 }
-                client->SendServerCreateShip(1, gCreateShipInfo);
+                client->SendServerCreateShip(LOCAL_CLIENT_ID, gCreateShipInfo);
                 gCreateShipInfo.Clear();
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT):
             {
-                // HandleDamageObject's body, with client id 1.
+                // HandleDamageObject's body, with LOCAL_CLIENT_ID.
                 const CDAPDamageSpaceObj* typed =
                     static_cast<const CDAPDamageSpaceObj*>(packet);
                 DamageList local;
                 local = typed->Damage;
-                client->SendServerDamageObject(1, typed->ObjectID, local);
+                client->SendServerDamageObject(LOCAL_CLIENT_ID, typed->ObjectID, local);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT):
@@ -232,7 +239,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 static ServerDestroyObjectInfo gDestroyObjectStatic;
                 gDestroyObjectStatic.ObjectID = typed->ObjectID;
                 gDestroyObjectStatic.DestroyType = typed->DestroyType;
-                client->SendServerDestroyObject(1, gDestroyObjectStatic);
+                client->SendServerDestroyObject(LOCAL_CLIENT_ID, gDestroyObjectStatic);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_LAUNCH):
@@ -244,7 +251,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.LaunchPosIndex = typed->LaunchPosIndex;
                 BitCopy(info.Orientation, typed->Orientation);
                 BitCopy(info.Position, typed->Position);
-                client->SendServerLaunch(1, info);
+                client->SendServerLaunch(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED):
@@ -256,7 +263,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 ServerCharSelectVerifiedInfo info;
                 info.VibeHandle = (int)typed->RepInstance;
                 BitCopy(info.ServerTime, typed->Time);
-                client->SendServerCharSelectVerified(1, info);
+                client->SendServerCharSelectVerified(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT):
@@ -269,7 +276,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 gActivateObjectStatic.ObjectID = typed->ObjectID;
                 gActivateObjectStatic.Activate = typed->Activate;
                 gActivateObjectStatic.ActivateParam = typed->ActivateParam;
-                client->SendServerActivateObject(1, gActivateObjectStatic);
+                client->SendServerActivateObject(LOCAL_CLIENT_ID, gActivateObjectStatic);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_LAND):
@@ -279,99 +286,105 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.ShipID = typed->First;
                 info.DockID = typed->Second;
                 info.BaseID = typed->Third;
-                client->SendServerLand(1, info);
+                client->SendServerLand(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM):
             {
                 const CServerSetStartRoomPacket* typed =
                     static_cast<const CServerSetStartRoomPacket*>(packet);
-                client->SendServerSetStartRoom(1, typed->First, typed->Second);
+                client->SendServerSetStartRoom(LOCAL_CLIENT_ID, typed->First, typed->Second);
                 break;
             }
-            // GF list cases: every IClient argument is read straight off the packet, client
-            // id 1; the packet stays owned by the caller (its destructor frees a blob's data).
+            // GF list cases: every IClient argument is read straight off the packet, client id
+            // LOCAL_CLIENT_ID; the packet stays owned by the caller (its destructor frees a
+            // blob's data).
             case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST):
-                client->SendServerGFCompleteNewsBroadcastList(1,
+                client->SendServerGFCompleteNewsBroadcastList(LOCAL_CLIENT_ID,
                     static_cast<CServerGFCompleteNewsBroadcastListPacket*>(packet)->Value);
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST):
-                client->SendServerGFCompleteCharList(1,
+                client->SendServerGFCompleteCharList(LOCAL_CLIENT_ID,
                     static_cast<CServerGFCompleteCharListPacket*>(packet)->Value);
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST):
-                client->SendServerGFCompleteMissionComputerList(1,
+                client->SendServerGFCompleteMissionComputerList(LOCAL_CLIENT_ID,
                     static_cast<CServerGFCompleteMissionComputerListPacket*>(packet)->Value);
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST):
-                client->SendServerGFCompleteScriptBehaviorList(1,
+                client->SendServerGFCompleteScriptBehaviorList(LOCAL_CLIENT_ID,
                     static_cast<CServerGFCompleteScriptBehaviorListPacket*>(packet)->Value);
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST):
-                client->SendServerGFCompleteAmbientScriptList(1,
+                client->SendServerGFCompleteAmbientScriptList(LOCAL_CLIENT_ID,
                     static_cast<CServerGFCompleteAmbientScriptListPacket*>(packet)->Value);
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST):
             {
                 const CServerGFDestroyNewsBroadcastPacket* typed =
                     static_cast<const CServerGFDestroyNewsBroadcastPacket*>(packet);
-                client->SendServerGFDestroyNewsBroadcast(1, typed->First, typed->Second);
+                client->SendServerGFDestroyNewsBroadcast(LOCAL_CLIENT_ID, typed->First,
+                    typed->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER):
             {
                 const CServerGFDestroyCharacterPacket* typed =
                     static_cast<const CServerGFDestroyCharacterPacket*>(packet);
-                client->SendServerGFDestroyCharacter(1, typed->First, typed->Second);
+                client->SendServerGFDestroyCharacter(LOCAL_CLIENT_ID, typed->First, typed->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER):
             {
                 const CServerGFDestroyMissionComputerPacket* typed =
                     static_cast<const CServerGFDestroyMissionComputerPacket*>(packet);
-                client->SendServerGFDestroyMissionComputer(1, typed->First, typed->Second);
+                client->SendServerGFDestroyMissionComputer(LOCAL_CLIENT_ID, typed->First,
+                    typed->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR):
             {
                 const CServerGFDestroyScriptBehaviorPacket* typed =
                     static_cast<const CServerGFDestroyScriptBehaviorPacket*>(packet);
-                client->SendServerGFDestroyScriptBehavior(1, typed->First, typed->Second);
+                client->SendServerGFDestroyScriptBehavior(LOCAL_CLIENT_ID, typed->First,
+                    typed->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT):
             {
                 const CServerGFDestroyAmbientScriptPacket* typed =
                     static_cast<const CServerGFDestroyAmbientScriptPacket*>(packet);
-                client->SendServerGFDestroyAmbientScript(1, typed->First, typed->Second);
+                client->SendServerGFDestroyAmbientScript(LOCAL_CLIENT_ID, typed->First,
+                    typed->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR):
             {
                 const CServerGFScriptBehaviorPacket* typed =
                     static_cast<const CServerGFScriptBehaviorPacket*>(packet);
-                client->SendServerGFScriptBehavior(1, typed->Data, typed->Size);
+                client->SendServerGFScriptBehavior(LOCAL_CLIENT_ID, typed->Data, typed->Size);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER):
             {
                 const CServerGFUpdateMissionComputerPacket* typed =
                     static_cast<const CServerGFUpdateMissionComputerPacket*>(packet);
-                client->SendServerGFUpdateMissionComputer(1, typed->Data, typed->Size);
+                client->SendServerGFUpdateMissionComputer(LOCAL_CLIENT_ID, typed->Data,
+                    typed->Size);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST):
             {
                 const CServerGFUpdateNewsBroadcastPacket* typed =
                     static_cast<const CServerGFUpdateNewsBroadcastPacket*>(packet);
-                client->SendServerGFUpdateNewsBroadcast(1, typed->Data, typed->Size);
+                client->SendServerGFUpdateNewsBroadcast(LOCAL_CLIENT_ID, typed->Data, typed->Size);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT):
             {
                 const CServerGFUpdateAmbientScriptPacket* typed =
                     static_cast<const CServerGFUpdateAmbientScriptPacket*>(packet);
-                client->SendServerGFUpdateAmbientScript(1, typed->Data, typed->Size);
+                client->SendServerGFUpdateAmbientScript(LOCAL_CLIENT_ID, typed->Data, typed->Size);
                 break;
             }
             // ===== SERVER 0x20..0x3f =====
@@ -379,7 +392,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             {
                 const CServerGFMissionVendorAcceptancePacket* typed =
                     static_cast<const CServerGFMissionVendorAcceptancePacket*>(packet);
-                client->SendServerGFMissionVendorAcceptance(1, typed->Data, typed->Size);
+                client->SendServerGFMissionVendorAcceptance(LOCAL_CLIENT_ID, typed->Data,
+                    typed->Size);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT):
@@ -390,7 +404,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     static_cast<const CServerSystemSwitchOutPacket*>(packet);
                 gSystemSwitchOut.ShipID = typed->First;
                 gSystemSwitchOut.GateID = typed->Second;
-                client->SendServerSystemSwitchOut(1, gSystemSwitchOut);
+                client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, gSystemSwitchOut);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN):
@@ -403,12 +417,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 BitCopy(gSystemSwitchInStatic.Orientation, typed->Orientation);
                 gSystemSwitchInStatic.ShipID = typed->ShipID;
                 gSystemSwitchInStatic.JumpObjTypeBits = typed->JumpObjTypeBits;
-                client->SendServerSystemSwitchIn(1, gSystemSwitchInStatic);
+                client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, gSystemSwitchInStatic);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH):
             {
-                client->SendServerSetShipArch(1, static_cast<const CSetShipArchPacket*>(packet)->Value);
+                client->SendServerSetShipArch(LOCAL_CLIENT_ID,
+                    static_cast<const CSetShipArchPacket*>(packet)->Value);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETEQUIPMENT):
@@ -419,7 +434,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 RPCServerEquipHandle handle;
                 static_cast<const CServerSetEquipmentPacket*>(packet)->ExtractEquipment(&handle);
                 RPCServerEquipVectorFromHandle(&handle, &vector);
-                client->SendServerSetEquipment(1, vector);
+                client->SendServerSetEquipment(LOCAL_CLIENT_ID, vector);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETCARGO):
@@ -428,14 +443,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 RPCServerEquipHandle handle;
                 static_cast<const CServerSetCargoPacket*>(packet)->ExtractEquipment(&handle);
                 RPCServerEquipVectorFromHandle(&handle, &vector);
-                client->SendServerSetCargo(1, vector);
+                client->SendServerSetCargo(LOCAL_CLIENT_ID, vector);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR):
             {
                 const CServerGFUpdateCharPacket* typed =
                     static_cast<const CServerGFUpdateCharPacket*>(packet);
-                client->SendServerGFUpdateChar(1, typed->Data, typed->Size);
+                client->SendServerGFUpdateChar(LOCAL_CLIENT_ID, typed->Data, typed->Size);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REQUESTCREATESHIPRESP):
@@ -444,7 +459,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     static_cast<const CServerRequestCreateShipRespPacket*>(packet);
                 // The wire byte as the bool: the callee keeps one byte, so only values above 1
                 // would differ.
-                client->SendServerRequestCreateShipResp(1, typed->Success != 0, typed->ShipID);
+                client->SendServerRequestCreateShipResp(LOCAL_CLIENT_ID, typed->Success != 0,
+                    typed->ShipID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATELOOT):
@@ -509,7 +525,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     desc.MarkedBy = record.MarkedBy;
                     desc.Temporary = record.Temporary;
                 }
-                client->SendServerCreateLoot(1, request);
+                client->SendServerCreateLoot(LOCAL_CLIENT_ID, request);
                 ::operator delete(items);
                 break;
             }
@@ -558,7 +574,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 {
                     info.Relations = nullptr;
                 }
-                client->SendServerSetReputation(1, info);
+                client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
                 if (info.RelationCount > 0)
                 {
                     ::operator delete(info.Relations);
@@ -573,7 +589,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 PayloadServerAdjustAttitude local;
                 local.VibeHandle = typed->VibeHandle;
                 local.Attitude = typed->Attitude;
-                client->SendServerAdjustAttitude(1, local);
+                client->SendServerAdjustAttitude(LOCAL_CLIENT_ID, local);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS):
@@ -602,13 +618,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     if (info.Relations == nullptr)
                         break;
                 }
-                client->SendServerSetGroupFeelings(1, info);
+                client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
                 ::operator delete(info.Relations);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATEMINE):
             {
-                // Pad0e starts at zero. Client id 1 goes by value.
+                // Pad0e starts at zero. LOCAL_CLIENT_ID goes by value.
                 const CServerCreateMinePacket* typed =
                     static_cast<const CServerCreateMinePacket*>(packet);
                 ServerCreateProjectileInfo info;
@@ -622,12 +638,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 BitCopy(info.Velocity, typed->Velocity);
                 BitCopy(info.AngularVelocity, typed->AngularVelocity);
                 info.OwnerPlayer = typed->OwnerPlayer;
-                client->SendServerCreateMine(1, info);
+                client->SendServerCreateMine(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER):
             {
-                // Pad0e stays unwritten; the game never reads it. Client id 1 goes by reference.
+                // Pad0e stays unwritten; the game never reads it. LOCAL_CLIENT_ID goes by
+                // reference.
                 const CServerCreateCounterPacket* typed =
                     static_cast<const CServerCreateCounterPacket*>(packet);
                 ServerCreateProjectileInfo info;
@@ -640,7 +657,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 BitCopy(info.Velocity, typed->Velocity);
                 BitCopy(info.AngularVelocity, typed->AngularVelocity);
                 info.OwnerPlayer = typed->OwnerPlayer;
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerCreateCounter(localClientID, info);
                 break;
             }
@@ -667,21 +684,21 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 {
                     desc.MakeInternal();
                 }
-                client->SendServerSetAddItem(1, (int)typed->AddResult, desc);
+                client->SendServerSetAddItem(LOCAL_CLIENT_ID, (int)typed->AddResult, desc);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETREMOVEITEM):
             {
                 const CServerSetRemoveItemPacket* typed =
                     static_cast<const CServerSetRemoveItemPacket*>(packet);
-                client->SendServerSetRemoveItem(1, (int)typed->Third,
+                client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, (int)typed->Third,
                     (unsigned short)typed->First, (int)typed->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETCASH):
             {
                 // The client ID goes by reference.
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetCash(localClientID,
                     (int)static_cast<const CServerSetCashPacket*>(packet)->Value);
                 break;
@@ -693,7 +710,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 MineExplosion info;
                 info.MineID = typed->MineID;
                 BitCopy(info.Offset, typed->Position);
-                client->SendServerExplodeAsteroidMine(1, info);
+                client->SendServerExplodeAsteroidMine(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT):
@@ -719,12 +736,12 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                         info.Name[i] = typed->Name[i];
                     } while (typed->Name[i++] != '\0');
                 }
-                client->SendServerRequestSpaceScript(1, info);
+                client->SendServerRequestSpaceScript(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE):
             {
-                // The pad bytes start at zero. Client id 1 goes by reference.
+                // The pad bytes start at zero. LOCAL_CLIENT_ID goes by reference.
                 const CServerSetMissionObjectiveStatePacket* typed =
                     static_cast<const CServerSetMissionObjectiveStatePacket*>(packet);
                 ServerMissionObjectiveStateInfo info;
@@ -734,13 +751,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Pad_0x05[1] = 0;
                 info.Pad_0x05[2] = 0;
                 info.State = typed->State;
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetMissionObjectiveState(localClientID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE):
             {
-                // Client id 1 goes by reference. ObjectiveType and the pad bytes start at zero.
+                // LOCAL_CLIENT_ID goes by reference. ObjectiveType and the pad bytes start at zero.
                 const CServerReplaceMissionObjectivePacket* typed =
                     static_cast<const CServerReplaceMissionObjectivePacket*>(packet);
                 // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
@@ -755,7 +772,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Pad_0x21[1] = 0;
                 info.Pad_0x21[2] = 0;
                 info.Text.Unflatten(typed->TextData, typed->TextSize);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerReplaceMissionObjective(localClientID, info);
                 break;
             }
@@ -803,7 +820,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                         info.Entries[index].Text.Unflatten(record->Data, record->Size);
                     }
                 }
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetMissionObjectives(localClientID, info);
                 if (info.Count != 0 && info.Entries != nullptr)
                 {
@@ -827,7 +844,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.OwnerPlayer = typed->OwnerPlayer;
                 info.OwnerID = typed->OwnerID;
                 info.SubObjID = typed->SubObjID;
-                unsigned int localClientID = 1; // passed by reference
+                unsigned int localClientID = LOCAL_CLIENT_ID; // passed by reference
                 client->SendServerCreateGuided(localClientID, info);
                 break;
             }
@@ -840,13 +857,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.ShipID = typed->ShipID;
                 info.TractorEquipID = typed->TractorEquipID;
                 info.UnitsTaken = typed->UnitsTaken;
-                client->SendServerItemTractored(1, info);
+                client->SendServerItemTractored(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY):
             {
                 const CServerScanNotifyPacket* typed = static_cast<const CServerScanNotifyPacket*>(packet);
-                client->SendServerScanNotify(1, typed->First, typed->Second);
+                client->SendServerScanNotify(LOCAL_CLIENT_ID, typed->First, typed->Second);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT):
@@ -858,32 +875,32 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.EquipID = (unsigned short)typed->EquipID;
                 info.Pad_0x06 = 0;
                 info.Points = (unsigned int)typed->Points;
-                client->SendServerRepairObject(1, info);
+                client->SendServerRepairObject(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE):
             {
-                // Client id 1 goes by reference.
+                // LOCAL_CLIENT_ID goes by reference.
                 const CServerRemoteObjectCargoUpdatePacket* typed =
                     static_cast<const CServerRemoteObjectCargoUpdatePacket*>(packet);
                 EquipDescVector vector;
                 RPCServerEquipHandle handle;
                 typed->ExtractEquipment(&handle);
                 RPCServerEquipVectorFromHandle(&handle, &vector);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerRemoteObjectCargoUpdate(localClientID, typed->ObjectID, vector, typed->Flag);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS):
             {
-                unsigned int localClientID = 1; // passed by reference
+                unsigned int localClientID = LOCAL_CLIENT_ID; // passed by reference
                 client->SendServerSetNumKills(localClientID,
                     (int)static_cast<const CServerSetNumKillsPacket*>(packet)->Value);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES):
             {
-                unsigned int localClientID = 1; // passed by reference
+                unsigned int localClientID = LOCAL_CLIENT_ID; // passed by reference
                 client->SendServerSetMissionSuccesses(localClientID,
                     (int)static_cast<const CServerSetMissionSuccessesPacket*>(packet)->Value);
                 break;
@@ -894,7 +911,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             // right before the call.
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES):
             {
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetMissionFailures(localClientID,
                     (int)static_cast<CServerSetMissionFailuresPacket*>(packet)->Value);
                 break;
@@ -910,7 +927,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 BitCopy(info.AtT, typed->AtT);
                 BitCopy(info.Lifetime, typed->Lifetime);
                 info.Lit = typed->Lit;
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerBurnFuse(localClientID, info);
                 break;
             }
@@ -940,14 +957,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     Reputation::Vibe::SetAffiliation(typed->Object.VibeGroupID, typed->Affiliation, false);
                     Reputation::Vibe::SetAttitudeTowardsPlayer(typed->Object.VibeGroupID, typed->Attitude);
                 }
-                client->SendServerCreateSolar(1, createSolarInfo);
+                client->SendServerCreateSolar(LOCAL_CLIENT_ID, createSolarInfo);
                 createSolarInfo.Clear();
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE):
             {
                 unsigned int cueID = static_cast<CServerSetStoryCuePacket*>(packet)->Value;
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetStoryCue(localClientID, cueID);
                 break;
             }
@@ -955,7 +972,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             {
                 const CServerRequestReturnedPacket* typed =
                     static_cast<CServerRequestReturnedPacket*>(packet);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerRequestReturned(localClientID, typed->ObjectID,
                     (int)typed->RequestType,
                     (int)(signed char)typed->Response,
@@ -972,14 +989,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 SetMissionMessageInfo info;
                 info.Text.Unflatten(typed->TextData, typed->TextSize);
                 info.Type = typed->Type;
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetMissionMessage(localClientID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_MARKOBJ):
             {
                 const CServerMarkObjPacket* typed = static_cast<CServerMarkObjPacket*>(packet);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerMarkObj(localClientID, typed->ObjectID, (int)typed->MarkType);
                 break;
             }
@@ -991,7 +1008,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.NotifType = typed->NotifType;
                 info.Param = typed->Param;
                 info.Enable = (unsigned char)(typed->Enable != 0 ? 1 : 0);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerCfgInterfaceNotification(localClientID, info);
                 break;
             }
@@ -1000,7 +1017,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // The packet's own list goes to the game, without a copy.
                 CServerSetCollisionGroupsPacket* typed =
                     static_cast<CServerSetCollisionGroupsPacket*>(packet);
-                client->SendServerSetCollisionGroups(1, typed->Groups);
+                client->SendServerSetCollisionGroups(LOCAL_CLIENT_ID, typed->Groups);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS):
@@ -1008,14 +1025,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // Bit copy, not an x87 load: the packet's dword goes on unchanged.
                 float hullStatus;
                 BitCopy(hullStatus, static_cast<CSetHullStatusPacket*>(packet)->Value);
-                client->SendServerSetHullStatus(1, hullStatus);
+                client->SendServerSetHullStatus(LOCAL_CLIENT_ID, hullStatus);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET):
             {
                 const CServerSetGuidedTargetPacket* typed =
                     static_cast<CServerSetGuidedTargetPacket*>(packet);
-                client->SendServerSetGuidedTarget(1, typed->GuidedID, typed->TargetID,
+                client->SendServerSetGuidedTarget(LOCAL_CLIENT_ID, typed->GuidedID, typed->TargetID,
                     typed->TargetSubObjID);
                 break;
             }
@@ -1031,13 +1048,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Orient.z = typed->Orientation.z;
                 BitCopy(info.Fov, typed->Fov);
                 BitCopy(info.Aspect, typed->Aspect);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetCamera(localClientID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REVERT_CAMERA):
             {
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerRevertCamera(localClientID);
                 break;
             }
@@ -1060,7 +1077,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     delete hint;
                     break;
                 }
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerLoadHint(localClientID, hint);
                 delete hint;
                 break;
@@ -1071,7 +1088,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 CServerSetDirectivePacket* typed = static_cast<CServerSetDirectivePacket*>(packet);
                 PayloadServerSetDirective info;
                 BitCopy(info, typed->Directive);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerSetDirective(localClientID, info);
                 break;
             }
@@ -1083,7 +1100,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 Costume local = typed->Body;
                 float duration;
                 duration = typed->Duration;
-                client->SendServerSendComm(1, typed->SenderID, typed->ReceiverID, typed->VoiceID,
+                client->SendServerSendComm(LOCAL_CLIENT_ID, typed->SenderID, typed->ReceiverID,
+                    typed->VoiceID,
                     local, typed->CaptionIDs, typed->TextIDs,
                     (int)typed->TextCount, typed->PermutationIDs, duration, false);
                 break;
@@ -1095,7 +1113,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.ObjectID = typed->ObjectID;
                 info.EquipID = typed->EquipID;
                 info.Count = typed->Count;
-                client->SendServerUseItem(1, info);
+                client->SendServerUseItem(LOCAL_CLIENT_ID, info);
                 break;
             }
                         case FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST):
@@ -1105,7 +1123,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     static_cast<CServerPlayerListPacket*>(packet);
                 if (typed->Kind == PLAYER_LIST_KIND_CLEAR)
                 {
-                    client->SendServerPlayerListClear(1);
+                    client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
                     break;
                 }
                 if (typed->Kind == PLAYER_LIST_KIND_ENTRY)
@@ -1114,14 +1132,15 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     // original passes it on, and the game runs wcslen on null).
                     if (typed->Name != nullptr)
                     {
-                        client->SendServerPlayerListAdd(1, typed->Name, typed->PlayerID,
+                        client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, typed->Name,
+                            typed->PlayerID,
                             typed->AlreadyPresent != 0);
                     }
                     break;
                 }
                 if (typed->Kind == PLAYER_LIST_KIND_DROP)
                 {
-                    client->SendServerPlayerListRemove(1, typed->PlayerID);
+                    client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, typed->PlayerID);
                     break;
                 }
                 break;
@@ -1135,7 +1154,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 local.x = typed->Offset.x;
                 local.y = typed->Offset.y;
                 local.z = typed->Offset.z;
-                client->SendServerFormationUpdate(1, typed->LeaderID, local);
+                client->SendServerFormationUpdate(LOCAL_CLIENT_ID, typed->LeaderID, local);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE):
@@ -1146,39 +1165,45 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
                 if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
                 {
-                    client->SendServerMiscObjUpdateAffiliation(1, typed->ObjectID, typed->Affiliation);
+                    client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, typed->ObjectID,
+                        typed->Affiliation);
                 }
                 const unsigned short snapshot = typed->Flags;
                 if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
                 {
                     if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
                     {
-                        client->SendServerMiscObjUpdatePlayerGroup(1, typed->PlayerID, typed->GroupID);
+                        client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, typed->PlayerID,
+                            typed->GroupID);
                     }
                     else
                     {
-                        client->SendServerMiscObjUpdateObjectGroup(1, typed->ObjectID, typed->GroupID);
+                        client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, typed->ObjectID,
+                            typed->GroupID);
                     }
                 }
                 if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
                 {
-                    client->SendServerMiscObjUpdateMission(1, typed->MissionID, typed->MissionSetBy);
+                    client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, typed->MissionID,
+                        typed->MissionSetBy);
                 }
                 if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
                 {
-                    client->SendServerMiscObjUpdateMotd(1, typed->Text);
+                    client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, typed->Text);
                 }
                 if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
                 {
-                    client->SendServerMiscObjUpdateRank(1, typed->PlayerID, (int)typed->Rank);
+                    client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, typed->PlayerID,
+                        (int)typed->Rank);
                 }
                 if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
                 {
-                    client->SendServerMiscObjUpdateSystem(1, typed->PlayerID, typed->SystemID);
+                    client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, typed->PlayerID,
+                        typed->SystemID);
                 }
                 if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
                 {
-                    client->SendServerMiscObjUpdateFormation(1, typed->IDs);
+                    client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, typed->IDs);
                 }
                 break;
             }
@@ -1194,13 +1219,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 desc.MakeInternal();
                 desc.SetEquipped(0);
                 desc.Mission = (typed->Mission != 0);
-                unsigned int localClientID = 1;
+                unsigned int localClientID = LOCAL_CLIENT_ID;
                 client->SendServerObjectCargoUpdate(localClientID, typed->ObjectID, desc);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SENDNNMESSAGE):
             {
-                client->SendServerSendNNMessage(1, static_cast<CServerSendNNMessagePacket*>(packet)->Value);
+                client->SendServerSendNNMessage(LOCAL_CLIENT_ID,
+                    static_cast<CServerSendNNMessagePacket*>(packet)->Value);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC):
@@ -1211,29 +1237,32 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 BitCopy(fade, typed->Fade);
                 // The wire byte as the bool: the callee keeps one byte, so only values above 1
                 // would differ.
-                client->SendServerSetMusic(1, typed->SpaceMusic, typed->DangerMusic, typed->BattleMusic,
+                client->SendServerSetMusic(LOCAL_CLIENT_ID, typed->SpaceMusic, typed->DangerMusic,
+                    typed->BattleMusic,
                     typed->OverrideMusic, typed->NoLoop != 0, fade);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CANCEL_MUSIC):
             {
-                client->SendServerCancelMusic(1);
+                client->SendServerCancelMusic(LOCAL_CLIENT_ID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_PLAY_SOUND_EFFECT):
             {
-                client->SendServerPlaySoundEffect(1, static_cast<CServerPlaySoundEffectPacket*>(packet)->Value);
+                client->SendServerPlaySoundEffect(LOCAL_CLIENT_ID,
+                    static_cast<CServerPlaySoundEffectPacket*>(packet)->Value);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY):
             {
-                client->SendServerGFMissionVendorWhyEmpty(1, (unsigned int)(
+                client->SendServerGFMissionVendorWhyEmpty(LOCAL_CLIENT_ID, (unsigned int)(
                     static_cast<CServerGFMissionVendorWhyEmptyPacket*>(packet)->Value));
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_MISSIONSAVEA):
             {
-                client->SendServerMissionSaveA(1, static_cast<CServerMissionSaveAPacket*>(packet)->Value);
+                client->SendServerMissionSaveA(LOCAL_CLIENT_ID,
+                    static_cast<CServerMissionSaveAPacket*>(packet)->Value);
                 break;
             }
             // ===== end SERVER 0x40..0x5b =====
@@ -1269,7 +1298,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 info.Timestamp = wire->UpdateTime;
                 info.Throttle = wire->Throttle;
                 info.State = wire->State;
-                client->SendCommonUpdateObject(1, info);
+                client->SendCommonUpdateObject(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
@@ -1277,7 +1306,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
                 FireWeaponInfo info;
                 wire->GetInfo(info);
-                client->SendCommonFireWeapon(1, info);
+                client->SendCommonFireWeapon(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_SETTARGET):
@@ -1285,13 +1314,14 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
                 SetTargetInfo info;
                 wire->GetInfo(info);
-                client->SendCommonSetTarget(1, info);
+                client->SendCommonSetTarget(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
             {
                 const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
-                s_GameChatClient->SendCommonChatMsg(ChatID(1), ChatID(wire->SenderID), wire->DataSize,
+                s_GameChatClient->SendCommonChatMsg(ChatID(LOCAL_CLIENT_ID), ChatID(wire->SenderID),
+                    wire->DataSize,
                     wire->Data);
                 break;
             }
@@ -1300,7 +1330,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
                 ActivateEquipInfo info;
                 wire->GetInfo(info);
-                client->SendCommonActivateEquip(1, info);
+                client->SendCommonActivateEquip(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
@@ -1308,7 +1338,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
                 ActivateCruiseInfo info;
                 wire->GetInfo(info);
-                client->SendCommonActivateCruise(1, info);
+                client->SendCommonActivateCruise(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
@@ -1316,19 +1346,20 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
                 GoTradelaneInfo info;
                 wire->GetInfo(info);
-                client->SendCommonGoTradeLane(1, info);
+                client->SendCommonGoTradeLane(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE):
             {
                 const CStopTradeLanePacket* wire = static_cast<const CStopTradeLanePacket*>(packet);
-                client->SendCommonStopTradeLane(1, wire->ShipID, wire->TradeLaneRing1, wire->TradeLaneRing2);
+                client->SendCommonStopTradeLane(LOCAL_CLIENT_ID, wire->ShipID, wire->TradeLaneRing1,
+                    wire->TradeLaneRing2);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
             {
                 const CSetWeaponGroupPacket* wire = static_cast<const CSetWeaponGroupPacket*>(packet);
-                client->SendCommonSetWeaponGroup(1, wire->Data, wire->DataSize);
+                client->SendCommonSetWeaponGroup(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
@@ -1337,13 +1368,15 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 switch (wire->Action)
                 {
                     case PLAYER_TRADE_INITIATE_TRADE:
-                        client->SendCommonPlayerTradeInitiateTrade(1, wire->TargetPlayer);
+                        client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID,
+                            wire->TargetPlayer);
                         break;
                     case PLAYER_TRADE_TERMINATE_TRADE:
-                        client->SendCommonPlayerTradeTerminateTrade(1, wire->Reason);
+                        client->SendCommonPlayerTradeTerminateTrade(LOCAL_CLIENT_ID, wire->Reason);
                         break;
                     case PLAYER_TRADE_SET_TRADE_MONEY:
-                        client->SendCommonPlayerTradeSetTradeMoney(1, wire->TargetPlayer,
+                        client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID,
+                            wire->TargetPlayer,
                             (unsigned long)wire->Money);
                         break;
                     case PLAYER_TRADE_ADD_TRADE_EQUIP:
@@ -1353,7 +1386,8 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                         equip.SetCount(wire->EquipCount);
                         equip.SetStatus(wire->EquipHealth);
                         equip.SetID(wire->EquipID);
-                        client->SendCommonPlayerTradeAddTradeEquip(1, wire->TargetPlayer, equip);
+                        client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID,
+                            wire->TargetPlayer, equip);
                         break;
                     }
                     case PLAYER_TRADE_DEL_TRADE_EQUIP:
@@ -1362,19 +1396,23 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                         equip.SetArchID(wire->EquipArchID);
                         equip.SetCount(wire->EquipCount);
                         equip.SetID(wire->EquipID);
-                        client->SendCommonPlayerTradeDelTradeEquip(1, wire->TargetPlayer, equip);
+                        client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID,
+                            wire->TargetPlayer, equip);
                         break;
                     }
                     case PLAYER_TRADE_REQUEST_TRADE:
-                        client->SendCommonPlayerTradeRequestTrade(1, wire->TargetPlayer);
+                        client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID,
+                            wire->TargetPlayer);
                         break;
                     case PLAYER_TRADE_ACCEPT_TRADE:
                         // The wire byte as the bool: the callee keeps one byte, so only values
                         // above 1 would differ.
-                        client->SendCommonPlayerTradeAcceptTrade(1, wire->TargetPlayer, wire->Accepted != 0);
+                        client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID,
+                            wire->TargetPlayer, wire->Accepted != 0);
                         break;
                     case PLAYER_TRADE_STOP_TRADE_REQUEST:
-                        client->SendCommonPlayerTradeStopTradeRequest(1, wire->TargetPlayer);
+                        client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID,
+                            wire->TargetPlayer);
                         break;
                 }
                 break;
@@ -1382,7 +1420,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
             {
                 const CSetVisitedStatePacket* wire = static_cast<const CSetVisitedStatePacket*>(packet);
-                client->SendCommonSetVisitedState(1, wire->Data, wire->DataSize);
+                client->SendCommonSetVisitedState(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
@@ -1390,7 +1428,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
                 JettisonCargoInfo info;
                 wire->GetInfo(info);
-                client->SendCommonJettisonCargo(1, info);
+                client->SendCommonJettisonCargo(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
@@ -1398,37 +1436,38 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
                 ActivateThrustersInfo info;
                 wire->GetInfo(info);
-                client->SendCommonActivateThrusters(1, info);
+                client->SendCommonActivateThrusters(LOCAL_CLIENT_ID, info);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
             {
                 const CRequestBestPathPacket* wire = static_cast<const CRequestBestPathPacket*>(packet);
-                client->SendCommonRequestBestPath(1, wire->Data, wire->DataSize);
+                client->SendCommonRequestBestPath(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
             {
                 const CRequestGroupPositionsPacket* wire = static_cast<const CRequestGroupPositionsPacket*>(packet);
-                client->SendCommonRequestGroupPositions(1, wire->Data, wire->DataSize);
+                client->SendCommonRequestGroupPositions(LOCAL_CLIENT_ID, wire->Data,
+                    wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
             {
                 const CRequestPlayerStatsPacket* wire = static_cast<const CRequestPlayerStatsPacket*>(packet);
-                client->SendCommonRequestPlayerStats(1, wire->Data, wire->DataSize);
+                client->SendCommonRequestPlayerStats(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
             {
                 const CSetMissionLogPacket* wire = static_cast<const CSetMissionLogPacket*>(packet);
-                client->SendCommonSetMissionLog(1, wire->Data, wire->DataSize);
+                client->SendCommonSetMissionLog(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
             {
                 const CRequestRankLevelPacket* wire = static_cast<const CRequestRankLevelPacket*>(packet);
-                client->SendCommonRequestRankLevel(1, wire->Data, wire->DataSize);
+                client->SendCommonRequestRankLevel(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
@@ -1443,13 +1482,13 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 FmtStr text;
                 title.Unflatten(wire->TitleData, wire->TitleSize);
                 text.Unflatten(wire->TextData, wire->TextSize);
-                client->SendCommonPopUpDialog(1, title, text, wire->Buttons);
+                client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire->Buttons);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
             {
                 const CSetInterfaceStatePacket* wire = static_cast<const CSetInterfaceStatePacket*>(packet);
-                client->SendCommonSetInterfaceState(1, wire->Data, wire->DataSize);
+                client->SendCommonSetInterfaceState(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
                 break;
             }
             case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
@@ -1457,7 +1496,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
                 TractorObjectsInfo info;
                 wire->GetInfo(info);
-                client->SendCommonTractorObjects(1, info);
+                client->SendCommonTractorObjects(LOCAL_CLIENT_ID, info);
                 break;
             }
         }
@@ -1475,6 +1514,6 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
 // Retail: 0x06bd1260
 void IServerImpl::HandlePacket(CDAPacket* packet)
 {
-    RPCHandleIncomingPacket(1, packet);
+    RPCHandleIncomingPacket(LOCAL_CLIENT_ID, packet);
     packet->Release();
 }

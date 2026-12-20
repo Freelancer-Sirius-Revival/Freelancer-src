@@ -38,9 +38,12 @@ namespace
     // The stack buffer PushToServer encodes one packet into.
     constexpr unsigned int ENCODE_BUFFER_SIZE = 0x2800;
 
+    // How long Update waits for DirectPlay messages.
+    constexpr unsigned long DISPATCH_TIMEOUT_MS = 100;
+
     // The largest packet PushToServer sends; above ENCODE_BUFFER_SIZE a packet that does not fit
     // the stack buffer is encoded into a heap buffer of this size.
-    int s_MaxClientPacketSize = 0x2800;
+    int s_MaxClientPacketSize = 10240;
 
     const DecompExtended::Key PACKET_KEYS[] = {
         DecompExtended::Int("Network", "max_client_packet_size", &s_MaxClientPacketSize, 10240,
@@ -186,12 +189,13 @@ void CRemoteServerImpl::Shutdown()
     UnloadClientModule();
 }
 
-// Dispatch DirectPlay messages with a 100 ms timeout while the server has permission to run.
+// Dispatch DirectPlay messages with a DISPATCH_TIMEOUT_MS timeout while the server has permission
+// to run.
 // Retail: 0x06bd9c90
 int CRemoteServerImpl::Update()
 {
     GiveServerRunPermission();
-    m_Connection->DispatchMsgs(100);
+    m_Connection->DispatchMsgs(DISPATCH_TIMEOUT_MS);
     WaitForClientRunPermission();
     return 1;
 }
@@ -234,14 +238,14 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
     const unsigned char* cursor = data;
     unsigned int remaining = size;
 
-    while (remaining >= 2)
+    while (remaining >= sizeof(unsigned short))
     {
         unsigned short packetID = *(const unsigned short*)cursor;
         unsigned int channel = packetID >> 8;
         unsigned int opcode = packetID & 0xff;
 
-        cursor += 2;
-        remaining -= 2;
+        cursor += sizeof(packetID);
+        remaining -= sizeof(packetID);
 
         // Only a client sends client packets: RemoteClient allocates none for sending.
         // They end the block before Allocate.
@@ -283,7 +287,7 @@ void CRemoteServerConnection::OnDisconnect()
 // Retail: 0x06bd98e0
 void CRemoteServerConnection::OnConnect(long result)
 {
-    if (result == 0)
+    if (result == S_OK)
         return;
     typedef void (__cdecl* HandleConnectErrorFn)(long);
     HandleConnectErrorFn handler = reinterpret_cast<HandleConnectErrorFn>(GetProcAddress(GetModuleHandleA(nullptr), "HandleConnectError"));

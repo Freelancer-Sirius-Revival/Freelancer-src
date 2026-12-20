@@ -197,12 +197,12 @@ void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned i
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_CREATENEWCHAR, &packet) != 0)
         return;
     wchar_t name[64];
-    std::wcsncpy(name, info.Name, 64);
+    std::wcsncpy(name, info.Name, _countof(name));
     const unsigned int factionID = info.FactionID;
     const unsigned int baseID = info.BaseID;
     const unsigned int packageID = info.PackageID;
     const unsigned int pilotID = info.PilotID;
-    name[63] = L'\0';
+    name[_countof(name) - 1] = L'\0';
     memcpy(packet->Name, name, sizeof(name));
     packet->FactionID = factionID;
     packet->BaseID = baseID;
