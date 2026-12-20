@@ -282,12 +282,6 @@ int DACOM_API CFileSystemBase::Write(unsigned long, const void*, unsigned long, 
     return 0;
 }
 
-int DACOM_API CFileSystemBase::GetOverlappedResult(unsigned long, unsigned long, unsigned long, unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 0;
-}
-
 // Local seeks require a mapped view. FILE_END measures the offset backwards from EOF.
 int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)
@@ -360,21 +354,6 @@ unsigned long DACOM_API CFileSystemBase::GetSize(unsigned long handle, unsigned 
     return result;
 }
 
-// Both region operations report access denied but return 1.
-int DACOM_API CFileSystemBase::LockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                     unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 1;
-}
-
-int DACOM_API CFileSystemBase::UnlockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                     unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 1;
-}
-
 int DACOM_API CFileSystemBase::GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
                      FILETIME* writeOut)
 {
@@ -389,12 +368,6 @@ int DACOM_API CFileSystemBase::GetFileTimes(unsigned long handle, FILETIME* crea
     if (result == 0)
         CopyNestedLastError();
     return result;
-}
-
-int DACOM_API CFileSystemBase::SetFileTimes(unsigned long, unsigned long, unsigned long, unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 0;
 }
 
 // A local mapping token refers to an open file and can be closed separately.
@@ -482,12 +455,6 @@ int DACOM_API CFileSystemBase::CreateNode(const char*, unsigned long)
     return 0;
 }
 
-int DACOM_API CFileSystemBase::RemoveNode(unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 0;
-}
-
 // Return only the current directory suffix below the original root.
 int DACOM_API CFileSystemBase::GetCurrentPath(unsigned long maxChars, char* out)
 {
@@ -539,24 +506,6 @@ int DACOM_API CFileSystemBase::OpenNode(const char* name)
     return 1;
 }
 
-int DACOM_API CFileSystemBase::RemoveFile(unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 0;
-}
-
-int DACOM_API CFileSystemBase::CopyFileTo(unsigned long, unsigned long, unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 0;
-}
-
-int DACOM_API CFileSystemBase::MoveFileTo(unsigned long, unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 0;
-}
-
 int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
 {
     const char* name = relPath;
@@ -575,12 +524,6 @@ int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
     if (attr == INVALID_FILE_ATTRIBUTES)
         CopyNestedLastError();
     return (int)attr;
-}
-
-int DACOM_API CFileSystemBase::SetPathAttributes(unsigned long, unsigned long)
-{
-    m_LastError = ERROR_ACCESS_DENIED;
-    return 0;
 }
 
 // A null descriptor retrieves the current handle. Otherwise open a separate file.

@@ -118,19 +118,11 @@ namespace abi
                                    unsigned long* bytesRead, const OVERLAPPED* overlapped) = 0;
         virtual int __stdcall Write(unsigned long handle, const void* buffer, unsigned long size,
                                     unsigned long* bytesWritten, const void* positionOverride) = 0;
-        virtual int __stdcall GetOverlappedResult(unsigned long, unsigned long, unsigned long,
-                                                  unsigned long) = 0;
         virtual int __stdcall SeekFile(unsigned long handle, unsigned long offLow,
                                        unsigned long* offHighOut, unsigned long origin) = 0;
         virtual int __stdcall SetEndOfFile(unsigned long handle) = 0;
         virtual unsigned long __stdcall GetSize(unsigned long handle, unsigned long* highOut) = 0;
-        virtual int __stdcall LockFileRegion(unsigned long, unsigned long, unsigned long,
-                                             unsigned long, unsigned long) = 0;
-        virtual int __stdcall UnlockFileRegion(unsigned long, unsigned long, unsigned long,
-                                               unsigned long, unsigned long) = 0;
         virtual int __stdcall GetFileTimes(unsigned long, FILETIME*, FILETIME*, FILETIME*) = 0;
-        virtual int __stdcall SetFileTimes(unsigned long, unsigned long, unsigned long,
-                                           unsigned long) = 0;
         virtual int __stdcall CreateMapping(unsigned long, unsigned long, unsigned long,
                                             unsigned long, unsigned long, unsigned long) = 0;
         virtual void* __stdcall MapFileView(unsigned long, unsigned long, unsigned long,
@@ -140,26 +132,15 @@ namespace abi
         virtual int __stdcall FindNext(unsigned long, WIN32_FIND_DATAA*) = 0;
         virtual int __stdcall FindClose(unsigned long) = 0;
         virtual int __stdcall CreateNode(const char*, unsigned long) = 0;
-        virtual int __stdcall RemoveNode(unsigned long) = 0;
         virtual int __stdcall GetCurrentPath(unsigned long, char*) = 0;
         virtual int __stdcall OpenNode(const char*) = 0;
-        virtual int __stdcall RemoveFile(unsigned long) = 0;
-        virtual int __stdcall CopyFileTo(unsigned long, unsigned long, unsigned long) = 0;
-        virtual int __stdcall MoveFileTo(unsigned long, unsigned long) = 0;
         virtual int __stdcall GetPathAttributes(const char*) = 0;
-        virtual int __stdcall SetPathAttributes(unsigned long, unsigned long) = 0;
         virtual int __stdcall GetFileSystemError() = 0;
         virtual int __stdcall OpenByDesc(void* desc) = 0;
         virtual int __stdcall GetFilePosition(unsigned long, unsigned long*) = 0;
         virtual void __stdcall GetFileSysPath(char* out, unsigned long maxChars) = 0;
         virtual int __stdcall GetAccessFlags() = 0;
         virtual int __stdcall GetParentFileSystem(IFileSystem** out) = 0;
-        virtual int __stdcall FailOperation90(unsigned long, unsigned long) = 0;
-        virtual int __stdcall FailOperation94(unsigned long, unsigned long) = 0;
-        virtual int __stdcall FailOperation98(unsigned long, unsigned long, unsigned long,
-                                              unsigned long, unsigned long) = 0;
-        virtual int __stdcall FailOperation9C(unsigned long, unsigned long, unsigned long,
-                                              unsigned long, unsigned long) = 0;
         virtual int __stdcall InvokeLockedCallback(unsigned long, unsigned long,
                                                    unsigned long) = 0;
         virtual int __stdcall ResolvePath(char*, const char*, unsigned long) = 0;

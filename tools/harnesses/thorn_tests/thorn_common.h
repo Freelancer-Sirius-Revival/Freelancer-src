@@ -463,11 +463,6 @@ namespace thorn_test
                 *bytesWritten = size;
             return 1;
         }
-        int __stdcall GetOverlappedResult(unsigned long, unsigned long, unsigned long,
-                                          unsigned long) override
-        {
-            return Fail("GetOverlappedResult");
-        }
         int __stdcall SeekFile(unsigned long, unsigned long, unsigned long*, unsigned long) override
         {
             return Fail("SeekFile");
@@ -481,24 +476,9 @@ namespace thorn_test
                 *highOut = 0;
             return (unsigned long)m_Content.size();
         }
-        int __stdcall LockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                                     unsigned long) override
-        {
-            return Fail("LockFileRegion");
-        }
-        int __stdcall UnlockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                                       unsigned long) override
-        {
-            return Fail("UnlockFileRegion");
-        }
         int __stdcall GetFileTimes(unsigned long, FILETIME*, FILETIME*, FILETIME*) override
         {
             return Fail("GetFileTimes");
-        }
-        int __stdcall SetFileTimes(unsigned long, unsigned long, unsigned long,
-                                   unsigned long) override
-        {
-            return Fail("SetFileTimes");
         }
         int __stdcall CreateMapping(unsigned long, unsigned long, unsigned long, unsigned long,
                                     unsigned long, unsigned long) override
@@ -516,20 +496,9 @@ namespace thorn_test
         int __stdcall FindNext(unsigned long, WIN32_FIND_DATAA*) override { return Fail("FindNext"); }
         int __stdcall FindClose(unsigned long) override { return Fail("FindClose"); }
         int __stdcall CreateNode(const char*, unsigned long) override { return Fail("CreateNode"); }
-        int __stdcall RemoveNode(unsigned long) override { return Fail("RemoveNode"); }
         int __stdcall GetCurrentPath(unsigned long, char*) override { return Fail("GetCurrentPath"); }
         int __stdcall OpenNode(const char*) override { return Fail("OpenNode"); }
-        int __stdcall RemoveFile(unsigned long) override { return Fail("RemoveFile"); }
-        int __stdcall CopyFileTo(unsigned long, unsigned long, unsigned long) override
-        {
-            return Fail("CopyFileTo");
-        }
-        int __stdcall MoveFileTo(unsigned long, unsigned long) override { return Fail("MoveFileTo"); }
         int __stdcall GetPathAttributes(const char*) override { return Fail("GetPathAttributes"); }
-        int __stdcall SetPathAttributes(unsigned long, unsigned long) override
-        {
-            return Fail("SetPathAttributes");
-        }
         int __stdcall GetFileSystemError() override { return Fail("GetFileSystemError"); }
         int __stdcall OpenByDesc(void*) override { return Fail("OpenByDesc"); }
         int __stdcall GetFilePosition(unsigned long, unsigned long*) override
@@ -548,24 +517,6 @@ namespace thorn_test
         {
             *out = nullptr;
             return Fail("GetParentFileSystem");
-        }
-        int __stdcall FailOperation90(unsigned long, unsigned long) override
-        {
-            return Fail("FailOperation90");
-        }
-        int __stdcall FailOperation94(unsigned long, unsigned long) override
-        {
-            return Fail("FailOperation94");
-        }
-        int __stdcall FailOperation98(unsigned long, unsigned long, unsigned long, unsigned long,
-                                      unsigned long) override
-        {
-            return Fail("FailOperation98");
-        }
-        int __stdcall FailOperation9C(unsigned long, unsigned long, unsigned long, unsigned long,
-                                      unsigned long) override
-        {
-            return Fail("FailOperation9C");
         }
         int __stdcall InvokeLockedCallback(unsigned long, unsigned long, unsigned long) override
         {

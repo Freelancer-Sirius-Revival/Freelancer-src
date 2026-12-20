@@ -314,22 +314,14 @@ public:
     // ERROR_ACCESS_DENIED, return 0.
     int DACOM_API Write(unsigned long, const void*, unsigned long, unsigned long*,
                          const void*) override;
-    // ERROR_ACCESS_DENIED, return 0.
-    int DACOM_API GetOverlappedResult(unsigned long, unsigned long, unsigned long, unsigned long) override;
     int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                          unsigned long origin) override;
     // ERROR_ACCESS_DENIED, return 0 (UTF and MEM override).
     int DACOM_API SetEndOfFile(unsigned long) override;
 
     unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) override;
-    int DACOM_API LockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                         unsigned long) override;
-    int DACOM_API UnlockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                         unsigned long) override;
     int DACOM_API GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
                          FILETIME* writeOut) override;
-    // ERROR_ACCESS_DENIED, return 0.
-    int DACOM_API SetFileTimes(unsigned long, unsigned long, unsigned long, unsigned long) override;
     int DACOM_API CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
                          unsigned long maxSizeLow, unsigned long name) override;
     void* DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
@@ -354,22 +346,12 @@ public:
     }
     // ERROR_ACCESS_DENIED, return 0.
     int DACOM_API CreateNode(const char*, unsigned long) override;
-    // ERROR_ACCESS_DENIED, return 0.
-    int DACOM_API RemoveNode(unsigned long) override;
 
     int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) override;
 
     int DACOM_API OpenNode(const char* name) override;
 
-    // ERROR_ACCESS_DENIED, return 0.
-    int DACOM_API RemoveFile(unsigned long) override;
-    // ERROR_ACCESS_DENIED, return 0.
-    int DACOM_API CopyFileTo(unsigned long, unsigned long, unsigned long) override;
-    // ERROR_ACCESS_DENIED, return 0.
-    int DACOM_API MoveFileTo(unsigned long, unsigned long) override;
     int DACOM_API GetPathAttributes(const char* relPath) override;
-    // ERROR_ACCESS_DENIED, return 0.
-    int DACOM_API SetPathAttributes(unsigned long, unsigned long) override;
     int DACOM_API GetFileSystemError() override
     {
         return (int)m_LastError;
@@ -384,28 +366,6 @@ public:
     }
     // *out = m_NestedChild (no out check), AddRef it when set, return 0.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
-    int DACOM_API FailOperation90(unsigned long, unsigned long) override
-    {
-        // Always fails.
-        return -1;
-    }
-    int DACOM_API FailOperation94(unsigned long, unsigned long) override
-    {
-        // Always fails.
-        return -1;
-    }
-    int DACOM_API FailOperation98(unsigned long, unsigned long, unsigned long, unsigned long,
-                         unsigned long) override
-    {
-        // Always fails.
-        return -1;
-    }
-    int DACOM_API FailOperation9C(unsigned long, unsigned long, unsigned long, unsigned long,
-                         unsigned long) override
-    {
-        // Always fails.
-        return -1;
-    }
     int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
                                        unsigned long secondArgument) override;
     int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override;
@@ -637,16 +597,12 @@ public:
     // The stubs below return 0 and leave m_LastError alone.
     int DACOM_API CloseFile(unsigned long) override { return 0; }
     int DACOM_API UnmapFileView(const void*) override { return 0; }
-    int DACOM_API RemoveNode(unsigned long) override { return 0; }
 
     int DACOM_API OpenNode(const char*) override { return 0; }
-    int DACOM_API RemoveFile(unsigned long) override { return 0; }
     int DACOM_API GetPathAttributes(const char*) override { return 0; }
     int DACOM_API CreateNode(const char*, unsigned long) override { return 0; }
 
     int DACOM_API GetCurrentPath(unsigned long, char*) override { return 0; }
-    int DACOM_API MoveFileTo(unsigned long, unsigned long) override { return 0; }
-    int DACOM_API SetPathAttributes(unsigned long, unsigned long) override { return 0; }
     int DACOM_API GetFileSystemError() override { return 0; }
 
     int DACOM_API OpenByDesc(FileSystemDesc*) override { return -1; }
@@ -666,25 +622,7 @@ public:
     int DACOM_API Write(unsigned long handle, const void* buffer, unsigned long size,
                          unsigned long* bytesWritten, const void* positionOverride) override;
     int DACOM_API SetEndOfFile(unsigned long) override;
-    int DACOM_API GetOverlappedResult(unsigned long, unsigned long, unsigned long, unsigned long) override
-    {
-        return 0;
-    }
-    int DACOM_API LockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                         unsigned long) override
-    {
-        return 1;
-    }
-    int DACOM_API UnlockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
-                         unsigned long) override
-    {
-        return 1;
-    }
     int DACOM_API GetFileTimes(unsigned long, FILETIME*, FILETIME*, FILETIME*) override
-    {
-        return 0;
-    }
-    int DACOM_API SetFileTimes(unsigned long, unsigned long, unsigned long, unsigned long) override
     {
         return 0;
     }
@@ -697,10 +635,6 @@ public:
                                 unsigned long) override
     {
         return nullptr;
-    }
-    int DACOM_API CopyFileTo(unsigned long, unsigned long, unsigned long) override
-    {
-        return 0;
     }
 
     int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
