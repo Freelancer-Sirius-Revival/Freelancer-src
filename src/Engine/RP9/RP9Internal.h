@@ -2,7 +2,7 @@
 // Direct3D 8 renderer, with its factory, state caches, buffers and adapter records.
 //
 // Same DACOM interfaces, IIDs and [RenderPipeline] section as rp8.dll; it registers as
-// "DirectX9" (RP9_COMPONENT_NAME). Data that leaves the pipeline keeps its D3D8 shape (the 0x520 adapter record,
+// "DirectX9" (RP9_COMPONENT_NAME). Data that leaves the pipeline keeps its D3D8 shape (the adapter record,
 // the 10-dword mode blob, D3DLIGHT8 / D3DMATERIAL8, D3D8 render-state and stage numbering).
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
@@ -54,36 +54,26 @@ struct Rp9PipelineStateSlot
     unsigned long Overridden;
 };
 
-// One display-mode record of an adapter. Only the two pf indices are set.
+// One display-mode record of an adapter. RP9 sets only the two pixel-format ids, both to the id
+// of D3DFMT_UNKNOWN.
 struct Rp9AdapterMode
 {
-    unsigned long Field_0x00;
-    unsigned long Field_0x04;
-    unsigned long Field_0x08;
-    unsigned long Field_0x0c;
-    unsigned long PfIndex10;
-    unsigned long PfIndex14;
-    unsigned long Field_0x18;
+    // The original has four dwords before the ids and one after them; RP9 never set them.
+    unsigned long PfIndices[2];
 };
 
-// One 0x520-byte adapter record, copied out whole by GetDeviceInfo. The record keeps the D3D8
-// shape; Identifier and Caps are filled from the D3D9 structures.
+// One adapter record, copied out whole by GetDeviceInfo. Identifier and Caps keep the D3D8
+// shape and are filled from the D3D9 structures.
 struct Rp9Adapter
 {
     Rp9Identifier8 Identifier;        // D3DADAPTER_IDENTIFIER8 shape
     D3DDISPLAYMODE DisplayMode;        // GetAdapterDisplayMode (same layout in D3D8/9)
     Rp9Caps8 Caps;                    // D3DCAPS8 shape
-    // Right after the D3DCAPS8; never written, only copied out by GetDeviceInfo.
-    unsigned long Field_0x510;
+    // The original has a dword here that nothing writes.
     unsigned long CanRenderWindowed;   // Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
     Rp9AdapterMode* Modes;            // ModeCount records
     unsigned long ModeCount;           // display-mode count (RP9 mode list)
 };
-
-static_assert(sizeof(Rp9Adapter) == 0x520, "get_device_info copies a 0x520-byte record");
-static_assert(offsetof(Rp9Adapter, DisplayMode) == 0x42C, "adapter record display mode");
-static_assert(offsetof(Rp9Adapter, Caps) == 0x43C, "adapter record caps");
-static_assert(offsetof(Rp9Adapter, CanRenderWindowed) == 0x514, "adapter record windowed flag");
 
 // A vertex-buffer node: CreateVB's list buffers and the values of the VB pool map.
 struct Rp9VB
@@ -349,7 +339,7 @@ public:
     Genresult DACOM_API ShutdownPipeline() override;
     Genresult DACOM_API SetPipelineState(int id, int value) override;
     Genresult DACOM_API GetPipelineState(int id, int* out) override;
-    Genresult DACOM_API GetDeviceInfo(void* adapterOut) override;
+    Genresult DACOM_API GetDeviceInfo(Rp9Adapter* adapterOut) override;
     Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) override;
     Genresult DACOM_API GetDisplayModeCount(unsigned int* out) override;
     Genresult DACOM_API GetDisplayModeEnum(unsigned int index, PipelineDisplayMode* out) override;

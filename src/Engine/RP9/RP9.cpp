@@ -1015,8 +1015,8 @@ void CDirectX9::EnumAdapters()
         adapter.Modes = new Rp9AdapterMode[adapter.ModeCount];
         for (unsigned long mode = 0; mode < adapter.ModeCount; ++mode)
         {
-            adapter.Modes[mode].PfIndex10 = PfIndex(0);
-            adapter.Modes[mode].PfIndex14 = PfIndex(0);
+            adapter.Modes[mode].PfIndices[0] = PfIndex(0);
+            adapter.Modes[mode].PfIndices[1] = PfIndex(0);
         }
         D3DCAPS9 caps9;
         memset(&caps9, 0, sizeof(caps9));
@@ -2250,7 +2250,7 @@ Genresult DACOM_API CDirectX9::GetPipelineState(int id, int* out)
 
 // The D3D8-shaped copy borrows the adapter's Modes array until ShutdownPipeline.
 // Retail: 0x06d082d1
-Genresult DACOM_API CDirectX9::GetDeviceInfo(void* adapterOut)
+Genresult DACOM_API CDirectX9::GetDeviceInfo(Rp9Adapter* adapterOut)
 {
     const Genresult ready =
         NeedStartup("get_device_info() called outside of startup/shutdown", __FILE__, __LINE__);
@@ -2260,7 +2260,7 @@ Genresult DACOM_API CDirectX9::GetDeviceInfo(void* adapterOut)
     const unsigned long count = (unsigned long)(adapters.size());
     if (m_AdapterIndex >= count)
         return GR_GENERIC;
-    memcpy(adapterOut, &adapters[m_AdapterIndex], sizeof(Rp9Adapter));
+    *adapterOut = adapters[m_AdapterIndex];
     return GR_OK;
 }
 
@@ -2388,13 +2388,14 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
             if (desc->ColorBpp == -1)
                 wanted.ColorBpp = (int)(PixelFormatBitsPerPixel(PfIndex(
                     (unsigned int)display.Format)));
-            hr = (HRESULT)(SelectMode(&wanted,
-                                                 (unsigned int*)(&modeIndex)));
+            unsigned int selected = 0;
+            hr = (HRESULT)(SelectMode(&wanted, &selected));
             if (hr < 0)
             {
                 FdumpHr("create_buffers_select_mode: %s", hr, __LINE__, __FILE__);
                 return (Genresult)(hr);
             }
+            modeIndex = (int)selected;
             hr = EnumAdapterMode(m_AdapterIndex, (UINT)modeIndex, &display);
             if (hr < 0)
             {

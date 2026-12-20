@@ -19,6 +19,8 @@
 // info record is the DirectX 8.1 SDK's D3DXIMAGE_INFO (d3dx8tex.h).
 struct IFileSystem;
 struct _D3DXIMAGE_INFO;
+// GetDeviceInfo's adapter record, declared by the implementation (RP9Internal.h).
+struct Rp9Adapter;
 
 
 // RP8-only names. IIDs are the IID_ constants of IIDs.h; IAggregateComponent is in DACOM.h.
@@ -37,7 +39,7 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API SetPipelineState(int id, int value) = 0;
     virtual Genresult DACOM_API GetPipelineState(int id, int* out) = 0;
     // The returned adapter record borrows the mode array until ShutdownPipeline.
-    virtual Genresult DACOM_API GetDeviceInfo(void* adapterOut) = 0;
+    virtual Genresult DACOM_API GetDeviceInfo(Rp9Adapter* adapterOut) = 0;
     virtual Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) = 0;
     virtual Genresult DACOM_API GetDisplayModeCount(unsigned int* out) = 0;
     virtual Genresult DACOM_API GetDisplayModeEnum(unsigned int index, PipelineDisplayMode* out) = 0;

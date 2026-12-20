@@ -21,7 +21,7 @@ The [checks for faults in the original](../deviations.md#all-modules-guards-agai
 ## Render pipeline object and data
 
 - The object layout differs from the original. There are no `0x230C` static_asserts. Named fields correspond to the raw offsets of RP8 (`m_ScratchIB` is node +0x14C, `m_PipelineStates[14]` is slots +0x354, `m_VBList` and `m_IBList` are +0x22E4 and +0x22F0). Some aliases of RP8 that look like mistakes are kept: `GetPipelineState(0xE)` reads `m_Ability[0]`, and `QueryDeviceAbility(0x14)` reads the `Cached` render state 0.
-- RP9 preserves the D3D8 layout for the 0x520-byte `GetDeviceInfo` record (`Rp9Identifier8`, `D3DDISPLAYMODE`, `Rp9Caps8` and 4 dwords, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).
+- RP9 preserves the D3D8 layout for the identifier and the caps in the `GetDeviceInfo` record (`Rp9Identifier8`, `Rp9Caps8`, `Rp9D3d8Types.h`), the 10-dword mode block, `D3DLIGHT8` and `D3DMATERIAL8`, and `_D3DXIMAGE_INFO` (7 dwords, the layout of D3DX8 and D3DX9).
 - The caches of the render states (256) and the texture stages (8×29) use D3D8 numbering. `Get*` answers exactly as RP8. The translation happens only when sending to the device.
 
 ## D3D8 to D3D9 translation table

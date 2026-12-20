@@ -1,7 +1,7 @@
 // Private copies of the two Direct3D 8 structures that leave the pipeline as data: the adapter
 // identifier (D3DADAPTER_IDENTIFIER8) and the device caps (D3DCAPS8).
 //
-// IRenderPipeline::GetDeviceInfo hands out the 0x520-byte adapter record in its D3D8 shape,
+// IRenderPipeline::GetDeviceInfo hands out the adapter record with these two in their D3D8 shape,
 // and the hardware-quirk database reads its "Caps" keys at D3DCAPS8 offsets.
 // d3d8types.h cannot be included next to d3d9types.h, so the layouts are re-declared from the
 // DirectX 8.1 SDK and pinned with static_asserts. They are filled from the D3D9 structures.
