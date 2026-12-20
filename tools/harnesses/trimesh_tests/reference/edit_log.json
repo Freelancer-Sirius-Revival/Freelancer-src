@@ -1,0 +1,14 @@
+{
+  "bin": "bin",
+  "commit": "a38ef6b9",
+  "staged": "2026-12-20 18:08:03",
+  "files": {
+    "dacom.dll": "8167c91f3baa7cad94565ba5cf04be890aaf4556bb5fbd4ed4487e5e2e92881c",
+    "ReadFile.dll": "d0ed1dce71359c075e374ba2c72573b7f0faf95af148be12f06928177d03b36e",
+    "RendComp.dll": "c0a37697cfdf422b0b2f41cc72e814c1dff5e1b3e7a793becdd818981a167dc9",
+    "dacom.pdb": "81d10978f50de0c1426f6bd1dd819b2b02acaa3b82ad3ff21f00776eda0ea7e7",
+    "ReadFile.pdb": "ac27b3e0b5a755d22bcaf54f2362a5baff8b8be4217dce0f9e3691741bc21510",
+    "RendComp.pdb": "8f54e215b0ba61338bcf2f310845530c256d450bfb0c042588819b75ce4184a2"
+  },
+  "label": "rc-c0a37697-998f14"
+}
