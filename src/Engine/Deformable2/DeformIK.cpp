@@ -1021,10 +1021,8 @@ int CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBindi
         const EngineJointBlock* bone = g_Engine->GetInstanceRelative(binding->Instance);
         if (m_JointCount == 1)
             SolveSingleJoint(binding->Instance, bone);
-        else if ((m_StateFlags & IK_STATE_SPHERE_AXIS) != 0)
-            SolveDlsAlt();
         else
-            SolveDls();
+            SolveChain();
     }
 
     if (m_ApplyTick == m_JointCount)
@@ -1639,34 +1637,30 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
     return !(errDelta >= 0.0f);
 }
 
-// Without a sphere axis, a position-only target omits the final joint's rotation.
-// Retail: 0x065fc000
-void CIkEvent::SolveDls()
+// The damped-least-squares solve of a chain of two or more joints. The last joint turns for an
+// orientation target or a sphere axis; otherwise it only moves with the joints above it.
+// Retail: 0x065fc000, 0x065fce60
+void CIkEvent::SolveChain()
 {
     IkDlsFrame frame;
     const unsigned long flags = m_AimFlags;
     frame.Pos = (flags & IK_AIM_POSITION_TARGET) != 0;
     frame.Ori = (flags & IK_AIM_ORIENTATION_TARGET) != 0;
-    const int count = m_JointCount;
-    frame.Dof = (frame.Ori ? count : count - 1) * 3;
+    const bool lastJointTurns = frame.Ori || (m_StateFlags & IK_STATE_SPHERE_AXIS) != 0;
+    frame.JointIters = lastJointTurns ? m_JointCount : m_JointCount - 1;
+    // A locked last joint that does not turn has no columns to give up.
+    int locked = m_LockCount;
+    if (!lastJointTurns && locked > 0 && m_LockBytes[m_JointCount - 1] != 0)
+        locked -= 1;
+    frame.Dof = (frame.JointIters - locked) * 3;
     frame.PosDim = frame.Pos ? 3 : 0;
     frame.TaskDim = frame.PosDim + (frame.Ori ? 3 : 0);
-    if (frame.Ori)
-        frame.Dof += m_LockCount * -3;
-    else if (frame.Pos)
-    {
-        int locked = m_LockCount;
-        if (locked > 0 && m_LockBytes[count - 1] != 0)
-            locked -= 1;
-        frame.Dof += locked * -3;
-    }
 
     ReadStart(&frame);
     int joint = 0;
     while (joint < m_JointCount)
     {
         g_Engine->GetJointParams(m_JointIDs[joint], 0, &m_Quats[joint].w);
-        g_Engine->GetInstanceRelative(m_JointIDs[joint]);
         IkCopy3(&frame.CurPos[joint + 1], g_Engine->GetInstancePosition(m_JointIDs[joint]));
         IkCopy9(&frame.CurRot[joint + 1], g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
         joint += 1;
@@ -1696,110 +1690,16 @@ void CIkEvent::SolveDls()
     }
 
     IkDlsSetup(&frame);
-    frame.JointIters = frame.Ori ? m_JointCount : m_JointCount - 1;
     do
     {
         float* const cells = frame.J.Cells();
-        int limit = m_JointCount;
-        if (frame.Ori)
-            limit += 1;
         int col = 0;
         int link = 1;
-        while (link < limit)
+        while (link <= frame.JointIters)
         {
             if (frame.Pos)
             {
-                Vector arm;
-                if (link == m_JointCount)
-                {
-                    arm = {0.0f, 0.0f, 0.0f};
-                }
-                else
-                {
-                    const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
-                    IkMathTransform(&arm, &frame.CurRot[link], &bone->ParentPos);
-                }
-                if (m_LockBytes[link - 1] != 0)
-                    IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
-                else
-                    IkDlsWriteSkew(cells, col, arm.x, arm.y, arm.z);
-            }
-            if (frame.Ori && m_LockBytes[link - 1] == 0)
-                IkDlsWriteIdentity(cells, col + SVD_MAX_DIM * frame.PosDim);
-            if (m_LockBytes[link - 1] == 0)
-                col += 3;
-            link += 1;
-        }
-    } while (SolveRound(&frame));
-    WriteQuats(&frame);
-}
-
-// The sphere-axis variant includes the final rotation even for position-only targets.
-// The last link has no bone below it: its arm is zero, as in SolveDls. The original reads
-// m_JointIDs[m_JointCount] there, one past the array.
-// Retail: 0x065fce60
-void CIkEvent::SolveDlsAlt()
-{
-    IkDlsFrame frame;
-    const unsigned long flags = m_AimFlags;
-    frame.Pos = (flags & IK_AIM_POSITION_TARGET) != 0;
-    frame.Ori = (flags & IK_AIM_ORIENTATION_TARGET) != 0;
-    frame.Dof = m_JointCount * 3;
-    frame.PosDim = frame.Pos ? 3 : 0;
-    frame.TaskDim = frame.PosDim + (frame.Ori ? 3 : 0);
-    if (frame.Ori)
-        frame.Dof += m_LockCount * -3;
-    else if (frame.Pos)
-        frame.Dof += m_LockCount * -3;
-
-    ReadStart(&frame);
-    int joint = 0;
-    while (joint < m_JointCount)
-    {
-        g_Engine->GetJointParams(m_JointIDs[joint], 0, &m_Quats[joint].w);
-        IkCopy3(&frame.CurPos[joint + 1], g_Engine->GetInstancePosition(m_JointIDs[joint]));
-        IkCopy9(&frame.CurRot[joint + 1], g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
-        joint += 1;
-    }
-
-    frame.EndIndex = m_JointCount;
-    if (frame.Pos)
-        IkCopy3(&frame.TargetPos, m_TargetPosition);
-    if (frame.Ori)
-        IkCopy9(&frame.TargetMat, m_TargetOrientation);
-    bool positionOffTarget = false;
-    if (frame.Pos)
-    {
-        const Vector* const end = &frame.CurPos[frame.EndIndex];
-        const float fx = (float)((double)frame.TargetPos.x - (double)end->x);
-        const float fy = (float)((double)frame.TargetPos.y - (double)end->y);
-        const float fz = (float)((double)frame.TargetPos.z - (double)end->z);
-        const double x = (double)fx;
-        const double y = (double)fy;
-        const double z = (double)fz;
-        positionOffTarget = std::sqrt((y * y + z * z) + x * x) > 0.001;
-    }
-    IkMathMatrixToQuat(&frame.TargetQ, &frame.TargetMat);
-    if (!positionOffTarget)
-    {
-        if (!frame.Ori)
-            return;
-        if (!IkDlsOriOff(&frame))
-            return;
-    }
-
-    IkDlsSetup(&frame);
-    frame.JointIters = m_JointCount;
-    do
-    {
-        float* const cells = frame.J.Cells();
-        const int limit = m_JointCount + 1;
-        int col = 0;
-        int link = 1;
-        while (link < limit)
-        {
-            if (frame.Pos)
-            {
+                // The last link has no bone below it: its arm is zero.
                 Vector arm;
                 if (link == m_JointCount)
                 {

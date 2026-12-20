@@ -509,7 +509,7 @@ unsigned long const NO_IK_PLAYBACK = 0xFFFFFFFF;
 enum IkStateFlag
 {
     IK_STATE_STOPPED = 0x1,    // set by CIkEvent::Stop: Apply returns the current joint rotation
-    IK_STATE_SPHERE_AXIS = 0x2, // the DLS solve takes the sphere-axis variant (SolveDlsAlt)
+    IK_STATE_SPHERE_AXIS = 0x2, // SolveChain turns the last joint for a position-only target
 };
 
 // The locals of one damped-least-squares solve (DeformIK.cpp).
@@ -520,8 +520,8 @@ struct IkDlsFrame;
 class CIkEvent : public IChannelOwner
 {
 public:
-    // The event of owner for jointIDs, the chain from the root side; sphereAxis selects
-    // SolveDlsAlt. The event borrows the aim's target position and orientation.
+    // The event of owner for jointIDs, the chain from the root side; with sphereAxis the last
+    // joint turns for a position-only target. The event borrows the aim's target position and orientation.
     CIkEvent(IkListNode* owner, const DeformAimDesc& aim, const std::vector<int>& jointIDs,
              bool sphereAxis);
     ~CIkEvent();
@@ -562,9 +562,8 @@ private:
     int m_ApplyTick;           // Apply calls this round; solves on 0, wraps at m_JointCount
     int m_JointCount;
 
-    void SolveDls();
-
-    void SolveDlsAlt();
+    // The damped-least-squares solve of a chain of two or more joints.
+    void SolveChain();
 
     // The single-joint path of Apply.
     void SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone);
