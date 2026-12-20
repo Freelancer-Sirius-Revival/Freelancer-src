@@ -33,6 +33,8 @@ A part holds a list of LOD meshes, CPU data and GPU buffer descriptors. Skinning
 
 When drawing, `MaterialSubmitContext` links the geometry, the VB listing, the world matrix, the view and the material. `FaceGroup::UVBinding` borrows the UV deformation record, the runtime bone and the counter of applied transforms for the duration of Bind, Draw and Teardown. EyeMaterial uses this context for the texture matrix. It is registered by the pattern `^eye*`. The skinning and UV counters can be read through the mesh statistics query.
 
+The original leaves the context's `ReplacedMaterial` and `MaterialContext` uninitialised; the decomp sets both to null. Only the override materials of FLMaterials (cloak, shadow, colorize, environment map, backdrop) read `ReplacedMaterial`, and RendComp sets it before they draw. Stock character files use `DcDt`, `DcDtEt`, `DcDtTwo` and `DcDtEc` only. Before the first draw of a part, the original's `GetBoundSphere` returns an uninitialised centre; the decomp's root bone transform starts zeroed, so the centre is then the origin.
+
 ## Animation and IK
 
 `CDeformInstance` keeps animation handles and inverse kinematics (IK) events in one list. It forwards channel notifications to the caller's sink. `DeformRate` is read from the DACOM profile and stored in the instance cookie.
