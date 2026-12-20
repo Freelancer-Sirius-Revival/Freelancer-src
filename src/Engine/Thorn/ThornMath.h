@@ -13,6 +13,7 @@
 
 #include "Decomp/BitCast.h"
 #include "Math/Math3D.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 
@@ -191,5 +192,62 @@ namespace ThornMath
         const double start = (s3 * 2.0 - s2 * 3.0 + 1.0) * a.Value;
         const double end = (s2 * 3.0 - s3 * 2.0) * b.Value;
         return (float)(outgoing + incoming + start + end);
+    }
+
+    // Below this sine the quaternion log and exp leave the vector part as it is.
+    const float QUAT_SIN_EPS = 0.001f;
+
+    // angle / sin(angle), divided by the unrounded sine: the x87 instruction returns 64 bits,
+    // and a sine rounded to double first gives another quotient for two values of w in the
+    // quaternion log.
+    inline double AngleOverSine(double angle)
+    {
+        double result;
+        __asm
+        {
+            fld qword ptr [angle]
+            fld st(0)
+            fsin
+            fdivp st(1), st(0)
+            fstp qword ptr [result]
+        }
+        return result;
+    }
+
+    // The log of a unit quaternion: (0, v * angle / sin(angle)) with angle = acos(w). For
+    // |w| >= 1, a NaN w or a sine below QUAT_SIN_EPS the result is (0, v).
+    inline void QuatLog(Quaternion& dst, const Quaternion& q)
+    {
+        Quaternion result = {0.0f, q.x, q.y, q.z};
+        if (std::fabs((double)q.w) < 1.0)
+        {
+            const double angle = std::acos((double)q.w);
+            if (X87Sin(angle) >= QUAT_SIN_EPS)
+            {
+                const double ratio = AngleOverSine(angle);
+                result.x = (float)(ratio * q.x);
+                result.y = (float)(ratio * q.y);
+                result.z = (float)(ratio * q.z);
+            }
+        }
+        dst = result;
+    }
+
+    // The exp of a pure quaternion (the w of q is not read): (cos |v|, v * sin |v| / |v|) with
+    // |v| rounded to float. Below a sine of QUAT_SIN_EPS the vector part stays v.
+    inline void QuatExp(Quaternion& dst, const Quaternion& q)
+    {
+        const float norm =
+            (float)std::sqrt((double)q.x * q.x + (double)q.y * q.y + (double)q.z * q.z);
+        Quaternion result = {X87CosF(norm), q.x, q.y, q.z};
+        const double sine = X87Sin(norm);
+        if (sine >= QUAT_SIN_EPS)
+        {
+            const double ratio = sine / norm;
+            result.x = (float)(ratio * q.x);
+            result.y = (float)(ratio * q.y);
+            result.z = (float)(ratio * q.z);
+        }
+        dst = result;
     }
 } // namespace ThornMath

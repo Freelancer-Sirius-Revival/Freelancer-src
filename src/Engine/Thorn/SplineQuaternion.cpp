@@ -7,17 +7,11 @@
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp.
 
 #include "ThornInternal.h"
-#include "Decomp/BitCast.h"
 #include "ThornMath.h"
-
-#include <cmath>
-#include <cstring>
 
 // Helpers local to this file.
 namespace
 {
-    const float QUAT_SIN_EPS = 0.001f;
-
     // The math engine writes a separate result, so dst may alias a or b.
     // Retail: 0x06f249c0
     void CoreQuatMul(Quaternion& dst, const Quaternion& a, const Quaternion& b)
@@ -67,304 +61,40 @@ namespace
         dst.z = s * q.z;
     }
 
-    // Conjugation: W copied as raw bits, XYZ negated.
+    // Conjugation: W copied, XYZ negated.
     // Retail: 0x06f24070
     void QuatConjugate(Quaternion& dst, const Quaternion& q)
     {
-        const float x = -q.x;
-        const unsigned int w = BitCast<unsigned int>(q.w);
-        const float y = -q.y;
-        const double z = -(double)q.z;
-        BitCopy(dst.w, w);
-        dst.x = x;
-        const float storedZ = (float)z;
-        dst.y = y;
-        dst.z = storedZ;
+        dst.w = q.w;
+        dst.x = -q.x;
+        dst.y = -q.y;
+        dst.z = -q.z;
     }
 
-#pragma intrinsic(acos)
-    __declspec(noinline) bool IsQuatLogAccepted(const float& w)
-    {
-        // An inline test lets Release keep W in a register for acos and pop it on the
-        // fallback; that pending pop precedes the raw W/XYZ stores.
-        return std::fabs((double)w) < 1.0;
-    }
-
-    // Three of the four logs in EvalCrOrientation round the scale to float.
-    // The last one keeps the ratio extended through the vector products.
-    void QuatLog(Quaternion& dst, const Quaternion& q, bool roundScale)
-    {
-        if (!IsQuatLogAccepted(q.w))
-        {
-            dst.w = 0.0f;
-            dst.x = q.x;
-            dst.y = q.y;
-            dst.z = q.z;
-            return;
-        }
-
-        // The mandatory modern std::acos call publishes a double result.
-        // That published double is the input to the owned arithmetic below.
-        const double angle = std::acos((double)q.w);
-        const float epsilon = QUAT_SIN_EPS;
-        float scale;
-        float x;
-        float y;
-        float z;
-        bool fallback = false;
-        // Plain C++ spills Z before storing X and Y: with a denormal Z and unmasked denormal
-        // exceptions, both builds trap before those stores. This block stores X and Y between
-        // the Z product and its float store.
-        __asm
-        {
-            fld angle
-            fld st(0)
-            fsin
-            fcom epsilon
-            fnstsw ax
-            test ah, 1
-            jnz LogCopyInput
-            fxch st(1)
-            fdiv st(0), st(1)
-            cmp roundScale, 0
-            je LogRetainedProducts
-            // scale is stored before the retained sine is discarded.
-            fstp scale
-            fstp st(0)
-            jmp LogArithmeticDone
-        LogRetainedProducts:
-            fxch st(1)
-            fstp st(0)
-            mov edx, q
-            fld st(0)
-            fmul dword ptr [edx]Quaternion.x
-            fstp x
-            fld st(0)
-            fmul dword ptr [edx]Quaternion.y
-            fstp y
-            fmul dword ptr [edx]Quaternion.z
-            mov ecx, dst
-            mov eax, x
-            mov dword ptr [ecx]Quaternion.x, eax
-            mov eax, y
-            mov dword ptr [ecx]Quaternion.y, eax
-            fstp z
-            mov dword ptr [ecx]Quaternion.w, 0
-            mov eax, z
-            mov dword ptr [ecx]Quaternion.z, eax
-            jmp LogArithmeticDone
-        LogCopyInput:
-            fstp st(0)
-            fstp st(0)
-            mov fallback, 1
-        LogArithmeticDone:
-        }
-        if (fallback)
-        {
-            dst.w = 0.0f;
-            dst.x = q.x;
-            dst.y = q.y;
-            dst.z = q.z;
-            return;
-        }
-        if (roundScale)
-        {
-            dst.w = 0.0f;
-            dst.x = scale * q.x;
-            dst.y = scale * q.y;
-            dst.z = scale * q.z;
-        }
-    }
-
-    void QuatLog(Quaternion& dst, const Quaternion& q)
-    {
-        QuatLog(dst, q, false);
-    }
-
-    // The first inline exp of EvalCrOrientation differs from the standalone exp: it keeps the
-    // norm extended for the sine, but stores a float scale before the Scale.
-    void QuatFirstControlExp(Quaternion& dst, const Quaternion& q)
-    {
-        const float epsilon = QUAT_SIN_EPS;
-        float norm;
-        float scale;
-        bool scaleVector = false;
-        // Plain C++ changes the sine and cosine results and drops the float scale store in
-        // Release.
-        __asm
-        {
-            mov edx, q
-            fld dword ptr [edx]Quaternion.x
-            fmul dword ptr [edx]Quaternion.x
-            fld dword ptr [edx]Quaternion.y
-            fmul dword ptr [edx]Quaternion.y
-            faddp st(1), st(0)
-            fld dword ptr [edx]Quaternion.z
-            fmul dword ptr [edx]Quaternion.z
-            faddp st(1), st(0)
-            fsqrt
-            fst norm
-            fsin
-            fcom epsilon
-            fnstsw ax
-            test ah, 1
-            jnz FirstExpCopyVector
-            fdiv norm
-            fstp scale
-            mov scaleVector, 1
-            jmp FirstExpVectorReady
-        FirstExpCopyVector:
-            fstp st(0)
-        FirstExpVectorReady:
-        }
-        Quaternion result;
-        if (scaleVector)
-        {
-            result.x = scale * q.x;
-            result.y = scale * q.y;
-            result.z = scale * q.z;
-        }
-        else
-        {
-            result.x = q.x;
-            result.y = q.y;
-            result.z = q.z;
-        }
-        // The cosine follows the Scale and uses the float norm.
-        __asm
-        {
-            fld norm
-            fcos
-            fstp result.w
-        }
-        dst = result;
-    }
-
-    // The standalone exp rounds the norm before the sine. The first inline exp of
-    // EvalCrOrientation keeps it extended for the sine, but the division and the cosine use its
-    // float copy in both paths.
-    void QuatExp(Quaternion& dst, const Quaternion& q, bool keepNormForSin)
-    {
-        const float epsilon = QUAT_SIN_EPS;
-        float norm;
-        Quaternion result;
-        result.x = q.x;
-        result.y = q.y;
-        result.z = q.z;
-        __asm
-        {
-            mov edx, q
-            fld dword ptr [edx]Quaternion.x
-            fmul st(0), st(0)
-            fld dword ptr [edx]Quaternion.y
-            fmul st(0), st(0)
-            faddp st(1), st(0)
-            fld dword ptr [edx]Quaternion.z
-            fmul st(0), st(0)
-            faddp st(1), st(0)
-            fsqrt
-            fst norm
-            cmp keepNormForSin, 0
-            jne ExpSin
-            fstp st(0)
-            fld norm
-        ExpSin:
-            fsin
-            fcom epsilon
-            fnstsw ax
-            test ah, 01h
-            jnz ExpPopSin
-            fdiv norm
-            lea ecx, result
-            fld st(0)
-            fmul dword ptr [edx]Quaternion.x
-            fstp dword ptr [ecx]Quaternion.x
-            fld st(0)
-            fmul dword ptr [edx]Quaternion.y
-            fstp dword ptr [ecx]Quaternion.y
-            fmul dword ptr [edx]Quaternion.z
-            fstp dword ptr [ecx]Quaternion.z
-            jmp ExpCos
-        ExpPopSin:
-            fstp st(0)
-            // The standalone exp copies the vector part through the FPU; the first
-            // inline exp of EvalCrOrientation copies the raw words, so a signalling NaN
-            // keeps its bits there.
-            cmp keepNormForSin, 0
-            jne ExpCos
-            lea ecx, result
-            fld dword ptr [edx]Quaternion.z
-            fld dword ptr [edx]Quaternion.y
-            fld dword ptr [edx]Quaternion.x
-            fld norm
-            fcos
-            fstp dword ptr [ecx]Quaternion.w
-            fstp dword ptr [ecx]Quaternion.x
-            fstp dword ptr [ecx]Quaternion.y
-            fstp dword ptr [ecx]Quaternion.z
-            jmp ExpDone
-        ExpCos:
-            lea ecx, result
-            fld norm
-            fcos
-            fstp dword ptr [ecx]Quaternion.w
-        ExpDone:
-        }
-        dst = result;
-    }
-
-    void QuatExp(Quaternion& dst, const Quaternion& q)
-    {
-        QuatExp(dst, q, false);
-    }
-
-    void QuatLogDiff(Quaternion& dst, const Quaternion& invCenter, const Quaternion& neighbor, bool roundScale)
+    // log(q^-1 * neighbor), with q^-1 given.
+    void QuatLogDiff(Quaternion& dst, const Quaternion& invCenter, const Quaternion& neighbor)
     {
         Quaternion product;
         CoreQuatMul(product, invCenter, neighbor);
-        if (roundScale)
-            QuatLog(dst, product, true);
-        else
-            QuatLog(dst, product);
+        ThornMath::QuatLog(dst, product);
     }
-
-#pragma float_control(except, on, push)
-    __declspec(noinline) void AddFirstControlComponent(float* output, const float* prev, const float* next)
-    {
-        // Plain inline addition reverses the loads in Release: loading a denormal next first
-        // raises the denormal flag even when a quiet NaN prev suppresses it.
-        *output = *prev + *next;
-    }
-#pragma float_control(pop)
 
     // Inner squad control: q * exp(-1/4 (log(q^{-1} q_prev) + log(q^{-1} q_next))).
     void QuatSquadControl(Quaternion& dst, const Quaternion& prev, const Quaternion& center,
-                          const Quaternion& next, const Quaternion& invCenter, bool firstControl)
+                          const Quaternion& next, const Quaternion& invCenter)
     {
         Quaternion logPrev;
         Quaternion logNext;
-        QuatLogDiff(logPrev, invCenter, prev, true);
-        QuatLogDiff(logNext, invCenter, next, firstControl);
+        QuatLogDiff(logPrev, invCenter, prev);
+        QuatLogDiff(logNext, invCenter, next);
 
         Quaternion sum;
-        if (firstControl)
-        {
-            // Four rounded sums in Z, Y, X, W order.
-            AddFirstControlComponent(&sum.z, &logPrev.z, &logNext.z);
-            AddFirstControlComponent(&sum.y, &logPrev.y, &logNext.y);
-            AddFirstControlComponent(&sum.x, &logPrev.x, &logNext.x);
-            AddFirstControlComponent(&sum.w, &logPrev.w, &logNext.w);
-        }
-        else
-            QuatAdd(sum, logPrev, logNext);
+        QuatAdd(sum, logPrev, logNext);
         Quaternion scaled;
         QuatScale(scaled, sum, -0.25f);
 
         Quaternion expQ;
-        if (firstControl)
-            QuatFirstControlExp(expQ, scaled);
-        else
-            QuatExp(expQ, scaled);
+        ThornMath::QuatExp(expQ, scaled);
         CoreQuatMul(dst, center, expQ);
     }
 
@@ -403,8 +133,8 @@ bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quatern
     QuatScale(inverseB, inverseB, scaleB);
     Quaternion controlA;
     Quaternion controlB;
-    QuatSquadControl(controlA, q0, q1, q2, inverseA, true);
-    QuatSquadControl(controlB, q1, q2, q3, inverseB, false);
+    QuatSquadControl(controlA, q0, q1, q2, inverseA);
+    QuatSquadControl(controlB, q1, q2, q3, inverseB);
     QuatSquad(out, q1, controlA, controlB, q2, &u);
     return true;
 }

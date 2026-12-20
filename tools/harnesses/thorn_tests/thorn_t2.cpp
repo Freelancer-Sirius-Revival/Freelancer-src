@@ -26,6 +26,7 @@
 
 #include <float.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdarg>
@@ -532,6 +533,217 @@ namespace old_forms
             ret
         }
     }
+
+    // ---- SplineQuaternion.cpp: quaternion log and exp ----
+
+    const float QUAT_SIN_EPS = 0.001f;
+
+#pragma intrinsic(acos)
+    __declspec(noinline) bool IsQuatLogAccepted(const float& w)
+    {
+        return std::fabs((double)w) < 1.0;
+    }
+
+    // roundScale: the three logs of EvalCrOrientation that round the scale to float.
+    void QuatLog(Quaternion& dst, const Quaternion& q, bool roundScale)
+    {
+        if (!IsQuatLogAccepted(q.w))
+        {
+            dst.w = 0.0f;
+            dst.x = q.x;
+            dst.y = q.y;
+            dst.z = q.z;
+            return;
+        }
+        const double angle = std::acos((double)q.w);
+        const float epsilon = QUAT_SIN_EPS;
+        float scale;
+        float x;
+        float y;
+        float z;
+        bool fallback = false;
+        __asm
+        {
+            fld angle
+            fld st(0)
+            fsin
+            fcom epsilon
+            fnstsw ax
+            test ah, 1
+            jnz LogCopyInput
+            fxch st(1)
+            fdiv st(0), st(1)
+            cmp roundScale, 0
+            je LogRetainedProducts
+            fstp scale
+            fstp st(0)
+            jmp LogArithmeticDone
+        LogRetainedProducts:
+            fxch st(1)
+            fstp st(0)
+            mov edx, q
+            fld st(0)
+            fmul dword ptr [edx]Quaternion.x
+            fstp x
+            fld st(0)
+            fmul dword ptr [edx]Quaternion.y
+            fstp y
+            fmul dword ptr [edx]Quaternion.z
+            mov ecx, dst
+            mov eax, x
+            mov dword ptr [ecx]Quaternion.x, eax
+            mov eax, y
+            mov dword ptr [ecx]Quaternion.y, eax
+            fstp z
+            mov dword ptr [ecx]Quaternion.w, 0
+            mov eax, z
+            mov dword ptr [ecx]Quaternion.z, eax
+            jmp LogArithmeticDone
+        LogCopyInput:
+            fstp st(0)
+            fstp st(0)
+            mov fallback, 1
+        LogArithmeticDone:
+        }
+        if (fallback)
+        {
+            dst.w = 0.0f;
+            dst.x = q.x;
+            dst.y = q.y;
+            dst.z = q.z;
+            return;
+        }
+        if (roundScale)
+        {
+            dst.w = 0.0f;
+            dst.x = scale * q.x;
+            dst.y = scale * q.y;
+            dst.z = scale * q.z;
+        }
+    }
+
+    // The first squad control's exp: the sine of the unrounded norm, a float scale.
+    void QuatFirstControlExp(Quaternion& dst, const Quaternion& q)
+    {
+        const float epsilon = QUAT_SIN_EPS;
+        float norm;
+        float scale;
+        bool scaleVector = false;
+        __asm
+        {
+            mov edx, q
+            fld dword ptr [edx]Quaternion.x
+            fmul dword ptr [edx]Quaternion.x
+            fld dword ptr [edx]Quaternion.y
+            fmul dword ptr [edx]Quaternion.y
+            faddp st(1), st(0)
+            fld dword ptr [edx]Quaternion.z
+            fmul dword ptr [edx]Quaternion.z
+            faddp st(1), st(0)
+            fsqrt
+            fst norm
+            fsin
+            fcom epsilon
+            fnstsw ax
+            test ah, 1
+            jnz FirstExpCopyVector
+            fdiv norm
+            fstp scale
+            mov scaleVector, 1
+            jmp FirstExpVectorReady
+        FirstExpCopyVector:
+            fstp st(0)
+        FirstExpVectorReady:
+        }
+        Quaternion result;
+        if (scaleVector)
+        {
+            result.x = scale * q.x;
+            result.y = scale * q.y;
+            result.z = scale * q.z;
+        }
+        else
+        {
+            result.x = q.x;
+            result.y = q.y;
+            result.z = q.z;
+        }
+        __asm
+        {
+            fld norm
+            fcos
+            fstp result.w
+        }
+        dst = result;
+    }
+
+    // The standalone exp (keepNormForSin false; true was not called).
+    void QuatExp(Quaternion& dst, const Quaternion& q, bool keepNormForSin)
+    {
+        const float epsilon = QUAT_SIN_EPS;
+        float norm;
+        Quaternion result;
+        result.x = q.x;
+        result.y = q.y;
+        result.z = q.z;
+        __asm
+        {
+            mov edx, q
+            fld dword ptr [edx]Quaternion.x
+            fmul st(0), st(0)
+            fld dword ptr [edx]Quaternion.y
+            fmul st(0), st(0)
+            faddp st(1), st(0)
+            fld dword ptr [edx]Quaternion.z
+            fmul st(0), st(0)
+            faddp st(1), st(0)
+            fsqrt
+            fst norm
+            cmp keepNormForSin, 0
+            jne ExpSin
+            fstp st(0)
+            fld norm
+        ExpSin:
+            fsin
+            fcom epsilon
+            fnstsw ax
+            test ah, 01h
+            jnz ExpPopSin
+            fdiv norm
+            lea ecx, result
+            fld st(0)
+            fmul dword ptr [edx]Quaternion.x
+            fstp dword ptr [ecx]Quaternion.x
+            fld st(0)
+            fmul dword ptr [edx]Quaternion.y
+            fstp dword ptr [ecx]Quaternion.y
+            fmul dword ptr [edx]Quaternion.z
+            fstp dword ptr [ecx]Quaternion.z
+            jmp ExpCos
+        ExpPopSin:
+            fstp st(0)
+            cmp keepNormForSin, 0
+            jne ExpCos
+            lea ecx, result
+            fld dword ptr [edx]Quaternion.z
+            fld dword ptr [edx]Quaternion.y
+            fld dword ptr [edx]Quaternion.x
+            fld norm
+            fcos
+            fstp dword ptr [ecx]Quaternion.w
+            fstp dword ptr [ecx]Quaternion.x
+            fstp dword ptr [ecx]Quaternion.y
+            fstp dword ptr [ecx]Quaternion.z
+            jmp ExpDone
+        ExpCos:
+            lea ecx, result
+            fld norm
+            fcos
+            fstp dword ptr [ecx]Quaternion.w
+        ExpDone:
+        }
+        dst = result;
+    }
 } // namespace old_forms
 
 // ------------------------------------------------------------------------------------------
@@ -742,6 +954,8 @@ namespace
         // The output that holds the old form's Inexact80 flag, or -1: flag 2 counts a
         // difference as "range", flag 3 as "tiny".
         int RangeFlag = -1;
+        // Optional: the kind of a difference for these inputs ("range" or "tiny"), or null.
+        std::function<const char*(const float* in)> Classify;
     };
 
     struct Tally
@@ -814,8 +1028,11 @@ namespace
             if (IsSubnormal(in[index]) || IsTiny(in[index]))
                 tiny = true;
         }
-        const float rangeFlag = check.RangeFlag >= 0 ? oldOut[check.RangeFlag] : 0.0f;
-        if (rangeFlag == 3.0f)
+        float rangeFlag = check.RangeFlag >= 0 ? oldOut[check.RangeFlag] : 0.0f;
+        const char* inputKind = check.Classify ? check.Classify(in) : nullptr;
+        if (inputKind != nullptr && inputKind[0] == 'r')
+            rangeFlag = 2.0f;
+        if (rangeFlag == 3.0f || (inputKind != nullptr && inputKind[0] == 't'))
             tiny = true;
         const char* kind;
         if (allNan)
@@ -1309,6 +1526,321 @@ namespace
         g_Checks.push_back(hermite);
         g_Checks.push_back(hermiteInside);
     }
+
+    // ------------------------------------------------------------------------------------
+    // Part 4: quaternion log and exp
+    // ------------------------------------------------------------------------------------
+
+    Quaternion QuatAt(const float* in)
+    {
+        Quaternion q;
+        q.w = in[0];
+        q.x = in[1];
+        q.y = in[2];
+        q.z = in[3];
+        return q;
+    }
+
+    void StoreQuat(const Quaternion& q, float* out)
+    {
+        out[0] = q.w;
+        out[1] = q.x;
+        out[2] = q.y;
+        out[3] = q.z;
+    }
+
+    // conj(a) * b, the product the log of a squad control sees for neighbouring unit
+    // quaternions.
+    Quaternion RelativeQuat(const Quaternion& a, const Quaternion& b)
+    {
+        Quaternion q;
+        q.w = (float)((double)a.w * b.w + (double)a.x * b.x + (double)a.y * b.y + (double)a.z * b.z);
+        q.x = (float)((double)a.w * b.x - (double)a.x * b.w - (double)a.y * b.z + (double)a.z * b.y);
+        q.y = (float)((double)a.w * b.y + (double)a.x * b.z - (double)a.y * b.w - (double)a.z * b.x);
+        q.z = (float)((double)a.w * b.z - (double)a.x * b.y + (double)a.y * b.x - (double)a.z * b.w);
+        return q;
+    }
+
+    void AddQuaternionChecks()
+    {
+        Check log;
+        log.Name = "quat-log";
+        log.Inputs = 4;
+        log.Outputs = 4;
+        log.Old = [](const float* in, float* out) {
+            Quaternion result;
+            old_forms::QuatLog(result, QuatAt(in), false);
+            StoreQuat(result, out);
+        };
+        log.New = [](const float* in, float* out) {
+            Quaternion result;
+            ThornMath::QuatLog(result, QuatAt(in));
+            StoreQuat(result, out);
+        };
+        // Mostly unit quaternions.
+        log.Generate = [](Random& random, float* in) {
+            if (random.Next() % 4 == 0)
+            {
+                for (int index = 0; index < 4; ++index)
+                    in[index] = RandomInput(random);
+                return;
+            }
+            double components[4];
+            double sum = 0.0;
+            for (int index = 0; index < 4; ++index)
+            {
+                components[index] = random.Range(-1.0f, 1.0f);
+                sum += components[index] * components[index];
+            }
+            const double length = std::sqrt(sum);
+            for (int index = 0; index < 4; ++index)
+                in[index] = (float)(components[index] / length);
+        };
+        for (const std::vector<Quaternion>& quats : g_Stock.Orientations)
+        {
+            for (size_t index = 0; index + 1 < quats.size(); ++index)
+            {
+                SetFpuMode(PC53);
+                const Quaternion q = RelativeQuat(quats[index], quats[index + 1]);
+                log.Stock.push_back({q.w, q.x, q.y, q.z});
+                log.Stock.push_back({quats[index].w, quats[index].x, quats[index].y, quats[index].z});
+            }
+        }
+        Check logRounded = log;
+        logRounded.Name = "quat-log-rounded-scale";
+        logRounded.Old = [](const float* in, float* out) {
+            Quaternion result;
+            old_forms::QuatLog(result, QuatAt(in), true);
+            StoreQuat(result, out);
+        };
+
+        Check exp;
+        exp.Name = "quat-exp";
+        exp.Inputs = 4;
+        exp.Outputs = 4;
+        exp.Old = [](const float* in, float* out) {
+            Quaternion result;
+            old_forms::QuatExp(result, QuatAt(in), false);
+            StoreQuat(result, out);
+        };
+        exp.New = [](const float* in, float* out) {
+            Quaternion result;
+            ThornMath::QuatExp(result, QuatAt(in));
+            StoreQuat(result, out);
+        };
+        // Mostly vector parts of norm up to 4.
+        exp.Generate = [](Random& random, float* in) {
+            in[0] = RandomInput(random);
+            for (int index = 1; index < 4; ++index)
+                in[index] = random.Next() % 4 == 0 ? RandomInput(random) : random.Range(-2.0f, 2.0f);
+        };
+        for (const std::vector<Quaternion>& quats : g_Stock.Orientations)
+        {
+            for (size_t index = 1; index + 1 < quats.size(); ++index)
+            {
+                SetFpuMode(PC53);
+                Quaternion logPrev;
+                Quaternion logNext;
+                ThornMath::QuatLog(logPrev, RelativeQuat(quats[index], quats[index - 1]));
+                ThornMath::QuatLog(logNext, RelativeQuat(quats[index], quats[index + 1]));
+                exp.Stock.push_back({0.0f, (logPrev.x + logNext.x) * -0.25f,
+                                     (logPrev.y + logNext.y) * -0.25f,
+                                     (logPrev.z + logNext.z) * -0.25f});
+            }
+        }
+        Check expFirst = exp;
+        expFirst.Name = "quat-exp-first-control";
+        // The original takes the sine of the unrounded norm and stores sine / norm as float:
+        // a norm beyond the float range ("range") or of 2^115 and more (a subnormal scale,
+        // "tiny") changes the vector part. Beyond the float range the cosine is NaN in both
+        // forms, and the squad control's product with it is NaN in every component.
+        expFirst.Classify = [](const float* in) -> const char* {
+            const double squared = (double)in[1] * in[1] + (double)in[2] * in[2] +
+                                   (double)in[3] * in[3];
+            if (squared > (double)FLT_MAX * FLT_MAX)
+                return "range";
+            if (squared >= std::ldexp(1.0, 230))
+                return "tiny";
+            return nullptr;
+        };
+        expFirst.Old = [](const float* in, float* out) {
+            Quaternion result;
+            old_forms::QuatFirstControlExp(result, QuatAt(in));
+            StoreQuat(result, out);
+        };
+
+        g_Checks.push_back(log);
+        g_Checks.push_back(logRounded);
+        g_Checks.push_back(exp);
+        g_Checks.push_back(expFirst);
+    }
+
+    // ------------------------------------------------------------------------------------
+    // --exhaustive: the quaternion log for every float w in (-1, 1), the exp for every float
+    // norm (the vector (x, 0, 0) for every x >= 0), at pc24 on all cores
+    // ------------------------------------------------------------------------------------
+
+    struct ExhaustiveForm
+    {
+        const char* Name;
+        std::function<void(float value, float* out)> Old;
+        std::function<void(float value, float* out)> New;
+        unsigned int FirstBits;
+        unsigned int LastBits; // inclusive
+        bool Negative;         // also the same magnitudes with the sign bit
+        // Inputs from this magnitude on (bits) count as "tiny": the original's intermediate is
+        // subnormal there.
+        unsigned int TinyFromBits = 0xffffffffu;
+    };
+
+    void RunExhaustive(const ExhaustiveForm& form)
+    {
+        const unsigned int threadCount = std::max(1u, std::thread::hardware_concurrency() - 1);
+        std::atomic<long long> cases(0);
+        std::atomic<long long> differences(0);
+        std::atomic<long long> tinyDifferences(0);
+        std::atomic<int> examples(0);
+        std::vector<std::thread> threads;
+        const unsigned int span = form.LastBits - form.FirstBits + 1;
+        for (unsigned int thread = 0; thread < threadCount; ++thread)
+        {
+            const unsigned int begin = form.FirstBits + (unsigned int)((unsigned long long)span * thread / threadCount);
+            const unsigned int end = form.FirstBits + (unsigned int)((unsigned long long)span * (thread + 1) / threadCount);
+            threads.emplace_back([&, begin, end]() {
+                SetFpuMode(PC24);
+                long long localCases = 0;
+                long long localDifferences = 0;
+                long long localTiny = 0;
+                for (int sign = 0; sign < (form.Negative ? 2 : 1); ++sign)
+                {
+                    for (unsigned int bits = begin; bits != end; ++bits)
+                    {
+                        const float value = FromBits(bits | (sign != 0 ? 0x80000000u : 0u));
+                        float oldOut[4];
+                        float newOut[4];
+                        form.Old(value, oldOut);
+                        form.New(value, newOut);
+                        ++localCases;
+                        bool same = true;
+                        bool tiny = IsSubnormal(value) ||
+                                    (Bits(value) & 0x7fffffffu) >= form.TinyFromBits;
+                        for (int index = 0; index < 4; ++index)
+                        {
+                            if (Bits(oldOut[index]) == Bits(newOut[index]))
+                                continue;
+                            if (IsNan(oldOut[index]) && IsNan(newOut[index]))
+                                continue;
+                            same = false;
+                            if (IsSubnormal(oldOut[index]) || IsSubnormal(newOut[index]))
+                                tiny = true;
+                        }
+                        if (same)
+                            continue;
+                        if (tiny)
+                        {
+                            ++localTiny;
+                            continue;
+                        }
+                        ++localDifferences;
+                        if (examples.fetch_add(1) < 5)
+                        {
+                            Print("  exhaustive %s value=%.9g/%08x\n    old=%s\n    new=%s\n",
+                                  form.Name, (double)value, Bits(value),
+                                  FloatsText(oldOut, 4).c_str(), FloatsText(newOut, 4).c_str());
+                        }
+                    }
+                }
+                cases += localCases;
+                differences += localDifferences;
+                tinyDifferences += localTiny;
+            });
+        }
+        for (std::thread& thread : threads)
+            thread.join();
+        Print("exhaustive pc24 %s cases=%lld tiny=%lld other=%lld\n", form.Name, cases.load(),
+              tinyDifferences.load(), differences.load());
+        if (differences.load() != 0)
+            g_PcFailed = true;
+    }
+
+    void RunExhaustiveChecks()
+    {
+        // The log's ratio angle / sin(angle) reaches the result unrounded: q = (w, 1, 0, 0)
+        // gives it in x.
+        const auto logInput = [](float w) {
+            Quaternion q;
+            q.w = w;
+            q.x = 1.0f;
+            q.y = 0.0f;
+            q.z = 0.0f;
+            return q;
+        };
+        const auto expInput = [](float x) {
+            Quaternion q;
+            q.w = 0.0f;
+            q.x = x;
+            q.y = 0.0f;
+            q.z = 0.0f;
+            return q;
+        };
+        std::vector<ExhaustiveForm> forms = {
+            {"quat-log",
+             [&](float w, float* out) {
+                 Quaternion result;
+                 old_forms::QuatLog(result, logInput(w), false);
+                 StoreQuat(result, out);
+             },
+             [&](float w, float* out) {
+                 Quaternion result;
+                 ThornMath::QuatLog(result, logInput(w));
+                 StoreQuat(result, out);
+             },
+             0x00000000u, 0x3f7fffffu, true},
+            {"quat-log-rounded-scale",
+             [&](float w, float* out) {
+                 Quaternion result;
+                 old_forms::QuatLog(result, logInput(w), true);
+                 StoreQuat(result, out);
+             },
+             [&](float w, float* out) {
+                 Quaternion result;
+                 ThornMath::QuatLog(result, logInput(w));
+                 StoreQuat(result, out);
+             },
+             0x00000000u, 0x3f7fffffu, true},
+            {"quat-exp",
+             [&](float x, float* out) {
+                 Quaternion result;
+                 old_forms::QuatExp(result, expInput(x), false);
+                 StoreQuat(result, out);
+             },
+             [&](float x, float* out) {
+                 Quaternion result;
+                 ThornMath::QuatExp(result, expInput(x));
+                 StoreQuat(result, out);
+             },
+             0x00000000u, 0x7fffffffu, false},
+            {"quat-exp-first-control",
+             [&](float x, float* out) {
+                 Quaternion result;
+                 old_forms::QuatFirstControlExp(result, expInput(x));
+                 StoreQuat(result, out);
+             },
+             [&](float x, float* out) {
+                 Quaternion result;
+                 ThornMath::QuatExp(result, expInput(x));
+                 StoreQuat(result, out);
+             },
+             // From a norm of 2^115 on the float scale sin / norm can be subnormal.
+             0x00000000u, 0x7fffffffu, false, 0x79000000u},
+        };
+        for (const ExhaustiveForm& form : forms)
+        {
+            if (!g_Only.empty() && std::strncmp(form.Name, g_Only.c_str(), g_Only.size()) != 0)
+                continue;
+            RunExhaustive(form);
+        }
+    }
 } // namespace
 
 int main(int argc, char** argv)
@@ -1350,6 +1882,7 @@ int main(int argc, char** argv)
     AddSplineChecks();
     AddNormalizeChecks();
     AddCurveChecks();
+    AddQuaternionChecks();
 
     for (FpuMode mode : {PC24, PC53})
     {
@@ -1360,7 +1893,8 @@ int main(int argc, char** argv)
             RunCheck(check, mode);
         }
     }
-    (void)exhaustive;
+    if (exhaustive)
+        RunExhaustiveChecks();
     Print("result %s\n", g_PcFailed ? "pc24 differences" : "pc24 same");
     if (g_Out != stdout)
         std::fclose(g_Out);
