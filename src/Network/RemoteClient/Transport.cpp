@@ -304,10 +304,7 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
     else if (RPCRegisterClientPackets(m_PacketFactory) != 0)
         failureMessage = "CStartup: failed to register client packets";
     else
-    {
-        m_Started = true;
         return true;
-    }
 
     s_ServerLog(ErrorCode{FDUMP_TRACE1}, failureMessage);
     s_ServerLog(ErrorCode{FDUMP_TRACE1}, "CStartup: Could not initialize server sockets.");
@@ -317,7 +314,6 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
 void CClientImpl::Shutdown()
 {
     s_ServerLog(ErrorCode{FDUMP_TRACE1}, "CShutdown: shutdown remoteclient transmit layer");
-    m_Started = false;
     if (m_PacketFactory != nullptr)
     {
         m_PacketFactory->Release();

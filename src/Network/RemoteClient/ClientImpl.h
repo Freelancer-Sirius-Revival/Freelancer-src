@@ -31,7 +31,7 @@ private:
     class CDPClientProxy* m_ClientProxies[MAX_REMOTE_CLIENTS];
     int m_NumClients;
     // The original has a dword here that nothing reads or writes.
-    bool m_Started;
+    // The original has a started flag here that Startup sets and Shutdown clears; nothing reads it.
 
 public:
     CDPClientProxy* FindProxy(unsigned int clientID) const;

@@ -57,7 +57,6 @@
     <ClCompile Include="RemoteServerConnection.cpp" />
     <ClCompile Include="ServerPacketReceivers.cpp" />
     <ClCompile Include="IServerImpl.cpp" />
-    <ClCompile Include="Packets.cpp" />
     <ClCompile Include="..\RemoteCommon\PacketBase.cpp" />
     <ClCompile Include="..\RemoteCommon\PacketFactory.cpp" />
     <ClCompile Include="..\RemoteCommon\RPCWireStream.cpp" />

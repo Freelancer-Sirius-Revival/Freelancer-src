@@ -19,6 +19,7 @@
 #include "Common/DecompExtended.h"
 #include "DALib/Net.h"
 #include "RPC/Packet.h"
+#include "../RemoteCommon/PacketRegistry.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
 #include "Decomp/MsvcrtCompat.h"
 
@@ -100,22 +101,19 @@ struct CRemoteServerImpl final : IServerImpl
     void PushToServer(CDAPacket* packet) override;
     void Connect(const char* serverName, unsigned short* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
-    void SetActiveConnection(FLConnection connection) override;
     bool SwapConnections(FLConnection connA, FLConnection connB) override;
     // Called by the connection's OnReceive: decodes a received block packet by packet and
     // hands each to HandlePacket.
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
-    void SetConnected(bool connected) { m_Connected = connected; }
-
 private:
     CRemoteServerConnection* m_Connection = nullptr;
     // The original has a CRITICAL_SECTION here that Startup initialises and Shutdown deletes;
     // nothing enters it, in this module or in freelancer.exe.
-    // Written by OnDisconnect, DisConnect and SetActiveConnection; nothing in this module reads
-    // either.
-    bool m_Connected = false;
-    FLConnection m_ActiveConnection = FLConnection::NONE;
+    // The original has a connected flag here that OnDisconnect and DisConnect clear; nothing
+    // reads it.
+    // The original has the active connection here, which its SetActiveConnection override
+    // stores for a value below FLConnection::REMOTE; nothing reads it.
 };
 
 extern "C" __declspec(dllexport) CRemoteServerImpl g_Server;
@@ -128,10 +126,6 @@ public:
     void OnConnect(long result) override;
     void OnDisconnect() override;
 };
-
-extern int RegisterCommonPackets(CPacketFactory* packetFactory);
-extern int RegisterServerPackets(CPacketFactory* packetFactory);
-extern int RegisterClientPackets(CPacketFactory* packetFactory);
 
 // This derived class is the real network object; the exported base keeps its
 // no-op bodies.
@@ -150,20 +144,15 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
             result = false;
         if (result)
         {
-            // Each registration returns 0 on success, and the first failure skips the rest.
-            // result is already true here and nothing clears it, so a failed registration does
-            // not make Startup fail. A null factory (its first allocation
-            // failed) does: every sender allocates through it.
+            // Each registration returns 0 on success, and the first failure skips the rest. A
+            // failed registration does not make Startup fail. A null factory (its first
+            // allocation failed) does: every sender allocates through it.
             m_PacketFactory = RPCGetRemotePacketFactory();
             if (m_PacketFactory == nullptr)
                 result = false;
-            if (m_PacketFactory != nullptr &&
-                RegisterClientPackets(m_PacketFactory) == 0 &&
-                RegisterCommonPackets(m_PacketFactory) == 0 &&
-                RegisterServerPackets(m_PacketFactory) == 0)
-            {
-                result = true;
-            }
+            else if (RPCRegisterClientPackets(m_PacketFactory) == 0 &&
+                     RPCRegisterCommonPackets(m_PacketFactory) == 0)
+                RPCRegisterServerPackets(m_PacketFactory);
         }
     }
     return result;
@@ -279,7 +268,6 @@ void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
 // Retail: 0x06bd98c0
 void CRemoteServerConnection::OnDisconnect()
 {
-    g_Server.SetConnected(false);
     s_StartupClient->DisconnectClient(0);
 }
 
@@ -301,21 +289,10 @@ bool CRemoteServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
     return false;
 }
 
-// Accepts only values below FLConnection::REMOTE, in a signed comparison.
-// Retail: 0x06bd9b40
-void CRemoteServerImpl::SetActiveConnection(FLConnection connection)
-{
-    if ((int)connection < (int)FLConnection::REMOTE)
-    {
-        m_ActiveConnection = connection;
-    }
-}
-
 // Notifies the client facade without closing the DirectPlay connection.
 // Retail: 0x06bd9c70
 void CRemoteServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
-    m_Connected = false;
     s_StartupClient->DisconnectClient(0);
 }
 

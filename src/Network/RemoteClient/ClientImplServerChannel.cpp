@@ -371,13 +371,13 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
     RPCServerCreateObjectFill(&info, &packet->Object);
     packet->UsingTradelane = info.UsingTradelane;
     packet->OwnerPlayer = info.OwnerPlayer;
-    packet->GroupNameID = (unsigned short)(info.GroupNameID & 0xffff);
-    packet->ReputationRank = (unsigned char)(info.ReputationRank & 0xff);
+    packet->GroupNameID = (unsigned short)info.GroupNameID;
+    packet->ReputationRank = (unsigned char)info.ReputationRank;
     BitCopy(packet->Throttle, info.Throttle);
     BitCopy(packet->Velocity, info.Velocity);
     BitCopy(packet->AngularVelocity, info.AngularVelocity);
     packet->MarkedBy = info.MarkedBy;
-    packet->GroupID = (unsigned short)(info.GroupID & 0xffff);
+    packet->GroupID = (unsigned short)info.GroupID;
     if (!SinglePlayer())
     {
         FmtStr nameA;
@@ -488,7 +488,7 @@ void CClientImpl::SendServerSetMissionObjectiveState(const unsigned int& clientI
     PushToClient(clientID, packet);
 }
 
-// Any other CameraMode keeps the Mode the constructor sets, 1.
+// Only the object and the name go on the wire; the position and the camera mode do not.
 // Retail: 0x06b36500
 void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info)
 {
@@ -496,17 +496,6 @@ void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const Serv
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_REQUESTSPACESCRIPT, &packet) != 0)
         return;
     packet->ObjectID = info.ObjectID;
-    packet->Position[0] = info.PosXBits;
-    packet->Position[1] = info.PosYBits;
-    packet->Position[2] = info.PosZBits;
-    if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
-    {
-        packet->Mode = 1;
-    }
-    else if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
-    {
-        packet->Mode = 0;
-    }
     packet->SetName(info.Name, (unsigned int)std::strlen(info.Name));
     PushToClient(clientID, packet);
 }
@@ -567,8 +556,6 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
             packet->Release();
             return;
         }
-        record->Size = 0;
-        record->Data = nullptr;
         const ServerMissionObjectiveEntry& entry = info.Entries[index];
         record->State = (unsigned char)entry.State;
         record->Size = RPCGetFlattenedFmtStrSize(entry.Text);
@@ -1313,7 +1300,6 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
         packet->Body.AccessoryIDs[index] = commCostume.AccessoryIDs[index];
     }
     packet->CaptionIDs = captionIDs;
-    if (packet->TextIDs != nullptr) ::operator delete(packet->TextIDs);
     packet->TextIDs = static_cast<unsigned int*>(
         ::operator new((unsigned int)textCount * sizeof(unsigned int), std::nothrow));
     if (packet->TextIDs == nullptr && textCount > 0)

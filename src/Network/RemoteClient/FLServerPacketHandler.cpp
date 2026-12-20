@@ -245,16 +245,11 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_LOGIN):
                 {
                     const CClientLoginPacket* wire = static_cast<const CClientLoginPacket*>(packet);
-                    wchar_t accountName[256];
-                    wchar_t password[256];
-                    memcpy(accountName, wire->AccountName, sizeof(accountName));
-                    memcpy(password, wire->Password, sizeof(password));
-                    const unsigned char createFlag = wire->CreateFlag;
-                    wcsncpy(s_StaticLoginInfo.AccountName, accountName,
+                    wcsncpy(s_StaticLoginInfo.AccountName, wire->AccountName,
                             _countof(s_StaticLoginInfo.AccountName));
-                    wcsncpy(s_StaticLoginInfo.Password, password,
+                    wcsncpy(s_StaticLoginInfo.Password, wire->Password,
                             _countof(s_StaticLoginInfo.Password));
-                    *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = createFlag;
+                    *reinterpret_cast<unsigned char*>(&s_StaticLoginInfo.CreateFlag) = wire->CreateFlag;
                     s_StaticLoginInfo.AccountName[_countof(s_StaticLoginInfo.AccountName) - 1] =
                         L'\0';
                     s_StaticLoginInfo.Password[_countof(s_StaticLoginInfo.Password) - 1] = L'\0';

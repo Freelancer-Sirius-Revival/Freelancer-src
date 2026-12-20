@@ -196,18 +196,12 @@ void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned i
     CCreateNewCharacterPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_CREATENEWCHAR, &packet) != 0)
         return;
-    wchar_t name[64];
-    std::wcsncpy(name, info.Name, _countof(name));
-    const unsigned int factionID = info.FactionID;
-    const unsigned int baseID = info.BaseID;
-    const unsigned int packageID = info.PackageID;
-    const unsigned int pilotID = info.PilotID;
-    name[_countof(name) - 1] = L'\0';
-    memcpy(packet->Name, name, sizeof(name));
-    packet->FactionID = factionID;
-    packet->BaseID = baseID;
-    packet->PackageID = packageID;
-    packet->PilotID = pilotID;
+    std::wcsncpy(packet->Name, info.Name, _countof(packet->Name));
+    packet->Name[_countof(packet->Name) - 1] = L'\0';
+    packet->FactionID = info.FactionID;
+    packet->BaseID = info.BaseID;
+    packet->PackageID = info.PackageID;
+    packet->PilotID = info.PilotID;
     PushToServer(packet);
 }
 
@@ -968,7 +962,6 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
 // The base implementation does nothing. CRemoteServerImpl sends and releases the packet.
 void IServerImpl::PushToServer(CDAPacket* packet)
 {
-    return;
 }
 
 // Only targetID goes into the packet; senderID is not stored.
