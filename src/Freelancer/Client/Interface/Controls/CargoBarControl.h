@@ -76,7 +76,8 @@ private:
     unsigned char m_Horizontal;
     unsigned char m_Hovered;
     unsigned char m_ToolTip;
-    unsigned char m_Highlighted;        // ctor 0; WIN_NOTIFY_HIGHLIGHT 1, WIN_NOTIFY_UNHIGHLIGHT 0; not read by the class
+    // The original has a byte here that WIN_NOTIFY_HIGHLIGHT sets and WIN_NOTIFY_UNHIGHLIGHT
+    // clears; nothing reads it.
     unsigned char m_Border;
     unsigned char m_Show;
 

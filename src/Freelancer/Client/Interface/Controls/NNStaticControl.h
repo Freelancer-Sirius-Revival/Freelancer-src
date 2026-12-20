@@ -66,7 +66,8 @@ private:
     // 0; nothing reads it.
     unsigned char m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
     unsigned char m_EnableRotation;
-    unsigned char m_NoClearRender; // ctor 1; not read by this class
+    // The original has a byte here that the constructor sets to 1 and Init and the INI key
+    // no_clear_render set; nothing reads it.
     unsigned char m_RenderToWindow;
     unsigned char m_ZClear;
     CSpaceCamera m_Camera;         // the render-to-window camera

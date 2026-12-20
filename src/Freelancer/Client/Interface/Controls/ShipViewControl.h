@@ -147,7 +147,7 @@ public:
     // SHIP_VIEW_SHOW_RECT / SHIP_VIEW_SHOW_WIREFRAME.
     void SetShowRect(bool show);
     void SetShowWireframe(bool show);
-    // RGBA floats 0..1 into the byte colours.
+    // Nothing uses the colours: these do nothing.
     void SetRectColor(float const* rgba);
     void SetWireColor(float const* rgba);
     // Rebuild m_HPList from the hardpoints of the shown equipment.
@@ -182,8 +182,8 @@ private:
     Vector m_Center;                           // bounds centre
     float m_FovY;
     long m_Instance;                             // the framed engine instance (-1)
-    ColorRGBA8 m_WireColor;
-    ColorRGBA8 m_RectColor;
+    // The original has two colours here, the wire and the rect colour, that the constructor,
+    // Create, Init, SetWireColor and SetRectColor write; nothing reads them.
     // The original has four colour bytes here that the constructor sets to
     // {0xc3, 0xb8, 0x20, 0xff}; nothing reads them.
     EquipDescList m_Equipment;

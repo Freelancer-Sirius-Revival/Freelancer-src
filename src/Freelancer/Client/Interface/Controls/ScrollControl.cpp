@@ -30,8 +30,6 @@
 
 CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
 
-unsigned char g_ScrollControlDragging = 0;
-
 // Helpers local to this file.
 namespace
 {
@@ -269,7 +267,6 @@ CScrollControl::~CScrollControl()
     if (m_Dragging != 0 || m_Paging != 0 || m_NextPressed != 0 || m_PrevPressed != 0)
     {
         CWin3D::RemoveCapture(this);
-        g_ScrollControlDragging = 0;
     }
 }
 
@@ -872,7 +869,6 @@ void CScrollControl::Update()
     if (m_ThumbValid == 0)
     {
         CWin3D::RemoveCapture(this);
-        g_ScrollControlDragging = 0;
         m_Dragging = 0;
         m_Paging = 0;
         m_NextPressed = 0;
@@ -976,8 +972,6 @@ void CScrollControl::Draw()
 
     // The thumb: untinted in the idle colour unless thumb_no_mesh_render, then tinted hot while
     // dragged or hovered, then depth test off.
-    if (m_ThumbValid == 0)
-        return;
     if (!m_ThumbHolder.HasInstance())
         return;
     if (m_ThumbNoMeshRender == 0)
@@ -1035,7 +1029,6 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         {
             CWin3D::RemoveCapture(this);
             m_Dragging = 0;
-            g_ScrollControlDragging = 0;
         }
         return true;
     }
@@ -1094,7 +1087,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     ray.z = (float)(world.z * inv);
 
     bool startDrag = false;
-    if (m_ThumbValid != 0 && RayHits(m_ThumbMouse, m_ThumbXform, &ray))
+    if (RayHits(m_ThumbMouse, m_ThumbXform, &ray))
     {
         CWin3D::PushCapture(this);
         startDrag = true;
@@ -1133,8 +1126,6 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     else
     {
         // The back plate.
-        if (m_ThumbValid == 0)
-            return true;
         if (!RayHits(m_Back.MouseSize, m_Back.Xform, &ray))
             return true;
         CWin3D::PushCapture(this);
@@ -1154,7 +1145,6 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     if (startDrag)
     {
         m_Dragging = 1;
-        g_ScrollControlDragging = 1;
         DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
     }
     return true;

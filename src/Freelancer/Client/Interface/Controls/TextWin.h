@@ -41,7 +41,8 @@ protected:
     float m_TextScale;
     float m_Width;                    // the text box, in world units at this depth
     float m_Height;
-    float m_Bounds[4];                // {0, 0, width, -height}, rebuilt by Draw
+    // The original has four floats here that Draw sets to {0, 0, width, -height}; nothing
+    // reads them.
     ColorRGBA8 m_ColorIdle;
     ColorRGBA8 m_ColorPulse;          // pulse base, g_NNPaletteAmber
     // The original has a colour here that the constructor zeroes and the tool tip's ApplyHover()

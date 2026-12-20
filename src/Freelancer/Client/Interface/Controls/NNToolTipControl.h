@@ -71,7 +71,8 @@ private:
     float m_GraceSeconds;
     float m_CursorStillSeconds;
     float m_DelayThreshold;       // 0.25f
-    float m_OffsetX;              // 4.0f
+    // The original has a float here that the constructor and InitToolTipDefaults set to 4;
+    // nothing reads it.
     float m_OffsetY;              // -42.0f
 };
 

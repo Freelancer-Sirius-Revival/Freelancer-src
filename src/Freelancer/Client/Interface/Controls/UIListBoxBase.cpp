@@ -343,9 +343,7 @@ int CUIListBoxBase::AddItem(wchar_t const* text, int data)
     if (index >= ROW_CAPACITY)
         return NO_ITEM;
     ItemCount = index + 1;
-    if (index < ItemCount && index < ROW_CAPACITY)
-        SetRowText(index, text);
-    if (index < ItemCount && index < ROW_CAPACITY)
-        ItemData[index] = data;
+    SetRowText(index, text);
+    ItemData[index] = data;
     return index;
 }

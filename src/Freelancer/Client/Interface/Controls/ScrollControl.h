@@ -135,6 +135,5 @@ private:
     CScrollControl& operator=(CScrollControl const&) = delete;
 };
 
-// Set while a CScrollControl drags its thumb, cleared by the destructor, Update and MouseEvent;
+// The original has a global byte here that a CScrollControl sets while it drags its thumb;
 // nothing reads it.
-extern unsigned char g_ScrollControlDragging;

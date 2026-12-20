@@ -235,20 +235,9 @@ void NNReputationColor(ColorRGBA8* outColour, float attitude)
         *outColour = g_NNPaletteRed;
         return;
     }
-    if (attitude <= -0.2f)
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
     if (attitude >= 0.6f)
     {
         *outColour = g_NNPaletteGreen;
-        return;
-    }
-    // Both ways white.
-    if (attitude >= 0.2f)
-    {
-        *outColour = g_NNPaletteWhite;
         return;
     }
     *outColour = g_NNPaletteWhite;

@@ -170,12 +170,6 @@ namespace
         HUDMatrixRotateRows01(m, ypr->z * DEGREES_TO_RADIANS_FLOAT);
     }
 
-    // Truncated.
-    unsigned char ColorByte(double value)
-    {
-        return (unsigned char)(int)(value * 255.0);
-    }
-
     // The mountpoint marker holders are released twice: explicitly when an instance is bound,
     // then by ~CClientMeshHolder, which finds nothing.
     void DeleteMountHolder(CClientMeshHolder* holder)
@@ -319,8 +313,6 @@ CShipViewControl::CShipViewControl()
     m_Ambient[2] = 0;
     m_Ambient[1] = 0;
     m_Ambient[0] = 0;
-    m_WireColor = {0, 0, 0, 0};
-    m_RectColor = {0, 0, 0, 0};
     m_Visuals = nullptr;
     m_FramingRadius = 0.0f;
     m_FramedReach = 0.0f;
@@ -333,8 +325,6 @@ CShipViewControl::CShipViewControl()
     m_AttachPos = {0.0f, 0.0f, 0.0f};
     SetIdentity9(&m_ObjectOrientation);
 
-    m_WireColor = g_HUDChromeColorRGBA;
-    m_RectColor = g_HUDChromeColorRGBA;
     m_RotSpeed = {0.0f, 0.0f, 0.0f};
     m_RotAccum.x = 0.0f;
     m_RotAccum.y = 0.0f;
@@ -480,33 +470,32 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
             unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
             m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | bit);
         }
+        // Nothing uses the two colours; their components are read, 2, 1, 0, 3 in that order,
+        // for the reader's missing-value reports.
         if (ini->IsValue("rect_color"))
         {
-            // Components 2, 1, 0, 3 read in that order.
-            double const blue = ini->GetValueFloat(2);
-            double const green = ini->GetValueFloat(1);
-            double const red = ini->GetValueFloat(0);
-            unsigned char const alpha = ColorByte(ini->GetValueFloat(3));
-            m_RectColor = {ColorByte(red), ColorByte(green), ColorByte(blue), alpha};
+            ini->GetValueFloat(2);
+            ini->GetValueFloat(1);
+            ini->GetValueFloat(0);
+            ini->GetValueFloat(3);
         }
         if (!ini->IsValue("wire_color"))
             continue;
 
-        double const blue = ini->GetValueFloat(2);
-        double const green = ini->GetValueFloat(1);
-        double const red = ini->GetValueFloat(0);
-        unsigned char const alpha = ColorByte(ini->GetValueFloat(3));
-        m_WireColor = {ColorByte(red), ColorByte(green), ColorByte(blue), alpha};
+        ini->GetValueFloat(2);
+        ini->GetValueFloat(1);
+        ini->GetValueFloat(0);
+        ini->GetValueFloat(3);
     } while (ini->ReadValue());
     return true;
 }
 
-// Use the caller's colours and resolve the view position on the parent hardpoint.
+// Resolve the view position on the parent hardpoint. Nothing uses the two colours.
 // Retail: 0x005842a0
 void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
                            Vector const* newViewSize, char const* hardpoint, bool showRect,
-                           bool showWire, ColorRGBA8 const& newRectColor,
-                           ColorRGBA8 const& newWireColor)
+                           bool showWire, ColorRGBA8 const& /*newRectColor*/,
+                           ColorRGBA8 const& /*newWireColor*/)
 {
     m_RotSpeed = *newRotSpeed;
     m_ViewOffset = *newOffset;
@@ -532,8 +521,6 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     unsigned char bits = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | (showRect ? SHIP_VIEW_SHOW_RECT : 0));
     bits = (unsigned char)((bits & ~SHIP_VIEW_SHOW_WIREFRAME) | (showWire ? SHIP_VIEW_SHOW_WIREFRAME : 0));
     m_ViewFlags = bits;
-    m_RectColor = newRectColor;
-    m_WireColor = newWireColor;
 }
 
 // Draw with the preview lights and viewport. Restore the interface camera and white ambient
@@ -1488,25 +1475,16 @@ void CShipViewControl::SetShowWireframe(bool show)
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | (show ? SHIP_VIEW_SHOW_WIREFRAME : 0));
 }
 
+// Nothing uses the colour.
 // Retail: 0x00586a70
-void CShipViewControl::SetRectColor(float const* rgba)
+void CShipViewControl::SetRectColor(float const* /*rgba*/)
 {
-    // Converted 3, 2, 1, 0.
-    unsigned char const alpha = ColorByte(rgba[3]);
-    unsigned char const blue = ColorByte(rgba[2]);
-    unsigned char const green = ColorByte(rgba[1]);
-    unsigned char const red = ColorByte(rgba[0]);
-    m_RectColor = {red, green, blue, alpha};
 }
 
+// Nothing uses the colour.
 // Retail: 0x00586af0
-void CShipViewControl::SetWireColor(float const* rgba)
+void CShipViewControl::SetWireColor(float const* /*rgba*/)
 {
-    unsigned char const alpha = ColorByte(rgba[3]);
-    unsigned char const blue = ColorByte(rgba[2]);
-    unsigned char const green = ColorByte(rgba[1]);
-    unsigned char const red = ColorByte(rgba[0]);
-    m_WireColor = {red, green, blue, alpha};
 }
 
 // Choose captions by the highest legal type in the table, then order the list by caption row and

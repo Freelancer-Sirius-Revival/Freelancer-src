@@ -110,7 +110,6 @@ CCargoBarControl::CCargoBarControl()
     m_HeadSegment = 0.0f;
     m_Horizontal = 0;
     m_Hovered = 0;
-    m_Highlighted = 0;
     m_ToolTip = 0;
     m_ToolTip2IDs = 0;
     m_Border = 1;
@@ -414,17 +413,14 @@ void CCargoBarControl::Update()
             wchar_t text[0x100];
             swprintf(text, _countof(text), L"%s %d/%d", name, usedCount, capacityCount);
             ToolTipHoverInfo info;
-            ToolTipHoverInit(&info);
             ToolTipHoverSetCaption(&info, text);
             info.IDs = (int)reinterpret_cast<intptr_t>(this);
-            info.IDsAlt = 0;
             NNToolTipFeedHover(&info);
         }
         else if (m_ToolTipIDs != 0)
         {
             // The plain tooltip id, which is also the record's key.
             ToolTipHoverInfo info;
-            ToolTipHoverInit(&info);
             info.IDsAlt = m_ToolTipIDs;
             info.IDs = m_ToolTipIDs;
             NNToolTipFeedHover(&info);
@@ -437,10 +433,8 @@ void CCargoBarControl::Update()
             wchar_t text[0x100];
             swprintf(text, _countof(text), L"%d/%d", usedCount, capacityCount);
             ToolTipHoverInfo info;
-            ToolTipHoverInit(&info);
             ToolTipHoverSetCaption(&info, text);
             info.IDs = (int)reinterpret_cast<intptr_t>(this);
-            info.IDsAlt = 0;
             NNToolTipFeedHover(&info);
         }
     }
@@ -511,10 +505,8 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         m_Border = ((param2 & RENDER_FLAGS_HIGH_WORD) != 0) ? 0 : 1;
         break;
     case WIN_NOTIFY_HIGHLIGHT:
-        m_Highlighted = 1;
-        break;
     case WIN_NOTIFY_UNHIGHLIGHT:
-        m_Highlighted = 0;
+        // Taken without an effect.
         break;
     case BAR_PROP_COLOUR:
         m_Color = UnpackRGBA((unsigned long)param2);

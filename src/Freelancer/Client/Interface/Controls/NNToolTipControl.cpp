@@ -92,7 +92,6 @@ CNNToolTipControl::CNNToolTipControl()
     , m_GraceSeconds(0.0f)
     , m_CursorStillSeconds(0.0f)
     , m_DelayThreshold(0.25f)
-    , m_OffsetX(4.0f)
     , m_OffsetY(-42.0f)
 {
     // The world position and half extents start at zero.
@@ -119,7 +118,6 @@ void CNNToolTipControl::InitToolTipDefaults()
     m_SuppressSameHover = 0;
     m_FedThisFrame = 0;
     m_DelayThreshold = 0.25f;
-    m_OffsetX = 4.0f;
     m_OffsetY = -42.0f;
 
     IFont* const tipFont = FindMenuFontImp("ToolTip");
@@ -260,10 +258,6 @@ void CNNToolTipControl::Draw()
     Win3DDisable(WIN3D_CULL_FACE);
 
     m_Text.SetScale(TOOLTIP_FONT_SCALE, Placement.translation.z);
-    m_Bounds[3] = -m_Height;
-    m_Bounds[2] = m_Width;
-    m_Bounds[0] = 0.0f;
-    m_Bounds[1] = 0.0f;
     int extent[2];
     m_Text.GetExtent(extent);
     m_Width = (float)(unsigned)extent[0];

@@ -86,19 +86,8 @@ void CWinObject::Draw()
         return;
     DrawChildren();
 
-    // Plain pass unless bit 1.
-    if ((m_DrawFlags & 2) == 0)
-    {
-        DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-        DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-        m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
-    }
-
-    // Tinted pass when bit 0: front culling, lighting unless bit 1.
-    if ((m_DrawFlags & 1) != 0)
-    {
-        unsigned char const lighting = (unsigned char)((~m_DrawFlags >> 1) & 1);
-        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1,
-                                               m_TintRGBA, lighting, 1.0f, 0);
-    }
+    // The plain pass. Nothing sets the m_DrawFlags bits that skip it or add the tinted pass.
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+    m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
 }

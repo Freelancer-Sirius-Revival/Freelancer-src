@@ -322,7 +322,6 @@ bool CNNTextControl::HitTest(Vector const* ray)
     if (m_TextToolTipIDs != 0)
     {
         ToolTipHoverInfo info;
-        info.AuxField = 0;
         info.IDs = m_TextToolTipIDs;
         info.IDsAlt = m_TextToolTipIDs;
         info.Live = 1;
@@ -331,7 +330,6 @@ bool CNNTextControl::HitTest(Vector const* ray)
         info.WorldPos[2] = centreZ;
         info.HalfExtents[0] = halfWidth;
         info.HalfExtents[1] = halfHeight;
-        info.HalfExtents[2] = 0.0f;
         NNToolTipFeedHover(&info);
     }
 
@@ -433,8 +431,7 @@ void CNNTextControl::Update()
     bool const hasChildren = m_FontString->HasChildSlots();
     if (m_Typewriter != 0 && hasChildren && HasFlag(WIN3D_VISIBLE) && !ShouldSkipLocalServerTick())
     {
-        // An empty pending text takes a copy of the FontString's text; with no text there, a
-        // non-empty pending text is emptied.
+        // An empty pending text takes a copy of the FontString's text.
         if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
         {
             wchar_t const* const source = m_FontString->GetText();
@@ -447,10 +444,6 @@ void CNNTextControl::Update()
                 m_PendingCapacity = pending.Capacity;
                 wcsncpy(m_PendingText, source, len);
                 m_PendingText[len] = L'\0';
-            }
-            else if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
-            {
-                m_PendingText[0] = L'\0';
             }
         }
         // Still nothing to type: on to the blink.
@@ -470,8 +463,7 @@ void CNNTextControl::Update()
             }
             m_TypeElapsed = (float)(GetClientFrameTimeCapped() +
                                              (double)m_TypeElapsed);
-            int const length =
-                m_PendingText != nullptr ? (int)wcslen(m_PendingText) : 0;
+            int const length = (int)wcslen(m_PendingText);
             while (m_TypeElapsed > m_TypeInterval)
             {
                 m_TypeElapsed = m_TypeElapsed - m_TypeInterval;
@@ -744,9 +736,6 @@ void CNNTextControl::Draw()
     m_LineCount = m_FontString->ChildCount(); // the line count
     // Scale / Height from TextWinProjectExtent.
     FontStringDrawOrigin origin;
-    origin.x = 0.0f;
-    origin.y = 0.0f;
-    origin.HorizontalAlign = FONT_ALIGN_START;
     origin.VerticalAlign = FONT_ALIGN_START;
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;

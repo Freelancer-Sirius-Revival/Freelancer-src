@@ -50,10 +50,9 @@ namespace
     }
 
     // A record {ids, ids, empty caption} as NNRolloverShowIDsGlobal / NNRolloverShowIDsAtGlobal
-    // build it on the stack: a reset record, then IDs = IDsAlt = the argument.
+    // build it on the stack: a new record, then IDs = IDsAlt = the argument.
     void BuildIDsRecord(ToolTipHoverInfo* record, int ids)
     {
-        record->Reset();
         record->IDs = ids;
         record->IDsAlt = ids;
     }
@@ -261,17 +260,10 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         return;
 
     ToolTipHoverInfo record;
-    record.Reset();
     record.IDsAlt = found->second;
     record.IDs = info->IDs;
     if (info->CaptionW != nullptr)
-    {
         ToolTipHoverSetCaption(&record, info->CaptionW);
-    }
-    else if (record.CaptionW != nullptr && record.CaptionW[0] != L'\0')
-    {
-        record.CaptionW[0] = L'\0';
-    }
 
     Flags |= WIN3D_ACTIVE;
     if (m_Entry.IDs == record.IDs)
@@ -404,11 +396,7 @@ void CNNRolloverControl::Draw()
     float const extentW = (float)(unsigned)extent[0];
     float const extentH = (float)(unsigned)extent[1];
     m_Width = extentW;
-    m_Bounds[0] = 0.0f;
-    m_Bounds[1] = 0.0f;
     m_Height = extentH;
-    m_Bounds[2] = extentW;
-    m_Bounds[3] = -extentH;
 
     float screenX = 0.0f;
     float screenY = 0.0f;

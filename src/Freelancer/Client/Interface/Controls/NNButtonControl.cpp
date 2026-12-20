@@ -746,9 +746,6 @@ void CNNButtonControl::ShowToolTip()
     // the live byte; then NNToolTipFeedHover. The record's constructor and destructor set up
     // and free the caption.
     ToolTipHoverInfo info;
-    info.IDsAlt = 0;
-    info.IDs = -1;
-    info.Live = 0;
     info.IDs = m_ToolTipIDs;
     info.IDsAlt = m_ToolTipIDs;
     info.AuxField = m_CommandID;
@@ -935,10 +932,6 @@ namespace
     {
         // The record's constructor sets up the empty caption.
         ToolTipHoverInfo info;
-        info.IDsAlt = 0;
-        info.IDs = -1;
-        info.AuxField = 0;
-        info.Live = 0;
         info.IDs = ids;
         info.IDsAlt = ids;
         Transform xform =

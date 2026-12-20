@@ -91,14 +91,10 @@ namespace
                                           0);
     }
 
-    // The tool tip record both ShowToolTip overrides build; the key and alt id are written
-    // twice.
+    // The tool tip record both ShowToolTip overrides build.
     void FeedWireToolTip(CWireStaticControl* self, int aux)
     {
         ToolTipHoverInfo info;
-        info.IDsAlt = 0;
-        info.IDs = -1;
-        info.AuxField = 0;
         info.IDs = self->GetToolTipIDs();
         info.IDsAlt = self->GetToolTipIDs();
         info.AuxField = aux;

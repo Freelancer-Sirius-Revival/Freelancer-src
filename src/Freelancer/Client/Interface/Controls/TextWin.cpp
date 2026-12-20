@@ -94,11 +94,6 @@ void CTextWin::Draw()
     if (!HasFlag(WIN3D_VISIBLE))
         return;
 
-    m_Bounds[3] = -m_Height;
-    m_Bounds[0] = 0.0f;
-    m_Bounds[2] = m_Width;
-    m_Bounds[1] = 0.0f;
-
     // Under the mouse the pulse built around m_ColorPulse; otherwise the idle colour, or the
     // inactive colour when m_Enabled is clear. The pulse is computed either way.
     bool const hover = Win3DGetHover() == this;

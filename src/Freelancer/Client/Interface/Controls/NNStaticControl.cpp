@@ -35,8 +35,6 @@ CWinfactory<CNNStaticControl> g_StaticControlFactory("StaticControl");
 // Helpers local to this file.
 namespace
 {
-    // The viewport calls' source-file argument.
-
     // Update's "already at the start angle" threshold.
     float const ANGLE_EPSILON_SQUARED = 0.0001f;
     float const INV255 = 1.0f / 255.0f;
@@ -133,7 +131,6 @@ CNNStaticControl::CNNStaticControl()
     , m_NoColoring(0)
     , m_UseColours(0)
     , m_EnableRotation(0)
-    , m_NoClearRender(1)
     , m_RenderToWindow(0)
     , m_ZClear(0)
     , m_ForceRadius(0.0f)
@@ -303,7 +300,8 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("no_clear_render"))
             {
-                m_NoClearRender = INIFlag(ini);
+                // Nothing uses the flag; the value is read for the reader's missing-value report.
+                ini->GetValueFloat(0);
                 continue;
             }
             if (ini->IsValue("force_radius"))
@@ -573,10 +571,6 @@ void CNNStaticControl::ShowToolTip()
 {
     // CNNButtonControl::ShowToolTip without the command, then NNToolTipFeedHover.
     ToolTipHoverInfo info;
-    info.IDsAlt = 0;
-    info.IDs = -1;
-    info.AuxField = 0;
-    info.Live = 0;
     info.IDs = m_ToolTipIDs;
     info.IDsAlt = m_ToolTipIDs;
     if (HasInstance(this))
@@ -688,7 +682,7 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
                            Vector const* newHalfExtents, unsigned char newNoZEnable,
                            unsigned char newZClear, unsigned char newNoMeshRender,
                            unsigned char newNoWireRender, unsigned char newNoColoring,
-                           unsigned char newRenderToWindow, unsigned char newNoClearRender,
+                           unsigned char newRenderToWindow, unsigned char /*newNoClearRender*/,
                            int newForceRadius, int newRotationSpeed,
                            unsigned char newEnableRotation, Vector const* newStartYpr)
 {
@@ -722,7 +716,6 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
     m_NoWireRender = newNoWireRender;
     m_NoColoring = newNoColoring;
     m_RenderToWindow = newRenderToWindow;
-    m_NoClearRender = newNoClearRender;
     m_EnableRotation = newEnableRotation;
     m_StartYpr = *newStartYpr;
     m_CurYaw = m_StartYpr.x;

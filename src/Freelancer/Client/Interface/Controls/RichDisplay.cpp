@@ -136,12 +136,6 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_Surface.PreviousObject = nullptr;
     m_Image = nullptr;
 
-    // The hover record is set up twice.
-    m_HoverInfo.IDsAlt = 0;
-    m_HoverInfo.IDs = -1;
-    m_HoverInfo.AuxField = 0;
-    m_HoverInfo.Live = 0;
-
     m_DrawFrame = 0;
     m_SkipUpload = 0;
     m_FrameColor = {0x00, 0xff, 0x00, 0xff};
@@ -160,15 +154,8 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_NeverHit = 0;
     m_ToolTipEnabled = 0;
 
-    // The second time the key ends as this control.
-    m_HoverInfo.IDsAlt = 0;
-    m_HoverInfo.IDs = -1;
-    m_HoverInfo.AuxField = 0;
-    if (m_HoverInfo.CaptionW != nullptr && m_HoverInfo.CaptionW[0] != L'\0')
-        m_HoverInfo.CaptionW[0] = L'\0';
-    m_HoverInfo.Live = 0;
+    // The hover record is keyed by this control.
     m_HoverInfo.IDs = (int)reinterpret_cast<intptr_t>(this);
-    m_HoverInfo.IDsAlt = 0;
 
     m_KeepScrolledToEnd = 0;
     m_NormHeight = 0.0f;
@@ -563,7 +550,6 @@ void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
 
     m_Trc.SetOriginV(-m_ScrollY);
     m_Trc.SetOriginH(-m_ScrollX);
-    m_LayoutDirty = m_LayoutDirty != 0 ? 1 : 0;
     m_SurfaceDirty = 1;
     if (m_ScrollBarV != nullptr)
         m_ScrollBarV->SetValue((float)m_ScrollY);
@@ -627,9 +613,8 @@ void CBaseRichTextWin::SetKeepScrolledToEnd(bool keep)
 // Retail: 0x00579a60
 void CBaseRichTextWin::SetAlignMode(int mode)
 {
-    // The layout flag is only normalised, the surface flag raised.
+    // Only the surface flag is raised.
     m_AlignMode = mode;
-    m_LayoutDirty = m_LayoutDirty != 0 ? 1 : 0;
     m_SurfaceDirty = 1;
 }
 
@@ -839,24 +824,18 @@ void CBaseRichTextWin::EnsureSurface()
     int const surfaceH = RoundSurfaceSize(m_PixelHeight);
     if (surfaceH > 0 && surfaceW > 0 && (m_Surface.Height != surfaceH || m_Surface.Width != surfaceW))
     {
-        // The release inline, then the release again once the size differs from the -1 it just
-        // wrote (always, since both sizes are positive).
         m_Surface.Release();
-        if (surfaceW != -1 || surfaceH != -1)
+        m_Surface.Width = surfaceW;
+        m_Surface.Height = surfaceH;
+        HDC const screenDc = GetDC(nullptr);
+        m_Surface.Dc = CreateCompatibleDC(screenDc);
+        if (m_Surface.Dc != nullptr)
         {
-            m_Surface.Release();
-            m_Surface.Width = surfaceW;
-            m_Surface.Height = surfaceH;
-            HDC const screenDc = GetDC(nullptr);
-            m_Surface.Dc = CreateCompatibleDC(screenDc);
-            if (m_Surface.Dc != nullptr)
-            {
-                m_Surface.Bitmap = CreateCompatibleBitmap(screenDc, m_Surface.Width, m_Surface.Height);
-                if (m_Surface.Bitmap != nullptr)
-                    m_Surface.PreviousObject = SelectObject(m_Surface.Dc, m_Surface.Bitmap);
-            }
-            ReleaseDC(nullptr, screenDc);
+            m_Surface.Bitmap = CreateCompatibleBitmap(screenDc, m_Surface.Width, m_Surface.Height);
+            if (m_Surface.Bitmap != nullptr)
+                m_Surface.PreviousObject = SelectObject(m_Surface.Dc, m_Surface.Bitmap);
         }
+        ReleaseDC(nullptr, screenDc);
 
         m_Pitch = m_Surface.Width * SURFACE_BYTES_PER_PIXEL;
         m_SurfaceDirty = 1;
@@ -1929,7 +1908,7 @@ void CRichTextEditWin::RebuildDisplay()
     if (m_FixedStyleFlag == 0)
     {
         int index = 0;
-        while (!m_Cells.empty() && (unsigned)index < (unsigned)m_Cells.size())
+        while ((unsigned)index < (unsigned)m_Cells.size())
         {
             if (m_Cells[index].Attr.Packed != runAttr.Packed)
             {
@@ -1943,7 +1922,7 @@ void CRichTextEditWin::RebuildDisplay()
         }
     }
 
-    if (!m_Cells.empty() && (unsigned)start < (unsigned)m_Cells.size())
+    if ((unsigned)start < (unsigned)m_Cells.size())
         AppendTextRun(start, (int)m_Cells.size() - start);
 }
 
