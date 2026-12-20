@@ -9,7 +9,7 @@ The implementation is in `src/Engine/Thorn/`. Function comments document origina
 | DACOM factories | `Thorn.cpp`, `ThornInternal.h` |
 | Script engine and its facets | `ScriptEngine.cpp` |
 | Lua/native boundary and descriptors | `ThornLuaLoadParser.cpp`, `lua32/` |
-| Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp` (event descriptors), `ThornEventPlayback.cpp` (event playback), `ThornEventMath.cpp` (the math helpers of the event playback), `ThornEntity.cpp`, `ThornLight.cpp` (light defaults and conversion), `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
+| Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp` (event descriptors), `ThornEventPlayback.cpp` (event playback), `ThornEventMath.cpp` (the math helpers of the event playback), `ThornEntity.h` and `ThornEntity.cpp` (the entity classes), `ThornLight.cpp` (light defaults and conversion), `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
 | Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp` (quaternion helpers of the paths), `SplineMath.h` |
 
 ## Components
@@ -61,14 +61,14 @@ A callback may change the scene during traversal. The selected node, its payload
 
 Stop and restart keep the loaded scene. A full clear destroys events and entities. Pause, reset and loop are separate state transitions.
 
-The concrete descriptor owner type (`m_DescriptorOwnerType`) stays as it was set at creation, even if the public field `Snap.Type` changes when a descriptor is applied. Descriptor packets are initialised before the Lua fields are parsed (the content of the uninitialised heap in the original is not reproduced). The USER field is passed to the context without interpretation. PATH_MOTION publishes a live `ThornPathEventDesc`. The loader, the playback and the serializer use a single owner of these fields.
+Each entity kind is its own class (`CThornCompoundEntity`, `CThornCameraEntity`, `CThornLightEntity`, `CThornSoundEntity`, `CThornSceneEntity`, `CThornMotionPathEntity`, `CThornPsysEntity`, `CThornMarkerEntity`), built by `CreateThornEntity` from the type at creation. The class stays when the public field `Snap.Type` changes as a descriptor is applied. The playback tests `Snap.Type` and then reaches the kind's properties through the class; an entity whose class does not match its `Snap.Type` gets nothing from such an event. Descriptor packets are initialised before the Lua fields are parsed (the content of the uninitialised heap in the original is not reproduced). The USER field is passed to the context without interpretation. PATH_MOTION publishes a live `ThornPathEventDesc`. The loader, the playback and the serializer use a single owner of these fields.
 
 ### Entity binding
 
 Binding connects an entity created by the script to a DACOM object supplied by the client.
 
 - `ThornScene::Attach` finds the entity and requests the needed controls (`Controls.h`) through `QueryInterface`. Events read the stored QI references. The raw `EngineObj` does not replace them and gets no `AddRef` because of `Attach`.
-- `m_DescriptorOwnerType` chooses the set of controls.
+- The entity's class chooses the set of controls.
 - A repeated bind releases the previous reference immediately before the QI. The references belong to the entity. A bind may be partial: one control present and the others absent.
 - `ATTACH_ENTITY` changes the link and the relative transform of entities that already exist. `CONNECT_HARDPOINTS` passes the names of two hardpoints through the compound control. These are different operations. `parent_hardpoint` belongs to CONNECT.
 - `Detach` does the specific unbind. `Attach(null)` does not replace it.

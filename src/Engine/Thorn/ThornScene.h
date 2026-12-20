@@ -1,9 +1,9 @@
 // Declarations of the Thorn scene: entities, events, the playback clock and the script-engine
 // data that a loaded .thn file fills.
 //
-// ThornScene owns the entity and event lists and the playback state. CThornEntity is one script
-// entity and CThornEvent one timed event with its descriptor; both are plain C++ classes, not
-// DACOM objects. The layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md.
+// ThornScene owns the entity and event lists and the playback state. The entities are declared in
+// ThornEntity.h; CThornEvent is one timed event with its descriptor. Both are plain C++ classes,
+// not DACOM objects. The layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md.
 // The implementation is in ThornScene.cpp, ThornEvent.cpp, ThornEventPlayback.cpp, ThornEntity.cpp,
 // ThornLight.cpp and ThornSceneSave.cpp.
 //
@@ -12,6 +12,7 @@
 #pragma once
 
 #include "ThornInternal.h"
+#include "ThornEntity.h"
 #include "Thorn/Controls.h"
 #include <list>
 #include <map>
@@ -22,7 +23,8 @@
 #include <vector>
 
 // The entity / event type constants, ThornLightProps, ThornMotionPathDesc and
-// ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h).
+// ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h); ThornCsys and the
+// entity classes are in ThornEntity.h.
 
 static const int THORN_FLAG_USE_SCRIPT_DURATION = 1;
 static const int THORN_FLAG_POSITION = 2;
@@ -65,249 +67,6 @@ static const int THORN_LIGHT_BIT_TYPE = 0x100;
 static const int THORN_LIGHT_BIT_SPECULAR = 0x200;
 static const int THORN_LIGHT_BIT_AMBIENT = 0x400;
 static const int THORN_LIGHT_BIT_DIFFUSE = 0x800;
-
-// A csys: the 3x3 orientation, then the position; a Transform.
-struct ThornCsys : Transform
-{
-};
-
-struct ThornUserPropLess
-{
-    bool operator()(const std::string& left, const std::string& right) const;
-};
-
-typedef std::map<std::string, std::string, ThornUserPropLess> ThornUserProps;
-
-class CThornEntity;
-
-// Circular list of linked monitor entities. Walkers read Next only after each
-// callback returns.
-struct ThornMonitorLinkNode
-{
-    ThornMonitorLinkNode* Next;
-    ThornMonitorLinkNode* Previous;
-    CThornEntity* Entity;
-};
-
-class ThornMonitorLinks
-{
-private:
-    ThornMonitorLinkNode m_InactiveSentinel;
-    std::unique_ptr<ThornMonitorLinkNode> m_OwnedSentinel;
-
-public:
-    ThornMonitorLinks();
-    ~ThornMonitorLinks();
-    void Initialize();
-    void Reset();
-    void Erase(ThornMonitorLinkNode* node);
-    void Clear();
-    ThornMonitorLinks(const ThornMonitorLinks&) = delete;
-    ThornMonitorLinks& operator=(const ThornMonitorLinks&) = delete;
-
-    ThornMonitorLinkNode* Sentinel;
-    unsigned int Count;
-};
-
-// A scene entity (plain C++, not DACOM) of any entity type.
-class CThornEntity
-{
-public:
-    CThornEntity();
-    CThornEntity(int type, const ThornEntitySnap* desc);
-    virtual ~CThornEntity() noexcept(false);
-    void ReleaseCommonEntityState();
-    char* AssignEntityName(const char* source);
-    char* AssignEntityTemplate(const char* source);
-    // The common descriptor, name and template, then the type's tail through InnerApplyDesc.
-    void ApplyDesc(const ThornEntitySnap* snap);
-    virtual void InnerApplyDesc(const ThornEntitySnap* snapIn);
-    // Refresh m_Snap.Pos / m_Snap.Orient from the geo control (GetRelativePosition /
-    // GetRelativeOrientation) and return them.
-    const Vector* InnerGetPos();
-    const Matrix* InnerGetOrient();
-    virtual void InnerSetPos(const Vector* pos);
-    virtual void InnerSetOrient(const Matrix* orient);
-    // The live pose, from the geo control when bound.
-    void GetLivePose(Vector* pos, Matrix* orient);
-
-    // Refresh the live audio properties from the sound control, then copy them out.
-    void CaptureAudioProps(ThornAudio8* out);
-    // Copies the properties into the entity, then sets them on the sound control.
-    void ApplyAudioProps(const ThornAudio8* props);
-    // Reads the camera control into the runtime words, then copies them out.
-    void CaptureCameraProps(float* out4);
-    // The camera runtime words, the camera control, then every monitor link.
-    void ApplyCameraProps(const float* fovNearFarAspect);
-    // Applies the masked fields of the live fog record to the fog control.
-    void ApplySceneFog(unsigned char mask);
-    // Reads the fog control into the live scene's fog record.
-    void CaptureSceneFog();
-    // Copies the scene properties, mirrors the up / front axes, sets the light colour on mask
-    // bit 1.
-    void ApplySceneProps(const ThornSceneProps* props, unsigned char mask);
-    // SCENE: GET the ambient colour into the live scene's Ambient.
-    void RefreshSceneAmbient();
-    // The runtime particle-system sparam, then the control.
-    void ApplyPsysSparam(const float* value);
-    // GET the control's sparam into the runtime value.
-    void CapturePsysSparam();
-    // LIGHT / SCENE light props: read into the entity's blob and copy out.
-    void CaptureLightProps(ThornLightProps* out);
-    // The LIGHT tick's in-place read into the entity's light descriptor.
-    const ThornLightProps& RefreshLightProps();
-    // Copies the 0x24-word descriptor into m_LightEntityDescriptor, then applies it to the D3D
-    // and light controls.
-    void ApplyLightProps(const ThornLightProps* props);
-    // A SCENE's ambient colour from a ThornLightProps; other types ignore the call.
-    void UnpackLightProps(const ThornLightProps* in);
-    // Position relative to the parent csys.
-    void GetRelativePosition(Vector* position);
-    // Orientation relative to the parent csys.
-    void GetRelativeOrientation(Matrix* orientation);
-    // Append other unless already linked; returns true if added.
-    bool AddMonitorLink(CThornEntity* other);
-    // Erase the first link to other; returns true if one was found.
-    bool RemoveMonitorLink(CThornEntity* other);
-    // Remove this entity from every linked entity, then the links.
-    bool UnbindMonitorChildren();
-
-    // SOUND defaults include 360-degree inner and outer cones.
-    void InitializeSoundDefaults();
-
-    // Releases the light controls before common entity cleanup.
-    void ReleaseLightControls();
-
-    // Type-specific controls, released before the common data and User/Geo.
-    void ReleaseDerivedControls();
-    // Queries each control of the constructed type from engineObj. Returns 0 when any query
-    // succeeded, else -1.
-    int InnerBindControls(IDAComponent* engineObj);
-    // Unbinds the controls; not the destructor's cleanup.
-    void InnerUnbindControls();
-    // The scene's forward frame and axis fields that this entity borrows (not owned).
-    void BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink, unsigned int* frontAxisSink);
-
-    // Leaves m_ReverbControl held until destruction.
-    void ReleaseSceneBoundControls();
-
-    // The motion-path three-control teardown.
-    void ReleaseMotionPathControls();
-
-    // Called once by the MOTION_PATH constructor after ApplyDesc. Retains the descriptor's path
-    // object again (m_MotionPathBoundObject) and queries "1.11_IMotionPath" from it into
-    // m_MotionPath. UpdateEntityFromDesc never re-enters this; Attach later rebinds
-    // m_MotionPath from the engine object.
-    void BindMotionPathFromDescObject();
-
-    // The user property value text, or null when key is missing.
-    char* FindUserProp(const char* key);
-    // Assigns the value of an existing key, else inserts the pair.
-    void SetUserProp(const char* key, const char* value);
-
-private:
-    // Owns the path type string.
-    const char* AssignMotionPathType(const char* source, bool constructionCopy);
-    // MOTION_PATH descriptor tail: the path type text and the retained path object.
-    void ApplyMotionPathDesc(const ThornMotionPathDesc* desc);
-    // A SCENE's ambient colour into a zeroed ThornLightProps.
-    void PackLightProps(ThornLightProps* out) const;
-
-public:
-    // The descriptor's type.
-    int GetType() const { return m_Snap.Type; }
-    const ThornEntitySnap& GetSnap() const { return m_Snap; }
-    // IScriptEngine::GetEntityDescInOrder / GetEntityDesc hand the descriptor out by pointer.
-    ThornEntitySnap& GetMutableSnap() { return m_Snap; }
-    const ThornUserProps& GetUserProps() const { return *m_UserProps; }
-    const Vector& GetLoadPos() const { return m_LoadPos; }
-    const Matrix& GetLoadOrient() const { return m_LoadOrient; }
-    ThornCsys* GetParentCsys() const { return m_ParentCsys; }
-    int GetDescriptorOwnerType() const { return m_DescriptorOwnerType; }
-    IGeoTransformControl* GetGeoControl() const { return m_GeoControl; }
-    ICompoundControl* GetCompoundControl() const { return m_CompoundControl; }
-    IIKControl* GetIkControl() const { return m_IkControl; }
-    ISoundControl* GetSoundControl() const { return m_SoundControl; }
-    IUserEventControl* GetUserEventControl() const { return m_UserEventControl; }
-    ISubtitleControl* GetSubtitleControl() const { return m_SubtitleControl; }
-    IReverbControl* GetReverbControl() const { return m_ReverbControl; }
-    IPSysControl* GetPsysControl() const { return m_PsysControl; }
-    IMotionPath* GetMotionPath() const { return m_MotionPath; }
-    IScriptControl* GetScriptControl() const { return m_ScriptControl; }
-    // Fov, near, far, aspect.
-    const float* GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
-    float GetFloorHeight() const { return m_FloorHeight; }
-    void SetFloorHeight(float height) { m_FloorHeight = height; }
-    const ThornLightProps& GetLightEntityDescriptor() const { return m_LightEntityDescriptor; }
-    const ThornAudio8& GetAudio() const { return m_Audio; }
-    float GetPsysRuntimeSparam() const { return m_PsysRuntimeSparam; }
-    const ThornSceneProps& GetLiveScene() const { return m_LiveScene; }
-
-private:
-    // Distinct from the published descriptor pointers; the constructor's
-    // tail memset skips these.
-    std::optional<std::string> m_NameStorage;
-    std::optional<std::string> m_TemplateStorage;
-    ThornMonitorLinks m_MonitorLinks;
-    std::optional<ThornUserProps> m_UserProps;
-    ThornEntitySnap m_Snap;
-    // The pose loaded by the last ApplyDesc, in the parent csys when there is one.
-    // InnerSetPos / InnerSetOrient and the pose refresh update m_Snap only;
-    // IScriptEngine::GetEntityPosition / GetEntityOrientation, and so the serializer, read these.
-    Vector m_LoadPos;
-    Matrix m_LoadOrient;
-    ThornCsys* m_ParentCsys;
-    // The original also keeps a bind state, a bound flag and the bound control type, which
-    // Attach and Detach write; nothing reads them.
-    IGeoTransformControl* m_GeoControl;
-    ICameraControl* m_CameraControl;
-    ICompoundControl* m_CompoundControl;
-    IIKControl* m_IkControl;
-    ILightControl* m_LightControl;
-    ID3DLightControl* m_D3DLightControl;
-    ISoundControl* m_SoundControl;
-    IUserEventControl* m_UserEventControl;
-    ISubtitleControl* m_SubtitleControl;
-    IFogControl* m_FogControl;
-    IReverbControl* m_ReverbControl;
-    IPSysControl* m_PsysControl;
-    IMotionPath* m_MotionPath;
-    // MOTION_PATH: the path object retained at construction, separate from
-    // m_Snap.MotionPath.MotionPath; the motion path teardown releases both before m_PathType and
-    // m_MotionPath.
-    IPersistString* m_MotionPathBoundObject;
-    // Set when constructed as MOTION_PATH (not by the Lua staging path).
-    bool m_MotionPathDescriptorOwner;
-    // Before this is set, destruction undoes only the string, the runtime
-    // interface and the common base.
-    bool m_MotionPathConstructionComplete;
-    IScriptControl* m_ScriptControl;
-
-
-    // Type the entity was constructed as; m_Snap.Type can change on updates.
-    int m_DescriptorOwnerType;
-    // The runtime camera words, separate from the descriptor's m_Snap.Camera.
-    float m_CameraRuntimeProps[4];
-
-    // Type-specific data of the saver and the loader; not part of the common snapshot.
-    float m_FloorHeight;
-    // The original also keeps a light mask, the light fields in normalised form, two light
-    // runtime words and an initialised flag, an audio mask, a second pointer to the path type
-    // and a path data text; the setup writes them and nothing reads them.
-    // ApplyLightProps copies the 0x24-word descriptor here.
-    ThornLightProps m_LightEntityDescriptor;
-    ThornAudio8 m_Audio;
-    float m_PsysRuntimeSparam; // The retained input is m_Snap.PsysSparam.
-    char* m_PathType;
-    std::size_t m_PathTypeCapacity;
-    int m_SceneAmbient[3];
-    // The live scene properties; m_Snap.Scene is the descriptor's copy.
-    ThornSceneProps m_LiveScene;
-    // ApplySceneProps mirrors the up / front axes through these; the scene binds them to its own
-    // axis fields.
-    unsigned int* m_UpAxisSink;
-    unsigned int* m_FrontAxisSink;
-};
 
 class ThornScene;
 
@@ -448,7 +207,8 @@ public:
     void ApplyReverbPropAnimDesc(const void* descIn);
 
     // Effector pose of an IK event from the primary's hardpoint and the secondary's position.
-    void BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEntry, Vector* pos, Matrix* orient);
+    void BuildIkPose(CThornCompoundEntity* primary, CThornEntity** secondaryEntry, Vector* pos,
+                     Matrix* orient);
     void ApplyEndTime();
     void FloorWrapScale(const ThornExtendedProgress* progress, float* scaleOutput);
     void EvaluateAnimT(int timeMs, ThornExtendedProgress* result);

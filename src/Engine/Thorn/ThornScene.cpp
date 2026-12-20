@@ -89,11 +89,12 @@ void ThornScene::BuildInverseCsys(Transform* out12) const
     *out12 = InvertTransform(m_SceneForwardCsys);
 }
 
-// Every entity borrows the scene axes. Only SCENE supplies initial values.
+// Every entity borrows the scene axes. Only an entity created as SCENE supplies initial values.
 // Until then they are Y and Z.
 void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
-    if (entity->GetDescriptorOwnerType() == THORN_ENTITY_SCENE)
+    const CThornSceneEntity* sceneEntity = dynamic_cast<const CThornSceneEntity*>(entity);
+    if (sceneEntity != nullptr && !sceneEntity->IsSubScene())
     {
         m_SceneUpAxis = entity->GetSnap().Scene.UpAxis;
         m_SceneFrontAxis = entity->GetSnap().Scene.FrontAxis;
@@ -102,11 +103,10 @@ void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
     entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
 }
 
+// By the kind the entity was created as, not by the type in its descriptor.
 void ThornScene::RegisterFrameEntity(CThornEntity* entity)
 {
-    const int type = entity->GetDescriptorOwnerType();
-    if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
-        type == THORN_ENTITY_SUB_SCENE || type == THORN_ENTITY_PSYS)
+    if (entity->IsFrameEntity())
         m_FrameEntities.push_back(entity);
 }
 
@@ -166,8 +166,8 @@ bool ThornScene::EntityExists(int index) const
 
 void ThornScene::DestroyEntity(CThornEntity* entity)
 {
-    // RemoveEntityAt unbinds before calling this; controls and common data
-    // are released only in ~CThornEntity().
+    // RemoveEntityAt unbinds before calling this; Clear does not. The entity's destructor releases
+    // its controls in its own order.
     delete entity;
 }
 
@@ -346,24 +346,23 @@ Genresult ThornScene::GetEntityOrient(int index, Matrix* outMat9)
 // Retail: 0x06f392a0
 Genresult ThornScene::Attach(int index, IDAComponent* engineObj)
 {
-    // Lookup, then the entity's InnerBindControls. Does not AddRef engineObj. engineObj must
-    // not be null: every type's bind queries it first. Detach unbinds.
+    // Lookup, then the entity's BindControls. Does not AddRef engineObj. engineObj must not be
+    // null: every kind's bind queries it first. Detach unbinds.
     CThornEntity* entity = EntityAt(index);
     if (entity == nullptr)
         return GR_GENERIC;
 
-    const int result = entity->InnerBindControls(engineObj);
-    return (result == 0) ? GR_OK : GR_GENERIC;
+    return entity->BindControls(engineObj) ? GR_OK : GR_GENERIC;
 }
 
 Genresult ThornScene::Detach(int index)
 {
-    // The entity's unbind; not Attach(index, NULL). A CAMERA first drops its child monitors
+    // The entity's unbind; not Attach(index, NULL). A camera first drops its child monitors
     // (UnbindMonitorChildren), then releases its controls.
     CThornEntity* entity = EntityAt(index);
     if (entity == nullptr)
         return GR_GENERIC;
-    entity->InnerUnbindControls();
+    entity->UnbindControls();
     return GR_OK;
 }
 
@@ -436,11 +435,10 @@ Genresult ThornScene::AddEntityFromDesc(const ThornEntitySnap* snap, int* outInd
     // Writes -1, constructs, binds axes, inserts, then writes the index and increments the
     // count.
     *outIndex = -1;
-    const int type = snap->Type;
-    if (type < THORN_ENTITY_COMPOUND || type > THORN_ENTITY_PSYS || type == THORN_ENTITY_DELETED)
+    // Throwing new; null for a type that is no entity kind.
+    CThornEntity* entity = CreateThornEntity(snap->Type, snap);
+    if (entity == nullptr)
         return GR_GENERIC;
-    // Throwing new.
-    CThornEntity* entity = new CThornEntity(type, snap);
     // Frame list append after construction, before bindings and map insert.
     RegisterFrameEntity(entity);
     BindEntitySceneAxes(entity);
@@ -473,7 +471,7 @@ Genresult ThornScene::RemoveEntityAt(int index)
     }
     m_FrameEntities.remove(entry->second);
     // The entity's unbind before the destructor and map erase.
-    entry->second->InnerUnbindControls();
+    entry->second->UnbindControls();
     DestroyEntity(entry->second);
     m_Entities.erase(entry);
     return GR_OK;
@@ -735,24 +733,34 @@ void ThornScene::RebuildActiveGroups()
 // Retail: 0x06f3b330
 void ThornScene::FrameUpdateEntities(int timeMs)
 {
-    // By entity type: COMPOUND / DEFORMABLE advance the compound control, SUB_SCENE ticks its
-    // IScriptControl, PSYS ticks the particle control, with dt = time - clock; then
-    // clock = time. The next node is read after each callback, so appends stay visible.
+    // By the descriptor's entity type: COMPOUND / DEFORMABLE advance the compound control,
+    // SUB_SCENE ticks its IScriptControl, PSYS ticks the particle control, with
+    // dt = time - clock; then clock = time. An entity of another kind than its type has none of
+    // these controls. The next node is read after each callback, so appends stay visible.
     std::list<CThornEntity*>::iterator frameIt = m_FrameEntities.begin();
     while (frameIt != m_FrameEntities.end())
     {
         CThornEntity* entity = *frameIt;
+        const int dt = (int)((unsigned int)timeMs - (unsigned int)m_ClockMs);
         const int type = entity->GetType();
-        if ((type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE) &&
-            entity->GetCompoundControl() != nullptr)
-            entity->GetCompoundControl()->AdvanceTime((int)((unsigned int)timeMs -
-                            (unsigned int)m_ClockMs));
-        else if (type == THORN_ENTITY_SUB_SCENE && entity->GetScriptControl() != nullptr)
-            entity->GetScriptControl()->Tick((int)((unsigned int)timeMs -
-                            (unsigned int)m_ClockMs));
-        else if (type == THORN_ENTITY_PSYS && entity->GetPsysControl() != nullptr)
-            entity->GetPsysControl()->Tick((int)((unsigned int)timeMs -
-                            (unsigned int)m_ClockMs));
+        if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
+        {
+            const CThornCompoundEntity* compound = dynamic_cast<CThornCompoundEntity*>(entity);
+            if (compound != nullptr && compound->GetCompoundControl() != nullptr)
+                compound->GetCompoundControl()->AdvanceTime(dt);
+        }
+        else if (type == THORN_ENTITY_SUB_SCENE)
+        {
+            const CThornSceneEntity* subScene = dynamic_cast<CThornSceneEntity*>(entity);
+            if (subScene != nullptr && subScene->GetScriptControl() != nullptr)
+                subScene->GetScriptControl()->Tick(dt);
+        }
+        else if (type == THORN_ENTITY_PSYS)
+        {
+            const CThornPsysEntity* psys = dynamic_cast<CThornPsysEntity*>(entity);
+            if (psys != nullptr && psys->GetPsysControl() != nullptr)
+                psys->GetPsysControl()->Tick(dt);
+        }
         ++frameIt;
     }
     m_ClockMs = timeMs;
