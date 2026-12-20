@@ -143,7 +143,7 @@ struct EngineInstance
     ArchetypeChild* PartChild;
 
 private:
-    bool ApplyJointToLocal(bool force);
+    bool ApplyJointToLocal();
     void InitInstanceMatrix();
 
 public:

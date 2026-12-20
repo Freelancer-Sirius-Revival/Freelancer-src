@@ -282,7 +282,7 @@ unsigned char EngineInstance::ComposeWorld()
 {
     if (Parent == nullptr)
         return 0;
-    const bool applied = ApplyJointToLocal(false);
+    const bool applied = ApplyJointToLocal();
     const Transform& parentWorld = Parent->Callbacks->GetTransform(ToIndex(Parent));
     Transform composed;
     Acquire3DMathEngine()->MulTransform(composed, parentWorld, LocalTransform);
@@ -866,9 +866,9 @@ namespace
 
 // Consume the dirty flag and rebuild the local transform for a recognized joint type.
 // Retail: 0x06625560
-bool EngineInstance::ApplyJointToLocal(bool force)
+bool EngineInstance::ApplyJointToLocal()
 {
-    if (!WorldDirty && !force)
+    if (!WorldDirty)
         return false;
     WorldDirty = false;
     const unsigned long type = Relative.Type;

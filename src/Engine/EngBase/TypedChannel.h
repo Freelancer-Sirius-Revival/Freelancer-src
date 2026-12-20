@@ -29,7 +29,6 @@ struct CTypedChannel
     virtual void AddOverlayPos(const Vector* delta);
     virtual float* GetSampled();
     virtual void TouchMapped(Vector* outPos, Vector* outSampledPos);
-    virtual void UpdateDeltaRate(float dt);
     virtual void Step(Vector* out, float dt);
     // Releases the archetype. Last, so the slots above keep their places.
     virtual ~CTypedChannel();
@@ -164,7 +163,6 @@ struct CPosQuatTypedChannel : CTypedChannel
     void AddOverlayPos(const Vector* delta) override;
     float* GetSampled() override;
     void TouchMapped(Vector* outPos, Vector* outSampledPos) override;
-    void UpdateDeltaRate(float dt) override;
     void Step(Vector* out, float dt) override;
 
     const Vector& GetAppliedPos() const { return m_AppliedPos; }
@@ -173,14 +171,11 @@ struct CPosQuatTypedChannel : CTypedChannel
 private:
     Matrix m_Orientation;
     Vector m_Delta;
-    Vector m_StepDelta;
+    // The original also stored a velocity estimate that nothing reads.
     Vector m_AppliedPos;
     Quaternion m_AppliedQuat;
 
 private:
-    // Steps UpdateDeltaRate and Step each take twice (TypedChannel.cpp): one sampling pass of
-    // UpdateDeltaRate, and the scaled end frame of Step.
-    void SampleXform(float time, const float** keyA, const float** keyB, float* alpha, Vector* xformed);
     void ScaledFrame(unsigned char last, Vector* out);
 };
 

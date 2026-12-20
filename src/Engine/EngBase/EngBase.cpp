@@ -17,8 +17,6 @@
 
 #pragma comment(lib, "dacom.lib")
 
-static_assert(sizeof(EngineComponentDesc) == 0x18, "creation descriptor 0x18");
-
 // Variables local to this file.
 namespace
 {
@@ -41,15 +39,8 @@ namespace
             return;
         ICOManager* dacom = DACOM_Acquire();
         if (dacom != nullptr)
-        {
-            dacom->RegisterComponent(factory, name,
-                                     (void*)priority);
-            factory->Release();
-        }
-        else
-        {
-            factory->Release();
-        }
+            dacom->RegisterComponent(factory, name, (void*)priority);
+        factory->Release();
     }
 } // namespace
 

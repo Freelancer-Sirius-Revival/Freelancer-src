@@ -103,7 +103,6 @@ AnimNameEntry::~AnimNameEntry()
     if (LongestChannel != nullptr)
     {
         LongestChannel->Release();
-        LongestChannel = nullptr;
     }
 }
 
@@ -157,7 +156,6 @@ void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float*
         if (LongestChannel != nullptr)
         {
             LongestChannel->Release();
-            LongestChannel = nullptr;
         }
         LongestChannel = track->Channel;
         LongestChannel->AddRef();
@@ -420,13 +418,7 @@ namespace
     {
         *already = 0;
         if (root == INVALID_INSTANCE && sink == nullptr)
-        {
-            out->Kind = 0;
-            out->Sink = nullptr;
-            out->SinkContext = nullptr;
-            out->Instance = 0;
             return 0;
-        }
         out->SinkContext = sinkContext;
         if (track->ChildCRC != 0)
         {
@@ -487,11 +479,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     while (cursor != this->Typed.end())
     {
         ChannelBinding bind;
-        bind.Kind = BIND_KIND_ROOT;
-        bind.Sink = nullptr;
-        bind.SinkContext = nullptr;
-        bind.Instance = INVALID_INSTANCE_INDEX;
-        unsigned char already = 0;
+        unsigned char already;
         unsigned char bound = BindTrackTarget(&bind, root, track, sink, sinkContext, &already);
         if (bound != 0)
         {
@@ -558,7 +546,7 @@ namespace
         unsigned long index = 0;
         while (index < playback->Typed.size())
         {
-            if ((playback->Typed[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
+            if (playback->Typed[index]->TryBindIfTimeValid(header) == 0)
                 result = ANIM_FAILED;                                 // no break
             index += 1;
         }
@@ -765,14 +753,6 @@ unsigned long DACOM_API CAnimScript::Release()
     return 0;
 }
 
-// Retail: 0x06612df0
-unsigned long DACOM_API CAnimScript::RejectOperation(void* param1, void* param2)
-{
-    (void)param1;
-    (void)param2;
-    return ANIM_FAILED;
-}
-
 // Retail: 0x066131d0
 AnimTrack::~AnimTrack()
 {
@@ -783,7 +763,6 @@ AnimTrack::~AnimTrack()
     if (Channel != nullptr)
     {
         Channel->Release();
-        Channel = nullptr;
     }
 }
 

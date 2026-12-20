@@ -105,7 +105,6 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* nameKey
             wsprintfA(anonymous, ANONYMOUS_FORMAT, s_AnonymousIndex++);
             local.CRC = DACOM_CRC::GetCRC32(anonymous);
         } while (LookupArchetype(&local) != INVALID_ARCHETYPE);
-        local.CRC = DACOM_CRC::GetCRC32(anonymous);
     }
 
     void* block = g_ArchetypeHandlePool.Alloc();
@@ -175,7 +174,6 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     if (partFs != nullptr)
     {
         partFs->Release();
-        partFs = nullptr;
     }
     if (objectResult < 0 || fileResult < 0)
         return GR_E_FAIL;

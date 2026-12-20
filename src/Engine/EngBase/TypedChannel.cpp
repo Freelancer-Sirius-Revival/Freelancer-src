@@ -148,9 +148,7 @@ bool CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
         unsigned long count = 0;
         if (relative != nullptr)
             count = JointStateOf(relative->Type).Count;
-        if (count * sizeof(float) == bytes)
-            return true;
-        return false;
+        return count * sizeof(float) == bytes;
     }
     if (BindOut.Kind == BIND_KIND_ROOT)
         return flags == CHANNEL_FLAG_SCALAR_ONLY;
@@ -826,7 +824,6 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     {
         const unsigned char last = (double)Rate < 0.0 ? 0 : 1;
         Archetype->GetFrame(last, &keyA);
-        alpha = 0.0f;
         keyB = keyA;
     }
     else
@@ -841,51 +838,6 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     outPos->x = xformed.x + m_Delta.x;
     outPos->y = xformed.y + m_Delta.y;
     outPos->z = xformed.z + m_Delta.z;
-}
-
-// One sampling pass of UpdateDeltaRate, which makes two.
-void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const float** keyB, float* alpha,
-                                       Vector* xformed)
-{
-    Archetype->Sample(time, (const unsigned char**)keyA, (const unsigned char**)keyB, alpha);
-    const float* a = *keyA;
-    const float* b = *keyB;
-    Vector v = {(b[0] - a[0]) * *alpha, (b[1] - a[1]) * *alpha, (b[2] - a[2]) * *alpha};
-    v.x = v.x + a[0];
-    v.y = v.y + a[1];
-    v.z = v.z + a[2];
-    const double factor = (double)Scale * (double)TranslationScale;
-    v.x = (float)((double)v.x * factor);
-    v.y = (float)((double)v.y * factor);
-    v.z = (float)((double)v.z * factor);
-    Acquire3DMathEngine()->TransformMatrix(*xformed, m_Orientation, v);
-}
-
-// Estimate velocity from two positions dt apart. Only the sign of Rate selects the direction.
-// Retail: 0x0661c320
-void CPosQuatTypedChannel::UpdateDeltaRate(float dt)
-{
-    const float shifted = (double)Rate < 0.0
-                              ? (float)((double)Time - (double)dt)
-                              : (float)((double)Time + (double)dt);
-    const float* keyA = nullptr;
-    const float* keyB = nullptr;
-    float alpha = 0.0f;
-    Vector xformed;
-    SampleXform(Time, &keyA, &keyB, &alpha, &xformed);
-    Vector now;
-    now.x = xformed.x + m_Delta.x;
-    now.y = xformed.y + m_Delta.y;
-    now.z = xformed.z + m_Delta.z;
-    SampleXform(shifted, &keyA, &keyB, &alpha, &xformed);
-    const double s0 = (double)xformed.x + (double)m_Delta.x;
-    const double s1 = (double)xformed.y + (double)m_Delta.y;
-    const float s2 = (float)((double)xformed.z + (double)m_Delta.z);
-    const float dx = (float)(s0 - (double)now.x);
-    const double dy = s1 - (double)now.y;
-    const double dz = (double)s2 - (double)now.z;
-    const double inv = 1.0 / (double)dt;
-    m_StepDelta = {(float)((double)dx * inv), (float)(dy * inv), (float)(dz * inv)};
 }
 
 // The scaled end frame Step takes twice; each scaling step is rounded to float.
@@ -1044,7 +996,6 @@ void CTypedChannel::SetOverlayPos(const Vector* pos) { (void)pos; }
 void CTypedChannel::SetOverlayExtra(const Matrix* extra) { (void)extra; }
 void CTypedChannel::AddOverlayPos(const Vector* delta) { (void)delta; }
 float* CTypedChannel::GetSampled() { return nullptr; }
-void CTypedChannel::UpdateDeltaRate(float dt) { (void)dt; }
 // The three Apply bodies below are the same code and share one address.
 // Retail: 0x0661b880
 void CScalarTypedChannel::Apply(const float* left, const float* right, double alpha) { InterpolatePose(m_Sampled, left, right, alpha); }

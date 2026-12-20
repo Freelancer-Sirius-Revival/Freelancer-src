@@ -63,8 +63,6 @@ namespace
     // A token starting with a semicolon ends the line.
     void ParseEngineProfileLine(char* line, char** nameOut, const char** valueOut)
     {
-        *nameOut = nullptr;
-        *valueOut = nullptr;
         char* name = nullptr;
         const char* value = nullptr;
         unsigned char sawEquals = 0;
@@ -80,15 +78,6 @@ namespace
             else if (token[0] == '=')
                 sawEquals = 1;
             token = std::strtok(nullptr, " \t");
-        }
-        if (name != nullptr)
-        {
-            char* space = std::strchr(name, ' ');
-            if (space != nullptr)
-                *space = '\0';
-            char* tab = std::strchr(name, '\t');
-            if (tab != nullptr)
-                *tab = '\0';
         }
         *nameOut = name;
         *valueOut = value;
@@ -557,10 +546,9 @@ float* DACOM_API CEngineObject::GetIdentityMatrix2(void* param1)
 void DACOM_API CEngineObject::SetTransformUser(InstanceIndex instanceIndex, unsigned long userValue)
 {
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
-    void* user = (void*)userValue;
     if (instance == nullptr)
         return;
-    instance->Callbacks->SetInstanceFlags(ToIndex(instance), (unsigned long)user);
+    instance->Callbacks->SetInstanceFlags(ToIndex(instance), userValue);
 }
 
 // The transform's GetInstanceFlags.

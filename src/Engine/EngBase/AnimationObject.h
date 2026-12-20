@@ -54,8 +54,6 @@ private:
     // The steps of LoadScriptMaps (Anim.cpp).
     void ReadRootHeight(IFileSystem* fileSystem, int findHandle, const char* fileName);
     void LoadMapTrack(IFileSystem* mapFs, const char* mapName, float* bestDuration);
-
-public:
 };
 
 // The script's name map, keyed by CRC32 of the name and compared unsigned; every walk over it
@@ -66,8 +64,6 @@ using AnimNameMap = std::map<unsigned long, AnimNameEntry>;
 class CAnimScript
 {
 public:
-    // Answers -1.
-    virtual unsigned long DACOM_API RejectOperation(void* param1, void* param2);
     virtual unsigned long DACOM_API AddRef();
     // Deletes the script at zero.
     virtual unsigned long DACOM_API Release();
@@ -162,8 +158,6 @@ struct CMixerNode
     virtual bool Tick(float dt) = 0;
     // Write this node's value into Out, popping any inputs it needs from Stack.
     virtual void Evaluate(float* out, MixerStack* stack) = 0;
-    // Advance the sampled delta rate; blend and overlay nodes ignore Dt.
-    virtual void UpdateDeltaRate(float dt) = 0;
     // Sample displacement into Out and return its address.
     virtual Vector* SampleDisplacement(Vector* out, float dt) = 0;
 
@@ -184,7 +178,6 @@ struct CMixerLeaf : CMixerNode
 
     bool Tick(float dt) override;
     void Evaluate(float* out, MixerStack* stack) override;
-    void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
 };
 
@@ -221,7 +214,6 @@ struct CMixerBlend : CMixerNode
 
     bool Tick(float dt) override;
     void Evaluate(float* out, MixerStack* stack) override;
-    void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
 
 private:
@@ -269,7 +261,6 @@ public:
 
     bool Tick(float dt) override;
     void Evaluate(float* out, MixerStack* stack) override;
-    void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
 };
 
@@ -293,15 +284,6 @@ struct AnimPlayback
     std::vector<CTypedChannel*> Typed;
     CTypedChannel* LongestTyped;          // set by BindTracks, null when none bound
     CAnimScript* Script;                  // set by PlayScript
-
-    // The unbound record: no name, root -1, no longest channel, no script.
-    void Init()
-    {
-        Name = nullptr;
-        Root = INVALID_INSTANCE;
-        LongestTyped = nullptr;
-        Script = nullptr;
-    }
 
     // Playback overlay writers (Mixer.cpp). Inner is the playback root's entry in the
     // mixer map (MixerFindKey on Root).

@@ -291,7 +291,6 @@ CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner
 CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype);
 
 // Anim.cpp
-extern const char* const FDUMP_FILE_ANIM;
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem);
 unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSystem,
                                        const char** names, int count);

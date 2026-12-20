@@ -194,13 +194,6 @@ void CMixerLeaf::Evaluate(float* out, MixerStack* stack)
     Typed->CopySampled(out);
 }
 
-// CTypedChannel::UpdateDeltaRate.
-// Retail: 0x06616400
-void CMixerLeaf::UpdateDeltaRate(float dt)
-{
-    Typed->UpdateDeltaRate(dt);
-}
-
 // CTypedChannel::Step.
 // Retail: 0x06616410
 Vector* CMixerLeaf::SampleDisplacement(Vector* out, float dt)
@@ -345,13 +338,6 @@ void CMixerBlend::BlendOverlays(float* out, const CMixerOverlay* leftOverlay,
     }
 }
 
-// Empty.
-// Retail: 0x0661ad30
-void CMixerBlend::UpdateDeltaRate(float dt)
-{
-    (void)dt;
-}
-
 // Forwards to the predecessor.
 // Retail: 0x066156d0
 Vector* CMixerBlend::SampleDisplacement(Vector* out, float dt)
@@ -433,13 +419,6 @@ void CMixerOverlay::Evaluate(float* out, MixerStack* stack)
     (void)stack;
     if (m_Count != 0)
         std::memcpy(out, m_Values, m_Count * sizeof(float));
-}
-
-// Empty.
-// Retail: 0x0661ad30
-void CMixerOverlay::UpdateDeltaRate(float dt)
-{
-    (void)dt;
 }
 
 // Zero three floats.
@@ -801,8 +780,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
             // the leaf was and let that blend drop the overlay when done.
             CMixerOverlay* overlay = new CMixerOverlay(&entry->first);
             list->InsertBefore(leaf->Next, overlay);
-            if (overlay->Next != nullptr)
-                static_cast<CMixerBlend*>(overlay->Next->Next)->Flags |= MIXER_FLAG_DROP_OUTGOING;
+            static_cast<CMixerBlend*>(after->Next)->Flags |= MIXER_FLAG_DROP_OUTGOING;
         }
         else if (after != nullptr && after->Type == CMixerNode::BLEND_NODE)
         {

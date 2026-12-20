@@ -662,9 +662,8 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
         const unsigned char* payload = FramePayload(hi);
         *outHi = payload;
         *outLo = payload;
-        const double again = this->FrameTime(hi);
-        *timeHi = (float)again;
-        *timeLo = (float)again;
+        *timeHi = (float)frameTime;
+        *timeLo = (float)frameTime;
         *alpha = 0.0f;
         return GR_OK;
     }

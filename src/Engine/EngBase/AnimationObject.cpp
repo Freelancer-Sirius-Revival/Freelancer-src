@@ -186,7 +186,6 @@ unsigned long DACOM_API CAnimationObject::PlayScript(void* scriptHandle, Instanc
     if (entry == nullptr)
         return ANIM_FAILED;
     AnimPlayback record;
-    record.Init();
     record.CloneTypedChannels(entry);
     record.Script = script;
     record.BindTracks(root, sink, sinkContext);
