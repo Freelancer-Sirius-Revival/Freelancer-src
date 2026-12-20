@@ -46,6 +46,10 @@ block size (GA-043, section 2.5, `0x1b POP_UP_DIALOG`), the missing relation cou
 (GA-045, section 3.6, `0x2b SETGROUPFEELINGS`) and the pointer value in trade responses
 (GA-042, section 4, channel 3, `0x27 TRADERESPONSE`).
 
+| ID | Module, function | Original | When it shows | Why kept |
+|---|---|---|---|---|
+| <span id="ga-217">GA-217</span> | RemoteClient.dll, `CClientImpl::SendServerRequestSpaceScript` (`src/Network/RemoteClient/ClientImplServerChannel.cpp`); remoteserver.dll, the REQUESTSPACESCRIPT receiver (`src/Network/RemoteServer/ServerPacketReceivers.cpp`) | `06b36500` puts only the object id and the script name into the `0x32 REQUESTSPACESCRIPT` packet. The client's receiver passes camera mode 1 (the script camera keeps its transform) and position 0, so the position and the camera mode of the request never reach the client. | Multiplayer: a mission script's `Act_CallThorn` with a position (camera mode 2) plays the scene at the target object's transform instead of at the position. Stock multiplayer content has no `Act_CallThorn`. Single player passes every field. | Sending the position and the mode changes the packet, which original clients and servers would decode wrongly. |
+
 ## List server compatibility
 
 The rebuilt [list server library](re/gundll.md) preserves the original response handling and
