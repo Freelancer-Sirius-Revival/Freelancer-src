@@ -577,7 +577,7 @@ void CNNCommodityByBase::RefreshRows()
         FormatGroupedNumber(g_NNTextScratchB, data.Price, -1);
         controls.Price->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 
-        unsigned const sellsIDs = data.BaseSells ? 0x3d9u : 0x3dau;
+        unsigned const sellsIDs = data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO;
         controls.BuySell->SetProperty(TEXT_PROP_SET_IDS, sellsIDs, 0);
 
         controls.Base->SetProperty(

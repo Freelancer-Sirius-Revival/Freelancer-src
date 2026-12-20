@@ -117,11 +117,11 @@ namespace
     };
 
     MainColumnSlot const MAIN_COLUMN_SLOTS[CTypeSelect::BUTTON_COUNT] = {
-        {0x4f4u, MENU_STATE_NEW_GAME},
+        {IDS_NEW_GAME, MENU_STATE_NEW_GAME},
         {IDS_LOAD_GAME, MENU_STATE_LOAD_GAME},
-        {0x4f6u, MENU_STATE_MULTIPLAYER},
+        {IDS_MAIN_MENU_MULTIPLAYER, MENU_STATE_MULTIPLAYER},
         {IDS_OPTIONS, MENU_STATE_OPTIONS},
-        {0x4f9u, MENU_STATE_EXIT},
+        {IDS_EXIT, MENU_STATE_EXIT},
     };
 
     // Whether the main menu shows NEW GAME and LOAD GAME ([MainMenu]

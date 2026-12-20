@@ -185,7 +185,9 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     m_OfferText->AppendContent(body);
 
     // A stack table; type is not range-checked.
-    unsigned const titleIDs[5] = {0x546, 0x650, 0x547, 0x651, 0x651};
+    unsigned const titleIDs[5] = {
+        IDS_OFFER_TITLE_MISSION, IDS_OFFER_TITLE_BRIBE, IDS_OFFER_TITLE_RUMOR, IDS_OFFER_TITLE_INFO,
+        IDS_OFFER_TITLE_INFO};
     m_Title->SetProperty(TEXT_PROP_SET_IDS, titleIDs[type], 0);
 
     // Any other type leaves the buttons alone.

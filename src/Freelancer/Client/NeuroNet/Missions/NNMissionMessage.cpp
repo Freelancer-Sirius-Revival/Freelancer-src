@@ -120,11 +120,11 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     }
 
     // The good goes in by reference to s_NNMissionMessageGood itself.
-    notice.BeginMadLib(0x51e);
+    notice.BeginMadLib(IDS_SCAN_DEMAND);
     notice.AppendGood(s_NNMissionMessageGood);
-    notice.AppendString(0x3ca);
+    notice.AppendString(IDS_OPEN_PARENTHESIS);
     notice.AppendInt((unsigned)count);
-    notice.AppendString(0x3cb);
+    notice.AppendString(IDS_CLOSE_PARENTHESIS);
     notice.EndMadLib();
 
     NNMissionMessageDestroy();
@@ -221,7 +221,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                             &closeExtents, IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
     }
 
-    unsigned titleIDs = 0x412;
+    unsigned titleIDs = IDS_MISSION_RESULT_FAILURE;
     if (m_Kind == KIND_SCAN_NOTICE)
         titleIDs = 0;
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};

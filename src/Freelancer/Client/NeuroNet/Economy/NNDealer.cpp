@@ -550,19 +550,20 @@ void CNNDealer::CreateControls()
     {
         if (GetIDsStringWWithRawFallback(IDS_COMMODITY_TRADER, title, (int)_countof(title)) == 0)
             title[0] = 0;
-        helpIDs = 0x478;
+        helpIDs = IDS_HELP_COMMODITY_DEALER;
     }
     else if (TradeMode == TRADE_MODE_SHIP)
     {
         if (GetIDsStringWWithRawFallback(IDS_CARGO_TRANSFER, title, (int)_countof(title)) == 0)
             title[0] = 0;
-        helpIDs = GetPlayerShipArchetypeID() != 0 ? 0x489 : 0x499;
+        helpIDs = GetPlayerShipArchetypeID() != 0 ? IDS_HELP_SHIP_DEALER_FINAL_STAGE
+                                                  : IDS_HELP_SHIP_DEALER_NO_CREDITS;
     }
     else if (TradeMode == TRADE_MODE_EQUIPMENT)
     {
         if (GetIDsStringWWithRawFallback(IDS_EQUIPMENT_DEALER, title, (int)_countof(title)) == 0)
             title[0] = 0;
-        helpIDs = 0x47d;
+        helpIDs = IDS_HELP_EQUIPMENT_DEALER;
     }
 
     // "WelcomeHelp", multi-line.
@@ -1146,7 +1147,9 @@ void CNNDealer::Update()
             unsigned int const refusedClasses =
                 shipDealer ? s_UntransferableClasses : s_UnsellableClasses;
             if (shown != nullptr && DealerRefusesClass(refusedClasses, (int)shown->GetClassType()))
-                ShowErrorText(shipDealer ? IDS_ERR_ENGINES_NOT_TRANSFERABLE : 0x52c, 0);
+                ShowErrorText(shipDealer ? IDS_ERR_ENGINES_NOT_TRANSFERABLE
+                                         : IDS_CANNOT_SELL_ENGINE,
+                              0);
             swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_TransferItemMaxCount);
             m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             if (m_TransferItemMaxCount > 1)

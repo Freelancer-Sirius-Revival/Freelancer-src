@@ -133,15 +133,15 @@ namespace
     {
         const int value = (int)hp;
         if (value >= HP_TYPE_GUN_SPECIAL1 && value <= HP_TYPE_GUN_SPECIAL10)
-            return 0x395;
+            return IDS_GUN_MISSILE_CLASS;
         if (value >= HP_TYPE_TURRET_SPECIAL1 && value <= HP_TYPE_TURRET_SPECIAL10)
-            return 0x396;
+            return IDS_TURRET_CLASS;
         if (value >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FIGHTER_SHIELD_SPECIAL10)
-            return 0x397;
+            return IDS_FIGHTER_SHIELD_CLASS;
         if (value >= HP_TYPE_ELITE_SHIELD_SPECIAL1 && value <= HP_TYPE_ELITE_SHIELD_SPECIAL10)
-            return 0x398;
+            return IDS_ELITE_SHIELD_CLASS;
         if (value >= HP_TYPE_FREIGHTER_SHIELD_SPECIAL1 && value <= HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
-            return 0x399;
+            return IDS_FREIGHTER_SHIELD_CLASS;
         return 0;
     }
 

@@ -339,10 +339,14 @@ namespace
     char const BUTTON_TEXT_STYLE[] = "ButtonText";
 
     // The mad-lib ids the data model tests.
-    unsigned const IDS_DEFERRED_OBJECTIVE = 0x549c; // kept aside, not queued (StoryStarPushPending)
-    unsigned const IDS_RANK_UP = 0x3d3;             // the rank-up banner (StoryStarTick)
-    unsigned const IDS_NO_LAST_OBJECTIVE = 0x762;    // not remembered by ShowFrontObjective
-    unsigned const IDS_LOG_HEADING = 0x723;         // unprefixed highlight (RebuildHistoryText)
+    // Kept aside, not queued (StoryStarPushPending).
+    unsigned const IDS_DEFERRED_OBJECTIVE = IDS_AWAITING_MISSION_OBJECTIVE;
+    // The rank-up banner (StoryStarTick).
+    unsigned const IDS_RANK_UP = IDS_ADVANCED_TO_LEVEL;
+    // Not remembered by ShowFrontObjective.
+    unsigned const IDS_NO_LAST_OBJECTIVE = IDS_GAME_SAVED;
+    // The unprefixed highlight (RebuildHistoryText).
+    unsigned const IDS_LOG_HEADING = IDS_YOU_ARE_DEAD;
 
     // The first character of a history entry that is a log line, not an objective.
     constexpr wchar_t LOG_LINE_MARKER = L'*';
@@ -465,16 +469,18 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         {
         case MISSION_MSG_FAILURE:
             // Use the failure heading for a blank template.
-            heading.BeginMadLib(text->GetMadLibID() == 1 ? 0x412 : text->GetMadLibID());
+            heading.BeginMadLib(text->GetMadLibID() == 1 ? IDS_MISSION_RESULT_FAILURE
+                                                         : text->GetMadLibID());
             break;
         case MISSION_MSG_SUCCESS:
             // Use the success heading for a blank template.
-            heading.BeginMadLib(text->GetMadLibID() == 1 ? 0x4cf : text->GetMadLibID());
+            heading.BeginMadLib(text->GetMadLibID() == 1 ? IDS_MISSION_RESULT_SUCCESS
+                                                         : text->GetMadLibID());
             break;
         case MISSION_MSG_RANDOM_FAILURE:
         case MISSION_MSG_RANDOM_SUCCESS:
-            // StoryStarReset's work, written out; a success then begins ids 0x4cf, a failure
-            // nothing.
+            // StoryStarReset's work, written out; a success then begins IDS_MISSION_RESULT_SUCCESS,
+            // a failure nothing.
             if (g_NNStoryStarKeepPending == 0)
             {
                 g_StoryStarPending.clear();
@@ -486,7 +492,7 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
                 CWin3D::DeleteTree(g_MissionObjectiveWindow);
             }
             if (type == MISSION_MSG_RANDOM_SUCCESS)
-                heading.BeginMadLib(0x4cf);
+                heading.BeginMadLib(IDS_MISSION_RESULT_SUCCESS);
             break;
         }
 
@@ -537,7 +543,7 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
 // Retail: 0x004b9f90
 void StoryStarPushPending(FmtStr const* text)
 {
-    // The 0x549c objective is only remembered.
+    // The IDS_AWAITING_MISSION_OBJECTIVE objective is only remembered.
     if (text->GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
     {
         g_StoryStarLastObjective = *text;
@@ -1122,7 +1128,8 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     bool const singlePlayer = SinglePlayer();
     Vector const titlePosition = {-0.42f, 0.251f, 0.0f};
     CreateTextControl("StoryStarTitle", "PageHeader", &titlePosition, nullptr, 0.851f, 0.03f, 2.0f,
-                      singlePlayer ? 0x610u : 0x62fu, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                      singlePlayer ? IDS_NEURAL_NET_LOG_TRENT : IDS_NEURAL_NET_LOG,
+                      FONT_ALIGN_CENTER, NO_TOOL_TIP,
                       TEXT_ANCHOR_TOP_LEFT);
 
     // The history text, shorter when the log is forced in multiplayer (room for three button
@@ -1480,17 +1487,18 @@ void CNNStoryStar::RebuildHistoryText()
                 RdlAppendClone(rdl, style);
             }
 
-            // A text without ':' gets a prefix: objectives ids 0x626 (0x3db for the first one
-            // while the log is forced), log lines ids 0x63c.
+            // A text without ':' gets a prefix: objectives IDS_LOG_OBJECTIVE
+            // (IDS_LOG_MISSION_FAILURE for the first one while the log is forced), log lines
+            // IDS_LOG_PERSONAL_ENTRY.
             if (wcschr(g_NNTextScratchB, L':') == nullptr && !heading)
             {
-                unsigned prefix = 0x63c;
+                unsigned prefix = IDS_LOG_PERSONAL_ENTRY;
                 if (m_MissionMode != 0)
                 {
                     if (g_NNMainButton->GetForceMissionLog() && !anyShown)
-                        prefix = 0x3db;
+                        prefix = IDS_LOG_MISSION_FAILURE;
                     else
-                        prefix = 0x626;
+                        prefix = IDS_LOG_OBJECTIVE;
                 }
                 GetIDsStringWWithRawFallback(prefix, g_NNTextScratchA, g_NNTextScratchCapacity);
                 wcscat(g_NNTextScratchA, text);

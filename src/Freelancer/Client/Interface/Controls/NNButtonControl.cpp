@@ -194,13 +194,13 @@ void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outTool
     if (_stricmp(keyName, "next") == 0)
     {
         *outCommandID = USER_NEXT_TARGET;
-        *outToolTipIDs = 0xbb9;
+        *outToolTipIDs = IDS_TIP_NEXT_TARGET;
         return;
     }
     if (_stricmp(keyName, "prev") == 0)
     {
         *outCommandID = USER_PREV_TARGET;
-        *outToolTipIDs = 0xbba;
+        *outToolTipIDs = IDS_TIP_PREVIOUS_TARGET;
         return;
     }
     if (_stricmp(keyName, "next_subtarget") == 0)

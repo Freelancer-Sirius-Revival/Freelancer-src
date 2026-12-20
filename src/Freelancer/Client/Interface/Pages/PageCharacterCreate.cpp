@@ -193,9 +193,9 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    m_CharacterName->GetToolTipHoverInfo()->IDsAlt = 0xad8;
-    m_Back->GetToolTipHoverInfo()->IDsAlt = 0xadc;
-    m_SelectShip->GetToolTipHoverInfo()->IDsAlt = 0xadd;
+    m_CharacterName->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CHARACTER_NAME;
+    m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_CHARACTER;
+    m_SelectShip->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_THIS_CHARACTER;
 
     LoadIDsAlwaysCut(m_BackText, IDS_MP_CANCEL);
     LoadIDsAlwaysCut(m_NameLabelText, IDS_ENTER_NAME);

@@ -166,16 +166,16 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
 
     ToolTipHoverInfo record;
     record.Reset();
-    record.IDs = 0x45e;
-    record.IDsAlt = 0x45e;
-    // In the base's "Cityscape" room the ids are 0x3a0 instead.
+    record.IDs = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
+    record.IDsAlt = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
+    // In the base's "Cityscape" room the ids are IDS_HINT_CLICK_ROOM_ICONS instead.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     BaseData* const base = GetClientCurrentLocationBaseData();
     if (runtime != nullptr && base != nullptr &&
         runtime->GetRoomID() == MakeLocationID(base->GetBaseID(), "Cityscape"))
     {
-        record.IDs = 0x3a0;
-        record.IDsAlt = 0x3a0;
+        record.IDs = IDS_HINT_CLICK_ROOM_ICONS;
+        record.IDsAlt = IDS_HINT_CLICK_ROOM_ICONS;
     }
 
     NNRolloverShowHoverGlobal(&record, UNCLAIMED_MOUSE_HINT_SECONDS);

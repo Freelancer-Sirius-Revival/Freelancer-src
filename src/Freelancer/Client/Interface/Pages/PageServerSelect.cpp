@@ -83,11 +83,14 @@ namespace
     char const SERVER_TABLE_KEY[] = "ServerTable"; // also the widget name
 
     // The column captions.
-    unsigned const COLUMN_HEADER_IDS[SERVER_COLUMN_COUNT] = {0x747, 0x745, 0x746, 0x748,
-                                          0x749, 0x74a, 0x74b, 0x74c};
+    unsigned const COLUMN_HEADER_IDS[SERVER_COLUMN_COUNT] = {
+        IDS_COLUMN_NAME, IDS_COLUMN_IP_ADDRESS, IDS_COLUMN_VISITED, IDS_COLUMN_PING,
+        IDS_COLUMN_PLAYERS, IDS_COLUMN_VERSION, IDS_COLUMN_LAN, IDS_COLUMN_OPTIONS};
     // The header cells' tool tips.
-    unsigned const COLUMN_HEADER_TIP_IDS[SERVER_COLUMN_COUNT] = {0xac0, 0xabe, 0xabf, 0xac1,
-                                             0xac2, 0xac3, 0xac4, 0xac5};
+    unsigned const COLUMN_HEADER_TIP_IDS[SERVER_COLUMN_COUNT] = {
+        IDS_TIP_SERVER_NAME, IDS_TIP_SERVER_IP_ADDRESS, IDS_TIP_SERVER_VISITED, IDS_TIP_SERVER_PING,
+        IDS_TIP_SERVER_PLAYERS, IDS_TIP_SERVER_VERSION, IDS_TIP_SERVER_ON_LAN,
+        IDS_TIP_SERVER_OPTIONS};
     // The column edges Create writes when the registry has none.
     float const DEFAULT_COLUMN_EDGES[SERVER_COLUMN_COUNT] = {0.0f,         0.371596009f, 0.553894997f,
                                           0.664525986f, 0.756824017f, 0.875788987f,
@@ -492,12 +495,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerNoConnectImage = m_Refresh->GetDeviceTRC()->CreateImage(
         "interface\\intro\\images\\MULTI_ServerNoConnect.bmp");
 
-    m_Connect->GetToolTipHoverInfo()->IDsAlt = 0xac7;
-    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = 0xac6;
-    m_SetFilter->GetToolTipHoverInfo()->IDsAlt = 0xaf0;
-    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = 0xac8;
-    m_ListServerStatus->GetToolTipHoverInfo()->IDsAlt = 0xade;
-    m_Refresh->GetToolTipHoverInfo()->IDsAlt = 0xac9;
+    m_Connect->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CONNECT_TO_SERVER;
+    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
+    m_SetFilter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SET_FILTER_PARAMETERS;
+    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
+    m_ListServerStatus->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_GLOBAL_SERVER_STATUS;
+    m_Refresh->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_REFRESH_SERVER_LIST;
 
     m_ServerTable->SetTipMode(TABLE_TIP_CELL);
 

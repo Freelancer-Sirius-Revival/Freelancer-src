@@ -1158,7 +1158,9 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     static char const* const LEGEND_NAMES[LEGEND_LABELS] = {"NavMapHostileLabel", "NavMapFriendlyLabel",
                                                 "NavMapNeutralLabel", "NavMapPlayerShipLabel",
                                                 "NavMapMissionWaypointsLabel"};
-    static unsigned const LEGEND_IDS[LEGEND_LABELS] = {0x553, 0x555, 0x556, 0x557, 0x3af};
+    static unsigned const LEGEND_IDS[LEGEND_LABELS] = {
+        IDS_HOSTILE_SPACE, IDS_FRIENDLY_SPACE, IDS_NEUTRAL_SPACE, IDS_LEGEND_PLAYER_SHIP,
+        IDS_PLAYER_OR_MISSION_WAYPOINT};
     for (int index = 0; index < LEGEND_LABELS; ++index)
     {
         Vector const position = {-0.159f, LEGEND_Y[index], 0.0f};

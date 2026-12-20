@@ -1009,8 +1009,9 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
 // Retail: 0x0049f2e0
 void CNNNavMap::AskAbortMission()
 {
-    // The abort button goes; with a route its title and the question (ids 0x4db
-    // in single player, 0x689 in multiplayer) replace the info text, with yes / no.
+    // The abort button goes; with a route its title and the question (IDS_ABORT_MISSION_QUESTION
+    // in single player, IDS_ABORT_MISSION_LEAVE_QUESTION in multiplayer) replace the info text,
+    // with yes / no.
     m_AbortMissionButton->Hide();
     m_AbortMissionText->Hide();
     if (g_BestPaths.empty())
@@ -1018,8 +1019,9 @@ void CNNNavMap::AskAbortMission()
 
     g_BestPaths.begin()->second.Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     wcscat(g_NNTextScratchB, L"\n");
-    GetIDsStringWWithRawFallback(SinglePlayer() ? 0x4db : 0x689, g_NNTextScratchA,
-                                 g_NNTextScratchCapacity);
+    GetIDsStringWWithRawFallback(SinglePlayer() ? IDS_ABORT_MISSION_QUESTION
+                                                 : IDS_ABORT_MISSION_LEAVE_QUESTION,
+                                 g_NNTextScratchA, g_NNTextScratchCapacity);
     wcscat(g_NNTextScratchB, g_NNTextScratchA);
     m_InfoText->Flags |= WIN3D_VISIBLE;
 

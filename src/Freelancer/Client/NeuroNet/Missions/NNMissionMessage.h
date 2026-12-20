@@ -65,9 +65,9 @@ private:
     CNNMissionMessage& operator=(CNNMissionMessage const&) = delete;
 };
 
-// The scan notice: scannerID is scanning the player's goodID. Builds mad-lib 0x51e {good,
-// ids 0x3ca, the player's count of it, ids 0x3cb} as the message text, closes any open message
-// and opens kind 4.
+// The scan notice: scannerID is scanning the player's goodID. Builds mad-lib IDS_SCAN_DEMAND
+// {good, IDS_OPEN_PARENTHESIS, the player's count of it, IDS_CLOSE_PARENTHESIS} as the message
+// text, closes any open message and opens kind 4.
 void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID);
 
 // The mission pop-up: title and buttons stored, the main button's open panel dropped, any open

@@ -76,7 +76,10 @@ namespace
         "Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db",
     };
     // The seven tooltip ids Create stores into m_IconIDs.
-    int const NEWS_ICON_IDS[NEWS_ICON_COUNT] = {0x4ae, 0x4af, 0x4b0, 0x4b1, 0x67c, 0x67d, 0x67e};
+    int const NEWS_ICON_IDS[NEWS_ICON_COUNT] = {
+        IDS_TIP_HEADLINE_NEWS, IDS_TIP_MISSION_CRITICAL_NEWS, IDS_TIP_WORLD_NEWS,
+        IDS_TIP_MISSION_LEAD_NEWS, IDS_TIP_SYSTEM_NEWS, IDS_TIP_FACTION_NEWS,
+        IDS_TIP_UNIVERSE_NEWS};
     // The tooltip of an unknown category.
     int const NEWS_DEFAULT_ICON_IDS = 0x42b;
 

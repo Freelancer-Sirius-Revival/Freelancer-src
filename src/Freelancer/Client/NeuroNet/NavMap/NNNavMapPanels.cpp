@@ -31,7 +31,8 @@ namespace
     // The filter title per mode (SetFilterMode), indexed by NavMapFilterMode ([NavMap]
     // filter_title_ids).
     int s_NavMapFilterTitleIds[NAV_MAP_FILTER_BASE_LIST + 1] = {
-        0x53a, 0x53b, 0x53c, 0x53d, 0x550, 0x551, IDS_BLANK, 0x3c8};
+        IDS_PHYSICAL_MAP, IDS_POLITICAL_MAP, IDS_PATROL_PATH_MAP, IDS_MISSION_MAP, IDS_MAP_LEGEND,
+        IDS_MINEABLE_ZONES_MAP, IDS_BLANK, IDS_BASE_LIST};
 
     const DecompExtended::Key NAV_MAP_PANEL_KEYS[] = {
         DecompExtended::IntList("NavMap", "filter_title_ids", s_NavMapFilterTitleIds, nullptr,

@@ -887,7 +887,7 @@ bool CNNNavMap::RefreshWaypointItems()
                 AddItem(NAV_MAP_ITEM_WAYPOINT, 0, 0.0f, 0.0f, 0.0f,
                         (float)((double)m_WaypointMarkerSize +
                                            (double)m_WaypointMarkerSize),
-                        "NAV_waypointdiamond", 0x219b, 0, 0.0f, 0, 0);
+                        "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
             m_WaypointItems[index] = item;
             item->Variant = index + 1;
             item->Ordinal = index + 1;
@@ -942,7 +942,7 @@ bool CNNNavMap::RefreshWaypointItems()
                 AddItem(NAV_MAP_ITEM_BEST_PATH, 0, 0.0f, 0.0f, 0.0f,
                         (float)((double)m_WaypointMarkerSize +
                                            (double)m_WaypointMarkerSize),
-                        "NAV_waypointdiamond", 0x219b, 0, 0.0f, 0, 0);
+                        "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
             m_BestPathItems[index] = item;
             item->Shown = 0;
             pathChanged = 1;

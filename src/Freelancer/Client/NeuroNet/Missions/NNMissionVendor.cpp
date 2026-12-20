@@ -54,7 +54,10 @@ namespace
     char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
     // The tooltip ids of the seven icons, indexed by MissionVendorProperties::MissionClass.
-    int const MISSION_VENDOR_ICON_IDS[MISSION_VENDOR_ICON_COUNT] = {0, 0x32fa, 0x32fb, 0x32fc, 0x32fd, 0x32fe, 0x32ff};
+    int const MISSION_VENDOR_ICON_IDS[MISSION_VENDOR_ICON_COUNT] = {
+        0, IDS_MISSION_TYPE_KILL_SHIPS, IDS_MISSION_TYPE_DESTROY_INSTALLATION,
+        IDS_MISSION_TYPE_ASSASSINATE, IDS_MISSION_TYPE_DESTROY_CONTRABAND,
+        IDS_MISSION_TYPE_CAPTURE_PRISONER, IDS_MISSION_TYPE_TRACTOR_LOOT};
 
     // The seven paths Create stores into m_IconPaths, in that order.
     char const* const MISSION_ICON_MESHES[MISSION_VENDOR_ICON_COUNT] = {
@@ -86,12 +89,12 @@ namespace
         FmtStr reward;
         if (offer.Reward != 0)
         {
-            reward.BeginMadLib(0x732);
+            reward.BeginMadLib(IDS_REWARD_AMOUNT);
             reward.AppendInt(offer.Reward);
         }
         else
         {
-            reward.BeginMadLib(0x741);
+            reward.BeginMadLib(IDS_REWARD_TBD);
         }
         reward.EndMadLib();
         reward.Sprintf(buffer, TEXT_BUFFER_CHARS);
@@ -215,18 +218,18 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         unsigned ids = 0;
         if (GetPlayerShipArchetypeID() == 0)
         {
-            ids = 0x3b0;
+            ids = IDS_FUNCTION_NEEDS_SHIP;
         }
         else
         {
             // Any other reason keeps 0.
             switch (g_MissionVendorNoMissionsReason)
             {
-            case MV_EMPTY_REASON_NONE: ids = 0x3d0; break;
-            case MV_EMPTY_REASON_REPUTATION: ids = 0x384; break;
-            case MV_EMPTY_REASON_LEVEL: ids = 0x385; break;
-            case MV_EMPTY_REASON_TOO_MANY_PLAYERS: ids = 0x386; break;
-            case MV_EMPTY_REASON_CREATE_FAILED: ids = 0x3d0; break;
+            case MV_EMPTY_REASON_NONE: ids = IDS_NO_MISSIONS_COME_BACK_LATER; break;
+            case MV_EMPTY_REASON_REPUTATION: ids = IDS_NO_MISSIONS_REPUTATION; break;
+            case MV_EMPTY_REASON_LEVEL: ids = IDS_NO_MISSIONS_LEVEL; break;
+            case MV_EMPTY_REASON_TOO_MANY_PLAYERS: ids = IDS_NO_MISSIONS_TOO_MANY_PLAYERS; break;
+            case MV_EMPTY_REASON_CREATE_FAILED: ids = IDS_NO_MISSIONS_COME_BACK_LATER; break;
             default: break;
             }
         }

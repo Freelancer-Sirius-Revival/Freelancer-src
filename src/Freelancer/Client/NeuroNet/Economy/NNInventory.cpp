@@ -1862,7 +1862,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
         GetIDsStringWWithRawFallback((unsigned)control->GetToolTipIDs(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
-        GetIDsStringWWithRawFallback(state != 0 ? 0x52a : 0x52b, g_NNTextScratchA,
+        GetIDsStringWWithRawFallback(state != 0 ? IDS_MOUNTED : IDS_CARGO, g_NNTextScratchA,
                                      g_NNTextScratchCapacity);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
 
@@ -3310,8 +3310,10 @@ namespace
 {
     // The info-card text of an empty hardpoint row, by ShipViewHPEntry::ClassValue.
     unsigned const NN_HP_CLASS_INFO_IDS[10] = {
-        0x38b, 0x38c, 0x394, 0x38f, 0x38d, 0x38e, 0x390, 0x391, 0x392, 0x393,
-    };
+        IDS_HARDPOINT_GUN_MISSILE, IDS_HARDPOINT_TORPEDO, IDS_HARDPOINT_CRUISE_DISRUPTOR,
+        IDS_HARDPOINT_MINE, IDS_HARDPOINT_TURRET, IDS_HARDPOINT_COUNTERMEASURE,
+        IDS_HARDPOINT_FIGHTER_SHIELD, IDS_HARDPOINT_HEAVY_FIGHTER_SHIELD,
+        IDS_HARDPOINT_FREIGHTER_SHIELD, IDS_HARDPOINT_THRUSTER};
 
     // The credits one unit of a used, non-combinable item changes hands for: SellSelected's formula
     // at an equipment dealer (the used unit price, P * Resale::g_UsedEquipmentFraction + 0.499999,

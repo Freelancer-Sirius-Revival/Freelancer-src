@@ -30,8 +30,6 @@ namespace
 {
     char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
     char const EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
-
-    constexpr unsigned IDS_EXIT_GAME_QUESTION = 0x726;   // "EXIT GAME?" (resources.dll)
 } // namespace
 
 CNNExit::CNNExit()
@@ -207,7 +205,7 @@ bool CNNExit::OnEvent(unsigned msgID)
 void NNExitPostShipLostMessage()
 {
     FmtStr text;
-    text.BeginMadLib(0x723);
+    text.BeginMadLib(IDS_YOU_ARE_DEAD);
     text.EndMadLib();
     StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
 }

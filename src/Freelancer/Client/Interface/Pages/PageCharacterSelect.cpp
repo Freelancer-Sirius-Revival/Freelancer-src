@@ -51,9 +51,13 @@ namespace
     char const CHARACTER_TABLE_KEY[] = "CharacterTable"; // also the widget name
 
     // The column captions.
-    unsigned const COLUMN_HEADER_IDS[CHARACTER_COLUMN_COUNT] = {0xaf1, 0x6002f, 0xaf2, 0x6004a, 0x60049};
+    unsigned const COLUMN_HEADER_IDS[CHARACTER_COLUMN_COUNT] = {
+        IDS_COLUMN_CHARACTER_NAME, IDS_COLUMN_RANK, IDS_COLUMN_FUNDS, IDS_COLUMN_SHIP_TYPE,
+        IDS_COLUMN_LOCATION};
     // The header cells' tool tips.
-    unsigned const COLUMN_HEADER_TIP_IDS[CHARACTER_COLUMN_COUNT] = {0xad2, 0x1b64, 0xad3, 0x1b65, 0x1b66};
+    unsigned const COLUMN_HEADER_TIP_IDS[CHARACTER_COLUMN_COUNT] = {
+        IDS_TIP_CHARACTER_NAME_COLUMN, IDS_TIP_CHARACTER_RANK, IDS_TIP_CHARACTER_FUNDS,
+        IDS_TIP_CHARACTER_SHIP_TYPE, IDS_TIP_CHARACTER_LOCATION};
     // The column edges Create writes when the registry has none.
     float const DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
                                           0.640625f};
@@ -976,19 +980,19 @@ void CPageCharacterSelect::Update()
             else
                 m_CharacterScroll->HideAndDeactivate();
             m_LoadCharacter->SetToolTipEnabled(true);
-            m_LoadCharacter->GetToolTipHoverInfo()->IDsAlt = 0xad5;
+            m_LoadCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_LOAD_SELECTED_CHARACTER;
             m_NewCharacter->SetToolTipEnabled(true);
-            m_NewCharacter->GetToolTipHoverInfo()->IDsAlt = 0xad6;
+            m_NewCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_CHARACTER;
             m_DeleteCharacter->SetToolTipEnabled(true);
-            m_DeleteCharacter->GetToolTipHoverInfo()->IDsAlt = 0xad7;
+            m_DeleteCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_DELETE_SELECTED_CHARACTER;
             m_Back->SetToolTipEnabled(true);
-            m_Back->GetToolTipHoverInfo()->IDsAlt = 0xad4;
+            m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_SERVER;
             m_MainMenu->SetToolTipEnabled(true);
-            m_MainMenu->GetToolTipHoverInfo()->IDsAlt = 0xac6;
+            m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
             m_ServerDetails->SetToolTipEnabled(true);
-            m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = 0xac8;
+            m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
             m_Motd->SetToolTipEnabled(true);
-            m_Motd->GetToolTipHoverInfo()->IDsAlt = 0xae4;
+            m_Motd->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_NEWS;
             m_SlideT = SLIDE_SETTLED;
         }
 

@@ -64,7 +64,8 @@ namespace
     char const WELCOME_LINE_MESH[] = "Interface\\NeuroNet\\Inventory\\partitionline.3db";
 
     // The class captions of Archetype::CShipArchetype::ShipClass; only this window reads them.
-    int s_ShipTraderClassIDs[SHIP_CLASS_COUNT] = {0x39b, 0x39c, 0x39d, 0x39e};
+    int s_ShipTraderClassIDs[SHIP_CLASS_COUNT] = {
+        IDS_LIGHT_FIGHTER, IDS_HEAVY_FIGHTER, IDS_FREIGHTER, IDS_VERY_HEAVY_FIGHTER};
 
     // The 3D view's spin, about the vertical, the side and the long axis ([ShipDealer]
     // preview_spin_yaw / _pitch / _roll).

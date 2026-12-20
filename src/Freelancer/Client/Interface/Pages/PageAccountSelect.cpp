@@ -91,9 +91,9 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_Explain = static_cast<CUIRichTextWin*>(FindWidget("Explain"));
     m_AccountBox = FindWidget("AccountBoxShort");
 
-    m_AccountID->GetToolTipHoverInfo()->IDsAlt = 0xaca;
-    m_SelectServer->GetToolTipHoverInfo()->IDsAlt = 0xace;
-    m_Back->GetToolTipHoverInfo()->IDsAlt = 0xac6;
+    m_AccountID->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_ACCOUNT_ID_TO_USE;
+    m_SelectServer->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_ACCOUNT;
+    m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
 
     RegisterEvent(USER_CANCEL);
 

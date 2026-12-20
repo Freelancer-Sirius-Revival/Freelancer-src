@@ -11,6 +11,7 @@
 #include "Common/Archetype.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -157,7 +158,7 @@ void CNNNavMap::AddPlayerMarker()
     float heading;
     PlayerMapPosition(&pos, &heading);
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
-                         0x219a, 0, heading, 0, 0);
+                         IDS_NAV_MAP_PLAYER_SHIP, 0, heading, 0, 0);
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         m_PlayerItem->Shown = 0;
 

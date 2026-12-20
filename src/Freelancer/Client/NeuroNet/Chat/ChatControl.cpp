@@ -83,7 +83,8 @@ namespace
     DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
     // The column header IDS, in column order.
-    unsigned const CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
+    unsigned const CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {
+        IDS_COLUMN_PLAYER, IDS_COLUMN_GROUP, IDS_COLUMN_RANK, IDS_COLUMN_SYSTEM};
     // The private list's first four column edges.
     float const CHAT_PRIVATE_COLUMN_EDGES[CChatControl::PRIVATE_COLUMNS] = {0.0f, 0.086143f, 0.163329f, 0.234f};
     wchar_t const CHAT_GAP[] = L"  ";
