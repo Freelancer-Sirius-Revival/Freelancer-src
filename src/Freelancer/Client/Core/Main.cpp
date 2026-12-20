@@ -83,8 +83,7 @@ namespace
     // default sublanguage (MAKELANGID).
     constexpr DWORD LANG_ID_DEFAULT_SUBLANGUAGE = SUBLANG_DEFAULT << 10;
 
-    // The spew log channels: every log id and every FDUMP severity up to this nibble.
-    constexpr int SPEW_LOG_ALL_LOG_IDS = -1;
+    // The spew log channels take every FDUMP severity up to this nibble.
     constexpr int SPEW_LOG_SEVERITY_LIMIT = 7;
 
     // The icon of the game window in freelancer.exe's resources.
@@ -94,9 +93,6 @@ namespace
     constexpr unsigned int FALLBACK_VERSION_MAJOR = 1;
     constexpr unsigned int FALLBACK_VERSION_MINOR = 0;
     constexpr unsigned int FALLBACK_VERSION_BUILD = 0xb;
-
-    // _access mode that tests only whether the file exists.
-    constexpr int ACCESS_EXISTS = 0;
 } // namespace
 
 // Types and helpers local to this file.
@@ -762,7 +758,7 @@ void OpenSpewLog()
 {
     // spew_to_console: a log channel on the console's output.
     if (s_SpewToConsole && AllocConsole() != FALSE)
-        ErrorHandler::NewLog("CONOUT$", SPEW_LOG_ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false,
+        ErrorHandler::NewLog("CONOUT$", ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false,
                              false, s_SpewTimestamps, s_SpewCollapseRepeats);
 
     char path[MAX_PATH];
@@ -773,7 +769,7 @@ void OpenSpewLog()
         return;
     strcat(path, "\\");
     strcat(path, s_SpewFileName);
-    if (ErrorHandler::NewLog(path, SPEW_LOG_ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false, false,
+    if (ErrorHandler::NewLog(path, ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false, false,
                              s_SpewTimestamps, s_SpewCollapseRepeats) != nullptr)
         MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);
 }

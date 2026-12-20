@@ -40,9 +40,6 @@ namespace
     // The characters of a screen shot path kept free of place names: the separator, "screen",
     // the number and the extension.
     constexpr size_t SCREEN_SHOT_NAME_RESERVE = 0x20;
-
-    // _access mode that tests only whether the file exists.
-    constexpr int ACCESS_EXISTS = 0;
 } // namespace
 
 // Types and helpers local to this file.
