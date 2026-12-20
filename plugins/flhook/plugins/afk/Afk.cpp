@@ -56,7 +56,8 @@ namespace Plugins::Afk
 	 */
 	void UserCmdBack(ClientId& client)
 	{
-		if (const auto it = global->awayClients.begin(); std::find(it, global->awayClients.end(), client) != global->awayClients.end())
+		// Decomp port: erases the caller (the original erased the first away player).
+		if (const auto it = std::find(global->awayClients.begin(), global->awayClients.end(), client); it != global->awayClients.end())
 		{
 			const auto systemId = Hk::Player::GetSystem(client);
 
