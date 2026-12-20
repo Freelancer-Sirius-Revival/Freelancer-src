@@ -26,6 +26,13 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 
+// Constants local to this file.
+namespace
+{
+    // How long a ship's comms stay muted after a lead or tether status that sends no line.
+    constexpr float NPC_COMM_MUTE_SECONDS = 1.0f;
+} // namespace
+
 // ---------------------------------------------------------------------------------------
 // Parameters
 // ---------------------------------------------------------------------------------------
@@ -382,12 +389,12 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     case TETHER_ENTER_NEAR:     // "bc_enter_near_teth"
         if (PickVoiceLine("bc_enter_near_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
-        g_NpcShipEvents.StartTimer(this, 1.0f);
+        g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         break;
     case TETHER_ENTER_FAR:     // "bc_enter_far_teth"
         if (PickVoiceLine("bc_enter_far_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
-        g_NpcShipEvents.StartTimer(this, 1.0f);
+        g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         break;
     case TETHER_EXIT_FAR:     // "bc_exit_far_teth"
         if (PickVoiceLine("bc_exit_far_teth", "", voice, &line) == 0)
@@ -435,14 +442,14 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
             case LEAD_GOTO_POS:     // "bc_goto_pos"
                 if (PickVoiceLine("bc_goto_pos", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
-                g_NpcShipEvents.StartTimer(this, 1.0f);
+                g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
                 break;
             case LEAD_GOTO_FLAT:     // "bc_goto_flat"
                 if (g_NpcShipEvents.GetLastLeadProgress() == LEAD_FOLLOW_FLAT)
                     break;
                 if (PickVoiceLine("bc_goto_flat", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
-                g_NpcShipEvents.StartTimer(this, 1.0f);
+                g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
                 break;
             case LEAD_GOTO_NEG:     // "bc_goto_neg"
             case LEAD_FOLLOW_POS_APP_OFF:     // "bc_follow_pos_app_off"
@@ -467,7 +474,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 break;
             case LEAD_SELF:
             case LEAD_FOLLOW_POS:
-                g_NpcShipEvents.StartTimer(this, 1.0f);
+                g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
                 sendComm = false;
                 break;
             default:

@@ -32,6 +32,14 @@ namespace
 
     float const HOSTILE_ATTITUDE = -0.6f;
     double const FACTION_ATTITUDE_TOLERANCE = 0.02;
+    // The hostility a player's hits build up in a victim: at most once per interval (seconds)
+    // the step, plus the relative damage times the factor. The victim is warned above the
+    // warning level and provoked at the provoking level.
+    constexpr double HOSTILITY_INTERVAL_SECONDS = 1.0;
+    constexpr float HOSTILITY_STEP = 10.0f;
+    constexpr double HOSTILITY_DAMAGE_FACTOR = 50.0;
+    constexpr float HOSTILITY_WARN_LEVEL = 25.0f;
+    constexpr float HOSTILITY_PROVOKE_LEVEL = 50.0f;
 
     // Attitudes are directional. Each row describes how this object sees the others.
     struct NpcReputationScanEntry
@@ -243,20 +251,20 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         slot->HostilityTime = (float)now;
         elapsed = 0.0;
     }
-    if (elapsed > 1.0)
+    if (elapsed > HOSTILITY_INTERVAL_SECONDS)
         slot->HostilityTime = (float)now;
 
     // +10 at most once a second, plus 50 times the relative damage.
-    if (now - slot->HostilityTime > 1.0)
+    if (now - slot->HostilityTime > HOSTILITY_INTERVAL_SECONDS)
     {
         slot->HostilityTime = (float)now;
-        slot->Hostility += 10.0f;
+        slot->Hostility += HOSTILITY_STEP;
     }
     slot->Hostility =
-        (float)((double)event.RelativeDamage * 50.0 + slot->Hostility);
+        (float)((double)event.RelativeDamage * HOSTILITY_DAMAGE_FACTOR + slot->Hostility);
 
     // At 50 the victim and its formation turn hostile together.
-    if (slot->Hostility >= 50.0f && slot->Provoked == 0)
+    if (slot->Hostility >= HOSTILITY_PROVOKE_LEVEL && slot->Provoked == 0)
     {
         slot->Provoked = 1;
         SendDamageReputation(1, event, system);
@@ -280,7 +288,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     }
 
     // Above 25 warns once.
-    if (!(slot->Hostility > 25.0f))
+    if (!(slot->Hostility > HOSTILITY_WARN_LEVEL))
         return;
     if (slot->Warned != 0)
         return;

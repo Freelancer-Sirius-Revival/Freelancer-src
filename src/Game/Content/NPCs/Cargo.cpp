@@ -334,6 +334,13 @@ CargoPick::CargoPick(BaseCommodity const* entry, float const* weight)
 {
 }
 
+// Constants local to this file.
+namespace
+{
+    // The share of the cargo hold FitCargoToHold fills.
+    constexpr double CARGO_HOLD_FILL_FRACTION = 0.8;
+} // namespace
+
 // Helpers local to this file.
 namespace
 {
@@ -377,7 +384,7 @@ void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* car
 {
     unsigned int holdSize = 0;
     pub::GetCargoHoldSize(shipArchID, holdSize);
-    unsigned int freeSpace = FtolLow((double)holdSize * 0.8);
+    unsigned int freeSpace = FtolLow((double)holdSize * CARGO_HOLD_FILL_FRACTION);
 
     // The summed weights (truncated after every float add) and the volume the listed counts
     // already take.

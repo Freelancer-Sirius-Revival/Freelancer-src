@@ -73,6 +73,8 @@ namespace
     };
 
     int const SHIP_CLASS_NAME_COUNT = 12;
+    // The range of an attack preference record.
+    constexpr float DEFAULT_ATTACK_PREFERENCE_RANGE = 5000.0f;
     ShipClassName const SHIP_CLASS_NAMES[SHIP_CLASS_NAME_COUNT] = {
         { "FIGHTER", JobStruct::ATTACK_CLASS_FIGHTER },
         { "FREIGHTER", JobStruct::ATTACK_CLASS_FREIGHTER },
@@ -851,7 +853,7 @@ namespace
                             continue;
 
                         records[count].ShipClass = SHIP_CLASS_NAMES[classIndex].ClassID;
-                        records[count].Range = 5000.0f;
+                        records[count].Range = DEFAULT_ATTACK_PREFERENCE_RANGE;
                         records[count].WeaponFlags = JobStruct::ATTACK_WEAPON_GUNS | JobStruct::ATTACK_WEAPON_GUIDED | JobStruct::ATTACK_WEAPON_UNGUIDED | JobStruct::ATTACK_WEAPON_TORPEDO;
                         ++count;
                     }

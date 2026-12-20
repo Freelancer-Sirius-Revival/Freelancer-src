@@ -141,7 +141,8 @@ namespace
         pub::Controller::TimerExpired timer;
         timer.TimerID = messageID;
         timer.UserData = group;
-        pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
+        constexpr float FACTION_NAME_RELEASE_SECONDS = 30.0f;
+        pub::SetTimer(g_SpaceSupportControllerID, timer, FACTION_NAME_RELEASE_SECONDS);
     }
 
     // A group with no [FactionProps] flies
