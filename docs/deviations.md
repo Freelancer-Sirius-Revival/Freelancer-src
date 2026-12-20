@@ -525,6 +525,7 @@ Guards of this kind, one row per fix:
 | Common.dll, `CostumeDescriptions::LoadCostumes` | A nickname of 1024 bytes or more overruns the buffer for warning messages. | Warnings use the first 1023 bytes. The full name determines the costume ID. |
 | Common.dll, `CShieldGeneratorArchetype::GetHPTypeByIndex` | Index 34 reads the munition beam index after the 34 default shield hardpoint types. | It returns `HP_TYPE_NONE` like other invalid indices. |
 | Alchemy.dll, `CFXMeshAppearance::GetBoundingSphere` | With no particles the node transform reads a centre that no particle supplied. | The call returns `GR_GENERIC` without changing the sphere. |
+| freelancer.exe, `CHUD_ContactList` | A player object that is not a ship causes a null read during the scanner or group lookup. A large object that is not a solar causes a null read of its ID. | The list uses the default radar range, shows no group membership and skips non-solars in the large solar list. |
 
 The [list of fixes](retail_bugs_fixed.md) covers changes visible with stock game data, including two server hangs (GA-207 and GA-208).
 

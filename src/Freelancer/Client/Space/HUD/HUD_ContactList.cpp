@@ -269,34 +269,17 @@ namespace
         return arch != nullptr && arch->Nomad;
     }
 
-    // CShip::GroupID, the player group id. There is no test of the ship pointer: a null ship
-    // faults.
-    unsigned ShipGroupID(CObject const* ship)
-    {
-        return static_cast<CShip const*>(ship)->GroupID;
-    }
-
-    // The player ship, or null for a non-ship.
-    CObject const* PlayerShipForGroup(IObjRW* player)
-    {
-        CObject* const object = InlineCObjectOf(player);
-        if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
-        {
-            return nullptr;
-        }
-        return object;
-    }
-
     // The same-group test every "other player" row makes: CONTACT_GROUP_MEMBER when ship is in
     // a group (GroupID != 0) and the player ship's group is the same, CONTACT_OTHER_PLAYER
     // otherwise.
-    int OtherPlayerKind(CObject const* ship)
+    int OtherPlayerKind(CShip const* ship)
     {
-        unsigned const group = ShipGroupID(ship);
+        unsigned const group = ship->GroupID;
         if (group != 0)
         {
             IObjRW* const player = GetPlayerObjRW();
-            if (player != nullptr && ShipGroupID(PlayerShipForGroup(player)) == group)
+            CShip const* const playerShip = player != nullptr ? AsShip(InlineCObjectOf(player)) : nullptr;
+            if (playerShip != nullptr && playerShip->GroupID == group)
             {
                 return CONTACT_GROUP_MEMBER;
             }
@@ -594,13 +577,13 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
     m_LastPanelMode = NO_PANEL_MODE;
     m_Scanner = nullptr;
 
-    // The player ship's scanner. A player that is not a ship gives a null ship, which faults
-    // here.
+    // Without a player ship the list uses the default radar range.
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         CShip const* const ship = AsShip(player->Cobject());
-        m_Scanner = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+        if (ship != nullptr)
+            m_Scanner = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     }
 
     m_HUDSmallFont = FindMenuFontImp("HudSmall");
@@ -1468,9 +1451,8 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                     }
                 }
             }
-            // The id is read through the solar pointer, null for a large entry that is not
-            // a solar (it faults there).
-            if (solar->GetID() == excludeID)
+            // The large-object list can contain a non-solar.
+            if (solar == nullptr || solar->GetID() == excludeID)
             {
                 continue;
             }
