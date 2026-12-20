@@ -392,48 +392,49 @@ namespace AlchemyImpl
         // Beam's vector helpers keep Z/Y/X calculations before X/Y/Z float stores.
         #pragma optimize("", off)
         #pragma float_control(except, on, push)
-        __declspec(noinline) void BeamSubtract(float* out, const float* a, const float* b)
+        __declspec(noinline) void BeamSubtract(Vector& out, const Vector& a, const Vector& b)
         {
-            const double z = (double)a[2] - b[2];
-            const double y = (double)a[1] - b[1];
-            const double x = (double)a[0] - b[0];
-            StoreAlchemyFpuFloat(out[0], x);
-            StoreAlchemyFpuFloat(out[1], y);
-            StoreAlchemyFpuFloat(out[2], z);
+            const double z = (double)a.z - b.z;
+            const double y = (double)a.y - b.y;
+            const double x = (double)a.x - b.x;
+            StoreAlchemyFpuFloat(out.x, x);
+            StoreAlchemyFpuFloat(out.y, y);
+            StoreAlchemyFpuFloat(out.z, z);
         }
-        __declspec(noinline) void BeamAdd(float* out, const float* a, const float* b)
+        __declspec(noinline) void BeamAdd(Vector& out, const Vector& a, const Vector& b)
         {
-            const double z = (double)a[2] + b[2];
-            const double y = (double)a[1] + b[1];
-            const double x = (double)a[0] + b[0];
-            StoreAlchemyFpuFloat(out[0], x);
-            StoreAlchemyFpuFloat(out[1], y);
-            StoreAlchemyFpuFloat(out[2], z);
+            const double z = (double)a.z + b.z;
+            const double y = (double)a.y + b.y;
+            const double x = (double)a.x + b.x;
+            StoreAlchemyFpuFloat(out.x, x);
+            StoreAlchemyFpuFloat(out.y, y);
+            StoreAlchemyFpuFloat(out.z, z);
         }
-        __declspec(noinline) void BeamScale(float* out, const float* value, const float& scale)
+        __declspec(noinline) void BeamScale(Vector& out, const Vector& value, const float& scale)
         {
-            const double z = (double)scale * value[2];
-            const double y = (double)scale * value[1];
-            const double x = (double)scale * value[0];
-            StoreAlchemyFpuFloat(out[0], x);
-            StoreAlchemyFpuFloat(out[1], y);
-            StoreAlchemyFpuFloat(out[2], z);
+            const double z = (double)scale * value.z;
+            const double y = (double)scale * value.y;
+            const double x = (double)scale * value.x;
+            StoreAlchemyFpuFloat(out.x, x);
+            StoreAlchemyFpuFloat(out.y, y);
+            StoreAlchemyFpuFloat(out.z, z);
         }
-        __declspec(noinline) void BeamBasis(float* out, const float* matrix, int column)
+        // Column `column` of the matrix.
+        __declspec(noinline) void BeamBasis(Vector& out, const Matrix& matrix, int column)
         {
-            const double z = LoadAppearanceScalar(matrix[column + 6]);
-            const double y = LoadAppearanceScalar(matrix[column + 3]);
-            const double x = LoadAppearanceScalar(matrix[column]);
-            StoreAlchemyFpuFloat(out[0], x);
-            StoreAlchemyFpuFloat(out[1], y);
-            StoreAlchemyFpuFloat(out[2], z);
+            const double z = LoadAppearanceScalar(matrix.e[2][column]);
+            const double y = LoadAppearanceScalar(matrix.e[1][column]);
+            const double x = LoadAppearanceScalar(matrix.e[0][column]);
+            StoreAlchemyFpuFloat(out.x, x);
+            StoreAlchemyFpuFloat(out.y, y);
+            StoreAlchemyFpuFloat(out.z, z);
         }
-        __declspec(noinline) bool BeamLongSegmentXyz(const float* value)
+        __declspec(noinline) bool BeamLongSegmentXyz(const Vector& value)
         {
-            const double x = (double)value[0] * value[0];
-            const double y = (double)value[1] * value[1];
+            const double x = (double)value.x * value.x;
+            const double y = (double)value.y * value.y;
             const double xy = x + y;
-            const double z = (double)value[2] * value[2];
+            const double z = (double)value.z * value.z;
             return xy + z > MIN_SEGMENT_LENGTH_SQUARED;
         }
         __declspec(noinline) void BeamNegate(Vector& out, const Vector& value)
@@ -451,26 +452,26 @@ namespace AlchemyImpl
             const double denominator = (double)nextAge - headAge;
             return (double)headAge / denominator;
         }
-        __declspec(noinline) bool BeamLongSegmentXzy(const float* value)
+        __declspec(noinline) bool BeamLongSegmentXzy(const Vector& value)
         {
-            const double x = (double)value[0] * value[0];
-            const double z = (double)value[2] * value[2];
+            const double x = (double)value.x * value.x;
+            const double z = (double)value.z * value.z;
             const double xz = x + z;
-            const double y = (double)value[1] * value[1];
+            const double y = (double)value.y * value.y;
             return xz + y > MIN_SEGMENT_LENGTH_SQUARED;
         }
         // The cap ring's writer copies its arguments as raw words. EmitRing's writer converts
         // them through x87 only after its capacity gate (v, u, z, y, x, in that order).
-        __declspec(noinline) unsigned short StoreBeamRawVertex(const float* pos,
+        __declspec(noinline) unsigned short StoreBeamRawVertex(const Vector& pos,
             unsigned long diffuse, const float& u, const float& v)
         {
             const long count = g_BeamDrawContext.VertCount;
             if (count > (long)g_BeamDrawContext.GetRequestedVerts())
                 return (unsigned short)g_BeamDrawContext.GetRequestedVerts();
             AlchemyVertex* const vertex = g_BeamDrawContext.LockedVerts;
-            BitCopy(vertex->x, pos[0]);
-            BitCopy(vertex->y, pos[1]);
-            BitCopy(vertex->z, pos[2]);
+            BitCopy(vertex->x, pos.x);
+            BitCopy(vertex->y, pos.y);
+            BitCopy(vertex->z, pos.z);
             vertex->Diffuse = diffuse;
             BitCopy(vertex->u, u);
             BitCopy(vertex->v, v);
@@ -478,7 +479,7 @@ namespace AlchemyImpl
             g_BeamDrawContext.VertCount = (unsigned short)(count + 1);
             return (unsigned short)count;
         }
-        __declspec(noinline) unsigned short StoreBeamConvertedVertex(const float* pos,
+        __declspec(noinline) unsigned short StoreBeamConvertedVertex(const Vector& pos,
             unsigned long diffuse, const float& u, const float& v)
         {
             const long count = g_BeamDrawContext.VertCount;
@@ -487,11 +488,11 @@ namespace AlchemyImpl
             AlchemyVertex words;
             words.v = (float)LoadAppearanceScalar(v);
             words.u = (float)LoadAppearanceScalar(u);
-            const double z = LoadAppearanceScalar(pos[2]);
+            const double z = LoadAppearanceScalar(pos.z);
             AlchemyVertex* const vertex = g_BeamDrawContext.LockedVerts;
             words.z = (float)z;
-            words.y = (float)LoadAppearanceScalar(pos[1]);
-            words.x = (float)LoadAppearanceScalar(pos[0]);
+            words.y = (float)LoadAppearanceScalar(pos.y);
+            words.x = (float)LoadAppearanceScalar(pos.x);
             words.Diffuse = diffuse;
             *vertex = words;
             g_BeamDrawContext.LockedVerts = vertex + 1;
@@ -523,7 +524,7 @@ namespace AlchemyImpl
         PooledParticle* head = m_InstanceListHead;
         ++g_DrawCounters[DRAW_COUNTER_BEAM];
 
-        float tip[3] = {0.0f, 0.0f, 0.0f};
+        Vector tip = {0.0f, 0.0f, 0.0f};
         bool haveTip = false;
         bool fieldTip = false;
         const long fieldTotal = (long)m_FieldCount;
@@ -549,11 +550,9 @@ namespace AlchemyImpl
             field->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
             Vector negNodePos;
             BeamNegate(negNodePos, m_NodeWorldXform.translation);
-            TransformPerpBoundsCenter(*fieldWorld,
-                *reinterpret_cast<Vector*>(tip),
-                negNodePos);
-            float difference[3];
-            BeamSubtract(difference, &head->Pos.x, tip);
+            TransformPerpBoundsCenter(*fieldWorld, tip, negNodePos);
+            Vector difference;
+            BeamSubtract(difference, head->Pos, tip);
             if (BeamLongSegmentXyz(difference))
             {
                 haveTip = true;
@@ -569,13 +568,13 @@ namespace AlchemyImpl
             const PooledParticle* next = head->Next;
             if ((m_Descriptor->Flags & APP_FLAG_BEAM_DISABLE_PLACE_HOLDER) != APP_FLAG_BEAM_DISABLE_PLACE_HOLDER)
             {
-                float difference[3];
-                BeamSubtract(difference, &next->Pos.x, &head->Pos.x);
+                Vector difference;
+                BeamSubtract(difference, next->Pos, head->Pos);
                 if (BeamLongSegmentXyz(difference))
                 {
                     const float k = (float)BeamExtrapolation(next->Age, head->Age);
                     BeamScale(difference, difference, k);
-                    BeamSubtract(tip, &head->Pos.x, difference);
+                    BeamSubtract(tip, head->Pos, difference);
                     haveTip = true;
                 }
             }
@@ -588,16 +587,14 @@ namespace AlchemyImpl
         state.Idx[3] = 0;
         state.Counter = 0;
         state.Node = this;
-        state.PrevPos[0] = 0.0f;
-        state.PrevPos[1] = 0.0f;
-        state.PrevPos[2] = 0.0f;
+        state.PrevPos = {0.0f, 0.0f, 0.0f};
         Transform basis;
         ICamera* const camera = g_DrawCookie;
         const Transform cameraXform = camera->GetTransform();
         ComposeTransform(&basis, &cameraXform, m_NodeWorldXform);
         state.Xform = basis;
 
-        const float* leadPos = &head->Pos.x;
+        const Vector* leadPos = &head->Pos;
         bool tipNoCap = false;
         if (haveTip)
         {
@@ -609,17 +606,17 @@ namespace AlchemyImpl
                 EvalRingParams(state, head, &halfWidth, rgba, &v);
                 const unsigned long diffuse = PackRingColor(rgba);
                 unsigned short newIdx[4];
-                float basisColumn[3];
-                float side[3];
-                float vertexPos[3];
-                BeamBasis(basisColumn, &state.Xform.rotation.e[0][0], 0);
+                Vector basisColumn;
+                Vector side;
+                Vector vertexPos;
+                BeamBasis(basisColumn, state.Xform.rotation, 0);
                 const float widthA = (float)LoadAppearanceScalar(halfWidth);
                 BeamScale(side, basisColumn, widthA);
                 BeamSubtract(vertexPos, tip, side);
                 newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
                 BeamAdd(vertexPos, tip, side);
                 newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U1, v);
-                BeamBasis(basisColumn, &state.Xform.rotation.e[0][0], 1);
+                BeamBasis(basisColumn, state.Xform.rotation, 1);
                 const float widthB = (float)LoadAppearanceScalar(halfWidth);
                 BeamScale(side, basisColumn, widthB);
                 BeamSubtract(vertexPos, tip, side);
@@ -630,7 +627,7 @@ namespace AlchemyImpl
                 if (state.Idx[0] != NO_PREVIOUS_RING)
                     JoinRing(state, tip, diffuse, newIdx);
 
-                std::memcpy(state.PrevPos, tip, sizeof(state.PrevPos));
+                state.PrevPos = tip;
                 state.Idx[0] = newIdx[0];
                 state.Idx[1] = newIdx[1];
                 state.Idx[2] = newIdx[2];
@@ -640,23 +637,23 @@ namespace AlchemyImpl
             else
             {
                 tipNoCap = true;
-                leadPos = tip;
+                leadPos = &tip;
             }
         }
 
-        EmitRing(state, head, leadPos);
+        EmitRing(state, head, *leadPos);
 
         const PooledParticle* lead = head->Next;
         const PooledParticle* lag = tipNoCap ? m_InstanceListHead : lead;
-        const float* last = leadPos;
+        const Vector* last = leadPos;
         while (lead != nullptr)
         {
-            float difference[3];
-            BeamSubtract(difference, &lag->Pos.x, last);
+            Vector difference;
+            BeamSubtract(difference, lag->Pos, *last);
             if (BeamLongSegmentXzy(difference))
             {
-                EmitRing(state, lead, &lag->Pos.x);
-                last = &lag->Pos.x;
+                EmitRing(state, lead, lag->Pos);
+                last = &lag->Pos;
             }
             lead = lead->Next;
             lag = lag->Next;
@@ -723,7 +720,7 @@ namespace AlchemyImpl
     #pragma float_control(except, on, push)
     // Retail: 0x06206020
     void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p,
-                                    const float* pos)
+                                    const Vector& pos)
     {
         const float t = p->InvDuration * p->Age;
         const float scale = (float)ForwardAppearanceSingleEval(
@@ -747,13 +744,13 @@ namespace AlchemyImpl
         const unsigned long diffuse = PackRingColor(rgba);
 
         unsigned short newIdx[4];
-        float basisColumn[3];
-        float side[3];
-        float vertexPos[3];
+        Vector basisColumn;
+        Vector side;
+        Vector vertexPos;
         // The inline rail-A extraction loads/stores X, Y, Z successively.
-        basisColumn[0] = (float)LoadAppearanceScalar(state.Xform.rotation.e[0][0]);
-        basisColumn[1] = (float)LoadAppearanceScalar(state.Xform.rotation.e[1][0]);
-        basisColumn[2] = (float)LoadAppearanceScalar(state.Xform.rotation.e[2][0]);
+        basisColumn.x = (float)LoadAppearanceScalar(state.Xform.rotation.e[0][0]);
+        basisColumn.y = (float)LoadAppearanceScalar(state.Xform.rotation.e[1][0]);
+        basisColumn.z = (float)LoadAppearanceScalar(state.Xform.rotation.e[2][0]);
         const float widthA = (float)LoadAppearanceScalar(halfWidth);
         BeamScale(side, basisColumn, widthA);
         BeamSubtract(vertexPos, pos, side);
@@ -764,9 +761,9 @@ namespace AlchemyImpl
         const double bx = LoadAppearanceScalar(state.Xform.rotation.e[0][1]);
         const double by = LoadAppearanceScalar(state.Xform.rotation.e[1][1]);
         const double bz = LoadAppearanceScalar(state.Xform.rotation.e[2][1]);
-        StoreAlchemyFpuFloat(side[2], bz * halfWidth);
-        StoreAlchemyFpuFloat(side[1], by * halfWidth);
-        StoreAlchemyFpuFloat(side[0], bx * halfWidth);
+        StoreAlchemyFpuFloat(side.z, bz * halfWidth);
+        StoreAlchemyFpuFloat(side.y, by * halfWidth);
+        StoreAlchemyFpuFloat(side.x, bx * halfWidth);
         BeamSubtract(vertexPos, pos, side);
         newIdx[2] = StoreBeamConvertedVertex(vertexPos, diffuse, state.Node->m_Texture.GetFrame().U0, v);
         BeamAdd(vertexPos, pos, side);
@@ -779,7 +776,7 @@ namespace AlchemyImpl
         state.Idx[1] = newIdx[1];
         state.Idx[2] = newIdx[2];
         state.Idx[3] = newIdx[3];
-        std::memcpy(state.PrevPos, pos, sizeof(state.PrevPos));
+        state.PrevPos = pos;
         ++state.Counter;
     }
     #pragma float_control(pop)
@@ -787,20 +784,20 @@ namespace AlchemyImpl
     // Shared by FillRibbon and EmitRing: APP_FLAG_QUAD_TEXTURE -> centre vertex
     // ((pos + PrevPos) * 0.5, colour, U = V = 0.5) and eight triangles; else two quads.
     #pragma float_control(except, on, push)
-    void CFLBeamAppearance::JoinRing(const BeamRingState& state, const float* pos,
+    void CFLBeamAppearance::JoinRing(const BeamRingState& state, const Vector& pos,
                                     unsigned long diffuse, const unsigned short* newIdx)
     {
         if ((state.Node->m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) == APP_FLAG_QUAD_TEXTURE)
         {
-            float middle[3];
+            Vector middle;
             BeamAdd(middle, pos, state.PrevPos);
             const float half = 0.5f;
-            const double z = (double)middle[2] * half;
-            StoreAlchemyFpuFloat(middle[2], z);
-            const double y = (double)middle[1] * half;
-            StoreAlchemyFpuFloat(middle[1], y);
-            const double x = (double)middle[0] * half;
-            StoreAlchemyFpuFloat(middle[0], x);
+            const double z = (double)middle.z * half;
+            StoreAlchemyFpuFloat(middle.z, z);
+            const double y = (double)middle.y * half;
+            StoreAlchemyFpuFloat(middle.y, y);
+            const double x = (double)middle.x * half;
+            StoreAlchemyFpuFloat(middle.x, x);
             const unsigned short mid = StoreBeamConvertedVertex(middle, diffuse, half, half);
             StoreBeamTriangle(state.Idx[0], state.Idx[1], mid);
             StoreBeamTriangle(state.Idx[1], newIdx[1], mid);

@@ -52,7 +52,7 @@ namespace AlchemyImpl
             long Counter;
             CFLBeamAppearance* Node;
             Transform Xform;
-            float PrevPos[3];
+            Vector PrevPos;
         };
 
         // Blend, texture, fill mode (scoped) and the node's view transform.
@@ -65,10 +65,10 @@ namespace AlchemyImpl
         // Packs that {R, G, B, A} into a diffuse colour.
         static unsigned long PackRingColor(const float* rgba);
         // One ring of four vertices at pos, joined to the previous ring.
-        void EmitRing(BeamRingState& state, const PooledParticle* p, const float* pos);
+        void EmitRing(BeamRingState& state, const PooledParticle* p, const Vector& pos);
         // The join both of them run once Idx[0] != NO_PREVIOUS_RING: APP_FLAG_QUAD_TEXTURE -> a centre
         // vertex and eight triangles, else two quads.
-        void JoinRing(const BeamRingState& state, const float* pos, unsigned long diffuse,
+        void JoinRing(const BeamRingState& state, const Vector& pos, unsigned long diffuse,
                       const unsigned short* newIdx);
 
         // Cleared by the constructor, flipped by every spawn; EvalRingParams / EmitRing pick
