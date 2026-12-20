@@ -275,8 +275,6 @@ struct IRPVertexBuffer : IDAComponent
     virtual Genresult DACOM_API LockVB(void* handle, unsigned int* offset, void** out,
                                        unsigned int count) = 0;
     virtual Genresult DACOM_API UnlockVB(void* handle) = 0;
-    // One argument, unread; returns 0xFFFFFFF9 ("unsupported"). Nothing in the tree calls it.
-    virtual Genresult DACOM_API UnsupportedVertexBufferOperation(void* handle) = 0;
     virtual Genresult DACOM_API SelectVB(void* handle) = 0;
     virtual Genresult DACOM_API GetVBInfo(void* handle, unsigned int* outFvf, unsigned int* outCount) = 0;
     virtual Genresult DACOM_API IsVBValid(void* handle) = 0;

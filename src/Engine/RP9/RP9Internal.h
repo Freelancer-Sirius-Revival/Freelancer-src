@@ -457,7 +457,6 @@ public:
     Genresult DACOM_API LockVB(void* handle, unsigned int* offset, void** out,
                                unsigned int count) override;
     Genresult DACOM_API UnlockVB(void* handle) override;
-    Genresult DACOM_API UnsupportedVertexBufferOperation(void* handle) override;
     Genresult DACOM_API SelectVB(void* handle) override;
     Genresult DACOM_API GetVBInfo(void* handle, unsigned int* outFvf, unsigned int* outCount) override;
     Genresult DACOM_API IsVBValid(void* handle) override;

@@ -530,7 +530,6 @@ namespace abi
         virtual Genresult __stdcall CopyVertices(void*, unsigned int*, const RpVertexSrcDesc*, unsigned int, unsigned int) ABI_UNEXPECTED("IRPVertexBuffer::CopyVertices")
         virtual Genresult __stdcall LockVB(void*, unsigned int*, void**, unsigned int) ABI_UNEXPECTED("IRPVertexBuffer::LockVB")
         virtual Genresult __stdcall UnlockVB(void*) ABI_UNEXPECTED("IRPVertexBuffer::UnlockVB")
-        virtual Genresult __stdcall UnsupportedVertexBufferOperation(void*) ABI_UNEXPECTED("IRPVertexBuffer::UnsupportedVertexBufferOperation")
         virtual Genresult __stdcall SelectVB(void*) ABI_UNEXPECTED("IRPVertexBuffer::SelectVB")
         virtual Genresult __stdcall GetVBInfo(void*, unsigned int*, unsigned int*) ABI_UNEXPECTED("IRPVertexBuffer::GetVBInfo")
         virtual Genresult __stdcall IsVBValid(void*) ABI_UNEXPECTED("IRPVertexBuffer::IsVBValid")

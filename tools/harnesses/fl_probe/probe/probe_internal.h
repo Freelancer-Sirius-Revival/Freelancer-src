@@ -229,9 +229,9 @@ constexpr size_t kRpVbSlotDestroyVB = 4;
 
 constexpr size_t kRpVbSlotCopyVertices = 6;
 
-constexpr size_t kRpVbSlotSelectVB = 10;
+constexpr size_t kRpVbSlotSelectVB = 9;
 
-constexpr size_t kRpVbSlotGetVBInfo = 11;
+constexpr size_t kRpVbSlotGetVBInfo = 10;
 
 constexpr unsigned int kD3dRsFillMode = 8;
 

@@ -634,12 +634,6 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
     return (Genresult)(wrapper->GPU->Unlock());
 }
 
-// Retail: 0x06d12b30
-Genresult DACOM_API CDirectX9::UnsupportedVertexBufferOperation(void* /*Handle*/)
-{
-    return GR_NOT_IMPLEMENTED;
-}
-
 // Clearing the vertex stream also clears the cached index buffer and returns E_FAIL.
 // Retail: 0x06d12b9d
 Genresult DACOM_API CDirectX9::SelectVB(void* handle)
