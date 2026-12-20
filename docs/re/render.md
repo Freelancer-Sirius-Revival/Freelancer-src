@@ -83,11 +83,11 @@ The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the 
 
 ## RendComp: renderer and meshes
 
-`RenderManager` implements `IRenderer` and `IRenderer2` (23 slots, one vtable at object offset `+4`). It owns the list of `IRenderComponent` plugins read from `[RenderManager]` in INI order: VMesh, TriMesh, SphereMesh.
+`RenderManager` implements `IRenderer` and `IRenderer2`. It owns the list of `IRenderComponent` plugins read from `[RenderManager]` in INI order: VMesh, TriMesh, SphereMesh.
 
 For a new archetype the engine asks the plugins in turn (slot 3 of each is a "claim"). The first plugin that does not return `-1` gets the archetype and creates the instances. The LOD tables `Switch2`, `MultiLevel` and `Level<N>` in the UTF are supported as well.
 
-Mesh drawing is a single chain: `IRenderer` slot 7, then `IRenderComponent::BindMeshInstance` and `RenderInstance`, then `IMaterial` slots 8 (bind), 10 (submit primitives) and 9 (teardown).
+`IRenderer2::RenderInstance` draws the mesh through `IRenderComponent::BindMeshInstance` and `RenderInstance`. The material handles binding, primitive submission and teardown.
 
 Before submit, the plugin sets the matrices. If pipeline state 7 (`VIEWSPACE_LIGHTS`) is zero, it calls `SetWorld(world)`. Otherwise it computes `view × world` through `3DMathEngine` (`x86math.dll`) and calls `SetModelview`.
 

@@ -174,8 +174,6 @@ public:
                                 void* param5, int* out, void* param7) override;
     int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) override;
     int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) override;
-    int DACOM_API NoOp(void* param1, void* param2, void* param3, void* param4, void* param5,
-                       void* param6, void* param7) override;
     int DACOM_API RenderInstance(void* camera, InstanceIndex inst, float threshold, unsigned long flags, const Transform* xform,
                         void* extra) override;
     int DACOM_API GetInstanceLODCount(InstanceIndex inst, int* out) override;
@@ -840,14 +838,6 @@ int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* ou
     if (entry == nullptr)
         return 0;
     return entry->Plugin->GetCentroid(entry->Handle, static_cast<Vector*>(out)) ? 1 : 0;
-}
-
-// Retail: 0x06c33450
-int DACOM_API CRenderManager::NoOp(void* /*param1*/, void* /*param2*/, void* /*param3*/,
-                                   void* /*param4*/, void* /*param5*/, void* /*param6*/,
-                                   void* /*param7*/)
-{
-    return 0;
 }
 
 // Cull the instance, select its archetype's current LOD and merge the child visibility ranks.

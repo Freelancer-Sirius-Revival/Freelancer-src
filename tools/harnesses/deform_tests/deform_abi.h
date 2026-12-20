@@ -634,7 +634,6 @@ namespace abi
         virtual int __stdcall QueryGeometry(ArchetypeIndex, float, void*, void*, void*, int*, void*) ABI_UNEXPECTED("IRenderer2::QueryGeometry")
         virtual int __stdcall GetBounds(ArchetypeIndex, float, float*) ABI_UNEXPECTED("IRenderer2::GetBounds")
         virtual int __stdcall GetCentroid(ArchetypeIndex, float, void*) ABI_UNEXPECTED("IRenderer2::GetCentroid")
-        virtual int __stdcall NoOp(void*, void*, void*, void*, void*, void*, void*) ABI_UNEXPECTED("IRenderer2::NoOp")
         virtual int __stdcall RenderInstance(void*, InstanceIndex, float, unsigned long, const Transform*, void*) ABI_UNEXPECTED("IRenderer2::RenderInstance")
         // The remaining slots are not called by the module.
     };
