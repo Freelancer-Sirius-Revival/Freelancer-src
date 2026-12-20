@@ -1,4 +1,4 @@
-// Runtime errors and exit: the R60xx messages, exit and _amsg_exit, the onexit table and its
+// Runtime errors and exit: the R60xx message box, exit and _amsg_exit, the onexit table and its
 // .CRT$XIC initialiser.
 //
 // Retail: movie.dll, the statically linked C runtime.
@@ -10,15 +10,7 @@
 // Variables local to this file.
 namespace
 {
-    int s_MovieStreamCount = 0;
-
-    int s_MovieErrorMode = 0;
-    int s_MovieAppType = 0;
-
-    void (__cdecl* g_MovieRuntimeHook)() = nullptr;
     int s_MovieExitInProgress = 0;
-    int s_MovieExitMarked = 0;
-    uint8_t s_MovieExitQuick = 0;
 
     void (__cdecl** g_MovieOnexitBegin)() = nullptr;
     void (__cdecl** g_MovieOnexitEnd)() = nullptr;
@@ -34,24 +26,8 @@ struct MovieRuntimeErrorEntry
 namespace
 {
     const MovieRuntimeErrorEntry MOVIE_RUNTIME_ERRORS[] = {
-        { 0x02, "R6002\r\n- floating point not loaded\r\n" },
-        { 0x08, "R6008\r\n- not enough space for arguments\r\n" },
-        { 0x09, "R6009\r\n- not enough space for environment\r\n" },
         { 0x0A, "\r\nabnormal program termination\r\n" },
-        { 0x10, "R6016\r\n- not enough space for thread data\r\n" },
-        { 0x11, "R6017\r\n- unexpected multithread lock error\r\n" },
-        { 0x12, "R6018\r\n- unexpected heap error\r\n" },
-        { 0x13, "R6019\r\n- unable to open console device\r\n" },
         { 0x18, "R6024\r\n- not enough space for _onexit/atexit table\r\n" },
-        { 0x19, "R6025\r\n- pure virtual function call\r\n" },
-        { 0x1A, "R6026\r\n- not enough space for stdio initialization\r\n" },
-        { 0x1B, "R6027\r\n- not enough space for lowio initialization\r\n" },
-        { 0x1C, "R6028\r\n- unable to initialize heap\r\n" },
-        { 0x78, "DOMAIN error\r\n" },
-        { 0x79, "SING error\r\n" },
-        { 0x7A, "TLOSS error\r\n" },
-        { 0xFC, "\r\n" },
-        { 0xFF, "runtime error " }
     };
 
     // Load user32 MessageBoxA / GetActiveWindow / GetLastActivePopup.
@@ -89,7 +65,8 @@ namespace
     }
 } // namespace
 
-// MessageBox, or WriteFile when the error mode asks for the console.
+// The "Microsoft Visual C++ Runtime Library" message box with the program's name and the text of
+// the code.
 // Retail: 0x06ad2df1
 void MovieRuntimeError(unsigned int code)
 {
@@ -104,17 +81,6 @@ void MovieRuntimeError(unsigned int code)
         return;
     }
     const char* text = MOVIE_RUNTIME_ERRORS[index].Text;
-    if (s_MovieErrorMode == 1 || (s_MovieErrorMode == 0 && s_MovieAppType == 1))
-    {
-        DWORD written = 0;
-        HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
-        WriteFile(err, text, (DWORD)strlen(text), &written, nullptr);
-        return;
-    }
-    if (code == 0xFC)
-    {
-        return;
-    }
     char name[MAX_PATH];
     if (GetModuleFileNameA(nullptr, name, MAX_PATH) == 0)
     {
@@ -136,131 +102,33 @@ void MovieRuntimeError(unsigned int code)
 // Helpers local to this file.
 namespace
 {
-    // Extra report before the numbered message. Not taken while both
-    // mode globals stay 0.
-    // Retail: 0x06ad2db8
-    void MovieRuntimeErrorBanner()
-    {
-        if (!(s_MovieErrorMode == 1 || (s_MovieErrorMode == 0 && s_MovieAppType == 1)))
-            return;
-
-        MovieRuntimeError(0xFC);
-        if (g_MovieRuntimeHook != nullptr)
-        {
-            g_MovieRuntimeHook();
-        }
-        MovieRuntimeError(0xFF);
-    }
-
     // SetUnhandledExceptionFilter(saved).
     // Retail: 0x06ad532e
     void MovieRestoreUnhandledFilter()
     {
         SetUnhandledExceptionFilter(g_MovieSavedFilter);
     }
-
-    // s_MovieStreamCount stays zero, so the FILE walk is never taken.
-    // Retail: 0x06ad890c
-    void MovieFlushStreams()
-    {
-        MovieLock(MOVIE_LOCK_STREAMS);
-        if (s_MovieStreamCount > 0)
-        {
-            MovieUnlock(MOVIE_LOCK_STREAMS);
-            return;
-        }
-        MovieUnlock(MOVIE_LOCK_STREAMS);
-    }
-
-    // Runs only when MovieDoExit walks the onexit table, so never from MovieExit.
-    // Retail: 0x06ad5c72
-    void MovieCrtTermIo()
-    {
-        MovieFlushStreams();
-        if (s_MovieExitQuick == 0)
-        {
-            return;
-        }
-    }
-
-    // Run the non-null entries in forward order. The onexit callbacks run in reverse.
-    void MovieCallInitterm(void (__cdecl** begin)(), void (__cdecl** end)())
-    {
-        void (__cdecl** cursor)() = begin;
-        while (cursor < end)
-        {
-            if (*cursor != nullptr)
-            {
-                (*cursor)();
-            }
-            cursor = cursor + 1;
-        }
-    }
-
-    void (__cdecl* g_MoviePreTerms[2])() = { nullptr, MovieCrtTermIo };
-    void (__cdecl* g_MovieTerms[2])() = { nullptr, MovieRestoreUnhandledFilter };
-
-    // __exit passes (code, 1, 0): skip the onexit walk, run the
-    // second terminator, ExitProcess.
-    // Retail: 0x06ad14d5
-    void MovieDoExit(unsigned int code, int skipOnexit, int quickFlag)
-    {
-        MovieLockOnexit();
-        if (s_MovieExitInProgress == 1)
-        {
-            TerminateProcess(GetCurrentProcess(), code);
-        }
-        s_MovieExitMarked = 1;
-        s_MovieExitQuick = (uint8_t)quickFlag;
-        if (skipOnexit == 0)
-        {
-            if (g_MovieOnexitBegin != nullptr)
-            {
-                void (__cdecl** cursor)() = g_MovieOnexitEnd - 1;
-                if (cursor >= g_MovieOnexitBegin)
-                {
-                    for (;;)
-                    {
-                        if (*cursor != nullptr)
-                        {
-                            (*cursor)();
-                        }
-                        if (cursor <= g_MovieOnexitBegin)
-                        {
-                            break;
-                        }
-                        cursor = cursor - 1;
-                    }
-                }
-            }
-            MovieCallInitterm(&g_MoviePreTerms[0], &g_MoviePreTerms[2]);
-        }
-        MovieCallInitterm(&g_MovieTerms[0], &g_MovieTerms[2]);
-        if (quickFlag != 0)
-        {
-            MovieUnlockOnexit();
-            return;
-        }
-        s_MovieExitInProgress = 1;
-        ExitProcess(code);
-    }
 } // namespace
 
-// __exit.
+// __exit: restores the unhandled exception filter and ends the process. A second exit while
+// the first runs terminates the process.
 // Retail: 0x06ad14b5
 void MovieExit(int code)
 {
-    MovieDoExit((unsigned int)code, 1, 0);
+    MovieLockOnexit();
+    if (s_MovieExitInProgress == 1)
+    {
+        TerminateProcess(GetCurrentProcess(), (unsigned int)code);
+    }
+    MovieRestoreUnhandledFilter();
+    s_MovieExitInProgress = 1;
+    ExitProcess((unsigned int)code);
 }
 
 // Report the runtime error and exit with status 255.
 // Retail: 0x06acff18
 void MovieAmsgExit(int runtimeError)
 {
-    if (s_MovieErrorMode == 1 || (s_MovieErrorMode == 0 && s_MovieAppType == 1))
-    {
-        MovieRuntimeErrorBanner();
-    }
     MovieRuntimeError((unsigned int)runtimeError);
     MovieExit(0xFF);
 }
@@ -268,7 +136,7 @@ void MovieAmsgExit(int runtimeError)
 // Helpers local to this file.
 namespace
 {
-    // malloc(0x80). Failure is __amsg_exit(0x18).
+    // malloc(0x80). Failure is __amsg_exit(0x18). Nothing calls the table's entries.
     // Returns 0: the UCRT treats a nonzero result as a failed .CRT$XI initializer.
     // Retail: 0x06acf888
     int __cdecl MovieInitOnexitTable()
@@ -276,9 +144,9 @@ namespace
         MovieInitStaticLocks();
         if (g_MovieCrtHeap == nullptr)
         {
-            MovieHeapInit(1);
+            MovieHeapInit();
         }
-        void* block = MovieNhMalloc(0x80, 0);
+        void* block = MovieNhMalloc(0x80);
         g_MovieOnexitBegin = (void (__cdecl**)())block;
         if (block == nullptr)
         {

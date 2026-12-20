@@ -1,13 +1,8 @@
-// The runtime's per-thread data, raise and the signal table, terminate, and the unhandled
-// exception filter with its .CRT$XID initialiser.
+// The runtime's per-thread data and the unhandled exception filter with its .CRT$XID initialiser.
 //
 // Retail: movie.dll, the statically linked C runtime.
 
 #include "RuntimeInternal.h"
-
-#include <stddef.h>
-#include <float.h>
-#include <signal.h>
 
 LPTOP_LEVEL_EXCEPTION_FILTER g_MovieSavedFilter = nullptr;
 
@@ -17,92 +12,13 @@ namespace
     DWORD s_MovieTlsIndex = TLS_OUT_OF_INDEXES;
 } // namespace
 
-struct MovieXcptAct
-{
-    uint32_t Code;
-    uint32_t Signal;
-    uint32_t Handler;
-};
-
-// Variables local to this file.
-namespace
-{
-    // The exception-action table: ten records, then the first FPE record, the FPE record count
-    // and the record count.
-    MovieXcptAct s_MovieXcptAct[0x0A] = {
-        {0xC0000005, 0x0Bu, 0},
-        {0xC000001D, 0x04u, 0},
-        {0xC0000096, 0x04u, 0},
-        {0xC000008D, 0x08u, 0},
-        {0xC000008E, 0x08u, 0},
-        {0xC000008F, 0x08u, 0},
-        {0xC0000090, 0x08u, 0},
-        {0xC0000091, 0x08u, 0},
-        {0xC0000092, 0x08u, 0},
-        {0xC0000093, 0x08u, 0},
-    };
-    int s_MovieFpeFirst = 3;
-    int s_MovieFpeSpan = 7;
-    int s_MovieXcptCount = 0x0A;
-    void (__cdecl* g_MovieSigInt)(int) = nullptr;
-    void (__cdecl* g_MovieSigBreak)(int) = nullptr;
-    void (__cdecl* g_MovieSigAbrt)(int) = nullptr;
-    void (__cdecl* g_MovieSigTerm)(int) = nullptr;
-} // namespace
-
-// The per-thread block MovieGetPtd allocates: the VC6 CRT _tiddata. Only the members this
-// module touches are named.
+// The block DllMain stores in the runtime's TLS slot. Nothing reads it; the load fails when it
+// cannot be created.
 struct MovieThreadData
 {
-    uint32_t ThreadID;              // _tid: GetCurrentThreadId
-    uint32_t ThreadHandle;          // _thandle: ORed with 0xFFFFFFFF on creation
-    int ErrnoValue;                      // _terrno (MovieErrnoSlot)
-    uint8_t Pad_0x0C[0x8];
-    uint32_t HoldRand;              // _holdrand: 1 on creation (MovieInitPtd)
-    uint8_t Pad_0x18[0x38];
-    MovieXcptAct* XcptActTab;      // _pxcptacttab: s_MovieXcptAct (MovieInitPtd), searched by MovieRaise
-    int XcptInfoPtrs;               // _tpxcptinfoptrs: cleared and restored around a SIGILL/SIGFPE/SIGSEGV handler
-    int FpeCode;                    // _tfpecode: MovieRaise(SIGFPE) sets 0x8C and passes it to the handler
-    uint8_t Pad_0x5C[0x4];
-    void (__cdecl* Terminate)();    // _terminate: called by MovieCppTerminate when set
-    uint8_t Pad_0x64[0x10];
+    uint32_t ThreadID;              // GetCurrentThreadId
+    uint32_t ThreadHandle;          // 0xFFFFFFFF
 };
-
-// Helpers local to this file.
-namespace
-{
-    // The new per-thread block points at the exception-action table.
-    // Retail: 0x06ad136e
-    void MovieInitPtd(MovieThreadData* ptd)
-    {
-        ptd->XcptActTab = s_MovieXcptAct;
-        ptd->HoldRand = 1;
-    }
-
-    // TlsGetValue of s_MovieTlsIndex. A miss allocates a new block and stores the thread id.
-    // Retail: 0x06ad1381
-    MovieThreadData* MovieGetPtd()
-    {
-        DWORD saved = GetLastError();
-        MovieThreadData* ptd = (MovieThreadData*)TlsGetValue(s_MovieTlsIndex);
-        if (ptd == nullptr)
-        {
-            ptd = (MovieThreadData*)MovieCrtCalloc(1, sizeof(MovieThreadData));
-            if (ptd == nullptr || TlsSetValue(s_MovieTlsIndex, ptd) == 0)
-            {
-                MovieAmsgExit(0x10);
-            }
-            else
-            {
-                MovieInitPtd(ptd);
-                ptd->ThreadHandle = ptd->ThreadHandle | 0xFFFFFFFF;
-                ptd->ThreadID = GetCurrentThreadId();
-            }
-        }
-        SetLastError(saved);
-        return ptd;
-    }
-} // namespace
 
 // TlsAlloc, then the first per-thread block. 0 if either step fails.
 // Retail: 0x06ad12fc
@@ -124,192 +40,21 @@ int MovieInitThreadData()
     {
         return 0;
     }
-    MovieInitPtd(ptd);
     ptd->ThreadHandle = ptd->ThreadHandle | 0xFFFFFFFF;
     ptd->ThreadID = GetCurrentThreadId();
     return 1;
 }
 
-// The errno of the calling thread's block.
-// Retail: 0x06ad24de
-int* MovieErrnoSlot()
-{
-    return &MovieGetPtd()->ErrnoValue;
-}
-
 // Helpers local to this file.
 namespace
 {
-    // The first record of the signal; a miss is null.
-    // Retail: 0x06ad79e5
-    MovieXcptAct* MovieFindXcpt(int signal, MovieXcptAct* table)
-    {
-        int count = s_MovieXcptCount;
-        MovieXcptAct* end = table + count;
-        MovieXcptAct* at = table;
-        if (table->Signal != (uint32_t)signal)
-        {
-            for (;;)
-            {
-                at = at + 1;
-                if (at >= end)
-                {
-                    break;
-                }
-                if (at->Signal == (uint32_t)signal)
-                {
-                    break;
-                }
-            }
-        }
-        if (at < end && at->Signal == (uint32_t)signal)
-        {
-            return at;
-        }
-        return nullptr;
-    }
-
-    // Clear a custom handler before calling it. SIGFPE resets all floating-point entries.
-    // Retail: 0x06ad7863
-    int MovieRaise(int signal)
-    {
-        void (__cdecl* handler)(int) = nullptr;
-        void (__cdecl** slot)(int) = nullptr;
-        int locked = 0;
-        MovieThreadData* ptd = nullptr;
-        int sel = signal - SIGINT;
-        if (sel == 0)
-        {
-            handler = g_MovieSigInt;
-            slot = &g_MovieSigInt;
-        }
-        else
-        {
-            sel = signal - SIGILL;
-            if (sel == 0 || signal == SIGFPE || signal == SIGSEGV)
-            {
-                ptd = MovieGetPtd();
-                MovieXcptAct* found = MovieFindXcpt(signal, ptd->XcptActTab);
-                slot = (void (__cdecl**)(int))&found->Handler;
-                handler = *slot;
-            }
-            else if (signal == SIGTERM)
-            {
-                handler = g_MovieSigTerm;
-                slot = &g_MovieSigTerm;
-            }
-            else if (signal == SIGBREAK)
-            {
-                handler = g_MovieSigBreak;
-                slot = &g_MovieSigBreak;
-            }
-            else if (signal == SIGABRT)
-            {
-                handler = g_MovieSigAbrt;
-                slot = &g_MovieSigAbrt;
-            }
-            else
-            {
-                return -1;
-            }
-        }
-        if (signal != SIGILL && signal != SIGFPE && signal != SIGSEGV)
-        {
-            locked = 1;
-            MovieLock(MOVIE_LOCK_SIGNAL);
-        }
-        if (handler == SIG_IGN)
-        {
-            if (locked != 0)
-            {
-                MovieUnlock(MOVIE_LOCK_SIGNAL);
-            }
-            return 0;
-        }
-        if (handler == SIG_DFL)
-        {
-            if (locked != 0)
-            {
-                MovieUnlock(MOVIE_LOCK_SIGNAL);
-            }
-            MovieExit(3);
-            return 0;
-        }
-        int savedXcptInfoPtrs = 0;
-        int savedFpeCode = 0;
-        int clearSlot = 1;
-        if (signal == SIGILL || signal == SIGFPE || signal == SIGSEGV)
-        {
-            savedXcptInfoPtrs = ptd->XcptInfoPtrs;
-            ptd->XcptInfoPtrs = 0;
-            if (signal == SIGFPE)
-            {
-                savedFpeCode = ptd->FpeCode;
-                ptd->FpeCode = _FPE_EXPLICITGEN;
-                // The bounds are read again after every store.
-                for (int index = s_MovieFpeFirst; index < s_MovieFpeFirst + s_MovieFpeSpan; index = index + 1)
-                {
-                    ptd->XcptActTab[index].Handler = 0;
-                }
-                clearSlot = 0;
-            }
-        }
-        if (clearSlot != 0)
-        {
-            *slot = nullptr;
-        }
-        if (locked != 0)
-        {
-            MovieUnlock(MOVIE_LOCK_SIGNAL);
-        }
-        if (signal == SIGFPE)
-        {
-            typedef void (__cdecl* MovieFpeHandler)(int, int);
-            MovieFpeHandler fpe = (MovieFpeHandler)handler;
-            fpe(SIGFPE, ptd->FpeCode);
-        }
-        else
-        {
-            handler(signal);
-        }
-        if (signal == SIGFPE || signal == SIGSEGV || signal == SIGILL)
-        {
-            ptd->XcptInfoPtrs = savedXcptInfoPtrs;
-            if (signal == SIGFPE)
-            {
-                ptd->FpeCode = savedFpeCode;
-            }
-        }
-        return 0;
-    }
-
-    // Calls the thread's terminate hook under a filter that always handles, then reports
-    // abnormal termination, raises SIGABRT and exits.
+    // Reports abnormal termination and exits with code 3, as raise(SIGABRT) does without a
+    // handler.
     // Retail: 0x06ad089c
     void MovieCppTerminate()
     {
-        __try
-        {
-            MovieThreadData* ptd = MovieGetPtd();
-            if (ptd->Terminate != nullptr)
-            {
-                __try
-                {
-                    ptd = MovieGetPtd();
-                    void (__cdecl* hook)() = ptd->Terminate;
-                    hook();
-                }
-                __except (1)
-                {
-                }
-            }
-        }
-        __finally
-        {
-            MovieRuntimeError(0x0A);
-            MovieRaise(SIGABRT);
-            MovieExit(3);
-        }
+        MovieRuntimeError(0x0A);
+        MovieExit(3);
     }
 
     // 1 when IsBadCodePtr says the pointer is code.

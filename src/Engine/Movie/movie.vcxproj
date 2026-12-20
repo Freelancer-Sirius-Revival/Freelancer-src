@@ -71,9 +71,6 @@
     <ClCompile Include="Crypto\MovieFieldOps.cpp" />
     <ClCompile Include="Runtime.cpp" />
     <ClCompile Include="RuntimeLocks.cpp" />
-    <ClCompile Include="RuntimeLocale.cpp" />
-    <ClCompile Include="Sbh.cpp" />
-    <ClCompile Include="OldSbh.cpp" />
     <ClCompile Include="Heap.cpp" />
     <ClCompile Include="RuntimeExit.cpp" />
     <ClCompile Include="RuntimeSignals.cpp" />

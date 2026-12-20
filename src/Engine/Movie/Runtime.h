@@ -5,7 +5,7 @@
 
 #pragma once
 
-// Movie.dll operator new: __nh_malloc(size, 1). Null on failure, does not throw.
+// movie.dll operator new: null on failure, does not throw.
 void* __cdecl MovieOperatorNew(unsigned int size);
 
 // movie.dll operator delete: forwards to the runtime's free.
