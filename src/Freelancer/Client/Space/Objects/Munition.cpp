@@ -101,9 +101,6 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
 // Retail: 0x005425f0
 CClientProjectileGameobj::~CClientProjectileGameobj()
 {
-    // The companion is released in the destructor body and again in the member's own
-    // destructor.
-    m_OneShotCompanion.Clear();
     m_OneShotCompanion.Clear();
 }
 
@@ -225,15 +222,13 @@ CClientBeamGameobj::CClientBeamGameobj()
 // Retail: 0x0053f1e0
 CClientBeamGameobj::~CClientBeamGameobj()
 {
-    // The companion is released, then the beam effect, then the companion again by its
-    // member destructor.
+    // The companion is released, then the beam effect.
     m_Companion.Clear();
     if (m_BeamAlloc != nullptr)
     {
         m_BeamAlloc->Release();
         m_BeamAlloc = nullptr;
     }
-    m_Companion.Clear();
 }
 
 // Retail: 0x0053f2f0
@@ -758,12 +753,10 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
             *out = local;
             return;
         }
-        // The text is read again for the error; then on to the renderer.
-        char const* const trailParentAgain =
-            Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
+        // Then on to the renderer.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
               __FILE__, __LINE__, m_Object->GetArchetype()->Nickname.GetLogString(),
-              trailParentAgain);
+              trailParent);
     }
 
     // The archetype mesh's bounds on the renderer: when both answer, the translation is
@@ -774,9 +767,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     if (DALib::g_Renderer->GetBounds(meshID, 1.0f, extents) != 0)
     {
         Vector center;
-        const ArchetypeIndex meshIDAgain =
-            (m_Object->GetArchetype()->EngineIndex);
-        if (DALib::g_Renderer->GetCentroid(meshIDAgain, 1.0f, &center) != 0)
+        if (DALib::g_Renderer->GetCentroid(meshID, 1.0f, &center) != 0)
         {
             local.translation.x = center.x;
             local.translation.y = center.y;
@@ -808,13 +799,8 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     if (SinglePlayer() && !ownRequest)
         return 0;
 
-    // The seeker is re-read before each of the two stores.
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->IsGuided())
-    {
-        guided->WatchTarget(target);
-    }
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->IsGuided())
-        guided->StoreSubTarget(subTarget);
+    guided->WatchTarget(target);
+    guided->StoreSubTarget(subTarget);
 
     // This connection's request goes to the server.
     if (!ownRequest)

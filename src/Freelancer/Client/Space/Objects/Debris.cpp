@@ -346,26 +346,15 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         Transform local;
         MathEngineCached(s_DebrisMathEngine)->MulTransform(local, inverse, world);
 
-        // The trail id is tested again.
         int const index = (int)GetIndex();
-        if (!arch->Trail.IsEmpty())
-            CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);
+        CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);
     }
 
-    // Drag divided by the mass and by the moment of inertia (zero when the body is gone by the
-    // second test).
+    // Drag divided by the mass and by the moment of inertia.
     if (m_Object->BodyPtr != nullptr)
     {
         float const linear = arch->LinearDrag / m_Object->GetMass();
-        Vector inertia;
-        if (m_Object->BodyPtr != nullptr)
-        {
-            inertia = PhySys::GetMomentOfInertia(m_Object);
-        }
-        else
-        {
-            inertia = {0.0f, 0.0f, 0.0f};
-        }
+        Vector const inertia = PhySys::GetMomentOfInertia(m_Object);
         Vector angular;
         angular.x = arch->AngularDrag.x / inertia.x;
         angular.y = arch->AngularDrag.y / inertia.y;

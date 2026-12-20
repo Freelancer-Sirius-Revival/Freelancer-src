@@ -127,7 +127,7 @@ public:
 
 private:
     // ---- data -------------------------------------------------------------------------
-    unsigned char m_EquipFlags;          // the constructor clears bit 0 only
+    // The original has a byte here whose bit 0 the constructor clears; nothing reads it.
 public:
     // Equipment-effect wrappers (ClientEquipFX.cpp owns them).
     EquipFXList EquipFX;

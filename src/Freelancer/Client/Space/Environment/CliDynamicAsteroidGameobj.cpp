@@ -286,8 +286,6 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     angDelta.y = angY - angCurrent.y;
     angDelta.z = angZ - angCurrent.z;
     PhySys::AddToAngularVelocityOS(m_Object, angDelta);
-    // GetAngularVelocityOS once more, the result dropped.
-    (void)PhySys::GetAngularVelocityOS(m_Object);
 
     if (m_Companion.Effect != nullptr)
         static_cast<CParticleEffect*>(m_Companion.Effect)->SetIntensity(0.0f);

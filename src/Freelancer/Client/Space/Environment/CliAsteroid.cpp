@@ -427,7 +427,6 @@ CliAsteroid::CliAsteroid()
     m_HasBand = 0;
     m_HasExclusionBands = 0;
     m_HasBillboards = 0;
-    m_DrawFarBands = 1;
     m_NebulaLookupPending = 1;
 }
 
@@ -879,7 +878,6 @@ void CliAsteroid::Destruct()
             operator delete(band);
         }
     }
-    m_ExclusionBands.End = m_ExclusionBands.Begin;
     for (CliDynamicAsteroid** it = m_DynamicAsteroids.Begin; it != m_DynamicAsteroids.End; ++it)
     {
         CliDynamicAsteroid* const dyn = *it;
@@ -889,7 +887,6 @@ void CliAsteroid::Destruct()
             operator delete(dyn);
         }
     }
-    m_DynamicAsteroids.End = m_DynamicAsteroids.Begin;
     m_ExclusionMgr = nullptr;
     operator delete(m_DynamicAsteroids.Begin);
     m_DynamicAsteroids.Begin = nullptr;
@@ -1125,8 +1122,6 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         return;
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) >= ASTEROID_EXT_COUNT)
         return;
-    if (m_DrawFarBands == 0)
-        return;
 
     // The near plane kept, the far plane pushed out to g_DistantFarPlane.
     ICamera* const camera = AsCamera(cam);
@@ -1135,50 +1130,45 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     cam->ZNear = savedNear;
     cam->ZFar = g_DistantFarPlane;
 
-    // 1, read here only, no writer.
-    static unsigned long bandDrawEnable = 1;
-    if (bandDrawEnable != 0)
+    Win3DDisable(WIN3D_LIGHTING_CAP);
+    Win3DDisable(WIN3D_CULL_FACE);
+    Win3DSetDepthWrite(0);
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    Win3DEnable(WIN3D_BLEND);
+    Win3DApplyCamera(camera);
+    Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
+
+    int savedAlphaRef = 0;
+    DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
+
+    // The own band when pieceIndex < its piece count + FirstPiece; otherwise the first
+    // exclusion band that holds it, read unchecked. No band -- nothing drawn.
+    int const primaryCount = m_Band.GetRenderParts();
+    int const primaryBase = m_Band.FirstPiece;
+    if (pieceIndex < primaryCount + primaryBase)
     {
-        Win3DDisable(WIN3D_LIGHTING_CAP);
-        Win3DDisable(WIN3D_CULL_FACE);
-        Win3DSetDepthWrite(0);
-        Win3DDisable(WIN3D_DEPTH_TEST);
-        Win3DEnable(WIN3D_BLEND);
-        Win3DApplyCamera(camera);
-        Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-
-        int savedAlphaRef = 0;
-        DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
-
-        // The own band when pieceIndex < its piece count + FirstPiece; otherwise the first
-        // exclusion band that holds it, read unchecked. No band -- nothing drawn.
-        int const primaryCount = m_Band.GetRenderParts();
-        int const primaryBase = m_Band.FirstPiece;
-        if (pieceIndex < primaryCount + primaryBase)
+        m_Band.DrawPiece(pieceIndex);
+    }
+    else
+    {
+        for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
         {
-            m_Band.DrawPiece(pieceIndex);
-        }
-        else
-        {
-            for (AsteroidBand** it = m_ExclusionBands.Begin; it != m_ExclusionBands.End; ++it)
+            AsteroidBand* const exBand = *it;
+            int const exBase = exBand->FirstPiece;
+            if (pieceIndex >= exBase && pieceIndex < exBase + exBand->GetRenderParts())
             {
-                AsteroidBand* const exBand = *it;
-                int const exBase = exBand->FirstPiece;
-                if (pieceIndex >= exBase && pieceIndex < exBase + exBand->GetRenderParts())
-                {
-                    exBand->DrawPiece(pieceIndex);
-                    break;
-                }
+                exBand->DrawPiece(pieceIndex);
+                break;
             }
         }
-
-        Win3DDisable(WIN3D_BLEND);
-        Win3DEnable(WIN3D_DEPTH_TEST);
-        Win3DSetDepthWrite(1);
-        Win3DEnable(WIN3D_CULL_FACE);
-        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
     }
+
+    Win3DDisable(WIN3D_BLEND);
+    Win3DEnable(WIN3D_DEPTH_TEST);
+    Win3DSetDepthWrite(1);
+    Win3DEnable(WIN3D_CULL_FACE);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
 
     cam->ZNear = savedNear;
     cam->ZFar = savedFar;
@@ -1186,8 +1176,8 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 }
 
 // Light the field around a point scale along the camera's view axis: StarSys object lighting
-// at that point with radius LIGHT_AROUND_RADIUS, then the ambient read back, raised by ambient_increase (each
-// channel capped at 0xff) and written again.
+// at that point with radius LIGHT_AROUND_RADIUS, then the ambient read back, raised by
+// ambient_increase (each channel capped at 0xff) and written again.
 // Retail: 0x00522700
 void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
 {
@@ -1483,16 +1473,6 @@ namespace
     };
 
     DecompExtended::Registration s_AsteroidKeysRegistration(ASTEROID_KEYS);
-    // Read only by the near-field draw and written nowhere: the orientation cache is filled
-    // but never read back, and no draw is skipped.
-    int s_AsteroidUseOrientCache = 0;
-    int s_AsteroidSkipDraw = 0;
-    // Zeroed by CliAsteroidTickFields and accumulated at the end of the near-field draw:
-    // triangles drawn, cubes visited, cubes drawn. Nothing reads the totals.
-    unsigned s_AsteroidTrianglesDrawn = 0;
-    unsigned s_AsteroidCubesVisited = 0;
-    unsigned s_AsteroidCubesDrawn = 0;
-
     // A {state, value} table: COLORVERTEX 0. The blend and opaque tables are shared with the
     // dynamic asteroids (CliAsteroid.h).
     unsigned const RS_ASTEROID_CULL[] = {D3DRS_COLORVERTEX, 0, 0};
@@ -1636,9 +1616,6 @@ void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendSta
         *blendState = 0;
     }
     pipe->SetMaterial(material);
-    if (s_AsteroidSkipDraw != 0)
-        return;
-
     pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, desc->Listing.VertexBuffer,
                                  (unsigned int)desc->Listing.BaseVertex,
                                  m_MeshDesc.SrcCount, m_MeshIndices,
@@ -1662,10 +1639,6 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     Transform viewXform = *camera->GetViewTransform();
 
-    // The cached eye position and orientation.
-    static Vector cachedPos;
-    static Matrix cachedOrient;
-
     // The two angles in radians, stored as floats; sine and cosine of pi/2 minus each.
     float const fovY = (float)((double)camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
     // Hor+: GetHalfFovXDeg keeps the 4:3 angle, but the side planes of this cull cone must
@@ -1680,33 +1653,13 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     float const sinY = (float)sin(angleY);
     float const cosY = (float)cos(angleY);
 
-    // GetHalfFovXDeg once more, the result dropped.
-    Matrix orient9 = *camera->GetOrientation();
+    // The camera's axes (the orientation's columns) and position.
+    Matrix const orient9 = *camera->GetOrientation();
     Vector const camPos = *camera->GetPosition();
-    camera->GetHalfFovXDeg();
-
-    // From the cache while s_AsteroidUseOrientCache is set (never), otherwise from the camera,
-    // refilling the cache.
-    Vector col0;
-    Vector col1;
-    Vector col2;
-    Vector eye;
-    if (s_AsteroidUseOrientCache != 0)
-    {
-        col0 = AsteroidVec(cachedOrient.e[0][0], cachedOrient.e[1][0], cachedOrient.e[2][0]);
-        col1 = AsteroidVec(cachedOrient.e[0][1], cachedOrient.e[1][1], cachedOrient.e[2][1]);
-        col2 = AsteroidVec(cachedOrient.e[0][2], cachedOrient.e[1][2], cachedOrient.e[2][2]);
-        eye = AsteroidVec(cachedPos.x, cachedPos.y, cachedPos.z);
-    }
-    else
-    {
-        col0 = AsteroidVec(orient9.e[0][0], orient9.e[1][0], orient9.e[2][0]);
-        col1 = AsteroidVec(orient9.e[0][1], orient9.e[1][1], orient9.e[2][1]);
-        col2 = AsteroidVec(orient9.e[0][2], orient9.e[1][2], orient9.e[2][2]);
-        cachedOrient = orient9;
-        cachedPos = camPos;
-        eye = camPos;
-    }
+    Vector const col0 = AsteroidVec(orient9.e[0][0], orient9.e[1][0], orient9.e[2][0]);
+    Vector const col1 = AsteroidVec(orient9.e[0][1], orient9.e[1][1], orient9.e[2][1]);
+    Vector const col2 = AsteroidVec(orient9.e[0][2], orient9.e[1][2], orient9.e[2][2]);
+    Vector const eye = camPos;
 
     // The four side-plane directions.
     Vector const backX = AsteroidScale(col2, cosX);
@@ -1768,8 +1721,6 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int savedAlphaRef = 0;
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-    unsigned drawn = 0;
-    unsigned visited = 0;
 
     // max_alpha below 1.0f (NaN not) sets both bytes.
     unsigned char blendState = m_MaxAlpha < 1.0f ? 1 : 0;
@@ -1835,7 +1786,6 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 Vector const cubePos = cmn->ClosestCubePos(AsteroidVec(
                     (float)x, (float)y, (float)z));
                 Vector const delta = AsteroidSub(cubePos, nearPt);
-                ++visited;
 
                 // Kept unrounded; beyond the reach (strictly) -> next cube.
                 depth = fabs(AsteroidPlaneDot(negZ, delta));
@@ -1934,7 +1884,6 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 }
 
                 DrawCube(&material, &blendState, &desc);
-                ++drawn;
             }
         }
     }
@@ -1971,16 +1920,12 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 AsteroidBindCubeTransform(cubeXform, viewXform);
                 material.Diffuse.a = m_MaxAlpha;
                 DrawCube(&material, &blendState, &desc);
-                ++drawn;
             }
         }
     }
 
     pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
-    s_AsteroidCubesDrawn += drawn;
-    s_AsteroidCubesVisited += visited;
-    s_AsteroidTrianglesDrawn += (m_MeshIndexCount / 3) * drawn;
 }
 
 // Billboards, cubes and dynamic asteroids share the lighting until a fading field resets it.
@@ -2031,9 +1976,6 @@ void CliAsteroidTickFields(CSpaceCamera* cam)
 {
     if (GetGameOption(GAME_OPT_ASTEROIDS) == 0)
         return;
-    s_AsteroidTrianglesDrawn = 0;
-    s_AsteroidCubesVisited = 0;
-    s_AsteroidCubesDrawn = 0;
 
     std::list<CliAsteroid*>& list = Registry();
     for (std::list<CliAsteroid*>::iterator it = list.begin(); it != list.end(); ++it)

@@ -19,8 +19,6 @@ class CCliMedAsteroidGameobj : public CClientGameobj
 {
 public:
     CCliMedAsteroidGameobj();
-    // Only the base destructor.
-    ~CCliMedAsteroidGameobj() override;
 
     // CObject::Find(id, CObject::CLASS_ASTEROID) into m_Object, Advise(true) only when found;
     // returns m_Object != nullptr.

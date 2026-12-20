@@ -26,12 +26,10 @@ namespace Exclusion
     class CAsteroidExclusionZoneMgr;
 }
 
-// A {write pointer, stride} pair inside the batch. The batch destructor zeroes both fields of
-// each in reverse member order, which is what three member destructors produce.
+// A {write pointer, stride} pair inside the batch.
 struct BillboardVertexCursor
 {
     explicit BillboardVertexCursor(int stride);
-    ~BillboardVertexCursor();
 
     // Ptr += Stride. The argument is never read.
     void Advance(int param1);

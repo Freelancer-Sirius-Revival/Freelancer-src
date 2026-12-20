@@ -295,12 +295,6 @@ BillboardVertexCursor::BillboardVertexCursor(int stride)
 {
 }
 
-BillboardVertexCursor::~BillboardVertexCursor()
-{
-    Ptr = nullptr;
-    Stride = 0;
-}
-
 // Retail: 0x00552b10
 void BillboardVertexCursor::Advance(int /*param1*/)
 {

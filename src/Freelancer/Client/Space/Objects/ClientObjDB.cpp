@@ -250,9 +250,6 @@ namespace
         return Spatial;
     }
 
-    // Incremented by ClientObjDB_RebuildSpatial on every non-empty rebuild; nothing reads it.
-    unsigned s_ClientSpatialRebuildCount = 0;
-
     // The radius of ClientObjDB_UpdateAll's update sphere around the listener camera.
     constexpr float SPATIAL_UPDATE_RADIUS = 10000.0f;
 
@@ -677,10 +674,6 @@ void ClientObjDB_MoveBeams(float dt)
 // Helpers local to this file.
 namespace
 {
-    // The number of PhySys collision events ClientObjDB_ProcessCollisions has walked. Its only
-    // reader is that increment.
-    int s_ClientCollisionEventCount = 0;
-
     // One side of a PhySys collision -> the game object of the part's root
     // (ClientObjDB_FindByCObject) and the sub-object it was hit on.
     // Retail: 0x0052fe60
@@ -743,7 +736,6 @@ namespace
 void ClientObjDB_ProcessCollisions()
 {
     // A beam whose life is below 0 or NaN is skipped.
-    int count = 0;
     int kind = (int)ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
@@ -753,11 +745,8 @@ void ClientObjDB_ProcessCollisions()
             continue;
         if (go->IsDead())
             continue;
-        ++count;
         PhySys::GenerateCollisions(beam);
     }
-
-    LogStream::LogEvent("Timing_cu.collide.num_bullets", (float)count, 4);
 
     PhySys::CollisionEvent const* begin = nullptr;
     PhySys::CollisionEvent const* end = nullptr;
@@ -765,8 +754,6 @@ void ClientObjDB_ProcessCollisions()
 
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
-        ++s_ClientCollisionEventCount;
-
         CClientGameobj* goA = nullptr;
         unsigned short subA = 0;
         ResolveCollisionSide(event->ObjectA, event->PartIDA, &goA, &subA);
@@ -1069,7 +1056,6 @@ void ClientObjDB_RebuildSpatial()
     if (solarCount == 0)
         return;
 
-    ++s_ClientSpatialRebuildCount;
     if (s_ClientObjDB.Spatial == nullptr)
     {
         s_ClientObjDB.Spatial = NewSpatial("BSP");

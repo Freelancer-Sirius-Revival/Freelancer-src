@@ -224,7 +224,6 @@ public:
 // RpVertexSrcDesc (Render/IRenderPipeline.h), interleaved, five streams into the merged
 // 0x2C-byte vertices -- position +0 (0xc), normal +0xc (0xc), diffuse +0x18 (4),
 // texcoord 0 +0x1c (8), texcoord 1 +0x24 (8) -- XYZ | NORMAL | DIFFUSE | TEX2.
-static_assert(sizeof(RpVertexSrcDesc) == 0x70, "MeshDesc 0x70 at +0x30");
 
 // One client asteroid field: the near-field asteroid cubes, the bands, the billboards and the
 // dynamic asteroids of one [Asteroids] zone.
@@ -276,7 +275,8 @@ private:
     // as m_ExclusionBands).
     Archetype::CliVc6Vector<CliDynamicAsteroid*> m_DynamicAsteroids;
     float m_FillDetailScale;                             // ApplyDetail: (1 - d) * 0.65 + d
-    unsigned char m_DrawFarBands;                       // 1 from the constructor, no writer
+    // The original has a byte here, 1 from the constructor and never written again;
+    // DrawFarPiece tested it.
 
 public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }

@@ -138,8 +138,6 @@ CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
     , EquipFX((unsigned char)(int)kind)
     , Fuses((unsigned char)(int)kind)
 {
-    m_EquipFlags = (unsigned char)(m_EquipFlags & 0xfe);
-
     // m_SubTargets is built by its own constructor.
     m_CloakOverrideActive = 0;
 }
@@ -473,10 +471,6 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
         // A shield wrapper (EQUIP_TYPE_SHIELD; the equipment is not null-tested).
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
-            // Fetched and dropped.
-            (void)GetVelocity();
-            (void)other->GetVelocity();
-            (void)other->GetMass();
             CliShieldEquipFXCollisionHit(wrapper, contact, other, otherSubObjID);
             return;
         }

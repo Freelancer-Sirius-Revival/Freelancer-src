@@ -41,11 +41,6 @@ CCliMedAsteroidGameobj::CCliMedAsteroidGameobj()
     // after PostCreateInit has already read it.
 }
 
-// Retail: 0x00524ec0
-CCliMedAsteroidGameobj::~CCliMedAsteroidGameobj()
-{
-}
-
 // Retail: 0x00524ee0
 bool CCliMedAsteroidGameobj::Find(unsigned const& id)
 {

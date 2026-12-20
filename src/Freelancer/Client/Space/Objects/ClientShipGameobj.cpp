@@ -2109,10 +2109,6 @@ void CClientShipGameobj::AirlockIn(Vector const& pos, Matrix const& orient)
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->AirlockIn(pos, orient);
 }
 
-// The launch camera's Csys: the orientation followed directly by the position, twelve floats.
-static_assert(offsetof(Transform, translation) == 0x24, "Csys12: position after 3x3");
-static_assert(sizeof(Transform) == 0x30, "Csys12: twelve floats");
-
 // Suppress player collisions for LAUNCH_COLLISION_GRACE_SECONDS and prefer the launch camera over the dock camera.
 // Retail: 0x00543d50
 void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
