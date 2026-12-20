@@ -134,7 +134,14 @@ enum LuaValueTag : unsigned int
 {
     LUA_FLOAT_VALUE = 5,
     LUA_DOUBLE_VALUE = 6,
-    LUA_STRING_VALUE = 9
+    LUA_STRING_VALUE = 9,
+
+    // An integer tag has LUA_TAG_INTEGER set and 0x4000 clear. Its low bits select the 64-bit
+    // payload, else LUA_TAG_SIGNED selects the signed or the unsigned 32-bit payload.
+    LUA_TAG_INTEGER = 0x1000,
+    LUA_TAG_SIGNED = 0x8000,
+    LUA_TAG_KIND_MASK = 0xfff,
+    LUA_TAG_KIND_INT64 = 4
 };
 
 // Helpers local to this file.
@@ -151,9 +158,9 @@ namespace
         }
 
         double number = 0.0;
-        if (((tag & 0x4000) == 0) && ((tag & 0x1000) != 0))
+        if (((tag & 0x4000) == 0) && ((tag & LUA_TAG_INTEGER) != 0))
         {
-            if ((tag & 0xfff) == 4)
+            if ((tag & LUA_TAG_KIND_MASK) == LUA_TAG_KIND_INT64)
                 number = (double)argument->Payload.LongLong;
             else if ((char)(tag >> 8) < 0)
                 number = (double)argument->Payload.IntValue;
@@ -236,7 +243,7 @@ void CFLuaObject::DestroyFromInner()
 CFLuaObject::CFLuaObject()
     : m_LuaState(nullptr)
     , m_SectionList(nullptr)
-    , m_ExtraLuaRef(-1)
+    , m_ExtraLuaRef(NO_LUA_REF)
     , m_Controlling(nullptr)
     , m_Inner(this)
 {
@@ -273,9 +280,9 @@ void CFLuaObject::CloseLuaVm()
     while (node != nullptr)
     {
         SectionHandle* next = node->Next;
-        if (node->LuaRef != -1)
+        if (node->LuaRef != NO_LUA_REF)
             lua_unref(node->LuaRef);
-        node->LuaRef = -1;
+        node->LuaRef = NO_LUA_REF;
         delete node;
         node = next;
     }
@@ -283,9 +290,9 @@ void CFLuaObject::CloseLuaVm()
     lua_close();
     if (previous != ours)
         lua_setstate(previous);
-    if (m_ExtraLuaRef != -1)
+    if (m_ExtraLuaRef != NO_LUA_REF)
         lua_unref(m_ExtraLuaRef);
-    m_ExtraLuaRef = -1;
+    m_ExtraLuaRef = NO_LUA_REF;
 }
 
 // In an aggregate the outer object controls public references. InnerOut must be valid then.
@@ -369,7 +376,7 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
 Genresult DACOM_API CFLuaObject::LoadFile(const char* path, unsigned int flags)
 {
     if (flags != 0)
-        return (Genresult)-1;
+        return GR_GENERIC;
 
     lua_State* previous = lua_setstate(m_LuaState);
     lua_dofile(const_cast<char*>(path));
@@ -427,7 +434,7 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
     {
         handle = new (std::nothrow) SectionHandle{};
         if (handle != nullptr)
-            handle->LuaRef = -1;
+            handle->LuaRef = NO_LUA_REF;
     }
     else
     {
@@ -472,9 +479,9 @@ int DACOM_API CFLuaObject::CloseSection(void* handle)
                 m_SectionList = node->Next;
 
             lua_State* previous = lua_setstate(m_LuaState);
-            if (node->LuaRef != -1)
+            if (node->LuaRef != NO_LUA_REF)
                 lua_unref(node->LuaRef);
-            node->LuaRef = -1;
+            node->LuaRef = NO_LUA_REF;
             delete node;
             lua_setstate(previous);
             return 1;
@@ -496,7 +503,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
     lua_State* previous = lua_setstate(m_LuaState);
     int copied = 0;
 
-    if (target->LuaRef == -1)
+    if (target->LuaRef == NO_LUA_REF)
     {
         lua_Object func = lua_getglobal(const_cast<char*>("__get_profile_line"));
         if (func != LUA_NOOBJECT)
@@ -543,7 +550,7 @@ int DACOM_API CFLuaObject::GetString(void* handle, const char* key, char* buffer
     lua_State* previous = lua_setstate(m_LuaState);
     lua_Object value = LUA_NOOBJECT;
 
-    if (target->LuaRef == -1)
+    if (target->LuaRef == NO_LUA_REF)
     {
         value = lua_getglobal(const_cast<char*>(key));
     }
