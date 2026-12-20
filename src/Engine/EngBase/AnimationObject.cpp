@@ -127,8 +127,10 @@ float DACOM_API CAnimationObject::GetNamedDuration(void* scriptHandle, const cha
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return -1.0f;
+    // An animation without a channel has the duration -1 (docs/deviations.md, guards).
     float duration = -1.0f;
-    entry->LongestChannel->GetDuration(&duration);
+    if (entry->LongestChannel != nullptr)
+        entry->LongestChannel->GetDuration(&duration);
     return duration;
 }
 
@@ -435,7 +437,8 @@ float DACOM_API CAnimationObject::GetScriptDuration(unsigned long playbackID)
     if (playback == nullptr)
         return 0.0f;
     float duration = -1.0f;
-    playback->Name->LongestChannel->GetDuration(&duration);
+    if (playback->Name->LongestChannel != nullptr)
+        playback->Name->LongestChannel->GetDuration(&duration);
     return duration;
 }
 
