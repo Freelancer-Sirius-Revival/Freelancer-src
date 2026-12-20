@@ -91,12 +91,10 @@ struct CThornComponent : ICompoundControl,
 
     // --- ICameraControl defaults --------------------------------------------------------------
     Genresult DACOM_API SetFov(const float* fov) override;
-    Genresult DACOM_API CameraSlot4(void* param1) override;
     Genresult DACOM_API SetAspect(const float* aspect) override;
     Genresult DACOM_API SetNear(const float* nearPlane) override;
     Genresult DACOM_API SetFar(const float* farPlane) override;
     Genresult DACOM_API GetFov(float* outFov) override;
-    Genresult DACOM_API CameraSlot9(void* param1) override;
     Genresult DACOM_API GetAspect(float* outAspect) override;
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;

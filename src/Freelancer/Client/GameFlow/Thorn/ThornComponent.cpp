@@ -160,8 +160,6 @@ Genresult DACOM_API CThornComponent::GetOrientation(Matrix*) { return THORN_SLOT
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetFov(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::CameraSlot4(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
-// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetAspect(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetNear(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -169,8 +167,6 @@ Genresult DACOM_API CThornComponent::SetNear(const float*) { return THORN_SLOT_N
 Genresult DACOM_API CThornComponent::SetFar(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetFov(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
-// Retail: 0x00454190
-Genresult DACOM_API CThornComponent::CameraSlot9(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetAspect(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190

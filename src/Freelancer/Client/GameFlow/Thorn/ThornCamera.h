@@ -87,7 +87,7 @@ struct CThornCamera : CThornComponent
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // ICameraControl (CameraSlot4, SetAspect, CameraSlot9 and GetAspect keep the defaults)
+    // ICameraControl (SetAspect and GetAspect keep the defaults)
     Genresult DACOM_API SetFov(const float* fov) override;
     Genresult DACOM_API SetNear(const float* nearPlane) override;
     Genresult DACOM_API SetFar(const float* farPlane) override;

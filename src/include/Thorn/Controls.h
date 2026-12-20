@@ -45,20 +45,15 @@ struct IGeoTransformControl : IDAComponent
 };
 
 // "1.11_ICameraControl" -- camera and monitor entities, implemented by CThornCamera.
-// CameraSlot4, SetAspect, CameraSlot9 and GetAspect share one body that takes one dword
-// argument and answers "not implemented". Thorn does call SetAspect and GetAspect and gets
-// that result back.
+// The client leaves SetAspect and GetAspect unimplemented.
 struct ICameraControl : IDAComponent
 {
-    // CameraSlot4 and CameraSlot9 carry the facet prefix (see ICompoundControl).
     // The float pointers carry the raw float word until the callee reads it.
     virtual Genresult DACOM_API SetFov(const float* fov) = 0;
-    virtual Genresult DACOM_API CameraSlot4(void* param1) = 0;
     virtual Genresult DACOM_API SetAspect(const float* aspect) = 0;
     virtual Genresult DACOM_API SetNear(const float* nearObject) = 0;
     virtual Genresult DACOM_API SetFar(const float* farObject) = 0;
     virtual Genresult DACOM_API GetFov(float* outFov) = 0;
-    virtual Genresult DACOM_API CameraSlot9(void* param1) = 0;
     virtual Genresult DACOM_API GetAspect(float* outAspect) = 0;
     virtual Genresult DACOM_API GetNear(float* outNear) = 0;
     virtual Genresult DACOM_API GetFar(float* outFar) = 0;

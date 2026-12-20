@@ -524,11 +524,6 @@ namespace
     {
     public:
         Genresult __stdcall SetFov(const float* value) override { return Set("SetFov", 0, value); }
-        Genresult __stdcall CameraSlot4(void*) override
-        {
-            Call("Slot4");
-            return SLOT_NOT_IMPLEMENTED;
-        }
         Genresult __stdcall SetAspect(const float* value) override
         {
             if (g_Profile == PROFILE_CLIENT)
@@ -541,11 +536,6 @@ namespace
         Genresult __stdcall SetNear(const float* value) override { return Set("SetNear", 2, value); }
         Genresult __stdcall SetFar(const float* value) override { return Set("SetFar", 3, value); }
         Genresult __stdcall GetFov(float* out) override { return Get("GetFov", 0, out); }
-        Genresult __stdcall CameraSlot9(void*) override
-        {
-            Call("Slot9");
-            return SLOT_NOT_IMPLEMENTED;
-        }
         Genresult __stdcall GetAspect(float* out) override
         {
             if (g_Profile == PROFILE_CLIENT)

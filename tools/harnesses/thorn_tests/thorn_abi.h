@@ -577,12 +577,10 @@ namespace abi
     struct ICameraControl : IDAComponent
     {
         virtual Genresult __stdcall SetFov(const float* fov) = 0;
-        virtual Genresult __stdcall CameraSlot4(void* arg) = 0;
         virtual Genresult __stdcall SetAspect(const float* aspect) = 0;
         virtual Genresult __stdcall SetNear(const float* value) = 0;
         virtual Genresult __stdcall SetFar(const float* value) = 0;
         virtual Genresult __stdcall GetFov(float* out) = 0;
-        virtual Genresult __stdcall CameraSlot9(void* arg) = 0;
         virtual Genresult __stdcall GetAspect(float* out) = 0;
         virtual Genresult __stdcall GetNear(float* out) = 0;
         virtual Genresult __stdcall GetFar(float* out) = 0;
