@@ -51,6 +51,12 @@ namespace
     // solar.cpp's 3D math engine, acquired on first use by GetPhysicalRadiusAndCenter.
     CI3DMathEngine* s_SolarMath = nullptr;
 
+    // The waypoint marker's size: 1 up to WAYPOINT_SCALE_START_DISTANCE from the player, beyond
+    // it the distance times WAYPOINT_SCALE_PER_METRE, capped at WAYPOINT_MAX_SCALE.
+    constexpr double WAYPOINT_SCALE_START_DISTANCE = 2500.0;
+    constexpr float WAYPOINT_SCALE_PER_METRE = 0.0005f;
+    constexpr double WAYPOINT_MAX_SCALE = 99.0;
+
 } // namespace
 
 // Retail: 0x005475b0
@@ -155,15 +161,15 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return CClientGameobj::GetPhysicalRadiusAndCenter(center);
 }
 
-// Draw stars and waypoints separately. A skipped draw returns LOD {0, 0xffff}.
+// Draw stars and waypoints separately. A skipped draw returns LOD {0, LOD_GROUP_NONE}.
 // Retail: 0x00548220
 unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                        Transform const* xform, void* extra)
 {
-    unsigned lod = 0xffff0000;
+    unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
-    // A star is drawn only with GAME_OPT_SUN on, and gives {4, 0xffff}.
+    // A star is drawn only with GAME_OPT_SUN on, and gives {SPHERE_INSIDE, LOD_GROUP_NONE}.
     if (StarSphere != nullptr)
     {
         if (GetGameOption(GAME_OPT_SUN) == 0)
@@ -172,7 +178,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
             return outLOD;
         }
         StarSphere->DrawSimple(camera);
-        *outLOD = 0xffff0004;
+        *outLOD = MakeLodWord(SPHERE_INSIDE, LOD_GROUP_NONE);
         return outLOD;
     }
 
@@ -230,7 +236,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    // Beyond 2500, scale by the full distance times 0.0005, capped at 99.
+    // Beyond WAYPOINT_SCALE_START_DISTANCE, scale by the full distance, capped.
     ColorRGBA8 color = g_NNPaletteViolet;
     float size = 1.0f;
     IObjRW* const player = GetPlayerObjRW();
@@ -242,26 +248,27 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         double const dy = (double)pos.y - playerPos.y;
         double const dz = (double)pos.z - playerPos.z;
         double const distance = std::sqrt((dy * dy + dx * dx) + dz * dz);
-        if (distance > 2500.0)
+        if (distance > WAYPOINT_SCALE_START_DISTANCE)
         {
-            double const scaled = distance * (double)0.0005f;
+            double const scaled = distance * (double)WAYPOINT_SCALE_PER_METRE;
             size = (float)scaled;
-            if (scaled > 99.0)
-                size = 99.0f;
+            if (scaled > WAYPOINT_MAX_SCALE)
+                size = (float)WAYPOINT_MAX_SCALE;
         }
     }
 
-    // SubmitWin3DMaterialEngineInstance's answer is the new LOD {answer, 0xffff}.
+    // SubmitWin3DMaterialEngineInstance's answer (a sphere class) is the new LOD
+    // {answer, LOD_GROUP_NONE}.
     color.a = (unsigned char)(
         (long)((double)color.a * fade));
     long const inst = GetIndex();
     int const answer = SubmitWin3DMaterialEngineInstance(
         camera, (intptr_t)inst, 1, color, 0, size, 0,
         0);
-    lod = 0xffff0000 | (unsigned short)answer;
+    lod = MakeLodWord((unsigned short)answer, LOD_GROUP_NONE);
 
     // The waypoint bit is re-read.
-    if ((unsigned short)answer < 3 ||
+    if ((unsigned short)answer < SPHERE_STRADDLING ||
         (ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & OBJ_WAYPOINT) == 0)
     {
         *outLOD = lod;

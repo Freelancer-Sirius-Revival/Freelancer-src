@@ -78,6 +78,33 @@
 #include <string>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // 1/32768: rand()'s range scaled to [0, 1).
+    constexpr double RAND_SCALE = 1.0 / 32768.0;
+    // The relative health of an engine collision group below which the engine-critical voice
+    // line plays.
+    constexpr double ENGINE_CRITICAL_HEALTH = 0.05;
+    // The longest step the jump effect's clock advances in one update.
+    constexpr float JUMP_MAX_STEP_SECONDS = 0.1f;
+    // The jump effect's clock past which an arrived ship leaves the jump state.
+    constexpr float JUMP_ARRIVED_END_CLOCK = 1.0f;
+    // The player's relative hull health below which the hull-breach latch is set.
+    constexpr float HULL_BREACH_HEALTH = 0.2f;
+    // UpdateNebula's refresh periods: other ships; the player's ship inside a nebula's edge
+    // (fog factor strictly between 0 and 1); the player's ship elsewhere.
+    constexpr float NEBULA_PERIOD_OTHER_SHIP = 1.0f;
+    constexpr float NEBULA_PERIOD_PLAYER_EDGE = 0.1f;
+    constexpr float NEBULA_PERIOD_PLAYER = 0.5f;
+    // The aim distance of ShipLeadAimFire with no target to lead.
+    constexpr float NO_LEAD_AIM_DISTANCE = 1e10f;
+    // The docking camera's fade.
+    constexpr float DOCK_CAMERA_FADE_SECONDS = 3.0f;
+    // How long player collisions stay off after a launch.
+    constexpr double LAUNCH_COLLISION_GRACE_SECONDS = 7.0;
+} // namespace
+
 // ===========================================================================
 // CClientShipGameobj
 // ===========================================================================
@@ -118,8 +145,7 @@ CClientShipGameobj::CClientShipGameobj()
     m_JumpEffect = nullptr;
     m_ShipFlags = 0;
     m_JumpState = JUMP_STATE_NONE;
-    // 3.0517578125e-05 is 1/32768.
-    m_NebulaUpdateTimer = (float)((double)rand() * 3.0517578125e-05);
+    m_NebulaUpdateTimer = (float)((double)rand() * RAND_SCALE);
 }
 
 // Release ship resources and disconnect notifications before the equipment teardown.
@@ -219,7 +245,7 @@ namespace
         ISoundSource* const sound = companion->Sound;
         if (sound != nullptr)
         {
-            sound->SetLooping((unsigned char)(arch->Flags & 1));
+            sound->SetLooping((unsigned char)(arch->Flags & EFFECT_ARCH_FLAG_LOOPING));
             if (arch->SndEffect == nullptr || sound->Start(arch->SndEffect, 0) == 0)
             {
                 sound->Release();
@@ -441,7 +467,7 @@ void CClientShipGameobj::Notify(Event code, void* param)
             break;
         if ((group->GetCollisionGroupType() & ENGINE_GROUP_TYPE_MASK) == 0)
             break;
-        if (!((double)group->GetRelativeHealth() < 0.05))
+        if (!((double)group->GetRelativeHealth() < ENGINE_CRITICAL_HEALTH))
             break;
         NNVoiceEnqueue(g_ShipVoiceEngineCriticalID, 0);
         break;
@@ -504,7 +530,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     m_PilotMeshArch->Load();
     m_PilotMeshArch->Companion->Load(0);
     long const instance = m_PilotMeshArch->CreateInstance(nullptr);
-    if (instance == -1)
+    if (instance == INVALID_INSTANCE_INDEX)
         return;
     m_PilotMeshHolder.EngineInstance = instance;
 
@@ -719,10 +745,10 @@ void CClientShipGameobj::Update(float dt)
     if (m_JumpState != JUMP_STATE_NONE && m_JumpEffect != nullptr)
     {
         JumpShipEffect* const jumpFX = m_JumpEffect;
-        // The step is clamped to 0.1f; a NaN dt is kept.
+        // The step is clamped to JUMP_MAX_STEP_SECONDS; a NaN dt is kept.
         float jumpDt = dt;
-        if (dt > 0.1f)
-            jumpDt = 0.1f;
+        if (dt > JUMP_MAX_STEP_SECONDS)
+            jumpDt = JUMP_MAX_STEP_SECONDS;
         jumpFX->Clock += jumpDt;
 
         // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
@@ -764,7 +790,7 @@ void CClientShipGameobj::Update(float dt)
                 SetJumpState(JUMP_STATE_ARRIVED);
             break;
         case JUMP_STATE_ARRIVED:
-            if (jumpFX->Clock > 1.0f)
+            if (jumpFX->Clock > JUMP_ARRIVED_END_CLOCK)
                 SetJumpState(JUMP_STATE_NONE);
             break;
         default:
@@ -914,14 +940,16 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     // The ship draw. From the cockpit camera the player's own ship is not drawn.
     if (IsFirstPersonCameraCurrent() && GetPlayerObjRW() == this)
     {
-        *outLOD = 0xffff0000;
+        *outLOD = MakeLodWord(0, LOD_GROUP_NONE);
         return outLOD;
     }
 
-    // The pilot mesh. The signed high word is tested against 2 and then 1.
+    // The pilot mesh. The signed high word is tested against LOD_GROUP_CULLED and then
+    // LOD_GROUP_FAR.
     unsigned short const lodLow = (unsigned short)(cachedLOD & 0xffff);
     short const lodHigh = (short)(cachedLOD >> 16);
-    if (GetGameOption(GAME_OPT_SHIPS) > 0 && lodLow >= SPHERE_STRADDLING && lodHigh < 2 && lodHigh < 1 &&
+    if (GetGameOption(GAME_OPT_SHIPS) > 0 && lodLow >= SPHERE_STRADDLING && lodHigh < LOD_GROUP_CULLED &&
+        lodHigh < LOD_GROUP_FAR &&
         m_PilotMeshHolder.HasInstance())
     {
         // A cloaking ship passes its appearance value on to the pilot.
@@ -993,7 +1021,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
     if (this == GetPlayerObjRW())
     {
         CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SHIP);
-        if (!(simple->GetRelativeHealth() < 0.2f))
+        if (!(simple->GetRelativeHealth() < HULL_BREACH_HEALTH))
         {
             m_HullBreachWarned = 0;
             StarSysNoteDamage(this, &damage);
@@ -1068,16 +1096,17 @@ void CClientShipGameobj::UpdateNebula(float dt)
         return;
     }
 
-    // The refresh period: 1.0 for other ships; for the player's ship 0.1 while the fog factor
-    // is strictly between 0.0 and 1.0, else 0.5.
-    float period = 1.0f;
+    // The refresh period: NEBULA_PERIOD_OTHER_SHIP for other ships; for the player's ship
+    // NEBULA_PERIOD_PLAYER_EDGE while the fog factor is strictly between 0.0 and 1.0, else
+    // NEBULA_PERIOD_PLAYER.
+    float period = NEBULA_PERIOD_OTHER_SHIP;
     if (this == GetPlayerObjRW())
     {
         float const factor = m_NebulaFogFactor;
         if (factor > 0.0f && factor < 1.0f)
-            period = 0.1f;
+            period = NEBULA_PERIOD_PLAYER_EDGE;
         else
-            period = 0.5f;
+            period = NEBULA_PERIOD_PLAYER;
     }
 
     if (!(m_NebulaUpdateTimer > period))
@@ -1283,9 +1312,9 @@ void CClientEquippedObj::ShipLeadAimFire()
     }
     else
     {
-        dirX = static_cast<float>((double)dirX * (double)1e10f);
-        dirY = static_cast<float>((double)dirY * (double)1e10f);
-        dirZ = static_cast<float>((double)dirZ * (double)1e10f);
+        dirX = static_cast<float>((double)dirX * (double)NO_LEAD_AIM_DISTANCE);
+        dirY = static_cast<float>((double)dirY * (double)NO_LEAD_AIM_DISTANCE);
+        dirZ = static_cast<float>((double)dirZ * (double)NO_LEAD_AIM_DISTANCE);
     }
 
     // Fire everything (FireWeapons, no hardpoints) at dir + position.
@@ -1858,8 +1887,8 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
             }
         }
 
-        // Always: the docking camera's fade over three seconds.
-        CSpaceApp::BeginDockingCameraSequence(3.0f);
+        // Always: the docking camera's fade.
+        CSpaceApp::BeginDockingCameraSequence(DOCK_CAMERA_FADE_SECONDS);
         return;
     }
 
@@ -2084,7 +2113,7 @@ void CClientShipGameobj::AirlockIn(Vector const& pos, Matrix const& orient)
 static_assert(offsetof(Transform, translation) == 0x24, "Csys12: position after 3x3");
 static_assert(sizeof(Transform) == 0x30, "Csys12: twelve floats");
 
-// Suppress player collisions for seven seconds and prefer the launch camera over the dock camera.
+// Suppress player collisions for LAUNCH_COLLISION_GRACE_SECONDS and prefer the launch camera over the dock camera.
 // Retail: 0x00543d50
 void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 {
@@ -2098,7 +2127,7 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     ship->Launch(this, dockEqObj, launchIndex);
 
-    StarSysSuppressPlayerCollisions(7.0);
+    StarSysSuppressPlayerCollisions(LAUNCH_COLLISION_GRACE_SECONDS);
 
     // The camera only follows the watched player ship.
     if (static_cast<IObjRW*>(this) != GetPlayerObjRW())

@@ -330,12 +330,12 @@ void CClientEquippedObj::Update(float dt)
 // Retail: 0x00533710
 unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
-    // A fully cloaked object (>= 1.0f; below and unordered draw) gets LOD {1, 0xffff}, i.e.
-    // not drawn.
+    // A fully cloaked object (>= 1.0f; below and unordered draw) gets LOD {SPHERE_OUTSIDE,
+    // LOD_GROUP_NONE}, i.e. not drawn.
     CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj->GetCloakPercentage() >= 1.0f)
     {
-        *outLOD = 0xffff0001;
+        *outLOD = MakeLodWord(SPHERE_OUTSIDE, LOD_GROUP_NONE);
         return outLOD;
     }
     return CClientGameobj::PickLOD(outLOD, camera, cachedLOD);
@@ -384,7 +384,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     {
         m_CloakOverrideActive = 0;
         long const inst = GetIndex();
-        if (inst != -1)
+        if (inst != INVALID_INSTANCE_INDEX)
             RemoveAppearanceInstanceValue((int)inst);
     }
 
@@ -927,7 +927,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                     // target's transform (math engine s_FireLeadMath); every later launcher
                     // reuses it.
                     CEGun* const gun = CEGun::Cast(launcher->GetEquip());
-                    if (gun != nullptr && gun->MunitionArch()->Seeker == 0)
+                    if (gun != nullptr && !gun->MunitionArch()->IsGuided())
                     {
                         CSimple* target = nullptr;
                         unsigned short targetSubObj = 0;
@@ -1156,7 +1156,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
     if (!activate && equip->GetType() == (unsigned)EQUIP_TYPE_ENGINE)
     {
         CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
-        if (ship->GetStrafeDir() != 0)
+        if (ship->GetStrafeDir() != STRAFE_NONE)
             return 0;
         if (ship->AnyThrustersOn())
             return 0;

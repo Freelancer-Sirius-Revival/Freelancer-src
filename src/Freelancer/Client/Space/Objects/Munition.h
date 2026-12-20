@@ -53,7 +53,7 @@ private:
     // companion's const_effect id, into m_OneShotCompanion. An empty id starts nothing.
     void StartConstEffect(IDString const* effect, long engineIndex, Transform const& xform);
 
-    float m_ConstEffectDelay;     // -1.0f = not armed
+    float m_ConstEffectDelay;     // below 0 = not armed
     EffectCompanion m_OneShotCompanion;  // {EffectArch, ISoundSource*, particle, light}
 };
 
@@ -123,7 +123,7 @@ public:
     // The projectile's destructor body.
     ~CClientMineGameobj() override;
 
-    // A destroyed mine (m_Flags bit 2) reports a zero velocity, any other asks
+    // A destroyed mine (GAMEOBJ_FLAG_EXPLODING) reports a zero velocity, any other asks
     // IObjInspectImpl::GetVelocity.
     Vector GetVelocity() const override;
 

@@ -71,6 +71,31 @@ enum JumpState : int
     JUMP_STATE_ARRIVED = 5,        // the arrival caption
 };
 
+// CClientGameobj::m_Flags bits. Bit 1 (Slot88 / Slot89) has no known meaning.
+enum GameobjFlag : unsigned char
+{
+    GAMEOBJ_FLAG_DEAD = 0x1,             // IsDead; set by MarkForRemoval
+    GAMEOBJ_FLAG_EXPLODING = 0x4,        // IsExploding; set by Destroy(DESTROY_FUSE)
+    GAMEOBJ_FLAG_HUD_LABEL_VALID = 0x8,  // m_HUDLabel holds the cached contact label
+};
+
+// The high word of the LOD dword that PickLOD and SubmitDraw answer; the low word is the
+// camera's SphereClass. Compared as a signed short, so LOD_GROUP_NONE counts as below
+// LOD_GROUP_NEAR.
+enum LodDistanceGroup : unsigned short
+{
+    LOD_GROUP_NEAR = 0,       // within the archetype's distance_render
+    LOD_GROUP_FAR = 1,        // beyond distance_render
+    LOD_GROUP_CULLED = 2,     // beyond the archetype's LOD pick distance; not drawn
+    LOD_GROUP_NONE = 0xffff,  // no distance group: not classified, or the renderer's answer
+};
+
+// The LOD dword from a sphere class (0 for none) and a distance group.
+constexpr unsigned MakeLodWord(unsigned sphereClass, LodDistanceGroup group)
+{
+    return sphereClass | ((unsigned)group << 16);
+}
+
 // The game object's effect list: a list of effect companions {arch, sound, particle or beam,
 // light}. The bodies are in Effects/EffectCompanion.cpp.
 //

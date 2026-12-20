@@ -263,7 +263,7 @@ unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
     // Unsigned low word, signed high word.
     unsigned short const lowWord = (unsigned short)(lod & 0xffff);
     short const highWord = (short)(unsigned short)(lod >> 16);
-    if (lowWord < 3u || highWord >= 2)
+    if (lowWord < (unsigned)SPHERE_STRADDLING || highWord >= LOD_GROUP_CULLED)
         m_NeverCulled = 0;
     *outLOD = lod;
     return outLOD;

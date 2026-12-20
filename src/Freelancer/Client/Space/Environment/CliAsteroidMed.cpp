@@ -161,7 +161,7 @@ unsigned short* CliAsteroidSlot111Body(unsigned short* out)
 
 CliAsteroidCube::CliAsteroidCube()
     : CubeID(0)
-    , CubeSize(250)
+    , CubeSize(ASTEROID_DEFAULT_CUBE_SIZE)
 {
 }
 

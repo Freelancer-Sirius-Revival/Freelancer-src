@@ -33,6 +33,24 @@ namespace
     // The length of the side offset added to forward, and the wrap term of the light weight.
     float const LIGHT_SIDE_OFFSET = 1.0f;
     float const LIGHT_WRAP = 0.5f;
+    // 1/255: a D3DRS_AMBIENT byte to a colour component.
+    constexpr float BYTE_TO_UNIT = 0.003921568859368563f;
+    // 1/32768: rand()'s range scaled to [0, 1).
+    constexpr double RAND_SCALE = 1.0 / 32768.0;
+    // The half angle of the rock sphere's view cone, 35 degrees in radians.
+    constexpr double ROCK_CONE_HALF_ANGLE = 0.6108652353286743;
+    // A rock whose alpha is below this is not drawn.
+    constexpr float ROCK_MIN_ALPHA = 0.02f;
+    // A rock stays where it is up to this much past the squared sphere radius.
+    constexpr double ROCK_KEEP_MARGIN_SQ = 10.0;
+    // D3DRS_ALPHAREF of the opaque rock pass.
+    constexpr int BILLBOARD_ALPHA_REF_OPAQUE = 0x80;
+    // fade_dist_percent when the section sets none.
+    constexpr float DEFAULT_FADE_DIST_PERCENT = 0.3f;
+    // The quality scales at detail 0, rising to 1 at detail 1: the rock count's and the
+    // start distance's.
+    constexpr float COUNT_SCALE_AT_ZERO_DETAIL = 0.25f;
+    constexpr double START_DIST_SCALE_AT_ZERO_DETAIL = 0.75;
 
     // {state, value} tables, zero-terminated (BillboardApplyRenderStates and
     // ApplyTextureStageStates).
@@ -468,8 +486,9 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
                                               float* outCorner0, float* outCorner1,
                                               float* outCorner2, float* outCorner3)
 {
-    CEngineLight* slots[16];
-    int const lightCount = SpaceCollectNearbyLights(slots, 0x10, &pos->x, 100.0f, 0);
+    CEngineLight* slots[NEARBY_LIGHT_SLOTS];
+    int const lightCount =
+        SpaceCollectNearbyLights(slots, NEARBY_LIGHT_SLOTS, &pos->x, NEARBY_LIGHT_RADIUS, 0);
 
     // D3DRS_AMBIENT bytes as floats into outCorner0.
     unsigned char ambient[3];
@@ -479,7 +498,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
     outCorner0[2] = (float)ambient[2];
 
     // ambient_intensity * 1/255.
-    float const ambientScale = m_AmbientIntensity * 0.003921568859368563f;
+    float const ambientScale = m_AmbientIntensity * BYTE_TO_UNIT;
     outCorner0[0] = ambientScale * outCorner0[0];
     outCorner0[1] = ambientScale * outCorner0[1];
     outCorner0[2] = ambientScale * outCorner0[2];
@@ -719,11 +738,11 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     pipe->SetModelview(cam->GetViewTransform());
-    // CULLMODE none, ALPHAREF saved and set to 0x80.
+    // CULLMODE none, ALPHAREF saved and set to BILLBOARD_ALPHA_REF_OPAQUE.
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     int oldAlphaRef = 0;
     pipe->GetRenderState(D3DRS_ALPHAREF, &oldAlphaRef);
-    pipe->SetRenderState(D3DRS_ALPHAREF, 0x80);
+    pipe->SetRenderState(D3DRS_ALPHAREF, BILLBOARD_ALPHA_REF_OPAQUE);
     // The shape's frame-0 texture on stage 0, TEXCOORDINDEX 0.
     pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
@@ -786,7 +805,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
             if (deferred > 0)
             {
                 pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-                pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+                pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
                 BillboardApplyRenderStates(pipe, RENDER_STATES_BLEND);
                 batch.Reset();
                 int const blendTotal = deferred * 3;
@@ -811,7 +830,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                                 continue;
                             if (!(rock->Alpha < 1.0f))
                                 continue;
-                            if (!(rock->Alpha > 0.02f))
+                            if (!(rock->Alpha > ROCK_MIN_ALPHA))
                                 continue;
                             ++drawn;
                             if (drawn > deferred)
@@ -899,7 +918,7 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
         rock->Visible = 1;
         if (excl != nullptr)
         {
-            float exclusionDepth = -1.0f;
+            float exclusionDepth = EXCLUSION_DIST_NONE;
             if (excl->IsExcluded(rockPos,
                                   (Exclusion::ExcludeObjectType)excludeType,
                                   &exclusionDepth))
@@ -926,12 +945,12 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
     }
     else
     {
-        // Within radiusSq + 10 the rock stays.
+        // Within radiusSq + ROCK_KEEP_MARGIN_SQ the rock stays.
         double const dx = (double)rock->Pos.x - farCenter.x;
         double const dy = (double)rock->Pos.y - farCenter.y;
         double const dz = (double)rock->Pos.z - farCenter.z;
         distSq = (dx * dx + dz * dz) + dy * dy;
-        if (distSq > radiusSq + 10.0)
+        if (distSq > radiusSq + ROCK_KEEP_MARGIN_SQ)
         {
             // Respawned on the sphere's surface, invisible (alpha 0) for this frame.
             rock->Visible = 1;
@@ -951,7 +970,7 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
             // Without an exclusion manager nothing more this frame.
             if (excl == nullptr)
                 return false;
-            float exclusionDepth = -1.0f;
+            float exclusionDepth = EXCLUSION_DIST_NONE;
             if (excl->IsExcluded(rockPos,
                                   (Exclusion::ExcludeObjectType)excludeType,
                                   &exclusionDepth))
@@ -1011,7 +1030,7 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
             rock->Alpha = (float)((radiusSq - distSq) * invFadeSq);
     }
 
-    if (rock->Alpha < 0.02f)
+    if (rock->Alpha < ROCK_MIN_ALPHA)
         return false;
     // The near fade planes (SetFadePlanes's m_NearFadeEnd / m_NearFadeStart).
     if (depth < m_NearFadeEnd)
@@ -1032,7 +1051,7 @@ namespace
     // rand() returns 0..0x7fff, scaled by 1/32768. 1 only when strictly above 0.5.
     unsigned char BillboardRandomBool()
     {
-        double const unit = (double)rand() * 3.0517578125e-05;
+        double const unit = (double)rand() * RAND_SCALE;
         return unit > 0.5 ? 1 : 0;
     }
     constexpr float BILLBOARD_MARGIN_SCALE = 1.25f;
@@ -1045,10 +1064,10 @@ namespace
 // Retail: 0x00550000
 void AsteroidBillboardBlock::SetQuality(float detail)
 {
-    m_CountScale = (1.0f - detail) * 0.25f + detail;
+    m_CountScale = (1.0f - detail) * COUNT_SCALE_AT_ZERO_DETAIL + detail;
     // d*d stays unrounded.
     double const detailSq = (double)detail * detail;
-    m_StartDistScale = (float)((1.0 - detailSq) * 0.75 + detailSq);
+    m_StartDistScale = (float)((1.0 - detailSq) * START_DIST_SCALE_AT_ZERO_DETAIL + detailSq);
     EnsureRocks();
 }
 
@@ -1085,7 +1104,7 @@ void AsteroidBillboardBlock::ApplyTints(ColorRGB const* diffuse, ColorRGB const*
 // Retail: 0x0054dbe0
 void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
-    m_FadeDistPercent = 0.3f;
+    m_FadeDistPercent = DEFAULT_FADE_DIST_PERCENT;
     m_Parsed = 1;
 
     if (!reader.ReadValue())
@@ -1176,7 +1195,7 @@ void AsteroidBillboardBlock::EnsureRocks()
         rock->Pos = {0.0f, 0.0f, 0.0f};
         // One unrounded chain, rounded to float once.
         rock->HalfSize = (float)(
-            ((double)rand() * range * 3.0517578125e-05 + m_SizeMin) * 0.5);
+            ((double)rand() * range * RAND_SCALE + m_SizeMin) * 0.5);
         rock->Alpha = 1.0f;
         rock->Visible = 1;
         // Four rand() draws, in field order.
@@ -1187,11 +1206,11 @@ void AsteroidBillboardBlock::EnsureRocks()
         rock->Phase = (float)((double)index * invCount);
     }
 
-    // Only for start_dist > 0 (NaN skips). t = tan(35 degrees).
+    // Only for start_dist > 0 (NaN skips).
     if (m_StartDist > 0.0f)
     {
         double const a = (double)m_StartDistScale * m_StartDist;
-        double const t = tan(0.6108652353286743);
+        double const t = tan(ROCK_CONE_HALF_ANGLE);
         double const r = a * t / (1.0 - t);
         m_SphereRadius = (float)r;
         m_SphereAhead = (float)(r + a);

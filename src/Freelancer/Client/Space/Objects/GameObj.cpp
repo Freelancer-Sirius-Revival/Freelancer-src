@@ -125,6 +125,17 @@ namespace
     constexpr int HIT_EFFECT_SLOT_COUNT = 3;
     // SpawnSurfaceHitEffect's replace-by-lowest ceiling.
     constexpr float HIT_EFFECT_REPLACE_CEILING = 100.0f;
+    // m_AttitudeCountdown before the first GetCachedAttitude call.
+    constexpr int ATTITUDE_COUNTDOWN_UNSET = -1;
+    // GetCachedAttitude's countdown after a refresh: the cached class is reused this many
+    // calls, or, the first time, once.
+    constexpr int ATTITUDE_REUSE_CALLS = 8;
+    constexpr int ATTITUDE_FIRST_REUSE_CALLS = 1;
+    // ResetNebula's timer: above every nebula refresh period, so the next update looks the
+    // nebula up again.
+    constexpr float NEBULA_TIMER_EXPIRED = 10.0f;
+    // The player's archetype LOD scale at or below which SubmitDraw keeps the current mesh.
+    constexpr double PLAYER_KEEP_MESH_LOD_SCALE = 0.75;
     static_assert(sizeof(CClientGameobj::m_HitEffects) / sizeof(CClientGameobj::m_HitEffects[0]) ==
                       HIT_EFFECT_SLOT_COUNT,
                   "m_HitEffects must match HIT_EFFECT_SLOT_COUNT");
@@ -189,7 +200,7 @@ CClientGameobj::CClientGameobj(ClientGameobjKind kind)
     m_SoundsEnd = nullptr;
     m_SoundsCap = nullptr;
     m_FactionChecked = 0;
-    m_AttitudeCountdown = -1;
+    m_AttitudeCountdown = ATTITUDE_COUNTDOWN_UNSET;
     m_HitEffects[0] = nullptr;
     m_HitEffects[1] = nullptr;
     m_HitEffects[2] = nullptr;
@@ -264,20 +275,20 @@ CEqObj* CClientGameobj::GetEqObject() const
 // Retail: 0x00524e20
 bool CClientGameobj::IsExploding() const
 {
-    return ((m_Flags >> 2) & 1) != 0;
+    return (m_Flags & GAMEOBJ_FLAG_EXPLODING) != 0;
 }
 
 // Retail: 0x00524e30
 bool CClientGameobj::IsDead() const
 {
-    return (m_Flags & 1) != 0;
+    return (m_Flags & GAMEOBJ_FLAG_DEAD) != 0;
 }
 
 // Even cancelling removal disables collisions.
 // Retail: 0x00539c10
 void CClientGameobj::MarkForRemoval(bool value)
 {
-    m_Flags = (unsigned char)((m_Flags & ~1u) | ((unsigned)value & 1));
+    m_Flags = (unsigned char)((m_Flags & ~(unsigned)GAMEOBJ_FLAG_DEAD) | ((unsigned)value & GAMEOBJ_FLAG_DEAD));
     if (m_Object != nullptr)
         m_Object->EnableCollisionsR(false);
 }
@@ -364,14 +375,14 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     math->TransformXform(local, *view, center);
     const Vector viewPoint = local;
 
-    // ClassifySphere -> low word; the high word is 0xffff and stays so when the class is below
-    // 3.
+    // ClassifySphere -> low word; the high word is LOD_GROUP_NONE and stays so when the class is
+    // below SPHERE_STRADDLING.
     const int classify = camera->ClassifySphere(&viewPoint, radius);
     unsigned short lodLow = (unsigned short)classify;
-    unsigned short lodHigh = 0xffff;
+    unsigned short lodHigh = LOD_GROUP_NONE;
     if (lodLow >= SPHERE_STRADDLING)
     {
-        lodHigh = 0;
+        lodHigh = LOD_GROUP_NEAR;
         const float distSq = (float)(
             (double)viewPoint.y * viewPoint.y +
             (double)viewPoint.z * viewPoint.z +
@@ -387,7 +398,7 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
         const float distLOD = companion->GetLODPick();
 
         // Render distance > 0 (ordered): distSq strictly below its square ends the pick;
-        // otherwise high = 1.
+        // otherwise LOD_GROUP_FAR.
         bool done = false;
         if (distRender > 0.0f)
         {
@@ -395,14 +406,14 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
             if (distSq < renderSq)
                 done = true;
             else
-                lodHigh = 1;
+                lodHigh = LOD_GROUP_FAR;
         }
-        // LOD distance > 0 and distSq strictly above its square -> high = 2.
+        // LOD distance > 0 and distSq strictly above its square -> LOD_GROUP_CULLED.
         if (!done && distLOD > 0.0f)
         {
             const double lodSq = (double)distLOD * distLOD;
             if (distSq > lodSq)
-                lodHigh = 2;
+                lodHigh = LOD_GROUP_CULLED;
         }
     }
 
@@ -424,30 +435,30 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     short const hi = (short)(cachedLOD >> 16);
 
     // Low word unsigned, high word signed.
-    if (lo < SPHERE_STRADDLING || hi >= 2)
+    if (lo < SPHERE_STRADDLING || hi >= LOD_GROUP_CULLED)
     {
         *outLOD = cachedLOD;
         return outLOD;
     }
 
-    if (hi < 1)
+    if (hi < LOD_GROUP_FAR)
         m_EffectList.Sweep();
 
     UpdateDrawLighting(camera);
 
-    // 8 unless this object is the player's IObjRW. For the player, the archetype LOD scale
-    // above 0.75 (or unordered) -> 0; otherwise BindRendererLods with its result unused, and
-    // 0x80.
+    // DRAW_PICK_SWITCH unless this object is the player's IObjRW. For the player, the archetype
+    // LOD scale above PLAYER_KEEP_MESH_LOD_SCALE (or unordered) -> 0; otherwise BindRendererLods
+    // with its result unused, and DRAW_KEEP_CURRENT.
     unsigned long flags = 0;
     if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
     {
-        flags = 8;
+        flags = DRAW_PICK_SWITCH;
     }
     else
     {
         float scale = 0.0f;
         Archetype::GetArchLODGlobals(&scale);
-        if (!((double)scale <= 0.75))
+        if (!((double)scale <= PLAYER_KEEP_MESH_LOD_SCALE))
         {
             flags = 0;
         }
@@ -455,24 +466,24 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
         {
             BindRendererLods((intptr_t)GetIndex(), 1,
                              nullptr);
-            flags = 0x80;
+            flags = DRAW_KEEP_CURRENT;
         }
     }
 
-    if (lo == SPHERE_INSIDE && hi <= 0)
-        flags |= 0x100;
+    if (lo == SPHERE_INSIDE && hi <= LOD_GROUP_NEAR)
+        flags |= DRAW_NO_CULL;
 
     Transform const* submitXform = nullptr;
     if (xform != nullptr)
     {
         submitXform = xform;
-        flags |= 0x120;
+        flags |= DRAW_NO_CULL | DRAW_CONJUGATE;
     }
 
     long const inst = GetIndex();
 
     // The environment-map perf option above 0 (NaN skips).
-    if (GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f && hi < 1 && extra == nullptr)
+    if (GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f && hi < LOD_GROUP_FAR && extra == nullptr)
     {
         // The companion's envmap name is read with no test; an empty name skips.
         Archetype::ICliObj* companion = nullptr;
@@ -496,11 +507,11 @@ unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, uns
     int const result = DALib::g_Renderer->RenderInstance(camera, (intptr_t)inst,
                                               1.0f, flags, submitXform, extra);
 
-    // Signed compare.
-    if (result >= 3)
+    // The renderer answers a sphere class. Signed compare.
+    if (result >= SPHERE_STRADDLING)
         DALib::g_MaterialBatcher->FlushAll(1);
 
-    *outLOD = (unsigned)(unsigned short)result | 0xffff0000;
+    *outLOD = MakeLodWord((unsigned short)result, LOD_GROUP_NONE);
     return outLOD;
 }
 
@@ -521,7 +532,7 @@ void CClientGameobj::ResetNebula()
 {
     m_CurrentNebula = nullptr;
     m_NebulaFogFactor = 0.0f;
-    m_NebulaUpdateTimer = 10.0f;
+    m_NebulaUpdateTimer = NEBULA_TIMER_EXPIRED;
 }
 
 // Let the other object handle its hit before reporting the collision.
@@ -549,7 +560,7 @@ void CClientGameobj::Destroy(int destroyType)
     }
     if (destroyType == DESTROY_FUSE)
     {
-        m_Flags = (unsigned char)(m_Flags | 4u);
+        m_Flags = (unsigned char)(m_Flags | GAMEOBJ_FLAG_EXPLODING);
         Explode(nullptr);
         return;
     }
@@ -893,7 +904,7 @@ int CClientGameobj::GetCachedAttitude()
     }
     // 8 when the countdown was exactly 0, 1 when it was negative (the ctor's -1: the first
     // call refreshes again soon).
-    m_AttitudeCountdown = (countdown >= 0) ? 8 : 1;
+    m_AttitudeCountdown = (countdown >= 0) ? ATTITUDE_REUSE_CALLS : ATTITUDE_FIRST_REUSE_CALLS;
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
@@ -904,20 +915,22 @@ int CClientGameobj::GetCachedAttitude()
     return m_CachedAttitude;
 }
 
-// A change in render width invalidates the cached label even when bit 3 is still set.
+// A change in render width invalidates the cached label even when GAMEOBJ_FLAG_HUD_LABEL_VALID
+// is still set.
 // Retail: 0x0053a9f0
 bool CClientGameobj::HasValidHUDLabel() const
 {
     if ((unsigned)m_HUDLabelSurfaceWidth != g_RenderSurfaceWidth)
         return false;
-    return ((m_Flags >> 3) & 1) != 0;
+    return (m_Flags & GAMEOBJ_FLAG_HUD_LABEL_VALID) != 0;
 }
 
 // Retail: 0x0053aa10
 void CClientGameobj::SetHUDLabelValid(bool value)
 {
-    m_Flags = (unsigned char)((m_Flags & ~8u) | (((unsigned)value << 3) & 8));
-    if ((m_Flags & 8) != 0)
+    m_Flags = (unsigned char)((m_Flags & ~(unsigned)GAMEOBJ_FLAG_HUD_LABEL_VALID) |
+                              (value ? GAMEOBJ_FLAG_HUD_LABEL_VALID : 0));
+    if ((m_Flags & GAMEOBJ_FLAG_HUD_LABEL_VALID) != 0)
         m_HUDLabelSurfaceWidth = (int)g_RenderSurfaceWidth;
 }
 

@@ -61,6 +61,9 @@ namespace
     constexpr float FAR_FACTOR = 1.05f;
     // The fade band on the squared placement radius.
     constexpr float FADE_FACTOR = 0.35f;
+    // placement_radius times this is the inner radius the spawn centre sits ahead of the
+    // camera.
+    constexpr double PLACEMENT_INNER_FACTOR = 0.7;
 
     // The render-state table loop CliDynamicAsteroid::Draw runs over RS_ASTEROID_OPAQUE /
     // RS_ASTEROID_BLEND (CliAsteroid.h): do-while, so the first state is applied without a zero
@@ -415,10 +418,9 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
         }
         else if (reader.IsValue("placement_radius"))
         {
-            // 0.7 is a double.
             float const radius = reader.GetValueFloat(0);
             m_PlacementRadius = radius;
-            m_PlacementRadiusInner = (float)(radius * 0.7);
+            m_PlacementRadiusInner = (float)(radius * PLACEMENT_INNER_FACTOR);
         }
         else if (reader.IsValue("max_velocity"))
         {
@@ -493,7 +495,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
         this->m_Mesh = block;
         rMesh->GetVertexCount(&block->VertCount);
         block->Verts = static_cast<unsigned char*>(
-            ::operator new((unsigned)block->VertCount * 0x2c));
+            ::operator new((unsigned)block->VertCount * ASTEROID_VERTEX_STRIDE));
         m_MeshVertTotal += (unsigned)block->VertCount;
         rMesh->CopyVertexData(block->Verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2,
                      0, block->VertCount);
@@ -766,7 +768,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
     int savedAlphaRef = 0;
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-    pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+    pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
 
     // The material; without LIGHTING the ambient is the diffuse (and its alpha).
     unsigned char blending = 0;
@@ -802,7 +804,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         // The field's ambient pass once per frame.
         if (*ambientDone == 0)
         {
-            field->LightAround(cam, 100.0f);
+            field->LightAround(cam, ASTEROID_LIGHT_AHEAD);
             *ambientDone = 1;
         }
 
@@ -830,13 +832,13 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         if (!(material.Diffuse.a < 1.0f))
         {
             ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
-            pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
+            pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_OPAQUE);
             blending = 0;
         }
         else if (blending == 0)
         {
             ApplyRsTable(pipe, RS_ASTEROID_BLEND);
-            pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+            pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
             blending = 1;
         }
 

@@ -59,6 +59,12 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The kinds that have a bucket in the object database, SHIP through DEBRIS; NONE's bucket
+    // exists but nothing links into it.
+    constexpr int FIRST_LISTED_KIND = (int)ClientGameobjKind::SHIP;
+    constexpr int LAST_LISTED_KIND = (int)ClientGameobjKind::DEBRIS;
+    constexpr int KIND_BUCKET_COUNT = LAST_LISTED_KIND + 1;
+
     struct GameobjList
     {
     private:
@@ -83,7 +89,7 @@ namespace
         // The ten object kinds each have a bucket. The extra NONE bucket stays empty because nothing
         // links into it, but ClientObjDB_ClearExcept, ClientObjDB_UpdateAll and
         // ClientObjDB_Reap all walk it, so it is kept.
-        GameobjList Lists[11];
+        GameobjList Lists[KIND_BUCKET_COUNT];
         ISpatialPartition* Spatial;
 
         IObjRW* __thiscall GetNext(ObjDBCursor* iter) override;
@@ -314,7 +320,7 @@ namespace
     // The list ClientObjDB_RegisterGameobj / ClientObjDB_Unregister switch m_ManagerKind into.
     GameobjList* KindList(int kind)
     {
-        if ((unsigned)(kind - 1) > 9)
+        if ((unsigned)(kind - FIRST_LISTED_KIND) > (unsigned)(LAST_LISTED_KIND - FIRST_LISTED_KIND))
             return nullptr;
         return &s_ClientObjDB.Lists[kind];
     }
@@ -618,7 +624,7 @@ CClientGameobj* ClientObjDB_GetKindHead(int const* kind)
 {
     // Each kind returns one bucket's head.
     int const index = *kind;
-    if (index < 1 || index > 10)
+    if (index < FIRST_LISTED_KIND || index > LAST_LISTED_KIND)
         return nullptr;
     return s_ClientObjDB.Lists[index].GetFirst();
 }
@@ -708,7 +714,7 @@ namespace
                     break;
                 }
             }
-            if (inst == -1)
+            if (inst == INVALID_INSTANCE_INDEX)
                 inst = part->GetIndex();
         }
         CEqObj* const eq = static_cast<CEqObj*>(obj);

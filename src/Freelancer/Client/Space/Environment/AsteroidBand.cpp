@@ -48,6 +48,21 @@ namespace
     constexpr float BAND_LIGHT_SOFT = 0.75f;
     // 1/255 as a float.
     constexpr float BAND_INV255 = 0.003921569f;
+    // BakeLighting lights a band with at most this many directional lights.
+    constexpr int BAND_MAX_LIGHTS = 4;
+    // A particle seen edge-on fades: fully hidden while |view . normal| is below
+    // BAND_EDGE_ON_CUTOFF, faded in up to BAND_EDGE_ON_FADE_END; BAND_EDGE_ON_FADE_SCALE is
+    // 1 / (BAND_EDGE_ON_FADE_END - BAND_EDGE_ON_CUTOFF).
+    constexpr float BAND_EDGE_ON_CUTOFF = 0.3f;
+    constexpr float BAND_EDGE_ON_FADE_END = 0.5f;
+    constexpr float BAND_EDGE_ON_FADE_SCALE = 5.0f;
+    // A band whose m_MaxAlpha is below BAND_MIN_UPDATE_ALPHA skips the fade update, below
+    // BAND_MIN_DRAW_ALPHA the draw; a quad whose two alphas are below BAND_MIN_DRAW_ALPHA is
+    // skipped.
+    constexpr double BAND_MIN_UPDATE_ALPHA = 0.001;
+    constexpr float BAND_MIN_DRAW_ALPHA = 0.01f;
+    // A zone thinner than this along z is treated as round: its x extent is used.
+    constexpr float FLAT_ZONE_DEPTH = 0.1f;
 } // namespace
 
 // It writes nothing else: m_AmbientIntensity, m_Lit, m_UpdateCount and the pad bytes after
@@ -237,8 +252,9 @@ void AsteroidBand::BakeLighting()
 
     Vector const& zoneVec = m_Zone->GetPos();
     Vector zonePos = {zoneVec.x, zoneVec.y, zoneVec.z};
-    CEngineLight* lightSlots[16];
-    int const lightCount = SpaceCollectNearbyLights(lightSlots, 16, &zonePos.x, 100.0f, 0);
+    CEngineLight* lightSlots[NEARBY_LIGHT_SLOTS];
+    int const lightCount =
+        SpaceCollectNearbyLights(lightSlots, NEARBY_LIGHT_SLOTS, &zonePos.x, NEARBY_LIGHT_RADIUS, 0);
     if (lightCount == 0)
         return;
 
@@ -253,11 +269,11 @@ void AsteroidBand::BakeLighting()
                                     m_TintedAmbient.g);
     ambient.b = static_cast<float>(((double)blue255 + m_AmbientIncrease.b) * m_TintedAmbient.b);
 
-    // LIGHT_DIRECTIONAL lights only, at most four: direction (normalised, no zero guard) then
-    // colour. The sample's result is not read, and every sample adds to ambient.
-    float lights[4][6];
+    // LIGHT_DIRECTIONAL lights only, at most BAND_MAX_LIGHTS: direction (normalised, no zero
+    // guard) then colour. The sample's result is not read, and every sample adds to ambient.
+    float lights[BAND_MAX_LIGHTS][6];
     int dirCount = 0;
-    for (int i = 0; i < lightCount && dirCount < 4; ++i)
+    for (int i = 0; i < lightCount && dirCount < BAND_MAX_LIGHTS; ++i)
     {
         CEngineLight* const light = lightSlots[i];
         if (light->GetType() != LIGHT_DIRECTIONAL)
@@ -369,17 +385,18 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     Facing = (dot > 0.0) ? 1 : 0;
     // |dot| rounded to float.
     float const absDot = (float)fabs(dot);
-    if (absDot < 0.3f)
+    if (absDot < BAND_EDGE_ON_CUTOFF)
     {
         *newFade = 0.0f;
         return;
     }
-    if (absDot < 0.5f)
-        *newFade = (absDot - 0.3f) * *newFade * 5.0f;
+    if (absDot < BAND_EDGE_ON_FADE_END)
+        *newFade = (absDot - BAND_EDGE_ON_CUTOFF) * *newFade * BAND_EDGE_ON_FADE_SCALE;
 }
 
 // The band's per-frame update from CliAsteroid::Update: the lighting baked on the second call
-// (m_UpdateCount counts up while m_Lit is clear), then, unless m_MaxAlpha is below 0.001,
+// (m_UpdateCount counts up while m_Lit is clear), then, unless m_MaxAlpha is below
+// BAND_MIN_UPDATE_ALPHA,
 // every particle's fade against the squares of the four fade distances.
 // Retail: 0x0054d410
 void AsteroidBand::Update(Vector const* camPos)
@@ -391,7 +408,7 @@ void AsteroidBand::Update(Vector const* camPos)
             BakeLighting();
     }
 
-    if (m_MaxAlpha < 0.001)
+    if (m_MaxAlpha < BAND_MIN_UPDATE_ALPHA)
         return;
 
     float const inner = m_FadeDist[0];
@@ -423,7 +440,7 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 
     // NaN goes on.
     float const maxAlpha = this->m_MaxAlpha;
-    if (maxAlpha < 0.01f)
+    if (maxAlpha < BAND_MIN_DRAW_ALPHA)
         return;
 
     int const vertInc = m_VertIncrease;
@@ -514,8 +531,9 @@ void AsteroidBand::DrawPiece(int pieceIndex)
                     colorB = partB->ColorFront;
                 }
 
-                // Skipped only when both alphas are strictly below 0.01f (NaN draws).
-                if (!(alphaA < 0.01f) || !(alphaB < 0.01f))
+                // Skipped only when both alphas are strictly below BAND_MIN_DRAW_ALPHA (NaN
+                // draws).
+                if (!(alphaA < BAND_MIN_DRAW_ALPHA) || !(alphaB < BAND_MIN_DRAW_ALPHA))
                 {
                     if (maxAlpha < alphaA)
                         alphaA = maxAlpha;
@@ -588,8 +606,8 @@ void AsteroidBand::BuildExclusionRings()
 
     Universe::IZone* const zone = this->m_Zone;
     Vector size = zone->GetSize();
-    // A z extent below 0.1 (NaN not) takes the x extent.
-    if (size.z < 0.1f)
+    // A z extent below FLAT_ZONE_DEPTH (NaN not) takes the x extent.
+    if (size.z < FLAT_ZONE_DEPTH)
         size.z = size.x;
 
     // ((x + z) * pi) / (aspect * height) + 0.5, truncated, times vert_increase.
@@ -645,7 +663,7 @@ void AsteroidBand::BuildExclusionRings()
             mathOrient.e[r][c] = orient.e[r][c];
     }
     Vector const zonePos = zone->GetPos();
-    if (size.z < 0.1f)
+    if (size.z < FLAT_ZONE_DEPTH)
         size.z = size.x;
 
     // The ring radii, each rounded to float.

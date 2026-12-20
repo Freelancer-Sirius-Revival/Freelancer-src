@@ -74,6 +74,15 @@
 #include <string>
 #include <windows.h>
 
+// Constants local to this file.
+namespace
+{
+    // m_ConstEffectDelay when no constant effect is waiting to start.
+    constexpr float CONST_EFFECT_NOT_ARMED = -1.0f;
+    // m_NebulaUpdateTimer once ProjectileLazyNebula has looked the nebula up.
+    constexpr float NEBULA_LOOKUP_DONE = 1.0f;
+} // namespace
+
 // ===========================================================================
 // CClientProjectileGameobj
 // ===========================================================================
@@ -82,7 +91,7 @@
 CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
     : CClientSimpleGameobj(kind)
 {
-    m_ConstEffectDelay = -1.0f;
+    m_ConstEffectDelay = CONST_EFFECT_NOT_ARMED;
     m_OneShotCompanion.EffectArchetype = nullptr;
     m_OneShotCompanion.Sound = nullptr;
     m_OneShotCompanion.Effect = nullptr;
@@ -142,7 +151,7 @@ void CClientProjectileGameobj::Update(float dt)
     m_ConstEffectDelay = m_ConstEffectDelay - dt;
     if (!(m_ConstEffectDelay <= 0.0f))
         return;
-    m_ConstEffectDelay = -1.0f;
+    m_ConstEffectDelay = CONST_EFFECT_NOT_ARMED;
     Transform xform;
     GetConstEffectTransform(&xform);
     Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
@@ -507,7 +516,7 @@ void CClientProjectileGameobj::ProjectileLazyNebula()
         return;
     CNebulaEffect* const nebula = StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
-    m_NebulaUpdateTimer = 1.0f;
+    m_NebulaUpdateTimer = NEBULA_LOOKUP_DONE;
 }
 
 // ---- CClientMineGameobj ----------------------------------------------------
@@ -525,8 +534,8 @@ CClientMineGameobj::~CClientMineGameobj()
 // Retail: 0x0053eae0
 Vector CClientMineGameobj::GetVelocity() const
 {
-    // A destroyed mine (m_Flags bit 2) answers {0,0,0}.
-    if ((m_Flags & 4) != 0)
+    // A destroyed mine (GAMEOBJ_FLAG_EXPLODING) answers {0,0,0}.
+    if ((m_Flags & GAMEOBJ_FLAG_EXPLODING) != 0)
     {
         Vector zero = {0.0f, 0.0f, 0.0f};
         return zero;
@@ -709,7 +718,7 @@ void CClientGuidedGameobj::Explode(Vector const* pos)
     if (particle != nullptr)
     {
         Transform const& frame = GetTransform();
-        particle->Attach(nullptr, -1, &frame);
+        particle->Attach(nullptr, INVALID_INSTANCE_INDEX, &frame);
     }
     CClientProjectileGameobj::Explode(pos);
 }
@@ -785,7 +794,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     // A munition with no seeker answers OBJ_RESULT_NOT_SUPPORTED.
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype());
-    if (munArch->Seeker == 0)
+    if (!munArch->IsGuided())
         return OBJ_RESULT_NOT_SUPPORTED;
 
     // The target watcher holds the target's Watchable.
@@ -800,11 +809,11 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
         return 0;
 
     // The seeker is re-read before each of the two stores.
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->Seeker != 0)
+    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->IsGuided())
     {
         guided->WatchTarget(target);
     }
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->Seeker != 0)
+    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->IsGuided())
         guided->StoreSubTarget(subTarget);
 
     // This connection's request goes to the server.

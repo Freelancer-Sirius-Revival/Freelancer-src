@@ -490,6 +490,18 @@ unsigned CliAsteroidRegistryCount();
 extern unsigned const RS_ASTEROID_OPAQUE[7];
 extern unsigned const RS_ASTEROID_BLEND[11];
 
+// D3DRS_ALPHAREF of the asteroid draws: translucent (fading) asteroids and opaque ones.
+constexpr int ASTEROID_ALPHA_REF_BLEND = 5;
+constexpr int ASTEROID_ALPHA_REF_OPAQUE = 0x7f;
+// How far ahead of the camera CliAsteroid::LightAround samples the lighting.
+constexpr float ASTEROID_LIGHT_AHEAD = 100.0f;
+// The stride of the asteroid mesh vertex (XYZ | NORMAL | DIFFUSE | TEX2).
+constexpr unsigned ASTEROID_VERTEX_STRIDE = 0x2C;
+// The cube size of a field whose file sets none (the common field's default).
+constexpr int ASTEROID_DEFAULT_CUBE_SIZE = 250;
+// The exclusion distance IsExcluded leaves when no exclusion zone sets one.
+constexpr float EXCLUSION_DIST_NONE = -1.0f;
+
 typedef void (*CliAsteroidVisitFn)(CliAsteroid* field, void* ctx);
 // Walk of the field registry.
 void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx);
