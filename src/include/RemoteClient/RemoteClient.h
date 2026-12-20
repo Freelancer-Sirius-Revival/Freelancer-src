@@ -21,6 +21,9 @@
 class IClient;
 class IChatClient;
 
+// The number of client slots: client ids run from 1 to MAX_REMOTE_CLIENTS, one proxy each.
+constexpr unsigned int MAX_REMOTE_CLIENTS = 128;
+
 // Only the final five words are written by RemoteClient.dll.
 // The caller owns the preceding part of each statistics record.
 struct ClientStats  // retail: client_stats_t
@@ -52,7 +55,7 @@ REMOTECLIENT_API void SetRemoteClientResponseData(bool allowPvp, bool allowNewPl
     int serverVersion, const wchar_t* description, unsigned int serverID,
     const char* serverSignature);
 REMOTECLIENT_API int GetNumClients();
-// Write one entry per successful query, up to 128. Return the number written and store it
+// Write one entry per successful query, up to MAX_REMOTE_CLIENTS. Return the number written and store it
 // in count, which is an output only.
 REMOTECLIENT_API int GetClientStats(ClientStats* stats, int* count);
 REMOTECLIENT_API void SetRemoteClientSessionName(const wchar_t* name);

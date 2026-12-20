@@ -8,9 +8,7 @@
 #pragma once
 
 #include "RPC/IClient.h"
-
-// The number of client slots: client ids run from 1 to MAX_REMOTE_CLIENTS, one proxy each.
-constexpr unsigned int MAX_REMOTE_CLIENTS = 128;
+#include "RemoteClient/RemoteClient.h"
 
 class CClientImpl : public IClient, public IChatClient
 {
