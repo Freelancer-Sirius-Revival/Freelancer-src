@@ -214,9 +214,6 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     if (!IsObjectClass(gateRaw, CObject::CLASS_SOLAR)) return;
     CSolar* const gateSolar = static_cast<CSolar*>(gateRaw);
 
-    // GetTypeBits is called and its result dropped.
-    (void)gate->GetTypeBits();
-
     unsigned int const destSystemID = gateSolar->GetDestSystem();
     IDString destGate = gateSolar->GetDestGate();
 
@@ -307,8 +304,6 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID)
     AntiCheat::ObserveCompletion("launch_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
         return;
-    if (obj == nullptr)
-        return;
     static_cast<IObjAffect*>(obj)->LaunchComplete(baseObjID);
 }
 
@@ -322,8 +317,6 @@ void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID)
     CStarSystem* sys = nullptr;
     AntiCheat::ObserveCompletion("jump_in_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
-        return;
-    if (obj == nullptr)
         return;
     static_cast<IObjAffect*>(obj)->JumpInComplete(systemID);
 }
@@ -353,7 +346,6 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
 
     CShipCreateRequest req;
     req.EquipStateData = nullptr;
-    req.MarkPlayerID = 0;
 
     req.ArchetypeNickname = player->GetShipArchetype();
     req.GroupID = g_Players.GetGroupID(sessionID);
@@ -365,8 +357,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     Vector hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
-    unsigned int launchObjID = 0;
-    int launchKind = pub::AI::NO_DOCK_PORT;
+    unsigned int launchObjID;
+    int launchKind;
     Server_GetLaunchPosition(sessionID, &launchObjID, &launchKind, &req.Position,
                              &req.Orientation);
 
@@ -403,11 +395,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     if (!SinglePlayer())
         req.Position = ClientLaunchStart(sys, launchObjID, req.Position, launchOrient);
 
-    // The zero velocities are stored again although the request already holds them.
-    req.Velocity = {0.0f, 0.0f, 0.0f};
     req.ObjID = shipID;
     req.OwnerPlayer = sessionID;
-    req.AngularVelocity = {0.0f, 0.0f, 0.0f};
 
     // The com_ costume; the accessory loop count is signed. A count above the accessory
     // slots is cut to COSTUME_ACCESSORY_CAPACITY.
@@ -1136,7 +1125,6 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
     }
     else
     {
-        cmd.MaxHPLoss = 0.0f;
         if (reason == INVINCIBILITY_DOCKING)
         {
             CStarSystem* const system = SysDB_LookupSystem(player->SystemID);
@@ -1179,7 +1167,6 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindObject(info.ObjectID, obj, system)) return;
-    if (obj == nullptr) return;
     CObject* const raw = obj->GetCObject();
     if (raw == nullptr) return;
     if (!IsObjectClass(raw, CObject::CLASS_EQ_OBJ)) return;
@@ -1378,13 +1365,8 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
         return;
     }
 
-    CSrvGameObject* ownObj = nullptr;
-    CSrvGameObject* partnerObj = nullptr;
-    CStarSystem* lookupSystem = nullptr;
-    if (!Server_FindObject(own.ShipObjectID, ownObj, lookupSystem))
-        ownObj = nullptr;
-    if (!Server_FindObject(partner.ShipObjectID, partnerObj, lookupSystem))
-        partnerObj = nullptr;
+    CSrvGameObject* const ownObj = Server_LookupGameObject(own.ShipObjectID);
+    CSrvGameObject* const partnerObj = Server_LookupGameObject(partner.ShipObjectID);
     AntiCheat::MeasureTradeDistance(sessionID, ownObj, partnerObj);
 
     CBase* const ownBase = ownObj;

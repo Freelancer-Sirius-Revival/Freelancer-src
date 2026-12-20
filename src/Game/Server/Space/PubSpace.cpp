@@ -36,8 +36,6 @@
 #include <windows.h>
 #include <cmath>
 #include <cstring>
-#include <map>
-#include <set>
 #include <vector>
 #include <cstdlib>     // rand, wcstombs
 #include "Decomp/BitCast.h"
@@ -55,15 +53,6 @@ namespace
     constexpr int POSITION_ATTEMPTS_PER_RADIUS = 10;
     constexpr int SPACE_SCRIPTS_DISABLED = -4;
     constexpr int INSTANT_DOCK_RESULT = -2; // also returned when docking succeeds
-
-    // The two file-static trees, written by pub::SpaceObj::Create, erased by
-    // pub::SpaceObj::Destroy, and referenced nowhere else:
-    //   s_SpaceObjCreatedShips -- the ship ids Create made.
-    //   s_SpaceObjShipControllers -- ship id -> the ShipInfo's ControllerID; Create inserts
-    //     {id, 0} and then stores the controller id into the mapped dword.
-    std::set<unsigned int> s_SpaceObjCreatedShips;
-
-    std::map<unsigned int, unsigned int> s_SpaceObjShipControllers;
 
     // RequestSpaceScript sends the script to the client ([Missions] play_space_scripts).
     bool s_PlaySpaceScripts = true;
@@ -106,7 +95,6 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
 
     CShipCreateRequest request;
     request.EquipStateData = nullptr;
-    request.MarkPlayerID = 0;
     request.CostumeBody = info.CostumeBody;
     request.CostumeHead = info.CostumeHead;
     request.CostumeRightHand = info.CostumeRightHand;
@@ -131,8 +119,6 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     request.AngularVelocity = info.AngularVelocity;
     request.DockingBaseID = info.DockingBaseID;
     request.LoadoutID = info.LoadoutID;
-    request.Throttle = 0.0f;
-    request.OwnerPlayer = 0;
     request.HitPts = info.HitPts;
     request.MarkPlayerID = info.MarkPlayerID;
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(info.ShipArchID);
@@ -180,12 +166,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
         if ((id & FLIDMaker::ID_VALUE_MASK) != 0)
         {
             outID = id;
-            s_SpaceObjCreatedShips.insert(outID);
             result = 0;
-            std::pair<std::map<unsigned int, unsigned int>::iterator, bool> const inserted =
-                s_SpaceObjShipControllers.insert(
-                    std::pair<unsigned int const, unsigned int>(id, 0u));
-            inserted.first->second = info.ControllerID;
         }
     }
     return result;
@@ -201,8 +182,6 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
     if (system == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
 
     CSolarCreateInfo request;
-    request.NicknameSrc.Clear();
-    request.MarkPlayerID = 0;
     int result;
     if (solarInfo.Nickname[0] == '\0')
     {
@@ -273,8 +252,6 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     }
 
     FLootRecord record = {};
-    record.CanAITractor = true;
-    record.Mission = false;
 
     // outID is written before the record is filled.
     unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
@@ -305,7 +282,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
 }
 
 // An in-transit object (no system) goes to Server_DestroyInTransit and still returns
-// PUB_RESULT_NOT_FOUND. Both tree erases run on both paths.
+// PUB_RESULT_NOT_FOUND.
 // Retail: 0x06cf85f0
 SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
 {
@@ -326,8 +303,6 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
         Server_DestroyInTransit(obj);
     }
 
-    s_SpaceObjCreatedShips.erase(objID);
-    s_SpaceObjShipControllers.erase(objID);
     return result;
 }
 
@@ -562,12 +537,8 @@ SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID)
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindLiveObject(objID, obj, system)) return PUB_RESULT_NOT_FOUND;
-    if (system == nullptr)
-    {
-        outSystemID = 0;
-        return 0;
-    }
-    outSystemID = system->GetSystemInfo()->NicknameID;
+    if (system != nullptr)
+        outSystemID = system->GetSystemInfo()->NicknameID;
     return 0;
 }
 
@@ -668,12 +639,8 @@ SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& out
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SHIP))
         return -1;
     IObjRW* const target = static_cast<CShip*>(raw)->GetTarget();
-    if (target == nullptr)
-    {
-        outTargetID = 0;
-        return 0;
-    }
-    outTargetID = target->GetID();
+    if (target != nullptr)
+        outTargetID = target->GetID();
     return 0;
 }
 
@@ -686,7 +653,7 @@ SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& ou
     if (objIDRef == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* found = nullptr;
     CStarSystem* system = nullptr;
-    if (!Server_FindObject(objIDRef, found, system) || found == nullptr)
+    if (!Server_FindObject(objIDRef, found, system))
         return PUB_RESULT_NOT_FOUND;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -3;
@@ -781,7 +748,6 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
     CStarSystem* system = nullptr;
     if (!Server_FindObject(objIDRef, obj, system))                     // system out unused
         return EQUIPMENT_RTYPE_INVALID;
-    if (obj == nullptr) return EQUIPMENT_RTYPE_INVALID;
 
     switch (eqInfo->Type) // unsigned > 3 -> -1
     {
@@ -914,13 +880,9 @@ SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outR
         return 0;
     }
     CSolar* const cs = static_cast<CSolar*>(raw);
-    float atmo = cs->GetAtmosphereRange();
-    outRange = atmo;
     // A positive range is reported minus the object's radius.
-    if (atmo > 0.0f)
-    {
-        outRange = atmo - cs->GetRadius();
-    }
+    float const atmo = cs->GetAtmosphereRange();
+    outRange = atmo > 0.0f ? atmo - cs->GetRadius() : atmo;
     return 0;
 }
 
@@ -934,10 +896,7 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned i
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     CObject* const raw = obj->GetCObject();
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
-    {
-        outTarget = 0;
         return 0;
-    }
     CEqObj* const ceq = static_cast<CEqObj*>(raw);
     unsigned int secondary = ceq->GetDockTarget();
     if ((secondary & FLIDMaker::ID_VALUE_MASK) != 0)
@@ -1075,7 +1034,6 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                                          ALL_OBJECT_TYPES);
         if (count == 0)
         {
-            count = 0;
             system = SysDB_LookupSystem(systemIDRef);
             if (system != nullptr)
                 count = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &baseTransform.translation,
@@ -1189,15 +1147,10 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
 {
     outEmpty = true;
     float searchRadius = radius;
-    int result = -1;
     bool hit = false;
-    unsigned int planetCount = 0;
     CStarSystem* system = SysDB_LookupSystem(systemIDRef);
     if (system == nullptr)
-    {
-        outEmpty = true;
-        return result;
-    }
+        return -1;
     unsigned int ids[MAX_SCAN_OBJECTS];
     unsigned int const nearbyCount =
         system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, ALL_OBJECT_TYPES);
@@ -1207,7 +1160,8 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
         system = SysDB_LookupSystem(systemIDRef);                      // looked up again
         if (system != nullptr)
         {
-            planetCount = system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, OBJ_PLANET);
+            unsigned int const planetCount =
+                system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, searchRadius, OBJ_PLANET);
             for (unsigned int index = 0; index < planetCount; ++index)
             {
                 Vector other = {0.0f, 0.0f, 0.0f};
@@ -1235,14 +1189,9 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
             }
         }
     }
-    result = 0;
-    if (nearbyCount != 0 || (planetCount != 0 && hit))
-    {
+    if (nearbyCount != 0 || hit)
         outEmpty = false;
-        return result;
-    }
-    outEmpty = true;
-    return result;
+    return 0;
 }
 
 // The arrival location comes from CSrvSolar::ChooseSystemArrivalLocation, called on
