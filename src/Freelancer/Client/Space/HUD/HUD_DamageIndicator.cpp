@@ -147,9 +147,9 @@ namespace
                                nullptr);
     }
 
-    // The colour the first two arrows build: g_NNPaletteRed's red, blue, green (green and blue
-    // swapped) and the alpha. Green and blue are rounded to float before the x255; red's
-    // /255*255 round trip stays in double (it lands one below for 24 byte values).
+    // The colour the first two arrows build: g_NNPaletteRed's red, green, blue and the alpha.
+    // Green and blue are rounded to float before the x255; red's /255*255 round trip stays in
+    // double (it lands one below for 24 byte values).
     void VerticalArrowColour(float alpha, ColorRGBA8* outColour)
     {
         ColorRGBA8 const& palette = g_NNPaletteRed;
@@ -158,9 +158,9 @@ namespace
         outColour->r = (unsigned char)(
             ClampByte((int)((double)palette.r * INV255 * BYTE_SCALE)));
         outColour->g = (unsigned char)(
-            ClampByte((int)((double)blueF * BYTE_SCALE)));
-        outColour->b = (unsigned char)(
             ClampByte((int)((double)greenF * BYTE_SCALE)));
+        outColour->b = (unsigned char)(
+            ClampByte((int)((double)blueF * BYTE_SCALE)));
         outColour->a = (unsigned char)(
             ClampByte((int)((double)alpha * BYTE_SCALE)));
     }
@@ -179,14 +179,14 @@ namespace
             ClampByte((int)((double)a * BYTE_SCALE)));
     }
 
-    // The colour the last two arrows build through ColourFromFloats(): the same red, blue,
-    // green, each rounded to a float first.
+    // The colour the last two arrows build through ColourFromFloats(): the same red, green,
+    // blue, each rounded to a float first.
     void HorizontalArrowColour(float alpha, ColorRGBA8* outColour)
     {
         ColorRGBA8 const& palette = g_NNPaletteRed;
         ColourFromFloats(outColour, (float)((double)palette.r * INV255),
-                         (float)((double)palette.b * INV255),
-                         (float)((double)palette.g * INV255), alpha);
+                         (float)((double)palette.g * INV255),
+                         (float)((double)palette.b * INV255), alpha);
     }
 } // namespace
 
