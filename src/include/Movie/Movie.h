@@ -1,8 +1,7 @@
 // The public surface of movie.dll, the startup-movie player: the exported MediaPlayer namespace.
 //
 // Declared once here. freelancer.exe links the import library and calls SetApproach, Startup,
-// PlayMovie, UpdateMovie, StopMovie and Shutdown directly; FreeMovie is exported but not called
-// by the executable. The player behind them is MoviePlayer (src/Engine/Movie/MoviePlayer.h).
+// PlayMovie, UpdateMovie, StopMovie and Shutdown directly. The player behind them is MoviePlayer (src/Engine/Movie/MoviePlayer.h).
 //
 // Retail: movie.dll, namespace MediaPlayer.
 
@@ -35,8 +34,6 @@ namespace MediaPlayer
     // Release the DirectShow graph and restore the window procedure.
     MOVIE_API void __cdecl StopMovie();
     MOVIE_API long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path);
-    // Has no effect.
-    MOVIE_API void __cdecl FreeMovie();
     // Has no effect.
     MOVIE_API void __cdecl Shutdown();
     // Ignores its argument; the DirectShow player is the only one.

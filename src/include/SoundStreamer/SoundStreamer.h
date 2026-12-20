@@ -27,7 +27,6 @@ enum StreamStatus
     STREAM_STATUS_INVALID = 0,    // no handle, no worker thread, or no buffer (STREAM_IDLE)
     STREAM_STATUS_PLAYING = 1,    // playing, or draining its tail
     STREAM_STATUS_NOT_PLAYING = 2, // ready, waiting to start, or stopped
-    STREAM_STATUS_UNUSED3 = 3,    // only for a stream state that is never set
     STREAM_STATUS_FINISHED = 4,   // ran to the end; the client's IsFinished treats it like 0
 };
 
@@ -56,8 +55,6 @@ struct IStreamer2 : IDAComponent
     virtual Genresult DACOM_API GetVolume(void* handle, long* out) = 0;
     // Return a StreamStatus, including STREAM_STATUS_INVALID when the worker is absent.
     virtual unsigned long DACOM_API QueryStatus(void* handle) = 0;
-    virtual unsigned long DACOM_API GetReserved58() = 0;
-    virtual unsigned long DACOM_API GetReserved5C() = 0;
     virtual Genresult DACOM_API SetPan(void* handle, long pan) = 0;
     virtual Genresult DACOM_API GetPan(void* handle, long* out) = 0;
 };

@@ -23,14 +23,14 @@ This is `AggregatedComponentDesc` from `src/include/DACOM/DACOM.h`, the 0x14 des
 | Offset | Field |
 |----------|------|
 | `+0x00` | vptr of `ISystemContainer` / `IAggregateComponent` / `ISystemComponent` (one pointer for all three) |
-| `+0x04` | vptr of `IDAConnectionPointContainer` |
+| `+0x04` | vptr of `IDAConnectionPointContainer` (not in the decomp) |
 | `+0x08` / `+0x0C` | head / tail of the child component list |
 | `+0x10` | inner non-delegating `IUnknown` (vptr, counter, back reference) |
 | `+0x1C` | controlling unknown (the inner one by default) |
 | `+0x20` | `bAggregated` (an outer unknown is set) |
 | `+0x24` | `m_Loaded` (after a successful `LoadSystemComponents`) |
 
-QI for `ISystemContainer`, `IAggregateComponent` and `ISystemComponent` returns the same pointer (offset 0). QI for `IDAConnectionPointContainer` returns offset 4. An unknown IID is forwarded to the inner unknowns of the children. If none answers, the result is `0xFFFFFFFD` and `*out = 0`.
+QI for `ISystemContainer`, `IAggregateComponent` and `ISystemComponent` returns the same pointer (offset 0). QI for `IDAConnectionPointContainer` returns offset 4; the decomp's container does not answer it. An unknown IID is forwarded to the inner unknowns of the children. If none answers, the result is `0xFFFFFFFD` and `*out = 0`.
 
 A child node (`0x14` bytes) holds `Next`, the inner `IUnknown*`, the created object, and the cached `ISystemComponent*` and `IAggregateComponent*` (without AddRef).
 
@@ -38,7 +38,7 @@ A child node (`0x14` bytes) holds `Next`, the inner `IUnknown*`, the created obj
 
 - `IAggregateComponent::Initialize` and `Shutdown` walk the children. If `Initialize` fails, the child is removed from the list. The original child DLLs implement only `IAggregateComponent`. None contains the string `ISystemComponent`, so `Shutdown` has no effect in Freelancer. `DALib::Shutdown` releases Pipeline and Sound and calls `ICOManager::Shutdown`.
 - `ISystemContainer` has `LoadSystemComponents`, `UnloadSystemComponents` and `AddComponent(AGGDESC*)`.
-- `IDAConnectionPointContainer` has two methods with two pointer arguments each. They are not `Advise` and `Unadvise`, and not OLE `EnumConnectionPoints`. Both iterate over the children and stop at the first success. If none succeeds, the lookup gives `-1` and the second method gives `1`. No child has such a facet, and nothing in Freelancer calls them. The decomp names them `FindConnectionPoint` and `EnumConnectionPoints` after their argument count. The purpose of the second method is unknown.
+- `IDAConnectionPointContainer` has two methods with two pointer arguments each. They are not `Advise` and `Unadvise`, and not OLE `EnumConnectionPoints`. Both iterate over the children and stop at the first success. If none succeeds, the lookup gives `-1` and the second method gives `1`. No child has such a facet, and nothing in Freelancer calls them. The purpose of the second method is unknown. No component of the decomp has this face, so the decomp's container does not have it either.
 
 ## Loading components
 

@@ -2,7 +2,7 @@
 // section of DACOM.INI and fans interface queries out to them.
 //
 // CSystemContainer creates each child through DACOM, logs the outcome of every load, and answers
-// QueryInterface and the connection-point calls by asking its children until one succeeds. The
+// QueryInterface by asking its children until one succeeds. The
 // public ISystemContainer is src/include/System/System.h; docs/re/system.md describes the contract.
 //
 // Retail: system.dll, Src\System\SysContainer.cpp.
@@ -45,13 +45,6 @@ struct ISystemComponent : IDAComponent
 
 // ISystemContainer is public: src/include/System/System.h.
 
-// Fans requests out to children and stops at the first GR_OK result.
-struct IDAConnectionPointContainer : IDAComponent
-{
-    virtual Genresult DACOM_API FindConnectionPoint(const char* iid, void** out) = 0;
-    virtual Genresult DACOM_API EnumConnectionPoints(void* param1, void* param2) = 0;
-};
-
 // A node of the component list. Only Next and Inner are zeroed; Object is the CreateInstance
 // out-param, SystemComponent and Aggregate are the QueryInterface out-params.
 struct ComponentNode
@@ -63,7 +56,7 @@ struct ComponentNode
     IAggregateComponent* Aggregate;
 };
 
-class CSystemContainer final : public ISystemContainer, public IDAConnectionPointContainer
+class CSystemContainer final : public ISystemContainer
 {
 public:
     CSystemContainer();
@@ -78,9 +71,6 @@ public:
     Genresult DACOM_API LoadSystemComponents() override;
     Genresult DACOM_API UnloadSystemComponents() override;
     Genresult DACOM_API AddComponent(ComponentDesc* desc) override;
-
-    Genresult DACOM_API FindConnectionPoint(const char* iid, void** out) override;
-    Genresult DACOM_API EnumConnectionPoints(void* param1, void* param2) override;
 
     Genresult BindOuter(AggregatedComponentDesc* desc);
     // The inner unknown's QueryInterface and its destruction of the container at a count of 0.
@@ -152,8 +142,6 @@ Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** 
         {IID_ISystemContainer, 0},
         {IID_IAggregateComponent, 0},
         {IID_ISystemComponent, 0},
-        // The second base follows the first, which is one vtable pointer.
-        {IID_IDAConnectionPointContainer, sizeof(ISystemContainer)},
         {nullptr, 0},
     };
 
@@ -400,62 +388,6 @@ Genresult DACOM_API CSystemContainer::AddComponent(ComponentDesc* desc)
     LinkAndProbeNode(node);
     systemDesc->Outer = savedOuter;
     systemDesc->InnerOut = savedInnerOut;
-    return result;
-}
-
-// Default GR_GENERIC, stop on GR_OK. Arguments forwarded as-is.
-// Retail: 0x06f11690
-Genresult DACOM_API CSystemContainer::FindConnectionPoint(const char* iid, void** out)
-{
-    Genresult result = GR_GENERIC;
-    IDAConnectionPointContainer* cached = nullptr;
-    ComponentNode* node = m_Head;
-    while (node != nullptr)
-    {
-        if (cached != nullptr)
-        {
-            cached->Release();
-            cached = nullptr;
-        }
-        if (node->Inner->QueryInterface(IID_IDAConnectionPointContainer,
-                                        reinterpret_cast<void**>(&cached)) == GR_OK)
-        {
-            result = cached->FindConnectionPoint(iid, out);
-            if (result == GR_OK)
-                break;
-        }
-        node = node->Next;
-    }
-    if (cached != nullptr)
-        cached->Release();
-    return result;
-}
-
-// Default 1, stop on GR_OK. Two arguments, unlike the one of the OLE method.
-// Retail: 0x06f11710
-Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* param1, void* param2)
-{
-    Genresult result = 1;
-    IDAConnectionPointContainer* cached = nullptr;
-    ComponentNode* node = m_Head;
-    while (node != nullptr)
-    {
-        if (cached != nullptr)
-        {
-            cached->Release();
-            cached = nullptr;
-        }
-        if (node->Inner->QueryInterface(IID_IDAConnectionPointContainer,
-                                        reinterpret_cast<void**>(&cached)) == GR_OK)
-        {
-            result = cached->EnumConnectionPoints(param1, param2);
-            if (result == GR_OK)
-                break;
-        }
-        node = node->Next;
-    }
-    if (cached != nullptr)
-        cached->Release();
     return result;
 }
 

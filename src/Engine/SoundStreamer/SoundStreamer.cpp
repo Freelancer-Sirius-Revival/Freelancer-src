@@ -229,7 +229,7 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, v
 CSoundStreamer::CSoundStreamer()
     : m_DirectSound(nullptr), m_Window(nullptr), m_Gain(1.0f),
       m_ActiveBegin(nullptr), m_ActiveEnd(nullptr), m_ActiveCap(nullptr),
-      m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr), m_Reserved58(0), m_Reserved5C(0),
+      m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr),
       m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr), m_Controlling(nullptr)
 {
     InitializeCriticalSection(&m_Lock);
@@ -749,16 +749,6 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
     default:
         return STREAM_STATUS_INVALID;
     }
-}
-
-unsigned long DACOM_API CSoundStreamer::GetReserved58()
-{
-    return m_Reserved58;
-}
-
-unsigned long DACOM_API CSoundStreamer::GetReserved5C()
-{
-    return m_Reserved5C;
 }
 
 Genresult DACOM_API CSoundStreamer::SetPan(void* handle, long pan)

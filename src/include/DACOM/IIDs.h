@@ -28,7 +28,6 @@ static const char IID_ICompoundControl[] = "1.11_ICompoundControl";
 static const char IID_ICRSpline[] = "1.11_ICRSpline";
 static const char IID_ID3DLightControl[] = "1.11_ID3DLightControl";
 static const char IID_IDAComponent[] = "1.11_IDAComponent";
-static const char IID_IDAConnectionPointContainer[] = "1.11_IDAConnectionPointContainer";
 static const char IID_IDataBuffer[] = "1.11_IDataBuffer";
 static const char IID_IDeformable[] = "1.11_IDeformable";
 static const char IID_IEngine[] = "1.11_IEngine";

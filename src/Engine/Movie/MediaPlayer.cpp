@@ -1,4 +1,4 @@
-// The seven exported MediaPlayer functions of movie.dll, declared in include/Movie/Movie.h. They
+// The six exported MediaPlayer functions of movie.dll, declared in include/Movie/Movie.h. They
 // use the one MoviePlayer (MoviePlayer.cpp).
 //
 // Retail: movie.dll, namespace MediaPlayer.
@@ -35,10 +35,6 @@ void __cdecl StopMovie()
 long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 {
     return MoviePlayer::Instance().Play(hwnd, fullscreen, path);
-}
-
-void __cdecl FreeMovie()
-{
 }
 
 void __cdecl Shutdown()

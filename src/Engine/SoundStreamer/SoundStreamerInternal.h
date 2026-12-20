@@ -202,8 +202,6 @@ public:
     Genresult DACOM_API SetVolume(void* handle, long volume) override;
     Genresult DACOM_API GetVolume(void* handle, long* out) override;
     unsigned long DACOM_API QueryStatus(void* handle) override;
-    unsigned long DACOM_API GetReserved58() override;
-    unsigned long DACOM_API GetReserved5C() override;
     Genresult DACOM_API SetPan(void* handle, long pan) override;
     Genresult DACOM_API GetPan(void* handle, long* out) override;
 
@@ -231,8 +229,7 @@ private:
     StreamingSound** m_PendingBegin;
     StreamingSound** m_PendingEnd;
     StreamingSound** m_PendingCap;
-    unsigned long m_Reserved58;
-    unsigned long m_Reserved5C;
+    // The original has two dwords here that the constructor zeroes.
     HANDLE m_WorkerThread;
     unsigned long m_ThreadFlags;    // StreamerThreadFlag bits
     HANDLE m_WakeEvent;
