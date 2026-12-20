@@ -3838,7 +3838,7 @@ Genresult DACOM_API CDirectX9::UnlockVertexMemory(VertexMemoryLock* out)
     Rp9VB* wrapper = static_cast<Rp9VB*>(out->Listing.VertexBuffer);
     if (wrapper == nullptr)
         return GR_INVALID_PARMS;
-    wrapper->Locked = 0;
+    wrapper->Locked = nullptr;
     return (Genresult)(wrapper->GPU->Unlock());
 }
 

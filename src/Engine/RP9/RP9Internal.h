@@ -94,7 +94,7 @@ struct Rp9VB
     unsigned long Fvf;
     unsigned long Count;
     unsigned long Used;    // byte offset of the next dynamic lock
-    unsigned long Locked;  // mapped address, zero while unlocked
+    void* Locked;          // mapped address, null while unlocked
     Rp9VB* Next;
     Rp9VB* Prev;
     unsigned long LockStartVertex; // the last lock's start, in vertices

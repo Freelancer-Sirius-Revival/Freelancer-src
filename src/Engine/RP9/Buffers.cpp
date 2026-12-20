@@ -26,9 +26,9 @@ void Rp9VB::ReleaseGPU()
 {
     if (GPU == nullptr)
         return;
-    if (Locked != 0)
+    if (Locked != nullptr)
     {
-        Locked = 0;
+        Locked = nullptr;
         GPU->Unlock();
     }
     GPU->Release();
@@ -397,7 +397,7 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
     wrapper->Fvf = 0;
     wrapper->Count = 0;
     wrapper->Used = 0;
-    wrapper->Locked = 0;
+    wrapper->Locked = nullptr;
     wrapper->Next = nullptr;
     wrapper->Prev = nullptr;
     wrapper->GPU = nullptr;
@@ -519,10 +519,10 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     unsigned int offset = outOffset != nullptr ? *outOffset : 0;
     unsigned char* bits = nullptr;
     const unsigned int stride = FvfStride(wrapper->Fvf);
-    const bool wasLocked = wrapper->Locked != 0;
+    const bool wasLocked = wrapper->Locked != nullptr;
     if (wasLocked)
     {
-        bits = (unsigned char*)((uintptr_t)wrapper->Locked) + stride * offset;
+        bits = static_cast<unsigned char*>(wrapper->Locked) + stride * offset;
         hr = D3D_OK;
     }
     else
@@ -538,7 +538,7 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
     CopyVertexData(bits, wrapper->Fvf, src, startVertex, count);
     if (!wasLocked)
     {
-        wrapper->Locked = 0;
+        wrapper->Locked = nullptr;
         hr = wrapper->GPU->Unlock();
     }
     if (outOffset != nullptr)
@@ -602,13 +602,13 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
         }
         // The data pointer lands in Locked, which doubles as the "locked" marker everywhere else.
         hr = wrapper->GPU->Lock(startBytes, requestBytes,
-                                (void**)(&wrapper->Locked), lockFlags);
+                                &wrapper->Locked, lockFlags);
         if (hr >= 0)
         {
             wrapper->LockStartVertex = startBytes / stride;
             if (offset != nullptr)
                 *offset = wrapper->LockStartVertex;
-            *out = (void*)((UINT_PTR)wrapper->Locked);
+            *out = wrapper->Locked;
             wrapper->Used = startBytes + requestBytes;
         }
     }
@@ -630,7 +630,7 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper == nullptr || wrapper == SHARED_VB)
         return (Genresult)E_FAIL;
-    wrapper->Locked = 0;
+    wrapper->Locked = nullptr;
     return (Genresult)(wrapper->GPU->Unlock());
 }
 
