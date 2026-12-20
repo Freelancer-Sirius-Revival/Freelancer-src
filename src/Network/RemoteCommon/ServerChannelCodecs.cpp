@@ -503,11 +503,10 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     if (!stream.Get(&damageCount, sizeof(damageCount))) return MarshalError;
     for (unsigned int index = 0; index < damageCount; ++index)
     {
-        // The seeded entry is linked and counted before the reads fill it in place.
+        // The seeded entry is linked and counted before the reads fill it in place. The
+        // original also stored SUBOBJ_ID_NONE, -1.0f and NONE into the entry, the values its
+        // constructor had just stored.
         DamageEntry value;
-        value.SubObjID = SUBOBJ_ID_NONE;
-        value.HitPts = -1.0f;
-        value.Fate = DamageEntry::SubObjFate::NONE;
         fields.Damage.Entries.push_back(value);
         ++fields.Damage.Count;
         DamageEntry& linked = fields.Damage.Entries.back();

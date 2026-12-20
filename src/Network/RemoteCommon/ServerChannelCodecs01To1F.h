@@ -172,7 +172,7 @@ class CServerCreateShipPacket : public CDAPacket
 public:
     // The block, then every tail field zeroed.
     CServerCreateShipPacket();
-    // DisplayName (then cleared), NameB and NameA freed when non-null, then the block's
+    // DisplayName, NameB and NameA freed when non-null, then the block's
     // members.
     ~CServerCreateShipPacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,

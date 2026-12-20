@@ -261,7 +261,7 @@ public:
 };
 
 // 0x4d FLPACKET_SERVER_LOADHINT. Carries one serialized CBaseHint: the constructor zeroes
-// all three fields, the destructor frees a non-null block and clears the pointer. Wire:
+// all three fields, the destructor frees a non-null block. Wire:
 // Size, Kind, then Size bytes.
 class CServerLoadHintPacket : public CDAPacket
 {

@@ -350,11 +350,8 @@ unsigned int CServerSetMusicPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06bdbc10 (RemoteServer), 0x06b42f00 (RemoteClient)
 CServerLoadHintPacket::~CServerLoadHintPacket()
 {
-    if (Data != nullptr)
-    {
-        ::operator delete(Data);
-        Data = nullptr;
-    }
+    // The original also cleared Data after the delete, a store the destroyed packet never read.
+    if (Data != nullptr) ::operator delete(Data);
 }
 
 // SendServerLoadHint's setter; a block already held is not released.
@@ -490,12 +487,9 @@ unsigned int CServerSetDirectivePacket::Decode(const unsigned char* buffer,
 // Retail: 0x06bf9f40 (RemoteServer), 0x06b466a0 (RemoteClient)
 CServerPlayerListPacket::~CServerPlayerListPacket()
 {
-    PlayerID = 0;
-    if (Name != nullptr)
-    {
-        std::free(Name);
-        Name = nullptr;
-    }
+    // The original also zeroed PlayerID and cleared Name after the free, stores the destroyed
+    // packet never read.
+    if (Name != nullptr) std::free(Name);
 }
 
 // The setter all three senders call. With the address space exhausted _wcsdup gives null and
@@ -644,9 +638,9 @@ CServerSendCommPacket::CServerSendCommPacket()
 // Retail: 0x06be7970 (RemoteServer), 0x06b4cd70 (RemoteClient)
 CServerSendCommPacket::~CServerSendCommPacket()
 {
+    // The original also cleared TextIDs after the delete, a store the destroyed packet never
+    // read.
     if (TextIDs != nullptr) ::operator delete(TextIDs);
-    // The pointer is cleared whether or not it was deleted.
-    TextIDs = nullptr;
 }
 
 // The costume omits both hands. The accessory loop is bounded by the
