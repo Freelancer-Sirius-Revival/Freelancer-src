@@ -13,6 +13,7 @@
 #include "Common/SystemManager.h"
 
 #include "Common/AISteer.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 #include <cstdint>
@@ -315,7 +316,7 @@ int CGuideBehavior::Update()
         // VecNormalize3 takes (src, out).
         Vector normDelta;
         VecNormalize3(&delta, &normDelta);
-        m_ApproachAngleRad = std::acos(ClampedDot3(negForward, normDelta));
+        m_ApproachAngleRad = X87AcosF(ClampedDot3(negForward, normDelta));
 
         m_LastSampleDistance = dist;
         sampled = true;

@@ -15,7 +15,6 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"
-// x87 sine, cosine, tangent and arctangent for the Random* family and GetProjectedBoundingSphere
 #include "Math/X87Trig.h"
 #include "DACOM/CallDacomStricmp.h"
 
@@ -1187,10 +1186,9 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     float const deltaX = (float)(std::fabs((double)outScreenX - (double)centerX));
     float const deltaY = (float)(std::fabs(screenY - (double)centerY));
 
-    // x87 arctangent and tangent, with the CRT asin.
     float const absXOverZ = (float)(std::fabs((double)xOverZ));
     double const angle = X87Atan((double)absXOverZ);
-    double const halfAngle = std::asin((double)radius / (double)dist);
+    double const halfAngle = X87Asin((double)radius / (double)dist);
     float const delta = (float)((double)absXOverZ - X87Tan(angle - halfAngle));
 
     // The projected radius is stored and also kept unrounded for the tests below.

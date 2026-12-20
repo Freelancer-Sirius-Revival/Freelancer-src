@@ -11,6 +11,7 @@
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "X86Math/X86Math.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 #include <cstring>
@@ -815,7 +816,7 @@ namespace
         {
             dot = -1.0f;
         }
-        return std::fabs(std::acos((double)dot));
+        return std::fabs(X87Acos((double)dot));
     }
 } // namespace
 

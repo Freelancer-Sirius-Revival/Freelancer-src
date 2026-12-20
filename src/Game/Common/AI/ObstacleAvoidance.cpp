@@ -20,7 +20,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/IObjDB.h"
 #include "Common/Spatial.h"
-#include "Math/X87Trig.h"             // x87 FSIN / FCOS
+#include "Math/X87Trig.h"
 #include "Common/DecompExtended.h"
 
 #include <cmath>
@@ -1354,7 +1354,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 axis.y = (float)((double)dir.x * m_BlendStart.z - (double)dir.z * m_BlendStart.x);
                 axis.z = (float)((double)dir.y * m_BlendStart.x - (double)dir.x * m_BlendStart.y);
 
-                double const halfAngle = std::acos((double)dotF) *
+                double const halfAngle = X87Acos((double)dotF) *
                                          (((double)HEADING_BLEND_TIME - localTimer) *
                                           (1.0f / HEADING_BLEND_TIME)) * 0.5f;
                 Quaternion quat;

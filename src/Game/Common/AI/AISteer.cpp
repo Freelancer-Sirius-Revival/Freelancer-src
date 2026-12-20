@@ -416,7 +416,7 @@ namespace
             clamped = 1.0f;
         else if (clamped < -1.0f)
             clamped = -1.0f;
-        return (float)(std::acos((double)clamped));
+        return X87AcosF(clamped);
     }
 } // namespace
 
@@ -776,7 +776,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
                 rotCos = 1.0f;
             else if (rotCos < -1.0f)
                 rotCos = -1.0f;
-            float const rotatedAngle = (float)(std::acos((double)rotCos));
+            float const rotatedAngle = X87AcosF(rotCos);
 
             // Not-less (including unordered) goes straight to the angle test.
             float signProbe = 0.0f;
@@ -937,13 +937,13 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
         clampedW = -1.0f;
     else if (quat.w > 1.0f)
         clampedW = 1.0f;
-    float angle2 = (float)(std::acos((double)clampedW) * 2.0);
+    float angle2 = (float)(X87Acos((double)clampedW) * 2.0);
 
     // asin z is stored rounded but its unrounded value feeds the length.
     Vector axis;
-    axis.x = (float)(std::asin((double)quat.x));
-    axis.y = (float)(std::asin((double)quat.y));
-    double const asinZ = std::asin((double)quat.z);
+    axis.x = X87AsinF(quat.x);
+    axis.y = X87AsinF(quat.y);
+    double const asinZ = X87Asin((double)quat.z);
     axis.z = (float)asinZ;
     double const axisLenSq = (asinZ * axis.z + (double)axis.x * axis.x) + (double)axis.y * axis.y;
     if (axisLenSq > (double)MIN_TURN_AXIS_LENGTH_SQUARED)

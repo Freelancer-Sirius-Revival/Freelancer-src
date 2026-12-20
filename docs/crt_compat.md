@@ -84,6 +84,7 @@ The following comparisons cover selected VC6 STL and MSVCP60 functions.
 
 For known gameplay effects, see [fixed bugs](retail_bugs_fixed.md), [retained bugs](retail_bugs_kept.md) and [intentional differences](deviations.md).
 
+- Common's AI, screen hit tests and IVP impact calculations use the x87 helpers in `Math/X87Trig.h` for `_CIacos` and `_CIasin`. The current precision control applies to the square root and its argument. A different rounding can change a steering command or a threshold test.
 - `CRichTextEditWin::OnChar` (`0057ceb0`): UCRT `iswcntrl(U+00AD)` is true. The original goes on to the filter and the insertion.
 - Thorn's Lua `io_date` (`liolib.c`, original `06f55f30`): `strftime("%c")` gives a different format by default.
 - Common `SplitTextAtSize` (`FUN_06328f20`): `iswspace(U+0085)` changes the wrap boundary.

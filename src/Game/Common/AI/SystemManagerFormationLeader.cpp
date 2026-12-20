@@ -15,6 +15,7 @@
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
 #include "Common/DecompExtended.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 
@@ -405,7 +406,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
             Behavior_GetProjectedThrottle(sys->OwnerObject(), targetSpeed, thrustType);
 
         // The first compare uses the unrounded angle, the second the rounded copy.
-        double const angleExact = std::acos((double)minAlignCos);
+        double const angleExact = X87Acos((double)minAlignCos);
         float const angle = (float)angleExact;
 
         // The constructor seeds them with 0.1f and 0.2f radians.

@@ -920,7 +920,7 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         // cos = dotF / |d| capped at 1.0f and rounded; inside maxAngle returns true.
         double const ratio = (double)dotF / std::sqrt(distSq);
         float const cosine = (1.0 < ratio) ? 1.0f : (float)ratio;
-        if (std::acos((double)cosine) <= (double)maxAngle)
+        if (X87Acos((double)cosine) <= (double)maxAngle)
             return true;
     }
     return false;

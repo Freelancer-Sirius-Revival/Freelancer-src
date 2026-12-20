@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "Math/X87Trig.h"
+
 // The three-float Vector initialisation; not exported. A function because Vector stays an
 // aggregate (Math3D.h).
 inline void Vec3Assign(Vector* dst, float x, float y, float z)
@@ -153,5 +155,5 @@ inline double AngleToBasisZColumn3(Matrix const* basis, Vector const* a, Vector 
     else if (dot < -1.0f)
         dot = -1.0f;
 
-    return std::fabs(std::acos((double)dot));
+    return std::fabs(X87Acos((double)dot));
 }

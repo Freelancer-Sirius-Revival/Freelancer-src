@@ -7,6 +7,7 @@
 #include "ivp_mindist_settings.h"
 #include "ivp_environment.h"
 #include "ivp_anomaly_manager.h"
+#include "Math/X87Trig.h"
 #include <cmath>
 
 // ============================================================================
@@ -381,7 +382,7 @@ void IVP_Impact_Solver::ClampPushDirectionToFrictionCone(float Dot)
                                         (double)(Tangent.k[1]) * FrictionReferenceAxis.y) +
                                        (double)(Tangent.k[0]) * FrictionReferenceAxis.x);
     const float AbsDotF = (float)(AbsDotExt);
-    const double Cos1 = IVP_ImpactSolver_CosTaylor(std::asin(AbsDotExt));
+    const double Cos1 = IVP_ImpactSolver_CosTaylor(X87Asin(AbsDotExt));
 
     const double TangentCoeffD = TangentCoeff;
     const double ConeBlendScaleD = ConeBlendScale;
@@ -396,7 +397,7 @@ void IVP_Impact_Solver::ClampPushDirectionToFrictionCone(float Dot)
 
     const double Sin2 = std::sqrt(ConeRadiusSq);
     const float Sin2F = (float)(Sin2);
-    const double NegCos2 = -IVP_ImpactSolver_CosTaylor(std::asin(Sin2));
+    const double NegCos2 = -IVP_ImpactSolver_CosTaylor(X87Asin(Sin2));
 
     PushDirection.x = (float)(NegCos2 * Normal->x);
     PushDirection.y = (float)(NegCos2 * Normal->y);

@@ -17,6 +17,7 @@
 #include "Common/Object.h"
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 #include <cstdint>
@@ -983,7 +984,7 @@ void CDockBehavior::RefreshApproachState()
         VecNormalize3(&d2, &n2);
         Vector n1;
         VecNormalize3(&d1, &n1);
-        double const angle = std::acos(ClampedDot3(n1, n2));
+        double const angle = X87Acos(ClampedDot3(n1, n2));
         if (angle < STRAIGHT_APPROACH_MAX_BEND)
         {
             // Sum of the three z columns, each partial sum rounded to float.

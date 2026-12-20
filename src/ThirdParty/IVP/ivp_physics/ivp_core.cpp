@@ -15,6 +15,7 @@
 #include "../ivp_collision/ivp_listmanager_topology.h" // contact-point helpers
 #include "ivp_impact.h"
 #include "ivp_mindist_settings.h"
+#include "Math/X87Trig.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -662,9 +663,9 @@ void IVP_Core::recalc_interpolated_frame()
         return;
 
     const float TwoIDeltaTime = (float)((double)(IDeltaTime) + IDeltaTime);
-    RotSpeed.x = (float)(std::asin((double)(DeltaQuat.x)) * TwoIDeltaTime);
-    RotSpeed.y = (float)(std::asin((double)(DeltaQuat.y)) * TwoIDeltaTime);
-    RotSpeed.z = (float)(std::asin((double)(DeltaQuat.z)) * TwoIDeltaTime);
+    RotSpeed.x = (float)(X87Asin((double)(DeltaQuat.x)) * TwoIDeltaTime);
+    RotSpeed.y = (float)(X87Asin((double)(DeltaQuat.y)) * TwoIDeltaTime);
+    RotSpeed.z = (float)(X87Asin((double)(DeltaQuat.z)) * TwoIDeltaTime);
 }
 
 // Ipion's IVP_Core::grow_friction_system:

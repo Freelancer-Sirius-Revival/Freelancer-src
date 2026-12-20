@@ -15,6 +15,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/SystemManager.h"
 #include "X86Math/X86Math.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 #include <cstring>
@@ -355,7 +356,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
         Vector leadDir{};
         VecNormalize3(&directDelta, &directDir);
         VecNormalize3(&leadDelta, &leadDir);
-        float const leadAngle = std::acos(ClampedDot3(directDir, leadDir));
+        float const leadAngle = X87AcosF(ClampedDot3(directDir, leadDir));
 
         LimitAxisThrottleForTurn(limitedSteer, boundObject, steerVector, &throttleFrame,
                                  leadAngle, LEAD_REFERENCE_ANGLE, true);

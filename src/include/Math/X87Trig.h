@@ -1,10 +1,6 @@
-// sin, cos, tan, atan and atan2 on the x87 unit, with the results of the instructions VC6
-// inlines in the original.
+// Trigonometry on the x87 unit, with separate float and double results.
 //
-// The original Common.dll never imports the CRT trigonometry: every call is one x87 instruction
-// with no range reduction and no SSE2 path. The UCRT versions differ in their last bits, so
-// these helpers execute the instruction itself and round the result once, to the width the
-// original stores it at.
+// This header exists only in the decomp.
 
 #pragma once
 
@@ -28,11 +24,9 @@
 // register, where the decomp holds it in a double (53 bits): an angle that comes out of a trig
 // call inside the step can differ from the original's in the last bits.
 //
-// acos: the original calls MSVCRT's _CIacos. msvcrt.dll uses its SSE2 code only after
-// _set_SSE2_enable(1), which the original never calls, so it runs its x87 code:
-// atan2(sqrt((1 + x) * (1 - x)), x) at the current precision control. With the 24-bit control
-// of the game's main thread its last bits differ from the UCRT acos; X87Acos runs the same code.
-// asin is not here.
+// For acos and asin the x87 unit computes sqrt((1 + x) * (1 - x)) at the current precision.
+// FPATAN then takes the two arguments in opposite orders. At 24-bit precision the intermediate
+// rounding can change the result even after a store to float.
 //
 // There is no fallback for out-of-range operands (|x| >= 2^63).
 
@@ -130,8 +124,7 @@ inline float X87AtanF(double x)
     return result;
 }
 
-// acos as msvcrt.dll's x87 code computes it, rounded once to double (no domain check: x is
-// a quaternion component in [-1, 1]).
+// acos for x in [-1, 1], rounded once to double.
 inline double X87Acos(double x)
 {
     double result;
@@ -147,6 +140,64 @@ inline double X87Acos(double x)
         fxch st(1)
         fpatan
         fstp qword ptr [result]
+    }
+    return result;
+}
+
+// acos for x in [-1, 1], rounded once to float.
+inline float X87AcosF(double x)
+{
+    float result;
+    __asm
+    {
+        fld qword ptr [x]
+        fld1
+        fadd st(0), st(1)
+        fld1
+        fsub st(0), st(2)
+        fmulp st(1), st(0)
+        fsqrt
+        fxch st(1)
+        fpatan
+        fstp dword ptr [result]
+    }
+    return result;
+}
+
+// asin for x in [-1, 1], rounded once to double.
+inline double X87Asin(double x)
+{
+    double result;
+    __asm
+    {
+        fld qword ptr [x]
+        fld1
+        fadd st(0), st(1)
+        fld1
+        fsub st(0), st(2)
+        fmulp st(1), st(0)
+        fsqrt
+        fpatan
+        fstp qword ptr [result]
+    }
+    return result;
+}
+
+// asin for x in [-1, 1], rounded once to float.
+inline float X87AsinF(double x)
+{
+    float result;
+    __asm
+    {
+        fld qword ptr [x]
+        fld1
+        fadd st(0), st(1)
+        fld1
+        fsub st(0), st(2)
+        fmulp st(1), st(0)
+        fsqrt
+        fpatan
+        fstp dword ptr [result]
     }
     return result;
 }
