@@ -785,7 +785,6 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             else if (reader.IsHeader("Lightning"))
             {
                 m_Lightning.LoadINI(reader);
-                m_Lightning.Zone = m_Zone;
             }
             else if (reader.IsHeader("BackgroundLightning"))
             {
@@ -848,8 +847,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_FlagLoaded = 1;
 }
 
-// Screen fog fade overlay, then the lightning (m_Lightning). No test of `this` or
-// Camera.
+// Screen fog fade overlay. No test of `this` or Camera.
 // Retail: 0x00508b00
 void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 {
@@ -857,19 +855,15 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         return;
     ICamera* const cam = camera;
 
-    // Both are called and their results dropped.
-    (void)m_Zone->GetPos();
-    (void)cam->GetOrientation();
-
     float const* const fadePtr = &m_InsideFade;
     bool drawOverlay = true;
     // Only an ordered "less" clears m_FullOverlayDrawn.
     if (*fadePtr < 1.0f)
         m_FullOverlayDrawn = 0;
-    // Otherwise a set m_FullOverlayDrawn goes straight to the lightning.
+    // Otherwise a set m_FullOverlayDrawn draws nothing.
     if (!(*fadePtr < 1.0f) && m_FullOverlayDrawn != 0)
         drawOverlay = false;
-    // <= 0 or unordered skips to the lightning.
+    // <= 0 or unordered draws nothing.
     else if (!(*fadePtr > 0.0f))
         drawOverlay = false;
 
@@ -877,10 +871,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
     {
         if (*fadePtr >= 1.0f)
             m_FullOverlayDrawn = 1;
-    }
 
-    if (drawOverlay)
-    {
         // Copied before the state calls.
         float const alpha = *fadePtr;
         Win3DSetOrtho2DForCamera(camera);
@@ -907,10 +898,6 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DEnable(WIN3D_CULL_FACE);
         Win3DApplyCameraPerspective(cam);
     }
-
-    // m_InsideFade is re-read; only a value strictly above 0 draws the lightning.
-    if (*fadePtr > 0.0f)
-        m_Lightning.Draw(camera);
 }
 
 // Fog shell (fill sheets) under the g_MaterialBatcher / depth gate. No test of
@@ -1307,8 +1294,6 @@ NebulaCloudsListStorage::~NebulaCloudsListStorage()
         node = next;
     }
     operator delete(Sentinel);
-    Sentinel = nullptr;
-    Count = 0;
 }
 
 // Retail: 0x00504970
@@ -1317,8 +1302,6 @@ CNebulaEffect::CNebulaEffect()
       m_ActiveExclusionShell(nullptr)
 {
     // Bytes not stored below are deliberately left untouched.
-    m_Lightning.Active = 0;
-
     m_ExteriorShapeCount = 0;
     m_ExteriorBitCount = 0;
     m_ExteriorBits = nullptr;
@@ -1748,22 +1731,20 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     {
         bool sort = cameraCut != 0;
         if (!sort)
-            sort = m_InsideFade > 0.0 && m_ExclusionSortTimer > EXCLUSION_SORT_INTERVAL_SECONDS &&
-                    !(m_ExteriorOrientTimer == 0.0f);
+            sort = m_ExclusionSortTimer > EXCLUSION_SORT_INTERVAL_SECONDS &&
+                   !(m_ExteriorOrientTimer == 0.0f);
         if (sort && m_ExclusionMgr != nullptr)
             m_ExclusionMgr->Sort(&camPos);
     }
 
     // Depth into the zone: D = |camera - zone| minus the surface distance along that
-    // direction, positive outside. GetRadius is called and its result dropped. <= and
-    // unordered divide.
+    // direction, positive outside. <= and unordered divide.
     Universe::IZone const* const zone = this->m_Zone;
     Vector const& zonePos = zone->GetPos();
     Vector dir;
     dir.x = camPos.x - zonePos.x;
     dir.y = camPos.y - zonePos.y;
     dir.z = camPos.z - zonePos.z;
-    (void)zone->GetRadius();
     float const len = (float)sqrt((double)dir.y * dir.y +
                                               (double)dir.z * dir.z +
                                               (double)dir.x * dir.x);
@@ -2378,8 +2359,6 @@ void CNebulaEffect::Shutdown()
         shells.clear();
     }
 
-    m_Lightning.Disable();
-
     // The effect / sound / light companion m_Companion is stopped and released. Nothing in
     // this file ever fills it.
     CliEffectCompanionArmStop(&m_Companion);
@@ -2404,22 +2383,9 @@ CNebulaEffect::~CNebulaEffect()
 {
     Shutdown();
 
-    // The lightning is disabled again before the members unwind.
-    m_Lightning.Disable();
-
     // Clouds, companion, zone-shell map and ShapeDB unwind in reverse member order.
 }
 
-
-// Variables local to this file.
-namespace
-{
-    // Write-only (zeroed by DrawCloudsPanels).
-    int s_NebulaCloudsPassWord = 0;
-    // Read once and never written, so the back-buffer lock below never runs; kept with its
-    // test as written.
-    int s_NebulaCloudsLockBackBuffer = 0;
-} // namespace
 
 // Draws the clouds list (m_Clouds) through NebulaClouds::DrawClouds.
 // Retail: 0x005091a0
@@ -2438,7 +2404,6 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     Win3DSetDepthWrite(0);
 
     FogApplyColorAndRange(&m_FogColor.r, m_FogStart, m_FogEnd);
-    s_NebulaCloudsPassWord = 0;
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
@@ -2452,13 +2417,4 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, savedAmbient);
     Win3DSetDepthWrite(1);
     Win3DDisable(WIN3D_FOG);
-
-    // Never runs (see s_NebulaCloudsLockBackBuffer).
-    if (s_NebulaCloudsLockBackBuffer == 0)
-        return;
-
-    unsigned long lockDesc[5];
-    lockDesc[4] = (unsigned long)PixelFormatFromD3D(D3DFMT_UNKNOWN);
-    DALib::g_Pipeline->LockBuffer(lockDesc);
-    DALib::g_Pipeline->UnlockBuffer();
 }

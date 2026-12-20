@@ -49,29 +49,10 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     INIReader::State sectionStart;
     reader.GetState(sectionStart);
 
-    // The CSimple head holds its defaults and the costume is reset next. Value-initialisation
-    // zeroes the other fields; ReadObj fills the rest.
+    // The CSimple head holds its defaults. Value-initialisation zeroes the other fields, the
+    // vibe becomes -1 (none); ReadObj fills the rest.
     CSolar::CreateParms parms{};
-    parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
-    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    parms.SpaceCostume.AccessoryCount = 0;
-    parms.VoiceID = 0;
-    parms.NicknameSrc.Clear();
-    parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;                    // IDString::Clear
-    parms.Destructible = 0;
-    parms.Dynamic = 0;
-    parms.DestSystem = 0;
-    parms.DestGateID = 0;                          // IDString::Clear
-    parms.PrevRing = 0;
-    parms.NextRing = 0;
-    parms.TradelaneSpaceNameID = 0;
-    parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = 0;
 
     // ReadObj's bool is not looked at -- the archetype it returned is. Parms.ObjDB is set
     // before that test.
@@ -138,12 +119,9 @@ void SolarSpheresApplyDetail(float detail)
             continue;
 
         // The engine instance queried for its ISphereMesh.
-        CObject* simple = nullptr;
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            simple = obj;
         ISphereMesh* sphere = nullptr;
         Genresult const result = DALib::g_Engine->QueryInstance(
-            simple->GetIndex(),
+            obj->GetIndex(),
             IID_ISphereMesh, reinterpret_cast<void**>(&sphere));
         if (result < 0)
         {
@@ -155,7 +133,6 @@ void SolarSpheresApplyDetail(float detail)
 
         sphere->SetMaxTessellationLevel(tessellation);
         sphere->SetLODDistanceScale((float)level);
-        if (sphere != nullptr)
-            sphere->Release();
+        sphere->Release();
     }
 }

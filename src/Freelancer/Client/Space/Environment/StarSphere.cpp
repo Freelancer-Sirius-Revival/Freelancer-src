@@ -45,7 +45,6 @@
 constexpr float TINY_FADE = 1.0e-7f; // Load clamp for zero fades
 constexpr float HALF = 0.5f;
 constexpr float SPINE_BLEND = 0.8f;
-constexpr int CORONA_INNER_FAN_ENABLE = 1;
 
 // Written by the SunEffect perf apply.
 float g_SunEffectQuality = 0.0f;
@@ -134,22 +133,6 @@ namespace
 
     DecompExtended::Registration s_SunKeysRegistration(SUN_KEYS);
 
-    // Enable gates, all on.
-    unsigned char s_StarBillboardEnabled = 1;
-    unsigned char s_StarSpinesEnabled = 1;
-    unsigned char s_StarCoronaDrawEnabled = 1;
-    unsigned char s_StarLensFlareEnabled = 1;
-
-    // Corona "draw without blending" byte: DrawCorona turns blending off before the corona and
-    // back on after it when set. Nothing writes it, so it stays 0.
-    unsigned char s_SunCoronaNoBlend = 0;
-
-    // LOD >= 3 outer-ring walk start index.
-    int s_CoronaLOD3Start = 0;
-
-    // SunRayIsOccluded call counter; zeroed by the Draw, read nowhere.
-    unsigned s_SunRayQueryCount = 0;
-
     // SunRayIsOccluded's RayHit buffer.
     PhySys::RayHit s_SunRayHits[SUN_RAY_MAX_HITS];
 
@@ -183,9 +166,8 @@ namespace
 // The star_glow / star_center record's inline constructor, as the StarSphere ctor and Load's
 // star_center arm both write it (the empty name included). The name bytes after the terminator
 // and the padding after ShapeAlpha are not written.
-void StarGlowDesc::InitDefaults(unsigned char ownerTag)
+void StarGlowDesc::InitDefaults()
     {
-        (void)ownerTag;
         ShapeLen = 0;
         ShapeName[0] = 0;
         InnerColor.r = 1.0f;
@@ -470,9 +452,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     unsigned char SunRayIsOccluded(CStarSphere* sphere, Vector const* from, Vector const* to,
                                    ICamera* cam)
     {
-        // Counted (reset by the Draw, never read).
-        ++s_SunRayQueryCount;
-
         // The sun's own solar is excluded when it is a CLASS_SOLAR.
         CObject* excludeOwn = nullptr;
         {
@@ -878,8 +857,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         int const blendSrc = (*alphaFlag == 0) ? WIN3D_BLEND_ONE : WIN3D_BLEND_SRC_ALPHA;
         Win3DSetBlendFunc(blendSrc, WIN3D_BLEND_ONE);
-        if (s_SunCoronaNoBlend != 0)
-            Win3DDisable(WIN3D_BLEND);
 
         // The scale is rounded to a float.
         float const scale =
@@ -908,14 +885,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
         else
         {
-            // The shape's texture bound, triangles from the s_CoronaLOD3Start slot while below
-            // CORONA_SAMPLES_PER_RING. For mid slot i: A = i + 1 (0 past 11) in the mid ring, B = i + 1
+            // The shape's texture bound, triangles for every mid slot. For mid slot i: A = i + 1 (0 past 11) in the mid ring, B = i + 1
             // and C = i + 2 (1 past 12) in the outer ring; the edge flag m_EdgeFlags[i] picks the
             // diagonal.
             Win3DBindTexture(shape->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLES);
-            int index = s_CoronaLOD3Start;
-            while (index < CORONA_SAMPLES_PER_RING)
+            for (int index = 0; index < CORONA_SAMPLES_PER_RING; ++index)
             {
                 int const local = index + 1;
                 int const slotA = (local <= CORONA_LAST_INTERIOR_SLOT) ? local : local - CORONA_SAMPLES_PER_RING;
@@ -976,27 +951,20 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                     ringB->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
                     ringC->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
                 }
-                ++index;
             }
             Win3DEnd();
 
-            // With CORONA_INNER_FAN_ENABLE the texture bound again and a fan: the centre in the
-            // centre colour, mid slots 0 .. CORONA_SAMPLES_PER_RING - 1 in the mid colour, then mid
-            // slot 0 again in the mid colour.
-            if (CORONA_INNER_FAN_ENABLE != 0)
-            {
-                Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
-                Win3DBegin(WIN3D_TRIANGLE_FAN);
-                centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
-                for (int fan = 0; fan < CORONA_SAMPLES_PER_RING; ++fan)
-                    m_InteriorSlots[fan].EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                m_InteriorSlots[0].EmitVertex(cx, cy, scale, midRGB, intensityMul);
-                Win3DEnd();
-            }
+            // The texture bound again and a fan: the centre in the centre colour, mid slots
+            // 0 .. CORONA_SAMPLES_PER_RING - 1 in the mid colour, then mid slot 0 again in the
+            // mid colour.
+            Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
+            Win3DBegin(WIN3D_TRIANGLE_FAN);
+            centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
+            for (int fan = 0; fan < CORONA_SAMPLES_PER_RING; ++fan)
+                m_InteriorSlots[fan].EmitVertex(cx, cy, scale, midRGB, intensityMul);
+            m_InteriorSlots[0].EmitVertex(cx, cy, scale, midRGB, intensityMul);
+            Win3DEnd();
         }
-        // Blending back on if it was turned off.
-        if (s_SunCoronaNoBlend != 0)
-            Win3DEnable(WIN3D_BLEND);
     }
 
     // The lens-flare quads in Win3D quads mode. No argument is tested.
@@ -1105,12 +1073,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return (double)body->GetInteriorSlot(slot).Alpha;
     }
 
-    // The spine's intensity (the third argument is never read): a weighted average of the
+    // The spine's intensity: a weighted average of the
     // SunEffect body's slots around the spine, returned as a double. Counts other than 2, 4, 6
     // and 12 give 0. Some of the wrap tests let an index reach 12.
     // Retail: 0x00510990
-    double SpineIntensityFromCorona(int spineIndex, int spineCount, float /*param3*/,
-                                    CStarSphere* sphere)
+    double SpineIntensityFromCorona(int spineIndex, int spineCount, CStarSphere* sphere)
     {
         switch (spineCount)
         {
@@ -1219,9 +1186,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
     }
 
-    // The spine strips in Win3D quads mode; the camera is never read.
+    // The spine strips in Win3D quads mode.
     // Retail: 0x00510160
-    void StarFXChild40::SpinesDraw(void* /*Cam*/, CStarSphere* sphere, float intensityMul)
+    void StarFXChild40::SpinesDraw(CStarSphere* sphere, float intensityMul)
     {
         // The blend func is set first, before the shape is resolved, so it is applied even when
         // the shape is missing. No argument test (the sphere's sun body is read as it is).
@@ -1316,7 +1283,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // alpha = ((1 - blend) * intensity + spine * blend) * Alpha
             // * the intensity argument (SPINE_BLEND; the spine value from SpineIntensityFromCorona
             // in double), as a float.
-            double const spine = SpineIntensityFromCorona(index, count, alpha0, sphere);
+            double const spine = SpineIntensityFromCorona(index, count, sphere);
             double const blend = (double)SPINE_BLEND;
             float const alpha = static_cast<float>(
                 ((1.0 - blend) * sphere->GetIntensity() + spine * blend) * elem->Alpha * intensityMul);
@@ -1567,7 +1534,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                             operator delete(m_StarCenter);
                         StarGlowDesc* center = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
                         if (center != nullptr)
-                            center->InitDefaults(0);
+                            center->InitDefaults();
                         m_StarCenter = center;
                         if (m_StarCenter->LoadFromINI(iniPath, reader.GetValueString()) !=
                             STAR_SECTION_LOADED)
@@ -1651,10 +1618,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // Retail: 0x005118d0
     void CStarSphere::DrawBillboard(CSpaceCamera* cam, float alpha, float radiusScale)
     {
-        // No option gates: only s_StarBillboardEnabled.
-        if (s_StarBillboardEnabled == 0)
-            return;
-
         Win3DDisable(WIN3D_CULL_FACE);
         Win3DDisable(WIN3D_DEPTH_TEST);
         Win3DSetDepthWrite(0);
@@ -1741,9 +1704,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // The step it uses is the m_Dt UpdateIntensity stores; its own dt argument is never read.
     // Retail: 0x00511ca0
-    void CStarSphere::Draw(CSpaceCamera* cam, float dt)
+    void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/)
     {
-        (void)dt;
         ICamera* const camera = cam;
 
         // [EFFECTS], SUN and SUN_EFFECTS, in that order; any zero returns.
@@ -1787,7 +1749,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Vector localPos;
         localPos = {ownerPos[0], ownerPos[1], ownerPos[2]};
         float const radius = this->m_Radius;
-        s_SunRayQueryCount = 0;
 
         // m_ViewPos = the position in view space through the lazily acquired math engine
         // s_SunRayMath.
@@ -1918,10 +1879,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DDisable(WIN3D_CULL_FACE);
         Win3DDisable(WIN3D_DEPTH_TEST);
 
-        if (spinesOnScreen && s_StarSpinesEnabled != 0)
-            m_Spines->SpinesDraw(cam, this, 1.0f - m_ZoneOcclusion);
+        if (spinesOnScreen)
+            m_Spines->SpinesDraw(this, 1.0f - m_ZoneOcclusion);
         // DrawCorona takes no camera argument here.
-        if (bodyOnScreen && s_StarCoronaDrawEnabled != 0)
+        if (bodyOnScreen)
             body->DrawCorona(this, 1.0f - m_ZoneOcclusion);
 
         Win3DEnable(WIN3D_DEPTH_TEST);
@@ -1961,8 +1922,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DSetProjection((float)vp[0], (float)vp[2],
                            (float)vp[3], (float)vp[1], -1.0f, 0.0f);
 
-        if (s_StarLensFlareEnabled != 0)
-            m_LensFlare->LensFlareDraw(camera, this, faded);
+        m_LensFlare->LensFlareDraw(camera, this, faded);
 
         Win3DEnable(WIN3D_DEPTH_TEST);
         Win3DEnable(WIN3D_CULL_FACE);
@@ -2511,10 +2471,8 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
 
 // Compute positions and UVs for the centre, rim and interpolated interior ring.
 // Retail: 0x0050d930
-int SunEffectBody::BakeCorona()
+void SunEffectBody::BakeCorona()
 {
-    if (this == nullptr)
-        return 0;
     SunCoronaSlot* const centre = &m_Slots[0];
     centre->u = 0.5f;
     centre->v = 0.5f;
@@ -2543,8 +2501,6 @@ int SunEffectBody::BakeCorona()
         interior->u = oneMinus * centre->u + tween * rim->u;
         interior->v = oneMinus * centre->v + tween * rim->v;
     }
-    return 1;
-
 }
 
 
@@ -2604,7 +2560,7 @@ CStarSphere::CStarSphere(IObjInspect* owner)
 
     StarGlowDesc* glow = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
     if (glow != nullptr)
-        glow->InitDefaults(0);
+        glow->InitDefaults();
     m_StarGlow = glow;
     m_StarCenter = nullptr;
     m_CoronaOcclusion = 0.0f;
@@ -2623,34 +2579,20 @@ CStarSphere::CStarSphere(IObjInspect* owner)
 // Retail: 0x00510f10
 CStarSphere::~CStarSphere()
 {
-    // Every owned pointer is tested, freed and zeroed in this order: star glow, star center,
-    // sun body, lens flare via LensFlareFree, spines via SpinesFree.
-    if (m_StarGlow != nullptr)
-    {
-        operator delete(m_StarGlow);
-        m_StarGlow = nullptr;
-    }
-    if (m_StarCenter != nullptr)
-    {
-        operator delete(m_StarCenter);
-        m_StarCenter = nullptr;
-    }
-    if (m_SunBody != nullptr)
-    {
-        operator delete(m_SunBody);
-        m_SunBody = nullptr;
-    }
+    // Every owned pointer is freed in this order: star glow, star center, sun body, lens flare
+    // via LensFlareFree, spines via SpinesFree.
+    operator delete(m_StarGlow);
+    operator delete(m_StarCenter);
+    operator delete(m_SunBody);
     if (m_LensFlare != nullptr)
     {
         m_LensFlare->LensFlareFree();
         operator delete(m_LensFlare);
-        m_LensFlare = nullptr;
     }
     if (m_Spines != nullptr)
     {
         m_Spines->SpinesFree();
         operator delete(m_Spines);
-        m_Spines = nullptr;
     }
 }
 
@@ -2735,15 +2677,14 @@ CStarSphere* StarSphereCreateListed(IObjInspect* owner)
 {
     CStarSphere* const sphere = new CStarSphere(owner);
 
-    // push_back -- the new node's Next is the sentinel, its Prev the old
-    // tail (the node itself if the sentinel's Prev were null), the sentinel's Prev and the old
-    // tail's Next become the node; the value is stored and the size bumped.
+    // push_back -- the new node's Next is the sentinel, its Prev the old tail, the sentinel's
+    // Prev and the old tail's Next become the node; the value is stored and the size bumped.
     StarSphereList* const list = &s_StarSphereListOwner.List;
     StarSphereListNode* const sentinel = list->Sentinel;
     StarSphereListNode* const node =
         static_cast<StarSphereListNode*>(operator new(sizeof(StarSphereListNode)));
     node->Next = sentinel;
-    node->Prev = sentinel->Prev != nullptr ? sentinel->Prev : node;
+    node->Prev = sentinel->Prev;
     sentinel->Prev = node;
     node->Prev->Next = node;
     node->Sphere = sphere;

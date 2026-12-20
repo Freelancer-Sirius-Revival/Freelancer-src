@@ -105,9 +105,7 @@ namespace
     unsigned s_MusicOverrideBattle = 0;
     unsigned s_MusicOverrideDanger = 0;
     unsigned s_MusicOverrideSpace = 0;
-    // The system's own tracks ([Music] battle/danger/space; s_MusicSystemOverride is only
-    // ever zeroed).
-    unsigned s_MusicSystemOverride = 0;
+    // The system's own tracks ([Music] battle/danger/space).
     unsigned s_MusicSystemBattle = 0;
     unsigned s_MusicSystemDanger = 0;
     unsigned s_MusicSystemSpace = 0;
@@ -652,7 +650,6 @@ void StarSphereLayer::Load()
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
                   __FILE__, __LINE__, Name.Value);
     }
-    (void)Holder.HasInstance(); // the return value is unused
 }
 
 // Switch background meshes only when the quality changes. Draw the stars before the nebulae.
@@ -874,7 +871,6 @@ void StarSysEnter(unsigned systemID)
     Universe::GetFilename(path, s_System->GetFile());
 
     s_MusicOverrideTrack = 0;
-    s_MusicSystemOverride = 0;
     s_MusicOverrideBattle = 0;
     s_MusicSystemBattle = 0;
     s_MusicOverrideDanger = 0;
@@ -1032,8 +1028,7 @@ void StarSysUpdate(float dt)
         s_MusicOverrideDanger != 0 ? s_MusicOverrideDanger : s_MusicSystemDanger;
     unsigned const battleTrack =
         s_MusicOverrideBattle != 0 ? s_MusicOverrideBattle : s_MusicSystemBattle;
-    unsigned const overrideTrack =
-        s_MusicOverrideTrack != 0 ? s_MusicOverrideTrack : s_MusicSystemOverride;
+    unsigned const overrideTrack = s_MusicOverrideTrack;
 
     if (s_MusicOverrideSpace == 0)
     {
@@ -1072,7 +1067,7 @@ void StarSysUpdate(float dt)
     if (wasBattle && battleHit)
     {
         s_MusicCrossFading = 1;
-        crossFade = 0.0 + (double)dt;
+        crossFade = (double)dt;
         timeCrossFade = true;
     }
     else if (s_MusicCrossFading != 0)

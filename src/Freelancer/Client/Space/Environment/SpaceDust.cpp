@@ -150,7 +150,6 @@ void SpaceDustShutdown()
     s_FadingDustParticles = 0;
     ReleaseDustEffect(&s_SystemDustEffect);
     s_SystemDust.Clear();
-    s_SystemDustAtFullDetail = 0;
 }
 
 // Sample dust ahead of the camera. Zone immersion crossfades the previous and current effects.
@@ -183,7 +182,6 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     if (GetPerfSpaceDustDetail() > DUST_DETAIL_THRESHOLD)
     {
         CacheString name;
-        name.Clear();
         name.Clear();
         int particles = 0;
         float blend = 1.0f;

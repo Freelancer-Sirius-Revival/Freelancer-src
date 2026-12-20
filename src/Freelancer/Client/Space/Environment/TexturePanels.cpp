@@ -147,9 +147,8 @@ namespace
         int VertGrow;
         unsigned VertCap;
         unsigned IndexCap;
-        unsigned char CloseLoop;  // the flush repeats vertex 0 at the end
-        unsigned char StripMode;  // quads as one strip (PushVert's joining copies)
-        int QuadCounter;
+        // The original has a close-loop flag, a quad-strip flag and a quad counter here; the
+        // piece draw keeps both flags clear.
         // DrawPiece stores the ring colour * 255 here; PushVert writes it as a D3DCOLOR (BGRA).
         unsigned char ColorR;
         unsigned char ColorG;
@@ -174,7 +173,7 @@ namespace
     // is s_PanelBatcherAtExit below.
     PanelVertexBatcher s_PanelBatcher = {
         D3DPT_POINTLIST, nullptr, 0, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2,
-        nullptr, 0, nullptr, 128, 0u, 0u, 0, 0, 0,
+        nullptr, 0, nullptr, 128, 0u, 0u,
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
     // The exit cleanup runs the effect batch's EffectVertexBatch::Destroy on this batch: it
@@ -233,9 +232,6 @@ namespace
     void PanelVertexBatcher::Reset()
     {
         VertCount = 0;
-        StripMode = 0;
-        CloseLoop = 0;
-        QuadCounter = 0;
         IndexCount = 0;
         GrowVerts();
         if (IndexCap >= (unsigned)IndexCount + 1)
@@ -261,18 +257,6 @@ namespace
     // Retail: 0x0050bb60
     void PanelVertexBatcher::PushVert(float x, float y, float z)
     {
-        if (StripMode != 0)
-        {
-            if ((QuadCounter & 3) == 3)
-            {
-                VertCount += 2;
-                GrowVerts();
-                int const c = VertCount;
-                Verts[c - 2] = Verts[c - 5];
-                Verts[c - 1] = Verts[c - 3];
-            }
-            QuadCounter += 1;
-        }
         PanelVertex* const v = &Verts[VertCount];
         v->b = ColorB;
         v->g = ColorG;
@@ -702,21 +686,6 @@ void CTexturePanels::Update(ICamera* camera, float dt)
     Vector camPos;
     CameraReadPos(camera, &camPos);
 
-    // The zone-local camera position and, outside the zone, the surface point are computed,
-    // and nothing reads them afterwards. GetImmersion below gets the camera's world position.
-    {
-        Vector camV = camPos;
-        Transform zoneXf;
-        ZoneToTransform(*m_Zone, zoneXf);
-        Vector local;
-        AcquirePanelsMath()->InverseTransform(local, zoneXf, camV);
-        if (!m_Zone->InZone(camV, 0.0f))
-        {
-            Vector const surface = m_Zone->GetSurfacePoint(camV);
-            (void)surface;
-        }
-    }
-
     m_Visibility = (float)GetImmersion(camPos);
 
     // Update per clouds object.
@@ -749,14 +718,6 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     Win3DClampTextureCoordinates(nullptr);
     Win3DWrapTextureCoordinates();
 
-    // The zone-local camera position goes into a scratch the loop overwrites before anything
-    // reads it.
-    Transform zoneXf;
-    ZoneToTransform(*m_Zone, zoneXf);
-    Vector const camPos = *camera->GetPosition();
-    Vector scratch;
-    AcquirePanelsMath()->InverseTransform(scratch, zoneXf, camPos);
-
     // An identity world transform bound with the camera.
     Transform world;
     TransformSetIdentity(world);
@@ -784,8 +745,6 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 
     s_PanelBatcher.Reset();
     s_PanelBatcher.PrimitiveType = D3DPT_TRIANGLESTRIP;
-    s_PanelBatcher.CloseLoop = 0;
-    s_PanelBatcher.StripMode = 0;
     // Truncated, low byte kept.
     s_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * BYTE_SCALE);
     s_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * BYTE_SCALE);
@@ -836,17 +795,10 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         twice += 2;
     }
 
-    // Flush. With CloseLoop set vertex 0 is copied past the end (no grow). The held pipeline
-    // is released either way.
-    int count = s_PanelBatcher.VertCount;
+    // Flush. The held pipeline is released either way.
+    int const count = s_PanelBatcher.VertCount;
     if (count != 0)
     {
-        if (s_PanelBatcher.CloseLoop != 0)
-        {
-            s_PanelBatcher.Verts[count] = s_PanelBatcher.Verts[0];
-            count += 1;
-            s_PanelBatcher.VertCount = count;
-        }
         if (s_PanelBatcher.Pipeline != nullptr)
         {
             s_PanelBatcher.Pipeline->DrawPrimitive(s_PanelBatcher.PrimitiveType,
@@ -945,8 +897,6 @@ void CTexturePanels::Load(char const* iniPath,
                     }
                     else if (reader.IsValue("detail_shape"))
                     {
-                        // Zeroed before the find.
-                        m_DetailShape = nullptr;
                         m_DetailShape =
                             m_Shapes.Find(reader.GetValueString());
                         if (m_DetailShape == nullptr)
@@ -997,10 +947,8 @@ void CTexturePanels::Load(char const* iniPath,
         return;
     }
 
-    // GetSize three times -- x and y kept, the third result dropped.
     float const outerRadius = m_Zone->GetSize().x;
     float const innerRadius = m_Zone->GetSize().y;
-    m_Zone->GetSize();
 
     // Neither buffer is cleared.
     float const angleStep = (float)((double)TWO_PI_FLOAT / (double)m_NumSegments);

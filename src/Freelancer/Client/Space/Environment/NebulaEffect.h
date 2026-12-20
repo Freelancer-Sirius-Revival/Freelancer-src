@@ -23,8 +23,6 @@ struct CSpaceCamera;
 constexpr int NEBULA_SHAPE_CAPACITY = 8;
 // The lightning_shape values of a [Clouds] block.
 constexpr int CLOUDS_LIGHTNING_SHAPE_COUNT = 4;
-// The bolt segments of a [Lightning] section.
-constexpr int LIGHTNING_SEGMENT_COUNT = 8;
 
 // One puff of a [Clouds] block. The lightning fields run while the clouds'
 // lightning_duration is positive (NebulaClouds::Update).
@@ -81,8 +79,7 @@ private:
     float m_NearFadeReach;
     float m_MaxDistance;                         // max_distance
     Universe::IZoneImmersion const* m_Owner;     // the nebula zone or the TexturePanels
-    float m_LLightRange;                         // llight_range
-    ColorRGB m_LLightColor;                      // llight_color
+    // The original has llight_range and llight_color here; nothing reads them.
     // The original has a float here that nothing writes or reads.
     float m_LightningIntensity;                  // lightning_intensity
     float m_Fade;                                // visibility / m_FullVisibility, clamped to [0, 1]
@@ -218,40 +215,15 @@ struct NebulaExteriorBit
     Vector Axis;    // billboard axis, re-aimed square to the camera (OrientExteriorBits)
 };
 
-// One [Lightning] bolt segment: two end points and the texture UVs.
-struct NebulaLightningSegment
-{
-    Vector a;
-    Vector b;
-    float const* UVs;   // read at indices 2..5
-};
-
-// The nebula's [Lightning] member (load, disable and draw).
+// The nebula's [Lightning] section. The original keeps its gap, colour, size and duration with
+// a countdown, a texture and eight bolt segments, and has a draw that returns while the texture
+// is null. Nothing loads the texture, builds the segments or advances the countdown, so the
+// decomp keeps only the load.
 struct NebulaLightning
 {
-    // The decomp leaves out the unused members noted below.
-    float Timer;                           // countdown, only written by the load (nothing advances it)
-    // The original has four floats here that nothing writes or reads.
-    float Intensity;
-    // The original has a float here that the load zeroes; nothing reads it.
-    ColorRGB Color;                        // color
-    float Gap;                             // gap
-    float Size;
-    float Duration;                        // duration
-    // The original has a float here that nothing writes or reads.
-    TextureRef const* Texture;            // zeroed by the load
-    // The original has three floats here that the load zeroes; nothing reads them.
-    NebulaLightningSegment Segments[LIGHTNING_SEGMENT_COUNT];
-    int SegmentAge[LIGHTNING_SEGMENT_COUNT]; // a segment draws while below LIGHTNING_SEGMENT_MAX_AGE
-    Universe::IZone* Zone;                 // zeroed by the load, then the nebula zone
-    unsigned char Active;
-
-    // The [Lightning] section.
+    // Read past the section's values and draw the random number of the original's first
+    // countdown.
     void LoadINI(class INIReader& reader);
-    // Clear the active flag (Active); also run as the member's destructor.
-    void Disable();
-    // The lightning flash draw.
-    void Draw(ICamera* camera);
 };
 
 struct CNebulaEffect : INebula

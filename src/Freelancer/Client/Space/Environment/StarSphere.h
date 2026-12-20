@@ -68,7 +68,7 @@ struct StarGlowDesc
     int LoadFromINI(char const* iniPath, char const* nickname);
 
     // Defined in StarSphere.cpp.
-    void InitDefaults(unsigned char ownerTag);
+    void InitDefaults();
 
     // The camera-basis oriented glow triangle fan (world vertices).
     void DrawBillboard(Vector const* pos, float scale, Vector const* right, Vector const* up,
@@ -139,7 +139,7 @@ public:
     int LensGlowLoadFromINI(char const* iniPath, char const* nickname);
 
     // Bake corona ring positions/UVs after lens_glow load.
-    int BakeCorona();
+    void BakeCorona();
 
     SunEffectBody* Init();
 
@@ -219,8 +219,8 @@ public:
     // The lens-flare quads (this = the lens-flare child).
     void LensFlareDraw(ICamera* cam, CStarSphere* sphere, float intensityMul);
 
-    // The spine strips (this = the spines child; the camera is never read).
-    void SpinesDraw(void* cam, CStarSphere* sphere, float intensityMul);
+    // The spine strips (this = the spines child).
+    void SpinesDraw(CStarSphere* sphere, float intensityMul);
 
     StarSpine* GetSpineBegin() const { return m_SpineBegin; }
     StarSpine* GetSpineEnd() const { return m_SpineEnd; }
