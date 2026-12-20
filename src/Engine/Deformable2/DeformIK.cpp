@@ -130,9 +130,8 @@ namespace
     static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
 } // namespace
 
-// The locals both solvers share. Nothing in the frame is cleared: the Jacobian, the vectors,
-// TargetPos / TargetMat when their flag is clear and JointStep before the first unlocked joint
-// hold whatever was there.
+// The locals both solvers share. Nothing in the frame is cleared except JointStep: the Jacobian,
+// the vectors and TargetPos / TargetMat when their flag is clear hold whatever was there.
 struct IkDlsFrame
 {
     bool Pos;               // m_AimFlags bit 5
@@ -177,6 +176,9 @@ namespace
         frame->CounterFloor = 1;
         frame->Alpha = 1.0f;
         frame->Accum = 0.0f;
+        // Locked joints before the first unlocked one take no step. The original leaves the step
+        // uninitialised.
+        frame->JointStep = {0.0f, 0.0f, 0.0f};
     }
 
     // Shared scratch used by the SVD scalar operations.
@@ -1286,9 +1288,13 @@ namespace
     }
 
     // A locked joint's position rows: its skew terms are ADDED into the previous three columns (the
-    // joint moves with the last unlocked one). Each add rounds to float once. No test of col.
+    // joint moves with the last unlocked one). Each add rounds to float once. A locked joint before
+    // the first unlocked one has no columns to add to; the original writes into the cells in front
+    // of the Jacobian there.
     void IkDlsAddSkew(float* cells, int col, float axisX, float axisY, float axisZ)
     {
+        if (col == 0)
+            return;
         cells[col - 2] = axisZ + cells[col - 2];
         cells[col - 1] = cells[col - 1] - axisY;
         cells[col + 9] = cells[col + 9] - axisZ;

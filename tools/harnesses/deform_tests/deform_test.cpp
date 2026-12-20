@@ -1278,6 +1278,8 @@ namespace
         {"single_look_z", 1, false, abi::IK_AIM_AXIS_Z, -1, 0.3f},
         {"single_point_x", 1, false, abi::IK_AIM_TARGET_IS_POINT | abi::IK_AIM_AXIS_X, -1, 0.3f},
         {"single_orientation", 1, false, abi::IK_AIM_ORIENTATION_TARGET, -1, 0.3f},
+        // Last, so that the scratch poses the cases above leave behind stay as they were.
+        {"dls_position_locked_first", 3, false, abi::IK_AIM_TARGET_IS_POINT | abi::IK_AIM_POSITION_TARGET, 0, 0.3f},
     };
 
     // The aim descriptor with its trailing locked joint ids.

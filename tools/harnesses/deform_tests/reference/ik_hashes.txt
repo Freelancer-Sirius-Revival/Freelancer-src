@@ -1,4 +1,4 @@
-# reference: bins d2-c6a60f61-f66d97, commit 0dd77d82, Deformable2.dll sha256 c6a60f619ac7ef462e6121e9014254e965be8f5bf60ba5d0833cb684e7d8b4d1
+# reference: bins d2-571bf882-f66d97, commit f33a0723, Deformable2.dll sha256 571bf882052fd4701170764a3e12cfe5b7c121cc2c238beb686098a828e9331d
 # hash exit group
 b28b20793eed7592 0 prologue
 43c0697d3523330e 0 ik start
@@ -13,5 +13,6 @@ ed8cf143619d8eb0 0 ik alt_orientation
 879592b8cac27a32 0 ik single_look_z
 1747c0a9c11e46ba 0 ik single_point_x
 a033cf6c953405e3 0 ik single_orientation
+82d52783e14a84aa 0 ik dls_position_locked_first
 2ed1c6958d203769 0 ik teardown
 7af2b04a9ebf41ae 0 ik end
