@@ -42,6 +42,20 @@ namespace
     std::set<unsigned int> s_ReportedFormations;
 } // namespace
 
+// Constants local to this file.
+namespace
+{
+    // EncounterFormation::TimesToCreate of times_to_create = infinite.
+    constexpr int TIMES_TO_CREATE_INFINITE = -1;
+    // m_LastRerollTime before the first Refresh, and its bits.
+    constexpr float NEVER_REROLLED = -1.0f;
+    constexpr unsigned int NEVER_REROLLED_BITS = 0xbf800000;
+    // m_Difficulty before ApplyDifficulty.
+    constexpr int DIFFICULTY_UNSET = -1;
+    // The InitialLifeTime of the leader of an arriving formation in single player.
+    constexpr float SP_ARRIVAL_LIFETIME = 76.0f;
+} // namespace
+
 // The defaults of one ship line; ParseSection builds one per ship_by_class /
 // ship_by_npc_arch line.
 EncounterShip::EncounterShip()
@@ -63,7 +77,7 @@ EncounterFormation::EncounterFormation(INIReader* reader)
     , Faction(NO_AFFILIATION)
     , Behavior(0)
     , ZoneCreationDistance(1500.0)
-    , TimesToCreate(-1)
+    , TimesToCreate(TIMES_TO_CREATE_INFINITE)
     , AllowSimultaneousCreation(true)
     , TimesCreated(0)
     , Longevity(24)
@@ -162,7 +176,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
         else if (reader->IsValue("times_to_create"))
         {
             if (strcmp(reader->GetValueString(), "infinite") == 0)
-                TimesToCreate = -1;
+                TimesToCreate = TIMES_TO_CREATE_INFINITE;
             else
                 TimesToCreate = reader->GetValueInt(0);
         }
@@ -310,8 +324,8 @@ EncounterParameters::EncounterParameters(INIReader* reader, unsigned int const* 
     : m_SystemID(*systemID)
     , m_ZoneID(0)
     , m_RerollInterval(0.0f)
-    , m_LastRerollTime(-1.0f)
-    , m_Difficulty(-1)
+    , m_LastRerollTime(NEVER_REROLLED)
+    , m_Difficulty(DIFFICULTY_UNSET)
     , m_CurrentPermutation(nullptr)                   // the end of the empty m_Permutations
 {
     m_Nickname.ID = *id;
@@ -493,7 +507,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
 // Retail: 0x06ef39a0
 void EncounterParameters::ApplyDifficulty(int level)
 {
-    if (m_Difficulty != -1)
+    if (m_Difficulty != DIFFICULTY_UNSET)
         return;
     m_Difficulty = level;
     for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
@@ -640,10 +654,10 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
 // Retail: 0x06ef52d0
 bool EncounterParameters::Refresh(float time)
 {
-    // The -1.0f test compares the raw bits. A reroll is due unless time - m_LastRerollTime
+    // The NEVER_REROLLED test compares the raw bits. A reroll is due unless time - m_LastRerollTime
     // is less than m_RerollInterval or unordered with it.
     unsigned int const lastBits = BitCast<unsigned int>(m_LastRerollTime);
-    bool const first = lastBits == 0xbf800000;
+    bool const first = lastBits == NEVER_REROLLED_BITS;
     bool reroll;
     if (first)
         reroll = true;
@@ -827,7 +841,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         bool spawned = false;
         if (entry->Star == *starred &&
             (formation->AllowSimultaneousCreation || formation->CreatedObjects.empty()) &&
-            (formation->TimesToCreate == -1 || formation->TimesCreated < formation->TimesToCreate) &&
+            (formation->TimesToCreate == TIMES_TO_CREATE_INFINITE || formation->TimesCreated < formation->TimesToCreate) &&
             formation->Faction != NO_AFFILIATION && !formation->Ships.empty())
         {
             // Every ship line needs an arch -- its npc arch, else a pick for the faction
@@ -961,9 +975,9 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         blocks->clear();
         return;
     }
-    // Arrivals in single player: the first block's InitialLifeTime = 76.0f.
+    // Arrivals in single player: the first block's InitialLifeTime = SP_ARRIVAL_LIFETIME.
     if (pub::SinglePlayer() && request->Arrival && !blocks->empty())
-        blocks->front().InitialLifeTime = 76.0f;
+        blocks->front().InitialLifeTime = SP_ARRIVAL_LIFETIME;
 
     // PlaceSpawnFormation places the blocks and fills the plan.
     bool const placed = PlaceSpawnFormation(request, system, zone,

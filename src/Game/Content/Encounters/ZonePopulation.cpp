@@ -169,8 +169,17 @@ bool ZonePopulation::Validate()
     return true;
 }
 
+// Constants local to this file.
+namespace
+{
+    // The default single-player density radius.
+    constexpr float DEFAULT_DENSITY_RADIUS_SP = 3750.0f;
+    // *maxDensity of RollSpawnChance that stands for the zone's own density.
+    constexpr unsigned int ZONE_OWN_DENSITY = 0xffffffff;
+} // namespace
+
 // The encounter-density globals.
-float g_EncounterDensityRadiusSP = 3750.0f;
+float g_EncounterDensityRadiusSP = DEFAULT_DENSITY_RADIUS_SP;
 // 850.0f doubled, plus 7500.0f.
 float g_EncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
 float g_EncounterRestrictionCone = 3750.0f;
@@ -180,7 +189,7 @@ float g_EncounterPlacementRange = 2700.0f;
 namespace
 {
     const DecompExtended::Key ENCOUNTER_DENSITY_KEYS[] = {
-        DecompExtended::Float("SpacePop", "density_radius_sp", &g_EncounterDensityRadiusSP, 3750.0f,
+        DecompExtended::Float("SpacePop", "density_radius_sp", &g_EncounterDensityRadiusSP, DEFAULT_DENSITY_RADIUS_SP,
                             DecompExtended::SIDE_SERVER, "m",
                             "Single player: distance from the spawn point within which NPC ships "
                             "count against a zone's density; also the reach of the "
@@ -297,7 +306,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
 {
     s_ZoneSpawnChance = -0.01f;
     unsigned int limit = *maxDensity;
-    if (limit == 0xffffffff)
+    if (limit == ZONE_OWN_DENSITY)
         limit = (unsigned int)Density;
     float const* radius = pub::SinglePlayer() ? &g_EncounterDensityRadiusSP : &g_EncounterDensityRadiusMP;
     int const ships = CountNpcShipsNear(System, placement, radius, &g_EncounterRestrictionCone,

@@ -55,6 +55,20 @@ namespace
 
     // SYSTEM_ENTER restores tl_attack_chance only while it is at most this percentage.
     constexpr int TL_ATTACK_CHANCE_RESET_LIMIT = 50;
+    // The draw of the lane attack roll (0..100), and what a failed roll adds to the chance.
+    constexpr int TL_ATTACK_ROLL_RANGE = 101;
+    constexpr int TL_ATTACK_CHANCE_STEP = 15;
+    // An armed lane attack fires within this squared distance of the ring (10000).
+    constexpr int TL_ATTACK_TRIGGER_DISTANCE_SQUARED = 100000000;
+    // The delay directive of a lane attack formation's leader (seconds).
+    constexpr float TL_ATTACK_LEADER_DELAY = 25.0f;
+    // The range of the leader's goto directive at the encounter target.
+    constexpr float GOTO_TARGET_RANGE = 200.0f;
+    // The formation count range of both Accepts when num_forms gives none.
+    constexpr int DEFAULT_FORMATIONS_MIN = 1;
+    constexpr int DEFAULT_FORMATIONS_MAX = 3;
+    // The y of a default SP spawn point is a whole number below this.
+    constexpr int DEFAULT_SPAWN_HEIGHT_RANGE = 201;
 
     // The formation nicknames HasFormationLayout has reported.
     std::set<unsigned int> s_ReportedFormations;
@@ -131,7 +145,7 @@ void CRandEncParams::Spawn(bool forced)
     RefHandle<CObjListDirective> leader;
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &leader.Pointer);
     CObjListGotoShip* const objListGotoShip = static_cast<CObjListGotoShip*>(leader.Pointer);
-    objListGotoShip->SetTarget(&GotoTargetID, 200.0f, -1.0f);
+    objListGotoShip->SetTarget(&GotoTargetID, GOTO_TARGET_RANGE, -1.0f);
     objListGotoShip->Op.GotoCruise = 0;
     objListGotoShip->Op.FlyThrough = 1;
     leaderDirectives.Items.push_back(leader.Pointer);
@@ -424,7 +438,7 @@ namespace
     // unsigned 64-bit value and stored as float; pushed at the end of Positions.
     void PushDefaultSpawnPoint(CRandEncParams* params, float x, float z, float weight)
     {
-        int const y = RandomIndex(201);
+        int const y = RandomIndex(DEFAULT_SPAWN_HEIGHT_RANGE);
         RandEncPosition point;
         point.Position = {x, (float)(long long)(unsigned int)y, z};
         point.Weight = weight;
@@ -548,9 +562,9 @@ namespace
         if (params->FormationsToSpawn != 0)
             return;
         if (params->NumFormsMin == 0)
-            params->NumFormsMin = 1;
+            params->NumFormsMin = DEFAULT_FORMATIONS_MIN;
         if (params->NumFormsMax == 0)
-            params->NumFormsMax = 3;
+            params->NumFormsMax = DEFAULT_FORMATIONS_MAX;
         int const maximum = params->NumFormsMax;
         int const minimum = params->NumFormsMin;
         params->FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
@@ -810,8 +824,8 @@ void CRandEncTLParams::Spawn(bool forced)
     RefHandle<CObjListDirective> leader;
     CreateObjListDirective(OBJLIST_DELAY, &leader.Pointer);
     CObjListDelay* const delay = static_cast<CObjListDelay*>(leader.Pointer);
-    delay->SetDelay(25.0f);
-    delay->Op.Priority = 1;
+    delay->SetDelay(TL_ATTACK_LEADER_DELAY);
+    delay->Op.Priority = pub::AI::DIR_PRI_LOW;
     leaderDirectives.Items.push_back(leader.Pointer);
     leader->AddRef();
 
@@ -1090,10 +1104,10 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         {
             // The attack chance, rand() * 101 >> 15 against TlAttackChance; a failed roll raises the
             // chance by 15.
-            int const roll = RandomIndex(101);
+            int const roll = RandomIndex(TL_ATTACK_ROLL_RANGE);
             if (roll > lane->TlAttackChance)
             {
-                lane->TlAttackChance += 15;
+                lane->TlAttackChance += TL_ATTACK_CHANCE_STEP;
                 return trigger;
             }
             lane->EntryRing = entered->EntranceRingID;
@@ -1161,7 +1175,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             double const distanceSq = GetObjectDistanceSq(&lane->TargetTradelane, &shipID);
             int const truncated = (int)(
                 (unsigned int)(long long)distanceSq);
-            if (truncated <= 100000000)
+            if (truncated <= TL_ATTACK_TRIGGER_DISTANCE_SQUARED)
                 trigger = true;
         }
         // Without a target (GotoTargetID masked with ID_VALUE_MASK) the named ship

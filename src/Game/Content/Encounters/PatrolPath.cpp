@@ -12,14 +12,25 @@
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
-float g_PatrolPathObjectDistanceSq = 5000.0f * 5000.0f;
+// Constants local to this file.
+namespace
+{
+    // The default distance of a dockable object from a patrol path point.
+    constexpr float DEFAULT_OBJECT_DISTANCE = 5000.0f;
+    // Two path ends are the same point when every squared component difference is at most this.
+    constexpr double SAME_POINT_TOLERANCE_SQUARED = 1.0;
+    // A path whose last end lies this close to its first point (5000, squared) is a loop.
+    constexpr double LOOP_DISTANCE_SQUARED = 25000000.0;
+} // namespace
+
+float g_PatrolPathObjectDistanceSq = DEFAULT_OBJECT_DISTANCE * DEFAULT_OBJECT_DISTANCE;
 
 // Helpers local to this file.
 namespace
 {
     const DecompExtended::Key PATROL_PATH_KEYS[] = {
         DecompExtended::Float("PatrolPath", "dock_object_distance", &g_PatrolPathObjectDistanceSq,
-                            5000.0f, DecompExtended::SIDE_SERVER, "m",
+                            DEFAULT_OBJECT_DISTANCE, DecompExtended::SIDE_SERVER, "m",
                             "Distance from a patrol path point within which a ring, gate, "
                             "station, jump hole or other dockable object becomes a dock target "
                             "of the NPCs on that path.")
@@ -140,7 +151,8 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         double const deltaY = (double)nearObject.y - firstStep->Start.y;
         double const deltaZ = (double)nearObject.z - firstStep->Start.z;
         Vector current;
-        if (deltaX * deltaX <= 1.0 && deltaY * deltaY <= 1.0 && deltaZ * deltaZ <= 1.0)
+        if (deltaX * deltaX <= SAME_POINT_TOLERANCE_SQUARED && deltaY * deltaY <= SAME_POINT_TOLERANCE_SQUARED &&
+            deltaZ * deltaZ <= SAME_POINT_TOLERANCE_SQUARED)
         {
             Points.insert(Points.end(), firstStep->End);
             current = firstStep->Start;
@@ -179,7 +191,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         gap.z = Points.front().z - current.z;
         gap.y = Points.front().y - current.y;
         gap.x = Points.front().x - current.x;
-        if (LengthSquaredXZY(gap) < 25000000.0)
+        if (LengthSquaredXZY(gap) < LOOP_DISTANCE_SQUARED)
         {
             Loop = true;
             Vector const sum = AddVectors(current, Points.front());
