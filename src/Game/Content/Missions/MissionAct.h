@@ -14,6 +14,7 @@
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
 #include "Server/Pub.h"
+#include "RPC/IClientArgs.h"
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"
 #include "Common/EquipDesc.h"
@@ -595,7 +596,7 @@ private:
     FixedString<0x30> m_Target;    // "" / s1 / "Player"
     FixedString<0x80> m_Script;
     Vector m_Position;         // (ctor 0) (i1, i2, i3) as floats
-    int m_Mode;                // (ctor 0) 1 object, 2 position
+    RequestSpaceScriptCameraMode m_Mode;  // object: KEEP_TRANSFORM, position: IDENTITY
 };
 
 // Act_Cloak: cloaks or decloaks every object with a label.

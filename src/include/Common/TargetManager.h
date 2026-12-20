@@ -102,8 +102,10 @@ public:
     // candidate's lazily cached type flags.
     bool MatchesAttackOrder(AITarget* candidate);
 
-    COMMON_API int SubmitForcedTarget(unsigned int targetID);  // retail: submit_forced_target
-    COMMON_API int RemoveForcedTarget(unsigned int targetID);  // retail: remove_forced_target
+    // false when the list is full or already holds targetID.
+    COMMON_API bool SubmitForcedTarget(unsigned int targetID);  // retail: submit_forced_target
+    // false when the list does not hold targetID.
+    COMMON_API bool RemoveForcedTarget(unsigned int targetID);  // retail: remove_forced_target
     // Stores into two module globals (both start at 2), not into `this`.
     // retail: set_player_enemy_clamp
     COMMON_API void SetPlayerEnemyClamp(int minClamp, int maxClamp);

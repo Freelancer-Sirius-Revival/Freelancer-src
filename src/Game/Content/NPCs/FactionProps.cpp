@@ -152,7 +152,7 @@ namespace
     {
         char const* FileName = "";
 
-        char Execute(unsigned int groupID) override
+        bool Execute(unsigned int groupID) override
         {
             if (g_FactionProps.find(groupID) == g_FactionProps.end())
             {
@@ -160,14 +160,14 @@ namespace
                         "%s(%d) : *** ERROR: %s: reputation group 0x%08x has no [FactionProps]; "
                         "it is left out of the encounter factions\n",
                         __FILE__, __LINE__, FileName, groupID);
-                return 1;
+                return true;
             }
             if (std::find(g_FactionGroups.begin(), g_FactionGroups.end(), groupID) ==
                 g_FactionGroups.end())
             {
                 g_FactionGroups.insert(g_FactionGroups.end(), 1, groupID);
             }
-            return 1;
+            return true;
         }
     };
 
@@ -177,11 +177,11 @@ namespace
         int m_Count = 0;
 
     public:
-        char Execute(unsigned int groupID) override
+        bool Execute(unsigned int groupID) override
         {
             (void)groupID;
             ++m_Count;
-            return 1;
+            return true;
         }
 
         int GetCount() const
@@ -255,10 +255,9 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
     if (!SpaceCostumes.empty())
         matches.reserve(SpaceCostumes.size());
 
-    // The out-gender starts as gender.
     for (unsigned int index = 0; index < SpaceCostumes.size(); ++index)
     {
-        int skeletonGender = gender;
+        CostumeGender skeletonGender;
         pub::GF::GetCostumeSkeletonGender(SpaceCostumes[index], skeletonGender);
         if (gender == skeletonGender)
             matches.insert(matches.end(), 1, index);

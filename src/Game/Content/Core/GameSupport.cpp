@@ -46,13 +46,13 @@ namespace
         std::vector<Reputation::Relation> Feelings;
         int PlayerRep = 0;
 
-        char Execute(unsigned int groupID) override;
+        bool Execute(unsigned int groupID) override;
     };
 
     // Feeling of the player's vibe towards the group (0 when the call fails), push_back
-    // {group, feeling}, return 1.
+    // {group, feeling}, return true.
     // Retail: 0x06f00000
-    char CGroupFeelingEnumerator::Execute(unsigned int groupID)
+    bool CGroupFeelingEnumerator::Execute(unsigned int groupID)
     {
         float feeling;
         if (pub::Reputation::GetGroupFeelingsTowards(PlayerRep, groupID, feeling) != 0)
@@ -62,7 +62,7 @@ namespace
         entry.GroupID = groupID;
         entry.Feeling = feeling;
         Feelings.push_back(entry);
-        return 1;
+        return true;
     }
 
     // The reply block of Message::REQUEST_BEST_PATH for pub::Player::ReturnBestPath is a

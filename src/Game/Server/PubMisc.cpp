@@ -838,7 +838,7 @@ SERVER_API int __cdecl SetMusic(unsigned int playerID, const Tryptich& track)
     float fade = 0.0f;
     memcpy(&fade, &track.FadeBits, sizeof(fade));
     g_ClientInterface->SendServerSetMusic(playerID, track.SpaceMusic, track.DangerMusic, track.BattleMusic,
-                                           track.OverrideMusic, track.PlayOnce != 0, fade);
+                                           track.OverrideMusic, track.PlayOnce, fade);
     return 0;
 }
 
@@ -860,14 +860,14 @@ SERVER_API int __cdecl PlaySoundEffect(unsigned int playerID, unsigned int sound
 
 // Other levels print nothing.
 // Retail: 0x06d5ef40
-SERVER_API void __cdecl DebugPrint(const char* msg, int level)
+SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level)
 {
-    if (level == 1)
+    if (level == PUB_DEBUG_WARNING)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: pub: %s",
               __FILE__, __LINE__, msg);
     }
-    else if (level == 2)
+    else if (level == PUB_DEBUG_ERROR)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: pub: %s",
               __FILE__, __LINE__, msg);

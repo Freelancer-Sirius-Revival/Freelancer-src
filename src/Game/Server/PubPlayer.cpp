@@ -781,11 +781,11 @@ SERVER_API int __cdecl SetCostume(const unsigned int& playerID, int costumeID)
     return 0;
 }
 
-// Always 1, no validation.
+// Always GENDER_MALE, no validation.
 // Retail: 0x06d567a0
-SERVER_API int __cdecl GetGender(const unsigned int& playerID, int& outGender)
+SERVER_API int __cdecl GetGender(const unsigned int& playerID, CostumeGender& outGender)
 {
-    outGender = 1;
+    outGender = GENDER_MALE;
     return 0;
 }
 

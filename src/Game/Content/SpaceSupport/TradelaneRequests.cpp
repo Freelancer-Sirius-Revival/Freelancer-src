@@ -24,7 +24,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
     // an unknown object fails the ring test.
     unsigned int ringType = (unsigned int)reinterpret_cast<std::uintptr_t>(request);
     pub::SpaceObj::GetType(request->RingID, ringType);
-    int response = DOCK_HOST_RESPONSE_NO_TERMINAL;
+    DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     if ((ringType & OBJ_TRADELANE_RING) != 0)
     {
         bool answered = false;
@@ -34,7 +34,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
             int const check = player->CheckTradelaneRoute(request->RingID, request->EndRingID);
             if (check == 1)
             {
-                response = check;
+                response = DOCK_HOST_RESPONSE_ACCESS_DENIED;
                 answered = true;
             }
             else if (check == 2)

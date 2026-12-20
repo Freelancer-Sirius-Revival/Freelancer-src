@@ -1070,7 +1070,7 @@ namespace
             track.DangerMusic = 0;
             track.BattleMusic = 0;
             track.OverrideMusic = pub::GetNicknameID("music_death");
-            track.PlayOnce = 1;
+            track.PlayOnce = true;
             float const fade = -1.0f;
             track.FadeBits = BitCast<unsigned int>(fade);
             pub::Audio::SetMusic(event->OwnerPlayer, track);

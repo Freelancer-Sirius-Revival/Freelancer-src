@@ -446,25 +446,25 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
 // No message and no flid mask. The target manager is SystemManager::Targeting
 // (SystemManager.h); its SubmitForcedTarget appends to an 8-entry id array.
 // Retail: 0x06d5ddc0
-SERVER_API int __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targetID)
+SERVER_API bool __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targetID)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(shipID);
-    if (obj == nullptr) return 0;
+    if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
-    if (behavior == nullptr) return 0;
-    if (behavior->GetSys() == nullptr) return 0;
+    if (behavior == nullptr) return false;
+    if (behavior->GetSys() == nullptr) return false;
     return behavior->GetSys()->Targeting.SubmitForcedTarget(targetID);
 }
 
-// Returns zero when the ship or its AI targeting manager is unavailable.
+// Returns false when the ship or its AI targeting manager is unavailable.
 // Retail: 0x06d5de00
-SERVER_API int __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targetID)
+SERVER_API bool __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targetID)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(shipID);
-    if (obj == nullptr) return 0;
+    if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
-    if (behavior == nullptr) return 0;
-    if (behavior->GetSys() == nullptr) return 0;
+    if (behavior == nullptr) return false;
+    if (behavior->GetSys() == nullptr) return false;
     return behavior->GetSys()->Targeting.RemoveForcedTarget(targetID);
 }
 

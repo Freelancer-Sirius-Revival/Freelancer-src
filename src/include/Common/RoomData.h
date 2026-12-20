@@ -35,7 +35,7 @@ enum SetpointCharType
 
 // SetpointProperties::Posture: the "stand" / "sitlow" / "sithigh" token of the setpoint name;
 // any other token is SETPOINT_POSTURE_SPECIAL (a relocation marker). -1 is the unset default.
-enum SetpointPosture
+enum SetpointPosture : int
 {
     SETPOINT_POSTURE_UNSET = -1,
     SETPOINT_POSTURE_STAND = 0,

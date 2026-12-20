@@ -359,7 +359,7 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
 // Sets both protection flags independently and keeps the supplied loss limit even
 // when invincible is clear.
 // Retail: 0x06cf87f0
-SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible, unsigned char fromPlayers, float maxHPLoss)
+SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool fromPlayers, float maxHPLoss)
 {
     if (objID == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
@@ -389,8 +389,8 @@ SERVER_API int __cdecl ExistsAndAlive(unsigned int objID)
 
 // Live lookup; the id test is unmasked.
 // Retail: 0x06cf88a0
-SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromPlayers,
-                                     unsigned char& outProtect, float& outMaxHPLoss)
+SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, bool& outProtect,
+                                     float& outMaxHPLoss)
 {
     if (objID == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
@@ -1027,7 +1027,8 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
 // mission's player id). Neither the client interface nor the name is tested.
 // Retail: 0x06cf9b40
 SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
-                                          const int& cameraMode, unsigned int clientID, const char* scriptName)
+                                          RequestSpaceScriptCameraMode cameraMode, unsigned int clientID,
+                                          const char* scriptName)
 {
     if (!s_PlaySpaceScripts) return -4;  // [Missions] play_space_scripts off
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1036,7 +1037,7 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
     BitCopy(payload.PosXBits, pos.x);
     BitCopy(payload.PosYBits, pos.y);
     BitCopy(payload.PosZBits, pos.z);
-    payload.CameraMode = (unsigned int)cameraMode;
+    payload.CameraMode = cameraMode;
     SafeStrcpy(payload.Name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
     g_ClientInterface->SendServerRequestSpaceScript(clientID, payload);
     return 0;
@@ -1505,15 +1506,15 @@ SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRty
     return 0;
 }
 
-// FormationResponse with REQUEST_EVENT_TRADELANE; the response is a DockHostResponse.
+// FormationResponse with REQUEST_EVENT_TRADELANE.
 // Retail: 0x06cfaa50
-SERVER_API int __cdecl LaneResponse(const unsigned int& objID, int laneParam)
+SERVER_API int __cdecl LaneResponse(const unsigned int& objID, DockHostResponse response)
 {
     if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
-    shipRw->RequestReturned(REQUEST_EVENT_TRADELANE, laneParam, 0);
+    shipRw->RequestReturned(REQUEST_EVENT_TRADELANE, response, 0);
     return 0;
 }
 

@@ -68,7 +68,7 @@ private:
 public:
     CRmAllGroupsEnumerator();
     ~CRmAllGroupsEnumerator();
-    char Execute(unsigned int groupID) override;
+    bool Execute(unsigned int groupID) override;
 
     std::vector<unsigned int> const& GetGroups() const { return m_Groups; }
 };

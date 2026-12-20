@@ -497,10 +497,10 @@ namespace ConsoleServer
             struct Enumerator : pub::Reputation::CEnumerator
             {
                 VisitType* Visit;
-                char Execute(unsigned int groupID) override
+                bool Execute(unsigned int groupID) override
                 {
                     (*Visit)(groupID);
-                    return 1;
+                    return true;
                 }
             };
             Enumerator enumerator;

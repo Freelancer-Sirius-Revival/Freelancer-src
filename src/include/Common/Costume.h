@@ -60,7 +60,7 @@ private:
 
 // The values of Bodypart::Sex and of the gender GetCostumeGender answers: the client picks the
 // voice profile prefix "gcs_ml_" / "gcs_fm_" by it, Content the male / female name lists.
-enum CostumeGender
+enum CostumeGender : int
 {
     GENDER_MALE = 1,
     GENDER_FEMALE = 2,

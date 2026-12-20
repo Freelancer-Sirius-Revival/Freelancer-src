@@ -84,7 +84,7 @@ namespace
         music.DangerMusic = 0;
         music.BattleMusic = 0;
         music.OverrideMusic = pub::GetNicknameID(nickname);
-        music.PlayOnce = 1;
+        music.PlayOnce = true;
         music.FadeBits = BitCast<unsigned int>(RM_MUSIC_FADE);
         return music;
     }

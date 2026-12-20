@@ -261,23 +261,23 @@ void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 }
 
 // Retail: 0x062eec10
-int CTargetManager::SubmitForcedTarget(unsigned int targetID)
+bool CTargetManager::SubmitForcedTarget(unsigned int targetID)
 {
     int const count = m_NumForcedTargets;
     if (count >= MAX_FORCED_TARGETS)
-        return 0;
+        return false;
     for (int index = 0; index < count; ++index)
     {
         if (m_ForcedTargets[index] == targetID)
-            return 0;
+            return false;
     }
     m_ForcedTargets[count] = targetID;
     ++m_NumForcedTargets;
-    return 1;
+    return true;
 }
 
 // Retail: 0x062eec50
-int CTargetManager::RemoveForcedTarget(unsigned int targetID)
+bool CTargetManager::RemoveForcedTarget(unsigned int targetID)
 {
     // The shift loop re-reads the count each pass.
     int const count = m_NumForcedTargets;
@@ -288,11 +288,11 @@ int CTargetManager::RemoveForcedTarget(unsigned int targetID)
             break;
     }
     if (index >= count)
-        return 0;
+        return false;
     for (int move = index; move < m_NumForcedTargets - 1; ++move)
         m_ForcedTargets[move] = m_ForcedTargets[move + 1];
     --m_NumForcedTargets;
-    return 1;
+    return true;
 }
 
 // Retail: 0x062ed570

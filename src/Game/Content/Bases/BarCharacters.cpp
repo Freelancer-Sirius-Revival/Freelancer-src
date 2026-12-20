@@ -210,18 +210,19 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
     // The count is cut to the accessory slots.
     character.Cost.CopyFrom(&desc->Appearance);
 
-    pub::GF::GetCostumeSkeletonGender(character.Cost, Gender);
+    CostumeGender gender;
+    pub::GF::GetCostumeSkeletonGender(character.Cost, gender);
+    Gender = gender;
 
     character.NameIDs = (unsigned int)desc->IndividualName;
     character.FactionID = desc->Affiliation;
 
     if (desc->Fidget.Length == 0)
     {
-        // The posture starts as the bits of the desc pointer and the call's result is
-        // ignored: a failed lookup leaves the pointer bits.
-        unsigned long posture = (unsigned long)reinterpret_cast<uintptr_t>(desc);
+        // A failed lookup leaves UNSET, which picks the seated scripts.
+        SetpointPosture posture = SETPOINT_POSTURE_UNSET;
         pub::GF::GetCharacterPlacementPosture(desc->RoomID, desc->Placement, posture);
-        character.Script = PickFidgetScript(Gender, (int)posture);
+        character.Script = PickFidgetScript(Gender, posture);
     }
     else
     {

@@ -1100,7 +1100,7 @@ CActPlayMusic::CActPlayMusic(CMissionScript* mission)
     m_Music.DangerMusic = 0;
     m_Music.BattleMusic = 0;
     m_Music.OverrideMusic = 0;
-    m_Music.PlayOnce = 0;
+    m_Music.PlayOnce = false;
     float const noFade = -1.0f;
     m_Music.FadeBits = BitCast<unsigned int>(noFade);
 }
@@ -1126,7 +1126,7 @@ void CActPlayMusic::Parse(INIReader& reader)
         m_Music.FadeBits = BitCast<unsigned int>(fade);
     }
     if (!reader.IsValueEmpty(5) && _stricmp(reader.GetValueString(5), "none") != 0)
-        m_Music.PlayOnce = reader.GetValueBool(5) ? 1 : 0;
+        m_Music.PlayOnce = reader.GetValueBool(5);
 }
 
 // Retail: 0x06ecd310
@@ -1327,7 +1327,7 @@ bool CActAdjHealth::Execute()
 CActCallThorn::CActCallThorn(CMissionScript* mission)
     : CAct(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
-    , m_Mode(0)
+    , m_Mode(REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
 {
     m_Target.Clear();
     m_Script.Clear();
@@ -1344,7 +1344,7 @@ void CActCallThorn::Parse(INIReader& reader)
             m_Target = "Player";
         else
             m_Target = reader.GetValueString(1);
-        m_Mode = 1;
+        m_Mode = REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
         return;
     }
     m_Target = "Player";
@@ -1352,7 +1352,7 @@ void CActCallThorn::Parse(INIReader& reader)
     float const y = (float)reader.GetValueInt(2);
     float const x = (float)reader.GetValueInt(1);
     m_Position = {x, y, z};
-    m_Mode = 2;
+    m_Mode = REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY;
 }
 
 // With a live player the cutscene also makes the ship invincible and mutes the
@@ -1363,8 +1363,7 @@ bool CActCallThorn::Execute()
     unsigned int const targetID = m_Mission->GetLabelObjectID(&m_Target);
     if ((targetID & ID_VALUE_MASK) == 0)
         return false;
-    int const scriptMode = m_Mode;
-    pub::SpaceObj::RequestSpaceScript(targetID, m_Position, scriptMode, m_Mission->PlayerID,
+    pub::SpaceObj::RequestSpaceScript(targetID, m_Position, m_Mode, m_Mission->PlayerID,
                                       m_Script.Data);
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;

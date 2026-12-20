@@ -613,11 +613,8 @@ namespace
         behavior.Filter = character->PlayerID;
 
         CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
-        // 0 when the query fails.
-        unsigned long postureValue = 0;
-        pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement,
-                                              postureValue);
-        int const posture = (int)postureValue;
+        SetpointPosture posture = SETPOINT_POSTURE_STAND;
+        pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement, posture);
         unsigned int const vnpcTalkCount =
             state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
         // Status ignored: the attitude stays 0 when the query fails. An unordered attitude does

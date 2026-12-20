@@ -108,7 +108,7 @@ SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume)
 
 // A hit returns the record's ID.
 // Retail: 0x06d17e90
-SERVER_API int __cdecl GetBodyPart(const char* name, int typeID)
+SERVER_API int __cdecl GetBodyPart(const char* name, BodypartType typeID)
 {
     Bodypart const* bodyPart = GetCostumeDescriptions()->FindBodypart(typeID, name);
     if (bodyPart) return (int)bodyPart->ID;
@@ -180,9 +180,9 @@ SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle)
 }
 
 // Retail: 0x06d180c0
-SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, int& outGender)
+SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, CostumeGender& outGender)
 {
-    outGender = GetCostumeDescriptions()->GetCostumeGender(desc);
+    outGender = (CostumeGender)GetCostumeDescriptions()->GetCostumeGender(desc);
     return 0;
 }
 
@@ -230,26 +230,25 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
     return room->CharacterPlacements[index]->Name;
 }
 
-// The placement's CharType (SETPOINT_CHAR_NONE, SETPOINT_CHAR_NPC, SETPOINT_CHAR_PC or
-// SETPOINT_CHAR_RPC; see RoomData.h and RoomData::ReadSetScript).
+// The placement's CharType (see RoomData::ReadSetScript). An unknown room answers
+// SETPOINT_CHAR_NPC.
 // Retail: 0x06d18170
-SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index)
+SERVER_API SetpointCharType __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index)
 {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
-    if (!entry) return 0;
+    if (!entry) return SETPOINT_CHAR_NPC;
     RoomData* room = entry->Data;
-    return (unsigned long)room->CharacterPlacements[index]->CharType;
+    return (SetpointCharType)room->CharacterPlacements[index]->CharType;
 }
 
-// The placement's Posture (SETPOINT_POSTURE_STAND, SETPOINT_POSTURE_SIT_LOW,
-// SETPOINT_POSTURE_SIT_HIGH, SETPOINT_POSTURE_SPECIAL or SETPOINT_POSTURE_UNSET).
+// The placement's Posture. An unknown room leaves outPosture untouched.
 // Retail: 0x06d181a0
-SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index, unsigned long& outPosture)
+SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index, SetpointPosture& outPosture)
 {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return PUB_RESULT_NOT_FOUND;
     RoomData* room = entry->Data;
-    outPosture = (unsigned long)room->CharacterPlacements[index]->Posture;
+    outPosture = (SetpointPosture)room->CharacterPlacements[index]->Posture;
     return 0;
 }
 

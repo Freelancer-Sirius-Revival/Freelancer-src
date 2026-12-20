@@ -296,7 +296,7 @@ CRmAllGroupsEnumerator::~CRmAllGroupsEnumerator()
 }
 
 // Preserve enumeration order and keep only the first occurrence of each group.
-char CRmAllGroupsEnumerator::Execute(unsigned int groupID)
+bool CRmAllGroupsEnumerator::Execute(unsigned int groupID)
 {
     std::vector<unsigned int>::iterator it = m_Groups.begin();
     for (; it != m_Groups.end(); ++it)
@@ -306,7 +306,7 @@ char CRmAllGroupsEnumerator::Execute(unsigned int groupID)
     }
     if (it == m_Groups.end())
         m_Groups.insert(m_Groups.end(), groupID);
-    return 1;
+    return true;
 }
 
 // Variables local to this file.

@@ -40,10 +40,21 @@ struct IObjDB;  // IObjDB.h
 namespace pub { namespace AI { class Personality; } }  // Personality.h
 class Transform;
 struct IFileSystem;  // ReadFile.h (pub::GetDataPath)
+enum CostumeGender : int;  // Costume.h
+enum BodypartType : int;  // Costume.h
+enum SetpointPosture : int;  // RoomData.h
+enum RequestSpaceScriptCameraMode : unsigned int;  // RPC/IClientArgs.h
 
 // The result codes of the pub functions that return an int; 0 is success and the functions keep
 // the int return. -1 and -3 have several meanings, which the functions' comments give, and stay
 // numbers. pub::SpaceObj::ActivateEquipment has its own EquipmentRtype (SpaceObjInfo.h).
+// The level of pub::DebugPrint; any other level prints nothing.
+enum PubDebugLevel
+{
+    PUB_DEBUG_WARNING = 1,
+    PUB_DEBUG_ERROR = 2,
+};
+
 enum PubResult
 {
     // What the call names does not exist: a player, object, zone, system, controller, group or
@@ -173,7 +184,8 @@ namespace Reputation
 // One virtual, called with the group id by value.
 struct CEnumerator // retail: Enumerator
 {
-    virtual char Execute(unsigned int groupID) = 0;
+    // false stops the enumeration.
+    virtual bool Execute(unsigned int groupID) = 0;
 };
 
 SERVER_API int __cdecl EnumerateGroups(CEnumerator& groupEnumerator);
@@ -241,7 +253,7 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, char
                                                    int& outIndex);
 
 // Costume tables.
-SERVER_API int __cdecl GetBodyPart(char const* name, int typeID);
+SERVER_API int __cdecl GetBodyPart(char const* name, BodypartType typeID);
 SERVER_API int __cdecl GetAccessory(char const* name);
 
 SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume);
@@ -252,7 +264,7 @@ SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle);
 SERVER_API unsigned long __cdecl AmbientScriptCreate(AmbientScriptDescription const& description);
 
 // Bar characters.
-SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, int& outGender);
+SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, CostumeGender& outGender);
 SERVER_API unsigned int __cdecl CharacterCreate(CharacterDescription const& description);
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle);
 SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned long behaviorHandle);
@@ -262,7 +274,7 @@ SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle);
 SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID);
 SERVER_API char const* __cdecl GetCharacterPlacementName(unsigned int locationID, int index);
 SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index,
-                                                    unsigned long& outPosture);
+                                                    SetpointPosture& outPosture);
 // News and mission vendor.
 SERVER_API unsigned long __cdecl NewsBroadcastCreate(NewsBroadcastDescription const& description);
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle);
@@ -589,7 +601,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned
 // 0 success, PUB_RESULT_NOT_FOUND solar missing, PUB_RESULT_INVALID_ARGUMENT bad id.
 SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
-SERVER_API void __cdecl DebugPrint(const char* msg, int level);
+SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level);
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale);
 SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex);
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DLL_LoadLibrary
@@ -623,7 +635,7 @@ namespace Audio
         // SetMusic passes it as a byte to the client's SET_MUSIC, and Freelancer.exe stores
         // its negation beside the override tracks.
         // The music plays once, not looping.
-        unsigned char PlayOnce;
+        bool PlayOnce;
         // The fade time, a float's bits (-1.0f = none). Declared unsigned because every reader
         // and writer (CActPlayMusic, the random mission and death music, SetMusic) only copies
         // the bits.
@@ -662,9 +674,9 @@ namespace AI
     // retail: get_scan_response
     SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID);
     // retail: submit_forced_target
-    SERVER_API int __cdecl SubmitForcedTarget(unsigned int flid, unsigned int targetFlid);
+    SERVER_API bool __cdecl SubmitForcedTarget(unsigned int flid, unsigned int targetFlid);
     // retail: remove_forced_target
-    SERVER_API int __cdecl RemoveForcedTarget(unsigned int flid, unsigned int targetFlid);
+    SERVER_API bool __cdecl RemoveForcedTarget(unsigned int flid, unsigned int targetFlid);
     // retail: set_player_enemy_clamp
     SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int flid, int minClamp, int maxClamp);
     // shipFlid is the ship whose formation leader and offset change.
@@ -720,7 +732,7 @@ namespace Player
                                       FmtStr const& text, unsigned int buttons);
     SERVER_API int __cdecl LoadHint(unsigned int playerID, CBaseHint* hint);
     SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objectID, int markType);
-    SERVER_API int __cdecl GetGender(const unsigned int& playerID, int& outGender);
+    SERVER_API int __cdecl GetGender(const unsigned int& playerID, CostumeGender& outGender);
     SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money);
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney);
     SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char* data, int dataLen);
@@ -765,11 +777,11 @@ namespace SpaceObj
     SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage,
                                         float maxHPLoss);
     // Pass both flags and the hit point loss fraction through unchanged.
-    SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible,
-                                         unsigned char fromPlayers, float maxHPLoss);
-    // Writes the two raw getter bytes into its output references.
-    SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromPlayers,
-                                         unsigned char& outProtect, float& outMaxHPLoss);
+    SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool fromPlayers,
+                                         float maxHPLoss);
+    // Writes the two invincibility flags and the hit point loss fraction.
+    SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, bool& outProtect,
+                                         float& outMaxHPLoss);
 
     SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType);
     SERVER_API int __cdecl GetJumpTarget(const unsigned int& objID, unsigned int& outSystemID,
@@ -787,8 +799,8 @@ namespace SpaceObj
 
     // clientID is the client the request goes to (IClient::SendServerRequestSpaceScript).
     SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objID, const Vector& pos,
-                                              const int& cameraMode, unsigned int clientID,
-                                              const char* scriptName);
+                                              RequestSpaceScriptCameraMode cameraMode,
+                                              unsigned int clientID, const char* scriptName);
 
     SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient);
 
@@ -855,8 +867,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype response);
 
-    // Content passes responses 1/4/5.
-    SERVER_API int __cdecl LaneResponse(const unsigned int& objID, int response);
+    SERVER_API int __cdecl LaneResponse(const unsigned int& objID, DockHostResponse response);
 
     SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& outRadarRange,
                                            int& outCargoScanRange);
