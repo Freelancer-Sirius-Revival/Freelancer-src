@@ -9,7 +9,7 @@
 
 #include <stddef.h>
 
-typedef void (*NNDialogResultFn)(void* arg, int result);
+typedef void (*NNDialogResultFn)(void* resultArg, int result);
 
 class CNNExit : public CWinControl, public CEventHandler
 {
@@ -20,14 +20,14 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     bool OnEvent(unsigned msgID) override;
 
     void SetImmediate(unsigned char value) { m_Immediate = value; }
 
 private:
-    // The result callback (arg, result): 0 = quit confirmed, 1 = cancelled.
+    // The result callback (resultArg, result): 0 = quit confirmed, 1 = cancelled.
     NNDialogResultFn m_ResultFn;
     void* m_ResultArg;
     // Update closes at once (NNExitOpen's argument).

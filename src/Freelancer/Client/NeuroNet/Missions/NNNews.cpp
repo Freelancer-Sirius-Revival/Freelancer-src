@@ -697,7 +697,7 @@ void CNNNews::Update()
 
 // A click reveals the selected story. Scrolling also updates the hover state.
 // Retail: 0x004a4d60
-intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every path returns 0.
     switch (msg)
@@ -713,9 +713,10 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
         // WIN_NOTIFY_SCROLL_VALUE falls through into the hover walk below.
-        if (msg == WIN_NOTIFY_SCROLL_VALUE && a == PointerArg(m_Scroll) && (int)b != m_ScrollOffset)
+        if (msg == WIN_NOTIFY_SCROLL_VALUE && param2 == PointerArg(m_Scroll) &&
+            (int)param3 != m_ScrollOffset)
         {
-            m_ScrollOffset = (int)b;
+            m_ScrollOffset = (int)param3;
             RefreshRows();
         }
 
@@ -729,29 +730,30 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 m_Hovered = item;
             else if (m_Hovered == item)
                 m_Hovered = -1;
-            if (a == PointerArg(m_IconFrames[row]) || a == PointerArg(m_HeadlineBoxes[row]))
+            if (param2 == PointerArg(m_IconFrames[row]) ||
+                param2 == PointerArg(m_HeadlineBoxes[row]))
                 break;
         }
         if (row == NEWS_ROWS)
             return 0;
 
         // The row's other wire button gets the same message.
-        if (a != PointerArg(m_IconFrames[row]))
+        if (param2 != PointerArg(m_IconFrames[row]))
             m_IconFrames[row]->SetProperty(msg, 0, 0);
-        if (a != PointerArg(m_HeadlineBoxes[row]))
+        if (param2 != PointerArg(m_HeadlineBoxes[row]))
             m_HeadlineBoxes[row]->SetProperty(msg, 0, 0);
         return 0;
     }
     case WIN_PROP_PLACE_AT_OFFSET:
     {
-        float const* const target = reinterpret_cast<float const*>(a);
+        float const* const target = reinterpret_cast<float const*>(param2);
         SetOffset(target[0], target[1], target[2]);
         SetPosition(&Placement.translation);
         return 0;
     }
     case WIN_NOTIFY_CLICK:
     {
-        if (a == PointerArg(m_CloseButton))
+        if (param2 == PointerArg(m_CloseButton))
         {
             if (m_ResultCallback != nullptr)
                 m_ResultCallback(m_ResultContext);
@@ -764,7 +766,8 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_Clicked = -1;
         for (int row = 0; row < NEWS_ROWS; ++row)
         {
-            if (a == PointerArg(m_IconFrames[row]) || a == PointerArg(m_HeadlineBoxes[row]))
+            if (param2 == PointerArg(m_IconFrames[row]) ||
+                param2 == PointerArg(m_HeadlineBoxes[row]))
             {
                 m_Clicked = row;
                 break;

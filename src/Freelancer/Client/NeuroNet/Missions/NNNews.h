@@ -51,7 +51,7 @@ public:
     // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), scroll
     // (WIN_NOTIFY_SCROLL_VALUE, which falls into the hover walk), move
     // (WIN_PROP_PLACE_AT_OFFSET), close (WIN_PROP_CLOSE_FROM_OUTSIDE); returns 0.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // The CEventHandler face: USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;

@@ -483,26 +483,26 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
 
 // Keep the two lists in step. A positive confirmation reissues Delete with m_DeletePending set.
 // Retail: 0x0056c360
-bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-        if (a == CHAR_SELECT_SINGLE_CMD_LOAD)
+        if (param2 == CHAR_SELECT_SINGLE_CMD_LOAD)
         {
             if (m_Leaving != 0)
                 return true;
             BeginLeave(CHAR_SELECT_SINGLE_LEAVE_LOAD);
             return true;
         }
-        if (a == CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
+        if (param2 == CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
         {
             if (m_Leaving != 0)
                 return true;
             BeginLeave(CHAR_SELECT_SINGLE_LEAVE_MAIN_MENU);
             return true;
         }
-        if (a == CHAR_SELECT_SINGLE_CMD_DELETE)
+        if (param2 == CHAR_SELECT_SINGLE_CMD_DELETE)
         {
             if (m_DeletePending != 0)
             {
@@ -584,7 +584,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected), nullptr);
             return true;
         }
-        if (a != CHAR_SELECT_SINGLE_CMD_CONFIRM_NO)
+        if (param2 != CHAR_SELECT_SINGLE_CMD_CONFIRM_NO)
             return false;
 
         // The confirm box said no: everything live again; false either way.
@@ -606,9 +606,9 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
 
     if (msg == WIN_MSG_PRESS)
     {
-        // A click on row b (from CUIListBoxBase::MouseEvent) selects it in both lists when
-        // -1 <= b < count; the details follow even for an out-of-range b.
-        int const row = (int)b;
+        // A click on row param3 (from CUIListBoxBase::MouseEvent) selects it in both lists when
+        // -1 <= param3 < count; the details follow even for an out-of-range param3.
+        int const row = (int)param3;
         if (row >= -1 && row < m_CharSelDesc->ItemCount)
             m_CharSelDesc->SelectedIndex = row;
         if (row >= -1 && row < m_CharSelTime->ItemCount)
@@ -620,12 +620,12 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
         // The confirm box's answer, back through the virtual ProcessMessage.
-        if (a == 0)
+        if (param2 == 0)
         {
             ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_SINGLE_CMD_CONFIRM_NO, 0);
             return true;
         }
-        if (a == 1)
+        if (param2 == 1)
         {
             ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_SINGLE_CMD_DELETE, 0);
             return true;

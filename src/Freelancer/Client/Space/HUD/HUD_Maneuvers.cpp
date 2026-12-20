@@ -288,7 +288,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     ClassName = "HUD_Maneuvers";
     m_FormationState = FORMATION_STATE_IDLE;
     m_FormationTarget.Set(nullptr);
-    m_TrailField14 = 0.0f;
+    Field_0x3b0 = 0.0f;
     m_FrameButtonCount = 0;                      // Create left 9 here
     m_ThrottleRate = 0.0f;
     m_TrailDistance = 100.0f;
@@ -586,9 +586,9 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 // Apply an accepted formation request without sending another request. Returning false
 // lets the ship clear the pending callback.
 // Retail: 0x004d9410
-bool CHUD_Maneuvers::OnResult(int requestType, int response, int arg3)
+bool CHUD_Maneuvers::OnResult(int requestType, int response, int extra)
 {
-    (void)arg3;
+    (void)extra;
     if (requestType != REQUEST_EVENT_FORMATION)
         return false;
     if (response == 0)
@@ -688,10 +688,10 @@ bool CHUD_Maneuvers::HitTest(Vector const* ray)
 }
 
 // Retail: 0x004d8da0
-intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     // Only WIN_NOTIFY_CLICK is handled; nothing is forwarded to CWinControl.
-    (void)b;
+    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
     IObjRW* const player = GetPlayerObjRW();
@@ -703,7 +703,7 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
-        if (reinterpret_cast<uintptr_t>(m_Buttons[i]) == a)
+        if (reinterpret_cast<uintptr_t>(m_Buttons[i]) == control)
         {
             ActivateManeuver(&m_Maneuvers.data()[i]);
             return 0;
@@ -780,7 +780,7 @@ void CHUD_Maneuvers::UpdateButtons()
         }
         else
         {
-            // Shown too, gray, and tinted with B = 1.
+            // Shown too, gray, and tinted with param3 = 1.
             button->Show();
             button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->GrayMesh.Data), 0);
             static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
@@ -897,7 +897,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
             return false;
         op.TargetID = target->GetID();
         op.TrailDistance = m_TrailDistance;
-        op.Field14 = m_TrailField14;
+        op.Field_0x14 = Field_0x3b0;
         result = behavior->SetCurrentDirective(info, &op);
         break;
     }
@@ -1098,7 +1098,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         if (maneuver->BehaviorID == BEHAVIOR_TRAIL)
         {
             m_TrailDistance = 100.0f;
-            m_TrailField14 = 0.0f;
+            Field_0x3b0 = 0.0f;
         }
         return;
     }

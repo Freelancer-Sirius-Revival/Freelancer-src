@@ -33,7 +33,7 @@ struct MovieField
     unsigned int Kind;                 // +0x008 1, 2 or 3; every helper switches on it
     unsigned int* Scratch;             // +0x00C kind 1: scratch of Movie_MultiplyModulo (Movie_MultiplyFieldLimbs)
     unsigned int* Modulus;             // +0x010 kind 1: the modulus record Movie_BuildModulusRecord builds
-    unsigned int Unused;               // +0x014 no reader or writer
+    unsigned int Field_0x14;           // +0x014 no reader or writer
     unsigned int PairCount;            // +0x018 kind 2: entries at Pairs (Movie_MultiplyBinaryField)
     unsigned short* Pairs;             // +0x01C kind 2: two bit positions per entry; Movie_BindFieldHeader sets 0
     unsigned int TraceBit;             // +0x020 kind 3: the single set bit Movie_TraceFieldLimbs starts from; Movie_BindFieldHeader sets 0

@@ -166,8 +166,9 @@ struct IServer
     // IObjAffect::RequestEvent(eventType, &targetID, &secondID, flag, nullptr).
     virtual void RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) = 0;
 
-    // IObjAffect::RequestCancel(eventType, &targetID, arg3) on objectID.
-    virtual void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID) = 0;
+    // IObjAffect::RequestCancel(eventType, &targetID, param4) on objectID.
+    virtual void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+                               unsigned long param4, unsigned int sessionID) = 0;
 
     virtual void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) = 0;
 

@@ -88,7 +88,7 @@ public:
     // adds IsInCombat().
 
     // Only the second argument is read.
-    void SendPendingComm(unsigned int unused1, unsigned int key, unsigned int unused3);
+    void SendPendingComm(unsigned int speakerID, unsigned int key, unsigned int param3);
     // -1 without a handle.
     unsigned int GetAffiliation() const;
     // -1 without a handle.

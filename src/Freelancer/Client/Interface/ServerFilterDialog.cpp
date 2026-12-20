@@ -342,13 +342,13 @@ bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
 
 // Enter in the ping field applies the filter and keeps the dialog open. Escape restores the backup.
 // Retail: 0x00563630
-bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_ENTER)
     {
         // The ping box finished.
         CRichTextEditWin* const data = m_Rows[SERVER_FILTER_PING].Edit;
-        if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)a)
+        if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)param2)
         {
             if (data != nullptr)
                 data->Deactivate(false);
@@ -362,22 +362,22 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         Close();
         return true;
     }
-    return CWinControl::ProcessMessage(msg, a, b);
+    return CWinControl::ProcessMessage(msg, param2, param3);
 }
 
 // Toggles update the live filter immediately. Cancel restores the original values.
 // Retail: 0x005636d0
-intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
-        if (a == reinterpret_cast<uintptr_t>(m_OkButton))
+        if (control == reinterpret_cast<uintptr_t>(m_OkButton))
         {
             ReadControls();
             Close();
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_CancelButton))
+        if (control == reinterpret_cast<uintptr_t>(m_CancelButton))
         {
             *m_Target = m_Backup;
             Close();
@@ -390,7 +390,7 @@ intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
         ReadControls();
         return 0;
     }
-    return CWinControl::SetProperty(msg, a, b);
+    return CWinControl::SetProperty(msg, control, param3);
 }
 
 // Run frames until the dialog closes. Only a quit message returns false.

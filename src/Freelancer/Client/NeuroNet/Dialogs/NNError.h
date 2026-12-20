@@ -25,7 +25,7 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     bool OnEvent(unsigned msgID) override;
 

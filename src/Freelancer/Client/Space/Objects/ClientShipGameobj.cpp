@@ -1640,12 +1640,12 @@ int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
 
 // Forget the pending callback before notifying the server of cancellation.
 // Retail: 0x00546e40
-int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID, int arg3)
+int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID, int param3)
 {
     m_PendingRequestCB = nullptr;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)arg3,
+    GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)param3,
                                  GetPlayerConnectionID());
     return 0;
 }
@@ -1712,9 +1712,9 @@ int CClientShipGameobj::StopTradelane()
 
 // Queue supported flight notices only for the player's ship.
 // Retail: 0x00547250
-int CClientShipGameobj::PlayShipVoice(int notice, int unused)
+int CClientShipGameobj::PlayShipVoice(int notice, int param2)
 {
-    (void)unused;
+    (void)param2;
     if (GetPlayerObjRW() != this)
         return 0;
     unsigned voiceID = 0;

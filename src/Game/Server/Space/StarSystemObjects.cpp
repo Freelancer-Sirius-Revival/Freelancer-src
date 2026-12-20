@@ -694,7 +694,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         // read the rest of the CEqObj part.
         CShip::CreateParms parms;
         parms.SetEqObjDefaults();
-        parms.FieldE8 = 0;
+        parms.Field_0xe8 = 0;
         parms.GroupNameID = 0;
         parms.Rank = 0;
         parms.UsingTradelane = 0;

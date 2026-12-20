@@ -714,7 +714,7 @@ void CObjectShip::PlayLandingScript(char const* script)
 }
 
 // Retail: 0x00448270
-void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*Unused*/, unsigned char /*bArg*/)
+void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*param2*/, unsigned char /*param3*/)
 {
     CObjectShip* const ship = static_cast<CObjectShip*>(shipPtr);
     if (ship->m_ScriptState == SHIP_SCRIPT_NONE)

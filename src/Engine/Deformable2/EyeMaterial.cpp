@@ -344,19 +344,19 @@ MaterialParamValue& MaterialParamValue::operator=(const MaterialParamValue& src)
 
 // Integer and mode arguments carry the value directly. Float and vector arguments point to it.
 // Retail: 0x065ffab0
-void MaterialParamValue::Set(int type, unsigned long arg)
+void MaterialParamValue::Set(int type, unsigned long value)
 {
     if (type != Type)
         Clear();
     Type = type;
-    const unsigned long* const source = (const unsigned long*)(DwordToPointer(arg));
+    const unsigned long* const source = (const unsigned long*)(DwordToPointer(value));
     switch (type)
     {
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
     case MATERIAL_PARAM_UNKNOWN_10:
-        Value[0] = arg;
+        Value[0] = value;
         break;
     case MATERIAL_PARAM_FLOAT:
         Value[0] = source[0];
@@ -371,10 +371,10 @@ void MaterialParamValue::Set(int type, unsigned long arg)
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
-        DupString((const char*)(DwordToPointer(arg)));
+        DupString((const char*)(DwordToPointer(value)));
         break;
     case MATERIAL_PARAM_COMPONENT:
-        SwapCom(static_cast<IDAComponent*>((DwordToPointer(arg))));
+        SwapCom(static_cast<IDAComponent*>((DwordToPointer(value))));
         break;
     default:
         break;
@@ -971,13 +971,13 @@ Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index, voi
 }
 
 // Retail: 0x06600ba0
-Genresult __thiscall CEyeMaterialImpl::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CEyeMaterialImpl::InitializeFromDescriptor(void* /*desc*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x06600ba0
-Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*Arg*/)
+Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*param1*/)
 {
     return GR_OK;
 }

@@ -642,13 +642,13 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
 // Route button commands and table events. Deletion waits for confirmation and reads the
 // selected row again when the answer arrives.
 // Retail: 0x00569670
-bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         int direction = CHAR_SELECT_LEAVE_NONE;
-        switch (a)
+        switch (param2)
         {
         case CHAR_SELECT_CMD_MAIN_MENU:
             direction = CHAR_SELECT_LEAVE_MAIN_MENU;
@@ -665,7 +665,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         case CHAR_SELECT_CMD_DELETE:
         {
             // Delete: the confirm box with the selected character's name.
-            unsigned selectedRow = a;
+            unsigned selectedRow = param2;
             if (!m_CharacterTable->GetSelectedRow(&selectedRow))
                 return true;
 
@@ -713,7 +713,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     {
         // A click on the table: the selection moves to the clicked row's character; the new and
         // the old row are redrawn.
-        if ((uintptr_t)a != reinterpret_cast<uintptr_t>(m_CharacterTable))
+        if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         CharacterID const oldSelection = m_SelectedCharacter;
         m_SelectedCharacter = g_NoCharacterID;
@@ -765,14 +765,14 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
         // The delete confirm's answer.
-        if (a == 0)
+        if (param2 == 0)
         {
             ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_CMD_CONFIRM_NO, 0); // virtual, on itself
             return true;
         }
-        if (a != 1)
+        if (param2 != 1)
             return true;
-        unsigned selectedRow = a;
+        unsigned selectedRow = param2;
         m_CharacterTable->GetSelectedRow(&selectedRow); // result not tested
         CharacterID const victim =
             static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(selectedRow)->Payload.Object)
@@ -808,10 +808,10 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     {
         // A header click: the sort column or its direction, the headers redrawn, the table
         // rebuilt.
-        if ((uintptr_t)a != reinterpret_cast<uintptr_t>(m_CharacterTable))
+        if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
-        unsigned const column = b & 0xffff;
-        if ((b & 0xffff0000) != 0 || column >= CHARACTER_COLUMN_COUNT)
+        unsigned const column = param3 & 0xffff;
+        if ((param3 & 0xffff0000) != 0 || column >= CHARACTER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
             m_Ascending[column] = (unsigned char)(m_Ascending[column] == 0);
@@ -827,7 +827,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_DOUBLE_CLICK)
     {
         // A double click on the table loads.
-        if ((uintptr_t)a != reinterpret_cast<uintptr_t>(m_CharacterTable))
+        if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         BeginLeave();
         m_LeaveDirection = CHAR_SELECT_LEAVE_LOAD;

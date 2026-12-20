@@ -45,7 +45,7 @@ void CApproach2Base::operator delete(void* block)
 
 void CApproach2Base::DestroyWindows() { Approach2BaseAbort(); }
 bool CApproach2Base::OpenFile(const char* /*File*/) { Approach2BaseAbort(); return false; }
-void CApproach2Base::Play(int /*Unused*/) { Approach2BaseAbort(); }
+void CApproach2Base::Play(int /*fullscreen*/) { Approach2BaseAbort(); }
 LRESULT CApproach2Base::MciStop() { Approach2BaseAbort(); return 0; }
 LRESULT CApproach2Base::MciClose() { Approach2BaseAbort(); return 0; }
 bool CApproach2Base::IsPlaying() { Approach2BaseAbort(); return false; }
@@ -346,7 +346,7 @@ bool CApproach2Player::OpenFile(const char* file)
 
 // MCI_PLAY (0x806). The argument is not read.
 // Retail: 0x06ac1460
-void CApproach2Player::Play(int /*Unused*/)
+void CApproach2Player::Play(int /*fullscreen*/)
 {
     LRESULT result = SendMessageA(m_MciWindow, MCI_PLAY, 0, 0);
     if (result == 0)

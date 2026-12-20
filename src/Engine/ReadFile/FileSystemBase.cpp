@@ -650,13 +650,15 @@ int DACOM_API CFileSystemBase::GetParentFileSystem(IFileSystem** out)
 }
 
 // Forward through nested file systems until the local lock protects the callback.
-int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1)
+int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long firstArgument,
+                                                    unsigned long callback,
+                                                    unsigned long secondArgument)
 {
     if (m_NestedChild != nullptr)
-        return m_NestedChild->InvokeLockedCallback(arg0, callback, arg1);
+        return m_NestedChild->InvokeLockedCallback(firstArgument, callback, secondArgument);
     typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
     EnterCriticalSection(&Lock);
-    const int result = ((FLockedCallFn)(callback))(arg0, arg1);
+    const int result = ((FLockedCallFn)(callback))(firstArgument, secondArgument);
     LeaveCriticalSection(&Lock);
     return result;
 }

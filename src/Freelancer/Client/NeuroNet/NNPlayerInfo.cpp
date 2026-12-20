@@ -381,25 +381,25 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 
 // Map clicks to scrolled faction rows and switch between statistics and a faction card.
 // Retail: 0x004a80e0
-intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        if (a != reinterpret_cast<uintptr_t>(m_Scroll))
+        if (control != reinterpret_cast<uintptr_t>(m_Scroll))
             return 0;
-        m_FirstRow = (int)b;
+        m_FirstRow = (int)param3;
         return 1;
     }
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
+    if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
         NNMainButtonOnModalOpen();
         return 1;
     }
 
-    if (a == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
+    if (control == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
     {
         // Restore the visible statistics after closing the faction infocard.
         m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
@@ -419,7 +419,7 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
-        if (a == reinterpret_cast<uintptr_t>(m_FactionFrames[row]))
+        if (control == reinterpret_cast<uintptr_t>(m_FactionFrames[row]))
         {
             ShowFactionInfocard(m_FirstRow + row);
             return 1;
@@ -430,10 +430,10 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
 // Hiding the sheet removes it from the bar and destroys the window tree.
 // Retail: 0x00475430
-bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg != WIN_MSG_HIDE)
-        return CWinControl::ProcessMessage(msg, a, b);
+        return CWinControl::ProcessMessage(msg, param2, param3);
 
     // No parent test.
     CWin3D::Reparent(this, nullptr);

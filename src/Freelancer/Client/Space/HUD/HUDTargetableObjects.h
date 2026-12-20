@@ -190,7 +190,7 @@ private:
     // A diamond of 2-wide lines through the four edge midpoints of record's screen square, in
     // the colour of the RGBA bytes at color; the third argument is not read.
     static void DrawWaypointMarker(HUDContactRecord const* record, unsigned long const* color,
-                                   int unused);
+                                   int bestPath);
     // The edge arrow of an off-screen waypoint record, and the pick of that record when the
     // cursor is over the arrow (g_HUDHoverRecord / g_HUDPickOverrideID).
     void DrawWaypointArrow(HUDContactRecord const* record);
@@ -210,9 +210,9 @@ private:
     void AddLeadMarker(IObjRW* object, IObjRW* player);
     // The range read-out at point: distance less radius
     // (when radius > 0, not below 0) as "%d M" up to 2000, else "%d.%d K"; m_ReticleRangeText
-    // placed (WIN_PROP_POSITION) and drawn. unused1 (always the zero vector) and unused3
+    // placed (WIN_PROP_POSITION) and drawn. param1 (always the zero vector) and record
     // (the record) are not read.
-    void DrawRangeLabel(void const* unused1, float radius, HUDContactRecord const* unused3,
+    void DrawRangeLabel(void const* param1, float radius, HUDContactRecord const* record,
                         int distance, Vector const* point);
     // The edge arrow of an off-screen contact; isTarget for
     // the player's target.

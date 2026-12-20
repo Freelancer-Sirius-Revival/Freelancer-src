@@ -375,7 +375,7 @@ CWin3D::~CWin3D()
 }
 
 // Retail: 0x0043d8a0
-bool CWin3D::Slot1(unsigned /*A*/, unsigned /*B*/)
+bool CWin3D::Slot1(unsigned /*param1*/, unsigned /*param2*/)
 {
     return false;
 }
@@ -410,7 +410,7 @@ void CWin3D::SetPosition(Vector const* newPosition)
 }
 
 // Retail: 0x0043d8e0
-bool CWin3D::IsPositionInViewport(unsigned /*A*/)
+bool CWin3D::IsPositionInViewport(unsigned /*position*/)
 {
     return true;
 }
@@ -522,7 +522,8 @@ bool CWin3D::KeyEvent(unsigned /*Key*/, unsigned char* /*Modifiers*/)
 }
 
 // Retail: 0x0043d8f0
-bool CWin3D::Slot21(unsigned /*A*/, unsigned /*B*/, unsigned /*C*/, unsigned /*D*/)
+bool CWin3D::Slot21(unsigned /*param1*/, unsigned /*param2*/, unsigned /*param3*/,
+                    unsigned /*param4*/)
 {
     return false;
 }
@@ -534,17 +535,17 @@ bool CWin3D::CharEvent(unsigned /*WParam*/, unsigned /*LParam*/)
 }
 
 // Retail: 0x004b50e0
-bool CWin3D::ProcessMessage(unsigned /*Msg*/, unsigned /*A*/, unsigned /*B*/)
+bool CWin3D::ProcessMessage(unsigned /*msg*/, unsigned /*param2*/, unsigned /*param3*/)
 {
     return false;
 }
 
 // Forward the argument to each child in sibling order.
 // Retail: 0x0043d900
-void CWin3D::Slot24(unsigned a)
+void CWin3D::Slot24(unsigned param1)
 {
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        child->Slot24(a);
+        child->Slot24(param1);
 }
 
 // Retail: 0x0043d930
@@ -1058,7 +1059,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
 
 // Stop at the first registered window that handles the message.
 // Retail: 0x0059df40
-bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b)
+bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3)
 {
     bool handled = false;
     for (Win3DListNode* node = s_Registry.Head; node != nullptr; node = node->Next)
@@ -1066,7 +1067,7 @@ bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b)
         CWin3D* const object = static_cast<CWin3D*>(node->Payload);
         if (object == nullptr)
             continue;
-        handled = handled || object->ProcessMessage(msg, a, b);
+        handled = handled || object->ProcessMessage(msg, param2, param3);
         if (handled)
             break;
     }

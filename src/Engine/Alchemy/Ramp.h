@@ -542,27 +542,27 @@ namespace AlchemyImpl
 
         // Packs 3 nibbles, no masking on write: a caller value above 0xF bleeds into the
         // adjacent nibble.
-        Genresult DACOM_API SetPackedModes(unsigned long a, unsigned long b,
-                                           unsigned long c) override
+        Genresult DACOM_API SetPackedModes(unsigned long highMode, unsigned long middleMode,
+                                           unsigned long lowMode) override
         {
-            m_PackedModes = (((a << 4) | b) << 4) | c;
+            m_PackedModes = (((highMode << 4) | middleMode) << 4) | lowMode;
             return GR_OK;
         }
 
         // Unpacks the same 3 nibbles (top/mid/low), masked 0xF on read.
-        Genresult DACOM_API GetPackedModes(unsigned long* a, unsigned long* b,
-                                           unsigned long* c) override
+        Genresult DACOM_API GetPackedModes(unsigned long* highMode, unsigned long* middleMode,
+                                           unsigned long* lowMode) override
         {
-            *a = (m_PackedModes >> 8) & 0xF;
-            *b = (m_PackedModes >> 4) & 0xF;
-            *c = m_PackedModes & 0xF;
+            *highMode = (m_PackedModes >> 8) & 0xF;
+            *middleMode = (m_PackedModes >> 4) & 0xF;
+            *lowMode = m_PackedModes & 0xF;
             return GR_OK;
         }
 
         void DACOM_API Evaluate(float timeA, float timeB, Transform* out) override;
 
         // Returns GR_OK, no side effect.
-        Genresult DACOM_API Slot0x30(unsigned long /*Arg*/) override { return GR_OK; }
+        Genresult DACOM_API Slot12(unsigned long /*param1*/) override { return GR_OK; }
 
     private:
         static const unsigned long CHANNEL_COUNT = 9;

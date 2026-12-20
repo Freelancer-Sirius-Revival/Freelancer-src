@@ -259,8 +259,8 @@ public:
         MissileUseStruct& operator=(MissileUseStruct const& other);
     };
 
-    // The [DamageReactionBlock] settings. operator= copies all seventeen floats. Field3C and
-    // Field40 start at zero. No loader key writes them and nothing reads them; their purpose is
+    // The [DamageReactionBlock] settings. operator= copies all seventeen floats. Field_0x3c and
+    // Field_0x40 start at zero. No loader key writes them and nothing reads them; their purpose is
     // not known.
     struct COMMON_API DamageReactionStruct
     {
@@ -279,8 +279,8 @@ public:
         float FireMissilesDamageTriggerTime;
         float FireGunsDamageTriggerPercent;
         float FireGunsDamageTriggerTime;
-        float Field3C;
-        float Field40;
+        float Field_0x3c;
+        float Field_0x40;
 
         DamageReactionStruct();
         DamageReactionStruct& operator=(DamageReactionStruct const& other);

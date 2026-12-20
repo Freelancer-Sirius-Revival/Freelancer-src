@@ -1391,13 +1391,13 @@ void CUIScrollTable::SetScrollBarGap(float gap)
 
 // Forward vertical scrolling to the row callback and swallow horizontal scroll messages.
 // Retail: 0x0058f8b0
-bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3)
 {
     // The own scrollbar's value change goes to the callback; the base class's horizontal bar
     // (m_ScrollBarH) is swallowed; anything else is CBaseRichTextWin's.
     if (msg == WIN_MSG_SCROLL)
     {
-        if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBar))
+        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBar))
         {
             if (m_Callback != nullptr)
             {
@@ -1407,8 +1407,8 @@ bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             }
             return true;
         }
-        if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
+        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
             return true;
     }
-    return CBaseRichTextWin::ProcessMessage(msg, a, b);
+    return CBaseRichTextWin::ProcessMessage(msg, scrollBar, param3);
 }

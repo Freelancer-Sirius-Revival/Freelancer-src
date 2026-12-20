@@ -30,7 +30,7 @@ public:
     bool Create(CWin3D* newParent, void* payload) override;
     // Destroy is CMasterWin's: not overridden.
 
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
 
 
 private:

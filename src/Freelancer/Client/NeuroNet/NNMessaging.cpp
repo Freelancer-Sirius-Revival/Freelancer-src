@@ -139,9 +139,9 @@ void NNVoiceInit()
 
 // Drop one finished or unplayed line per frame, even when the letterbox blocked playback.
 // Retail: 0x00489e00
-void NNVoiceTick(float unused)
+void NNVoiceTick(float frameTime)
 {
-    (void)unused;
+    (void)frameTime;
     if (s_NNVoiceQueue.empty())
     {
         return;

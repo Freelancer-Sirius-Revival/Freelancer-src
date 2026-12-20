@@ -41,7 +41,7 @@ public:
     void OnEngage() override;
     void OnDisengage() override;
     // The argument is unused. The result is stored in m_Readiness.
-    int OnEvaluateReadiness(float unused) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
     // The result is stored in m_UpdateResult (except on the "collected" exit).
     int OnUpdate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
@@ -58,9 +58,9 @@ private:
     CFaceIdea m_Face;
     unsigned char m_HasTractor;   // SetContext: the owner carries tractor equipment
     float m_TractorReach;          // SetContext: tractor range * 0.75
-    // 1 at first; a refused OnApplyDirective copies CDirectiveTractorBeamOp::Field10 into it.
+    // 1 at first; a refused OnApplyDirective copies CDirectiveTractorBeamOp::Field_0x10 into it.
     // Nothing reads it.
-    unsigned char m_Flag16c;
+    unsigned char Field_0x16c;
     // The original has a float here that the constructor sets to 13; nothing reads it.
     FLootTarget m_Target;
 };

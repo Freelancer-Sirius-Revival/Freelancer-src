@@ -301,14 +301,14 @@ private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
     float m_DecayScale;              // 0.5f, the second factor of m_DamageLevel's decay
-    unsigned char Reserved0xDC;    // unused byte, zeroed
+    unsigned char Field_0xdc;      // unused byte, zeroed
     // The heap-allocated sentinel of the circular candidate list; it starts out
     // pointing at itself.
     SystemManagerTimerListNode* m_ListHeadNode;
     int m_ListCount;                 // 0
     // The current best missile-reaction candidate (UpdateCandidateScan sets it).
     BaseWatcher m_BestCandidateWatcher;
-    int Gap0xF0;                   // genuine gap, never written by the ctor
+    int Field_0xf0;                // genuine gap, never written by the ctor
     float m_MinMissileImpactTime;          // FLT_MAX sentinel
 
     // Tears down the candidate list (nodes, sentinel, m_ListHeadNode,
@@ -387,7 +387,7 @@ public:
     // Drop dead watchers and track the nearest missile flying towards the owner in range.
     // Keep the shortest positive impact time across scans, even if the nearest missile
     // changes. Only a scan without a qualifying missile resets it to FLT_MAX.
-    void UpdateCandidateScan(float unusedArg);
+    void UpdateCandidateScan(float deltaTime);
 
     // Runs the candidate scan above, advances all eleven m_Timers against m_DamageLevel, then
     // decays m_DamageLevel by m_MaxCombinedHealth * m_DecayScale * deltaTime, clamped at zero.

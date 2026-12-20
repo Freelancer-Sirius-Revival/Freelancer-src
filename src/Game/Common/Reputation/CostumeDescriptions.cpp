@@ -290,7 +290,8 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
 
 // Scale the distance by the ratio of the camera and table half-angle tangents.
 // Retail: 0x062fed60
-float DetailSwitchTable::AdjustDistance(float distance, float angleDeg, float /*Unused*/) const
+float DetailSwitchTable::AdjustDistance(float distance, float angleDeg,
+                                        float /*surfaceWidth*/) const
 {
     // All on the x87 stack.
     double const degToRad = (double)0.017453277f;

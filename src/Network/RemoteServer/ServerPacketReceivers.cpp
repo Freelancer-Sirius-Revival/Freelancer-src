@@ -248,7 +248,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED):
             {
-                // Unused_0x04 stays unwritten; the game never reads it.
+                // Field_0x04 stays unwritten; the game never reads it.
                 // The double is a bit copy.
                 const CServerCharSelectVerifiedPacket* typed =
                     static_cast<const CServerCharSelectVerifiedPacket*>(packet);

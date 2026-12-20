@@ -64,7 +64,8 @@ struct ISoundArchetype : IDAComponent
     virtual float DACOM_API GetGain() = 0;
     virtual unsigned long DACOM_API GetChannelCount() = 0;
     virtual unsigned long DACOM_API GetDurationMs() = 0;
-    virtual Genresult DACOM_API SetSamples(void* a, void* b) = 0;  // unsupported, FDUMP only
+    // Unsupported, FDUMP only.
+    virtual Genresult DACOM_API SetSamples(void* param1, void* param2) = 0;
     virtual Genresult DACOM_API SetGain(float gain) = 0;
     virtual unsigned long DACOM_API IsReady() = 0;                 // always 1
     // Return the loop end as well as writing both endpoints.
@@ -151,7 +152,7 @@ struct ISoundSource : IDAComponent
     // Replaces flag bit 0 with the argument's low bit.
     virtual void __thiscall SetLooping(unsigned char looping) = 0;
     // One argument. In the two non-3D source classes it does nothing.
-    virtual unsigned long __thiscall SetPosition(void* arg) = 0;
+    virtual unsigned long __thiscall SetPosition(void* position) = 0;
 
     // Copies three floats into the source's velocity.
     virtual void __thiscall SetVelocity(const Vector* velocity) = 0;
@@ -273,6 +274,6 @@ struct ISoundManager : IDAComponent
     virtual float DACOM_API GetArchetypeGain(void* id) = 0;
     virtual unsigned long DACOM_API GetArchetypeChannels(void* id) = 0;
     // Log the unsupported operation and return GR_OK.
-    virtual Genresult DACOM_API SetArchetypeSamples(void* a, void* b, void* c) = 0;
+    virtual Genresult DACOM_API SetArchetypeSamples(void* param1, void* param2, void* param3) = 0;
     virtual unsigned long DACOM_API GetArchetypeReady(void* id) = 0;
 };

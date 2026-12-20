@@ -493,12 +493,12 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
 
 // Remove matches by CRC even if a later load has replaced the animation for that name.
 // Retail: 0x06ec70c0
-Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
+Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
 {
-    if (arg == nullptr || arg == (void*)(uintptr_t)-1)
+    if (groupHandle == nullptr || groupHandle == (void*)(uintptr_t)-1)
         return GR_OK;
 
-    MatAnimLoadGroup* group = static_cast<MatAnimLoadGroup*>(arg);
+    MatAnimLoadGroup* group = static_cast<MatAnimLoadGroup*>(groupHandle);
     // Remove every live CRC before releasing any group reference.
     for (size_t entryIndex = 0; entryIndex < group->Entries.size(); ++entryIndex)
     {
@@ -532,7 +532,9 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
 
 // A successful lookup gives the caller a new instance that retains its animation data.
 // Retail: 0x06ec7190
-Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*unused*/, const NameKey* query, IImaInstance** outInstance)
+Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*param1*/,
+                                                                const NameKey* query,
+                                                                IImaInstance** outInstance)
 {
     // A lookup miss leaves *outInstance untouched.
     const unsigned long crc = query->CRC;

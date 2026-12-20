@@ -1722,7 +1722,7 @@ namespace
 
 // Retail: 0x004ebde0
 void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
-                                              unsigned long const* color, int /*unused*/)
+                                              unsigned long const* color, int /*bestPath*/)
 {
     // The midpoints of the four edges.
     float const radius = record->ScreenRadius;
@@ -2146,8 +2146,8 @@ namespace
 
 // Subtract the physical radius from the whole-metre distance before formatting the range.
 // Retail: 0x004eef50
-void CHUDTargetableObjects::DrawRangeLabel(void const* /*unused1*/, float radius,
-                                          HUDContactRecord const* /*unused3*/, int distance,
+void CHUDTargetableObjects::DrawRangeLabel(void const* /*param1*/, float radius,
+                                          HUDContactRecord const* /*record*/, int distance,
                                           Vector const* point)
 {
     // With radius > 0 (ordered) the distance to the surface, truncated, a negative

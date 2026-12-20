@@ -417,7 +417,7 @@ InstanceIndex FirstBoneInstance(CDeformInstance* instance)
 // Draw visible parts and combine their sphere classifications with the root's renderer result.
 // Different visible classifications collapse to SPHERE_STRADDLING.
 // Retail: 0x065f4070
-void CDeformInstance::DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, void* renderArg,
+void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
                                 unsigned long flags)
 {
     *outLOD = 0;
@@ -484,8 +484,9 @@ void CDeformInstance::LinkListNode(IkListNode* node)
 
 // Start playback on the root bone. A negative twist takes the heading from the current pose.
 // Retail: 0x065f41d0
-int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, void* argE,
-                              void* argF, void* argG, void* argH, void* scriptOrNull)
+int CDeformInstance::PlayAnim(void* name, void* extra, void* startTime, void* blendDuration,
+                              void* speed, void* weight, void* eventFlags, void* heading,
+                              void* scriptOrNull)
 {
     SweepExpiredList();
     int boneHandle = -1;
@@ -505,7 +506,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     const Vector* bonePos =
         &bone->LocalTransform.translation;
     Vector vec = {0.0f, 0.0f, 0.0f};
-    const float sampleTime = FloatFromOpaqueDword(argC);
+    const float sampleTime = FloatFromOpaqueDword(startTime);
     if (sampleTime > 0.0f)
     {
         IRootData* root = nullptr;
@@ -513,8 +514,8 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
         {
             const unsigned char touched = root->Eval(
                 (unsigned long)handle, &vec,
-                (unsigned long)((ptrdiff_t)argG), sampleTime,
-                FloatFromOpaqueDword(argE), argD, argF, 1.0f);
+                (unsigned long)((ptrdiff_t)eventFlags), sampleTime,
+                FloatFromOpaqueDword(speed), blendDuration, weight, 1.0f);
             if (touched != 0)
             {
                 vec.z = 0.0f;
@@ -537,7 +538,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
 
     Quaternion quat;
     float upAxis[3];
-    const float twist = FloatFromOpaqueDword(argH);
+    const float twist = FloatFromOpaqueDword(heading);
     if (twist < 0.0f)
     {
         float zAxis[3];
@@ -564,8 +565,8 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     xform.translation = pos;
     const long applied = (long)(g_Animation->EvalPlayback(
         (unsigned long)handle,
-        (unsigned long)((ptrdiff_t)argG), sampleTime,
-        FloatFromOpaqueDword(argE), argD, argF, AsOpaqueDword(1.0f), &xform));
+        (unsigned long)((ptrdiff_t)eventFlags), sampleTime,
+        FloatFromOpaqueDword(speed), blendDuration, weight, AsOpaqueDword(1.0f), &xform));
     if (applied < 0)
     {
         g_Animation->DestroyScript(handle);
@@ -614,10 +615,11 @@ namespace
     }
 } // namespace
 
-// Sample the chain at argC and offset playback to keep the specified joint in place.
+// Sample the chain at startTime and offset playback to keep the specified joint in place.
 // Retail: 0x065f4660
-int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* argD, void* argE,
-                                   void* argF, void* argG, void* argH, InstanceIndex joint)
+int CDeformInstance::PlayAnimChain(void* name, void* extra, void* startTime, void* blendDuration,
+                                   void* speed, void* weight, void* eventFlags, void* heading,
+                                   InstanceIndex joint)
 {
     const Vector* jointPos = g_Engine->GetInstancePosition(joint);
     float startPos[3];
@@ -626,9 +628,10 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
     startPos[2] = jointPos->z;
 
     const int playHandle =
-        PlayAnim(name, extra, argC, argD, argE, argF, argG, argH, nullptr);
+        PlayAnim(name, extra, startTime, blendDuration, speed, weight, eventFlags, heading,
+                 nullptr);
     const unsigned long play = (unsigned long)playHandle;
-    const float time = FloatFromOpaqueDword(argC);
+    const float time = FloatFromOpaqueDword(startTime);
 
     const InstanceIndex stop = FirstBoneInstance(this);
 
@@ -837,11 +840,11 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
 
 // Forwards to ForwardSink.
 // Retail: 0x065f5290
-void DACOM_API CDeformInstance::OnOpaqueNotification(void* a, void* b)
+void DACOM_API CDeformInstance::OnOpaqueNotification(void* param1, void* param2)
 {
     if (ForwardSink == nullptr)
         return;
-    ForwardSink->OnOpaqueNotification(a, b);
+    ForwardSink->OnOpaqueNotification(param1, param2);
 }
 
 // Restore root height and keep only the rotation about Y before forwarding the loop.

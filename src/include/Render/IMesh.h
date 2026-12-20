@@ -46,7 +46,7 @@ struct IMesh : IDAComponent
     virtual int DACOM_API ResetMesh() = 0;
     virtual int DACOM_API NoOp() = 0;
     virtual int DACOM_API RefreshMaterials(unsigned long flags) = 0;
-    virtual int DACOM_API RejectOperation(void* a) = 0;
+    virtual int DACOM_API RejectOperation(void* param1) = 0;
     virtual int DACOM_API RejectOperation() = 0;
     virtual int DACOM_API GetFaceGroupCount(int* out) = 0;
     virtual int DACOM_API OpenFaceGroup(int index, int mode) = 0;

@@ -283,7 +283,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
             info.GotoRange = directiveGotoOp->ArrivalRange;
             info.GotoSpeed = directiveGotoOp->MaxSpeed;
             info.GotoFlyThrough = directiveGotoOp->FlyThrough;
-            info.Field_0x8d = directiveGotoOp->Field59;
+            info.Field_0x8d = directiveGotoOp->Field_0x59;
             info.GotoCruise = directiveGotoOp->GotoCruise;
             info.GotoNoCruise = directiveGotoOp->GotoNoCruise;
             info.ProxTargetID = directiveGotoOp->TetherObjectID;

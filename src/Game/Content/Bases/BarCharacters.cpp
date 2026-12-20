@@ -400,7 +400,7 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
 
 // A role carried into the next scene can stay in the room even at zero uses.
 // Retail: 0x06ea94c0
-void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator character,
+void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterator character,
                                       std::vector<RTCScriptRole> const* keepRoles)
 {
     if (--character->UseCount != 0)

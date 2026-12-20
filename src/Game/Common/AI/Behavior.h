@@ -162,7 +162,7 @@ public:
     // m_Disabled. Derived overrides call it last.
     virtual void OnDisengage();
     // The argument is a float accumulator of the manager.
-    virtual int OnEvaluateReadiness(float value) = 0;
+    virtual int OnEvaluateReadiness(float elapsedTime) = 0;
     // IBehaviorManager::ExternalPlayerEvaluate forwards here. The base returns EVAL_UNAVAILABLE.
     virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_UNAVAILABLE; }
     // Every concrete subclass overrides it.
@@ -201,7 +201,7 @@ public:
     virtual void CancelNotify();
     virtual IObjRW const* GetTarget() { return nullptr; }
     // Returns false in the base. Its purpose is not known.
-    virtual bool Slot25(void* arg) { (void)arg; return false; }
+    virtual bool Slot25(void* param1) { (void)param1; return false; }
     // Returns null in the base, like GetTarget.
     virtual IObjRW* GetDockTarget() { return nullptr; }
 

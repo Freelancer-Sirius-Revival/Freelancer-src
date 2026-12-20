@@ -157,7 +157,7 @@ void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigne
     IDs = reader->GetValueInt(1);
     systemID = (unsigned int)reader->GetValueInt(2);
     repInstance = reader->GetValueInt(3);
-    marker.Field04 = reader->GetValueInt(4);
+    marker.TextIDs = reader->GetValueInt(4);
     marker.SystemID = (unsigned int)reader->GetValueInt(5);
     float const value7 = reader->GetValueFloat(7);
     float const value8 = reader->GetValueFloat(8);
@@ -174,7 +174,7 @@ void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int sys
     fprintf(file, "%d, ", IDs);
     fprintf(file, "%u, ", systemID);
     fprintf(file, "%u, ", (unsigned int)repInstance);
-    fprintf(file, "%d, ", marker.Field04);
+    fprintf(file, "%d, ", marker.TextIDs);
     fprintf(file, "%u, ", marker.SystemID);
     fprintf(file, "%f, %f, %f ", (double)marker.Position.x,
             (double)marker.Position.y, (double)marker.Position.z);
@@ -260,7 +260,7 @@ void CNNObjectiveNavMarker::Parse(INIReader* reader)
 {
     ParseSystemValue(m_Marker.SystemID, reader);
     IDs = reader->GetValueInt(2);
-    m_Marker.Field04 = reader->GetValueInt(3);
+    m_Marker.TextIDs = reader->GetValueInt(3);
     ParsePosition(&m_Marker.Position, reader);
 }
 
@@ -269,7 +269,7 @@ void CNNObjectiveNavMarker::Save(FILE* file)
 {
     fprintf(file, "%u, ", m_Marker.SystemID);
     fprintf(file, "%d, ", IDs);
-    fprintf(file, "%d, ", m_Marker.Field04);
+    fprintf(file, "%d, ", m_Marker.TextIDs);
     SavePosition(file, &m_Marker.Position, "%f, %f, %f");
 }
 
@@ -346,7 +346,7 @@ void CNNObjectiveRepInst::Parse(INIReader* reader)
 {
     ParseSystemValue(m_Marker.SystemID, reader);
     IDs = reader->GetValueInt(2);
-    m_Marker.Field04 = reader->GetValueInt(3);
+    m_Marker.TextIDs = reader->GetValueInt(3);
     ParsePosition(&m_Marker.Position, reader);
     m_Label = reader->GetValueString(7);
 }
@@ -356,7 +356,7 @@ void CNNObjectiveRepInst::Save(FILE* file)
 {
     fprintf(file, "%u, ", m_Marker.SystemID);
     fprintf(file, "%d, ", IDs);
-    fprintf(file, "%d, ", m_Marker.Field04);
+    fprintf(file, "%d, ", m_Marker.TextIDs);
     SavePosition(file, &m_Marker.Position, "%f, %f, %f, ");
     fprintf(file, "%s", m_Label.Data);
 }

@@ -364,7 +364,7 @@ namespace
                 const CGFGoodBuyPacket* wire = static_cast<const CGFGoodBuyPacket*>(packet);
                 GFGoodBuyInfo info;
                 info.BaseID = wire->First;
-                info.Null04 = wire->Second;
+                info.Field_0x04 = wire->Second;
                 info.GoodID = wire->Third;
                 info.Count = wire->Fourth;
                 server->GFGoodBuy(info, clientID);

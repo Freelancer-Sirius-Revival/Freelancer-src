@@ -111,7 +111,7 @@ struct EffectArch
 
     // The argument is never read. VisEffect through VisEffectArch::AddRef, SndEffect through
     // AcquireClientSoundArch, then ++RefCount.
-    void AddRef(unsigned unusedArg);
+    void AddRef(unsigned param1);
 
     // VisEffect through VisEffectArch::Release, SndEffect through ReleaseClientSoundArch, then
     // --RefCount.

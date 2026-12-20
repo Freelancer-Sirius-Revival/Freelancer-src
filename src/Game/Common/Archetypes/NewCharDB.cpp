@@ -195,10 +195,10 @@ bool NewChar::CDatabase::Load(char const* path)
 }
 
 // Retail: 0x0629ba10
-bool NewChar::CDatabase::Slot15(void* arg)
+bool NewChar::CDatabase::Slot15(void* param1)
 {
     // Always false, the argument ignored. The function's meaning is not known.
-    (void)arg;
+    (void)param1;
     return false;
 }
 

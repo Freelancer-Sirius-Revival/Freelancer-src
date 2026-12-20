@@ -439,7 +439,7 @@ void GFScriptSequence::Setup()
 // QueueClientLocationChange with audio unless the room is already loaded) skips every restore
 // below it.
 // Retail: 0x004554c0
-void GFScriptSequence::StopPlayback(unsigned char arg)
+void GFScriptSequence::StopPlayback(unsigned char param1)
 {
     if (m_Stopped != 0)
         return;
@@ -534,7 +534,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     if (m_RTCID != 0)
         g_Server->RTCDone(GetPlayerConnectionID(), m_RTCID);
     if (m_Callback != nullptr)
-        m_Callback(m_CallbackContext, m_CallbackB, arg);
+        m_Callback(m_CallbackContext, m_CallbackB, param1);
 }
 
 // A server reply can arrive during MissionResponse. Either path may close the dialog first.

@@ -20,7 +20,8 @@ CNullBehavior::~CNullBehavior()
 
 // Unconditionally succeeds and touches nothing, unlike every sibling.
 // Retail: 0x062d76a0
-bool CNullBehavior::SetContext(IObjRW* /*param1*/, IBehaviorManager* /*param2*/, SystemManager* /*Param3*/)
+bool CNullBehavior::SetContext(IObjRW* /*owner*/, IBehaviorManager* /*manager*/,
+                               SystemManager* /*sys*/)
 {
     return true;
 }

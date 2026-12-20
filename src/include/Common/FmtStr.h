@@ -71,8 +71,9 @@ struct FmtStr
 
     // The 0x14-byte payload AppendNavMarker copies into a node (TAG_NAV_MARKER). The fields:
     // Freelancer.exe's waypoint reader (NNNavMapUpdate.cpp) takes SystemID as the star system
-    // and Position as the position; Content's type 5 / 6 objectives (MissionObjective.cpp) load
-    // and save Field04 as a signed int.
+    // and Position as the position; TextIDs is the marker's text (a string resource id, shown by
+    // the %N escape). Content's type 5 / 6 objectives (MissionObjective.cpp) load and save it as
+    // a signed int.
     struct NavMarker
     {
         union
@@ -81,7 +82,7 @@ struct FmtStr
             struct
             {
                 unsigned int SystemID;
-                int Field04;
+                int TextIDs;
                 Vector Position;
             };
         };
@@ -215,7 +216,7 @@ private:
     void AppendValueNode(unsigned short tag, unsigned int value, ValueKind kind);
 };
 static_assert(sizeof(FmtStr::NavMarker) == 0x14, "FmtStr::NavMarker must be 0x14");
-static_assert(offsetof(FmtStr::NavMarker, Field04) == 0x04, "FmtStr::NavMarker::Field04 offset");
+static_assert(offsetof(FmtStr::NavMarker, TextIDs) == 0x04, "FmtStr::NavMarker::TextIDs offset");
 static_assert(offsetof(FmtStr::NavMarker, Position) == 0x08, "FmtStr::NavMarker::Position offset");
 
 // The wire form FmtStr::Flatten writes and FmtStr::Unflatten reads: this 6-byte header, then

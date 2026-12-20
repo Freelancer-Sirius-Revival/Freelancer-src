@@ -1150,7 +1150,7 @@ bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
     // The unused dword is zeroed (see PayloadServerCharSelectVerified).
     ServerCharSelectVerifiedInfo info;
     info.VibeHandle = (int)wire.VibeHandle;
-    info.Unused_0x04 = 0;
+    info.Field_0x04 = 0;
     const unsigned long long timeBits =
         ((unsigned long long)wire.ServerTimeHi << 32) | wire.ServerTimeLo;
     BitCopy(info.ServerTime, timeBits);

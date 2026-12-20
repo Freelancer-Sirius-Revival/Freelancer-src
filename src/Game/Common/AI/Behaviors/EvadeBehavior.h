@@ -53,7 +53,7 @@ public:
     void OnDisengage() override;
 
     // The argument is unread. The result is also stored in m_Readiness.
-    int OnEvaluateReadiness(float unused) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
 
     // The result is also stored in m_UpdateResult.
     int OnUpdate() override;

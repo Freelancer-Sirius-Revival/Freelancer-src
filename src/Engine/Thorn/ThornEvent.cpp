@@ -597,7 +597,7 @@ void CThornEvent::ApplyCommonDesc(const void* descIn)
     m_Desc.StartMs = incoming.StartMs;
     m_Desc.Flags = incoming.Flags;
     m_Desc.EventFlags = incoming.EventFlags;
-    m_Desc.Field10 = incoming.Field10;
+    m_Desc.Field_0x10 = incoming.Field_0x10;
     m_Desc.UniqueID = incoming.UniqueID;
     m_Desc.DurationMs = incoming.DurationMs;
     m_Desc.PrimaryIndex = incoming.PrimaryIndex;
@@ -802,10 +802,10 @@ void CThornEvent::ApplyMotionDesc(const void* descIn)
     {
         // Every scalar is stored before either string operation.
         m_Heading = in->Heading;
-        Field_0x40 = in->Field40;
+        Field_0x40 = in->Field_0x40;
         m_MotionStartTime = in->StartTime;
         m_TimeScale = in->TimeScale;
-        Field_0x50 = in->Field50;
+        Field_0x50 = in->Field_0x50;
         m_TransTime = in->TransTime;
         m_TransScale = in->TransScale;
         m_Weight = in->Weight;
@@ -1368,18 +1368,18 @@ void CThornEvent::PackIkDesc()
 void CThornEvent::PackMotionDesc()
 {
     // The ApplyMotionDesc layout (ThornMotionEventDesc): the common words, then start time,
-    // trans time, time scale, weight, animation, Field40, heading, locked bone, trans scale
-    // and Field50.
+    // trans time, time scale, weight, animation, Field_0x40, heading, locked bone, trans scale
+    // and Field_0x50.
     static_cast<ThornEventDesc&>(m_MotionDesc) = m_Desc;
     m_MotionDesc.StartTime = m_MotionStartTime;
     m_MotionDesc.TransTime = m_TransTime;
     m_MotionDesc.TimeScale = m_TimeScale;
     m_MotionDesc.Weight = m_Weight;
     m_MotionDesc.Animation = m_Animation;
-    // Field40 and Field50: meaning unknown, copied through.
-    m_MotionDesc.Field40 = Field_0x40;
+    // Field_0x40 and Field_0x50: meaning unknown, copied through.
+    m_MotionDesc.Field_0x40 = Field_0x40;
     m_MotionDesc.Heading = m_Heading;
     m_MotionDesc.LockedBone = m_LockedBone;
     m_MotionDesc.TransScale = m_TransScale;
-    m_MotionDesc.Field50 = Field_0x50;
+    m_MotionDesc.Field_0x50 = Field_0x50;
 }

@@ -925,7 +925,7 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
 }
 
 // Retail: 0x06ec9560
-Genresult DACOM_API CMaterialBatcher::NoOp(void* /*arg*/)
+Genresult DACOM_API CMaterialBatcher::NoOp(void* /*param1*/)
 {
     return GR_OK;
 }

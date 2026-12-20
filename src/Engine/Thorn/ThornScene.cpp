@@ -984,7 +984,7 @@ void ThornScene::UpdateActive(int timeMs)
 
 // Start includes the first tick. Resuming a paused scene keeps its pending events.
 // Retail: 0x06f39460
-Genresult ThornScene::StartPlayback(int arg)
+Genresult ThornScene::StartPlayback(int dtMs)
 {
     const int state = m_PlaybackState;
     if (state == THORN_PLAYBACK_LOADED || state == THORN_PLAYBACK_RESET ||
@@ -1000,20 +1000,20 @@ Genresult ThornScene::StartPlayback(int arg)
     else if (state == THORN_PLAYBACK_PAUSED)
     {
         m_PlaybackState = THORN_PLAYBACK_PLAY;
-        Tick(arg);
+        Tick(dtMs);
         return GR_OK;
     }
 
     if (m_Loop != 0)
     {
-        const int delta = (int)((unsigned int)arg -
+        const int delta = (int)((unsigned int)dtMs -
                                            (unsigned int)m_LoopCarryMs);
         m_PlaybackState = THORN_PLAYBACK_LOOP;
         Tick(delta);
         return GR_OK;
     }
     m_PlaybackState = THORN_PLAYBACK_PLAY;
-    Tick(arg);
+    Tick(dtMs);
     return GR_OK;
 }
 

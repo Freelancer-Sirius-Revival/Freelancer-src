@@ -31,11 +31,11 @@ namespace
 
 	// Logs string resource id formatted with one argument (CString destroyed after the log).
 	template <typename ArgType>
-	void LogCommandLineError(UINT id, ArgType arg)
+	void LogCommandLineError(UINT id, ArgType formatValue)
 	{
 		CString format;
 		LoadStringChecked(format, id);
-		ServerLogf(COMMAND_LINE_LOG_CODE, (LPCTSTR)format, arg);
+		ServerLogf(COMMAND_LINE_LOG_CODE, (LPCTSTR)format, formatValue);
 	}
 } // namespace
 

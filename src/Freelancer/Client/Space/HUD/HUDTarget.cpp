@@ -1097,11 +1097,11 @@ void CHUDTarget::OnViewObjectChanged()
 
 // Handle action button clicks here and leave the panel toggle to the base class.
 // Retail: 0x004e19e0
-intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
-        if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
+        if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
         {
             ToggleExpanded();
             return 1;
@@ -1109,10 +1109,10 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
         IObjRW* const view = WatchedObject(m_ViewObject);
         if (view != nullptr)
         {
-            if (a == reinterpret_cast<uintptr_t>(m_NextButton) ||
-                a == reinterpret_cast<uintptr_t>(m_PreviousButton))
+            if (control == reinterpret_cast<uintptr_t>(m_NextButton) ||
+                control == reinterpret_cast<uintptr_t>(m_PreviousButton))
             {
-                if (a == reinterpret_cast<uintptr_t>(m_NextButton))
+                if (control == reinterpret_cast<uintptr_t>(m_NextButton))
                 {
                     SelectNextSubTarget();
                 }
@@ -1124,7 +1124,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, 0x14);
                 return 1;
             }
-            if (a == reinterpret_cast<uintptr_t>(m_RequestGroupButton))
+            if (control == reinterpret_cast<uintptr_t>(m_RequestGroupButton))
             {
                 if (GetPlayerObjRW() == nullptr)
                     return 1;
@@ -1138,7 +1138,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 }
                 return 1;
             }
-            if (a == reinterpret_cast<uintptr_t>(m_CommButton))
+            if (control == reinterpret_cast<uintptr_t>(m_CommButton))
             {
                 IObjRW* const player = GetPlayerObjRW();
                 if (player == nullptr)
@@ -1151,13 +1151,13 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 g_Server->Hail(playerID, viewID, systemID);
                 return 1;
             }
-            if (a == reinterpret_cast<uintptr_t>(m_TradeButton))
+            if (control == reinterpret_cast<uintptr_t>(m_TradeButton))
             {
                 return (unsigned char)HUDPostCommand(USER_TRADE_REQUEST, 0);
             }
         }
     }
-    return CHUDTargetBase::SetProperty(msg, a, b);
+    return CHUDTargetBase::SetProperty(msg, control, param3);
 }
 
 void CHUDTarget::HailFromRadioKey()

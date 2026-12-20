@@ -221,7 +221,7 @@ void CRandomMissionData::LoadValue(INIReader* reader)
 // The argument is not read (Load passes 1, CreateMission 0). srand(randomSeed)
 // makes the tree walk repeat the saved mission. 2 when the offer list is still empty, else 0.
 // Retail: 0x06ef09c0
-int CRandomMissionLoader::FinalizeMission(int /*Unused*/)
+int CRandomMissionLoader::FinalizeMission(int /*param1*/)
 {
     int result = RM_CREATE_OK;
     RmOfferQuery query;
@@ -352,7 +352,7 @@ bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int 
 
 // Check the loader's mission. Only a blocked route writes the reason and rejection code.
 // Retail: 0x06ef0dc0
-bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*Unused*/, FmtStr* outReason,
+bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtStr* outReason,
                                      int* outCode)
 {
     bool blocked = false;

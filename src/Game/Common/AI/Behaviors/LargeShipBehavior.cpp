@@ -78,9 +78,9 @@ void CLargeShipBehavior::OnDisengage()
 }
 
 // Retail: 0x062cfff0
-int CLargeShipBehavior::OnEvaluateReadiness(float value)
+int CLargeShipBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)value;   // argument unread
+    (void)elapsedTime;   // argument unread
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
     // The mask is tested on the out-parameter; GetType's return value is discarded.

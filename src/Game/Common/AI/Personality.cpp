@@ -251,8 +251,8 @@ Personality::DamageReactionStruct::DamageReactionStruct()
     , FireMissilesDamageTriggerTime(0.5f)
     , FireGunsDamageTriggerPercent(1.0f)
     , FireGunsDamageTriggerTime(1.0f)
-    , Field3C(0.0f)
-    , Field40(0.0f)
+    , Field_0x3c(0.0f)
+    , Field_0x40(0.0f)
 {
 }
 

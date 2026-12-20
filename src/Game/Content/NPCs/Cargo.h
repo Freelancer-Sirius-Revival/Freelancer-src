@@ -54,7 +54,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks);
 // two bases and the MarketGoods of its faction, stores the pick in the guide description
 // (TradeGood, ReturnGood), and fills out and params->Cargo with it fitted to the hold. The
 // system argument is not read.
-void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
+void __cdecl GenerateCargo(CSystemInfo* system, CContentNpcShipParams* params,
                            std::vector<CargoPick>* out);
 
 // The feeling masks GetFactionFeelingMask / GetVibeFeelingMask return.

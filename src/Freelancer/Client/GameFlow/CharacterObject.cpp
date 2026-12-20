@@ -97,7 +97,7 @@ namespace
     // The stop callback of a click's behaviour script: context is the
     // character (the sequence's callback context).
     // Retail: 0x00445d30
-    void __cdecl OnBehaviorScriptStopped(void* context, void* /*b*/, unsigned char /*arg*/)
+    void __cdecl OnBehaviorScriptStopped(void* context, void* /*param2*/, unsigned char /*param3*/)
     {
         OpenRoleDealer(static_cast<CCharacterObject*>(context)->GetRole());
     }
@@ -137,7 +137,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     {
         entries[index].LODCount = 0;
         entries[index].LODs = nullptr;
-        entries[index].Field08 = 0;
+        entries[index].Field_0x08 = 0;
         entries[index].Path = nullptr;
         entries[index].Flags = 0;
         entries[index].LODLimit = 0xFFFFFFFF;
@@ -161,7 +161,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         }
         entries[count].LODCount = MAX_LODS_PER_PART;
         entries[count].LODs = lodSlots[count];
-        entries[count].Field08 = 0;
+        entries[count].Field_0x08 = 0;
         entries[count].Path = paths[count];
         entries[count].Flags = partFlags;
         entries[count].LODLimit = (index == BODYPART_BODY) ? 0xFFFFFFFF : childLODLimit;

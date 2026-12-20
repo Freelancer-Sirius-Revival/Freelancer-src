@@ -776,10 +776,10 @@ unsigned long DACOM_API CAnimScript::Release()
 }
 
 // Retail: 0x06612df0
-unsigned long DACOM_API CAnimScript::RejectOperation(void* argA, void* argB)
+unsigned long DACOM_API CAnimScript::RejectOperation(void* param1, void* param2)
 {
-    (void)argA;
-    (void)argB;
+    (void)param1;
+    (void)param2;
     return 0xFFFFFFFF;
 }
 

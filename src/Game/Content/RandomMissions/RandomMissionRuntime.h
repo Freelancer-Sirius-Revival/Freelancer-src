@@ -415,7 +415,7 @@ public:
 
 protected:
     unsigned int m_MarkerSystemID = 0;    // NavMarker SystemID
-    int m_MarkerValue = 0;                // NavMarker Field04 (IDS_TIP_MISSION_WAYPOINT)
+    int m_MarkerValue = 0;                // NavMarker TextIDs (IDS_TIP_MISSION_WAYPOINT)
     Vector m_MarkerPosition = {};         // NavMarker Position
 };
 

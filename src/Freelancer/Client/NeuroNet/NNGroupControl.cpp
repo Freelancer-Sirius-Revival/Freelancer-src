@@ -287,7 +287,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
 
 // Hide detaches the window. Both transitions refresh the request display.
 // Retail: 0x00462a40
-bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_SHOW)
     {
@@ -304,7 +304,7 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         RefreshRequestDisplay();
         return true;
     }
-    return CWinControl::ProcessMessage(msg, a, b);
+    return CWinControl::ProcessMessage(msg, param2, param3);
 }
 
 // Expire hidden requests oldest first and tell the server about expired trades.
@@ -348,12 +348,12 @@ void CNNGroupControl::Update()
 
 // Accept and decline consume the displayed request. Closing leaves it pending.
 // Retail: 0x00462bd0
-intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     if (msg != WIN_NOTIFY_CLICK)
-        return CWinControl::SetProperty(msg, a, b);
+        return CWinControl::SetProperty(msg, control, param3);
 
-    CWinControl* const clicked = reinterpret_cast<CWinControl*>(a);
+    CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);
     if (clicked == m_BtnAccept)
     {
         if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
@@ -397,14 +397,14 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (clicked == m_BtnDecline)
     {
         if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
-            return CWinControl::SetProperty(msg, a, b);
+            return CWinControl::SetProperty(msg, control, param3);
         if (m_ShownShipID != 0)
             g_Server->StopTradeRequest(m_ShownFrom.ID & 0xffff);
         m_Requests.erase(m_Requests.begin());
         RefreshRequestDisplay();
         if (m_Requests.empty())
             NNMainButtonOnModalOpen();
-        return CWinControl::SetProperty(msg, a, b);
+        return CWinControl::SetProperty(msg, control, param3);
     }
 
     if (clicked == m_BtnLeave)
@@ -425,7 +425,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (clicked == m_BtnClose)
         NNMainButtonOnModalOpen();
-    return CWinControl::SetProperty(msg, a, b);
+    return CWinControl::SetProperty(msg, control, param3);
 }
 
 // Show the oldest request here or signal it on the main button while hidden.

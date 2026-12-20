@@ -70,7 +70,7 @@ public:
     void Update() override;
     void Draw() override;
     void ShowToolTip() override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     void Init(Vector const* newOffset, Vector const* newHalfExtents, unsigned char alwaysWhite,
               unsigned char newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
@@ -133,7 +133,7 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
     void ShowToolTip() override;
     // BUTTON_PROP_GET_COMMAND reads the command id, the rest is CWireStaticControl's
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // A left click: post the command, else tell the parent WIN_NOTIFY_CLICK.
     virtual void Activate();

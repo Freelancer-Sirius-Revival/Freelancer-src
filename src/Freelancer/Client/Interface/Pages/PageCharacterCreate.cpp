@@ -407,7 +407,7 @@ void CPageCharacterCreate::Confirm()
 
 // Button commands save the typed name even on Back. Escape skips that step.
 // Retail: 0x00561630
-bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
+bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {
     bool back = false;
     bool confirm = false;
@@ -416,8 +416,8 @@ bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned a, unsigned /*B
         // A button click; the name is read back whichever button it was.
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         ReadNameIntoSelection();
-        back = (a == CHAR_CREATE_CMD_BACK);
-        confirm = (a == CHAR_CREATE_CMD_SELECT_SHIP);
+        back = (command == CHAR_CREATE_CMD_BACK);
+        confirm = (command == CHAR_CREATE_CMD_SELECT_SHIP);
     }
     else
     {

@@ -1038,12 +1038,12 @@ bool CHUD_Status::MouseEvent(Win3DMouseEvent const* event)
 // A click in any column toggles the launcher at the scrolled row. Only the close
 // button bypasses the base handler.
 // Retail: 0x004db1c0
-intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CHUD_Status::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
         // The close button (not forwarded to the base).
-        if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
+        if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
         {
             ToggleExpanded();
             return 1;
@@ -1056,9 +1056,9 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         int row = 0;
         for (; row < HUD_WEAPON_ROWS; ++row)
         {
-            if (a == reinterpret_cast<uintptr_t>(m_WeaponText[row]) ||
-                a == reinterpret_cast<uintptr_t>(m_WeaponNumberText[row]) ||
-                a == reinterpret_cast<uintptr_t>(m_AmmoText[row]))
+            if (control == reinterpret_cast<uintptr_t>(m_WeaponText[row]) ||
+                control == reinterpret_cast<uintptr_t>(m_WeaponNumberText[row]) ||
+                control == reinterpret_cast<uintptr_t>(m_AmmoText[row]))
             {
                 break;
             }
@@ -1071,14 +1071,14 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        if (!HUDIsMousePickBlocked() && a == reinterpret_cast<uintptr_t>(m_WeaponListScroll))
+        if (!HUDIsMousePickBlocked() && control == reinterpret_cast<uintptr_t>(m_WeaponListScroll))
         {
-            m_WeaponTopRow = (int)b;
+            m_WeaponTopRow = (int)param3;
             m_RefreshTimer = s_RefreshSeconds;
         }
     }
 
-    return CHUDTargetBase::SetProperty(msg, a, b);
+    return CHUDTargetBase::SetProperty(msg, control, param3);
 }
 
 // Helpers local to this file.

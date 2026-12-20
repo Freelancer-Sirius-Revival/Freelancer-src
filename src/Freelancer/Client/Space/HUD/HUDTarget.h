@@ -86,7 +86,7 @@ public:
     void Update() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // --- CButtonMover / CButtonScaler faces ---
     void OnMoveFinished() override;

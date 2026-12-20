@@ -412,13 +412,13 @@ void CTypeSelect::Draw()
 
 // Resolve multiplayer prompts before starting the slide. Exit opens its dialog immediately.
 // Retail: 0x00566bd0
-bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
+bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {
     if (msg != WIN_MSG_COMMAND)
         return false;
     PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
 
-    switch (a)
+    switch (command)
     {
     case MENU_STATE_LOAD_GAME:
     case MENU_STATE_OPTIONS:
@@ -426,7 +426,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         // Start the slide-out unless one is running.
         if (m_Animating != 0)
             return false;
-        m_PendingCommand = (int)a;
+        m_PendingCommand = (int)command;
         m_Phase = 0;
         m_Animating = 1;
         m_AnimTime = 0.34999999999999998;
@@ -472,7 +472,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         // The slide-out of MENU_STATE_LOAD_GAME.
         if (m_Animating != 0)
             return false;
-        m_PendingCommand = (int)a;
+        m_PendingCommand = (int)command;
         m_Phase = 0;
         m_Animating = 1;
         m_AnimTime = 0.34999999999999998;
@@ -485,7 +485,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         return true;
 
     case MENU_STATE_FLASHER:
-        NextState = (int)a;
+        NextState = (int)command;
         return true;
 
     default:

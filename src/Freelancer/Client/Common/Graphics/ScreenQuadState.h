@@ -102,7 +102,7 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
 // axes), otherwise four rotated vertices, dropped whole when any falls outside the viewport.
 // argb is a D3DCOLOR. The sixth argument is never read.
 void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
-                           float angle, int unused);
+                           float angle, int param6);
 
 // position through the camera's view transform (TransformXform of the lazily acquired math
 // engine); culled (0) unless it lies in front of the near plane. outInvDepth = -1 / z; the half

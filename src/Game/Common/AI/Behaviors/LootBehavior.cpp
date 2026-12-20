@@ -146,7 +146,7 @@ CLootBehavior::CLootBehavior(int typeID)
     , m_Face()
     , m_HasTractor(0)
     , m_TractorReach(0.0f)
-    , m_Flag16c(1)
+    , Field_0x16c(1)
     , m_Target{}
 {
 }
@@ -213,9 +213,9 @@ void CLootBehavior::OnDisengage()
 
 // Search only after combat ends and only if the current loot target is gone.
 // Retail: 0x062ce6b0
-int CLootBehavior::OnEvaluateReadiness(float unused)
+int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)unused;
+    (void)elapsedTime;
     // Only with a tractor and the target manager in ATTACK_STATE_COMBAT_OVER.
     if (m_HasTractor != 0 && m_SysMgr->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER)
     {
@@ -414,6 +414,6 @@ bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         return true;
     }
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_Flag16c = op->Field10;
+    Field_0x16c = op->Field_0x10;
     return false;
 }

@@ -85,12 +85,12 @@ public:
     // With "autohide_maneuver_bar" only under the mouse.
     void Draw() override;
     // WIN_NOTIFY_CLICK (a child button clicked).
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     bool OnEvent(unsigned msgID) override;
 
     // The formation request's answer.
-    bool OnResult(int requestType, int response, int arg3) override;
+    bool OnResult(int requestType, int response, int extra) override;
 
     // Put the player ship on behaviour behaviorID (a
     // directive through IBehaviorManager::SetCurrentDirective()) and tell the server
@@ -119,7 +119,7 @@ private:
     // ActivateManeuver() set to -1; nothing reads them.
     // 100; USER_MANEUVER_TRAIL_CLOSER / USER_MANEUVER_TRAIL_FARTHER keep it in [20, 2000].
     float m_TrailDistance;
-    float m_TrailField14;                  // 0; CDirectiveTrailOp::Field14
+    float Field_0x3b0;                     // 0; CDirectiveTrailOp::Field_0x14
     int m_FrameButtonCount;                // SetFrameButtonCount()'s last count
     CWinControl* m_Frame;                   // "ManeuverFrame"
     CWinControl* m_Tab;                     // "ManeuverTab"

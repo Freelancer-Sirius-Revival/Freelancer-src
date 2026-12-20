@@ -63,8 +63,8 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // USER_CANCEL closes the window except in NN_LOAD_SAVE_MODE_STORY_STAR.
     bool OnEvent(unsigned msgID) override;

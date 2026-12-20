@@ -56,8 +56,8 @@ public:
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
     Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
     Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
@@ -242,7 +242,7 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
@@ -616,8 +616,8 @@ public:
     Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
     Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;

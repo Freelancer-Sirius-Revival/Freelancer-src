@@ -644,7 +644,7 @@ namespace AlchemyImpl
     // none yet, when m_DeathName is set and both g_RuntimeEffectLibrary and
     // g_RuntimeAlchemy are bound; then the shared compose.
     // Retail: 0x0622fcf0
-    Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* unused,
+    Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* deltaBits,
                                                                    const Transform* parent)
     {
         if (ParticleProps()->GetDeathName().Length != 0)
@@ -680,7 +680,7 @@ namespace AlchemyImpl
                 record = record->Next;
             }
         }
-        return CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
+        return CGenericFXObjectBase::ComposeNodeTransform(deltaBits, parent);
     }
     // m_AppearanceOuterTime, then the original argument to each life/death effect
     // (SetOuterTime).

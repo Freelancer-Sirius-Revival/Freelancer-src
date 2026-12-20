@@ -1063,9 +1063,9 @@ const char* __thiscall CBackdropMaterial::ClassName()
 }
 
 // Retail: 0x066f2cf0
-Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
+Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* desc)
 {
-    const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
+    const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(desc);
     m_Backdrop = std::strcmp(agg->InterfaceName, NAME_BACKDROP_MATERIAL) == 0 ? 1 : 0;
     m_BackdropNameMatchCopy = m_Backdrop; // Stored twice.
     return GR_OK;
@@ -1381,7 +1381,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
-CEngineGlowMaterial::CEngineGlowMaterial() : m_Unread68(0)
+CEngineGlowMaterial::CEngineGlowMaterial() : Field_0x68(0)
 {
     SeedWhiteMaterial();
 }
@@ -1411,9 +1411,9 @@ Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CEngineGlowMaterial::ClassName() { return NAME_ENGINE_GLOW_MATERIAL; }
 
 // Retail: 0x066f6a40
-Genresult __thiscall CEngineGlowMaterial::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CEngineGlowMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
-    m_Unread68 = 0;
+    Field_0x68 = 0;
     return GR_OK;
 }
 
@@ -1574,7 +1574,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
-CExclusionZoneMaterial::CExclusionZoneMaterial() : m_Unread68(0) {}
+CExclusionZoneMaterial::CExclusionZoneMaterial() : Field_0x68(0) {}
 
 // Retail: 0x066f6b40
 Genresult DACOM_API CExclusionZoneMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -1595,9 +1595,9 @@ Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CExclusionZoneMaterial::ClassName() { return NAME_EXCLUSION_ZONE_MATERIAL; }
 
 // Retail: 0x066f6a40
-Genresult __thiscall CExclusionZoneMaterial::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CExclusionZoneMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
-    m_Unread68 = 0;
+    Field_0x68 = 0;
     return GR_OK;
 }
 
@@ -1776,12 +1776,12 @@ Genresult DACOM_API CNomadMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CNomadMaterial::ClassName() { return NAME_NOMAD_MATERIAL; }
 
 // Retail: 0x066f8840
-Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
+Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* desc)
 {
     // Both accumulators are reset before the required name lookup.
     m_NomadElapsed = 0.0f;
     m_NomadBendElapsed = 0.0f;
-    const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
+    const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(desc);
     m_NomadRegular = std::strcmp(agg->InterfaceName, NAME_NOMAD_NO_BENDY) == 0 ? 0 : 1;
     m_SecondTexture = 1;
     return GR_OK;
@@ -2155,7 +2155,7 @@ const char* __thiscall CWireMaterial::ClassName() { return NAME_WIRE_MATERIAL; }
 
 // The colour starts white.
 // Retail: 0x066fb1b0
-Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
     m_WireColorR = 1.0f;
     m_WireColorG = 1.0f;

@@ -124,28 +124,28 @@ void CNNConfirm::Draw()
 }
 
 // Retail: 0x004887d0
-bool CNNConfirm::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNConfirm::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
-    // WIN_MSG_ESCAPE / WIN_MSG_ENTER go on to SetProperty with a and b; always false.
+    // WIN_MSG_ESCAPE / WIN_MSG_ENTER go on to SetProperty with param2 and param3; always false.
     if (msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
-        SetProperty((int)msg, a, b);
+        SetProperty((int)msg, param2, param3);
     return false;
 }
 
 // Clicks answer directly. Escape goes through the Cancel command.
 // Retail: 0x00488800
-intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every path returns 0; nothing reaches WinControl's switch.
-    (void)b;
+    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
-        if (a == reinterpret_cast<uintptr_t>(m_YesBox))
+        if (param2 == reinterpret_cast<uintptr_t>(m_YesBox))
         {
             Answer(1);
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_NoBox))
+        if (param2 == reinterpret_cast<uintptr_t>(m_NoBox))
         {
             Answer(0);
             return 0;
@@ -156,7 +156,7 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const offset3 = reinterpret_cast<float const*>(a);
+        float const* const offset3 = reinterpret_cast<float const*>(param2);
         SetOffset(offset3[0], offset3[1], offset3[2]);
         SetPosition(&Placement.translation);
         return 0;

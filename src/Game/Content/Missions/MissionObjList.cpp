@@ -688,7 +688,7 @@ void CObjListGuide::Parse(INIReader* reader)
     if (!reader->IsValueEmpty(13))
         m_Op.StartFollowing = reader->GetValueBool(13) ? 1 : 0;
     if (!reader->IsValueEmpty(14))
-        m_Op.FieldAC = reader->GetValueInt(14);
+        m_Op.Field_0xac = reader->GetValueInt(14);
     if (!reader->IsValueEmpty(15))
         m_Op.SampleInterval = reader->GetValueFloat(15);
     if (!reader->IsValueEmpty(16))
@@ -785,7 +785,7 @@ void CObjListGuideShip::Parse(INIReader* reader)
     if (!reader->IsValueEmpty(11))
         m_Op.StartFollowing = reader->GetValueBool(11) ? 1 : 0;
     if (!reader->IsValueEmpty(12))
-        m_Op.FieldAC = reader->GetValueInt(12);
+        m_Op.Field_0xac = reader->GetValueInt(12);
     if (!reader->IsValueEmpty(13))
         m_Op.SampleInterval = reader->GetValueFloat(13);
     if (!reader->IsValueEmpty(14))
@@ -1470,8 +1470,8 @@ int CObjListTractorBeam::GetType()
 }
 
 // Retail: 0x06f28df0
-void CObjListTractorBeam::SetTarget(unsigned int targetID, bool field10)
+void CObjListTractorBeam::SetTarget(unsigned int targetID, bool param2)
 {
     m_Op.TargetID = targetID;
-    m_Op.Field10 = field10 ? 1 : 0;
+    m_Op.Field_0x10 = param2 ? 1 : 0;
 }

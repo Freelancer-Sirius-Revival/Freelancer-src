@@ -1030,13 +1030,13 @@ Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index, void* 
 }
 
 // Retail: 0x066fad90
-Genresult __thiscall CMaterialImpl::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CMaterialImpl::InitializeFromDescriptor(void* /*desc*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x066fad90
-Genresult __thiscall CMaterialImpl::ApplyInitialRenderStates(void* /*Arg*/)
+Genresult __thiscall CMaterialImpl::ApplyInitialRenderStates(void* /*param1*/)
 {
     return GR_OK;
 }

@@ -36,14 +36,15 @@ namespace
     // The mission briefing client state; GetMissionBriefingState returns the singleton.
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
-        bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) override;
-        bool Slot01(unsigned a, unsigned b, unsigned c) override;
-        bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) override;
-        bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+        bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
+                          unsigned lParam) override;
+        bool Slot01(unsigned param1, unsigned param2, unsigned param3) override;
+        bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) override;
+        bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
                            unsigned long packed) override;
-        bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) override;
+        bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override;
         void Slot05() override;
-        void Slot06(unsigned a) override;
+        void Slot06(unsigned param1) override;
         int GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
@@ -92,10 +93,10 @@ namespace
     // Unless the chat input "CTID" is up, GetKeyState(VK_SHIFT) and GetKeyState(VK_CONTROL)
     // with their results dropped; true either way.
     // Retail: 0x0043d130
-    bool CMissionBriefing::OnKeyMessage(unsigned a, unsigned message, unsigned wParam,
+    bool CMissionBriefing::OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
                                         unsigned lParam)
     {
-        (void)a;
+        (void)param1;
         (void)message;
         (void)wParam;
         (void)lParam;
@@ -108,35 +109,35 @@ namespace
     }
 
     // Retail: 0x0043d160
-    bool CMissionBriefing::Slot01(unsigned a, unsigned b, unsigned c)
+    bool CMissionBriefing::Slot01(unsigned param1, unsigned param2, unsigned param3)
     {
-        (void)a;
-        (void)b;
-        (void)c;
+        (void)param1;
+        (void)param2;
+        (void)param3;
         return true;
     }
 
-    bool CMissionBriefing::OnMouseMove(unsigned a, unsigned wParam, unsigned long packed)
+    bool CMissionBriefing::OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed)
     {
-        (void)a;
+        (void)param1;
         (void)wParam;
         (void)packed;
         return true;
     }
 
-    bool CMissionBriefing::OnMouseWheel(unsigned a, unsigned wParam, unsigned packed)
+    bool CMissionBriefing::OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed)
     {
-        (void)a;
+        (void)param1;
         (void)wParam;
         (void)packed;
         return true;
     }
 
     // Retail: 0x0043d150
-    bool CMissionBriefing::OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+    bool CMissionBriefing::OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
                                          unsigned long packed)
     {
-        (void)a;
+        (void)param1;
         (void)message;
         (void)wParam;
         (void)packed;
@@ -153,9 +154,9 @@ namespace
     }
 
     // Retail: 0x0053e4a0
-    void CMissionBriefing::Slot06(unsigned a)
+    void CMissionBriefing::Slot06(unsigned param1)
     {
-        (void)a;
+        (void)param1;
     }
 
     // CGF answers ENVIRONMENT_GAMEFLOW, CIntroFocus ENVIRONMENT_INTRO.

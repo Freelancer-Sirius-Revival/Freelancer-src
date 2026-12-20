@@ -394,13 +394,13 @@ void CNNMainButton::Draw()
 }
 
 // Retail: 0x0045d550
-intptr_t CNNMainButton::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNMainButton::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     if (msg == WIN_NOTIFY_TOOL_TIP && (CButtonScaler::IsActive() || CButtonMover::IsActive()))
     {
         return 1;
     }
-    return CWinControl::SetProperty(msg, a, b);
+    return CWinControl::SetProperty(msg, param2, param3);
 }
 
 // Toggle panels from HUD commands. The mission log can also open while docked.

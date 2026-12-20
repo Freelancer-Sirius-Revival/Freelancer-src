@@ -126,7 +126,7 @@ struct CSpaceCamera : ICamera
 
     // The same body as SetViewport() with two differences: it takes a second argument and it
     // returns nothing. The second argument is never read.
-    void SetViewportEx(const int* viewRect4, int unusedFlag);
+    void SetViewportEx(const int* viewRect4, int param2);
 
     // ZNear and ZFar written.
     void SetNearFar(float zNear, float zFar);

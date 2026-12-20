@@ -254,8 +254,8 @@ struct ITextureLibrary2 : IDAComponent
     // TEXTURE_FRAME_LAST selects the last frame. On a miss or a null record out is
     // 0, 0, 0, 1.0, 1.0 and the result is -1.
     virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, unsigned long* out) = 0;
-    // The GPU pixel format of a multi-frame record's first child; unused is not read.
-    virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* unused, int* outFormat) = 0;
+    // The GPU pixel format of a multi-frame record's first child; param2 is not read.
+    virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* param2, int* outFormat) = 0;
     // TileRate and frame count of a record.
     virtual Genresult DACOM_API SetTileRate(void* record, float value) = 0;
     virtual Genresult DACOM_API GetTileRate(void* record, float* out) = 0;
@@ -363,19 +363,19 @@ struct IMaterialLibrary : IDAComponent
     // Prepend a compiled mapping rule; MAP_RULE_NAME matches the material name, MAP_RULE_TYPE
     // the material type. Deformable2 uses MAP_RULE_NAME.
     virtual Genresult DACOM_API AddMapRule(int key, const char* pattern, const char* typeName) = 0;
-    // Exact key/pattern lookup; the third argument is unused.
-    virtual Genresult DACOM_API FindMapRule(int key, const char* pattern, void* unused,
+    // Exact key/pattern lookup; param3 is not read.
+    virtual Genresult DACOM_API FindMapRule(int key, const char* pattern, void* param3,
                                             char* outType) = 0;
-    // Match name/type rules and copy the mapped type; unused is ignored.
+    // Match name/type rules and copy the mapped type; param3 is ignored.
     virtual Genresult DACOM_API RemapType(const char* name, const char* type,
-                                          void* unused, char* outType) = 0;
+                                          void* param3, char* outType) = 0;
     // Remove the first exact key/pattern rule.
     virtual Genresult DACOM_API RemoveMapRule(int key, const char* pattern) = 0;
     virtual Genresult DACOM_API AllocateGroup(unsigned long* outID) = 0;
     // Supply a group ID output to retain the loaded materials as a group.
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut) = 0;
     // Not implemented: returns 0xFFFFFFF9 and ignores both arguments.
-    virtual Genresult DACOM_API UnsupportedOperation(void* arg1, void* arg2) = 0;
+    virtual Genresult DACOM_API UnsupportedOperation(void* param1, void* param2) = 0;
     // Delete one group, or clear the library for id 0.
     virtual Genresult DACOM_API DeleteGroup(int groupID) = 0;
     // Verify one group, or all materials when groupID is zero.
@@ -476,7 +476,7 @@ struct IMaterialBatcher2 : IDAComponent
     // Clear both bin queues and synchronize the frame value.
     virtual Genresult DACOM_API ClearBins() = 0;
     // Returns success; ignores the argument.
-    virtual Genresult DACOM_API NoOp(void* arg) = 0;
+    virtual Genresult DACOM_API NoOp(void* param1) = 0;
     // Store and AddRef the events sink, Release the previous one.
     virtual Genresult DACOM_API SetEvents(IMaterialBatcherEvents* events) = 0;
     // Return the events sink with a reference.
@@ -497,9 +497,10 @@ struct IMatAnimLibrary : IDAComponent
     virtual void* DACOM_API LoadAnimationGroup(IFileSystem* fileSystem) = 0;
     // A null or -1 group does nothing; otherwise erase the group's data CRCs from the
     // library map first, then release all group references and the group.
-    virtual Genresult DACOM_API UnloadAnimationGroup(void* arg) = 0;
-    // query->CRC -> IImaInstance; unused is ignored.
-    virtual Genresult DACOM_API CreateAnimationInstance(int unused, const NameKey* query, IImaInstance** outInstance) = 0;
+    virtual Genresult DACOM_API UnloadAnimationGroup(void* groupHandle) = 0;
+    // query->CRC -> IImaInstance; param1 is ignored.
+    virtual Genresult DACOM_API CreateAnimationInstance(int param1, const NameKey* query,
+                                                        IImaInstance** outInstance) = 0;
     // A filter of -1 ticks every linked instance.
     virtual Genresult DACOM_API TickAnimationInstances(int filter, float dt) = 0;
 };

@@ -50,7 +50,7 @@ struct GFScriptSequence
     // The room camera saved, the scripts' animations / audio flags gathered.
     void Setup();
     // Restore the room only when staying there. Release animations before the stop callback.
-    void StopPlayback(unsigned char arg);
+    void StopPlayback(unsigned char param1);
     // A group offer can stay open after the local player accepts it.
     void OnMissionOfferAnswered();
     static void __cdecl OnOfferAnswer(void* context, int answer);
@@ -85,7 +85,7 @@ struct GFScriptSequence
         std::string Name;
     };
 
-    typedef void(__cdecl* StopCallback)(void* context, void* b, unsigned char arg);
+    typedef void(__cdecl* StopCallback)(void* context, void* param2, unsigned char param3);
 
     void SetBindMode(int bindMode) { m_BindMode = bindMode; }
     void SetLoop(unsigned char loop) { m_Loop = loop; }
@@ -144,7 +144,7 @@ private:
     // Set for room-entry, launch and dealer scripts; with the skip_transition_scripts option
     // (GFScriptSequenceSkipLatch) StartEntry starts such a skippable sequence skipped.
     unsigned char m_Transition;
-    // Called at the stop with (m_CallbackContext, m_CallbackB, arg).
+    // Called at the stop with (m_CallbackContext, m_CallbackB, param1).
     StopCallback m_Callback;
     void* m_CallbackContext;
     void* m_CallbackB;

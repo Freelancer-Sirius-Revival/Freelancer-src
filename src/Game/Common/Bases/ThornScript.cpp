@@ -54,9 +54,9 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key
 
 // The second argument is ignored.
 // Retail: 0x0627bd60
-unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* unused)
+unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* scriptPath)
 {
-    (void)unused;
+    (void)scriptPath;
     unsigned char const flags = entity->UsrFlg;
     unsigned long result = (flags & 1) != 0 ? 1ul : 0ul;
     if (((flags >> 1) & 1) != 0)

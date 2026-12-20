@@ -110,8 +110,8 @@ public:
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // The machine-score seeding of the graphics defaults.
     static bool SeedGraphicsDefaults();
@@ -298,7 +298,7 @@ private:
     void SetToggleOption(int id, int value, int row);
     void UpdateDirty(int id, float value);
     void ShowRowTip(int row);
-    void ProbeModes(int unused);
+    void ProbeModes(int param1);
     void ShowConfirmDialog(bool show);
     void CancelChanges();
     // Dirty, cancel enabled, reload the keylist, refill.

@@ -76,8 +76,8 @@ public:
     // Zone property flags of a 20-unit sphere at probeSrc's position (through
     // m_Owner->ObjectDB->GetZoneDB()): returns 0 when Universe::ZONE_PROP_DAMAGE is set;
     // otherwise decodes bits 1/2/4, 8/0x10/0x20 and Universe::ZONE_PROP_NEBULA into
-    // out3[0..2] (levels 1..3, 1..3, 1) and returns 1.
-    int QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out3);
+    // outLevels[0..2] (levels 1..3, 1..3, 1) and returns 1.
+    int QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels);
 
     // Picks one of candidateCount AITarget pointers against the personality's job attack
     // order and the enemy-count clamp, preferring stickyTarget's record on a random pick;

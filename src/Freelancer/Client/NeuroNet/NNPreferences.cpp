@@ -831,9 +831,9 @@ void CNNPreferences::RequestPage(int page)
 // Handle hover help before the page transition and confirmation checks. Those checks can block
 // clicks while tooltips still respond.
 // Retail: 0x004ac0a0
-intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNPreferences::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    CWin3D* const source = reinterpret_cast<CWin3D*>(a);
+    CWin3D* const source = reinterpret_cast<CWin3D*>(param2);
 
     if (msg == WIN_NOTIFY_TEXT_HOVER || msg == WIN_NOTIFY_HOVER)
         ShowControlTip(source);
@@ -853,7 +853,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        HandleSliderChange(source, (int)b);
+        HandleSliderChange(source, (int)param3);
         return 0;
     }
 

@@ -46,11 +46,11 @@ struct IRenderer2 : IDAComponent
 
     // Choose an LOD by distance and pass the same float bits to its plugin.
     virtual int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
-                                        void* e, int* out, void* g) = 0;
+                                        void* param5, int* out, void* param7) = 0;
     virtual int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) = 0;
     virtual int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) = 0;
-    virtual int DACOM_API NoOp(void* a, void* b, void* c, void* d, void* e, void* f,
-                                void* g) = 0;
+    virtual int DACOM_API NoOp(void* param1, void* param2, void* param3, void* param4, void* param5,
+                               void* param6, void* param7) = 0;
     virtual int DACOM_API RenderInstance(void* camera, InstanceIndex inst, float threshold, unsigned long flags,
                                 const Transform* xform, void* extra) = 0;
     virtual int DACOM_API GetInstanceLODCount(InstanceIndex inst, int* out) = 0;
@@ -59,20 +59,26 @@ struct IRenderer2 : IDAComponent
     virtual int DACOM_API GetArchetypeLODCount(ArchetypeIndex id, int* out) = 0;
     virtual int DACOM_API GetArchetypeCurrentLOD(ArchetypeIndex id, int* out) = 0;
     virtual int DACOM_API SetArchetypeLOD(ArchetypeIndex id, int index) = 0;
-    virtual int DACOM_API GetArchetypeLODRange(ArchetypeIndex id, int index, float* outA, float* outB) = 0;
-    virtual int DACOM_API SetArchetypeLODRange(ArchetypeIndex id, int index, float a, float b) = 0;
+    virtual int DACOM_API GetArchetypeLODRange(ArchetypeIndex id, int index, float* outNearDistance,
+                                               float* outFarDistance) = 0;
+    virtual int DACOM_API SetArchetypeLODRange(ArchetypeIndex id, int index, float nearDistance,
+                                               float farDistance) = 0;
 
-    virtual int DACOM_API GetInstanceLODRange(InstanceIndex inst, int index, float* outA, float* outB) = 0;
-    virtual int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float a, float b) = 0;
+    virtual int DACOM_API GetInstanceLODRange(InstanceIndex inst, int index, float* outNearDistance,
+                                              float* outFarDistance) = 0;
+    virtual int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float nearDistance,
+                                              float farDistance) = 0;
     // Select an explicit index and pass the bits of 1.0f as the plugin's LOD.
     virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                             void* flags, void* e, int* out, void* g) = 0;
-    virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused, unsigned long flags) = 0;
+                                             void* flags, void* param5, int* out, void* param7) = 0;
+    virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* param2,
+                                                       unsigned long flags) = 0;
     // Change the selection on the instance's shared archetype.
-    virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused,
+    virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* param2,
                                                       void* flags) = 0;
-    virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused, unsigned long* out) = 0;
-    virtual int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* unused,
+    virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* param2,
+                                                       unsigned long* out) = 0;
+    virtual int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* param2,
                                                       unsigned long* out) = 0;
 };
 
@@ -84,15 +90,16 @@ struct IRenderComponent : IDAComponent
     virtual int DACOM_API QueryHandle(void* handle, const char* iid, void** out) = 0;
     virtual int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) = 0;
     virtual int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* handle) = 0;
-    virtual int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* arg) = 0;
+    virtual int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* deltaBits) = 0;
     virtual int DACOM_API QueryMeshInstance(InstanceIndex instID, void* handle, const char* iid, void** out) = 0;
-    virtual int DACOM_API UpdateMeshInstances(void* instID) = 0;
+    virtual int DACOM_API UpdateMeshInstances(void* deltaBits) = 0;
     virtual int DACOM_API QueryGeometry(void* handle, int lodBits, void* queryMode, void* flags,
-                                        void* c, int* outCount, void* e) = 0;
+                                        void* param5, int* outCount, void* param7) = 0;
     virtual int DACOM_API GetBounds(void* handle, float lod, float* out) = 0;
     virtual int DACOM_API GetCentroid(void* handle, float lod, void* out) = 0;
     virtual int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits,
-                                       void** outFront, void** outBack, void* flags, void* f) = 0;
+                                       void** outFront, void** outBack, void* flags,
+                                       void* param7) = 0;
     virtual int DACOM_API RenderInstance(ICamera* camera, void* handle, InstanceIndex inst, unsigned long flags,
                                  const Transform* xform, void* extra) = 0;
     virtual int DACOM_API BindMeshInstance(InstanceIndex inst, void* handle) = 0;
@@ -135,13 +142,13 @@ struct ISphereMesh : IDAComponent
 {
     virtual int DACOM_API SetLODDistanceScale(float value) = 0;
     virtual int DACOM_API GetLODDistanceScale(float* out) = 0;
-    virtual int DACOM_API NoOp05(void* arg) = 0;
-    virtual int DACOM_API NoOp06(void* arg) = 0;
+    virtual int DACOM_API NoOp05(void* param1) = 0;
+    virtual int DACOM_API NoOp06(void* param1) = 0;
     virtual int DACOM_API SetMaxTessellationLevel(int value) = 0;
     virtual int DACOM_API GetMaxTessellationLevel(int* out) = 0;
     virtual int DACOM_API SetRadius(float value) = 0;
     virtual int DACOM_API GetRadius(float* out) = 0;
-    virtual int DACOM_API RequestRebuild(void* arg) = 0;
+    virtual int DACOM_API RequestRebuild(void* param1) = 0;
     virtual int DACOM_API GetMaterialCount(int* outCount) = 0;
     virtual int DACOM_API SetMaterial(int index, IMaterial* material) = 0;
     virtual int DACOM_API GetMaterial(int index, IMaterial** out) = 0;
@@ -180,7 +187,7 @@ struct VmeshDataHeader
 // VMeshRef record 0x3C. +0x00 unread. +0x04 is the VMeshData CRC.
 struct VmeshRef
 {
-    unsigned long Unread00;     // +0x00 unread
+    unsigned long Field_0x00;   // +0x00 unread
     unsigned long CRC;          // +0x04 VMeshData key (CFVMeshPart::HookUp)
     unsigned short VertexStart; // +0x08 VMeshFillChannelRecord / CFVMeshPart::Prepare
     unsigned short VertexCount; // +0x0A
@@ -200,14 +207,14 @@ struct VmeshFacegroup
     unsigned short VertexBegin; // +0x04 added onto each index (VmeshGroup::EnsureIB), Submit Start
     unsigned short VertexEnd;   // +0x06 Submit Count = End - Begin + 1 (CFVMeshPart::Draw)
     unsigned short IndexCount;  // +0x08
-    unsigned short Unread0A;    // +0x0A
+    unsigned short Field_0x0a;  // +0x0A
 };
 
 // VWireData header 0x10 before the index array. +0x00/+0x02 unread.
 struct VwireDataHeader
 {
-    unsigned short Unread00;    // +0x00
-    unsigned short Unread02;    // +0x02
+    unsigned short Field_0x00;  // +0x00
+    unsigned short Field_0x02;  // +0x02
     unsigned long CRC;          // +0x04 VMeshData key (GetMeshData / Draw)
     unsigned short IBBias;      // +0x08 added to VmeshData::BaseVertex for SelectIB (Draw)
     unsigned short RemapCount;  // +0x0A unread in RendComp (the exe part cache reads it)

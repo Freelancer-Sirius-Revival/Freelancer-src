@@ -900,7 +900,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 
 // Opening the panel replaces the recent messages with the full history until the panel closes.
 // Retail: 0x00467f10
-bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_SHOW)
     {
@@ -932,7 +932,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         return true;
     }
 
-    CUIScrollTable* const list = reinterpret_cast<CUIScrollTable*>((uintptr_t)a);
+    CUIScrollTable* const list = reinterpret_cast<CUIScrollTable*>((uintptr_t)param2);
     bool const ownList = list == m_BroadcastList || list == m_PrivateList;
 
     if (msg == WIN_MSG_SELECTION_CHANGED && ownList)
@@ -966,8 +966,8 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         // column becomes the sort column.
         if (list != m_PrivateList)
             return true;
-        unsigned const column = b & 0xffff;
-        if ((b & 0xffff0000) != 0 || column >= 4)
+        unsigned const column = param3 & 0xffff;
+        if ((param3 & 0xffff0000) != 0 || column >= 4)
             return true;
         if (column == m_SortColumn)
             m_SortAscending[column] = m_SortAscending[column] == 0 ? 1 : 0;
@@ -979,16 +979,16 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_DOUBLE_CLICK && ownList)
         return true;
 
-    return CWinControl::ProcessMessage(msg, a, b);
+    return CWinControl::ProcessMessage(msg, param2, param3);
 }
 
 // Retail: 0x00468220
-intptr_t CChatControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CChatControl::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
-    if (msg == WIN_NOTIFY_CLICK && reinterpret_cast<CWinControl*>(a) == m_BtnCCClose)
+    if (msg == WIN_NOTIFY_CLICK && reinterpret_cast<CWinControl*>(control) == m_BtnCCClose)
     {
         NNMainButtonOnModalOpen();
         return 1;
     }
-    return CWinControl::SetProperty(msg, a, b);
+    return CWinControl::SetProperty(msg, control, param3);
 }

@@ -283,13 +283,13 @@ void CClientGameobj::MarkForRemoval(bool value)
 }
 
 // Retail: 0x00524e40
-bool CClientGameobj::Slot160() const
+bool CClientGameobj::Slot88() const
 {
     return ((m_Flags >> 1) & 1) != 0;
 }
 
 // Retail: 0x00539c40
-void CClientGameobj::Slot164(bool value)
+void CClientGameobj::Slot89(bool value)
 {
     m_Flags = (unsigned char)((m_Flags & ~2u) | (((unsigned)value << 1) & 2));
 }
@@ -1055,10 +1055,10 @@ unsigned CClientSimpleGameobj::GetTypeBits() const
 }
 
 // Retail: 0x00547550
-void CClientSimpleGameobj::SetWatchListed(int unused, int watch)
+void CClientSimpleGameobj::SetWatchListed(int connectionID, int watch)
 {
     // The first argument is never read.
-    (void)unused;
+    (void)connectionID;
     bool const on = (watch == 1);
     m_WatchListed = on ? 1 : 0;
     if (on)

@@ -23,14 +23,14 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     bool OnEvent(unsigned msgID) override;
 
     CNNTextControl* GetWaitText() const { return m_WaitText; }
 
 private:
-    // The result callback (arg, result) -- only ever called with 0.
+    // The result callback (resultArg, result) -- only ever called with 0.
     NNDialogResultFn m_ResultFn;
     void* m_ResultArg;
     // The software-cursor draw flag NNModalPauseGame returns.

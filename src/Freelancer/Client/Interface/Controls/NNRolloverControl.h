@@ -29,7 +29,7 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     // WIN_MSG_HIDE hides the rollover.
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
 
     // The defaults the constructor ends with.
     void InitRolloverDefaults();

@@ -99,7 +99,7 @@ namespace AlchemyImpl
         // CloneNode: each leaf class overrides it with its own clone.
         // The shared node-base compose. The mesh appearance overrides it (compose, then
         // pose its meshes).
-        Genresult DACOM_API ComposeNodeTransform(void* unused, const Transform* parent) override;
+        Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
         // The default update only calls TickLifetime(dt). Appearances, emitters and fields
         // can override it.
         Genresult DACOM_API UpdateNode(float dt) override;

@@ -60,10 +60,11 @@ namespace
 } // namespace
 
 // Zone properties of a 20.0f sphere around probeSrc (the same query PathfindManager::Update
-// makes). Universe::ZONE_PROP_DAMAGE fails (returns 0, out3 untouched); otherwise out3 =
-// {level from bits 0x1/0x2/0x4, level from 0x8/0x10/0x20, Universe::ZONE_PROP_NEBULA} and 1.
+// makes). Universe::ZONE_PROP_DAMAGE fails (returns 0, outLevels untouched); otherwise
+// outLevels = {level from bits 0x1/0x2/0x4, level from 0x8/0x10/0x20,
+// Universe::ZONE_PROP_NEBULA} and 1.
 // Retail: 0x062ed670
-int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out3)
+int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
 {
     Vector const& pos = probeSrc->GetPosition();
 
@@ -80,16 +81,16 @@ int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* ou
         return 0;
     }
 
-    out3[0] = 0;
-    out3[1] = 0;
-    out3[2] = 0;
-    if (mask & 1) out3[0] = 1;
-    if (mask & 2) out3[0] = 2;
-    if (mask & 4) out3[0] = 3;
-    if (mask & 8) out3[1] = 1;
-    if (mask & 0x10) out3[1] = 2;
-    if (mask & 0x20) out3[1] = 3;
-    if (mask & Universe::ZONE_PROP_NEBULA) out3[2] = 1;
+    outLevels[0] = 0;
+    outLevels[1] = 0;
+    outLevels[2] = 0;
+    if (mask & 1) outLevels[0] = 1;
+    if (mask & 2) outLevels[0] = 2;
+    if (mask & 4) outLevels[0] = 3;
+    if (mask & 8) outLevels[1] = 1;
+    if (mask & 0x10) outLevels[1] = 2;
+    if (mask & 0x20) outLevels[1] = 3;
+    if (mask & Universe::ZONE_PROP_NEBULA) outLevels[2] = 1;
     return 1;
 }
 

@@ -434,7 +434,7 @@ void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* dir
 }
 
 // Retail: 0x004d6f00
-void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*unused*/)
+void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*radius*/)
 {
     FlashTowards(point);
 }

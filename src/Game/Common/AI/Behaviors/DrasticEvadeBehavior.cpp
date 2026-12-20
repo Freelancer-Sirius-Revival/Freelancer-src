@@ -45,9 +45,9 @@ void CDrasticEvadeBehavior::OnDisengage()
 }
 
 // Retail: 0x062c8760
-int CDrasticEvadeBehavior::OnEvaluateReadiness(float unused)
+int CDrasticEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)unused;
+    (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
         result = BEHAVIOR_READINESS_SELECT;

@@ -470,17 +470,17 @@ int DACOM_API CHardpointObject::DestroyInstance(InstanceIndex instance)
 }
 
 // Retail: 0x06626ce0
-int DACOM_API CHardpointObject::UpdateInstance(InstanceIndex instance, void* arg)
+int DACOM_API CHardpointObject::UpdateInstance(InstanceIndex instance, void* deltaBits)
 {
     (void)instance;
-    (void)arg;
+    (void)deltaBits;
     return GR_GENERIC;
 }
 
 // Retail: 0x06612160
-int DACOM_API CHardpointObject::Notify(void* arg)
+int DACOM_API CHardpointObject::Notify(void* deltaBits)
 {
-    (void)arg;
+    (void)deltaBits;
     return GR_GENERIC;
 }
 

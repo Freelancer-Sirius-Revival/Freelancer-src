@@ -36,7 +36,7 @@ public:
     // Release everything, then CBehavior::OnDisengage.
     void OnDisengage() override;
     // The argument is unused. The result is stored in m_Readiness.
-    int OnEvaluateReadiness(float unused) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
     // The argument is unused. Retargets the owner's target for the player trail.
     EvaluateResult Evaluate(unsigned int context) override;
     // The result is stored in m_UpdateResult.

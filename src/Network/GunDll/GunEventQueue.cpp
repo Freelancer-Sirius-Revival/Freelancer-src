@@ -290,9 +290,9 @@ HRESULT __stdcall CGunQueue::GetStats(unsigned long* stats)
 }
 
 // Retail: 0x1002f490
-HRESULT __stdcall CGunQueue::NotImplemented(void* argument)
+HRESULT __stdcall CGunQueue::NotImplemented(void* param1)
 {
-    (void)argument;
+    (void)param1;
     return E_NOTIMPL;
 }
 

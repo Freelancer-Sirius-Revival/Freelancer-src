@@ -267,7 +267,7 @@ bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x005a0840
-bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
+bool CWinControl::ProcessMessage(unsigned msg, unsigned /*param2*/, unsigned /*param3*/)
 {
     if (msg == WIN_MSG_SHOW)
     {
@@ -285,12 +285,12 @@ bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
 }
 
 // Retail: 0x0053aaa0
-void CWinControl::DataViewSlot0(unsigned /*A*/, unsigned /*B*/)
+void CWinControl::DataViewSlot0(unsigned /*param1*/, unsigned /*param2*/)
 {
 }
 
 // Retail: 0x0053e4a0
-void CWinControl::DataViewSlot1(unsigned /*A*/)
+void CWinControl::DataViewSlot1(unsigned /*param1*/)
 {
 }
 
@@ -372,7 +372,7 @@ void CWinControl::SaveINI(FILE* /*File*/)
 }
 
 // Retail: 0x0053e4a0
-void CWinControl::Slot30(unsigned /*A*/)
+void CWinControl::Slot30(unsigned /*param1*/)
 {
 }
 
@@ -554,32 +554,32 @@ void CWinControl::GetAttachPosition(Vector* outPosition)
 
 // WIN_PROP_OFFSET moves the mesh without applying SetOffset's delta to the children.
 // Retail: 0x005a13c0
-intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // The WinControlProperty ids 1..11; any other id answers 0.
     switch (msg)
     {
     case WIN_PROP_HIDE:
-        if (a == 1)
+        if (param2 == 1)
             HideAndDeactivate();
         else
             ShowAndActivate();
         return 1;
     case WIN_PROP_DISABLE:
-        Flags = (unsigned char)((Flags & ~WIN3D_ACTIVE) | (a == 0 ? 1 : 0));
+        Flags = (unsigned char)((Flags & ~WIN3D_ACTIVE) | (param2 == 0 ? 1 : 0));
         return 1;
     case WIN_PROP_TOOL_TIP:
-        m_ToolTipIDs = (int)a;
+        m_ToolTipIDs = (int)param2;
         return 1;
     case WIN_PROP_MESH:
-        SetMesh(reinterpret_cast<char const*>(a), reinterpret_cast<char const*>(b));
+        SetMesh(reinterpret_cast<char const*>(param2), reinterpret_cast<char const*>(param3));
         return 1;
     case WIN_PROP_POSITION:
-        SetPosition(reinterpret_cast<Vector const*>(a));
+        SetPosition(reinterpret_cast<Vector const*>(param2));
         return 1;
     case WIN_PROP_OFFSET:
     {
-        float const* const newOffset = reinterpret_cast<float const*>(a);
+        float const* const newOffset = reinterpret_cast<float const*>(param2);
         Offset = {newOffset[0], newOffset[1], newOffset[2]};
         if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
@@ -600,7 +600,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case WIN_PROP_GET_OFFSET:
     {
-        float* const out = reinterpret_cast<float*>(a);
+        float* const out = reinterpret_cast<float*>(param2);
         out[0] = Offset.x;
         out[1] = Offset.y;
         out[2] = Offset.z;
@@ -610,7 +610,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         {
             Transform xform;
-            xform.rotation = *reinterpret_cast<Matrix const*>(a);
+            xform.rotation = *reinterpret_cast<Matrix const*>(param2);
             xform.translation.x = Placement.translation.x + Offset.x;
             xform.translation.y = Placement.translation.y + Offset.y;
             xform.translation.z = Placement.translation.z + Offset.z;
@@ -623,7 +623,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_PROP_GET_INSTANCE:
         return (intptr_t)m_MeshHolder.EngineInstance;
     case WIN_PROP_GET_MESH_PATH:
-        strncpy(reinterpret_cast<char*>(a), m_MeshPath, (size_t)b);
+        strncpy(reinterpret_cast<char*>(param2), m_MeshPath, (size_t)param3);
         return 0;
     default:
         return 0;

@@ -67,8 +67,8 @@ public:
     CTriMeshAnim* FindInstance(void* instID);
     void ClearLastHit(void* instID);
     void DropInstance(void* instID);
-    void TickInstance(void* instID, void* arg);
-    void TickAllInstances(void* arg);
+    void TickInstance(void* instID, void* deltaBits);
+    void TickAllInstances(void* deltaBits);
     void DestroyInstanceMap();
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
@@ -129,7 +129,7 @@ public:
         return 0;
     }
 
-    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*Arg*/) override
+    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*deltaBits*/) override
     {
         return 0;
     }
@@ -137,14 +137,14 @@ public:
     // Defined in TriMesh.cpp, after CTriMeshAnim.
     int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override;
 
-    int DACOM_API UpdateMeshInstances(void* /*instID*/) override
+    int DACOM_API UpdateMeshInstances(void* /*deltaBits*/) override
     {
         return 0;
     }
 
     // The base implementation checks the request only. Each mesh plugin supplies its own counts.
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*C*/, int* out, void* /*E*/) override
+                                void* /*param5*/, int* out, void* /*param7*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;
@@ -172,7 +172,7 @@ public:
     // As in SphereMesh, whose split always fails: 0 either way.
     int DACOM_API SplitByPlane(void* handle, float* /*Plane*/, void* /*PlaneDBits*/,
                                void** /*OutFront*/, void** /*OutBack*/, void* /*Flags*/,
-                               void* /*F*/) override
+                               void* /*param7*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;

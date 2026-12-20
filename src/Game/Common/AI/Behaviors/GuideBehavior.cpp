@@ -106,9 +106,9 @@ void CGuideBehavior::OnDisengage()
 
 // The argument is unread.
 // Retail: 0x062cf530
-int CGuideBehavior::OnEvaluateReadiness(float value)
+int CGuideBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)value;
+    (void)elapsedTime;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
     {
         IObjRW* const lead = WatchedObject(m_EscortWatcher);

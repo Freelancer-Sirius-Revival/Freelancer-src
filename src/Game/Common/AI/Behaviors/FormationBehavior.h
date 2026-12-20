@@ -18,7 +18,7 @@ public:
     void OnEngage() override;
     void OnDisengage() override;
     // The argument is unread.
-    int OnEvaluateReadiness(float value) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
     // The argument is unread. EVAL_AVAILABLE when the owner's target is a valid formation
     // candidate, else EVAL_UNAVAILABLE.
     EvaluateResult Evaluate(unsigned int context) override;

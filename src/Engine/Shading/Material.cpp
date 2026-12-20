@@ -3018,19 +3018,19 @@ const char* __thiscall CNebulaTwoMaterial::ClassName() { return "NebulaTwo"; }
 const char* __thiscall CNullMaterial::ClassName() { return "NullMaterial"; }
 
 // Retail: 0x06eb1a00
-Genresult __thiscall CMaterial::InitializeFromDescriptor(void* /*arg*/)
+Genresult __thiscall CMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x06eb2b10
-Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*arg*/)
+Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
     m_AtmosphereReady = 1;
     return GR_OK;
 }
 
-Genresult __thiscall CMaterial::ApplyInitialRenderStates(void* arg)
+Genresult __thiscall CMaterial::ApplyInitialRenderStates(void* param1)
 {
     return GR_OK;
 }

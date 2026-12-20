@@ -89,7 +89,7 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // The close button, weapon-row clicks and the scroll bar; everything except the close
     // button goes on to CHUDTargetBase::SetProperty.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // The second and the last stage of ToggleExpanded's open / close.
     void OnMoveFinished() override;

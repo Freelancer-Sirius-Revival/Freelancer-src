@@ -58,11 +58,11 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
 double __cdecl FastLength(double lengthSquared);
 
 // Plan from -> to through system's trade lanes into legs, which must be empty. The planner
-// ignores flags and unused7. It returns false for a direct flight
+// ignores flags and param7. It returns false for a direct flight
 // already within range. A successful path ends with a flight to the destination.
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
                          std::list<NNPathLeg>* legs, int flags, float const* range,
-                         int unused7);
+                         int param7);
 
 // BuildNNPath, then one directive per leg appended to directives (the list holds one
 // reference on each): NN_PATH_LEG_TRADE_LANE -> OBJLIST_DOCK at the leg's first ring towards

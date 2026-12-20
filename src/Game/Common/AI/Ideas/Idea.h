@@ -56,7 +56,7 @@ public:
     virtual void Commit() = 0;
 
     // Returns false. Nothing calls it.
-    virtual bool Slot5(void* arg1, void* arg2) { (void)arg1; (void)arg2; return false; }
+    virtual bool Slot5(void* param1, void* param2) { (void)param1; (void)param2; return false; }
 
     // Gives the PathfindManager the id of the object its avoidance leaves out. Nothing is
     // tested for null.

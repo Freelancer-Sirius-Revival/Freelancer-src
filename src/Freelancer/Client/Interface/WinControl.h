@@ -33,134 +33,140 @@ class CWireStaticControl;
 // and pass these down.
 enum WinControlProperty
 {
-    WIN_PROP_HIDE = 1,            // A == 1 clears Flags bits 0..1, anything else sets them
-    WIN_PROP_DISABLE = 2,         // Flags bit 0 = (A == 0)
-    WIN_PROP_TOOL_TIP = 3,         // m_ToolTipIDs = A
-    WIN_PROP_MESH = 4,            // SetMesh(A, B)
-    WIN_PROP_POSITION = 5,        // SetPosition(A)
-    WIN_PROP_OFFSET = 6,          // Offset = *A, the instance re-placed
-    WIN_PROP_GET_OFFSET = 7,       // *A = Offset
-    WIN_PROP_ORIENTATION = 8,     // the instance's rotation from A (9 floats)
-    WIN_PROP_FLAG2D2 = 9,         // A != 0: the original keeps it in a byte nothing reads
+    WIN_PROP_HIDE = 1,            // param2 == 1 clears Flags bits 0..1, anything else sets them
+    WIN_PROP_DISABLE = 2,         // Flags bit 0 = (param2 == 0)
+    WIN_PROP_TOOL_TIP = 3,         // m_ToolTipIDs = param2
+    WIN_PROP_MESH = 4,            // SetMesh(param2, param3)
+    WIN_PROP_POSITION = 5,        // SetPosition(param2)
+    WIN_PROP_OFFSET = 6,          // Offset = *param2, the instance re-placed
+    WIN_PROP_GET_OFFSET = 7,       // *param2 = Offset
+    WIN_PROP_ORIENTATION = 8,     // the instance's rotation from param2 (9 floats)
+    WIN_PROP_FLAG2D2 = 9,         // param2 != 0: the original keeps it in a byte nothing reads
     WIN_PROP_GET_INSTANCE = 10,    // returns the mesh instance
-    WIN_PROP_GET_MESH_PATH = 11,    // strncpy(A, m_MeshPath, B)
+    WIN_PROP_GET_MESH_PATH = 11,    // strncpy(param2, m_MeshPath, param3)
 };
 
 // The text property ids only CNNTextControl's SetProperty (NNTextControl.cpp) and
 // CNNEditControl's handle; every other control passes them to CWinControl, which ignores them.
 enum WinTextProperty
 {
-    TEXT_PROP_SET_TEXT = 0x1d,      // A = the wide text
-    TEXT_PROP_SET_IDS = 0x1e,       // A = an IDS string id
+    TEXT_PROP_SET_TEXT = 0x1d,      // param2 = the wide text
+    TEXT_PROP_SET_IDS = 0x1e,       // param2 = an IDS string id
     TEXT_PROP_GET_TEXT = 0x1f,      // returns the text pointer
     TEXT_PROP_GET_LENGTH = 0x20,    // returns wcslen of the text (0 without one)
     TEXT_PROP_GET_LINE_COUNT = 0x21,
-    TEXT_PROP_UNKNOWN_22 = 0x22,   // A, B: the original keeps them in two members nothing reads
-    TEXT_PROP_TRIM = 0x23,         // A, B = the left and right trim, as float bits
-    TEXT_PROP_CLICKABLE = 0x24,    // A != 0
-    TEXT_PROP_TYPEWRITER = 0x50,   // A == 1: on, B milliseconds per character; else off
+    // param2, param3: the original keeps them in two members nothing reads.
+    TEXT_PROP_UNKNOWN_22 = 0x22,
+    TEXT_PROP_TRIM = 0x23,         // param2, param3 = the left and right trim, as float bits
+    TEXT_PROP_CLICKABLE = 0x24,    // param2 != 0
+    TEXT_PROP_TYPEWRITER = 0x50,   // param2 == 1: on, param3 milliseconds per character; else off
 };
 
 // CNNEditControl's own ids; both answer 1.
 enum WinEditProperty
 {
-    // A != 0: editable, a non-zero B is the new maximum length; A == 0: read-only, the cursor
-    // removed.
+    // param2 != 0: editable, a non-zero param3 is the new maximum length; param2 == 0: read-only,
+    // the cursor removed.
     EDIT_PROP_EDITABLE = 0x43,
-    EDIT_PROP_DIGITS_ONLY = 0x44,   // A bit 0
+    EDIT_PROP_DIGITS_ONLY = 0x44,   // param2 bit 0
 };
 
 // CNNStaticControl's own ids.
 enum WinStaticProperty
 {
-    STATIC_PROP_SET_ROLL = 0x0d,        // A = the float's bits; also the start roll
+    STATIC_PROP_SET_ROLL = 0x0d,        // param2 = the float's bits; also the start roll
     STATIC_PROP_GET_ROLL = 0x0e,
     STATIC_PROP_SET_PITCH = 0x0f,
     STATIC_PROP_GET_PITCH = 0x10,
     STATIC_PROP_SET_YAW = 0x11,
     STATIC_PROP_GET_YAW = 0x12,
-    STATIC_PROP_SET_INSTANCE = 0x17,    // A = a new engine instance; the angles reset
-    STATIC_PROP_COLOURS = 0x18,        // A -> the mesh colour, B -> the wire colour
-    STATIC_PROP_ENABLE_ROTATION = 0x1c, // A == 1; anything else also resets the orientation
-    STATIC_PROP_FORCE_RADIUS = 0x4d,    // A, converted as unsigned
+    STATIC_PROP_SET_INSTANCE = 0x17,    // param2 = a new engine instance; the angles reset
+    STATIC_PROP_COLOURS = 0x18,        // param2 -> the mesh colour, param3 -> the wire colour
+    STATIC_PROP_ENABLE_ROTATION = 0x1c, // param2 == 1; anything else also resets the orientation
+    STATIC_PROP_FORCE_RADIUS = 0x4d,    // param2, converted as unsigned
 };
 
 // The button ids: CNNButtonControl, CWireButtonControl and CNNToggleButtonControl.
 enum WinButtonProperty
 {
-    BUTTON_PROP_GET_COMMAND = 0x2e,     // *A = the button's command id
-    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *A = the toggle state
-    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // state = (A == 0) ? 1 : 0
-    BUTTON_TOGGLE_PROP_SOUNDS = 0x31,         // A, B = the sound names of the two states (null keeps)
-    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // A != 0 sets, 0 clears BUTTON_NO_MESH_RENDER
-    BUTTON_PROP_GLOW = 0x35,           // A != 0
-    BUTTON_PROP_SPIN = 0x36,           // A == 1
+    BUTTON_PROP_GET_COMMAND = 0x2e,     // *param2 = the button's command id
+    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *param2 = the toggle state
+    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // state = (param2 == 0) ? 1 : 0
+    // param2, param3 = the sound names of the two states (null keeps).
+    BUTTON_TOGGLE_PROP_SOUNDS = 0x31,
+    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // param2 != 0 sets, 0 clears BUTTON_NO_MESH_RENDER
+    BUTTON_PROP_GLOW = 0x35,           // param2 != 0
+    BUTTON_PROP_SPIN = 0x36,           // param2 == 1
 };
 
 // CCargoBarControl's own ids.
 enum WinCargoBarProperty
 {
-    BAR_PROP_COLOUR = 0x3f,            // A = the colour dword itself
-    BAR_PROP_FILL = 0x40,              // A = capacity, B = used
-    BAR_PROP_SEGMENTS = 0x41,          // A = tail segment, B = head segment
+    BAR_PROP_COLOUR = 0x3f,            // param2 = the colour dword itself
+    BAR_PROP_FILL = 0x40,              // param2 = capacity, param3 = used
+    BAR_PROP_SEGMENTS = 0x41,          // param2 = tail segment, param3 = head segment
 };
 
 // CShipViewControl's own id.
 enum WinShipViewProperty
 {
-    SHIP_VIEW_PROP_MODE = 0x4c,         // A = the view mode
+    SHIP_VIEW_PROP_MODE = 0x4c,         // param2 = the view mode
 };
 
 // The scroll bar property ids (CScrollControl and CUIScroll, the only handlers).
 enum WinScrollProperty
 {
-    SCROLL_PROP_SET_RANGE = 0x37,   // A = minimum, B = maximum
-    SCROLL_PROP_SET_VALUE = 0x38,   // A
+    SCROLL_PROP_SET_RANGE = 0x37,   // param2 = minimum, param3 = maximum
+    SCROLL_PROP_SET_VALUE = 0x38,   // param2
     SCROLL_PROP_GET_MAX = 0x39,     // CScrollControl only
     SCROLL_PROP_GET_MIN = 0x3a,     // CScrollControl only
     SCROLL_PROP_GET_VALUE = 0x3b,
-    SCROLL_PROP_SET_PAGE = 0x3c,    // A = page size, B = button step (0 = 1); CScrollControl only
+    // param2 = page size, param3 = button step (0 = 1); CScrollControl only.
+    SCROLL_PROP_SET_PAGE = 0x3c,
     SCROLL_PROP_GET_PAGE = 0x3d,    // CScrollControl only
 };
 
-// The words of the A / B arguments of WIN_PROP_RENDER_FLAGS: a flag is set by any non-zero value
-// in its 16-bit word.
+// The words of the param2 / param3 arguments of WIN_PROP_RENDER_FLAGS: a flag is set by any
+// non-zero value in its 16-bit word.
 enum WinRenderFlagsArg
 {
-    RENDER_ARG_NO_MESH_RENDER = 0x1,       // A, low word
-    RENDER_ARG_NO_WIRE_RENDER = 0x10000,   // A, high word
-    RENDER_ARG_NO_Z_ENABLE = 0x1,          // B, low word
-    RENDER_ARG_NO_COLORING = 0x10000,     // B, high word
+    RENDER_ARG_NO_MESH_RENDER = 0x1,       // param2, low word
+    RENDER_ARG_NO_WIRE_RENDER = 0x10000,   // param2, high word
+    RENDER_ARG_NO_Z_ENABLE = 0x1,          // param3, low word
+    RENDER_ARG_NO_COLORING = 0x10000,     // param3, high word
 };
 
 // Property ids CNNTextControl, CNNButtonControl and CWireStaticControl handle alike.
 enum WinSharedProperty
 {
-    // A != 0 shows the control in its lit (selected) state: CNNStaticControl's lit flag,
+    // param2 != 0 shows the control in its lit (selected) state: CNNStaticControl's lit flag,
     // CNNButtonControl m_ButtonBits 0x40, CWireStaticControl WIRE_LIT, CNNTextControl
     // m_Highlighted.
     WIN_PROP_LIT = 0x0c,
-    // Two flags per word, low word first: A = (no_mesh_render, no_wire_render), B =
+    // Two flags per word, low word first: param2 = (no_mesh_render, no_wire_render), param3 =
     // (no_z_enable, no_coloring). CNNStaticControl takes all four; CCargoBarControl draws its
-    // border unless A's high word is set; CShipViewControl keeps A's low word as m_ViewFlags 8.
+    // border unless param2's high word is set; CShipViewControl keeps param2's low word as
+    // m_ViewFlags 8.
     WIN_PROP_RENDER_FLAGS = 0x19,
-    WIN_PROP_COLOUR = 0x33,        // A -> the colour dword; B == 1 turns the colour override on
-    // A != 0: CNNButtonControl m_ButtonOptionBits 0x10, CWireStaticControl WIRE_DRAW_INACTIVE.
+    // param2 -> the colour dword; param3 == 1 turns the colour override on.
+    WIN_PROP_COLOUR = 0x33,
+    // param2 != 0: CNNButtonControl m_ButtonOptionBits 0x10, CWireStaticControl WIRE_DRAW_INACTIVE.
     WIN_PROP_DRAW_INACTIVE = 0x34,
     // The NeuroNet panels (CNNNews, CNNRepair, CNNMissionVendor, CNNShipTrader): closed from
     // outside (CNavBar), so without their close callback.
     WIN_PROP_CLOSE_FROM_OUTSIDE = 0x4e,
-    WIN_PROP_BLINK = 0x51,         // A != 0 blinks
+    WIN_PROP_BLINK = 0x51,         // param2 != 0 blinks
     // The NeuroNet dialogs (CNNConfirm, CNNError, CNNExit, CNNLoadSave, CNNPause, CNNPrompt,
-    // CNNNews, CNNRepair, ...): SetOffset(*A) and SetPosition at their current position.
+    // CNNNews, CNNRepair, ...): SetOffset(*param2) and SetPosition at their current position.
     WIN_PROP_PLACE_AT_OFFSET = 0x42,
 };
 
-// The ids a control sends to its parent's SetProperty about itself (A = the sending control).
+// The ids a control sends to its parent's SetProperty about itself (param2 = the sending control).
 enum WinControlNotify
 {
-    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: A = the engine instance picked
-    WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,   // CShipViewControl: an item dropped on hardpoint A (its name)
+    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: param2 = the engine instance picked
+    // CShipViewControl: an item dropped on hardpoint param2 (its name).
+    WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,
     WIN_NOTIFY_STATIC_CLICK = 0x1a,     // CNNStaticControl: a left-button event other than a double click
     WIN_NOTIFY_STATIC_DOUBLE_CLICK = 0x1b, // CNNStaticControl: a left double click
     WIN_NOTIFY_HOVER = 0x25,          // CWinControl::HitTest / CUIScroll: a hit
@@ -175,11 +181,11 @@ enum WinControlNotify
     WIN_NOTIFY_CAPTURED_ENTER = 0x2b,  // a pressed button: the cursor came back
     WIN_NOTIFY_HIGHLIGHT = 0x2c,      // MouseEnter, a press, the captured cursor back on
     WIN_NOTIFY_UNHIGHLIGHT = 0x2d,    // MouseLeave, the captured cursor off
-    // CNNToggleButtonControl: B = its new state (the number is also the toggle's own
+    // CNNToggleButtonControl: param3 = its new state (the number is also the toggle's own
     // BUTTON_TOGGLE_PROP_SET_STATE).
     WIN_NOTIFY_TOGGLED = 0x30,
-    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // CScrollControl / CUIScroll: B = the new value
-    WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: A = the text (null when emptied)
+    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // CScrollControl / CUIScroll: param3 = the new value
+    WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: param2 = the text (null when emptied)
     WIN_NOTIFY_TEXT_HOVER = 0x46,      // CNNTextControl's hit: handled like WIN_NOTIFY_HOVER
     // HitTest asks before the child's tooltip; non-zero suppresses it.
     WIN_NOTIFY_TOOL_TIP = 0x4f,
@@ -189,8 +195,8 @@ enum WinControlNotify
 // registers the interface, so their names are not known.
 struct IDataViewOwner
 {
-    virtual void DataViewSlot0(unsigned a, unsigned b) = 0;
-    virtual void DataViewSlot1(unsigned a) = 0;
+    virtual void DataViewSlot0(unsigned param1, unsigned param2) = 0;
+    virtual void DataViewSlot1(unsigned param1) = 0;
 };
 
 // The mesh's box (WinControlChildren.cpp); on success halfExtents = {box[0], box[2], 0}.
@@ -296,13 +302,13 @@ public:
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // WIN_MSG_SHOW / WIN_MSG_HIDE
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
 
     // --- IDataViewOwner ---
     // No-op
-    void DataViewSlot0(unsigned a, unsigned b) override;
+    void DataViewSlot0(unsigned param1, unsigned param2) override;
     // No-op
-    void DataViewSlot1(unsigned a) override;
+    void DataViewSlot1(unsigned param1) override;
 
     // --- CWinControl's own virtuals ---
     // Read the [BaseFrame] ini at path, then build every other section's class_name through
@@ -312,7 +318,7 @@ public:
     // [NavBar] section into it (the counterpart of LoadINI). Slot30 is a no-op in every
     // CWinControl, and its purpose is not known.
     virtual void SaveINI(FILE* file);
-    virtual void Slot30(unsigned a);
+    virtual void Slot30(unsigned param1);
     virtual void SetOffset(float x, float y, float z);
     virtual void CaptureMouse();
     virtual void ReleaseMouse();
@@ -327,13 +333,13 @@ public:
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
     virtual void GetAttachPosition(Vector* outPosition);
-    // Property switch 1..11 (see WinControl.cpp). a and b are an int, a flag or a pointer
+    // Property switch 1..11 (see WinControl.cpp). param2 and param3 are an int, a flag or a pointer
     // depending on msg.
-    virtual intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b);
+    virtual intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3);
 
-    // WIN_PROP_HIDE / WIN_PROP_DISABLE with A = 1 or 0 and B = 0, through SetProperty; the
-    // result is not used. A caller that passes a variable for A keeps SetProperty: CWinControl's
-    // own case shows the control for any A other than 1, not only for 0.
+    // WIN_PROP_HIDE / WIN_PROP_DISABLE with param2 = 1 or 0 and param3 = 0, through SetProperty;
+    // the result is not used. A caller that passes a variable for param2 keeps SetProperty:
+    // CWinControl's own case shows the control for any param2 other than 1, not only for 0.
     void Hide() { SetProperty(WIN_PROP_HIDE, 1, 0); }
     void Show() { SetProperty(WIN_PROP_HIDE, 0, 0); }
     void Disable() { SetProperty(WIN_PROP_DISABLE, 1, 0); }

@@ -116,8 +116,8 @@ public:
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
     Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
     Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
@@ -191,7 +191,7 @@ public:
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
 
 protected:
     CBackdropMaterial();
@@ -261,14 +261,14 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CEngineGlowMaterial();
 
     // Zeroed by InitializeFromDescriptor and never read; its purpose is not known.
-    unsigned long m_Unread68;
+    unsigned long Field_0x68;
     // The original has a dword here that nothing reads or writes; it is left out.
 };
 
@@ -308,14 +308,14 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CExclusionZoneMaterial();
 
     // Zeroed by InitializeFromDescriptor and never read; its purpose is not known.
-    unsigned long m_Unread68;
+    unsigned long Field_0x68;
 };
 
 // "GlassMaterial" / "HighGlassMaterial" / "GFGlassMaterial".
@@ -367,7 +367,7 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
@@ -455,7 +455,7 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
     void* __thiscall GetParameterAddress(unsigned long index) override;
@@ -482,8 +482,8 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
     void* __thiscall GetParameterAddress(unsigned long index) override;

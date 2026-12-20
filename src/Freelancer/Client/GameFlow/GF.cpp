@@ -363,14 +363,15 @@ namespace
     // The GF state object: the client state while docked at a base.
     struct CGF : public IEnvironment  // retail: GF
     {
-        bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) override;
-        bool Slot01(unsigned a, unsigned b, unsigned c) override;
-        bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) override;
-        bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+        bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
+                          unsigned lParam) override;
+        bool Slot01(unsigned param1, unsigned param2, unsigned param3) override;
+        bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) override;
+        bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
                            unsigned long packed) override;
-        bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) override;
+        bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override;
         void Slot05() override;
-        void Slot06(unsigned a) override;
+        void Slot06(unsigned param1) override;
         int GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
@@ -390,9 +391,9 @@ namespace
     // A key message. With the "CTID" window up it is consumed at once. Otherwise the two
     // GetKeyState calls run, their results dropped, and the answer is true.
     // Retail: 0x00437150
-    bool CGF::OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam)
+    bool CGF::OnKeyMessage(unsigned param1, unsigned message, unsigned wParam, unsigned lParam)
     {
-        (void)a;
+        (void)param1;
         (void)message;
         (void)wParam;
         (void)lParam;
@@ -405,19 +406,19 @@ namespace
 
     // Always false.
     // Retail: 0x004371e0
-    bool CGF::Slot01(unsigned a, unsigned b, unsigned c)
+    bool CGF::Slot01(unsigned param1, unsigned param2, unsigned param3)
     {
-        (void)a;
-        (void)b;
-        (void)c;
+        (void)param1;
+        (void)param2;
+        (void)param3;
         return false;
     }
 
     // A mouse move: true whatever TrackHotspotMouseMove said.
     // Retail: 0x00437200
-    bool CGF::OnMouseMove(unsigned a, unsigned wParam, unsigned long packed)
+    bool CGF::OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed)
     {
-        (void)a;
+        (void)param1;
         (void)wParam;
         int point[2] = {0, 0};
         UnpackCursorPoint(point, packed);
@@ -427,9 +428,10 @@ namespace
 
     // A mouse button: TrackHotspotMouseButton is the answer.
     // Retail: 0x00437230
-    bool CGF::OnMouseButton(unsigned a, unsigned message, unsigned wParam, unsigned long packed)
+    bool CGF::OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
+                            unsigned long packed)
     {
-        (void)a;
+        (void)param1;
         (void)wParam;
         int point[2] = {0, 0};
         UnpackCursorPoint(point, packed);
@@ -438,9 +440,9 @@ namespace
 
     // Always true; the MissionBriefing state has the same body.
     // Retail: 0x0043d160
-    bool CGF::OnMouseWheel(unsigned a, unsigned wParam, unsigned packed)
+    bool CGF::OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed)
     {
-        (void)a;
+        (void)param1;
         (void)wParam;
         (void)packed;
         return true;
@@ -454,9 +456,9 @@ namespace
     }
 
     // Retail: 0x0053e4a0
-    void CGF::Slot06(unsigned a)
+    void CGF::Slot06(unsigned param1)
     {
-        (void)a;
+        (void)param1;
     }
 
     // The environment type the client and the sound frame read (CIntroFocus answers

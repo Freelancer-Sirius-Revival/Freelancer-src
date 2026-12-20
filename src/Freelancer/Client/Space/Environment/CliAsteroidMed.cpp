@@ -137,18 +137,18 @@ void CCliMedAsteroidGameobj::Explode(Vector const* pos)
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, where));
 }
 
-unsigned short* CCliMedAsteroidGameobj::Slot1bc(unsigned short* out, unsigned a, unsigned b,
-                                               unsigned c, unsigned d)
+unsigned short* CCliMedAsteroidGameobj::Slot111(unsigned short* out, unsigned param2,
+                                                unsigned param3, unsigned param4, unsigned param5)
 {
-    (void)a;
-    (void)b;
-    (void)c;
-    (void)d;
-    return CliAsteroidSlot1BcBody(out);
+    (void)param2;
+    (void)param3;
+    (void)param4;
+    (void)param5;
+    return CliAsteroidSlot111Body(out);
 }
 
 // Retail: 0x005250f0
-unsigned short* CliAsteroidSlot1BcBody(unsigned short* out)
+unsigned short* CliAsteroidSlot111Body(unsigned short* out)
 {
     out[0] = 0;
     out[1] = 0xffff;

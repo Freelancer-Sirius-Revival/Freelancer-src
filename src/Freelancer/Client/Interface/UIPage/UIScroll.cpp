@@ -943,15 +943,15 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
 
 // The integer range property restores the default page and also sets visibility.
 // Retail: 0x00597350
-intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        // a -> float[3], the new scroll offset: move by its change (each difference and sum
+        // param2 -> float[3], the new scroll offset: move by its change (each difference and sum
         // rounded to float), then the inverse.
-        float const* const newOffset = reinterpret_cast<float const*>(a);
+        float const* const newOffset = reinterpret_cast<float const*>(param2);
         Vector old = m_ScrollOffset;
         m_ScrollOffset = {newOffset[0], newOffset[1], newOffset[2]};
         Vector base;
@@ -972,10 +972,10 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case SCROLL_PROP_SET_RANGE:
     {
-        // (a, b) = the integer range. The page goes back to m_DefaultPage; a range shorter than
-        // the page hides the bar, otherwise it is shown and the top grows by one.
-        int const minimum = (int)a;
-        int maximum = (int)b;
+        // (param2, param3) = the integer range. The page goes back to m_DefaultPage; a range
+        // shorter than the page hides the bar, otherwise it is shown and the top grows by one.
+        int const minimum = (int)param2;
+        int maximum = (int)param3;
         m_Page = m_DefaultPage;
         if ((double)(maximum - minimum) < (double)m_Page)
         {
@@ -993,14 +993,14 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 1;
     }
     case SCROLL_PROP_SET_VALUE:
-        m_Value = (float)(int)a;
+        m_Value = (float)(int)param2;
         ClampValues();
         Relayout();
         return 1;
     case SCROLL_PROP_GET_VALUE:
         return (int)m_Value;
     default:
-        return CWinControl::SetProperty(msg, a, b);
+        return CWinControl::SetProperty(msg, param2, param3);
     }
 }
 

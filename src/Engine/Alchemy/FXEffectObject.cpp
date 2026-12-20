@@ -235,24 +235,24 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621f6d0
-    Genresult DACOM_API CFXEffectObject::ComposeTransforms(void* arg)
+    Genresult DACOM_API CFXEffectObject::ComposeTransforms(void* deltaBits)
     {
         // The ComposeNodeTransforms walk only (no SetNodeAge call).
-        return WalkNodesAlchemy(&IAlchemy::ComposeNodeTransforms, arg);
+        return WalkNodesAlchemy(&IAlchemy::ComposeNodeTransforms, deltaBits);
     }
 
     // Retail: 0x0621f730
-    Genresult DACOM_API CFXEffectObject::Update(void* arg)
+    Genresult DACOM_API CFXEffectObject::Update(void* deltaBits)
     {
         // The UpdateNodes walk only.
-        return WalkNodesAlchemy(&IAlchemy::UpdateNodes, arg);
+        return WalkNodesAlchemy(&IAlchemy::UpdateNodes, deltaBits);
     }
 
     // Retail: 0x0621f790
-    Genresult DACOM_API CFXEffectObject::Draw(void* arg)
+    Genresult DACOM_API CFXEffectObject::Draw(void* cookie)
     {
         // The DrawNodes walk only.
-        return WalkNodesAlchemy(&IAlchemy::DrawNodes, arg);
+        return WalkNodesAlchemy(&IAlchemy::DrawNodes, cookie);
     }
 
     // Retail: 0x0621fa40
@@ -277,9 +277,9 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621f880
-    Genresult DACOM_API CFXEffectObject::GetBoundingSphere(void* arg)
+    Genresult DACOM_API CFXEffectObject::GetBoundingSphere(void* outSphere)
     {
-        return MergeNodeBoundsSphere(arg);
+        return MergeNodeBoundsSphere(outSphere);
     }
 
     // Retail: 0x0621fd00
@@ -332,7 +332,7 @@ namespace AlchemyImpl
     }
 
     Genresult CFXEffectObject::WalkNodesAlchemy(
-        Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*), void* arg)
+        Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*), void* value)
     {
         Genresult result = GR_OK;
         FXEffectNodeRec* record = m_Nodes;
@@ -341,7 +341,7 @@ namespace AlchemyImpl
             IDAComponent* node = record->Node;
             if ((unsigned char)AsFX(node)->IsNodeDead() != 0)
                 continue;
-            result = (g_EffectAlchemy->*method)(arg, node);
+            result = (g_EffectAlchemy->*method)(value, node);
         }
         return result;
     }
@@ -429,9 +429,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult CFXEffectObject::MergeNodeBoundsSphere(void* arg)
+    Genresult CFXEffectObject::MergeNodeBoundsSphere(void* outSphere)
     {
-        float* sphere = static_cast<float*>(arg);
+        float* sphere = static_cast<float*>(outSphere);
         unsigned long sphereCount = 0;
         FXEffectNodeRec* record = m_Nodes;
         FXEffectNodeRec* const end = m_NodeCount == 0 ? m_Nodes : m_Nodes + m_NodeCount;

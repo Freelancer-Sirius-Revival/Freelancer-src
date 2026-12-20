@@ -110,7 +110,7 @@ public:
     HANDLE __stdcall GetEvent() override;
     HRESULT __stdcall GetStats(unsigned long* stats) override;
     // E_NOTIMPL.
-    virtual HRESULT __stdcall NotImplemented(void* argument);
+    virtual HRESULT __stdcall NotImplemented(void* param1);
 
     // A copy of item from the allocator; null when memory runs out.
     Gun2::GUNQueueMessage* CopyItem(const Gun2::GUNQueueMessage* item);

@@ -833,8 +833,8 @@ namespace
             }
         }
 
-        int DACOM_API Slot15PersistStub(void* /*Unused*/) override { return 0; }
-        int DACOM_API Slot16PersistStub(void* /*Unused*/) override { return 0; }
+        int DACOM_API Slot15PersistStub(void* /*param1*/) override { return 0; }
+        int DACOM_API Slot16PersistStub(void* /*param1*/) override { return 0; }
 
     private:
         // Inserts one Hermite knot into the sorted contiguous array: before equal t values,

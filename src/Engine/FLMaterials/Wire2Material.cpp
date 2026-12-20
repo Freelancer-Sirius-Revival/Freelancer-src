@@ -81,7 +81,7 @@ const char* __thiscall CWire2Material::ClassName() { return NAME_WIRE_MATERIAL2;
 
 // The colour starts white.
 // Retail: 0x066fbe60
-Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
 {
     m_WireColorR = 1.0f;
     m_WireColorG = 1.0f;
@@ -93,7 +93,7 @@ Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*Arg*/)
 }
 
 // Retail: 0x066fc060
-Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*Arg*/)
+Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*param1*/)
 {
     PipelineApplyRsTable(m_Pipeline, WIRE2_RS);
     PipelineSetTextureStageTexture(m_Pipeline, 0, 0);

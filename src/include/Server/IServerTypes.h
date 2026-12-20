@@ -203,7 +203,7 @@ struct SPUseItem // retail: SSPUseItem
 struct GFGoodBuyInfo // retail: SGFGoodBuyInfo
 {
     unsigned int BaseID;
-    unsigned int Null04;   // always 0 from client
+    unsigned int Field_0x04;   // always 0 from client
     unsigned int GoodID;
     unsigned int Count;
 };
@@ -485,7 +485,7 @@ struct CreateCharacterInfo // retail: SCreateCharacterInfo
 };
 
 // GetServerStats copies Server.dll's g_ServerStats, overriding PlayerCount with the active
-// player count and Reserved1..Reserved3 with 0. rpclocal's body does nothing. Startup
+// player count and Field_0x20..Field_0x28 with 0. rpclocal's body does nothing. Startup
 // zero-fills it; the counters below are the only other writers.
 struct ServerStats
 {
@@ -499,9 +499,9 @@ struct ServerStats
     unsigned int Field_0x14;            // only the Startup zero-fill writes it
     unsigned int Field_0x18;            // only the Startup zero-fill writes it
     unsigned int AbortMissionCount;     // AbortMission
-    unsigned int Reserved1;             // always 0
-    unsigned int Reserved2;             // always 0
-    unsigned int Reserved3;             // always 0
+    unsigned int Field_0x20;            // always 0
+    unsigned int Field_0x24;            // always 0
+    unsigned int Field_0x28;            // always 0
 };
 
 // ChatID: a chat identifier, passed by value.

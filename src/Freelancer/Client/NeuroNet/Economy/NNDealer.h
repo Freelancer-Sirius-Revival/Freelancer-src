@@ -125,17 +125,17 @@ public:
     // edit and the clicks; WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT go to
     // CNNInventory::SetProperty, every other message returns 0 (CWinControl::SetProperty is never
     // called).
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // Show m_ErrorHelp and hide the buy / sell and
-    // quantity controls; the text is the ids itself when arg is 0, otherwise the ids' string
-    // used as a swprintf format with arg.
-    void ShowErrorText(unsigned ids, int arg);
+    // quantity controls; the text is the ids itself when formatValue is 0, otherwise the ids'
+    // string used as a swprintf format with formatValue.
+    void ShowErrorText(unsigned ids, int formatValue);
 
     // Select a row of the dealer's list: quantity back to 1,
     // the row's item on the ship model, the partner inventory's filter / hardpoint hint, and
     // the partner's own selection cleared.
-    void SelectDealerRow(int row, int unused);
+    void SelectDealerRow(int row, int param2);
 
     // Adjust the hull price for the trade-in and both loadouts, then send the purchase
     // and the new ship state to the server.

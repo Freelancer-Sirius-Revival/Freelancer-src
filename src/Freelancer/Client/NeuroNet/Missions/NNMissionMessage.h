@@ -40,7 +40,7 @@ public:
     void Update() override;
     void Draw() override;
     // WIN_NOTIFY_CLICK: a button was clicked
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
 private:
     unsigned char m_SavedCursorDrawFlag; // NNModalPauseGame's result (kind 6, in space)

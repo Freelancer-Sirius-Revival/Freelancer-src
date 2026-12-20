@@ -263,7 +263,7 @@ namespace
         }
         // SetPosition, SetVelocity and SetPose do nothing here; only CSpatialSource has
         // bodies.
-        unsigned long __thiscall SetPosition(void* /*Arg*/) override { return 0; }
+        unsigned long __thiscall SetPosition(void* /*position*/) override { return 0; }
         void __thiscall SetVelocity(const Vector* /*Velocity*/) override {}
         void __thiscall SetPose(int /*AttachHandle*/, const Transform* /*Transform*/) override {}
         void __thiscall SetPitch(float newPitch) override;
@@ -413,7 +413,7 @@ namespace
         Genresult DACOM_API GetConeOutsideVolume(float* out) override;
         Genresult DACOM_API GetVelocity(Vector* out) override;
         // The world position setter (see the body).
-        unsigned long __thiscall SetPosition(void* arg) override;
+        unsigned long __thiscall SetPosition(void* position) override;
         void __thiscall SetVelocity(const Vector* velocity) override;
         void __thiscall SetPose(int attachHandle, const Transform* pose) override;
         // Retail: 0x00428810
@@ -873,9 +873,9 @@ namespace
     // into the instance's frame; unattached, the point is stored as it is. The other source
     // classes do nothing here.
     // Retail: 0x00429ca0
-    unsigned long __thiscall CSpatialSource::SetPosition(void* arg)
+    unsigned long __thiscall CSpatialSource::SetPosition(void* position)
     {
-        Vector const* const worldPos = static_cast<Vector const*>(arg);
+        Vector const* const worldPos = static_cast<Vector const*>(position);
         if (m_Source3DID != -1)
         {
             const InstanceIndex instance = m_Source3DID;
@@ -2874,18 +2874,18 @@ namespace
 } // namespace
 
 // Retail: 0x00428c50
-void FadeClientBackgroundMusic(int unused, float targetDB, float rate)
+void FadeClientBackgroundMusic(int param1, float targetDB, float rate)
 {
-    // unused is never read.
-    (void)unused;
+    // param1 is never read.
+    (void)param1;
     FadeBackgroundSource(s_BackgroundMusic, targetDB, rate);
 }
 
 // Retail: 0x00428d00
-void FadeClientBackgroundAmbient(int unused, float targetDB, float rate)
+void FadeClientBackgroundAmbient(int param1, float targetDB, float rate)
 {
-    // unused is never read.
-    (void)unused;
+    // param1 is never read.
+    (void)param1;
     FadeBackgroundSource(s_BackgroundAmbient, targetDB, rate);
 }
 

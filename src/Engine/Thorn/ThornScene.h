@@ -143,7 +143,7 @@ public:
     void ReleaseCommonEntityState();
     char* AssignEntityName(const char* source);
     char* AssignEntityTemplate(const char* source);
-    virtual void InnerUnused1();
+    virtual void Slot1();
     // The common descriptor, name and template, then the type's tail through InnerApplyDesc.
     void ApplyDesc(const ThornEntitySnap* snap);
     virtual void InnerApplyDesc(const ThornEntitySnap* snapIn);
@@ -630,10 +630,10 @@ private:
     float m_Heading;
     float m_TransScale;
     float m_MotionStartTime;
-    // The motion descriptor's Field40, copied through; never set by the loader nor read by a
+    // The motion descriptor's Field_0x40, copied through; never set by the loader nor read by a
     // control.
     unsigned char Field_0x40;
-    // The motion descriptor's Field50, copied through; never set by the loader nor read by a
+    // The motion descriptor's Field_0x50, copied through; never set by the loader nor read by a
     // control.
     int Field_0x50;
     float m_SubSceneStartTime;
@@ -769,7 +769,7 @@ public:
     // Stores the raw byte, not normalized to 0/1.
     void SetLoop(unsigned char value) { m_Loop = value; }
 
-    Genresult StartPlayback(int arg);
+    Genresult StartPlayback(int dtMs);
     Genresult StopPlayback();
     Genresult PausePlayback();
     Genresult Tick(int dtMs);

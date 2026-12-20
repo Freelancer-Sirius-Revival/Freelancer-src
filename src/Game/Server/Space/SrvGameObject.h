@@ -250,11 +250,11 @@ public:
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                 int flag, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int arg3) override;
+    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
-    int PlayShipVoice(int argA, int argB) override;
+    int PlayShipVoice(int notice, int param2) override;
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
 
@@ -704,7 +704,7 @@ public:
     int ToggleThrusters(bool activate, int sourceClient) override;
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                 int flag, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int arg3) override;
+    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
@@ -941,7 +941,7 @@ private:
 
 // ---------------------------------------------------------------------------
 // CSrvMunition -- the shared base of CSrvGuided and CSrvBullet. Like CSrvProjectile it
-// adds nothing. CSrvGuided::Arm and CSrvBullet::Slot1bc take different arguments, so
+// adds nothing. CSrvGuided::Arm and CSrvBullet::Slot111 take different arguments, so
 // neither is a CSrvMunition virtual.
 // ---------------------------------------------------------------------------
 class CSrvMunition : public CSrvProjectile  // retail: Munition
@@ -1014,7 +1014,7 @@ public:
     void OnCollision(CollisionEvent const& hit) override;
 
     // An empty two-argument function that nothing calls.
-    virtual void Slot1bc(unsigned int arg1, unsigned int arg2);
+    virtual void Slot111(unsigned int param1, unsigned int param2);
 
     // CBeam narrowing: null unless m_Object is a CBeam.
     CBeam* Cbeam() const;
@@ -1099,7 +1099,7 @@ public:
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
 
     // An empty two-argument function that nothing calls, like CSrvBullet's.
-    virtual void Slot1bc(unsigned int arg1, unsigned int arg2);
+    virtual void Slot111(unsigned int param1, unsigned int param2);
 
     // PhySys::CObjectCB: a ship entered or left the phantom.
     void Added(CObject* obj) override;

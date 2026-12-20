@@ -109,7 +109,7 @@ struct IObjAffect
     // the one method.
     struct CRequestCB  // retail: RequestCB
     {
-        virtual bool OnResult(int requestType, int response, int arg3) = 0;
+        virtual bool OnResult(int requestType, int response, int extra) = 0;
     };
 
     // ------------------------------------------------------------------------------------
@@ -219,7 +219,7 @@ struct IObjAffect
     // (0, &targetID, &<a zero dword>, 1, nullptr); DockBehavior passes itself as the
     // CRequestCB.
 
-    virtual int RequestCancel(int requestType, unsigned const* targetID, int arg3) = 0;
+    virtual int RequestCancel(int requestType, unsigned const* targetID, int param3) = 0;
     // Ship: clears the pending request and raises controller event 0x10 / 0x1a / 0x15 for
     // REQUEST_EVENT_DOCK / REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE.
 
@@ -231,7 +231,7 @@ struct IObjAffect
     virtual int StopTradelane() = 0;
     // Ship: CShip::StopTradelane, then notifies the system with the entrance / exit rings.
 
-    virtual int PlayShipVoice(int argA, int argB) = 0;
+    virtual int PlayShipVoice(int notice, int param2) = 0;
     // No Server.dll wrapper overrides it: all thirteen keep CSrvGameObject's stub, which
     // returns OBJ_RESULT_NOT_SUPPORTED. Common calls it (4, 0), (1, 0) and (0, 0).
 

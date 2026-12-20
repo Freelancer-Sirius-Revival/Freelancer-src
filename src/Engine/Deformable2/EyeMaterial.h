@@ -35,12 +35,12 @@ struct MaterialParamValue
     void DupString(const char* src);
     // Value[0] = newCom, AddRef it, Release the old one.
     void SwapCom(IDAComponent* newCom);
-    // arg is the value itself for MATERIAL_PARAM_INTEGER, MATERIAL_PARAM_WRAP_MODE,
+    // value is the value itself for MATERIAL_PARAM_INTEGER, MATERIAL_PARAM_WRAP_MODE,
     // MATERIAL_PARAM_ADDRESS_MODE and MATERIAL_PARAM_UNKNOWN_10, a pointer to the value for
     // MATERIAL_PARAM_FLOAT, MATERIAL_PARAM_VECTOR3 and MATERIAL_PARAM_VECTOR4, the string for
     // MATERIAL_PARAM_STRING and MATERIAL_PARAM_TEXTURE_NAME and the object for
     // MATERIAL_PARAM_COMPONENT.
-    void Set(int type, unsigned long arg);
+    void Set(int type, unsigned long value);
 };
 
 static_assert(sizeof(MaterialParamValue) == 0x14, "material parameter cell is 0x14 bytes");
@@ -139,8 +139,8 @@ public:
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
     Genresult DACOM_API GetParameterValue(unsigned long index, void* outDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall InitializeFromDescriptor(void* desc) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
     Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry,
                                              void* value) override;

@@ -1200,13 +1200,13 @@ public:
     }
 
     // Retail: 0x06c2c2d0
-    int DACOM_API NoOp05(void* /*Arg*/) override
+    int DACOM_API NoOp05(void* /*param1*/) override
     {
         return 0;
     }
 
     // Retail: 0x06c2c2d0
-    int DACOM_API NoOp06(void* /*Arg*/) override
+    int DACOM_API NoOp06(void* /*param1*/) override
     {
         return 0;
     }
@@ -1243,7 +1243,7 @@ public:
 
     // Schedule a rebuild on the next draw even though the result is -1.
     // Retail: 0x06c2c360
-    int DACOM_API RequestRebuild(void* /*Arg*/) override
+    int DACOM_API RequestRebuild(void* /*param1*/) override
     {
         m_Flags |= SPHERE_REBUILD_REQUESTED;
         return -1;
@@ -1421,7 +1421,7 @@ public:
 
     // The archetype reports zero geometry. Tessellation belongs to the instance.
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*C*/, int* out, void* /*E*/) override
+                                void* /*param5*/, int* out, void* /*param7*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;

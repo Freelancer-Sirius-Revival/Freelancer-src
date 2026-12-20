@@ -27,7 +27,7 @@ namespace AlchemyImpl
         Genresult DACOM_API UpdateNode(float dt) override;
 
         // The shared compose, then pose every instance's IFxMesh.
-        Genresult DACOM_API ComposeNodeTransform(void* unused, const Transform* parent) override;
+        Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
         // Each instance's IFxMesh draws itself.
         Genresult DACOM_API DrawOrEnqueue() override;
 

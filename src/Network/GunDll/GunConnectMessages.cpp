@@ -492,11 +492,11 @@ CGunConnectEvMsg::~CGunConnectEvMsg()
 }
 
 // Retail: 0x1000d7d0
-HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
+HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long param1, int timeIn)
 {
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
-    const HRESULT result = SetHeader(unused);
+    const HRESULT result = SetHeader(param1);
     if (result >= 0)
     {
         m_Ready = 1;
@@ -559,11 +559,11 @@ CGunDisconnectEvMsg::~CGunDisconnectEvMsg()
 }
 
 // Retail: 0x1000d960
-HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
+HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long param1)
 {
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
-    const HRESULT result = SetHeader(unused);
+    const HRESULT result = SetHeader(param1);
     if (result >= 0)
         m_Ready = 1;
     return result;
@@ -611,11 +611,11 @@ CGunConnectFailedEvMsg::~CGunConnectFailedEvMsg()
 }
 
 // Retail: 0x1000da90
-HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
+HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long param1)
 {
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
-    const HRESULT result = SetHeader(unused);
+    const HRESULT result = SetHeader(param1);
     if (result >= 0)
         m_Ready = 1;
     return result;

@@ -25,13 +25,13 @@ namespace PhySys
     public:
         // Retail: 0x06285df0
         CPhyPerfCounter()
-            : m_Unread04(0)
-            , m_Unread08(0)
+            : Field_0x04(0)
+            , Field_0x08(0)
         {
         }
 
         virtual void start_pcount() override {}
-        virtual void pcount(int32_t /*Arg*/) override {}
+        virtual void pcount(int32_t /*element*/) override {}
         virtual void stop_pcount() override {}
 
         // The deleting destructor.
@@ -41,15 +41,16 @@ namespace PhySys
             delete this;
         }
 
-        virtual void reset_and_print_performance_counters(float /*Arg0*/, float /*Arg1*/) override {}
+        virtual void reset_and_print_performance_counters(float /*timeHi*/,
+                                                          float /*timeLo*/) override {}
 
         // Retail: 0x063602c0
         virtual ~CPhyPerfCounter() {}
 
     private:
         // Zeroed by the ctor, never read.
-        int32_t m_Unread04;
-        uint8_t m_Unread08;
+        int32_t Field_0x04;
+        uint8_t Field_0x08;
     };
 }
 

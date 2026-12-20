@@ -40,7 +40,7 @@ public:
     // Nothing.
     virtual void __stdcall HeapMinimize();
     // Nothing.
-    virtual void __stdcall Slot_0x24(void* argument);
+    virtual void __stdcall Slot9(void* param1);
 
 private:
     HANDLE m_Heap;               // GetProcessHeap()

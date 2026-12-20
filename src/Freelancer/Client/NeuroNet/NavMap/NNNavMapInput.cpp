@@ -431,9 +431,9 @@ bool CNNNavMap::HandleFilterClick(CWinControl const* source)
 
 // Handle hover and scroll notifications even while the sliding panels block clicks.
 // Retail: 0x00493680
-intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    CWinControl const* const source = reinterpret_cast<CWinControl const*>(a);
+    CWinControl const* const source = reinterpret_cast<CWinControl const*>(param2);
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
         for (int row = 0; row < OBJECTIVE_ROWS; ++row)
@@ -453,13 +453,13 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // A scroll notification from any other control falls through to the click handler.
         if (source == m_ObjectiveScroll)
         {
-            m_ObjectiveFirstRow = (int)b;
+            m_ObjectiveFirstRow = (int)param3;
             RefreshObjectives();
             return 1;
         }
         if (source == m_BaseListScroll)
         {
-            m_BaseListFirstRow = (int)b;
+            m_BaseListFirstRow = (int)param3;
             RefreshBaseList();
             return 1;
         }

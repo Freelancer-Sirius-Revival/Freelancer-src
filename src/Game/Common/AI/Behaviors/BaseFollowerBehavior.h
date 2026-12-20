@@ -31,7 +31,7 @@ public:
     void OnEngage() override;
     void OnDisengage() override;
     // Pure in this class, also where CBehavior has a body; both subclasses override them.
-    int OnEvaluateReadiness(float value) override = 0;
+    int OnEvaluateReadiness(float elapsedTime) override = 0;
     EvaluateResult Evaluate(unsigned int context) override = 0;
     // The per-tick body of the whole subtree; no subclass overrides it.
     int OnUpdate() override;

@@ -247,9 +247,9 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
 
 // Nothing.
 // Retail: 0x06ebf6f0
-void CPatrolRoute::Slot1c(unsigned int unused)
+void CPatrolRoute::Slot7(unsigned int param1)
 {
-    (void)unused;
+    (void)param1;
 }
 
 // Turn back on an open path. On a loop skip the opposite endpoint when wrapping.

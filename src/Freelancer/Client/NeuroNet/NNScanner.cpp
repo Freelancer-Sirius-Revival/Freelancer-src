@@ -164,7 +164,7 @@ void CNNScanner::Update()
 }
 
 // Retail: 0x004b7180
-bool CNNScanner::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNScanner::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_HIDE)
     {
@@ -172,16 +172,16 @@ bool CNNScanner::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         Close();
         return true;
     }
-    return CNNInventory::ProcessMessage(msg, a, b);
+    return CNNInventory::ProcessMessage(msg, param2, param3);
 }
 
 // Copy the cargo and update immediately before forwarding the property to the inventory.
 // Retail: 0x004b7050
-intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNScanner::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
-        if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_CloseButton))
         {
             ProcessMessage(WIN_MSG_HIDE, 0, 0);
             return 1;
@@ -189,10 +189,10 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
-        // The clear runs first, so a == &m_ScannedCargo leaves the list empty.
-        m_Ship.ShipArchID = (unsigned)b;
+        // The clear runs first, so param2 == &m_ScannedCargo leaves the list empty.
+        m_Ship.ShipArchID = (unsigned)param3;
         m_ScannedCargo.Clear();
-        EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(a);
+        EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(param2);
         if (source != &m_ScannedCargo)
             m_ScannedCargo = *source;
         Update();
@@ -202,7 +202,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
         ShowAndActivate();
     }
 
-    return CNNInventory::SetProperty(msg, a, b);
+    return CNNInventory::SetProperty(msg, param2, param3);
 }
 
 // Retail: 0x004b6c50

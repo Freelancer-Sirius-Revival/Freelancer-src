@@ -649,10 +649,10 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
 // Hiding the information window destroys it and its children.
 // Retail: 0x00475430
-bool CNNHelp::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNHelp::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg != WIN_MSG_HIDE)
-        return CWinControl::ProcessMessage(msg, a, b);
+        return CWinControl::ProcessMessage(msg, param2, param3);
 
     // Out of the parent (no parent test), then the whole subtree deleted.
     CWin3D::Reparent(this, nullptr);
@@ -661,10 +661,10 @@ bool CNNHelp::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 }
 
 // Retail: 0x00475400
-intptr_t CNNHelp::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNHelp::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
-    (void)b;
-    if (msg == WIN_NOTIFY_CLICK && a == reinterpret_cast<uintptr_t>(m_CloseButton))
+    (void)param3;
+    if (msg == WIN_NOTIFY_CLICK && control == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
         NNMainButtonOnModalOpen();
         return 1;

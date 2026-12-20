@@ -191,7 +191,7 @@ void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigne
     (void)market;
     GFGoodBuyInfo info;
     info.BaseID = baseID;
-    info.Null04 = 0;
+    info.Field_0x04 = 0;
     info.GoodID = goodID;
     info.Count = (unsigned)count;
     g_Server->GFGoodBuy(info, GetPlayerConnectionID());

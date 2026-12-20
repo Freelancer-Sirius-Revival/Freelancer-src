@@ -303,7 +303,7 @@ Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
 // Queue the binding for the next draw. Clearing the selection returns E_FAIL.
 // Retail: 0x06d13bce
 Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexIndex,
-                                        unsigned int /*Unused3*/, unsigned int /*Unused4*/)
+                                        unsigned int /*param3*/, unsigned int /*param4*/)
 {
     const unsigned long ready = m_DeviceReady;
     // The device pointer is not read at all.

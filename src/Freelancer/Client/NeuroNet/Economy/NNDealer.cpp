@@ -1181,25 +1181,25 @@ void CNNDealer::Update()
 
 // Handle both sides of the transfer, including drops from the partner inventory.
 // Retail: 0x004822a0
-intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
         // The row hover goes to CNNInventory.
-        return CNNInventory::SetProperty(msg, a, b);
+        return CNNInventory::SetProperty(msg, param2, param3);
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
         // The ship view picked an instance -- select the row of its hardpoint.
-        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)a));
+        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)param2));
         return 0;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
     {
         // The ship view supplies the hardpoint name in A.
         CacheString hardpoint;
-        hardpoint.Value = StringAlloc(reinterpret_cast<char const*>(a), false);
+        hardpoint.Value = StringAlloc(reinterpret_cast<char const*>(param2), false);
         if (Inventory != nullptr && Inventory->GetSelectedItem() != nullptr)
         {
             // The partner's selected item, mounted on this window's ship.
@@ -1252,15 +1252,15 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_SCROLL_VALUE:
     {
         // A slider moved -- the list scroll or the quantity slider.
-        CWinControl* const slider = reinterpret_cast<CWinControl*>(a);
+        CWinControl* const slider = reinterpret_cast<CWinControl*>(param2);
         if (slider == m_InventoryScroll)
         {
-            m_FirstRow = (int)b;
+            m_FirstRow = (int)param3;
             return 0;
         }
         if (slider != m_QuantitySlider)
             return 0;
-        Quantity = (int)b;
+        Quantity = (int)param3;
         if (Quantity < 0)
             Quantity = 0;
         swprintf(m_TextScratch, 0xff, L"%d", Quantity);
@@ -1271,7 +1271,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_EDIT_CHANGED:
     {
         // The quantity edit's text changed.
-        wchar_t const* const text = reinterpret_cast<wchar_t const*>(a);
+        wchar_t const* const text = reinterpret_cast<wchar_t const*>(param2);
         if (text == nullptr)
         {
             m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
@@ -1295,7 +1295,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
     {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
         if (control == m_CloseButton)
         {
             NNMainButtonOnModalOpen();
@@ -1412,7 +1412,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
 }
 
 // Retail: 0x0047fd50
-void CNNDealer::ShowErrorText(unsigned ids, int arg)
+void CNNDealer::ShowErrorText(unsigned ids, int formatValue)
 {
     // No control pointer is null-tested.
     m_ErrorHelp->Show();
@@ -1434,7 +1434,7 @@ void CNNDealer::ShowErrorText(unsigned ids, int arg)
     m_PlusMinus->Hide();
 
     // No argument -- the ids goes to the control as is.
-    if (arg == 0)
+    if (formatValue == 0)
     {
         m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
         return;
@@ -1442,13 +1442,13 @@ void CNNDealer::ShowErrorText(unsigned ids, int arg)
 
     // The ids' string (into g_NNTextScratchA) is the format of swprintf into g_NNTextScratchB.
     GetIDsStringWWithRawFallback(ids, g_NNTextScratchA, g_NNTextScratchCapacity);
-    swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, arg);
+    swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, formatValue);
     m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 }
 
 // Reset the quantity and record where the partner could mount the selected good.
 // Retail: 0x00482120
-void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
+void CNNDealer::SelectDealerRow(int row, int /*param2*/)
 {
     // The second argument is never read.
     SelectRow(row);

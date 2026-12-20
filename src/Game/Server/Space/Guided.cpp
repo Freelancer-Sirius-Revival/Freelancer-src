@@ -661,10 +661,10 @@ void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dam
 
 // Nothing. Its purpose is not known.
 // Retail: 0x06d28880
-void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
+void CSrvBullet::Slot111(unsigned int param1, unsigned int param2)
 {
-    (void)arg1;
-    (void)arg2;
+    (void)param1;
+    (void)param2;
 }
 
 // Reports the impact before destroying the round.

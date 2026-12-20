@@ -125,15 +125,17 @@ struct IFileSystem : IComponentFactory
     virtual int DACOM_API GetParentFileSystem(IFileSystem** out) = 0;
     // The four FailOperation methods have no known contract; every implementation returns -1
     // and nothing in the tree calls them.
-    virtual int DACOM_API FailOperation90(unsigned long a1, unsigned long a2) = 0;
-    virtual int DACOM_API FailOperation94(unsigned long a1, unsigned long a2) = 0;
-    virtual int DACOM_API FailOperation98(unsigned long a1, unsigned long a2, unsigned long a3,
-                                 unsigned long a4, unsigned long a5) = 0;
-    virtual int DACOM_API FailOperation9C(unsigned long a1, unsigned long a2, unsigned long a3,
-                                 unsigned long a4, unsigned long a5) = 0;
-    // callback(arg0, arg1) under the instance lock (DOS: its critical section).
-    virtual int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback,
-                                 unsigned long arg1) = 0;
+    virtual int DACOM_API FailOperation90(unsigned long param1, unsigned long param2) = 0;
+    virtual int DACOM_API FailOperation94(unsigned long param1, unsigned long param2) = 0;
+    virtual int DACOM_API FailOperation98(unsigned long param1, unsigned long param2,
+                                          unsigned long param3, unsigned long param4,
+                                          unsigned long param5) = 0;
+    virtual int DACOM_API FailOperation9C(unsigned long param1, unsigned long param2,
+                                          unsigned long param3, unsigned long param4,
+                                          unsigned long param5) = 0;
+    // callback(firstArgument, secondArgument) under the instance lock (DOS: its critical section).
+    virtual int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
+                                 unsigned long secondArgument) = 0;
     virtual int DACOM_API ResolvePath(char* dest, const char* src,
                                  unsigned long destChars) = 0;
 };

@@ -38,12 +38,12 @@ public:
     // PROCESS_NONE; FDUMP warnings otherwise.
     void Explode(Vector const* pos) override;
     // out[0] = 0, out[1] = 0xffff; returns out. The four arguments after out are not read.
-    virtual unsigned short* Slot1bc(unsigned short* out, unsigned a, unsigned b, unsigned c,
-                                    unsigned d);
+    virtual unsigned short* Slot111(unsigned short* out, unsigned param2, unsigned param3,
+                                    unsigned param4, unsigned param5);
 };
 
-// The Slot1bc body CCliMedAsteroidGameobj and CCliDynamicAsteroidGameobj share.
-unsigned short* CliAsteroidSlot1BcBody(unsigned short* out);
+// The Slot111 body CCliMedAsteroidGameobj and CCliDynamicAsteroidGameobj share.
+unsigned short* CliAsteroidSlot111Body(unsigned short* out);
 
 // The value of the field's cube map: one CmnAsteroid cube as the client last saw it, and the
 // CCliMedAsteroidGameobj objects of its live asteroids.

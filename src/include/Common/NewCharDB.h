@@ -99,7 +99,7 @@ namespace NewChar
         virtual bool Load(char const* path) = 0;
 
         // Takes one pointer-sized argument and always returns false; its meaning is not known.
-        virtual bool Slot15(void* arg) = 0;
+        virtual bool Slot15(void* param1) = 0;
     };
 
     // Not exported: Common.dll exports none of CDatabase's members or its vtable, only the
@@ -116,7 +116,7 @@ namespace NewChar
         bool Load(char const* path) override;
         void Shutdown() override;
 
-        bool Slot15(void* arg) override;
+        bool Slot15(void* param1) override;
 
         NewCharFaction const* FindFaction(unsigned nicknameID) const override;
         NewCharPackage const* FindPackage(unsigned nicknameID) const override;

@@ -791,13 +791,13 @@ void CNNTextControl::Draw()
 // Changing the label discards the pending text. Restarting the typewriter first completes the
 // previous run.
 // Retail: 0x0058b360
-intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        float const* const newOffset = reinterpret_cast<float const*>(a);
+        float const* const newOffset = reinterpret_cast<float const*>(param2);
         Offset = {newOffset[0], newOffset[1], newOffset[2]};
         if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
@@ -823,14 +823,14 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
     case WIN_PROP_LIT:
-        m_Highlighted = (unsigned char)(a != 0 ? 1 : 0);
+        m_Highlighted = (unsigned char)(param2 != 0 ? 1 : 0);
         return 0;
     case TEXT_PROP_SET_TEXT:
         m_FontString->SetScale(m_Width, TextDepth(this));
-        m_FontString->SetText(reinterpret_cast<wchar_t const*>(a));
+        m_FontString->SetText(reinterpret_cast<wchar_t const*>(param2));
         break;
     case TEXT_PROP_SET_IDS:
-        SetIDs((unsigned)a);
+        SetIDs((unsigned)param2);
         break;
     case TEXT_PROP_GET_TEXT:
         return reinterpret_cast<intptr_t>(m_FontString->GetText());
@@ -841,19 +841,19 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case TEXT_PROP_GET_LINE_COUNT:
         return m_LineCount;
     case TEXT_PROP_UNKNOWN_22:
-        // The original keeps b and a in two ints that nothing reads.
+        // The original keeps param3 and param2 in two ints that nothing reads.
         return 0;
     case TEXT_PROP_TRIM:
-        TrimFromBits(&m_TrimLeft, a);
-        TrimFromBits(&m_TrimRight, b);
+        TrimFromBits(&m_TrimLeft, param2);
+        TrimFromBits(&m_TrimRight, param3);
         return 0;
     case TEXT_PROP_CLICKABLE:
-        m_Clickable = (unsigned char)(a != 0 ? 1 : 0);
+        m_Clickable = (unsigned char)(param2 != 0 ? 1 : 0);
         return 0;
     case WIN_PROP_COLOUR:
-        // The override flag is b == 1; the colour is the four bytes a points at.
-        m_ColourOverride = (unsigned char)(b == 1 ? 1 : 0);
-        memcpy(m_OverrideColour, reinterpret_cast<void const*>(a), sizeof(m_OverrideColour));
+        // The override flag is param3 == 1; the colour is the four bytes param2 points at.
+        m_ColourOverride = (unsigned char)(param3 == 1 ? 1 : 0);
+        memcpy(m_OverrideColour, reinterpret_cast<void const*>(param2), sizeof(m_OverrideColour));
         return 0;
     case TEXT_PROP_TYPEWRITER:
     {
@@ -874,25 +874,25 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_TypeElapsed = 0.0f;
         if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
             m_PendingText[0] = L'\0';
-        // a == 1 turns the typewriter on with b (unsigned) milliseconds per step.
-        if (a == 1)
+        // param2 == 1 turns the typewriter on with param3 (unsigned) milliseconds per step.
+        if (param2 == 1)
         {
             m_Typewriter = 1;
-            m_TypeInterval = (float)((double)(unsigned)b *
+            m_TypeInterval = (float)((double)(unsigned)param3 *
                                               (double)0.001f);
         }
         return 0;
     }
     case WIN_PROP_BLINK:
         m_Blink = 0;
-        if (a != 0)
+        if (param2 != 0)
         {
             m_Blink = 1;
             m_ColourOverride = 1;
         }
         return 0;
     default:
-        return CWinControl::SetProperty(msg, a, b);
+        return CWinControl::SetProperty(msg, param2, param3);
     }
 
     // TEXT_PROP_SET_TEXT and TEXT_PROP_SET_IDS: a non-empty pending text is emptied.
@@ -1098,29 +1098,29 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
 
 // Remove the cursor when editing stops. A zero length argument preserves the previous limit.
 // Retail: 0x0058c030
-intptr_t CNNEditControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNEditControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case TEXT_PROP_SET_TEXT:
         // The new text carries no cursor.
         m_CursorShown = 0;
-        return CNNTextControl::SetProperty(msg, a, b);
+        return CNNTextControl::SetProperty(msg, param2, param3);
     case EDIT_PROP_EDITABLE:
-        if (a == 0)
+        if (param2 == 0)
         {
             m_Editable = 0;
             RemoveCursor();
             return 1;
         }
         m_Editable = 1;
-        if (b != 0) // unsigned: only zero keeps the old maximum
-            m_MaxLength = (int)b;
+        if (param3 != 0) // unsigned: only zero keeps the old maximum
+            m_MaxLength = (int)param3;
         return 1;
     case EDIT_PROP_DIGITS_ONLY:
-        m_DigitsOnly = (a & 1) != 0 ? 1 : 0;
+        m_DigitsOnly = (param2 & 1) != 0 ? 1 : 0;
         return 1;
     default:
-        return CNNTextControl::SetProperty(msg, a, b);
+        return CNNTextControl::SetProperty(msg, param2, param3);
     }
 }

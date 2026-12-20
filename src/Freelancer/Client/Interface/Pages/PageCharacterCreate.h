@@ -57,7 +57,7 @@ public:
     // Win3D's sorted children.
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
     // USER_CANCEL leaves back to the character list.
     bool OnEvent(unsigned msgID) override;
 

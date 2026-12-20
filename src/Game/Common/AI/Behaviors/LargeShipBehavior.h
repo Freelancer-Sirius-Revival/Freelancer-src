@@ -30,7 +30,7 @@ public:
 
     void OnDisengage() override;
 
-    int OnEvaluateReadiness(float value) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
     int Update();
     int OnUpdate() override { return Update(); }
 

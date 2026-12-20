@@ -530,7 +530,7 @@ namespace
 
 // Each player ship starts a separate scan, even when two players can see the same objects.
 // Retail: 0x06f70580
-void __cdecl UpdateNpcReputations(float /*Unused*/)
+void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
 {
     bool const multiplayer = !pub::SinglePlayer();
     unsigned int found[REPUTATION_SCAN_LIMIT];

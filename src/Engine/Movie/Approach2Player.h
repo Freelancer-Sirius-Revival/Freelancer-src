@@ -39,7 +39,7 @@ struct CApproach2Base
     virtual ~CApproach2Base() {}
     virtual void DestroyWindows();
     virtual bool OpenFile(const char* file);
-    virtual void Play(int unused);
+    virtual void Play(int fullscreen);
     virtual LRESULT MciStop();
     virtual LRESULT MciClose();
     virtual bool IsPlaying();
@@ -63,7 +63,7 @@ struct CApproach2Player : CApproach2Base
 
     void DestroyWindows() override;
     bool OpenFile(const char* file) override;
-    void Play(int unused) override;
+    void Play(int fullscreen) override;
     LRESULT MciStop() override;
     LRESULT MciClose() override;
     bool IsPlaying() override;

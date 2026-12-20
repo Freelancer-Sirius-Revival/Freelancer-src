@@ -222,12 +222,13 @@ HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newDat
 // Would append a record built from pieces; no path of the library uses it on the client.
 // R1: not rebuilt.
 // Retail: 0x10033e30
-HRESULT __stdcall CGunClientEndpoint::Slot_0x00(void* out, unsigned long arg2, unsigned long arg3, const void* pieces,
+HRESULT __stdcall CGunClientEndpoint::Slot0(void* out, unsigned long param2,
+                                                unsigned long param3, const void* pieces,
                                                 int pieceCount)
 {
     (void)out;
-    (void)arg2;
-    (void)arg3;
+    (void)param2;
+    (void)param3;
     (void)pieces;
     (void)pieceCount;
     return E_NOTIMPL;
@@ -253,7 +254,7 @@ HRESULT __stdcall CGunClientEndpoint::Append(void* out, const void* bytes, unsig
 }
 
 // Retail: 0x10033d50
-unsigned long __stdcall CGunClientEndpoint::Slot_0x08()
+unsigned long __stdcall CGunClientEndpoint::GetOwner()
 {
     return m_Owner;
 }

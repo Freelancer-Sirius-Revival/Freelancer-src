@@ -31,7 +31,7 @@ CLoot::CLoot(Class objectClass)
     m_ContentsHitPts = 0.0f;
     m_OwnerSafeTime = 0.0f;
     m_Temporary = false;
-    Reserved100 = 0;
+    Field_0x100 = 0;
     m_CanAITractor = true;
     m_TypeBits = OBJ_LOOT;
 }
@@ -47,7 +47,7 @@ CLoot::CLoot(CLoot const& other)
     , m_OwnerSafeTime(other.m_OwnerSafeTime)
     , m_CanAITractor(other.m_CanAITractor)
     , m_Temporary(other.m_Temporary)
-    , Reserved100(other.Reserved100)
+    , Field_0x100(other.Field_0x100)
 {
 }
 

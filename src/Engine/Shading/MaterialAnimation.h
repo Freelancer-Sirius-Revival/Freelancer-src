@@ -108,8 +108,9 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
     void* DACOM_API LoadAnimationGroup(IFileSystem* fileSystem) override;
-    Genresult DACOM_API UnloadAnimationGroup(void* arg) override;
-    Genresult DACOM_API CreateAnimationInstance(int unused, const NameKey* query, IImaInstance** outInstance) override;
+    Genresult DACOM_API UnloadAnimationGroup(void* groupHandle) override;
+    Genresult DACOM_API CreateAnimationInstance(int param1, const NameKey* query,
+                                                IImaInstance** outInstance) override;
     Genresult DACOM_API TickAnimationInstances(int filter, float dt) override;
 
     // The aggregate wiring: with an outer, the outer receives the non-delegating unknown.

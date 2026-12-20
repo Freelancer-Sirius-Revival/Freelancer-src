@@ -61,9 +61,9 @@ public:
     void UpdateInactive() override;
     void Draw() override;
     // WIN_MSG_SCROLL from the scrollbars
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3) override;
     // WIN_PROP_OFFSET sets the attach offset
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // Returns true.
     virtual bool Relayout();

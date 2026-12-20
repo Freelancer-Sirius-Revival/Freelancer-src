@@ -714,9 +714,9 @@ void CContentPlayerState::LeaveLiveMission()
 
 // The first argument is never read.
 // Retail: 0x06f48a20
-void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, bool group)
+void CContentPlayerState::EndLiveMission(unsigned int missionID, int vnpcState, bool group)
 {
-    (void)unused;
+    (void)missionID;
     for (int index = 0; index < (int)m_Vnpcs.size(); ++index)
     {
         if (m_Vnpcs[index].MissionState == VNPC_MISSION_ACTIVE)

@@ -58,9 +58,9 @@ void CFollowBehavior::OnDisengage()
 
 // Beyond the engage range, select Follow outright instead of weighting it.
 // Retail: 0x062ccb70
-int CFollowBehavior::OnEvaluateReadiness(float value)
+int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)value;
+    (void)elapsedTime;
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 || lead == nullptr)
     {

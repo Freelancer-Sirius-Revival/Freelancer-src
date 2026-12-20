@@ -776,7 +776,7 @@ void CHUD_ContactList::UpdateInactive()
 // Row clicks select the scrolled entry. Double clicks also choose the panel view
 // and bypass the normal mouse-pick check.
 // Retail: 0x004cfdf0
-intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Nothing goes on to CWinControl's handler.
     if (msg == WIN_NOTIFY_CLICK)
@@ -786,31 +786,31 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_ImportantButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_ImportantButton))
         {
             m_FilterMode = CONTACT_FILTER_IMPORTANT;
             m_Dirty = 1;
             return 1;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_ShipsButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_ShipsButton))
         {
             m_FilterMode = CONTACT_FILTER_SHIPS;
             m_Dirty = 1;
             return 1;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_SolarButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_SolarButton))
         {
             m_FilterMode = CONTACT_FILTER_SOLARS;
             m_Dirty = 1;
             return 1;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_AllButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_AllButton))
         {
             m_FilterMode = CONTACT_FILTER_ALL;
             m_Dirty = 1;
             return 1;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_LootButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_LootButton))
         {
             m_FilterMode = CONTACT_FILTER_LOOT;
             m_Dirty = 1;
@@ -818,9 +818,9 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
         {
-            if (a == reinterpret_cast<uintptr_t>(m_Icons[row]) ||
-                a == reinterpret_cast<uintptr_t>(m_RangeTexts[row]) ||
-                a == reinterpret_cast<uintptr_t>(m_NameTexts[row]))
+            if (param2 == reinterpret_cast<uintptr_t>(m_Icons[row]) ||
+                param2 == reinterpret_cast<uintptr_t>(m_RangeTexts[row]) ||
+                param2 == reinterpret_cast<uintptr_t>(m_NameTexts[row]))
             {
                 SelectEntry((int)m_ScrollPos + row);
                 PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
@@ -835,9 +835,9 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // always_show_wireframe the contact list stays). No pick test here.
         for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
         {
-            if (a != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
-                a != reinterpret_cast<uintptr_t>(m_RangeTexts[row]) &&
-                a != reinterpret_cast<uintptr_t>(m_NameTexts[row]))
+            if (param2 != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
+                param2 != reinterpret_cast<uintptr_t>(m_RangeTexts[row]) &&
+                param2 != reinterpret_cast<uintptr_t>(m_NameTexts[row]))
                 continue;
 
             SelectEntry((int)m_ScrollPos + row);
@@ -850,9 +850,9 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        if (!HUDIsMousePickBlocked() && a == reinterpret_cast<uintptr_t>(m_Scroll))
+        if (!HUDIsMousePickBlocked() && param2 == reinterpret_cast<uintptr_t>(m_Scroll))
         {
-            m_ScrollPos = (unsigned)b;
+            m_ScrollPos = (unsigned)param3;
         }
         return 0;
     }

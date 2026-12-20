@@ -186,7 +186,7 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
 
 // Match the stored pattern text exactly. RemapType evaluates the regular expression.
 // Retail: 0x06ecd360
-Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*unused*/,
+Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*param3*/,
                                                   char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
@@ -203,7 +203,7 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
 
 // Use the first matching name or type pattern and leave the output untouched on a miss.
 Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* type,
-                                                void* /*unused*/, char* outType)
+                                                void* /*param3*/, char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
@@ -366,7 +366,7 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
 }
 
 // Retail: 0x06eccce0
-Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*arg1*/, void* /*arg2*/)
+Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*param1*/, void* /*param2*/)
 {
     return (Genresult)0xFFFFFFF9;
 }

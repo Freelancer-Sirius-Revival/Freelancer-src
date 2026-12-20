@@ -642,10 +642,10 @@ void CSrvMedMine::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& da
 
 // Empty. Its purpose is not known.
 // Retail: 0x06d28880
-void CSrvMedMine::Slot1bc(unsigned int arg1, unsigned int arg2)
+void CSrvMedMine::Slot111(unsigned int param1, unsigned int param2)
 {
-    (void)arg1;
-    (void)arg2;
+    (void)param1;
+    (void)param2;
 }
 
 // A phantom of the detect radius at the mine's position, listening through

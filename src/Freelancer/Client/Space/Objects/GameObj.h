@@ -167,9 +167,9 @@ public:
     // CObject::EnableCollisionsR(false), whatever value was.
     virtual void MarkForRemoval(bool value);
     // Bit 1 of m_Flags.
-    virtual bool Slot160() const;
+    virtual bool Slot88() const;
     // Bit 1 of m_Flags = value.
-    virtual void Slot164(bool value);
+    virtual void Slot89(bool value);
     // CreateOfClass(CLASS_OBJECT, arch). CClientSimpleGameobj, CClientEquippedObj and the
     // projectile classes make it pure again.
     virtual void Create(Archetype::CRootArchetype* arch);
@@ -320,11 +320,11 @@ public:
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                 int flag, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int arg3) override;
+    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
-    int PlayShipVoice(int argA, int argB) override;
+    int PlayShipVoice(int notice, int param2) override;
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
 
@@ -341,7 +341,7 @@ protected:
     float m_NebulaFogFactor;             // its fog factor; both feed the object lighting
     // PostCreateInit resolves it; the destructor releases it
     Archetype::Explosion* m_ExplosionArch;
-    // bit 0 IsDead / MarkForRemoval, bit 1 Slot160 / Slot164, bit 2 IsExploding,
+    // bit 0 IsDead / MarkForRemoval, bit 1 Slot88 / Slot89, bit 2 IsExploding,
     // bit 3 marks the cached contact label as valid
     unsigned char m_Flags;
     FontString m_HUDLabel;
@@ -424,7 +424,7 @@ public:
 
     // m_WatchListed = (watch == 1), then join or leave the watch list.
     // The first argument is not read.
-    void SetWatchListed(int unused, int watch);
+    void SetWatchListed(int connectionID, int watch);
 };
 
 // Before the docking camera takes the view, close the HUD's rear view (command 0x39 when it is

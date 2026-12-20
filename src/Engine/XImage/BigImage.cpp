@@ -238,10 +238,10 @@ namespace
 
         // Does nothing; returns GR_OK. Its purpose is not known.
         // Retail: 0x06f82640
-        Genresult DACOM_API NoOp(void* a, void* b) override
+        Genresult DACOM_API NoOp(void* param1, void* param2) override
         {
-            (void)a;
-            (void)b;
+            (void)param1;
+            (void)param2;
             return GR_OK;
         }
 
@@ -478,9 +478,9 @@ namespace
         }
 
         // Returns -7. Its purpose is not known.
-        Genresult DACOM_API ReturnMinusSeven(void* unused) override
+        Genresult DACOM_API ReturnMinusSeven(void* param1) override
         {
-            (void)unused;
+            (void)param1;
             return (Genresult)-7;
         }
 

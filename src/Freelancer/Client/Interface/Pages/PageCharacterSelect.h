@@ -93,7 +93,7 @@ public:
     bool Create(CWin3D* newParent, void* payload) override;
     void Destroy() override;
     void Update() override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
     // USER_CANCEL reconnects to the server unless a leave runs.
     bool OnEvent(unsigned msgID) override;
 

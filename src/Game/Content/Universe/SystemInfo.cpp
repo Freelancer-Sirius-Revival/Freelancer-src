@@ -415,9 +415,9 @@ void CSystemInfo::RemovePlayer(CContentPlayerState* player)
 
 // The argument is never read.
 // Retail: 0x06f72c90
-void CSystemInfo::OnPlayerChanged(CContentPlayerState* unused)
+void CSystemInfo::OnPlayerChanged(CContentPlayerState* playerState)
 {
-    (void)unused;
+    (void)playerState;
     if (pub::SinglePlayer())
         DestroyObjectsIfUnoccupied();
 }
@@ -589,9 +589,10 @@ CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 }
 
 // Retail: 0x06f72980
-void CSystemInfo::SendPendingComms(unsigned int speakerID, unsigned int unused2, unsigned int key)
+void CSystemInfo::SendPendingComms(unsigned int speakerID, unsigned int listenerID,
+                                   unsigned int key)
 {
-    (void)unused2;
+    (void)listenerID;
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
         (*it)->SendPendingComm(speakerID, key, 1);
     for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
@@ -877,9 +878,9 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
 
 // Destruction can change the pending list, so collect the distant IDs first.
 // Retail: 0x06f73dd0
-void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float unused)
+void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float heartbeatPeriod)
 {
-    (void)unused;
+    (void)heartbeatPeriod;
     if (m_DeferredDestroyObjects.empty())
         return;
 
@@ -1317,12 +1318,12 @@ int CSystemInfo::SendComm(unsigned int senderID, unsigned int targetID, unsigned
 
 // The first argument is never read.
 // Retail: 0x06f60dd0
-int __cdecl SendSpaceComm(void const* unused, unsigned int senderID, unsigned int targetID,
+int __cdecl SendSpaceComm(void const* system, unsigned int senderID, unsigned int targetID,
                           unsigned int* textIDs, int const* textCount, unsigned int voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt)
 {
-    (void)unused;
+    (void)system;
     return pub::SpaceObj::SendComm(senderID, targetID, voiceID, commCostume, captionIDs,
                                    textIDs, *textCount, permutationIDs, duration, interrupt);
 }

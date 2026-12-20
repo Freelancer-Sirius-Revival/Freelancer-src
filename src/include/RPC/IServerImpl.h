@@ -114,7 +114,8 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID) override;
     void MissionSaveB(unsigned int sessionID, unsigned long missionID) override;
     void RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) override;
-    void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID) override;
+    void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+                       unsigned long param4, unsigned int sessionID) override;
     void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) override;
     void CommComplete(unsigned int senderID, unsigned int receiverID, unsigned int msgID, CommResult result) override;
     void RequestCreateShip(unsigned int sessionID) override;

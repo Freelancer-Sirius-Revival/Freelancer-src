@@ -127,14 +127,15 @@ class CObjectProp;
 //                 first); false when no camera has that name.
 //   TrackCamera -- with no move running and a camera of that name, a 2-second cosine-eased
 //                  move to it (m_CameraMoving and g_NNKeepPanelOpen set), dropped at once
-//                  when the camera is already there; answers m_CameraMoving. Done(context, b, 0)
+//                  when the camera is already there; answers m_CameraMoving. Done(context, param4,
+// 0)
 //                  when the move ends.
 //   UpdateCameraMove -- the per-frame step, from the room update.
 //   TrackScriptCamera -- a step (the low byte of stepForward: forward / backward) along the
 //                  room's "Camera_Track_%d" cameras, m_TrackCameraIndex the current number;
 //                  with repeatIfThere a camera already standing there repeats the step
 //                  (IsCameraAt). Answers TrackCamera's result.
-typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* b, unsigned char arg);
+typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* param2, unsigned char param3);
 
 // The player's ship lands in the next room that starts its scenes (read by
 // RoomShipPadTable::PlayLanding only). CRoomRuntime::StartScenes clears it.
@@ -379,15 +380,15 @@ public:
     // m_CameraMoving and g_NNKeepPanelOpen (NNMainButton.h) cleared.
     void ClearCameraMoving();
 
-    // With buttonType != -1 and b == 3, Activate on every room button whose location or behavior
-    // equals buttonType.
-    void NotifyControllers(int unused, int b, int buttonType);
+    // With buttonType != -1 and param2 == 3, Activate on every room button whose location or
+    // behavior equals buttonType.
+    void NotifyControllers(int param1, int param2, int buttonType);
     bool SnapCamera(char const* cameraName);
     bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* doneContext,
-                     void* b);
+                     void* param4);
     void UpdateCameraMove(float delta);
-    bool TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* doneContext, void* b,
-                           unsigned char repeatIfThere);
+    bool TrackScriptCamera(int stepForward, RoomCameraDoneCallback done, void* doneContext,
+                           void* param4, unsigned char repeatIfThere);
 
     // Ask Update to check for a character start script if the room has yet to do so.
     void RequestCharacterScripts();

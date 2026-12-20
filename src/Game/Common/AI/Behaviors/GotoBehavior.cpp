@@ -132,9 +132,9 @@ void CGotoBehavior::OnDisengage()
 
 // The argument is unread.
 // Retail: 0x062fda20
-int CGotoBehavior::OnEvaluateReadiness(float value)
+int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)value;
+    (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
         result = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;

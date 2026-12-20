@@ -45,13 +45,13 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
 
 // Consume double clicks and play the selection sound for every button command.
 // Retail: 0x005736a0
-bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
+bool CPageOptions::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {
     if (msg != WIN_MSG_COMMAND)
         return msg == WIN_MSG_DOUBLE_CLICK;
 
     PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-    if (a != OPTIONS_CMD_MAIN_MENU)
+    if (command != OPTIONS_CMD_MAIN_MENU)
         return false;
     Result = MENU_STATE_MAIN_MENU;
     return true;

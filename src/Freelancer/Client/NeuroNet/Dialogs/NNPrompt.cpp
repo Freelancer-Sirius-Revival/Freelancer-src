@@ -218,13 +218,13 @@ bool CNNPrompt::OnEvent(unsigned msgID)
 
 // Enter reports Yes even for a prompt with custom choices.
 // Retail: 0x00473240
-bool CNNPrompt::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNPrompt::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     PromptAnswer answer = PROMPT_ANSWER_CANCEL;
     if (msg == WIN_MSG_ENTER)
         answer = PROMPT_ANSWER_YES;
     else if (msg != WIN_MSG_ESCAPE)
-        return CWinControl::ProcessMessage(msg, a, b);
+        return CWinControl::ProcessMessage(msg, param2, param3);
 
     CopyEditText();
     if (m_Result != nullptr)
@@ -235,13 +235,13 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 
 // The choice buttons return distinct answers so the caller can tell either from Cancel.
 // Retail: 0x00473420
-intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every path returns 0 and none reaches WinControl's switch.
-    (void)b;
+    (void)param3;
     if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const offset3 = reinterpret_cast<float const*>(a);
+        float const* const offset3 = reinterpret_cast<float const*>(param2);
         SetOffset(offset3[0], offset3[1], offset3[2]);
         SetPosition(&Placement.translation);
         return 0;
@@ -249,7 +249,7 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    if (a == reinterpret_cast<uintptr_t>(m_PromptExit))
+    if (param2 == reinterpret_cast<uintptr_t>(m_PromptExit))
     {
         CopyEditText();
         if (m_Result != nullptr)
@@ -258,13 +258,13 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
 
-    if (a == reinterpret_cast<uintptr_t>(m_PromptNo))
+    if (param2 == reinterpret_cast<uintptr_t>(m_PromptNo))
     {
         CopyEditText();
         if (m_Result != nullptr)
             *m_Result = (m_Mode == PROMPT_MODE_CHOICE) ? PROMPT_ANSWER_SECOND_CHOICE : PROMPT_ANSWER_CANCEL;
     }
-    else if (a == reinterpret_cast<uintptr_t>(m_PromptYes))
+    else if (param2 == reinterpret_cast<uintptr_t>(m_PromptYes))
     {
         // The left choice button returns the first choice, while Enter returns Yes.
         CopyEditText();

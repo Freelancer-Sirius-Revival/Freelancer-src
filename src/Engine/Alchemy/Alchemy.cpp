@@ -88,12 +88,12 @@ namespace AlchemyImpl
         // children replaces the accumulator with its own world transform for the subtree,
         // then restores it.
         // Retail: 0x06201620
-        void PropagateNodeChainTransform(IDAComponent* node, void* unused)
+        void PropagateNodeChainTransform(IDAComponent* node, void* deltaBits)
         {
             while (node != nullptr)
             {
                 IGenericFx* const fx = AsFXNode(node);
-                fx->ComposeNodeTransform(unused, &s_NodeWalkXform);
+                fx->ComposeNodeTransform(deltaBits, &s_NodeWalkXform);
                 IDAComponent* const child = fx->GetFirstChild();
                 if (child != nullptr)
                 {
@@ -101,7 +101,7 @@ namespace AlchemyImpl
                     fx->GetNodeTransform(0, &world);
                     Transform saved = s_NodeWalkXform;
                     s_NodeWalkXform = *world;
-                    PropagateNodeChainTransform(child, unused);
+                    PropagateNodeChainTransform(child, deltaBits);
                     s_NodeWalkXform = saved;
                 }
                 node = fx->GetNextSibling();
@@ -324,7 +324,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x062016c0
-    Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* unused, IDAComponent* startNode)
+    Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* deltaBits, IDAComponent* startNode)
     {
         // The start node is startNode, or g_RootNode when it is null. Its world transform
         // replaces s_NodeWalkXform and is not restored; the child loop is
@@ -336,11 +336,11 @@ namespace AlchemyImpl
                                                    0.f, 0.f, 1.f, 0.f, 0.f, 0.f};
         std::memcpy(&s_NodeWalkXform, IDENTITY_XFORM12, sizeof(s_NodeWalkXform));
         IGenericFx* const startFX = AsFXNode(start);
-        startFX->ComposeNodeTransform(unused, &s_NodeWalkXform);
+        startFX->ComposeNodeTransform(deltaBits, &s_NodeWalkXform);
         Transform* world = nullptr;
         startFX->GetNodeTransform(0, &world);
         s_NodeWalkXform = *world;
-        PropagateNodeChainTransform(startFX->GetFirstChild(), unused);
+        PropagateNodeChainTransform(startFX->GetFirstChild(), deltaBits);
         return GR_OK;
     }
 
@@ -410,7 +410,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06201d60
-    Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*Unused*/)
+    Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*param2*/)
     {
         // Creates a CFXNode and names it. The node keeps its creation reference, the second
         // argument is ignored and nothing is handed back.

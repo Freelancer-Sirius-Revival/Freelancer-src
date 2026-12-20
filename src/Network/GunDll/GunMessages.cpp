@@ -221,9 +221,9 @@ HRESULT __stdcall CGunMessageEvent::Parse()
 }
 
 // Retail: 0x1001ca10
-HRESULT __stdcall CGunMessageEvent::SetHeader(unsigned long unused)
+HRESULT __stdcall CGunMessageEvent::SetHeader(unsigned long param1)
 {
-    (void)unused;
+    (void)param1;
     return S_OK;
 }
 

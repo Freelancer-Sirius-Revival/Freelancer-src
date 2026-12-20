@@ -112,9 +112,9 @@ void __stdcall CGunAllocator::HeapMinimize()
 }
 
 // Retail: 0x1002f770
-void __stdcall CGunAllocator::Slot_0x24(void* argument)
+void __stdcall CGunAllocator::Slot9(void* param1)
 {
-    (void)argument;
+    (void)param1;
 }
 
 // Retail: 0x10008dc0

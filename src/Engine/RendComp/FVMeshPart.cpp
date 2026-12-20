@@ -434,7 +434,7 @@ int DACOM_API CFVMeshPartMesh::RefreshMaterials(unsigned long /*Flags*/)
 }
 
 // Retail: 0x06c22650
-int DACOM_API CFVMeshPartMesh::RejectOperation(void* /*A*/)
+int DACOM_API CFVMeshPartMesh::RejectOperation(void* /*param1*/)
 {
     return -1;
 }

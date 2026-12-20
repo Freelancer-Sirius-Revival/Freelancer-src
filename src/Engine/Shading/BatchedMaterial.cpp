@@ -414,12 +414,12 @@ const char* __thiscall CBatchedMaterial::ClassName()
     return "BatchedMaterial";
 }
 
-Genresult __thiscall CBatchedMaterial::InitializeFromDescriptor(void* arg)
+Genresult __thiscall CBatchedMaterial::InitializeFromDescriptor(void* desc)
 {
     return GR_OK;
 }
 
-Genresult __thiscall CBatchedMaterial::ApplyInitialRenderStates(void* arg)
+Genresult __thiscall CBatchedMaterial::ApplyInitialRenderStates(void* param1)
 {
     return GR_OK;
 }

@@ -184,7 +184,7 @@ struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
     BYTE SymbolHeight;                     // resource 4
     BYTE SymbolAlpha;                      // resource 6
     BYTE SymbolPosition;                   // resource 5
-    BYTE Reserved0F;
+    BYTE Field_0x0f;
     CImeUiFont_Base* SymbolFont;
     unsigned CandidateTextColor;            // resource 7
     unsigned CandidateSelectedTextColor;    // resource 8
@@ -279,7 +279,7 @@ private:
     IMEBoxNode* m_ListHead;
     int m_NumBoxes;
     IMEInputBox* m_ActiveInputBox;
-    bool m_Flag14;
+    bool Field_0x14;
     bool m_RevertLevel3Drawing;
     bool m_UIInitOk;
     bool m_IMEAvailable;

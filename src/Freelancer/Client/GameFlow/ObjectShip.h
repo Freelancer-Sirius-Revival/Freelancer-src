@@ -175,7 +175,7 @@ private:
     void BuildHardpointArrays();
     // The Gf sequence stop callback: SHIP_SCRIPT_LAUNCHING -> RequestGameflowMissionBriefing;
     // SHIP_SCRIPT_LANDING -> SHIP_SCRIPT_NONE; SHIP_SCRIPT_NONE -> nothing.
-    static void __cdecl OnScriptStopped(void* shipPtr, void* unused, unsigned char arg);
+    static void __cdecl OnScriptStopped(void* shipPtr, void* param2, unsigned char param3);
 
     CObjectShip(CObjectShip const&) = delete;
     CObjectShip& operator=(CObjectShip const&) = delete;

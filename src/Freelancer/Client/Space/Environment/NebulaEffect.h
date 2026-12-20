@@ -189,7 +189,7 @@ struct INebula
     virtual float GetFogStart() = 0;
     virtual float FogFactor(Vector const* camPos) = 0;
     virtual float GetFogEnd() = 0;
-    virtual float FogFarClamp(float unused) = 0;
+    virtual float FogFarClamp(float drawFar) = 0;
     virtual unsigned char const* GetAmbientBytes() = 0;
     virtual Universe::IZone* GetZone() = 0;
     virtual float GetZoneCenterRadius(float* outPos3) = 0;
@@ -262,7 +262,7 @@ struct CNebulaEffect : INebula
     float GetFogStart() override;
     float FogFactor(Vector const* camPos) override;
     float GetFogEnd() override;
-    float FogFarClamp(float unused) override;
+    float FogFarClamp(float drawFar) override;
     unsigned char const* GetAmbientBytes() override;
     Universe::IZone* GetZone() override;
     float GetZoneCenterRadius(float* outPos3) override;

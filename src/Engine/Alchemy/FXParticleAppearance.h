@@ -36,7 +36,7 @@ namespace AlchemyImpl
         ~CFXParticleAppearance() override;
 
         // Death effects, then the shared compose.
-        Genresult DACOM_API ComposeNodeTransform(void* unused, const Transform* parent) override;
+        Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
         // Age, fields, records.
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API SetNodeOuterTime(float outerTime) override;

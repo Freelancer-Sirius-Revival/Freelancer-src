@@ -45,7 +45,7 @@ public:
     // The argument is unread. Fast path: BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED, FACE_KIND_OBJECT
     // and a live m_TargetWatcher give BEHAVIOR_READINESS_WEIGHTED (or DISABLED). Otherwise
     // watches the closest hostile and runs the gate checks; see the .cpp.
-    int OnEvaluateReadiness(float unused) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
 
     // EVAL_UNAVAILABLE when g_PlayerTrailAvailable is false; otherwise hands the owner's GetTarget()
     // to the ship's target manager (RetargetOwner) and returns EVAL_AVAILABLE.

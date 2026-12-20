@@ -145,7 +145,7 @@ public:
     // DestroyObjectsIfUnoccupied.
     void RemovePlayer(CContentPlayerState* player);
     // The argument is not read: in single player, DestroyObjectsIfUnoccupied.
-    void OnPlayerChanged(CContentPlayerState* unused);
+    void OnPlayerChanged(CContentPlayerState* playerState);
     // When no player of m_Players has a ship, destroys the space objects of m_SpaceObjs and
     // the mission objects.
     void DestroyObjectsIfUnoccupied();
@@ -178,7 +178,7 @@ public:
     CContentSpaceObj* FindSpaceObjByNickname(char const* nickname);
     // Every object of m_SpaceObjs, every solar NPC and every player's ship gets
     // SendPendingComm(speakerID, key, 1).
-    void SendPendingComms(unsigned int speakerID, unsigned int unused2, unsigned int key);
+    void SendPendingComms(unsigned int speakerID, unsigned int listenerID, unsigned int key);
 
     // True when the ship of a player of m_Players is within *radius
     // of point (squared distance <= radius^2, compared against the float square); then
@@ -222,7 +222,7 @@ public:
     // The argument is not read (SpaceSupport passes the tick): the ids of
     // m_DeferredDestroyObjects with no player ship within 10000 are destroyed (DESTROY_VANISH)
     // and removed (RemoveMissionObject).
-    void DestroyFlaggedObjectsAwayFromPlayers(float unused);
+    void DestroyFlaggedObjectsAwayFromPlayers(float heartbeatPeriod);
     // Per tick: runs down the remaining life of the NPC ships of
     // m_SpaceObjs. Formations expire together. In single player a player's target is spared.
     void UpdateNpcShipLives(float deltaTime);
@@ -346,7 +346,7 @@ public:
 
 // Forwards to pub::SpaceObj::SendComm. The first argument (a CSystemInfo) is not
 // read. Lives here with the CSystemInfo wrapper; SpaceSupport calls this one too.
-int __cdecl SendSpaceComm(void const* unused, unsigned int senderID, unsigned int targetID,
+int __cdecl SendSpaceComm(void const* system, unsigned int senderID, unsigned int targetID,
                           unsigned int* textIDs, int const* textCount, unsigned int voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);

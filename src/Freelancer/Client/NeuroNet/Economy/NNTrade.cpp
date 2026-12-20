@@ -1237,9 +1237,9 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
 
 // The close button requests cancellation. WIN_MSG_HIDE restores the HUD and destroys the window.
 // Retail: 0x004c2d50
-intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+    CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
 
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
@@ -1290,14 +1290,14 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // The quantity bar moved, or a list's bar (its owner data is the list) scrolled.
         if (control == m_QuantityBar)
         {
-            if (m_Quantity != (int)b)
-                SetQuantity((int)b);
+            if (m_Quantity != (int)param3)
+                SetQuantity((int)param3);
             return 0;
         }
         CTradeEquipList* const list = static_cast<CTradeEquipList*>(control->GetOwnerData());
-        if (list != nullptr && list->TopIndex != (int)b)
+        if (list != nullptr && list->TopIndex != (int)param3)
         {
-            list->TopIndex = (int)b;
+            list->TopIndex = (int)param3;
             list->Refresh();
         }
         return 0;

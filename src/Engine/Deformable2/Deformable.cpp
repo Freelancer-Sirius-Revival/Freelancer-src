@@ -514,7 +514,7 @@ unsigned long DACOM_API CDeformableObject::Release()
 
 // Retail: 0x065f1e50
 Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
-                                        void* /*Arg5*/)
+                                        void* /*param5*/)
 {
     // An empty parts table is rejected before an instance is built.
     if (parts->Count <= 0)
@@ -538,99 +538,103 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
 // Forwards to Create.
 // Retail: 0x065f1860
 Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink,
-                                                   void* defaultScript, void* arg5)
+                                                   void* defaultScript, void* param5)
 {
-    return Create(outInstance, parts, forwardSink, defaultScript, arg5);
+    return Create(outInstance, parts, forwardSink, defaultScript, param5);
 }
 
-Genresult DACOM_API CDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
-                                              void* /*E*/, void* /*F*/, void* /*G*/)
+Genresult DACOM_API CDeformable::CreateUnused(void* /*param1*/, void* /*param2*/, void* /*param3*/,
+                                              void* /*param4*/, void* /*param5*/, void* /*param6*/,
+                                              void* /*param7*/)
 {
     return GR_GENERIC;
 }
 
 // The unused methods answer GR_GENERIC.
 // Retail: 0x065f1880
-Genresult DACOM_API CDeformable::Unused21(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Slot21(void* /*param1*/, void* /*param2*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1880
-Genresult DACOM_API CDeformable::Unused22(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Slot22(void* /*param1*/, void* /*param2*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1880
-Genresult DACOM_API CDeformable::Unused23(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Slot23(void* /*param1*/, void* /*param2*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1880
-Genresult DACOM_API CDeformable::Unused28(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Slot28(void* /*param1*/, void* /*param2*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1880
-Genresult DACOM_API CDeformable::Unused30(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Slot30(void* /*param1*/, void* /*param2*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1880
-Genresult DACOM_API CDeformable::Unused31(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Slot31(void* /*param1*/, void* /*param2*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1880
-Genresult DACOM_API CDeformable::Unused32(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Slot32(void* /*param1*/, void* /*param2*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1890
-Genresult DACOM_API CDeformable::Unused13(void* /*A*/)
+Genresult DACOM_API CDeformable::Slot13(void* /*param1*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f1890
-Genresult DACOM_API CDeformable::Unused14(void* /*A*/)
+Genresult DACOM_API CDeformable::Slot14(void* /*param1*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f18a0
-Genresult DACOM_API CDeformable::Unused17(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+Genresult DACOM_API CDeformable::Slot17(void* /*param1*/, void* /*param2*/, void* /*param3*/,
+                                        void* /*param4*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f18a0
-Genresult DACOM_API CDeformable::Unused25(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+Genresult DACOM_API CDeformable::Slot25(void* /*param1*/, void* /*param2*/, void* /*param3*/,
+                                        void* /*param4*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f18a0
-Genresult DACOM_API CDeformable::Unused34(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+Genresult DACOM_API CDeformable::Slot34(void* /*param1*/, void* /*param2*/, void* /*param3*/,
+                                        void* /*param4*/)
 {
     return GR_GENERIC;
 }
 
-Genresult DACOM_API CDeformable::Unused29(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
-                                          void* /*E*/, void* /*F*/, void* /*G*/, void* /*H*/,
-                                          void* /*I*/)
+Genresult DACOM_API CDeformable::Slot29(void* /*param1*/, void* /*param2*/, void* /*param3*/,
+                                        void* /*param4*/, void* /*param5*/, void* /*param6*/,
+                                        void* /*param7*/, void* /*param8*/, void* /*param9*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f18c0
-Genresult DACOM_API CDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
+Genresult DACOM_API CDeformable::Slot33(void* /*param1*/, void* /*param2*/, void* /*param3*/)
 {
     return GR_GENERIC;
 }
@@ -855,14 +859,15 @@ Genresult DACOM_API CDeformable::Destroy(void* instanceHandle)
 
 // Play on the first part's root, falling back to the instance's default script context.
 Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void* extra,
-                                               void* argC, void* argD, void* argE, void* argF,
-                                               void* argG, void* argH, void* script)
+                                      void* startTime, void* blendDuration, void* speed,
+                                      void* weight, void* eventFlags, void* heading, void* script)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
     const int handle =
-        deformInstance->PlayAnim(name, extra, argC, argD, argE, argF, argG, argH, script);
+        deformInstance->PlayAnim(name, extra, startTime, blendDuration, speed, weight, eventFlags,
+                                 heading, script);
     *out = handle;
     if (handle == -1)
         return GR_GENERIC;
@@ -871,14 +876,16 @@ Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void
 
 // Adjust the playback overlay to hold the selected joint in place.
 Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, void* extra,
-                                                void* argC, void* argD, void* argE, void* argF,
-                                                void* argG, void* argH, InstanceIndex joint)
+                                         void* startTime, void* blendDuration, void* speed,
+                                         void* weight, void* eventFlags, void* heading,
+                                         InstanceIndex joint)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
     const int handle =
-        deformInstance->PlayAnimChain(name, extra, argC, argD, argE, argF, argG, argH, joint);
+        deformInstance->PlayAnimChain(name, extra, startTime, blendDuration, speed, weight,
+                                      eventFlags, heading, joint);
     *out = handle;
     if (handle == -1)
         return GR_GENERIC;
@@ -966,7 +973,7 @@ Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
 }
 
 // Retail: 0x065f2070
-Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* unusedB,
+Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* lodIDs,
                                               void* renderArg, int* outLOD, unsigned int flags)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
@@ -976,7 +983,7 @@ Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* unused
         *outLOD = 0;
         return GR_GENERIC;
     }
-    deformInstance->DrawParts(unusedB, static_cast<ICamera*>(camera), outLOD, renderArg, flags);
+    deformInstance->DrawParts(lodIDs, static_cast<ICamera*>(camera), outLOD, renderArg, flags);
     return GR_OK;
 }
 
@@ -1272,7 +1279,8 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 }
 
 // Retail: 0x065f1db0
-int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem* /*Arg2*/)
+int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*archetype*/,
+                                           IFileSystem* /*fileSystem*/)
 {
     return GR_OK;
 }
@@ -1280,43 +1288,46 @@ int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem*
 // The empty IEngineComponent methods. DestroyArchetype, DestroyInstance and Notify return 0.
 
 // Retail: 0x065f1790
-int DACOM_API CDeformable::DuplicateArchetype(ArchetypeIndex /*Arg1*/, ArchetypeIndex /*Arg2*/)
+int DACOM_API CDeformable::DuplicateArchetype(ArchetypeIndex /*newArchetype*/,
+                                              ArchetypeIndex /*oldArchetype*/)
 {
     return 0;
 }
 
 // Retail: 0x065f16a0
-int DACOM_API CDeformable::DestroyArchetype(ArchetypeIndex /*Arg1*/)
+int DACOM_API CDeformable::DestroyArchetype(ArchetypeIndex /*archetype*/)
 {
     return 0;
 }
 
 // Retail: 0x065f18c0
-int DACOM_API CDeformable::QueryArchetype(ArchetypeIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
+int DACOM_API CDeformable::QueryArchetype(ArchetypeIndex /*archetype*/, const char* /*Iid*/,
+                                          void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f16a0
-int DACOM_API CDeformable::DestroyInstance(InstanceIndex /*Arg1*/)
+int DACOM_API CDeformable::DestroyInstance(InstanceIndex /*instance*/)
 {
     return 0;
 }
 
 // Retail: 0x065f1790
-int DACOM_API CDeformable::UpdateInstance(InstanceIndex /*Arg1*/, void* /*Arg2*/)
+int DACOM_API CDeformable::UpdateInstance(InstanceIndex /*instance*/, void* /*deltaBits*/)
 {
     return 0;
 }
 
 // Retail: 0x065f18c0
-int DACOM_API CDeformable::QueryInstance(InstanceIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
+int DACOM_API CDeformable::QueryInstance(InstanceIndex /*instance*/, const char* /*Iid*/,
+                                         void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
 // Retail: 0x065f16a0
-int DACOM_API CDeformable::Notify(void* /*Arg1*/)
+int DACOM_API CDeformable::Notify(void* /*deltaBits*/)
 {
     return 0;
 }

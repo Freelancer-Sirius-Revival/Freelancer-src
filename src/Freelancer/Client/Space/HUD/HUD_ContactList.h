@@ -113,7 +113,7 @@ public:
     // Rebuild at the configured interval or when dirty, then refresh and draw the visible rows.
     void Draw() override;
     // WIN_NOTIFY_CLICK, WIN_NOTIFY_DOUBLE_CLICK and WIN_NOTIFY_SCROLL_VALUE.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // USER_NEXT_TARGET / USER_PREV_TARGET: the next / previous contact.
     bool OnEvent(unsigned msgID) override;

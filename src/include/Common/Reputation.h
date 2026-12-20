@@ -229,14 +229,16 @@ namespace Reputation
         COMMON_API int __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
 
         // AttitudeTowards and AttitudeTowardsSymmetrical both run AttitudeTowardsCore
-        // (Vibe.cpp): -2 if fromGroupID has no entry, -3 if toGroupID has none (out1 = 0 first;
-        // out2 untouched on failure), otherwise the attitude blend per direction, clamped to
-        // [-1, 1] and rounded to hundredths.
+        // (Vibe.cpp): -2 if fromGroupID has no entry, -3 if toGroupID has none (outAttitude = 0
+        // first; outReverseAttitude untouched on failure), otherwise the attitude blend per
+        // direction, clamped to [-1, 1] and rounded to hundredths.
         // AdjustAttitude: -2 / -3 the same way; stores in the from entry's delta list for
         // toGroupID the value `delta - clamp(override + base)` (or `delta - base` when the base
         // relation cannot be computed), so delta acts as a target attitude, not an increment.
         COMMON_API int __cdecl AttitudeTowards(int const& fromGroupID, int const& toGroupID, float& out);
-        COMMON_API int __cdecl AttitudeTowardsSymmetrical(int const& fromGroupID, int const& toGroupID, float& out1, float& out2);
+        COMMON_API int __cdecl AttitudeTowardsSymmetrical(int const& fromGroupID,
+                                                          int const& toGroupID, float& outAttitude,
+                                                          float& outReverseAttitude);
         COMMON_API int __cdecl AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta);
     }
 }

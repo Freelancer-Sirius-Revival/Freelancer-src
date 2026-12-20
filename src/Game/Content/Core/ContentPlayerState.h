@@ -290,7 +290,7 @@ public:
     unsigned int GetLiveMission() const;
     // m_Vnpcs records in VNPC_MISSION_ACTIVE take vnpcState (VnpcMissionState); then the
     // player (or, with group, every group member that has a state) leaves its mission.
-    void EndLiveMission(unsigned int unused, int vnpcState, bool group);
+    void EndLiveMission(unsigned int missionID, int vnpcState, bool group);
 
     // Random-mission support.
     // Return m_EncounterFlags.

@@ -539,7 +539,7 @@ namespace
         parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         parms.SpaceCostume.AccessoryCount = 0;
         parms.VoiceID = 0;
-        parms.FieldE8 = 0;
+        parms.Field_0xe8 = 0;
         parms.GroupNameID = 0;
         parms.Rank = 0;
         parms.UsingTradelane = 0;
@@ -1834,7 +1834,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const
         op.ArrivalRange = info.GotoRange;
         op.MaxSpeed = info.GotoSpeed;
         op.FlyThrough = info.GotoFlyThrough;
-        op.Field59 = info.Field_0x8d;
+        op.Field_0x59 = info.Field_0x8d;
         op.GotoCruise = info.GotoCruise;
         op.GotoNoCruise = info.GotoNoCruise;
         op.TetherObjectID = info.ProxTargetID;

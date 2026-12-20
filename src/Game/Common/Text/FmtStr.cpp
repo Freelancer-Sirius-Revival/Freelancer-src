@@ -184,11 +184,12 @@ bool FmtStr::Val::operator==(const Val& other) const
     }
     if (TypeTag == FmtStr::TAG_NAV_MARKER)
     {
-        // SystemID and Field04 compare as integers, the position x, y, z with a float
+        // SystemID and TextIDs compare as integers, the position x, y, z with a float
         // epsilon. Neither payload is null-tested.
         FmtStr::NavMarker const* const thisMarker = Marker;
         FmtStr::NavMarker const* const otherMarker = other.Marker;
-        if (thisMarker->SystemID != otherMarker->SystemID || thisMarker->Field04 != otherMarker->Field04)
+        if (thisMarker->SystemID != otherMarker->SystemID ||
+            thisMarker->TextIDs != otherMarker->TextIDs)
         {
             return false;
         }

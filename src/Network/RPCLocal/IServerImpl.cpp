@@ -827,11 +827,11 @@ void IServerImpl::RequestEvent(int eventType, unsigned int shipID, unsigned int 
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT), args, 6);
 }
 // Retail: 0x06d8eb60
-void IServerImpl::RequestCancel(int eventType, unsigned int shipID, unsigned int targetID, unsigned long arg3,
-                   unsigned int sessionID)
+void IServerImpl::RequestCancel(int eventType, unsigned int shipID, unsigned int targetID,
+                                unsigned long param4, unsigned int sessionID)
 {
     const unsigned int args[5] = {
-        (unsigned int)eventType, shipID, targetID, (unsigned int)arg3, sessionID
+        (unsigned int)eventType, shipID, targetID, (unsigned int)param4, sessionID
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL), args, 5);
 }

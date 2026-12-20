@@ -34,7 +34,7 @@ struct BillboardVertexCursor
     ~BillboardVertexCursor();
 
     // Ptr += Stride. The argument is never read.
-    void Advance(int unused);
+    void Advance(int param1);
 
     unsigned char* Ptr;
     int Stride;

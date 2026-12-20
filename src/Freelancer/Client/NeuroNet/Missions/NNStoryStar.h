@@ -95,9 +95,9 @@ public:
     void Update() override;
     void Draw() override;
     // WIN_MSG_SHOW shows the window, WIN_MSG_HIDE tears it down
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
     // WIN_NOTIFY_CLICK: a button was clicked
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // Switch the history text between the objectives (true) and the log (false), keeping each
     // one's scroll position.

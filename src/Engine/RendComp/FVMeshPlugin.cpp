@@ -38,7 +38,7 @@ public:
 
 private:
     CFVMeshPart* m_Bound;          // set by BindMeshInstance
-    unsigned long m_Field08;      // zeroed by calloc; nothing reads it
+    unsigned long Field_0x08;     // zeroed by calloc; nothing reads it
     unsigned long m_RefCount;
 
 public:
@@ -166,7 +166,7 @@ public:
 
     // Empty. Returns 0.
     // Retail: 0x06c2da60
-    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*Arg*/) override
+    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*deltaBits*/) override
     {
         return 0;
     }
@@ -179,14 +179,14 @@ public:
 
     // Empty. Returns 0.
     // Retail: 0x06c2fb50
-    int DACOM_API UpdateMeshInstances(void* /*instID*/) override
+    int DACOM_API UpdateMeshInstances(void* /*deltaBits*/) override
     {
         return 0;
     }
 
     // For the supported count query, mode 3 returns vertices and modes 0 and 2 return triangles.
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*C*/, int* outCount, void* /*E*/) override
+                                void* /*param5*/, int* outCount, void* /*param7*/) override
     {
         if (!VMeshHandleValid(handle))
             return 0;
@@ -230,8 +230,8 @@ public:
     // Returns false.
     // Retail: 0x06c2d850
     int DACOM_API SplitByPlane(void* /*Handle*/, float* /*Plane*/, void* /*PlaneDBits*/,
-                               void** /*OutFront*/, void** /*OutBack*/, void* /*E*/,
-                               void* /*F*/) override
+                               void** /*OutFront*/, void** /*OutBack*/, void* /*flags*/,
+                               void* /*param7*/) override
     {
         return 0;
     }

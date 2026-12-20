@@ -106,9 +106,9 @@ void CFormationBehavior::OnDisengage()
 
 // A follow order takes precedence over the formation leader.
 // Retail: 0x062cc030
-int CFormationBehavior::OnEvaluateReadiness(float value)
+int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)value;
+    (void)elapsedTime;
     BehaviorReadiness result = (m_LeaderLeftSystem != 0) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
     FormationLeaderState* const rec = &m_SysMgr->FormationLeaders;
     if (rec->GetFollowLeader() != nullptr)

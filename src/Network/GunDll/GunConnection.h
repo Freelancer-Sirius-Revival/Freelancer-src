@@ -79,54 +79,55 @@ public:
     long __stdcall DispatchQueue(Gun2::IGUNQueueRead* readerIn) override;
 
     // IGunHttp (GunUnused.cpp).
-    long __stdcall Request(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                           ULONG_PTR argument4) override;
+    long __stdcall Request(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                           ULONG_PTR param4) override;
 
     // IGunAccount (GunUnused.cpp).
-    long __stdcall Login(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall Logout(ULONG_PTR argument1) override;
-    long __stdcall CreateAccount(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3, ULONG_PTR argument4,
-                                 ULONG_PTR argument5) override;
-    long __stdcall ChangePassword(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall ChangePasswordFromHint(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                          ULONG_PTR argument4) override;
-    long __stdcall GetAccountStatus(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall GetPasswordHint(ULONG_PTR argument1, ULONG_PTR argument2) override;
+    long __stdcall Login(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall Logout(ULONG_PTR param1) override;
+    long __stdcall CreateAccount(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                 ULONG_PTR param4, ULONG_PTR param5) override;
+    long __stdcall ChangePassword(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall ChangePasswordFromHint(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                          ULONG_PTR param4) override;
+    long __stdcall GetAccountStatus(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall GetPasswordHint(ULONG_PTR param1, ULONG_PTR param2) override;
 
     // IGunChat (GunUnused.cpp).
-    long __stdcall GetListOfRooms(ULONG_PTR argument1) override;
-    long __stdcall JoinRoom(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall LeaveRoom(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall LeaveAllRooms(ULONG_PTR argument1) override;
-    long __stdcall GetUsersInRoom(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall SendToRoom(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall SendToUser(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall GetSquelchList(ULONG_PTR argument1) override;
-    long __stdcall SquelchAdd(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall SquelchDelete(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall CreateRoom(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3, ULONG_PTR argument4,
-                              ULONG_PTR argument5, ULONG_PTR argument6) override;
-    long __stdcall RoomOwner(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall AssignOwnership(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall SetRoomTopic(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall SetRoomMode(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                               ULONG_PTR argument4) override;
-    long __stdcall InviteUser(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                              ULONG_PTR argument4) override;
-    long __stdcall KickOutUser(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                               ULONG_PTR argument4) override;
+    long __stdcall GetListOfRooms(ULONG_PTR param1) override;
+    long __stdcall JoinRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall LeaveRoom(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall LeaveAllRooms(ULONG_PTR param1) override;
+    long __stdcall GetUsersInRoom(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall SendToRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall SendToUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall GetSquelchList(ULONG_PTR param1) override;
+    long __stdcall SquelchAdd(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall SquelchDelete(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall CreateRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                              ULONG_PTR param4, ULONG_PTR param5, ULONG_PTR param6) override;
+    long __stdcall RoomOwner(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall AssignOwnership(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall SetRoomTopic(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall SetRoomMode(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                               ULONG_PTR param4) override;
+    long __stdcall InviteUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                              ULONG_PTR param4) override;
+    long __stdcall KickOutUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                               ULONG_PTR param4) override;
 
     // IGunFriends (GunUnused.cpp).
-    long __stdcall GetFriendsList(ULONG_PTR argument1) override;
-    long __stdcall FriendAdd(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall FriendDelete(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall GetIgnoredList(ULONG_PTR argument1) override;
-    long __stdcall IgnoredAdd(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall IgnoredDelete(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall Flags(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3, ULONG_PTR argument4) override;
-    long __stdcall WhereIs(ULONG_PTR argument1, ULONG_PTR argument2) override;
-    long __stdcall SetLoc(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
-    long __stdcall AcceptAddFriend(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
+    long __stdcall GetFriendsList(ULONG_PTR param1) override;
+    long __stdcall FriendAdd(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall FriendDelete(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall GetIgnoredList(ULONG_PTR param1) override;
+    long __stdcall IgnoredAdd(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall IgnoredDelete(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall Flags(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                         ULONG_PTR param4) override;
+    long __stdcall WhereIs(ULONG_PTR param1, ULONG_PTR param2) override;
+    long __stdcall SetLoc(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
+    long __stdcall AcceptAddFriend(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) override;
 
     // IGunHost (GunHost.cpp, GunDll.h).
     long __stdcall CreateSession(const wchar_t* sessionName) override;

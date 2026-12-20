@@ -29,9 +29,9 @@ struct IFLAppearance : IDAComponent
     virtual Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) = 0;
     virtual Genresult DACOM_API DrawStarsphere(void* camera, InstanceIndex extra) = 0;
     virtual Genresult DACOM_API DrawFadingShadows(void* camera, void* instances,
-                                                  void* instanceCount, void* unused) = 0;
+                                                  void* instanceCount, void* param4) = 0;
     virtual Genresult DACOM_API DrawFixedShadows(void* camera, void* instances, void* instanceCount,
-                                                 void* unused) = 0;
+                                                 void* param4) = 0;
     // Count submissions, indices and vertices in that order. A missing override leaves outCount untouched.
     virtual Genresult DACOM_API CountVisibleGeometry(void* camera, InstanceIndex instance,
                                                      void* outCount) = 0;

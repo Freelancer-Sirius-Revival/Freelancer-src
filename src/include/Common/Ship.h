@@ -54,9 +54,9 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
     // Extends CEqObj::CreateParms with the ship's own fields.
     struct CreateParms : CEqObj::CreateParms
     {
-        // The original has one more field before FieldE8 that neither the Server's CreateShip
+        // The original has one more field before Field_0xe8 that neither the Server's CreateShip
         // writes nor CShip::Init reads.
-        unsigned FieldE8;        // zeroed by the Server's CreateShip; nothing known reads it
+        unsigned Field_0xe8;     // zeroed by the Server's CreateShip; nothing known reads it
         unsigned GroupNameID;    // -> m_GroupNameID
         unsigned Rank;           // Vibe::SetRank
         unsigned char UsingTradelane; // -> m_UsingTradelane
@@ -91,7 +91,7 @@ public:
     void NotifySetTarget(CShip* targetShip, bool isTarget);  // retail: notify_set_target
     // Launches the ship from a dock or base.
     void Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex);  // retail: launch
-    int GetStatus(char* p1, int p2) const;  // retail: get_status
+    int GetStatus(char* param1, int param2) const;  // retail: get_status
 
     // Physics setters
     void SetThrottle(float throttleValue);  // retail: set_throttle

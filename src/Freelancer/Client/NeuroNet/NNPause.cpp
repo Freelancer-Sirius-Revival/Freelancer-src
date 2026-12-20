@@ -258,26 +258,26 @@ void CNNPause::Draw()
 }
 
 // Retail: 0x004a70a0
-bool CNNPause::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNPause::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     // The confirm dialog's answer goes on to SetProperty.
     if (msg == WIN_MSG_CONFIRM_ANSWER)
-        SetProperty(WIN_MSG_CONFIRM_ANSWER, a, b);
+        SetProperty(WIN_MSG_CONFIRM_ANSWER, param2, param3);
     return false;
 }
 
 // A confirmed exit releases the mouse immediately but leaves deletion to Update.
 // Retail: 0x004a7130
-intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Nothing reaches CWinControl's SetProperty: every path returns 0 here.
-    (void)b;
+    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
         while (index < MAX_BUTTONS)
         {
-            if (a == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
+            if (param2 == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
             ++index;
         }
@@ -288,12 +288,12 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const offset = reinterpret_cast<float const*>(a);
+        float const* const offset = reinterpret_cast<float const*>(param2);
         SetOffset(offset[0], offset[1], offset[2]);
         SetPosition(&Placement.translation);
         return 0;
     }
-    if (msg != WIN_MSG_CONFIRM_ANSWER || a != 1)
+    if (msg != WIN_MSG_CONFIRM_ANSWER || param2 != 1)
         return 0;
 
     // The confirm dialog said yes: USER_EXIT_GAME; the window goes at the next Update.

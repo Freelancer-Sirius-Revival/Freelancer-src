@@ -195,7 +195,7 @@ public:
     Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) override;
     unsigned long DACOM_API EnumerateEngineComponents(
         int(__cdecl* callback)(const char*, void*)) override;
-    Genresult DACOM_API NotifyEngineComponents(void* arg) override;
+    Genresult DACOM_API NotifyEngineComponents(void* deltaBits) override;
     Genresult DACOM_API SetSearchPath(const char* path) override;
     Genresult DACOM_API QuerySearchPath(char* dest, unsigned long maxChars) override;
     Genresult DACOM_API SetFilesystem(IDAComponent* newPath) override;
@@ -223,7 +223,8 @@ public:
     Genresult DACOM_API DestroyInstance(InstanceIndex instance) override;
     ArchetypeIndex DACOM_API GetInstanceArchetype(InstanceIndex instance) override;
     NameKey* DACOM_API GetInstanceName(NameKey* out, InstanceIndex instance) override;
-    Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags, void* arg) override;
+    Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
+                                       void* deltaBits) override;
     Genresult DACOM_API SetInstanceTransform(InstanceIndex instance, IEngineInstance* transform) override;
     Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance, IEngineInstance** out) override;
     Genresult DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
@@ -240,11 +241,11 @@ public:
     void DACOM_API SetInstanceMatrix(InstanceIndex instance, const Transform* matrix) override;
     const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) override;
     // Shared with NoOp43 and the hardpoint's UpdateInstance. Its purpose is not known.
-    Genresult DACOM_API NoOp41(void* a, void* b) override;
-    float* DACOM_API GetIdentityMatrix(void* unused) override;
+    Genresult DACOM_API NoOp41(void* param1, void* param2) override;
+    float* DACOM_API GetIdentityMatrix(void* param1) override;
     // Its purpose is not known.
-    Genresult DACOM_API NoOp43(void* a, void* b) override;
-    float* DACOM_API GetIdentityMatrix2(void* unused) override;
+    Genresult DACOM_API NoOp43(void* param1, void* param2) override;
+    float* DACOM_API GetIdentityMatrix2(void* param1) override;
     void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) override;
     unsigned long DACOM_API GetTransformUser(InstanceIndex instance) override;
     unsigned long DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
@@ -261,7 +262,7 @@ public:
     InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) override;
     void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
     // Its purpose is not known.
-    unsigned long DACOM_API RejectOperation(void* a, void* b) override;
+    unsigned long DACOM_API RejectOperation(void* param1, void* param2) override;
     void Construct();
     void Destruct();
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
@@ -273,13 +274,13 @@ public:
 
 private:
     void ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line);
-    void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg);
+    void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* deltaBits);
 
     // Steps shared by several methods (EngineObject.cpp).
     void ReplaceSearchPath(IDAComponent* newPath);
     void FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem);
     void FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle);
-    void FanoutUpdateInstance(EngineInstance* instance, void* arg);
+    void FanoutUpdateInstance(EngineInstance* instance, void* deltaBits);
     EngineInstance* CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks);
     void InsertRootInstance(EngineInstance* instance);
     void EraseRootInstance(EngineInstance* instance);

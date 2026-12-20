@@ -153,16 +153,16 @@ void CNNExit::Draw()
 }
 
 // Retail: 0x00471cb0
-intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Nothing reaches WinControl's switch: every path returns 0 here.
-    (void)b;
+    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
         while (index < 2)
         {
-            if (a == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
+            if (param2 == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
             ++index;
         }
@@ -181,7 +181,7 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (msg != WIN_PROP_PLACE_AT_OFFSET)
         return 0;
 
-    float const* const offset3 = reinterpret_cast<float const*>(a);
+    float const* const offset3 = reinterpret_cast<float const*>(param2);
     SetOffset(offset3[0], offset3[1], offset3[2]);
     SetPosition(&Placement.translation);
     return 0;

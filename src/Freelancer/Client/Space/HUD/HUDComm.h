@@ -88,14 +88,14 @@ struct CommInbox
 extern CommInbox g_CommInboxPlayer;
 extern CommInbox g_CommInboxOther;
 
-// IClient::SendServerSendComm: the server's SendComm. playerID (the client id) and unused (the
-// trailing byte argument) are not read. senderCostume is the costume IClient passes by value.
-// textIDs / textCount are copied, the rest go straight into the record. The record is queued
-// in the player's inbox when the player's ship is the sender or the receiver, else in the
+// IClient::SendServerSendComm: the server's SendComm. playerID (the client id) and
+// receiverIsOwnShip (the trailing byte argument) are not read. senderCostume is the costume IClient
+// passes by value. textIDs / textCount are copied, the rest go straight into the record. The record
+// is queued in the player's inbox when the player's ship is the sender or the receiver, else in the
 // other inbox; a full inbox logs an FDUMP warning.
 void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
-                    int textCount, unsigned permutationIDs, float linger, bool unused);
+                    int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip);
 
 // ============================================================================================
 // Spaceflight ducking shared by both channels.

@@ -729,7 +729,7 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
 // Clip axis-aligned icons to the viewport. Rotated icons require all four corners inside.
 // Retail: 0x004034a0
 void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
-                           float angle, int /*Unused*/)
+                           float angle, int /*param6*/)
 {
     float screenX = 0.0f;
     float screenY = 0.0f;

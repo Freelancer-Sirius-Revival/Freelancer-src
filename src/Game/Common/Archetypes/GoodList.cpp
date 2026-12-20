@@ -99,7 +99,7 @@ CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
 // The walk keeps the last element whose GoodID matches; with combinable it is combined into and
 // 1 returned, otherwise a new GoodDesc is appended and 0 returned.
 // Retail: 0x0630a9d0
-COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float field0C,
+COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float param4,
                                      bool combinable, CGoodDescList* list)
 {
     GoodDesc* found = nullptr;
@@ -120,7 +120,7 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
     item->GoodID = goodID;
     item->Count = count;
     item->Price = price;
-    item->Field0C = field0C;
+    item->Field_0x0c = param4;
     list->Append(item);
     return 0;
 }
@@ -187,9 +187,9 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // Retail: 0x0627c2b0
 void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 {
-    buf->PutInt(Field00);
-    buf->PutInt(Field04);
-    buf->PutBool(Flag08);
+    buf->PutInt(Field_0x00);
+    buf->PutInt(Field_0x04);
+    buf->PutBool(Field_0x08);
     buf->PutGoodDescList(OfferedGoods);
     buf->PutGoodDescList(RequestedGoods);
 }
@@ -197,9 +197,9 @@ void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 // Retail: 0x0627c310
 void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
 {
-    Field00 = buf->GetInt();
-    Field04 = buf->GetInt();
-    Flag08 = buf->GetBool();
+    Field_0x00 = buf->GetInt();
+    Field_0x04 = buf->GetInt();
+    Field_0x08 = buf->GetBool();
     OfferedGoods = buf->GetGoodDescList();
     RequestedGoods = buf->GetGoodDescList();
 }

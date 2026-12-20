@@ -522,13 +522,14 @@ void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned in
 
 // IObjAffect::RequestCancel. sessionID is not read. No controller message.
 // Retail: 0x06cf0930
-void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID)
+void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+                                unsigned long param4, unsigned int sessionID)
 {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(objectID);
     if (obj == nullptr)
         return;
-    static_cast<IObjAffect*>(obj)->RequestCancel(eventType, &targetID, (int)arg3);
+    static_cast<IObjAffect*>(obj)->RequestCancel(eventType, &targetID, (int)param4);
 }
 
 // Retail: 0x06cf0980

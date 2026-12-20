@@ -49,14 +49,14 @@ CDodgeIdea::CDodgeIdea()
     , m_IntervalTimeLeft(0.0f)
     , m_TurnThrottle(1.0f)
     , m_Throttle(0.0f)
-    , m_Field98(0)
+    , Field_0x98(0)
     , m_Opaque99{}
     , m_DodgeStyle(DODGE_STYLE_WAGGLE_RANDOM)
     , m_SlideDirection{}
     , m_SlideThrottle(1.0f)
     , m_CorkscrewThrottle{ 0.1f, 0.0f, 1.0f }
     , m_RollFlipDirection(0)
-    , m_FlagD9(0)
+    , Field_0xd9(0)
     , m_DamageAfterburner(0)
     , m_ChaseSpeedScale(1.0f)
 {

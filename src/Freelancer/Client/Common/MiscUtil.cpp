@@ -439,7 +439,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             FmtStr::NavMarker const* marker = val->Marker;
             if (marker == nullptr)
                 break;
-            MiscUtilAppendIDs(&cursor, end, marker->Field04);
+            MiscUtilAppendIDs(&cursor, end, marker->TextIDs);
             break;
         }
 
@@ -524,7 +524,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 // transfer material references to entries on success or release them if entries is null.
 // Retail: 0x0041c540
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/, AnimScriptSet* scripts,
-                                 void* /*Unused*/,
+                                 void* /*param4*/,
                                  Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const*
                                      materialPaths,
                                  std::vector<Archetype::CliMaterialEntry*>* entries,

@@ -230,9 +230,9 @@ void CEvadeBehavior::OnDisengage()
 
 // An incoming missile takes priority over formation restrictions and the hostile scan.
 // Retail: 0x062c7ab0
-int CEvadeBehavior::OnEvaluateReadiness(float unused)
+int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)unused;
+    (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 

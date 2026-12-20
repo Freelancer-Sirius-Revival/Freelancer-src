@@ -1170,14 +1170,14 @@ void CScrollControl::RefreshAttachment()
 // Changing the range reports the clamped value to the parent. Setting the value directly is
 // silent.
 // Retail: 0x005831b0
-intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CScrollControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        // CWinControl::Offset from the vector at a, then the layout.
-        float const* const newOffset = reinterpret_cast<float const*>(a);
+        // CWinControl::Offset from the vector at param2, then the layout.
+        float const* const newOffset = reinterpret_cast<float const*>(param2);
         Offset = {newOffset[0], newOffset[1], newOffset[2]};
         UpdateLayout();
         return 0;
@@ -1185,8 +1185,8 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case SCROLL_PROP_SET_RANGE:
     {
         // The range, ordered, the value clamped into it, reported.
-        int const first = (int)a;
-        int const second = (int)b;
+        int const first = (int)param2;
+        int const second = (int)param3;
         MinRange = first;
         MaxRange = second;
         if (first > second)
@@ -1205,7 +1205,7 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case SCROLL_PROP_SET_VALUE:
     {
         // An empty range still enforces the lower bound but skips the upper bound.
-        m_Value = (int)a;
+        m_Value = (int)param2;
         if (m_Value < MinRange)
             m_Value = MinRange;
         if (m_Value > MaxRange && MaxRange > MinRange)
@@ -1221,13 +1221,13 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return m_Value;
     case SCROLL_PROP_SET_PAGE:
         // The page size, and the button step (0 means 1).
-        m_PageSize = (int)a;
-        m_Step = (b != 0) ? (int)b : 1;
+        m_PageSize = (int)param2;
+        m_Step = (param3 != 0) ? (int)param3 : 1;
         return 0;
     case SCROLL_PROP_GET_PAGE:
         return m_PageSize;
     default:
-        return CWinControl::SetProperty(msg, a, b);
+        return CWinControl::SetProperty(msg, param2, param3);
     }
 }
 

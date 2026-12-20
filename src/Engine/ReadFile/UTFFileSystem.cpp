@@ -28,15 +28,15 @@ namespace
         unsigned long TreeOffset;
         unsigned long TreeSize; // bytes of the node tree (a multiple of NodeSize)
         // Never read.
-        unsigned long Unk10;
+        unsigned long Field_0x10;
         unsigned long NodeSize;       // 0x0C or 0x2C
         unsigned long StringOffset;
         // Allocated bytes of the name block (DataOffset/TreeOffset - StringOffset).
         unsigned long StringSize;
         unsigned long StringUsedSize; // bytes of the name block in use (ends at the last name's NUL)
         unsigned long DataOffset;     // start of the file data; Read adds it to the view
-        unsigned long Unk28; // never read
-        unsigned long Unk2C; // never read
+        unsigned long Field_0x28; // never read
+        unsigned long Field_0x2c; // never read
         unsigned long FileTimeLow; // low dword of the FILETIME the exporter stamped
         unsigned long FileTimeHigh; // high dword of that FILETIME
     };

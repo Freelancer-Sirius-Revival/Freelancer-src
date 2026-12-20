@@ -277,47 +277,47 @@ struct CDeformable : IDeformable, IEngineComponent
     ~CDeformable();
 
     Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
-                                void* arg5) override;
-    Genresult DACOM_API CreateUnused(void* a, void* b, void* c, void* d, void* e, void* f,
-                                       void* g) override;
+                                void* param5) override;
+    Genresult DACOM_API CreateUnused(void* param1, void* param2, void* param3, void* param4,
+                                     void* param5, void* param6, void* param7) override;
     Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
-                                      void* arg5) override;
+                                      void* param5) override;
     Genresult DACOM_API Destroy(void* instance) override;
-    Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra, void* argC,
-                              void* argD, void* argE, void* argF, void* argG, void* argH,
-                              void* script) override;
-    Genresult DACOM_API PlayAlt(void* instance, int* out, void* name, void* extra, void* argC,
-                                  void* argD, void* argE, void* argF, void* argG, void* argH,
-                                  InstanceIndex joint) override;
+    Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra, void* startTime,
+                             void* blendDuration, void* speed, void* weight, void* eventFlags,
+                             void* heading, void* script) override;
+    Genresult DACOM_API PlayAlt(void* instance, int* out, void* name, void* extra, void* startTime,
+                                void* blendDuration, void* speed, void* weight, void* eventFlags,
+                                void* heading, InstanceIndex joint) override;
     Genresult DACOM_API DestroyAll(void* instance) override;
     Genresult DACOM_API DestroyHandle(void* instance, int handle) override;
     Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                   float blendDuration) override;
     Genresult DACOM_API StopAim(void* instance, void* node) override;
-    Genresult DACOM_API Unused13(void* a) override;
-    Genresult DACOM_API Unused14(void* a) override;
+    Genresult DACOM_API Slot13(void* param1) override;
+    Genresult DACOM_API Slot14(void* param1) override;
     Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) override;
-    Genresult DACOM_API Draw(void* instance, void* camera, void* unusedB, void* renderArg,
+    Genresult DACOM_API Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
                               int* outLOD, unsigned int flags) override;
-    Genresult DACOM_API Unused17(void* a, void* b, void* c, void* d) override;
+    Genresult DACOM_API Slot17(void* param1, void* param2, void* param3, void* param4) override;
     Genresult DACOM_API GetFirstBone(void* instance, int* out) override;
     Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) override;
     Genresult DACOM_API SetPoseOri(void* instance, const Matrix* ori) override;
-    Genresult DACOM_API Unused21(void* a, void* b) override;
-    Genresult DACOM_API Unused22(void* a, void* b) override;
-    Genresult DACOM_API Unused23(void* a, void* b) override;
+    Genresult DACOM_API Slot21(void* param1, void* param2) override;
+    Genresult DACOM_API Slot22(void* param1, void* param2) override;
+    Genresult DACOM_API Slot23(void* param1, void* param2) override;
     Genresult DACOM_API SetHeight(void* instance, float height) override;
-    Genresult DACOM_API Unused25(void* a, void* b, void* c, void* d) override;
+    Genresult DACOM_API Slot25(void* param1, void* param2, void* param3, void* param4) override;
     Genresult DACOM_API GetListCount(void* instance, int* out) override;
     Genresult DACOM_API CopyList(void* instance, int* out) override;
-    Genresult DACOM_API Unused28(void* a, void* b) override;
-    Genresult DACOM_API Unused29(void* a, void* b, void* c, void* d, void* e, void* f, void* g,
-                                  void* h, void* i) override;
-    Genresult DACOM_API Unused30(void* a, void* b) override;
-    Genresult DACOM_API Unused31(void* a, void* b) override;
-    Genresult DACOM_API Unused32(void* a, void* b) override;
-    Genresult DACOM_API Unused33(void* a, void* b, void* c) override;
-    Genresult DACOM_API Unused34(void* a, void* b, void* c, void* d) override;
+    Genresult DACOM_API Slot28(void* param1, void* param2) override;
+    Genresult DACOM_API Slot29(void* param1, void* param2, void* param3, void* param4, void* param5,
+                               void* param6, void* param7, void* param8, void* param9) override;
+    Genresult DACOM_API Slot30(void* param1, void* param2) override;
+    Genresult DACOM_API Slot31(void* param1, void* param2) override;
+    Genresult DACOM_API Slot32(void* param1, void* param2) override;
+    Genresult DACOM_API Slot33(void* param1, void* param2, void* param3) override;
+    Genresult DACOM_API Slot34(void* param1, void* param2, void* param3, void* param4) override;
     Genresult DACOM_API GetOffset(void* instance, float* out) override;
     Genresult DACOM_API WalkHardpoints(void* instance, void* userFn, void* userData) override;
     Genresult DACOM_API GetMeshStats(void* instance, unsigned int* out) override;
@@ -329,9 +329,9 @@ struct CDeformable : IDeformable, IEngineComponent
     int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override;
     int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;
     int DACOM_API DestroyInstance(InstanceIndex instance) override;
-    int DACOM_API UpdateInstance(InstanceIndex instance, void* arg2) override;
+    int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) override;
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
-    int DACOM_API Notify(void* arg1) override;
+    int DACOM_API Notify(void* deltaBits) override;
 };
 
 // Nondelegating unknown owned by the concrete aggregate.
@@ -676,7 +676,7 @@ struct DeformPart
     unsigned char BoundSphere(float* outRadius, Vector* outCenter);
 
     // Defined in DeformPart.cpp.
-    unsigned char DrawLive(ICamera* camera, void* /*Unused*/);
+    unsigned char DrawLive(ICamera* camera, void* /*renderArg*/);
 };
 
 // Callback of CDeformInstance::WalkHardpoints: bone instance, hardpoint name, user data.
@@ -707,7 +707,7 @@ public:
 
     void DACOM_API OnKeys(unsigned long channelKey, void* context,
                           ChannelKeyBatch* batch) override;
-    void DACOM_API OnOpaqueNotification(void* a, void* b) override;
+    void DACOM_API OnOpaqueNotification(void* param1, void* param2) override;
     void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
                           void* context) override;
 
@@ -736,16 +736,16 @@ public:
     void Teardown();
 
     // Defined in DeformInstance.cpp.
-    void DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, void* renderArg,
+    void DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
                    unsigned long flags);
 
     // Defined in DeformInstance.cpp.
-    int PlayAnim(void* name, void* extra, void* argC, void* argD, void* argE, void* argF,
-                 void* argG, void* argH, void* scriptOrNull);
+    int PlayAnim(void* name, void* extra, void* startTime, void* blendDuration, void* speed,
+                 void* weight, void* eventFlags, void* heading, void* scriptOrNull);
 
     // Defined in DeformInstance.cpp.
-    int PlayAnimChain(void* name, void* extra, void* argC, void* argD, void* argE, void* argF,
-                      void* argG, void* argH, InstanceIndex joint);
+    int PlayAnimChain(void* name, void* extra, void* startTime, void* blendDuration, void* speed,
+                      void* weight, void* eventFlags, void* heading, InstanceIndex joint);
 
     // Defined in DeformInstance.cpp.
     unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);

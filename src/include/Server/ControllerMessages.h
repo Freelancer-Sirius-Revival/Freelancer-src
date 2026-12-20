@@ -158,7 +158,7 @@ struct BarCharacterSelectMessage
 struct GoodBuyMessage
 {
     unsigned int BaseID;
-    unsigned int Field_0x04;    // GFGoodBuyInfo::Null04, 0 from the client
+    unsigned int Field_0x04;    // GFGoodBuyInfo::Field_0x04, 0 from the client
     unsigned int GoodID;
     unsigned int Count;
     unsigned int PlayerID;

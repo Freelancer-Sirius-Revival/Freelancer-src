@@ -51,7 +51,7 @@ public:
     void Draw() override;
     // WIN_NOTIFY_TOOL_TIP is swallowed (returns 1) while either animation runs; everything else
     // goes to CWinControl's SetProperty.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // --- CEventHandler ---
     bool OnEvent(unsigned msgID) override;

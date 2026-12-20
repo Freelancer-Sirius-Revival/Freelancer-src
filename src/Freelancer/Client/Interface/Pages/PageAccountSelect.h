@@ -44,7 +44,7 @@ public:
     void Destroy() override;
     // The slide in / out, then Win3D's child walk.
     void Update() override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
     // USER_CANCEL leaves back to the main menu.
     bool OnEvent(unsigned msgID) override;
 

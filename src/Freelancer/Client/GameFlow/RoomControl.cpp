@@ -549,11 +549,11 @@ void CRoomRuntime::ClearCameraMoving()
 
 // A single selection can activate multiple controllers by location or behaviour.
 // Retail: 0x0044d240
-void CRoomRuntime::NotifyControllers(int /*Unused*/, int b, int buttonType)
+void CRoomRuntime::NotifyControllers(int /*param1*/, int param2, int buttonType)
 {
     if (buttonType == -1)
         return;
-    if (b != 3)
+    if (param2 != 3)
         return;
     // The count is re-read each pass and the entries are not null-tested.
     for (int index = 0; index < m_ControllerCount; ++index)
@@ -696,7 +696,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
 // Begin a two-second move unless another is running or the camera is already there.
 // Retail: 0x0044ba60
 bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done,
-                               void* doneContext, void* b)
+                               void* doneContext, void* param4)
 {
     if (m_CameraMoving != 0)
         return false;
@@ -713,7 +713,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     m_CameraFromZFar = fromZFar;
     m_CameraDone = done;
     m_CameraDoneContext = doneContext;
-    m_CameraDoneB = b;
+    m_CameraDoneB = param4;
 
     // When the camera is already there (a NaN keeps the move) the move is dropped again. The far
     // test uses the returned value rather than m_CameraFromZFar (the same float).
@@ -835,7 +835,7 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
 
 // Retail: 0x0044bfd0
 bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback done,
-                                     void* doneContext, void* b, unsigned char repeatIfThere)
+                                     void* doneContext, void* param4, unsigned char repeatIfThere)
 {
     // A step along the room's numbered "Camera_Track_%d" cameras, m_TrackCameraIndex the
     // current number (0 = none yet). Only the low byte of stepForward is tested: set steps
@@ -851,8 +851,8 @@ bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback don
         // The first step goes to Camera_Track_1.
         m_TrackCameraIndex = 1;
         if (repeatIfThere != 0 && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(stepForward, done, doneContext, b, 0);
-        return TrackCamera(FIRST_TRACK, done, doneContext, b);
+            return TrackScriptCamera(stepForward, done, doneContext, param4, 0);
+        return TrackCamera(FIRST_TRACK, done, doneContext, param4);
     }
 
     if (forward)
@@ -860,14 +860,14 @@ bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback don
         m_TrackCameraIndex += 1;
         sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
         if (repeatIfThere != 0 && IsCameraAt(name))
-            return TrackScriptCamera(stepForward, done, doneContext, b, 0);
-        if (TrackCamera(name, done, doneContext, b))
+            return TrackScriptCamera(stepForward, done, doneContext, param4, 0);
+        if (TrackCamera(name, done, doneContext, param4))
             return true;
         // No such camera, or already there -> back to 1.
         m_TrackCameraIndex = 1;
         if (repeatIfThere != 0 && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(stepForward, done, doneContext, b, 0);
-        return TrackCamera(FIRST_TRACK, done, doneContext, b);
+            return TrackScriptCamera(stepForward, done, doneContext, param4, 0);
+        return TrackCamera(FIRST_TRACK, done, doneContext, param4);
     }
 
     m_TrackCameraIndex -= 1;
@@ -888,8 +888,8 @@ bool CRoomRuntime::TrackScriptCamera(int stepForward, RoomCameraDoneCallback don
     // The repeat passes stepForward = 0 (backward).
     sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
     if (repeatIfThere != 0 && IsCameraAt(name))
-        return TrackScriptCamera(0, done, doneContext, b, 0);
-    return TrackCamera(name, done, doneContext, b);
+        return TrackScriptCamera(0, done, doneContext, param4, 0);
+    return TrackCamera(name, done, doneContext, param4);
 }
 
 // Retail: 0x0044ad70

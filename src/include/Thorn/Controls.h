@@ -53,12 +53,12 @@ struct ICameraControl : IDAComponent
     // CameraSlot4 and CameraSlot9 carry the facet prefix (see ICompoundControl).
     // The float pointers carry the raw float word until the callee reads it.
     virtual Genresult DACOM_API SetFov(const float* fov) = 0;
-    virtual Genresult DACOM_API CameraSlot4(void* arg) = 0;
+    virtual Genresult DACOM_API CameraSlot4(void* param1) = 0;
     virtual Genresult DACOM_API SetAspect(const float* aspect) = 0;
     virtual Genresult DACOM_API SetNear(const float* nearObject) = 0;
     virtual Genresult DACOM_API SetFar(const float* farObject) = 0;
     virtual Genresult DACOM_API GetFov(float* outFov) = 0;
-    virtual Genresult DACOM_API CameraSlot9(void* arg) = 0;
+    virtual Genresult DACOM_API CameraSlot9(void* param1) = 0;
     virtual Genresult DACOM_API GetAspect(float* outAspect) = 0;
     virtual Genresult DACOM_API GetNear(float* outNear) = 0;
     virtual Genresult DACOM_API GetFar(float* outFar) = 0;
@@ -69,7 +69,7 @@ struct ICameraControl : IDAComponent
 // (ThornScene.cpp). Each method forwards to the IScriptEngine method of the same purpose.
 struct IScriptControl : IDAComponent
 {
-    virtual Genresult DACOM_API Start(int arg) = 0;
+    virtual Genresult DACOM_API Start(int dtMs) = 0;
     virtual Genresult DACOM_API Tick(int dtMs) = 0;
     virtual Genresult DACOM_API Stop() = 0;
     virtual int DACOM_API GetDuration() = 0;
@@ -149,8 +149,8 @@ struct ILightControl : IDAComponent
     virtual Genresult DACOM_API GetInfinite(int* outIsInfinite) = 0;
     // Never called, never implemented (see above); widths not known.
     virtual Genresult DACOM_API Slot15() = 0;
-    virtual Genresult DACOM_API Slot16(void* arg) = 0;
-    virtual Genresult DACOM_API Slot17(void* arg) = 0;
+    virtual Genresult DACOM_API Slot16(void* param1) = 0;
+    virtual Genresult DACOM_API Slot17(void* param1) = 0;
     virtual Genresult DACOM_API Slot18(void* arg) = 0;
     virtual Genresult DACOM_API Slot19(void* arg) = 0;
 };
@@ -253,9 +253,9 @@ struct ISubtitleControl : IDAComponent
     virtual Genresult DACOM_API Slot10(void* arg) = 0;
     virtual Genresult DACOM_API Slot11(void* arg) = 0;
     virtual Genresult DACOM_API Slot12(void* arg) = 0;
-    virtual Genresult DACOM_API Slot13(void* arg) = 0;
-    virtual Genresult DACOM_API Slot14(void* arg) = 0;
-    virtual Genresult DACOM_API Slot15(void* arg) = 0;
+    virtual Genresult DACOM_API Slot13(void* param1) = 0;
+    virtual Genresult DACOM_API Slot14(void* param1) = 0;
+    virtual Genresult DACOM_API Slot15(void* param1) = 0;
 };
 
 // "1.11_IUserEventControl", queried into every entity's m_UserEventControl. No
@@ -273,7 +273,7 @@ struct IUserEventControl : IDAComponent
     virtual Genresult DACOM_API Slot10(void* arg) = 0;
     virtual Genresult DACOM_API Slot11(void* arg) = 0;
     virtual Genresult DACOM_API Slot12(void* arg) = 0;
-    virtual Genresult DACOM_API Slot13(void* arg) = 0;
-    virtual Genresult DACOM_API Slot14(void* arg) = 0;
-    virtual Genresult DACOM_API Slot15(void* arg) = 0;
+    virtual Genresult DACOM_API Slot13(void* param1) = 0;
+    virtual Genresult DACOM_API Slot14(void* param1) = 0;
+    virtual Genresult DACOM_API Slot15(void* param1) = 0;
 };

@@ -28,7 +28,7 @@ public:
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     void ShowToolTip() override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
     void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
@@ -67,8 +67,8 @@ private:
     unsigned char m_NoMeshRender;
     unsigned char m_NoWireRender;
     unsigned char m_NoColoring;
-    // The original has a byte here that the constructor zeroes and WIN_PROP_LIT sets to a != 0;
-    // nothing reads it.
+    // The original has a byte here that the constructor zeroes and WIN_PROP_LIT sets to param2 !=
+    // 0; nothing reads it.
     unsigned char m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
     unsigned char m_EnableRotation;
     unsigned char m_NoClearRender; // ctor 1; not read by this class

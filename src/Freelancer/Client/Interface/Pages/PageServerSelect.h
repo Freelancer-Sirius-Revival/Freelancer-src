@@ -79,7 +79,7 @@ public:
     void Destroy() override;
     // The list pump, the slide in / out, then Win3D's child walk.
     void Update() override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
     // USER_CANCEL goes back to the main menu unless a leave runs.
     bool OnEvent(unsigned msgID) override;
 

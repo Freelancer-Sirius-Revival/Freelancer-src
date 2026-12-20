@@ -72,9 +72,9 @@ int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufCha
 }
 
 // Retail: 0x004176b0
-int LoadIDsString(void* unused, unsigned int ids, wchar_t* buf, int bufChars)
+int LoadIDsString(void* param1, unsigned int ids, wchar_t* buf, int bufChars)
 {
-	(void)unused;
+	(void)param1;
 	const unsigned int dllIndex = ids >> 16;
 	HMODULE module;
 	unsigned int id;

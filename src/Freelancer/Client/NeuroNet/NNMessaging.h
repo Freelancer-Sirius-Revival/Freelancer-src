@@ -20,7 +20,7 @@ void NNVoiceInit();
 
 // Drops the head once its source has finished, then starts the next one. The frame time it is
 // passed is never read.
-void NNVoiceTick(float unused);
+void NNVoiceTick(float frameTime);
 
 // Queues msgID (ignored when already queued; a full queue of 4 logs "NN Message inbox
 // overflow!" and drops it); the first entry starts at once. keyBit2 lands in bit 2 of the play

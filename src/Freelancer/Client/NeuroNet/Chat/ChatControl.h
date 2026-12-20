@@ -43,9 +43,9 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Destroy() override;
     void Update() override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
     // Handles WIN_NOTIFY_CLICK from m_BtnCCClose.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // The two lists' item counts from the name table.
     void RefreshCounts();

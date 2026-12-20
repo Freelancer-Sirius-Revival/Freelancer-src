@@ -780,13 +780,14 @@ void CNNButtonControl::ShowToolTip()
 }
 
 // Retail: 0x0055bc30
-intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every own case answers 0; the rest go to CWinControl's.
     switch (msg)
     {
     case WIN_PROP_LIT:
-        m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (a != 0 ? BUTTON_SELECTED : 0));
+        m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) |
+                                       (param2 != 0 ? BUTTON_SELECTED : 0));
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
         m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_FOCUSED);
@@ -795,29 +796,31 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_FOCUSED);
         return 0;
     case BUTTON_PROP_GET_COMMAND:
-        *reinterpret_cast<int*>(a) = m_CommandID;
+        *reinterpret_cast<int*>(param2) = m_CommandID;
         return 0;
     case BUTTON_PROP_NO_MESH_RENDER:
-        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | (a != 0 ? BUTTON_NO_MESH_RENDER : 0));
+        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) |
+                                             (param2 != 0 ? BUTTON_NO_MESH_RENDER : 0));
         return 0;
     case WIN_PROP_COLOUR:
-        memcpy(m_Colour, reinterpret_cast<void const*>(a), sizeof(m_Colour));
-        m_UseColour = (b == 1) ? 1 : 0;
+        memcpy(m_Colour, reinterpret_cast<void const*>(param2), sizeof(m_Colour));
+        m_UseColour = (param3 == 1) ? 1 : 0;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
-        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_DRAW_WHILE_INACTIVE) | (a != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
+        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_DRAW_WHILE_INACTIVE) |
+                                             (param2 != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
         return 0;
     case BUTTON_PROP_GLOW:
-        m_Glow = (a != 0) ? 1 : 0;
+        m_Glow = (param2 != 0) ? 1 : 0;
         return 0;
     case BUTTON_PROP_SPIN:
-        m_Spin = (a == 1) ? 1 : 0;
+        m_Spin = (param2 == 1) ? 1 : 0;
         return 0;
     case WIN_PROP_BLINK:
-        m_Blink = (a != 0) ? 1 : 0;
+        m_Blink = (param2 != 0) ? 1 : 0;
         return 0;
     default:
-        return CWinControl::SetProperty(msg, a, b);
+        return CWinControl::SetProperty(msg, param2, param3);
     }
 }
 
@@ -1244,16 +1247,16 @@ bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
 // Set the state or its sounds without sending a toggle notification. Forward offsets to both
 // meshes.
 // Retail: 0x0055cf90
-intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        // The offset from a; with a main instance bound m_ToggleMesh's instance moves to
+        // The offset from param2; with a main instance bound m_ToggleMesh's instance moves to
         // Placement.translation (+ Offset under WIN_POSITION_ADD_OFFSET). Then
         // CNNButtonControl's WIN_PROP_OFFSET as well.
-        float const* const newOffset = reinterpret_cast<float const*>(a);
+        float const* const newOffset = reinterpret_cast<float const*>(param2);
         Offset = {newOffset[0], newOffset[1], newOffset[2]};
         if (HasInstance(this))
         {
@@ -1271,30 +1274,30 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
             DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
         }
-        return CNNButtonControl::SetProperty(msg, a, b);
+        return CNNButtonControl::SetProperty(msg, param2, param3);
     }
     case BUTTON_TOGGLE_PROP_GET_STATE:
-        *reinterpret_cast<int*>(a) = m_ToggleState;
+        *reinterpret_cast<int*>(param2) = m_ToggleState;
         return 0;
     case BUTTON_TOGGLE_PROP_SET_STATE:
-        // A zero a selects state 1.
-        m_ToggleState = (a == 0) ? 1 : 0;
+        // A zero param2 selects state 1.
+        m_ToggleState = (param2 == 0) ? 1 : 0;
         return 0;
     case BUTTON_TOGGLE_PROP_SOUNDS:
         // The two state sounds, each only when its pointer is non-null.
-        if (a != 0)
+        if (param2 != 0)
         {
-            m_SoundState0.assign(reinterpret_cast<char const*>(a));
+            m_SoundState0.assign(reinterpret_cast<char const*>(param2));
             m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str());
         }
-        if (b != 0)
+        if (param3 != 0)
         {
-            m_SoundState1.assign(reinterpret_cast<char const*>(b));
+            m_SoundState1.assign(reinterpret_cast<char const*>(param3));
             m_UISoundSlotState1 = FindUISoundSlot(m_SoundState1.c_str());
         }
         return 0;
     default:
-        return CNNButtonControl::SetProperty(msg, a, b);
+        return CNNButtonControl::SetProperty(msg, param2, param3);
     }
 }
 

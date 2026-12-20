@@ -91,15 +91,17 @@ struct Win3DMouseEvent
 // into their SetProperty, which then switches on the same ids.
 enum Win3DMessage : unsigned
 {
-    // A button's click: a = its command (CUITextMsgButton, CTypeSelect).
+    // A button's click: param2 = its command (CUITextMsgButton, CTypeSelect).
     WIN_MSG_COMMAND = 0x3004,
-    WIN_MSG_CONFIRM_ANSWER = 0x3006,    // CNNConfirm's answer (a 1 yes / 0 no), CNNError's close
-    WIN_MSG_SELECTION_CHANGED = 0x300d, // CUIFastTable: another row selected (a table, b row)
+    // CNNConfirm's answer (param2 1 yes / 0 no), CNNError's close.
+    WIN_MSG_CONFIRM_ANSWER = 0x3006,
+    // CUIFastTable: another row selected (param2 table, param3 row).
+    WIN_MSG_SELECTION_CHANGED = 0x300d,
     WIN_MSG_PRESS = 0xf001,            // CUIListBoxBase row / CUIFastTable cell press
     WIN_MSG_DOUBLE_CLICK = 0xf002,      // CUIListBoxBase row / CUIFastTable row double click
     WIN_MSG_ESCAPE = 0xf003,           // CRichTextEditWin: Escape
     WIN_MSG_ENTER = 0xf004,            // CRichTextEditWin: Enter
-    WIN_MSG_SCROLL = 0xf005,           // CUIScroll: its value changed (a = the scroll bar)
+    WIN_MSG_SCROLL = 0xf005,           // CUIScroll: its value changed (param2 = the scroll bar)
     WIN_MSG_SHOW = 0xef01,             // CWinControl: shown at the parent's position
     WIN_MSG_HIDE = 0xef02,             // CWinControl: hidden; the NeuroNet panels close on it
 };
@@ -130,7 +132,7 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     virtual ~CWin3D();
 
     // False.
-    virtual bool Slot1(unsigned a, unsigned b);
+    virtual bool Slot1(unsigned param1, unsigned param2);
     // Null here; CWinControl returns this.
     virtual CWinControl* AsWinControl();
     // Parent == ancestor, else ask the parent.
@@ -140,7 +142,7 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // Copy into Placement.translation.
     virtual void SetPosition(Vector const* newPosition);
     // True.
-    virtual bool IsPositionInViewport(unsigned a);
+    virtual bool IsPositionInViewport(unsigned position);
     // Copy into Placement.rotation.
     virtual void SetOrientation(Matrix const* newOrientation);
     // SetOrientation, then SetPosition, both virtual.
@@ -169,13 +171,13 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // False here. Win3DDispatchKey passes (key, &modifier byte).
     virtual bool KeyEvent(unsigned key, unsigned char* modifiers);
     // False.
-    virtual bool Slot21(unsigned a, unsigned b, unsigned c, unsigned d);
+    virtual bool Slot21(unsigned param1, unsigned param2, unsigned param3, unsigned param4);
     // False here. The input handler passes the record's WParam / LParam for USER_CHAR.
     virtual bool CharEvent(unsigned wParam, unsigned lParam);
     // False here. Broadcast by Win3DBroadcast.
-    virtual bool ProcessMessage(unsigned msg, unsigned a, unsigned b);
+    virtual bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3);
     // Slot24 on every child.
-    virtual void Slot24(unsigned a);
+    virtual void Slot24(unsigned param1);
     // 1.0f.
     virtual float Slot25();
     virtual float Slot26();
@@ -279,7 +281,7 @@ CWin3D* Win3DPick(Vector const* ray);
 // The same pick restricted to capture and its descendants.
 CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray);
 // ProcessMessage on every registered object until one returns true.
-bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b);
+bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3);
 // Change the hover object (MouseLeave on the old one, MouseEnter and MouseOver on the new one).
 void Win3DSetHover(CWin3D* object);
 // Per-frame update of every registered root (see Win3D.cpp).

@@ -1696,9 +1696,9 @@ Genresult DACOM_API CTextureLibrary::TickAllPlayback(int filter, float deltaSeco
 
 // Query the first child's texture even if the current frame selects a different child.
 // Retail: 0x06ec3780
-Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* unused, int* outFormat)
+Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* param2, int* outFormat)
 {
-    (void)unused;
+    (void)param2;
     TextureEntry* entry = static_cast<TextureEntry*>(record);
     if (entry != nullptr && !entry->Frames.empty())
     {

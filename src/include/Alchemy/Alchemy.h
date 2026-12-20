@@ -88,13 +88,13 @@ struct IAlchemy : IFxNodeLibrary
 {
     virtual Genresult DACOM_API CreateVertexBuffer() = 0;
     virtual Genresult DACOM_API ReleaseVertexBuffer() = 0;
-    virtual Genresult DACOM_API ComposeNodeTransforms(void* unused, IDAComponent* startNode) = 0;
+    virtual Genresult DACOM_API ComposeNodeTransforms(void* deltaBits, IDAComponent* startNode) = 0;
     // deltaBits holds the frame duration as the bits of a float.
     virtual Genresult DACOM_API UpdateNodes(void* deltaBits, IDAComponent* startNode) = 0;
     // cookie is the camera shared by the draw calls for this subtree.
     virtual Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) = 0;
     virtual Genresult DACOM_API GetDrawCookie() = 0;
-    virtual Genresult DACOM_API CreateNamedNode(const char* name, void* unused) = 0;
+    virtual Genresult DACOM_API CreateNamedNode(const char* name, void* param2) = 0;
     virtual Genresult DACOM_API AttachNode(IDAComponent* parent, IDAComponent* child) = 0;
     virtual Genresult DACOM_API AttachNodeFiltered(void* filterArgument, IDAComponent* child) = 0;
     virtual Genresult DACOM_API DetachNode(IDAComponent* node) = 0;
@@ -128,14 +128,14 @@ struct IFxMesh : IDAComponent
     virtual Genresult DACOM_API SetTransform(const Transform* xform) = 0;
     // IEngine::GetInstanceTransform.
     virtual const Transform* DACOM_API GetTransform() = 0;
-    // IEngine::UpdateInstance(inst, 0, arg).
-    virtual Genresult DACOM_API Update(void* arg) = 0;
+    // IEngine::UpdateInstance(inst, 0, deltaBits).
+    virtual Genresult DACOM_API Update(void* deltaBits) = 0;
     // Draws with ZWRITEENABLE off and ZFUNC LESSEQUAL.
     virtual Genresult DACOM_API Render(void* camera) = 0;
     // Drops the material and the instance.
     virtual Genresult DACOM_API Destroy() = 0;
     // Returns -1.
-    virtual Genresult DACOM_API Slot8(void* arg) = 0;
+    virtual Genresult DACOM_API Slot8(void* param1) = 0;
 };
 
 // The factory alchemy.dll keeps through IFxRuntime::BindMeshFactory; the mesh appearance
@@ -144,7 +144,7 @@ struct IFxMesh : IDAComponent
 // (no virtual destructors on DACOM interfaces), and the implementation deletes itself.
 struct IFxMeshFactory : IDAComponent
 {
-    virtual Genresult DACOM_API CreateMesh(void* argA, void* argB, Vector const* position,
+    virtual Genresult DACOM_API CreateMesh(void* meshID, void* meshName, Vector const* position,
                                       IFxMesh** out) = 0;
 };
 
@@ -204,9 +204,9 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API SetAge(float age) = 0;
     // Forwards to every node's SetNodeOuterTime.
     virtual Genresult DACOM_API SetOuterTime(float outerTime) = 0;
-    virtual Genresult DACOM_API ComposeTransforms(void* arg) = 0;
-    virtual Genresult DACOM_API Update(void* arg) = 0;
-    virtual Genresult DACOM_API Draw(void* arg) = 0;
+    virtual Genresult DACOM_API ComposeTransforms(void* deltaBits) = 0;
+    virtual Genresult DACOM_API Update(void* deltaBits) = 0;
+    virtual Genresult DACOM_API Draw(void* cookie) = 0;
     // Return the matching node without adding a reference. A miss leaves out untouched.
     virtual Genresult DACOM_API FindNodeByID(void* id, void** out) = 0;
     // Returns 1 when no live nodes of the selected classes remain.
@@ -216,7 +216,7 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API DestroyNodes(unsigned long nodeClasses) = 0;
     // Forwards to every node's SetNodeLODInput.
     virtual Genresult DACOM_API SetLODInput(float lodInput) = 0;
-    virtual Genresult DACOM_API GetBoundingSphere(void* arg) = 0;
+    virtual Genresult DACOM_API GetBoundingSphere(void* outSphere) = 0;
     virtual Genresult DACOM_API GetBoundComponent(void** out) = 0;
     // The scalar deleting destructor's slot.
     virtual Genresult DACOM_API DestructorSlot() = 0;

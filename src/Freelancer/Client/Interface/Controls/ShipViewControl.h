@@ -85,11 +85,11 @@ public:
     // --- CWin3D / CWinControl overrides ---
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
-    bool IsPositionInViewport(unsigned a) override;
+    bool IsPositionInViewport(unsigned position) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
     // With [ShipPreview] zoom_speed the wheel moves the camera towards or away from the ship;
     // otherwise the base class's answer.
     bool MouseWheelEvent(int value) override;
@@ -114,8 +114,8 @@ public:
                   bool dpConnect);
     // LoadEquipment(null), then the ship archetype's mesh.
     bool LoadShip(IDString const* shipID, bool fixedDistance, bool dpConnect);
-    // Select newSelection (-1: no change); unused is never read.
-    void SelectInstance(long newSelection, bool flag, int unused);
+    // Select newSelection (-1: no change); param3 is never read.
+    void SelectInstance(long newSelection, bool flag, int param3);
     // Select a hp class / weapon / shield directly.
     void SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
                        Archetype::CEquipmentArchetype const* shield, bool flag);

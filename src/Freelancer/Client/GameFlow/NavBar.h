@@ -46,14 +46,14 @@ public:
     void Draw() override;
     // The [NavBar] section of m_INIValues written to file.
     void SaveINI(FILE* file) override;
-    // Only WIN_NOTIFY_CLICK (a button clicked, a = the control).
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    // Only WIN_NOTIFY_CLICK (a button clicked, control = the control).
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // --- new virtual functions ---
     // Rebuild the buttons for the room just entered.
     virtual void OnLocationEntered();
     // Empty.
-    virtual void Slot46(unsigned a);
+    virtual void Slot46(unsigned param1);
 
     // --- CButtonMover / CButtonScaler ---
     void OnMoveFinished() override;
@@ -77,7 +77,7 @@ public:
     void Rebuild();
     // Push a button onto the list, bound to the next free
     // RoomControl / ButtonControl child; null when no such child exists.
-    NavBarButton* AddButton(unsigned type, int unused, unsigned char roomSwitch,
+    NavBarButton* AddButton(unsigned type, int param2, unsigned char roomSwitch,
                              char const* name, char const* idsName);
     // Fade out to button's room, or (second call) enter it.
     void SelectRoomButton(NavBarButton* button);
@@ -100,7 +100,7 @@ public:
     // Play name as a Gf script sequence (ScriptDone at its stop).
     void StartScript(char const* name, unsigned char fade, unsigned char letterbox);
     // The stop callback of StartScript and of the camera tracks.
-    static void __cdecl ScriptDone(void* bar, void* unused, unsigned char arg);
+    static void __cdecl ScriptDone(void* bar, void* param2, unsigned char param3);
     // A room character was clicked; true when the bar took the click.
     bool CharacterClicked(CCharacterObject* character, int role);
     // Replace the "ScaledBackground" child and scale its instance.

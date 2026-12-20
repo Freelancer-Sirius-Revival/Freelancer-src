@@ -12,13 +12,13 @@
 
 // E_POINTER for a null first argument.
 // Retail: 0x10002bb0
-long __stdcall CGunConnection::Request(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                       ULONG_PTR argument4)
+long __stdcall CGunConnection::Request(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                       ULONG_PTR param4)
 {
-    (void)argument2;
-    (void)argument3;
-    (void)argument4;
-    if (argument1 == 0)
+    (void)param2;
+    (void)param3;
+    (void)param4;
+    if (param1 == 0)
         return E_POINTER;
     return E_NOTIMPL;
 }
@@ -27,15 +27,15 @@ long __stdcall CGunConnection::Request(ULONG_PTR argument1, ULONG_PTR argument2,
 // for the null arguments named at the method. Arguments for which null stands for L"" are not
 // tested.
 
-// GUN_E_NOTINITIALIZED before Initialize, then the sink, then a null argument1.
+// GUN_E_NOTINITIALIZED before Initialize, then the sink, then a null param1.
 // Retail: 0x100030f0
-long __stdcall CGunConnection::Login(ULONG_PTR argument1, ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::Login(ULONG_PTR param1, ULONG_PTR, ULONG_PTR)
 {
     if (!m_Initialized)
         return GUN_E_NOTINITIALIZED;
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x100031e0
@@ -44,13 +44,14 @@ long __stdcall CGunConnection::Logout(ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10003270
-long __stdcall CGunConnection::CreateAccount(ULONG_PTR argument1, ULONG_PTR, ULONG_PTR, ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::CreateAccount(ULONG_PTR param1, ULONG_PTR, ULONG_PTR, ULONG_PTR,
+                                             ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10003390
@@ -59,31 +60,32 @@ long __stdcall CGunConnection::ChangePassword(ULONG_PTR, ULONG_PTR, ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10003490
-long __stdcall CGunConnection::ChangePasswordFromHint(ULONG_PTR argument1, ULONG_PTR, ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::ChangePasswordFromHint(ULONG_PTR param1, ULONG_PTR, ULONG_PTR,
+                                                      ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x100035a0
-long __stdcall CGunConnection::GetAccountStatus(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::GetAccountStatus(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10003640
-long __stdcall CGunConnection::GetPasswordHint(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::GetPasswordHint(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x100036e0
@@ -92,13 +94,13 @@ long __stdcall CGunConnection::GetListOfRooms(ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10003770
-long __stdcall CGunConnection::JoinRoom(ULONG_PTR argument1, ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::JoinRoom(ULONG_PTR param1, ULONG_PTR, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10003820
@@ -125,13 +127,13 @@ long __stdcall CGunConnection::SendToRoom(ULONG_PTR, ULONG_PTR, ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10003a70
-long __stdcall CGunConnection::SendToUser(ULONG_PTR argument1, ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::SendToUser(ULONG_PTR param1, ULONG_PTR, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10003b20
@@ -140,13 +142,13 @@ long __stdcall CGunConnection::GetSquelchList(ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10003bb0
-long __stdcall CGunConnection::SquelchAdd(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::SquelchAdd(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10003c50
@@ -155,14 +157,14 @@ long __stdcall CGunConnection::SquelchDelete(ULONG_PTR, ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1, argument2 or argument4.
+// E_INVALIDARG for a null param1, param2 or param4.
 // Retail: 0x10003ce0
-long __stdcall CGunConnection::CreateRoom(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR, ULONG_PTR argument4,
-                                          ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::CreateRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR,
+                                          ULONG_PTR param4, ULONG_PTR, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    if (argument1 == 0 || argument2 == 0 || argument4 == 0)
+    if (param1 == 0 || param2 == 0 || param4 == 0)
         return E_INVALIDARG;
     return E_NOTIMPL;
 }
@@ -173,22 +175,22 @@ long __stdcall CGunConnection::RoomOwner(ULONG_PTR, ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument2.
+// E_INVALIDARG for a null param2.
 // Retail: 0x10003e30
-long __stdcall CGunConnection::AssignOwnership(ULONG_PTR, ULONG_PTR argument2, ULONG_PTR)
+long __stdcall CGunConnection::AssignOwnership(ULONG_PTR, ULONG_PTR param2, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument2 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param2 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument2.
+// E_INVALIDARG for a null param2.
 // Retail: 0x10003ed0
-long __stdcall CGunConnection::SetRoomTopic(ULONG_PTR, ULONG_PTR argument2, ULONG_PTR)
+long __stdcall CGunConnection::SetRoomTopic(ULONG_PTR, ULONG_PTR param2, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument2 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param2 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10003f70
@@ -197,22 +199,22 @@ long __stdcall CGunConnection::SetRoomMode(ULONG_PTR, ULONG_PTR, ULONG_PTR, ULON
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument2.
+// E_INVALIDARG for a null param2.
 // Retail: 0x10004010
-long __stdcall CGunConnection::InviteUser(ULONG_PTR, ULONG_PTR argument2, ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::InviteUser(ULONG_PTR, ULONG_PTR param2, ULONG_PTR, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument2 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param2 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument2.
+// E_INVALIDARG for a null param2.
 // Retail: 0x100040c0
-long __stdcall CGunConnection::KickOutUser(ULONG_PTR, ULONG_PTR argument2, ULONG_PTR, ULONG_PTR)
+long __stdcall CGunConnection::KickOutUser(ULONG_PTR, ULONG_PTR param2, ULONG_PTR, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument2 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param2 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10004170
@@ -221,22 +223,22 @@ long __stdcall CGunConnection::GetFriendsList(ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10004200
-long __stdcall CGunConnection::FriendAdd(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::FriendAdd(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x100042a0
-long __stdcall CGunConnection::FriendDelete(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::FriendDelete(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10004340
@@ -245,22 +247,22 @@ long __stdcall CGunConnection::GetIgnoredList(ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x100043d0
-long __stdcall CGunConnection::IgnoredAdd(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::IgnoredAdd(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x10004470
-long __stdcall CGunConnection::IgnoredDelete(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::IgnoredDelete(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10004510
@@ -269,13 +271,13 @@ long __stdcall CGunConnection::Flags(ULONG_PTR, ULONG_PTR, ULONG_PTR, ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument1.
+// E_INVALIDARG for a null param1.
 // Retail: 0x100045b0
-long __stdcall CGunConnection::WhereIs(ULONG_PTR argument1, ULONG_PTR)
+long __stdcall CGunConnection::WhereIs(ULONG_PTR param1, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument1 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param1 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // Retail: 0x10004650
@@ -284,13 +286,13 @@ long __stdcall CGunConnection::SetLoc(ULONG_PTR, ULONG_PTR, ULONG_PTR)
     return m_Sink == nullptr ? GUN_E_NOTCONNECTED : E_NOTIMPL;
 }
 
-// E_INVALIDARG for a null argument2.
+// E_INVALIDARG for a null param2.
 // Retail: 0x100046f0
-long __stdcall CGunConnection::AcceptAddFriend(ULONG_PTR, ULONG_PTR argument2, ULONG_PTR)
+long __stdcall CGunConnection::AcceptAddFriend(ULONG_PTR, ULONG_PTR param2, ULONG_PTR)
 {
     if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    return argument2 == 0 ? E_INVALIDARG : E_NOTIMPL;
+    return param2 == 0 ? E_INVALIDARG : E_NOTIMPL;
 }
 
 // The row helpers: their tests are those of the row functions of the message layer

@@ -58,12 +58,12 @@ public:
     virtual CNetSinkBase* Clone() = 0;
     // The connect result.
     virtual HRESULT __stdcall OnConnectResult(HRESULT result) = 0;
-    virtual HRESULT __stdcall Slot_0x08(unsigned long value) = 0;
+    virtual HRESULT __stdcall Slot2(unsigned long value) = 0;
     // Received bytes, a 16-bit length.
     virtual HRESULT __stdcall OnReceive(const char* data, unsigned long length) = 0;
     // The connection ended.
     virtual HRESULT __stdcall OnDisconnected(HRESULT reason) = 0;
-    virtual HRESULT __stdcall Slot_0x14(unsigned long value) = 0;
+    virtual HRESULT __stdcall Slot5(unsigned long value) = 0;
 
     // m_Endpoint->Append, then m_Endpoint->Flush. GUN_E_NOTCONNECTED without an endpoint or when
     // the flush fails; the append's result when it fails.
@@ -108,14 +108,14 @@ public:
     // sink and result. Returns the post's result.
     HRESULT __stdcall OnConnectResult(HRESULT result) override;
     // Event 3 with this sink and S_OK; value is not used. The connection ignores event 3.
-    HRESULT __stdcall Slot_0x08(unsigned long value) override;
+    HRESULT __stdcall Slot2(unsigned long value) override;
     // Data parsed into a message (GunParseMessage) and posted; the message is deleted
     // when the post fails. Returns the parse's or the post's result.
     HRESULT __stdcall OnReceive(const char* data, unsigned long length) override;
     // Event GUN_TRANSPORT_DISCONNECTED with this sink and reason.
     HRESULT __stdcall OnDisconnected(HRESULT reason) override;
     // Event 4 with this sink and value as the result. The connection ignores event 4.
-    HRESULT __stdcall Slot_0x14(unsigned long value) override;
+    HRESULT __stdcall Slot5(unsigned long value) override;
 
 private:
     CGunEventQueue* m_Queue;         // the connection's event queue
@@ -174,8 +174,8 @@ public:
         void __stdcall OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
                                     unsigned long* size, unsigned long capacity, CGunDP8Client* client) override;
         bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) override;
-        void __stdcall Slot_0x14(unsigned long arg1, unsigned long arg2, unsigned long arg3,
-                                 unsigned long arg4) override;
+        void __stdcall Slot5(unsigned long param1, unsigned long param2, unsigned long param3,
+                                 unsigned long param4) override;
         void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
                                       unsigned long headerWord, unsigned long context) override;
         void __stdcall OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,

@@ -241,7 +241,7 @@ public:
     void SetPosition(Vector const* newPosition) override;
     bool Create(CWin3D* newParent, void* data) override;
     // WIN_MSG_SHOW opens the map. WIN_MSG_HIDE closes and deletes it.
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
 
     // --- Event::Handler ---
     // During a briefing USER_CANCEL continues the mission and sends WIN_MSG_HIDE.
@@ -252,7 +252,7 @@ public:
     // teleport or the object tools (ShowObjectTools) on a release.
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // Handle button clicks, objective highlights and scrolling in the objective and base lists.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
     // The base of the current system's object whose nickname hashes to
     // objectID; 0 when none.
     unsigned ObjectBaseID(unsigned objectID);

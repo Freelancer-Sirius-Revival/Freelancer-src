@@ -256,7 +256,7 @@ public:
                                         Vector& outPosition, unsigned int& outParam,
                                         float& outFloat);
     // Nothing. Nothing calls it; its purpose is not known.
-    virtual void Slot1c(unsigned int unused);
+    virtual void Slot7(unsigned int param1);
 
     // m_NextPoint one step on (turning at the path's ends, wrapping on a loop).
     void AdvancePoint();

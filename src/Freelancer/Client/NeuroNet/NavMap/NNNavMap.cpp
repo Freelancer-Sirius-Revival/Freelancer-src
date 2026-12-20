@@ -1241,10 +1241,10 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
 // Showing the map restores the filter controls. Hiding it detaches and deletes the window.
 // Retail: 0x004945e0
-bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNNavMap::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
-    (void)a;
-    (void)b;
+    (void)param2;
+    (void)param3;
     if (msg == WIN_MSG_SHOW)
     {
         if (GetParent() != nullptr)

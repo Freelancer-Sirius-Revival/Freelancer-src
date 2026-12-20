@@ -599,7 +599,7 @@ void CNNCommodityByBase::RefreshRows()
 
 // A row click opens the base on the nav map. The close button returns to inventory instead.
 // Retail: 0x0046f550
-intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     // WIN_NOTIFY_SCROLL_VALUE from the scroll bar moves the first row; WIN_NOTIFY_SCROLL_VALUE
     // from anything else and WIN_NOTIFY_CLICK are clicks.
@@ -607,15 +607,15 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         if (msg != WIN_NOTIFY_SCROLL_VALUE)
             return 0;
-        if (a == reinterpret_cast<uintptr_t>(m_Scroll))
+        if (control == reinterpret_cast<uintptr_t>(m_Scroll))
         {
-            m_FirstRow = (int)b;
+            m_FirstRow = (int)param3;
             RefreshRows();
             return 1;
         }
     }
 
-    if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
+    if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
         Close();
         HUDPostCommand(USER_INVENTORY, 0);
@@ -624,13 +624,13 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     // A column title click returns 0.
     int column = 0;
-    if (a == reinterpret_cast<uintptr_t>(m_PriceTitle))
+    if (control == reinterpret_cast<uintptr_t>(m_PriceTitle))
         column = COMMODITY_COLUMN_PRICE;
-    else if (a == reinterpret_cast<uintptr_t>(m_BaseTitle))
+    else if (control == reinterpret_cast<uintptr_t>(m_BaseTitle))
         column = COMMODITY_COLUMN_BASE;
-    else if (a == reinterpret_cast<uintptr_t>(m_SystemTitle))
+    else if (control == reinterpret_cast<uintptr_t>(m_SystemTitle))
         column = COMMODITY_COLUMN_SYSTEM;
-    else if (a == reinterpret_cast<uintptr_t>(m_BuySellTitle))
+    else if (control == reinterpret_cast<uintptr_t>(m_BuySellTitle))
         column = COMMODITY_COLUMN_BUY_SELL;
     if (column != 0)
     {
@@ -646,10 +646,10 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];
-        if (a != reinterpret_cast<uintptr_t>(controls.Base) &&
-            a != reinterpret_cast<uintptr_t>(controls.Price) &&
-            a != reinterpret_cast<uintptr_t>(controls.System) &&
-            a != reinterpret_cast<uintptr_t>(controls.BuySell))
+        if (control != reinterpret_cast<uintptr_t>(controls.Base) &&
+            control != reinterpret_cast<uintptr_t>(controls.Price) &&
+            control != reinterpret_cast<uintptr_t>(controls.System) &&
+            control != reinterpret_cast<uintptr_t>(controls.BuySell))
             continue;
 
         // Read before the close.

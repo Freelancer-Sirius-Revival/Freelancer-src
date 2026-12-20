@@ -134,19 +134,19 @@ bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
 }
 
 // Retail: 0x00472880
-intptr_t CNNError::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNError::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every message returns 0 without reaching WinControl's switch.
-    (void)b;
+    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
-        if (a == reinterpret_cast<uintptr_t>(m_OkayButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_OkayButton))
             Dismiss();
         return 0;
     }
     if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const offset3 = reinterpret_cast<float const*>(a);
+        float const* const offset3 = reinterpret_cast<float const*>(param2);
         SetOffset(offset3[0], offset3[1], offset3[2]);
         SetPosition(&Placement.translation);
     }

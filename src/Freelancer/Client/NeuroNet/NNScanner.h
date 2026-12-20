@@ -25,10 +25,11 @@ public:
     void Update() override;
     // WIN_MSG_HIDE plays UI_SOUND_END_SCAN and closes the window; anything else goes to
     // CNNInventory.
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // WIN_NOTIFY_CLICK on the close button, INV_SCANNER_PROP_SET_CARGO (a = the cargo list,
-    // b = the scanned ship's archetype), INV_SCANNER_PROP_SHOW; then CNNInventory's SetProperty.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    // WIN_NOTIFY_CLICK on the close button, INV_SCANNER_PROP_SET_CARGO (param2 = the cargo list,
+    // param3 = the scanned ship's archetype), INV_SCANNER_PROP_SHOW; then CNNInventory's
+    // SetProperty.
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
     // True; CNNInventory reads it to tell the scan window apart.
     bool IsScanner() override;
 

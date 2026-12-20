@@ -166,9 +166,9 @@ namespace Archetype
         m_LiveEffects.End = m_LiveEffects.Begin;
     }
 
-    // Rebuild the live list from the effect id keys (EffectArch::AddRef does not read arg).
+    // Rebuild the live list from the effect id keys (EffectArch::AddRef does not read param1).
     // Retail: 0x00555860
-    void CliDistanceRecord::Apply(unsigned arg)
+    void CliDistanceRecord::Apply(unsigned param1)
     {
         ClearLiveEffects();
 
@@ -206,7 +206,7 @@ namespace Archetype
             EffectArch* arch = FindEffectArch(idIt);
             if (arch != nullptr)
             {
-                arch->AddRef(arg);
+                arch->AddRef(param1);
                 *m_LiveEffects.End = arch;
                 m_LiveEffects.End += 1;
             }
@@ -930,14 +930,14 @@ namespace Archetype
     }
 
     // Retail: 0x004074f0
-    void CCliObjArchetype::LoadHitEffects(unsigned arg)
+    void CCliObjArchetype::LoadHitEffects(unsigned param1)
     {
         m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
         CliDistanceRecord* it = m_DistanceRecords.Begin;
         CliDistanceRecord* end = m_DistanceRecords.End;
         while (it != end)
         {
-            it->Apply(arg);
+            it->Apply(param1);
             it += 1;
         }
     }
@@ -2005,7 +2005,7 @@ namespace Archetype
     }
 
     // Drop the previous references and acquire one per resolved munition hit effect.
-    void CCliMunitionArchetype::RebuildLiveEffects(unsigned arg)
+    void CCliMunitionArchetype::RebuildLiveEffects(unsigned param1)
     {
         ReleaseLiveEffects();
 
@@ -2040,7 +2040,7 @@ namespace Archetype
             EffectArch* arch = FindEffectArch(idIt);
             if (arch != nullptr)
             {
-                arch->AddRef(arg);
+                arch->AddRef(param1);
                 *m_LiveEffects.End = arch;
                 m_LiveEffects.End += 1;
             }
@@ -2274,16 +2274,16 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // CLI_OBJ_FLAG_HIT_EFFECTS_LOADED raised, Apply(arg) on every m_DistanceRecords record,
+    // CLI_OBJ_FLAG_HIT_EFFECTS_LOADED raised, Apply(param1) on every m_DistanceRecords record,
     // then on every m_ShieldHitEffects record.
     // Retail: 0x00409fb0
-    void CCliShieldGeneratorArchetype::LoadHitEffects(unsigned arg)
+    void CCliShieldGeneratorArchetype::LoadHitEffects(unsigned param1)
     {
-        CCliObjArchetype::LoadHitEffects(arg);
+        CCliObjArchetype::LoadHitEffects(param1);
         CliDistanceRecord* it = m_ShieldHitEffects.Begin;
         while (it != m_ShieldHitEffects.End)
         {
-            it->Apply(arg);
+            it->Apply(param1);
             it += 1;
         }
     }

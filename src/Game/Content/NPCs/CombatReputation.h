@@ -16,5 +16,5 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
 
 // On each heartbeat, inspect conflicts between nearby allies and their opponents.
 // The scan skips mission objects in single player and trade lane traffic in both modes.
-void __cdecl UpdateNpcReputations(float unused);
+void __cdecl UpdateNpcReputations(float heartbeatPeriod);
 void __cdecl OnHeartbeatReputation(float heartbeatPeriod);

@@ -325,7 +325,7 @@ namespace
 
     // Factory Initialize hook, always 0.
     // Retail: 0x06ee56e0
-    unsigned long SoundManagerFactoryInitialize(void* /*Unused*/)
+    unsigned long SoundManagerFactoryInitialize(void* /*object*/)
     {
         return 0;
     }
@@ -574,7 +574,7 @@ namespace
     // The DirectSound notification thread. Waits on every node's notify event plus s_MixerEvent;
     // a looping sound wraps to LoopStartBytes, a one-shot's event is closed.
     // Retail: 0x06ee18e0
-    DWORD WINAPI NotifyThreadProc(void* /*Unused*/)
+    DWORD WINAPI NotifyThreadProc(void* /*param1*/)
     {
         HANDLE* handles = nullptr;
         // The play cursor keeps its value across iterations when GetCurrentPosition fails.
@@ -851,7 +851,7 @@ unsigned long DACOM_API CSoundArchetype::GetDurationMs()
 }
 
 // Retail: 0x06ee15f0
-Genresult DACOM_API CSoundArchetype::SetSamples(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CSoundArchetype::SetSamples(void* /*param1*/, void* /*param2*/)
 {
     Fdump(FDUMP_ERROR, __LINE__, "SoundManager: function set_samples() not supported.\n");
     return GR_OK;
@@ -3534,7 +3534,8 @@ unsigned long DACOM_API CSoundManager::GetArchetypeChannels(void* id)
 }
 
 // Retail: 0x06ee5670
-Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*A*/, void* /*B*/, void* /*C*/)
+Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*param1*/, void* /*param2*/,
+                                                       void* /*param3*/)
 {
     // Not supported: no lookup.
     Fdump(FDUMP_ERROR, __LINE__, "SoundManager: set_samples() not supported.");

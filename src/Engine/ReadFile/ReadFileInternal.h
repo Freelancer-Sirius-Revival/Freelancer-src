@@ -26,7 +26,8 @@ extern CDosFileSystem* g_DosFactory;
 extern CRITICAL_SECTION* g_DosRootLock;
 extern ICOManager* g_Dacom;
 
-int InvokeDosRootLockedCall(unsigned long arg0, unsigned long callback, unsigned long arg1);
+int InvokeDosRootLockedCall(unsigned long firstArgument, unsigned long callback,
+                            unsigned long secondArgument);
 void CopyPath(char* dest, unsigned long destChars, const char* source);
 int CopyClampedPathSuffix(char* out, unsigned long maxChars, const char* source);
 bool IsJoinSeparator(char value);
@@ -333,7 +334,8 @@ public:
         // Always fails.
         return (int)(0xFFFFFFFF);
     }
-    int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override;
+    int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
+                                       unsigned long secondArgument) override;
     int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override;
 
     void CloseMappedFile();
@@ -493,9 +495,10 @@ public:
     // *out = m_ParentFileSystem (no out check), AddRef it when set, return 0.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
     // Each UTF child forwards to its parent. The root has no parent, so it must not get here.
-    int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
+    int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
+                                       unsigned long secondArgument) override
     {
-        return m_ParentFileSystem->InvokeLockedCallback(arg0, callback, arg1);
+        return m_ParentFileSystem->InvokeLockedCallback(firstArgument, callback, secondArgument);
     }
     int DACOM_API SetEndOfFile(unsigned long) override;
     int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) override;
@@ -580,9 +583,10 @@ public:
     int DACOM_API GetFileSystemError() override { return 0; }
 
     int DACOM_API OpenByDesc(FileSystemDesc*) override { return -1; }
-    int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
+    int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
+                                       unsigned long secondArgument) override
     {
-        return InvokeDosRootLockedCall(arg0, callback, arg1);
+        return InvokeDosRootLockedCall(firstArgument, callback, secondArgument);
     }
     int DACOM_API ResolvePath(char* destArg, const char* srcArg,
                          unsigned long destCharsArg) override;

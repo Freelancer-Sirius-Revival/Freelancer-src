@@ -267,9 +267,9 @@ IEnvironment* GetSpaceState()
 // watched gameobj. Nothing calls the IInputEvent window-message handlers on any IEnvironment
 // state; these overrides return false.
 // Retail: 0x0054a0e0
-bool CSpaceApp::OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam)
+bool CSpaceApp::OnKeyMessage(unsigned param1, unsigned message, unsigned wParam, unsigned lParam)
 {
-    (void)a;
+    (void)param1;
     (void)message;
     (void)wParam;
     (void)lParam;
@@ -278,27 +278,28 @@ bool CSpaceApp::OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsi
 
 // Returns false.
 // Retail: 0x004b50e0
-bool CSpaceApp::Slot01(unsigned a, unsigned b, unsigned c)
+bool CSpaceApp::Slot01(unsigned param1, unsigned param2, unsigned param3)
 {
-    (void)a;
-    (void)b;
-    (void)c;
+    (void)param1;
+    (void)param2;
+    (void)param3;
     return false;
 }
 
 // Retail: 0x0054a210
-bool CSpaceApp::OnMouseMove(unsigned a, unsigned wParam, unsigned long packed)
+bool CSpaceApp::OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed)
 {
-    (void)a;
+    (void)param1;
     (void)wParam;
     (void)packed;
     return false;
 }
 
 // Retail: 0x0054a2e0
-bool CSpaceApp::OnMouseButton(unsigned a, unsigned message, unsigned wParam, unsigned long packed)
+bool CSpaceApp::OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
+                              unsigned long packed)
 {
-    (void)a;
+    (void)param1;
     (void)message;
     (void)wParam;
     (void)packed;
@@ -306,9 +307,9 @@ bool CSpaceApp::OnMouseButton(unsigned a, unsigned message, unsigned wParam, uns
 }
 
 // Retail: 0x0054a450
-bool CSpaceApp::OnMouseWheel(unsigned a, unsigned wParam, unsigned packed)
+bool CSpaceApp::OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed)
 {
-    (void)a;
+    (void)param1;
     (void)wParam;
     (void)packed;
     return false;
@@ -322,9 +323,9 @@ void CSpaceApp::Slot05()
 
 // Empty.
 // Retail: 0x0053e4a0
-void CSpaceApp::Slot06(unsigned a)
+void CSpaceApp::Slot06(unsigned param1)
 {
-    (void)a;
+    (void)param1;
 }
 
 // Environment type ENVIRONMENT_SPACE.

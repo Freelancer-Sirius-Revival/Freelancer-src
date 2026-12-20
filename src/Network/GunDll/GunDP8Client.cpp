@@ -206,9 +206,9 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const 
 // On the async interface: runs a queued request and frees it. Async requests are
 // made only by the async forms of Connect and EnumHosts, which no path of the library uses.
 // Retail: 0x1002fba0
-HRESULT __stdcall CGunDP8Client::OnAsyncOp(void* argument, void* operation)
+HRESULT __stdcall CGunDP8Client::OnAsyncOp(void* param1, void* operation)
 {
-    (void)argument;
+    (void)param1;
     GunConnectRequest* const request = static_cast<GunConnectRequest*>(operation);
     HRESULT result = E_FAIL;
     if (request->Kind == GUN_REQUEST_ENUMERATION)
@@ -372,13 +372,14 @@ void __stdcall CGunDP8Client::SetGlue(void* newGlue)
 
 // The enumeration of hosts. R1: not rebuilt (no path of the library enumerates).
 // Retail: 0x10030060
-HRESULT __stdcall CGunDP8Client::EnumHosts(void* arg1, void* arg2, void** asyncOut, void* arg4, void* arg5)
+HRESULT __stdcall CGunDP8Client::EnumHosts(void* param1, void* param2, void** asyncOut,
+                                           void* param4, void* param5)
 {
-    (void)arg1;
-    (void)arg2;
+    (void)param1;
+    (void)param2;
     (void)asyncOut;
-    (void)arg4;
-    (void)arg5;
+    (void)param4;
+    (void)param5;
     return E_NOTIMPL;
 }
 
@@ -417,9 +418,9 @@ HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort,
 // disconnect), then posts the synthetic TERMINATE_SESSION to the queue (also when there is no
 // DirectPlay object).
 // Retail: 0x100302e0
-HRESULT __stdcall CGunDP8Client::Close(unsigned long unused)
+HRESULT __stdcall CGunDP8Client::Close(unsigned long param1)
 {
-    (void)unused;
+    (void)param1;
     HRESULT result = S_OK;
     if (m_DirectPlay != nullptr)
     {
@@ -457,9 +458,9 @@ HRESULT __stdcall CGunDP8Client::GetConnectionInfo(void* info)
 }
 
 // Retail: 0x100303b0
-HRESULT __stdcall CGunDP8Client::NotSupported(void* argument)
+HRESULT __stdcall CGunDP8Client::NotSupported(void* param1)
 {
-    (void)argument;
+    (void)param1;
     return E_FAIL;
 }
 

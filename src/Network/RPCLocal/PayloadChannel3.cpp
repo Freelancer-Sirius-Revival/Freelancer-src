@@ -127,7 +127,7 @@ namespace
         const unsigned int* src = reinterpret_cast<const unsigned int*>(args[0]);
         PayloadClientGFGoodBuy& wire = packet.Wire;
         RPCPayloadWrite(wire.BaseID, src[0]);
-        RPCPayloadWrite(wire.Null04, src[1]);
+        RPCPayloadWrite(wire.Field_0x04, src[1]);
         RPCPayloadWrite(wire.GoodID, src[2]);
         RPCPayloadWrite(wire.Count, src[3]);
         return true;
@@ -519,7 +519,7 @@ namespace
         const PayloadClientGFGoodBuy& wire = packet.Wire;
         GFGoodBuyInfo info;
         info.BaseID = wire.BaseID;
-        info.Null04 = wire.Null04;
+        info.Field_0x04 = wire.Field_0x04;
         info.GoodID = wire.GoodID;
         info.Count = wire.Count;
         server->GFGoodBuy(info, sessionID);

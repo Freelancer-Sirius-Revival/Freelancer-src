@@ -133,10 +133,10 @@ bool CNullNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNo
 // Retail: 0x06328650
 CTRANode::CTRANode() : CRDLNode()
 {
-    // m_Attrs starts as DEFAULT_TEXT_ATTRIBS_PACKED. m_Unused08 starts at zero (nothing reads
+    // m_Attrs starts as DEFAULT_TEXT_ATTRIBS_PACKED. Field_0x08 starts at zero (nothing reads
     // it).
     m_Attrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
-    m_Unused08 = 0;
+    Field_0x08 = 0;
     m_Mask = 0;
     m_DefaultMask = 0;
 }
@@ -145,19 +145,19 @@ CTRANode::CTRANode() : CRDLNode()
 CTRANode::CTRANode(const TextRenderAttributes& attrs, unsigned int mask, unsigned int defaultMask)
     : CRDLNode()
 {
-    // m_Attrs is masked rather than copied. m_Unused08 is zeroed.
+    // m_Attrs is masked rather than copied. Field_0x08 is zeroed.
     m_Mask = mask;
     m_Attrs.Packed = attrs.Packed & mask;
     m_DefaultMask = defaultMask;
-    m_Unused08 = 0;
+    Field_0x08 = 0;
 }
 
 // Retail: 0x06325490
 CTRANode::CTRANode(const CTRANode& other) : CRDLNode(other)
 {
-    // m_Unused08 is not copied (here it is zeroed).
+    // Field_0x08 is not copied (here it is zeroed).
     m_Attrs = other.m_Attrs;
-    m_Unused08 = 0;
+    Field_0x08 = 0;
     m_Mask = other.m_Mask;
     m_DefaultMask = other.m_DefaultMask;
 }
@@ -165,7 +165,7 @@ CTRANode::CTRANode(const CTRANode& other) : CRDLNode(other)
 // Retail: 0x063254c0
 CTRANode& CTRANode::operator=(const CTRANode& other)
 {
-    // m_Unused08 is not copied; no self test.
+    // Field_0x08 is not copied; no self test.
     m_Attrs = other.m_Attrs;
     m_Mask = other.m_Mask;
     m_DefaultMask = other.m_DefaultMask;

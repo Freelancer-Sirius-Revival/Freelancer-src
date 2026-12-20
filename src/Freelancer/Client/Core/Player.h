@@ -30,10 +30,10 @@ EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
 // (The first argument is never read.) Remove count of the player's item id from the equipment
 // list (EquipDescList::RemoveEquipmentItem), bumping the equipment revision; false when there is
 // no such item, then the GF ObjectShip unmount notify.
-bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count);
+bool RemovePlayerEquip(unsigned char param1, unsigned short id, int count);
 // (The first argument is never read.) Bump the equipment revision, add desc to the equipment
 // list (combined when ArchIsCombinable), then the GF ObjectShip mount notify.
-void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc);
+void AddPlayerEquip(unsigned char param1, EquipDesc const* desc);
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList();
 // The comm costume (GetPlayerComCostumeParts hands out its address): the four part ids, the
 // accessory count and the accessory ids.

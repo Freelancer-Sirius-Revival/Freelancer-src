@@ -450,18 +450,18 @@ void CNNLoadSave::Draw()
 }
 
 // Retail: 0x00486c50
-bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     // The list clicks, the confirm dialog's answer and the USER_CANCEL / USER_ENTER relays go on
     // to SetProperty; always false.
     if (msg == WIN_MSG_PRESS || msg == WIN_MSG_DOUBLE_CLICK || msg == WIN_MSG_CONFIRM_ANSWER || msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
-        SetProperty((int)msg, a, b);
+        SetProperty((int)msg, param2, param3);
     return false;
 }
 
 // Keep the two list columns in step and route confirmation replies to the pending action.
 // Retail: 0x00486ca0
-intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // Every path returns 0; nothing reaches CWinControl's SetProperty.
     wchar_t format[0x400];
@@ -470,7 +470,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if ((unsigned)msg > WIN_MSG_CONFIRM_ANSWER)
     {
         // The list clicks and the USER_CANCEL / USER_ENTER relays.
-        int const row = (int)b;
+        int const row = (int)param3;
         switch ((unsigned)msg)
         {
         case WIN_MSG_PRESS:
@@ -525,12 +525,12 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        // The confirm dialog answered (a == 1 yes) the question m_ConfirmMode names.
+        // The confirm dialog answered (param2 == 1 yes) the question m_ConfirmMode names.
         switch (m_ConfirmMode)
         {
         case LOAD_SAVE_CONFIRM_DELETE:
             // Delete the selected save.
-            if (a == 1 && m_NameList.SelectedIndex != -1)
+            if (param2 == 1 && m_NameList.SelectedIndex != -1)
             {
                 CharacterID id;
                 memcpy(&id, &m_Entries[m_NameList.SelectedIndex].Info->ID, sizeof(CharacterID));
@@ -546,14 +546,14 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             break;
         case LOAD_SAVE_CONFIRM_MAIN_MENU:
             // Back to the main menu at the next Update.
-            if (a == 1)
+            if (param2 == 1)
                 m_ExitToMainMenu = 1;
             break;
         case LOAD_SAVE_CONFIRM_SAVE_FAILED:
             break;
         case LOAD_SAVE_CONFIRM_OVERWRITE:
             // Overwrite: the save SaveGame would have made, with m_OverwriteID as the character.
-            if (a == 1)
+            if (param2 == 1)
             {
                 CharacterID id;
                 memcpy(&id, &m_OverwriteID, sizeof(CharacterID));
@@ -591,7 +591,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_PROP_PLACE_AT_OFFSET:
     {
         // Each list goes to the window position plus its offset (float adds).
-        float const* const offset = reinterpret_cast<float const*>(a);
+        float const* const offset = reinterpret_cast<float const*>(param2);
         SetOffset(offset[0], offset[1], offset[2]);
         SetPosition(&Placement.translation);
         Vector const namePosition = {Placement.translation.x + m_NameListOffset[0],
@@ -606,21 +606,21 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case WIN_NOTIFY_CLICK:
     {
-        // A button was pressed (a is the sender).
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_SAVE]))
+        // A button was pressed (param2 is the sender).
+        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_SAVE]))
         {
             if (m_ButtonEnabled[BUTTON_SAVE] != 0)
                 SaveGame();
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_LOAD]))
+        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_LOAD]))
         {
             if (m_ButtonEnabled[BUTTON_LOAD] == 0 || m_NameList.SelectedIndex == -1)
                 return 0;
             LoadSave(m_NameList.SelectedIndex);
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
+        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
         {
             // "Delete <name>?"
             if (m_ButtonEnabled[BUTTON_DELETE] == 0 || m_NameList.SelectedIndex == -1)
@@ -635,7 +635,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             NNConfirmOpen(this, text, "ConfirmPlayerText");
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
+        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
         {
             // "Quit to the main menu?"; both lists stop taking clicks while it is up.
             if (m_ButtonEnabled[BUTTON_MAIN_MENU] == 0)
@@ -649,7 +649,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             NNConfirmOpen(this, text, nullptr);
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_RESUME]))
+        if (param2 == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_RESUME]))
         {
             // Resume: ResumeAndDelete's steps.
             if (m_ButtonEnabled[BUTTON_RESUME] == 0)
@@ -661,9 +661,9 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             CWin3D::DeleteTree(this);
             return 0;
         }
-        if (a == reinterpret_cast<uintptr_t>(m_DescripButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_DescripButton))
             return 0;
-        if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
+        if (param2 == reinterpret_cast<uintptr_t>(m_CloseButton))
         {
             ResumeAndDelete();
             return 0;
@@ -674,7 +674,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_HIGHLIGHT:
     {
         // The pointer entered a button: its caption, when shown, highlights.
-        CWinControl* const caption = ButtonTextFor(a);
+        CWinControl* const caption = ButtonTextFor(param2);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
         caption->SetProperty(WIN_PROP_BLINK, 1, 0);
@@ -683,7 +683,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
         // It left: the colour goes back to the HUD chrome colour.
-        CWinControl* const caption = ButtonTextFor(a);
+        CWinControl* const caption = ButtonTextFor(param2);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
         caption->SetProperty(WIN_PROP_BLINK, 0, 0);
@@ -691,9 +691,9 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
-        // The scroll bar moved: B is the first visible row of both lists.
-        m_NameList.FirstVisible = (int)b;
-        m_TimeList.FirstVisible = (int)b;
+        // The scroll bar moved: param3 is the first visible row of both lists.
+        m_NameList.FirstVisible = (int)param3;
+        m_TimeList.FirstVisible = (int)param3;
         return 0;
     default:
         return 0;

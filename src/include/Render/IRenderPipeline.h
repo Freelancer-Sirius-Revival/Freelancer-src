@@ -52,7 +52,7 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API LockBuffer(void* out) = 0;
     virtual Genresult DACOM_API UnlockBuffer() = 0;
     // RP9 leaves the output untouched and reports unsupported when the buffers are ready.
-    virtual Genresult DACOM_API GetBufferInterface(void* out, void* unused) = 0;
+    virtual Genresult DACOM_API GetBufferInterface(void* out, void* param2) = 0;
     // RP9 leaves the output untouched and reports unsupported while the device exists.
     virtual Genresult DACOM_API GetDeviceStats(void* out) = 0;
     virtual Genresult DACOM_API SetViewportRect(int x, int y, int w, int h) = 0;
@@ -99,19 +99,19 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
                                               int* outLevels) = 0;
     // The two arguments after the handle are never read.
-    virtual Genresult DACOM_API GetTextureInterface(void* handle, void* unusedA,
-                                                    void* unusedB) = 0;
+    virtual Genresult DACOM_API GetTextureInterface(void* handle, void* param2,
+                                                    void* param3) = 0;
     // Pitch counts source bytes per row. Even a level skipped by the LOD setting unbinds the texture.
     virtual Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                     unsigned int pitch, unsigned int* srcFormat,
-                                                    const void* pixels, void* unused,
+                                                    const void* pixels, void* param8,
                                                     void* palette) = 0;
     // The surface copy (D3DXLoadSurfaceFromSurface with D3DX_FILTER_POINT) runs with null rects.
     // The first pair is the destination.
     virtual Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) = 0;
     // The two arguments after the handle are never read.
-    virtual Genresult DACOM_API SetRenderTarget(void* handle, void* unusedA,
-                                                void* unusedB) = 0;
+    virtual Genresult DACOM_API SetRenderTarget(void* handle, void* param2,
+                                                void* param3) = 0;
     virtual Genresult DACOM_API GetRenderTarget(void* handle) = 0;
     virtual Genresult DACOM_API BeginScene() = 0;
     virtual Genresult DACOM_API EndScene() = 0;
@@ -127,21 +127,21 @@ struct IRenderPipeline : IDAComponent
     // Test the current stage settings with a trial vertex format.
     virtual Genresult DACOM_API VerifyState() = 0;
     virtual Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
-                                              unsigned int count, void* unused) = 0;
+                                              unsigned int count, void* param5) = 0;
     // The last argument is never read (as DrawIndexedPrimitiveVB's); freelancer.exe passes it.
     virtual Genresult DACOM_API DrawIndexedPrimitiveUp(unsigned long prim, unsigned int fvf,
                                                        const void* verts, unsigned int vertCount,
                                                        const void* indices,
                                                        unsigned int indexCount,
-                                                       unsigned long unused) = 0;
+                                                       unsigned long param7) = 0;
     virtual Genresult DACOM_API DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
-                                                unsigned int count, void* unused) = 0;
+                                                unsigned int count, void* param5) = 0;
     // The last argument is never read.
     virtual Genresult DACOM_API DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                        unsigned int baseVertex, unsigned int numVerts,
                                                        const void* indices,
                                                        unsigned int indexCount,
-                                                       unsigned long unused) = 0;
+                                                       unsigned long param7) = 0;
     virtual Genresult DACOM_API AddLight(void* handle) = 0;
     virtual Genresult DACOM_API RemoveLight(void* handle) = 0;
     // handle is the light handle: it keys the same light tree that AddLight / RemoveLight /
@@ -206,7 +206,8 @@ struct VertexMemoryLock
 struct IVertexBufferManager : IDAComponent
 {
     // Four arguments, none read; returns 0.
-    virtual Genresult DACOM_API VBMgrInit(void* a, void* b, void* c, void* d) = 0;
+    virtual Genresult DACOM_API VBMgrInit(void* param1, void* param2, void* param3,
+                                          void* param4) = 0;
     virtual Genresult DACOM_API VBMgrReleaseAll() = 0;
     // Lock a range of the shared buffer for this FVF. Listing.BaseVertex locates the range.
     virtual Genresult DACOM_API LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out) = 0;
@@ -254,7 +255,7 @@ struct IRPIndexBuffer : IDAComponent
     // Selects the index buffer and caches baseVertexIndex: D3D8 SetIndices(pIndexData,
     // BaseVertexIndex). Arguments 3 and 4 are never read; Deformable2 passes zeros for them.
     virtual Genresult DACOM_API SelectIB(void* handle, unsigned int baseVertexIndex,
-                                         unsigned int unused3, unsigned int unused4) = 0;
+                                         unsigned int param3, unsigned int param4) = 0;
     // outCapacity receives the buffer's capacity; returns GR_OK, or 0x80004005 when it cannot.
     virtual Genresult DACOM_API GetIBCapacity(void* handle, unsigned int* outCapacity) = 0;
     virtual Genresult DACOM_API IsIBValid(void* handle) = 0;

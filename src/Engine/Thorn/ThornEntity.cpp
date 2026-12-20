@@ -519,7 +519,7 @@ char* CThornEntity::AssignEntityTemplate(const char* source)
     return m_TemplateStorage->data();
 }
 
-void CThornEntity::InnerUnused1()
+void CThornEntity::Slot1()
 {
 }
 

@@ -151,11 +151,11 @@ namespace
         void DestroyFromInner() { delete this; }
 
         // Retail: 0x06f3a910
-        Genresult DACOM_API Slot3(void* a, void* b) override
+        Genresult DACOM_API Slot3(void* param1, void* param2) override
         {
             // Does nothing and returns 0.
-            (void)a;
-            (void)b;
+            (void)param1;
+            (void)param2;
             return GR_OK;
         }
 
@@ -325,47 +325,47 @@ namespace
             return (Genresult)m_Scene.PlaybackState();
         }
 
-        Genresult DACOM_API StartPlayback(int arg) override { return m_Scene.StartPlayback(arg); }
+        Genresult DACOM_API StartPlayback(int dtMs) override { return m_Scene.StartPlayback(dtMs); }
 
         Genresult DACOM_API StopPlayback() override { return m_Scene.StopPlayback(); }
 
         Genresult DACOM_API PausePlayback() override { return m_Scene.PausePlayback(); }
 
         // Retail: 0x06f39450
-        Genresult DACOM_API Slot25Start(int arg) override
+        Genresult DACOM_API Slot25Start(int dtMs) override
         {
             // Calls StartPlayback through the virtual table.
-            return StartPlayback(arg);
+            return StartPlayback(dtMs);
         }
 
         Genresult DACOM_API TickPlayback(int dtMs) override { return m_Scene.Tick(dtMs); }
 
-        Genresult DACOM_API Slot27(void* a) override
+        Genresult DACOM_API Slot27(void* param1) override
         {
-            (void)a;
+            (void)param1;
             return GR_OK;
         }
 
-        Genresult DACOM_API Slot28(void* a, void* b) override
+        Genresult DACOM_API Slot28(void* param1, void* param2) override
         {
-            (void)a;
-            (void)b;
+            (void)param1;
+            (void)param2;
             return GR_OK;
         }
 
-        Genresult DACOM_API Slot29(void* a, void* b, void* c) override
+        Genresult DACOM_API Slot29(void* param1, void* param2, void* param3) override
         {
-            (void)a;
-            (void)b;
-            (void)c;
+            (void)param1;
+            (void)param2;
+            (void)param3;
             return GR_GENERIC;
         }
 
-        Genresult DACOM_API Slot30(void* a, void* b, void* c) override
+        Genresult DACOM_API Slot30(void* param1, void* param2, void* param3) override
         {
-            (void)a;
-            (void)b;
-            (void)c;
+            (void)param1;
+            (void)param2;
+            (void)param3;
             return GR_GENERIC;
         }
 
@@ -557,7 +557,7 @@ namespace
         // IScriptControl facet. Each method calls the matching IScriptEngine method of this
         // object.
         // Retail: 0x06f3c080
-        Genresult DACOM_API Start(int arg) override { return StartPlayback(arg); }
+        Genresult DACOM_API Start(int dtMs) override { return StartPlayback(dtMs); }
         // Retail: 0x06f3c0a0
         Genresult DACOM_API Tick(int dtMs) override { return TickPlayback(dtMs); }
         // Retail: 0x06f3c0c0

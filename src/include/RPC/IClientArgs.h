@@ -41,13 +41,13 @@ struct ServerSetReputationInfo
 // opcode 0x08).
 //
 // IServerImpl::CharacterSelect builds it: VibeHandle = the SETREPUTATION struct's vibe handle,
-// ServerTime = the server clock. Unused_0x04 is never written. rpclocal's sender reads
+// ServerTime = the server clock. Field_0x04 is never written. rpclocal's sender reads
 // VibeHandle and ServerTime (PayloadChannel2.cpp, MarshalCharSelectVerified).
 // ---------------------------------------------------------------------------
 struct ServerCharSelectVerifiedInfo
 {
     int VibeHandle;
-    unsigned int Unused_0x04;               // not written by the sender's caller
+    unsigned int Field_0x04;                // not written by the sender's caller
     double ServerTime;
 };
 

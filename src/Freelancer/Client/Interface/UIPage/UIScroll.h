@@ -50,7 +50,7 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // WIN_PROP_OFFSET scroll offset, SCROLL_PROP_SET_RANGE, SCROLL_PROP_SET_VALUE,
     // SCROLL_PROP_GET_VALUE, else CWinControl's.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // Rebuild the five part rects from the size, range and value.
     void Relayout();

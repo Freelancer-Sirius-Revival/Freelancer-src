@@ -1122,11 +1122,11 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
 
 // Supply a direct flight even when the planner returns false. Preserve its return value.
 // Retail: 0x06f5e910
-bool __cdecl BuildBestPathLegs(unsigned int /*Unused*/, CSystemInfo* system, Vector const* from,
+bool __cdecl BuildBestPathLegs(unsigned int /*playerID*/, CSystemInfo* system, Vector const* from,
                                Vector const* to, std::list<NNPathLeg>* legs, int flags,
-                               float const* range, int unused7)
+                               float const* range, int param8)
 {
-    bool const path = BuildNNPath(system, from, to, legs, flags, range, unused7);
+    bool const path = BuildNNPath(system, from, to, legs, flags, range, param8);
     if (path)
         return path;
 

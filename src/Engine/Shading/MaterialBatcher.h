@@ -84,7 +84,7 @@ public:
                                unsigned long ibStart, unsigned long indexSpan,
                                float sortDepth, unsigned long flags) override;
     Genresult DACOM_API ClearBins() override;
-    Genresult DACOM_API NoOp(void* arg) override;
+    Genresult DACOM_API NoOp(void* param1) override;
     Genresult DACOM_API SetEvents(IMaterialBatcherEvents* events) override;
     Genresult DACOM_API GetEvents(IMaterialBatcherEvents** out) override;
     Genresult DACOM_API SetRecordTag(void* value) override;

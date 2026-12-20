@@ -374,14 +374,14 @@ void CWireStaticControl::ShowToolTip()
     FeedWireToolTip(this, m_ToolTipAux);
 }
 
-// Apply highlight and blink changes locally. A colour override takes effect only when b is one.
-// Retail: 0x005a3b00
-intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+// Apply highlight and blink changes locally. A colour override takes effect only when param3 is
+// one. Retail: 0x005a3b00
+intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case WIN_PROP_LIT:
-        m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | ((a != 0) ? WIRE_LIT : 0));
+        m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | ((param2 != 0) ? WIRE_LIT : 0));
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
         m_WireState = (unsigned char)(m_WireState | WIRE_FOCUSED);
@@ -390,21 +390,21 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_WireState = (unsigned char)(m_WireState & ~WIRE_FOCUSED);
         return 0;
     case WIN_PROP_COLOUR:
-        memcpy(m_Colour, reinterpret_cast<void const*>(a), sizeof(m_Colour));
-        m_UseColour = (b == 1) ? 1 : 0;
+        memcpy(m_Colour, reinterpret_cast<void const*>(param2), sizeof(m_Colour));
+        m_UseColour = (param3 == 1) ? 1 : 0;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
         m_WireState = (unsigned char)(m_WireState & ~WIRE_DRAW_INACTIVE);
-        if (a != 0)
+        if (param2 != 0)
             m_WireState = (unsigned char)(m_WireState | WIRE_DRAW_INACTIVE);
         return 0;
     case WIN_PROP_BLINK:
         m_Blink = 0;
-        if (a != 0)
+        if (param2 != 0)
             m_Blink = 1;
         return 0;
     default:
-        return CWinControl::SetProperty(msg, a, b);
+        return CWinControl::SetProperty(msg, param2, param3);
     }
 }
 
@@ -603,14 +603,14 @@ void CWireButtonControl::ShowToolTip()
 }
 
 // Retail: 0x005a4690
-intptr_t CWireButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CWireButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     if (msg == BUTTON_PROP_GET_COMMAND)
     {
-        *reinterpret_cast<int*>(a) = m_CommandID;
+        *reinterpret_cast<int*>(param2) = m_CommandID;
         return 0;
     }
-    return CWireStaticControl::SetProperty(msg, a, b);
+    return CWireStaticControl::SetProperty(msg, param2, param3);
 }
 
 // Retail: 0x005a3e50

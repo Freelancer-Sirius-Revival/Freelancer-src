@@ -354,7 +354,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API CloneNode(IDAComponent** out) = 0;
         // The node-transform compose: the shared node-base body or a class override (the
         // mesh). The shared body never reads the first argument.
-        virtual Genresult DACOM_API ComposeNodeTransform(void* unused,
+        virtual Genresult DACOM_API ComposeNodeTransform(void* deltaBits,
                                                          const Transform* parent) = 0;
         // The per-node update. The shared default is TickLifetime. Overrides: the mesh,
         // CFLBeamAppearance, and the cone, cube and sphere emitters (each ends in the shared
@@ -712,14 +712,15 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API UpdateChannelFlags() = 0;
         virtual Genresult DACOM_API GetChannelFlags(unsigned long* out) = 0;
         virtual unsigned char DACOM_API IsIdentity() = 0;
-        virtual Genresult DACOM_API SetPackedModes(unsigned long a, unsigned long b,
-                                                   unsigned long c) = 0;
-        virtual Genresult DACOM_API GetPackedModes(unsigned long* a, unsigned long* b,
-                                                   unsigned long* c) = 0;
+        virtual Genresult DACOM_API SetPackedModes(unsigned long highMode, unsigned long middleMode,
+                                                   unsigned long lowMode) = 0;
+        virtual Genresult DACOM_API GetPackedModes(unsigned long* highMode,
+                                                   unsigned long* middleMode,
+                                                   unsigned long* lowMode) = 0;
         virtual void DACOM_API Evaluate(float timeA, float timeB,
                                         Transform* out) = 0;
         // A shared one-argument "return 0" filler.
-        virtual Genresult DACOM_API Slot0x30(unsigned long arg) = 0;
+        virtual Genresult DACOM_API Slot12(unsigned long param1) = 0;
     };
 
     struct IFxEffect;

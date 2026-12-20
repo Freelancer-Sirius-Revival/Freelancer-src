@@ -585,7 +585,7 @@ namespace
 
     // Keep at most one running light companion and remove it before disconnecting.
     // Retail: 0x00531c20
-    void CCliLightEquipFX::Notify(Event code, void* /*Param*/)
+    void CCliLightEquipFX::Notify(Event code, void* /*param*/)
     {
         if (code == EQUIP_DEACTIVATING)
         {
@@ -784,7 +784,7 @@ namespace
 
     // Cloaking attaches the effect to the root. Uncloaking leaves a moving effect in world space.
     // Retail: 0x00532010
-    void CCliCloakEquipFX::Notify(Event code, void* /*Param*/)
+    void CCliCloakEquipFX::Notify(Event code, void* /*param*/)
     {
         // The base notify is never called.
         CEquip* const device = m_Equip;
@@ -847,7 +847,7 @@ namespace
         // A collision on the shield bubble. hitInfo gives the hit point and the surface normal;
         // the third argument is not read.
         virtual void OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* other,
-                                    void const* unused);
+                                    void const* otherSubObjID);
         // A munition hitting the shield bubble.
         virtual void OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* munition);
 
@@ -1026,7 +1026,7 @@ namespace
     // Choose the shield impact by relative speed and the other object's mass.
     // Retail: 0x0052e760
     void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* other,
-                                           void const* /*Unused*/)
+                                           void const* /*otherSubObjID*/)
     {
         Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
         if (comp == nullptr)
@@ -1736,7 +1736,7 @@ namespace
 
     // Restart the repair effect on activation and announce exhaustion when the droid runs out.
     // Retail: 0x00532980
-    void CCliRepairDroidEquipFX::Notify(Event code, void* /*Param*/)
+    void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
     {
         // The base notify is never called.
         if (code == EQUIP_ACTIVATING)
@@ -2122,7 +2122,7 @@ namespace
     }
 
     // Retail: 0x00532460
-    void CCliAttachedFXEquipFX::Notify(Event code, void* /*Param*/)
+    void CCliAttachedFXEquipFX::Notify(Event code, void* /*param*/)
     {
         // EQUIP_DESTROYING only.
         if (code == EQUIP_DESTROYING)
@@ -2338,7 +2338,7 @@ namespace
     }
 
     // Retail: 0x005327d0
-    void CCliInternalFXEquipFX::Notify(Event code, void* /*Param*/)
+    void CCliInternalFXEquipFX::Notify(Event code, void* /*param*/)
     {
         // EQUIP_DESTROYING only; no test of the equipment. The base notify is not called (its
         // body is what the tail repeats).
@@ -3122,7 +3122,7 @@ bool CClientEquip::Update(float /*Dt*/)
 }
 
 // Retail: 0x00531b20
-void CClientEquip::Notify(Event code, void* /*Param*/)
+void CClientEquip::Notify(Event code, void* /*param*/)
 {
     // Only EQUIP_DESTROYING.
     if (code == EQUIP_DESTROYING)
@@ -3219,9 +3219,9 @@ void CliTractorEquipFXDropLoot(CClientEquip* wrapper, unsigned lootID, int units
 }
 
 void CliShieldEquipFXCollisionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,
-                                  CClientGameobj* other, void const* unused)
+                                  CClientGameobj* other, void const* otherSubObjID)
 {
-    static_cast<CCliShieldEquipFX*>(wrapper)->OnCollisionHit(hitInfo, other, unused);
+    static_cast<CCliShieldEquipFX*>(wrapper)->OnCollisionHit(hitInfo, other, otherSubObjID);
 }
 
 void CliShieldEquipFXMunitionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,

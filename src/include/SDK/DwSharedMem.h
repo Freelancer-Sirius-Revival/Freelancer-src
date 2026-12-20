@@ -22,23 +22,23 @@ struct DwSharedMem
     void* ExceptionAddress;               // +0x0c
     EXCEPTION_POINTERS* ExceptionPointers; // +0x10
     HANDLE EventDone;                     // +0x14 polled after EventAlive; set when giving up
-    DWORD Field18;                        // +0x18
+    DWORD Field_0x18;                     // +0x18
     HANDLE EventAlive;                    // +0x1c dw15's ping, waited on for 20 s
     HANDLE Mutex;                         // +0x20
     HANDLE Process;                       // +0x24 DuplicateHandle of this process, inheritable
     DWORD BehaviorFlags;                  // +0x28 0x100
     DWORD Result;                         // +0x2c read back: 0x10 = continue the search
-    DWORD Field30;                        // +0x30
+    DWORD Field_0x30;                     // +0x30
     DWORD OfferFlags;                     // +0x34 1
-    DWORD Field38;                        // +0x38
+    DWORD Field_0x38;                     // +0x38
     DWORD LetRunFlags;                    // +0x3c 0x10
-    DWORD Field40;                        // +0x40
-    DWORD Field44;                        // +0x44
+    DWORD Field_0x40;                     // +0x40
+    DWORD Field_0x44;                     // +0x44
     wchar_t FormalAppName[0x38];          // +0x48 the crash filter's application name
     wchar_t ModuleFileName[MAX_PATH];        // +0xb8 GetModuleFileNameA, widened
     // +0x2c0..+0x103f never written (zero-filled mapping): the SDK's message / server /
     // LCID-key strings.
-    unsigned char Field2C0[0x1040 - 0x2c0];
+    unsigned char Field_0x2c0[0x1040 - 0x2c0];
     char PidRegKey[0x104];                // +0x1040 the DigitalProductID value's path
     DWORD LcidUI;                         // +0x1144 LangID + 0x400
     char RegSubPath[0xc8];                // +0x1148 "Microsoft\PCHealth\ErrorReporting\DW"

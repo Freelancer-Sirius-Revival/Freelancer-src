@@ -346,10 +346,10 @@ unsigned long CTypedChannel::CopySampled(float* out)
     return 0;
 }
 
-unsigned long CTypedChannel::TouchMapped(Vector* a, Vector* b)
+unsigned long CTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
 {
-    (void)a;
-    (void)b;
+    (void)outPos;
+    (void)outSampledPos;
     return 0;
 }
 

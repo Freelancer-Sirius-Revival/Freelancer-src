@@ -39,7 +39,7 @@ public:
     // when no ready weapon" switch. Returns BEHAVIOR_READINESS_SELECT (flee) or
     // BEHAVIOR_READINESS_NOT_READY, or BEHAVIOR_READINESS_DISABLED when m_Disabled is set; the
     // value is also stored in m_Readiness.
-    int OnEvaluateReadiness(float unused) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
 
     int Perform();
     int OnUpdate() override { return Perform(); }

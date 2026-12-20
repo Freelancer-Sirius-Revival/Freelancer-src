@@ -21,7 +21,7 @@ public:
     void OnEngage() override;
     void OnDisengage() override;
     // The argument is unread.
-    int OnEvaluateReadiness(float value) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
     // The argument is unread.
     EvaluateResult Evaluate(unsigned int context) override;
     // Take a pub::AI::CDirectiveFollowOp.

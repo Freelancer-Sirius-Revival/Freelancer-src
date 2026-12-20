@@ -28,7 +28,7 @@ public:
     int DACOM_API ResetMesh() override;
     int DACOM_API NoOp() override;
     int DACOM_API RefreshMaterials(unsigned long flags) override;
-    int DACOM_API RejectOperation(void* a) override;
+    int DACOM_API RejectOperation(void* param1) override;
     int DACOM_API RejectOperation() override;
     int DACOM_API GetFaceGroupCount(int* out) override;
     int DACOM_API OpenFaceGroup(int index, int mode) override;

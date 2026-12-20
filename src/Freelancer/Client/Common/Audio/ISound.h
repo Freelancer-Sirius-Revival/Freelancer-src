@@ -90,6 +90,6 @@ namespace Archetype
         // The `script =` list.
         virtual std::list<std::string>& GetScripts() = 0;
         // Always ""; the one argument is never read.
-        virtual char const* GetUnusedString(void* unused) const = 0;
+        virtual char const* GetUnusedString(void* param1) const = 0;
     };
 }

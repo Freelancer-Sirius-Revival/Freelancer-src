@@ -63,9 +63,9 @@ extern unsigned int const ID_MISSION_RANDOM_ENCOUNTER = CreateID("Mission_Random
 
 // type starts as objID.
 // Retail: 0x06f683b0
-bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused)
+bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* systemInfo)
 {
-    (void)unused;
+    (void)systemInfo;
     unsigned int type = objID;
     if (pub::SpaceObj::GetType(objID, type) != 0)
         return false;
@@ -154,14 +154,14 @@ namespace
 } // namespace
 
 // The type 5 objective fields BuildPathObjectives writes: the reputation, the connection's
-// system, and in the marker the current system, Field04 = 1 and the point.
+// system, and in the marker the current system, TextIDs = 1 and the point.
 void CNNObjectivePath::FillPath(int repInstance, unsigned int gotoSystemID,
                                  unsigned int currentSystemID, Vector const& point)
 {
     m_RepInstance = repInstance;
     m_SystemID = gotoSystemID;
     m_Marker.Position = point;
-    m_Marker.Field04 = 1;
+    m_Marker.TextIDs = 1;
     m_Marker.SystemID = currentSystemID;
 }
 
@@ -271,11 +271,11 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
 // Retail: 0x06ea1460
 bool CMissionObject::FailOnPlayerDeath() { return true; }
 // Retail: 0x06ea1470
-bool CMissionObject::FailOnGroupMemberDeath(unsigned int arg) { (void)arg; return false; }
+bool CMissionObject::FailOnGroupMemberDeath(unsigned int memberID) { (void)memberID; return false; }
 bool CMissionObject::FailOnSoloPlayerDeath() { return true; }
 // Retail: 0x06ea1480
 bool CMissionObject::FailOnPlayerLeave() { return false; }
-bool CMissionObject::FailOnGroupMemberLeave(unsigned int arg) { (void)arg; return false; }
+bool CMissionObject::FailOnGroupMemberLeave(unsigned int memberID) { (void)memberID; return false; }
 bool CMissionObject::Slot17() { return true; }
 
 // ---------------------------------------------------------------------------------------
@@ -524,10 +524,10 @@ void CMissionObject::RenumberObjectives(unsigned int playerID)
 }
 
 // Retail: 0x06ea1490
-void CMissionObject::Slot20(unsigned int arg0, unsigned int arg1)
+void CMissionObject::Slot20(unsigned int param1, unsigned int param2)
 {
-    (void)arg0;
-    (void)arg1;
+    (void)param1;
+    (void)param2;
 }
 
 // Every case ends at the common tail, which forwards the message to UpdateObjectiveTimer

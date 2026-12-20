@@ -289,11 +289,11 @@ bool CommInbox::Pop(CommMessage* out)
 // Retail: 0x0053bfb0
 void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
-                    int textCount, unsigned permutationIDs, float linger, bool unused)
+                    int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip)
 {
     // The record is built locally first.
     (void)playerID;
-    (void)unused;
+    (void)receiverIsOwnShip;
     CommMessage record;
     record.Sender = sender;
     record.Receiver = receiver;

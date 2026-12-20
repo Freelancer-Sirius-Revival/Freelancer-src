@@ -80,11 +80,11 @@ public:
     int ToggleThrusters(bool activate, int sourceClient) override;
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                 int flag, CRequestCB* callback) override;
-    int RequestCancel(int requestType, unsigned const* targetID, int arg3) override;
+    int RequestCancel(int requestType, unsigned const* targetID, int param3) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
-    int PlayShipVoice(int notice, int unused) override;
+    int PlayShipVoice(int notice, int param2) override;
     int LaunchComplete(unsigned baseObjID) override;
     int JumpInComplete(unsigned systemID) override;
 

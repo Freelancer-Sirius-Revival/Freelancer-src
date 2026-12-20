@@ -81,7 +81,7 @@ public:
     uint8_t FlyThrough;           // 0
     // Default 1. CGotoBehavior::OnApplyDirective copies it into the behavior and on into its
     // CMoveIdea; nothing reads either copy.
-    uint8_t Field59;
+    uint8_t Field_0x59;
     uint8_t GotoCruise;           // 0     "goto_cruise": force cruise on
     uint8_t GotoNoCruise;         // 0     "goto_no_cruise": force cruise off (Validate: not both)
     uint32_t TetherObjectID;       // 0
@@ -157,8 +157,8 @@ public:
     float  TrailDistance;
     // 0.0: written by the ctor and the client's HUD trail request (0); copied by the copy
     // ctor. CTrailBehavior::OnApplyDirective reads only TargetID and TrailDistance.
-    float  Field14;
-    float  Field18;
+    float  Field_0x14;
+    float  Field_0x18;
 
     CDirectiveTrailOp();
     CDirectiveTrailOp(CDirectiveTrailOp const& other);
@@ -185,7 +185,7 @@ public:
     Uint    TargetID;              // 0      object to tractor (Validate: != 0)
     // 1. Content's CObjListTractorBeam::SetTarget writes its bool argument (PatrolGuides passes
     // false); CLootBehavior::OnApplyDirective copies it into a member nothing reads.
-    uint8_t Field10;
+    uint8_t Field_0x10;
 
     CDirectiveTractorBeamOp();
     CDirectiveTractorBeamOp(CDirectiveTractorBeamOp const& other);
@@ -232,10 +232,10 @@ public:
     float    Duration;
     // 0: written by the ctor and copied by the copy ctor; CDrasticEvadeBehavior reads none of
     // them.
-    uint32_t Field20;
-    uint32_t Field24;
-    uint32_t Field28;
-    uint32_t Field2C;
+    uint32_t Field_0x20;
+    uint32_t Field_0x24;
+    uint32_t Field_0x28;
+    uint32_t Field_0x2c;
 
     CDirectiveDrasticEvadeOp();
     CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const& other);
@@ -327,7 +327,7 @@ class COMMON_API CDirectiveWaitForShip : public CBaseOp  // retail: DirectiveWai
 public:
     Uint     ShipID;               // 0      ship to wait for
     // Starts at zero; only the copy ctor writes it, and nothing reads it.
-    uint32_t Field10;
+    uint32_t Field_0x10;
 
     CDirectiveWaitForShip();
     CDirectiveWaitForShip(CDirectiveWaitForShip const& other);
@@ -377,7 +377,7 @@ public:
     // 3. Content's Guide parsers write value 14 / 12 of the [ObjList] line
     // (MissionObjList.cpp); CGuideBehavior::OnApplyDirective stores it in a member nothing
     // reads.
-    int32_t FieldAC;
+    int32_t Field_0xac;
     float   ProgressHighThreshold; // 10.0  distance closed per sample that counts as catching up
     float   ProgressLowThreshold;  // -10.0 below this the escort counts as falling behind
     float   GuideRange;            // 400.0 OnEvaluateReadiness's range to the escort

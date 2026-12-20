@@ -39,7 +39,7 @@ public:
     // BEHAVIOR_READINESS_SELECT with BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED set, else
     // BEHAVIOR_READINESS_NOT_READY; m_Disabled forces BEHAVIOR_READINESS_DISABLED. Stored in
     // m_Readiness and returned.
-    int OnEvaluateReadiness(float unused) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
 
     // Switch on m_EvadeMode:
     //   DRASTIC_EVADE_NUDGE -> m_Elapsed += delta; the owner's SetNudgeVec({x, y, 0} of

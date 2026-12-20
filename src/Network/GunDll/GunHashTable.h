@@ -41,8 +41,9 @@ public:
 
     // m_BucketCount is size rounded up to a power of two (one bucket is kept inside the table).
     // A size of 0 never ends; a size above 0x8000 that is not a power of two gives no buckets
-    // and a mask of 0xffff. unused is not read.
-    GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size, unsigned long unused);
+    // and a mask of 0xffff. param5 is not read.
+    GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size,
+                 unsigned long param5);
     // Returns every node to the pool; values are left alone.
     ~GunHashTable();
 
@@ -99,9 +100,9 @@ public:
 
 template <class ValueType, class KeyType>
 GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn,
-                                           unsigned short size, unsigned long unused)
+                                           unsigned short size, unsigned long param5)
 {
-    (void)unused;
+    (void)param5;
     GunHashNodePool::Acquire(0xfe);
     m_Touch = touchIn;
     m_Hash = hashIn;

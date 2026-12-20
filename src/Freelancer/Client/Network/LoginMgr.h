@@ -101,7 +101,7 @@ struct FLoginHistory
     void SetTime(unsigned int time);
     // Records[CurrentID].Time. The argument is not read: the key is CurrentID whatever id is
     // passed.
-    unsigned int GetTime(unsigned int ignoredID);
+    unsigned int GetTime(unsigned int serverID);
 
     unsigned int CurrentID;         // the last login's server id (set by CLoginMgr::SaveLogin)
     std::map<unsigned int, FLoginRecord> Records;
@@ -136,7 +136,7 @@ public:
     std::wstring GetLoginName() const;              // A copy of m_LoginName
     std::wstring GetLoginPassword() const;          // A copy of m_LoginPassword
     ServerInfo GetCurrentServer() const;           // A copy of m_CurrentServer
-    void OnLoginResponse(unsigned int unused, unsigned char const* status);
+    void OnLoginResponse(unsigned int clientID, unsigned char const* status);
     int RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server -> 0; otherwise
     // the list is dropped and the answer awaited (SERVER_WAIT_ANSWERED = it came).

@@ -62,7 +62,7 @@ int MiscUtilLoadMaterialLibrary(char const* file);
 // file system. *outHandle receives the archetype handle when outHandle is not null. data is
 // never read.
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* data, AnimScriptSet* scripts,
-                                 void* unused,
+                                 void* param4,
                                  Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const*
                                      materialPaths,
                                  std::vector<Archetype::CliMaterialEntry*>* entries,

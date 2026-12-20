@@ -228,17 +228,17 @@ void CPageAccountSelect::Update()
 
 // Enter submits the key like Select Server, but only button commands play the click sound.
 // Retail: 0x00573010
-bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
+bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
 {
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-        if (a == ACCOUNT_CMD_BACK)
+        if (command == ACCOUNT_CMD_BACK)
         {
             BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
             return true;
         }
-        if (a != ACCOUNT_CMD_SELECT_SERVER)
+        if (command != ACCOUNT_CMD_SELECT_SERVER)
             return false;
         return SubmitTypedKey();
     }

@@ -868,12 +868,14 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffil
 // Helpers local to this file.
 namespace
 {
-    // The body of AttitudeTowards (null out2) and AttitudeTowardsSymmetrical. out2
-    // is not touched before the end. The blend, the clamp and the quantize input are double.
+    // The body of AttitudeTowards (null outReverseAttitude) and AttitudeTowardsSymmetrical.
+    // outReverseAttitude is not touched before the end. The blend, the clamp and the quantize
+    // input are double.
     // Retail: 0x063217e0
-    int AttitudeTowardsCore(int const& fromGroupID, int const& toGroupID, float& out1, float* out2)
+    int AttitudeTowardsCore(int const& fromGroupID, int const& toGroupID, float& outAttitude,
+                            float* outReverseAttitude)
     {
-        out1 = 0.0f;
+        outAttitude = 0.0f;
         Reputation::Vibe::VibeValue const* from = FindVibe(fromGroupID);
         if (from == nullptr)
             return -2;
@@ -881,10 +883,11 @@ namespace
         if (to == nullptr)
             return -3;
 
-        out1 = QuantizeAttitude(ClampAttitude(BlendAttitudeRaw(*from, *to, toGroupID)));
-        if (out2 == nullptr)
+        outAttitude = QuantizeAttitude(ClampAttitude(BlendAttitudeRaw(*from, *to, toGroupID)));
+        if (outReverseAttitude == nullptr)
             return 0;
-        *out2 = QuantizeAttitude(ClampAttitude(BlendAttitudeRaw(*to, *from, fromGroupID)));
+        *outReverseAttitude = QuantizeAttitude(ClampAttitude(BlendAttitudeRaw(*to, *from,
+                                                                              fromGroupID)));
         return 0;
     }
 } // namespace
@@ -895,11 +898,13 @@ int __cdecl Reputation::Vibe::AttitudeTowards(int const& fromGroupID, int const&
     return AttitudeTowardsCore(fromGroupID, toGroupID, out, nullptr);
 }
 
-// Compute each direction separately. A failed lookup leaves out2 unchanged.
+// Compute each direction separately. A failed lookup leaves outReverseAttitude unchanged.
 // Retail: 0x06321a70
-int __cdecl Reputation::Vibe::AttitudeTowardsSymmetrical(int const& fromGroupID, int const& toGroupID, float& out1, float& out2)
+int __cdecl Reputation::Vibe::AttitudeTowardsSymmetrical(int const& fromGroupID,
+                                                         int const& toGroupID, float& outAttitude,
+                                                         float& outReverseAttitude)
 {
-    return AttitudeTowardsCore(fromGroupID, toGroupID, out1, &out2);
+    return AttitudeTowardsCore(fromGroupID, toGroupID, outAttitude, &outReverseAttitude);
 }
 
 // Treat delta as the requested attitude. Store the difference from the current faction blend.

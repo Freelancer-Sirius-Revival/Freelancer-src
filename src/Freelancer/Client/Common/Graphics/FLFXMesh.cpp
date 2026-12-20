@@ -99,10 +99,10 @@ namespace
 
         Genresult DACOM_API SetTransform(const Transform* xform) override;
         const Transform* DACOM_API GetTransform() override;
-        Genresult DACOM_API Update(void* arg) override;
+        Genresult DACOM_API Update(void* deltaBits) override;
         Genresult DACOM_API Render(void* camera) override;
         Genresult DACOM_API Destroy() override;
-        Genresult DACOM_API Slot8(void* arg) override;
+        Genresult DACOM_API Slot8(void* param1) override;
     };
 
     struct CFLFXMeshComponent : CFLFXMesh
@@ -173,9 +173,9 @@ namespace
     }
 
     // Retail: 0x004f6940
-    Genresult DACOM_API CFLFXMesh::Update(void* arg)
+    Genresult DACOM_API CFLFXMesh::Update(void* deltaBits)
     {
-        DALib::g_Engine->UpdateInstance(EngineInstance, 0, arg);
+        DALib::g_Engine->UpdateInstance(EngineInstance, 0, deltaBits);
         return GR_OK;
     }
 
@@ -210,7 +210,7 @@ namespace
     }
 
     // Retail: 0x004f6ab0
-    Genresult DACOM_API CFLFXMesh::Slot8(void* /*Arg*/)
+    Genresult DACOM_API CFLFXMesh::Slot8(void* /*param1*/)
     {
         return GR_GENERIC;
     }

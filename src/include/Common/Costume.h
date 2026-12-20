@@ -42,7 +42,7 @@ public:
     // tan(angleDeg in degrees) / tan(m_FovXHalf) * distance, computed in double (x87) and
     // rounded to float once on return. The third parameter is never read.
     // retail: adjust_distance
-    float AdjustDistance(float distance, float angleDeg, float unused) const;
+    float AdjustDistance(float distance, float angleDeg, float surfaceWidth) const;
     // Parses "switch"/"fovx"/"sizex" values until the next header.
     void ReadFromINI(INIReader* reader);  // retail: read_from_ini
 

@@ -65,9 +65,9 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
     // WIN_NOTIFY_CLICK: a child button clicked
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // Stores the table, then RefreshRequestDisplay.
     void SetChannelTable(ChatChannelTable* table);

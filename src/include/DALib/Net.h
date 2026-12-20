@@ -221,7 +221,7 @@ protected:
 private:
     IDirectPlay8Client* m_Client = nullptr;
     bool m_Connected = false;
-    unsigned long Reserved0xC = 0;           // set by the constructor, never read within DALib.dll
+    unsigned long Field_0x0c = 0;            // set by the constructor, never read within DALib.dll
 
     CDPMsgList m_IncomingMsgs;                 // fed by HandleClientMsg (IO thread)
     CDPMsgList m_WorkingMsgs;                  // DispatchMsgs's own working copy

@@ -50,7 +50,7 @@ struct DeformPartDesc
 {
     int LODCount;           // in: the most LODs to load; out: how many were loaded
     DeformLODDesc* LODs;
-    int Field08;            // not read by Create / CreateAlias
+    int Field_0x08;         // not read by Create / CreateAlias
     char const* Path;       // the part file, opened through DACOM_Acquire()
     unsigned long Flags;    // bit 1 (2): skip LOD 0; bit 0 (1): stop after LOD 0
     // A LOD whose index is below this (unsigned compare) has its bones skinned; the others keep
@@ -71,55 +71,59 @@ struct IDeformable : IDAComponent
 {
     // Load the parts and write the loaded LOD counts and fractions back to the table.
     virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
-                                       void* defaultScript, void* arg5) = 0;
+                                       void* defaultScript, void* param5) = 0;
     // Always returns -1.
-    virtual Genresult DACOM_API CreateUnused(void* a, void* b, void* c, void* d, void* e,
-                                              void* f, void* g) = 0;
+    virtual Genresult DACOM_API CreateUnused(void* param1, void* param2, void* param3, void* param4,
+                                             void* param5, void* param6, void* param7) = 0;
     // Forward to Create with the same arguments.
     virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
-                                            void* forwardSink, void* defaultScript, void* arg5) = 0;
+                                            void* forwardSink, void* defaultScript,
+                                            void* param5) = 0;
     virtual Genresult DACOM_API Destroy(void* instance) = 0;
     // Write the animation handle to out. A handle of -1 indicates failure.
-    virtual Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra, void* argC,
-                                      void* argD, void* argE, void* argF, void* argG, void* argH,
-                                      void* script) = 0;
+    virtual Genresult DACOM_API Play(void* instance, int* out, void* name, void* extra,
+                                     void* startTime, void* blendDuration, void* speed,
+                                     void* weight, void* eventFlags, void* heading,
+                                     void* script) = 0;
     // Start a chain animation for the specified joint and return its handle through out.
     virtual Genresult DACOM_API PlayAlt(void* instance, int* out, void* name, void* extra,
-                                          void* argC, void* argD, void* argE, void* argF,
-                                          void* argG, void* argH, InstanceIndex joint) = 0;
+                                        void* startTime, void* blendDuration, void* speed,
+                                        void* weight, void* eventFlags, void* heading,
+                                        InstanceIndex joint) = 0;
     virtual Genresult DACOM_API DestroyAll(void* instance) = 0;
     virtual Genresult DACOM_API DestroyHandle(void* instance, int handle) = 0;
     // Read a DeformAimDesc and its trailing joint IDs. Pass the returned node to StopAim.
     virtual Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                           float blendDuration) = 0;
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;
-    virtual Genresult DACOM_API Unused13(void* a) = 0;
-    virtual Genresult DACOM_API Unused14(void* a) = 0;
+    virtual Genresult DACOM_API Slot13(void* param1) = 0;
+    virtual Genresult DACOM_API Slot14(void* param1) = 0;
     // Select one LOD per part. A change or an expired timer marks every part for skinning.
     virtual Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) = 0;
-    virtual Genresult DACOM_API Draw(void* instance, void* camera, void* unusedB, void* renderArg,
+    virtual Genresult DACOM_API Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
                                        int* outLOD, unsigned int flags) = 0;
-    virtual Genresult DACOM_API Unused17(void* a, void* b, void* c, void* d) = 0;
+    virtual Genresult DACOM_API Slot17(void* param1, void* param2, void* param3, void* param4) = 0;
     virtual Genresult DACOM_API GetFirstBone(void* instance, int* out) = 0;
     virtual Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) = 0;
     virtual Genresult DACOM_API SetPoseOri(void* instance, const Matrix* ori) = 0;
-    virtual Genresult DACOM_API Unused21(void* a, void* b) = 0;
-    virtual Genresult DACOM_API Unused22(void* a, void* b) = 0;
-    virtual Genresult DACOM_API Unused23(void* a, void* b) = 0;
+    virtual Genresult DACOM_API Slot21(void* param1, void* param2) = 0;
+    virtual Genresult DACOM_API Slot22(void* param1, void* param2) = 0;
+    virtual Genresult DACOM_API Slot23(void* param1, void* param2) = 0;
     virtual Genresult DACOM_API SetHeight(void* instance, float height) = 0;
-    virtual Genresult DACOM_API Unused25(void* a, void* b, void* c, void* d) = 0;
+    virtual Genresult DACOM_API Slot25(void* param1, void* param2, void* param3, void* param4) = 0;
     // Remove expired events before counting the remaining entries.
     virtual Genresult DACOM_API GetListCount(void* instance, int* out) = 0;
     // Copy one event pointer per entry as an int, in list order.
     virtual Genresult DACOM_API CopyList(void* instance, int* out) = 0;
-    virtual Genresult DACOM_API Unused28(void* a, void* b) = 0;
-    virtual Genresult DACOM_API Unused29(void* a, void* b, void* c, void* d, void* e, void* f,
-                                          void* g, void* h, void* i) = 0;
-    virtual Genresult DACOM_API Unused30(void* a, void* b) = 0;
-    virtual Genresult DACOM_API Unused31(void* a, void* b) = 0;
-    virtual Genresult DACOM_API Unused32(void* a, void* b) = 0;
-    virtual Genresult DACOM_API Unused33(void* a, void* b, void* c) = 0;
-    virtual Genresult DACOM_API Unused34(void* a, void* b, void* c, void* d) = 0;
+    virtual Genresult DACOM_API Slot28(void* param1, void* param2) = 0;
+    virtual Genresult DACOM_API Slot29(void* param1, void* param2, void* param3, void* param4,
+                                       void* param5, void* param6, void* param7, void* param8,
+                                       void* param9) = 0;
+    virtual Genresult DACOM_API Slot30(void* param1, void* param2) = 0;
+    virtual Genresult DACOM_API Slot31(void* param1, void* param2) = 0;
+    virtual Genresult DACOM_API Slot32(void* param1, void* param2) = 0;
+    virtual Genresult DACOM_API Slot33(void* param1, void* param2, void* param3) = 0;
+    virtual Genresult DACOM_API Slot34(void* param1, void* param2, void* param3, void* param4) = 0;
     // Read the instance's base height.
     virtual Genresult DACOM_API GetOffset(void* instance, float* out) = 0;
     virtual Genresult DACOM_API WalkHardpoints(void* instance, void* userFn,

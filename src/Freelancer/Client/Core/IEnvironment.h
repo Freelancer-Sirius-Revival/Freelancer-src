@@ -23,16 +23,17 @@
 
 struct IInputEvent
 {
-    // A key message (a, message, wParam, lParam).
-    virtual bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) = 0;
-    virtual bool Slot01(unsigned a, unsigned b, unsigned c) = 0;
-    // A mouse move (a, wParam, packed lParam).
-    virtual bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) = 0;
-    // A mouse button (a, message, wParam, packed lParam).
-    virtual bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+    // A key message (param1, message, wParam, lParam).
+    virtual bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
+                              unsigned lParam) = 0;
+    virtual bool Slot01(unsigned param1, unsigned param2, unsigned param3) = 0;
+    // A mouse move (param1, wParam, packed lParam).
+    virtual bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) = 0;
+    // A mouse button (param1, message, wParam, packed lParam).
+    virtual bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
                                unsigned long packed) = 0;
-    // A mouse wheel turn (a, wParam with the key-state bits, packed lParam).
-    virtual bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) = 0;
+    // A mouse wheel turn (param1, wParam with the key-state bits, packed lParam).
+    virtual bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) = 0;
 };
 
 // IEnvironment::GetEnvironmentType's answers.
@@ -49,7 +50,7 @@ struct IEnvironment : public IInputEvent
     // CGF forwards to ReleaseHoveredHotspot; the others are empty.
     virtual void Slot05() = 0;
     // Empty in all four classes.
-    virtual void Slot06(unsigned a) = 0;
+    virtual void Slot06(unsigned param1) = 0;
     // The environment type (EnvironmentType).
     virtual int GetEnvironmentType() = 0;
     // Once, from InitializeEngine. Empty in CSpaceApp and CIntroFocus.

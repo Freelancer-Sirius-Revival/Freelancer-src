@@ -721,10 +721,10 @@ void StoryStarResolveIDs(FmtStr* text)
             break;
         }
         case FmtStr::TAG_NAV_MARKER:
-            // A nav-marker block is freed and the node becomes an 'M' carrying its Field04.
+            // A nav-marker block is freed and the node becomes an 'M' carrying its TextIDs.
             if (node->Marker != nullptr)
             {
-                unsigned const markerTextID = node->Marker->Field04;
+                unsigned const markerTextID = node->Marker->TextIDs;
                 operator delete(node->Marker);
                 node->Value = markerTextID;
                 node->TypeTag = L'M';
@@ -1255,11 +1255,11 @@ void CNNStoryStar::SetMissionMode(bool mission)
 }
 
 // Retail: 0x004bc090
-bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     // Neither message reaches CWinControl::ProcessMessage.
-    (void)a;
-    (void)b;
+    (void)param2;
+    (void)param3;
     if (msg == WIN_MSG_SHOW)
     {
         // Onto the parent's position, shown.
@@ -1280,14 +1280,14 @@ bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 
 // Switch pages or handle the recovery buttons. Respawning preserves pending objectives.
 // Retail: 0x004bc110
-intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
-    // Only WIN_NOTIFY_CLICK (a = the control) is handled; everything else, an unknown control
+    // Only WIN_NOTIFY_CLICK (control = the control) is handled; everything else, an unknown control
     // included, returns 0 without reaching CWinControl::SetProperty.
-    (void)b;
+    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
-    CWinControl* const clicked = reinterpret_cast<CWinControl*>(a);
+    CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);
 
     if (clicked == m_CloseButton)
     {

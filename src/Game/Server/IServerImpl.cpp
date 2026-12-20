@@ -340,7 +340,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     // The time is the server clock sum.
     ServerCharSelectVerifiedInfo verified;
     verified.VibeHandle = info.VibeHandle;
-    verified.Unused_0x04 = 0;
+    verified.Field_0x04 = 0;
     verified.ServerTime = g_ElapsedTimeAccum + g_ServerTimeBase;
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
@@ -668,7 +668,7 @@ void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
     Server_ControllerDispatch(0, pub::Controller::Message::MISSION_RESPONSE, &message);
 }
 // TradeResponse -- no session or size test. TRADE_RESPONSE carries a TradeResponseInfo's
-// members followed by the session id; the padding after Flag08 is never written.
+// members followed by the session id; the padding after Field_0x08 is never written.
 // Retail: 0x06d45840
 void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID)
 {
@@ -679,19 +679,19 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
     struct TradeResponseMessage
     {
-        // Field00 and Field04 are copied from TradeResponseInfo; no client builds the info
+        // Field_0x00 and Field_0x04 are copied from TradeResponseInfo; no client builds the info
         // and no controller reads TRADE_RESPONSE.
-        int Field00;
-        int Field04;
-        bool Flag08;
+        int Field_0x00;
+        int Field_0x04;
+        bool Field_0x08;
         CGoodDescList OfferedGoods;
         CGoodDescList RequestedGoods;
         unsigned int SessionID;
     };
     TradeResponseMessage message;
-    message.Field00 = info.Field00;
-    message.Flag08 = info.Flag08;
-    message.Field04 = info.Field04;
+    message.Field_0x00 = info.Field_0x00;
+    message.Field_0x08 = info.Field_0x08;
+    message.Field_0x04 = info.Field_0x04;
     message.OfferedGoods = info.OfferedGoods;                     // appending operator=
     message.RequestedGoods = info.RequestedGoods;
     message.SessionID = sessionID;
@@ -703,7 +703,7 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
 {
     AntiCheat::OnGoodBuy(info, sessionID);
-    pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.Null04, info.GoodID,
+    pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.Field_0x04, info.GoodID,
                                                  info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, &msgData);
 }
@@ -797,9 +797,9 @@ void IServerImpl::GetServerStats(ServerStats& outStats)
         ++playerCount;
         slot = g_Players.TraverseActive(slot);
     }
-    outStats.Reserved3 = 0;
-    outStats.Reserved2 = 0;
-    outStats.Reserved1 = 0;
+    outStats.Field_0x28 = 0;
+    outStats.Field_0x24 = 0;
+    outStats.Field_0x20 = 0;
     outStats.PlayerCount = playerCount;
 }
 

@@ -434,7 +434,7 @@ void CNavBar::OnLocationEntered()
 }
 
 // Retail: 0x0053e4a0
-void CNavBar::Slot46(unsigned /*A*/)
+void CNavBar::Slot46(unsigned /*param1*/)
 {
 }
 
@@ -810,7 +810,7 @@ void CNavBar::UpdateRoomTransition()
 
 // Route dealer tabs through the character when present so the conversation runs first.
 // Retail: 0x0043ee80
-intptr_t CNavBar::SetProperty(int msg, uintptr_t a, uintptr_t /*B*/)
+intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*param3*/)
 {
     // Every other msg is answered with 0 and not forwarded to CWinControl::SetProperty.
     if (msg != WIN_NOTIFY_CLICK)
@@ -829,7 +829,7 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t a, uintptr_t /*B*/)
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
-        if (reinterpret_cast<uintptr_t>(it->Control) == a)
+        if (reinterpret_cast<uintptr_t>(it->Control) == control)
         {
             button = &*it;
             break;
@@ -1021,7 +1021,7 @@ void CNavBar::Rebuild()
 }
 
 // Retail: 0x0043f8e0
-NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char roomSwitch,
+NavBarButton* CNavBar::AddButton(unsigned type, int /*param2*/, unsigned char roomSwitch,
                                  char const* name, char const* idsName)
 {
     // These names are always room buttons.
@@ -1726,7 +1726,7 @@ void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char le
 
 // Both camera moves and transition scripts resume the selected action here.
 // Retail: 0x00441c40
-void __cdecl CNavBar::ScriptDone(void* bar, void* /*Unused*/, unsigned char /*bArg*/)
+void __cdecl CNavBar::ScriptDone(void* bar, void* /*param2*/, unsigned char /*param3*/)
 {
     // Only the first argument is read.
     CNavBar* const self = static_cast<CNavBar*>(bar);

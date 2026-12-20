@@ -265,9 +265,9 @@ namespace
             return m_Inner->GetViewTransform();
         }
 
-        void BindArg(void* arg, unsigned char backdropClip, unsigned char ownTransform)
+        void BindArg(void* camera, unsigned char backdropClip, unsigned char ownTransform)
         {
-            m_Inner = static_cast<ICamera*>(arg);
+            m_Inner = static_cast<ICamera*>(camera);
             m_BackdropClip = backdropClip;
             m_OwnTransform = ownTransform;
         }
@@ -428,10 +428,10 @@ namespace
                 return GR_OK;
             }
             int DACOM_API DestroyInstance(InstanceIndex instance) override;
-            int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) override
+            int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) override
             {
                 (void)instance;
-                (void)arg;
+                (void)deltaBits;
                 return GR_OK;
             }
             int DACOM_API QueryInstance(InstanceIndex instance, const char* iid,
@@ -442,7 +442,7 @@ namespace
                 (void)out;
                 return GR_GENERIC;
             }
-            int DACOM_API Notify(void* arg) override { (void)arg; return GR_OK; }
+            int DACOM_API Notify(void* deltaBits) override { (void)deltaBits; return GR_OK; }
 
         private:
             CFLAppearanceBase* m_Owner; // the appearance that holds this face
@@ -481,9 +481,9 @@ namespace
         Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawStarsphere(void* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawFadingShadows(void* camera, void* instances, void* instanceCount,
-                                              void* unused) override;
+                                              void* param4) override;
         Genresult DACOM_API DrawFixedShadows(void* camera, void* instances, void* instanceCount,
-                                             void* unused) override;
+                                             void* param4) override;
         Genresult DACOM_API CountVisibleGeometry(void* camera, InstanceIndex instance,
                                                  void* outCount) override;
 
@@ -493,7 +493,7 @@ namespace
         IDAComponent* GetOuter() const { return m_Outer; }
         Genresult DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
                                  unsigned char addExtent, unsigned char useBounds, void* camera,
-                                 void* shadowInstances, void* shadowCount, void* unused);
+                                 void* shadowInstances, void* shadowCount, void* param8);
 
     private:
         CEngineFace m_EngineFace;
@@ -975,9 +975,9 @@ namespace
     Genresult CFLAppearanceBase::DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
                                                 unsigned char addExtent, unsigned char useBounds,
                                                 void* camera, void* shadowInstances,
-                                                void* shadowCount, void* unused)
+                                                void* shadowCount, void* param8)
     {
-        (void)unused;
+        (void)param8;
         unsigned long ability = 0;
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
         if (ability == 0)
@@ -1192,19 +1192,19 @@ namespace
 
     // Update the shared quad scale with height and ignore the draw result.
     Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* camera, void* instances,
-                                                             void* instanceCount, void* unused)
+                                                             void* instanceCount, void* param4)
     {
         DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent,
-                       s_FadingShadowUseBounds, camera, instances, instanceCount, unused);
+                       s_FadingShadowUseBounds, camera, instances, instanceCount, param4);
         return GR_OK;
     }
 
     // Keep the last quad scale and ignore the draw result.
     Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* camera, void* instances,
-                                                            void* instanceCount, void* unused)
+                                                            void* instanceCount, void* param4)
     {
         DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent,
-                       s_FixedShadowUseBounds, camera, instances, instanceCount, unused);
+                       s_FixedShadowUseBounds, camera, instances, instanceCount, param4);
         return GR_OK;
     }
 

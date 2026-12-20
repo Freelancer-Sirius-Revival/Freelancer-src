@@ -41,24 +41,24 @@ namespace AlchemyImpl
     // The "1.11_IMaterial" interface.
     struct IALMaterial : IDAComponent
     {
-        virtual Genresult DACOM_API Initialize(void* a) = 0;
-        virtual Genresult DACOM_API LoadFromFileSystem(void* a) = 0;
-        virtual Genresult DACOM_API SaveProperties(void* a) = 0;
-        virtual Genresult DACOM_API ApplyVerify(void* a, void* b) = 0;
-        virtual Genresult DACOM_API ResolveTextures(void* a) = 0;
-        virtual Genresult DACOM_API Bind(void* a) = 0;
-        virtual Genresult DACOM_API Teardown(void* a) = 0;
-        virtual Genresult DACOM_API Submit(void* a, void* b, void* c, void* d,
-                                           void* e, void* f, void* g) = 0;
-        virtual Genresult DACOM_API SetName(void* a) = 0;
-        virtual Genresult DACOM_API GetName(void* a, void* b) = 0;
-        virtual Genresult DACOM_API CopyClassName(void* a, void* b) = 0;
+        virtual Genresult DACOM_API Initialize(void* outer) = 0;
+        virtual Genresult DACOM_API LoadFromFileSystem(void* fileSystem) = 0;
+        virtual Genresult DACOM_API SaveProperties(void* fileSystem) = 0;
+        virtual Genresult DACOM_API ApplyVerify(void* context, void* extra) = 0;
+        virtual Genresult DACOM_API ResolveTextures(void* delta) = 0;
+        virtual Genresult DACOM_API Bind(void* context) = 0;
+        virtual Genresult DACOM_API Teardown(void* context) = 0;
+        virtual Genresult DACOM_API Submit(void* context, void* primType, void* start, void* count,
+                                           void* ibStart, void* indexSpan, void* flags) = 0;
+        virtual Genresult DACOM_API SetName(void* name) = 0;
+        virtual Genresult DACOM_API GetName(void* out, void* size) = 0;
+        virtual Genresult DACOM_API CopyClassName(void* out, void* size) = 0;
         virtual Genresult DACOM_API GetPassCount(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetParameterCount(unsigned long* out) = 0;
-        virtual Genresult DACOM_API GetParameterDescriptor(void* a, void* b) = 0;
-        virtual Genresult DACOM_API GetParameterValue(void* a, void* b) = 0;
-        virtual Genresult DACOM_API SetParameterValue(void* a, void* b) = 0;
+        virtual Genresult DACOM_API GetParameterDescriptor(void* index, void* outDesc) = 0;
+        virtual Genresult DACOM_API GetParameterValue(void* index, void* outDesc) = 0;
+        virtual Genresult DACOM_API SetParameterValue(void* index, void* value) = 0;
         // Returns "ALMaterial". __thiscall, as the shared IMaterial::ClassName
         // (Render/IMaterial.h) declares the same method.
         virtual const char* __thiscall GetClassName() = 0;
@@ -73,24 +73,24 @@ namespace AlchemyImpl
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
-        Genresult DACOM_API Initialize(void* a) override;
-        Genresult DACOM_API LoadFromFileSystem(void* a) override;
-        Genresult DACOM_API SaveProperties(void* a) override;
-        Genresult DACOM_API ApplyVerify(void* a, void* b) override;
-        Genresult DACOM_API ResolveTextures(void* a) override;
-        Genresult DACOM_API Bind(void* a) override;
-        Genresult DACOM_API Teardown(void* a) override;
-        Genresult DACOM_API Submit(void* a, void* b, void* c, void* d, void* e, void* f,
-                                   void* g) override;
-        Genresult DACOM_API SetName(void* a) override;
-        Genresult DACOM_API GetName(void* a, void* b) override;
-        Genresult DACOM_API CopyClassName(void* a, void* b) override;
+        Genresult DACOM_API Initialize(void* outer) override;
+        Genresult DACOM_API LoadFromFileSystem(void* fileSystem) override;
+        Genresult DACOM_API SaveProperties(void* fileSystem) override;
+        Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+        Genresult DACOM_API ResolveTextures(void* delta) override;
+        Genresult DACOM_API Bind(void* context) override;
+        Genresult DACOM_API Teardown(void* context) override;
+        Genresult DACOM_API Submit(void* context, void* primType, void* start, void* count,
+                                   void* ibStart, void* indexSpan, void* flags) override;
+        Genresult DACOM_API SetName(void* name) override;
+        Genresult DACOM_API GetName(void* out, void* size) override;
+        Genresult DACOM_API CopyClassName(void* out, void* size) override;
         Genresult DACOM_API GetPassCount(unsigned long* out) override;
         Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
         Genresult DACOM_API GetParameterCount(unsigned long* out) override;
-        Genresult DACOM_API GetParameterDescriptor(void* a, void* b) override;
-        Genresult DACOM_API GetParameterValue(void* a, void* b) override;
-        Genresult DACOM_API SetParameterValue(void* a, void* b) override;
+        Genresult DACOM_API GetParameterDescriptor(void* index, void* outDesc) override;
+        Genresult DACOM_API GetParameterValue(void* index, void* outDesc) override;
+        Genresult DACOM_API SetParameterValue(void* index, void* value) override;
         const char* __thiscall GetClassName() override;
 
         // Both Bind methods apply the same render and texture-stage state block as

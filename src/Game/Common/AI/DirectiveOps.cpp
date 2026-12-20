@@ -64,7 +64,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     , SplineP3{0.0f, 0.0f, 0.0f}
     , ArrivalRange(500.0f)
     , MaxSpeed(-1.0f)
-    , FlyThrough(0), Field59(1), GotoCruise(0), GotoNoCruise(0)
+    , FlyThrough(0), Field_0x59(1), GotoCruise(0), GotoNoCruise(0)
     , TetherObjectID(0)
     , TetherNearRange(s_GotoTetherNearRange)
     , TetherFarRange(500.0f)
@@ -151,8 +151,8 @@ CDirectiveTrailOp::CDirectiveTrailOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_TRAIL_OP)
     , TargetID(0)
     , TrailDistance(150.0f)
-    , Field14(0.0f)
-    , Field18(0.0f)
+    , Field_0x14(0.0f)
+    , Field_0x18(0.0f)
 {
 }
 
@@ -179,7 +179,7 @@ bool CDirectiveRamOp::Validate()
 CDirectiveTractorBeamOp::CDirectiveTractorBeamOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_TRACTOR_BEAM_OP)
     , TargetID(0)
-    , Field10(1)
+    , Field_0x10(1)
 {
 }
 
@@ -222,10 +222,10 @@ CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp()
     , Mode(0)
     , Nudge()
     , Duration(1.0f)
-    , Field20(0)
-    , Field24(0)
-    , Field28(0)
-    , Field2C(0)
+    , Field_0x20(0)
+    , Field_0x24(0)
+    , Field_0x28(0)
+    , Field_0x2c(0)
 {
 }
 
@@ -329,7 +329,7 @@ bool CDirectiveCancelOp::Validate()
 CDirectiveWaitForShip::CDirectiveWaitForShip()
     : CBaseOp(OP_TYPE_DIRECTIVE_WAIT_FOR_SHIP)
     , ShipID(0)
-    , Field10(0)
+    , Field_0x10(0)
 {
 }
 
@@ -377,7 +377,7 @@ CDirectiveGuideOp::CDirectiveGuideOp()
     , FollowParams()
     , StartFollowing(1)    , SampleInterval(10.0f)
     , CourseAngleThreshold(0.3926991f)
-    , FieldAC(3)
+    , Field_0xac(3)
     , ProgressHighThreshold(10.0f)
     , ProgressLowThreshold(-10.0f)
     , GuideRange(400.0f)

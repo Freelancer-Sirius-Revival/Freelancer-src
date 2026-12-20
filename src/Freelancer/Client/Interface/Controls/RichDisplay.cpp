@@ -432,18 +432,18 @@ void CBaseRichTextWin::Draw()
 // Scroll the axis reported by the sender. Horizontal scrolling also applies the current vertical
 // alignment.
 // Retail: 0x0057afd0
-bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3)
 {
-    // WIN_MSG_SCROLL is a scrollbar's value change; a is the sender.
+    // WIN_MSG_SCROLL is a scrollbar's value change; scrollBar is the sender.
     if (msg == WIN_MSG_SCROLL)
     {
-        if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarV))
+        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarV))
         {
             int const originX = m_ScrollX;
             SetScrollOrigin(originX, (int)m_ScrollBarV->GetValue());
             return true;
         }
-        if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
+        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
         {
             int originY;
             switch (m_AlignMode)
@@ -469,16 +469,16 @@ bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             return true;
         }
     }
-    return CWinControl::ProcessMessage(msg, a, b);
+    return CWinControl::ProcessMessage(msg, scrollBar, param3);
 }
 
 // Retail: 0x0057ebb0
-intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // WIN_PROP_OFFSET is SetAttachOffset inlined.
     if (msg != WIN_PROP_OFFSET)
-        return CWinControl::SetProperty(msg, a, b);
-    SetAttachOffset(reinterpret_cast<Vector const*>(a));
+        return CWinControl::SetProperty(msg, param2, param3);
+    SetAttachOffset(reinterpret_cast<Vector const*>(param2));
     return 1;
 }
 

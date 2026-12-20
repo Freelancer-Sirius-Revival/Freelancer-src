@@ -1918,10 +1918,10 @@ void CShip::Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex)
 
 // Always 0.
 // Retail: 0x0632ed40
-int CShip::GetStatus(char* p1, int p2) const
+int CShip::GetStatus(char* param1, int param2) const
 {
-    (void)p1;
-    (void)p2;
+    (void)param1;
+    (void)param2;
     return 0;
 }
 

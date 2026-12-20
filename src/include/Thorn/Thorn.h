@@ -261,8 +261,8 @@ struct IParamCurve : IDAComponent
     virtual float DACOM_API WrapEvaluate(int elapsed, int period) = 0;
     virtual void DACOM_API Rebuild() = 0;
     virtual ~IParamCurve() {}
-    virtual int DACOM_API Slot15PersistStub(void* unused) = 0;
-    virtual int DACOM_API Slot16PersistStub(void* unused) = 0;
+    virtual int DACOM_API Slot15PersistStub(void* param1) = 0;
+    virtual int DACOM_API Slot16PersistStub(void* param1) = 0;
     virtual void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) = 0;
     virtual void DACOM_API WrapEvaluateToExtended(int elapsed, int period,
                                                   ThornExtendedProgress* output) = 0;
@@ -284,7 +284,7 @@ struct ThornEventDesc
     int Flags;          // bit 1 "loop" for START_MOTION
     int EventFlags;
     // 0 from the Lua event loader and copied with the descriptor; nothing reads it.
-    int Field10;
+    int Field_0x10;
     int UniqueID;
     int DurationMs;
     int PrimaryIndex;   // the entity the event drives
@@ -363,12 +363,12 @@ struct ThornMotionEventDesc : ThornEventDesc
     float Weight;                 // "weight"
     char const* Animation;        // "animation" (the script name CharacterInfo knows)
     // Not set by the Lua loader; the event copies it; the client's StartMotion ignores it.
-    unsigned char Field40;
+    unsigned char Field_0x40;
     float Heading;                // "heading"
     char const* LockedBone;       // "locked_bone"
     float TransScale;             // "trans_scale"
     // Not set by the Lua loader; the event copies it; the client's StartMotion ignores it.
-    int Field50;
+    int Field_0x50;
 };
 
 // START_IK's descriptor as the event hands it out, filled from the loader's input. This is what
@@ -596,7 +596,7 @@ struct IThornSaveParser
 // alias whose purpose is not known and keep placeholder names.
 struct IScriptEngine : IDAComponent
 {
-    virtual Genresult DACOM_API Slot3(void* a, void* b) = 0;                          // returns 0
+    virtual Genresult DACOM_API Slot3(void* param1, void* param2) = 0;                // returns 0
     virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API Save(IFileSystem* fileSystem) = 0;
     virtual unsigned long DACOM_API GetEntityCount() = 0;
@@ -616,16 +616,17 @@ struct IScriptEngine : IDAComponent
     // Stores the loop flag and returns 0. Not DACOM_API: this one is a member call.
     virtual Genresult __thiscall SetLooping(unsigned char value) = 0;
     virtual Genresult DACOM_API GetPlayState() = 0;
-    virtual Genresult DACOM_API StartPlayback(int arg) = 0;
+    virtual Genresult DACOM_API StartPlayback(int dtMs) = 0;
     virtual Genresult DACOM_API StopPlayback() = 0;
     // A playing or looping script becomes paused.
     virtual Genresult DACOM_API PausePlayback() = 0;
-    virtual Genresult DACOM_API Slot25Start(int arg) = 0;                             // calls StartPlayback
+    // Calls StartPlayback.
+    virtual Genresult DACOM_API Slot25Start(int dtMs) = 0;
     virtual Genresult DACOM_API TickPlayback(int dtMs) = 0;
-    virtual Genresult DACOM_API Slot27(void* a) = 0;                                  // returns 0
-    virtual Genresult DACOM_API Slot28(void* a, void* b) = 0;                         // returns 0
-    virtual Genresult DACOM_API Slot29(void* a, void* b, void* c) = 0;                // returns -1
-    virtual Genresult DACOM_API Slot30(void* a, void* b, void* c) = 0;                // returns -1
+    virtual Genresult DACOM_API Slot27(void* param1) = 0;                             // returns 0
+    virtual Genresult DACOM_API Slot28(void* param1, void* param2) = 0;               // returns 0
+    virtual Genresult DACOM_API Slot29(void* param1, void* param2, void* param3) = 0; // returns -1
+    virtual Genresult DACOM_API Slot30(void* param1, void* param2, void* param3) = 0; // returns -1
     virtual unsigned long DACOM_API GetUserPropCount(int index) = 0;
     virtual const char* DACOM_API GetUserPropKey(int index, int n) = 0;               // n-th key
     virtual Genresult DACOM_API GetUserProp(void* handle, const char* key,

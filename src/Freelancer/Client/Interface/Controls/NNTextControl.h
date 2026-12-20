@@ -87,7 +87,7 @@ public:
     virtual void Draw() override;
 
     // WIN_PROP_OFFSET up to WIN_PROP_BLINK; every other id goes to CWinControl's.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     FontString* GetFontString() const { return m_FontString; }
     void SetFontString(FontString* value) { m_FontString = value; }
@@ -123,13 +123,13 @@ private:
     // TEXT_PROP_TRIM b (the float's bits): right trim of the text box; Draw passes it to the
     // glyph paint.
     float m_TrimRight;
-    unsigned char m_Highlighted;     // WIN_PROP_LIT (a != 0); Draw uses the amber colour
+    unsigned char m_Highlighted;     // WIN_PROP_LIT (param2 != 0); Draw uses the amber colour
     int m_Justification;              // Init's 8th argument, INI "justification"; HorizontalAlign
-    // TEXT_PROP_CLICKABLE (a != 0); hit test, WIN_NOTIFY_CLICK / WIN_NOTIFY_DOUBLE_CLICK
+    // TEXT_PROP_CLICKABLE (param2 != 0); hit test, WIN_NOTIFY_CLICK / WIN_NOTIFY_DOUBLE_CLICK
     unsigned char m_Clickable;
-    unsigned char m_ColourOverride;  // WIN_PROP_COLOUR (b == 1); WIN_PROP_BLINK sets it
+    unsigned char m_ColourOverride;  // WIN_PROP_COLOUR (param3 == 1); WIN_PROP_BLINK sets it
     unsigned char m_OverrideColour[4]; // WIN_PROP_COLOUR: the four bytes a points at
-    unsigned char m_Typewriter;      // TEXT_PROP_TYPEWRITER (a == 1)
+    unsigned char m_Typewriter;      // TEXT_PROP_TYPEWRITER (param2 == 1)
     // ctor 1; TEXT_PROP_TYPEWRITER resets it to 1; Update adds one per m_TypeInterval
     int m_TypedCount;
     float m_TypeElapsed;              // ctor 0; TEXT_PROP_TYPEWRITER resets it to 0
@@ -179,7 +179,7 @@ public:
     // TEXT_PROP_SET_TEXT drops the cursor flag before CNNTextControl's text property;
     // EDIT_PROP_EDITABLE editable on/off (+ the maximum length); EDIT_PROP_DIGITS_ONLY digits
     // only; everything else is CNNTextControl's.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // With the cursor shown: the text without its last character back into the FontString
     // (through SetText), the flag cleared. KeyEvent and Update use the same removal.

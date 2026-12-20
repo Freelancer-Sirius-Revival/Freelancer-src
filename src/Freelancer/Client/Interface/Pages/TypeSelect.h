@@ -50,7 +50,7 @@ public:
     void Update() override;
     // Win3D's sorted child draw
     void Draw() override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
 
     // USER_CANCEL raises NN_Exit.
     bool OnEvent(unsigned msgID) override;

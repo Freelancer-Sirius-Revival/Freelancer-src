@@ -60,7 +60,7 @@ class CAnimScript
 {
 public:
     // Answers -1.
-    virtual unsigned long DACOM_API RejectOperation(void* argA, void* argB);
+    virtual unsigned long DACOM_API RejectOperation(void* param1, void* param2);
     virtual unsigned long DACOM_API AddRef();
     // Deletes the script at zero.
     virtual unsigned long DACOM_API Release();

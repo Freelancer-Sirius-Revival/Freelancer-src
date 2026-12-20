@@ -1719,16 +1719,16 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex ins
 // Returns the zero translation of the identity, not the matrix. GetIdentityMatrix2 has the
 // same body and shares its address.
 // Retail: 0x06621c30
-float* DACOM_API CEngineObject::GetIdentityMatrix(void* unused)
+float* DACOM_API CEngineObject::GetIdentityMatrix(void* param1)
 {
-    (void)unused;
+    (void)param1;
     return &s_IdentityMatrix.translation.x;
 }
 
 // Retail: 0x06621c30
-float* DACOM_API CEngineObject::GetIdentityMatrix2(void* unused)
+float* DACOM_API CEngineObject::GetIdentityMatrix2(void* param1)
 {
-    (void)unused;
+    (void)param1;
     return &s_IdentityMatrix.translation.x;
 }
 
@@ -1776,19 +1776,20 @@ Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
 }
 
 // UpdateInstance on every engine component, no tests.
-void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* arg)
+void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* deltaBits)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->UpdateInstance((InstanceIndex)instance, arg);
+        AsEngineComponent(node->Object)->UpdateInstance((InstanceIndex)instance, deltaBits);
 }
 
 // Components see the updated parent before its children receive their world transforms.
 // Retail: 0x06621ea0
-void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg)
+void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long flags,
+                                       void* deltaBits)
 {
     if ((flags & INSTANCE_UPDATE_COMPONENTS) != 0)
-        FanoutUpdateInstance(instance, arg);
+        FanoutUpdateInstance(instance, deltaBits);
     if ((flags & INSTANCE_UPDATE_SELF_ONLY) != 0)
         return;
     EngineInstance* child = instance->FirstChild;
@@ -1796,18 +1797,18 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
     {
         // Skipping the ancestor pass still updates each descendant.
         child->ComposeWorld();
-        UpdateInstanceTree(child, flags, arg);
+        UpdateInstanceTree(child, flags, deltaBits);
         child = child->NextSibling;
     }
 }
 
 // Notify components before recomputing descendant transforms for every registered root.
 // Retail: 0x06621de0
-Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* arg)
+Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* deltaBits)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
-        AsEngineComponent(node->Object)->Notify(arg);
+        AsEngineComponent(node->Object)->Notify(deltaBits);
     for (EngineInstanceMap::iterator it = m_Instances.begin(); it != m_Instances.end();
          ++it)
         UpdateInstanceTree(it->second, 0, nullptr);
@@ -1817,14 +1818,14 @@ Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* arg)
 // Compose the ancestors, then UpdateInstanceTree.
 // Retail: 0x06621e60
 Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex instanceIndex, unsigned long flags,
-                                                  void* arg)
+                                                  void* deltaBits)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(instanceIndex);
     if (!IsValidInstance(instance))
         return GR_OK;
     if ((flags & INSTANCE_UPDATE_SKIP_ANCESTORS) == 0)
         EngineComposeAncestors(instance);
-    UpdateInstanceTree(instance, flags, arg);
+    UpdateInstanceTree(instance, flags, deltaBits);
     return GR_OK;
 }
 
@@ -1919,10 +1920,10 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
 
 // Always -1.
 // Retail: 0x06612df0
-unsigned long DACOM_API CEngineObject::RejectOperation(void* a, void* b)
+unsigned long DACOM_API CEngineObject::RejectOperation(void* param1, void* param2)
 {
-    (void)a;
-    (void)b;
+    (void)param1;
+    (void)param2;
     return 0xFFFFFFFF;
 }
 
@@ -2665,17 +2666,17 @@ void EngBaseFreeList::Drain()
 
 // Empty; returns GR_GENERIC. NoOp43 and the hardpoint's UpdateInstance share the address.
 // Retail: 0x06626ce0
-Genresult DACOM_API CEngineObject::NoOp41(void* a, void* b)
+Genresult DACOM_API CEngineObject::NoOp41(void* param1, void* param2)
 {
-    (void)a;
-    (void)b;
+    (void)param1;
+    (void)param2;
     return GR_GENERIC;
 }
 
 // Retail: 0x06626ce0
-Genresult DACOM_API CEngineObject::NoOp43(void* a, void* b)
+Genresult DACOM_API CEngineObject::NoOp43(void* param1, void* param2)
 {
-    (void)a;
-    (void)b;
+    (void)param1;
+    (void)param2;
     return GR_GENERIC;
 }

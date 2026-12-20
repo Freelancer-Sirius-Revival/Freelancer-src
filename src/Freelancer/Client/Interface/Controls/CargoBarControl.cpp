@@ -503,25 +503,25 @@ bool CCargoBarControl::HitTest(Vector const* ray)
 
 // Handle properties locally. Disabling the bar suppresses drawing without deactivating it.
 // Retail: 0x0055fb00
-intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     switch (msg)
     {
     case WIN_PROP_HIDE:
-        if (a != 0)
+        if (param2 != 0)
             HideAndDeactivate();
         else
             ShowAndActivate();
         break;
     case WIN_PROP_DISABLE:
-        m_Show = (a == 0) ? 1 : 0;
+        m_Show = (param2 == 0) ? 1 : 0;
         break;
     case WIN_PROP_TOOL_TIP:
-        m_ToolTipIDs = (int)a;
-        m_ToolTip = (a != 0) ? 1 : 0;
+        m_ToolTipIDs = (int)param2;
+        m_ToolTip = (param2 != 0) ? 1 : 0;
         break;
     case WIN_PROP_RENDER_FLAGS:
-        m_Border = ((a & 0xffff0000) != 0) ? 0 : 1;
+        m_Border = ((param2 & 0xffff0000) != 0) ? 0 : 1;
         break;
     case WIN_NOTIFY_HIGHLIGHT:
         m_Highlighted = 1;
@@ -530,16 +530,16 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_Highlighted = 0;
         break;
     case BAR_PROP_COLOUR:
-        memcpy(m_Color, &a, sizeof(m_Color));
+        memcpy(m_Color, &param2, sizeof(m_Color));
         break;
     case BAR_PROP_FILL:
         // The arguments convert as unsigned.
-        m_Capacity = (float)(unsigned)a;
-        m_Used = (float)(unsigned)b;
+        m_Capacity = (float)(unsigned)param2;
+        m_Used = (float)(unsigned)param3;
         break;
     case BAR_PROP_SEGMENTS:
-        m_TailSegment = (float)(unsigned)a;
-        m_HeadSegment = (float)(unsigned)b;
+        m_TailSegment = (float)(unsigned)param2;
+        m_HeadSegment = (float)(unsigned)param3;
         break;
     default:
         break;

@@ -332,7 +332,8 @@ Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, u
     return GR_OK;
 }
 
-Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*a*/, void* /*unusedA*/, void* /*unusedB*/)
+Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*handle*/, void* /*param2*/,
+                                                   void* /*param3*/)
 {
     if (m_Device == nullptr)
     {
@@ -347,7 +348,7 @@ Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*a*/, void* /*unusedA*
 // Retail: 0x06d0ea78
 Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                    unsigned int pitch, unsigned int* srcFormat,
-                                                   const void* pixels, void* /*Unused*/,
+                                                   const void* pixels, void* /*param8*/,
                                                    void* palette)
 {
     if (m_Device == nullptr)
@@ -492,7 +493,7 @@ Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* 
 }
 
 // Unsupported: no device call.
-Genresult DACOM_API CDirectX9::SetRenderTarget(void* /*a*/, void* /*unusedA*/, void* /*unusedB*/)
+Genresult DACOM_API CDirectX9::SetRenderTarget(void* /*handle*/, void* /*param2*/, void* /*param3*/)
 {
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
     {
@@ -503,7 +504,7 @@ Genresult DACOM_API CDirectX9::SetRenderTarget(void* /*a*/, void* /*unusedA*/, v
     return (Genresult)(0xFFFFFFF9);
 }
 
-Genresult DACOM_API CDirectX9::GetRenderTarget(void* /*a*/)
+Genresult DACOM_API CDirectX9::GetRenderTarget(void* /*handle*/)
 {
     if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
     {

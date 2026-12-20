@@ -114,11 +114,11 @@ public:
     int GetType() override;
     CMissionObjective* Clone() override;
 
-    // Stores the marker's system, its Field04 int and its position, in that order.
-    void SetMarker(unsigned int systemID, int field04, Vector const& position)
+    // Stores the marker's system, its TextIDs int and its position, in that order.
+    void SetMarker(unsigned int systemID, int textIDs, Vector const& position)
     {
         m_Marker.SystemID = systemID;
-        m_Marker.Field04 = field04;
+        m_Marker.TextIDs = textIDs;
         m_Marker.Position = position;
     }
 
@@ -169,7 +169,7 @@ public:
     CMissionObjective* Clone() override;
 
     // The fields BuildPathObjectives writes: the reputation instance, the connection's
-    // system, then the marker's position, Field04 = 1 and the current system.
+    // system, then the marker's position, TextIDs = 1 and the current system.
     void FillPath(int repInstance, unsigned int gotoSystemID, unsigned int currentSystemID,
                   Vector const& point);
 

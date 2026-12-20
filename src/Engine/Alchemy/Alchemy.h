@@ -72,14 +72,15 @@ namespace AlchemyImpl
 
         Genresult DACOM_API CreateVertexBuffer() override;
         Genresult DACOM_API ReleaseVertexBuffer() override;
-        Genresult DACOM_API ComposeNodeTransforms(void* unused, IDAComponent* startNode) override;
+        Genresult DACOM_API ComposeNodeTransforms(void* deltaBits,
+                                                  IDAComponent* startNode) override;
         Genresult DACOM_API UpdateNodes(void* deltaBits, IDAComponent* startNode) override;
         Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) override;
         Genresult DACOM_API GetDrawCookie() override
         {
             return (Genresult)reinterpret_cast<unsigned long>(g_DrawCookie);
         }
-        Genresult DACOM_API CreateNamedNode(const char* name, void* unused) override;
+        Genresult DACOM_API CreateNamedNode(const char* name, void* param2) override;
         Genresult DACOM_API AttachNode(IDAComponent* parentRaw, IDAComponent* childRaw) override;
         Genresult DACOM_API AttachNodeFiltered(void* filterArgument, IDAComponent* child) override;
         Genresult DACOM_API DetachNode(IDAComponent* node) override;

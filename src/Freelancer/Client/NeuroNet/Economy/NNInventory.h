@@ -34,7 +34,7 @@ enum NNItemFilter
 };
 
 // The result callback (m_ResultFn): Close calls it with (m_NoTransaction, m_ResultArg).
-typedef void (*NNInventoryResultFn)(unsigned char result, void* arg);
+typedef void (*NNInventoryResultFn)(unsigned char result, void* resultArg);
 
 // Number of item rows the window shows at once (every per-row array below is [5]).
 enum
@@ -46,10 +46,12 @@ enum
 // CNNDealer; CNNScanner adds the last).
 enum NNInventoryProperty
 {
-    INV_PROP_SHOW_SHIP_PACKAGE = 0x13,   // A = the ship package id
-    INV_PROP_SET_TRADE_MODE = 0x47,      // A = an NNTradeMode
-    INV_PROP_OPEN = 0x48,              // A, B = the result callback's argument and function
-    INV_SCANNER_PROP_SET_CARGO = 0x49,      // CNNScanner: A -> the scanned EquipDescList, B = ship arch id
+    INV_PROP_SHOW_SHIP_PACKAGE = 0x13,   // param2 = the ship package id
+    INV_PROP_SET_TRADE_MODE = 0x47,      // param2 = an NNTradeMode
+    // param2, param3 = the result callback's argument and function.
+    INV_PROP_OPEN = 0x48,
+    // CNNScanner: param2 -> the scanned EquipDescList, param3 = ship arch id.
+    INV_SCANNER_PROP_SET_CARGO = 0x49,
     INV_SCANNER_PROP_SHOW = 0x4a,          // CNNScanner: show and activate
     INV_PROP_LOCATION_LEFT = 0x4b,         // the player left the location (LocationController)
 };
@@ -66,8 +68,8 @@ public:
     void Update() override;
     void Draw() override;
     // WIN_MSG_HIDE closes the window, WIN_MSG_SHOW shows it
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // --- CNNInventory's own virtuals ---
     // Build the controls; CNNDealer overrides it.

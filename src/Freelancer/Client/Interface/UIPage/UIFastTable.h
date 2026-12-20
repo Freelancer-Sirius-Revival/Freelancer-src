@@ -321,7 +321,7 @@ public:
     ~CUIScrollTable() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3) override;
 
     // The scrollbar's range for itemCount items with fixedRows rows
     // not scrolled; hidden (value 0) when everything fits.

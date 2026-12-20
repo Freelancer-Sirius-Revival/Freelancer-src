@@ -72,7 +72,7 @@ namespace Archetype
         // Release every live EffectArch* and reset end = begin.
         void ClearLiveEffects();
         // Rebuild the live list from the effect id keys.
-        void Apply(unsigned arg);
+        void Apply(unsigned param1);
         // Free the buffers in the reverse order of FreeBuffers.
         void DestroyBuffers();
         // The record's operator=: threshold, the id vector (skipped only on self-assignment),
@@ -107,7 +107,7 @@ namespace Archetype
         unsigned long Load(int loadMode) override;
         void RealizeMaterials() override;
         void ReleaseResources() override;
-        void LoadHitEffects(unsigned arg) override;
+        void LoadHitEffects(unsigned param1) override;
         void ReleaseHitEffects() override;
 
         // Public non-virtual entry into BuildMaterialCache.
@@ -392,7 +392,7 @@ namespace Archetype
 
     protected:
         void ReleaseLiveEffects();
-        void RebuildLiveEffects(unsigned arg);
+        void RebuildLiveEffects(unsigned param1);
 
     private:
         CacheString m_HPTrailParent;
@@ -438,7 +438,7 @@ namespace Archetype
         bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
-        void LoadHitEffects(unsigned arg) override;
+        void LoadHitEffects(unsigned param1) override;
         void ReleaseHitEffects() override;
 
         // Non-virtual; the shield-hit twin of PickDistanceRecord over m_ShieldHitEffects.

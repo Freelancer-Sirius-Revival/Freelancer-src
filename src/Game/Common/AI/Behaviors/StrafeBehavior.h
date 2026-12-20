@@ -56,7 +56,7 @@ public:
     // OBJ_FREIGHTER / OBJ_GUNBOAT, this ship is one, and the target's speed squared is
     // <= 400; else BEHAVIOR_READINESS_NOT_READY; BEHAVIOR_READINESS_DISABLED when m_Disabled
     // is set. Stored in m_Readiness.
-    int OnEvaluateReadiness(float unused) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
 
     int OnUpdate() override;
 

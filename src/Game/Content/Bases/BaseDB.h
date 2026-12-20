@@ -239,8 +239,8 @@ struct CContentBase : public CCommReferrable
     // created on demand) and return it.
     BarCharacterList::iterator AddBarCharacter(BarCharacterDesc const* desc);
     // Drop one use of character; at zero -- unless its Role equals the Data of one of
-    // keepRoles -- destroy it and erase it from its room. unused is never read.
-    void RemoveBarCharacter(int unused, BarCharacterList::iterator character,
+    // keepRoles -- destroy it and erase it from its room. sceneID is never read.
+    void RemoveBarCharacter(int sceneID, BarCharacterList::iterator character,
                             std::vector<RTCScriptRole> const* keepRoles);
     // Called by CMissionScript::StartRTCScript: a new scene id registered in
     // g_BarSceneBases; the script's room gets a lock per reserved spot and one character per

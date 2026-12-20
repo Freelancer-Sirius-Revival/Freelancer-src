@@ -428,14 +428,14 @@ void CNNMissionMessage::Draw()
 
 // Send the chosen pop-up reply or handle the scan request before deleting the window.
 // Retail: 0x0048af30
-intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     // Nothing reaches CWinControl::SetProperty.
-    (void)b;
+    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    CWinControl* const clicked = reinterpret_cast<CWinControl*>(a);
+    CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);
     if (clicked == m_DropCargoButton)
     {
         // Jettison all of the player's first non-mission, unmounted item of the scanned good.

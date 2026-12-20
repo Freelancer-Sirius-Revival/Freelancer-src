@@ -19,13 +19,14 @@ namespace
     };
 } // namespace
 
-int InvokeDosRootLockedCall(unsigned long arg0, unsigned long callback, unsigned long arg1)
+int InvokeDosRootLockedCall(unsigned long firstArgument, unsigned long callback,
+                            unsigned long secondArgument)
 {
-    // Lock g_DosRootLock, call callback(arg0, arg1) unconditionally, unlock, return its
-    // result.
+    // Lock g_DosRootLock, call callback(firstArgument, secondArgument) unconditionally, unlock,
+    // return its result.
     typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
     EnterCriticalSection(g_DosRootLock);
-    const int result = ((FLockedCallFn)(callback))(arg0, arg1);
+    const int result = ((FLockedCallFn)(callback))(firstArgument, secondArgument);
     LeaveCriticalSection(g_DosRootLock);
     return result;
 }

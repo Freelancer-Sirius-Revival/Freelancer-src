@@ -349,7 +349,7 @@ struct MissionVibeInfo
 
 // pub::SpaceObj::GetType(objID) succeeds and the type has a bit of OBJ_SOLAR_NO_WAYPOINT_MASK
 // set. GetSolarID passes the second argument; it is never read.
-bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused);
+bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* systemInfo);
 // pub::Reputation::GetAttitude of fromID's reputation towards toID's (pub::SpaceObj::GetRep of
 // each) into *outAttitude; true when GetAttitude returned 0.
 bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* outAttitude);
@@ -397,10 +397,10 @@ public:
                                      std::list<CMissionObjective*>::iterator const* where);
     // FailOnPlayerDeath, FailOnSoloPlayerDeath and Slot17 return true, the others false.
     virtual bool FailOnPlayerDeath();
-    virtual bool FailOnGroupMemberDeath(unsigned int arg);
+    virtual bool FailOnGroupMemberDeath(unsigned int memberID);
     virtual bool FailOnSoloPlayerDeath();
     virtual bool FailOnPlayerLeave();
-    virtual bool FailOnGroupMemberLeave(unsigned int arg);
+    virtual bool FailOnGroupMemberLeave(unsigned int memberID);
     virtual bool Slot17();
     // PlayerID = playerID, PlayerState = its FindContentPlayerState.
     virtual void SetPlayer(unsigned int playerID);
@@ -408,7 +408,7 @@ public:
     // override calls it).
     virtual void UpdateObjectiveTimer(pub::Controller::Message messageID, void const* messageParms);
     // No-op.
-    virtual void Slot20(unsigned int arg0, unsigned int arg1);
+    virtual void Slot20(unsigned int param1, unsigned int param2);
     // The message body (CMissionScript overrides it and calls this one directly).
     virtual void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms);
     // Remove every player, clear the mission tables, PendingDestroy = 1.

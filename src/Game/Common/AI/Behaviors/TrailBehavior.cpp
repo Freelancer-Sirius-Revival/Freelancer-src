@@ -186,9 +186,9 @@ void CTrailBehavior::OnDisengage()
 
 // A directive can qualify a slow target. Faster targets still face type and bearing checks.
 // Retail: 0x062ca820
-int CTrailBehavior::OnEvaluateReadiness(float unused)
+int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)unused;
+    (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 

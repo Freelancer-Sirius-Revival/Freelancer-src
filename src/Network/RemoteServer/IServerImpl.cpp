@@ -487,7 +487,7 @@ void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_GFGOODBUY, &packet) != 0)
         return;
     packet->First = info.BaseID;
-    packet->Second = info.Null04;
+    packet->Second = info.Field_0x04;
     packet->Third = info.GoodID;
     packet->Fourth = info.Count;
     PushToServer(packet);
@@ -663,7 +663,8 @@ void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned in
     PushToServer(packet);
 }
 
-void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID)
+void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID,
+                                unsigned long param4, unsigned int sessionID)
 {
     CRequestCancelPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQUEST_CANCEL, &packet) != 0)
@@ -671,7 +672,7 @@ void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned i
     packet->EventType = (unsigned char)eventType;
     packet->ShipID = objectID;
     packet->TargetID = targetID;
-    packet->Field_0x0c = (unsigned char)arg3;
+    packet->Field_0x0c = (unsigned char)param4;
     PushToServer(packet);
 }
 

@@ -22,13 +22,13 @@ class CGunEndpoint
 {
 public:
     // Appends a record; not reached from the client's paths.
-    virtual HRESULT __stdcall Slot_0x00(void* out, unsigned long arg2, unsigned long arg3, const void* pieces,
-                                        int pieceCount) = 0;
+    virtual HRESULT __stdcall Slot0(void* out, unsigned long param2, unsigned long param3,
+                                        const void* pieces, int pieceCount) = 0;
     // Appends length bytes of data to the send buffer, growing it or flushing first when they
     // do not fit. out is passed on to the buffer's append (AppendBytes).
     virtual HRESULT __stdcall Append(void* out, const void* data, unsigned long length) = 0;
     // m_Owner.
-    virtual unsigned long __stdcall Slot_0x08() = 0;
+    virtual unsigned long __stdcall GetOwner() = 0;
     virtual unsigned long __stdcall GetCapacity() = 0;
     // Bytes waiting in the send buffer.
     virtual unsigned long __stdcall GetUsed() = 0;
@@ -115,10 +115,10 @@ public:
     // half again the capacity, else to half again the capacity.
     HRESULT GrowFor(unsigned long length, unsigned char** data);
 
-    HRESULT __stdcall Slot_0x00(void* out, unsigned long arg2, unsigned long arg3, const void* pieces,
-                                int pieceCount) override;
+    HRESULT __stdcall Slot0(void* out, unsigned long param2, unsigned long param3,
+                                const void* pieces, int pieceCount) override;
     HRESULT __stdcall Append(void* out, const void* bytes, unsigned long length) override;
-    unsigned long __stdcall Slot_0x08() override;
+    unsigned long __stdcall GetOwner() override;
     unsigned long __stdcall GetCapacity() override;
     unsigned long __stdcall GetUsed() override;
     unsigned long __stdcall GetFree() override;

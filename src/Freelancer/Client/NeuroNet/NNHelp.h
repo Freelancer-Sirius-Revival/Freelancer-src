@@ -33,10 +33,10 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     // WIN_MSG_HIDE removes the window from its parent and deletes it
     // (every child first); anything else is CWinControl's ProcessMessage.
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
     // A click (WIN_NOTIFY_CLICK) on the close button closes the main button's panel and returns
     // 1; everything else returns 0 (CWinControl's SetProperty is not called).
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // Fill the title and the text with what the player knows
     // of object: its name (or, never visited, its type and ids 0xd6ef), pilot, attitude, hull,

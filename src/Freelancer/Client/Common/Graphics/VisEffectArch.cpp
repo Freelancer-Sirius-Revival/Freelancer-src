@@ -822,10 +822,10 @@ EffectArch* FindEffectArch(unsigned const* nicknameID)
 }
 
 // Retail: 0x0040e960
-void EffectArch::AddRef(unsigned unusedArg)
+void EffectArch::AddRef(unsigned param1)
 {
     // The VisEffect AddRef's result is not read.
-    (void)unusedArg;
+    (void)param1;
     if (VisEffect != nullptr)
         VisEffect->AddRef();
     if (SndEffect != nullptr)

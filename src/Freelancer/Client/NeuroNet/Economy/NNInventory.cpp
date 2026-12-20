@@ -431,7 +431,7 @@ void CNNInventory::Close()
 
 // Showing a ship dealer updates both windows again after switching to the new ship.
 // Retail: 0x0047ade0
-bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CNNInventory::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     if (msg == WIN_MSG_HIDE)
     {
@@ -441,7 +441,7 @@ bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 
     if (msg == WIN_MSG_SHOW)
     {
-        CWinControl::ProcessMessage(WIN_MSG_SHOW, a, b);
+        CWinControl::ProcessMessage(WIN_MSG_SHOW, param2, param3);
         if (Dealer != nullptr)
             Dealer->ShowAndActivate();
         Update();
@@ -458,7 +458,7 @@ bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         return true;
     }
 
-    return CWinControl::ProcessMessage(msg, a, b);
+    return CWinControl::ProcessMessage(msg, param2, param3);
 }
 
 // Retail: 0x004795f0
@@ -1776,7 +1776,7 @@ void CNNInventory::JettisonChosenQuantity()
 
 // Handlers that reach the end also update the selection on the ship dealer.
 // Retail: 0x00479d10
-intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     // CWinControl's SetProperty is never called. Every case that does not return by itself
     // falls into the dealer block after the switch, which returns 0.
@@ -1785,7 +1785,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_TOOL_TIP:
     {
         // A child asks for its tooltip.
-        CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
         if (control == m_FullCargoBar)
         {
             float capacity = 0.0f;
@@ -1869,7 +1869,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // The mouse enters (0x2c) or leaves (0x2d) a control of a row; the row's button and view
         // (other than the sender) get the same message.
-        CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
         int row = 0;
         for (; row < NN_INVENTORY_ROWS; ++row)
         {
@@ -1898,7 +1898,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
         // The ship view picked an instance.
-        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)a));
+        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)param2));
         if (Dealer != nullptr)
             Dealer->ClearSelection();
         break;
@@ -1906,30 +1906,30 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_SHIP_VIEW_DROP:
         // An item dropped on hardpoint A (docked only).
         if (IsPlayerDocked())
-            DropOnHardpoint(reinterpret_cast<char const*>(a));
+            DropOnHardpoint(reinterpret_cast<char const*>(param2));
         break;
 
     case INV_PROP_SHOW_SHIP_PACKAGE:
         if (Dealer != nullptr)
-            Dealer->ShowShipPackage((unsigned)a);
+            Dealer->ShowShipPackage((unsigned)param2);
         break;
 
     case INV_PROP_SET_TRADE_MODE:
         if (Dealer != nullptr)
         {
-            Dealer->TradeMode = (int)a;
+            Dealer->TradeMode = (int)param2;
         }
         break;
 
     case INV_PROP_OPEN:
-        // Open the window: A / B are the result callback's argument and function.
-        Open(reinterpret_cast<void*>(a), reinterpret_cast<NNInventoryResultFn>(b));
+        // Open the window: param2 / param3 are the result callback's argument and function.
+        Open(reinterpret_cast<void*>(param2), reinterpret_cast<NNInventoryResultFn>(param3));
         break;
 
     case WIN_NOTIFY_EDIT_CHANGED:
     {
         // The quantity edit's text changed.
-        wchar_t const* const text = reinterpret_cast<wchar_t const*>(a);
+        wchar_t const* const text = reinterpret_cast<wchar_t const*>(param2);
         if (text == nullptr)
         {
             m_QuantityControl[JETTISON_SLIDER]->SetProperty(
@@ -1956,16 +1956,16 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_SCROLL_VALUE:
     {
         // A slider moved: the list scroll or the quantity slider.
-        CWinControl* const slider = reinterpret_cast<CWinControl*>(a);
+        CWinControl* const slider = reinterpret_cast<CWinControl*>(param2);
         if (slider == m_InventoryScroll)
         {
-            m_FirstRow = (int)b;
+            m_FirstRow = (int)param3;
             break;
         }
         if (slider != m_QuantityControl[JETTISON_SLIDER])
             break;
 
-        m_JettisonQuantity = (int)b;
+        m_JettisonQuantity = (int)param3;
         if (m_JettisonQuantity < 0)
             m_JettisonQuantity = 0;
         swprintf(m_TextScratch, 0xff, L"%d", m_JettisonQuantity);
@@ -1978,7 +1978,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_CLICK:
     {
         // A click.
-        CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
         if (control == m_CloseButton)
         {
             NNMainButtonOnModalOpen();

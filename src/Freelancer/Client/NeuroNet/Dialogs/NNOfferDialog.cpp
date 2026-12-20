@@ -127,21 +127,21 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
 
 // Both close buttons report the same answer as Decline to the owner.
 // Retail: 0x004a6590
-intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
     // Nothing reaches WinControl's switch.
-    (void)b;
+    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
-    if (a == reinterpret_cast<uintptr_t>(m_CornerCloseButton) ||
-        a == reinterpret_cast<uintptr_t>(m_DeclineButton) ||
-        a == reinterpret_cast<uintptr_t>(m_CloseButton))
+    if (control == reinterpret_cast<uintptr_t>(m_CornerCloseButton) ||
+        control == reinterpret_cast<uintptr_t>(m_DeclineButton) ||
+        control == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
         if (m_Callback != nullptr)
             m_Callback(m_Context, 1);
         return 1;
     }
-    if (a != reinterpret_cast<uintptr_t>(m_AcceptButton))
+    if (control != reinterpret_cast<uintptr_t>(m_AcceptButton))
         return 0;
     if (m_Callback != nullptr)
         m_Callback(m_Context, 0);

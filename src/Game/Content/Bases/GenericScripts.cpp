@@ -563,10 +563,10 @@ namespace
 
     // The character argument is not read.
     // Retail: 0x06f015e0
-    unsigned long CreateBarBehavior(BarCharacter const* unused,
+    unsigned long CreateBarBehavior(BarCharacter const* character,
                                     CharacterBehaviorDescription const* behavior)
     {
-        (void)unused;
+        (void)character;
         if (behavior->ScriptCount == 0)
             return NO_BASE_DB_HANDLE;
         return pub::GF::CharacterBehaviorCreate(*behavior);

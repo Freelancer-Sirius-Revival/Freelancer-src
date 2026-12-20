@@ -950,9 +950,10 @@ namespace
 
     public:
         // Retail: 0x0043d8f0
-        bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) override
+        bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam,
+                          unsigned lParam) override
         {
-            (void)a;
+            (void)param1;
             (void)message;
             (void)wParam;
             (void)lParam;
@@ -960,28 +961,28 @@ namespace
         }
 
         // Retail: 0x004b50e0
-        bool Slot01(unsigned a, unsigned b, unsigned c) override
+        bool Slot01(unsigned param1, unsigned param2, unsigned param3) override
         {
-            (void)a;
-            (void)b;
-            (void)c;
+            (void)param1;
+            (void)param2;
+            (void)param3;
             return false;
         }
 
         // Retail: 0x004b50e0
-        bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) override
+        bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) override
         {
-            (void)a;
+            (void)param1;
             (void)wParam;
             (void)packed;
             return false;
         }
 
         // Retail: 0x0043d8f0
-        bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+        bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
                            unsigned long packed) override
         {
-            (void)a;
+            (void)param1;
             (void)message;
             (void)wParam;
             (void)packed;
@@ -989,9 +990,9 @@ namespace
         }
 
         // Retail: 0x004b50e0
-        bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) override
+        bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override
         {
-            (void)a;
+            (void)param1;
             (void)wParam;
             (void)packed;
             return false;
@@ -1003,9 +1004,9 @@ namespace
         }
 
         // Retail: 0x0053e4a0
-        void Slot06(unsigned a) override
+        void Slot06(unsigned param1) override
         {
-            (void)a;
+            (void)param1;
         }
 
         // The environment type the client state code tests for.

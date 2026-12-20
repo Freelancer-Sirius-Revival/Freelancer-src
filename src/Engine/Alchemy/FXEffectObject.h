@@ -36,9 +36,9 @@ namespace AlchemyImpl
         Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
         Genresult DACOM_API SetAge(float age) override;
         Genresult DACOM_API SetOuterTime(float outerTime) override;
-        Genresult DACOM_API ComposeTransforms(void* arg) override;
-        Genresult DACOM_API Update(void* arg) override;
-        Genresult DACOM_API Draw(void* arg) override;
+        Genresult DACOM_API ComposeTransforms(void* deltaBits) override;
+        Genresult DACOM_API Update(void* deltaBits) override;
+        Genresult DACOM_API Draw(void* cookie) override;
         // Finds the record with ID == id and sets *out to its node; a miss returns
         // GR_GENERIC.
         Genresult DACOM_API FindNodeByID(void* idRaw, void** out) override;
@@ -50,7 +50,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetLODInput(float lodInput) override;
         // Combined bounding-sphere merge over the nodes' GetBoundingSphere spheres (Ritter
         // two-sphere merge). See MergeNodeBoundsSphere.
-        Genresult DACOM_API GetBoundingSphere(void* arg) override;
+        Genresult DACOM_API GetBoundingSphere(void* outSphere) override;
         Genresult DACOM_API GetBoundComponent(void** out) override;
         // Only unbinds, whatever the flag; the lifetime stays with Release (factory fail
         // path).
@@ -64,11 +64,11 @@ namespace AlchemyImpl
     private:
         // WalkNodes: an empty list returns GR_OK, else every node's method gets the value
         // (SetNodeAge, SetNodeOuterTime or SetNodeLODInput). WalkNodesAlchemy: every root
-        // node that is not dead goes to the IAlchemy method with arg (ComposeNodeTransforms,
+        // node that is not dead goes to the IAlchemy method with value (ComposeNodeTransforms,
         // UpdateNodes or DrawNodes); none of these walks also calls SetNodeAge.
         Genresult WalkNodes(Genresult (DACOM_API IGenericFx::*method)(float), float value);
         Genresult WalkNodesAlchemy(Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*),
-                                   void* arg);
+                                   void* value);
 
         static bool MatchesNodeClass(IDAComponent* node, unsigned long nodeClasses);
 
@@ -81,7 +81,7 @@ namespace AlchemyImpl
         // Distance uses the fast inverse square root and one Newton refinement. The float
         // stores, strict containment tests and unordered epsilon branch
         // are retained; no contributing sphere returns GR_GENERIC.
-        Genresult MergeNodeBoundsSphere(void* arg);
+        Genresult MergeNodeBoundsSphere(void* outSphere);
 
         // Recursive max-duration walk over a sibling chain.
         // Per sibling: read its own duration (GetSubtreeDuration), recurse into its first

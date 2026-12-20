@@ -581,26 +581,26 @@ void CRenderPlugin::DropInstance(void* instID)
     m_InstanceMap.erase(reinterpret_cast<long>(instID));
 }
 
-// The IRenderComponent tick argument arg carries the bits of a float.
-void CRenderPlugin::TickInstance(void* instID, void* arg)
+// The IRenderComponent tick argument deltaBits carries the bits of a float.
+void CRenderPlugin::TickInstance(void* instID, void* deltaBits)
 {
     m_LookupCount += 1;
     CTriMeshAnim* anim = FindInstance(instID);
     if (anim == nullptr)
         return;
     // Through the instance's ITriMeshAnim facet.
-    anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
+    anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)deltaBits));
 }
 
-// arg as in TickInstance.
-void CRenderPlugin::TickAllInstances(void* arg)
+// deltaBits as in TickInstance.
+void CRenderPlugin::TickAllInstances(void* deltaBits)
 {
     std::map<long, CTriMeshAnim*>::iterator walk = m_InstanceMap.begin();
     for (; walk != m_InstanceMap.end(); ++walk)
     {
         CTriMeshAnim* anim = walk->second;
         if (anim != nullptr)
-            anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
+            anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)deltaBits));
     }
 }
 
@@ -706,15 +706,15 @@ public:
         return 1;
     }
 
-    int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* arg) override
+    int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* deltaBits) override
     {
-        TickInstance((void*)instID, arg);
+        TickInstance((void*)instID, deltaBits);
         return 0;
     }
 
-    int DACOM_API UpdateMeshInstances(void* arg) override
+    int DACOM_API UpdateMeshInstances(void* deltaBits) override
     {
-        TickAllInstances(arg);
+        TickAllInstances(deltaBits);
         return 0;
     }
 
@@ -743,7 +743,7 @@ public:
     // Mode 0 / 2 = triangle count, 3 = vertex count.
     // Retail: 0x06c215a0
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* queryMode, void* flags,
-                                void* /*C*/, int* out, void* /*E*/) override
+                                void* /*param5*/, int* out, void* /*param7*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;
@@ -782,7 +782,7 @@ public:
 
     // The plane constant arrives as float bits. A missing output mesh would use the failed handle.
     int DACOM_API SplitByPlane(void* handle, float* plane, void* planeDBits, void** outFront,
-                               void** outBack, void* flags, void* /*F*/) override
+                               void** outBack, void* flags, void* /*param7*/) override
     {
         if (IrcHandleOk(handle) == 0)
             return 0;

@@ -305,9 +305,9 @@ CHUDItem* CHUDItemFactory::Create(INIReader& reader)
 }
 
 // Retail: 0x0053e180
-CHUDItem* CHUDItemFactory::Slot1(void* arg)
+CHUDItem* CHUDItemFactory::Slot1(void* param1)
 {
-    (void)arg;
+    (void)param1;
     return nullptr;
 }
 
@@ -581,7 +581,7 @@ CHUD_Steer::CHUD_Steer(INIReader& reader)
     m_MeshHolder.SetUserFloat(0, 1.0f);
     m_MeshHolder.SetAnimOrArchIndex(-1);
     m_Name = "Steer";
-    m_Byte38 = 0;
+    Field_0x38 = 0;
     m_Target.Set(nullptr);
     m_Range = 200.0f;
     m_Radius = 40.0f;
@@ -607,7 +607,7 @@ CHUD_Steer::~CHUD_Steer()
 // Retail: 0x004c8670
 bool CHUD_Steer::Slot1()
 {
-    return m_Byte38 != 0;
+    return Field_0x38 != 0;
 }
 
 // Once the cursor leaves the dead zone, space the arrows in units of steering range.

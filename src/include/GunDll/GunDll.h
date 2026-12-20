@@ -214,7 +214,7 @@ struct IGunBrowser : public IUnknown
 };
 
 // The four interfaces the game never queries, and the row helpers. The meaning of most
-// arguments is not known, so they are given as argumentN (a number or a pointer). The comments
+// arguments is not known, so they are given as paramN (a number or a pointer). The comments
 // describe the methods of the original gundll.dll.
 // GunUnused.cpp checks their preconditions and returns E_NOTIMPL.
 
@@ -223,79 +223,81 @@ struct IGunHttp : public IUnknown
 {
     // One HTTP GET on a thread of its own (WinINet); E_POINTER for a null first argument, E_FAIL
     // while a request runs.
-    virtual long __stdcall Request(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                   ULONG_PTR argument4) = 0;
+    virtual long __stdcall Request(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                   ULONG_PTR param4) = 0;
 };
 
 // {EEEEEE23}. Each method sends one account message; GUN_E_NOTCONNECTED when not connected.
 struct IGunAccount : public IUnknown
 {
     // Sends GUN_TYPE_LOGIN.
-    virtual long __stdcall Login(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
+    virtual long __stdcall Login(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
     // Sends GUN_TYPE_LOGOUT.
-    virtual long __stdcall Logout(ULONG_PTR argument1) = 0;
+    virtual long __stdcall Logout(ULONG_PTR param1) = 0;
     // Sends GUN_TYPE_CREATE_ACCOUNT.
-    virtual long __stdcall CreateAccount(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                         ULONG_PTR argument4, ULONG_PTR argument5) = 0;
+    virtual long __stdcall CreateAccount(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                         ULONG_PTR param4, ULONG_PTR param5) = 0;
     // Sends GUN_TYPE_CHANGE_PASSWORD.
-    virtual long __stdcall ChangePassword(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
+    virtual long __stdcall ChangePassword(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
     // Sends GUN_TYPE_CHANGE_PASSWORD_FROM_HINT.
-    virtual long __stdcall ChangePasswordFromHint(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                                  ULONG_PTR argument4) = 0;
+    virtual long __stdcall ChangePasswordFromHint(ULONG_PTR param1, ULONG_PTR param2,
+                                                  ULONG_PTR param3, ULONG_PTR param4) = 0;
     // Sends GUN_TYPE_GET_ACCOUNT_STATUS.
-    virtual long __stdcall GetAccountStatus(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
+    virtual long __stdcall GetAccountStatus(ULONG_PTR param1, ULONG_PTR param2) = 0;
     // Sends GUN_TYPE_GET_PASSWORD_HINT.
-    virtual long __stdcall GetPasswordHint(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
+    virtual long __stdcall GetPasswordHint(ULONG_PTR param1, ULONG_PTR param2) = 0;
 };
 
 // {EEEEEE25}. Each method sends one chat message GUN_TYPE_GET_LIST_OF_ROOMS..
 // GUN_TYPE_KICK_OUT_USER; GUN_E_NOTCONNECTED when not connected.
 struct IGunChat : public IUnknown
 {
-    virtual long __stdcall GetListOfRooms(ULONG_PTR argument1) = 0;
-    virtual long __stdcall JoinRoom(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
-    virtual long __stdcall LeaveRoom(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall LeaveAllRooms(ULONG_PTR argument1) = 0;
-    virtual long __stdcall GetUsersInRoom(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall SendToRoom(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
-    virtual long __stdcall SendToUser(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
-    virtual long __stdcall GetSquelchList(ULONG_PTR argument1) = 0;
-    virtual long __stdcall SquelchAdd(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall SquelchDelete(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall CreateRoom(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                      ULONG_PTR argument4, ULONG_PTR argument5, ULONG_PTR argument6) = 0;
-    virtual long __stdcall RoomOwner(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall AssignOwnership(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
+    virtual long __stdcall GetListOfRooms(ULONG_PTR param1) = 0;
+    virtual long __stdcall JoinRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
+    virtual long __stdcall LeaveRoom(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall LeaveAllRooms(ULONG_PTR param1) = 0;
+    virtual long __stdcall GetUsersInRoom(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall SendToRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
+    virtual long __stdcall SendToUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
+    virtual long __stdcall GetSquelchList(ULONG_PTR param1) = 0;
+    virtual long __stdcall SquelchAdd(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall SquelchDelete(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall CreateRoom(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                      ULONG_PTR param4, ULONG_PTR param5, ULONG_PTR param6) = 0;
+    virtual long __stdcall RoomOwner(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall AssignOwnership(ULONG_PTR param1, ULONG_PTR param2,
+                                           ULONG_PTR param3) = 0;
     // Sends GUN_TYPE_SET_ROOM_TOPIC.
-    virtual long __stdcall SetRoomTopic(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
+    virtual long __stdcall SetRoomTopic(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
     // Sends GUN_TYPE_SET_ROOM_MODE.
-    virtual long __stdcall SetRoomMode(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                       ULONG_PTR argument4) = 0;
-    virtual long __stdcall InviteUser(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                      ULONG_PTR argument4) = 0;
-    virtual long __stdcall KickOutUser(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                       ULONG_PTR argument4) = 0;
+    virtual long __stdcall SetRoomMode(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                       ULONG_PTR param4) = 0;
+    virtual long __stdcall InviteUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                      ULONG_PTR param4) = 0;
+    virtual long __stdcall KickOutUser(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                       ULONG_PTR param4) = 0;
 };
 
 // {EEEEEE24}. Each method sends one friends message GUN_TYPE_GET_FRIENDS_LIST..
 // GUN_TYPE_ACCEPT_ADD_FRIEND; GUN_E_NOTCONNECTED when not connected.
 struct IGunFriends : public IUnknown
 {
-    virtual long __stdcall GetFriendsList(ULONG_PTR argument1) = 0;
-    virtual long __stdcall FriendAdd(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall FriendDelete(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall GetIgnoredList(ULONG_PTR argument1) = 0;
-    virtual long __stdcall IgnoredAdd(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
-    virtual long __stdcall IgnoredDelete(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
+    virtual long __stdcall GetFriendsList(ULONG_PTR param1) = 0;
+    virtual long __stdcall FriendAdd(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall FriendDelete(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall GetIgnoredList(ULONG_PTR param1) = 0;
+    virtual long __stdcall IgnoredAdd(ULONG_PTR param1, ULONG_PTR param2) = 0;
+    virtual long __stdcall IgnoredDelete(ULONG_PTR param1, ULONG_PTR param2) = 0;
     // Sends GUN_TYPE_FLAGS.
-    virtual long __stdcall Flags(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3,
-                                 ULONG_PTR argument4) = 0;
+    virtual long __stdcall Flags(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3,
+                                 ULONG_PTR param4) = 0;
     // Sends GUN_TYPE_WHERE_IS.
-    virtual long __stdcall WhereIs(ULONG_PTR argument1, ULONG_PTR argument2) = 0;
+    virtual long __stdcall WhereIs(ULONG_PTR param1, ULONG_PTR param2) = 0;
     // Sends GUN_TYPE_SET_LOC.
-    virtual long __stdcall SetLoc(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
+    virtual long __stdcall SetLoc(ULONG_PTR param1, ULONG_PTR param2, ULONG_PTR param3) = 0;
     // Sends GUN_TYPE_ACCEPT_ADD_FRIEND.
-    virtual long __stdcall AcceptAddFriend(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) = 0;
+    virtual long __stdcall AcceptAddFriend(ULONG_PTR param1, ULONG_PTR param2,
+                                           ULONG_PTR param3) = 0;
 };
 
 // {EEEEEE28}: the row helpers of the message layer.

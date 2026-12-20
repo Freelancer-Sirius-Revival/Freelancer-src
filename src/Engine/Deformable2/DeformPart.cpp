@@ -179,7 +179,7 @@ void DeformPart::MarkSkinDirty()
 
 // Rebuild lost buffers as needed. Failed skinning or selection leaves the flags set for retry.
 // Retail: 0x065f69d0
-unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
+unsigned char DeformPart::DrawLive(ICamera* camera, void* /*renderArg*/)
 {
     if (Current == nullptr)
         return 1;

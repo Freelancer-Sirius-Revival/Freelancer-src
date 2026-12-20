@@ -222,10 +222,10 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
 }
 
 // Retail: 0x0040fb80
-void CSpaceCamera::SetViewportEx(const int* viewRect4, int unusedFlag)
+void CSpaceCamera::SetViewportEx(const int* viewRect4, int param2)
 {
     // See the header: the flag really is dead.
-    (void)unusedFlag;
+    (void)param2;
     SetViewport(viewRect4);
 }
 

@@ -141,7 +141,7 @@ public:
 private:
     TextRenderAttributes m_Attrs;
     // The constructors zero it; nothing reads it.
-    unsigned int m_Unused08;
+    unsigned int Field_0x08;
     unsigned int m_Mask;
     unsigned int m_DefaultMask;
 };

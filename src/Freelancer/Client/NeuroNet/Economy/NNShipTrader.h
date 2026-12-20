@@ -41,7 +41,7 @@ public:
     // Escape closes the window; returns false.
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
     // Clicks and double clicks, hover, close (WIN_PROP_CLOSE_FROM_OUTSIDE).
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;

@@ -77,9 +77,9 @@ void CFleeBehavior::RefreshDelegates()
 
 // Follow a fleeing leader first. Otherwise the last matching test determines the flee reason.
 // Retail: 0x062c70b0
-int CFleeBehavior::OnEvaluateReadiness(float unused)
+int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)unused;
+    (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 

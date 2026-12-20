@@ -59,7 +59,7 @@ public:
     void MouseLeave(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     void ShowToolTip() override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // Posts m_CommandID, else tells the parent WIN_NOTIFY_CLICK.
     virtual void Activate();
@@ -129,7 +129,7 @@ public:
     void Update() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
     void Activate() override;
 
     // CNNButtonControl::Init with these thirteen arguments and command 0, then newMesh2 (when

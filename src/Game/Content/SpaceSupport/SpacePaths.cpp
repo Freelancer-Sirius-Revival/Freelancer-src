@@ -692,10 +692,10 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
 // Retail: 0x06f5ea40
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
                          std::list<NNPathLeg>* legs, int flags, float const* range,
-                         int unused7)
+                         int param7)
 {
     (void)flags;
-    (void)unused7;
+    (void)param7;
     bool result = true;
 
     // The lane end nearest to the destination.

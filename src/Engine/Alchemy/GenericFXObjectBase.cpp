@@ -282,7 +282,7 @@ namespace AlchemyImpl
     // Skipped means NODE_FLAG_SKIP_NODE_ANIM is set or the animation is identity; IsIdentity
     // is not called when NODE_FLAG_SKIP_NODE_ANIM is set.
     // Retail: 0x062401a0
-    Genresult DACOM_API CGenericFXObjectBase::ComposeNodeTransform(void* /*Unused*/,
+    Genresult DACOM_API CGenericFXObjectBase::ComposeNodeTransform(void* /*deltaBits*/,
                                                                    const Transform* parent)
     {
         const unsigned long flags = m_NodeFlags;

@@ -1063,7 +1063,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // SunEffect body's slots around the spine, returned as a double. Counts other than 2, 4, 6
     // and 12 give 0. Some of the wrap tests let an index reach 12.
     // Retail: 0x00510990
-    double SpineIntensityFromCorona(int spineIndex, int spineCount, float /*Unused*/,
+    double SpineIntensityFromCorona(int spineIndex, int spineCount, float /*param3*/,
                                     CStarSphere* sphere)
     {
         switch (spineCount)

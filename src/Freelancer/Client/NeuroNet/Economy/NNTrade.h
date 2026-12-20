@@ -55,7 +55,7 @@ public:
     bool GetHardpointTransform(char const* name, Transform* outXform) override;
     // Hover, clicks, scroll bars and the close (WIN_MSG_HIDE). Every message returns 0; nothing
     // is passed to CWinControl.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
     // Returns true.
     bool OnEvent(unsigned msgID) override;

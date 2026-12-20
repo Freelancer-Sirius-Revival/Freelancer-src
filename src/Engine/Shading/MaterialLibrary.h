@@ -53,14 +53,14 @@ public:
     unsigned long DACOM_API Release() override;
 
     Genresult DACOM_API AddMapRule(int key, const char* pattern, const char* typeName) override;
-    Genresult DACOM_API FindMapRule(int key, const char* pattern, void* unused,
+    Genresult DACOM_API FindMapRule(int key, const char* pattern, void* param3,
                                     char* outType) override;
-    Genresult DACOM_API RemapType(const char* name, const char* type, void* unused,
+    Genresult DACOM_API RemapType(const char* name, const char* type, void* param3,
                                   char* outType) override;
     Genresult DACOM_API RemoveMapRule(int key, const char* pattern) override;
     Genresult DACOM_API AllocateGroup(unsigned long* outID) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut) override;
-    Genresult DACOM_API UnsupportedOperation(void* arg1, void* arg2) override;
+    Genresult DACOM_API UnsupportedOperation(void* param1, void* param2) override;
     Genresult DACOM_API DeleteGroup(int groupID) override;
     Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, float extra) override;
     Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) override;

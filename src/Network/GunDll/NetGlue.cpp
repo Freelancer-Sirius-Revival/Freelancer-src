@@ -103,7 +103,7 @@ HRESULT __stdcall CNetSink::OnConnectResult(HRESULT result)
 }
 
 // Retail: 0x1000ca30
-HRESULT __stdcall CNetSink::Slot_0x08(unsigned long value)
+HRESULT __stdcall CNetSink::Slot2(unsigned long value)
 {
     (void)value;
     return GunPostTransportEvent(m_Queue, 3, this, S_OK);
@@ -133,7 +133,7 @@ HRESULT __stdcall CNetSink::OnDisconnected(HRESULT reason)
 }
 
 // Retail: 0x1000cad0
-HRESULT __stdcall CNetSink::Slot_0x14(unsigned long value)
+HRESULT __stdcall CNetSink::Slot5(unsigned long value)
 {
     return GunPostTransportEvent(m_Queue, 4, this, (HRESULT)value);
 }
@@ -375,13 +375,13 @@ bool __stdcall CNetClientGlue::CCallbacks::OnReceiveFilter(unsigned char** data,
 }
 
 // Retail: 0x100082f0
-void __stdcall CNetClientGlue::CCallbacks::Slot_0x14(unsigned long arg1, unsigned long arg2, unsigned long arg3,
-                                                     unsigned long arg4)
+void __stdcall CNetClientGlue::CCallbacks::Slot5(unsigned long param1, unsigned long param2,
+                                                     unsigned long param3, unsigned long param4)
 {
-    (void)arg1;
-    (void)arg2;
-    (void)arg3;
-    (void)arg4;
+    (void)param1;
+    (void)param2;
+    (void)param3;
+    (void)param4;
 }
 
 // Retail: 0x10008300

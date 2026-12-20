@@ -686,11 +686,11 @@ bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
 }
 
 // Retail: 0x004b85f0
-intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    // b is not read; nothing goes to CWinControl's SetProperty.
-    (void)b;
-    CWinControl* const sender = reinterpret_cast<CWinControl*>(a);
+    // param3 is not read; nothing goes to CWinControl's SetProperty.
+    (void)param3;
+    CWinControl* const sender = reinterpret_cast<CWinControl*>(param2);
     switch (msg)
     {
     case WIN_NOTIFY_CLICK:

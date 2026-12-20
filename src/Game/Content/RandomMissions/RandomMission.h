@@ -182,11 +182,11 @@ public:
                                      MissionVendorOfferDescription* outDescription);
     // False (with a reason text and code 2) when the route from the offer base to the
     // mission's system is blocked. The first argument is not read.
-    virtual bool CanAccept(CRandomMissionData const* unused, FmtStr* outReason, int* outCode);
+    virtual bool CanAccept(CRandomMissionData const* mission, FmtStr* outReason, int* outCode);
 
 private:
     // Rebuild the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
-    int FinalizeMission(int unused);
+    int FinalizeMission(int param1);
     // True when no route leads from fromSystem to toSystem for playerID, or it passes a gate
     // locked for him.
     bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID);

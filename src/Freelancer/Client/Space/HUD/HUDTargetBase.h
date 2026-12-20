@@ -244,8 +244,8 @@ public:
     // the slide-out there.
     virtual void ToggleExpanded();
     // Empty here. OnMoveFinished passes false; CHUDTarget hands the value to SetProperty(1,
-    // hide, 0) of its panel controls -- CWinControl property 1 hides on a == 1 (WinControl.cpp),
-    // so the value is "hide".
+    // hide, 0) of its panel controls -- CWinControl property 1 hides on param2 == 1
+    // (WinControl.cpp), so the value is "hide".
     virtual void HideExpandedControls(bool hide);
     // Empty here. Draw calls it right after drawing m_ViewPanel.
     virtual void DrawViewObject();
@@ -257,7 +257,7 @@ public:
     bool HitTest(Vector const* ray) override;
     void Update() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // --- CButtonMover face ---
     void OnMoveFinished() override;

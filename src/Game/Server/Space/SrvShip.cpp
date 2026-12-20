@@ -830,7 +830,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
 
 // Every path ends by lifting the INVINCIBILITY_DOCKING grant.
 // Retail: 0x06d027a0
-int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
+int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int param3)
 {
     m_PendingRequest = nullptr;
     m_DockInUse = 0;
@@ -840,7 +840,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
         pub::Controller::DockCancelMessage msg;
         msg.ShipID = GetID();
         msg.TargetID = *targetID;
-        msg.Field_0x08 = (unsigned int)arg3;
+        msg.Field_0x08 = (unsigned int)param3;
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_CANCEL, &msg);
     }
     else if (requestType == REQUEST_EVENT_FORMATION)

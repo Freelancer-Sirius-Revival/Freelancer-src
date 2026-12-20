@@ -640,12 +640,12 @@ struct PayloadServerConnectResponse
 };
 
 // ch2 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED.
-// A straight copy with one hole: neither side touches Unused_0x04, which is delivered as zero
+// A straight copy with one hole: neither side touches Field_0x04, which is delivered as zero
 // (as for CREATEMINE and REPAIROBJECT).
 struct PayloadServerCharSelectVerified
 {
     unsigned int VibeHandle;
-    unsigned int Unused_0x04;   // never written, never read
+    unsigned int Field_0x04;    // never written, never read
     unsigned int ServerTimeLo;
     unsigned int ServerTimeHi;
 };
@@ -1364,7 +1364,7 @@ struct PayloadClientCommComplete
 struct PayloadClientGFGoodBuy
 {
     unsigned int BaseID;          // GFGoodBuyInfo::BaseID
-    unsigned int Null04;          // GFGoodBuyInfo::Null04, always 0 from the client
+    unsigned int Field_0x04;      // GFGoodBuyInfo::Field_0x04, always 0 from the client
     unsigned int GoodID;          // GFGoodBuyInfo::GoodID
     unsigned int Count;           // GFGoodBuyInfo::Count
 };

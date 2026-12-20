@@ -84,7 +84,7 @@ public:
     CVoiceMsg* FindMessage(unsigned int msgID) override;
     std::list<std::string>& GetScripts() override { return m_Scripts; }
     // Always ""; the one argument is not read.
-    char const* GetUnusedString(void* /*Unused*/) const override { return ""; }
+    char const* GetUnusedString(void* /*param1*/) const override { return ""; }
 
     // Resolve DATA\AUDIO\<m_Name>.utf into m_UTFPath when it exists.
     void ResolveScriptFile();

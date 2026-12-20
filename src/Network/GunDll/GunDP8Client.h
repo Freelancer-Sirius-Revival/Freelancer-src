@@ -111,8 +111,8 @@ public:
     // Before the records of a RECEIVE, may replace the data; true.
     virtual bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) = 0;
     // Nothing; never called by the client.
-    virtual void __stdcall Slot_0x14(unsigned long arg1, unsigned long arg2, unsigned long arg3,
-                                     unsigned long arg4) = 0;
+    virtual void __stdcall Slot5(unsigned long param1, unsigned long param2,
+                                     unsigned long param3, unsigned long param4) = 0;
     // A queued SEND_COMPLETE (result a GunSendResult); nothing.
     virtual void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
                                           unsigned long headerWord, unsigned long context) = 0;
@@ -140,11 +140,12 @@ public:
     virtual unsigned long __stdcall GetLocalPlayerID() = 0;
     virtual HRESULT __stdcall GetConnectionInfo(void* info) = 0;
     // E_FAIL.
-    virtual HRESULT __stdcall NotSupported(void* argument) = 0;
-    virtual HRESULT __stdcall Close(unsigned long unused) = 0;
+    virtual HRESULT __stdcall NotSupported(void* param1) = 0;
+    virtual HRESULT __stdcall Close(unsigned long param1) = 0;
     virtual HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) = 0;
     virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) = 0;
-    virtual HRESULT __stdcall EnumHosts(void* arg1, void* arg2, void** asyncOut, void* arg4, void* arg5) = 0;
+    virtual HRESULT __stdcall EnumHosts(void* param1, void* param2, void** asyncOut, void* param4,
+                                        void* param5) = 0;
     virtual HRESULT __stdcall CancelEnum(DWORD handle) = 0;
     virtual HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                       const GUID* instance, void** asyncOut, DWORD* handleOut) = 0;
@@ -170,7 +171,7 @@ public:
 class CGunDP8AsyncSink
 {
 public:
-    virtual HRESULT __stdcall OnAsyncOp(void* argument, void* operation) = 0;
+    virtual HRESULT __stdcall OnAsyncOp(void* param1, void* operation) = 0;
 };
 
 // A connect or enumeration request (a local of Connect).
@@ -223,11 +224,12 @@ public:
     unsigned long __stdcall GetKind() override;
     unsigned long __stdcall GetLocalPlayerID() override;
     HRESULT __stdcall GetConnectionInfo(void* info) override;
-    HRESULT __stdcall NotSupported(void* argument) override;
-    HRESULT __stdcall Close(unsigned long unused) override;
+    HRESULT __stdcall NotSupported(void* param1) override;
+    HRESULT __stdcall Close(unsigned long param1) override;
     HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) override;
     HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) override;
-    HRESULT __stdcall EnumHosts(void* arg1, void* arg2, void** asyncOut, void* arg4, void* arg5) override;
+    HRESULT __stdcall EnumHosts(void* param1, void* param2, void** asyncOut, void* param4,
+                                void* param5) override;
     HRESULT __stdcall CancelEnum(DWORD handle) override;
     HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application, const GUID* instance,
                               void** asyncOut, DWORD* handleOut) override;
@@ -240,7 +242,7 @@ public:
     double __stdcall GetTimeB() override;
     HRESULT __stdcall SendBuffer(CGunClientEndpoint* endpoint, const _BUFFERDESC* buffer, unsigned long capacity,
                                  unsigned long timeout, unsigned long flags, unsigned long headerWord) override;
-    HRESULT __stdcall OnAsyncOp(void* argument, void* operation) override;
+    HRESULT __stdcall OnAsyncOp(void* param1, void* operation) override;
 
 private:
     IDirectPlay8Client* m_DirectPlay;

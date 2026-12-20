@@ -428,7 +428,7 @@ namespace
     // tested for non-zero. EBUEula.dll is the third-party binary shipped in bin\ (not Digital
     // Anvil code, not ported).
     typedef int(__cdecl* EBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
-                                     int arg4);
+                                     int param4);
 
     // The failure tail RunEulaGate carries twice (after both LoadLibraryA calls fail, and after
     // GetProcAddress fails): caption IDS_FREELANCER_FATAL_ERROR and message IDS_ERR_EULA_MISSING

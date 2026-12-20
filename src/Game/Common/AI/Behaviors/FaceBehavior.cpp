@@ -102,9 +102,9 @@ void CFaceBehavior::OnDisengage()
 
 // A live directive target bypasses the obstacle, ship type and speed checks.
 // Retail: 0x062c8c10
-int CFaceBehavior::OnEvaluateReadiness(float unused)
+int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)unused;
+    (void)elapsedTime;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0 && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
     {
         BehaviorReadiness const mode = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;

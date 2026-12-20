@@ -67,11 +67,11 @@ public:
     void Draw() override;
     // WIN_MSG_HIDE removes the window from its parent and deletes it
     // (every child first); anything else is CWinControl's ProcessMessage.
-    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // WIN_NOTIFY_SCROLL_VALUE from the scroll: m_FirstRow = b. WIN_NOTIFY_CLICK: the close
+    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    // WIN_NOTIFY_SCROLL_VALUE from the scroll: m_FirstRow = param3. WIN_NOTIFY_CLICK: the close
     // button closes the main button's panel; the infocard's close button restores the
     // statistics; a faction frame opens that faction's infocard. Everything else returns 0.
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
     // The statistics texts from stats and shipKills, then the faction list rebuilt from
     // reputations: every group the player has visit bit 0 for (the visit map) that is not a

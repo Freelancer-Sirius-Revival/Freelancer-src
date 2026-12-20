@@ -64,10 +64,10 @@ void CliTractorEquipFXDropLoot(CClientEquip* wrapper, unsigned lootID, int units
 // The shield wrapper's OnCollisionHit and OnMunitionHit, virtual calls on wrapper. wrapper
 // must be a shield's (the equipped object's hit handlers look it up and require a shield
 // equipment). hitInfo gives the hit point and the surface normal.
-// Collision: the hit effect by other's mass * COLLISION_DAMAGE_FACTOR * closing speed; unused
-// is not read.
+// Collision: the hit effect by other's mass * COLLISION_DAMAGE_FACTOR * closing speed;
+// otherSubObjID is not read.
 void CliShieldEquipFXCollisionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,
-                                  CClientGameobj* other, void const* unused);
+                                  CClientGameobj* other, void const* otherSubObjID);
 // Munition: the hit effect by hull_damage * ShieldEquipConsts::HULL_DAMAGE_FACTOR +
 // energy_damage, then the munition's splash effect.
 void CliShieldEquipFXMunitionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,

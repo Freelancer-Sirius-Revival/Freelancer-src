@@ -31,7 +31,7 @@ public:
     void OnDisengage() override;
 
     // The argument is unread.
-    int OnEvaluateReadiness(float value) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
 
     // Take a pub::AI::CDirectiveGuideOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
@@ -161,7 +161,8 @@ private:
     float m_SampleElapsed;
     // Distance to m_GuideDestination at the last sampling tick.
     float m_LastSampleDistance;
-    // The original has a float here that OnApplyDirective() sets from the op's FieldAC; nothing reads it.
+    // The original has a float here that OnApplyDirective() sets from the op's Field_0xac;
+    // nothing reads it.
     // Ctor -10.0f; OnApplyDirective: CDirectiveGuideOp::ProgressLowThreshold.
     float m_ProgressLowThreshold;
     // Ctor 10.0f; OnApplyDirective: CDirectiveGuideOp::ProgressHighThreshold.

@@ -417,7 +417,7 @@ int DACOM_API CTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
 }
 
 // Retail: 0x06c22650
-int DACOM_API CTriMeshArch::RejectOperation(void* /*A*/)
+int DACOM_API CTriMeshArch::RejectOperation(void* /*param1*/)
 {
     return -1;
 }

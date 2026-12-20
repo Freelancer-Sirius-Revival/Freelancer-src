@@ -284,7 +284,7 @@ BillboardVertexCursor::~BillboardVertexCursor()
 }
 
 // Retail: 0x00552b10
-void BillboardVertexCursor::Advance(int /*Unused*/)
+void BillboardVertexCursor::Advance(int /*param1*/)
 {
     Ptr += Stride;
 }

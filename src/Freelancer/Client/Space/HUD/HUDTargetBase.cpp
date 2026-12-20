@@ -2075,10 +2075,10 @@ void CHUDTargetBase::Draw()
 }
 
 // Retail: 0x004e7950
-intptr_t CHUDTargetBase::SetProperty(int msg, uintptr_t a, uintptr_t /*b*/)
+intptr_t CHUDTargetBase::SetProperty(int msg, uintptr_t control, uintptr_t /*param3*/)
 {
     // Always 0; the base is not called.
-    if (msg == WIN_NOTIFY_CLICK && a == reinterpret_cast<uintptr_t>(m_ToggleButton))
+    if (msg == WIN_NOTIFY_CLICK && control == reinterpret_cast<uintptr_t>(m_ToggleButton))
     {
         ToggleExpanded();
     }

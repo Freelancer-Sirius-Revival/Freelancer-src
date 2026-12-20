@@ -459,9 +459,10 @@ namespace AlchemyImpl
     // transform (GetTransform) with the translation replaced by the world position; both
     // into SetTransform.
     // Retail: 0x06225240
-    Genresult DACOM_API CFXMeshAppearance::ComposeNodeTransform(void* unused, const Transform* parent)
+    Genresult DACOM_API CFXMeshAppearance::ComposeNodeTransform(void* deltaBits,
+                                                                const Transform* parent)
     {
-        const Genresult result = CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
+        const Genresult result = CGenericFXObjectBase::ComposeNodeTransform(deltaBits, parent);
         if (result != GR_OK)
             return result;
 

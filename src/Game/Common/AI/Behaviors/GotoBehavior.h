@@ -73,7 +73,7 @@ protected:
     unsigned char m_CruiseRangePending;
     unsigned char m_FlyThrough;          // Zeroed by ctor. OnApplyDirective: m_GotoOp.FlyThrough.
     // The original has a byte here that SetContext sets to 1 and OnApplyDirective to the
-    // goto op's Field59; nothing reads it.
+    // goto op's Field_0x59; nothing reads it.
     // m_Move runs in cruise mode; Update switches the CMoveIdea mode when the cruise wish
     // differs.
     unsigned char m_Cruising;
@@ -105,7 +105,7 @@ public:
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float value) override;
+    int OnEvaluateReadiness(float elapsedTime) override;
     EvaluateResult Evaluate(unsigned int context) override;
     // Applies a pub::AI::CDirectiveGotoOp (copied into m_GotoOp) and dispatches on its
     // GotoKind.

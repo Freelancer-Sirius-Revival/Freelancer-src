@@ -49,7 +49,7 @@ struct ISystemComponent : IDAComponent
 struct IDAConnectionPointContainer : IDAComponent
 {
     virtual Genresult DACOM_API FindConnectionPoint(const char* iid, void** out) = 0;
-    virtual Genresult DACOM_API EnumConnectionPoints(void* arg0, void* arg1) = 0;
+    virtual Genresult DACOM_API EnumConnectionPoints(void* param1, void* param2) = 0;
 };
 
 // A node of the component list. Only Next and Inner are zeroed; Object is the CreateInstance
@@ -80,7 +80,7 @@ public:
     Genresult DACOM_API AddComponent(ComponentDesc* desc) override;
 
     Genresult DACOM_API FindConnectionPoint(const char* iid, void** out) override;
-    Genresult DACOM_API EnumConnectionPoints(void* arg0, void* arg1) override;
+    Genresult DACOM_API EnumConnectionPoints(void* param1, void* param2) override;
 
     Genresult BindOuter(AggregatedComponentDesc* desc);
     // The inner unknown's QueryInterface and its destruction of the container at a count of 0.
@@ -437,7 +437,7 @@ Genresult DACOM_API CSystemContainer::FindConnectionPoint(const char* iid, void*
 
 // Default 1, stop on GR_OK. Two arguments, unlike the one of the OLE method.
 // Retail: 0x06f11710
-Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg1)
+Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* param1, void* param2)
 {
     Genresult result = 1;
     IDAConnectionPointContainer* cached = nullptr;
@@ -452,7 +452,7 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
         if (node->Inner->QueryInterface(IID_IDAConnectionPointContainer,
                                         reinterpret_cast<void**>(&cached)) == GR_OK)
         {
-            result = cached->EnumConnectionPoints(arg0, arg1);
+            result = cached->EnumConnectionPoints(param1, param2);
             if (result == GR_OK)
                 break;
         }

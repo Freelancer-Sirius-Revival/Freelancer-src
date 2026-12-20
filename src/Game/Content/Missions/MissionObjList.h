@@ -417,7 +417,7 @@ class CObjListTractorBeam : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     int GetType() override;
-    void SetTarget(unsigned int targetID, bool field10);
+    void SetTarget(unsigned int targetID, bool param2);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 

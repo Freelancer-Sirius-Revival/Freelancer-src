@@ -224,7 +224,7 @@ IMEFocus::IMEFocus(HWND window)
     m_NumBoxes = 0;
     IMEListConstructionGuard constructionGuard(this);
     m_ActiveInputBox = NULL;
-    m_Flag14 = false;
+    Field_0x14 = false;
     m_RevertLevel3Drawing = false;
     m_UIInitOk = false;
     m_IMEAvailable = false;
@@ -268,7 +268,7 @@ IMEFocus::IMEFocus(const IMEFocus& other)
         ++m_NumBoxes;
     }
     m_ActiveInputBox = other.m_ActiveInputBox;
-    m_Flag14 = other.m_Flag14;
+    Field_0x14 = other.Field_0x14;
     m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
     m_UIInitOk = other.m_UIInitOk;
     m_IMEAvailable = other.m_IMEAvailable;
@@ -330,7 +330,7 @@ IMEFocus& IMEFocus::operator=(const IMEFocus& other)
         }
     }
     m_ActiveInputBox = other.m_ActiveInputBox;
-    m_Flag14 = other.m_Flag14;
+    Field_0x14 = other.Field_0x14;
     m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
     m_UIInitOk = other.m_UIInitOk;
     m_IMEAvailable = other.m_IMEAvailable;

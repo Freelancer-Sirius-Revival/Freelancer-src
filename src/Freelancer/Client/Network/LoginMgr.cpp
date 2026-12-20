@@ -214,9 +214,9 @@ void FLoginHistory::SetTime(unsigned int timeValue)
 
 // The same key as SetTime; the argument is never read.
 // Retail: 0x005b6c60
-unsigned int FLoginHistory::GetTime(unsigned int ignoredID)
+unsigned int FLoginHistory::GetTime(unsigned int serverID)
 {
-    (void)ignoredID;
+    (void)serverID;
     return Records[CurrentID].Time;
 }
 
@@ -843,9 +843,9 @@ int CLoginMgr::Login()
 
 // IClientImpl::SendServerLoginResponse passes both of its arguments on.
 // Retail: 0x005aa660
-void CLoginMgr::OnLoginResponse(unsigned int unused, unsigned char const* status)
+void CLoginMgr::OnLoginResponse(unsigned int clientID, unsigned char const* status)
 {
-    (void)unused;
+    (void)clientID;
     m_LoginStatus = (LoginStatus)*status;
     m_LoginResponse = 1;
 }

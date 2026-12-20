@@ -71,7 +71,7 @@ struct EngineJointBlock
         {
             float RollMin;   // Euler limits (Sphere joints, Deformable2 IkEulerClamp)
             float RollMax;
-            float Unused48;
+            float Field_0x48;
             float YawMin;
             float YawMax;
             float PitchMin;
@@ -111,7 +111,7 @@ struct IEngine : IDAComponent
     // A null callback requests the count. A zero low byte from the callback ends the walk.
     virtual unsigned long DACOM_API EnumerateEngineComponents(
         int(__cdecl* callback)(const char*, void*)) = 0;
-    virtual Genresult DACOM_API NotifyEngineComponents(void* arg) = 0;
+    virtual Genresult DACOM_API NotifyEngineComponents(void* deltaBits) = 0;
     virtual Genresult DACOM_API SetSearchPath(const char* path) = 0;
     virtual Genresult DACOM_API QuerySearchPath(char* dest, unsigned long maxChars) = 0;
     virtual Genresult DACOM_API SetFilesystem(IDAComponent* newPath) = 0;
@@ -166,7 +166,7 @@ struct IEngine : IDAComponent
                                                    InstanceIndex instance) = 0;
     // InstanceUpdateFlags select the transform walk and component callbacks.
     virtual Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
-                                              void* arg) = 0;
+                                              void* deltaBits) = 0;
     // The engine borrows caller-supplied callbacks until replacement or destruction.
     // Passing null installs an engine-owned transform with a copy of the previous state.
     virtual Genresult DACOM_API SetInstanceTransform(InstanceIndex instance,
@@ -196,13 +196,13 @@ struct IEngine : IDAComponent
                                              const Transform* xform) = 0;
     virtual const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) = 0;
     // Its purpose is not known; never called in the tree.
-    virtual Genresult DACOM_API NoOp41(void* a, void* b) = 0;
+    virtual Genresult DACOM_API NoOp41(void* param1, void* param2) = 0;
     // GetIdentityMatrix and GetIdentityMatrix2: never called in the tree; both answer the
     // identity's zero translation.
-    virtual float* DACOM_API GetIdentityMatrix(void* unused) = 0;
+    virtual float* DACOM_API GetIdentityMatrix(void* param1) = 0;
     // Its purpose is not known; never called in the tree.
-    virtual Genresult DACOM_API NoOp43(void* a, void* b) = 0;
-    virtual float* DACOM_API GetIdentityMatrix2(void* unused) = 0;
+    virtual Genresult DACOM_API NoOp43(void* param1, void* param2) = 0;
+    virtual float* DACOM_API GetIdentityMatrix2(void* param1) = 0;
     virtual void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) = 0;
     virtual unsigned long DACOM_API GetTransformUser(InstanceIndex instance) = 0;
     virtual unsigned long DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
@@ -230,7 +230,7 @@ struct IEngine : IDAComponent
     virtual void* DACOM_API FindArchetypeChild(ArchetypeIndex handle,
                                                ArchetypeIndex childHandle) = 0;
     // Its purpose is not known; never called in the tree.
-    virtual unsigned long DACOM_API RejectOperation(void* a, void* b) = 0;
+    virtual unsigned long DACOM_API RejectOperation(void* param1, void* param2) = 0;
 };
 
 #ifndef FREELANCER_IENGINE2_DEFINED
@@ -258,10 +258,10 @@ struct IEngineComponent : IDAComponent
     // (instance, archetype). RendComp rolls the LODs back if one refuses.
     virtual int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) = 0;
     virtual int DACOM_API DestroyInstance(InstanceIndex instance) = 0;
-    virtual int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) = 0;
+    virtual int DACOM_API UpdateInstance(InstanceIndex instance, void* deltaBits) = 0;
     // (instance, iid, out); resolves the instance to its archetype first.
     virtual int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) = 0;
-    virtual int DACOM_API Notify(void* arg) = 0;
+    virtual int DACOM_API Notify(void* deltaBits) = 0;
 };
 #endif
 
@@ -451,7 +451,7 @@ struct IChannelSink
                                   ChannelKeyBatch* batch) = 0;
     // The purpose of both arguments is not known. Only CDeformInstance calls it, passing on
     // what it receives.
-    virtual void DACOM_API OnOpaqueNotification(void* a, void* b) = 0;
+    virtual void DACOM_API OnOpaqueNotification(void* param1, void* param2) = 0;
     virtual void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
                                   void* context) = 0;
 };

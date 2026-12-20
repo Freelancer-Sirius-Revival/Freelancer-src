@@ -301,7 +301,7 @@ namespace Archetype
         virtual ~ICliObj() {}
         virtual void RealizeMaterials() = 0;
         virtual void ReleaseResources() = 0;
-        virtual void LoadHitEffects(unsigned arg) = 0;
+        virtual void LoadHitEffects(unsigned param1) = 0;
         virtual void ReleaseHitEffects() = 0;
     };
 

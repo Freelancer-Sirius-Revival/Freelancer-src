@@ -117,7 +117,7 @@ FmtStr* CRmObjectiveNavMarker::Build(IRmTextParamSource* source)
         m_Text.EndMadLib();
         FmtStr::NavMarker marker;
         marker.SystemID = m_MarkerSystemID;
-        marker.Field04 = m_MarkerValue;
+        marker.TextIDs = m_MarkerValue;
         marker.Position = m_MarkerPosition;
         m_Text.AppendNavMarker(marker);
     }
@@ -281,7 +281,7 @@ FmtStr* CRmObjectiveCountdown::Build(IRmTextParamSource* source)
     {
         FmtStr::NavMarker marker;
         marker.SystemID = m_MarkerSystemID;
-        marker.Field04 = m_MarkerValue;
+        marker.TextIDs = m_MarkerValue;
         marker.Position = m_MarkerPosition;
         m_Text.AppendNavMarker(marker);
     }

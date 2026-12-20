@@ -62,5 +62,6 @@ private:
     float m_OwnerSafeTime;          // counts down from g_LootOwnerSafeTime while m_OwnerID != 0
     bool m_CanAITractor;
     bool m_Temporary;
-    unsigned Reserved100;         // zeroed and copied by the constructors; nothing in this module reads it
+    // Zeroed and copied by the constructors; nothing in this module reads it.
+    unsigned Field_0x100;
 };

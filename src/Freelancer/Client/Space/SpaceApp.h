@@ -27,14 +27,14 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     CSpaceApp();
     ~CSpaceApp();
 
-    bool OnKeyMessage(unsigned a, unsigned message, unsigned wParam, unsigned lParam) override;
-    bool Slot01(unsigned a, unsigned b, unsigned c) override;
-    bool OnMouseMove(unsigned a, unsigned wParam, unsigned long packed) override;
-    bool OnMouseButton(unsigned a, unsigned message, unsigned wParam,
+    bool OnKeyMessage(unsigned param1, unsigned message, unsigned wParam, unsigned lParam) override;
+    bool Slot01(unsigned param1, unsigned param2, unsigned param3) override;
+    bool OnMouseMove(unsigned param1, unsigned wParam, unsigned long packed) override;
+    bool OnMouseButton(unsigned param1, unsigned message, unsigned wParam,
                        unsigned long packed) override;
-    bool OnMouseWheel(unsigned a, unsigned wParam, unsigned packed) override;
+    bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) override;
     void Slot05() override;
-    void Slot06(unsigned a) override;
+    void Slot06(unsigned param1) override;
     int GetEnvironmentType() override;
     void PreInit() override;
     void Shutdown() override;

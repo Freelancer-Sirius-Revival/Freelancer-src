@@ -114,9 +114,9 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062c9720
-int CStrafeBehavior::OnEvaluateReadiness(float unused)
+int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    (void)unused;
+    (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (!sys->FormationLeaders.FollowerDirectiveGateA())

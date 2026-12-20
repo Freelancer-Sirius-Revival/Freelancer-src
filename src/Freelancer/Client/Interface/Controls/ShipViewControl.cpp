@@ -601,10 +601,10 @@ void CShipViewControl::SetPosition(Vector const* newPosition)
 // Project the proposed position into the cached screen rectangle without changing the preview
 // camera.
 // Retail: 0x005846b0
-bool CShipViewControl::IsPositionInViewport(unsigned a)
+bool CShipViewControl::IsPositionInViewport(unsigned position)
 {
-    // a is a position; true when its view box lies strictly inside the Win3D camera's viewport.
-    ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)a), false);
+    // True when the view box at position lies strictly inside the Win3D camera's viewport.
+    ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)position), false);
     CSpaceCamera const* const winCamera = Win3DGetCamera();
     int const width = winCamera->Viewport[2] - winCamera->Viewport[0] + 1;
     int const height = winCamera->Viewport[3] - winCamera->Viewport[1] + 1;
@@ -1103,10 +1103,10 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
 // Save the selected extent and limit the selection radius to the horizontal span when bounds are
 // available.
 // Retail: 0x00585bd0
-void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
+void CShipViewControl::SelectInstance(long newSelection, bool flag, int param3)
 {
     // The third argument is not read.
-    (void)unused;
+    (void)param3;
     if (newSelection == -1)
         return;
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_INSTANCE_FLAG) |
@@ -1387,21 +1387,21 @@ void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
 }
 
 // Retail: 0x005864c0
-intptr_t CShipViewControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
+intptr_t CShipViewControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
     if (msg == WIN_PROP_RENDER_FLAGS)
     {
-        // Only the low word of a is tested.
-        unsigned char const bit = ((unsigned short)a != 0) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
+        // Only the low word of param2 is tested.
+        unsigned char const bit = ((unsigned short)param2 != 0) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
         m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | bit);
         return 0;
     }
     if (msg == SHIP_VIEW_PROP_MODE)
     {
-        m_Mode = (int)a;
+        m_Mode = (int)param2;
         return 0;
     }
-    return CWinControl::SetProperty(msg, a, b);
+    return CWinControl::SetProperty(msg, param2, param3);
 }
 
 // Retail: 0x00586510

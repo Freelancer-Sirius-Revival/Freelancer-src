@@ -923,20 +923,20 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 // Handle table and button messages. Both Connect and a double click wait for a successful
 // connection before starting the exit slide.
 // Retail: 0x005714d0
-bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
+bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 {
     unsigned const tableID = (unsigned)reinterpret_cast<uintptr_t>(m_ServerTable);
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-        if (a == SERVER_CMD_MAIN_MENU)
+        if (param2 == SERVER_CMD_MAIN_MENU)
         {
             // "MainMenu".
             BeginLeave();
             m_LeaveDirection = SERVER_SELECT_LEAVE_BACK;
             return false;
         }
-        if (a == SERVER_CMD_SET_FILTER)
+        if (param2 == SERVER_CMD_SET_FILTER)
         {
             // "SetFilter": a WM_QUIT inside the modal filter dialog quits the process.
             SetToolTipsEnabled(false);
@@ -949,7 +949,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             RebuildTable();
             return false;
         }
-        if (a == SERVER_CMD_REFRESH)
+        if (param2 == SERVER_CMD_REFRESH)
         {
             // "Refresh": only before the first list request.
             if (g_LoginMgr.GetServerListPage() != 0)
@@ -967,7 +967,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             g_LoginMgr.RequestServerList();
             return false;
         }
-        if (a != SERVER_CMD_CONNECT)
+        if (param2 != SERVER_CMD_CONNECT)
             return false;
 
         // "Connect".
@@ -984,9 +984,9 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_PRESS)
     {
         // A header click: the same column flips its direction, another becomes the sort column.
-        if (a != tableID || (b & 0xffff0000) != 0)
+        if (param2 != tableID || (param3 & 0xffff0000) != 0)
             return false;
-        unsigned const column = b & 0xffff;
+        unsigned const column = param3 & 0xffff;
         if (column >= SERVER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
@@ -1004,7 +1004,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     {
         // A row selected: its details (the vertical scroll reset for another server), the new
         // and the previous row redrawn.
-        if (a != tableID)
+        if (param2 != tableID)
             return false;
         RefreshDetailsText();
         unsigned const previousID = m_SelectedServerID;
@@ -1035,7 +1035,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_DOUBLE_CLICK)
     {
         // A double click on the table: connect and leave.
-        if (a != tableID)
+        if (param2 != tableID)
             return false;
         ServerInfo const* const server = GetSelectedServer();
         if (server == nullptr)

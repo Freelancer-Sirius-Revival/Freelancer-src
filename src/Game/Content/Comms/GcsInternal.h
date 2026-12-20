@@ -243,7 +243,7 @@ class CGcsLineCombatDeathSympathy : public CGcsLine
 {
 public:
     CGcsLineCombatDeathSympathy(CSystemInfo* system, unsigned int speaker,
-                                unsigned int unused);
+                                unsigned int listener);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_misc_thisis+", designation, number, dash, number-,
@@ -252,7 +252,7 @@ class CGcsLineCombatTakingLead : public CGcsLine
 {
 public:
     CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker,
-                             unsigned int unused);
+                             unsigned int listener);
 };
 
 // "gcs_combat_scream"; VOICE_ROLE_COMBAT_LEV_1 for a ship, VOICE_ROLE_COMBAT_DOCK otherwise.

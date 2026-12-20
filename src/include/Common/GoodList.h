@@ -26,7 +26,7 @@ struct CGoodDescList;
 // and MarshalBuffer.
 //
 // GoodDesc defaults to {0, -1, 1.0f, 1.0f}. GoodID is the match key when AddGoodItem combines
-// two entries, and Count accumulates on combine. Price and Field0C are never seen set
+// two entries, and Count accumulates on combine. Price and Field_0x0c are never seen set
 // independently of each other in any caller; named conservatively.
 //
 // The type hierarchy: CMetaList<GoodDesc> (non-owning) <- COwnerList<GoodDesc> (frees each
@@ -38,7 +38,7 @@ struct COMMON_API GoodDesc
     // User-declared so that no implicit move members are generated and exported.
     GoodDesc& operator=(GoodDesc const&) = default;
 
-    GoodDesc() : GoodID(0), Count(-1), Price(1.0f), Field0C(1.0f) {}
+    GoodDesc() : GoodID(0), Count(-1), Price(1.0f), Field_0x0c(1.0f) {}
 
     // Class-scope allocation through malloc / free.
     static void* operator new(size_t size);
@@ -47,7 +47,8 @@ struct COMMON_API GoodDesc
     unsigned GoodID;   // default 0; match key for AddGoodItem's combine check
     int Count;         // default -1; accumulated by AddGoodItem when combining
     float Price;       // default 1.0
-    float Field0C;     // default 1.0; AddGoodItem stores it, PutGoodDescList marshals it; nothing reads it
+    // Default 1.0; AddGoodItem stores it, PutGoodDescList marshals it; nothing reads it.
+    float Field_0x0c;
 };
 
 // COwnerList<GoodDesc>::Free releases each element through GoodDesc's operator delete.
@@ -77,11 +78,11 @@ struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDe
     CGoodDescList const& operator=(CGoodDescList const& other);
 };
 
-// Adds a GoodDesc{goodID, count, price, field0C} to list, merging into an existing entry with
+// Adds a GoodDesc{goodID, count, price, param4} to list, merging into an existing entry with
 // the same GoodID (accumulating Count) when combinable is set and a match exists. Returns 1 on
 // merge, 0 on a fresh append.
 // retail: add_good_item
-COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float field0C,
+COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float param4,
                                      bool combinable, CGoodDescList* list);
 // Finds the entry with goodID in list and subtracts count from it (a count of -1 zeroes it
 // outright); once its count reaches zero the entry is unlinked and freed. Returns -1 if not found, 1 if the entry survives with a reduced count, 0
@@ -100,15 +101,15 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // TradeResponseInfo: a network message. IServerImpl::TradeResponse unmarshals a wire buffer
 // into one: the two sides of a trade (goods offered / requested).
 //
-// Field00, Field04 and Flag08 are marshaled; the default constructor leaves Field04
+// Field_0x00, Field_0x04 and Field_0x08 are marshaled; the default constructor leaves Field_0x04
 // uninitialized. Server.dll's IServerImpl::TradeResponse copies all three
 // unread into controller message 0x3f; no reader of them is known.
 // ---------------------------------------------------------------------------
 class COMMON_API TradeResponseInfo
 {
 public:
-    // Field00 and Flag08 zeroed, Field04 not written, both lists default-constructed.
-    TradeResponseInfo() : Field00(0), Flag08(false) {}
+    // Field_0x00 and Field_0x08 zeroed, Field_0x04 not written, both lists default-constructed.
+    TradeResponseInfo() : Field_0x00(0), Field_0x08(false) {}
     // Memberwise: the three scalars, then CGoodDescList's copy constructor for each list.
     TradeResponseInfo(TradeResponseInfo const& other) = default;
     // Destroy(), then the two CGoodDescList destructors.
@@ -119,23 +120,23 @@ public:
     TradeResponseInfo& operator=(TradeResponseInfo const& other)
     {
         Destroy();
-        Field00 = other.Field00;
-        Field04 = other.Field04;
-        Flag08 = other.Flag08;
+        Field_0x00 = other.Field_0x00;
+        Field_0x04 = other.Field_0x04;
+        Field_0x08 = other.Field_0x08;
         OfferedGoods = other.OfferedGoods;
         RequestedGoods = other.RequestedGoods;
         return *this;
     }
 
-    // Shallow: it only resets Field00 and Flag08 and leaves the goods lists
-    // and Field04 alone.
+    // Shallow: it only resets Field_0x00 and Field_0x08 and leaves the goods lists
+    // and Field_0x04 alone.
     void Clear()  // retail: clear
     {
-        Field00 = 0;
-        Flag08 = false;
+        Field_0x00 = 0;
+        Field_0x08 = false;
     }
 
-    // COwnerList<GoodDesc>::Free() on both lists, then Clear(). Field04 is left alone.
+    // COwnerList<GoodDesc>::Free() on both lists, then Clear(). Field_0x04 is left alone.
     void Destroy()  // retail: destroy
     {
         OfferedGoods.Free();
@@ -146,10 +147,10 @@ public:
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
 
-    // Field00 and Field04 are marshaled and forwarded with message 0x3f, never read.
-    int Field00;                   // default 0
-    int Field04;                    // not set by the constructor
-    bool Flag08;                   // default false
+    // Field_0x00 and Field_0x04 are marshaled and forwarded with message 0x3f, never read.
+    int Field_0x00;                // default 0
+    int Field_0x04;                 // not set by the constructor
+    bool Field_0x08;               // default false
     CGoodDescList OfferedGoods;
     CGoodDescList RequestedGoods;
 };

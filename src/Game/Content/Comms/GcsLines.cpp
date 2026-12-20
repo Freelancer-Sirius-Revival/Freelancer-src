@@ -1303,21 +1303,21 @@ bool CGcsLine::HasCombatVoiceRoles()
 // Retail: 0x06edba90
 CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* system,
                                                          unsigned int speaker,
-                                                         unsigned int unused)
+                                                         unsigned int listener)
     : CGcsLine(system, speaker, 0)
 {
     // Listener = 0 (the third argument is never read).
-    (void)unused;
+    (void)listener;
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_deathsympathy");
 }
 
 // Retail: 0x06edbc80
 CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker,
-                                                   unsigned int unused)
+                                                   unsigned int listener)
     : CGcsLine(system, speaker, 0)
 {
     // Listener = 0 (the third argument is never read); the ship is not null-tested.
-    (void)unused;
+    (void)listener;
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
