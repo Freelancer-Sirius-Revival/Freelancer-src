@@ -70,7 +70,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
             if (it->Ship->SpaceObjID == done->SpeakerID && it->CommLineID == done->LastTextID &&
-                done->Result == (unsigned int)CommResult::SUCCESS)
+                done->Result == CommResult::SUCCESS)
             {
                 it->Ship->OnCommLineDone();
                 return;

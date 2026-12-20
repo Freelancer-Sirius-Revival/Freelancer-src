@@ -732,8 +732,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         break;
 
     case Message::GUIDE_NOT_FOLLOWED:
-        if (static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms)->NoFail == 0)
-            OnMissionFail();
+        OnMissionFail();
         break;
 
     case Message::FORMATION_LEADER_CHANGED:

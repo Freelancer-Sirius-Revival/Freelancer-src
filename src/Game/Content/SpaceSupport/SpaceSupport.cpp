@@ -794,7 +794,7 @@ namespace
             pub::Controller::DamageReputationMessage const* const reputation =
                 static_cast<pub::Controller::DamageReputationMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&reputation->SystemID);
-            if (system == nullptr || reputation->Provoked != 1)
+            if (system == nullptr || !reputation->Provoked)
                 break;
             CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(reputation->AttackerID));
             CContentShipBase* other = static_cast<CContentShipBase*>(system->FindShip(reputation->VictimID));

@@ -1618,9 +1618,9 @@ bool CCndMsnResponse::Matches(pub::Controller::Message /*eventID*/, void const* 
 {
     if (eventParms == nullptr)
         return false;
-    unsigned char const accepted =
+    bool const accepted =
         static_cast<pub::Controller::MissionResponseMessage const*>(eventParms)->Accepted;
-    if (accepted != 0)
+    if (accepted)
         return m_Response == CND_MSN_RESPONSE_ACCEPT;
     return m_Response == CND_MSN_RESPONSE_REJECT;
 }
@@ -2424,7 +2424,7 @@ CCndTetherBroke::CCndTetherBroke(CMissionScript* mission)
     : CCnd(mission)
     , m_ShipAID(0)
     , m_ShipBID(0)
-    , m_Tethered(0)
+    , m_Tethered(false)
     , m_DistanceSq(0.0f)
     , m_InnerDistanceSq(0.0f)
     , m_LastDistanceSq(0.0f)
@@ -2468,9 +2468,9 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
         pub::Controller::TetherObjectMessage const* const msg =
             static_cast<pub::Controller::TetherObjectMessage const*>(eventParms);
         if (msg->ShipID == m_ShipAID && msg->WatchedID == m_ShipBID)
-            m_Tethered = (msg->TetherReleased == 0) ? 1 : 0;
+            m_Tethered = true;
     }
-    if (m_Tethered == 0)
+    if (!m_Tethered)
     {
         m_ElapsedBeyond = 0.0f;
         return false;

@@ -26,15 +26,19 @@
 #include <cstdio>
 
 #include "Common/FixedString.h"
+#include "Common/PubAI.h"
 #include "Math/Math3D.h"
 
 class CContentShipBase;
 class INIReader;
+enum class CommResult : int;  // IServerTypes.h
 
 namespace pub
 {
 namespace Controller
 {
+
+enum MissionOfferKind : unsigned;  // Controller.h
 
 // BASE_ENTER (0x01) and BASE_EXIT (0x02): IServerImpl::BaseEnter / BaseExit, a player landing
 // on or leaving a base.
@@ -83,7 +87,7 @@ struct CommCompleteMessage
     unsigned int SystemID;      // the listener's system, else the speaker's
     unsigned int SpeakerID;
     unsigned int LastTextID;    // the id of the line's last text
-    unsigned int Result;        // CommResult (0 success); the conversation manager sends 0
+    CommResult Result;          // the conversation manager sends SUCCESS
 };
 
 // DOCK_CANCEL (0x10): CSrvShip::RequestCancel for a dock request.
@@ -267,8 +271,8 @@ struct LootSpawnedMessage
 struct MissionResponseMessage
 {
     unsigned int OfferID;       // controller id / bar character id / vendor offer id
-    unsigned int Kind;          // MissionOfferKind
-    unsigned char Accepted;     // the client's byte, passed on unchanged
+    MissionOfferKind Kind;
+    bool Accepted;
     unsigned int PlayerID;
 };
 
@@ -378,7 +382,7 @@ struct LocationMessage
 // target manager passes the reporting object and its target, or 0).
 struct CombatStateMessage
 {
-    unsigned int Type;          // pub::AI::CContentCallback::CSNType
+    pub::AI::CContentCallback::CSNType Type;
     unsigned int ObjectID;
     unsigned int TargetID;
     unsigned int SystemID;
@@ -406,14 +410,14 @@ struct ObjectPairMessage
 struct FleeRequestMessage
 {
     unsigned int ShipID;
-    unsigned int Reason;        // pub::AI::CContentCallback::FleeReason
+    pub::AI::CContentCallback::FleeReason Reason;
     unsigned int SystemID;
 };
 
 // DAMAGE_REPUTATION (0x1005): the combat reputation code's damage handling, to controller 0.
 struct DamageReputationMessage
 {
-    unsigned int Provoked;      // 1 at hostility 50 and for damage causes 5 and 6, 0 at 25
+    bool Provoked;              // set at hostility 50 and for damage causes 5 and 6, clear at 25
     unsigned int AttackerID;    // the damage event's InflictorID
     unsigned int VictimID;      // the damage event's ObjID (or its solar parent)
     unsigned int SystemID;
@@ -424,7 +428,8 @@ struct DamageReputationMessage
 struct GuideNotFollowedMessage
 {
     unsigned int ShipID;
-    // Always 0 from the sender; the receivers fail the mission only when it is 0.
+    // Always 0; nothing reads it. Kept so that the fl_probe trace, which reads the message by
+    // offset in both the original and the decomp, finds FailTextID in the same place.
     unsigned int NoFail;
     // The mission's failure text: the fail text of the first queued directive (of a GotoShip,
     // GotoSpline, GotoVec, Follow, Guide or GuideShip; 1 for any other directive), or 1
@@ -438,7 +443,7 @@ struct LeadObjectMessage
 {
     unsigned int ShipID;        // the NPC ship that leads
     unsigned int WatchedID;     // the object it leads (GuideBehavior's watched object)
-    unsigned int Progress;      // pub::AI::CContentCallback::LeadProgressType
+    pub::AI::CContentCallback::LeadProgressType Progress;
     float Value;                // CContentCallback::LeadObjectEvent's value
     Vector Position;
 };
@@ -485,7 +490,7 @@ struct TetherObjectMessage
     unsigned int ShipID;        // the NPC ship on the tether
     unsigned int WatchedID;     // the object its ProximityWatcher watches
     unsigned int Field_0x08;    // always 0; no receiver reads it
-    // Always 0 from the NPC ship; Cnd_TetherBroke keeps its tether while it is 0.
+    // Always 0; nothing reads it. The fl_probe trace prints it as "released".
     unsigned char TetherReleased;
 };
 

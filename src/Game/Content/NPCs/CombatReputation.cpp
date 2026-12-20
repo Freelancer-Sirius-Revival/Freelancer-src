@@ -114,7 +114,7 @@ namespace
 
     DecompExtended::Registration s_CombatReputationKeysRegistration(COMBAT_REPUTATION_KEYS);
 
-    void SendDamageReputation(unsigned int provoked, ObjectDamagedMessage const& event,
+    void SendDamageReputation(bool provoked, ObjectDamagedMessage const& event,
                               CSystemInfo const* system)
     {
         pub::Controller::DamageReputationMessage msg;
@@ -235,7 +235,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     // Missiles and cruise disruptors provoke at once.
     if (cause == DamageCause::MISSILE_TORPEDO || cause == DamageCause::CRUISE_DISRUPTER)
     {
-        SendDamageReputation(1, event, system);
+        SendDamageReputation(true, event, system);
         pub::Reputation::SetAttitude(victimRep, attackerRep, REP_HOSTILE_MAXIMUM);
         return;
     }
@@ -266,7 +266,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (slot->Hostility >= HOSTILITY_PROVOKE_LEVEL && slot->Provoked == 0)
     {
         slot->Provoked = 1;
-        SendDamageReputation(1, event, system);
+        SendDamageReputation(true, event, system);
         pub::Reputation::SetAttitude(victimRep, attackerRep, REP_HOSTILE_MAXIMUM);
         CContentSpaceObj* victim = system->FindSpaceObj(event.ObjID);
         if (victim == nullptr)
@@ -292,7 +292,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (slot->Warned != 0)
         return;
     slot->Warned = 1;
-    SendDamageReputation(0, event, system);
+    SendDamageReputation(false, event, system);
 }
 
 // Retail: 0x06f70490

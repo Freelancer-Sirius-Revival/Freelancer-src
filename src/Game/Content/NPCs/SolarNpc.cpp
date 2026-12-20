@@ -102,7 +102,7 @@ bool CSolarNpc::IsInCombat()
 void CSolarNpc::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
 {
     pub::Controller::CombatStateMessage msg;
-    msg.Type = (unsigned int)type;
+    msg.Type = type;
     msg.ObjectID = objectID;
     msg.TargetID = targetID;
     msg.SystemID = GetSystem()->GetSystemID();

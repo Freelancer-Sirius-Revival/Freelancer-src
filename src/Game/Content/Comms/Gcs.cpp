@@ -241,7 +241,7 @@ void CGcsConversationManager::Update(float deltaTime)
         message.SystemID = it->SystemID;
         message.SpeakerID = it->Speaker;
         message.LastTextID = it->LastTextID;
-        message.Result = 0;
+        message.Result = CommResult::SUCCESS;
         due.insert(due.end(), 1, message);
         it = m_DelayedMessages.erase(it);
     }
@@ -731,7 +731,6 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             g_GcsConversations.QueueConversation(&event);
             return;
         }
-        case 1:
         case pub::AI::CContentCallback::CSN_NO_ENGAGE:
         {
             // Only a ship (a failed GetType gives 0).
@@ -751,7 +750,6 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             g_GcsConversations.QueueConversation(&event);
             return;
         }
-        case 3:
         case pub::AI::CContentCallback::CSN_COMBAT_OVER:
         {
             if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, msg->ObjectID, msg->TargetID))
@@ -829,7 +827,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         // Friendly fire; a provoked hit does nothing.
         pub::Controller::DamageReputationMessage const* const msg =
             static_cast<pub::Controller::DamageReputationMessage const*>(parms);
-        if (msg->Provoked != 0)
+        if (msg->Provoked)
             return;
         CSystemInfo* const system = FindSystemInfo(&msg->SystemID);
         if (!IsGcsCommAllowed(GCS_EVENT_FRIENDLY_FIRE, system, msg->AttackerID, msg->VictimID))

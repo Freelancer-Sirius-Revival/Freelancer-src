@@ -682,7 +682,7 @@ private:
     FixedString<0x30> m_ShipB;
     unsigned int m_ShipAID;     // GetLabelShipID(m_ShipA)
     unsigned int m_ShipBID;     // GetLabelShipID(m_ShipB)
-    unsigned char m_Tethered; // set by a TETHER_OBJECT message for A and B that does not release the tether
+    bool m_Tethered;            // set by a TETHER_OBJECT message for A and B
     float m_DistanceSq;         // f2, squared when > 0: broken beyond this
     // Optional f4, squared when not < 0. Inside it, a steady or growing distance counts.
     float m_InnerDistanceSq;

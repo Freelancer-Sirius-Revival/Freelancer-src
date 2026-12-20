@@ -585,7 +585,7 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
     else if (Server_FindObject(speakerID, obj, sys) && sys != nullptr)
         systemRef = sys->GetSystemInfo()->NicknameID;
     pub::Controller::CommCompleteMessage msgData = { listenerID, systemRef, speakerID, lastTextID,
-                                                     (unsigned int)result };
+                                                     result };
     Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
 }
 

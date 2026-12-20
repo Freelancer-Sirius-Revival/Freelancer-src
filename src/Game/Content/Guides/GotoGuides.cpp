@@ -521,12 +521,12 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
     {
         pub::Controller::CombatStateMessage const* const msg =
             static_cast<pub::Controller::CombatStateMessage const*>(parms);
-        int const type = (int)msg->Type;
+        pub::AI::CContentCallback::CSNType const type = msg->Type;
         unsigned int const objectID = msg->ObjectID;
         unsigned int const targetID = msg->TargetID;
         if (m_State == GOTO_COMBAT)
         {
-            if (type == pub::AI::CContentCallback::CSN_COMBAT_OVER || type == 3)
+            if (type == pub::AI::CContentCallback::CSN_COMBAT_OVER)
             {
                 for (std::list<unsigned int>::iterator it = m_CombatIDs.begin();
                      it != m_CombatIDs.end(); ++it)

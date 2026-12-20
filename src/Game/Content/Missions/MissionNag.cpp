@@ -324,7 +324,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             return true;
         if (LineID != done->LastTextID)
             return true;
-        if (done->Result != (unsigned int)CommResult::SUCCESS)
+        if (done->Result != CommResult::SUCCESS)
             return true;
         return CountDown();
     }

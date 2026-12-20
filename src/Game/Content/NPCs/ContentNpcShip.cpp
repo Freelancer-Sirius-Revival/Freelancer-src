@@ -489,7 +489,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
     pub::Controller::LeadObjectMessage msg;
     msg.ShipID = objectID1;
     msg.WatchedID = objectID2;
-    msg.Progress = progressValue;
+    msg.Progress = progress;
     msg.Value = value;
     msg.Position = position;
     unsigned int controller = GetControllerID();
@@ -583,7 +583,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
 
     pub::Controller::FleeRequestMessage msg;
     msg.ShipID = SpaceObjID;
-    msg.Reason = (unsigned int)reason;
+    msg.Reason = reason;
     msg.SystemID = GetSystem()->GetSystemID();
     pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::FLEE_REQUEST,
                                   &msg);
@@ -602,7 +602,7 @@ void CContentNpcShip::ScanStateChange(bool scanning)
 void CContentNpcShip::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
 {
     pub::Controller::CombatStateMessage msg;
-    msg.Type = (unsigned int)type;
+    msg.Type = type;
     msg.ObjectID = objectID;
     msg.TargetID = targetID;
     msg.SystemID = GetSystem()->GetSystemID();

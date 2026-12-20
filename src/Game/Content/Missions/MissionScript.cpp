@@ -1163,13 +1163,10 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         // The failure text; the base body below fails the mission.
         pub::Controller::GuideNotFollowedMessage const* const notFollowed =
             static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms);
-        if (notFollowed->NoFail == 0)
-        {
-            if (notFollowed->FailTextID == DEFAULT_FAIL_TEXT_ID)
-                m_StateMessageID = GUIDE_NOT_FOLLOWED_STRID;
-            else
-                m_StateMessageID = notFollowed->FailTextID;
-        }
+        if (notFollowed->FailTextID == DEFAULT_FAIL_TEXT_ID)
+            m_StateMessageID = GUIDE_NOT_FOLLOWED_STRID;
+        else
+            m_StateMessageID = notFollowed->FailTextID;
         break;
     }
     case Message::PLAYER_MISSION_CHANGED:
@@ -1353,7 +1350,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
 // Retail: 0x06eba030
 void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const* response)
 {
-    if (response->Accepted == 0 || FindContentPlayerState(PlayerID) == nullptr)
+    if (!response->Accepted || FindContentPlayerState(PlayerID) == nullptr)
     {
         DispatchTriggerEvent(Message::MISSION_RESPONSE, response);
         return;
@@ -1494,7 +1491,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
     CContentPlayerShip* const ship = PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
-    if (reputation->AttackerID != ship->SpaceObjID || reputation->Provoked != 1)
+    if (reputation->AttackerID != ship->SpaceObjID || !reputation->Provoked)
         return;
     // A victim named by a friendly-fire label is excused.
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
