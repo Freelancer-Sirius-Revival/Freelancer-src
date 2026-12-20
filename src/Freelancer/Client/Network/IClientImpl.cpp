@@ -482,25 +482,22 @@ void IClientImpl::SendServerSetCash(const unsigned int& /*clientID*/, int cash)
     SetPlayerCredits((unsigned)cash, 0);
 }
 
-// FLPACKET_SERVER_SETNUMKILLS.
+// FLPACKET_SERVER_SETNUMKILLS. The client does not keep the count.
 // Retail: 0x005a5f90
-void IClientImpl::SendServerSetNumKills(const unsigned int& /*clientID*/, int numKills)
+void IClientImpl::SendServerSetNumKills(const unsigned int& /*clientID*/, int /*numKills*/)
 {
-    SetPlayerNumKills((unsigned)numKills);
 }
 
-// FLPACKET_SERVER_SETMISSIONSUCCESSES.
+// FLPACKET_SERVER_SETMISSIONSUCCESSES. The client does not keep the count.
 // Retail: 0x005a5fa0
-void IClientImpl::SendServerSetMissionSuccesses(const unsigned int& /*clientID*/, int numSuccesses)
+void IClientImpl::SendServerSetMissionSuccesses(const unsigned int& /*clientID*/, int /*numSuccesses*/)
 {
-    SetPlayerMissionSuccesses((unsigned)numSuccesses);
 }
 
-// FLPACKET_SERVER_SETMISSIONFAILURES.
+// FLPACKET_SERVER_SETMISSIONFAILURES. The client does not keep the count.
 // Retail: 0x005a5fb0
-void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*clientID*/, int numFailures)
+void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*clientID*/, int /*numFailures*/)
 {
-    SetPlayerMissionFailures((unsigned)numFailures);
 }
 
 // ---------------------------------------------------------------------------------------------

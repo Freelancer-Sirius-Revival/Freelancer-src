@@ -240,25 +240,26 @@ private:
     std::vector<ServerInfo> m_DirectServers;         // copied into m_PendingDirectServers on reset
     std::vector<ServerInfo> m_PendingDirectServers;
     std::vector<ServerInfo> m_RetryDirectServers;
-    float m_ConnectTimeout;
+    // The original has a connect timeout here (90.0) that nothing reads.
     unsigned char m_ConnectedFlag;                       // set by OnConnectResponse
     std::wstring m_LoginName;                         // L"SinglePlayer" at first
     std::wstring m_LoginPassword;
     unsigned char m_CreateAccount;                   // LoginInfo::CreateFlag
-    float m_LoginTimeout;
+    // The original has a login timeout here (50000.0) that nothing reads.
     unsigned char m_LoginResponse;                   // set by OnLoginResponse
     LoginStatus m_LoginStatus;                        // LOGIN_STATUS_UNANSWERED at construction
 public:
     COwnerList<CharacterSet::CharacterInfo> Characters; // filled by CharacterSelectReceiveCharacterInfo
-    // Nothing reads this member.
+    // CharacterSet::SaveFailureCount of the last character list; the load/save screen reports
+    // failed saves when it is not zero.
     unsigned int SaveFailureCount;
 private:
-    float m_CharacterInfoTimeout;
+    // The original has a character info timeout here (3000.0) that nothing reads.
     unsigned char m_CharacterInfoArrived;
     // A copy of every NewChar [Faction] record (NewCharDB.h), rebuilt by ReloadFactions.
     std::vector<NewCharFaction> m_Factions;
     wchar_t m_SelectCharacterName[24];                // [Login] char
-    float m_CharacterSelectTimeout;
+    // The original has a character select timeout here (3000.0) that nothing reads.
     unsigned char m_CharacterSelectResponse;                      // CharacterSelect answered
     std::string m_ListServerHost;                     // "FLListServer2"
     unsigned int m_ListServerPort;

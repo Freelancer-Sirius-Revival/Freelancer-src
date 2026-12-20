@@ -49,7 +49,6 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, "..\\Data");
 
     PresentWhenInactive = 0;
-    QuickFlag = 0;
     ColorBpp = RENDER_MODE_DISPLAY_COLOR_BPP;
     DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
     StencilBpp = 0;
@@ -168,9 +167,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
             letter = (char)toupper(token[1]);
         }
 
-        if (letter == 'Q')
-            QuickFlag = 1;
-        else if (letter == 'X')
+        if (letter == 'X')
             g_FpExceptionTrap = plus;
     }
 }

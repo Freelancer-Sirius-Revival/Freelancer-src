@@ -303,13 +303,10 @@ bool FLoginHistory::Load()
             }
         }
 
-        // {id, FLoginRecord()} is inserted separately before each of the two reads.
-        std::map<unsigned int, FLoginRecord>::iterator node =
-            Records.insert(std::make_pair(id, FLoginRecord())).first;
-        ReadRegHexString(keys, node->second.Account, "account");
-
-        node = Records.insert(std::make_pair(id, FLoginRecord())).first;
-        ReadRegHexString(keys, node->second.Password, "password");
+        // The record of id, inserted when it is not there yet.
+        FLoginRecord& record = Records.insert(std::make_pair(id, FLoginRecord())).first->second;
+        ReadRegHexString(keys, record.Account, "account");
+        ReadRegHexString(keys, record.Password, "password");
 
         // Anything but REG_DWORD / REG_SZ (or a failed read) stores 0.
         BYTE timeData[0x20];
@@ -320,11 +317,11 @@ bool FLoginHistory::Load()
             unsigned int const timeValue =
                 type == REG_DWORD ? *reinterpret_cast<unsigned int const*>(timeData)
                                   : (unsigned int)MsvcrtAtoi(reinterpret_cast<char const*>(timeData));
-            Records[id].Time = timeValue;
+            record.Time = timeValue;
         }
         else
         {
-            Records[id].Time = 0;
+            record.Time = 0;
         }
 
         keys.PopClose();
@@ -393,17 +390,13 @@ bool FLoginHistory::Save()
 
 // Retail: 0x005a8be0
 CLoginMgr::CLoginMgr()
-    : m_ConnectTimeout(90.0f)
-    , m_ConnectedFlag(0)
+    : m_ConnectedFlag(0)
     , m_LoginName(L"SinglePlayer")
     , m_CreateAccount(0)
-    , m_LoginTimeout(50000.0f)
     , m_LoginResponse(0)
     , m_LoginStatus(LOGIN_STATUS_UNANSWERED)
     , SaveFailureCount(0)
-    , m_CharacterInfoTimeout(3000.0f)
     , m_CharacterInfoArrived(0)
-    , m_CharacterSelectTimeout(3000.0f)
     , m_CharacterSelectResponse(0)
     , m_ListServerHost("FLListServer2")
     , m_ListServerPort(DEFAULT_LIST_SERVER_PORT)
@@ -420,16 +413,8 @@ CLoginMgr::CLoginMgr()
 // Retail: 0x005a9440
 bool CLoginMgr::SaveLogin()
 {
-    // The address and password are copied into locals that are never read.
-    std::wstring const unusedAddress = GetCurrentServer().Address;
-    std::wstring const account = GetLoginName();
-    std::wstring const unusedPassword = GetLoginPassword();
-    (void)unusedAddress;
-    (void)unusedPassword;
-
-    m_Logins.GetRecord(GetCurrentServer().ID);                           // result unused
-    m_Logins.CurrentID = GetCurrentServer().ID;
-    m_Logins.Records[m_Logins.CurrentID].Account = account;
+    m_Logins.CurrentID = m_CurrentServer.ID;
+    m_Logins.Records[m_Logins.CurrentID].Account = m_LoginName;
     m_Logins.SetTime((unsigned int)time(nullptr));
     return m_Logins.Save();
 }
@@ -457,9 +442,6 @@ ServerInfo CLoginMgr::GetCurrentServer() const
 CLoginMgr::~CLoginMgr()
 {
     ResetServerLists();
-    m_LoginResponse = 0;
-    m_CharacterInfoArrived = 0;
-    m_CharacterSelectResponse = 0;
 }
 
 // The list server's server-list reply GUN_TYPE_PAGE_RES. A non-empty page asks the browser for the next
@@ -507,7 +489,6 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 
         ServerInfo info;
         info.AddressValid = SERVER_ADDRESS_VALID;
-        info.MaxPlayers = 1;
         info.SessionValid = SERVER_SESSION_VALID;
 
         info.Name = entry->Name;
@@ -534,40 +515,25 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
         if (!ParseServerRecord(record, &info))
             continue;
 
-        // Always true here, tested all the same.
-        if (info.AddressValid != 0 && info.SessionValid != 0)
-        {
-            bool known = false;
-            for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
-            {
-                ServerInfo const& server = m_Servers[serverIndex];
-                if (server.ID == info.ID && server.ServerSig == info.ServerSig)
-                {
-                    known = true;
-                    break;
-                }
-            }
-            if (!known)
-            {
-                m_Servers.push_back(info);
-                m_ServerListChanged = 1;
-            }
-        }
-
-        if (info.ServerSig.empty())
-            continue;
-
+        // The entry with the same ID and ServerSig, appended when there is none.
         ServerInfo* match = nullptr;
         for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
         {
             ServerInfo& server = m_Servers[serverIndex];
-            if (server.ServerSig == info.ServerSig && server.ID == info.ID)
+            if (server.ID == info.ID && server.ServerSig == info.ServerSig)
             {
                 match = &server;
                 break;
             }
         }
-        if (match != nullptr && match->Lan == 0)
+        if (match == nullptr)
+        {
+            m_Servers.push_back(info);
+            m_ServerListChanged = 1;
+            match = &m_Servers.back();
+        }
+
+        if (!info.ServerSig.empty() && match->Lan == 0)
         {
             m_PendingDirectServers.push_back(info);
         }
@@ -583,21 +549,15 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     DPN_APPLICATION_DESC const* desc = response->pApplicationDescription;
 
     ServerInfo info;
-    info.Port = 0;
     info.AddressValid = SERVER_ADDRESS_VALID;
     info.Ping = (int)response->dwRoundTripLatencyMS;
     if (desc->dwCurrentPlayers != 0)
     {
         info.PlayerCount = (int)(desc->dwCurrentPlayers - 1);
     }
-    else
-    {
-        info.PlayerCount = 0;
-    }
     info.MaxPlayers = (int)(desc->dwMaxPlayers - 1);
     info.SessionValid = SERVER_SESSION_VALID;
     info.LastResponseTime = (int)timeGetTime();
-    info.Version = 0;
     if (response->pvUserContext == nullptr)
     {
         info.Lan = 1;
@@ -694,19 +654,6 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
         return;
     }
 
-    // Always true here, tested all the same; the second search, with the terms the other way
-    // round, cannot find what the first one missed.
-    if (info.AddressValid == 0 || info.SessionValid == 0)
-        return;
-
-    for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
-    {
-        ServerInfo const& server = m_Servers[serverIndex];
-        if (server.ID == info.ID && server.ServerSig == info.ServerSig)
-        {
-            return;
-        }
-    }
     m_Servers.push_back(info);
     m_ServerListChanged = 1;
 }
@@ -719,7 +666,6 @@ int CLoginMgr::Connect(bool disconnectFirst)
         g_Server->DisConnect(GetPlayerConnectionID(), FLConnection::NONE);
         g_ServerDisconnected = false;
         g_ServerConnected = false;
-        m_ConnectedFlag = 0;
         m_LoginResponse = 0;
         m_CharacterInfoArrived = 0;
         Characters.Free();

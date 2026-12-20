@@ -70,12 +70,8 @@ namespace
     // Credits.
     unsigned s_PlayerCredits = 0;
 
-    // The kill, mission-success and mission-failure counts three IClient handlers store through
-    // SetPlayerNumKills / SetPlayerMissionSuccesses / SetPlayerMissionFailures. Nothing reads
-    // any of the three; zero at load.
-    unsigned s_PlayerNumKills = 0;
-    unsigned s_PlayerMissionSuccesses = 0;
-    unsigned s_PlayerMissionFailures = 0;
+    // The original also keeps the kill, mission-success and mission-failure counts the server
+    // sends; nothing reads them.
 
     // The character's voice (CharacterInfo::VoiceID); the ship spawn reads it into
     // CreateParms::VoiceID.
@@ -535,24 +531,6 @@ void SetPlayerCredits(unsigned credits, int fromCharacterSelect)
         && (int)credits > (int)s_PlayerCredits)
         PlayOrRewindUISoundSlot(UI_SOUND_RECEIVE_MONEY);
     s_PlayerCredits = credits;
-}
-
-// Retail: 0x004c4d70
-void SetPlayerNumKills(unsigned kills)
-{
-    s_PlayerNumKills = kills;
-}
-
-// Retail: 0x004c4d80
-void SetPlayerMissionSuccesses(unsigned successes)
-{
-    s_PlayerMissionSuccesses = successes;
-}
-
-// Retail: 0x004c4d90
-void SetPlayerMissionFailures(unsigned failures)
-{
-    s_PlayerMissionFailures = failures;
 }
 
 // Helpers local to this file.

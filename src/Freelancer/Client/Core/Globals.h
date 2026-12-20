@@ -55,7 +55,7 @@ struct DisplaySettings : RenderMode
     // Cleared by LoadStartupConfig, set by [Developer] run_when_inactive; ClientWndProc's
     // WM_ACTIVATEAPP keeps a windowed single-player session presenting with it.
     char PresentWhenInactive;
-    char QuickFlag;                  // "+Q"/"-Q": set to 1, never read
+    // The original has a flag here that "+Q"/"-Q" sets and nothing reads.
 
     // Called on g_Display with WinMain's command line.
     void LoadStartupConfig(const ClientCommandLine* commandLine);

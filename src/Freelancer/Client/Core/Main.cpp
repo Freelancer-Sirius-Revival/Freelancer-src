@@ -521,9 +521,7 @@ namespace
     {
         if (g_Display.Fullscreen != 0 && Win3DGetFirstRegistered() != nullptr)
             return CNNError::RunModalMessage(message) ? IDIGNORE : IDRETRY;
-        const UINT flags =
-            (okCancel ? MB_ABORTRETRYIGNORE : (MB_ICONHAND | MB_ABORTRETRYIGNORE)) |
-            MB_ABORTRETRYIGNORE;
+        const UINT flags = MB_ABORTRETRYIGNORE | (okCancel ? 0 : MB_ICONHAND);
         return MessageBoxA(nullptr, message, caption, flags);
     }
 
@@ -725,7 +723,7 @@ void SetFpuExceptionTrap(bool enable)
     }
     else
     {
-        _control87(0x9001f, _MCW_EM);
+        _control87(_MCW_EM, _MCW_EM);
     }
 }
 

@@ -22,15 +22,11 @@ struct IntroPathString
 };
 
 // [Images] of intro.ini.
-// ScreenType/ScreenExit/ScreenReset/Screen are write-only: each is stored by the parse, zeroed at
-// start-up and cleared at exit, and nothing reads it, so nothing here may consume them either.
 struct IntroConfigState
 {
     IntroPathString TGAPath;     // "TgaPath"
-    IntroPathString ScreenType;  // "ScreenType"
-    IntroPathString ScreenExit;  // "ScreenExit"
-    IntroPathString ScreenReset; // "ScreenReset"
-    IntroPathString Screen[4];   // "Screen1".."Screen4"
+    // The original also stores ScreenType, ScreenExit, ScreenReset and Screen1..4 here; nothing
+    // reads them.
     // After a successful parse "FRONT_freelancerlogo.tga" (bounded at 0x3f chars) is copied
     // here; the title screen loads it.
     IntroPathString Logo;

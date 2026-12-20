@@ -156,12 +156,11 @@ void SetGameSessionFlags(unsigned mask, bool set)
     else
         s_SessionFlags |= mask;
 
-    // The new word in the first dword of a 0x80-byte local, sent with
-    // IServer::SetInterfaceState. The rest of the local is never written.
-    unsigned char buffer[0x80];
-    memcpy(buffer, &s_SessionFlags, sizeof(s_SessionFlags));
+    // A copy of the new word goes to the server.
+    unsigned flags = s_SessionFlags;
     if (g_Server != nullptr)
-        g_Server->SetInterfaceState(GetPlayerConnectionID(), buffer, sizeof(s_SessionFlags));
+        g_Server->SetInterfaceState(GetPlayerConnectionID(), reinterpret_cast<unsigned char*>(&flags),
+                                    sizeof(flags));
 }
 
 // Retail: 0x004c8190

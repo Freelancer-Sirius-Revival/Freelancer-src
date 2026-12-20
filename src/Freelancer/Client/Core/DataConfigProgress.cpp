@@ -42,10 +42,7 @@ namespace
 namespace
 {
     // Every string field starts {0, ""}; DrawScripts starts true.
-    IntroConfigState s_IntroConfigState = {
-        {0u, {0}}, {0u, {0}}, {0u, {0}}, {0u, {0}},
-        {{0u, {0}}, {0u, {0}}, {0u, {0}}, {0u, {0}}},
-        {0u, {0}}, 0, true};
+    IntroConfigState s_IntroConfigState = {{0u, {0}}, {0u, {0}}, 0, true};
 
     // LoadIntroConfigFromINI's per-key store: a null value clears the field, otherwise
     // CopyBoundedString copies at most INTRO_PATH_CAPACITY - 1 chars and the length is stored
@@ -85,20 +82,13 @@ namespace
             {
                 if (reader.IsValue("TgaPath"))
                     ReadIntroPathValue(reader, s_IntroConfigState.TGAPath);
-                else if (reader.IsValue("ScreenType"))
-                    ReadIntroPathValue(reader, s_IntroConfigState.ScreenType);
-                else if (reader.IsValue("ScreenExit"))
-                    ReadIntroPathValue(reader, s_IntroConfigState.ScreenExit);
-                else if (reader.IsValue("ScreenReset"))
-                    ReadIntroPathValue(reader, s_IntroConfigState.ScreenReset);
-                else if (reader.IsValue("Screen1"))
-                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[0]);
-                else if (reader.IsValue("Screen2"))
-                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[1]);
-                else if (reader.IsValue("Screen3"))
-                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[2]);
-                else if (reader.IsValue("Screen4"))
-                    ReadIntroPathValue(reader, s_IntroConfigState.Screen[3]);
+                else if (reader.IsValue("ScreenType") || reader.IsValue("ScreenExit") ||
+                         reader.IsValue("ScreenReset") || reader.IsValue("Screen1") ||
+                         reader.IsValue("Screen2") || reader.IsValue("Screen3") ||
+                         reader.IsValue("Screen4"))
+                {
+                    // Known keys whose values nothing uses.
+                }
                 else if (reader.IsValue("bDrawScripts"))
                     s_IntroConfigState.DrawScripts = reader.GetValueBool(0);
                 else
