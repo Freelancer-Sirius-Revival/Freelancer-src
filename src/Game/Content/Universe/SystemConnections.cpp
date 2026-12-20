@@ -266,7 +266,7 @@ int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* 
     pub::System::ConnectionEnumerator enumerator;
     ResetConnectionEnumerator(enumerator);
     if (pub::System::EnumerateConnections(systemID, enumerator, CONN_TYPE_ALL) != 0)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
 
     for (int index = 0; index < (int)enumerator.Count; ++index)
     {
@@ -276,7 +276,7 @@ int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* 
             return 0;
         }
     }
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06f2a240
@@ -285,7 +285,7 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
     pub::System::ConnectionEnumerator enumerator;
     ResetConnectionEnumerator(enumerator);
     if (pub::System::EnumerateConnections(systemID, enumerator, CONN_TYPE_ALL) != 0)
-        return -2;
+        return PUB_RESULT_NOT_FOUND;
 
     for (int index = 0; index < (int)enumerator.Count; ++index)
     {
@@ -295,7 +295,7 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
             return 0;
         }
     }
-    return -2;
+    return PUB_RESULT_NOT_FOUND;
 }
 
 // Every value line -- "Path" or not -- inserts {toSystemID, the systems read so far} into the

@@ -36,11 +36,11 @@ unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int 
 // Copy of the fromSystemID -> toSystemID path in the table for type (empty if none).
 std::list<unsigned int> GetSystemPath(unsigned int fromSystemID, unsigned int toSystemID, int type);
 
-// Position of connection object objectID in systemID; 0 found, -2 not.
+// Position of connection object objectID in systemID; 0 found, PUB_RESULT_NOT_FOUND not.
 int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* outPosition);
 
 // Destination system of connection object objectID in systemID; 0 found,
-// -2 not.
+// PUB_RESULT_NOT_FOUND not.
 int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsigned int* outGotoSystemID);
 
 // ---------------------------------------------------------------------------------------

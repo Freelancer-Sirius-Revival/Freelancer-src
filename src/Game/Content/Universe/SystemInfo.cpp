@@ -797,6 +797,8 @@ namespace
     constexpr double NPC_REFILL_LIFETIME = -1.0;
     constexpr double NPC_MAX_DECAY_RATE = 15.0;
     constexpr float NPC_LANE_SEGMENT_RADIUS = 2500.0f;
+    // Seconds of lifetime per second added for each metre beyond the persist distance.
+    constexpr double NPC_DECAY_RATE_PER_METRE = 0.01;
 
     float s_NpcPersistDistanceSp = 2500.0f;
     float s_NpcPersistDistanceMp = 6500.0f;
@@ -872,7 +874,8 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
         return NPC_MAX_DECAY_RATE;
 
     // Each additional 100 m costs one more second of lifetime per second.
-    double const rate = (std::sqrt((double)distanceSq) - persistDistance) * 0.01 + 1.0;
+    double const rate =
+        (std::sqrt((double)distanceSq) - persistDistance) * NPC_DECAY_RATE_PER_METRE + 1.0;
     return rate > NPC_MAX_DECAY_RATE ? NPC_MAX_DECAY_RATE : rate;
 }
 

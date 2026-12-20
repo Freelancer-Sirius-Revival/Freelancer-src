@@ -323,8 +323,9 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
         return;
 
     // Within 180 s of the last roll only a LastAttackTime equal to 0 goes on (NaN returns).
+    constexpr double LANE_ATTACK_COOLDOWN_SECONDS = 180.0;
     TradeLane* const theLane = *lane;
-    if (!(GetContentGameTime() - (double)theLane->LastAttackTime > 180.0)
+    if (!(GetContentGameTime() - (double)theLane->LastAttackTime > LANE_ATTACK_COOLDOWN_SECONDS)
         && theLane->LastAttackTime != 0.0f)
         return;
     theLane->LastAttackTime = (float)GetContentGameTime();
@@ -356,8 +357,8 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
             candidates.data(), candidates.data() + candidates.size(),
             [](TradeLaneRingCandidates const& entry) { return entry.MaxWeight; });
         int const travel = *direction;
-        if ((travel == 1 && pick->RingIndex > entryIndex + 1)
-            || (travel == -1 && pick->RingIndex < entryIndex - 1))
+        if ((travel == TRADE_LANE_FORWARD && pick->RingIndex > entryIndex + 1)
+            || (travel == TRADE_LANE_BACKWARD && pick->RingIndex < entryIndex - 1))
         {
             TradeLaneRing const ring = theLane->Rings[pick->RingIndex];
             float const radius = 5000.0f;
@@ -503,7 +504,7 @@ void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direct
                                    unsigned int const* shipID)
 {
     TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
-    if (*direction == 1)
+    if (*direction == TRADE_LANE_FORWARD)
         theLane->ForwardShips.push_back(*shipID);
     else
         theLane->BackwardShips.push_back(*shipID);
@@ -750,7 +751,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
     // *ringID must be a known ring (the find is not tested).
     TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
     std::vector<unsigned int> const& ships =
-        *direction == 1 ? theLane->ForwardShips : theLane->BackwardShips;
+        *direction == TRADE_LANE_FORWARD ? theLane->ForwardShips : theLane->BackwardShips;
     if (ships.empty())
         return false;
 
@@ -783,7 +784,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
     double const zx = theLane->Placement.rotation.e[0][2];
     double const zy = theLane->Placement.rotation.e[1][2];
     double const zz = theLane->Placement.rotation.e[2][2];
-    if (*direction == 1)
+    if (*direction == TRADE_LANE_FORWARD)
     {
         // Negative only when the dot product is below 0 (ordered).
         double const dot = (az * zz + ay * zy) + ax * zx;
@@ -806,7 +807,8 @@ double CSystemInfo::GetTimeSinceLaneLeave(int const* direction, unsigned int con
     // *ringID must be a known ring (the find is not tested).
     TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
     float const leaveTime =
-        *direction == 1 ? theLane->LastForwardLeaveTime : theLane->LastBackwardLeaveTime;
+        *direction == TRADE_LANE_FORWARD ? theLane->LastForwardLeaveTime
+                                         : theLane->LastBackwardLeaveTime;
     if (leaveTime == -1.0f)
         return -1.0f;
     return GetContentGameTime() - leaveTime;

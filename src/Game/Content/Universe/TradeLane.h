@@ -13,6 +13,11 @@
 
 struct SystemZone;
 
+// The travel direction of a ship in a trade lane: towards the last ring (forward) or the first.
+// The value is also the sign of the distance along the lane.
+constexpr int TRADE_LANE_FORWARD = 1;
+constexpr int TRADE_LANE_BACKWARD = -1;
+
 // A jump gate / jump hole of the system ([Object] archetype jumpgate / jumphole), element
 // of CSystemInfo's jump list.
 struct SystemJump

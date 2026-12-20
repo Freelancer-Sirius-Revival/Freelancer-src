@@ -46,6 +46,12 @@ namespace
             return true;
         return ContainsNoCase(nickname, "exclusion");
     }
+
+    // A "Tradelane" box zone is a trade lane zone when its z size exceeds this many times its x
+    // and y sizes.
+    constexpr double TRADELANE_ZONE_LENGTH_RATIO = 10.0;
+    // The repop_time a value of 0 or below is replaced with.
+    constexpr float REPOP_TIME_FALLBACK_SECONDS = 1.0f;
 } // namespace
 
 // Retail: 0x06fa7ff0
@@ -165,8 +171,8 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
                     pub::Zone::GetSize(ZoneID, size);
                     // Unordered skips. The product stays in x87 precision (not rounded to
                     // float).
-                    if ((double)size.x * 10.0 < (double)size.z &&
-                        (double)size.y * 10.0 < (double)size.z)
+                    if ((double)size.x * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z &&
+                        (double)size.y * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z)
                         Tradelane = true;
                 }
             }
@@ -220,7 +226,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             // A value <= 0 becomes 1.0 (NaN stays).
             Population.RepopTime = reader->GetValueFloat(0);
             if (Population.RepopTime <= 0.0f)
-                Population.RepopTime = 1.0f;
+                Population.RepopTime = REPOP_TIME_FALLBACK_SECONDS;
         }
         else if (reader->IsValue("mission_type"))
         {
