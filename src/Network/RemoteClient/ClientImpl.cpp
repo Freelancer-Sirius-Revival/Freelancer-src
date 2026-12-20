@@ -15,6 +15,7 @@
 #include "RPC/Packet.h"
 #include "DALib/Net.h"
 #include "../RemoteCommon/CommonPacketCodecs.h"
+#include "Decomp/BitCast.h"
 
 CClientImpl g_Client;
 
@@ -133,8 +134,8 @@ void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpda
     packet->ObjectID = info.ObjectID;
     packet->Position = info.Position;
     packet->Orientation = info.Orientation;
-    memcpy(&packet->UpdateTime, &info.Timestamp, sizeof(float));
-    memcpy(&packet->Throttle, &info.Throttle, sizeof(float));
+    BitCopy(packet->UpdateTime, info.Timestamp);
+    BitCopy(packet->Throttle, info.Throttle);
     PushToClient(clientID, packet);
 }
 

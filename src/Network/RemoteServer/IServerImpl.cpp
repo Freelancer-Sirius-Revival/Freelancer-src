@@ -16,6 +16,7 @@
 #include <string.h>
 #include <cwchar>
 #include <new>
+#include "Decomp/BitCast.h"
 
 // m_PacketFactory starts null; the connection's Startup creates the factory and installs the
 // packet registries.
@@ -274,7 +275,7 @@ bool BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records)
             return false;
         record->ArchID = desc.ArchID;
         record->Count = desc.Count;
-        std::memcpy(&record->Health, &desc.Health, sizeof(record->Health));
+        BitCopy(record->Health, desc.Health);
         record->ID = desc.ID;
         record->Equipped = desc.Equipped;
         if (!desc.IsInternal())
@@ -564,8 +565,8 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
     packet->ObjectID = info.ObjectID;
     packet->Position = info.Position;
     packet->Orientation = info.Orientation;
-    std::memcpy(&packet->UpdateTime, &narrowedTime, sizeof(narrowedTime));
-    std::memcpy(&packet->Throttle, &info.ThrottleBits, sizeof(info.ThrottleBits));
+    BitCopy(packet->UpdateTime, narrowedTime);
+    BitCopy(packet->Throttle, info.ThrottleBits);
     PushToServer(packet);
 }
 
@@ -578,9 +579,9 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
     packet->AttackerID = info.AttackerID;
     packet->ObjectID = info.ObjectID;
     packet->SubObjID = info.SubObjID;
-    std::memcpy(&packet->HitPosition.x, &info.HitPosX, sizeof(packet->HitPosition.x));
-    std::memcpy(&packet->HitPosition.y, &info.HitPosY, sizeof(packet->HitPosition.y));
-    std::memcpy(&packet->HitPosition.z, &info.HitPosZ, sizeof(packet->HitPosition.z));
+    BitCopy(packet->HitPosition.x, info.HitPosX);
+    BitCopy(packet->HitPosition.y, info.HitPosY);
+    BitCopy(packet->HitPosition.z, info.HitPosZ);
     PushToServer(packet);
 }
 
@@ -604,7 +605,7 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int se
     packet->SourceSubObjID = info.SourceSubObjID;
     packet->TargetID = info.TargetID;
     packet->TargetSubObjID = info.TargetSubObjID;
-    std::memcpy(&packet->Damage, &info.DamageBits, sizeof(packet->Damage));
+    BitCopy(packet->Damage, info.DamageBits);
     PushToServer(packet);
 }
 
@@ -682,9 +683,7 @@ void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, un
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_MINEASTEROID, &packet) != 0)
         return;
     packet->SystemID = systemID;
-    std::memcpy(&packet->Position.x, &position.x, sizeof(packet->Position.x));
-    std::memcpy(&packet->Position.y, &position.y, sizeof(packet->Position.y));
-    std::memcpy(&packet->Position.z, &position.z, sizeof(packet->Position.z));
+    BitCopy(packet->Position, position);
     packet->LootID = lootID;
     packet->SecondaryLoot = secondaryLoot;
     packet->Quantity = quantity;

@@ -323,9 +323,9 @@ private:
     float m_EaxDecay;
     float m_EaxDamp;
     unsigned long m_SavedEaxEnv;   // cached EAX preset for restore
-    unsigned long m_SavedEaxVol;   // cached EAX volume bits for restore
-    unsigned long m_SavedEaxDecay; // cached EAX decay bits for restore
-    unsigned long m_SavedEaxDamp;  // cached EAX damping bits for restore
+    float m_SavedEaxVol;           // cached EAX volume for restore
+    float m_SavedEaxDecay;         // cached EAX decay for restore
+    float m_SavedEaxDamp;          // cached EAX damping for restore
     int m_ReverbMix;               // reverbMix from the ini, truncated; nothing reads it
     unsigned long m_Ds3DAlgGUID0;  // DS3DALG GUID dword 0
     unsigned long m_Ds3DAlgGUID1;

@@ -502,9 +502,7 @@ namespace
             {
                 const CMineAsteroidPacket* wire = static_cast<const CMineAsteroidPacket*>(packet);
                 Vector position;
-                std::memcpy(&position.x, &wire->Position.x, sizeof(position.x));
-                std::memcpy(&position.y, &wire->Position.y, sizeof(position.y));
-                std::memcpy(&position.z, &wire->Position.z, sizeof(position.z));
+                BitCopy(position, wire->Position);
                 server->MineAsteroid(wire->SystemID, position, wire->LootID, wire->SecondaryLoot,
                                      wire->Quantity, clientID);
                 break;

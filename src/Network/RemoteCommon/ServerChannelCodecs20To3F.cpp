@@ -7,6 +7,7 @@
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs20To3F.h"
 #include <new>
+#include "Decomp/BitCast.h"
 
 // ===== SERVER 0x20..0x3f =====
 // Bodies compiled into both DLLs, the same in both.
@@ -797,7 +798,7 @@ void RPCServerRelationListAppendCopy(std::list< Reputation::Relation*>& dest,
             ::operator new(sizeof(Reputation::Relation), std::nothrow));
         // With the address space exhausted the relation is left out.
         if (copy == nullptr) continue;
-        std::memcpy(&copy->Feeling, &from->Feeling, sizeof(copy->Feeling));
+        BitCopy(copy->Feeling, from->Feeling);
         copy->GroupID = from->GroupID;
         dest.push_back(copy);
     }

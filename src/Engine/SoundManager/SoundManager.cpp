@@ -1066,7 +1066,7 @@ Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, vo
 // Retail: 0x06ee1b40
 CSoundManager::CSoundManager()
     : m_ParserBound(0), m_MasterGain(0.0f), m_CurrentTickMs(0), m_FreeHwMixingBuffers(0), m_MaxChannels(0), m_EaxEnv(0),
-      m_EaxVol(0.0f), m_EaxDecay(0.0f), m_EaxDamp(0.0f), m_SavedEaxEnv(0), m_SavedEaxVol(0), m_SavedEaxDecay(0), m_SavedEaxDamp(0),
+      m_EaxVol(0.0f), m_EaxDecay(0.0f), m_EaxDamp(0.0f), m_SavedEaxEnv(0), m_SavedEaxVol(0.0f), m_SavedEaxDecay(0.0f), m_SavedEaxDamp(0.0f),
       m_ReverbMix(0), m_Ds3DAlgGUID0(0), m_Ds3DAlgGUID1(0), m_Ds3DAlgGUID2(0), m_Ds3DAlgGUID3(0), m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
       m_FreeHw3DBuffers(0), m_SampleRate(22050), m_Channels(2), m_BitsPerSample(16), m_CoordScale(1),
       m_DistanceFactor(1.0f), m_DopplerFactor(1.0f), m_RolloffFactor(1.0f), m_Max3DPan(10000.0f),
@@ -1317,9 +1317,9 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
         unsigned long cached[4];
         propertySet->Get(DS_PROP_SET_EAX20_BUFFER, 0, nullptr, 0, cached, 0x10, nullptr);
         m_SavedEaxEnv = cached[0];
-        m_SavedEaxVol = cached[1];
-        m_SavedEaxDecay = cached[2];
-        m_SavedEaxDamp = cached[3];
+        BitCopy(m_SavedEaxVol, cached[1]);
+        BitCopy(m_SavedEaxDecay, cached[2]);
+        BitCopy(m_SavedEaxDamp, cached[3]);
         m_CapsFlags |= SOUND_FLAG_EAX;
     }
 
@@ -3162,8 +3162,7 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
     DestroyAllArchetypes();
     if ((m_CapsFlags & SOUND_FLAG_EAX) != 0)
         // The vol and damp values are swapped when the saved EAX state is restored.
-        SetEaxPreview((int)m_SavedEaxEnv, *reinterpret_cast<float*>(&m_SavedEaxDamp),
-                      *reinterpret_cast<float*>(&m_SavedEaxDecay), *reinterpret_cast<float*>(&m_SavedEaxVol));
+        SetEaxPreview((int)m_SavedEaxEnv, m_SavedEaxDamp, m_SavedEaxDecay, m_SavedEaxVol);
     if (m_Primary != nullptr)
     {
         m_Primary->Release();

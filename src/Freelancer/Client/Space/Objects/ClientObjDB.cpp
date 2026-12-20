@@ -42,6 +42,7 @@
 #include <new>
 #include <vector>
 #include <windows.h>
+#include "Decomp/BitCast.h"
 
 // ============================================================================
 // The client IObjDB.
@@ -903,7 +904,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         info.Orientation = orientation;
         info.Position = ship->GetPosition();
         info.Timestamp = block->ElapsedTime;
-        std::memcpy(&info.ThrottleBits, &throttle, sizeof(info.ThrottleBits));
+        BitCopy(info.ThrottleBits, throttle);
         info.State = (unsigned char)ship->BehaviorIndex;
         info.Pad_0x2d[0] = 0;
         info.Pad_0x2d[1] = 0;

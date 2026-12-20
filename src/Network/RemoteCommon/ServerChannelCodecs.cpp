@@ -12,6 +12,7 @@
 #include <map>
 #include <new>
 #include <string>
+#include "Decomp/BitCast.h"
 
 // Constants local to this file.
 namespace
@@ -549,8 +550,8 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     {
         fields->Costume.IDs[index] = accessories[index];
     }
-    std::memcpy(&fields->Position, &info->Position, sizeof(fields->Position));
-    std::memcpy(&fields->Orientation, &info->Orientation, sizeof(fields->Orientation));
+    BitCopy(fields->Position, info->Position);
+    BitCopy(fields->Orientation, info->Orientation);
     // Ship and solar creation include both mounted equipment and cargo.
     RPCServerEquipHandleFromVector(&info->Equipment, &fields->Equipment, true);
     fields->CollisionGroups = info->CollisionGroups;
@@ -630,7 +631,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->Orientation.z = 0.0f;
     info->Orientation.y = 0.0f;
     info->Orientation.x = 0.0f;
-    std::memcpy(&info->Orientation, &fields->Orientation, sizeof(info->Orientation));
+    BitCopy(info->Orientation, fields->Orientation);
     // Per record a default EquipDesc is appended and filled from the record.
     const std::list<RPCEquipWireRecord*>* records = fields->Equipment.Records;
     if (records != nullptr)

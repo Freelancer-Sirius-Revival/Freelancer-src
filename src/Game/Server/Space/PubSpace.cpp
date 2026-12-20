@@ -39,6 +39,7 @@
 #include <set>
 #include <vector>
 #include <cstdlib>     // rand, wcstombs
+#include "Decomp/BitCast.h"
 
 namespace GlobalReputation = ::Reputation;
 
@@ -1032,9 +1033,9 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
     if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
     ServerRequestSpaceScriptInfo payload;
     payload.ObjectID = objIDRef;
-    memcpy(&payload.PosXBits, &pos.x, sizeof(float));
-    memcpy(&payload.PosYBits, &pos.y, sizeof(float));
-    memcpy(&payload.PosZBits, &pos.z, sizeof(float));
+    BitCopy(payload.PosXBits, pos.x);
+    BitCopy(payload.PosYBits, pos.y);
+    BitCopy(payload.PosZBits, pos.z);
     payload.CameraMode = (unsigned int)cameraMode;
     SafeStrcpy(payload.Name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
     g_ClientInterface->SendServerRequestSpaceScript(clientID, payload);

@@ -10,6 +10,7 @@
 #include "ServerChannelCodecs.h"
 #include "Common/EquipDesc.h"
 #include <new>
+#include "Decomp/BitCast.h"
 
 // --- equipment list (0x24 SETEQUIPMENT, 0x25 SETCARGO) ---
 

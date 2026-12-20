@@ -105,7 +105,7 @@ void CClientImpl::SendServerCharSelectVerified(unsigned int clientID, const Serv
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_CHARSELECTVERIFIED, &packet) != 0)
         return;
     packet->RepInstance = (unsigned int)info.VibeHandle;
-    std::memcpy(&packet->Time, &info.ServerTime, sizeof(packet->Time));
+    BitCopy(packet->Time, info.ServerTime);
     PushToClient(clientID, packet);
 }
 
@@ -165,8 +165,8 @@ void CClientImpl::SendServerLaunch(unsigned int clientID, const ServerLaunchInfo
     packet->ShipID = info.ShipID;
     packet->LaunchObjID = info.LaunchObjID;
     packet->LaunchPosIndex = info.LaunchPosIndex;
-    std::memcpy(&packet->Position, &info.Position, sizeof(packet->Position));
-    std::memcpy(&packet->Orientation, &info.Orientation, sizeof(packet->Orientation));
+    BitCopy(packet->Position, info.Position);
+    BitCopy(packet->Orientation, info.Orientation);
     PushToClient(clientID, packet);
 }
 
@@ -373,9 +373,9 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
     packet->OwnerPlayer = info.OwnerPlayer;
     packet->GroupNameID = (unsigned short)(info.GroupNameID & 0xffff);
     packet->ReputationRank = (unsigned char)(info.ReputationRank & 0xff);
-    std::memcpy(&packet->Throttle, &info.Throttle, sizeof(packet->Throttle));
-    std::memcpy(&packet->Velocity, &info.Velocity, sizeof(packet->Velocity));
-    std::memcpy(&packet->AngularVelocity, &info.AngularVelocity, sizeof(packet->AngularVelocity));
+    BitCopy(packet->Throttle, info.Throttle);
+    BitCopy(packet->Velocity, info.Velocity);
+    BitCopy(packet->AngularVelocity, info.AngularVelocity);
     packet->MarkedBy = info.MarkedBy;
     packet->GroupID = (unsigned short)(info.GroupID & 0xffff);
     if (!SinglePlayer())
@@ -639,9 +639,7 @@ void CClientImpl::SendServerExplodeAsteroidMine(unsigned int clientID, const Min
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_EXPLODEASTEROIDMINE, &packet) != 0)
         return;
     packet->MineID = info.MineID;
-    std::memcpy(&packet->Position.x, &info.Offset.x, sizeof(packet->Position.x));
-    std::memcpy(&packet->Position.y, &info.Offset.y, sizeof(packet->Position.y));
-    std::memcpy(&packet->Position.z, &info.Offset.z, sizeof(packet->Position.z));
+    BitCopy(packet->Position, info.Offset);
     PushToClient(clientID, packet);
 }
 
@@ -654,8 +652,8 @@ void CClientImpl::SendServerSystemSwitchIn(unsigned int clientID, const PayloadS
         return;
     packet->ShipID = info.ShipID;
     packet->JumpObjTypeBits = info.JumpObjTypeBits;
-    std::memcpy(&packet->Position, &info.Position, sizeof(packet->Position));
-    std::memcpy(&packet->Orientation, &info.Orientation, sizeof(packet->Orientation));
+    BitCopy(packet->Position, info.Position);
+    BitCopy(packet->Orientation, info.Orientation);
     PushToClient(clientID, packet);
 }
 
@@ -731,13 +729,8 @@ void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const Ser
     packet->TargetID = info.TargetID;
     packet->TargetSubObjID = info.TargetSubObjID;
     packet->ObjID = info.ObjID;
-    std::memcpy(&packet->Position.x, &info.Position.x, sizeof(packet->Position.x));
-    std::memcpy(&packet->Position.y, &info.Position.y, sizeof(packet->Position.y));
-    std::memcpy(&packet->Position.z, &info.Position.z, sizeof(packet->Position.z));
-    std::memcpy(&packet->Orientation.w, &info.Orientation.w, sizeof(packet->Orientation.w));
-    std::memcpy(&packet->Orientation.x, &info.Orientation.x, sizeof(packet->Orientation.x));
-    std::memcpy(&packet->Orientation.y, &info.Orientation.y, sizeof(packet->Orientation.y));
-    std::memcpy(&packet->Orientation.z, &info.Orientation.z, sizeof(packet->Orientation.z));
+    BitCopy(packet->Position, info.Position);
+    BitCopy(packet->Orientation, info.Orientation);
     PushToClient(clientID, packet);
 }
 
@@ -753,19 +746,10 @@ void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const Se
     packet->OwnerPlayer = info.OwnerPlayer;
     packet->OwnerID = info.OwnerID;
     packet->SubObjID = info.SubObjID;
-    std::memcpy(&packet->Position.x, &info.Position.x, sizeof(packet->Position.x));
-    std::memcpy(&packet->Position.y, &info.Position.y, sizeof(packet->Position.y));
-    std::memcpy(&packet->Position.z, &info.Position.z, sizeof(packet->Position.z));
-    std::memcpy(&packet->Orientation.w, &info.Orientation.w, sizeof(packet->Orientation.w));
-    std::memcpy(&packet->Orientation.x, &info.Orientation.x, sizeof(packet->Orientation.x));
-    std::memcpy(&packet->Orientation.y, &info.Orientation.y, sizeof(packet->Orientation.y));
-    std::memcpy(&packet->Orientation.z, &info.Orientation.z, sizeof(packet->Orientation.z));
-    std::memcpy(&packet->Velocity.x, &info.Velocity.x, sizeof(packet->Velocity.x));
-    std::memcpy(&packet->Velocity.y, &info.Velocity.y, sizeof(packet->Velocity.y));
-    std::memcpy(&packet->Velocity.z, &info.Velocity.z, sizeof(packet->Velocity.z));
-    std::memcpy(&packet->AngularVelocity.x, &info.AngularVelocity.x, sizeof(packet->AngularVelocity.x));
-    std::memcpy(&packet->AngularVelocity.y, &info.AngularVelocity.y, sizeof(packet->AngularVelocity.y));
-    std::memcpy(&packet->AngularVelocity.z, &info.AngularVelocity.z, sizeof(packet->AngularVelocity.z));
+    BitCopy(packet->Position, info.Position);
+    BitCopy(packet->Orientation, info.Orientation);
+    BitCopy(packet->Velocity, info.Velocity);
+    BitCopy(packet->AngularVelocity, info.AngularVelocity);
     PushToClient(clientID, packet);
 }
 
@@ -832,17 +816,17 @@ void CClientImpl::SendServerCreateLoot(unsigned int clientID, const ServerCreate
     {
         record.LootID = desc->LootID;
         record.ContentsNickname = desc->ContentsNickname;
-        std::memcpy(&record.ContentsHitPts, &desc->ContentsHitPts, sizeof(record.ContentsHitPts));
+        BitCopy(record.ContentsHitPts, desc->ContentsHitPts);
         record.Units = (unsigned short)desc->Units;
         record.ContainerNickname = desc->ContainerNickname;
-        std::memcpy(&record.HitPts, &desc->HitPts, sizeof(record.HitPts));
+        BitCopy(record.HitPts, desc->HitPts);
         record.NameOverride = desc->NameOverride;
-        std::memcpy(&record.Position, &desc->Position, sizeof(record.Position));
-        std::memcpy(&record.Velocity, &desc->Velocity, sizeof(record.Velocity));
-        std::memcpy(&record.Orientation.w, &desc->Orientation.w, sizeof(record.Orientation.w));
-        std::memcpy(&record.Orientation.x, &desc->Orientation.y, sizeof(record.Orientation.x));
-        std::memcpy(&record.Orientation.y, &desc->Orientation.x, sizeof(record.Orientation.y));
-        std::memcpy(&record.Orientation.z, &desc->Orientation.z, sizeof(record.Orientation.z));
+        BitCopy(record.Position, desc->Position);
+        BitCopy(record.Velocity, desc->Velocity);
+        BitCopy(record.Orientation.w, desc->Orientation.w);
+        BitCopy(record.Orientation.x, desc->Orientation.y);
+        BitCopy(record.Orientation.y, desc->Orientation.x);
+        BitCopy(record.Orientation.z, desc->Orientation.z);
         record.MarkedBy = desc->MarkedBy;
         record.Temporary = desc->Temporary;
         packet->AddLoot(record);
@@ -861,10 +845,10 @@ void CClientImpl::SendServerCreateMine(unsigned int clientID, const ServerCreate
     packet->ArchetypeNickname = info.ArchetypeNickname;
     packet->OwnerID = info.OwnerID;
     packet->SubObjID = info.SubObjID;
-    std::memcpy(&packet->Position, &info.Position, sizeof(packet->Position));
-    std::memcpy(&packet->Orientation, &info.Orientation, sizeof(packet->Orientation));
-    std::memcpy(&packet->Velocity, &info.Velocity, sizeof(packet->Velocity));
-    std::memcpy(&packet->AngularVelocity, &info.AngularVelocity, sizeof(packet->AngularVelocity));
+    BitCopy(packet->Position, info.Position);
+    BitCopy(packet->Orientation, info.Orientation);
+    BitCopy(packet->Velocity, info.Velocity);
+    BitCopy(packet->AngularVelocity, info.AngularVelocity);
     packet->OwnerPlayer = info.OwnerPlayer;
     PushToClient(clientID, packet);
 }
@@ -906,11 +890,11 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
         if (copy == nullptr)
             continue;
         copy->GroupID = info.Relations[index].GroupID;
-        std::memcpy(&copy->Feeling, &info.Relations[index].Feeling, sizeof(copy->Feeling));
+        BitCopy(copy->Feeling, info.Relations[index].Feeling);
         local.push_back(copy);
     }
     RPCServerRelationListAppendCopy(packet->Relations, local);
-    std::memcpy(&packet->Attitude, &info.Attitude, sizeof(packet->Attitude));
+    BitCopy(packet->Attitude, info.Attitude);
     PushToClient(clientID, packet);
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
     {
@@ -935,7 +919,7 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
         if (copy == nullptr)
             continue;
         copy->GroupID = info.Relations[index].GroupID;
-        std::memcpy(&copy->Feeling, &info.Relations[index].Feeling, sizeof(copy->Feeling));
+        BitCopy(copy->Feeling, info.Relations[index].Feeling);
         local.push_back(copy);
     }
     RPCServerRelationListAppendCopy(packet->Relations, local);
@@ -1131,8 +1115,8 @@ void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerB
     packet->ObjectID = info.ObjectID;
     packet->FuseID = info.FuseID;
     packet->SubObjID = info.SubObjID;
-    std::memcpy(&packet->AtT, &info.AtT, sizeof(packet->AtT));
-    std::memcpy(&packet->Lifetime, &info.Lifetime, sizeof(packet->Lifetime));
+    BitCopy(packet->AtT, info.AtT);
+    BitCopy(packet->Lifetime, info.Lifetime);
     packet->Lit = info.Lit;
     PushToClient(clientID, packet);
 }
@@ -1144,15 +1128,10 @@ void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const Payloa
     CServerSetCameraPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_SET_CAMERA, &packet) != 0)
         return;
-    std::memcpy(&packet->Position.x, &info.Position.x, sizeof(packet->Position.x));
-    std::memcpy(&packet->Position.y, &info.Position.y, sizeof(packet->Position.y));
-    std::memcpy(&packet->Position.z, &info.Position.z, sizeof(packet->Position.z));
-    std::memcpy(&packet->Orientation.w, &info.Orient.w, sizeof(packet->Orientation.w));
-    std::memcpy(&packet->Orientation.x, &info.Orient.x, sizeof(packet->Orientation.x));
-    std::memcpy(&packet->Orientation.y, &info.Orient.y, sizeof(packet->Orientation.y));
-    std::memcpy(&packet->Orientation.z, &info.Orient.z, sizeof(packet->Orientation.z));
-    std::memcpy(&packet->Fov, &info.Fov, sizeof(packet->Fov));
-    std::memcpy(&packet->Aspect, &info.Aspect, sizeof(packet->Aspect));
+    BitCopy(packet->Position, info.Position);
+    BitCopy(packet->Orientation, info.Orient);
+    BitCopy(packet->Fov, info.Fov);
+    BitCopy(packet->Aspect, info.Aspect);
     PushToClient(clientID, packet);
 }
 
@@ -1186,9 +1165,7 @@ void CClientImpl::SendServerFormationUpdate(unsigned int clientID, unsigned int 
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_FORMATION_UPDATE, &packet) != 0)
         return;
     packet->LeaderID = leaderID;
-    std::memcpy(&packet->Offset.x, &offset.x, sizeof(packet->Offset.x));
-    std::memcpy(&packet->Offset.y, &offset.y, sizeof(packet->Offset.y));
-    std::memcpy(&packet->Offset.z, &offset.z, sizeof(packet->Offset.z));
+    BitCopy(packet->Offset, offset);
     PushToClient(clientID, packet);
 }
 
