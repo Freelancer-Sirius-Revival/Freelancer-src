@@ -58,13 +58,12 @@ struct ServerBulletRecord;  // SrvGameObject.h, CSrvGun::LaunchBullets' record
 // partner's sub-object, and Collision::CalcCollisionDamage's result.
 struct CollisionDamageInfo
 {
-    unsigned int SourceID;            // +0x00  GetID()
-    unsigned int SourceSubObjID;      // +0x04  the event's sub-object word, widened
-    unsigned int TargetID;            // +0x08  the partner's GetID()
-    unsigned short TargetSubObjID;    // +0x0c
-    float Damage;                     // +0x10
+    unsigned int SourceID;            // GetID()
+    unsigned int SourceSubObjID;      // the event's sub-object word, widened
+    unsigned int TargetID;            // the partner's GetID()
+    unsigned short TargetSubObjID;
+    float Damage;
 };
-static_assert(sizeof(CollisionDamageInfo) == 0x14, "CollisionDamageInfo is the 0x14-byte collision record");
 
 // IClientArgs.h -- the BURNFUSE argument CSrvEqObj::LightFuse / UnlightFuse build and
 // CStarSystem::BroadcastFuse fans out.

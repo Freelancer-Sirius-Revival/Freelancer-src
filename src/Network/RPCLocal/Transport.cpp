@@ -43,7 +43,7 @@ unsigned int CRPCRefObject::Release()
 }
 
 // ===========================================================================
-// CDAPacket -- the packet base class, 0x20 bytes.
+// CDAPacket -- the packet base class.
 // ===========================================================================
 
 // The five CDAPacket stores every packet constructor makes: the use count 1

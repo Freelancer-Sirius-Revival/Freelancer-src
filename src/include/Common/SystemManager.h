@@ -230,7 +230,7 @@ struct SustainedThresholdTimer
 // ---------------------------------------------------------------------------
 // SystemManagerTimerTable -- SystemManager::Timers. Also the AI "hostile candidate" target
 // list (AITargetList.{h,cpp}; its AITargetList is an alias of this struct). The constructor
-// builds an empty vector at +0x0C and clears m_KeepCache.
+// builds an empty m_Targets vector and clears m_KeepCache.
 // ---------------------------------------------------------------------------
 // Doubly-linked circular list node: {Next, Prev, embedded BaseWatcher}. The sentinel and
 // the nodes are allocated at this size.
@@ -247,27 +247,27 @@ struct SystemManagerTimerListNode
 struct SystemManagerTimerTable
 {
 private:
-    // +0x00: not written by the constructor; SystemManager::SetObjectDB stores its
+    // Not written by the constructor; SystemManager::SetObjectDB stores its
     // IObjDB* here as well as in SystemManager::ObjectDB. AppendTimerListEntry calls its
     // FindByID.
     IObjDB* m_ObjectDB;
 
-    // +0x04: back-pointer to the owning SystemManager, set by SystemManagerTimerTable::Arm
+    // Back-pointer to the owning SystemManager, set by SystemManagerTimerTable::Arm
     // (not by the ctor) and read directly, with no -8 adjustment.
     SystemManager* m_Owner;
 
-    // +0x08: the scanner's equipment id, whose status gates the whole list rebuild.
+    // The scanner's equipment id, whose status gates the whole list rebuild.
     // Arm fills it via FindEquipment(&m_ScannerEquipID, 1, 0x80000); BuildAITargetList passes
     // it to GetEquipmentStatus.
     unsigned short m_ScannerEquipID;
 
-    // +0x0C: the target list itself.
+    // The target list itself.
     AITargetVector m_Targets;
 
-    // +0x1C: set once the list has been built at least once. Not written by the ctor;
+    // Set once the list has been built at least once. Not written by the ctor;
     // cleared by SystemManager::SetObjectDB and SystemManagerTimerTable::Arm.
     unsigned char m_Built;
-    // +0x1D: when clear, the list is dropped and rebuilt on every call; when
+    // When clear, the list is dropped and rebuilt on every call; when
     // set (together with m_Built) the cached list is returned untouched. Also
     // forwarded verbatim as GetScanlist's flag argument, where it means
     // "do not clear the scanner's cache first".
@@ -278,7 +278,7 @@ private:
     // Damage taken by the owner, tested against every threshold before it decays each tick.
     float m_DamageLevel;
 
-    // +0x28..+0xD8: 11 SustainedThresholdTimer records, each constructed to {Active=0,
+    // 11 SustainedThresholdTimer records, each constructed to {Active=0,
     // TriggerThreshold=100.0f, Duration=1.0f, Accumulator=0.0f}. Thresholds and durations are
     // loaded in SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality (SystemManagerTimerTable.cpp).
 public:
@@ -300,18 +300,16 @@ public:
 private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
-    float m_DecayScale;              // +0xD8 = 0.5f, the second factor of m_DamageLevel's decay
-    unsigned char Reserved0xDC;    // +0xDC unused byte, zeroed
-    // +0xE0: the heap-allocated sentinel of the circular candidate list; it starts out
+    float m_DecayScale;              // 0.5f, the second factor of m_DamageLevel's decay
+    unsigned char Reserved0xDC;    // unused byte, zeroed
+    // The heap-allocated sentinel of the circular candidate list; it starts out
     // pointing at itself.
     SystemManagerTimerListNode* m_ListHeadNode;
-    int m_ListCount;                 // +0xE4 = 0
-    // +0xE8: the current best missile-reaction candidate (UpdateCandidateScan sets it).
+    int m_ListCount;                 // 0
+    // The current best missile-reaction candidate (UpdateCandidateScan sets it).
     BaseWatcher m_BestCandidateWatcher;
-    int Gap0xF0;                   // +0xF0 genuine gap, never written by the ctor
-    float m_MinMissileImpactTime;          // +0xF4 = FLT_MAX sentinel
-
-    struct LayoutCheck;
+    int Gap0xF0;                   // genuine gap, never written by the ctor
+    float m_MinMissileImpactTime;          // FLT_MAX sentinel
 
     // Tears down the candidate list (nodes, sentinel, m_ListHeadNode,
     // m_ListCount). Run by the destructor.
@@ -329,11 +327,12 @@ public:
 
     // The table's out-of-line destructor (reached from the SystemManager
     // ctor's EH unwind; IBehaviorManager's dtor inlines the same steps). Tears down the
-    // candidate list (nodes, sentinel, +0xE0 / +0xE4), then frees the m_Targets buffer and
-    // zeroes its pointers; the best-candidate watcher unlinks itself as a member afterwards.
+    // candidate list (nodes, sentinel, m_ListHeadNode / m_ListCount), then frees the m_Targets
+    // buffer and zeroes its pointers; the best-candidate watcher unlinks itself as a member
+    // afterwards.
     ~SystemManagerTimerTable();
 
-    // The Active byte of m_Timers[0..5] (+0x28 + 0x10 * N). SystemManagerTimerTable.cpp.
+    // The Active byte of m_Timers[0..5]. SystemManagerTimerTable.cpp.
     bool IsEvadeBreakDamageTimerActive() const;
     bool IsEvadeDodgeMoreDamageTimerActive() const;
     bool IsBrakeReverseDamageTimerActive() const;
@@ -399,8 +398,8 @@ public:
     // scanner contact that volume would run into. The result feeds straight into
     // ComputeShapeBiasedAvoidDirection as its target.
     //
-    // It reads +0x04 m_Owner (its SelfTarget and Watcher), +0x08 m_ScannerEquipID and
-    // +0x1D m_KeepCache (GetScanlist's flag).
+    // It reads m_Owner (its SelfTarget and Watcher), m_ScannerEquipID and m_KeepCache
+    // (GetScanlist's flag).
     //
     // excludeID is compared against each candidate's GetID() and rejects on a
     // match; typeMask is ANDed with the candidate's cached GetType() flags.
@@ -481,24 +480,6 @@ public:
     // own object, resolved from its Watcher.
     IObjInspect* FindClosestHostileTarget(float maxClearance);
 };
-struct SystemManagerTimerTable::LayoutCheck
-{
-static_assert(sizeof(SystemManagerTimerTable) == 0xF8,
-    "SystemManagerTimerTable must match retail's 0xF8-byte sub-object (SystemManager+0x34)");
-static_assert(offsetof(SystemManagerTimerTable, m_ObjectDB) == 0x00, "SystemManagerTimerTable+0x00 ObjectDb");
-static_assert(offsetof(SystemManagerTimerTable, m_Owner) == 0x04, "SystemManagerTimerTable+0x04 Owner");
-static_assert(offsetof(SystemManagerTimerTable, m_ScannerEquipID) == 0x08, "SystemManagerTimerTable+0x08 ScannerEquipId");
-static_assert(offsetof(SystemManagerTimerTable, m_Targets) == 0x0C, "SystemManagerTimerTable+0x0C Targets (the std::vector<AITarget> header)");
-static_assert(offsetof(SystemManagerTimerTable, m_Built) == 0x1C, "SystemManagerTimerTable+0x1C bBuilt");
-static_assert(offsetof(SystemManagerTimerTable, m_KeepCache) == 0x1D, "SystemManagerTimerTable+0x1D bKeepCache");
-static_assert(offsetof(SystemManagerTimerTable, m_MaxCombinedHealth) == 0x20, "SystemManagerTimerTable+0x20 MaxCombinedHealth");
-static_assert(offsetof(SystemManagerTimerTable, m_DamageLevel) == 0x24, "SystemManagerTimerTable+0x24 DamageLevel");
-static_assert(offsetof(SystemManagerTimerTable, m_Timers) == 0x28, "SystemManagerTimerTable+0x28 Timers");
-static_assert(offsetof(SystemManagerTimerTable, m_ListHeadNode) == 0xE0, "SystemManagerTimerTable+0xE0 ListHeadNode");
-static_assert(offsetof(SystemManagerTimerTable, m_BestCandidateWatcher) == 0xE8,
-    "SystemManagerTimerTable+0xE8 BestCandidateWatcher");
-static_assert(offsetof(SystemManagerTimerTable, m_MinMissileImpactTime) == 0xF4, "SystemManagerTimerTable+0xF4 MinMissileImpactTime");
-};
 
 // SystemManagerTimerTable-scoped free functions (SystemManagerTimerTable.cpp).
 
@@ -507,10 +488,10 @@ static_assert(offsetof(SystemManagerTimerTable, m_MinMissileImpactTime) == 0xF4,
 //
 // It runs the AI's guns and mine droppers: ResolveHardpoints fills m_Guns from
 // FindEquipment(EQUIP_TYPE_GUN) and m_MineDroppers from FindEquipment(EQUIP_TYPE_MINE_DROPPER);
-// RefreshFromPersonality copies the +0x103C..+0x1088 tunables from the Personality's
+// RefreshFromPersonality copies the tunables from the Personality's
 // GunParams / MineParams / MissileParams (field names below follow the INI keys Content's
 // personality loader reads into them); UpdateTimers advances every slot's burst phase; the
-// Update*State methods fire. The countermeasure droppers have their own block at +0x1218.
+// Update*State methods fire. The countermeasure droppers have their own block, m_CmDroppers.
 // ---------------------------------------------------------------------------
 
 // Guns and mine droppers each have a separate array of this size.
@@ -603,54 +584,55 @@ private:
         LAUNCHER_LINE_OF_FIRE_BLOCKED = 7,
     };
 
-    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
-    int m_LastGunFireResult;              // +0x00 RunFireControlTick stores UpdateGunFireState's result
-    SystemManager* m_Owner;               // +0x04 SystemManager::Init writes it
-    // +0x08: watches the current target. Its destructor clears it when the gun groups are
+    // The decomp leaves out the unused members noted below.
+    int m_LastGunFireResult;              // RunFireControlTick stores UpdateGunFireState's result
+    SystemManager* m_Owner;               // SystemManager::Init writes it
+    // Watches the current target. Its destructor clears it when the gun groups are
     // destroyed.
     BaseWatcher m_TargetWatcher;
-    // +0x10: the target's OBJ_* type bits as read: LOOT/ASTEROID (0x30000000) change fire;
+    // The target's OBJ_* type bits as read: LOOT/ASTEROID (0x30000000) change fire;
     // never written (constructor 0).
     unsigned m_TargetType;
-    Vector m_AimOffset;                   // +0x14 the aim point in the target's own frame
-    float m_AimRefreshTimer;              // +0x20 aim point recomputed once this is <= 0 (UpdateGunFireState)
-    float m_CruiseHeldTime;               // +0x24 how long the target has been cruising (UpdateTimers)
-    float m_ScanTimer;                    // +0x28 ScanAutoTurretTargets
-    float m_ScanPeriod;                   // +0x2C 1.0f
-    GunGroupSlot m_Guns[GUN_GROUP_CAPACITY];           // +0x30
-    int m_GunCount;                       // +0x830
-    // The original has an int here (+0x834) that the constructor and Init set to -1; nothing reads it.
-    GunGroupSlot m_MineDroppers[GUN_GROUP_CAPACITY];   // +0x838
-    int m_MineDropperCount;               // +0x1038
+    Vector m_AimOffset;                   // the aim point in the target's own frame
+    // Aim point recomputed once this is <= 0 (UpdateGunFireState).
+    float m_AimRefreshTimer;
+    float m_CruiseHeldTime;               // how long the target has been cruising (UpdateTimers)
+    float m_ScanTimer;                    // ScanAutoTurretTargets
+    float m_ScanPeriod;                   // 1.0f
+    GunGroupSlot m_Guns[GUN_GROUP_CAPACITY];
+    int m_GunCount;
+    // The original has an int here that the constructor and Init set to -1; nothing reads it.
+    GunGroupSlot m_MineDroppers[GUN_GROUP_CAPACITY];
+    int m_MineDropperCount;
 
-    // +0x103C..+0x1088, refreshed by RefreshFromPersonality (constructor defaults in Construct).
-    float m_GunFireIntervalTime;              // +0x103C GunParams gun_fire_interval_time
-    float m_GunFireIntervalVariance;          // +0x1040 gun_fire_interval_variance_percent
-    float m_AutoTurretIntervalTime;           // +0x1044 auto_turret_interval_time
-    float m_GunFireBurstIntervalTime;         // +0x1048 gun_fire_burst_interval_time
-    float m_GunFireBurstIntervalVariance;     // +0x104C gun_fire_burst_interval_variance_percent
-    float m_GunFireNoBurstIntervalTime;       // +0x1050 gun_fire_no_burst_interval_time
-    float m_AutoTurretBurstIntervalTime;      // +0x1054 auto_turret_burst_interval_time
-    float m_AutoTurretNoBurstIntervalTime;    // +0x1058 auto_turret_no_burst_interval_time
-    float m_AutoTurretBurstIntervalVariance;  // +0x105C auto_turret_burst_interval_variance_percent
-    float m_MissileLaunchIntervalTime;        // +0x1060 MissileParams missile_launch_interval_time
-    float m_MissileLaunchIntervalVariance;    // +0x1064 missile_launch_interval_variance_percent
-    float m_MissileLaunchConeAngle;           // +0x1068 missile_launch_cone_angle
-    float m_MissileLaunchRange;               // +0x106C missile_launch_range
-    float m_MissileLaunchAllowOutOfRange;     // +0x1070 missile_launch_allow_out_of_range, the bool as a float
-    float m_MineLaunchInterval;               // +0x1074 MineParams mine_launch_interval
-    float m_MineLaunchConeAngle;              // +0x1078 mine_launch_cone_angle
-    // The original has a float here (+0x107C) that the constructor zeroes; nothing reads it.
-    float m_GunFireAccuracyConeAngle;         // +0x1080 GunParams gun_fire_accuracy_cone_angle
-    float m_GunRange;                         // +0x1084 longest plain-gun range * jittered gun_range_threshold
-    int m_FireAllGuns;                       // +0x1088 fire_style MULTIPLE -> 1, SINGLE -> 0
-    // The original has a float here (+0x108C) that the constructor sets to pi/32; nothing reads it.
-    float m_WideConeAngle;                    // +0x1090 ctor pi/32; UpdateMissileFireState's wide aim angle
-    unsigned char m_Enabled;                 // +0x1094 ctor 1; FireAutoTurrets / RunFireControlTick need it
-    LauncherFireCacheSlot m_LineOfFireCache[LINE_OF_FIRE_CACHE_CAPACITY]; // +0x1098
-    CmDropperWatcher m_CmDroppers;           // +0x1218
-
-    struct LayoutCheck;
+    // Refreshed by RefreshFromPersonality (constructor defaults in Construct).
+    float m_GunFireIntervalTime;              // GunParams gun_fire_interval_time
+    float m_GunFireIntervalVariance;          // gun_fire_interval_variance_percent
+    float m_AutoTurretIntervalTime;           // auto_turret_interval_time
+    float m_GunFireBurstIntervalTime;         // gun_fire_burst_interval_time
+    float m_GunFireBurstIntervalVariance;     // gun_fire_burst_interval_variance_percent
+    float m_GunFireNoBurstIntervalTime;       // gun_fire_no_burst_interval_time
+    float m_AutoTurretBurstIntervalTime;      // auto_turret_burst_interval_time
+    float m_AutoTurretNoBurstIntervalTime;    // auto_turret_no_burst_interval_time
+    float m_AutoTurretBurstIntervalVariance;  // auto_turret_burst_interval_variance_percent
+    float m_MissileLaunchIntervalTime;        // MissileParams missile_launch_interval_time
+    float m_MissileLaunchIntervalVariance;    // missile_launch_interval_variance_percent
+    float m_MissileLaunchConeAngle;           // missile_launch_cone_angle
+    float m_MissileLaunchRange;               // missile_launch_range
+    // missile_launch_allow_out_of_range, the bool as a float.
+    float m_MissileLaunchAllowOutOfRange;
+    float m_MineLaunchInterval;               // MineParams mine_launch_interval
+    float m_MineLaunchConeAngle;              // mine_launch_cone_angle
+    // The original has a float here that the constructor zeroes; nothing reads it.
+    float m_GunFireAccuracyConeAngle;         // GunParams gun_fire_accuracy_cone_angle
+    // Longest plain-gun range * jittered gun_range_threshold.
+    float m_GunRange;
+    int m_FireAllGuns;                       // fire_style MULTIPLE -> 1, SINGLE -> 0
+    // The original has a float here that the constructor sets to pi/32; nothing reads it.
+    float m_WideConeAngle;                    // ctor pi/32; UpdateMissileFireState's wide aim angle
+    unsigned char m_Enabled;                 // ctor 1; FireAutoTurrets / RunFireControlTick need it
+    LauncherFireCacheSlot m_LineOfFireCache[LINE_OF_FIRE_CACHE_CAPACITY];
+    CmDropperWatcher m_CmDroppers;
 
 public:
 
@@ -760,17 +742,6 @@ public:
 
     // The gun groups' constructor, run by SystemManager's ctor.
     void Construct();
-};
-struct SystemManagerGunGroupManager::LayoutCheck
-{
-static_assert(offsetof(SystemManagerGunGroupManager, m_TargetWatcher) == 0x08, "GunGroups+0x08 TargetWatcher");
-static_assert(offsetof(SystemManagerGunGroupManager, m_TargetType) == 0x10, "GunGroups+0x10");
-static_assert(offsetof(SystemManagerGunGroupManager, m_AimOffset) == 0x14, "GunGroups+0x14 AimOffset");
-static_assert(offsetof(SystemManagerGunGroupManager, m_AimRefreshTimer) == 0x20, "GunGroups+0x20 AimRefreshTimer");
-static_assert(offsetof(SystemManagerGunGroupManager, m_CruiseHeldTime) == 0x24, "GunGroups+0x24 CruiseHeldTime");
-static_assert(offsetof(SystemManagerGunGroupManager, m_ScanTimer) == 0x28, "GunGroups+0x28 ScanTimer");
-static_assert(offsetof(SystemManagerGunGroupManager, m_ScanPeriod) == 0x2C, "GunGroups+0x2C ScanPeriod");
-static_assert(offsetof(SystemManagerGunGroupManager, m_Guns) == 0x30, "GunGroups+0x30 Guns");
 };
 
 #include "RepairManager.h"

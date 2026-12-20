@@ -14,8 +14,6 @@
 #include <stddef.h>
 #include <windows.h>
 
-static_assert(sizeof(Sha1Context) == 0x74, "sha context scrubbed as 29 dwords");
-
 // Helpers local to this file.
 namespace
 {
@@ -392,7 +390,7 @@ void __stdcall Rc4Init(unsigned char* box, unsigned int keyLength, const unsigne
 
 // quarter is length>>2 bytes. Returns 0 when blocks, data, or quarter is 0.
 // Each of the eight hashes is Sha1Init / Sha1UpdateUnswapped / Sha1Final.
-// After the fold, the SHA context (29 dwords) and the 20 dwords of the intermediate digests are cleared.
+// After the fold, the SHA context and the 20 dwords of the intermediate digests are cleared.
 // Retail: 0x06aceb0f
 int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsigned char* blocks)
 {

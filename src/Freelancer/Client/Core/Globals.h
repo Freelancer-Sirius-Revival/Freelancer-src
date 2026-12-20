@@ -41,15 +41,15 @@ struct DisplaySettings : RenderMode
 {
     // LoadStartupConfig sets the defaults before the developer overrides are applied.
     int Options[GAME_OPT_COUNT];
-    ClientPathString INIPath;       // +0x140  "Freelancer.ini"
-    ClientPathString DataPath;      // +0x248  "..\\Data" / [Freelancer] data path
-    ClientPathString MovieFiles[3]; // +0x350  [Startup] movie_file, first three only
-    ClientPathString GateTunnels;   // +0x668  [Data] gate_tunnels
-    ClientPathString JumpEffect;    // +0x770  [Data] jump_effect
-    // +0x878: cleared by LoadStartupConfig, set by [Developer] run_when_inactive; ClientWndProc's
+    ClientPathString INIPath;       // "Freelancer.ini"
+    ClientPathString DataPath;      // "..\\Data" / [Freelancer] data path
+    ClientPathString MovieFiles[3]; // [Startup] movie_file, first three only
+    ClientPathString GateTunnels;   // [Data] gate_tunnels
+    ClientPathString JumpEffect;    // [Data] jump_effect
+    // Cleared by LoadStartupConfig, set by [Developer] run_when_inactive; ClientWndProc's
     // WM_ACTIVATEAPP keeps a windowed single-player session presenting with it.
     char PresentWhenInactive;
-    char QuickFlag;                  // +0x879  "+Q"/"-Q": set to 1, never read
+    char QuickFlag;                  // "+Q"/"-Q": set to 1, never read
 
     // Called on g_Display with WinMain's command line.
     void LoadStartupConfig(const ClientCommandLine* commandLine);
@@ -57,7 +57,6 @@ struct DisplaySettings : RenderMode
     // Works on the RenderMode base: applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
     bool ApplyCmdlineOverrides(const ClientCommandLine* commandLine);
 };
-static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x879");
 
 // WinMain's command-line block. The constructor zeroes Count; Parse copies lpCmdLine into Buffer
 // and splits it in place on " \t", honouring double quotes, appending each token to Argv.

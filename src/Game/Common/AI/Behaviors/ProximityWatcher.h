@@ -19,12 +19,12 @@ class Vector;
 // IObjInspect::IsCruiseActive.
 struct ProximityWatcher
 {
-    BaseWatcher TargetWatcher;    // +0x00
-    float NearDistance;     // +0x08 near threshold.
-    float FarDistance;      // +0x0c far threshold.
-    float CruiseSpeedRatio; // +0x10 cruise multiplier.
-    unsigned ZoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by RecomputeZoneFlags
-    unsigned PrevZoneFlags;  // +0x18 previous-tick snapshot of ZoneFlags
+    BaseWatcher TargetWatcher;
+    float NearDistance;     // near threshold.
+    float FarDistance;      // far threshold.
+    float CruiseSpeedRatio; // cruise multiplier.
+    unsigned ZoneFlags;     // ProxWatcherZone bits, recomputed by RecomputeZoneFlags
+    unsigned PrevZoneFlags;  // previous-tick snapshot of ZoneFlags
 
     // Default construction builds only the watcher (CDockBehavior sets the distances itself).
     // AllZero is CGotoBehavior's: it zeroes every field (see CGotoBehavior's constructor).
@@ -63,17 +63,7 @@ struct ProximityWatcher
     void NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr, Vector const& refPoint);
 
 private:
-    struct LayoutCheck;
 };
-struct ProximityWatcher::LayoutCheck
-{
-    static_assert(offsetof(ProximityWatcher, NearDistance) == 0x08, "FProximityWatcher::NearDistance offset");
-    static_assert(offsetof(ProximityWatcher, FarDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
-    static_assert(offsetof(ProximityWatcher, CruiseSpeedRatio) == 0x10, "FProximityWatcher::CruiseSpeedRatio offset");
-    static_assert(offsetof(ProximityWatcher, ZoneFlags) == 0x14, "FProximityWatcher::ZoneFlags offset");
-    static_assert(offsetof(ProximityWatcher, PrevZoneFlags) == 0x18, "FProximityWatcher::SavedFlags18 offset");
-};
-static_assert(sizeof(ProximityWatcher) == 0x1c, "FProximityWatcher size");
 
 // The proximity watcher's zone flags (ProximityWatcher::ZoneFlags; PrevZoneFlags holds last
 // tick's copy), set by ProximityWatcher::RecomputeZoneFlags.

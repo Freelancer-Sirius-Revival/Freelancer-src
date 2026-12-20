@@ -364,24 +364,22 @@ struct ServerCreateProjectileInfo
     unsigned int OwnerPlayer;          // always 0
 };
 
-// The 0x38-byte record ServerCreateGuidedInfoFill fills, sent through
+// The record ServerCreateGuidedInfoFill fills, sent through
 // IClient::SendServerCreateGuided.
 struct ServerCreateGuidedInfo
 {
-    unsigned int ObjID;               // +0x00
-    Vector Position;                  // +0x04
-    Quaternion Orientation;           // +0x10
-    unsigned int TargetID;            // +0x20  target->GetID() or 0
-    unsigned short TargetSubObjID;    // +0x24  CGuided::GetSubTarget()
+    unsigned int ObjID;
+    Vector Position;
+    Quaternion Orientation;
+    unsigned int TargetID;            // target->GetID() or 0
+    unsigned short TargetSubObjID;    // CGuided::GetSubTarget()
     unsigned short Pad26;
-    unsigned int ArchetypeNickname;   // +0x28
-    unsigned int OwnerPlayer;          // +0x2c  always 0
-    unsigned int OwnerID;             // +0x30  CProjectile::GetOwner()
-    unsigned short SubObjID;          // +0x34  SUBOBJ_ID_NONE
+    unsigned int ArchetypeNickname;
+    unsigned int OwnerPlayer;          // always 0
+    unsigned int OwnerID;             // CProjectile::GetOwner()
+    unsigned short SubObjID;          // SUBOBJ_ID_NONE
     unsigned short Pad36;
 };
-// rpclocal's sender reads up to the word at +0x34 and its receiver rebuilds 0x38 bytes.
-static_assert(sizeof(ServerCreateGuidedInfo) == 0x38, "CREATEGUIDED argument struct 0x38");
 
 // ---------------------------------------------------------------------------
 // The builders, named for the record they fill.

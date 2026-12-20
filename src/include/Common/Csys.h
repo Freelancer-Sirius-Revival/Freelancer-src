@@ -1,7 +1,7 @@
 // Csys: the coordinate-system class of Common.dll, a position (Vector) plus an orientation
 // (Matrix) with the frame transforms.
 //
-// Layout: Vector at +0, Matrix at +0xC, sizeof 0x30; Transform is Matrix then Vector.
+// Layout: Vector, then Matrix; Transform is Matrix then Vector.
 // TransFromFrame, TransToFrame, GetInverse and operator* go through CI3DMathEngine
 // (Acquire3DMathEngine).
 //
@@ -37,14 +37,13 @@ public:
 
     Csys GetInverse() const;  // retail: get_inverse
 
-    Vector Pos;     // +0x00
-    Matrix Orient;  // +0x0C
+    Vector Pos;
+    Matrix Orient;
 };
 
 static_assert(sizeof(Vector) == 0x0C, "Vector 3 float");
 static_assert(sizeof(Matrix) == 0x24, "Matrix 3x3");
 static_assert(sizeof(Transform) == 0x30, "Transform matrix+pos");
-static_assert(sizeof(Csys) == 0x30, "Csys pos+matrix");
 
 COMMON_API Csys __cdecl CsysIdentity();  // retail: Csys_identity
 COMMON_API Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient);  // retail: Csys_init

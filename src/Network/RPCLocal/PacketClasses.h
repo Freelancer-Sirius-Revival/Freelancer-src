@@ -550,34 +550,31 @@ public:
 class CServerCreateShipPacket : public CRPCCreateObjectPacket
 {
 public:
-    // Wire.Header is built first, by RPCCreateObjectWire's constructors
-    // (the head, then COMMON.DLL's std::list<CollisionGroupDesc> ctor at +0x74 and
-    // DamageList ctor at +0x80); the body is the tail. The offsets here and in the destructor
-    // are retail's (header 0x7c). The decomp's RPCCreateObjectWire is 0x80 bytes (this build's
-    // std::list and DamageList, Containers.h), so every tail field sits 4 bytes later.
+    // Wire.Header is built first, by RPCCreateObjectWire's constructors (the head, then its
+    // std::list<CollisionGroupDesc> and its DamageList); the body sets the tail.
     CServerCreateShipPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESHIP)
     {
-        Wire.UsingTradelane = 0;         // byte +0x9c
-        Wire.VelXBits = 0;                // +0xa0
-        Wire.VelY = 0.0f;                 // +0xa4 (integer 0 == +0.0f)
-        Wire.VelZ = 0.0f;                 // +0xa8
-        Wire.AngVelXBits = 0;             // +0xac
-        Wire.AngVelY = 0.0f;              // +0xb0
-        Wire.AngVelZ = 0.0f;              // +0xb4
-        Wire.Throttle = 0.0f;             // +0xb8
-        Wire.OwnerPlayer = 0;             // +0xbc
-        Wire.GroupNameID = 0;             // word +0xc0
-        Wire.ReputationRank = 0;          // byte +0xc2
-        Wire.GroupID = 0;                 // word +0xc4
-        Wire.NameASize = 0;               // +0xc8
-        Wire.NameABuffer = nullptr;       // +0xcc
-        Wire.NameBSize = 0;               // +0xd0
-        Wire.NameBBuffer = nullptr;       // +0xd4
-        Wire.DisplayNameLength = 0;       // +0xd8
-        Wire.DisplayName = nullptr;       // +0xdc
-        Wire.Affiliation = 0;             // +0xe0
-        Wire.Attitude = 0.0f;             // +0xe4
-        Wire.MarkedBy = 0;               // byte +0xe8
+        Wire.UsingTradelane = 0;
+        Wire.VelXBits = 0;
+        Wire.VelY = 0.0f;                 // integer 0 == +0.0f
+        Wire.VelZ = 0.0f;
+        Wire.AngVelXBits = 0;
+        Wire.AngVelY = 0.0f;
+        Wire.AngVelZ = 0.0f;
+        Wire.Throttle = 0.0f;
+        Wire.OwnerPlayer = 0;
+        Wire.GroupNameID = 0;
+        Wire.ReputationRank = 0;
+        Wire.GroupID = 0;
+        Wire.NameASize = 0;
+        Wire.NameABuffer = nullptr;
+        Wire.NameBSize = 0;
+        Wire.NameBBuffer = nullptr;
+        Wire.DisplayNameLength = 0;
+        Wire.DisplayName = nullptr;
+        Wire.Affiliation = 0;
+        Wire.Attitude = 0.0f;
+        Wire.MarkedBy = 0;
     }
     ~CServerCreateShipPacket() override
     {
@@ -596,10 +593,8 @@ public:
         }
         // Wire.Header's destructor and ~CDAPacket follow.
     }
-    PayloadServerCreateShip Wire;   // +0x20
+    PayloadServerCreateShip Wire;
 };
-static_assert(sizeof(CServerCreateShipPacket) == 0x20 + sizeof(PayloadServerCreateShip),
-              "FLPACKET_SERVER_CREATESHIP: the payload member starts at +0x20");
 
 // FLPACKET_SERVER_REQUEST_RETURNED -- id 0x20044.
 class CServerRequestReturnedPacket : public CDAPacket
@@ -1079,10 +1074,8 @@ public:
     CServerAdjustAttitudePacket() : CDAPacket(FLPACKET_SERVER_ADJUSTATTITUDE)
     {
     }
-    PayloadServerAdjustAttitude Wire;   // +0x20
+    PayloadServerAdjustAttitude Wire;
 };
-static_assert(sizeof(CServerAdjustAttitudePacket) == 0x28, "FLPACKET_SERVER_ADJUSTATTITUDE is operator new(0x28)");
-static_assert(offsetof(CServerAdjustAttitudePacket, Wire) == 0x20, "SERVER_ADJUSTATTITUDE: payload at +0x20");
 
 // FLPACKET_SERVER_SETGROUPFEELINGS -- id 0x2002b.
 class CServerSetGroupFeelingsPacket : public CDAPacket

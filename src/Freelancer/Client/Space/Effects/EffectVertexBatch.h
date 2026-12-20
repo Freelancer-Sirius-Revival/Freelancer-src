@@ -33,25 +33,25 @@ static_assert(sizeof(EffectVertex) == 0x18, "Effect vertex stride 0x18");
 struct EffectVertexBatch
 {
 private:
-    unsigned m_Type;                // +0x00  StaticInit writes 1
-    EffectVertex* m_Vertices;      // +0x04
-    int m_VertCount;                // +0x08
-    unsigned m_Fvf;                 // +0x0C  XYZ|DIFFUSE|TEX1
-    unsigned short* m_Indices;      // +0x10
-    int m_IndexCount;               // +0x14
-    IRenderPipeline* m_Pipeline;  // +0x18  (AddRef'd during flush)
-    int m_Growth;                   // +0x1C  0x80
-    unsigned m_VertCapacity;        // +0x20
-    unsigned m_IndexCapacity;       // +0x24
-    unsigned char m_CloseLoop;     // +0x28  the flush repeats vertex 0 at the end
-    unsigned char m_StripMode;     // +0x29
-    unsigned m_StripCounter;        // +0x2C
-    unsigned char m_ColorR;         // +0x30  (written to vertex r)
-    unsigned char m_ColorG;         // +0x31  (vertex g)
-    unsigned char m_ColorB;         // +0x32  (vertex b)
-    unsigned char m_ColorA;         // +0x33
-    float m_U;                      // +0x34
-    float m_V;                      // +0x38
+    unsigned m_Type;                // StaticInit writes 1
+    EffectVertex* m_Vertices;
+    int m_VertCount;
+    unsigned m_Fvf;                 // XYZ|DIFFUSE|TEX1
+    unsigned short* m_Indices;
+    int m_IndexCount;
+    IRenderPipeline* m_Pipeline;  // (AddRef'd during flush)
+    int m_Growth;                   // 0x80
+    unsigned m_VertCapacity;
+    unsigned m_IndexCapacity;
+    unsigned char m_CloseLoop;     // the flush repeats vertex 0 at the end
+    unsigned char m_StripMode;
+    unsigned m_StripCounter;
+    unsigned char m_ColorR;         // (written to vertex r)
+    unsigned char m_ColorG;         // (vertex g)
+    unsigned char m_ColorB;         // (vertex b)
+    unsigned char m_ColorA;
+    float m_U;
+    float m_V;
 
     struct LayoutCheck;
 

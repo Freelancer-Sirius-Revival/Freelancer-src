@@ -68,14 +68,14 @@ struct Rp9AdapterMode
 // shape; Identifier and Caps are filled from the D3D9 structures.
 struct Rp9Adapter
 {
-    Rp9Identifier8 Identifier;        // +0x000 D3DADAPTER_IDENTIFIER8 shape
-    D3DDISPLAYMODE DisplayMode;        // +0x42C GetAdapterDisplayMode (same layout in D3D8/9)
-    Rp9Caps8 Caps;                    // +0x43C D3DCAPS8 shape
+    Rp9Identifier8 Identifier;        // D3DADAPTER_IDENTIFIER8 shape
+    D3DDISPLAYMODE DisplayMode;        // GetAdapterDisplayMode (same layout in D3D8/9)
+    Rp9Caps8 Caps;                    // D3DCAPS8 shape
     // Right after the D3DCAPS8; never written, only copied out by GetDeviceInfo.
-    unsigned long Field510;            // +0x510
-    unsigned long CanRenderWindowed;   // +0x514 Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
-    Rp9AdapterMode* Modes;            // +0x518 ModeCount records
-    unsigned long ModeCount;           // +0x51C display-mode count (RP9 mode list)
+    unsigned long Field510;
+    unsigned long CanRenderWindowed;   // Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
+    Rp9AdapterMode* Modes;            // ModeCount records
+    unsigned long ModeCount;           // display-mode count (RP9 mode list)
 };
 
 static_assert(sizeof(Rp9Adapter) == 0x520, "get_device_info copies a 0x520-byte record");

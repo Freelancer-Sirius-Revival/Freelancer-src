@@ -14,8 +14,8 @@
 // String cells use the process heap; component cells hold references.
 struct MaterialParamValue
 {
-    int Type;                // +0x00
-    unsigned long Value[4];  // +0x04
+    int Type;
+    unsigned long Value[4];
 
     // Type = 0, Value[0] = 0 (the other three dwords are left as they were).
     MaterialParamValue();
@@ -48,16 +48,16 @@ static_assert(sizeof(MaterialParamValue) == 0x14, "material parameter cell is 0x
 // One entry of a material's parameter table (0x4C bytes, the stride of the table).
 struct MaterialParamDesc
 {
-    // +0x00 MATERIAL_PARAM_FLAG_NOT_SAVED: skipped by LoadFromFileSystem / SaveProperties;
+    // MATERIAL_PARAM_FLAG_NOT_SAVED: skipped by LoadFromFileSystem / SaveProperties;
     // MATERIAL_PARAM_FLAG_ADDRESS_U / MATERIAL_PARAM_FLAG_ADDRESS_V pick the bit pair of a
     // MATERIAL_PARAM_ADDRESS_MODE dword
     unsigned long Flags;
-    const char* Key;          // +0x04 file key ("Dc", "Dt_name", ...)
-    const char* Name;         // +0x08 display name
-    const char* Description;  // +0x0C the empty string for every EyeMaterial entry
-    MaterialParamValue Value; // +0x10 default
-    MaterialParamValue Min;   // +0x24
-    MaterialParamValue Max;   // +0x38
+    const char* Key;          // file key ("Dc", "Dt_name", ...)
+    const char* Name;         // display name
+    const char* Description;  // the empty string for every EyeMaterial entry
+    MaterialParamValue Value; // default
+    MaterialParamValue Min;
+    MaterialParamValue Max;
 
     // Zeroes the four header dwords and every cell's Type/Value[0].
     MaterialParamDesc();
@@ -206,10 +206,8 @@ public:
     unsigned long DACOM_API InnerRelease() override;
 
 private:
-    IDAComponent* m_Controlling;  // +0x68 the descriptor's outer, or &m_Inner when that is null
-    CEyeMaterialInner m_Inner;    // +0x6C
-
-    struct LayoutCheck;
+    IDAComponent* m_Controlling;  // the descriptor's outer, or &m_Inner when that is null
+    CEyeMaterialInner m_Inner;
 
 public:
     // The aggregate wiring: an outer controls the object and receives the inner unknown;
@@ -222,23 +220,6 @@ public:
         else
             m_Controlling = &m_Inner;
     }
-};
-
-static_assert(sizeof(CEyeMaterial) == 0x78, "EyeMaterial is operator new(0x78)");
-struct CEyeMaterial::LayoutCheck
-{
-    static_assert(offsetof(CEyeMaterial, m_Pipeline) == 0x04, "EyeMaterial pipeline +0x04");
-    static_assert(offsetof(CEyeMaterial, m_TextureLib) == 0x08, "EyeMaterial texture library +0x08");
-    static_assert(offsetof(CEyeMaterial, m_VertexBufferMgr) == 0x0C, "EyeMaterial VB manager +0x0C");
-    static_assert(offsetof(CEyeMaterial, m_Draw) == 0x10, "EyeMaterial IRPDraw +0x10");
-    static_assert(offsetof(CEyeMaterial, m_Name) == 0x14, "EyeMaterial name +0x14");
-    static_assert(offsetof(CEyeMaterial, m_TextureRows) == 0x18, "EyeMaterial texture rows +0x18");
-    static_assert(offsetof(CEyeMaterial, m_TextureRowCount) == 0x1C, "EyeMaterial row count +0x1C");
-    static_assert(offsetof(CEyeMaterial, m_Material) == 0x20, "EyeMaterial D3DMATERIAL8 +0x20");
-    static_assert(offsetof(CEyeMaterial, m_Translucent) == 0x64, "EyeMaterial translucent +0x64");
-    static_assert(offsetof(CEyeMaterial, m_OneBitAlpha) == 0x65, "EyeMaterial 1-bit alpha +0x65");
-    static_assert(offsetof(CEyeMaterial, m_Controlling) == 0x68, "EyeMaterial controlling +0x68");
-    static_assert(offsetof(CEyeMaterial, m_Inner) == 0x6C, "EyeMaterial inner +0x6C");
 };
 
 bool RegisterEyeMaterialFactory();

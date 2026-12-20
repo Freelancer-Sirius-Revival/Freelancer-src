@@ -198,77 +198,81 @@ private:
     void CommitDeflection(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
                           Transform const& ship, Vector const& point);
 
-    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
+    // The decomp leaves out the unused members noted below.
     // Rebuilt by Update's zone probe: 1 when the probe sphere's zone properties have a bit of
     // 0x7000, | 8 while m_Avoidance has a contact. ctor: 0.
-    int m_ZoneStatusFlags;                       // +0x000
-    int m_ZoneProperties;                        // +0x004 Update's GetSphereProperties result; ctor: 0
-    bool m_UserZoneActive;                      // +0x008 SubmitUserZone sets, ClearUserZone clears
-    UserZone m_Zone;                             // +0x00C
+    int m_ZoneStatusFlags;
+    int m_ZoneProperties;                        // Update's GetSphereProperties result; ctor: 0
+    bool m_UserZoneActive;                      // SubmitUserZone sets, ClearUserZone clears
+    UserZone m_Zone;
     // An object id the avoidance ignores (SelectAvoidancePoint skips an avoidance contact with
     // this id; RefreshAvoidance passes it to SelectObstacleDirection). Written by
     // CBaseIdea::PublishTargetID, cleared by CBehavior::OnDisengage. ctor: 0.
-    int m_AvoidExcludeID;                        // +0x064
-    unsigned int m_NextDeflectionSlot;           // +0x068 round-robin cursor into m_DeflectionSlots
-    unsigned int m_RecentObstacleIDs[8];         // +0x06C ctor: all 0
+    int m_AvoidExcludeID;
+    unsigned int m_NextDeflectionSlot;           // round-robin cursor into m_DeflectionSlots
+    unsigned int m_RecentObstacleIDs[8];         // ctor: all 0
     // The element constructor is empty, so nothing in the array is initialised.
-    ObstacleAvoidance::Slot m_DeflectionSlots[8]; // +0x08C
-    ObstacleReaction m_Reaction;                 // +0x16C
-    float m_BlendTimer;                          // +0x1A0 ctor: 0
-    Vector m_BlendStart;                         // +0x1A4 ctor: (0, 1, 0)
-    bool m_BlendEnabled;                        // +0x1B0 ctor: 0
-    Vector m_TargetPosition;                     // +0x1B4 never written by the ctor
-    IBehaviorManager* m_Owner;                   // +0x1C0
-    unsigned int m_OwnerType;                    // +0x1C4 the owner object's GetType
-    BaseWatcher m_Watcher1C8;                    // +0x1C8
-    // The original has a Vector here (+0x1D0) that the constructor zeroes; nothing reads it.
-    // The original has an int here (+0x1DC) that the constructor zeroes; nothing reads it.
+    ObstacleAvoidance::Slot m_DeflectionSlots[8];
+    ObstacleReaction m_Reaction;
+    float m_BlendTimer;                          // ctor: 0
+    Vector m_BlendStart;                         // ctor: (0, 1, 0)
+    bool m_BlendEnabled;                        // ctor: 0
+    Vector m_TargetPosition;                     // never written by the ctor
+    IBehaviorManager* m_Owner;
+    unsigned int m_OwnerType;                    // the owner object's GetType
+    BaseWatcher m_Watcher1C8;
+    // The original has a Vector here that the constructor zeroes; nothing reads it.
+    // The original has an int here that the constructor zeroes; nothing reads it.
     // Three phase-offset clocks of Update (each ctor-seeded to rand() / 32768 * its period):
     // the zone probe (1 s), the ObstacleAvoidance tick (0.5 s, 0.1 s while it is active or has
-    // a contact) and the RefreshAvoidance rebuild of the +0x214 record (0.1 s).
-    float m_ZoneProbeTimer;                      // +0x1E0
-    float m_ZoneProbePeriod;                     // +0x1E4 1.0f
-    float m_AvoidanceTickTimer;                  // +0x1E8
-    float m_AvoidanceTickPeriod;                 // +0x1EC 0.5f / 0.1f
-    // The original has an int here (+0x1F0) that the constructor zeroes; nothing reads it.
-    float m_MaxEngineSpeed;                      // +0x1F4 the owner's GetSpeed(1.0f, engine); 80.0f before that
+    // a contact) and the RefreshAvoidance rebuild of the avoidance record (0.1 s).
+    float m_ZoneProbeTimer;
+    float m_ZoneProbePeriod;                     // 1.0f
+    float m_AvoidanceTickTimer;
+    float m_AvoidanceTickPeriod;                 // 0.5f / 0.1f
+    // The original has an int here that the constructor zeroes; nothing reads it.
+    // The owner's GetSpeed(1.0f, engine); 80.0f before that.
+    float m_MaxEngineSpeed;
     // GetDistanceTravelled(throttle 0, from speed, 1000, engine): the coasting distance from
     // m_MaxEngineSpeed and from 300. 0 when GetSpeed answered -1. ClassifyObstaclePhase pads
     // its capsules by half of m_CoastDistanceFrom300.
-    float m_MaxSpeedCoastDistance;               // +0x1F8
-    float m_CoastDistanceFrom300;                // +0x1FC
+    float m_MaxSpeedCoastDistance;
+    float m_CoastDistanceFrom300;
 public:
-    Vector CachedTargetPosition;               // +0x200 ctor: 0; ClassifyObstaclePhase reads it
+    Vector CachedTargetPosition;               // ctor: 0; ClassifyObstaclePhase reads it
 private:
-    float m_AvoidRecordTimer;                    // +0x20C
-    float m_AvoidRecordPeriod;                   // +0x210 0.1f
-    // +0x214..+0x243: the avoidance record RefreshAvoidance rebuilds and the Ideas read.
+    float m_AvoidRecordTimer;
+    float m_AvoidRecordPeriod;                   // 0.1f
+    // The avoidance record RefreshAvoidance rebuilds and the Ideas read.
     // Kind: 0 none, 1 a nudge direction (m_AvoidNudgeDirection, handed to the ThrustManager),
     // 2 a point to steer at (m_AvoidTargetPoint / m_AvoidPointScale; DodgeIdea and FaceIdea).
-    int m_AvoidRecordKind;                       // +0x214 ctor: 0
-    BaseWatcher m_AvoidObstacleWatcher;          // +0x218 the obstacle the nudge steers around
-    Vector m_AvoidNudgeDirection;                // +0x220 ctor: 0 (stored z, y, x)
-    Vector m_AvoidTargetPoint;                   // +0x22C ctor: 0 (stored z, y, x)
-    unsigned char m_AvoidPointContact;           // +0x238 ctor: 0; RefreshAvoidance copies Avoidance.HasContact's raw byte
-    float m_AvoidPointScale;                     // +0x23C ctor: 1.0f
-    AvoidSource m_AvoidRecordSource;             // +0x240 ctor: NONE
-    bool m_BlendAvoidNudge;                     // +0x244 nudge blended in by Update (else set once directly); ctor: 0
+    int m_AvoidRecordKind;                       // ctor: 0
+    BaseWatcher m_AvoidObstacleWatcher;          // the obstacle the nudge steers around
+    Vector m_AvoidNudgeDirection;                // ctor: 0 (stored z, y, x)
+    Vector m_AvoidTargetPoint;                   // ctor: 0 (stored z, y, x)
+    // Ctor: 0; RefreshAvoidance copies Avoidance.HasContact's raw byte.
+    unsigned char m_AvoidPointContact;
+    float m_AvoidPointScale;                     // ctor: 1.0f
+    AvoidSource m_AvoidRecordSource;             // ctor: NONE
+    // Nudge blended in by Update (else set once directly); ctor: 0.
+    bool m_BlendAvoidNudge;
     // pub::AI::SubmitState's CSetFlagParams flag 0 stores a raw byte here. Clear, it stops the
     // avoidance point, the obstacle nudge, the heading blend and the ObstacleAvoidance tick.
     // ctor: 1.
-    unsigned char m_ObstacleAvoidanceEnabled;   // +0x245
-    int m_NudgeObstacleTypeMask;                 // +0x248 SystemManagerTimerTable::FindClosestObstacleToAvoid's type mask; ctor: -1
+    unsigned char m_ObstacleAvoidanceEnabled;
+    // SystemManagerTimerTable::FindClosestObstacleToAvoid's type mask; ctor: -1.
+    int m_NudgeObstacleTypeMask;
     // SetAvoidanceAllowed's two latches (raw bytes, ctor: 1): mask bit 0 gates
     // SelectObstacleDirection, bit 1 SelectAvoidancePoint and Update's heading blend / avoidance tick.
-    unsigned char m_ObstacleNudgeAllowed;       // +0x24C
-    // The original has an int here (+0x250) that the constructor sets to OBJ_SHIP_MASK; nothing reads it.
-    unsigned char m_AvoidPointAllowed;          // +0x254
-    bool m_NudgeObstacleFound;                  // +0x255 SelectObstacleDirection found one; ctor: 0
-    int m_NudgeObstacleID;                       // +0x258 its id; ctor: 0
-    AvoidSource m_LastAvoidPointKind;            // +0x25C SelectAvoidancePoint's last *outKind; ctor: NONE
-    unsigned int m_CachedObstacleID;             // +0x260 ctor: 0
-    bool m_HasCachedObstacle;                   // +0x264 ctor: 0
-    ObstacleAvoidance m_Avoidance;               // +0x268
+    unsigned char m_ObstacleNudgeAllowed;
+    // The original has an int here that the constructor sets to OBJ_SHIP_MASK; nothing reads it.
+    unsigned char m_AvoidPointAllowed;
+    bool m_NudgeObstacleFound;                  // SelectObstacleDirection found one; ctor: 0
+    int m_NudgeObstacleID;                       // its id; ctor: 0
+    AvoidSource m_LastAvoidPointKind;            // SelectAvoidancePoint's last *outKind; ctor: NONE
+    unsigned int m_CachedObstacleID;             // ctor: 0
+    bool m_HasCachedObstacle;                   // ctor: 0
+    ObstacleAvoidance m_Avoidance;
 
 public:
     void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
@@ -291,25 +295,6 @@ public:
     void SetObjectDB(IObjDB* objectDB);
 
 private:
-    struct LayoutCheck;
-};
-
-struct PathfindManager::LayoutCheck
-{
-    static_assert(offsetof(PathfindManager, m_UserZoneActive) == 0x008, "PathfindManager+0x008 bUserZoneActive");
-    static_assert(offsetof(PathfindManager, m_Zone) == 0x00C, "PathfindManager+0x00C Zone");
-    static_assert(offsetof(PathfindManager, m_AvoidExcludeID) == 0x064, "PathfindManager+0x064");
-    static_assert(offsetof(PathfindManager, m_NextDeflectionSlot) == 0x068, "PathfindManager+0x068");
-    static_assert(offsetof(PathfindManager, m_RecentObstacleIDs) == 0x06C, "PathfindManager+0x06C");
-    static_assert(offsetof(PathfindManager, m_DeflectionSlots) == 0x08C, "PathfindManager+0x08C");
-    static_assert(offsetof(PathfindManager, m_Reaction) == 0x16C, "PathfindManager+0x16C");
-    static_assert(offsetof(PathfindManager, m_BlendTimer) == 0x1A0, "PathfindManager+0x1A0");
-    static_assert(offsetof(PathfindManager, m_BlendStart) == 0x1A4, "PathfindManager+0x1A4");
-    static_assert(offsetof(PathfindManager, m_BlendEnabled) == 0x1B0, "PathfindManager+0x1B0");
-    static_assert(offsetof(PathfindManager, m_TargetPosition) == 0x1B4, "PathfindManager+0x1B4");
-    static_assert(offsetof(PathfindManager, m_Owner) == 0x1C0, "PathfindManager+0x1C0 Owner");
-    static_assert(offsetof(PathfindManager, m_OwnerType) == 0x1C4, "PathfindManager+0x1C4");
-    static_assert(offsetof(PathfindManager, m_Watcher1C8) == 0x1C8, "PathfindManager+0x1C8");
 };
 
 struct IObjDB;

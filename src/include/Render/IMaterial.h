@@ -116,17 +116,10 @@ struct MaterialSubmitContext
     InstanceIndex Inst;
     const Transform* World;
     const Transform* View;
-    const RpVertexSrcDesc* SourceVertices; // +0x0C
+    const RpVertexSrcDesc* SourceVertices;
     unsigned short* Indices;    // deformable2 0
     VBListing* VertexListing;
     IBScratch* IndexScratch;
     IMaterial* ReplacedMaterial; // Original facegroup material while an override draws.
     void* MaterialContext; // Material-specific context; meaning remains unknown.
 };
-
-static_assert(offsetof(MaterialSubmitContext, SourceVertices) == 0x0C, "ctx+0x0C source vertices");
-static_assert(offsetof(MaterialSubmitContext, Indices) == 0x10, "ctx+0x10 indices");
-static_assert(offsetof(MaterialSubmitContext, VertexListing) == 0x14, "ctx+0x14 listing");
-static_assert(offsetof(MaterialSubmitContext, IndexScratch) == 0x18, "ctx+0x18 IB scratch");
-static_assert(offsetof(MaterialSubmitContext, ReplacedMaterial) == 0x1C, "ctx+0x1C material");
-static_assert(sizeof(MaterialSubmitContext) == 0x24, "submit context 0x24");

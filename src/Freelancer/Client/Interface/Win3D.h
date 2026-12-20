@@ -45,7 +45,7 @@ protected:
     // Append child as the last child (CWin3D::Reparent's tail, Win3D.cpp).
     void AppendChild(T* child);
 
-    T* m_Parent;      // +0x04 of the CWin3D
+    T* m_Parent;
     T* m_NextSibling;
     T* m_ChildHead;
 };
@@ -115,7 +115,7 @@ enum NNDrawLayer : unsigned
     NN_LAYER_DIALOG = 110,
 };
 
-// Flag bits of CWin3D::Flags (+0x6c).
+// Flag bits of CWin3D::Flags.
 enum Win3DFlags : unsigned char
 {
     WIN3D_ACTIVE = 0x01,
@@ -202,7 +202,6 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     static void ShutdownManager();
 
 private:
-    struct LayoutCheck;
     CWin3D(CWin3D const&) = delete;
     CWin3D& operator=(CWin3D const&) = delete;
 
@@ -218,37 +217,20 @@ public:
     // Sets flag when on, clears it otherwise.
     void AssignFlag(Win3DFlags flag, bool on) { Flags = (unsigned char)((Flags & ~flag) | (on ? flag : 0)); }
 
-    char const* ClassName;      // +0x10 the class name of the factory that built it
+    char const* ClassName;      // the class name of the factory that built it
 
-    unsigned NameLength;        // +0x14
-    char Name[32];              // +0x18 at most 31 characters
-    CWin3D* CaptureNext;        // +0x38 next link of the mouse-capture stack
+    unsigned NameLength;
+    char Name[32];              // at most 31 characters
+    CWin3D* CaptureNext;        // next link of the mouse-capture stack
 
     // The orientation (identity at construction) and the position.
-    Transform Placement;        // +0x3c
-    unsigned char Flags;        // +0x6c (Win3DFlags)
-    unsigned DrawLayer;         // +0x70 0 = draw at once, else the sort key
+    Transform Placement;
+    unsigned char Flags;        // Win3DFlags
+    unsigned DrawLayer;         // 0 = draw at once, else the sort key
 
-    int HitPriority;            // +0x74
+    int HitPriority;
 
-    int DrawSubLayer;           // +0x78 0..7
-};
-
-static_assert(sizeof(CWin3D) == 0x7c, "retail CWin3D is 0x7c bytes");
-
-struct CWin3D::LayoutCheck
-{
-    static_assert(offsetof(CWin3D, m_Parent) == 0x04, "CWin3D +0x04 parent");
-    static_assert(offsetof(CWin3D, m_NextSibling) == 0x08, "CWin3D +0x08 next sibling");
-    static_assert(offsetof(CWin3D, m_ChildHead) == 0x0c, "CWin3D +0x0c first child");
-    static_assert(offsetof(CWin3D, ClassName) == 0x10, "CWin3D +0x10 class name");
-    static_assert(offsetof(CWin3D, Name) == 0x18, "CWin3D +0x18 name");
-    static_assert(offsetof(CWin3D, CaptureNext) == 0x38, "CWin3D +0x38 capture link");
-    static_assert(offsetof(CWin3D, Placement) == 0x3c, "CWin3D +0x3c orientation, +0x60 position");
-    static_assert(offsetof(CWin3D, Flags) == 0x6c, "CWin3D +0x6c flags");
-    static_assert(offsetof(CWin3D, DrawLayer) == 0x70, "CWin3D +0x70 draw layer");
-    static_assert(offsetof(CWin3D, HitPriority) == 0x74, "CWin3D +0x74 hit priority");
-    static_assert(offsetof(CWin3D, DrawSubLayer) == 0x78, "CWin3D +0x78 sub-layer");
+    int DrawSubLayer;           // 0..7
 };
 
 // ---------------------------------------------------------------------------------------

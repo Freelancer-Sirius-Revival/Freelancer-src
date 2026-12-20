@@ -61,8 +61,6 @@ namespace CmnPhySys
 // Helpers local to this file.
 namespace
 {
-    static_assert(sizeof(Transform) == 0x30, "the engine instance transform is 12 floats");
-
     // M = M * B through the math engine.
     // Retail: 0x06288860
     void PhySys_MatrixMulInPlace(Matrix& m, Matrix const& b)

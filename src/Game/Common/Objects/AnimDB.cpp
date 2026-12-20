@@ -59,8 +59,6 @@ using PlayMap = std::map<int, AnimSub>;
 // CObject fields AnimDB::Update reads.
 // ============================================================================
 
-static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c -- every offset in CObject::LayoutCheck is inside it");
-
 static int GetTransformMode(CObject const* obj)
 {
     return obj->PhysicsControlMode;

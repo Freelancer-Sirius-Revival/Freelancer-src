@@ -41,25 +41,25 @@ namespace Gun2
     // deleting destructor, after the reader returns.
     struct GUNMessage
     {
-        const void* const* VTable;     // +0x00 {Serialize, deleting destructor, Parse}
-        // +0x04 1 once filled by an Init function or by Parse; 1 for every message a reader
+        const void* const* VTable;     // {Serialize, deleting destructor, Parse}
+        // 1 once filled by an Init function or by Parse; 1 for every message a reader
         // receives
         unsigned char Ready;
-        unsigned long Type;            // +0x08 type code (Protocol.h), e.g. GUN_TYPE_PAGE_RES
-        // +0x0c parsed document of a received message; a message that has one is also sent
+        unsigned long Type;            // type code (Protocol.h), e.g. GUN_TYPE_PAGE_RES
+        // Parsed document of a received message; a message that has one is also sent
         // from it
         void* Document;
-        char* Text;                    // +0x10 UTF-8 text cached on the first send
-        unsigned long TextCapacity;    // +0x14 bytes allocated for Text
-        unsigned long TextLength;      // +0x18 bytes of Text, the terminating NUL included
+        char* Text;                    // UTF-8 text cached on the first send
+        unsigned long TextCapacity;    // bytes allocated for Text
+        unsigned long TextLength;      // bytes of Text, the terminating NUL included
     };
 
     // A response: the request's correlation value and the result (both parsed as
     // hexadecimal).
     struct GUNResponse : GUNMessage
     {
-        unsigned long Cx;              // +0x1c correlation value of the request
-        HRESULT Hr;                    // +0x20 result
+        unsigned long Cx;              // correlation value of the request
+        HRESULT Hr;                    // result
     };
 
     // One row of a page as Freelancer reads it. The library builds a row from the attributes
@@ -67,23 +67,23 @@ namespace Gun2
     // CLoginMgr::Read skips incomplete rows.
     struct GUNServerRow
     {
-        unsigned long ColumnCount;     // +0x00 CLoginMgr::Read requires at least six columns
-        const wchar_t* RowID;          // +0x04 column 0; not read by freelancer.exe
-        const wchar_t* Name;           // +0x08 column 1, the host's GName
-        const wchar_t* Description;    // +0x0c column 2, GameDesc
-        const wchar_t* Version;        // +0x10 column 3, GameV, read with MsvcrtWtoi
-        const wchar_t* GameOpts;       // +0x14 column 4, "ports:max:pw:pvp:new:sig:id"
-        const wchar_t* Address;        // +0x18 column 5, dotted IPv4 text
+        unsigned long ColumnCount;     // CLoginMgr::Read requires at least six columns
+        const wchar_t* RowID;          // column 0; not read by freelancer.exe
+        const wchar_t* Name;           // column 1, the host's GName
+        const wchar_t* Description;    // column 2, GameDesc
+        const wchar_t* Version;        // column 3, GameV, read with MsvcrtWtoi
+        const wchar_t* GameOpts;       // column 4, "ports:max:pw:pvp:new:sig:id"
+        const wchar_t* Address;        // column 5, dotted IPv4 text
     };
 
     // PageRes (GUN_TYPE_PAGE_RES), the answer to IGunBrowser::RequestPage.
     struct GUNPageRes : GUNResponse
     {
-        unsigned long RowCount;        // +0x24 number of <Row> children (Cnt is not read)
-        GUNServerRow** Rows;           // +0x28 RowCount rows; null when RowCount is 0
-        unsigned long ViewID;          // +0x2c Vid, 0 when absent
-        unsigned long ViewIndex;       // +0x30 VIdx, 0 when absent
-        unsigned long ViewTotal;       // +0x34 VTotal, 0 when absent
+        unsigned long RowCount;        // number of <Row> children (Cnt is not read)
+        GUNServerRow** Rows;           // RowCount rows; null when RowCount is 0
+        unsigned long ViewID;          // Vid, 0 when absent
+        unsigned long ViewIndex;       // VIdx, 0 when absent
+        unsigned long ViewTotal;       // VTotal, 0 when absent
     };
 
     // The queue item passed to IGUNQueueRead::Read: the reader's copy of the item the

@@ -3,7 +3,7 @@
 //
 //   g_PixelFormatD3D   -- 0x16 D3DFORMAT codes, indexed by id (PixelFormatGetD3DFormats returns
 //                         the array, PixelFormatFromD3D maps a D3DFORMAT back to its id).
-//   g_PixelFormatDescs -- 15 descriptors of 0x4c bytes, indexed by id (PixelFormatGetDesc).
+//   g_PixelFormatDescs -- 15 descriptors, indexed by id (PixelFormatGetDesc).
 //
 // The two tables are defined as inline variables, so each module that uses them has its own
 // copy. Nothing writes them after load. The modules with a copy: freelancer, Deformable2,

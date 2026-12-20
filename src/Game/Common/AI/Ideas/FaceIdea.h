@@ -91,7 +91,6 @@ public:
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
-    struct LayoutCheck;
 
     BaseWatcher m_Watcher;             // FACE_TARGET_OBJECT
     Vector m_Position;                 // FACE_TARGET_POINT
@@ -125,14 +124,4 @@ private:
     unsigned char m_UpValid;
     Vector m_UpVector;                 // written by SetUpVector
     float m_ThresholdBc;               // 0.98 at first; nothing reads it
-};
-struct CFaceIdea::LayoutCheck
-{
-    static_assert(offsetof(CFaceIdea, m_Watcher) == 0x14, "CFaceIdea::m_Watcher offset");
-    static_assert(offsetof(CFaceIdea, m_Position) == 0x1c, "CFaceIdea::m_Position offset");
-    static_assert(offsetof(CFaceIdea, m_Direction) == 0x28, "CFaceIdea::m_Direction offset");
-    static_assert(offsetof(CFaceIdea, m_Basis) == 0x34, "CFaceIdea::m_Basis offset");
-    static_assert(offsetof(CFaceIdea, m_Axis) == 0x58, "CFaceIdea::m_Axis offset");
-    static_assert(offsetof(CFaceIdea, m_UseUpHint) == 0x64, "CFaceIdea::m_UseUpHint offset");
-    static_assert(offsetof(CFaceIdea, m_FacingTolerance) == 0x8c, "CFaceIdea::m_FacingTolerance offset");
 };

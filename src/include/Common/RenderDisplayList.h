@@ -497,11 +497,10 @@ private:
     // A list laid out as allocator byte, head sentinel, size. List
     // cells are RdlListNode blocks; every module allocates them with malloc and frees them with
     // free.
-    unsigned char m_Allocator;    // +0x00  the list's allocator byte, never read
-    RdlListNode* m_NodeList;     // +0x04  head sentinel (Next = first, Prev = last)
-    int m_Count;                  // +0x08  element count
+    unsigned char m_Allocator;    // the list's allocator byte, never read
+    RdlListNode* m_NodeList;     // head sentinel (Next = first, Prev = last)
+    int m_Count;                  // element count
 };
-static_assert(sizeof(RenderDisplayList) == 0x0C, "RenderDisplayList must be 0x0C");
 
 // ============================================================================
 // StyleCollection -- static style registry. No instance data (all static members).

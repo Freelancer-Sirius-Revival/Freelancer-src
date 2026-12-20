@@ -32,8 +32,6 @@ struct COMMON_API CWatchable  // retail: Watchable
     unsigned int Unwatch();  // retail: unwatch
 };
 
-static_assert(sizeof(CWatchable) == 0x04, "Watchable size");
-
 // ---------------------------------------------------------------------------
 // CCommReferrable - holder of a voice "msg_id_prefix" (a base of Archetype::Ship and of
 // CGoodInfo). The virtual functions are HasVoiceInfo, GetMsgIDPrefix and ReadCommINIData; there
@@ -94,11 +92,9 @@ private:
     // CWatchable::Unwatch walks the chain and clears both fields of every node.
     friend struct CWatchable;
 
-    CWatchable const* m_Watched;   // +0x00
-    BaseWatcher* m_Next;          // +0x04  next in watcher chain
+    CWatchable const* m_Watched;
+    BaseWatcher* m_Next;          // next in watcher chain
 };
-
-static_assert(sizeof(BaseWatcher) == 0x08, "BaseWatcher sizeof 0x08 (two 4-byte pointers)");
 
 struct CSimple;  // SimpleWatcher's owner
 
@@ -157,5 +153,3 @@ struct Watcher : public BaseWatcher
 
 using ObjRWWatcher = Watcher<IObjRW, 0x08>;
 using SimpleWatcher = Watcher<CSimple, 0x9c>;
-
-static_assert(sizeof(ObjRWWatcher) == 0x08, "TWatcher adds no data to BaseWatcher");

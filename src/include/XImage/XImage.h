@@ -33,15 +33,15 @@ typedef void(__cdecl* BigImageDrawTileFn)(void* textureHandle, unsigned long pac
 // Size must be 0x2C; InterfaceName is "BigImage".
 struct BigImageDesc : ComponentDesc
 {
-    IRenderPipeline* Pipeline;  // +0x08
-    IBigImageSource* ImageSource; // +0x0C optional external image provider
-    unsigned long* SrcFormat;     // +0x10 requested texture format
-    unsigned long* DstFormat;     // +0x14 input pixel format
-    const void* Pixels;           // +0x18
-    unsigned long Width;          // +0x1C
-    unsigned long Height;         // +0x20
-    unsigned long Pitch;          // +0x24
-    BigImageDrawTileFn DrawTile;    // +0x28
+    IRenderPipeline* Pipeline;
+    IBigImageSource* ImageSource; // optional external image provider
+    unsigned long* SrcFormat;     // requested texture format
+    unsigned long* DstFormat;     // input pixel format
+    const void* Pixels;
+    unsigned long Width;
+    unsigned long Height;
+    unsigned long Pitch;
+    BigImageDrawTileFn DrawTile;
 };
 
 static_assert(offsetof(BigImageDesc, Pipeline) == 0x08, "BigImage pipeline field");

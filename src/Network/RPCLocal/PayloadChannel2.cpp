@@ -163,7 +163,7 @@ namespace
         return true;                                                                        \
     }
 
-    // (1, payload+0x00, payload+0x04)
+    // (1, Field_0x00, Field_0x04)
 #define RPC_SERVER_DELIVER_PAIR(FnName, PacketClass, SlotCall)                                 \
     static bool FnName(const PacketClass& packet, IClient* client, IChatClient*) {          \
         client->SlotCall(1u, packet.Wire.Field_0x00, packet.Wire.Field_0x04);               \

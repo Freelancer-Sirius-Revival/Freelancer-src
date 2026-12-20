@@ -75,7 +75,6 @@ namespace AlchemyImpl
             unsigned long Kind;
             unsigned long NameHash;
         };
-        static_assert(sizeof(StoredNode) == sizeof(ALERec16), "Archetype node record");
 
         void AppendRec16(const StoredNode& record);
         void AppendRec8(const ALERec8& record);

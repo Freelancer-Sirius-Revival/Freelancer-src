@@ -10,20 +10,20 @@ namespace AlchemyImpl
 {
     // A g_PoolParticle record on a particle appearance's list (the 3-word child-pool list,
     // not the billboard list). It owns two child effects created through
-    // IFxEffectLibrary::CreateEffect: the life effect (ParticleApp_LifeName, +0x6c) at spawn
-    // and the death effect (ParticleApp_DeathName, +0x70) once the record has aged out.
-    // SpawnParticle fills +0x08..+0x2c and +0x6c/+0x70 on the new record, then +0x30..+0x68
-    // on the list tail.
+    // IFxEffectLibrary::CreateEffect: the life effect (ParticleApp_LifeName) at spawn and the
+    // death effect (ParticleApp_DeathName) once the record has aged out. SpawnParticle fills
+    // the PooledParticle members after the links and the two effects on the new record, then
+    // UnusedUnitY..Blend on the list tail.
     struct ParticleAppRecord : PooledParticle
     {
         // Two unit vectors the spawn writes and nothing reads: (0, 1, 0) and (1, 0, 0).
-        Vector UnusedUnitY;     // +0x30
-        Quaternion BlendQuat;   // +0x3c, w x y z: the SmoothRotation slerp state
-        Vector UnusedUnitX;     // +0x4c
-        Quaternion VelQuat;     // +0x58, w x y z: orientation from the velocity
-        float Blend;            // +0x68
-        IFxEffect* LifeEffect;  // +0x6c
-        IFxEffect* DeathEffect; // +0x70
+        Vector UnusedUnitY;
+        Quaternion BlendQuat;   // w x y z: the SmoothRotation slerp state
+        Vector UnusedUnitX;
+        Quaternion VelQuat;     // w x y z: orientation from the velocity
+        float Blend;
+        IFxEffect* LifeEffect;
+        IFxEffect* DeathEffect;
     };
     static_assert(sizeof(ParticleAppRecord) == 0x74, "retail particle record stride");
 

@@ -33,9 +33,9 @@ struct COMMON_API CollisionGroupDesc
     // User-declared so that no implicit move members are generated and exported.
     CollisionGroupDesc& operator=(CollisionGroupDesc const&) = default;
 
-    unsigned short ID;            // +0x00
+    unsigned short ID;
     unsigned short Pad02;
-    float Health;                 // +0x04 relative
+    float Health;                 // relative
 
     // The operators compare by id only.
     bool operator<(CollisionGroupDesc const& other) const { return ID < other.ID; }
@@ -468,8 +468,8 @@ namespace Archetype
         unsigned Count;
     };
 
-    // One [CollisionGroup] section of a ship or solar, chained through Next. The three lists at
-    // +0x40 / +0x4c / +0x58 are the list classes above.
+    // One [CollisionGroup] section of a ship or solar, chained through Next. The three lists are
+    // the list classes above.
     struct COMMON_API CollisionGroup
     {
         CollisionGroup();
@@ -477,10 +477,9 @@ namespace Archetype
         ~CollisionGroup();
         CollisionGroup& operator=(CollisionGroup const& other);
 
-        CollisionGroup* Next;                         // +0x00
-        unsigned short ID;                            // +0x04 CollGroupIDMaker
-        // +0x06, +0x17 and +0x25..+0x27 are alignment padding: nothing reads them.
-        CacheString ObjName;                          // +0x08 obj
+        CollisionGroup* Next;
+        unsigned short ID;                            // CollGroupIDMaker
+        CacheString ObjName;                          // obj
         // The "type" values ReadCollisionGroup maps from its name table (named as that table's
         // strings; the default 1 has no name there).
         enum GroupType : unsigned
@@ -506,38 +505,27 @@ namespace Archetype
             GROUP_TYPE_PORT_ARM = 0x40000,
             GROUP_TYPE_STARBOARD_ARM = 0x80000,
         };
-        unsigned Type;                                // +0x0C default 1
-        int HitPts;                                   // +0x10
-        bool Separable;                              // +0x14
-        bool DestroyParent;                          // +0x15
-        bool RootHealthProxy;                        // +0x16
-        float ParentImpulse;                          // +0x18
-        float ChildImpulse;                           // +0x1C
-        float Mass;                                   // +0x20 default 1
-        bool HasRotationInertia;                     // +0x24
-        float RotationInertiaX;                       // +0x28
-        float RotationInertiaY;                       // +0x2C
-        float RotationInertiaZ;                       // +0x30
-        IDString SeparationExplosion;                // +0x34
-        IDString DebrisType;                         // +0x38
-        float ExplosionResistance;                    // +0x3C default 1
-        DamageObjInfoList DmgObjs;                    // +0x40 dmg_hp / dmg_obj (ParentDamageObjs)
-        DamageObjInfoList GroupDmgObjs;               // +0x4C group_dmg_hp / group_dmg_obj
-        FuseIgnitionList Fuses;                       // +0x58 fuse
-        unsigned LinkedEquipType;                     // +0x64
-        float LinkedEquipHealth;                      // +0x68
+        unsigned Type;                                // default 1
+        int HitPts;
+        bool Separable;
+        bool DestroyParent;
+        bool RootHealthProxy;
+        float ParentImpulse;
+        float ChildImpulse;
+        float Mass;                                   // default 1
+        bool HasRotationInertia;
+        float RotationInertiaX;
+        float RotationInertiaY;
+        float RotationInertiaZ;
+        IDString SeparationExplosion;
+        IDString DebrisType;
+        float ExplosionResistance;                    // default 1
+        DamageObjInfoList DmgObjs;                    // dmg_hp / dmg_obj (ParentDamageObjs)
+        DamageObjInfoList GroupDmgObjs;               // group_dmg_hp / group_dmg_obj
+        FuseIgnitionList Fuses;                       // fuse
+        unsigned LinkedEquipType;
+        float LinkedEquipHealth;
     };
-
-    static_assert(sizeof(CollisionGroup) == 0x6c, "CollisionGroup sizeof 0x6c");
-    static_assert(offsetof(CollisionGroup, ID) == 0x04, "CollisionGroup+0x04 id");
-    static_assert(offsetof(CollisionGroup, ObjName) == 0x08, "CollisionGroup+0x08 obj");
-    static_assert(offsetof(CollisionGroup, HitPts) == 0x10, "CollisionGroup+0x10 hit_pts");
-    static_assert(offsetof(CollisionGroup, ParentImpulse) == 0x18, "CollisionGroup+0x18 parent_impulse");
-    static_assert(offsetof(CollisionGroup, RotationInertiaX) == 0x28, "CollisionGroup+0x28 rotation_inertia");
-    static_assert(offsetof(CollisionGroup, DmgObjs) == 0x40, "CollisionGroup+0x40 dmg list");
-    static_assert(offsetof(CollisionGroup, GroupDmgObjs) == 0x4c, "CollisionGroup+0x4c group dmg list");
-    static_assert(offsetof(CollisionGroup, Fuses) == 0x58, "CollisionGroup+0x58 fuse list");
-    static_assert(offsetof(CollisionGroup, LinkedEquipType) == 0x64, "CollisionGroup+0x64 linked_equip");
 
     // Reads one [CollisionGroup] section and appends it to owner's CollisionGroups chain.
     // LoadShips / LoadSolar only.

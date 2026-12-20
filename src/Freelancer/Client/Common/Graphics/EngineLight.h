@@ -65,23 +65,23 @@ struct CEngineLight
 private:
     // Links of the global registered light list. Linked (LIGHT_FLAG_LINKED) by ApplyNearby,
     // unlinked by the destructor, Disable and ClearRegisteredList.
-    CEngineLight* m_RegListNext; // +0x04
-    CEngineLight* m_RegListPrev; // +0x08
-    D3DLight8 m_D3d;       // +0x0C
-    Matrix m_Orient;        // +0x74 3x3, identity from the ctor
-    Vector m_Position;      // +0x98
-    ColorRGB m_Color;       // +0xA4 mirror of m_D3d.Diffuse rgb, 1.0 from the ctor
-    int m_Type;             // +0xB0 1/2/3 kept, -2 kept, anything else becomes -1
+    CEngineLight* m_RegListNext;
+    CEngineLight* m_RegListPrev;
+    D3DLight8 m_D3d;
+    Matrix m_Orient;        // 3x3, identity from the ctor
+    Vector m_Position;
+    ColorRGB m_Color;       // mirror of m_D3d.Diffuse rgb, 1.0 from the ctor
+    int m_Type;             // 1/2/3 kept, -2 kept, anything else becomes -1
     // EngineLightFlags. The nearby-light collect passes a LIGHT_FLAG_DYNAMIC light over unless
     // asked for dynamic lights.
-    unsigned char m_Flags;  // +0xB4
+    unsigned char m_Flags;
     // "ambient_curve"; an ambient light (LIGHT_AMBIENT) scales its colour by it over [0, Range].
-    IGraph* m_AmbientCurve; // +0xB8
-    IGraph* m_ZoneCurve;    // +0xBC "atten_curve": scales the colour over [0, Range]
-    IGraph* m_ColorCurve;   // +0xC0 "color_curve": tints the colour over time
+    IGraph* m_AmbientCurve;
+    IGraph* m_ZoneCurve;    // "atten_curve": scales the colour over [0, Range]
+    IGraph* m_ColorCurve;   // "color_curve": tints the colour over time
     // SetColorCurve's period: the Max of the wrapping range m_ColorCurve is evaluated with
     // (GetEffectiveColor).
-    float m_ColorCurvePeriod; // +0xC4
+    float m_ColorCurvePeriod;
 
     struct LayoutCheck;
 

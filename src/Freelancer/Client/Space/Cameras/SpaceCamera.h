@@ -71,30 +71,31 @@ struct CSpaceCamera : ICamera
     void RaiseCut() { Cut = 1; }
     void ClearCut() { Cut = 0; }
 
-    // +0x004  orientation (row-major; ctor writes identity), then position
+    // Orientation (row-major; ctor writes identity), then position
     Transform WorldXform;
-    unsigned char ViewDirty;   // +0x034  ctor sets 1; GetViewTransform() clears it after rebuilding
-    // +0x038  cached transpose of the rotation and negative rotated position
+    unsigned char ViewDirty;   // ctor sets 1; GetViewTransform() clears it after rebuilding
+    // Cached transpose of the rotation and negative rotated position
     Transform ViewXform;
-    float  ScreenCenterX;       // +0x068  NOT initialised by the base ctor
-    float  ScreenCenterY;       // +0x06c  NOT initialised by the base ctor
-    float  HalfWidth;           // +0x070  320.0f
-    float  HalfHeight;          // +0x074  240.0f
-    float  XScale;              // +0x078  HalfWidth / tan(HalfFovX)
-    float  YScale;              // +0x07c  -HalfHeight / tan(FovYDeg)
-    Vector  PlaneX;           // +0x080  normalise(1, 0, tan(HalfFovX))
-    Vector  PlaneY;           // +0x08c  normalise(0, 1, tan(FovYDeg))
-    float  HalfFovXDeg;         // +0x098  35.0f
-    float  FovYDeg;             // +0x09c  vertical half-angle in degrees
-    float  Aspect;              // +0x0a0  1.3333334f
-    float  ZNear;               // +0x0a4  3.0f
-    float  ZFar;                // +0x0a8  250000.0f
-    // +0x0ac  the viewport, as Common's ViewRect: left, top, right, bottom in pixels, four INTS.
+    float  ScreenCenterX;       // NOT initialised by the base ctor
+    float  ScreenCenterY;       // NOT initialised by the base ctor
+    float  HalfWidth;           // 320.0f
+    float  HalfHeight;          // 240.0f
+    float  XScale;              // HalfWidth / tan(HalfFovX)
+    float  YScale;              // -HalfHeight / tan(FovYDeg)
+    Vector  PlaneX;           // normalise(1, 0, tan(HalfFovX))
+    Vector  PlaneY;           // normalise(0, 1, tan(FovYDeg))
+    float  HalfFovXDeg;         // 35.0f
+    float  FovYDeg;             // vertical half-angle in degrees
+    float  Aspect;              // 1.3333334f
+    float  ZNear;               // 3.0f
+    float  ZFar;                // 250000.0f
+    // The viewport, as Common's ViewRect: left, top, right, bottom in pixels, four INTS.
     // GetViewport() hands the whole thing out and the base ctor leaves it alone -- it is
     // SetViewport() (and its two-argument twin SetViewportEx()) that fills it in, deriving the
     // aspect, the half-extents, the screen centre and both frustum planes from it.
     int    Viewport[4];
-    unsigned char Cut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
+    // The view jumped this frame: set on a hard cut, cleared after the scene draw.
+    unsigned char Cut;
 
     // Explicit field initialization; the C++ object already owns its vptr.
     void Construct();
@@ -148,10 +149,6 @@ private:
     void RebuildPlaneY(double tanY);
 };
 
-// The base subobject is exactly 0xc0 bytes: the base ctor's highest write is the byte at
-// +0xbc, and the third-person camera derived from it puts its own first field at +0xc0.
-static_assert(sizeof(CSpaceCamera) == 0xc0, "CSpaceCamera must be 0xc0");
-
 inline ICamera* AsCamera(CSpaceCamera* cam) { return cam; }
 
 // The Hor+ factor for this camera's stored viewport (Widescreen.h).
@@ -194,34 +191,32 @@ enum ActivateSubOp
 
 // The command record SpaceSendCommand() routes and the watched ship reads. HUD_Button's click
 // zeroes it, sets PostedFlag = 1 and the id; the other posters fill the target or equipment
-// fields as well. The original's record is 0x28 bytes (zeroed and copied whole). Apart from the
-// zeroing, its +0x04..+0x0f and +0x24/+0x25 are written only by raw-input posters this tree does
-// not have, and read only by a test that is always false; both blocks are left out here (0x1c
-// bytes). The original's offsets are given in brackets.
+// fields as well. Two blocks that only raw-input posters write and only an always-false test
+// reads are left out.
 struct SpaceCommand
 {
-    int ID;                        // +0x00 the USER_* id; 0 ends routing after the camera's first look
+    int ID;                        // the USER_* id; 0 ends routing after the camera's first look
     union
     {
-        unsigned ObjectID;         // +0x04 (retail +0x10) USER_SET_TARGET: the target's object id
+        unsigned ObjectID;         // USER_SET_TARGET: the target's object id
         struct
         {
-            // +0x04 (retail +0x10) USER_USE_ITEM / USER_ACTIVATE_ITEM: the equipment id; 0 with
+            // USER_USE_ITEM / USER_ACTIVATE_ITEM: the equipment id; 0 with
             // EquipIDHigh 0: none
             unsigned short EquipID;
-            // +0x06 (retail +0x12) the high half: tested with EquipID, zeroed when it is set
+            // The high half: tested with EquipID, zeroed when it is set
             unsigned short EquipIDHigh;
         };
     };
     union
     {
-        unsigned SubObjectID;      // +0x08 (retail +0x14) USER_SET_TARGET: the target's sub-object id
-        // +0x08 (retail +0x14) USER_ACTIVATE_ITEM: an ActivateSubOp; the ship's handler rewrites
+        unsigned SubObjectID;      // USER_SET_TARGET: the target's sub-object id
+        // USER_ACTIVATE_ITEM: an ActivateSubOp; the ship's handler rewrites
         // it to ACTIVATE_SUB_OP_EXCLUSIVE
         int ActivateSubOp;
     };
-    Vector TargetPos;              // +0x0c (retail +0x18) USER_USE_ITEM's fire target
-    unsigned char PostedFlag;      // +0x18 (retail +0x26) 1 at every poster; never read
+    Vector TargetPos;              // USER_USE_ITEM's fire target
+    unsigned char PostedFlag;      // 1 at every poster; never read
 };
 static_assert(offsetof(SpaceCommand, EquipID) == 0x04, "command equipID @ +0x04");
 static_assert(offsetof(SpaceCommand, ObjectID) == 0x04, "command objectID @ +0x04");

@@ -33,7 +33,7 @@ class IChatClient;
 // the chat client (g_RealChatClient).
 //
 // Routing header: CDAPacket's PacketID.
-//   Channel = header >> 16 ; Opcode = header & 0xfff ; the payload starts at packet+0x20.
+//   Channel = header >> 16 ; Opcode = header & 0xfff ; the payload follows the CDAPacket base.
 
 // Builds one MSVCP60 std::list embedded in a packet, as eight constructors do inline (e.g.
 // CHARACTERINFO's): allocator byte, operator new(8 + sizeof(T)) sentinel linked to itself,

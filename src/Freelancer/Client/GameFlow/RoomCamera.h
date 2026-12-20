@@ -82,25 +82,24 @@ public:
     static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
 
 private:
-    int m_Viewport[4];             // +0x04  ViewRect: left, top, right, bottom
-    float m_HalfFovXDeg;           // +0x14
-    float m_HalfFovYDeg;           // +0x18
-    float m_ZNear;                 // +0x1c
-    float m_ZFar;                  // +0x20
-    float m_TanHalfFovX;           // +0x24
-    float m_TanHalfFovY;           // +0x28
-    float m_Aspect;                // +0x2c
-    float m_HalfWidth;             // +0x30
-    float m_HalfHeight;            // +0x34
-    float m_XScale;                // +0x38
-    float m_YScale;                // +0x3c
-    Vector m_PlaneX;             // +0x40
-    Vector m_PlaneY;             // +0x4c
-    unsigned long m_RefCount;      // +0x58
-    Transform m_WorldXform;        // +0x5c  orientation, then the position at +0x80
-    Transform m_View;              // +0x8c  GetViewTransform's output
+    int m_Viewport[4];             // ViewRect: left, top, right, bottom
+    float m_HalfFovXDeg;
+    float m_HalfFovYDeg;
+    float m_ZNear;
+    float m_ZFar;
+    float m_TanHalfFovX;
+    float m_TanHalfFovY;
+    float m_Aspect;
+    float m_HalfWidth;
+    float m_HalfHeight;
+    float m_XScale;
+    float m_YScale;
+    Vector m_PlaneX;
+    Vector m_PlaneY;
+    unsigned long m_RefCount;
+    Transform m_WorldXform;        // orientation, then the position
+    Transform m_View;              // GetViewTransform's output
 
-    struct LayoutCheck;
 };
 
 // Origin, identity, Rect {0, 0, render surface width, render surface height},

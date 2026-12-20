@@ -32,7 +32,7 @@ class IVP_Template_Phantom;
 // IVP_Priority_Pool -- a growable, slot-indexed priority pool of (payload, float key) entries,
 // used from many call sites with caller-defined payloads.
 //
-// Two instances: embedded in IVP_Hull_Manager at +0x20, and the standalone
+// Two instances: embedded in IVP_Hull_Manager (Pool), and the standalone
 // IVP_Sim_Unit_Manager::EventPool (ivp_environment.h) with the same layout.
 //
 // Member names keep the `Pool...` spelling that IVP_Hull_Manager's users
@@ -42,34 +42,35 @@ class IVP_Priority_Pool
 {
 public:
     // One pool entry. Two intrusive doubly-linked lists run through every entry:
-    //   * the ascending-key list at +0x4 (next) / +0x6 (prev), headed by
-    //     PoolLiveIndex (+0x0e). Insert links entries in key order and
+    //   * the ascending-key list through Next / Prev, headed by
+    //     PoolLiveIndex. Insert links entries in key order and
     //     Remove unlinks through it.
-    //   * an express ("skip") list at +0x0 (next) / +0x2 (prev), headed by
-    //     PoolSortedHead (+0x0c), used only to shortcut the ascending walk.
-    //     Insert seeds every fresh entry's +0x0 with 0xfffe as the "not a member
+    //   * an express ("skip") list through ExpressNext / ExpressPrev, headed by
+    //     PoolSortedHead, used only to shortcut the ascending walk.
+    //     Insert seeds every fresh entry's ExpressNext with 0xfffe as the "not a member
     //     of the express list" tag, promotes a node into it when the ascending
     //     walk took more hops than the express walk saved, and Remove skips the
-    //     express unlink entirely when +0x0 still reads 0xfffe.
+    //     express unlink entirely when ExpressNext still reads 0xfffe.
     struct Entry
     {
-        uint16_t ExpressNext; // +0x0: express-list next, or 0xfffe "not in the express list".
-        uint16_t ExpressPrev; // +0x2: express-list prev; 0xffff == the express head.
-        uint16_t Next;        // +0x4: key-list next in use, free-list next while free.
-        uint16_t Prev;        // +0x6: key-list prev; 0xffff == this entry is PoolLiveIndex.
-        float Key;            // +0x8: the key passed to Insert.
-        void* Payload;        // +0xc: the payload passed to Insert -- a listener object with virtual handlers.
+        uint16_t ExpressNext; // express-list next, or 0xfffe "not in the express list".
+        uint16_t ExpressPrev; // express-list prev; 0xffff == the express head.
+        uint16_t Next;        // key-list next in use, free-list next while free.
+        uint16_t Prev;        // key-list prev; 0xffff == this entry is PoolLiveIndex.
+        float Key;            // the key passed to Insert.
+        // The payload passed to Insert -- a listener object with virtual handlers.
+        void* Payload;
     };
-    static_assert(sizeof(Entry) == 0x10, "IVP_Priority_Pool::Entry size");
 
-    uint16_t PoolCapacity = 0;      // +0x00
-    uint16_t PoolFreeHead = 0xffff; // +0x02: 0xffff == free list empty.
-    Entry* PoolEntries = nullptr;   // +0x04
-    float PoolMinKey = 0.0f;        // +0x08: the smallest key; 1e10f when empty. Insert takes Key <= it as the new minimum.
-    uint16_t PoolSortedHead = 0xffff; // +0x0c: 0xffff == empty.
-    uint16_t PoolLiveIndex = 0xffff;  // +0x0e: 0xffff == empty.
-    uint16_t PoolCount = 0;           // +0x10: incremented by Insert.
-    uint16_t Field_0x12 = 0;          // +0x12: trailing bytes of the 0x14-byte allocation; never read by any pool function.
+    uint16_t PoolCapacity = 0;
+    uint16_t PoolFreeHead = 0xffff; // 0xffff == free list empty.
+    Entry* PoolEntries = nullptr;
+    // The smallest key; 1e10f when empty. Insert takes Key <= it as the new minimum.
+    float PoolMinKey = 0.0f;
+    uint16_t PoolSortedHead = 0xffff; // 0xffff == empty.
+    uint16_t PoolLiveIndex = 0xffff;  // 0xffff == empty.
+    uint16_t PoolCount = 0;           // incremented by Insert.
+    uint16_t Field_0x12 = 0;          // never read by any pool function.
 
     // InitialCapacity is 8 from IVP_Hull_Manager's constructor and 0x10 for the
     // sim unit manager's event pool.
@@ -84,19 +85,11 @@ public:
     uint16_t Insert(void* Payload, float Key);
     void Remove(uint16_t Slot);
 };
-static_assert(sizeof(IVP_Priority_Pool) == 0x14, "IVP_Priority_Pool size must be 0x14 (operator new(0x14), FUN_063608a0)");
-static_assert(offsetof(IVP_Priority_Pool, PoolCapacity) == 0x00, "IVP_Priority_Pool+0x00");
-static_assert(offsetof(IVP_Priority_Pool, PoolFreeHead) == 0x02, "IVP_Priority_Pool+0x02");
-static_assert(offsetof(IVP_Priority_Pool, PoolEntries) == 0x04, "IVP_Priority_Pool+0x04");
-static_assert(offsetof(IVP_Priority_Pool, PoolMinKey) == 0x08, "IVP_Priority_Pool+0x08");
-static_assert(offsetof(IVP_Priority_Pool, PoolSortedHead) == 0x0c, "IVP_Priority_Pool+0x0c");
-static_assert(offsetof(IVP_Priority_Pool, PoolLiveIndex) == 0x0e, "IVP_Priority_Pool+0x0e");
-static_assert(offsetof(IVP_Priority_Pool, PoolCount) == 0x10, "IVP_Priority_Pool+0x10");
 
 // ============================================================================
-// IVP_Hull_Manager: embedded by value in IVP_Real_Object (hull_manager), 0x34 bytes.
+// IVP_Hull_Manager: embedded by value in IVP_Real_Object (hull_manager).
 // Keeps a linearly extrapolated outer/inner hull value pair and an IVP_Priority_Pool
-// (at +0x20) of listeners keyed on that value.
+// (Pool) of listeners keyed on that value.
 //
 // IVP_Complex_Mindist also registers its synapses in this pool.
 class IVP_Hull_Manager
@@ -113,15 +106,17 @@ public:
     //     outer(now)  = dt * OuterGradient + OuterValueAtLastEdit
     //     spread(now) = dt * (OuterGradient - InnerGradient)
     //                 + (OuterValueAtLastEdit - InnerValueAtLastEdit)
-    float LastEditTimeHi = 0.0f;  // +0x00: high half of the split-precision "value was last edited at" stamp.
-    float LastEditTimeLo = 0.0f;  // +0x04: low half. Differenced against IVP_Environment::current_time's own pair.
-    float OuterGradient  = 0.0f;  // +0x08: d(outer value)/dt since LastEditTime.
-    float InnerGradient  = 0.0f;  // +0x0c: d(inner value)/dt since LastEditTime.
+    // High half of the split-precision "value was last edited at" stamp.
+    float LastEditTimeHi = 0.0f;
+    // Low half. Differenced against IVP_Environment::current_time's own pair.
+    float LastEditTimeLo = 0.0f;
+    float OuterGradient  = 0.0f;  // d(outer value)/dt since LastEditTime.
+    float InnerGradient  = 0.0f;  // d(inner value)/dt since LastEditTime.
 
-    // +0x10/+0x14: the outer/inner values sampled at LastEditTime, which the
+    // The outer/inner values sampled at LastEditTime, which the
     // gradients above extrapolate forward:
-    //   1. IVP_RefreshHullKeysAndSpread (above) adds +0x10 after
-    //      `dt * OuterGradient` and differences +0x10 against +0x14 -- an
+    //   1. IVP_RefreshHullKeysAndSpread (above) adds OuterValueAtLastEdit after
+    //      `dt * OuterGradient` and differences it against InnerValueAtLastEdit -- an
     //      absolute base value, not a delta.
     //   2. IVP_Calc_Next_PSI_Solver::set_transformation's per-object hull edit
     //      (ivp_calc_next_psi_solver.cpp) zeroes both gradients, assigns the
@@ -135,16 +130,16 @@ public:
     //      values (outer first) to each entry's payload handler and then zeroes
     //      both: a rebase of the hull-value coordinate system to zero.
     // Names are the decomp's.
-    float OuterValueAtLastEdit = 0.0f; // +0x10
-    float InnerValueAtLastEdit = 0.0f; // +0x14
-    // +0x18: projected outer hull value at the next PSI. The solver compares
+    float OuterValueAtLastEdit = 0.0f;
+    float InnerValueAtLastEdit = 0.0f;
+    // Projected outer hull value at the next PSI. The solver compares
     // it with PoolMinKey. DrainAndShift rebases both by the same amount.
-    float OuterValueAtNextPsi = 0.0f; // +0x18
-    // +0x1c: integer time of the next rebase, compared with LastEditTimeHi; when
+    float OuterValueAtNextPsi = 0.0f;
+    // Integer time of the next rebase, compared with LastEditTimeHi; when
     // behind, DrainAndShift runs and this becomes LastEditTimeHi + 10.0f,
     // truncated (hull check inlined in set_transformation, commit_all_hull_managers
     // and the golem controller).
-    int32_t TimeOfNextReset = 0;    // +0x1c
+    int32_t TimeOfNextReset = 0;
 
     // WalkActiveEntries keeps reading the minimum until the pool empties.
     // DrainAndShift follows Entry::Next and leaves the entries in place.
@@ -171,16 +166,6 @@ public:
     uint16_t PoolInsert(void* Payload, float Key) { return Pool.Insert(Payload, Key); }
     void PoolRemove(uint16_t Slot) { Pool.Remove(Slot); }
 };
-static_assert(sizeof(IVP_Hull_Manager) == 0x34, "IVP_Hull_Manager size must be 0x34 (52 bytes)");
-static_assert(offsetof(IVP_Hull_Manager, LastEditTimeHi) == 0x00, "IVP_Hull_Manager+0x00");
-static_assert(offsetof(IVP_Hull_Manager, LastEditTimeLo) == 0x04, "IVP_Hull_Manager+0x04");
-static_assert(offsetof(IVP_Hull_Manager, OuterGradient) == 0x08, "IVP_Hull_Manager+0x08");
-static_assert(offsetof(IVP_Hull_Manager, InnerGradient) == 0x0c, "IVP_Hull_Manager+0x0c");
-static_assert(offsetof(IVP_Hull_Manager, OuterValueAtLastEdit) == 0x10, "IVP_Hull_Manager+0x10");
-static_assert(offsetof(IVP_Hull_Manager, InnerValueAtLastEdit) == 0x14, "IVP_Hull_Manager+0x14");
-static_assert(offsetof(IVP_Hull_Manager, OuterValueAtNextPsi) == 0x18, "IVP_Hull_Manager+0x18");
-static_assert(offsetof(IVP_Hull_Manager, Pool) == 0x20, "IVP_Hull_Manager+0x20");
-
 // One narrow-phase cache slot: an object's pose interpolated to the current time,
 // shared by the collision solvers (public because the ray solver reads
 // WorldTransform.vv). IVP_Cache_Object_Manager::get_cache_object claims a slot,

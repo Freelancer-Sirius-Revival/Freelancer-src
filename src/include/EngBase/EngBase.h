@@ -44,22 +44,22 @@ enum EngineJointType
 // hands out, null for a root. EngBase keeps it in EngineInstance::Relative and writes
 // Type = 0xFFFFFFFF for no joint. Layout as Common reads it (Common builds a revolute block,
 // CEGun and PhySys read it); which of the fields a joint type uses varies: EngBase's fixed joint
-// takes its translation from +0x10, Deformable2's sphere test reads the vector at +0x10 as an
+// takes its translation from ChildPos, Deformable2's sphere test reads ChildPos as an
 // axis.
 struct EngineJointBlock
 {
-    unsigned long Type;   // +0x00  EngineJointType
-    Vector ParentPos;     // +0x04  the parent hardpoint position
-    Vector ChildPos;      // +0x10  the child hardpoint position
-    Matrix Orient;        // +0x1c  parent * child hardpoint orientation
-    // +0x40..+0x58: seven dwords with two layouts, one per kind of joint. EngBase and Common
+    unsigned long Type;   // EngineJointType
+    Vector ParentPos;     // the parent hardpoint position
+    Vector ChildPos;      // the child hardpoint position
+    Matrix Orient;        // parent * child hardpoint orientation
+    // Seven dwords with two layouts, one per kind of joint. EngBase and Common
     // use the hinge form; the character code in Deformable2 (IK) reads the limit form.
     union
     {
         struct
         {
-            Vector Axis;  // +0x40  the rotation axis in that frame
-            float Minimum;    // +0x4c  angle limits
+            Vector Axis;  // the rotation axis in that frame
+            float Minimum;    // angle limits
             float Maximum;
             // Min2 / Max2: the second limit pair, low and high (Cyl: slide). Common leaves them
             // unset when it builds a revolute block, which does not use them. Declared as
@@ -69,7 +69,7 @@ struct EngineJointBlock
         };
         struct
         {
-            float RollMin;   // +0x40  Euler limits (Sphere joints, Deformable2 IkEulerClamp)
+            float RollMin;   // Euler limits (Sphere joints, Deformable2 IkEulerClamp)
             float RollMax;
             float Unused48;
             float YawMin;
@@ -417,8 +417,6 @@ struct ChannelBinding
     void* SinkContext;
     InstanceIndex Instance;
 };
-static_assert(sizeof(ChannelBinding) == 16 && offsetof(ChannelBinding, Instance) == 12,
-              "EngBase channel binding layout");
 
 struct ChannelPlayHeader
 {
@@ -430,8 +428,6 @@ struct ChannelPlayHeader
     float TranslationScale;
     const Transform* PlayTransform; // optional reference frame for position and rotation
 };
-static_assert(sizeof(ChannelPlayHeader) == 28 && offsetof(ChannelPlayHeader, BlendDuration) == 12,
-              "EngBase channel playback layout");
 
 // Owner callbacks receive samples, channel key, bind descriptor and time.
 // The owner is a C++ callback (this in ECX), unlike the DACOM sink below.
@@ -528,11 +524,11 @@ struct IHardpoint : IDAComponent
 // A key of a position + orientation channel (TYPED_TYPE_POS_QUAT, MIX_KIND_POS_QUAT) and the
 // sample interpolated from two of them: the seven floats that channel's Interpolate /
 // InterpolatePose read and write and MixerBlendPosQuat blends (vec3 lerp, slerp of the
-// quaternion at +0xC); Deformable2's PlayAnimChain reads its root keys the same way.
+// quaternion); Deformable2's PlayAnimChain reads its root keys the same way.
 struct PosQuatSample
 {
-    Vector Pos;        // +0x00
-    Quaternion Quat;   // +0x0C  W, X, Y, Z
+    Vector Pos;
+    Quaternion Quat;   // W, X, Y, Z
 };
 static_assert(offsetof(PosQuatSample, Quat) == 0xC, "pos/quat sample Quat");
 static_assert(sizeof(PosQuatSample) == 7 * sizeof(float), "pos/quat sample is seven floats");

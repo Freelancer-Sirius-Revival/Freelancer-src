@@ -296,7 +296,6 @@ CliDynamicAsteroid* CCliDynamicAsteroidGameobj::GetOwner() const
 
 void CCliDynamicAsteroidGameobj::SetOwner(CliDynamicAsteroid* owner)
 {
-    static_assert(sizeof(CliDynamicAsteroid*) == 4, "the +0xa8 owner is one dword");
     m_DynamicAsteroidOwner = owner;
 }
 

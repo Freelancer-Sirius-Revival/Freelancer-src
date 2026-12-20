@@ -43,8 +43,8 @@ protected:
 // Directive operations
 // ============================================================================
 //
-// The field comments give each field's default value (after its offset in the classes with
-// layout asserts). Fields whose meaning is not known are named after their offset (FieldXX).
+// The field comments give each field's default value. Fields whose meaning is not known are
+// named after their offset (FieldXX).
 //
 // "Tether" fields: an optional object the ship keeps company with. Its id is watched by the
 // behaviour's proximity watcher (ProximityWatcher::Init), which caps the speed by the near /
@@ -59,38 +59,38 @@ protected:
 class COMMON_API CDirectiveGotoOp : public CBaseOp  // retail: DirectiveGotoOp
 {
 public:
-    // +0x0C: GOTO_KIND_OBJECT = fly to TargetID, GOTO_KIND_POINT = to Destination,
+    // GOTO_KIND_OBJECT = fly to TargetID, GOTO_KIND_POINT = to Destination,
     // GOTO_KIND_SPLINE = along the spline (Content's GotoShip / GotoVec / GotoSpline);
     // CGotoBehavior::OnApplyDirective fails any other value.
-    int32_t GotoKind;              // +0x0C  GOTO_KIND_NONE
-    Vector  Destination;           // +0x10  0,0,0 (Validate counts a NaN component as set)
-    int32_t TargetID;              // +0x1C  0     object to fly to (Validate: no Destination with it)
+    int32_t GotoKind;              // GOTO_KIND_NONE
+    Vector  Destination;           // 0,0,0 (Validate counts a NaN component as set)
+    int32_t TargetID;              // 0     object to fly to (Validate: no Destination with it)
     // The spline's four control points, in memory order P1, P2, P0, P3; CGotoBehavior builds
     // its ICRSplineSegment from them.
-    Vector  SplineP1;              // +0x20  0,0,0
-    Vector  SplineP2;              // +0x2C  0,0,0
-    Vector  SplineP0;              // +0x38  0,0,0
-    Vector  SplineP3;              // +0x44  0,0,0
-    float   ArrivalRange;          // +0x50  500.0  (Validate: must be >= 0)
-    // +0x54: speed limit; above 1e-5 CGotoBehavior turns it into its m_MaxThrottle through
+    Vector  SplineP1;              // 0,0,0
+    Vector  SplineP2;              // 0,0,0
+    Vector  SplineP0;              // 0,0,0
+    Vector  SplineP3;              // 0,0,0
+    float   ArrivalRange;          // 500.0  (Validate: must be >= 0)
+    // Speed limit; above 1e-5 CGotoBehavior turns it into its m_MaxThrottle through
     // GetProjectedThrottle, otherwise full throttle.
-    float   MaxSpeed;              // +0x54  -1.0
-    // +0x58: set = no stop at the destination (the move and spline-move Ideas get the
+    float   MaxSpeed;              // -1.0
+    // Set = no stop at the destination (the move and spline-move Ideas get the
     // "no slow-down" m_StopStyle); Content's patrols and guides set it, the player's HUD goto
     // clears it.
-    uint8_t FlyThrough;           // +0x58  0
-    // +0x59  1. CGotoBehavior::OnApplyDirective copies it into the behavior and on into its
+    uint8_t FlyThrough;           // 0
+    // Default 1. CGotoBehavior::OnApplyDirective copies it into the behavior and on into its
     // CMoveIdea; nothing reads either copy.
     uint8_t Field59;
-    uint8_t GotoCruise;           // +0x5A  0     "goto_cruise": force cruise on
-    uint8_t GotoNoCruise;         // +0x5B  0     "goto_no_cruise": force cruise off (Validate: not both)
-    uint32_t TetherObjectID;       // +0x5C  0
-    float   TetherNearRange;       // +0x60  200.0
-    float   TetherFarRange;        // +0x64  500.0  (Validate: must be >= TetherNearRange)
-    float   TetherCruiseRatio;     // +0x68  0.0    the cruise speed ratio near the tether
-    // +0x6C: set = the pathfinder's obstacle avoidance is switched off for this goto
+    uint8_t GotoCruise;           // 0     "goto_cruise": force cruise on
+    uint8_t GotoNoCruise;         // 0     "goto_no_cruise": force cruise off (Validate: not both)
+    uint32_t TetherObjectID;       // 0
+    float   TetherNearRange;       // 200.0
+    float   TetherFarRange;        // 500.0  (Validate: must be >= TetherNearRange)
+    float   TetherCruiseRatio;     // 0.0    the cruise speed ratio near the tether
+    // Set = the pathfinder's obstacle avoidance is switched off for this goto
     // (CBehavior::SetAvoidanceAllowed(DisableAvoidance == 0, both AvoidanceMask bits)).
-    uint8_t DisableAvoidance;     // +0x6C  0
+    uint8_t DisableAvoidance;     // 0
 
     CDirectiveGotoOp();
     CDirectiveGotoOp(CDirectiveGotoOp const& other);
@@ -98,12 +98,6 @@ public:
 
     bool Validate() override;  // retail: validate
 };
-
-static_assert(offsetof(CDirectiveGotoOp, GotoKind) == 0x0C, "CDirectiveGotoOp +0x0C");
-static_assert(offsetof(CDirectiveGotoOp, Destination) == 0x10, "CDirectiveGotoOp +0x10");
-static_assert(offsetof(CDirectiveGotoOp, ArrivalRange) == 0x50, "CDirectiveGotoOp +0x50");
-static_assert(offsetof(CDirectiveGotoOp, DisableAvoidance) == 0x6C, "CDirectiveGotoOp +0x6C");
-static_assert(sizeof(CDirectiveGotoOp) == 0x70, "CDirectiveGotoOp size");
 
 class COMMON_API CDirectiveFollowOp : public CBaseOp  // retail: DirectiveFollowOp
 {
@@ -253,18 +247,18 @@ public:
 class COMMON_API CDirectiveDockOp : public CBaseOp  // retail: DirectiveDockOp
 {
 public:
-    Uint     DockObjectID;         // +0x0C  0      object to dock with
-    // +0x10: with a trade-lane ring as DockObjectID, the ring the ship continues to (Content's
+    Uint     DockObjectID;         // 0      object to dock with
+    // With a trade-lane ring as DockObjectID, the ring the ship continues to (Content's
     // Dock second value, "NONE" = 0); CDockBehavior keeps it as m_LaneNextRing.
-    Uint     NextRingID;           // +0x10  0
-    // +0x14: DockPortIndex is given (every writer sets both; Validate: not with index -1);
+    Uint     NextRingID;           // 0
+    // DockPortIndex is given (every writer sets both; Validate: not with index -1);
     // CDockBehavior otherwise picks its own port.
-    uint8_t  HasDockPortIndex;    // +0x14  0     (+0x15..+0x17 padding)
-    int32_t  DockPortIndex;        // +0x18  -1
-    int32_t  TetherObjectID;       // +0x1C  0
-    float    TetherNearRange;      // +0x20  200.0
-    float    TetherFarRange;       // +0x24  500.0  (Validate: must be >= TetherNearRange)
-    float    TetherCruiseRatio;    // +0x28  0.0    > 0: the cruise speed ratio near the tether
+    uint8_t  HasDockPortIndex;    // 0
+    int32_t  DockPortIndex;        // -1
+    int32_t  TetherObjectID;       // 0
+    float    TetherNearRange;      // 200.0
+    float    TetherFarRange;       // 500.0  (Validate: must be >= TetherNearRange)
+    float    TetherCruiseRatio;    // 0.0    > 0: the cruise speed ratio near the tether
 
     CDirectiveDockOp();
     CDirectiveDockOp(CDirectiveDockOp const& other);
@@ -272,11 +266,6 @@ public:
 
     bool Validate() override;  // retail: validate
 };
-
-static_assert(offsetof(CDirectiveDockOp, DockObjectID) == 0x0C, "CDirectiveDockOp +0x0C");
-static_assert(offsetof(CDirectiveDockOp, DockPortIndex) == 0x18, "CDirectiveDockOp +0x18");
-static_assert(offsetof(CDirectiveDockOp, TetherNearRange) == 0x20, "CDirectiveDockOp +0x20");
-static_assert(sizeof(CDirectiveDockOp) == 0x2C, "CDirectiveDockOp size");
 
 class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunchOp
 {

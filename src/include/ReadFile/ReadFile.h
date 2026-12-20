@@ -29,20 +29,20 @@ static const unsigned int NO_FILE_HANDLE = 0xffffffff;
 // Size is 0x30 or 0x34 (0x40 for MEM); InterfaceName is "FileSystem".
 struct FileSystemDesc : ComponentDesc
 {
-    const char* Implementation;      // +0x08  "DOS" / "UTF" / "MEM"
-    const char* Path;                // +0x0C
-    unsigned long Access;            // +0x10  GENERIC_READ 0x80000000
-    unsigned long ShareMode;         // +0x14  FILE_SHARE_READ
-    void* Security;                  // +0x18
-    unsigned long Creation;          // +0x1C  OPEN_EXISTING 3
-    unsigned long Flags;             // +0x20  0x08000080
-    void* TemplateFile;              // +0x24
-    IDAComponent* Parent;            // +0x28
-    unsigned long Extra;             // +0x2C
-    unsigned long FindHandle;           // +0x30  0xFFFFFFFF when Size==0x34
-    void* MemBuffer;                 // +0x34  MEM size 0x40 only
-    unsigned long MemSize;           // +0x38
-    unsigned long MemFlags;          // +0x3C  MemFileDescFlag bits
+    const char* Implementation;      // "DOS" / "UTF" / "MEM"
+    const char* Path;
+    unsigned long Access;            // GENERIC_READ 0x80000000
+    unsigned long ShareMode;         // FILE_SHARE_READ
+    void* Security;
+    unsigned long Creation;          // OPEN_EXISTING 3
+    unsigned long Flags;             // 0x08000080
+    void* TemplateFile;
+    IDAComponent* Parent;
+    unsigned long Extra;
+    unsigned long FindHandle;           // 0xFFFFFFFF when Size==0x34
+    void* MemBuffer;                 // MEM size 0x40 only
+    unsigned long MemSize;
+    unsigned long MemFlags;          // MemFileDescFlag bits
 
     // Each module compiles its own copy. The 0x34 descriptor for newPath with the interface
     // name ("FileSystem"): GENERIC_READ, share 1, OPEN_EXISTING, 0x8000080, FindHandle = -1;

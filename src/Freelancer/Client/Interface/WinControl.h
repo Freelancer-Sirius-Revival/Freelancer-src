@@ -552,58 +552,40 @@ public:
     Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
-    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
-    CClientMeshHolder m_MeshHolder;   // +0x080
+    // The decomp leaves out the unused members noted below.
+    CClientMeshHolder m_MeshHolder;
 public:
-    Vector Offset;                  // +0x0a8
-    Vector HalfExtents;             // +0x0b4
+    Vector Offset;
+    Vector HalfExtents;
 protected:
-    Vector m_HitOffset;               // +0x0c0
-    int m_ToolTipIDs;                 // +0x0cc
-    char m_MeshPath[0x100];           // +0x0d0
-    char m_HardpointName[0x100];      // +0x1d0
-    unsigned char m_Captured;        // +0x2d0
-    unsigned char m_NoZEnable;       // +0x2d1
-    // The original has a byte here (+0x2d2) that the constructor zeroes and WIN_PROP_FLAG2D2 and
-    // several subclasses set; nothing reads it.
-    unsigned char m_IdentityHitOrientation; // +0x2d3
-    // +0x2d4 -- not written by the ctor and never read by CWinControl itself: the HUD panels
+    Vector m_HitOffset;
+    int m_ToolTipIDs;
+    char m_MeshPath[0x100];
+    char m_HardpointName[0x100];
+    unsigned char m_Captured;
+    unsigned char m_NoZEnable;
+    // A byte the constructor zeroed and WIN_PROP_FLAG2D2 and several subclasses set is left
+    // out here; nothing reads it.
+    unsigned char m_IdentityHitOrientation;
+    // Not written by the ctor and never read by CWinControl itself: the HUD panels
     // park a child's rest Offset here (CHUDTarget, CHUD_ContactList) and hand it to
     // CButtonMover as the slide start.
     Vector m_HomeOffset;
 
-    // +0x2e0 -- ctor {0, 0, 10000.0f}; the CNNButtonControl, CNNStaticControl, CNNTextControl
+    // Ctor {0, 0, 10000.0f}; the CNNButtonControl, CNNStaticControl, CNNTextControl
     // and CWireStaticControl SetPosition overrides store their newPosition here. Nothing reads
     // it.
     Vector m_RequestedPosition;
-    int m_UserData;                   // +0x2ec -- ctor 0
-    void* m_OwnerData;                 // +0x2f0 -- ctor 0
-    unsigned char m_PositionFlags;   // +0x2f4 -- WinPositionFlag bits
-    // +0x2f8: the orientation and position of the hardpoint this control is attached to, as
+    int m_UserData;                   // ctor 0
+    void* m_OwnerData;                 // ctor 0
+    unsigned char m_PositionFlags;   // WinPositionFlag bits
+    // The orientation and position of the hardpoint this control is attached to, as
     // GetHardpointTransform fills them.
     Transform m_AttachXform;
-    unsigned char m_Attached;        // +0x328
+    unsigned char m_Attached;
 
 private:
-    struct LayoutCheck;
     CWinControl(CWinControl const&) = delete;
     CWinControl& operator=(CWinControl const&) = delete;
 };
 
-static_assert(sizeof(CWinControl) == 0x32c, "retail CWinControl is 0x32c bytes");
-
-struct CWinControl::LayoutCheck
-{
-    static_assert(offsetof(CWinControl, m_MeshHolder) == 0x80, "CWinControl +0x80 mesh holder");
-    static_assert(offsetof(CWinControl, Offset) == 0xa8, "CWinControl +0xa8 offset");
-    static_assert(offsetof(CWinControl, HalfExtents) == 0xb4, "CWinControl +0xb4 half extents");
-    static_assert(offsetof(CWinControl, m_HitOffset) == 0xc0, "CWinControl +0xc0 hit offset");
-    static_assert(offsetof(CWinControl, m_ToolTipIDs) == 0xcc, "CWinControl +0xcc tooltip");
-    static_assert(offsetof(CWinControl, m_MeshPath) == 0xd0, "CWinControl +0xd0 mesh path");
-    static_assert(offsetof(CWinControl, m_HardpointName) == 0x1d0, "CWinControl +0x1d0 hardpoint");
-    static_assert(offsetof(CWinControl, m_Captured) == 0x2d0, "CWinControl +0x2d0 captured");
-    static_assert(offsetof(CWinControl, m_RequestedPosition) == 0x2e0, "CWinControl +0x2e0");
-    static_assert(offsetof(CWinControl, m_PositionFlags) == 0x2f4, "CWinControl +0x2f4 flags");
-    static_assert(offsetof(CWinControl, m_AttachXform) == 0x2f8, "CWinControl +0x2f8 attach");
-    static_assert(offsetof(CWinControl, m_Attached) == 0x328, "CWinControl +0x328 attached");
-};

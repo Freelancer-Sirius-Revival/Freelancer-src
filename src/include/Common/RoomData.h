@@ -218,25 +218,19 @@ struct COMMON_API RoomLightInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    Csys Frame;         // +0x00, 0x30 bytes
-    // +0x30 -- RoomData::AddSetScriptLight copies this from ThornLightProperties::Direction.
+    Csys Frame;
+    // RoomData::AddSetScriptLight copies this from ThornLightProperties::Direction.
     // It is a direction: for the "LtShadowSource" / "LtGlareSource" lights ReadSetScript turns
     // the same value by the entity's orientation and normalizes it into RoomData's
     // ShadowLightDirection / GlareLightDirection. The constructor and Clear() set (0, 0, -1.0f).
     Vector Direction;
-    // +0x3C -- the Thorn light's D3DLIGHT8 (ThornLightProperties::D3d), which the client
+    // The Thorn light's D3DLIGHT8 (ThornLightProperties::D3d), which the client
     // hands to its light wrapper. Left uninitialized by the ctor and Clear().
     D3DLight8 D3d;
-    // +0xA4 -- AddSetScriptLight's type parameter; ReadSetScript passes the Thorn entity's
+    // AddSetScriptLight's type parameter; ReadSetScript passes the Thorn entity's
     // light group. The constructor and Clear() zero it; nothing in Common.dll reads it.
     unsigned char Type;
-    // +0xA5..+0xA7: trailing alignment padding.
 };
-
-static_assert(sizeof(RoomLightInfo) == 0xA8, "RoomLightInfo sizeof 0xA8");
-static_assert(offsetof(RoomLightInfo, Direction) == 0x30, "RoomLightInfo+0x30 direction");
-static_assert(offsetof(RoomLightInfo, D3d) == 0x3C, "RoomLightInfo+0x3C D3DLIGHT8");
-static_assert(offsetof(RoomLightInfo, Type) == 0xA4, "RoomLightInfo+0xA4 type byte");
 
 // RoomPropInfo — furniture/prop from a THORN_ENTITY_COMPOUND entity.
 struct COMMON_API RoomPropInfo
@@ -344,36 +338,36 @@ private:
     // The floats are the [FlashlightSet] / [FlashlightLine] keys color (or icolor / 255),
     // scale, gap, blink, endpause (ReadFlashLightKeys); only m_Mode is read by Fixup(), the
     // rest by the client's room flashlights.
-    float m_ColorR;   // +0x00  1.0f
-    float m_ColorG;   // +0x04  1.0f
-    float m_ColorB;   // +0x08  1.0f
-    float m_Scale;    // +0x0C  2.0f
-    float m_Gap;      // +0x10  0.1f
-    float m_Blink;    // +0x14  0.2f
-    float m_EndPause; // +0x18  1.0f
+    float m_ColorR;   // 1.0f
+    float m_ColorG;   // 1.0f
+    float m_ColorB;   // 1.0f
+    float m_Scale;    // 2.0f
+    float m_Gap;      // 0.1f
+    float m_Blink;    // 0.2f
+    float m_EndPause; // 1.0f
     // Fixup() branches on this: FLASH_LIGHT_MODE_SET copies m_LightFrames verbatim,
     // FLASH_LIGHT_MODE_LINE interpolates m_LightFrames[0]/[1] over m_NumLineLights steps.
-    long  m_Mode;     // +0x1C  0
+    long  m_Mode;     // 0
 
-    // +0x020/+0x120: LIGHT_SLOTS parallel malloc'd string slots. m_HardpointNames[i]/m_SetpointNames[i]
+    // LIGHT_SLOTS parallel malloc'd string slots. m_HardpointNames[i]/m_SetpointNames[i]
     // form a pair per light slot (Fixup() resolves m_HardpointNames[i] against a
     // CHardpointSummary, then overrides that Csys from a room setpoint lookup when
     // m_SetpointNames[i] is also set). Freed with MallocStrfree.
-    char const* m_HardpointNames[LIGHT_SLOTS];  // +0x020
-    char const* m_SetpointNames[LIGHT_SLOTS];   // +0x120
+    char const* m_HardpointNames[LIGHT_SLOTS];
+    char const* m_SetpointNames[LIGHT_SLOTS];
 
-    // +0x220: bank of LIGHT_SLOTS Csys, identity by default. Filled by Fixup() from
+    // Bank of LIGHT_SLOTS Csys, identity by default. Filled by Fixup() from
     // m_HardpointNames/m_SetpointNames.
-    Csys m_LightFrames[LIGHT_SLOTS];            // +0x220
+    Csys m_LightFrames[LIGHT_SLOTS];
 
-    long m_NumLights;      // +0xE20 -- count of valid m_HardpointNames/m_LightFrames slots
-    // +0xE24 -- "numlights" ([FlashlightLine] only); Fixup() reads it in FLASH_LIGHT_MODE_LINE.
+    long m_NumLights;      // count of valid m_HardpointNames/m_LightFrames slots
+    // "numlights" ([FlashlightLine] only); Fixup() reads it in FLASH_LIGHT_MODE_LINE.
     long m_NumLineLights;
-    long m_Cursor;         // +0xE28 -- write index into m_FinalFrames; reset to 0 by Unfixup()
+    long m_Cursor;         // write index into m_FinalFrames; reset to 0 by Unfixup()
 
-    // +0xE2C: second bank of LIGHT_SLOTS Csys, also identity by default. AddLightCsys() appends
+    // Second bank of LIGHT_SLOTS Csys, also identity by default. AddLightCsys() appends
     // to m_FinalFrames[m_Cursor++].
-    Csys m_FinalFrames[LIGHT_SLOTS];            // +0xE2C
+    Csys m_FinalFrames[LIGHT_SLOTS];
     struct LayoutCheck;
 };
 

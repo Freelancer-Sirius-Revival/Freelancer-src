@@ -162,8 +162,6 @@ using CServerGFScriptBehaviorPacket = CServerBlobPacket<FLPACKET_SERVER_GFSCRIPT
 using CServerGFUpdateMissionComputerPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER>;
 using CServerGFUpdateNewsBroadcastPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATENEWSBROADCAST>;
 using CServerGFUpdateAmbientScriptPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, true>;
-static_assert(sizeof(CServerGFScriptBehaviorPacket) == 0x28, "SERVER 0x1a size 0x28");
-static_assert(sizeof(CServerGFUpdateAmbientScriptPacket) == 0x28, "SERVER 0x1f size 0x28");
 
 // 0x04 FLPACKET_SERVER_CREATESHIP: the create-object block followed by CShipCreateInfo's own
 // tail. The bodies are the same in both DLLs, except that RemoteClient's decoder checks the

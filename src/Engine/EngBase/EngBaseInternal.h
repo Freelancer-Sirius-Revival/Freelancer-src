@@ -117,8 +117,6 @@ static const unsigned long AGG_DESC_SIZE_CHANNEL_ARCHETYPE = 0x8;
 static const unsigned long AGG_DESC_SIZE_ANIMATION = 0x18;
 static const unsigned long AGG_DESC_SIZE_HARDPOINT = 0x18;
 
-static const unsigned long ANIMATION_OBJECT_SIZE = 0x60;
-
 // One factory per component: CDacomComponentFactory's methods plus the component's
 // CreateInstance (defined beside the component it creates).
 struct CEngineFactory : CDacomComponentFactory

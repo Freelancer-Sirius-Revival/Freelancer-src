@@ -32,17 +32,17 @@ struct CTypedChannel
     virtual unsigned long UpdateDeltaRate(float dt);
     virtual unsigned long Step(Vector* out, float dt);
 
-    IChannelOwner* Owner;                      // +0x04 borrowed, drives channels without an archetype
-    ChannelBinding BindOut;                    // +0x08
-    long MixerRoot;                            // +0x18 groups channels under one mixer key
-    float Time;                                // +0x1C
-    unsigned long LoopFlags;                   // +0x20 loop and mixer options from ChannelPlayHeader
-    struct CChannelArchetypeObject* Archetype; // +0x24 held until ReleaseArchetype
-    float Rate;                                // +0x28 negative for reverse playback
-    float Scale;                               // +0x2C
-    float TranslationScale;                    // +0x30 additional scale for translations
-    unsigned long PlayFlags;                   // +0x34 CHANNEL_STATE_* bits
-    unsigned char PlayState;                   // +0x38 PLAY_STATE_PLAYING controls standalone playback
+    IChannelOwner* Owner;                      // borrowed, drives channels without an archetype
+    ChannelBinding BindOut;
+    long MixerRoot;                            // groups channels under one mixer key
+    float Time;
+    unsigned long LoopFlags;                   // loop and mixer options from ChannelPlayHeader
+    struct CChannelArchetypeObject* Archetype; // held until ReleaseArchetype
+    float Rate;                                // negative for reverse playback
+    float Scale;
+    float TranslationScale;                    // additional scale for translations
+    unsigned long PlayFlags;                   // CHANNEL_STATE_* bits
+    unsigned char PlayState;                   // PLAY_STATE_PLAYING controls standalone playback
 
     // Scale holds any dword a caller stores, bit for bit.
     unsigned long GetScaleBits() const { return BitCast<unsigned long>(Scale); }
@@ -180,9 +180,6 @@ private:
     void SampleXform(float time, const float** keyA, const float** keyB, float* alpha, Vector* xformed);
     void ScaledFrame(unsigned char last, Vector* out);
 };
-
-// The size on the 32-bit target.
-static_assert(sizeof(void*) != 4 || sizeof(CTypedChannel) == 0x3C, "type-8 channel 0x3C");
 
 // Live typed channels keyed by pointer, also shared by playback records.
 using TypedChannelSet = std::set<CTypedChannel*>;

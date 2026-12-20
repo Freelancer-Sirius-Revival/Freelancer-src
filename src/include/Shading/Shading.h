@@ -20,11 +20,11 @@
 // Scalar payloads retain their bit patterns; lifetime is managed explicitly.
 struct ShadingPropertyValue
 {
-    unsigned long Type;       // +0x00
-    unsigned long Payload0;   // +0x04
-    unsigned long Payload1;   // +0x08
-    unsigned long Payload2;   // +0x0C
-    unsigned long Payload3;   // +0x10
+    unsigned long Type;
+    unsigned long Payload0;
+    unsigned long Payload1;
+    unsigned long Payload2;
+    unsigned long Payload3;
 
     // A changed tag releases the old owned payload. The same tag preserves it.
     void SetType(unsigned long newType)
@@ -144,13 +144,13 @@ struct ShadingPropertyValue
 
 struct ShadingPropertyRecord
 {
-    unsigned long Flags;                   // +0x00
-    const char* Name;                       // +0x04
-    const char* Description;                // +0x08
-    void* Callback;                         // +0x0C
-    ShadingPropertyValue Current;          // +0x10
-    ShadingPropertyValue Minimum;          // +0x24 lower bound of the range check
-    ShadingPropertyValue Maximum;          // +0x38 upper bound of the range check
+    unsigned long Flags;
+    const char* Name;
+    const char* Description;
+    void* Callback;
+    ShadingPropertyValue Current;
+    ShadingPropertyValue Minimum;          // lower bound of the range check
+    ShadingPropertyValue Maximum;          // upper bound of the range check
 
     // The constructor, run on each schema record at its first use: clears the metadata, the
     // three tags and the first payload words; returns this. Defined in Shading's Material.cpp.

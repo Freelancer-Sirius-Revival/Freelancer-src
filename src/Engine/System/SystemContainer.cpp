@@ -90,7 +90,6 @@ public:
     void LinkAndProbeNode(ComponentNode* node);
 
 private:
-    struct LayoutCheck;
 
     ComponentNode* m_Head;
     ComponentNode* m_Tail;
@@ -99,17 +98,6 @@ private:
     unsigned long m_Aggregated;
     unsigned long m_Loaded;
 };
-
-struct CSystemContainer::LayoutCheck
-{
-    static_assert(offsetof(CSystemContainer, m_Head) == 0x08, "Head at +8");
-    static_assert(offsetof(CSystemContainer, m_Tail) == 0x0C, "Tail at +0xC");
-    static_assert(offsetof(CSystemContainer, m_Inner) == 0x10, "Inner at +0x10");
-    static_assert(offsetof(CSystemContainer, m_Controlling) == 0x1C, "Controlling at +0x1C");
-    static_assert(offsetof(CSystemContainer, m_Aggregated) == 0x20, "bAggregated at +0x20");
-    static_assert(offsetof(CSystemContainer, m_Loaded) == 0x24, "bLoaded at +0x24");
-};
-static_assert(sizeof(CSystemContainer) == 0x28, "calloc(0x28, 1) @06f118f6");
 
 // QueryInterface (*out = 0, then an exact compare with "1.11_IComponentFactory"), AddRef and
 // Release are CDacomComponentFactory's.

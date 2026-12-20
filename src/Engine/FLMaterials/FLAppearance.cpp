@@ -321,14 +321,14 @@ namespace
 
     private:
         ICamera* m_Inner;
-        // +0x08: backdrop draw: fixed near 1 / far 200000, scales times ZNear, own frustum test.
+        // Backdrop draw: fixed near 1 / far 200000, scales times ZNear, own frustum test.
         unsigned char m_BackdropClip;
-        // +0x09: starsphere draw: position / orientation / view come from the transforms below.
+        // Starsphere draw: position / orientation / view come from the transforms below.
         unsigned char m_OwnTransform;
-        Transform m_CameraTransform; // +0x0C
-        Transform m_ViewTransform;   // +0x3C: inverse of m_CameraTransform
-        Vector m_SidePlaneX;         // +0x6C: unit normal of the left/right frustum planes
-        Vector m_SidePlaneY;         // +0x78: unit normal of the top/bottom frustum planes
+        Transform m_CameraTransform;
+        Transform m_ViewTransform;   // inverse of m_CameraTransform
+        Vector m_SidePlaneX;         // unit normal of the left/right frustum planes
+        Vector m_SidePlaneY;         // unit normal of the top/bottom frustum planes
         unsigned long m_RefCount;
     };
 

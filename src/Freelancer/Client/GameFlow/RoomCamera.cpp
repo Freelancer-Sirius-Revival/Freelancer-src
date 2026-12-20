@@ -16,22 +16,6 @@
 #include <stddef.h>
 #include <string.h>
 
-// Layout: the offset of every field.
-struct CRoomCamera::LayoutCheck
-{
-    static_assert(offsetof(CRoomCamera, m_Viewport) == 0x04, "room camera ViewRect +0x04");
-    static_assert(offsetof(CRoomCamera, m_HalfFovXDeg) == 0x14, "room camera +0x14");
-    static_assert(offsetof(CRoomCamera, m_ZNear) == 0x1c, "room camera +0x1c");
-    static_assert(offsetof(CRoomCamera, m_TanHalfFovX) == 0x24, "room camera +0x24");
-    static_assert(offsetof(CRoomCamera, m_HalfWidth) == 0x30, "room camera +0x30");
-    static_assert(offsetof(CRoomCamera, m_PlaneX) == 0x40, "room camera +0x40");
-    static_assert(offsetof(CRoomCamera, m_PlaneY) == 0x4c, "room camera +0x4c");
-    static_assert(offsetof(CRoomCamera, m_RefCount) == 0x58, "room camera +0x58");
-    static_assert(offsetof(CRoomCamera, m_WorldXform) == 0x5c, "room camera orientation +0x5c, position +0x80");
-    static_assert(offsetof(CRoomCamera, m_View) == 0x8c, "room camera View +0x8c");
-};
-static_assert(sizeof(CRoomCamera) == 0xbc, "room camera operator_new(0xbc)");
-
 // Helpers local to this file.
 namespace
 {

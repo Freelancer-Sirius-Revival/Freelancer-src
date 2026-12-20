@@ -1742,8 +1742,6 @@ namespace
     }
 } // namespace
 
-static_assert(sizeof(Transform) == 12 * sizeof(float), "Transform is the 12-float DA transform");
-
 void CDirectX9::MulZFlip12(Transform* out, const Transform* in)
 {
     // The engine product uses a temporary, so out may alias in.

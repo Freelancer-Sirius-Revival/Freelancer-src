@@ -87,8 +87,8 @@ struct CVMeshWireFactory final : CDacomComponentFactory
 // Engine non-null. InterfaceName is the [RenderManager] line, cut at the first tab/space/';'.
 struct RenderPluginDesc : ComponentDesc
 {
-    IDAComponent* Parent;       // +0x08 the RenderManager's system container (m_Parent)
-    IEngine* Engine;            // +0x0C g_Engine
+    IDAComponent* Parent;       // the RenderManager's system container (m_Parent)
+    IEngine* Engine;            // g_Engine
 };
 
 static_assert(sizeof(RenderPluginDesc) == 0x10, "render plugin creation descriptor 0x10");

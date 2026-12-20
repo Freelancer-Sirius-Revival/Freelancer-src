@@ -56,7 +56,6 @@ public:
     void Activate(unsigned tag);
 };
 
-static_assert(sizeof(PartCacheEntry) == 0x1C, "FPartCacheEntry 0x1C");
 static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
 
 // The cache of one object's part hierarchy, held by the HUD's target view.

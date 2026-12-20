@@ -173,13 +173,13 @@ enum RpVertexSrcFlags
 
 struct RpVertexSrcDesc
 {
-    unsigned int Flags;              // +0x00  RpVertexSrcFlags
-    RpVertexStream Position;        // +0x04
-    RpVertexStream Normal;          // +0x18
-    RpVertexStream Diffuse;         // +0x2c
-    RpVertexStream Tex[2];          // +0x40 / +0x54  texcoord sets 0 and 1
-    unsigned int SrcFvf;             // +0x68
-    unsigned int SrcCount;           // +0x6c
+    unsigned int Flags;              // RpVertexSrcFlags
+    RpVertexStream Position;
+    RpVertexStream Normal;
+    RpVertexStream Diffuse;
+    RpVertexStream Tex[2];          // texcoord sets 0 and 1
+    unsigned int SrcFvf;
+    unsigned int SrcCount;
 };
 
 static_assert(sizeof(RpVertexSrcDesc) == 0x70, "FRpVertexSrcDesc is 0x70 bytes");

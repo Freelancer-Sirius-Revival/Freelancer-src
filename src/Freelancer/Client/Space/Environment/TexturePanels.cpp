@@ -118,30 +118,30 @@ namespace
 
     struct PanelVertexBatcher
     {
-        unsigned long PrimitiveType; // +0x00  ctor 1, DrawPiece writes 5 (triangle strip)
-        PanelVertex* Verts;       // +0x04
-        int VertCount;             // +0x08
-        unsigned long Fvf;         // +0x0c  ctor 0x242 (XYZ|DIFFUSE|TEX2, 0x20-byte vertex)
-        unsigned short* Indices;   // +0x10
-        int IndexCount;            // +0x14
-        // +0x18: the pipeline the batch draws through, AddRef'd while held
+        unsigned long PrimitiveType; // ctor 1, DrawPiece writes 5 (triangle strip)
+        PanelVertex* Verts;
+        int VertCount;
+        unsigned long Fvf;         // ctor 0x242 (XYZ|DIFFUSE|TEX2, 0x20-byte vertex)
+        unsigned short* Indices;
+        int IndexCount;
+        // The pipeline the batch draws through, AddRef'd while held
         // (DrawPiece swaps it in and releases it).
         IRenderPipeline* Pipeline;
-        int VertGrow;              // +0x1c
-        unsigned VertCap;          // +0x20
-        unsigned IndexCap;         // +0x24
-        unsigned char CloseLoop;  // +0x28  the flush repeats vertex 0 at the end
-        unsigned char StripMode;  // +0x29  quads as one strip (PushVert's joining copies)
-        int QuadCounter;           // +0x2c
+        int VertGrow;
+        unsigned VertCap;
+        unsigned IndexCap;
+        unsigned char CloseLoop;  // the flush repeats vertex 0 at the end
+        unsigned char StripMode;  // quads as one strip (PushVert's joining copies)
+        int QuadCounter;
         // DrawPiece stores the ring colour * 255 here; PushVert writes it as a D3DCOLOR (BGRA).
-        unsigned char ColorR;      // +0x30
-        unsigned char ColorG;      // +0x31
-        unsigned char ColorB;      // +0x32
-        unsigned char ColorA;      // +0x33
-        float StageU;              // +0x34
-        float StageV;              // +0x38
-        float StageU1;             // +0x3c
-        float StageV1;             // +0x40
+        unsigned char ColorR;
+        unsigned char ColorG;
+        unsigned char ColorB;
+        unsigned char ColorA;
+        float StageU;
+        float StageV;
+        float StageU1;
+        float StageV1;
 
         // Reset counters and ensure index capacity for one more slot.
         void Reset();
@@ -161,7 +161,8 @@ namespace
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
     // The exit cleanup runs the effect batch's EffectVertexBatch::Destroy on this batch: it
-    // touches only +0x04, +0x10 and +0x18, which sit at the same offsets in both types.
+    // touches only the vertex array, the index array and the pipeline, which sit at the same
+    // offsets in both types.
     // EffectVertexBatch::LayoutCheck asserts the same offsets on the effect batch.
     static_assert(offsetof(PanelVertexBatcher, Verts) == 0x04,
                   "EffectVertexBatch::Destroy frees the vertex array");

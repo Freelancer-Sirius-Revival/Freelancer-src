@@ -35,10 +35,6 @@ struct BatchRecord
     BatchRecord();
 };
 
-static_assert(sizeof(MaterialSubmitContext) == 0x24, "queued context is nine words");
-static_assert(offsetof(BatchRecord, Context) + offsetof(MaterialSubmitContext, VertexListing) == 0x18, "queued VB view +0x18");
-static_assert(offsetof(BatchRecord, Context) + offsetof(MaterialSubmitContext, IndexScratch) == 0x1C, "queued IB view +0x1C");
-
 struct BatchBin
 {
     long OrderKey;

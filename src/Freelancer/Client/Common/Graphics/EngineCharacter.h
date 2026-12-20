@@ -70,13 +70,13 @@ struct EngineCharacterBodyDesc
     struct LayoutCheck;
 
 private:
-    int m_Count;                                   // +0x00
-    DeformPartDesc* m_Entries;                    // +0x04 = &m_Entry[0]
+    int m_Count;
+    DeformPartDesc* m_Entries;                    // = &m_Entry[0]
     // Never written or read; IDeformable::CreateAlias reads only m_Count and m_Entries.
-    unsigned char m_Unknown08[0x60];               // +0x08
+    unsigned char m_Unknown08[0x60];
     static const int PART_CAPACITY = 8;
-    DeformPartDesc m_Entry[PART_CAPACITY];                    // +0x68
-    EngineCharacterPartPath m_Part[PART_CAPACITY];            // +0x128
+    DeformPartDesc m_Entry[PART_CAPACITY];
+    EngineCharacterPartPath m_Part[PART_CAPACITY];
 
     EngineCharacterBodyDesc(EngineCharacterBodyDesc const&) = delete;
     EngineCharacterBodyDesc& operator=(EngineCharacterBodyDesc const&) = delete;

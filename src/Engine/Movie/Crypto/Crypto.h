@@ -633,8 +633,8 @@ void __stdcall Md4Transform(unsigned int* state, const unsigned int* block);
 
 // Declarations of the SHA-1 code of the movie.dll crypto library.
 //
-// Sha1Context is the 0x74-byte context (five state words at +0x18). The compressors take the
-// state plus sixteen block words, byte-swapped or not.
+// Sha1Context is the context (five state words after the reserved bytes). The compressors take
+// the state plus sixteen block words, byte-swapped or not.
 //
 // Retail: movie.dll, the SHA-1 code.
 

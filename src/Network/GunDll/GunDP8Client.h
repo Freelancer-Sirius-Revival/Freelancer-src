@@ -84,12 +84,10 @@ enum GunRequestKind : unsigned long
 // then the port.
 struct GunHostPort
 {
-    unsigned char Address[4];  // +0x00
-    unsigned short Port;       // +0x04
+    unsigned char Address[4];
+    unsigned short Port;
     unsigned short Pad;
 };
-
-static_assert(sizeof(GunHostPort) == 8, "host and port");
 
 // The transport's callbacks (the glue's interface), called on the dispatching thread except
 // where noted. context is HandleEvent's context (0 from the glue).

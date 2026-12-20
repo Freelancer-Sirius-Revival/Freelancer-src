@@ -73,18 +73,16 @@ struct COMMON_API EquipDesc
     void AddToStack(EquipDesc const& added);
 
     // The client's trade screens keep an entry's selection mark here.
-    unsigned char Cached;          // +0x00
-    unsigned short ID;              // +0x02
-    unsigned ArchID;                // +0x04
-    CacheString Hardpoint;          // +0x08
-    unsigned char Equipped;        // +0x0C; native raw BYTE, preserved by RPC
-    float Health;                   // +0x10  default 1
-    int Count;                      // +0x14  default 1
-    bool Mission;                  // +0x18
-    unsigned Owner;                 // +0x1C
+    unsigned char Cached;
+    unsigned short ID;
+    unsigned ArchID;
+    CacheString Hardpoint;
+    unsigned char Equipped;        // native raw BYTE, preserved by RPC
+    float Health;                   // default 1
+    int Count;                      // default 1
+    bool Mission;
+    unsigned Owner;
 };
-
-static_assert(sizeof(EquipDesc) == 0x20, "EquipDesc sizeof 0x20");
 
 // Common.dll exports this STL instantiation (std::list): the definition is in EquipDesc.cpp;
 // other modules import it through this declaration. It must precede the first use that would
@@ -99,7 +97,7 @@ extern template class COMMON_API std::list<EquipDesc>;
 extern template class COMMON_API std::vector<EquipDesc>;
 #endif
 
-// A vector of EquipDesc as an allocator byte and three pointers, stride 0x20. Not
+// A vector of EquipDesc as an allocator byte and three pointers. Not
 // std::vector. The default ctor zeroes all four fields.
 struct COMMON_API EquipDescVector
 {

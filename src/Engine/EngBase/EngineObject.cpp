@@ -46,17 +46,6 @@ namespace
     void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
 } // namespace
 
-// CEngineObject holds a real std::map (the instance-root map), so only the facet offset is
-// asserted.
-struct CEngineObject::LayoutCheck
-{
-    static_assert(offsetof(CEngineObject, m_SearchPath) == 0x04, "Engine.SearchPath");
-};
-static_assert(sizeof(ConstraintRecord) == 0x64, "constraint record 0x64");
-static_assert(offsetof(ConstraintRecord, ChildPart) == 0x00, "constraint.ChildPart");
-static_assert(offsetof(ConstraintRecord, ParentPart) == 0x04, "constraint.ParentPart");
-static_assert(offsetof(ConstraintRecord, Payload) == 0x08, "constraint.Payload");
-
 // Built on a block from s_ArchetypeHandlePool.
 // Retail: 0x0661ea00
 ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)

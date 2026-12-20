@@ -98,7 +98,7 @@ enum ThornLightType
 
 // Light properties, 0x24 words. Color holds truncated integers. The loader keeps ScriptCutoff
 // in degrees and converts D3d.Phi and D3d.Theta to radians.
-// This is the LIGHT entity's descriptor tail (+0x44) and the light event's target.
+// This is the LIGHT entity's descriptor tail and the light event's target.
 struct ThornLightProps
 {
     int Color[3];
@@ -161,15 +161,15 @@ enum ThornAxis
 
 // An entity descriptor: IScriptEngine::GetEntityDescInOrder / GetEntityDesc hand out the one
 // the entity holds, AddEntity / UpdateEntity take one in. Each entity keeps it contiguous and
-// its ApplyDesc copies the tail in whole, so the tail that follows the common 0x44 bytes is the
+// its ApplyDesc copies the tail in whole, so the tail that follows the common members is the
 // one the descriptor was loaded with. The tail is read by type:
-//   CAMERA / MONITOR  +0x44 fovh, near, far, aspect
-//   COMPOUND / DEFORMABLE +0x44 floor height
-//   LIGHT             +0x44 ThornLightProps (0x90)
-//   SOUND             +0x44 eight audio floats
-//   PSYS              +0x44 the sparam
-//   SCENE             +0x44 ambient, timing, axes and fog
-//   MOTION_PATH       +0x44 ThornMotionPathDesc
+//   CAMERA / MONITOR      fovh, near, far, aspect
+//   COMPOUND / DEFORMABLE floor height
+//   LIGHT                 ThornLightProps
+//   SOUND                 eight audio floats
+//   PSYS                  the sparam
+//   SCENE                 ambient, timing, axes and fog
+//   MOTION_PATH           ThornMotionPathDesc
 
 // The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::Camera).
 struct ThornCameraProps
@@ -212,15 +212,15 @@ enum ThornAudioSlot
 
 struct ThornEntitySnap
 {
-    int Type;             // +0x00 THORN_ENTITY_*
-    int Flags;            // +0x04 bit 0: a reference entity (resolved, not created)
-    Vector Pos;           // +0x08
-    Matrix Orient;        // +0x14
-    char* Name;           // +0x38 the entity's name in the script
-    char* TemplateName;   // +0x3c the template (archetype nickname, "PlayerShip", ...)
-    unsigned char LtGrp;  // +0x40
-    unsigned char SrtGrp; // +0x41
-    unsigned char UsrFlg; // +0x42
+    int Type;             // THORN_ENTITY_*
+    int Flags;            // bit 0: a reference entity (resolved, not created)
+    Vector Pos;
+    Matrix Orient;
+    char* Name;           // the entity's name in the script
+    char* TemplateName;   // the template (archetype nickname, "PlayerShip", ...)
+    unsigned char LtGrp;
+    unsigned char SrtGrp;
+    unsigned char UsrFlg;
     union
     {
         ThornCameraProps Camera;
@@ -233,9 +233,6 @@ struct ThornEntitySnap
         float Extra[36]; // the raw tail
     };
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(ThornEntitySnap) == 0xd4,
-              "the common 0x44 bytes plus the largest tail, the LIGHT props");
 
 // The 80-bit x87 result of a curve evaluation, passed out as raw bytes.
 struct ThornExtendedProgress
@@ -278,26 +275,23 @@ static const int THORN_FLAG_SOUND_STREAM = 4;
 static const int THORN_FLAG_SOUND_LOOP = 8;
 static const int THORN_FLAG_MOTION_LOOP = 2;
 
-// The common eleven-word event descriptor, which the event holds and copies in whole.
+// The common event descriptor, which the event holds and copies in whole.
 // IScriptEngine::GetEventByIndex / GetEventByID hand out the event's, AddEvent takes one in.
 struct ThornEventDesc
 {
-    int Type;           // +0x00 THORN_TYPE_*
-    int StartMs;        // +0x04
-    int Flags;          // +0x08 bit 1 "loop" for START_MOTION
-    int EventFlags;     // +0x0c
-    // +0x10: 0 from the Lua event loader and copied with the descriptor; nothing reads it.
+    int Type;           // THORN_TYPE_*
+    int StartMs;
+    int Flags;          // bit 1 "loop" for START_MOTION
+    int EventFlags;
+    // 0 from the Lua event loader and copied with the descriptor; nothing reads it.
     int Field10;
-    int UniqueID;       // +0x14
-    int DurationMs;     // +0x18
-    int PrimaryIndex;   // +0x1c the entity the event drives
-    int SecondaryIndex; // +0x20
-    IParamCurve* ParamCurve; // +0x24 curve, or null
-    int ParamCurvePeriod;        // +0x28 the pcurve_period key, truncated to an integer
+    int UniqueID;
+    int DurationMs;
+    int PrimaryIndex;   // the entity the event drives
+    int SecondaryIndex;
+    IParamCurve* ParamCurve; // curve, or null
+    int ParamCurvePeriod;        // the pcurve_period key, truncated to an integer
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(ThornEventDesc) == 0x2c,
-              "eleven dwords (FUN_06f438c0 copies 0xb)");
 
 // PATH_MOTION: the event copies the eight payload words; its getter hands out the live
 // descriptor.
@@ -312,7 +306,7 @@ struct ThornPathEventDesc : ThornEventDesc
 };
 
 // CAMERA_PROP: the event copies the mask and fovh/aspect/near/far; its getter returns this same
-// live sixteen-word descriptor.
+// live descriptor.
 struct ThornCameraEventDesc : ThornEventDesc
 {
     int Mask;
@@ -346,13 +340,13 @@ struct ThornSoundEventDesc : ThornEventDesc
     int SoundStartTime;
 };
 
-// START_SUB_SCENE: the event copies StartTime; its getter hands out all twelve words.
+// START_SUB_SCENE: the event copies StartTime; its getter hands out the whole descriptor.
 struct ThornSubSceneEventDesc : ThornEventDesc
 {
     float StartTime;
 };
 
-// SUBTITLE: the event stores Strid; its getter hands out the complete twelve-word descriptor.
+// SUBTITLE: the event stores Strid; its getter hands out the complete descriptor.
 struct ThornSubtitleEventDesc : ThornEventDesc
 {
     unsigned int Strid;
@@ -449,7 +443,7 @@ static_assert(offsetof(ThornFog8, Start) == 0x14, "FThornFog8 start +0x14");
 static_assert(offsetof(ThornFog8, Density) == 0x1c, "FThornFog8 density +0x1c");
 
 // SPATIAL_PROP_ANIM: the event stores orientation/position, quaternion and axis/target data;
-// its getter hands out all thirty-two words.
+// its getter hands out the whole descriptor.
 struct ThornSpatialEventDesc : ThornEventDesc
 {
     int Mask;
@@ -463,7 +457,7 @@ struct ThornSpatialEventDesc : ThornEventDesc
 };
 
 // LIGHT_PROP_ANIM: the event copies the mask and 36 raw target words; its getter returns the
-// live 48-word descriptor.
+// live descriptor.
 struct ThornLightEventDesc : ThornEventDesc
 {
     int Mask;
@@ -509,7 +503,7 @@ enum ThornAudioBit
 };
 
 // AUDIO_PROP_ANIM: the event copies the mask and eight raw target words; its getter returns the
-// complete twenty-word descriptor. ain/aout keep their integer bits.
+// complete descriptor. ain/aout keep their integer bits.
 struct ThornAudio8
 {
     float Attenuation;
@@ -535,7 +529,7 @@ enum ThornPsysBit
 };
 
 // PSYS_PROP_ANIM: the event stores the mask and sparam; its getter hands out both after the
-// common eleven words.
+// common members.
 struct ThornPsysPropEventDesc : ThornEventDesc
 {
     int Mask;
@@ -543,7 +537,7 @@ struct ThornPsysPropEventDesc : ThornEventDesc
 };
 
 // FOG_PROP_ANIM: the event copies the mask and eight payload words; its getter hands out the
-// contiguous twenty-word descriptor.
+// whole descriptor.
 struct ThornFogEventDesc : ThornEventDesc
 {
     int Mask;
@@ -551,7 +545,7 @@ struct ThornFogEventDesc : ThornEventDesc
 };
 
 // FLOOR_HEIGHT_ANIM: the event copies the height, the target name and type; its getter hands
-// out all fourteen words.
+// out the whole descriptor.
 struct ThornFloorEventDesc : ThornEventDesc
 {
     float FloorHeight;

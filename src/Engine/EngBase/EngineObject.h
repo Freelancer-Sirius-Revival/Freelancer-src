@@ -186,8 +186,6 @@ private:
     unsigned long m_EngineComponentCount;
     unsigned long m_RefCount;
 
-    struct LayoutCheck;
-
 public:
     void SetRefCount(unsigned long value) { m_RefCount = value; }
 

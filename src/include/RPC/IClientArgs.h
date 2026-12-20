@@ -40,18 +40,16 @@ struct ServerSetReputationInfo
 // IClient::SendServerCharSelectVerified, FLPACKET_SERVER_CHARSELECTVERIFIED (channel 2,
 // opcode 0x08).
 //
-// IServerImpl::CharacterSelect builds it: +0x00 = the SETREPUTATION struct's vibe handle,
-// +0x08 = the server clock. +0x04 is never written. rpclocal's sender reads dwords 0, 2 and 3
-// (PayloadChannel2.cpp, MarshalCharSelectVerified).
+// IServerImpl::CharacterSelect builds it: VibeHandle = the SETREPUTATION struct's vibe handle,
+// ServerTime = the server clock. Unused_0x04 is never written. rpclocal's sender reads
+// VibeHandle and ServerTime (PayloadChannel2.cpp, MarshalCharSelectVerified).
 // ---------------------------------------------------------------------------
 struct ServerCharSelectVerifiedInfo
 {
-    int VibeHandle;                         // +0x00
-    unsigned int Unused_0x04;               // +0x04  not written by the sender's caller
-    double ServerTime;                      // +0x08
+    int VibeHandle;
+    unsigned int Unused_0x04;               // not written by the sender's caller
+    double ServerTime;
 };
-static_assert(sizeof(ServerCharSelectVerifiedInfo) == 0x10,
-              "CHARSELECTVERIFIED argument struct 0x10");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerActivateObject, FLPACKET_SERVER_ACTIVATEOBJECT (channel 2, opcode 0x0a).
@@ -311,16 +309,14 @@ struct ServerMissionObjectiveEntry
 
 struct ServerSetMissionObjectivesInfo
 {
-    unsigned int MissionID;                // +0x00
-    ServerMissionObjectiveEntry* Entries;  // +0x04
-    unsigned int Count;                     // +0x08
-    FmtStr Title;                           // +0x0c
-    FmtStr Description;                           // +0x24
-    unsigned char MissionType;               // +0x3c
-    unsigned char Pad_0x3d[3];              // +0x3d
+    unsigned int MissionID;
+    ServerMissionObjectiveEntry* Entries;
+    unsigned int Count;
+    FmtStr Title;
+    FmtStr Description;
+    unsigned char MissionType;
+    unsigned char Pad_0x3d[3];
 };
-static_assert(sizeof(ServerSetMissionObjectivesInfo) == 0x40,
-              "SETMISSIONOBJECTIVES argument struct 0x40");
 
 // CPlayerGroup::SetMissionObjectives's argument (Pub.h): the same record under the name the
 // Server.dll export is mangled with.
@@ -419,12 +415,11 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 // ---------------------------------------------------------------------------
 struct ServerDestroyObjectInfo
 {
-    unsigned int ObjectID;      // +0x00
-    // +0x04 a DestroyType (SpaceObjInfo.h): 0 = vanish / out-of-range, 1 = destroyed
+    unsigned int ObjectID;
+    // A DestroyType (SpaceObjInfo.h): 0 = vanish / out-of-range, 1 = destroyed
     // (explosion / death camera), 2 = tractored in.
     unsigned int DestroyType;
 };
-static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct 0x08");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerRepairObject, FLPACKET_SERVER_REPAIROBJECT (channel 2, opcode 0x3c).

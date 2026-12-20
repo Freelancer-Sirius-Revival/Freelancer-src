@@ -153,17 +153,17 @@ inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const voi
 
 struct TexBlock
 {
-    const char* Name;           // +0
-    int TextureID;              // +4
-    unsigned long Handle;       // +8  ITextureLibrary2::GetFrame writes 5 words from here
-    float UV0;                  // +C
-    float UV1;                  // +10
-    float UV2;                  // +14
-    float UV3;                  // +18
-    unsigned long Flags;        // +1C
-    unsigned long AddressU;     // +20
-    unsigned long AddressV;     // +24
-    unsigned char SkipResolve; // +28
+    const char* Name;
+    int TextureID;
+    unsigned long Handle;       // ITextureLibrary2::GetFrame writes 5 words from here
+    float UV0;
+    float UV1;
+    float UV2;
+    float UV3;
+    unsigned long Flags;
+    unsigned long AddressU;
+    unsigned long AddressV;
+    unsigned char SkipResolve;
 
     // Run for every element by the vector delete of a material's block array.
     ~TexBlock()

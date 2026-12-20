@@ -56,23 +56,23 @@ struct CEffectBase
     // the deleting destructor. Defined in EffectTypeBucket.cpp.
     void UnlinkFromTypeListAndRelease();
 
-    VisEffectArch* Vis;            // +0x04
+    VisEffectArch* Vis;
 
-    unsigned char EffectFlags;     // +0x08  bit0 live (light), bit1 deactivated
+    unsigned char EffectFlags;     // bit0 live (light), bit1 deactivated
 
-    float Priority;                // +0x0C  1.0, or the type info's priority
-    Transform LocalXform;         // +0x10 … +0x3F
+    float Priority;                // 1.0, or the type info's priority
+    Transform LocalXform;
 
-    int EngineIndex;               // +0x40  = -1
-    BaseWatcher Watcher;           // +0x44 … +0x4B
+    int EngineIndex;               // = -1
+    BaseWatcher Watcher;
     // The freeze stores the instance's velocity; added to the translation while EngineIndex
     // is -1 (SpaceEffectsDrawFrame).
-    Vector FrozenVelocity;         // +0x4C … +0x57
-    unsigned RefCount;             // +0x58  AddRef / Release
+    Vector FrozenVelocity;
+    unsigned RefCount;             // AddRef / Release
 
-    unsigned EffectTypeID;         // +0x5C
+    unsigned EffectTypeID;
 
-    EffectTypeLink TypeLink;       // +0x60 … +0x6B  node of its type bucket's list
+    EffectTypeLink TypeLink;       // node of its type bucket's list
 
 private:
     struct LayoutCheck;

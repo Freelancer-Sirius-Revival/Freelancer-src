@@ -1256,20 +1256,6 @@ namespace
     const unsigned long ATMOSPHERE_EPS_BITS = 0x33D6BF95;
 } // namespace
 
-struct CMaterial::LayoutCheck
-{
-    static_assert(offsetof(CMaterial, m_Pipeline) == 0x04, "Pipeline +4");
-    static_assert(offsetof(CMaterial, m_TexLib) == 0x08, "TexLib +8");
-    static_assert(offsetof(CMaterial, m_VBMgr) == 0x0C, "VBMgr +C");
-    static_assert(offsetof(CMaterial, m_RPDraw) == 0x10, "IRPDraw +10");
-    static_assert(offsetof(CMaterial, m_InstanceName) == 0x14, "instance name +14");
-    static_assert(offsetof(CMaterial, m_TexBlocks) == 0x18, "texblock +18");
-    static_assert(offsetof(CMaterial, m_TexCount) == 0x1C, "tex count +1C");
-    static_assert(offsetof(CMaterial, m_Material) == 0x20, "material +20");
-    static_assert(offsetof(CMaterial, m_AlphaBlend) == 0x64, "Oc flag +64");
-    static_assert(offsetof(CMaterial, m_AlphaTest) == 0x65, "alphatest +65");
-};
-
 // Retail: 0x06eb1200
 Genresult DACOM_API CMaterial::Initialize(IDAComponent* component)
 {

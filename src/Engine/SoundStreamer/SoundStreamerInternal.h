@@ -96,56 +96,56 @@ struct StreamingSound
     unsigned long GetBytesPerSec() const { return m_BytesPerSec; }
 
 private:
-    char* m_Path;                    // +0x00
-    unsigned long m_PathLen;           // +0x04
-    unsigned long m_PathCap;           // +0x08
-    unsigned long m_PathPad;           // +0x0C
-    IDAComponent* m_FileSystem;        // +0x10
-    unsigned long m_FileHandle;        // +0x14
-    unsigned long m_MapHandle;         // +0x18
-    unsigned char* m_MappedView;       // +0x1C
-    unsigned long m_MappedSize;        // +0x20
-    unsigned long m_ReadCursor;        // +0x24
-    HACMSTREAM m_AcmStream;            // +0x28
-    ACMSTREAMHEADER m_AcmHeader;       // +0x2C size 0x54, up to +0x80
-    unsigned long m_State;             // +0x80
-    unsigned char m_BufferReady;      // +0x84
-    unsigned char m_Loop;             // +0x85
-    unsigned char m_WantPlay;         // +0x86
-    unsigned char m_OwnedMap;         // +0x87 not used: the file system's view is used
-    long m_Volume;                     // +0x88
-    long m_Pan;                        // +0x8C
-    unsigned long m_FactSamples;       // +0x90
-    unsigned long m_SourceBlockBytes;  // +0x94 source bytes per conversion block
-    unsigned long m_PcmBlockBytes;     // +0x98 PCM bytes for one source block
-    unsigned char* m_DataPtr;          // +0x9C
-    unsigned long m_DataSize;          // +0xA0
-    unsigned long m_DataCursor;        // +0xA4
-    unsigned char* m_DecodeHeap;       // +0xA8
-    unsigned long m_DecodeCap;         // +0xAC
-    unsigned long m_DecodeRead;        // +0xB0
-    unsigned long m_DecodeFilled;      // +0xB4
-    IDirectSoundBuffer* m_Buffer;      // +0xB8
-    unsigned long m_BufferBytes;       // +0xBC
-    unsigned long m_WriteCursor;       // +0xC0
-    float m_BufferSeconds;             // +0xC4 seconds of PCM requested by LoadWav
-    unsigned long m_EmittedPcm;        // +0xC8
-    unsigned long m_TrimSamples;       // +0xCC
-    long m_EncoderDelayBytes;          // +0xD0
-    WAVEFORMATEX* m_FmtBlob;           // +0xD4 the 'fmt ' chunk's payload in the mapped file
-    // +0xD8 the format the DirectSound buffer plays: the file's PCM format, or the one the ACM
+    char* m_Path;
+    unsigned long m_PathLen;
+    unsigned long m_PathCap;
+    unsigned long m_PathPad;
+    IDAComponent* m_FileSystem;
+    unsigned long m_FileHandle;
+    unsigned long m_MapHandle;
+    unsigned char* m_MappedView;
+    unsigned long m_MappedSize;
+    unsigned long m_ReadCursor;
+    HACMSTREAM m_AcmStream;
+    ACMSTREAMHEADER m_AcmHeader;
+    unsigned long m_State;
+    unsigned char m_BufferReady;
+    unsigned char m_Loop;
+    unsigned char m_WantPlay;
+    unsigned char m_OwnedMap;         // not used: the file system's view is used
+    long m_Volume;
+    long m_Pan;
+    unsigned long m_FactSamples;
+    unsigned long m_SourceBlockBytes;  // source bytes per conversion block
+    unsigned long m_PcmBlockBytes;     // PCM bytes for one source block
+    unsigned char* m_DataPtr;
+    unsigned long m_DataSize;
+    unsigned long m_DataCursor;
+    unsigned char* m_DecodeHeap;
+    unsigned long m_DecodeCap;
+    unsigned long m_DecodeRead;
+    unsigned long m_DecodeFilled;
+    IDirectSoundBuffer* m_Buffer;
+    unsigned long m_BufferBytes;
+    unsigned long m_WriteCursor;
+    float m_BufferSeconds;             // seconds of PCM requested by LoadWav
+    unsigned long m_EmittedPcm;
+    unsigned long m_TrimSamples;
+    long m_EncoderDelayBytes;
+    WAVEFORMATEX* m_FmtBlob;           // the 'fmt ' chunk's payload in the mapped file
+    // The format the DirectSound buffer plays: the file's PCM format, or the one the ACM
     // decoder suggests
     WAVEFORMATEX m_PcmFormat;
-    unsigned short m_FmtPad;           // +0xEA
-    unsigned long m_AlignedSize;       // +0xEC
-    unsigned long m_BytesPerSec;       // +0xF0
-    unsigned long m_DrainStartCursor;  // +0xF4 play cursor at EOF
-    unsigned long m_DrainEndCursor;    // +0xF8 write cursor at EOF; -1 = not armed
-    unsigned long m_SilenceBytes;      // +0xFC silence still to write (SilenceLocked)
-    void* m_LockPtr1;                  // +0x100
-    unsigned long m_LockBytes1;        // +0x104
-    void* m_LockPtr2;                  // +0x108
-    unsigned long m_LockBytes2;        // +0x10C
+    unsigned short m_FmtPad;
+    unsigned long m_AlignedSize;
+    unsigned long m_BytesPerSec;
+    unsigned long m_DrainStartCursor;  // play cursor at EOF
+    unsigned long m_DrainEndCursor;    // write cursor at EOF; -1 = not armed
+    unsigned long m_SilenceBytes;      // silence still to write (SilenceLocked)
+    void* m_LockPtr1;
+    unsigned long m_LockBytes1;
+    void* m_LockPtr2;
+    unsigned long m_LockBytes2;
 
 public:
     // Defined in StreamingSound.cpp.

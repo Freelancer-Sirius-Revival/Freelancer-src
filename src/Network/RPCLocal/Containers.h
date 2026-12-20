@@ -500,7 +500,7 @@ struct PayloadServerCreateSolar
 // receiver's static copy is set up once by that type's constructor.
 
 // ---------------------------------------------------------------------------
-// ch2 0x04 FLPACKET_SERVER_CREATESHIP -- registry 0xec, payload 0xcc.
+// ch2 0x04 FLPACKET_SERVER_CREATESHIP.
 //
 // Same shape as CREATESOLAR with a longer tail, and one extra branch: GetName's fourth
 // out-parameter is a wide display name, and when it comes back non-empty (wcslen) the sender
@@ -511,42 +511,40 @@ struct PayloadServerCreateSolar
 //
 // Three fields are NARROWED on the way out and zero-extended back on the way in; the high
 // halves never travel:
-//   pkt+0xc0 <- WORD  src+0xb0
-//   pkt+0xc2 <- BYTE  src+0xb4
-//   pkt+0xc4 <- WORD  src+0xd8
+//   GroupNameID    <- WORD  CShipCreateInfo::GroupNameID
+//   ReputationRank <- BYTE  CShipCreateInfo::ReputationRank
+//   GroupID        <- WORD  CShipCreateInfo::GroupID
 // ---------------------------------------------------------------------------
 struct PayloadServerCreateShip
 {
-    RPCCreateObjectWire Header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
-    unsigned char UsingTradelane;       // +0x7c <- src+0xdc
-    unsigned int VelXBits;        // +0x80 <- src+0xb8
-    float VelY;               // +0x84 <- src+0xbc
-    float VelZ;               // +0x88 <- src+0xc0
-    unsigned int AngVelXBits;        // +0x8c <- src+0xc4
-    float AngVelY;               // +0x90 <- src+0xc8
-    float AngVelZ;               // +0x94 <- src+0xcc
+    RPCCreateObjectWire Header;    // the shared head; the tail follows it
+    unsigned char UsingTradelane;
+    unsigned int VelXBits;        // <- Velocity.x
+    float VelY;               // <- Velocity.y
+    float VelZ;               // <- Velocity.z
+    unsigned int AngVelXBits;        // <- AngularVelocity.x
+    float AngVelY;               // <- AngularVelocity.y
+    float AngVelZ;               // <- AngularVelocity.z
     // A FLOAT: the encoder quantizes it with the 127.0 scale and the decoder sign-extends
     // the byte back through 1/127. Sender and receiver only ever move it as a dword.
-    float Throttle;               // +0x98 <- src+0xd0, [-1,+1], one quantized byte
-    // +0x9c is the wire's own discriminator as well as a value: the encoder sets flag
+    float Throttle;               // [-1,+1], one quantized byte
+    // OwnerPlayer is the wire's own discriminator as well as a value: the encoder sets flag
     // bit 0x04 from `ownerPlayer != 0` and only then ships its LOW BYTE plus groupID --
     // and the display name instead of the two FmtStrs.
-    unsigned int OwnerPlayer;        // +0x9c <- src+0xac
-    unsigned short GroupNameID;      // +0xa0 <- LOW WORD of src+0xb0
-    unsigned char ReputationRank;       // +0xa2 <- LOW BYTE of src+0xb4
-    unsigned short GroupID;      // +0xa4 <- LOW WORD of src+0xd8
-    unsigned int NameASize;         // +0xa8
-    void* NameABuffer;              // +0xac
-    unsigned int NameBSize;         // +0xb0
-    void* NameBBuffer;              // +0xb4
-    unsigned int DisplayNameLength; // +0xb8    wcslen, written but never read back
-    wchar_t* DisplayName;           // +0xbc    operator new((len*2)+2) + wcscpy
-    unsigned int Affiliation;       // +0xc0
-    float Attitude;                 // +0xc4
-    unsigned char MarkedBy;       // +0xc8 <- src+0xa8
+    unsigned int OwnerPlayer;
+    unsigned short GroupNameID;      // <- LOW WORD of the record's GroupNameID
+    unsigned char ReputationRank;       // <- LOW BYTE of the record's ReputationRank
+    unsigned short GroupID;      // <- LOW WORD of the record's GroupID
+    unsigned int NameASize;
+    void* NameABuffer;
+    unsigned int NameBSize;
+    void* NameBBuffer;
+    unsigned int DisplayNameLength; // wcslen, written but never read back
+    wchar_t* DisplayName;           // operator new((len*2)+2) + wcscpy
+    unsigned int Affiliation;
+    float Attitude;
+    unsigned char MarkedBy;
 };
-// Retail's payload is 0xcc (operator new(0xec)); the decomp's is sizeof(RPCCreateObjectWire)
-// + 0x50, the tail offsets being asserted relative to sizeof(RPCCreateObjectWire) in WireCreateObject.cpp.
 
 // The caller-side record is CShipCreateInfo (src/include/Server/CreateInfo.h). The
 // receiver's static copy is set up once by that type's constructor. The three fields the

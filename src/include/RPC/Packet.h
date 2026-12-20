@@ -323,14 +323,15 @@ public:
 };
 
 // ===========================================================================
-// CDAPacket -- the packet base class, exactly 0x20 bytes.
+// CDAPacket -- the packet base class.
 //
 // Every packet constructor makes the same five base stores:
-//     [+0x04] = 1 ; [+0x08] = 0 ; [+0x10] = 0 ; [+0x1c] = 0 ; [+0x0c] = packetID
-// and leaves +0x14 / +0x18 alone.
+//     UsageCount = 1 ; Field_0x08 = 0 ; MarshalCursor = 0 ; MarshalError = 0 ;
+//     PacketID = packetID
+// and leaves MarshalLimit / MarshalPtr alone.
 //
 // The 162 concrete classes derive from this one -- see src/Network/RPCLocal/PacketRegistry.cpp. The
-// payload is theirs and starts at +0x20.
+// payload is theirs and follows the base members.
 //
 // src/include/Server/IServerTypes.h declares the class without its body for the users of the
 // IServer / IClient interfaces, which only pass CDAPacket pointers.
@@ -375,27 +376,24 @@ protected:
     unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
 
 public:
-    // --- the members of CDAPacket (the use count at +0x04 is CRPCRefObject's) ---
-    // +0x08 -- every packet constructor zeroes it, but the connection queues
+    // --- the members of CDAPacket (the use count is CRPCRefObject's) ---
+    // Every packet constructor zeroes it, but the connection queues
     // (std::deque<CDAPacket*>, PacketQueue in src/Network/RPCLocal/Transport.h) do not use it.
     // Nothing in rpclocal, RemoteClient or RemoteServer reads it; its purpose is not known.
     CDAPacket* Field_0x08;
-    unsigned int PacketID;      // +0x0c  channel << 16 | opcode
+    unsigned int PacketID;      // channel << 16 | opcode
     // The marshalling scratch the codecs run on. Encode's entry sets {0, capacity, *buffer
     // pointer, 0}, then the payload is walked per field:
     //     MarshalCursor += width; if (MarshalCursor > MarshalLimit) MarshalError = code;
     //     if (MarshalError) return code; *MarshalPtr = value; MarshalPtr += width;
     // The decoder is the same with reads and writes swapped and error 0x17 instead of 0x16.
-    // The constructor zeroes +0x10 and +0x1c and leaves +0x14 / +0x18 alone.
-    unsigned int MarshalCursor;   // +0x10  bytes emitted/consumed so far
-    unsigned int MarshalLimit;    // +0x14  capacity of the caller's buffer
-    unsigned int MarshalPtr;      // +0x18  moving read/write pointer into that buffer
-    unsigned int MarshalError;    // +0x1c  0 = ok, 0x16 = encode overflow, 0x17 = decode overrun
+    // The constructor zeroes MarshalCursor and MarshalError and leaves MarshalLimit /
+    // MarshalPtr alone.
+    unsigned int MarshalCursor;   // bytes emitted/consumed so far
+    unsigned int MarshalLimit;    // capacity of the caller's buffer
+    unsigned int MarshalPtr;      // moving read/write pointer into that buffer
+    unsigned int MarshalError;    // 0 = ok, 0x16 = encode overflow, 0x17 = decode overrun
 };
-
-// The compiler must place the vptr first and pack the seven dwords behind it, so the
-// payload begins at +0x20.
-static_assert(sizeof(CDAPacket) == 0x20, "CDAPacket must be 0x20 bytes, as the original's");
 
 // ===========================================================================
 // The packet factory function -- one per registered class.

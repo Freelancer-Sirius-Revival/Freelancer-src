@@ -157,9 +157,9 @@ struct LootInfo
 // namespace pub.
 
 // EQInfo: equipment activation descriptor passed to ActivateEquipment.
-// pub::SpaceObj::ActivateEquipment and pub::SpaceObj::Dock between them read +0x00, +0x04
-// (a single byte, the on/off flag Dock derives from DockHostResponse), +0x08, +0x0c and
-// +0x10. +0x10 is an EquipDescVector-sized block (see CargoOut).
+// pub::SpaceObj::ActivateEquipment and pub::SpaceObj::Dock between them read Type, EquipID
+// (a single byte, the on/off flag Dock derives from DockHostResponse), Count, TargetObjID and
+// CargoOut. CargoOut is an EquipDescVector-sized block.
 // Type values, from ActivateEquipment's switch; the names are the decomp's.
 enum EQInfoType
 {
@@ -170,19 +170,19 @@ enum EQInfoType
 };
 struct EQInfo
 {
-    unsigned int Type;              // +0x00: EQInfoType
-    unsigned short EquipID;         // +0x04: low byte is the on/off flag Dock writes
-    unsigned int Count;             // +0x08: EQINFO_TYPE_CRUISE requires this to be exactly 1
-    // +0x0c: EQINFO_TYPE_SCAN_CARGO only: the object whose cargo is scanned. 0 skips the
+    unsigned int Type;              // EQInfoType
+    unsigned short EquipID;         // low byte is the on/off flag Dock writes
+    unsigned int Count;             // EQINFO_TYPE_CRUISE requires this to be exactly 1
+    // EQINFO_TYPE_SCAN_CARGO only: the object whose cargo is scanned. 0 skips the
     // case; otherwise the object is looked up (missing -> EQUIPMENT_RTYPE_BAD_TYPE) and
     // IObjInspect::ScanCargo gets it.
     unsigned int TargetObjID;
-    // +0x10: EQINFO_TYPE_SCAN_CARGO hands &CargoOut to the object's IObjInspect::ScanCargo
+    // EQINFO_TYPE_SCAN_CARGO hands &CargoOut to the object's IObjInspect::ScanCargo
     // as its EquipDescVector& out-parameter, so the member is 0x10 bytes
     // (sizeof(EquipDescVector)). It is raw storage rather than an EquipDescVector member
     // because EQInfo is trivial: pub::SpaceObj::Dock builds one on its stack
     // with no constructor or destructor call.
-    unsigned int CargoOut[4];       // +0x10 .. +0x1f
+    unsigned int CargoOut[4];
 };
 static_assert(sizeof(EQInfo) == 0x20, "EQInfo: +0x10 carries a 0x10-byte EquipDescVector");
 

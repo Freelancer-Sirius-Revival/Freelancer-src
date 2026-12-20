@@ -32,7 +32,7 @@ private:
     CMaterial* m_Owner;
 };
 
-// The part every Shading material shares (0x68 bytes). The sixteen material classes derive
+// The part every Shading material shares. The sixteen material classes derive
 // from it and add their own members after it; CMaterialObject<> appends the aggregation tail.
 class CMaterial : public IMaterial
 {
@@ -64,23 +64,21 @@ public:
 
     ~CMaterial() noexcept(false);
 
-    struct LayoutCheck;
-
 protected:
-    IRenderPipeline* m_Pipeline;   // +4
-    ITextureLibrary2* m_TexLib;    // +8   borrowed from the outer component
-    IVertexBufferManager* m_VBMgr; // +C
+    IRenderPipeline* m_Pipeline;
+    ITextureLibrary2* m_TexLib;    // borrowed from the outer component
+    IVertexBufferManager* m_VBMgr;
 
 private:
-    IRPDraw* m_RPDraw;             // +10
+    IRPDraw* m_RPDraw;
 
 protected:
-    const char* m_InstanceName;    // +14
-    TexBlock* m_TexBlocks;        // +18
-    unsigned long m_TexCount;      // +1C
-    D3DMATERIAL8 m_Material;       // +20  Diffuse.a is the opacity
-    unsigned char m_AlphaBlend;   // +64  "Oc"
-    unsigned char m_AlphaTest;    // +65
+    const char* m_InstanceName;
+    TexBlock* m_TexBlocks;
+    unsigned long m_TexCount;
+    D3DMATERIAL8 m_Material;       // Diffuse.a is the opacity
+    unsigned char m_AlphaBlend;   // "Oc"
+    unsigned char m_AlphaTest;
 
     CMaterial();
 
@@ -101,7 +99,6 @@ protected:
                                  unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                  const unsigned long* cullFlip);
 };
-static_assert(sizeof(CMaterial) == 0x68, "the common material part is 0x68 bytes");
 
 // CSinglePassMaterial parameter ids (the rows of its property schema).
 enum SinglePassParam

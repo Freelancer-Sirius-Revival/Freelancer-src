@@ -60,14 +60,14 @@ public:
     struct LayoutCheck;
 
 protected:
-    unsigned char m_Ready;          // +0x04
+    unsigned char m_Ready;
 
 private:
-    unsigned long m_Type;            // +0x08
-    CXmlDocument* m_Document;        // +0x0c received messages only
-    char* m_Text;                    // +0x10 UTF-8 text cached by Render
-    unsigned long m_TextCapacity;    // +0x14 bytes allocated for Text
-    unsigned long m_TextLength;      // +0x18 bytes of Text, the NUL included
+    unsigned long m_Type;
+    CXmlDocument* m_Document;        // received messages only
+    char* m_Text;                    // UTF-8 text cached by Render
+    unsigned long m_TextCapacity;    // bytes allocated for Text
+    unsigned long m_TextLength;      // bytes of Text, the NUL included
 };
 
 // A message without header attributes.
@@ -120,8 +120,8 @@ public:
     struct LayoutCheck;
 
 private:
-    unsigned long m_Cx;              // +0x1c
-    HRESULT m_HR;                    // +0x20
+    unsigned long m_Cx;
+    HRESULT m_HR;
 };
 
 // 0x1100 Connect: <Connect Cx="0x%x" ProtoVer="%ls" />
@@ -304,11 +304,11 @@ public:
     struct LayoutCheck;
 
 private:
-    unsigned long m_RowCount;        // +0x24
-    GunRow** m_Rows;                // +0x28
-    int m_Vid;                       // +0x2c
-    int m_VIdx;                      // +0x30
-    int m_VTotal;                    // +0x34
+    unsigned long m_RowCount;
+    GunRow** m_Rows;
+    int m_Vid;
+    int m_VIdx;
+    int m_VTotal;
 };
 
 // The game reads a delivered message and the rows of a PageRes directly through the views of

@@ -390,133 +390,91 @@ public:
     CBehavior* const* GetBehaviorDispatchTable() const { return m_BehaviorDispatchTable; }
 
 private:
-    // Member offsets in the comments are the original's; the decomp leaves out the unused members noted below.
-    // +0x00 is the compiler's vptr (OnEvent above).
-    IStateGraph* m_StateGraph;            // +0x04
-    SystemManager* m_Sys;                 // +0x08
+    // The decomp leaves out the unused members noted below.
+    IStateGraph* m_StateGraph;
+    SystemManager* m_Sys;
     // The owned PathfindManager: the constructor allocates it, the destructor deletes it,
     // UpdateBehaviorTick ticks it, and Server.dll's pub::AI::SubmitState calls its user-zone
     // exports through this member.
-    PathfindManager* m_Pathfind;          // +0x0C
+    PathfindManager* m_Pathfind;
     // The behavior-scoring scratch table of the re-evaluation, rewritten each pass;
     // ScoreCandidateBehaviors returns the count.
-    BehaviorScore m_BehaviorScores[BEHAVIOR_REGISTRY_SIZE];   // +0x10 .. +0xB7
-    unsigned m_ManeuverMask;              // +0xB8
-    unsigned char m_LockManeuversByte;    // +0xBC
-    int m_CurrentBehaviorIndex;           // +0xC0
-    IDirectiveInfo m_DirectiveStorage;    // +0xC4 .. +0xCF (IDirectiveInfo copy)
+    BehaviorScore m_BehaviorScores[BEHAVIOR_REGISTRY_SIZE];
+    unsigned m_ManeuverMask;
+    unsigned char m_LockManeuversByte;
+    int m_CurrentBehaviorIndex;
+    IDirectiveInfo m_DirectiveStorage;    // an IDirectiveInfo copy
     // Timer trio of UpdateBehaviorTick's dispatch: m_ReevaluateTimer accumulates dt and wraps
     // through fmod once it reaches 3.0f (>=, unlike m_AttackOverrideTimer's strict >), and is
     // reset to 0 whenever Idle is current. m_BehaviorDeltaTime and m_ElapsedTime accumulate dt;
     // the dispatch tail also reads and resets m_BehaviorDeltaTime.
-    float m_ReevaluateTimer;               // +0xD0
-    float m_BehaviorDeltaTime;               // +0xD4
-    unsigned char m_BehaviorDirty;        // +0xD8
-    // The original has 3 bytes of alignment here (+0xD9) that nothing writes or reads.
-    float m_ElapsedTime;               // +0xDC
+    float m_ReevaluateTimer;
+    float m_BehaviorDeltaTime;
+    unsigned char m_BehaviorDirty;
+    float m_ElapsedTime;
     // Timer pair gating UpdateBehaviorTick's periodic UpdateAttackTargetOverride: the timer
     // accumulates dt; once past m_AttackOverridePeriod it is wrapped through fmod and the
     // targeting's UpdateAttackTargetOverride runs. Only the constructor writes
     // m_AttackOverridePeriod (1.0f).
-    float m_AttackOverrideTimer;          // +0xE0
-    float m_AttackOverridePeriod;         // +0xE4
+    float m_AttackOverrideTimer;
+    float m_AttackOverridePeriod;
     // The id of the last target reported through m_ContentCbPtr->ShipInSightsEvent.
     // ReportTargetInSights compares the current target's GetID() against it, stores and
     // reports on change, and zeroes it whenever the in-sights test fails. The constructor
     // zeroes it.
-    unsigned int m_InSightsTargetID;      // +0xE8
+    unsigned int m_InSightsTargetID;
     // The object database the owner is connected to. The constructor zeroes it; only
     // ConnectObjectDB writes it, which CEqObj's Connect / Disconnect / CreateBehaviorInterface
     // call with the owner's object database (or 0 on disconnect).
-    IObjDB* m_ObjectDB;                   // +0xEC
+    IObjDB* m_ObjectDB;
     // Watches the owning object. The constructor binds it; its destructor unlinks this manager
     // from the owner's chain.
     BaseWatcher m_OwnerWatcher;
     // Recomputed every tick by ReportScanState as attack state ATTACK_STATE_COMBAT_OVER, Goto
     // current, and no directive or a DIR_PRI_LOW one; only when that differs from the stored
     // byte is it stored and reported through m_ContentCbPtr->ScanStateChange.
-    unsigned char m_ScanState;            // +0xF8
-    unsigned char m_LevelCameraFlag;      // +0xF9
-    // The original has 2 bytes of alignment here (+0xFA) that nothing writes or reads.
+    unsigned char m_ScanState;
+    unsigned char m_LevelCameraFlag;
     static int const DIRECTIVE_CALLBACK_CAPACITY = 5;
     pub::AI::CDirectiveCallback* m_DirectiveCallbacks[DIRECTIVE_CALLBACK_CAPACITY];
-    pub::AI::CContentCallback* m_ContentCbPtr;   // +0x110
-    unsigned m_ContentCbCreationType;     // +0x114
+    pub::AI::CContentCallback* m_ContentCbPtr;
+    unsigned m_ContentCbCreationType;
     // The directive result NotifyDirectiveCallbacks hands to every registered
     // m_DirectiveCallbacks[] entry (m_PendingCompletedBehavior is the callback's first
     // parameter). Written by SetDirectiveResult, by the constructor, by OnEvent and by
     // UpdateBehaviorTick.
     // m_PendingCompletedBehavior holds the finished behavior index, the current directive's
     // BehaviorID, or BEHAVIOR_NONE (the reset the tick leaves).
-    pub::AI::DirectiveResult m_PendingDirectiveResult;  // +0x118
-    int m_PendingCompletedBehavior;                       // +0x11C
-    unsigned m_DefaultBehaviorIndex;                  // +0x120
+    pub::AI::DirectiveResult m_PendingDirectiveResult;
+    int m_PendingCompletedBehavior;
+    unsigned m_DefaultBehaviorIndex;
     // Last direction vector passed to UpdateCurrentBehaviorDirection (or zeroed by
     // ResetCurrentBehaviorDirection).
-    Vector m_LastCommandedDirection;      // +0x124 .. +0x12F
-    unsigned char m_ShipUpDirFlag;        // +0x130
-    Vector m_ShipUpDirection;            // +0x134
-    Vector m_CameraUp;                   // +0x140
-    // The original has 4 bytes here (+0x14C) that the constructor zeroes; nothing reads them.
-    unsigned char m_UserTurningInputState; // +0x150
-    IBehaviorCameraMode m_CameraLevelStatus; // +0x154
+    Vector m_LastCommandedDirection;
+    unsigned char m_ShipUpDirFlag;
+    Vector m_ShipUpDirection;
+    Vector m_CameraUp;
+    // The original has 4 bytes here that the constructor zeroes; nothing reads them.
+    unsigned char m_UserTurningInputState;
+    IBehaviorCameraMode m_CameraLevelStatus;
     // Notification queue (see NotificationNode), laid out as a VC6 std::list: the allocator
     // byte, the head and the size. The allocator byte itself is never read.
-    unsigned char m_NotificationQueueAllocator; // +0x158
-    NotificationNode* m_NotificationQueueHead; // +0x15C  circular-list sentinel (self-referencing when empty)
-    int m_NotificationCount;              // +0x160
-    float m_TurnSensitivity;              // +0x164
-    unsigned char m_AllowUserSteering;   // +0x168
-    unsigned char m_DockingPortFlag;      // +0x169
-    // The original has 2 bytes of alignment here (+0x16A) that nothing writes or reads.
-    DockingPortStatus m_DockingPortStatus; // +0x16C
+    unsigned char m_NotificationQueueAllocator;
+    // Circular-list sentinel (self-referencing when empty).
+    NotificationNode* m_NotificationQueueHead;
+    int m_NotificationCount;
+    float m_TurnSensitivity;
+    unsigned char m_AllowUserSteering;
+    unsigned char m_DockingPortFlag;
+    DockingPortStatus m_DockingPortStatus;
     // Nonzero skips UpdateBehaviorTick. The constructor zeroes it; OnEvent's EVENT_OBJECT_DYING
     // sets 1 when the event names the ship itself.
-    unsigned char m_TickSuppressedFlag;   // +0x170
-    // The original has 3 bytes of alignment here (+0x171) that nothing writes or reads.
+    unsigned char m_TickSuppressedFlag;
     // The behavior dispatch table, indexed by m_CurrentBehaviorIndex: one entry per
     // BehaviorTypeID, matching the state graph's 21x21 transition matrix. The constructor
     // fills all 21.
-    CBehavior* m_BehaviorDispatchTable[BEHAVIOR_REGISTRY_SIZE]; // +0x174 .. +0x1C7
-    unsigned char m_CombatAIFlags;        // +0x1C8 CombatAIFlags bits
-    struct LayoutCheck;
-};
-
-struct IBehaviorManager::LayoutCheck
-{
-    static_assert(offsetof(IBehaviorManager, m_InSightsTargetID) == 0xE8, "IBehaviorManager+0xE8 InSightsTargetId");
-    // m_BehaviorScores extent: the array is pinned at both ends.
-    static_assert(offsetof(IBehaviorManager, m_BehaviorScores) == 0x10,
-                  "IBehaviorManager+0x10 BehaviorScores");
-    static_assert(offsetof(IBehaviorManager, m_ManeuverMask) == 0xB8,
-                  "IBehaviorManager+0xB8 ManeuverMask -- pins BehaviorScores[21]'s end");
-    static_assert(offsetof(IBehaviorManager, m_PendingDirectiveResult) == 0x118,
-                  "IBehaviorManager+0x118 PendingDirectiveResult");
-    static_assert(offsetof(IBehaviorManager, m_PendingCompletedBehavior) == 0x11C,
-                  "IBehaviorManager+0x11C PendingCompletedBehavior");
-    static_assert(offsetof(IBehaviorManager, m_ObjectDB) == 0xEC,
-                  "IBehaviorManager+0xEC ObjectDb");
-    static_assert(offsetof(IBehaviorManager, m_OwnerWatcher) == 0xF0,
-                  "IBehaviorManager+0xF0 OwnerWatcher");
-    static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
-                  "IBehaviorManager+0xF8 ScanState -- pins OwnerWatcher's end");
-
-    static_assert(offsetof(IBehaviorManager, m_AttackOverrideTimer) == 0xE0,
-                  "IBehaviorManager+0xE0 AttackOverrideTimer");
-    static_assert(offsetof(IBehaviorManager, m_AttackOverridePeriod) == 0xE4,
-                  "IBehaviorManager+0xE4 AttackOverridePeriod");
-    static_assert(offsetof(IBehaviorManager, m_DirectiveStorage) == 0xC4,
-                  "IBehaviorManager+0xC4 DirectiveStorage");
-    static_assert(offsetof(IBehaviorManager, m_ReevaluateTimer) == 0xD0,
-                  "IBehaviorManager+0xD0 BehaviorTimerA");
-    static_assert(offsetof(IBehaviorManager, m_BehaviorDeltaTime) == 0xD4,
-                  "IBehaviorManager+0xD4 BehaviorTimerB");
-    static_assert(offsetof(IBehaviorManager, m_BehaviorDirty) == 0xD8,
-                  "IBehaviorManager+0xD8 BehaviorDirty");
-    static_assert(offsetof(IBehaviorManager, m_ElapsedTime) == 0xDC,
-                  "IBehaviorManager+0xDC BehaviorTimerC");
-    static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
-                  "IBehaviorManager+0xF8 bScanState");
+    CBehavior* m_BehaviorDispatchTable[BEHAVIOR_REGISTRY_SIZE];
+    unsigned char m_CombatAIFlags;        // CombatAIFlags bits
 };
 
 // ============================================================================

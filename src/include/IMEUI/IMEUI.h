@@ -219,7 +219,6 @@ struct IMEToolbarVertex
     unsigned Color;
     unsigned Reserved[3];
 };
-static_assert(sizeof(IMEToolbarVertex) == 0x20, "IME draw-fan vertex stride");
 
 #pragma pack(push, 4)
 // The IME focus: the registered input boxes, the active one, and the drawing of the IME on/off

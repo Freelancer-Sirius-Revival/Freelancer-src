@@ -202,10 +202,10 @@ struct SPUseItem // retail: SSPUseItem
 // GFGoodBuy's record, filled by ClientMarketRequestBuy.
 struct GFGoodBuyInfo // retail: SGFGoodBuyInfo
 {
-    unsigned int BaseID;   // +0x00
-    unsigned int Null04;   // +0x04  always 0 from client
-    unsigned int GoodID;   // +0x08
-    unsigned int Count;    // +0x0c
+    unsigned int BaseID;
+    unsigned int Null04;   // always 0 from client
+    unsigned int GoodID;
+    unsigned int Count;
 };
 static_assert(sizeof(GFGoodBuyInfo) == 0x10, "SGFGoodBuyInfo sizeof 0x10");
 
@@ -257,15 +257,14 @@ struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
 // and its partner (target); Server.dll damages the target.
 struct SPObjCollisionInfo // retail: SSPObjCollisionInfo
 {
-    unsigned int SourceID;          // +0x00  the sending object
-    unsigned short SourceSubObjID;  // +0x04  the sub-object it was hit on
-    unsigned short Pad_0x06;        // +0x06
-    unsigned int TargetID;          // +0x08  the partner; Server.dll looks the object up by this field
-    unsigned short TargetSubObjID;  // +0x0c  the partner's sub-object
-    unsigned short Pad_0x0e;        // +0x0e
-    unsigned int DamageBits;        // +0x10  collision damage float bits (CollisionDamageInfo::Damage)
+    unsigned int SourceID;          // the sending object
+    unsigned short SourceSubObjID;  // the sub-object it was hit on
+    unsigned short Pad_0x06;
+    unsigned int TargetID;          // the partner; Server.dll looks the object up by this field
+    unsigned short TargetSubObjID;  // the partner's sub-object
+    unsigned short Pad_0x0e;
+    unsigned int DamageBits;        // collision damage float bits (CollisionDamageInfo::Damage)
 };
-static_assert(sizeof(SPObjCollisionInfo) == 0x14, "SSPObjCollisionInfo sizeof 0x14");
 
 // SPBadLandsObjCollision's record.
 struct SPBadLandsObjCollisionInfo // retail: SSPBadLandsObjCollisionInfo

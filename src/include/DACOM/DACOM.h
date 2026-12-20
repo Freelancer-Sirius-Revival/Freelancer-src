@@ -100,9 +100,9 @@ struct ComponentDesc  // retail: DACOMDESC
 // is not aggregated); InnerOut receives the component's inner unknown.
 struct AggregatedComponentDesc : ComponentDesc  // retail: AGGDESC
 {
-    IDAComponent* Outer;      // +0x08
-    IDAComponent** InnerOut;  // +0x0C
-    const char* Value;        // +0x10 a text for the component (a profile value or section), or null
+    IDAComponent* Outer;
+    IDAComponent** InnerOut;
+    const char* Value;        // a text for the component (a profile value or section), or null
 };
 static_assert(sizeof(AggregatedComponentDesc) == 0x14, "aggregate descriptor is 0x14 bytes");
 
@@ -111,7 +111,7 @@ static_assert(sizeof(AggregatedComponentDesc) == 0x14, "aggregate descriptor is 
 // component factories check Size == 0x18 and the name.
 struct EngineComponentDesc : AggregatedComponentDesc
 {
-    IDAComponent* SystemContainer;  // +0x14
+    IDAComponent* SystemContainer;
 };
 static_assert(sizeof(EngineComponentDesc) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 

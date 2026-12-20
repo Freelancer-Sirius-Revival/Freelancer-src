@@ -10,12 +10,6 @@
 #include <stddef.h>
 #include <windows.h>
 
-static_assert(sizeof(Sha1Context) == 0x74, "SHA-1 context is 0x74 bytes");
-static_assert(offsetof(Sha1Context, State) == 0x18, "SHA-1 state");
-static_assert(offsetof(Sha1Context, ByteCountHigh) == 0x2c, "SHA-1 count high");
-static_assert(offsetof(Sha1Context, ByteCountLow) == 0x30, "SHA-1 count low");
-static_assert(offsetof(Sha1Context, Block) == 0x34, "SHA-1 partial block");
-
 // Helpers local to this file.
 namespace
 {

@@ -122,8 +122,8 @@ inline void MatrixSetIdentity(Matrix& out)
 class Transform
 {
 public:
-    Matrix rotation;    // +0x00
-    Vector translation; // +0x24
+    Matrix rotation;
+    Vector translation;
 };
 
 // Writes the identity rotation and a zero translation (twelve plain stores, inlined).

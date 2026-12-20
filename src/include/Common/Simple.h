@@ -97,18 +97,18 @@ protected:
     // +0x9c. Every CSimple can be watched through this embedded CWatchable; watchers recover
     // the CSimple with FromSelfWatchable (TractorArm::GetTarget/SetTarget, CEGun's lock).
     CWatchable m_SelfWatchable;    // +0x9c
-    unsigned char m_SimpleFlags;  // +0xa0  SIMPLE_FLAG_TARGETABLE
-    // +0xa4 / +0xa8: set by UpdateZones, the smallest physical zone at the object's position
+    unsigned char m_SimpleFlags;  // SIMPLE_FLAG_TARGETABLE
+    // Set by UpdateZones, the smallest physical zone at the object's position
     // and that zone's GetImmersion there.
-    Universe::IZone* m_CurrentZone; // +0xa4
-    float m_ZoneImmersion;        // +0xa8
+    Universe::IZone* m_CurrentZone;
+    float m_ZoneImmersion;
 
-    IObjDB* m_ObjectDB;           // +0xac
-    unsigned m_ID;                // +0xb0
-    unsigned m_OwnerPlayer;       // +0xb4
-    float m_HitPts;               // +0xb8
+    IObjDB* m_ObjectDB;
+    unsigned m_ID;
+    unsigned m_OwnerPlayer;
+    float m_HitPts;
 
-    // +0xbc: the hardpoint names of the damaged objects already attached to this object.
+    // The hardpoint names of the damaged objects already attached to this object.
     // CEqObj::IsDamagedObjAttached looks a name up, CEqObj::AttachingDamagedObj inserts one.
     // The key is compared as the raw CacheString::Value pointer (interned strings), so the
     // ordering is pointer order, not string order (CacheStringLess below). The copy
@@ -124,12 +124,12 @@ protected:
     std::set<CacheString, CacheStringLess> m_AttachedDamageObjs; // +0xbc
     unsigned char m_PadBcSet[0x14 - sizeof(std::set<CacheString, CacheStringLess>)]; // keeps +0xd0
 
-    // +0xd0 / +0xdc: the lazily-cached center of mass and radius. CachePhysicalProps writes
+    // The lazily-cached center of mass and radius. CachePhysicalProps writes
     // both; GetPhysicalRadiusR reads them and recomputes while m_CachedRadius is the
     // constructor's -1.0f sentinel.
-    Vector m_CachedCenterOfMass;          // +0xd0 .. +0xdb
-    float m_CachedRadius;                 // +0xdc .. +0xdf  -1.0f = not yet cached
-    unsigned m_TypeBits;          // +0xe0  the archetype's ObjectType, set by Open
+    Vector m_CachedCenterOfMass;
+    float m_CachedRadius;                 // -1.0f = not yet cached
+    unsigned m_TypeBits;          // the archetype's ObjectType, set by Open
 
     struct LayoutCheck;
 };

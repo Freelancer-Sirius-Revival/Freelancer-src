@@ -390,7 +390,6 @@ private:
     // The factory constructs the object in place and wires its lists, inner unknown and
     // controller.
     friend struct CAnimationFactory;
-    struct LayoutCheck;
 
 public:
     TypedChannelSet* GetChannels() const { return m_Channels; }

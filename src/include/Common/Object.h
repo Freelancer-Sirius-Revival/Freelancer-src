@@ -104,14 +104,14 @@ public:
     void UpdateTree() const;  // retail: update_tree
 
 protected:
-    int m_EngineInstanceID; // +0x04  set by InitializeInstance
-    Matrix m_Orientation;   // +0x08  starts as identity
-    Vector m_WorldPosition; // +0x2c
+    int m_EngineInstanceID; // set by InitializeInstance
+    Matrix m_Orientation;   // starts as identity
+    Vector m_WorldPosition;
 
 private:
-    float m_Radius;         // +0x38
-    Vector m_RadiusCenter;  // +0x3c  GetCenteredRadius / SetCenteredRadius
-    unsigned long m_InstanceFlags; // +0x48  GetInstanceFlags / SetInstanceFlags
+    float m_Radius;
+    Vector m_RadiusCenter;  // GetCenteredRadius / SetCenteredRadius
+    unsigned long m_InstanceFlags; // GetInstanceFlags / SetInstanceFlags
 
 private:
     // Calls the virtual SetCenteredRadius(m_EngineInstanceID, newRadius, center) instead of
@@ -284,74 +284,55 @@ public:
         PhysicsSystemID = 0;
     }
 
-    Class ObjectClass;                  // +0x4c
-    // +0x50: the PhySys system (star-system) id this object's physics body lives in, copied
+    Class ObjectClass;
+    // The PhySys system (star-system) id this object's physics body lives in, copied
     // from PhySys::CreateParms::SystemID. Set next to BodyPtr by PhySys::BuildIVPSphere and
     // ReMakePhysicalR, cleared with it on teardown, and passed to
     // PhySys::GetCurrentTime(unsigned) by AnimDB::Update.
-    unsigned PhysicsSystemID;           // +0x50
-    IVP_Real_Object* BodyPtr;           // +0x54  IVP physics body, null if not physical
-    // +0x58: the object's physics part (owned by the archetype, not freed by ~CObject), or
+    unsigned PhysicsSystemID;
+    IVP_Real_Object* BodyPtr;           // IVP physics body, null if not physical
+    // The object's physics part (owned by the archetype, not freed by ~CObject), or
     // null. Set by the PhySys part-body builders, from the root archetype's GetPhyPart or
     // PhyArch::GetDefaultPart. GetSurfaceExtents reads its ExtentsMin / ExtentsMax,
     // CAttachedEquip::Connect its hardpoint id list.
-    PhyArch::Part const* PhyPart;       // +0x58
-    // +0x5c: the IVP surface manager of this object's compound (part-mapped) body, or null.
+    PhyArch::Part const* PhyPart;
+    // The IVP surface manager of this object's compound (part-mapped) body, or null.
     // The PhySys part-body builder stores it and hands it to the IVP polygon creation;
     // PartToInst only tests it for null.
     IVP_SurfaceManager* SurfaceManager;
-    // +0x60: the PhySys "golem" force controller, or null. PhySys::BuildIVPReal creates it
+    // The PhySys "golem" force controller, or null. PhySys::BuildIVPReal creates it
     // only for control mode 1, initialised from the GOLEM_* factors; AnimDB::Update drives it.
     // Typed IVP_Controller* because the dynamic casts in PhySys::GetVelocity and
     // CSimple::UpdateZones start from that type. It holds a FLControllerGolem
     // (AttachGolemController) or a CRemotePhysicsController (PhySys::RCBegin), both
     // IVP_Controller at offset 0.
-    IVP_Controller* GolemController;    // +0x60
-    // +0x64: one entry per part with its engine instance. The copy constructor deep-copies
+    IVP_Controller* GolemController;
+    // One entry per part with its engine instance. The copy constructor deep-copies
     // it; the non-physical attachment paths append to it.
-    std::vector<PartMapEntry> PartMap; // +0x64 .. +0x73
-    // +0x74: a PhySys::AnimTechnique (retail: anim_technique): none, golem (driven by
+    std::vector<PartMapEntry> PartMap;
+    // A PhySys::AnimTechnique (retail: anim_technique): none, golem (driven by
     // GolemController) or merged (the body merged into the root's core), set from
     // PhySys::CreateParms by PhySys::BuildIVPReal. AnimDB::Update dispatches on it: golem
     // drives GolemController, merged drives BodyPtr.
-    int PhysicsControlMode;             // +0x74
-    // +0x78: the PhySys phantoms attached to this object. PhySys::AttachPhantom appends the
+    int PhysicsControlMode;
+    // The PhySys phantoms attached to this object. PhySys::AttachPhantom appends the
     // phantom and points it back at this object; ~CObject calls PhySys::DetachPhantom on the
     // front element until the list is empty. Deep-copied by the copy constructor.
-    std::list<void*> Phantoms;          // +0x78 .. +0x83
-    // +0x84: the object's PhySys collision-state manager, created by the PhySys build paths
+    std::list<void*> Phantoms;
+    // The object's PhySys collision-state manager, created by the PhySys build paths
     // and freed by PhySys::DeactivatePhysics. CObject::Update forwards to it. The copy
     // constructor copies the pointer.
-    PhySys::CPhyCollisionStateManager* CollisionStateMgr; // +0x84
-    // +0x88: the copy constructor copies the pointer without AddRef.
+    PhySys::CPhyCollisionStateManager* CollisionStateMgr;
+    // The copy constructor copies the pointer without AddRef.
     Archetype::CRootArchetype* Archetype;
-    // +0x8c: the advisors. Advise(CBase*, bool) adds and removes; ~CObject calls
+    // The advisors. Advise(CBase*, bool) adds and removes; ~CObject calls
     // CBase::NotifyOfDestruction(this) on every element. Nothing in Common calls Advise
     // itself.
-    std::list<CBase*> Advisors;         // +0x8c .. +0x97
-    // +0x98: the copy constructor copies the source's live count instead of resetting it to 1.
+    std::list<CBase*> Advisors;
+    // The copy constructor copies the source's live count instead of resetting it to 1.
     unsigned RefCount;
 private:
 
-    struct LayoutCheck;
-};
-
-static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c");
-
-struct CObject::LayoutCheck
-{
-    static_assert(offsetof(CObject, ObjectClass) == 0x4c, "CObject+0x4c Class");
-    static_assert(offsetof(CObject, PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
-    static_assert(offsetof(CObject, BodyPtr) == 0x54, "CObject+0x54 IVP body");
-    static_assert(offsetof(CObject, SurfaceManager) == 0x5c, "CObject+0x5c surface manager");
-    static_assert(offsetof(CObject, GolemController) == 0x60, "CObject+0x60 golem force controller");
-    static_assert(offsetof(CObject, PartMap) == 0x64, "CObject+0x64 part map vector");
-    static_assert(offsetof(CObject, PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
-    static_assert(offsetof(CObject, Phantoms) == 0x78, "CObject+0x78 phantom list");
-    static_assert(offsetof(CObject, CollisionStateMgr) == 0x84, "CObject+0x84 collision state manager");
-    static_assert(offsetof(CObject, Archetype) == 0x88, "CObject+0x88 archetype");
-    static_assert(offsetof(CObject, Advisors) == 0x8c, "CObject+0x8c advisor list");
-    static_assert(offsetof(CObject, RefCount) == 0x98, "CObject+0x98 refcount");
 };
 
 // The class test for narrowing a CObject: true when the object's

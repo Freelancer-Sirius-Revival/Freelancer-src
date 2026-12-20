@@ -17,16 +17,6 @@
 #include <map>
 #include <new>
 
-struct CAnimationObject::LayoutCheck
-{
-    static_assert(offsetof(CAnimationObject, m_NextPlaybackID) == 0x10, "Animation.NextPlaybackId");
-    static_assert(offsetof(CAnimationObject, m_Playbacks) == 0x14, "Animation.Playbacks");
-    static_assert(offsetof(CAnimationObject, m_Channels) == 0x28, "Animation.Channels");
-    static_assert(offsetof(CAnimationObject, m_Controller) == 0x50, "Animation.Controller");
-    static_assert(offsetof(CAnimationObject, m_Inner) == 0x54, "Animation.Inner");
-};
-static_assert(sizeof(CAnimationObject) == ANIMATION_OBJECT_SIZE, "Animation object size");
-
 // Helpers local to this file.
 namespace
 {

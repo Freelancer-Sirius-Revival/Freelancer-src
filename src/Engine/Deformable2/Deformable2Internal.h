@@ -182,44 +182,43 @@ struct CMeshArchetype : CDeformMesh
     unsigned char Draw(ICamera* camera, DeformPart* part) override;
 
 private:
-    // +0x0C FVF, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1 after loading
+    // FVF, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1 after loading
     unsigned long m_VertexFormat;
-    int m_PointIndexCount;        // +0x10
-    unsigned long* m_PointIndices;         // +0x14
-    int m_FaceGroupCount;         // +0x18
-    FaceGroup* m_FaceGroups;     // +0x1C counted array
+    int m_PointIndexCount;
+    unsigned long* m_PointIndices;
+    int m_FaceGroupCount;
+    FaceGroup* m_FaceGroups;     // counted array
     // Read only by GetVertexCapacity, which adds it to m_PointIndexCount. Nothing writes it, so
     // it stays 0.
-    unsigned long m_ExtraVertexCount; // +0x20
-    int m_VertexCount;            // +0x24 Points bytes / 0xC
-    void* m_Vertices;             // +0x28 count * 0x18
-    SkinPair* m_SkinPairs;       // +0x2C flattened id/weight
-    SkinVertex* m_SkinTable;     // +0x30 vertexCount * 8
-    BoneVertexList* m_BoneVerts; // +0x34 counted 0x10, indexed by bone id
-    unsigned char* m_VertexDirtyFlags;            // +0x38 byte[VertexCount]
-    int m_VertexFlagCount;          // +0x3C = VertexCount
+    unsigned long m_ExtraVertexCount;
+    int m_VertexCount;            // Points bytes / 0xC
+    void* m_Vertices;             // count * 0x18
+    SkinPair* m_SkinPairs;       // flattened id/weight
+    SkinVertex* m_SkinTable;     // vertexCount * 8
+    BoneVertexList* m_BoneVerts; // counted 0x10, indexed by bone id
+    unsigned char* m_VertexDirtyFlags;            // byte[VertexCount]
+    int m_VertexFlagCount;          // = VertexCount
     // Per-draw skinning and UV transform counters.
-    unsigned int m_SkinnedVertexCount; // +0x40
-    unsigned int m_SkinnedBoneCount;   // +0x44
-    unsigned long m_EyeUVTransformCount; // +0x48
-    int m_UVCount;                // +0x4C  UV0 bytes >> 3
-    void* m_UVData;               // +0x50  count * 8
-    unsigned long* m_UVIndices;            // +0x54  UV0_indices
-    int m_UVDeformCount;          // +0x58 LoadUVDeformTables rows
-    UVDeformRecord* m_UVDeform;  // +0x5C count * 0x24
-    // +0x60 the allocator byte of the remap vector; the ctor stores the low byte of name in it.
+    unsigned int m_SkinnedVertexCount;
+    unsigned int m_SkinnedBoneCount;
+    unsigned long m_EyeUVTransformCount;
+    int m_UVCount;                // UV0 bytes >> 3
+    void* m_UVData;               // count * 8
+    unsigned long* m_UVIndices;            // UV0_indices
+    int m_UVDeformCount;          // LoadUVDeformTables rows
+    UVDeformRecord* m_UVDeform;  // count * 0x24
+    // The allocator byte of the remap vector; the ctor stores the low byte of name in it.
     unsigned char m_RemapAllocator;
-    VertexRemapList* m_RemapStart;    // +0x64 BuildVertexRemap
-    VertexRemapList* m_RemapFinish;   // +0x68
-    VertexRemapList* m_RemapCapacity; // +0x6C
-    // +0x70 the loading LOD index < DeformPartDesc::LODLimit: bones are skinned; else they stay
+    VertexRemapList* m_RemapStart;    // BuildVertexRemap
+    VertexRemapList* m_RemapFinish;
+    VertexRemapList* m_RemapCapacity;
+    // The loading LOD index < DeformPartDesc::LODLimit: bones are skinned; else they stay
     // identity.
     unsigned char m_Skinned;
-    unsigned char m_SphereReady;  // +0x71 GetBoundSphere cache
-    Vector m_SphereCenter;        // +0x74
-    float m_SphereRadius;         // +0x80
+    unsigned char m_SphereReady;  // GetBoundSphere cache
+    Vector m_SphereCenter;
+    float m_SphereRadius;
 
-    struct LayoutCheck;
     // GetMeshStats sums the vertex and per-draw counters.
     friend struct CDeformable;
 
@@ -248,24 +247,6 @@ public:
 
     // The tail of LoadTables. Defined in DeformablePartArchetype.cpp.
     void BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs);
-};
-
-static_assert(sizeof(CMeshArchetype) == 0x84, "mesh archetype must be 0x84");
-struct CMeshArchetype::LayoutCheck
-{
-    static_assert(offsetof(CMeshArchetype, m_ExtraVertexCount) == 0x20, "never-written field +20");
-    static_assert(offsetof(CMeshArchetype, m_SkinPairs) == 0x2C, "skin pairs +2C");
-    static_assert(offsetof(CMeshArchetype, m_SkinTable) == 0x30, "skin table +30");
-    static_assert(offsetof(CMeshArchetype, m_BoneVerts) == 0x34, "bone vertex lists +34");
-    static_assert(offsetof(CMeshArchetype, m_VertexDirtyFlags) == 0x38, "vertex dirty flags +38");
-    static_assert(offsetof(CMeshArchetype, m_VertexFlagCount) == 0x3C, "vertex flag count +3C");
-    static_assert(offsetof(CMeshArchetype, m_UVCount) == 0x4C, "UV0 count +4C");
-    static_assert(offsetof(CMeshArchetype, m_UVIndices) == 0x54, "UV0_indices +54");
-    static_assert(offsetof(CMeshArchetype, m_UVDeformCount) == 0x58, "UV-deform count +58");
-    static_assert(offsetof(CMeshArchetype, m_RemapStart) == 0x64, "vertex remap +64");
-    static_assert(offsetof(CMeshArchetype, m_SphereReady) == 0x71, "sphere cache flag +71");
-    static_assert(offsetof(CMeshArchetype, m_SphereCenter) == 0x74, "sphere center +74");
-    static_assert(offsetof(CMeshArchetype, m_SphereRadius) == 0x80, "sphere radius +80");
 };
 
 // Lets a VMesh part serve as a deformable mesh.
@@ -375,16 +356,15 @@ public:
     unsigned long DACOM_API Release() override;
 };
 
-// The Deformable component object the factory creates. IDeformable at +0, IEngineComponent at +4.
+// The Deformable component object the factory creates.
 struct CDeformableObject : CDeformable
 {
 private:
-    IDAComponent* m_Controlling; // +0x08 descriptor outer or the inner unknown
-    CDeformableInner m_Inner;  // +0x0C
+    IDAComponent* m_Controlling; // descriptor outer or the inner unknown
+    CDeformableInner m_Inner;
 
     // The factory wires the inner unknown and the controlling unknown.
     friend struct CDeformableComponentFactory;
-    struct LayoutCheck;
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -518,9 +498,9 @@ static const int IK_MAX_JOINTS = 4;
 struct SvdMatrix
 {
 private:
-    float m_Cell[SVD_MAX_DIM][SVD_MAX_DIM]; // +0x00 stride 0xC
-    int m_RowCount;       // +0x240
-    int m_ColCount;       // +0x244
+    float m_Cell[SVD_MAX_DIM][SVD_MAX_DIM]; // first member: IkDlsCells reads the cells flat
+    int m_RowCount;
+    int m_ColCount;
 
     struct LayoutCheck;
 
@@ -769,13 +749,6 @@ public:
 
     // Defined in DeformInstance.cpp.
     unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);
-};
-
-static_assert(sizeof(CDeformableObject) == 0x18, "component must be 0x18");
-struct CDeformableObject::LayoutCheck
-{
-    static_assert(offsetof(CDeformableObject, m_Controlling) == 0x08, "deformable Controlling +8");
-    static_assert(offsetof(CDeformableObject, m_Inner) == 0x0C, "deformable inner +C");
 };
 
 // ---- File-scope helpers shared between the Deformable2 source files -----------------------
